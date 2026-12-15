@@ -11,3 +11,19 @@ export const OUT_OF_REACH_RETRY_TICKS = 100;
 export const HALF_FUELS_PER_JOB = 2;
 /** 12 § Smoke, salt and the smokehouse: the hunger a dwarf near a smokehouse gains when it finishes a batch. */
 export const SMOKEHOUSE_HUNGER = 5;
+
+/** 12 § Studies: points a trial adds at level 0 of the study's skill. */
+export const STUDY_POINTS_BASE = 10;
+/** 12 § Studies: more points a trial adds for each level of the study's skill. */
+export const STUDY_POINTS_PER_LEVEL = 2;
+/** 12 § Studies: the base work of one trial, skill-scaled as any job's. */
+export const STUDY_TRIAL_TICKS = 300;
+/** 12 § Studies: the experience a trial gives in the study's skill, before 10's Wits scaling. */
+export const STUDY_TRIAL_XP = 8;
+/** 12 § Studies: the level of a bringing craft at which a dwarf of the fortress makes the workshop known. */
+export const CRAFT_KNOWN_LEVEL = 5;
+/**
+ * 12 § Studies, Which fortresses study: whether a new fortress begins with the studies state on
+ * `Embarked` (a testing fortress never does). Off: every fortress knows everything.
+ */
+export const STUDIES_AT_EMBARK: boolean = false;

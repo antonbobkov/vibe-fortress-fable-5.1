@@ -30,9 +30,18 @@ export function applyOrderCommand(op: WorkshopOperator, cmd: Command): CommandRe
   if (cmd.type === 'AddWorkOrder') {
     const raw = cmd['order'] as Record<string, unknown> | undefined;
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return reject('precondition_failed');
+    if (raw['studyId'] !== undefined) {
+      const order = studyOrder(op, raw, global ? null : op.typeOf(id));
+      if (order === null) return reject('precondition_failed');
+      if (global) { op.ensureGlobalSerials(); order.serial = op.nextOrderSerial++; }
+      orders.push(order);
+      return commit();
+    }
     const recipeId = raw['recipeId'] ?? raw['recipe'];
     const recipe = op.recipe(recipeId as string | number);
-    if (recipe === undefined || (!global && recipe.workshop !== op.typeOf(id))) return reject('precondition_failed');
+    // 12 § Studies: a recipe the fortress has not worked out is not ordered; a trial is ordered by its study.
+    if (recipe === undefined || recipe.study !== undefined || !op.studies.knowsRecipe(recipe.id) ||
+      (!global && recipe.workshop !== op.typeOf(id))) return reject('precondition_failed');
     const order = parseOrder(op, raw, recipe.id);
     if (order === 'bad_setting') return reject('bad_setting');
     if (order === null) return reject('precondition_failed');
@@ -44,8 +53,10 @@ export function applyOrderCommand(op: WorkshopOperator, cmd: Command): CommandRe
     if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) return reject('precondition_failed');
     const before = orders[index] as WorkOrder;
     const recipe = op.recipe((patch['recipeId'] ?? patch['recipe'] ?? before.recipe) as string | number);
+    // 12 § Studies: a study's order changes only its priority; no order becomes one of a recipe not worked out.
     if (recipe === undefined || (!global && recipe.workshop !== op.typeOf(id))) return reject('precondition_failed');
-    const order = parseOrder(op, { ...before, ...patch }, recipe.id);
+    if ((recipe.study !== undefined) !== (before.recipe < 0) || (recipe.study === undefined && !op.studies.knowsRecipe(recipe.id))) return reject('precondition_failed');
+    const order = recipe.study !== undefined ? studyPriority(before, patch) : parseOrder(op, { ...before, ...patch }, recipe.id);
     if (order === 'bad_setting') return reject('bad_setting');
     if (order === null) return reject('precondition_failed');
     if (global) { op.ensureGlobalSerials(); order.serial = before.serial as number; }
@@ -66,15 +77,49 @@ export function applyOrderCommand(op: WorkshopOperator, cmd: Command): CommandRe
     const order = orders.splice(from, 1)[0] as WorkOrder;
     orders.splice(to, 0, order);
   } else return reject('not_found');
-  if (global) {
-    op.globalOrders.splice(0, op.globalOrders.length, ...orders);
-    op.reindexGlobalJobs();
-  } else {
-    if (current !== undefined && board.jobs.has(current.id) && runningOrder !== undefined)
-      current.data['orderIndex'] = orders.indexOf(runningOrder);
-    op.save(id, { ...(op.workshop(id) as NonNullable<typeof ws>), orders });
+  return commit();
+
+  function commit(): CommandResult {
+    if (global) {
+      op.globalOrders.splice(0, op.globalOrders.length, ...orders);
+      op.reindexGlobalJobs();
+    } else {
+      if (current !== undefined && board.jobs.has(current.id) && runningOrder !== undefined)
+        current.data['orderIndex'] = orders.indexOf(runningOrder);
+      op.save(id, { ...(op.workshop(id) as NonNullable<typeof ws>), orders });
+    }
+    return OK;
   }
-  return OK;
+}
+
+/**
+ * `12` § Studies, Ordering: an order naming a study (`studyId`, its id or row number), `once` with
+ * `remaining` 1 until the study is done, its trial recipe's negative number as its `recipe`. Null
+ * (refused) when the fortress knows everything, the study is unknown or done, its `after` study is not
+ * done, another order names it, or the workshop (`type`; null for a global order) is not of its kind.
+ */
+function studyOrder(op: WorkshopOperator, raw: Record<string, unknown>, type: string | null): WorkOrder | null {
+  const studies = op.studies;
+  if (!studies.on) return null;
+  const ref = raw['studyId'];
+  const row = typeof ref === 'string' ? studies.row(ref) : typeof ref === 'number' ? studies.ofNumber(-ref) : undefined;
+  if (row === undefined || studies.isDone(row.id)) return null;
+  if (row.after !== undefined && !studies.isDone(row.after)) return null;
+  if (type !== null && type !== row.at) return null;
+  const recipe = -studies.number(row.id);
+  const entities = op.ctx.world.entities;
+  const named = (orders: readonly WorkOrder[]): boolean => orders.some((order) => order.recipe === recipe);
+  if (named(op.globalOrders) || entities.with(C.Workshop).some((id) => named(op.workshop(id)?.orders ?? []))) return null;
+  const priority = raw['priority'] ?? 5;
+  if (!Number.isInteger(priority) || (priority as number) < PRIORITY_MIN || (priority as number) > PRIORITY_MAX) return null;
+  return { recipe, remaining: 1, mode: 'once', threshold: 0, priority: priority as WorkOrder['priority'], materialFilter: null };
+}
+
+/** A study order edited: only its priority changes; null (refused) for a bad priority. */
+function studyPriority(before: WorkOrder, patch: Record<string, unknown>): WorkOrder | null {
+  const priority = patch['priority'] ?? before.priority;
+  if (!Number.isInteger(priority) || (priority as number) < PRIORITY_MIN || (priority as number) > PRIORITY_MAX) return null;
+  return { ...before, priority: priority as WorkOrder['priority'] };
 }
 
 function parseOrder(op: WorkshopOperator, raw: Record<string, unknown>, recipeId: string): WorkOrder | null | 'bad_setting' {

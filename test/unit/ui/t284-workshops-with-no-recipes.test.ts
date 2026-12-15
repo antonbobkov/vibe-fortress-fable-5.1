@@ -9,6 +9,7 @@ import { Game } from '@app/game';
 import { loadContent } from '@content/loader';
 import recipeRows from '@content/recipes.json';
 import rowOrderRows from '@content/rowOrder.json';
+import studyRows from '@content/studies.json';
 import { TileKind } from '@core/map3d';
 import type { BuildingRow } from '@systems/buildings';
 import type { WorkshopsReader } from '@systems/workshops';
@@ -23,10 +24,14 @@ import { registry, strings, surface } from './ui-fixture';
 /** The content with the kiln's recipes taken out: a magma kiln no recipe names. */
 function withoutKilnRecipes(): ReturnType<typeof loadContent> {
   const kiln = new Set((recipeRows as { id: string; workshop: string }[]).filter((r) => r.workshop === 'kiln').map((r) => r.id));
+  const kilnStudies = new Set((studyRows as { id: string; at: string }[]).filter((r) => r.at === 'kiln').map((r) => r.id));
   return loadContent({
     overrides: {
       recipes: (recipeRows as { id: string }[]).filter((r) => !kiln.has(r.id)),
-      rowOrder: (rowOrderRows as { table: string; id: string }[]).filter((r) => !(r.table === 'recipes' && kiln.has(r.id))),
+      // The kiln's recipe studies (12 § Studies) go with the recipes they open.
+      studies: (studyRows as { id: string; at: string }[]).filter((r) => r.at !== 'kiln'),
+      rowOrder: (rowOrderRows as { table: string; id: string }[]).filter((r) => !(r.table === 'recipes' && kiln.has(r.id))
+        && !(r.table === 'studies' && kilnStudies.has(r.id))),
     },
   });
 }

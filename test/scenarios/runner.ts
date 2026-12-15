@@ -68,6 +68,11 @@ export interface Scenario {
    * hour (`pl_frost` needs winter; a render test needs daylight). T-M4-01.
    */
   readonly startTick?: number;
+  /**
+   * `12` § Studies: the world begins with the empty study state (`TestWorld.studies()`), before
+   * `setup`; omitted, it knows every workshop and recipe, as every scenario before studies did.
+   */
+  readonly studies?: boolean;
   /** Direct world edits before tick 0, through `TestWorld` helpers only. */
   readonly setup?: (w: TestWorld) => void;
   readonly commands?: readonly ScheduledCommand[];
@@ -123,6 +128,7 @@ function buildWorld(scenario: Scenario): TestWorld {
 /** Run one scenario to completion and return its world, so a caller may inspect it further. */
 export function runScenario(scenario: Scenario): TestWorld {
   const w = buildWorld(scenario);
+  if (scenario.studies === true) w.studies();
   scenario.setup?.(w);
   const stopSampling = scenario.systems === undefined ? sampleInvariants(w.game) : (): void => {};
 

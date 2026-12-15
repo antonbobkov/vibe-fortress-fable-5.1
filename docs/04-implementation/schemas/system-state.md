@@ -82,7 +82,8 @@ interface ItemFilter { itemId?: EntityId; type?: Idx<ItemTypeDef>; types?: Idx<I
   minQuality?: Quality; edible?: boolean; drinkable?: boolean; emptyContainer?: string; unoccupied?: boolean; excludeIds?: EntityId[];
   excludeMaterialIds?: Idx<MaterialDef>[] /* none of these materials: units kept for another order (12 § Materials kept for orders) */; noEnchant?: boolean /* only an item with no enchantment: a transform recipe's input 0 */ }
 
-interface WorkshopsState { stateVersion: 1; globalOrders: WorkOrder[]; nextOrderSerial?: number /* absent means 0; never reuse a removed serial */; professionCache: [EntityId, string][]; rng: RngState }
+interface WorkshopsState { stateVersion: 1; globalOrders: WorkOrder[]; nextOrderSerial?: number /* absent means 0; never reuse a removed serial */; professionCache: [EntityId, string][]; rng: RngState;
+  studies?: { knownWorkshops: Id<BuildingDef>[]; done: Id<StudyDef>[]; points: [Id<StudyDef>, number][] } /* 12 § Studies; sorted; absent: the fortress knows every workshop and recipe */ }
 
 interface ItemsState { stateVersion: 1; wantsHauling: EntityId[]; noHome: EntityId[]; slotReservations: [string, number][];
   rotQueue: { bucketTick: Tick; items: EntityId[] }[]; miasmaTiles: [TileIndex, Tick][]; counts: [Idx<ItemTypeDef>, StockCount][];

@@ -113,7 +113,7 @@ interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 
                      held?: EntityId[] /* the items a building with wants holds, each Installed (14 § Building wants); absent: none */;
                      dryDays?: [EntityId, number][] /* a drying rack's held items and the drying days each has gained (14 § The drying rack); absent: none */,
                      burnDays?: number /* a candle stand's days burned of its burning candle (14 § Candle stands and lanterns); absent: none */ }
-interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef>; remaining: number; mode: 'once'|'maintain'; threshold: number;
+interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number;
                       priority: Priority; materialFilter: Idx<MaterialDef> | string | null;
                       targetType?: Idx<ItemTypeDef> /* a transform recipe's input 0 narrowed to one type; absent: any */;
                       forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for (12 § Work orders); absent: none */ }

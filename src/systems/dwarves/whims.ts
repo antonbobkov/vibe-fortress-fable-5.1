@@ -12,6 +12,7 @@ import { C, ItemFlag, type WorkOrder } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { DwarvesReader } from './reader';
 import { recipeInputFilter, type RecipeRow as OperateRecipe } from '@systems/workshops/operate';
+import type { WorkshopsReader } from '@systems/workshops/reader';
 import { bestQuality } from '@systems/workshops/quality';
 
 /** The whim's draw: a stream of its own, so a game without a Thane draws the same numbers. */
@@ -205,7 +206,7 @@ interface Hand {
   readonly facts: WhimFacts;
 }
 
-/** The recipes of the built workshops (a magma variant counts as its workshop), in registry order. */
+/** The recipes the fortress knows at its built workshops (a magma variant counts as its workshop), in registry order. */
 function builtRecipes(readers: ReaderSetLike, registry: Registry): RecipeRow[] {
   const b14 = readers.of<BuildingsReader>('14');
   const builtTypes = new Set<string>();
@@ -218,7 +219,9 @@ function builtRecipes(readers: ReaderSetLike, registry: Registry): RecipeRow[] {
   }
   if (builtTypes.size === 0) return [];
   const recipes = registry.table<RecipeRow>('recipes');
-  return recipes.ids().map((id) => recipes.byId(id) as RecipeRow).filter((r) => builtTypes.has(r.workshop));
+  // 12 § Studies: the Thane wishes only for what the fortress has worked out how to make.
+  const known = readers.has('12') ? readers.of<WorkshopsReader>('12') : null;
+  return recipes.ids().map((id) => recipes.byId(id) as RecipeRow).filter((r) => builtTypes.has(r.workshop) && (known === null || known.knowsRecipe(r.id)));
 }
 
 /** `count` units answering a recipe input are in stock (available), of one material when it asks for the same. */

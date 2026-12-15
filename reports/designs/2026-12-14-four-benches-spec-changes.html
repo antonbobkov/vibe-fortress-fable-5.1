@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four Benches: spec changes</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .eyebrow { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 26px 0 8px; }
+  h3 .where { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.85em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .nav { font-size: 14px; margin: 0 0 14px; }
+  .nav a { margin-right: 14px; }
+  .callout { background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 16px 0; }
+  .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+  .ask { background: var(--accent-soft); }
+  .draft { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 18px 6px; margin: 12px 0 18px; font-size: 15px; }
+  .draft::before { content: "Draft spec text"; display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.nw { white-space: nowrap; }
+  pre.code { background: var(--code-bg); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.45; margin: 10px 0 16px; }
+  .tag { font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+  .tag.big { background: var(--accent); color: var(--panel); }
+  .tag.mid { border: 1px solid var(--warn); color: var(--warn); }
+  .tag.small { border: 1px solid var(--muted); color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-14 · Four Benches, part 1 of 3</div>
+  <h1>Four Benches: spec changes</h1>
+  <p class="nav"><a href="2026-12-14-four-benches.html">The design</a><a href="2026-12-14-four-benches-tables.html">Part 2: content tables</a><a href="2026-12-14-four-benches-mockups.html">Part 3: mock-ups</a></p>
+  <p class="lede">What each spec document would gain if Four Benches were adopted: the rules as draft text, the state, commands, events and constants under the spec's own names, the strings, and the tests. Nothing here has been applied; the spec, the code and the backlog are untouched.</p>
+  <p class="meta">Names and line references come from a read of <code>docs/</code> on 2026-12-14. Where the survey found that a name I had assumed does not exist, this file uses the real one (the workshop id is <code>craftdwarf</code>; a job has no <code>minSkill</code> field; there is no repeat order kind).</p>
+
+  <h2><span class="num">1</span>The rules in one place</h2>
+  <ol>
+    <li>A hall <b>knows</b> some workshop types and some recipes. It can place only a workshop it knows and order only a recipe it knows.</li>
+    <li>A new hall knows four workshops (<code>carpenter</code>, <code>mason</code>, <code>kitchen</code>, <code>still</code>) and the 106 recipes that have no study.</li>
+    <li>A <b>study</b> is a content row. It is done at one workshop type, uses one craft, has a size, and names the stuff one <b>trial</b> uses up. It opens either one workshop type or a group of recipes. There are 66: 18 open workshops, 48 open recipes.</li>
+    <li>The player orders a study as a work order. Each trial is one job: it uses up the stuff and adds 10 points plus 2 for each level the worker has in the study's craft. When the points reach the size, what the study opens is known for good.</li>
+    <li>A workshop type is also known from the first moment any dwarf of the hall has one of its bringing crafts at level 5: at embark, on arrival as a migrant, or on a level gained.</li>
+    <li>A fortress with no study state knows everything. That is how scenario tests, the playground, testing-mode embarks and old saves behave.</li>
+  </ol>
+
+  <h2><span class="num">2</span>Decisions taken since the last file</h2>
+  <ul>
+    <li><b>Wood furnace at the carpenter's</b>, as you asked. Hosts are now carpenter's 4, mason's 7, kitchen 6, still 1.</li>
+    <li><b>Your "looks good" taken as yes to my five recommendations:</b> six craft professions for migrants; Balanced stays plain; the butcher's is locked; masters do not bring recipe studies yet; bone splints and bone crutches move to the mason's.</li>
+    <li><b>Eight trials changed after the site check</b> (section 7). The rule is now: a trial uses one unit of any stuff the new workshop works. The butcher's trial takes a kill, because no preset carries raw meat or fish as I had assumed.</li>
+    <li><b>No "ever held" record.</b> The spec keeps none (13 § State), so the folded list of locked workshops uses what is in stock now, and ore smelting and wands stay listed as they are today. Hiding rows the hall has never had the stuff for is left out of this change.</li>
+    <li><b>Smaller sizes:</b> 30, 60, 100 and 150, in place of 60, 150 and 300.</li>
+    <li><b>Trials burn no fuel</b> and make nothing. The dwarf who finishes a study gets a good thought.</li>
+    <li><b>No player-facing "everything known" switch.</b> A party that spends its points on crafts already starts wide.</li>
+  </ul>
+
+  <h2><span class="num">3</span>Document by document</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Document</th><th>Change</th><th>Size</th></tr></thead>
+      <tbody>
+        <tr><td class="nw"><code>02-systems/12-workshops-and-professions.md</code></td><td>New § Studies. Additions to § Concepts, § Operation, § Work orders, § State, § Interfaces, § Player-facing behavior, § Tuning constants.</td><td><span class="tag big">main</span></td></tr>
+        <tr><td class="nw"><code>03-content/workshops-and-recipes.md</code></td><td>Two columns on workshops, one on recipes, a new § Studies table of 66 rows, two recipes moved, the recipe counts.</td><td><span class="tag big">main</span></td></tr>
+        <tr><td class="nw"><code>04-implementation/ui-screens/</code> <code>fortress-screen.md</code>, <code>panels.md</code>, <code>embark.md</code></td><td>Build tool, Workshop panel, Orders, Add order, embark Dwarves tab and Presets menu. See part 3.</td><td><span class="tag big">main</span></td></tr>
+        <tr><td class="nw"><code>03-content/ui-keymap-and-screens.md</code></td><td>Strings, three hints, two milestones, one key. A pass over the 56 hints for any that sends the player to a workshop the hall may not know.</td><td><span class="tag mid">middle</span></td></tr>
+        <tr><td class="nw"><code>02-systems/21-immigration.md</code></td><td>Six professions in § Composition. § Arrival: the hall learns what a wave brings.</td><td><span class="tag mid">middle</span></td></tr>
+        <tr><td class="nw"><code>02-systems/02-embark-and-loadout.md</code></td><td>§ Arrival step 5: the party's crafts. § Testing mode: knows everything. § Player-facing: "brings".</td><td><span class="tag mid">middle</span></td></tr>
+        <tr><td class="nw"><code>02-systems/14-buildings-and-rooms.md</code>, <code>04-implementation/command-catalog.md</code></td><td><code>PlaceBuilding</code> refuses a workshop the hall does not know. <code>AddWorkOrder</code> takes a study and refuses an unknown recipe.</td><td><span class="tag small">small</span></td></tr>
+        <tr><td class="nw"><code>02-systems/11-jobs-and-labor.md</code>, <code>03-content/jobs.md</code></td><td>One job type row, <code>study</code>.</td><td><span class="tag small">small</span></td></tr>
+        <tr><td class="nw"><code>01-architecture/content-pipeline.md</code>, <code>04-implementation/schemas/content-rows.md</code>, <code>03-content/row-order.md</code></td><td>The <code>studies</code> table and <code>StudyDef</code>; new fields on <code>WorkshopDef</code> and <code>RecipeDef</code>; 66 lines at the end of the row order.</td><td><span class="tag small">small</span></td></tr>
+        <tr><td class="nw"><code>04-implementation/schemas/system-state.md</code>, <code>save-format.md</code>, <code>event-catalog.md</code></td><td><code>WorkshopsState.studies?</code>; the old-save rule; three events.</td><td><span class="tag small">small</span></td></tr>
+        <tr><td class="nw"><code>02-systems/24-ui-and-input.md</code></td><td>§ Graphical layouts: the study rows and cards. § Playground: knows everything.</td><td><span class="tag small">small</span></td></tr>
+        <tr><td class="nw"><code>03-content/personality-and-thoughts.md</code></td><td>One thought, <code>worked_out_craft</code>.</td><td><span class="tag small">small</span></td></tr>
+        <tr><td class="nw"><code>03-content/balance.md</code></td><td>§ Year-one expectation gains the studies; a new § Studies with the cost arithmetic, marked unmeasured.</td><td><span class="tag small">small</span></td></tr>
+        <tr><td class="nw"><code>00-vision/player-experience.md</code>, <code>scope.md</code></td><td>The first hour starts with four workshops; studies named as in scope.</td><td><span class="tag small">small</span></td></tr>
+        <tr><td class="nw"><code>04-implementation/acceptance-tests.md</code>, <code>process/testing-strategy.md</code></td><td>The <code>studies</code> scenario option and seven new scenarios (section 8).</td><td><span class="tag mid">middle</span></td></tr>
+        <tr><td class="nw"><code>docs/fun-features.md</code></td><td>One entry: a party of seven crafters starts with 17 workshops and nobody who can dig.</td><td><span class="tag small">small</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2><span class="num">4</span>12 Workshops and professions</h2>
+
+  <h3>§ Concepts <span class="where">after "Work order"</span></h3>
+  <div class="draft">
+    <p><b>Known</b>: a workshop type the hall may place, or a recipe it may order. <b>Study</b>: a content row that makes a workshop type or a group of recipes known, done at a workshop by trials. <b>Trial</b>: one job of a study, which uses up the study's stuff and adds points. <b>Bringing craft</b>: a skill that makes a workshop type known when a dwarf of the hall has it at <code>CRAFT_KNOWN_LEVEL</code>.</p>
+  </div>
+
+  <h3>New § Studies <span class="where">after § Work orders</span></h3>
+  <div class="draft">
+    <p><b>What is known.</b> A workshop type with no <code>study</code> is known from the start: <code>carpenter</code>, <code>mason</code>, <code>kitchen</code>, <code>still</code>. Any other is known once its study is done or a dwarf has brought it (below). A magma variant is known when its base workshop is. A recipe with no <code>study</code> is known; any other is known once its study is done. Nothing known becomes unknown. A fortress whose state has no <code>studies</code> knows every workshop type and every recipe.</p>
+    <p><b>A study row</b> names the workshop type it is done at (<code>at</code>), its craft (<code>skill</code>, or several: then the worker's highest counts), its <code>size</code>, the inputs of one trial (<code>trial</code>, written as a recipe's inputs are), and optionally a study that must be done first (<code>after</code>). A workshop row names the study that opens it; a recipe row names the study that opens it. A study done at a workshop type may be done at its magma variant.</p>
+    <p><b>Ordering.</b> <code>AddWorkOrder</code> takes an order that names a <code>studyId</code> in place of a <code>recipeId</code>, at a workshop of the study's <code>at</code> type or as a global order. Its mode is <code>once</code> and its <code>remaining</code> is 1 until the study is done. It is refused (<code>precondition_failed</code>) when the study is done, when another order already names the study, when its <code>after</code> study is not done, or when the fortress knows everything.</p>
+    <p><b>Trials.</b> § Operation treats a study order as it treats a recipe order: it is runnable when the inputs of one trial are available and reach the workshop, and the first runnable order in the list makes the job. The job is <code>study { workshopId, orderIndex }</code>: its labor is the labor of the study's skill, its work is <code>STUDY_TRIAL_TICKS</code> scaled by that skill as any job's is, and it burns no fuel. On completion it consumes the inputs, makes nothing, and adds <code>STUDY_POINTS_BASE + STUDY_POINTS_PER_LEVEL × level</code> to the study's points, where <code>level</code> is the worker's level in the study's skill when the job ends. It emits <code>StudyAdvanced</code>. The worker gains <code>STUDY_TRIAL_XP</code> in that skill.</p>
+    <p><b>Done.</b> When the points reach the study's <code>size</code>, the study is done: the order is removed (<code>WorkOrderCompleted</code>), what the study opens is known, <code>StudyCompleted</code> is emitted, and the worker gains the thought <code>worked_out_craft</code>. Points belong to the fortress: they stay when the worker dies, when the order is removed and when the workshop is taken apart.</p>
+    <p><b>Brought.</b> A workshop row may name bringing crafts (<code>broughtBy</code>). When a dwarf of the fortress has one of them at <code>CRAFT_KNOWN_LEVEL</code> or more, the workshop type is known and <code>WorkshopBrought</code> is emitted, once a type. The check runs for the party on <code>Embarked</code>, for each id of <code>ImmigrantsArrived</code>, and on <code>SkillLevelUp</code>. Arrivals are checked directly because a skill held at arrival emits no <code>SkillLevelUp</code> (02 § Testing mode). An order for a study whose workshop has been brought is removed, and its job cancelled (<code>order_not_runnable</code>).</p>
+    <p><b>An unknown recipe</b> cannot be ordered: <code>AddWorkOrder</code> refuses it (<code>precondition_failed</code>, "Not worked out yet."). The tombs' standing coffin orders name recipes that are always known. Owning, buying, hauling and using an item are never affected: a study opens making, nothing else.</p>
+  </div>
+
+  <h3>§ Operation <span class="where">step 2, one sentence added</span></h3>
+  <div class="draft">
+    <p>A study order is runnable when its study is not done, its <code>after</code> study is done, and the inputs of one trial are available and reach, by the rules above; it makes <code>study { workshopId, orderIndex }</code> in place of <code>craft</code>. The blocked reasons, the out-of-reach memory and <code>WorkOrderSkipped</code> apply to it unchanged, with the study's id in place of the recipe's.</p>
+  </div>
+  <p class="cite">The assigned-worker rule needs no change: 12 § Operation already opens a job to every worker with its labor when the assigned worker lacks it, so a mason's with an assigned mason still lets a mechanic study there.</p>
+
+  <h3>§ Work orders <span class="where">the record</span></h3>
+<pre class="code">WorkOrder { recipeId | studyId, serial?, remaining, mode: once | maintain, threshold,
+            priority, materialFilter?, targetType?, forZoneId? }</pre>
+  <p>Exactly one of <code>recipeId</code> and <code>studyId</code> is set. A study order ignores <code>threshold</code>, <code>materialFilter</code> and <code>targetType</code>.</p>
+
+  <h3>§ State</h3>
+<pre class="code">interface WorkshopsState {
+  stateVersion: 1;
+  globalOrders: WorkOrder[];
+  nextOrderSerial?: number;
+  professionCache: [EntityId, string][];
+  rng: RngState;
+  studies?: {                      // absent: the fortress knows everything
+    knownWorkshops: string[];      // workshop type ids brought or studied, sorted
+    done: string[];                // study ids, sorted
+    points: [string, number][];    // study id, points; sorted by id; done studies left out
+  };
+}</pre>
+  <p>Sorted arrays, no <code>Map</code> or <code>Set</code>, as <code>serialize()</code> requires. No new rng stream: nothing in a study is rolled. <code>stateVersion</code> stays 1 and the field is optional, by the save format's working rule.</p>
+
+  <h3>§ Interfaces</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Kind</th><th>Name</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Reader</td><td><code>workshops.knowsWorkshop(workshopType)</code></td><td>true for a known type, or when the fortress knows everything</td></tr>
+        <tr><td>Reader</td><td><code>workshops.knowsRecipe(recipeId)</code></td><td>the same for a recipe</td></tr>
+        <tr><td>Reader</td><td><code>workshops.study(studyId)</code></td><td><code>{ points, size, done, orderedAt: workshopId | 0 | null }</code></td></tr>
+        <tr><td>Reader</td><td><code>workshops.studiesAt(workshopType)</code></td><td>the studies done there that are not done yet, in table order</td></tr>
+        <tr><td>Reader</td><td><code>workshops.trialsLeft(studyId, dwarfId)</code></td><td>how many trials this dwarf would need at its present level</td></tr>
+        <tr><td>Reader</td><td><code>workshops.bringsOf(skillId, level)</code></td><td>the workshop types that skill would bring at that level; the embark screen uses it before a world exists, from content alone</td></tr>
+        <tr><td>Command</td><td><code>AddWorkOrder { workshopId | 0, order }</code></td><td>unchanged name; the order may name a study; refusals above</td></tr>
+        <tr><td>Consumed</td><td><code>Embarked</code>, <code>ImmigrantsArrived</code></td><td>new, for the bringing check; <code>SkillLevelUp</code> is already consumed</td></tr>
+        <tr><td>Emitted</td><td><code>StudyAdvanced { studyId, workshopId, workerId, added, points }</code></td><td>after each trial</td></tr>
+        <tr><td>Emitted</td><td><code>StudyCompleted { studyId, workshopId, workerId }</code></td><td>the study is done</td></tr>
+        <tr><td>Emitted</td><td><code>WorkshopBrought { workshopType, dwarfId, skill }</code></td><td>a dwarf's craft made the type known</td></tr>
+        <tr><td>Registration</td><td>job producer <code>workshops</code> gains <code>study</code>; announcements for the last two events; milestones <code>m_study</code>, <code>m_benches</code></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>§ Player-facing behavior</h3>
+  <div class="draft">
+    <p>The build menu lists a workshop only if the hall knows it. Under the known workshops it lists those that can be worked out: first each one whose host stands and whose trial stuff is in stock, with its host, the trials the hall's best dwarf would need and the stock of the stuff; then one line that counts the rest. A workshop's panel lists the recipes the hall knows, and under them the studies done there. The order picker lists known recipes; a search that matches an unknown recipe shows one line saying where it is worked out.</p>
+  </div>
+
+  <h3>§ Tuning constants</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th class="n">Value</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>STUDY_POINTS_BASE</code></td><td class="n">10</td><td>Points a trial adds at level 0 (<i>unmeasured</i>)</td></tr>
+        <tr><td><code>STUDY_POINTS_PER_LEVEL</code></td><td class="n">2</td><td>More points a trial adds for each level of the study's skill (<i>unmeasured</i>)</td></tr>
+        <tr><td><code>STUDY_TRIAL_TICKS</code></td><td class="n">300</td><td>Base work of one trial, a quarter of a day (<i>unmeasured</i>)</td></tr>
+        <tr><td><code>STUDY_TRIAL_XP</code></td><td class="n">8</td><td>Experience a trial gives in the study's skill, as a middling recipe does</td></tr>
+        <tr><td><code>CRAFT_KNOWN_LEVEL</code></td><td class="n">5</td><td>Level of a bringing craft at which a workshop is known. Equal to <code>EMBARK_SKILL_MAX_PER_SKILL</code> and <code>COVERAGE_SKILL</code> by intent</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Study sizes are in the <code>studies</code> table, not constants: 30, 60, 100, 150.</p>
+
+  <h2><span class="num">5</span>The other documents</h2>
+
+  <h3>03-content/workshops-and-recipes.md</h3>
+  <ul>
+    <li><b>§ Workshops</b> gains columns <code>study</code> and <code>brought by</code>. Four rows leave both blank.</li>
+    <li><b>Each recipe table</b> gains a <code>study</code> column, blank for an open recipe.</li>
+    <li><b>New § Studies:</b> <code>| id | name | at | skill | size | trial | after |</code>, 66 rows. Workshop studies are named <code>ws_&lt;workshop id&gt;</code>. Every row is in part 2.</li>
+    <li><b>Generated recipes</b> take their study by rule in <code>content/generate.ts</code>: <code>alloy_steel</code> → <code>smelt_steel</code>; the other five <code>alloy_*</code> → <code>smelt_alloys</code>; <code>make_staff_*</code> → <code>rune_staffs</code>; <code>set_&lt;slot&gt;_*</code> with no workshop → <code>rune_weapon</code>, <code>rune_armor</code> or <code>rune_ammo</code> by slot; the bowyer's two settings → <code>bow_fine</code>. <code>smelt_*</code>, <code>melt_metal_item</code> and <code>make_wand_*</code> are open.</li>
+    <li><b>Two recipes move</b> from the craftsdwarf's to the mason's: <code>make_splint_bone</code> and <code>make_crutch_bone</code>, skill <code>masonry</code>. Their ids do not change.</li>
+    <li><b>§ Recipe counts</b>: mason 24, craftsdwarf 24; the total stays 277.</li>
+  </ul>
+
+  <h3>01-architecture/content-pipeline.md and schemas/content-rows.md</h3>
+<pre class="code">interface StudyDef {
+  id: string; name: string;
+  at: Id&lt;workshops&gt;;
+  skill: Id&lt;skills&gt; | Id&lt;skills&gt;[];
+  size: number;
+  trial: RecipeInput[];
+  after?: Id&lt;studies&gt;;
+}
+// WorkshopDef gains: study?: Id&lt;studies&gt;; broughtBy?: Id&lt;skills&gt;[]
+// RecipeDef  gains: study?: Id&lt;studies&gt;</pre>
+  <p>Validation, added to step 2 of the pipeline:</p>
+  <ul>
+    <li>every <code>study</code>, <code>after</code>, <code>at</code> and skill reference resolves;</li>
+    <li>a study is named by exactly one workshop row or by at least one recipe row, never both;</li>
+    <li>a recipe's study is done <code>at</code> that recipe's workshop;</li>
+    <li>a workshop's study is done <code>at</code> a workshop with no study (this is what keeps the tree flat);</li>
+    <li><code>after</code> names a study at the same workshop and makes no cycle;</li>
+    <li>every trial input is something the pipeline can already check a recipe input for.</li>
+  </ul>
+  <p><code>studies</code> joins the Tables list, and its 66 rows go at the end of <code>rowOrder</code> as new rows do.</p>
+
+  <h3>03-content/jobs.md and 11 Jobs and labor</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>id</th><th>name</th><th>labor</th><th>skill</th><th>target</th><th>workTile</th><th>baseTicks</th><th>tool</th><th>xp</th><th>interruptible</th></tr></thead>
+      <tbody><tr><td><code>study</code></td><td>Study (trial)</td><td>study's labor</td><td>study's skill</td><td>building (workshop)</td><td>workshop</td><td><code>STUDY_TRIAL_TICKS</code></td><td>—</td><td><code>STUDY_TRIAL_XP</code></td><td>yes</td></tr></tbody>
+    </table>
+  </div>
+  <p>11 needs no rule change. Its assignment score already prefers the more skilled worker (<code>− skillLevel × 15</code>), which is what a study wants. The job key is <code>study:${workshopId}:${orderIndex}</code>.</p>
+
+  <h3>14 Buildings and rooms, and command-catalog.md</h3>
+  <ul>
+    <li><code>PlaceBuilding</code>: a workshop type the hall does not know is refused, <code>precondition_failed</code>, "Not worked out yet: it is studied at {a host}." This sits beside the existing refusal "Nothing can be made there yet."</li>
+    <li><code>buildings.ghost</code> returns the same reason.</li>
+    <li>No new rejection code. A workshop already standing is never affected, since nothing becomes unknown.</li>
+  </ul>
+
+  <h3>02 Embark and loadout</h3>
+  <ul>
+    <li><b>§ Arrival</b>, after step 5: the fortress gets its <code>studies</code> state, empty. The bringing check then runs on <code>Embarked</code>.</li>
+    <li><b>§ Testing mode</b>: a testing fortress has no <code>studies</code> state and knows everything, like its other lifted limits.</li>
+    <li><b>§ Player-facing</b>: a skill at <code>CRAFT_KNOWN_LEVEL</code> that brings a workshop says so beside its bar; the Dwarves tab lists what the party brings; each preset in the Presets menu names what it brings.</li>
+    <li><b>Presets</b>: unchanged. Balanced brings nothing, Miner's Guild the wood furnace, smelter and mechanic's, Farmstead nothing, Warband the forge.</li>
+  </ul>
+
+  <h3>21 Immigration</h3>
+  <p><b>§ Composition, step 1</b> gains six professions. Each needs a main and a second skill:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Profession</th><th>Main skill</th><th>Second skill</th><th>Brings, at 5</th></tr></thead>
+      <tbody>
+        <tr><td><code>crafter</code></td><td>crafting</td><td>masonry</td><td>craftsdwarf's</td></tr>
+        <tr><td><code>potter</code></td><td>pottery</td><td>crafting</td><td>kiln</td></tr>
+        <tr><td><code>gem_cutter</code></td><td>gem_cutting</td><td>crafting</td><td>jeweler's</td></tr>
+        <tr><td><code>butcher</code></td><td>butchery</td><td>tanning</td><td>butcher's</td></tr>
+        <tr><td><code>animal_trainer</code></td><td>animal_training</td><td>animal_care</td><td>kennel</td></tr>
+        <tr><td><code>leatherworker</code></td><td>leatherworking</td><td>tanning</td><td>leatherworks</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>The existing <code>smith</code>, <code>mechanic</code> and <code>weaver</code> bring the forge, the mechanic's and the loom. The tannery, the clothier and the furnaces are a migrant's second skill at most, which never reaches 5, so they come by study or at embark.</li>
+    <li><b>This shifts every wave.</b> Coverage goes from 12 professions to 18 and uncovered ones are drawn three times as often, so a young hall gets more crafters and fewer miners and farmers than today. It needs a measured run before it is kept.</li>
+    <li><b>§ Arrival</b>: no rule change; 12 consumes <code>ImmigrantsArrived</code>. The log line for a brought workshop follows the wave's own line.</li>
+  </ul>
+
+  <h3>24 UI and input</h3>
+  <ul>
+    <li><b>§ Playground</b>: knows everything.</li>
+    <li><b>§ Graphical layouts</b>: a study row in the Build tool and the Workshop panel is a two-line row with the picture of what it opens; a study order in Orders is a card with a bar. See part 3.</li>
+    <li>No new panel and no new panel key. One new key in the Workshop panel context: <code>[t]</code> orders the selected study.</li>
+  </ul>
+
+  <h2><span class="num">6</span>Strings, hints and milestones</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>Text</th></tr></thead>
+      <tbody>
+        <tr><td><code>announce.study_completed.workshop</code></td><td>"{dwarf} has worked out the {workshop} at the {host}. The hall can now build one." (alert)</td></tr>
+        <tr><td><code>announce.study_completed.recipes</code></td><td>"{dwarf} has worked out {study} at the {workshop}: {recipes}." (alert)</td></tr>
+        <tr><td><code>announce.workshop_brought</code></td><td>"{dwarf} knows {skill}. The hall can now build {workshop}." (alert)</td></tr>
+        <tr><td><code>ui.build.to_work_out</code></td><td>"To work out"</td></tr>
+        <tr><td><code>ui.build.study_cost</code></td><td>"{n|1 trial|{n} trials} · {stuff} each ({stock})"</td></tr>
+        <tr><td><code>ui.build.study_more</code></td><td>"{n} more: nothing to try them with yet"</td></tr>
+        <tr><td><code>ui.study.explain</code></td><td>"A trial uses {stuff} and adds {points}. {dwarf} would need {n|1 more|{n} more}."</td></tr>
+        <tr><td><code>ui.order.study</code></td><td>"Study: {study}"</td></tr>
+        <tr><td><code>ui.order.unknown_recipe</code></td><td>"{recipe}: worked out at {workshop} ({study})"</td></tr>
+        <tr><td><code>ui.embark.brings</code></td><td>"brings the {workshop}"</td></tr>
+        <tr><td><code>ui.embark.party_brings</code></td><td>"The party brings"</td></tr>
+        <tr><td><code>ui.embark.would_bring</code></td><td>"at {level}: the {workshop}"</td></tr>
+        <tr><td><code>ui.build.order_study</code></td><td>"[Enter] work it out"</td></tr>
+        <tr><td><code>reject.workshop_unknown</code></td><td>"Not worked out yet: it is studied at {host}."</td></tr>
+        <tr><td><code>reject.recipe_unknown</code></td><td>"Not worked out yet."</td></tr>
+        <tr><td><code>reject.study_ordered</code></td><td>"Already being worked out at {workshop}."</td></tr>
+        <tr><td><code>reject.study_after</code></td><td>"{study} must be worked out first."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>id</th><th>Trigger</th><th>Text</th></tr></thead>
+      <tbody>
+        <tr><td><code>hint_study</code></td><td>a starting workshop stands, a study there can run, and no study has ever been ordered; hourly from day 2</td><td>"Your crafters can work out other workshops at the ones you have. Build [b] lists what they can try now."</td></tr>
+        <tr><td><code>hint_butcher_unknown</code></td><td>a corpse that could be butchered lies on the map and the butcher's shop is not known</td><td>"A kill lies unbutchered. A butcher's shop is worked out at the kitchen, from kills or fish."</td></tr>
+        <tr><td><code>hint_study_skill</code></td><td>the first <code>StudyCompleted</code></td><td>"{dwarf} needed {n} trials. A dwarf with more of the craft needs fewer, and one at level 5 brings the workshop outright."</td></tr>
+        <tr><td><code>m_study</code></td><td>the first <code>StudyCompleted</code></td><td>"The hall first worked out a craft."</td></tr>
+        <tr><td><code>m_benches</code></td><td>every workshop type is known</td><td>"The hall knew every workshop."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>One thought in <code>personality-and-thoughts.md</code>: <code>worked_out_craft</code>, "I worked out something new for the hall.", a middling good thought for the dwarf who made the last trial.</p>
+
+  <h2><span class="num">7</span>The site check, and what it changed</h2>
+  <p>I checked every starting workshop and every workshop study against the spec's site types, the four presets, the embark catalog and the first year's caravans. <b>The four starting workshops can be built on every site:</b> every preset carries five logs and barrels of drink, the wagon gives three more logs, and the mason makes a table of stone. A wetland must dig four levels to reach rock first, as it must today.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Study</th><th>Problem with the trial I had drawn</th><th>Trial now</th></tr></thead>
+      <tbody>
+        <tr><td>Butcher's</td><td>No preset carries raw meat or fish; a kill waits for a butcher's that does not exist yet. The loop was closed.</td><td>1 corpse, raw meat or raw fish. Three kills or three fish at no skill.</td></tr>
+        <tr><td>Kennel</td><td>The same loop.</td><td>1 meal, raw meat or raw fish. Every preset carries meals.</td></tr>
+        <tr><td>Smokehouse</td><td>Needed a log as well; logs are scarce on treeless sites.</td><td>1 raw meat or raw fish.</td></tr>
+        <tr><td>Kiln</td><td>No clay or sand on Glasslands, alpine, tundra, taiga or serene vale. On Glasslands this also took away the magma kiln the spec promises "from its first days".</td><td>1 clay or sand load, or 1 stone block.</td></tr>
+        <tr><td>Loom</td><td>Needed a log, and flax as a plant; flax and reed do not grow on Glasslands or alpine sites.</td><td>1 fiber, raw wool, reed or thread.</td></tr>
+        <tr><td>Clothier</td><td>The same.</td><td>1 cloth, thread, fiber, raw wool or reed.</td></tr>
+        <tr><td>Leatherworks</td><td>Raw hide comes only from butchering.</td><td>1 raw hide or leather piece. The catalog sells leather.</td></tr>
+        <tr><td>Laboratory</td><td>Glowcap grows only in the first cavern or under a lamp.</td><td>2 glowcap or 1 brimstone.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>What still waits on the world, by design.</b> The tannery waits for a hide, the loom for something to spin, the smelter for ore, the forge for a bar, the jeweler's and the runeforge for a gem. In each case the workshop would have nothing to do without that stuff, so the wait costs nothing that the hall has today. On a site with no fiber at all (Glasslands, alpine, or a dry site with a party that brought no flax seed) the loom waits for a caravan, a cavern or a migrant weaver.</p>
+  <p><b>Two costs worth knowing.</b></p>
+  <ul>
+    <li><b>The butcher's costs three kills</b> for a party with no butchery, unless the hall fishes. A kill above size 100 (a bear, an elk, a wild horse) is still dressed in the field and gives meat and a hide with no shop (09, field butchering). The alternative is to make the butcher's a fifth starting workshop.</li>
+    <li><b>On a treeless site the carpenter's studies spend logs.</b> The bowyer and the wood furnace take a log a trial out of eight on the map. Neither workshop has work without logs, so I left them.</li>
+  </ul>
+  <p class="cite">The stone bed was already the treeless hall's bed and stays open. I found nothing in <code>00-vision</code> that promises every workshop on every site.</p>
+
+  <h2><span class="num">8</span>Tests</h2>
+  <ul>
+    <li><b>Existing tests do not move.</b> The scenario runner builds worlds through <code>EmbarkSpec</code> and <code>TestWorld</code> helpers, not the embark screen. Such a world has no <code>studies</code> state, knows everything and serializes as it does today, so no golden world hash changes. This follows the precedent of <code>FortressState.testing</code>, which is absent in a normal fortress for the same reason.</li>
+    <li><b>Scenario option</b> <code>studies?: boolean</code> (default false) gives a world the empty study state. Helpers: <code>w.completeStudy(id)</code>, <code>w.studyPoints(id)</code>.</li>
+    <li><b>An old-save test</b>, as the save format asks for any new field: a save with no <code>studies</code> loads and can place every workshop.</li>
+  </ul>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>New scenario</th><th>Proves</th></tr></thead>
+      <tbody>
+        <tr><td><code>st_four_benches</code></td><td>A Balanced embark can place the four and is refused the other 18, each with its host named.</td></tr>
+        <tr><td><code>st_work_out_workshop</code></td><td>Three trials of stone at a mason's by an unskilled dwarf make the craftsdwarf's known; the order goes; the stones are gone.</td></tr>
+        <tr><td><code>st_skill_counts</code></td><td>Mechanics 3 needs four trials where no skill needs six; the more skilled dwarf takes the job.</td></tr>
+        <tr><td><code>st_brought_at_embark</code></td><td>Each preset knows exactly the workshops in section 5; a dwarf at mechanics 5 brings the mechanic's.</td></tr>
+        <tr><td><code>st_brought_by_migrant</code></td><td>A wave with a weaver at 6 makes the loom known, announces it, and removes a loom study in progress.</td></tr>
+        <tr><td><code>st_recipe_study</code></td><td>An unknown recipe is refused; its study opens exactly its recipes; <code>after</code> is enforced; points survive the worker's death and the workshop's removal.</td></tr>
+        <tr><td><code>st_sites</code></td><td>On a Glasslands, a tundra and a desert site, each of the 18 workshop studies has a trial the hall can supply or the spec's stated reason why not.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>To measure before the numbers are kept:</b> a three-year Balanced timeline with studies on, for the day each workshop opens, the stuff spent on trials, and how many workshops migrants bring with the six professions added.</p>
+
+  <h2><span class="num">9</span>Left out, and noticed on the way</h2>
+  <ul>
+    <li><b>Left out:</b> hiding Build rows and recipes the hall has never held the stuff for (needs a new "ever held" record in 13); masters bringing recipe studies; caravan patterns and vault carvings as sources of points.</li>
+    <li><b>To check when the spec text is written:</b> whether the Thane's whim (10) or a caravan request can ask for an item whose recipe is not yet known. It should choose among known recipes.</li>
+    <li><b>Noticed in the spec, not part of this change:</b> 02 § Presets says Warband brings three war dogs and the catalog says two; <code>data-model.md</code> lists a <code>Workshop</code> component that differs from 12 § State, and its <code>FortressState</code> omits <code>testing</code>; <code>player-experience.md</code> still says five hints and a first wave in year 2.</li>
+  </ul>
+  <div class="callout ask">
+    <p><b>Suggested split when you want it built:</b> (1) spec text and content tables; (2) the system, with the seven scenarios, everything-known as the default for tests; (3) the Build tool, Workshop panel and Orders in both modes; (4) embark and immigration; (5) the hint pass and the tutorial; (6) the measured three-year run and the numbers.</p>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four Benches</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    --screen: #1b1814; --screen-fg: #d9d2c4; --screen-dim: #8c8475; --screen-key: #e0a252; --screen-new: #8cc083;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820; --screen: #0f0d0a;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .eyebrow { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .callout { background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 16px 0; }
+  .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+  .ask { background: var(--accent-soft); }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; white-space: nowrap; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 11px 14px 11px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 11px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+
+  /* the flat tree */
+  .hosts { display: grid; gap: 10px; margin: 14px 0 10px; }
+  .host { display: grid; grid-template-columns: 150px 1fr; gap: 12px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; align-items: start; }
+  .host .root { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 10px; }
+  .host .root b { font-family: ui-monospace, Menlo, Consolas, monospace; display: block; }
+  .host .root small { color: var(--muted); font-size: 12px; display: block; line-height: 1.35; margin-top: 2px; }
+  .kids { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--rule); border-radius: 6px; padding: 5px 9px; font-size: 13px; background: var(--bg); line-height: 1.3; min-width: 128px; }
+  .chip b { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  .chip small { display: block; color: var(--muted); font-size: 11.5px; }
+  .chip .sz { float: right; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--muted); margin-left: 8px; }
+  .chip.dw { border-left: 3px solid var(--ok); }
+  .key { font-size: 13px; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .key i { display: inline-block; width: 3px; height: 12px; background: var(--ok); margin-right: 6px; vertical-align: -1px; }
+
+  .verdicts { display: grid; gap: 10px; margin: 14px 0; }
+  .verdict { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 16px 6px; }
+  .verdict h3 { margin: 0 0 6px; font-size: 15px; }
+  .tag { font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 2px 7px; margin-left: 8px; vertical-align: 1px; white-space: nowrap; }
+  .tag.yes { background: var(--ok); color: var(--panel); }
+  .tag.care { border: 1px solid var(--warn); color: var(--warn); }
+
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(410px, 1fr)); gap: 12px; margin: 14px 0 8px; align-items: start; }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 12px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.4; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .rec { display: block; margin-top: 4px; color: var(--ok); }
+  .rec::before { content: "Recommended: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 14px; }
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .host { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-14 · option B, made flat</div>
+  <h1>Four Benches</h1>
+  <p class="lede">A new hall can build four workshops: the carpenter's, the mason's, the kitchen and the still. Each of the other 18 is opened in one of two ways. A dwarf works it out at one of the four, in a single study with no chain behind it. Or a dwarf who already knows the craft arrives, as a settler or a migrant, and brings the workshop with them.</p>
+  <div class="tiles">
+    <div class="tile"><div class="v">4</div><div class="k">workshops on the Build menu on day 1, against 25 today</div></div>
+    <div class="tile"><div class="v">29</div><div class="k">recipes that can be ordered on day 1, against 277</div></div>
+    <div class="tile"><div class="v">18</div><div class="k">workshops to open, each one study from a starting bench</div></div>
+    <div class="tile"><div class="v">13</div><div class="k">of them a skilled dwarf can bring instead</div></div>
+  </div>
+  <p class="meta">Follows <a href="2026-12-14-studies-at-the-bench.html">Studies at the Bench</a>, whose rule for studying recipes inside a workshop (48 studies, 172 recipes) stands unchanged and is not repeated here. This design covers how workshops themselves open. It includes your three moves: the kitchen opens the butcher's and the kennel, the mason's opens the craftsdwarf's. Sizes and rates are first guesses from the spec's constants; nothing is measured. No spec, code or backlog is changed.</p>
+
+  <div class="callout"><p><b>Detailed design:</b> <a href="2026-12-14-four-benches-spec-changes.html">spec changes</a>, <a href="2026-12-14-four-benches-tables.html">content tables</a>, <a href="2026-12-14-four-benches-mockups.html">mock-ups</a>. They supersede this page where they differ: eight trials changed after a check against the site types (no preset carries raw meat or fish, so the butcher's trial takes a kill), the sizes are 30, 60, 100 and 150, and bone splints and crutches moved to the mason's.</p></div>
+
+  <h2><span class="num">1</span>The flat tree</h2>
+  <p>Every locked workshop hangs directly from a starting one. The host is chosen by what the workshop works: wood, thread and charcoal at the carpenter's, stone and metal at the mason's, beasts and food at the kitchen, mixtures at the still.</p>
+  <div class="key"><span><i></i>a dwarf with this craft at level 5 brings the workshop</span><span>the number is the study's size; the last line is what one trial uses up</span></div>
+  <div class="hosts">
+    <div class="host">
+      <div class="root"><b>Carpenter's</b><small>open on day 1 · 12 recipes</small><small>hosts 4 studies</small></div>
+      <div class="kids">
+        <span class="chip"><span class="sz">60</span><b>Bowyer</b><small>carpentry</small><small>1 log</small></span>
+        <span class="chip dw"><span class="sz">60</span><b>Loom</b><small>weaving</small><small>1 log + 1 flax or reed</small></span>
+        <span class="chip dw"><span class="sz">60</span><b>Clothier</b><small>clothesmaking</small><small>1 flax, reed or wool</small></span>
+        <span class="chip dw"><span class="sz">60</span><b>Wood furnace</b><small>smelting</small><small>1 log</small></span>
+      </div>
+    </div>
+    <div class="host">
+      <div class="root"><b>Mason's</b><small>open on day 1 · 14 recipes</small><small>hosts 7 studies</small></div>
+      <div class="kids">
+        <span class="chip dw"><span class="sz">30</span><b>Craftsdwarf's</b><small>crafting</small><small>1 stone</small></span>
+        <span class="chip dw"><span class="sz">60</span><b>Mechanic's</b><small>mechanics</small><small>1 stone</small></span>
+        <span class="chip dw"><span class="sz">60</span><b>Kiln</b><small>pottery</small><small>1 clay or sand</small></span>
+        <span class="chip dw"><span class="sz">60</span><b>Jeweler's</b><small>gem cutting</small><small>1 rough gem</small></span>
+        <span class="chip dw"><span class="sz">100</span><b>Smelter</b><small>smelting</small><small>1 ore</small></span>
+        <span class="chip dw"><span class="sz">100</span><b>Forge</b><small>any smithing craft</small><small>1 bar</small></span>
+        <span class="chip"><span class="sz">100</span><b>Runeforge</b><small>runesmithing</small><small>1 bar + 1 rough gem</small></span>
+      </div>
+    </div>
+    <div class="host">
+      <div class="root"><b>Kitchen</b><small>open on day 1 · 2 recipes</small><small>hosts 6 studies</small></div>
+      <div class="kids">
+        <span class="chip dw"><span class="sz">30</span><b>Butcher's</b><small>butchery</small><small>1 meat or fish</small></span>
+        <span class="chip"><span class="sz">30</span><b>Farmer's workshop</b><small>farming</small><small>1 plant</small></span>
+        <span class="chip dw"><span class="sz">60</span><b>Kennel</b><small>animal training</small><small>1 meat or fish</small></span>
+        <span class="chip"><span class="sz">60</span><b>Smokehouse</b><small>cooking</small><small>1 meat or fish + 1 log</small></span>
+        <span class="chip dw"><span class="sz">60</span><b>Tannery</b><small>tanning</small><small>1 raw hide</small></span>
+        <span class="chip dw"><span class="sz">60</span><b>Leatherworks</b><small>leatherworking</small><small>1 raw hide</small></span>
+      </div>
+    </div>
+    <div class="host">
+      <div class="root"><b>Still</b><small>open on day 1 · 1 recipe</small><small>hosts 1 study</small></div>
+      <div class="kids">
+        <span class="chip"><span class="sz">100</span><b>Laboratory</b><small>alchemy</small><small>2 glowcap</small></span>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li><b>No study waits on another study.</b> The only order left is what the hall holds. Trials use raw stuff wherever I could arrange it: the leatherworks is studied from a raw hide, not from leather, so it does not wait for the tannery.</li>
+    <li><b>Two exceptions, on purpose.</b> The forge's trial takes a bar and the runeforge's a bar and a gem. Bars can be smelted, bought or brought (Balanced brings five), and a forge with no bars has nothing to do anyway.</li>
+    <li><b>The world still paces the deep ones.</b> The laboratory needs glowcap from the first cavern, the jeweler's a gem, the smelter an ore. The forge still needs its anvil to be built.</li>
+    <li><b>The three magma variants</b> show when their plain workshop is open and magma has been seen.</li>
+  </ul>
+
+  <h2><span class="num">2</span>Working a workshop out</h2>
+  <ol class="steps">
+    <li><b>The player orders the study at its host</b>, like a work order. The host must be built and the hall must hold the trial's stuff.</li>
+    <li><b>A dwarf with the new craft's labor makes trials at the host's bench.</b> Each trial uses up its stuff and makes nothing.</li>
+    <li><b>A trial adds 10 points, and 2 more for each level the dwarf has in the new craft.</b> So the cook's helper with butchery 2 works the butcher's out faster than the master cook with none. The trial gives experience in the new craft, which makes that dwarf the hall's first hand at it.</li>
+    <li><b>At 100% the workshop is on the Build menu for good</b>, with its starting recipes. Progress belongs to the hall: it survives the dwarf's death and the host being taken apart.</li>
+  </ol>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Trials needed</th><th class="n">a trial adds</th><th class="n">quick (30)</th><th class="n">plain (60)</th><th class="n">deep (100)</th></tr></thead>
+      <tbody>
+        <tr><td>No skill in the craft</td><td class="n">10</td><td class="n">3</td><td class="n">6</td><td class="n">10</td></tr>
+        <tr><td>Level 2</td><td class="n">14</td><td class="n">3</td><td class="n">5</td><td class="n">8</td></tr>
+        <tr><td>Level 3, a preset's second skill</td><td class="n">16</td><td class="n">2</td><td class="n">4</td><td class="n">7</td></tr>
+        <tr><td>Level 5 or more</td><td colspan="4">the workshop is already open, by the rule in section 3; for the five it cannot bring, 2, 3 and 5 trials</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Three are quick because a first-year hall is expected to have them within its first weeks: the craftsdwarf's, the butcher's and the farmer's workshop. Working out all 18 with unskilled dwarves is 115 trials, about 29 days of bench time spread over four benches and several years.</p>
+
+  <div class="screens">
+    <div class="screen"><div class="cap">Build menu, day 1 (Balanced)</div>
+<pre><span class="k">Build › Workshops</span>
+
+ <span class="k">c</span> Carpenter's workshop  2 logs
+ <span class="k">m</span> Mason's workshop      2 stone
+ <span class="k">k</span> Kitchen               1 table + 1 stone <span class="d">(no table)</span>
+ <span class="k">s</span> Still                 1 barrel + 1 stone <span class="d">(no barrel)</span>
+
+ <span class="d">Can be worked out now</span>
+   Craftsdwarf's   <span class="d">at the mason's · 3 stone</span>
+   Mechanic's      <span class="d">at the mason's · 4 stone</span>
+   Wood furnace    <span class="d">at the carpenter's · 6 logs</span>
+   Bowyer          <span class="d">at the carpenter's · 3 logs</span>
+   <span class="d">14 more, when the hall holds their stuff</span></pre>
+    </div>
+    <div class="screen"><div class="cap">Mason's workshop, day 3</div>
+<pre><span class="k">Mason's workshop</span>        <span class="d">Kadol Ironvein, mason 5</span>
+
+<span class="d">Make</span>
+ 1 Blocks             ●
+ 2 Table              ●
+ 3 Door               ●
+   <span class="d">11 more</span>
+
+<span class="d">Studies</span>
+ <span class="k">a</span> Fittings           <span class="d">60 · trial: 1 stone</span>
+ <span class="k">b</span> Statuary           <span class="d">150 · trial: 3 stone</span>
+
+<span class="d">Workshops to work out</span>
+ <span class="k">A</span> Craftsdwarf's      <span class="g">[======....] 66%</span>
+ <span class="k">B</span> Mechanic's         <span class="d">60 · trial: 1 stone · mechanics</span>
+   <span class="d">5 more, when the hall holds their stuff</span></pre>
+    </div>
+  </div>
+  <p class="cite">The list of locked workshops is folded: it names those whose stuff the hall has held and counts the rest. Otherwise the 18 names would bring back the long list this design removes. In the Build mock-up the stuff is the count for the dwarves the hall has: Kadol's mechanics 3 makes the mechanic's four trials.</p>
+
+  <h2><span class="num">3</span>Dwarves who bring a workshop</h2>
+  <div class="callout">
+    <p><b>The rule.</b> The first time the hall has a dwarf with a workshop's craft at level 5 or more, that workshop opens, whether the dwarf came as a settler, came as a migrant or grew into it. It stays open if the dwarf dies or leaves.</p>
+  </div>
+  <p>Level 5 is not a new number. It is the highest level a settler can be given at embark (<code>EMBARK_SKILL_MAX_PER_SKILL</code>), and it is the level at which the immigration system already counts a profession as covered (<code>COVERAGE_SKILL</code>). So the rule reads: a hall that has the craft has the workshop.</p>
+
+  <h3>Which crafts bring which</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Craft at level 5</th><th>Brings</th><th>Craft at level 5</th><th>Brings</th></tr></thead>
+      <tbody>
+        <tr><td>Crafting</td><td>craftsdwarf's</td><td>Butchery</td><td>butcher's</td></tr>
+        <tr><td>Mechanics</td><td>mechanic's</td><td>Animal training</td><td>kennel</td></tr>
+        <tr><td>Pottery</td><td>kiln</td><td>Tanning</td><td>tannery</td></tr>
+        <tr><td>Gem cutting</td><td>jeweler's</td><td>Leatherworking</td><td>leatherworks</td></tr>
+        <tr><td>Smelting</td><td>wood furnace and smelter</td><td>Weaving</td><td>loom</td></tr>
+        <tr><td>Weapon, armour or metal smithing</td><td>forge</td><td>Clothesmaking</td><td>clothier</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>Five workshops are never brought, only studied.</b> The bowyer and the smokehouse use carpentry and cooking, which every hall starts with, so those crafts say nothing about them. The farmer's workshop uses farming, which every preset has at 5. The laboratory and the runeforge use alchemy and runesmithing, which the spec already keeps out of embark and out of migrant waves (25 runecraft).</p>
+
+  <h3>At embark</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Party</th><th>Brings</th><th class="n">workshops, day 1</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">Balanced</b></td><td>nothing more</td><td class="n">4</td><td>Its mechanics is 3. The plain start, which suits a first fortress.</td></tr>
+        <tr><td><b class="name">Miner's Guild</b></td><td>wood furnace, smelter, mechanic's</td><td class="n">7</td><td>Smelting 5 and mechanics 5. It also carries an anvil and iron bars, so the forge is one study away.</td></tr>
+        <tr><td><b class="name">Farmstead</b></td><td>nothing more</td><td class="n">4</td><td>Its fives are all in the starting crafts and the field.</td></tr>
+        <tr><td><b class="name">Warband</b></td><td>forge</td><td class="n">5</td><td>Armoursmithing 5. It brings no anvil, so the forge is known but cannot be built yet.</td></tr>
+        <tr><td><b class="name">Your own</b></td><td>up to two a dwarf</td><td class="n">4 to 17</td><td>A dwarf has 10 points and the cap is 5. Seven dwarves could bring all 13 and know nothing else.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The last row is the trade the embark screen now offers: a crafter is a miner, a farmer or a soldier the party does not have. It also gives a veteran a way to start wide without a special switch.</p>
+
+  <div class="screens">
+    <div class="screen"><div class="cap">Embark, one dwarf's skills</div>
+<pre><span class="k">Kadol Ironvein</span>                 <span class="d">points left 0</span>
+
+ Masonry      [-] 5 [+]
+ Mechanics    [-] 5 [+]  <span class="g">brings the mechanic's workshop</span>
+
+<span class="d">The party brings</span>
+ Mechanic's workshop     <span class="d">Kadol Ironvein</span>
+<span class="d">The hall starts with</span>
+ Carpenter's, Mason's, Kitchen, Still</pre>
+    </div>
+    <div class="screen"><div class="cap">The log, summer of year 1</div>
+<pre>Three dwarves have come to join the hall.
+ Sigrun Loomwright  <span class="d">weaving 6</span>
+ Dobar Ashbrew      <span class="d">cooking 4</span>
+ Ilsa Deepdelve     <span class="d">mining 3</span>
+<span class="g">Sigrun Loomwright knows weaving. The hall
+can now build a loom.</span>
+
+<span class="d">Later</span>
+<span class="g">Urist Hammerfell has worked out the smelter
+at the mason's. The hall can now build one.</span></pre>
+    </div>
+  </div>
+
+  <h3>Migrants</h3>
+  <p>A migrant's main skill is drawn from 2 to 7, so half of the skilled ones arrive at 5 or more; the second skill is 1 to 3 and never brings anything. <span class="cite">(21 § Composition)</span> The professions table has twelve rows, and only three of them have a locked workshop's craft as the main skill: the smith (forge), the mechanic and the weaver (loom).</p>
+  <ul>
+    <li><b>With today's table</b>, about one adult migrant in seven brings a workshop, and only those three workshops can come.</li>
+    <li><b>With six craft professions added</b> (crafter, potter, gem cutter, butcher, animal trainer, leatherworker), about one in four does, which is one or two workshops in the first year's two waves.</li>
+  </ul>
+  <p>Both figures are my arithmetic for a Balanced hall, not measurements. The pull is strong because the spec draws uncovered professions three times as often as covered ones, so migrants tend to be what the hall lacks. I recommend adding the six rows: without them the feature mostly cannot fire after embark.</p>
+
+  <h2><span class="num">4</span>Your three moves: what I think</h2>
+  <p>I think they are right, and I have drawn the design with them. Four starting workshops is the smallest set that locks no need: wood, stone, food and drink. The downsides, in order of weight:</p>
+  <div class="verdicts">
+    <div class="verdict">
+      <h3>Mason's opens the craftsdwarf's <span class="tag yes">good</span></h3>
+      <ul>
+        <li>Trade goods start a few days later. The first caravan is on day 28, so there is room.</li>
+        <li>On a treeless site the craftsdwarf's holds the stand-ins for needs: baskets for bins, reed rope, bone splints and crutches. There a need sits behind a study. It is a quick one, three stones, but it is the one place this design bends the rule that needs are never locked.</li>
+      </ul>
+    </div>
+    <div class="verdict">
+      <h3>Kitchen opens the butcher's <span class="tag care">good, with one change</span></h3>
+      <ul>
+        <li>This is the riskiest of the three. Without a butcher's, a hunter's kill rots, and no bones, fat or hides reach anything downstream.</li>
+        <li>The kitchen needs a table, so it stands on about day 4 to 10. The first hunt is expected on day 10 to 20. The margin is thin if the player does not know to order the study.</li>
+        <li>The change: the trial takes one meat or fish from the embark food, not a carcass, and the study is quick. I would also add a hint that fires when a carcass lies with no butcher's known.</li>
+        <li>Meat is not a need: plants and the embark stock carry a hall through. So the forgiving rule holds.</li>
+      </ul>
+    </div>
+    <div class="verdict">
+      <h3>Kitchen opens the kennel <span class="tag yes">good</span></h3>
+      <ul>
+        <li>The dogs a party brings cannot be war-trained until the kitchen stands and six trials are done. The first ambush is around day 56, so there is time.</li>
+        <li>A kennel at a kitchen reads slightly oddly. "Feeding a beast to hand" covers it.</li>
+      </ul>
+    </div>
+    <div class="verdict">
+      <h3>Across the whole flat tree <span class="tag care">to watch</span></h3>
+      <ul>
+        <li><b>The mason's is the hub.</b> It hosts 7 of the 18 studies, at the bench that is busiest in the first weeks with blocks, doors and tables. Trials are few, but they queue behind orders. A second mason's costs two stones.</li>
+        <li><b>The default party shows none of the dwarf rule.</b> Balanced brings nothing. That is a calm first fortress, but the feature is invisible unless the embark screen points at it.</li>
+        <li><b>Migrants may give away what research would have earned.</b> With the six professions added I expect one or two free workshops in year one. If that feels like too much, raise the level to 6; settlers then bring nothing and only migrants do.</li>
+        <li><b>Flat means little order.</b> A player can go for the forge on day 2 with Balanced's five bars. Ten unskilled trials would need ten bars, so it does not finish, but nothing explains why metal "comes later" except the materials. I think that is fine and matches how ores already work.</li>
+        <li><b>Two crafts double up.</b> Smelting brings both furnaces at once, and any of three smithing crafts brings the forge. I kept this rather than invent new skills.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2><span class="num">5</span>A Balanced hall's first year, as I expect it</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>When</th><th>What opens</th><th>How</th></tr></thead>
+      <tbody>
+        <tr><td>Day 1 to 3</td><td>carpenter's, mason's, still built; craftsdwarf's</td><td>3 trials of stone at the mason's</td></tr>
+        <tr><td>Day 4 to 10</td><td>kitchen built; butcher's, farmer's workshop</td><td>3 trials each at the kitchen, from the embark food</td></tr>
+        <tr><td>Day 10 to 28</td><td>kennel, and the mechanic's or the bowyer as wanted</td><td>4 to 6 trials each</td></tr>
+        <tr><td>Day 28 and autumn</td><td>perhaps a loom, a forge or a kiln</td><td>a migrant who knows the craft</td></tr>
+        <tr><td>Day 30 to 56</td><td>wood furnace, smelter; tannery and leatherworks once hides come</td><td>6 logs; 10 ore; 6 hides each</td></tr>
+        <tr><td>Spring of year 2</td><td>forge</td><td>bars from the smelter; the Mountainhome's anvil</td></tr>
+        <tr><td>First gem, first cavern</td><td>jeweler's, laboratory, runeforge</td><td>the deep studies</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">Built from the spec's year-one expectation (03 balance), not from a run.</p>
+
+  <h2><span class="num">6</span>What I decided, and what is yours</h2>
+  <p>Decided, so the design holds together; say if any is wrong:</p>
+  <ul>
+    <li>The study uses the <b>new</b> workshop's craft, not the host's. It makes the two ways of opening one idea: skill in the craft, in full or in part.</li>
+    <li>The dwarf rule fires at level 5, checked for every dwarf at every time, not only on arrival.</li>
+    <li>A brought workshop opens with its starting recipes only. Its recipe studies are still to do.</li>
+    <li>Nothing closes again.</li>
+  </ul>
+  <ol class="questions">
+    <li><b>Add the six craft professions to the migrant table?</b> <span class="rec">yes; without them only the forge, the mechanic's and the loom can ever be brought by a migrant.</span></li>
+    <li><b>Keep Balanced plain, or give its mason mechanics 5?</b> <span class="rec">keep it plain, and let the embark screen show "brings" beside any skill at 5.</span></li>
+    <li><b>The butcher's: locked with the cheap trial, or a fifth starting workshop?</b> <span class="rec">locked, with the meat-or-fish trial and the hint.</span></li>
+    <li><b>Should a master also bring recipe studies?</b> A migrant at level 7 could arrive knowing one study of their craft. <span class="rec">not yet; see how often workshops arrive first.</span></li>
+    <li><b>Treeless sites:</b> leave bone splints and reed rope behind the craftsdwarf's study, or move those few recipes to the mason's? <span class="rec">move them; it costs nothing and keeps the rule about needs whole.</span></li>
+  </ol>
+  <div class="callout ask">
+    <p><b>Next, on your word:</b> turn this and the recipe studies into spec changes (12 workshops, 02 embark, 21 immigration, the workshop and recipe tables, the Build menu and workshop panel), with every study's stuff and size written out and checked on the treeless and Glasslands sites, and mock-ups of the panels in both display modes.</p>
+  </div>
+</main>
+</body>
+</html>

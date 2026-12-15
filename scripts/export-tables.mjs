@@ -37,6 +37,7 @@ import {
   exportRecipes,
   exportRoomTiers,
   exportSkills,
+  exportStudies,
   exportZoneTypes,
 } from './lib/export/rules.mjs';
 import {
@@ -132,6 +133,7 @@ function build() {
     zoneTypes: exportZoneTypes(),
     roomTiers: exportRoomTiers(),
     recipes,
+    studies: exportStudies(),
     draughts: exportDraughts(),
     drying: exportDrying(),
     biomes: exportBiomes(),

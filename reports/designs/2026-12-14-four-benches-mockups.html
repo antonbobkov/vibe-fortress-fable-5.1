@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four Benches: mock-ups</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, .eyebrow { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.85em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .nav { font-size: 14px; margin: 0 0 14px; }
+  .nav a { margin-right: 14px; }
+  .pair { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; margin: 16px 0 10px; }
+  .pair figure { margin: 0; }
+  figcaption { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+  .notes { font-size: 14px; }
+
+  /* glyph mode: the game's own UI colours (glyphs-and-colors.md) */
+  .gl { background: #101418; border: 1px solid #556677; padding: 6px 1ch; margin: 0; width: calc(36ch + 2ch + 2px);
+        font-family: "Cascadia Mono", Consolas, ui-monospace, Menlo, monospace; font-size: 13px; line-height: 18px; color: #E0E0E0; white-space: pre; overflow: hidden; }
+  .gl.wide { width: calc(92ch + 2ch + 2px); max-width: 100%; overflow-x: auto; }
+  .gl .k { color: #FFFF55; }
+  .gl .d { color: #808080; }
+  .gl .v { color: #55FFFF; }
+  .gl .g { color: #55FF55; }
+  .gl .b { color: #FF5555; }
+  .gl .r { color: #556677; }
+  .gl .sel { background: #E0E0E0; color: #101418; }
+  .gl .sel .d, .gl .sel .v, .gl .sel .g { color: #101418; }
+
+  /* graphics mode: stone, iron and brass (the gui_* colours) */
+  .gp { width: calc(36ch + 2ch + 8px); font-family: "Cascadia Mono", Consolas, ui-monospace, Menlo, monospace; font-size: 13px; line-height: 18px; color: #eadfc8;
+        background-color: #211E25;
+        background-image: radial-gradient(circle at 20% 10%, rgba(255,230,190,0.04), transparent 60%), repeating-linear-gradient(115deg, rgba(255,255,255,0.012) 0 2px, transparent 2px 7px), repeating-linear-gradient(25deg, rgba(0,0,0,0.05) 0 1px, transparent 1px 5px);
+        border: 1px solid #000; box-shadow: inset 0 0 0 1px #4A505B, inset 0 0 0 2px #000; padding: 6px 1ch 8px; position: relative; }
+  .gp::before, .gp::after { content: ""; position: absolute; top: 4px; width: 4px; height: 4px; border-radius: 50%; background: #9AA3B1; box-shadow: 0 1px 0 #000; }
+  .gp::before { left: 4px; } .gp::after { right: 4px; }
+  .gp .title { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(#2c2832, #17151A); border: 1px solid #000; box-shadow: inset 0 0 0 1px #C9963E; padding: 0 1ch; margin: 2px 0 4px; height: 20px; color: #f0c46a; }
+  .gp .sub { color: #a89c86; }
+  .gp .rule { display: flex; align-items: center; gap: 1ch; color: #a89c86; margin: 4px 0 2px; height: 18px; }
+  .gp .rule::after { content: ""; flex: 1; height: 2px; background: #4A505B; box-shadow: 0 1px 0 #000; }
+  .gp kbd { font: inherit; font-size: 12px; color: #FFB347; background: #17151A; border: 1px solid #000; border-bottom-color: #4A505B; border-radius: 2px; padding: 0 4px; box-shadow: inset 0 1px 2px #000; }
+  .gp .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; margin-bottom: 2px; }
+  .gp .tab { display: flex; gap: 6px; align-items: center; height: 36px; padding: 0 4px; background: linear-gradient(#3a3640, #26232b); border: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255,255,255,0.09); }
+  .gp .tab.on { background: linear-gradient(#5b4422, #33260f); box-shadow: inset 0 0 0 1px #C9963E; color: #f0c46a; }
+  .gp .row { display: grid; grid-template-columns: 36px 1fr; column-gap: 1ch; min-height: 36px; align-items: start; padding: 1px 2px; margin-bottom: 2px; }
+  .gp .row.sel { background: linear-gradient(90deg, rgba(201,150,62,0.34), rgba(201,150,62,0.08)); box-shadow: inset 2px 0 0 #f0c46a; }
+  .gp .row .t { white-space: nowrap; overflow: hidden; }
+  .gp .row .t small { display: block; font-size: 13px; color: #a89c86; }
+  .gp .pic { width: 34px; height: 34px; margin-top: 1px; border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; color: rgba(0,0,0,0.55); font-weight: 700; font-size: 15px; }
+  .gp .pic.wood { background: linear-gradient(135deg, #9a6b3c, #5e3d1e); }
+  .gp .pic.stone { background: linear-gradient(135deg, #8b8f97, #4b4f57); }
+  .gp .pic.fire { background: linear-gradient(135deg, #e08a3a, #7a3414); }
+  .gp .pic.food { background: linear-gradient(135deg, #a9b060, #55602a); }
+  .gp .card { display: grid; grid-template-columns: 36px 1fr; column-gap: 1ch; min-height: 38px; padding: 1px 2px; margin-bottom: 3px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.7), inset 3px 0 0 #C9963E; }
+  .gp .card.off { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.7), inset 3px 0 0 #4A505B; color: #a89c86; }
+  .gp .card.off .pic { filter: grayscale(1) brightness(0.7); }
+  .gp .card.sel { background: linear-gradient(90deg, rgba(201,150,62,0.34), rgba(201,150,62,0.08)); }
+  .gp .card .t small { display: block; font-size: 13px; color: #a89c86; }
+  .gp .bar { display: inline-block; width: 10ch; height: 8px; background: #17151A; border: 1px solid #000; box-shadow: inset 0 1px 2px #000; vertical-align: middle; margin-right: 1ch; }
+  .gp .bar i { display: block; height: 100%; background: linear-gradient(#f0c46a, #C9963E); }
+  .gp .fold { color: #a89c86; padding: 2px 2px 2px calc(36px + 1ch); }
+  .gp .explain { color: #eadfc8; margin: 4px 0; }
+  .gp .acts { display: flex; flex-wrap: wrap; gap: 2px 1.5ch; margin-top: 4px; }
+  .gp .lock { color: #9AA3B1; }
+
+  .log { background: #101418; border: 1px solid #556677; padding: 8px 12px; font-family: "Cascadia Mono", Consolas, ui-monospace, Menlo, monospace; font-size: 13px; line-height: 19px; color: #909090; max-width: 760px; }
+  .log div { margin-bottom: 3px; }
+  .log .alert { color: #FFB700; }
+  .log .hint { color: #909090; }
+  .log .k { color: #FFFF55; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-14 · Four Benches, part 3 of 3</div>
+  <h1>Four Benches: mock-ups</h1>
+  <p class="nav"><a href="2026-12-14-four-benches.html">The design</a><a href="2026-12-14-four-benches-spec-changes.html">Part 1: spec changes</a><a href="2026-12-14-four-benches-tables.html">Part 2: content tables</a></p>
+  <p class="lede">The panels that change, in glyph mode and in graphics mode. Glyph mock-ups keep the spec's 36-column sidebar and its conventions: <code>[k]</code> for a key, <code>●</code> and <code>○</code> for can and cannot, the selected row inverted, actions at the bottom. Graphics mock-ups keep the same words, keys and cells and change only how they are drawn, as 24 § Graphical interface requires.</p>
+  <p class="meta">These are drawn in HTML to show layout and wording, not rendered by the game. The pictures in graphics mode are stand-ins: a coloured tile with a letter where the game would draw the workshop or the item. All scenes are a Balanced hall on day 3, with a carpenter's and a mason's standing, unless the caption says otherwise.</p>
+
+  <h2><span class="num">1</span>Build tool, Workshops</h2>
+  <div class="pair">
+    <figure><figcaption>Glyph mode</figcaption>
+<pre class="gl">Build                            <span class="k">[x]</span>
+<span class="k">[c]</span> Constructions <span class="k">[f]</span> Furniture
+<span class="k">[w]</span> Workshops     <span class="k">[m]</span> Mechanisms
+<span class="k">[t]</span> Traps         <span class="k">[s]</span> Special
+<span class="r">── Workshops ───────────────────────</span>
+ Carpenter's workshop    2 logs <span class="v">(3)</span>
+ Mason's workshop      2 stone <span class="v">(14)</span>
+ Kitchen      1 table+1 stone <span class="v">(1)</span>
+ Still       1 barrel+1 stone <span class="v">(2)</span>
+<span class="r">── To work out ─────────────────────</span>
+<span class="sel">▶Craftsdwarf's workshop     mason's </span>
+<span class="sel">   3 trials · 1 stone each (14)     </span>
+ Mechanic's workshop        mason's
+<span class="d">   4 trials · 1 stone each</span> <span class="v">(14)</span>
+ Kiln                       mason's
+<span class="d">   6 trials · 1 block each</span> <span class="v">(6)</span>
+ Bowyer's workshop      carpenter's
+<span class="d">   3 trials · 1 log each</span> <span class="v">(3)</span>
+ Wood furnace           carpenter's
+<span class="d">   6 trials · 1 log each</span> <span class="v">(3)</span>
+<span class="d"> 13 more: nothing to try them with</span>
+<span class="d">   yet</span>
+<span class="r">────────────────────────────────────</span>
+A crafter makes trials at the
+mason's until it is worked out.
+<span class="k">[Enter]</span> work it out</pre>
+    </figure>
+    <figure><figcaption>Graphics mode</figcaption>
+      <div class="gp">
+        <div class="title"><span>Build</span><kbd>x</kbd></div>
+        <div class="tabs">
+          <div class="tab"><kbd>c</kbd>Constructions</div><div class="tab"><kbd>f</kbd>Furniture</div>
+          <div class="tab on"><kbd>w</kbd>Workshops</div><div class="tab"><kbd>m</kbd>Mechanisms</div>
+          <div class="tab"><kbd>t</kbd>Traps</div><div class="tab"><kbd>s</kbd>Special</div>
+        </div>
+        <div class="rule">Workshops</div>
+        <div class="row"><div class="pic wood">C</div><div class="t">Carpenter's workshop<small>2 logs (3)</small></div></div>
+        <div class="row"><div class="pic stone">M</div><div class="t">Mason's workshop<small>2 stone (14)</small></div></div>
+        <div class="row"><div class="pic food">K</div><div class="t">Kitchen<small>1 table+1 stone (1)</small></div></div>
+        <div class="row"><div class="pic food">S</div><div class="t">Still<small>1 barrel+1 stone (2)</small></div></div>
+        <div class="rule">To work out</div>
+        <div class="row sel"><div class="pic stone">C</div><div class="t">Craftsdwarf's workshop<small>at the mason's</small><small>3 trials · 1 stone (14)</small></div></div>
+        <div class="row"><div class="pic stone">M</div><div class="t">Mechanic's workshop<small>at the mason's</small><small>4 trials · 1 stone (14)</small></div></div>
+        <div class="row"><div class="pic fire">K</div><div class="t">Kiln<small>at the mason's</small><small>6 trials · 1 block (6)</small></div></div>
+        <div class="row"><div class="pic wood">B</div><div class="t">Bowyer's workshop<small>at the carpenter's</small><small>3 trials · 1 log (3)</small></div></div>
+        <div class="row"><div class="pic fire">W</div><div class="t">Wood furnace<small>at the carpenter's</small><small>6 trials · 1 log (3)</small></div></div>
+        <div class="fold">13 more: nothing to try them<br>with yet</div>
+        <div class="rule"></div>
+        <div class="explain">A crafter makes trials at the mason's until it is worked out.</div>
+        <div class="acts"><span><kbd>Enter</kbd> work it out</span></div>
+      </div>
+    </figure>
+  </div>
+  <ul class="notes">
+    <li>The top list holds only what the hall knows: four rows on a new map, against 25 today.</li>
+    <li>"To work out" names a workshop only when its host stands and one trial's stuff is in stock. The count of trials is for the hall's best dwarf at that craft. The rest are one folded line.</li>
+    <li><b>New:</b> <code>[Enter]</code> on a study row places the study order at the host. It is a shortcut for the order one could place at the host's own panel.</li>
+    <li>The material line and <code>[r] rotate</code> show only for a workshop that can be placed, so they are absent while a study row is chosen.</li>
+  </ul>
+
+  <h2><span class="num">2</span>Workshop panel</h2>
+  <div class="pair">
+    <figure><figcaption>Glyph mode</figcaption>
+<pre class="gl">Workshop
+Mason's workshop #1
+Worker: any
+<span class="r">── Recipes ─────────────────────────</span>
+<span class="r">── Blocks ──────────────────────────</span>
+<span class="g">●</span> Blocks
+<span class="r">── Furniture ───────────────────────</span>
+<span class="g">●</span> Table
+<span class="g">●</span> Door
+<span class="d">… 13 more</span>
+<span class="r">── To work out ─────────────────────</span>
+<span class="sel">▶● Craftsdwarf's workshop     20/30 </span>
+ <span class="g">●</span> Mechanic's workshop           <span class="d">60</span>
+ <span class="g">●</span> Kiln                          <span class="d">60</span>
+ <span class="g">●</span> Fittings                      <span class="d">60</span>
+ <span class="g">●</span> Statuary                     <span class="d">150</span>
+ <span class="d">○ Jeweler's workshop · no gem</span>
+ <span class="d">○ Smelter · no ore</span>
+ <span class="d">○ Forge · no bar</span>
+ <span class="d">○ Runeforge · no bar</span>
+<span class="r">── Orders (2) ──────────────────────</span>
+×10 Blocks · in progress
+Study: Craftsdwarf's · 20/30
+<span class="r">────────────────────────────────────</span>
+Lets the hall build a craftsdwarf's
+workshop. A trial uses 1 stone and
+adds 10. Kadol Ironvein would need
+1 more.
+<span class="k">[n]</span> new order  <span class="k">[o]</span> its orders
+<span class="k">[t]</span> work it out  <span class="k">[w]</span> worker
+<span class="k">[f]</span> material
+<span class="k">[S-s]</span> suspend  <span class="k">[x]</span> take apart</pre>
+    </figure>
+    <figure><figcaption>Graphics mode</figcaption>
+      <div class="gp">
+        <div class="title"><span>Workshop</span><kbd>x</kbd></div>
+        <div>Mason's workshop #1</div>
+        <div class="sub">Worker: any</div>
+        <div class="rule">Recipes</div>
+        <div class="card"><div class="pic stone">B</div><div class="t">Blocks<small>1 stone → 2 blocks</small></div></div>
+        <div class="card"><div class="pic stone">T</div><div class="t">Table<small>1 stone</small></div></div>
+        <div class="fold">… 14 more</div>
+        <div class="rule">To work out</div>
+        <div class="card sel"><div class="pic stone">C</div><div class="t">Craftsdwarf's workshop<small><span class="bar"><i style="width:66%"></i></span>20/30 · 1 stone</small></div></div>
+        <div class="card"><div class="pic stone">M</div><div class="t">Mechanic's workshop<small>60 · 1 stone</small></div></div>
+        <div class="card"><div class="pic fire">K</div><div class="t">Kiln<small>60 · 1 clay, sand or block</small></div></div>
+        <div class="card"><div class="pic stone">F</div><div class="t">Fittings<small>60 · 1 stone · 5 recipes</small></div></div>
+        <div class="card off"><div class="pic stone">J</div><div class="t"><span class="lock">▣</span> Jeweler's workshop<small>no gem</small></div></div>
+        <div class="fold">… 4 more</div>
+        <div class="rule">Orders (2)</div>
+        <div class="card"><div class="pic stone">B</div><div class="t">×10 Blocks<small>in progress</small></div></div>
+        <div class="rule"></div>
+        <div class="explain">Lets the hall build a craftsdwarf's workshop. A trial uses 1 stone and adds 10. Kadol Ironvein would need 1 more.</div>
+        <div class="acts"><span><kbd>n</kbd> new order</span><span><kbd>o</kbd> its orders</span><span><kbd>t</kbd> work it out</span><span><kbd>w</kbd> worker</span><span><kbd>f</kbd> material</span><span><kbd>⇧S</kbd> suspend</span><span><kbd>x</kbd> take apart</span></div>
+      </div>
+    </figure>
+  </div>
+  <ul class="notes">
+    <li>The Recipes list holds known recipes only: 16 at a new mason's, against 22 today.</li>
+    <li>"To work out" lists the studies done at this workshop: those that can run now first, then the rest. <code>●</code> means a trial can run now; <code>○</code> names the first thing missing, exactly as a recipe row does. A study under way shows its points; one not begun shows its size.</li>
+    <li>The line under the rule explains the selected study: what it opens, what a trial costs, and how many trials the dwarf who would take it still needs. For a recipe study it lists the recipes it opens.</li>
+    <li><b>New key:</b> <code>[t]</code> orders the selected study. Removing it is the Orders panel's <code>[x]</code>; the points stay.</li>
+    <li>In graphics mode a study is a card like a recipe's, with the picture of what it opens and a brass bar; one that cannot run is grey with the lock, as an unmakeable recipe is.</li>
+  </ul>
+
+  <h2><span class="num">3</span>Orders, and adding an order</h2>
+  <div class="pair">
+    <figure><figcaption>Orders · glyph mode</figcaption>
+<pre class="gl">Orders                           <span class="k">[x]</span>
+<span class="k">[n]</span> new order  all workshops
+<span class="r">── Mason's workshop #1 ─────────────</span>
+ ×10 Blocks · in progress
+<span class="sel">▶Study: Craftsdwarf's · 20/30       </span>
+<span class="r">── Carpenter's workshop #1 ─────────</span>
+ ×3 Bed · in progress
+ Study: Wood furnace · waiting for
+   log <span class="v">(0)</span>
+<span class="r">── Finished ────────────────────────</span>
+<span class="d"> Study: Bowyer's · worked out</span>
+<span class="r">────────────────────────────────────</span>
+Waiting its turn: 2 of 3 trials are
+done. A trial uses 1 stone.
+<span class="k">[p]</span> priority 5
+<span class="k">[x]</span> remove  <span class="k">[S-↑↓]</span> move</pre>
+    </figure>
+    <figure><figcaption>Add order, searching · glyph mode</figcaption>
+<pre class="gl">Orders                           <span class="k">[x]</span>
+Add order
+Find [ <span class="v">plate</span>__________________ ]
+<span class="r">── To work out ─────────────────────</span>
+<span class="sel">▶○ Plate · forge                    </span>
+<span class="d">     after Mail and shield</span>
+ <span class="g">●</span> Mail and shield · forge
+<span class="r">── Not worked out yet ──────────────</span>
+<span class="d">  Breastplate · opens with Plate</span>
+<span class="r">────────────────────────────────────</span>
+Plate opens Breastplate, Greaves and
+Gauntlets. Mail and shield must be
+worked out first.
+<span class="k">[Enter]</span> add <span class="k">[Tab]</span> next <span class="k">[Esc]</span> back</pre>
+    </figure>
+    <figure><figcaption>A study order · graphics mode</figcaption>
+      <div class="gp">
+        <div class="title"><span>Orders</span><kbd>x</kbd></div>
+        <div class="rule">Mason's workshop #1</div>
+        <div class="card"><div class="pic stone">B</div><div class="t">×10 Blocks<small>in progress</small></div></div>
+        <div class="card sel"><div class="pic stone">C</div><div class="t">Study: Craftsdwarf's<small><span class="bar"><i style="width:66%"></i></span>20/30</small></div></div>
+        <div class="rule">Carpenter's workshop #1</div>
+        <div class="card off"><div class="pic fire">W</div><div class="t">Study: Wood furnace<small>waiting for log (0)</small></div></div>
+      </div>
+    </figure>
+  </div>
+  <ul class="notes">
+    <li>A study order sits in its workshop's list with the recipe orders and takes its turn by position and priority. It has no count, mode or material, so those action rows are absent.</li>
+    <li>Add order lists studies under "To work out". A search that matches a recipe the hall does not know shows one dim line that says which study opens it, so a player who types "breastplate" is told where to go.</li>
+  </ul>
+
+  <h2><span class="num">4</span>Embark</h2>
+<pre class="gl wide">Embark at Greenhollow            <span class="k">[1]</span> Dwarves   <span class="k">[2]</span> Supplies   <span class="k">[3]</span> Animals    <span class="k">[p]</span> Presets
+<span class="r">──────────────────────────────┬─────────────────────────────────────────────────────────────</span>
+<span class="sel">▶ Brynja Coldhammer    10/10 </span> <span class="r">│</span> Brynja Coldhammer                      <span class="k">[n]</span> rename
+<span class="sel">   Masonry 5, Mechanics 5    </span> <span class="r">│</span> Female · 41 years                      <span class="k">[r]</span> reroll 25 ☼
+  Ketil Ironvein       10/10  <span class="r">│</span> Stoic · Gregarious · Patient
+   Mining 5, Building 3 +1    <span class="r">│</span> <span class="r">── Skills (points left: 0) ─────────────────── [/] find ─</span>
+  Orm Ashbrow          10/10  <span class="r">│</span> ▶ Mechanics       <span class="k">[-]</span> 5 <span class="k">[+]</span>  <span class="g">brings the mechanic's workshop</span>
+   Farming 5, Brewing 5       <span class="r">│</span>   Masonry         <span class="k">[-]</span> 5 <span class="k">[+]</span>
+  Solveig Deephand     10/10  <span class="r">│</span> <span class="r">── Untrained ────────────────────────────────────────────</span>
+   Cooking 5, Herbalism 3 +1  <span class="r">│</span>   Animal training <span class="k">[-]</span> 0 <span class="k">[+]</span>  <span class="d">at 5: the kennel</span>
+  Halvar Grimshield    10/10  <span class="r">│</span>   Butchery        <span class="k">[-]</span> 0 <span class="k">[+]</span>  <span class="d">at 5: the butcher's shop</span>
+   Medicine 4, Crossbow 3 +1  <span class="r">│</span>   Crafting        <span class="k">[-]</span> 0 <span class="k">[+]</span>  <span class="d">at 5: the craftsdwarf's</span>
+                              <span class="r">│</span>   …
+                              <span class="r">│</span> <span class="r">── The party brings ─────────────────────────────────────</span>
+                              <span class="r">│</span>   Mechanic's workshop <span class="d">· Brynja Coldhammer</span>
+                              <span class="r">│</span> <span class="d">  The hall starts with carpenter's, mason's, kitchen, still</span>
+<span class="r">──────────────────────────────┴─────────────────────────────────────────────────────────────</span>
+<span class="k">[p]</span> Presets
+  Balanced 1,480 ☼        Mining x2·Woodcutting·Masonry·Farming·Cooking·Medicine
+  Miner's Guild           Mining x3·Smelting·Masonry·Brewing·Farming
+<span class="g">     brings the wood furnace, the smelter, the mechanic's workshop</span>
+  Warband                 Axe x2·Crossbow·Armorsmithing·Mining·Farming·Medicine
+<span class="g">     brings the forge</span></pre>
+  <ul class="notes">
+    <li>A skill that brings a workshop says so beside its bar once it is at 5. An untrained skill that could bring one says what it would bring, so the choice is visible before the points are spent. The attribute rows of the real screen are left out here for room.</li>
+    <li>"The party brings" is new and sits under the skills. With Balanced unedited it reads "nothing more".</li>
+    <li>In graphics mode the same rows gain the skill's icon and the workshop's picture beside "brings", as the embark screen already does for skills.</li>
+  </ul>
+
+  <h2><span class="num">5</span>The log</h2>
+  <div class="log">
+    <div class="hint">☼ Your crafters can work out other workshops at the ones you have. Build <span class="k">[b]</span> lists what they can try now.</div>
+    <div class="alert">Kadol Ironvein has worked out the craftsdwarf's workshop at the mason's workshop. The hall can now build one.</div>
+    <div class="hint">☼ Kadol Ironvein needed 3 trials. A dwarf with more of the craft needs fewer, and one at level 5 brings the workshop outright.</div>
+    <div class="hint">☼ A kill lies unbutchered. A butcher's shop is worked out at the kitchen, from kills or fish.</div>
+    <div class="alert">Vigga Pinegate (Farming 5), Sigrun Loomwright (Weaving 6) and Ottar Brightfist have come to join the hall.</div>
+    <div class="alert">Sigrun Loomwright knows weaving. The hall can now build a loom.</div>
+    <div class="alert">Urist Hammerfell has worked out Mail and shield at the forge: Mail shirt, Shield, Metal boots.</div>
+  </div>
+  <ul class="notes">
+    <li>A study that ends and a workshop that is brought are alerts (amber), so they flash and can be clicked to go to the workshop. Trials in between say nothing in the log; the bar in the panel shows them.</li>
+    <li>In graphics mode these are log cards with the amber stripe, and the brought-workshop card carries the dwarf's portrait.</li>
+  </ul>
+</main>
+</body>
+</html>

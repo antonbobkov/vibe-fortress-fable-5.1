@@ -2354,5 +2354,273 @@
   {
     "table": "hints",
     "id": "hint_walk_food"
+  },
+  {
+    "table": "studies",
+    "id": "ws_bowyer"
+  },
+  {
+    "table": "studies",
+    "id": "ws_loom"
+  },
+  {
+    "table": "studies",
+    "id": "ws_clothier"
+  },
+  {
+    "table": "studies",
+    "id": "ws_wood_furnace"
+  },
+  {
+    "table": "studies",
+    "id": "ws_craftdwarf"
+  },
+  {
+    "table": "studies",
+    "id": "ws_mechanic"
+  },
+  {
+    "table": "studies",
+    "id": "ws_kiln"
+  },
+  {
+    "table": "studies",
+    "id": "ws_jeweler"
+  },
+  {
+    "table": "studies",
+    "id": "ws_smelter"
+  },
+  {
+    "table": "studies",
+    "id": "ws_forge"
+  },
+  {
+    "table": "studies",
+    "id": "ws_runeforge"
+  },
+  {
+    "table": "studies",
+    "id": "ws_butcher"
+  },
+  {
+    "table": "studies",
+    "id": "ws_farmers_workshop"
+  },
+  {
+    "table": "studies",
+    "id": "ws_kennel"
+  },
+  {
+    "table": "studies",
+    "id": "ws_smokehouse"
+  },
+  {
+    "table": "studies",
+    "id": "ws_tannery"
+  },
+  {
+    "table": "studies",
+    "id": "ws_leatherworks"
+  },
+  {
+    "table": "studies",
+    "id": "ws_alchemist"
+  },
+  {
+    "table": "studies",
+    "id": "carp_fittings"
+  },
+  {
+    "table": "studies",
+    "id": "carp_animals"
+  },
+  {
+    "table": "studies",
+    "id": "carp_drill"
+  },
+  {
+    "table": "studies",
+    "id": "carp_arms"
+  },
+  {
+    "table": "studies",
+    "id": "mason_fittings"
+  },
+  {
+    "table": "studies",
+    "id": "mason_statuary"
+  },
+  {
+    "table": "studies",
+    "id": "kit_fine"
+  },
+  {
+    "table": "studies",
+    "id": "kit_curing"
+  },
+  {
+    "table": "studies",
+    "id": "kit_soap"
+  },
+  {
+    "table": "studies",
+    "id": "kit_feast"
+  },
+  {
+    "table": "studies",
+    "id": "still_hops"
+  },
+  {
+    "table": "studies",
+    "id": "still_spirits"
+  },
+  {
+    "table": "studies",
+    "id": "bow_crossbow"
+  },
+  {
+    "table": "studies",
+    "id": "bow_fine"
+  },
+  {
+    "table": "studies",
+    "id": "cloth_warm"
+  },
+  {
+    "table": "studies",
+    "id": "cloth_bedding"
+  },
+  {
+    "table": "studies",
+    "id": "craft_carving"
+  },
+  {
+    "table": "studies",
+    "id": "craft_knapping"
+  },
+  {
+    "table": "studies",
+    "id": "craft_chandlery"
+  },
+  {
+    "table": "studies",
+    "id": "craft_wicker"
+  },
+  {
+    "table": "studies",
+    "id": "mech_metal"
+  },
+  {
+    "table": "studies",
+    "id": "kiln_ash"
+  },
+  {
+    "table": "studies",
+    "id": "kiln_glass"
+  },
+  {
+    "table": "studies",
+    "id": "jewel_lamp"
+  },
+  {
+    "table": "studies",
+    "id": "smelt_alloys"
+  },
+  {
+    "table": "studies",
+    "id": "smelt_steel"
+  },
+  {
+    "table": "studies",
+    "id": "forge_blades"
+  },
+  {
+    "table": "studies",
+    "id": "forge_great"
+  },
+  {
+    "table": "studies",
+    "id": "forge_missiles"
+  },
+  {
+    "table": "studies",
+    "id": "forge_mail"
+  },
+  {
+    "table": "studies",
+    "id": "forge_plate"
+  },
+  {
+    "table": "studies",
+    "id": "forge_furniture"
+  },
+  {
+    "table": "studies",
+    "id": "forge_wares"
+  },
+  {
+    "table": "studies",
+    "id": "forge_heavy"
+  },
+  {
+    "table": "studies",
+    "id": "rune_staffs"
+  },
+  {
+    "table": "studies",
+    "id": "rune_burst"
+  },
+  {
+    "table": "studies",
+    "id": "rune_wear"
+  },
+  {
+    "table": "studies",
+    "id": "rune_weapon"
+  },
+  {
+    "table": "studies",
+    "id": "rune_armor"
+  },
+  {
+    "table": "studies",
+    "id": "rune_ammo"
+  },
+  {
+    "table": "studies",
+    "id": "farm_dairy"
+  },
+  {
+    "table": "studies",
+    "id": "leather_armour"
+  },
+  {
+    "table": "studies",
+    "id": "leather_archer"
+  },
+  {
+    "table": "studies",
+    "id": "leather_scale"
+  },
+  {
+    "table": "studies",
+    "id": "lab_sources"
+  },
+  {
+    "table": "studies",
+    "id": "lab_draughts"
+  },
+  {
+    "table": "studies",
+    "id": "lab_deep"
+  },
+  {
+    "table": "studies",
+    "id": "lab_powder"
+  },
+  {
+    "table": "thoughts",
+    "id": "worked_out_craft"
   }
 ]

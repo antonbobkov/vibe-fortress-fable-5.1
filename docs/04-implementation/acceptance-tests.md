@@ -185,6 +185,19 @@ The hauling hint is checked on a delivered `DayPassed`: a backlog above its warn
 | `ws_out_of_reach` | smelter, orders steel then a lignite smelt; iron bar and limestone at hand, the charcoal behind a locked door | the lignite is smelted and the steel skipped ("charcoal out of reach", `WorkshopBlocked { out_of_reach }`), still skipped after `OUT_OF_REACH_RETRY_TICKS`; the door opens → the steel starts in the next tick and is made |
 | `ws_masterwork` | legendary carpenter, 100 beds | ≥ 40 masterworks; `MasterworkCreated`; crafter gets `made_masterwork` |
 
+### Studies (Four Benches)
+
+These scenarios set `studies: true`: the world begins with the empty study state of [`12`](../02-systems/12-workshops-and-professions.md) § Studies. Every other scenario knows every workshop and recipe.
+
+| id | Scenario | Expected |
+|---|---|---|
+| `st_four_benches` | Balanced embark, studies on; place each workshop type | the carpenter's, mason's, kitchen and still are placed; the other 18 workshop types are refused (`precondition_failed`) and each has its study at its host; the party brings none |
+| `st_work_out_workshop` | a mason's, a dwarf with no crafting, 5 stone; order the craftsdwarf's study | three trials by that dwarf, one `StudyCompleted`; the order is gone, 2 stone are left, and a craftsdwarf's workshop may be placed |
+| `st_skill_counts` | a mason's, a dwarf at mechanics 3, a novice off the mechanics labor; order the mechanic's study | the reader gives 4 trials for the mechanic and 6 for the novice; the first trial adds 16; 3–4 trials, all by the mechanic, make it known |
+| `st_brought_at_embark` | each embark preset, studies on | Balanced and Farmstead bring nothing; Miner's Guild brings the wood furnace, the smelter and the mechanic's; Warband brings the forge; one `WorkshopBrought` each |
+| `st_brought_by_migrant` | a carpenter one trial into the loom's study; a weaver at 6 arrives | the loom is known; one `WorkshopBrought` for the weaver; the order goes, the study is done and no trial follows |
+| `st_recipe_study` | a known mason's, a mason at 5, 10 stone | `make_statue` is refused; the statuary's study adds 20 a trial and opens the statue, the bone statue and the mounted skull in at most 8 trials; `make_statue` is then accepted |
+
 Local and global work orders added or edited with a material id hold its index at once and retain the same hash through the first load, a second load and subsequent ticks. Classes, valid indices and null survive unchanged; malformed filters reject before changing an order or its job. A filtered brewing maintain order counts its plant's drink output.
 
 ## 13 Items
@@ -355,4 +368,4 @@ Long fortress fixtures select trade quantities against the integer available off
 
 ## Traceability
 
-Every bullet of the original brief maps to tests: world map (`wg_*`), 3D map and digging (`tr_*`, `pf_*`), water and lava (`fl_*`, `ma_*`), minerals and smelting (`tr_dig_room`, `ws_fuel`, `ws_steel`, `ws_magma`), animals/plants/hunting/gathering/farming/domestication (`an_*`, `pl_*`, `fo_*`), weather and seasons (`we_*`, `fl_freeze`), fighting (`cb_*`), health and medicine (`he_*`), cave monsters and raids (`th_*`), traps and defense (`df_*`, `bd_bridge`, `bd_floodgate`), storage and buildings (`it_*`, `bd_*`), jobs and priorities (`jb_*`), professions (`ws_*`), rooms and comfort (`bd_room_tiers`, `dw_sleep`), happiness without spirals (`mo_*`), embark loadout (`core_*` default embark, embark UI checklist), immigration (`im_*`), caravans (`td_*`), browser controls and ASCII (`rd_*`, `ui_*`).
+Every bullet of the original brief maps to tests: world map (`wg_*`), 3D map and digging (`tr_*`, `pf_*`), water and lava (`fl_*`, `ma_*`), minerals and smelting (`tr_dig_room`, `ws_fuel`, `ws_steel`, `ws_magma`), animals/plants/hunting/gathering/farming/domestication (`an_*`, `pl_*`, `fo_*`), weather and seasons (`we_*`, `fl_freeze`), fighting (`cb_*`), health and medicine (`he_*`), cave monsters and raids (`th_*`), traps and defense (`df_*`, `bd_bridge`, `bd_floodgate`), storage and buildings (`it_*`, `bd_*`), jobs and priorities (`jb_*`), professions (`ws_*`, `st_*`), rooms and comfort (`bd_room_tiers`, `dw_sleep`), happiness without spirals (`mo_*`), embark loadout (`core_*` default embark, embark UI checklist), immigration (`im_*`), caravans (`td_*`), browser controls and ASCII (`rd_*`, `ui_*`).

@@ -116,6 +116,12 @@ interface RecipeDef extends RowBase {
   transform?: true; enchant?: Id<EnchantDef> /* a setting (25): no outputs, input 0 kept and enchanted; every other recipe has at least one output */;
   spoilable?: true; // a low-skill batch can spoil into the `never` draught (25 § Draughts)
 }
+interface StudyDef extends RowBase { // 12 § Studies; workshops-and-recipes.md § Studies
+  at: Id<BuildingDef> /* the host workshop */; skill: Id<SkillDef>[] /* the best level among them counts; one labor */; size: number;
+  trial: RecipeDef['inputs'] /* the inputs one trial uses up */;
+  workshop?: Id<BuildingDef> /* a workshop study: the workshop type it opens */; broughtBy?: Id<SkillDef>[] /* crafts that bring it at CRAFT_KNOWN_LEVEL */;
+  after?: Id<StudyDef> /* a recipe study ordered only once this one is done */; recipes?: Id<RecipeDef>[] /* a recipe study: the recipes it opens */;
+}
 
 // Validation rules:
 // - every materials entry and every nextStage is an existing material;
@@ -208,6 +214,7 @@ Input `match` accepts an item id or item tag, with alternatives joined by `|`; `
 
 - `SpeciesDef.plan` parts must sum `hit` to 100 (parts with hit 0 allowed).
 - `RecipeDef.outputs[].material.from.index` < `inputs.length`.
+- `StudyDef` opens one workshop or at least one recipe, never both; its host is a workshop that is no magma variant, and a workshop study's host is one no study opens; its skills share one labor; each workshop and recipe is opened by at most one study, every recipe it names is made at its host, `after` names a recipe study at the same host with no cycle, and only a workshop study names `broughtBy`.
 - `BuildingDef.pattern` required for footprints larger than 1×1 (except drawbridges).
 - `ThoughtDef.trigger.event` must be an event type in the catalog.
 - `ItemTypeDef.category` has exactly one, two or three segments; every stockpile preset references existing nodes.

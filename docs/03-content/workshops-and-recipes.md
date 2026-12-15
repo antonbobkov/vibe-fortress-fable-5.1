@@ -429,9 +429,94 @@ Every smokehouse recipe burns a fuel: a coal or charcoal bar, or two half fuels.
 | `smoke_meat` | Smoke meat | 5 raw_meat (same material) | 5 cured_meat (from_input) | 150 | no | 6 |
 | `smoke_fish` | Smoke fish | 5 raw_fish (same material) | 5 cured_fish (from_input) | 150 | no | 6 |
 
+## Studies
+
+A fortress knows the workshops and recipes it can build and order ([12](../02-systems/12-workshops-and-professions.md) § Studies). A workshop that no row of the first table opens is known from the start: the carpenter's, the mason's, the kitchen and the still. A recipe that no row of the second table names is known as soon as its workshop is: 106 of the 277. The rest are worked out by a study, or brought by a dwarf who knows the craft.
+
+`at` is the workshop type the study is done at (its magma variant too); `skill` the craft the study uses: the job's labor is its labor, and when the row names several (one labor between them), the worker's highest of them counts; `size` the points that finish the study; `trial` what one trial uses up, written as a recipe's inputs are; `after` a study at the same workshop that must be done first; `opens` the workshop type the study makes known; `recipes` the recipes it makes known, every one of them made at `at`. `brought by`: the crafts that make the workshop known when a dwarf of the fortress has one of them at `CRAFT_KNOWN_LEVEL` (12 § Studies); `—`, a workshop only a study opens.
+
+Every workshop study is done at one of the four starting workshops, picked by what the new workshop works: wood, thread and charcoal at the carpenter's, stone and metal at the mason's, beasts and food at the kitchen, mixtures at the still. No workshop study waits on another. A trial takes something the new workshop works, as raw as can be had: the leatherworks' a raw hide or a leather piece, so it does not wait for the tannery; the butcher's and the kennel's a meal of the embark's own food, so neither waits for a kill. The forge's trial takes a bar and the runeforge's a bar and a gem, as their work does. The sizes are 30 (the three workshops a first-year fortress wants within weeks, and small side studies), 60, 100 (the smelter, the forge, the laboratory, the runeforge, and middle studies) and 150 (the last study of a line). Sizes and trials are *unmeasured*.
+
+### Workshop studies
+
+| id | name | at | opens | skill | size | trial | brought by |
+|---|---|---|---|---|---|---|---|
+| `ws_bowyer` | Bowyer's workshop | `carpenter` | `bowyer` | carpentry | 60 | 1 log | — |
+| `ws_loom` | Loom | `carpenter` | `loom` | weaving | 60 | 1 fiber or wool_raw or reed or thread | weaving |
+| `ws_clothier` | Clothier's shop | `carpenter` | `clothier` | clothesmaking | 60 | 1 cloth or thread or fiber or wool_raw or reed | clothesmaking |
+| `ws_wood_furnace` | Wood furnace | `carpenter` | `wood_furnace` | smelting | 60 | 1 log | smelting |
+| `ws_craftdwarf` | Craftsdwarf's workshop | `mason` | `craftdwarf` | crafting | 30 | 1 raw_stone | crafting |
+| `ws_mechanic` | Mechanic's workshop | `mason` | `mechanic` | mechanics | 60 | 1 raw_stone | mechanics |
+| `ws_kiln` | Kiln | `mason` | `kiln` | pottery | 60 | 1 soil_load or stone_block | pottery |
+| `ws_jeweler` | Jeweler's workshop | `mason` | `jeweler` | gem_cutting | 60 | 1 rough_gem | gem_cutting |
+| `ws_smelter` | Smelter | `mason` | `smelter` | smelting | 100 | 1 ore | smelting |
+| `ws_forge` | Forge | `mason` | `forge` | weaponsmithing, armorsmithing or metalcrafting | 100 | 1 bar | weaponsmithing, armorsmithing or metalcrafting |
+| `ws_runeforge` | Runeforge | `mason` | `runeforge` | runesmithing | 100 | 1 bar + 1 rough_gem | — |
+| `ws_butcher` | Butcher's shop | `kitchen` | `butcher` | butchery | 30 | 1 raw_meat or raw_fish or easy_meal | butchery |
+| `ws_farmers_workshop` | Farmer's workshop | `kitchen` | `farmers_workshop` | farming | 30 | 1 plant_food | — |
+| `ws_kennel` | Kennel | `kitchen` | `kennel` | animal_training | 60 | 1 easy_meal or raw_meat or raw_fish | animal_training |
+| `ws_smokehouse` | Smokehouse | `kitchen` | `smokehouse` | cooking | 60 | 1 raw_meat or raw_fish | — |
+| `ws_tannery` | Tannery | `kitchen` | `tannery` | tanning | 60 | 1 raw_hide | tanning |
+| `ws_leatherworks` | Leatherworks | `kitchen` | `leatherworks` | leatherworking | 60 | 1 raw_hide or leather_piece | leatherworking |
+| `ws_alchemist` | Laboratory | `still` | `alchemist` | alchemy | 100 | 1 glowcap or ore (glowcap, brimstone) | — |
+
+### Recipe studies
+
+| id | name | at | skill | size | trial | after | recipes |
+|---|---|---|---|---|---|---|---|
+| `carp_fittings` | Fittings | `carpenter` | carpentry | 60 | 1 log | — | `make_cabinet_wood`, `make_chest_wood`, `make_hatch_wood` |
+| `carp_animals` | Animal keeping | `carpenter` | carpentry | 60 | 1 log | — | `make_cage_wood`, `make_nest_box`, `make_hive_wood` |
+| `carp_drill` | Drill yard | `carpenter` | carpentry | 60 | 1 log | — | `make_archery_target`, `make_armor_stand_wood`, `make_training_axe`, `make_training_spear`, `make_training_sword`, `make_weapon_rack_wood` |
+| `carp_arms` | Wooden arms | `carpenter` | carpentry | 60 | 1 log | — | `make_bolts_wood`, `make_buckler_wood`, `make_club`, `make_shield_wood`, `make_spike_wood` |
+| `mason_fittings` | Fittings | `mason` | masonry | 60 | 1 raw_stone | — | `make_cabinet_stone`, `make_chest_stone`, `make_floodgate`, `make_hatch_stone`, `make_nest_box_stone` |
+| `mason_statuary` | Statuary | `mason` | masonry | 150 | 1 raw_stone | — | `make_statue`, `make_statue_bone`, `mount_skull` |
+| `kit_fine` | Fine cooking | `kitchen` | cooking | 60 | 2 ingredient | — | `cook_fine_meal`, `cook_lavish_meal` |
+| `kit_curing` | Curing | `kitchen` | cooking | 60 | 1 raw_meat or raw_fish + 1 salt or nitre | — | `salt_meat`, `salt_fish`, `cure_meat_nitre`, `cure_fish_nitre` |
+| `kit_soap` | Soap | `kitchen` | cooking | 30 | 1 tallow | — | `make_soap` |
+| `kit_feast` | Feast | `kitchen` | cooking | 150 | 3 ingredient | `kit_fine` | `cook_feast` |
+| `still_hops` | Hops and honey | `still` | brewing | 60 | 1 plant_food or honey (hops, honey) | — | `brew_hopped`, `brew_mead` |
+| `still_spirits` | Spirits | `still` | brewing | 100 | 5 drink | — | `distill` |
+| `bow_crossbow` | Crossbow | `bowyer` | carpentry | 60 | 1 log | — | `make_crossbow_wood` |
+| `bow_fine` | Fine archery | `bowyer` | carpentry | 60 | 1 log | — | `make_horn_bow`, `set_ammo_fletched`, `set_ammo_fire_tipped` |
+| `cloth_warm` | Warm and padded | `clothier` | clothesmaking | 60 | 1 cloth | — | `make_cloak`, `make_gambeson` |
+| `cloth_bedding` | Bedding | `clothier` | clothesmaking | 60 | 1 cloth | — | `make_bedding`, `make_pillow` |
+| `craft_carving` | Fine carving | `craftdwarf` | crafting | 60 | 1 bone_pile or shell_piece or horn or tusk | — | `craft_shell`, `make_totem`, `make_mug_horn`, `craft_ivory`, `carve_fossil`, `carve_ivory_statue` |
+| `craft_knapping` | Knapping and bone points | `craftdwarf` | crafting | 60 | 1 bone_pile or raw_stone | — | `make_arrows_bone`, `make_bolts_bone`, `knap_dagger_obsidian`, `knap_short_sword_obsidian`, `knap_dagger_bone`, `knap_short_sword_bone` |
+| `craft_chandlery` | Chandlery | `craftdwarf` | crafting | 60 | 1 tallow or beeswax | — | `make_candles_wax`, `make_candles_tallow`, `make_firebrand` |
+| `craft_wicker` | Wickerwork | `craftdwarf` | crafting | 30 | 3 reed | — | `weave_wicker_shield`, `weave_hive` |
+| `mech_metal` | Metal mechanism | `mechanic` | mechanics | 60 | 1 bar | — | `make_mechanism_metal` |
+| `kiln_ash` | Ash and potash | `kiln` | pottery | 30 | 1 log or bone_pile | — | `burn_potash`, `burn_bone_ash`, `crush_fossil` |
+| `kiln_glass` | Glass | `kiln` | pottery | 100 | 2 soil_load (sand) | — | `make_glass_block`, `make_glass_block_potash`, `make_mugs_glass`, `make_lantern` |
+| `jewel_lamp` | Glowstone lamp | `jeweler` | gem_cutting | 60 | 1 rough_gem (glowstone) | — | `make_glowstone_lamp` |
+| `smelt_alloys` | Alloys | `smelter` | smelting | 100 | 1 bar | — | `alloy_bismuth_bronze`, `alloy_brass`, `alloy_bronze`, `alloy_electrum`, `alloy_pewter` |
+| `smelt_steel` | Steel | `smelter` | smelting | 150 | 1 bar (iron) + 1 fuel | — | `alloy_steel`, `make_steel_shell`, `make_steel_bone_ash` |
+| `forge_blades` | Blades and hammers | `forge` | weaponsmithing | 100 | 2 bar | — | `forge_mace`, `forge_short_sword`, `forge_warhammer` |
+| `forge_great` | Great weapons | `forge` | weaponsmithing | 150 | 2 bar | `forge_blades` | `forge_great_axe`, `forge_maul`, `forge_pike` |
+| `forge_missiles` | Missiles | `forge` | weaponsmithing | 60 | 1 bar | — | `forge_arrows`, `forge_bolts`, `forge_crossbow`, `forge_spikes` |
+| `forge_mail` | Mail and shield | `forge` | armorsmithing | 100 | 2 bar | — | `forge_mail_shirt`, `forge_metal_boots`, `forge_shield` |
+| `forge_plate` | Plate | `forge` | armorsmithing | 150 | 2 bar | `forge_mail` | `forge_breastplate`, `forge_gauntlets`, `forge_greaves` |
+| `forge_furniture` | Metal furniture | `forge` | metalcrafting | 100 | 1 bar | — | `forge_cabinet`, `forge_chair`, `forge_chest`, `forge_coffin`, `forge_door`, `forge_floodgate`, `forge_hatch`, `forge_statue`, `forge_table` |
+| `forge_wares` | Metal wares | `forge` | metalcrafting | 60 | 1 bar | — | `forge_barrel`, `forge_bin`, `forge_bucket`, `forge_crafts`, `forge_mug`, `forge_crutch` |
+| `forge_heavy` | Heavy castings | `forge` | metalcrafting | 100 | 2 bar | — | `forge_anvil`, `forge_cage`, `forge_metal_block` |
+| `rune_staffs` | Staffs | `runeforge` | runesmithing | 100 | 1 log + 1 bar | — | `make_staff_garnet`, `make_staff_amethyst`, `make_staff_quartz`, `make_staff_emerald`, `make_staff_sapphire`, `make_staff_ruby`, `make_staff_diamond`, `make_staff_glowstone`, `make_staff_brimstone` |
+| `rune_burst` | Burst rune | `runeforge` | runesmithing | 60 | 1 stone_block | — | `inscribe_burst_rune` |
+| `rune_wear` | Rune-wear | `runeforge` | runesmithing | 100 | 2 rune_vial | — | `make_rune_robe`, `make_circlet` |
+| `rune_weapon` | Weapon settings | `runeforge` | runesmithing | 150 | 2 rune_vial | — | `set_weapon_keen`, `set_weapon_ember`, `set_weapon_rime`, `set_weapon_sure`, `set_weapon_fearsome`, `set_weapon_blaze`, `set_weapon_sunder`, `set_weapon_deep`, `set_weapon_hollowbane`, `set_weapon_venomed`, `set_weapon_ember_gland`, `set_weapon_ember_brimstone` |
+| `rune_armor` | Armour settings | `runeforge` | runesmithing | 150 | 2 rune_vial | — | `set_armor_stout`, `set_armor_emberward`, `set_armor_rimeward`, `set_armor_adamant`, `set_armor_glowing`, `set_armor_wyrmhide`, `set_armor_hollowsight`, `set_armor_calm`, `set_armor_emberward_brimstone` |
+| `rune_ammo` | Ammunition settings | `runeforge` | runesmithing | 60 | 1 rune_vial | — | `set_ammo_ember_ammo`, `set_ammo_rime_ammo`, `set_ammo_seeking`, `set_ammo_ember_ammo_brimstone` |
+| `farm_dairy` | Dairy and honey | `farmers_workshop` | animal_care | 30 | 1 milk or honeycomb | — | `make_cheese`, `press_honeycomb` |
+| `leather_armour` | Leather armour | `leatherworks` | leatherworking | 60 | 1 leather_piece | — | `make_bracers`, `make_cap`, `make_leather_boots`, `make_leather_jerkin`, `make_leggings` |
+| `leather_archer` | Archer's kit | `leatherworks` | leatherworking | 30 | 1 leather_piece | — | `make_quiver`, `make_sling` |
+| `leather_scale` | Scale armour | `leatherworks` | leatherworking | 100 | 2 shell_piece or bone_pile or horn | `leather_armour` | `make_scale_shirt`, `make_scale_skirt` |
+| `lab_sources` | Rune sources | `alchemist` | alchemy | 60 | 2 glowcap | — | `grind_glowstone`, `quench_deepsilver`, `render_ichor` |
+| `lab_draughts` | Draughts | `alchemist` | alchemy | 100 | 1 rune_vial | — | `brew_mending_draught`, `brew_stout_draught`, `brew_quick_draught`, `brew_calm_draught` |
+| `lab_deep` | Deep draughts | `alchemist` | alchemy | 150 | 2 rune_vial | `lab_draughts` | `brew_hollowsight_draught`, `brew_wyrmblood_draught` |
+| `lab_powder` | Blasting powder | `alchemist` | alchemy | 100 | 1 nitre or ore (nitre, brimstone) | — | `grind_powder`, `fill_powder_keg` |
+
+
 ## Recipe counts
 
-Carpenter 29, mason 22, craftsdwarf 26, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 11, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 3 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 277.
+Carpenter 29, mason 22, craftsdwarf 26, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 11, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 3 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 277: 106 known with their workshop, 171 opened by the 48 recipe studies (§ Studies).
 
 ## Time arithmetic
 
