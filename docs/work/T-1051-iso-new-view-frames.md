@@ -156,3 +156,16 @@ Proposal (not done; the code is unchanged):
 - **Spread the base's readying by time, not by a count of layers.** Held frames already weigh their building and drawing by `ISO_HELD_BUILD_MS` and `ISO_HELD_DRAW_MS`. Weigh the base's 32 layers a frame the same way, and the two spikes become ~5–8 frames of the held view's usual cost, with the turn shown about 0.1 s later. That would meet the budget with one rule. Its cost to see first: how much later the turn shows.
 - **Or give a turn its own budget.** A turn is not a steady frame: one comes when the player turns the camera, and the view is held, so nothing on screen moves badly when a frame is late. If the owner prefers the turn to show as soon as it does now, a turn's frames could be judged by their own budget, for example no frame over 33 ms normalised (two display frames at 60 Hz) and at most two frames over 8 ms a turn. Today's frames would meet it (29.4 ms at most). I prefer the first: it keeps one rule, and the delay is small.
 - **The new season's long frames are collections.** Under the rule as written they count. Weigh them by whether the frames' own allocations bring the collections on (t1051-alloc found the page's other work sets when they come), or judge a run of frames after a change on its frames with no major collection in them, as traced.
+
+## Progress (2026-12-14, branch t1051-turn): done
+
+Every case meets the budget under the rule of two runs (the second decision above) on both fixtures, with 0 pixels differing. See the [report](../../reports/audits/2026-12-14-graphics-turn-ready-by-time.md).
+
+- **What made the turn's spikes.** The profile put them in the frame drawn ahead from the base, not in the base's layers. It was drawn twice, once for each time the list is handed over, and the first was thrown away. Each made the new view's creatures' runs on their pages in its midst, and each draw from a page just drawn on waited for it.
+- **The frame ahead once.** The renderer marks the list's last handing (`DrawList.nextShows`), and only that one gets a frame drawn ahead.
+- **The runs first.** Its runs go on their pages first, in frames of their own, as many a frame as any frame makes.
+- **By time.** The base and the frame ahead are drawn in steps, `ISO_READY_STEPS_PER_FRAME` before a frame is timed, then as many as fit in `ISO_READY_DRAW_MS` on the clock (`ISO_READY_STEPS_MIN` to `ISO_READY_STEPS_MAX`). The frames that make the view ready now stay under 6.1 ms normalised.
+- **When the turn shows.** From frame 48 on the faster run, not 41: 0.12 s later. On a slow runner it shows from frame 54.
+- **The budget over two runs.** `twoRunVerdict` (`test/perf/graphics-frame.ts`) and `test/perf/graphics_budget_verdict.test.ts` judge two runs' results. The rule is in performance-budget.md § Rendering budget.
+- **The one-offs left.** On the slow run: the frame that shows a turn (8.52 ms normalised, its first moving pass over the new view) and a new season's frame 51 on the played fixture (8.97).
+- **The new season's long frames.** A trace with allocations found no burst of the new season's own, so nothing was cut.
