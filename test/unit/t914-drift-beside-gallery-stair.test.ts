@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Designation, TileKind } from '@core/map3d';
 import { keepCoal } from '../scenarios/three_years_economy';
-import { setupThreeYearsFortress, threeYearsWorld, type FortressState } from '../scenarios/three_years_fortress';
+import { setupThreeYearsFortress, threeYearsWorldKnowingAll, type FortressState } from '../scenarios/three_years_fortress';
 import type { Gallery } from '../scenarios/three_years_army';
 import type { TestWorld } from '../scenarios/test-world';
 
@@ -13,7 +13,7 @@ import type { TestWorld } from '../scenarios/test-world';
  * the locked line, and 43 died. A drift off the gate's stair no longer comes beside the stairwell.
  */
 function fortressWithSmelter(): { w: TestWorld; state: FortressState; smelter: number } {
-  const w = threeYearsWorld('three-years-p4-2', 4);
+  const w = threeYearsWorldKnowingAll('three-years-p4-2', 4);
   const state = setupThreeYearsFortress(w);
   const site = w.index(state.cx - 4, state.cy + 2, state.hallZ);
   for (let dy = 0; dy < 3; dy += 1) for (let dx = 0; dx < 3; dx += 1) { w.carve(w.map.offset(site, dx, dy, 0), TileKind.Floor); w.discover(w.map.offset(site, dx, dy, 0)); }

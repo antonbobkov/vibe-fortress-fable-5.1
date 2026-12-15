@@ -13,12 +13,12 @@ import type { Quality, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import { answerTheBuilder, FINE_FURNITURE_SPOTS, STATUE_CORNERS } from '../scenarios/three_years_builder_whims';
-import { setupThreeYearsFortress, threeYearsWorld, type FortressState } from '../scenarios/three_years_fortress';
+import { setupThreeYearsFortress, threeYearsWorldKnowingAll, type FortressState } from '../scenarios/three_years_fortress';
 import type { TestWorld } from '../scenarios/test-world';
 
 /** The fortress's halls dug and discovered, with a mason's and a carpenter's built in a room beside them. */
 function fortress(): { w: TestWorld; state: FortressState } {
-  const w = threeYearsWorld('three-years-p0-1', 0);
+  const w = threeYearsWorldKnowingAll('three-years-p0-1', 0);
   const state = setupThreeYearsFortress(w);
   const { cx, cy, hallZ } = state;
   const dig = (x: number, y: number, width: number, height: number): void => {

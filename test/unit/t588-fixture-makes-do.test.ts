@@ -11,12 +11,12 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import type { PlantsReader } from '@systems/plants';
 import type { TradeReader } from '@systems/trade/reader';
-import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { setupThreeYearsFortress, threeYearsWorldKnowingAll } from '../scenarios/three_years_fortress';
 import { checkMakingDo, keepThanesShare, makingDo, makingDoPurchases, MAKING_DO_FROM_DAY } from '../scenarios/three_years_making_do';
 
 describe('T-588 the three-year fortress makes do', () => {
   it('starts on the first day of year 2 and not before', () => {
-    const w = threeYearsWorld('three-years-p2-1', 2);
+    const w = threeYearsWorldKnowingAll('three-years-p2-1', 2);
     const state = setupThreeYearsFortress(w);
     const buildings = w.readers.of<BuildingsReader>('14');
     const trade = w.readers.of<TradeReader>('20');
@@ -44,7 +44,7 @@ describe('T-588 the three-year fortress makes do', () => {
   });
 
   it('sets the spirits the Thane wished for aside, and gives them back when the whim is gone; fine meals rot, and are not set aside', () => {
-    const w = threeYearsWorld('three-years-p0-1', 0);
+    const w = threeYearsWorldKnowingAll('three-years-p0-1', 0);
     const state = setupThreeYearsFortress(w);
     const items = w.readers.of<ItemsReader>('13');
     const dwarves = w.game.world.scheduler.byId('10') as unknown as { whim: { id: string; setTick: number } | null };

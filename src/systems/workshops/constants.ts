@@ -27,4 +27,4 @@ export const CRAFT_KNOWN_LEVEL = 5;
  * arrival (a testing fortress never does); the long fortress runs follow it too. Off: every
  * fortress knows everything.
  */
-export const STUDIES_AT_EMBARK: boolean = false;
+export const STUDIES_AT_EMBARK: boolean = true;

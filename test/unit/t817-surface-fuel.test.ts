@@ -3,7 +3,7 @@ import { C } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { COAL_STOCK, FUEL_SHORT, fuelToHand, keepCoal } from '../scenarios/three_years_economy';
-import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { setupThreeYearsFortress, threeYearsWorldKnowingAll } from '../scenarios/three_years_fortress';
 import type { TestWorld } from '../scenarios/test-world';
 
 /**
@@ -36,7 +36,7 @@ describe('T-817 the three-year script counts the fuel on the smelter\'s side of 
   };
 
   it('a smelter on the surface counts the charcoal on the surface, and smelts the iron ahead of the coal', () => {
-    const w = threeYearsWorld('three-years-p0-3', 0);
+    const w = threeYearsWorldKnowingAll('three-years-p0-3', 0);
     const state = setupThreeYearsFortress(w);
     const buildings = w.readers.of<BuildingsReader>('14');
     const site = surface(w, (t) => buildings.ghost('smelter', t, 0).tiles.every((u) => w.map.kindAt(u) === TileKind.Floor && w.map.hasFlag(u, TileFlag.Outdoor) && buildings.at(u) === 0));
@@ -64,7 +64,7 @@ describe('T-817 the three-year script counts the fuel on the smelter\'s side of 
   }, 120_000);
 
   it('a smelter below counts only the fuel under a roof', () => {
-    const w = threeYearsWorld('three-years-p0-3', 0);
+    const w = threeYearsWorldKnowingAll('three-years-p0-3', 0);
     const state = setupThreeYearsFortress(w);
     const z = state.hallZ - 1;
     const x0 = state.cx - 8, y0 = state.cy + 2;

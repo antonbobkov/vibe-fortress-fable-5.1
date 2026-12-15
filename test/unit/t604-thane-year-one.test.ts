@@ -8,13 +8,13 @@ import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { setupThreeYearsFortress, threeYearsWorldKnowingAll } from '../scenarios/three_years_fortress';
 import { checkMakingDo, makingDo, MAKING_DO_FROM_DAY } from '../scenarios/three_years_making_do';
 import { command } from '../scenarios/script-commands';
 
 describe('T-604 the three-year script answers the Thane in its first year', () => {
   it('fine meals first and a batch of spirits ahead of the brew while the whim stands, and nothing of the strand', () => {
-    const w = threeYearsWorld('three-years-p0-1', 0);
+    const w = threeYearsWorldKnowingAll('three-years-p0-1', 0);
     const state = setupThreeYearsFortress(w);
     const wagon = w.game.arrival!.wagon;
     const dwarves = w.game.world.scheduler.byId('10') as unknown as { whim: { id: string; setTick: number } | null };

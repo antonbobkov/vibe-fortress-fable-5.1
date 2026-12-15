@@ -12,7 +12,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import { whimFacts, whimPossible, whimRows } from '@systems/dwarves/whims';
 import { TestWorld } from '../scenarios/test-world';
-import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { setupThreeYearsFortress, threeYearsWorldKnowingAll } from '../scenarios/three_years_fortress';
 import { checkMakingDo, MAKING_DO_FROM_DAY } from '../scenarios/three_years_making_do';
 
 const Z = 25;
@@ -149,7 +149,7 @@ describe('T-602 a whim the fortress can reach', () => {
 
 describe('T-602 the three-year script answers a lantern and spirits', () => {
   it('a batch of spirits ahead of the brew while the Thane wishes for them; a glass block and a lantern at the kiln', () => {
-    const w = threeYearsWorld('three-years-p0-1', 0);
+    const w = threeYearsWorldKnowingAll('three-years-p0-1', 0);
     const state = setupThreeYearsFortress(w);
     const wagon = w.game.arrival!.wagon;
     const dwarves = w.game.world.scheduler.byId('10') as unknown as { whim: { id: string; setTick: number } | null };
