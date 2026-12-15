@@ -132,8 +132,9 @@ export function giveWaitingOrders(w: TestWorld, apply: (cmd: Command) => Command
  * null for a command that is not of that kind, which `command` applies as ever.
  */
 export function studyInstead(w: TestWorld, cmd: Command): CommandResult | null {
-  const scheduler = w.game.world.scheduler;
-  if (scheduler.byId('12') === undefined) return null;
+  // A stub world (a unit test's fake TestWorld) has no scheduler: it knows everything.
+  const scheduler = w.game?.world?.scheduler as { byId?: (id: string) => unknown } | undefined;
+  if (scheduler?.byId?.('12') === undefined) return null;
   const reader = w.readers.of<WorkshopsReader>('12');
   if (!reader.studying()) return null;
   let row: StudyRow | undefined;
