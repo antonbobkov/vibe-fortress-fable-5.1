@@ -151,6 +151,12 @@ export interface DrawList {
    */
   readonly next?: DrawList;
   /**
+   * With `next`: whether it is handed the last time, its moving pictures as they are now (the renderer
+   * shows the view once the backend has made it ready): a backend draws a frame of it ahead only then,
+   * not for the first handing, whose frame would be drawn again.
+   */
+  readonly nextShows?: boolean;
+  /**
    * Ops of the layers a paced frame went on building (not listed yet) whose tinted frames no layer
    * built had asked for: a backend that makes tinted frames as it draws may make them now, so a layer
    * built over several frames does not make them all in the frame it is first drawn.

@@ -1,6 +1,6 @@
 # Measurement: the graphical map's frames after a view change
 
-**Task:** T-1051, with T-1044, T-1036 and T-1047 · **Date:** 2026-12-09 · **Commits measured:** base `f410ece8` (master; branch `t1051-iso-render-base`), change `a2149edf` (t1051-iso-render) · **Kind:** the frame of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built in Node and built and drawn in Chromium, on GitHub's runners · **Source:** [the T-1051 work file](../../docs/work/T-1051-iso-new-view-frames.md)
+**Task:** T-1051, with T-1044, T-1036 and T-1047 · **Date:** 2026-12-09 · **Commits measured:** base `f410ece8` (master; branch `t1051-iso-render-base`), change `a2149edf` (t1051-iso-render) · **Kind:** the frame of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built in Node and built and drawn in Chromium, on GitHub's runners · **Source:** [the T-1051 work file](../../docs/archive/tasks/T-1051-iso-new-view-frames.md)
 
 ## The answer
 

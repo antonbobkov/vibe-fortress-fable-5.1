@@ -1,6 +1,6 @@
 # Measurement: the graphical map's frame at 4×, drawn again cell by cell
 
-**Tasks:** T-1090, T-1051 · **Date:** 2026-12-10 · **Commits measured:** base `eb3f520b` (master; branch `t1090-frame-4x-base`), change `b981972c` and `5c28f7d2` (t1090-frame-4x) · **Kind:** the frame of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1090 work file](../../docs/archive/tasks/T-1090-iso-frame-at-4x.md), [the T-1051 work file](../../docs/work/T-1051-iso-new-view-frames.md), [the last measurement](2026-12-10-graphics-moving-pass-and-snow.md)
+**Tasks:** T-1090, T-1051 · **Date:** 2026-12-10 · **Commits measured:** base `eb3f520b` (master; branch `t1090-frame-4x-base`), change `b981972c` and `5c28f7d2` (t1090-frame-4x) · **Kind:** the frame of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1090 work file](../../docs/archive/tasks/T-1090-iso-frame-at-4x.md), [the T-1051 work file](../../docs/archive/tasks/T-1051-iso-new-view-frames.md), [the last measurement](2026-12-10-graphics-moving-pass-and-snow.md)
 
 ## The answer
 

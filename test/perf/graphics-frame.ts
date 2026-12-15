@@ -110,6 +110,9 @@ export interface BudgetRow {
   readonly over: number;
   readonly of: number;
   readonly restNormalised: number;
+  /** The frames over the budget normalised: their number (0: the median) and normalised time. */
+  readonly overFrames: readonly { readonly at: number; readonly normalised: number }[];
+  /** Within the budget on this run alone. */
   readonly within: boolean;
 }
 
@@ -118,16 +121,99 @@ export function budgetRows(cases: readonly BudgetCase[], stillMs: number): Budge
   return cases.map((c) => {
     if ('median' in c) {
       const n = normalisedMs(c.median, stillMs);
-      return { name: c.name, raw: c.median, normalised: n, at: 0, over: n > FRAME_BUDGET_MS ? 1 : 0, of: 1, restNormalised: n, within: n <= FRAME_BUDGET_MS };
+      const over = n > FRAME_BUDGET_MS;
+      return { name: c.name, raw: c.median, normalised: n, at: 0, over: over ? 1 : 0, of: 1, restNormalised: n, overFrames: over ? [{ at: 0, normalised: n }] : [], within: !over };
     }
     let at = 0;
     c.frames.forEach((t, k) => {
       if (t > (c.frames[at] as number)) at = k;
     });
     const ns = c.frames.map((t) => normalisedMs(t, stillMs));
-    const over = ns.filter((n) => n > FRAME_BUDGET_MS).length;
+    const overFrames = ns.flatMap((n, k) => (n > FRAME_BUDGET_MS ? [{ at: k + 1, normalised: n }] : []));
     const rest = ns.slice(1).reduce((a, n) => Math.max(a, n), 0);
-    return { name: c.name, raw: c.frames[at] ?? 0, normalised: ns[at] ?? 0, at: at + 1, over, of: ns.length, restNormalised: rest, within: over === 0 };
+    return { name: c.name, raw: c.frames[at] ?? 0, normalised: ns[at] ?? 0, at: at + 1, over: overFrames.length, of: ns.length, restNormalised: rest, overFrames, within: overFrames.length === 0 };
+  });
+}
+
+/** What {@link budgetCases} reads of a fixture's browser result (`graphics-frame-page.ts`'s `PageResult`). */
+export interface BudgetSource {
+  readonly still: { readonly frame: readonly number[] };
+  readonly moved: { readonly frame: readonly number[] } | null;
+  readonly played: { readonly frame: readonly number[] };
+  readonly snowfall: { readonly frame: readonly number[] };
+  readonly playedZoom1: { readonly frame: readonly number[] };
+  readonly playedZoom4: { readonly frame: readonly number[] };
+  readonly turn: readonly number[];
+  readonly level: readonly number[];
+  readonly levelStill: readonly number[];
+  readonly levelUpStill: readonly number[];
+  readonly season: readonly number[];
+}
+
+/** The budget's cases of one fixture's browser result: the steady ones by their median, the runs of frames after a change by every frame. */
+export function budgetCases(r: BudgetSource): BudgetCase[] {
+  return [
+    { name: 'still', median: r.still.frame[0] as number },
+    ...(r.moved === null ? [] : [{ name: 'one item moved a tile each frame', median: r.moved.frame[0] as number }]),
+    { name: 'at 4×', median: r.played.frame[0] as number },
+    { name: 'at 4× in a snowfall', median: r.snowfall.frame[0] as number },
+    { name: 'at 4× at zoom 1', median: r.playedZoom1.frame[0] as number },
+    { name: 'at 4× at zoom 4', median: r.playedZoom4.frame[0] as number },
+    { name: 'after a turn', frames: r.turn },
+    { name: 'after a level down', frames: r.level },
+    { name: 'after a level down from a still view', frames: r.levelStill },
+    { name: 'after a level up from a still view', frames: r.levelUpStill },
+    { name: 'after a new season', frames: r.season },
+  ];
+}
+
+/**
+ * How near two runs' frames over the budget must lie to be the same frame come again: a frame's number
+ * moves by a frame or two from run to run where the work is weighed by time on the game's clock.
+ */
+export const RECUR_FRAMES = 2;
+
+/** A case judged over two runs: the frames over the budget on both (each run's), those on one run alone, and its verdict. */
+export interface TwoRunRow {
+  readonly name: string;
+  /** The frames over on both runs, run 1's number with run 2's within {@link RECUR_FRAMES} of it (0: the median), normalised on each. */
+  readonly recurring: readonly { readonly at: readonly [number, number]; readonly normalised: readonly [number, number] }[];
+  /** The frames over on one run alone (1 or 2): noted, not failed. */
+  readonly oneOff: readonly { readonly run: 1 | 2; readonly at: number; readonly normalised: number }[];
+  readonly within: boolean;
+}
+
+/**
+ * The budget over two runs (the orchestrator's rule of 2026-12-14, second; performance-budget.md §
+ * Rendering budget): a frame over 8 ms normalised fails only when it recurs in the same case on both
+ * runs (the same frame, within {@link RECUR_FRAMES}; a steady case's median over on both). A frame over
+ * on one run alone is a one-off: noted, not failed (a trace tells whether a garbage collection, or an
+ * allocation burst that comes again, lies behind it).
+ */
+export function twoRunVerdict(a: readonly BudgetRow[], b: readonly BudgetRow[]): TwoRunRow[] {
+  return a.map((ra) => {
+    const rb = b.find((x) => x.name === ra.name);
+    const fb = rb?.overFrames ?? [];
+    const used = new Set<number>();
+    const recurring: TwoRunRow['recurring'][number][] = [];
+    const oneOff: TwoRunRow['oneOff'][number][] = [];
+    for (const f of ra.overFrames) {
+      let best = -1;
+      fb.forEach((g, k) => {
+        if (used.has(k) || Math.abs(g.at - f.at) > RECUR_FRAMES) return;
+        if (best < 0 || Math.abs(g.at - f.at) < Math.abs((fb[best] as (typeof fb)[number]).at - f.at)) best = k;
+      });
+      if (best < 0) oneOff.push({ run: 1, at: f.at, normalised: f.normalised });
+      else {
+        used.add(best);
+        const g = fb[best] as (typeof fb)[number];
+        recurring.push({ at: [f.at, g.at], normalised: [f.normalised, g.normalised] });
+      }
+    }
+    fb.forEach((g, k) => {
+      if (!used.has(k)) oneOff.push({ run: 2, at: g.at, normalised: g.normalised });
+    });
+    return { name: ra.name, recurring, oneOff, within: recurring.length === 0 };
   });
 }
 

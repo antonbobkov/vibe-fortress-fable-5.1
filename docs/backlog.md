@@ -11,7 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
 | T-1215 | [From day 140 the three-year fixture's dwarves stand idle a third of the day](work/T-1215-fixture-grows-for-its-population.md) | [src](archive/tasks/T-1213-fixture-idle-share.md) | — | open |
 | T-1216 | [In graphics mode a box dragged corner to corner on the screen designates a one-tile strip](work/T-1216-gfx-box-drag-diagonal-strip.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
 | T-1217 | [A panel's hover box covers the row next to what is hovered](work/T-1217-gui-hover-box-covers-next-row.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
