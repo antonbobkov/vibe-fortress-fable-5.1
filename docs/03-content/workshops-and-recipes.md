@@ -105,6 +105,8 @@ A workshop built of logs may be built of stone blocks instead, two blocks a log,
 | `make_coffin_bone` | Bone coffin | 2 fossil | 1 coffin (from_input) | 200 | yes | 6 |
 | `make_statue_bone` | Bone statue | 3 fossil | 1 statue (from_input) | 400 | yes | 15 |
 | `mount_skull` | Mount the skull | 1 giant_skull | 1 statue (from_input) | 300 | yes | 15 |
+| `make_splint_bone` | Bone splints | 1 bone_pile | 2 splint (from_input) | 80 | no | 4 |
+| `make_crutch_bone` | Bone crutch | 2 bone_pile | 1 crutch (from_input) | 100 | no | 4 |
 
 Bone is the treeless site's first building stuff: a fossil, dug from a boneyard's spine and ribs on the surface of a desert, badlands, wetland or tundra map or from the fossil clusters of the sedimentary rock ([03](../02-systems/03-terrain-and-mining.md) § Local map generation, stage 9b), is cut into two blocks of `giant_bone` or made into furniture and statues of bone. Bone blocks are a substitute ([12](../02-systems/12-workshops-and-professions.md) § Substitutes): one fossil for two blocks in 80 ticks against one stone for two in 60 (`make_stone_block`), and the skeleton runs out. A boneyard's skull, dug to its last tile, drops one `giant_skull`, which the mason mounts as a statue of bone: the largest piece of room value a surface site finds lying about.
 
@@ -130,8 +132,6 @@ Bone is the treeless site's first building stuff: a fossil, dug from a boneyard'
 | `weave_basket` | Basket | 3 reed (reed) | 1 basket (from_input) | 100 | no | 4 |
 | `twist_reed_rope` | Reed rope | 3 reed (reed) | 1 rope (from_input) | 80 | no | 3 |
 | `weave_wicker_shield` | Wicker buckler | 3 reed (reed) | 1 buckler (from_input) | 120 | yes | 5 |
-| `make_splint_bone` | Bone splints | 1 bone_pile | 2 splint (from_input) | 80 | no | 4 |
-| `make_crutch_bone` | Bone crutch | 2 bone_pile | 1 crutch (from_input) | 100 | no | 4 |
 | `weave_hive` | Wicker beehive | 3 reed (reed) | 1 beehive (from_input) | 100 | no | 4 |
 | `make_candles_tallow` | Tallow candles | 1 tallow | 4 candle (`tallow`) | 80 | no | 3 |
 | `make_candles_wax` | Wax candles | 1 beeswax | 4 candle (`beeswax`) | 80 | no | 3 |
@@ -147,7 +147,7 @@ A carved fossil is a figurine of `giant_bone`, of a beast no one has seen: the M
 
 Candles are tallow or beeswax, four to a lump, of its material: a tallow candle burns 7 days in a candle stand and smokes now and then, a beeswax one 14 and clean ([14](../02-systems/14-buildings-and-rooms.md) § Candle stands and lanterns). A `maintain` order for candles keeps the stands fed. Firebrands are a stick or a bone dipped in tallow or wax, two to a dip, of the stick's material: the `ignite` job spends one ([03](../02-systems/03-terrain-and-mining.md) § Setting a fire).
 
-Reeds and bones stand in for wood ([12](../02-systems/12-workshops-and-professions.md) § Substitutes): a basket is a bin of reed that holds 15 (`make_bin`), reed rope a rope of reed (`make_rope`), a wicker buckler a buckler of reed that blocks as a wooden one and burns (`make_buckler_wood`), bone splints and crutches serve a hospital as wooden ones do (`make_splint`, `make_crutch`), and a wicker beehive is a hive of reed (`make_hive_wood`).
+Reeds stand in for wood ([12](../02-systems/12-workshops-and-professions.md) § Substitutes): a basket is a bin of reed that holds 15 (`make_bin`), reed rope a rope of reed (`make_rope`), a wicker buckler a buckler of reed that blocks as a wooden one and burns (`make_buckler_wood`), and a wicker beehive is a hive of reed (`make_hive_wood`). Bone splints and crutches, which serve a hospital as wooden ones do (`make_splint`, `make_crutch`), are the mason's (§ Mason), so that a treeless hall splints a break before it has worked out the craftsdwarf's.
 
 ## Jeweler (`gem_cutting`)
 
@@ -516,7 +516,7 @@ Every workshop study is done at one of the four starting workshops, picked by wh
 
 ## Recipe counts
 
-Carpenter 29, mason 22, craftsdwarf 26, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 11, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 3 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 277: 106 known with their workshop, 171 opened by the 48 recipe studies (§ Studies).
+Carpenter 29, mason 24, craftsdwarf 24, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 11, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 3 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 277: 106 known with their workshop, 171 opened by the 48 recipe studies (§ Studies).
 
 ## Time arithmetic
 

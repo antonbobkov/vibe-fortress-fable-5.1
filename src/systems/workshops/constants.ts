@@ -23,7 +23,8 @@ export const STUDY_TRIAL_XP = 8;
 /** 12 § Studies: the level of a bringing craft at which a dwarf of the fortress makes the workshop known. */
 export const CRAFT_KNOWN_LEVEL = 5;
 /**
- * 12 § Studies, Which fortresses study: whether a new fortress begins with the studies state on
- * `Embarked` (a testing fortress never does). Off: every fortress knows everything.
+ * 12 § Studies, Which fortresses study: whether a new game begins with the study state at its
+ * arrival (a testing fortress never does); the long fortress runs follow it too. Off: every
+ * fortress knows everything.
  */
 export const STUDIES_AT_EMBARK: boolean = false;

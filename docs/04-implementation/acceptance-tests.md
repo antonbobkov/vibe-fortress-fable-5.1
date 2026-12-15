@@ -194,9 +194,10 @@ These scenarios set `studies: true`: the world begins with the empty study state
 | `st_four_benches` | Balanced embark, studies on; place each workshop type | the carpenter's, mason's, kitchen and still are placed; the other 18 workshop types are refused (`precondition_failed`) and each has its study at its host; the party brings none |
 | `st_work_out_workshop` | a mason's, a dwarf with no crafting, 5 stone; order the craftsdwarf's study | three trials by that dwarf, one `StudyCompleted`; the order is gone, 2 stone are left, and a craftsdwarf's workshop may be placed |
 | `st_skill_counts` | a mason's, a dwarf at mechanics 3, a novice off the mechanics labor; order the mechanic's study | the reader gives 4 trials for the mechanic and 6 for the novice; the first trial adds 16; 3–4 trials, all by the mechanic, make it known |
-| `st_brought_at_embark` | each embark preset, studies on | Balanced and Farmstead bring nothing; Miner's Guild brings the wood furnace, the smelter and the mechanic's; Warband brings the forge; one `WorkshopBrought` each |
+| `st_brought_at_embark` | each embark preset, arriving as a new game with `STUDIES_AT_EMBARK` on | Balanced and Farmstead bring nothing; Miner's Guild brings the wood furnace, the smelter and the mechanic's; Warband brings the forge; one `WorkshopBrought` each |
 | `st_brought_by_migrant` | a carpenter one trial into the loom's study; a weaver at 6 arrives | the loom is known; one `WorkshopBrought` for the weaver; the order goes, the study is done and no trial follows |
 | `st_recipe_study` | a known mason's, a mason at 5, 10 stone | `make_statue` is refused; the statuary's study adds 20 a trial and opens the statue, the bone statue and the mounted skull in at most 8 trials; `make_statue` is then accepted |
+| `st_sites` | a generated local map of every embark biome and of the Glasslands, no river, the Balanced party arriving as a new game with studies | from what lies on the site at the arrival and what its map gives (dug stone, ore, gems, soil loads and fossils, felled logs, wild plants, crops of the seeds it brought, its wildlife's kills, fish with water and a rod), and what the known workshops' recipes make of it, every one of the 18 workshop studies has a trial the hall can feed at a host it knows |
 
 Local and global work orders added or edited with a material id hold its index at once and retain the same hash through the first load, a second load and subsequent ticks. Classes, valid indices and null survive unchanged; malformed filters reject before changing an order or its job. A filtered brewing maintain order counts its plant's drink output.
 
@@ -335,7 +336,7 @@ Long fortress fixtures select trade quantities against the integer available off
 | `im_guaranteed` | year 1, hall spirit 30 | waves at summer and autumn regardless |
 | `im_threshold` | year 2, spirit 50 vs 60 | 50: `ImmigrationSkipped { spirit }`; 60: a wave with probability ~70% (over 100 seeds: 58–82) |
 | `im_cap` | cap 20, population 20 | skipped `cap` |
-| `im_composition` | fortress with no medic | ≥ 1 medic in the next 2 waves (over 20 seeds, ≥ 90%) |
+| `im_composition` | fortress with every profession but the medic | ≥ 1 medic in the next 2 waves (over 20 seeds, ≥ 75%: the uncovered medic weighs 3 of 20 among the 18 professions, about 83%, against about 47% unweighted) |
 
 ## 22 Pathfinding
 

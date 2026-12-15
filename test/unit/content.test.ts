@@ -87,8 +87,8 @@ describe('T-M0-06 content: every table loads', () => {
     const byWorkshop = registry.derived<ReadonlyMap<string, readonly RecipeDef[]>>('recipesByWorkshop');
     const expected: Record<string, number> = {
       carpenter: 29,
-      mason: 22,
-      craftdwarf: 26,
+      mason: 24,
+      craftdwarf: 24,
       jeweler: 2,
       mechanic: 2,
       wood_furnace: 1,
