@@ -449,13 +449,16 @@ export async function run(fixture: string): Promise<PageResult> {
     const half = (k: 'build' | 'draw' | 'frame'): number => (two.by[k] - one.by[k]) / 2;
     changes.push({ name, by: { build: half('build'), draw: half('draw'), frame: half('frame') } });
   };
-  // T-1115 pass 8: the layers' keys kept whole and no weather asked of every tile; the base copied into the cells box by box.
+  // T-1115 pass 8: the layers' keys kept whole and no weather asked of every tile; the composer's cells and hashes walked shorter; the runs kept by number.
   await allocMark(`${fixture} at 4× at zoom 1, pass 8 paired`);
   bothWays('the keys kept', (b) => {
     pass8Switch.keysOff = b;
   });
-  bothWays('the base copied box by box', (b) => {
-    pass8Switch.boxesOff = b;
+  bothWays('the composer\'s bookkeeping', (b) => {
+    pass8Switch.composerOff = b;
+  });
+  bothWays('the runs kept by number', (b) => {
+    pass8Switch.backendOff = b;
   });
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
   await allocMark(null);

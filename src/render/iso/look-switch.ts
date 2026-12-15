@@ -29,10 +29,11 @@ export const lightSwitch = { off: false };
 export const inkSwitch = { off: false };
 
 /**
- * The frame measurement's switches for T-1115's eighth pass (`test/perf/graphics-frame-page.ts`): with
- * `keys` off, the renderer makes a layer's whole key anew for each lookup and the weather layer, with
- * no weather, is asked of every tile; with `boxes` off, the composer copies the base into the cells
- * drawn again as one part of it under the cells' clip when they are many, as before. The game never
- * sets them.
+ * The frame measurement's switches for T-1115's eighth pass (`test/perf/graphics-frame-page.ts`), each
+ * turning a part of the pass off, as before it: `keysOff`, the renderer makes a layer's whole key anew
+ * for each lookup, and with no weather the weather layer is asked of every tile; `composerOff`, the
+ * composer walks every column of a row with a marked cell and each hash's whole chain of pictures;
+ * `backendOff`, the canvas backend keys a creature's run by a string made of its layers (made once
+ * a list). The game never sets them.
  */
-export const pass8Switch = { keysOff: false, boxesOff: false };
+export const pass8Switch = { keysOff: false, composerOff: false, backendOff: false };

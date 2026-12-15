@@ -40,7 +40,7 @@ import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette'
 import { CanvasPages, ORIGIN_SKIP, type PageSpot } from './canvas-pages';
 import { SilhouetteSheet } from './silhouette-sheet';
 import { TintSheet } from './tint-sheet';
-import { pixelSwitch } from './look-switch';
+import { pass8Switch, pixelSwitch } from './look-switch';
 import { RunJoins, type RunNode } from './run-joins';
 
 /** Where a silhouette's pixels lie: its canvas and its top left there. */
@@ -122,6 +122,33 @@ interface Stack {
   readonly h: number;
 }
 
+/** A run's canvas kept under its number: the numbers of its layers (four a layer), and the next run of the same number. */
+interface KeyedStack {
+  readonly parts: Float64Array;
+  readonly stack: Stack;
+  next: KeyedStack | null;
+}
+
+/** A layer's four numbers in a run's key: its frame, its tint, its light and its rim (each kind of absence a number of its own). */
+function runParts(o: DrawOp & { kind: 'sprite' }, out: Float64Array, at: number): void {
+  out[at] = o.frame.id;
+  out[at + 1] = o.tint === null ? -1 : o.tint;
+  out[at + 2] = o.light === undefined ? -2 : o.light === null ? -1 : o.light;
+  out[at + 3] = o.rim === undefined ? -1 : o.rim;
+}
+
+/** Whether a kept run's numbers are those of ops `k` to `k + n`. */
+function sameParts(parts: Float64Array, ops: readonly DrawOp[], k: number, n: number, scratch: Float64Array): boolean {
+  if (parts.length !== n * 4) return false;
+  for (let j = 0; j < n; j += 1) {
+    runParts(ops[k + j] as DrawOp & { kind: 'sprite' }, scratch, 0);
+    if (parts[j * 4] !== scratch[0] || parts[j * 4 + 1] !== scratch[1] || parts[j * 4 + 2] !== scratch[2] || parts[j * 4 + 3] !== scratch[3]) return false;
+  }
+  return true;
+}
+
+const partScratch = new Float64Array(4);
+
 /** Whether `b` is drawn with `a` as one picture: both whole sprites at full opacity with their anchor at the same place. */
 const stacks = (a: DrawOp, b: DrawOp): boolean => a.kind === 'sprite' && b.kind === 'sprite' && a.alpha === 1 && b.alpha === 1 && a.clip === undefined && b.clip === undefined && a.x === b.x && a.y === b.y;
 
@@ -153,12 +180,20 @@ export class CanvasBackend {
   /** The runs of each moving list (how many ops from each are drawn as one; 0 within a run), and the runs' canvases, the least recently drawn first. */
   private readonly runs = new WeakMap<readonly DrawOp[], Uint16Array>();
   private readonly stacks = new Map<string, Stack>();
+  /**
+   * T-1115: the same runs' canvases by a number worked out from their layers (`runHash`), each with the
+   * numbers it was worked out from to tell two apart whose numbers meet; the least recently drawn first.
+   */
+  private readonly stacksByHash = new Map<number, KeyedStack>();
   /** Which frames of a run may be drawn as one: those whose pixels come out as drawn one by one. */
   private readonly joins: RunJoins;
   /** Each moving list's runs' keys, by the run's first op. */
   private readonly runKeys = new WeakMap<readonly DrawOp[], string[]>();
+  private readonly runHashes = new WeakMap<readonly DrawOp[], Float64Array>();
   private readonly stackPages: CanvasPages;
   private stacksMade = 0;
+  /** The runs kept in {@link stacksByHash}. */
+  private stacksHeld = 0;
   /** The canvas a run past the frame's share is drawn on as one and blitted from, kept by none (grown to the largest run asked). */
   private scratchStack: { readonly canvas: CanvasLike; readonly ctx: Ctx2D } | null = null;
   /** The canvas the reference path cuts a flash frame's outdoor pictures into (`flashDrawn`). */
@@ -726,6 +761,7 @@ export class CanvasBackend {
 
   /** A run kept on the runs' pages (now the last drawn), else drawn on them when the frame has made fewer than its share; undefined otherwise. */
   private keptStack(ops: readonly DrawOp[], k: number, n: number): Stack | undefined {
+    if (!pass8Switch.backendOff) return this.keptStackByHash(ops, k, n);
     // Its key made once a list (the frame's drawing asks again for the runs it made ready).
     let keys = this.runKeys.get(ops);
     if (keys === undefined) {
@@ -753,6 +789,67 @@ export class CanvasBackend {
     if (s === undefined) return undefined;
     this.stacks.set(key, s);
     if (this.stacks.size > STACKS_KEPT) this.stacks.delete(this.stacks.keys().next().value as string);
+    return s;
+  }
+
+  /**
+   * {@link keptStack} with the runs kept under a number worked out from their layers, not a string made
+   * of them (T-1115): the same runs kept and let go, the same pictures.
+   */
+  private keptStackByHash(ops: readonly DrawOp[], k: number, n: number): Stack | undefined {
+    // Its number worked out once a list (the frame's drawing asks again for the runs it made ready).
+    let hashes = this.runHashes.get(ops);
+    if (hashes === undefined) {
+      hashes = new Float64Array(ops.length).fill(NaN);
+      this.runHashes.set(ops, hashes);
+    }
+    let h = hashes[k] as number;
+    if (Number.isNaN(h)) {
+      let x = 0x811c9dc5 ^ n;
+      for (let j = k; j < k + n; j += 1) {
+        runParts(ops[j] as DrawOp & { kind: 'sprite' }, partScratch, 0);
+        for (let q = 0; q < 4; q += 1) x = Math.imul(x ^ (partScratch[q] as number), 0x01000193);
+      }
+      h = x | 0;
+      hashes[k] = h;
+    }
+    const stacks = this.stacksByHash;
+    const head = stacks.get(h);
+    let found: KeyedStack | null = null;
+    for (let e = head ?? null; e !== null; e = e.next) {
+      if (sameParts(e.parts, ops, k, n, partScratch)) {
+        found = e;
+        break;
+      }
+    }
+    let s: Stack | undefined = found?.stack;
+    if (s !== undefined && s.spot !== null && !this.stackPages.holds(s.spot)) s = undefined;
+    if (s === undefined && this.stacksMade < STACKS_MADE_PER_FRAME) {
+      s = this.stackCanvas(ops, k, n);
+      if (s !== undefined) this.stacksMade += 1;
+    }
+    // The chain moved to the most recently drawn, the run's entry first in it (or let go, with no canvas).
+    if (head !== undefined) stacks.delete(h);
+    let chain: KeyedStack | null = head ?? null;
+    if (found !== null) {
+      // Taken out of its chain.
+      if (chain === found) chain = found.next;
+      else for (let e = chain; e !== null; e = e.next) if (e.next === found) e.next = found.next;
+      this.stacksHeld -= 1;
+    }
+    if (s !== undefined) {
+      const parts = new Float64Array(n * 4);
+      for (let j = 0; j < n; j += 1) runParts(ops[k + j] as DrawOp & { kind: 'sprite' }, parts, j * 4);
+      chain = { parts: found?.parts ?? parts, stack: s, next: chain };
+      this.stacksHeld += 1;
+    }
+    if (chain !== null) stacks.set(h, chain);
+    // The least recently drawn let go past STACKS_KEPT runs.
+    while (this.stacksHeld > STACKS_KEPT) {
+      const [oldest, e] = stacks.entries().next().value as [number, KeyedStack];
+      stacks.delete(oldest);
+      for (let x: KeyedStack | null = e; x !== null; x = x.next) this.stacksHeld -= 1;
+    }
     return s;
   }
 
