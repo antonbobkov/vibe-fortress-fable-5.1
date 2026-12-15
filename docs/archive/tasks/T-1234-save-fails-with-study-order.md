@@ -1,5 +1,7 @@
 # T-1234 — A save fails while a study order waits in a workshop
 
+**Closed:** 2026-12-15, in 3852997b.
+
 **Source:** play-test 13 (`reports/audits/2026-12-15-playtest-13.md`, finding 1) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

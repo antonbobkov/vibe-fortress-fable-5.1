@@ -6,6 +6,9 @@
  * a random command stream from the generators of the milestones built so far. The saved game is
  * restored through the full load procedure and both runs continue with the rest of the stream;
  * their hashes must agree at the save and every 100 ticks after it.
+ *
+ * T-1234: a second run with studies on, as every new game has them, and two study orders at a
+ * mason's, so the save holds study orders waiting or under way.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -33,35 +36,56 @@ function feed(game: HeadlessGame, stream: readonly ScheduledCommand[], from: num
   return next;
 }
 
+/** 12 § Studies on, and a mason's with two study orders (T-1234). */
+function prepareStudies(w: TestWorld): void {
+  w.studies();
+  const mason = w.build('mason', w.index(24, 20, 32));
+  w.step(1);
+  for (const studyId of ['ws_craftdwarf', 'ws_mechanic']) {
+    expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: mason, order: { studyId } })).toEqual({ ok: true });
+  }
+}
+
+function prepare(w: TestWorld, studies: boolean): void {
+  if (studies) prepareStudies(w);
+  prepareM4GeneratorWorld(w);
+  if (currentMilestone() >= 5) prepareM5GeneratorWorld(w);
+  if (currentMilestone() >= 6) prepareM6GeneratorWorld(w);
+}
+
+function holds(studies: boolean, numRuns: number, seed: number): void {
+  const probe = new TestWorld({ seed: SEED, world: 'flat-test', embark: 'default' });
+  prepare(probe, studies);
+  fc.assert(
+    fc.property(commandStream(probe, currentMilestone(), TICKS), fc.integer({ min: 1, max: TICKS - 1 }), (stream, saveAt) => {
+      const w = new TestWorld({ seed: SEED, world: 'flat-test', embark: 'default' });
+      prepareBusyFortress(w);
+      prepare(w, studies);
+      const a = w.game;
+      const start = a.tick;
+      let next = feed(a, stream, 0, start, saveAt);
+      const b = roundTrip(a).game;
+      expect(b.hash()).toBe(a.hash());
+      for (let at = saveAt; at < TICKS; at += CHECKPOINT) {
+        const until = Math.min(TICKS, at + CHECKPOINT);
+        const na = feed(a, stream, next, start, until);
+        const nb = feed(b, stream, next, start, until);
+        expect(nb).toBe(na);
+        expect(b.hash(), `hash after tick ${until} (saved at ${saveAt})`).toBe(a.hash());
+        next = na;
+      }
+      return true;
+    }),
+    { numRuns, seed },
+  );
+}
+
 describe('T-M2-11 property: save round-trip', () => {
   it('a game saved at a random tick and loaded continues exactly as the uninterrupted run', () => {
-    const probe = new TestWorld({ seed: SEED, world: 'flat-test', embark: 'default' });
-    prepareM4GeneratorWorld(probe);
-    if (currentMilestone() >= 5) prepareM5GeneratorWorld(probe);
-    if (currentMilestone() >= 6) prepareM6GeneratorWorld(probe);
-    fc.assert(
-      fc.property(commandStream(probe, currentMilestone(), TICKS), fc.integer({ min: 1, max: TICKS - 1 }), (stream, saveAt) => {
-        const w = new TestWorld({ seed: SEED, world: 'flat-test', embark: 'default' });
-        prepareBusyFortress(w);
-        prepareM4GeneratorWorld(w);
-        if (currentMilestone() >= 5) prepareM5GeneratorWorld(w);
-        if (currentMilestone() >= 6) prepareM6GeneratorWorld(w);
-        const a = w.game;
-        const start = a.tick;
-        let next = feed(a, stream, 0, start, saveAt);
-        const b = roundTrip(a).game;
-        expect(b.hash()).toBe(a.hash());
-        for (let at = saveAt; at < TICKS; at += CHECKPOINT) {
-          const until = Math.min(TICKS, at + CHECKPOINT);
-          const na = feed(a, stream, next, start, until);
-          const nb = feed(b, stream, next, start, until);
-          expect(nb).toBe(na);
-          expect(b.hash(), `hash after tick ${until} (saved at ${saveAt})`).toBe(a.hash());
-          next = na;
-        }
-        return true;
-      }),
-      { numRuns: 6, seed: 20260918 },
-    );
+    holds(false, 6, 20260918);
+  }, 300_000);
+
+  it('T-1234: the same with studies on and study orders waiting or under way', () => {
+    holds(true, 3, 20261215);
   }, 300_000);
 });
