@@ -29,7 +29,7 @@ Every budget in the table below was measured on the furniture fixture, and `per-
 | 10 dwarves | 0.50 | Needs, behavior selection, movement | Behavior selection only when idle or on need threshold; movement is a cheap step; the water search reads the fluid bytes of a row four at a time and skips the empty ones, the rows nearest the dwarf first and only the tiles the best found so far leaves in reach; a barrelled drink's candidates are ranked once for a dwarf's next search from the same tile |
 | 11 jobs | 0.60 | Assignment | Idle workers only; candidate set bounded to 32 jobs by labor and connectivity; hauling batched; the calls for patients read only the jobs that may call |
 | 12 workshops | 0.10 | Timers | Only active workshops |
-| 13 items | 0.30 | Decay, stock counts, hauling's searches | Rot only for items with a rot timer, kept in a bucket queue by expiry; stock counts incremental; a hauling pass asks each stockpile once per kind of good and scans again only the stockpile its last haul reserved in; the tiles out of the way kept by block while its tiles, stockpiles, zones and buildings stand, only their items read again; the waiting goods grouped by kind for the hauls' turns; the goods without a home sent back to the set `NO_HOME_RETURNS_PER_TICK` an items tick, not all at once, when a full stockpile gains room; the hourly sweep reads only the goods without a home that were found loose on a stockpile while the stockpiles' tiles stand, and a new good is written straight into its container |
+| 13 items | 0.30 | Decay, stock counts, hauling's searches | Rot only for items with a rot timer, kept in a bucket queue by expiry; stock counts incremental; a hauling pass asks each stockpile once per kind of good and scans again only the stockpile its last haul reserved in; the tiles out of the way kept by block while its tiles, stockpiles, zones and buildings stand, only their items read again; the waiting goods grouped by kind for the hauls' turns; the goods without a home sent back to the set `NO_HOME_RETURNS_PER_TICK` an items tick, not all at once, when a full stockpile gains room; the hourly sweep reads only the goods without a home that were found loose on a stockpile while the stockpiles' tiles stand, and a new good is written straight into its container; the reservation sweep reads its jobs without a copy (11's `jobs.peek`), and the tiles out of the way, less the reserved ones, kept through a tick's reservations |
 | 14 buildings | 0.10 | Room detection | Only rooms whose zone or tiles changed |
 | 15 morale | 0.20 | Thought decay, mood | Per-hour; thoughts as small arrays |
 | 16 combat | 0.20 | Attack resolution | Only creatures with a target |
@@ -38,8 +38,8 @@ Every budget in the table below was measured on the furniture fixture, and `per-
 | 19 defense | 0.05 | Trap checks | Trap tiles indexed; check on entity step events, not per tick scans |
 | 20 trade | 0.02 | Schedule | Per-hour |
 | 21 immigration | 0.01 | Daily | Negligible |
-| 22 pathing | 0.75 | A* | Budget of `PATH_NODES_PER_TICK` expansions; connectivity precheck; route cache; requests queued by urgency |
-| core | 0.30 | Events, commands, calendar, spatial index | Batched events; bucket updates on movement only |
+| 22 pathing | 0.75 | A* | Budget of `PATH_NODES_PER_TICK` expansions; connectivity precheck; route cache; requests queued by urgency; the open set a heap in typed arrays |
+| core | 0.30 | Events, commands, calendar, spatial index | Batched events; bucket updates on movement only; the entity store's sorted index lists merged at the next read |
 | **Total** | **5.95** | | |
 
 The pathfinding budget is the one that stretches: if the budget is exhausted in a tick, remaining requests wait, and the requester's brain idles for that tick. This degrades gracefully: creatures pause for a few ticks under load instead of the frame stalling.

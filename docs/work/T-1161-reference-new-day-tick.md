@@ -241,3 +241,25 @@ Next steps, largest first:
 1. **Tick 800** (22.1 ms): the path queue's budget (`advance`, 6.4 ms, most of it in `forEachEdgeMemo`) and 13's items tick (4.4 ms).
 2. **The new day (799)** (21.4 ms): 20's `DayPassed` 6.8 ms. Of `createOne`'s 5.8 ms under the profiler, about 2.5 ms is the entity store's `write`/`set`. A likely cause is `SortedIndexStore.set`: it splices each new index into the store's sorted list (about 25,000 items), and a reused slot lands mid-list, about 4 µs a splice in a microbenchmark. A batched or lazily merged index list in `src/core/entities.ts` would cut it; iteration order must stay ascending. 18's `DayPassed` 4.8 ms (the arrivals; `portableWealth` is now 0.5).
 3. **Tick 500** (16.8 ms): 13's items tick, about 9 to 10 ms (the save's backlog of goods in `wants`; `clearAside` 2.6, `bestFor` 1.7).
+
+Pass 8 (branch `t1161-pass8`, from pass 7 `81a53862`, master merged in; every decision as before, world hash `bd4c8343281dd8ed` unchanged, and the local probe's hashes at ticks 500, 799, 800 and 1300 unchanged after each cut). The base is pass 7's runs above.
+
+Cut:
+
+- **The entity store's sorted lists** (`src/core/entities.ts`, the cause pass 7 suspected, confirmed by profile): each store's index list and each kind's list of living entities are a `SortedIndexList` whose adds and removes are merged in at the next read (spliced when 32 or fewer, else sorted and merged), not spliced in at each add. Iteration stays ascending. `Item` and `Container` keep their values in an array by slot (`DenseComponentStore`), not a `Map`.
+- **The path queue** (22, tick 800): the A* open set is a binary heap in typed arrays with the same comparisons (the same pops in the same order); the edge loop reads the memo's stamp and flags inline, and the eight directions from typed tables.
+- **13's items tick**: `settle` compacts `wants` only between the lowest and highest good that left; the free tiles out of the way (walkable, in the area) are kept through a tick's reservations, and only a tile that would win is checked against them (`asideFreeKept`); the reservation sweep reads its jobs through 11's new `jobs.peek(id)`, without a copy.
+- **Renown's terms at the load** (18, tick 799): 13 writes each item's portable term at `RENOWN_PORTABLE_CAP` at the load, so the first new day after a load does not.
+- **A reequip pass** (16's `ItemCreated`, tick 800): the loops that skip an unavailable item read the kit pool less the goods a merchant, the depot, a building or a forbid holds (made once a pool; no claim or drop clears those flags).
+
+`test/unit/t1161-pass8.test.ts` checks the lists against a model, the dense store against the map store, the compaction and the kept tiles against a fresh read, the terms after a load and `peek` against `get`; `t171-fortress-equipment` covers the reequip with each excluding flag.
+
+On GitHub (head `81eb9c90`):
+
+| Run | What | Runner average | Slowest ticks |
+|---|---|---|---|
+| 49468608271 | pass 8, `reference_ticks` 3000 | 4.65 ms | 800 19.8, 799 18.9, 500 18.8, 2600 17.7 |
+| 49468611888 | pass 8, `reference_ticks` 3000 | 3.64 ms | 800 17.0, 799 13.3, 2600 13.2, 500 12.5 |
+| 49468615567 | pass 8, breakdown (pass 3) | 4.26 ms | 800 16.4 (the path queue 5.0, 13's tick 4.2), 799 16.0 (20's `DayPassed` 3.8, 18's 2.9), 500 12.9 |
+
+Met: every tick under 20 ms on these runs, the slower runner (4.65 ms average, as slow as pass 7's 4.6 ms runner, whose worst was 22.1) included. The margin at 800 is thin: an earlier head of this pass, without the last three cuts, reached 21.9 ms on a 5.2 ms runner. What is left at 800 is the path queue's budget (`advance`) and 13's items tick; at 799 the caravan's goods and the arrivals.
