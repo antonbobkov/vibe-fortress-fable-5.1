@@ -29,3 +29,5 @@ Why this one: a player who orders a study before its workshop stands wants it to
 The three-year script's `keepStudies` no longer moves global study orders: the game does it first.
 
 Spec: 12 § Studies, Ordering. Test: `test/unit/workshops/t1246-global-study-turn.test.ts` (fails without the rule).
+
+Measured with T-1247's script fix: studies-on sweep 49734784656 at `e53f5ad6`, paired with T-1229's final sweep 49706461268. Verdict pass, paired verdict pass: living 1207 → 1229 (+22, 0.6 noises), deaths 110.5 → 119.25 (+8.75, 0.67 noises), extinct 4 → 1 of 80; peril 0 unmoved (0 of 28 timelines), every seed-shift's witnesses passed. The largest mover, `three-years-p4-4` at shift 50 (61 living → extinct), is within the noise.

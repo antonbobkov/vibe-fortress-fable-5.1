@@ -13,3 +13,15 @@ Play `three-years-p4-5` at shift 100 with studies on (`test/perf/t1229_study_tra
 ## Tests
 
 The seed-shift passes its witnesses in a studies-on sweep.
+
+## Decision
+
+A script artefact, fixed in the script. Traced with the gate journal (`THREE_YEARS_GATE_JOURNAL=1`, which now also notes a gate wall's stalled build job, where the workers stand against its stand tiles, the second line's doors and the shaft): `three_years_seeds.test.ts` at `three-years-p4-5`, shift 100, studies on, reproduces the sweep's game exactly (runs 49725448430 at the T-1229 branch, 49731734186 at master `64d426e3`).
+
+- Day 283: a Gloam charge blew the north gate door and the four walls beside it (`blasted: hostile`). The script placed the walls again at once.
+- Day 287 on: under the calm, the walls' build jobs stood open with every one of the 36 builders unable to reach a stand tile. The second line's four doors stood `locked`: the halls (walker region 151) were cut from the stair's foot and the shaft (region 251). The look at the all-clear had found wolves with nobody in front of the line and locked it outright (`endLook`, T-897).
+- `keepInnerLine`, which sets the line back to lock on the alert in the calm, returned at once unless both gate doors were placed; the north door waited on its walls, which nobody could reach. Nothing ever unlocked the line again: the gate stayed open, and the fortress lived behind the locked line to the end of Year 3 (meals 773 to 0, the farms and stocks above out of reach, wealth 80,000 to 34,000, a famine from day 315).
+
+The fix: the script keeps its second line once the gate has stood (`gate stood`), whether or not a gate door is down. The game did nothing wrong: a locked door stays locked until the player opens it. The witness stays as it is.
+
+Test: `test/unit/t1247-inner-line-gate-down.test.ts` (fails without the fix). Checked on the seed: run 49734292507 (master with the fix alone): the walls are built again on days 286 and 287 and the north door hangs on day 288; the hall ends Year 3 with 63 living, 1,082 meals and its witnesses passed. In the studies-on sweep 49734784656 (with T-1246) every seed-shift passed its witnesses.

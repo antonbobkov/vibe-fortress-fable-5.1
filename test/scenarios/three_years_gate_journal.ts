@@ -8,6 +8,11 @@
  * T-872, T-874: it also notes the gate's ground (`three_years_gate_ground`): each tile of the 5 by 5
  * around the stair, on the surface and the level below, whose kind, constructed flag or building
  * changes, and the script's two rebuild clocks (`gateWallLostTick`, `gateDoorBrokenTick`).
+ * T-1247: a gate wall's build job open or blocked for more than a day is a stall as a door's is; the
+ * first stall of a day also notes the workers' walker regions and forbidden pockets against its stand
+ * tiles', the stair's foot with the second line's doors and their modes, the shaft, and the forbidden
+ * tiles about it; and once a day while a gate wall is down (`three_years_gate_fort`), the walls' jobs,
+ * what the adults are doing and the meals.
  * Observational only: it reads, and never writes world state or draws a random number.
  */
 import { TICKS_PER_DAY } from '@core/constants';
