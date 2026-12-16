@@ -19,10 +19,10 @@ import { fontMasks, RasterCanvas, rasterCanvasFactory } from '../../unit/ui/grap
 const registry = loadContent();
 const masks = fontMasks(registry);
 
-/** A game of 1280 × 800 px in graphics mode on a raster canvas. */
-export function graphicsGame(seed: string): { game: Game; canvas: RasterCanvas } {
+/** A game of 1280 × 800 px (or the size given) in graphics mode on a raster canvas. */
+export function graphicsGame(seed: string, width = 1280, height = 800): { game: Game; canvas: RasterCanvas } {
   const canvas = new RasterCanvas(1, 1, masks);
-  const game = new Game({ canvas, seed, registry, createCanvas: rasterCanvasFactory(masks), devicePixelRatio: 1, width: 1280, height: 800 });
+  const game = new Game({ canvas, seed, registry, createCanvas: rasterCanvasFactory(masks), devicePixelRatio: 1, width, height });
   game.startDisplay('graphics');
   return { game, canvas };
 }

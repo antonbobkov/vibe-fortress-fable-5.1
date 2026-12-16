@@ -1,7 +1,8 @@
 /**
  * T-1222 (play-test 12, step B): in graphics mode a panel short enough lies over the map, which
  * keeps the whole width; it stands under the stock bar at the right edge, as tall as its rows, and
- * the map shows below it. A panel as tall as the view stands beside the map as before. The panel
+ * the map shows below it. A panel as tall as the view stands beside the map as before, unless its
+ * lists scroll (T-1241: then it is laid over, cut above the corner boxes). The panel
  * covers the map: a pointer on it is off the map and a click on it never reaches the map. The
  * minimap and the camera bar keep the corner: a panel that would reach them stops above them
  * (T-1233; 24 § Fortress screen layout). Glyph mode keeps the sidebar beside the map.
@@ -207,14 +208,18 @@ describe('T-1222 a short panel lies over the full-width map at 1920 × 1080', ()
     for (const b of [l?.box, l?.gauge, l?.camera?.box]) if (b !== undefined) expect(b.col + b.cols).toBeLessThan(side.col);
   });
 
-  it('a panel as tall as the view stands beside the map, which takes the rest of the width', async () => {
+  it('a panel as tall as the view whose list scrolls is laid over the full-width map too, cut above the corner boxes (T-1241)', async () => {
     const g = await forest('graphics');
-    // A category's Build list: each building two rows.
+    const shut = g.compositor.layout.map;
+    // A category's Build list: each building two rows. Before T-1241 it stood beside the map.
     open(g, 'b', 'f');
     const l = g.compositor.layout;
-    expect(l.over).toBeUndefined();
-    expect(l.map.cols).toBe(l.cols - SIDEBAR_COLS);
-    expect(l.sidebar).toMatchObject({ row: 0, rows: l.map.rows });
+    expect(l.over).toBe(true);
+    expect(l.map).toEqual(shut);
+    const side = l.sidebar as Rect;
+    expect(side.rows).toBeGreaterThan(Math.floor(GUI_PANEL_OVER_SHARE * (l.map.rows - 1)) - 10);
+    const boxes = g.fortress.minimap.layout();
+    expect(side.row + side.rows).toBeLessThan(Math.min(boxes?.box.row ?? 0, boxes?.camera?.box.row ?? Infinity));
   });
 
   it('glyph mode keeps the sidebar beside the map for every panel', async () => {

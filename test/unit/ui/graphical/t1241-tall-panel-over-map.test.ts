@@ -28,14 +28,14 @@ import { press, registry } from '../ui-fixture';
 
 const blob = new Uint8Array(readFileSync(resolve('test/fixtures/played-fortress.deepholm')));
 
-async function fortress(width = 1920, height = 1080): Promise<Game> {
+async function fortress(width = 1920, height = 1080, display: 'graphics' | 'glyphs' = 'graphics'): Promise<Game> {
   const g = new Game({ canvas: new MockCanvas(), seed: 't1241-tall', registry, createCanvas: mockCanvasFactory(),
     devicePixelRatio: 1, width, height, settingsStore: new SettingsStore(new MemoryStorage()) });
   g.enterLoaded(await g.host.load(blob));
   g.changeSettings({ hints: false, graphicsZoom: 2 });
-  g.startDisplay('graphics');
+  g.startDisplay(display);
   g.render();
-  expect(g.display).toBe('graphics');
+  expect(g.display).toBe(display);
   return g;
 }
 
@@ -154,5 +154,16 @@ describe('T-1241 a tall panel whose lists scroll lies over the map, which does n
     const l = g.compositor.layout;
     expect(l.over).toBeUndefined();
     expect(l.sidebar).toMatchObject({ row: 0, rows: l.map.rows });
+  });
+
+  it('glyph mode keeps the kitchen\'s panel beside the map at 1920 × 1080', async () => {
+    const g = await fortress(1920, 1080, 'glyphs');
+    const { at } = kitchenTile(g, 640, 500);
+    click(g, at);
+    expect(g.ui.panel).toBe('workshop');
+    const l = g.compositor.layout;
+    expect(l.over).toBeUndefined();
+    expect(l.map.cols).toBe(l.cols - SIDEBAR_COLS);
+    expect(g.fortress.sidebarOver()).toBeNull();
   });
 });
