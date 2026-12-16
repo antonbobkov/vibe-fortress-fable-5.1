@@ -26,7 +26,8 @@ import type { WeatherReader } from '@systems/weather';
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, type NeedName } from './needs';
-import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, SLEEP_NEED_MIN, STARVE_DAYS, HEAVY_ITEM_DENSITY, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
+import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, SLEEP_NEED_MIN, STARVE_DAYS, HEAVY_ITEM_DENSITY, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
+import { fadeTies } from './ties';
 import { Activities, hallStand, wagonStand } from './activities';
 import { wagonOutOfCold } from './shelter';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
@@ -365,6 +366,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   }
 
   private daily(ctx: TickContext): void {
+    // `10` § Relationships: every `TALK_FADE_DAYS` days each closeness falls by one (T-1264).
+    if (Math.floor(ctx.tick / TICKS_PER_DAY) % TALK_FADE_DAYS === 0) fadeTies(ctx.world.entities, this.reader().list());
     for (const id of this.reader().list()) {
       const brain = ctx.world.entities.get(id, C.Brain);
       const pos = ctx.world.entities.get(id, C.Position);

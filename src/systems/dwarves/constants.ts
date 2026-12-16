@@ -81,7 +81,14 @@ export const FIRE_FLEE_NODE_LIMIT = 2048;
 export const FIRE_AVOID_TICKS = 200;
 /** Tiles, horizontal Chebyshev on one level: how near a burning tile makes a job's tile or a need's target unfit for such a dwarf. */
 export const FIRE_AVOID_RADIUS = 3;
+/** `10` § Relationships: the closeness (talk count) at which two dwarves become close friends. */
 export const FRIEND_TALKS = 5;
+/** `10` § Relationships (T-1264): the close friends a dwarf keeps, its spouse aside. */
+export const FRIENDS_MAX = 5;
+/** `10` § Relationships (T-1264): the most closeness two dwarves reach; a friend at it untalked to is an acquaintance again after four fades. */
+export const TALKS_MAX = 8;
+/** `10` § Relationships (T-1264): days between fades, when every closeness falls by one. */
+export const TALK_FADE_DAYS = 7;
 export const GRUDGE_DAYS = 28;
 export const THANE_SOCIAL_BONUS = 20;
 export const WARDEN_TRAINING_BONUS_PERCENT = 25;
