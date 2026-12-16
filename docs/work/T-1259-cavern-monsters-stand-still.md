@@ -37,6 +37,9 @@ The result in play: I dug a corridor toward the crawlers at z19. The last tile, 
 - **A fresh game freezes them too; not the old save.** `test/perf/t1259_cavern_wander_probe.test.ts` on Actions (run 49863605800, master `d3edc018`): three three-year seeds freshly generated with the real embark, every cavern monster woken as a breach wakes it, ten days played. Of 42 monsters, the 35 in a pocket of more than one tile (21 crawlers, 6 spiders, 5 stalkers, 3 trolls) all stood on their first tile for the ten days, `wander` with a walk target; the other 7 stand in pockets of one tile.
 - **The cause is the wander step, not only its pick.** The wander called `walkTo` once, to begin a walk, and never again while the walk was there: `walkTo` is what reads the path result and moves the mover along it, so the walk stayed `pending` for ever and the monster stood still (`behaviorState: 'wander'` with no path, as play-test 17 saw). Only the seek and return steps, which call `walkTo` each tick, moved a monster. The pick's missing label check came on top: in a cavern broken into pockets, most picks lay in another pocket.
 
+- **After the fix** (the same probe, run 49869941157): 33 of the 35 moved; the monsters in the pockets of 68 and 72 tiles stood on 52 to 58 tiles in ten days and went 11 to 14 tiles from their start. The two that stood still are crawlers in pockets of two tiles whose other tile the pick does not take (it takes dry floor only, not a stair, ramp or wet tile), so they have nowhere to go.
+- The flat-test world hashes do not move: their cavern monsters sleep.
+
 ## Decision
 
 - **Wander goes on each tick and picks only reachable tiles.** While a wander walk is in the band, the step calls `walkTo` with it each tick; when it arrives or fails, the next tick picks another tile. The pick takes floor tiles of the monster's own walker label on its level within ten tiles, never its own tile; a pocket of one tile gives none and the monster stays put. Spec: 18 § Cavern monsters ("within the walkable region they stand on").
@@ -45,5 +48,6 @@ The result in play: I dug a corridor toward the crawlers at z19. The last tile, 
 ## Progress
 
 - Probe committed (`e5704819`), run 49863605800: before the fix, 35 of 35 monsters in pockets over one tile never moved in 10 days.
+- After the fix, run 49869941157: 33 of 35 moved (above).
 - Fix in `src/systems/threats/caverns.ts`; tests `test/unit/threats/t1259-cavern-wander.test.ts` (each of the first two fails without its half of the fix; the third fails without the walk going on).
 
