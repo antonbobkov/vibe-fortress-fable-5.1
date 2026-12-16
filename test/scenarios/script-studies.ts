@@ -1,5 +1,7 @@
 import { reject, type Command, type CommandResult } from '@core/commands';
 import { C } from '@core/components';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { JobsReader } from '@systems/jobs';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import type { TestWorld } from './test-world';
 
@@ -13,15 +15,48 @@ import type { TestWorld } from './test-world';
  *   placement is refused; the script places it again at its next look, as it does a placement
  *   whose site was taken;
  * - a recipe not known: its study is ordered, the order is refused, and the player gives the same
- *   order again once the study is done (the script would not ask twice).
+ *   order again once the study is done (the script would not ask twice), at a built workshop of
+ *   its kind if the script has moved the one it named meanwhile, in the place it was asked for:
+ *   behind the orders the workshop held then, ahead of those given since.
  *
  * A study is ordered at a built workshop of its kind (its magma variant too), first in that
  * workshop's list, so that its trials run next; with none built, as a global order, which the
  * first such workshop takes. A fortress that knows everything is never touched.
+ *
+ * T-1229: and the player keeps its studies going (`keepStudies`), as one who looks at the Orders
+ * panel would: a global study order, which a workshop reaches only after its own orders, is moved
+ * to the head of a built workshop of its kind, and a workshop's study order that the script's own
+ * orders have been put ahead of goes back before them; a study whose order went with its workshop
+ * (the script moves workshops) while an order waits on it is ordered again; and a study whose labor
+ * no adult has (the script keeps its specialists to their labors) has it given to the adult best
+ * at its craft.
  */
 
 /** The orders given again when their recipe's study is done, per world. */
 const waiting = new WeakMap<TestWorld, Command[]>();
+
+/**
+ * T-1229: the orders a waiting order's workshop held when it was asked for, by `orderKey`: given
+ * again, it takes its place behind those and ahead of every order given since, as it would have
+ * stood had it been taken when asked (the script lists its squad's kit before its iron goods).
+ */
+const olderThan = new WeakMap<Command, ReadonlySet<string>>();
+
+function orderKey(o: { recipe: number; mode: string; materialFilter?: number | string | null }): string {
+  return `${o.recipe}:${o.mode}:${String(o.materialFilter ?? null)}`;
+}
+
+/** Gives a waiting order again at `at`, in its place (`olderThan`). */
+function giveInPlace(w: TestWorld, apply: (cmd: Command) => CommandResult, cmd: Command, at: number): void {
+  const result = apply(at === Number(cmd['workshopId'] ?? 0) ? cmd : { ...cmd, workshopId: at });
+  const older = olderThan.get(cmd);
+  if (!result.ok || at === 0 || older === undefined) return;
+  const orders = w.readers.of<WorkshopsReader>('12').ordersOf(at);
+  const last = orders.length - 1;
+  let place = 0;
+  for (let i = 0; i < last; i += 1) if (older.has(orderKey(orders[i]!))) place = i + 1;
+  if (place < last) apply({ type: 'ReorderWorkOrder', workshopId: at, from: last, to: place });
+}
 
 /** The refusals `studyInstead` returned: a script that throws on a refused order lets these pass. */
 const refusals = new WeakSet<CommandResult>();
@@ -123,7 +158,21 @@ export function giveWaitingOrders(w: TestWorld, apply: (cmd: Command) => Command
     (reader.knowsRecipe(recipe) ? now : still).push(cmd);
   }
   waiting.set(w, still);
-  for (const cmd of now) apply(cmd);
+  // T-1229: an order for a workshop the script has since moved (taken down, and its new one placed)
+  // goes to a built workshop of the recipe's kind, as a player would give it there; none built, it waits.
+  const entities = w.game.world.entities;
+  for (const cmd of now) {
+    const at = Number(cmd['workshopId'] ?? 0);
+    if (at === 0 || (entities.alive(at) && entities.get(at, C.Workshop) !== undefined)) {
+      giveInPlace(w, apply, cmd, at);
+      continue;
+    }
+    const order = cmd['order'] as Record<string, unknown>;
+    const kind = reader.recipe(String(order['recipeId'] ?? order['recipe']))?.workshop;
+    const there = kind === undefined ? 0 : host(w, kind);
+    if (there === 0) still.push(cmd);
+    else giveInPlace(w, apply, cmd, there);
+  }
 }
 
 /**
@@ -153,7 +202,11 @@ export function studyInstead(w: TestWorld, cmd: Command): CommandResult | null {
     row = studyOf(w, { recipe: recipe.id });
     asked = recipe.id;
     const list = waiting.get(w) ?? [];
-    if (!list.some((c) => JSON.stringify(c) === JSON.stringify(cmd))) list.push(cmd);
+    if (!list.some((c) => JSON.stringify(c) === JSON.stringify(cmd))) {
+      list.push(cmd);
+      const at = Number(cmd['workshopId'] ?? 0);
+      if (at !== 0) olderThan.set(cmd, new Set(reader.ordersOf(at).map(orderKey)));
+    }
     waiting.set(w, list);
   } else return null;
   if (row === undefined) return null;
@@ -163,4 +216,64 @@ export function studyInstead(w: TestWorld, cmd: Command): CommandResult | null {
   const refused = reject('precondition_failed');
   refusals.add(refused);
   return refused;
+}
+
+/** The tick of each world's last `keepStudies` look. */
+const keptAt = new WeakMap<TestWorld, number>();
+/** `keepStudies` looks at most once in this many ticks. */
+const KEEP_STUDIES_TICKS = 100;
+
+/**
+ * T-1229: the player keeps its ordered studies going (see the file's comment). `apply` is
+ * `command`'s own application, so the commands are counted as the script's.
+ */
+export function keepStudies(w: TestWorld, apply: (cmd: Command) => CommandResult): void {
+  const scheduler = w.game?.world?.scheduler as { byId?: (id: string) => unknown } | undefined;
+  if (scheduler?.byId?.('12') === undefined) return;
+  const reader = w.readers.of<WorkshopsReader>('12');
+  if (!reader.studying()) return;
+  const last = keptAt.get(w);
+  if (last !== undefined && w.tick - last < KEEP_STUDIES_TICKS) return;
+  keptAt.set(w, w.tick);
+  const registry = w.game.registry;
+  const table = registry.table<StudyRow>('studies');
+  const skills = registry.table<{ id: string; labor: string }>('skills');
+  const entities = w.game.world.entities;
+  const jobs = w.readers.of<JobsReader>('11');
+  const adults = w.readers.of<DwarvesReader>('10').adults().filter((id) => entities.get(id, C.Creature)?.faction === 'fortress').sort((a, b) => a - b);
+  // A study an order waits on, whose order went with its workshop: ordered again.
+  for (const cmd of waiting.get(w) ?? []) {
+    const order = cmd['order'] as Record<string, unknown>;
+    const recipe = reader.recipe(String(order['recipeId'] ?? order['recipe']));
+    const row = recipe === undefined ? undefined : studyOf(w, { recipe: recipe.id });
+    if (row !== undefined) orderStudy(w, row, priorityOf(cmd));
+  }
+  for (const row of studyRows(w)) {
+    const view = reader.study(row.id);
+    if (view === undefined || view.done || view.orderedAt === null) continue;
+    // A global order: to the head of a built workshop of its kind.
+    const at = view.orderedAt === 0 ? host(w, row.at) : 0;
+    if (at !== 0) {
+      const globals = reader.globalOrders();
+      const index = globals.findIndex((o) => o.recipe === -table.index(row.id));
+      const priority = globals[index]?.priority ?? 5;
+      if (index >= 0 && apply({ type: 'RemoveWorkOrder', workshopId: 0, index }).ok &&
+        apply({ type: 'AddWorkOrder', workshopId: at, order: { studyId: row.id, priority } }).ok) {
+        const lastIndex = reader.ordersOf(at).length - 1;
+        if (lastIndex > 0) apply({ type: 'ReorderWorkOrder', workshopId: at, from: lastIndex, to: 0 });
+      }
+    } else if (view.orderedAt !== 0) {
+      // A workshop's study order with an order of the script's ahead of it: back before those.
+      const orders = reader.ordersOf(view.orderedAt);
+      const index = orders.findIndex((o) => o.recipe === -table.index(row.id));
+      const first = orders.findIndex((o) => o.recipe >= 0);
+      if (first >= 0 && index > first) apply({ type: 'ReorderWorkOrder', workshopId: view.orderedAt, from: index, to: first });
+    }
+    // Its labor, to the adult best at its craft when no adult has it.
+    const labor = skills.byId(row.skill[0] as string)?.labor;
+    if (labor === undefined || adults.length === 0 || adults.some((id) => jobs.laborEnabled(id, labor))) continue;
+    const level = (id: number): number => Math.max(...row.skill.map((k) => entities.get(id, C.Skills)?.level[skills.index(k)] ?? 0));
+    const best = adults.reduce((a, b) => (level(b) > level(a) ? b : a));
+    apply({ type: 'SetLabor', dwarfId: best, labor, on: true });
+  }
 }

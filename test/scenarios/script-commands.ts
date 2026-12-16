@@ -1,7 +1,7 @@
 import type { Command, CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
 import type { TestWorld } from './test-world';
-import { forgetWaiting, giveWaitingOrders, studyInstead } from './script-studies';
+import { forgetWaiting, giveWaitingOrders, keepStudies, studyInstead } from './script-studies';
 
 /**
  * T-156: the commands of a long script and what became of them. A script sends every command
@@ -79,13 +79,16 @@ export function command(w: TestWorld, given: Command, expected: readonly string[
   // T-1227: in a fortress that studies, the orders given again once their study is done; and a
   // workshop or recipe not worked out yet has its study ordered in its place (script-studies.ts).
   forgetWaiting(w, cmd);
-  giveWaitingOrders(w, (again) => {
+  const applyCounted = (again: Command): CommandResult => {
     const r = w.game.world.applyCommand(again);
     const key = r.ok ? again.type : `${again.type}:${r.reason}`;
     const counts = r.ok ? record.accepted as Map<string, number> : record.rejected;
     counts.set(key, (counts.get(key) ?? 0) + 1);
     return r;
-  });
+  };
+  giveWaitingOrders(w, applyCounted);
+  // T-1229: the studies ordered are kept going (a global one moved to its workshop's head, its labor given).
+  keepStudies(w, applyCounted);
   const studied = studyInstead(w, cmd);
   // Not a refusal of the script's: the study log counts it (studyLog).
   if (studied !== null) return studied;

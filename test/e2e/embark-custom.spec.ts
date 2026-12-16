@@ -148,8 +148,7 @@ test('embark-custom', async ({ page }) => {
 
   const arrived = await page.evaluate(() => {
     const h = (window as unknown as { __deepholm: CustomEmbarkHook }).__deepholm;
-    // 12 brings the party's workshops when it hears `Embarked`, on the first tick.
-    h.step(1);
+    // 12 brings the party's workshops at the arrival itself: the paused game, before any tick, knows them (T-1231).
     const dwarves = h.readers.of<DwarvesReader>('10');
     const animals = h.readers.of<AnimalsReader>('08');
     const ids = dwarves.list();

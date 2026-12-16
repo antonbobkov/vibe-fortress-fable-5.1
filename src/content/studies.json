@@ -271,11 +271,11 @@
     "skill": [
       "weaponsmithing"
     ],
-    "size": 100,
+    "size": 60,
     "trial": [
       {
         "match": "bar",
-        "count": 2
+        "count": 1
       }
     ],
     "recipes": [
@@ -358,11 +358,11 @@
     "skill": [
       "armorsmithing"
     ],
-    "size": 100,
+    "size": 60,
     "trial": [
       {
         "match": "bar",
-        "count": 2
+        "count": 1
       }
     ],
     "recipes": [

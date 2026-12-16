@@ -54,4 +54,4 @@ What this task does differently from the design, or settles where the design lef
   - [T-1226-four-benches-ui](T-1226-four-benches-ui.md) (step 3)
   - [T-1227-four-benches-embark](T-1227-four-benches-embark.md) (step 4)
   - [T-1228-four-benches-hints](T-1228-four-benches-hints.md) (step 5)
-  - [T-1229-four-benches-measure](../../work/T-1229-four-benches-measure.md) (step 6)
+  - [T-1229-four-benches-measure](T-1229-four-benches-measure.md) (step 6)

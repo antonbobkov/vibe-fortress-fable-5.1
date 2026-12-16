@@ -1,6 +1,8 @@
 # T-1231 — A party's brought workshops are known from the arrival, not from the first tick
 
-**Source:** [T-1230-four-benches-embark-screen](../archive/tasks/T-1230-four-benches-embark-screen.md) (found by its e2e, `test/e2e/embark-custom.spec.ts`) · **Size:** S · **Status:** open
+**Closed:** 2026-12-15, in 6ecb9b2fd.
+
+**Source:** [T-1230-four-benches-embark-screen](T-1230-four-benches-embark-screen.md) (found by its e2e, `test/e2e/embark-custom.spec.ts`) · **Size:** S · **Status:** open
 
 ## Why
 
@@ -13,3 +15,12 @@ Run the party's bringing check at the arrival itself, when the study state begin
 ## Tests
 
 A unit test: a new game with studies and a party member at mechanics 5 knows the mechanic's workshop before any tick. The world hashes and goldens of new games with studies on may move (the event's tick); re-pin them on purpose.
+
+## Decision
+
+- **The check runs at the arrival.** `WorkshopsSystem.beginStudiesAtArrival` begins the study state and runs the party's bringing check at once, as `beginStudies` does for a scenario; the check on `Embarked` finds the types known and does nothing more.
+- **The alerts stay.** The `WorkshopBrought` events are queued at the arrival with `Embarked`, so they are dispatched, and shown in the log, with the first tick, as the arrival's own lines are: the player who unpauses reads "Kadol knows mechanics…" beside the arrival, and the Build list already agreed with the embark screen before that.
+
+## Progress
+
+Done. The world hash of a new game with studies moves only at the arrival itself, before any tick (its study state now holds the brought types): the three-year fortress at `three-years-p2-3`, peril 2, hashes `c092ea46…` at the arrival on this branch against `30aca054…` before, and the same `0bfb78a5…` after its first tick and `325b9984…` on day 3. No golden, pinned hash or trace moved (CI 49576456190 green).

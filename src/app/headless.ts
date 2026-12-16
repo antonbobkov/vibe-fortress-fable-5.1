@@ -414,8 +414,8 @@ export class HeadlessGame {
     const species = this.registry.table<{ id: string; flags?: { opensDoors?: boolean } }>('creatures');
     this.movement.speciesOpensDoors = (s) => species.byIndex(s)?.flags?.opensDoors === true;
     this.arrival = options.loading === true ? null : this.embark(options.embark ?? 'none', options.spec ?? FLAT_TEST_SPEC, options.fortressName, options.wagonSite);
-    // 12 § Studies: a fortress that studies has the empty study state from its arrival; its party's
-    // crafts bring their workshops when 12 hears `Embarked`.
+    // 12 § Studies: a fortress that studies has the empty study state from its arrival, and its
+    // party's crafts bring their workshops at once, so the paused arrival knows them.
     if (this.arrival !== null && options.studies === true && this.world.fortress.testing !== true)
       (systems.find((s) => s instanceof WorkshopsSystem) as WorkshopsSystem | undefined)?.beginStudiesAtArrival();
     // The arrival set the calendar to its hour after 06's `init`: 06 reads the hour again (D-103).

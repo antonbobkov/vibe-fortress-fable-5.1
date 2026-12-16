@@ -44,6 +44,7 @@ import { WatchState } from './watch-state';
 import { TimberWatch, type TimberFigures } from './timber_watch';
 import { DressingsWatch, type DressingsFigures } from './dressings_watch';
 import { DepotWatch, type DepotFigures } from './depot_watch';
+import { StudyWatch, type StudyFigures } from './study_watch';
 
 export interface SeedConfig {
   readonly seed: string;
@@ -130,10 +131,14 @@ export interface ThreeYearsSeedResult {
   readonly dressings?: DressingsFigures;
   /** T-906: the haulers' backlog and the goods left lying at the trade depot (`depot_watch.ts`). */
   readonly depot?: DepotFigures;
+  /** T-1229: the workshops and recipes worked out and brought, and what the trials cost (`study_watch.ts`). */
+  readonly studies?: StudyFigures;
 }
 
 export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHIFT): ThreeYearsSeedResult {
   const w = threeYearsWorld(seed, peril);
+  // T-1229: from the arrival, so the party's brought workshops are seen.
+  const studyWatch = new StudyWatch(w);
   // Kept (T-334): the T-176 invariants hold in every state of the game, whatever the order of jobs.
   // T-513: a finding is kept, with its tick, and asserted once the seed's figures are written, so a
   // fortress that breaks one still counts in the sweep's verdict as what it was.
@@ -285,6 +290,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   timberWatch.stop();
   dressingsWatch.stop();
   depotWatch.stop();
+  studyWatch.stop();
   stopInvariants();
   stuck.stop();
   if (peril === 2 || peril === 4) keepFindings(checkInvariants(w.game));
@@ -390,6 +396,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     timber: timberWatch.figures,
     dressings: dressingsWatch.figures,
     depot: depotWatch.figures,
+    studies: studyWatch.figures,
   };
   // Preserve the measurement even when a deterministic guarantee fails.
   console.log(`[three_years_seeds_detail] ${JSON.stringify(result)}`);

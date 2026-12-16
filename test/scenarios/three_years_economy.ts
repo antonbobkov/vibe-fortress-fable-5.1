@@ -871,6 +871,8 @@ export function placeEconomyBuilding(w: TestWorld, state: FortressState, type: s
     Math.max(Math.abs(w.map.xOf(o) - w.map.xOf(tile)), Math.abs(w.map.yOf(o) - w.map.yOf(tile))) <= DEPOT_CLEARANCE);
   const fits = (t: number): boolean => {
     const ghost = buildings.ghost(type, t, 0);
+    // T-1229: a workshop the hall has not worked out: the placement is tried, and the player orders its study.
+    if (ghost.reason === 'not_known') return true;
     // Open ground: a site with trees to fell first (14 § Placement) is passed by.
     return ghost.reason === null && ghost.fells.length === 0 && ghost.tiles.every((tile) => buildings.zoneAt(tile) === 0 && !nearDepot(tile) && !crowdsDepot(tile) && !keptClear(w, state, tile) &&
       !w.game.world.entities.with(C.Creature).some((id) => {
@@ -1005,6 +1007,8 @@ export function hasFreeSite(w: TestWorld, state: FortressState, type: string): b
 function siteFree(w: TestWorld, type: string, origin: number): boolean {
   const buildings = w.readers.of<BuildingsReader>('14');
   const ghost = buildings.ghost(type, origin, 0);
+  // T-1229: a workshop the hall has not worked out is placed all the same, so the player orders its study.
+  if (ghost.reason === 'not_known') return true;
   if (ghost.reason !== null || ghost.tiles.some((t) => w.map.kindAt(t) !== TileKind.Floor || buildings.zoneAt(t) !== 0 || w.map.designationAt(t) !== 0)) return false;
   return !w.game.world.entities.with(C.Creature).some((id) => {
     const p = w.game.world.entities.get(id, C.Position);

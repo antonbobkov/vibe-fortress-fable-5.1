@@ -155,14 +155,16 @@ describe('T-1237 a workshop not worked out is named with where it is worked out'
     expect(g.log()).not.toContain('The hall works out');
   });
 
-  it('the straw bed\'s note names the farmer\'s workshop with where it is worked out; known, plain', () => {
+  // T-1229: a straw bed's fiber is processed at the kitchen, known from the start, so the cloth bed's
+  // loom stands for a workshop not worked out.
+  it('the cloth bed\'s note names the loom with where it is worked out; known, plain', () => {
     const f = setup('t1237-bed');
-    const recipe = f.reader().recipe('make_bed_straw') as RecipeRow;
+    const recipe = f.reader().recipe('make_bed') as RecipeRow;
     const note = (): string => chainNote(f.screen.ctx, recipe, f.reader().isRunnable(recipe.id, f.carpenter).reason);
-    expect(note()).toContain("made at a farmer's workshop (worked out at the kitchen)");
-    f.w.completeStudy('ws_farmers_workshop');
+    expect(note()).toContain("weave cloth at a loom (worked out at the carpenter's workshop)");
+    f.w.completeStudy('ws_loom');
     f.w.step(1);
-    expect(note()).toContain("made at a farmer's workshop");
+    expect(note()).toContain('weave cloth at a loom');
     expect(note()).not.toContain('worked out at');
   });
 });

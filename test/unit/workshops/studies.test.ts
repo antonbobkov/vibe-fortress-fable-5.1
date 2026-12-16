@@ -122,6 +122,16 @@ describe('Four Benches: what a fortress knows', () => {
     expect(loaded.world.readers.of<WorkshopsReader>('12').studying()).toBe(false);
   });
 
+  it('no bed waits on a study: a new hall processes flax into fiber at the kitchen (T-1229)', () => {
+    const w = world('benches-flax');
+    const kitchen = built(w, 'kitchen', w.index(10, 10, Z));
+    for (const [id, at] of [['process_flax', 'kitchen'], ['process_sporecloth', 'kitchen'], ['make_bed_straw', 'carpenter']] as const) {
+      expect(recipes.byId(id)?.workshop, id).toBe(at);
+      expect(reader(w).knowsRecipe(id), id).toBe(true);
+    }
+    expect(order(w, kitchen, { recipeId: 'process_flax', mode: 'once', remaining: 1 })).toEqual({ ok: true });
+  });
+
   it('a new hall knows the four starting workshops and refuses the rest, a magma variant with its base', () => {
     const w = world('benches-four');
     const r = reader(w);
@@ -167,6 +177,10 @@ describe('Four Benches: what a fortress knows', () => {
     expect(w.game.world.applyCommand({ type: 'EditWorkOrder', workshopId: kitchen, index: 0, patch: { priority: 7 } })).toEqual({ ok: true });
     expect(reader(w).ordersOf(kitchen)[0]?.priority).toBe(7);
     expect(w.game.world.applyCommand({ type: 'EditWorkOrder', workshopId: kitchen, index: 0, patch: { recipeId: 'cook_easy_meal' } }).ok).toBe(false);
+    // T-1229: a game saved with study orders standing (a workshop's and a global one) loads with them.
+    const loaded = roundTrip(w.game).game.world.readers.of<WorkshopsReader>('12');
+    expect(loaded.study('kit_fine')).toEqual({ points: 0, size: 60, done: false, orderedAt: kitchen });
+    expect(loaded.study('ws_butcher')?.orderedAt).toBe(0);
     const all = world('benches-order-all', false);
     const k2 = built(all, 'kitchen', all.index(10, 10, Z));
     expect(order(all, k2, { studyId: 'kit_fine' }).ok).toBe(false);
