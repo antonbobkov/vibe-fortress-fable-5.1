@@ -44,7 +44,9 @@ test('embark-site-goods', async ({ page }) => {
   if (!(await textOf(page)).includes('Scarce here (dear from caravans):')) await page.keyboard.press('PageDown');
   const text = await textOf(page);
   expect(text).toContain('This site has: stone, lichen,');
-  expect(text).toContain('Scarce here (dear from caravans): wood, soil, clay,');
+  // The label fills its row at 1280 x 800, so the list starts on the next: read the panel's rows as one line.
+  const panel = text.split('\n').map((line) => (line.split('│')[1] ?? '').trim()).join(' ').replace(/\s+/g, ' ');
+  expect(panel).toContain('Scarce here (dear from caravans): wood, soil, clay,');
   const rows = text.split('\n');
   const wildlife = rows.findIndex((line) => line.includes('Wildlife'));
   const has = rows.findIndex((line) => line.includes('This site has:'));
