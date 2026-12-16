@@ -19,3 +19,13 @@ Decide one of these, and write it in 12 § Studies:
 ## Tests
 
 A unit test: a study ordered globally before its host stands, and a host with a standing `maintain` order of its own, finishes its study.
+
+## Decision
+
+The second option: a global study order goes to the head of the orders of a workshop of its kind once one stands (built, not suspended; a magma variant while powered), the first in entity order with no job, else the first. It is checked each tick, so a study ordered globally while such a workshop already stands joins its list at once. A running job of that workshop is not cancelled; the study's first trial follows it.
+
+Why this one: a player who orders a study before its workshop stands wants it to be the workshop's first work, and that is what happens, where the player can see it (the workshop's own list) and move it down behind orders that matter more. The first option would let a global study cut in front of every workshop's orders invisibly, with no way to put it behind them short of removing it; the third leaves the player a chore the game can do. A study is a few trials, so the cost to the host's own orders is small.
+
+The three-year script's `keepStudies` no longer moves global study orders: the game does it first.
+
+Spec: 12 § Studies, Ordering. Test: `test/unit/workshops/t1246-global-study-turn.test.ts` (fails without the rule).
