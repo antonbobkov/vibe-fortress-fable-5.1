@@ -872,6 +872,15 @@ export class Game {
         this.handleKey(key);
         return true;
       },
+      // So do the pause and speed keys: `Space` runs a fortress that was paused when the menu opened.
+      timeKey: (key) => {
+        const id = this.keymap.resolve('global', key)?.id;
+        if (id !== 'pause' && id !== 'speed_up' && id !== 'speed_down') return false;
+        this.popScreen();
+        this.host.setSpeed(this.menuSpeed);
+        this.handleKey(key);
+        return true;
+      },
       // A playground is not saved, renamed, retired or abandoned (24 § Playground).
       viewOnly: () => this.host.viewOnly || this.host.playground !== null,
       now: () => Date.now(),

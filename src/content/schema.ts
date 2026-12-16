@@ -670,6 +670,9 @@ export const SCHEMAS: Record<string, TableSchema> = {
     slot: opt(str),
     capacity: opt(int),
     containerClass: opt(str),
+    // items.md § Names without a material.
+    bare: opt(str),
+    barePlural: opt(str),
   }),
 
   weapons: rows({

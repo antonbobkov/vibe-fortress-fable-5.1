@@ -28,3 +28,10 @@ By the spec this is right. The lacks are the union of the biome's, geology's and
 
 - A world-map UI test on a wetland site with igneous stone: the summary does not say "lacks: stone" while its Stone row names stones; or it says "Scarce here".
 - The existing scarcity-price tests are unchanged.
+
+## Decision
+
+- The row reads "Scarce here (dear from caravans): stone, flux stone." (`ui.site.scarce`, replacing `ui.site.lacks`), in the text colour, as "This site has:" is. The alert colour stays with the missing essentials.
+- The list itself is unchanged, so the scarcity price is too. No per-good reason ("under 4 levels of soil"): it would need new rules, and the label already explains the list.
+- Spec: 02 § Site summary (the rows table) and § What a site has and lacks; 24 § Screens; `menus-and-world.md` § World map.
+- Moved: the `m8-screens` render golden's world map frame shows the new label.

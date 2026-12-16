@@ -34,6 +34,7 @@ interface ItemTypeDef extends RowBase {
   category: string /* 'food/meat/raw' */; mult: Fixed; stack: number; container: 'barrel'|'bag'|'bin'|'chest'|'none';
   rotDays: number; weight: 'light'|'medium'|'heavy'|'density'; materials: MaterialClass[] | 'any';
   edible?: boolean; drinkable?: boolean; quality: boolean; slot?: string; capacity?: number; containerClass?: string;
+  bare?: string; barePlural?: string /* items.md § Names without a material */;
 }
 interface WeaponDef extends ItemTypeDef {
   weaponClass: string; skill: Id<SkillDef>; damageType: DamageType | null; damage: number; size: number; hands: 1|2;

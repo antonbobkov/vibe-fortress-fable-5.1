@@ -82,10 +82,21 @@ export interface PickerPreset {
   readonly quantity?: number;
 }
 
+/**
+ * Whether the Add order filter finds a recipe of this name (`ui-keymap-and-screens.md` § Orders): its
+ * letters run together ("brewdr" finds "Brew drink"), and a space in the filter matches a word break
+ * only ("brew d", "ew dr", "easy m"); case, apostrophes and hyphens do not count.
+ */
+export function recipeFound(name: string, needle: string): boolean {
+  if (needle === '') return true;
+  const words = name.toLowerCase().replace(/[^a-z\s-]/g, '').replace(/[\s-]+/g, ' ').trim();
+  return needle.includes(' ') ? ` ${words} `.includes(needle) : words.replace(/ /g, '').includes(needle);
+}
+
 /** The "Add order" picker's state (`ui-screens/panels.md` § Add order). */
 export class OrderPicker {
   open = false;
-  /** The type-ahead filter: lower-case letters. */
+  /** The type-ahead filter: lower-case letters, and single spaces that match a word break ({@link recipeFound}). */
   filter = '';
   /** `selected` counts recipes only; `scroll` counts drawn rows. */
   readonly list: ListState = { selected: 0, scroll: 0 };
@@ -398,7 +409,7 @@ export class OrdersPanel {
    */
   pickerRows(ctx: PanelContext): PickerRow[] {
     const needle = this.picker.filter;
-    const match = (r: RecipeRow): boolean => needle === '' || r.name.toLowerCase().replace(/[^a-z]/g, '').includes(needle);
+    const match = (r: RecipeRow): boolean => recipeFound(r.name, needle);
     // Within a filter's matches: what a built workshop can make now, then what lacks an input, then what has no workshop.
     const ranked = (rows: RecipeRow[]): RecipeRow[] => (needle === '' ? rows
       : rows.map((r, k) => ({ r, k, rank: this.rank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r));
@@ -646,6 +657,15 @@ export class OrdersPanel {
     }
     const step = countStep(press);
     if (step !== 0) { p.quantity = clampCount(p.quantity + step); return true; }
+    // A space is typed too, never the pause key: it matches a word break ("brew drink"), one at a time and not first.
+    if (k === ' ' || k === 'Space') {
+      if (p.filter === '' || p.filter.endsWith(' ')) return true;
+      p.filter += ' ';
+      p.chosen = true;
+      p.list.selected = this.bestMatch(ctx);
+      this.syncWhere(ctx);
+      return true;
+    }
     if (/^[a-zA-Z]$/.test(k)) {
       p.filter += k.toLowerCase();
       p.chosen = true;

@@ -263,12 +263,15 @@ export function unreachableFrom(env: MessageEnv, tiles: readonly TileIndex[]): s
 }
 
 /**
- * An item type's name, singular or plural ("door", "doors"). A match word that names no item type
+ * An item type's name without a material, singular or plural ("door", "doors"; "load of soil" by
+ * `items.md` § Names without a material). A match word that names no item type
  * (a recipe's tag match, `fuel`) is the tag's word ({@link tagWord}).
  */
 export function itemName(registry: Registry, strings: Strings, id: string, n = 1): string {
-  const row = registry.table<NamedRow>('items').byId(id);
+  const row = registry.table<NamedRow & { bare?: string; barePlural?: string }>('items').byId(id);
   if (row === undefined) return tagWord(strings, id);
+  // items.md § Names without a material: "load of soil", where "load" alone says nothing.
+  if (row.bare !== undefined) return n === 1 ? row.bare : row.barePlural ?? `${row.bare}s`;
   return n === 1 ? row.name : row.plural ?? (row.name.endsWith('s') ? row.name : `${row.name}s`);
 }
 

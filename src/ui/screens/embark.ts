@@ -439,11 +439,41 @@ export class EmbarkScreen implements Screen {
   skillGroups(): { rows: readonly SkillRow[]; trained: number } {
     const needle = this.skillFind.value.trim();
     const found = needle.length === 0 ? this.skillRows : this.skillRows.filter((row) => findMatches(needle, row.name));
+    // A click on a skill's [-] or [+] holds the order while the pointer stays over the list, so the
+    // next click lands on the same skill (ui-screens/embark.md).
+    const held = this.heldSkills;
+    if (held !== null && held.dwarf === this.party.selected && held.find === this.skillFind.value) {
+      const byId = new Map(found.map((row) => [row.id, row]));
+      return { rows: held.order.flatMap((id) => byId.get(id) ?? []), trained: held.trained };
+    }
+    this.heldSkills = null;
     const skills = this.session.party[this.party.selected]?.skills ?? {};
     const level = (row: SkillRow): number => skills[row.id] ?? 0;
     // The rows are A to Z already, and the sort keeps that order between equal levels.
     const trained = found.filter((row) => level(row) > 0).sort((a, b) => level(b) - level(a));
     return { rows: [...trained, ...found.filter((row) => level(row) === 0)], trained: trained.length };
+  }
+
+  /**
+   * The skill list's order while it is held: set by a click on a skill's [-] or [+], for the dwarf
+   * and the find it was made with; let go when the pointer leaves the list, at any key, or when the
+   * dwarf or the find changes.
+   */
+  private heldSkills: { dwarf: number; find: string; order: readonly string[]; trained: number } | null = null;
+
+  /** The cells of the skill list's rows as last drawn, which the pointer must stay over to hold its order. */
+  private skillArea: { col: number; row: number; cols: number; rows: number } | null = null;
+
+  /** Hold the skill list in its order now: a click on a skill's [-] or [+] is about to change a level. */
+  private holdSkills(): void {
+    if (this.heldSkills !== null) return;
+    const { rows, trained } = this.skillGroups();
+    this.heldSkills = { dwarf: this.party.selected, find: this.skillFind.value, order: rows.map((row) => row.id), trained };
+  }
+
+  private inSkillArea(p: CellPointer): boolean {
+    const a = this.skillArea;
+    return a !== null && this.tab === 0 && p.col >= a.col && p.col < a.col + a.cols && p.row >= a.row && p.row < a.row + a.rows;
   }
 
   /**
@@ -919,6 +949,7 @@ export class EmbarkScreen implements Screen {
     const listRows = Math.max(1, top + height - keys.length - row);
     const skillHeight = brought === null ? listRows : Math.max(1, Math.min(Math.max(1, lines.count), listRows - sectionRows));
     this.shown.skills = skillHeight;
+    this.skillArea = { col: c, row, cols: surface.cols - c, rows: skillHeight };
     this.skills.selected = Math.max(0, Math.min(skills.length - 1, this.skills.selected));
     const view = { selected: lines.rowOf(this.skills.selected), scroll: this.skills.scroll };
     clampList(view, lines.count, skillHeight);
@@ -948,8 +979,10 @@ export class EmbarkScreen implements Screen {
       });
       const dwarf = this.party.selected;
       const w = numberField(surface, c + 19, y, level, (delta) => {
-        // A click on a skill's [-] or [+] puts the cursor on that skill, which it then follows.
+        // A click on a skill's [-] or [+] puts the cursor on that skill, which it then follows, and
+        // holds the list's order while the pointer stays over it.
         this.pointedSkill = skill.id;
+        this.holdSkills();
         void this.setSkill(dwarf, skill.id, delta);
       }, {
         min: 0,
@@ -1250,7 +1283,11 @@ export class EmbarkScreen implements Screen {
   }
 
   key(press: KeyPress): boolean {
-    return this.followSkill(() => this.keyPress(press));
+    // A key lets the held skill order go: the cursor follows its skill instead.
+    return this.followSkill(() => {
+      this.heldSkills = null;
+      return this.keyPress(press);
+    });
   }
 
   private keyPress(press: KeyPress): boolean {
@@ -1424,7 +1461,15 @@ export class EmbarkScreen implements Screen {
 
   pointerDown(p: CellPointer): void {
     this.flash = null;
-    this.followSkill(() => clickHit(this.last, p));
+    this.followSkill(() => {
+      if (!this.inSkillArea(p)) this.heldSkills = null;
+      clickHit(this.last, p);
+    });
+  }
+
+  /** The pointer off the skill list lets its held order go (`holdSkills`). */
+  pointerMove(p: CellPointer): void {
+    if (this.heldSkills !== null && !this.inSkillArea(p)) this.followSkill(() => { this.heldSkills = null; });
   }
 
   /** The wheel scrolls the list under the pointer, three rows a notch; the selection stays in view. */

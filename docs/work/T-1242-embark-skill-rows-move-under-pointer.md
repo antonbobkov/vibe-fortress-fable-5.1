@@ -24,3 +24,9 @@ The workshop column ("at 5: the craftsdwarf's workshop") moves with its row too.
 ## Tests
 
 A UI test on the embark screen: a dwarf with Medicine 4 and Crafting 3, the `+` of the Crafting row clicked twice at the same screen position. Crafting is 5 and Medicine is still 4.
+
+## Decision
+
+- Option one: a click on a skill's `[-]` or `[+]` holds the list in its order while the pointer stays over it. The clicked row stays under the pointer when its level passes another's, and when it reaches 0 or 1 (crossing the "Untrained" rule). The list sorts again when the pointer leaves it, at any key, or when the dwarf or the find changes; the cursor stays on its skill through each of those.
+- Kept the level sort: it is what makes the trained skills easy to read (T-1189). A fixed order would also need the 0 to 1 move fixed.
+- Spec: `ui-screens/embark.md`, the skill list paragraph.
