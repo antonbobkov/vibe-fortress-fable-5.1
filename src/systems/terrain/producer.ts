@@ -11,6 +11,7 @@
 
 import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
+import { FLUID_DEEP_LEVEL } from '@core/constants';
 import { Designation, TileKind, isSolidBottomed } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import type { JobProducer, ReaderSetLike, TickContext } from '@core/system';
@@ -544,11 +545,65 @@ export class TerrainProducer implements JobProducer {
   }
 
   /**
-   * Move the worker off a tile that is about to open, to a walkable 8-neighbour on its level that
-   * stays joined to the rest of the map once it opens (`03` § Digging as a job, T-1096): the
-   * neighbour whose walk, not through the tile, counts the most tiles up to `STEP_OFF_LOOK`, the
-   * first in tile order among equals. So the first walkable neighbour whose walk reaches the bound
-   * is the one, and a nook the channel shuts off is passed over for a neighbour that leads on.
+   * `03` § Digging as a job, Channeling: the tiles a channel's worker may step off to, in order: the
+   * walkable 8-neighbours on its level in tile order, then the tiles 22's walker edges lead to off
+   * its level (the floors a ramp leads up to, the stair a down stair leads down to).
+   */
+  private stepOffTiles(tile: TileIndex): TileIndex[] {
+    const pathing = this.readers.pathing;
+    const mover = { faction: 'fortress' } as const;
+    const out = this.map.neighbors8(tile).filter((n) => pathing.passable(n, 'walker', mover));
+    const z = this.map.zOf(tile);
+    for (const [m] of pathing.edges(tile, 'walker', mover)) {
+      if (this.map.zOf(m) !== z && !out.includes(m)) out.push(m);
+    }
+    return out;
+  }
+
+  /**
+   * `03` § Digging as a job, Channeling: a worker on the tile falls more than the one level the
+   * channel opens when it has nowhere to step off: the tile below is neither a wall (the ramp the
+   * channel leaves) nor solid-bottomed, or holds deep water.
+   */
+  private deepDrop(tile: TileIndex): boolean {
+    const below = this.map.below(tile);
+    if (below < 0) return false;
+    const kind = this.map.kindAt(below);
+    if (kind !== TileKind.Wall && !isSolidBottomed(kind)) return true;
+    return this.map.fluidLevelAt(below) >= FLUID_DEEP_LEVEL;
+  }
+
+  /** Whether a channel's floor may open under its worker: there is a tile to step off to, or the drop is one level onto rock. */
+  private footing(tile: TileIndex): boolean {
+    return this.stepOffTiles(tile).length > 0 || !this.deepDrop(tile);
+  }
+
+  /**
+   * `03` § Digging as a job, Channeling: a channel whose worker stands on its tile with nowhere to
+   * step off, over a deep drop, does not open; its job is given back at once, blocked `no_footing`.
+   */
+  canComplete(jobIn: unknown): boolean {
+    const job = jobIn as Job;
+    if (designationOfJob(job) !== Designation.Channel) return true;
+    const tile = job.target.ref;
+    return !this.core.host.entitiesAt(tile).includes(job.workerId) || this.footing(tile);
+  }
+
+  completeWait(jobIn: unknown): { readonly ticks: number; readonly reason: string } | undefined {
+    return designationOfJob(jobIn as Job) === Designation.Channel ? { ticks: 0, reason: 'no_footing' } : undefined;
+  }
+
+  /** A `no_footing` channel opens again once its tile has a way off or the drop below is shallow. */
+  blockHolds(jobIn: unknown): boolean {
+    return !this.footing((jobIn as Job).target.ref);
+  }
+
+  /**
+   * Move the worker off a tile that is about to open, to a tile it may step off to
+   * (`stepOffTiles`) that stays joined to the rest of the map once it opens (`03` § Digging as a
+   * job, T-1096): the one whose walk, not through the tile, counts the most tiles up to
+   * `STEP_OFF_LOOK`, the first in order among equals. So the first whose walk reaches the bound is
+   * the one, and a nook the channel shuts off is passed over for a tile that leads on.
    */
   private stepOff(worker: EntityId, tile: TileIndex, ctx: TickContext): void {
     const movement = ctx.world.services.movement;
@@ -558,9 +613,9 @@ export class TerrainProducer implements JobProducer {
     const walked = new Set<TileIndex>();
     let best: TileIndex = -1;
     let bestCount = 0;
-    for (const n of this.map.neighbors8(tile)) {
+    for (const n of this.stepOffTiles(tile)) {
       // A neighbour an earlier neighbour's walk reached shares its count and comes later in tile order.
-      if (walked.has(n) || !pathing.passable(n, 'walker', mover)) continue;
+      if (walked.has(n)) continue;
       const seen = new Set<TileIndex>([n]);
       const todo = [n];
       while (todo.length > 0 && seen.size < STEP_OFF_LOOK) {

@@ -99,6 +99,15 @@ export class TombKeeper {
     return out;
   }
 
+  /**
+   * 14 § Burial, Coffins ready: a tomb is full when no tile of it can take another coffin (`site`
+   * finds none): every tile holds a coffin or keeps the way in.
+   */
+  full(zoneId: EntityId): boolean {
+    const row = this.coffinRow();
+    return row !== undefined && this.zones.zone(zoneId) !== undefined && this.site(zoneId, row.id) < 0;
+  }
+
   /** `DayPassed`: each tomb in id order places coffins from stock up to its setting. */
   dayPassed(place: (origin: TileIndex, buildingType: string) => boolean): void {
     const row = this.coffinRow();

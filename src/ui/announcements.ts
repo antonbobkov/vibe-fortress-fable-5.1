@@ -1365,40 +1365,77 @@ export class AnnouncementLog {
   /**
    * 15 § Registrations, the unburied dead: the caller asks once a day, on `DayPassed`. While some
    * dwarf's body has lain unburied past `UNBURIED_DAYS` (the `unburied_dead` thought's condition),
-   * an alert counts every unburied dwarf body and the free coffins (14's `freeCoffins`), says how
-   * many coffins are missing, and focuses the oldest body: build them while coffins are in stock,
-   * order them (or set the first tomb's coffins ready) while none are. A standing alert: it folds by day.
-   * Returns what it appended, or null when no alert is due.
+   * an alert counts every unburied dwarf body and says what holds the burials back, the first that
+   * applies: bodies no living dwarf can walk to, when the free coffins (14's `freeCoffins`) are
+   * enough for the rest (named, with where the oldest lies, and the memorial slab once only bones are
+   * left); every tomb full; then the coffins missing, to build while some are in stock and to order
+   * (or set the first tomb's coffins ready) while none are. Its focus is the oldest body, or the
+   * oldest out of reach. A standing alert: it folds by day. Returns what it appended, or null when no
+   * alert is due.
    */
   unburiedAlert(readers: ReaderSet, tick: number): Announced | null {
     if (!readers.has('13') || !readers.has('14')) return null;
+    const items = readers.of<ItemsReader>('13');
+    // 15 § The unburied dead: a body no living dwarf can walk to (its walker label is none of
+    // theirs); with no living dwarf, none is told out of reach.
+    const labels = fortressLabels(readers);
+    const reached = (tile: TileIndex): boolean => labels === null || labels.size === 0 ||
+      (tile >= 0 && labels.has(readers.pathing.labelOf(tile, 'walker')));
     let n = 0;
     let oldest: { id: EntityId; died: number } | null = null;
+    let far = 0;
+    let farOldest: { id: EntityId; died: number; name: string; tile: TileIndex } | null = null;
     for (const id of readers.entities.with(C.Corpse, C.Item)) {
       const corpse = readers.entities.get(id, C.Corpse);
       if (corpse === undefined || corpse.dwarfName === null || corpse.memorialized === true) continue;
       n += 1;
       if (oldest === null || corpse.diedTick < oldest.died) oldest = { id, died: corpse.diedTick };
+      const tile = items.tileOf(id);
+      if (reached(tile)) continue;
+      far += 1;
+      if (farOldest === null || corpse.diedTick < farOldest.died) farOldest = { id, died: corpse.diedTick, name: corpse.dwarfName, tile };
     }
     if (oldest === null || tick - oldest.died <= UNBURIED_DAYS * TICKS_PER_DAY) return null;
     const buildings = readers.of<BuildingsReader>('14');
     const free = buildings.freeCoffins().length;
-    // 14 § Burial: with coffins in stock the line says to build them; with none, to order them.
-    const match = buildings.types().find((row) => row.tags.includes('coffin'))?.inputs[0]?.match;
-    const types = match === undefined ? [] : buildings.inputTypes(match);
-    const stock = types.length === 0 ? 0 : readers.of<ItemsReader>('13').countAvailable({ types, unoccupied: true });
-    // The first tomb the player made (14 § Names and numbers), not the lowest slot.
-    const tomb = zonesByNumber(buildings, buildings.zonesOfType('tomb'))[0];
+    // The bodies a hauler can carry to a coffin.
+    const need = n - far;
     const env = { readers, strings: this.strings };
-    const key = free >= n ? 'announce.unburied.free'
-      : stock > 0 ? (free === 0 ? 'announce.unburied' : 'announce.unburied.few')
-      : free > 0 ? 'announce.unburied.few_order'
-      : tomb === undefined ? 'announce.unburied.order_no_tomb' : 'announce.unburied.order';
-    const text = this.strings.get(key, { n, free, more: n - free, tomb: tomb === undefined ? '' : zoneName(env, tomb) });
-    const tile = readers.of<ItemsReader>('13').tileOf(oldest.id);
+    let key: string;
+    let params: Record<string, string | number>;
+    let subject = oldest.id;
+    let tile = items.tileOf(oldest.id);
+    const tombs = zonesByNumber(buildings, buildings.zonesOfType('tomb'));
+    if (farOldest !== null && free >= need) {
+      // Every body that can be reached has its coffin: what holds the rest back is the way to them.
+      const p = readers.map.unpack(farOldest.tile);
+      const bones = (items.get(farOldest.id)?.rotStage ?? 0) >= 3;
+      key = bones ? 'announce.unburied.unreachable_slab' : 'announce.unburied.unreachable';
+      const who = far === 1 ? farOldest.name : this.strings.get('announce.unburied.who_more', { name: farOldest.name, more: far - 1 });
+      params = { n, who, far, x: p.x, y: p.y, z: p.z };
+      subject = farOldest.id;
+      tile = farOldest.tile;
+    } else if (free < need && tombs.length > 0 && tombs.every((z) => buildings.tombFull(z))) {
+      // 14 § Burial, Coffins ready: no tomb can take another coffin, the first thing to fix.
+      key = tombs.length === 1 ? 'announce.unburied.tomb_full' : 'announce.unburied.tombs_full';
+      params = { n, tomb: zoneName(env, tombs[0] as EntityId) };
+    } else {
+      // 14 § Burial: with coffins in stock the line says to build them; with none, to order them.
+      const match = buildings.types().find((row) => row.tags.includes('coffin'))?.inputs[0]?.match;
+      const types = match === undefined ? [] : buildings.inputTypes(match);
+      const stock = types.length === 0 ? 0 : items.countAvailable({ types, unoccupied: true });
+      // The first tomb the player made (14 § Names and numbers), not the lowest slot.
+      const tomb = tombs[0];
+      key = free >= need ? 'announce.unburied.free'
+        : stock > 0 ? (free === 0 ? 'announce.unburied' : 'announce.unburied.few')
+        : free > 0 ? 'announce.unburied.few_order'
+        : tomb === undefined ? 'announce.unburied.order_no_tomb' : 'announce.unburied.order';
+      params = { n, free, more: need - free, tomb: tomb === undefined ? '' : zoneName(env, tomb) };
+    }
+    const text = this.strings.get(key, params);
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);
-    done.line.subject = oldest.id;
+    done.line.subject = subject;
     return done;
   }
 
