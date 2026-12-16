@@ -25,8 +25,9 @@ let patientName = '';
 let lookId = 0;
 
 function draw(which: PanelName): Surface {
-  // The military panel's squad has one more row, its status line (T-771).
-  const height = which === 'military' ? 33 : 32;
+  // The military panel's squad has one more row, its status line (T-771), and its Stance row under
+  // the barracks: 34 rows hold all its lines, which scroll on a shorter panel (T-1254).
+  const height = which === 'military' ? 34 : 32;
   const s = surface(36, height);
   const rect = { col: 0, row: 0, cols: 36, rows: height };
   const f = game.fortress;
@@ -148,6 +149,7 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     expect(rows[31]?.trim()).toBe('[q] cancel orders');
     // On Train with no barracks the row is the plain one, in the alert colour; the warning is the mode line's (T-729).
     expect(rows[32]?.trim()).toBe('No barracks  [b] assign');
+    expect(rows[33]).toMatch(/^Stance /);
   });
 
   it('Threats gives peril and renown, the active threats, the next arrivals and the state of each cavern', () => {

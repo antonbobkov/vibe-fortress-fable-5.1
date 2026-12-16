@@ -98,15 +98,18 @@ const PANELS: readonly { id: string; keys?: readonly string[]; moves?: boolean; 
     expect(s.marks.filter((m) => m.kind === 'portrait' && inside(m.rect, box))).toHaveLength(7);
   } },
   { id: 'orders', moves: true, expect: (sprites, s, box) => {
-    // At 1280 × 800 the list is cut to end above the corner boxes and scrolls (T-1233): the bucket's row is below the fold.
-    expect(sprites).toEqual(expect.arrayContaining(['item:bed', 'item:log']));
-    expect(s.marks.filter((m) => m.kind === 'toggle' && inside(m.rect, box)).length).toBeGreaterThan(3);
+    // Each order is a card one row tall, its output's picture before it; its inputs are in its tooltip (T-1255).
+    expect(sprites).toEqual(expect.arrayContaining(['item:bed', 'item:barrel', 'item:bucket']));
+    expect(sprites).not.toContain('item:log');
+    // The standing orders are folded to their rule's line, with no switches, until it is clicked (T-1255).
+    expect(s.marks.filter((m) => m.kind === 'toggle' && inside(m.rect, box))).toHaveLength(0);
   } },
   { id: 'stocks', expect: (sprites) => {
     expect(sprites).toContain('item-cat:food');
   } },
-  { id: 'military', keys: ['+'], expect: (sprites) => {
-    expect(sprites).toEqual(expect.arrayContaining(['icon:panel/military', 'icon:skill/armor_use', 'icon:overlay/squad_stations', 'icon:zone/barracks']));
+  { id: 'military', keys: ['+'], moves: true, expect: (sprites) => {
+    // At 1280 × 800 it lies over the map and its squad's lines scroll, with a scrollbar's clicks (T-1254): the barracks row is below the fold.
+    expect(sprites).toEqual(expect.arrayContaining(['icon:panel/military', 'icon:skill/armor_use', 'icon:overlay/squad_stations']));
   } },
   { id: 'animals', expect: (sprites) => {
     expect(sprites.some((k) => k.startsWith('creature:'))).toBe(true);

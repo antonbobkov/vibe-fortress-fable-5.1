@@ -20,7 +20,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { CombatReader, SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { captionButtons, clampList, keyCells, label, Marks, separator, table, type ListState } from '../widgets';
+import { captionButtons, clampList, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
 import { accel, confirmThen, type PanelContext } from './context';
 import type { ThreatsReader } from '@systems/threats';
 import { visibleThreatParties } from './threats';
@@ -437,6 +437,15 @@ export class MilitaryPanel {
    * leader among the members, or the barracks zone. A barracks row's id is a zone, 0 for "none".
    */
   memberChoice: { kind: ChoiceKind; selected: number; scroll: number; marks: Marks } | null = null;
+  /**
+   * The selected squad's lines under the squad list, which scroll as a whole when they do not fit
+   * (a panel laid over the map ends above the corner boxes: 24 § Fortress screen layout), back at
+   * their top when another squad is chosen. `PageUp` `PageDown` and the wheel over them scroll them.
+   */
+  readonly detail: ScrollView = scrollView();
+  /** The squad whose lines {@link detail} scrolls, and where they were last drawn (for the wheel). */
+  private detailSquad = 0;
+  detailRect: Rect | null = null;
 
   cancel(): void {
     this.settingStation = false;
@@ -491,6 +500,25 @@ export class MilitaryPanel {
       return;
     }
     this.list.selected = Math.max(0, Math.min(total - 1, this.list.selected + delta));
+  }
+
+  /**
+   * The wheel at a cell: over the squad's lines while some are out of view it scrolls them by
+   * `lines` and is taken; elsewhere it is not (the wheel moves the squad list as the arrows do).
+   */
+  wheelDetail(col: number, row: number, lines: number): boolean {
+    const r = this.detailRect;
+    if (r === null || this.memberChoice !== null || !scrolls(this.detail)) return false;
+    if (col < r.col || col >= r.col + r.cols || row < r.row || row >= r.row + r.rows) return false;
+    this.detail.scroll = Math.max(0, Math.min(this.detail.lines - this.detail.visible, this.detail.scroll + lines));
+    return true;
+  }
+
+  /** The squad's lines are drawn for `squad`: back at their top when it is another than last time. */
+  detailOf(squad: EntityId, rect: Rect | null): void {
+    if (squad !== this.detailSquad) this.detail.scroll = 0;
+    this.detailSquad = squad;
+    this.detailRect = rect;
   }
 
   newSquad(ctx: PanelContext): Command | null {
@@ -830,6 +858,8 @@ export class MilitaryPanel {
       this.move(up ? -1 : 1, ctx);
       return true;
     }
+    // The squad's lines scroll a page while some are out of view; the arrows stay the squad list's.
+    if ((k === 'PageUp' || k === 'PageDown') && scrollKey(this.detail, press)) return true;
 
     // Every key of the squad below needs one: with none, the key says so and does nothing else.
     if (letter !== '' && 'scblnypkfqmotvarwgjxdi'.includes(letter) && this.selectedSquad(ctx) === undefined) {
@@ -987,12 +1017,31 @@ export function drawMilitaryPanel(
   row += 1;
 
   const squad = panel.selectedSquad(ctx);
-  if (!squad) return;
+  if (!squad) { panel.detailOf(0, null); return; }
 
   if (panel.memberChoice) {
+    panel.detailOf(squad.id, null);
     drawChoice(s, rect, row, panel, ctx);
     return;
   }
+
+  // The squad's lines take the rows left and scroll as a whole when they do not fit, so the panel
+  // lays itself out in the rows it is given (24 § Fortress screen layout: it never stands beside
+  // the map because a squad's lines grew).
+  const detail = { col: rect.col, row, cols: rect.cols, rows: rect.row + rect.rows - row };
+  panel.detailOf(squad.id, detail.rows > 0 ? detail : null);
+  scrolledBody(s, detail, panel.detail, (on, all) => drawSquadLines(on, all, squad, panel, ctx, currentAlert, host));
+}
+
+/**
+ * The selected squad's lines, from its name's rule down to its stance, drawn from `rect`'s top (its
+ * first column the blank cell for pictures); returns the row after the last.
+ */
+function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: MilitaryPanel, ctx: PanelContext, currentAlert: Alert, host?: FortressHost): number {
+  const t = s.theme;
+  const col = rect.col + 1;
+  const width = rect.cols - 2;
+  let row = rect.row;
 
   // Selected squad header: ── Name ─────────────
   separator(s, col, row, width, squad.name);
@@ -1180,12 +1229,13 @@ export function drawMilitaryPanel(
   s.hit({ col, row, cols: width, rows: 1 }, () => panel.openChoice(ctx, 'barracks'));
   cellIcon(s, rect.col, row, 'icon:zone/barracks');
   row += 1;
-  // 16 § Squads: on pursue the members chase what they see; on hold they keep their posts. Last, so a
-  // short screen loses this row before the barracks row's warning.
+  // 16 § Squads: on pursue the members chase what they see; on hold they keep their posts.
   captionButtons(s, col, row, ctx.strings.get(squad.stance === 'hold' ? 'ui.military.stance_hold' : 'ui.military.stance_pursue'), [() => {
     const cmd = panel.toggleStance(ctx);
     if (cmd) ctx.submit(cmd);
   }], { width });
+  row += 1;
+  return row;
 }
 
 /** The open list: dwarves to add, members to remove, the leader, or the barracks. */

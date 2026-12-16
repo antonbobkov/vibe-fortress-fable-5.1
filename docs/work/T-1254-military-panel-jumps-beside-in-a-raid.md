@@ -30,3 +30,29 @@ The first fits T-1241. The second is the smaller change.
 ## Tests
 
 - A graphics-mode UI test at 1920 × 1080: Military open, laid over the map; select another squad whose entry is longer, and press `3`. The map view's width and the camera bar's place do not change.
+
+## Decision
+
+Both of the first two, so the map never moves while a panel stays open:
+
+- **Military lies over the map and scrolls.** The squad's lines (rule to Stance) draw on a scratch surface and show the rows left under the squads table (`widgets/scrolled.ts`, as Threats). `PageUp` `PageDown` and the wheel scroll them; `↑` `↓` keep choosing the squad. Another squad's lines start at their top. At 1920 × 1080 a big squad's last rows (its kill orders, barracks and Stance) can sit below the fold; a page key brings them up. That is the trade-off for a map that stays put.
+- **A zone's settings other than a stockpile's scroll the same way.** A hospital grows a patient line per patient in a raid; it was the other panel that could flip. It no longer stands beside the map for not scrolling.
+- **Any panel keeps the place it took as it opened** while it shows the same thing (`FortressScreen.placed`). One laid over that later draws past the cap is drawn cut at the cap. If it does not scroll, it loses its last lines rather than moving beside the map. One beside the map stays beside it when its rows shrink. This covers what the audit below cannot rule out (Civilizations with a long reputation log).
+
+## Panels checked
+
+A probe opened every panel in the panel list, every building type and every zone type at 1920 × 1080 in graphics mode. It used three saves (the three-year day-300 fortress of 72, and the two play-test 16 saves, after the raid and spring Y4). It pressed each panel's keys and logged the layout each frame. After the change, no panel moved the map. Before it, Military opened beside the map on the raid save. Tallest rows seen (the cap is 40):
+
+- Designate 13, Build 16 (scrolls), Calendar 6, Population 13, Overlays 15, Civilizations 25, Threats 25 (scrolls), Mood 38, Stocks 30 (scrolls), Units, Jobs, Labors, Animals, Log, Help (lists, scroll).
+- Workshops up to 40 (cut, scroll).
+- Zones: hospital 35 (did not scroll: could flip as patients came in; now scrolls), tomb 18, farm 15, the rest shorter.
+- Look's views scroll; Orders scrolls.
+
+Two could still change place with the old rule: the hospital (fixed by scrolling) and Civilizations (its reputation log fills "as many as fit"; choosing a civilization with a long log could flip it; now held by the keep-its-place rule).
+
+## Progress
+
+- Done: Military's squad lines and zone settings scroll; `FortressScreen.fitOver` keeps a panel's place; 24 § Fortress screen layout, `panels.md` § Zones and § Military and `graphical-mode.md` say so.
+- Tests: `test/unit/ui/graphical/t1254-panel-keeps-its-place.test.ts` (Military at 1920 × 1080 with Hearth and six squads; Civilizations with a long log; a hospital with ten patients). Each fails without its fix.
+- Expectations changed: `t1233-panel-stops-above-boxes.test.ts` (Military at 1280 × 800 now stays over the map and scrolls), `t966-gui-panels.test.ts` (Military's barracks row below the fold at 1280 × 800), `t332-panels-military-health.test.ts` (the panel one row taller, so the squad's lines fit with their Stance row).
+- Screenshots: `out/t-pt16-panels-shots/military-before-*.png`, `military-after-*.png`.

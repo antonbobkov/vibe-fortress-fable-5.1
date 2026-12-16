@@ -130,7 +130,7 @@ describe('T-1169 A: Enter in Add order from a workshop goes back to the Workshop
 });
 
 describe('T-1169 B: the Orders panel draws each order as a card in graphics mode', () => {
-  it('each order a card: output picture two cells square, inputs under it, edged by its status; glyph mode keeps its rows', () => {
+  it('each order a card one row tall (T-1255): its output\'s picture one cell square, edged by its status, its inputs in its tooltip; glyph mode keeps its rows', () => {
     const env = carpenter('t1169-b-cards');
     env.order('make_barrel');
     // Kept at 1 with none in stock waits for nothing: a bed lacks its cloth, so it waits.
@@ -154,16 +154,17 @@ describe('T-1169 B: the Orders panel draws each order as a card in graphics mode
     drawOrdersPanel(s, RECT, env.orders, env.ctx);
     // The first order is selected (brass); the others are cards in their status's tone.
     const top = rowOf(s, 'Barrel');
-    expect(s.marks.find((m) => m.kind === 'row' && m.selected)).toMatchObject({ rect: { row: top, rows: 3 } });
+    expect(s.marks.find((m) => m.kind === 'row' && m.selected)).toMatchObject({ rect: { row: top, rows: 1 } });
     const bed = rowOf(s, 'Bed');
     const bucket = rowOf(s, 'Bucket');
-    expect(bed).toBe(top + 3);
+    expect(bed).toBe(top + 1);
     expect(cards(s).find((m) => m.rect.row === bed)).toMatchObject({ tone: 'danger' });
     expect(cards(s).find((m) => m.rect.row === bucket)).toMatchObject({ tone: 'note' });
-    // Pictures: each order's output two cells square at its left, its input (a log) under its words.
+    // Pictures: each order's output one cell square at its left; its input (a log) is named in its tooltip, not drawn.
     const icons = s.marks.filter((m): m is Extract<UiMark, { kind: 'icon' }> => m.kind === 'icon');
-    expect(icons.find((m) => m.rect.row === top && m.rect.col === 1)).toMatchObject({ sprite: 'item:barrel', rect: { cols: 2, rows: 2 } });
-    expect(icons.find((m) => m.rect.row === top + 1 && m.rect.col > 3)).toMatchObject({ sprite: 'item:log' });
+    expect(icons.find((m) => m.rect.row === top && m.rect.col === 1)).toMatchObject({ sprite: 'item:barrel', rect: { cols: 1, rows: 1 } });
+    expect(icons.some((m) => m.sprite === 'item:log')).toBe(false);
+    expect(s.tooltipAt(4, top)?.text.toLowerCase()).toContain('log');
     // No lock on an order's card, and no picture in the blank cell before the list.
     expect(icons.some((m) => m.sprite === 'icon:ui/lock')).toBe(false);
     expect(icons.some((m) => m.rect.col === 0 && m.rect.row > 0)).toBe(false);

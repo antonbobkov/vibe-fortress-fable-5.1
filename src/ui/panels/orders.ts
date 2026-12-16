@@ -32,7 +32,7 @@ import { alternativesName, buildingName, capitalize, clothInStock, inputLack, it
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
-import { asWritten, captionButtons, label, list, numberField, separator, textField, type ListState } from '../widgets';
+import { asWritten, captionButtons, cutText, label, list, numberField, separator, textField, type ListState } from '../widgets';
 import { buildingIcon, creatureIcon, drawIcon, itemIcon, matchIcon, type IconCell } from './building';
 import { accel, confirmThen, type PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
@@ -250,6 +250,13 @@ export class OrdersPanel {
   }
   readonly materials: ListState = { selected: 0, scroll: 0 };
   materialOpen = false;
+  /** The orders the list showed at its last drawing: what `PageUp` and `PageDown` move by. */
+  shown = 1;
+  /**
+   * Graphics mode: the standing orders are shown as their switches, or folded to one line under
+   * the selected order's (`panels.md` § Orders). Presentation state, folded in a new game.
+   */
+  standingOpen = false;
   /** The workshop whose orders the list shows; 0: every order in the fortress. */
   workshopId: EntityId = 0;
   /** Recipe ids ordered through the picker, newest first. */
@@ -996,6 +1003,12 @@ export class OrdersPanel {
       else this.move(up ? -1 : 1, ctx);
       return true;
     }
+    // A page of the list less one order, so the last order in view stays in view.
+    if (k === 'PageUp' || k === 'PageDown') {
+      const page = Math.max(1, this.shown - 1);
+      this.move(k === 'PageUp' ? -page : page, ctx);
+      return true;
+    }
     const step = countStep(press);
     if (step !== 0) { this.adjust(ctx, step); return true; }
     const letter = accel(ctx, press);
@@ -1635,9 +1648,11 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   panel.settleSelection(ctx);
   const rows = panel.rows(ctx);
   // The list, a rule, the selected order's six lines, then the standing orders under their rule. In
-  // graphics mode the panel's last row is its frame's bottom edge, so the standing orders end a row above it.
+  // graphics mode the panel's last row is its frame's bottom edge, so the standing orders end a row above it,
+  // and they are folded to their rule's line until it is clicked.
   const foot = gfx ? 1 : 0;
-  const height = Math.max(3, rect.rows - 1 - 7 - 1 - STANDING_ORDERS.length - foot);
+  const standingRows = gfx && !panel.standingOpen ? 0 : STANDING_ORDERS.length;
+  const height = Math.max(3, rect.rows - 1 - 7 - 1 - standingRows - foot);
   if (rows.length === 0) {
     const top = panel.workshopId === 0 ? rect.row + 1 : rect.row + 2;
     if (panel.workshopId !== 0) separator(s, col, rect.row + 1, width, buildingName(ctx, panel.workshopId));
@@ -1649,7 +1664,10 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     /** The order of each grouped row (none for a heading). */
     const orderOf: (OrderRow | undefined)[] = [];
     let group = '';
+    let item = 0;
     for (const row of rows) {
+      const index = item;
+      item += 1;
       const heading = row.kind === 'done' ? strings.get('ui.orders.group.finished')
         : row.entry.workshopId === 0 ? strings.get('ui.orders.group.global') : buildingName(ctx, row.entry.workshopId);
       if (heading !== group) { grouped.push({ heading }); orderOf.push(undefined); }
@@ -1659,11 +1677,14 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       const recipe = gfx ? reader.recipe(row.kind === 'live' ? row.entry.order.recipe : row.done.recipeId) : undefined;
       if (recipe === undefined) grouped.push({ text, fg });
       else {
-        // Graphics mode (T-1169): each order a card as a recipe's, its output's and inputs' pictures (`orderCard`).
-        const memo = new Map<number, RecipeCard>();
+        // Graphics mode: each order a card one row tall, its output's picture before its words, the
+        // selected order's whole row wrapped under itself (`orderLine`).
+        const memo = new Map<string, RecipeCard>();
         const card = (cols: number): RecipeCard => {
-          let found = memo.get(cols);
-          if (found === undefined) { found = orderCard(ctx, panel, row, recipe, cols); memo.set(cols, found); }
+          const whole = panel.list.selected === index;
+          const key = `${cols}:${whole}`;
+          let found = memo.get(key);
+          if (found === undefined) { found = orderLine(ctx, panel, row, recipe, cols, whole); memo.set(key, found); }
           return found;
         };
         cards.set(grouped.length, card);
@@ -1671,14 +1692,19 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       }
       orderOf.push(row);
     }
-    // A row too long for the panel ("×1 Brew drink · waiting for plant (0)") wraps its status under itself.
+    // A row too long for the panel ("×1 Brew drink · waiting for plant (0)") wraps its status under itself
+    // (in graphics mode it is cut, the whole in its tooltip and the selected order's lines).
+    let shown = 0;
     wrappedList(s, { col, row: rect.row + 1, cols: width, rows: height }, grouped, panel.list, (i) => { panel.list.selected = i; },
-      gfx ? (k, cells, selected) => {
+      (k, cells, selected) => {
+        shown += 1;
+        if (!gfx) return;
         const card = cards.get(k);
         const order = orderOf[k];
         if (card === undefined || order === undefined) { rowMark(s, cells, selected); return; }
         drawRecipeCard(s, cells, card(cells.cols), selected, orderTone(panel.status(ctx, order).kind));
-      } : undefined);
+      });
+    panel.shown = Math.max(1, shown);
   }
   let row = rect.row + 1 + height;
   const end = rect.row + rect.rows - foot;
@@ -1734,12 +1760,25 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   }
   row += 6;
   if (row >= end) return;
-  separator(s, col, row, width, strings.get('ui.orders.standing')); row += 1;
   const standing = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11') : null;
+  if (gfx) {
+    // Graphics mode: the rule is a button that shows or folds the switches; folded, it says how many are off.
+    const off = STANDING_ORDERS.filter((name) => standing?.standingOrder(name) !== true).length;
+    const caption = panel.standingOpen ? strings.get('ui.orders.standing_shown')
+      : off === 0 ? strings.get('ui.orders.standing_all_on') : strings.get('ui.orders.standing_some_off', { n: off });
+    separator(s, col, row, width, caption);
+    const cells = { col, row, cols: width, rows: 1 };
+    s.hit(cells, () => { panel.standingOpen = !panel.standingOpen; });
+    s.tooltip(cells, strings.get(panel.standingOpen ? 'ui.orders.standing_fold_tip' : 'ui.orders.standing_show_tip'));
+    row += 1;
+    if (!panel.standingOpen) return;
+  } else {
+    separator(s, col, row, width, strings.get('ui.orders.standing')); row += 1;
+  }
   for (const name of STANDING_ORDERS) {
     if (row >= end) break;
     const on = standing?.standingOrder(name) === true;
-    const caption = name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^auto /, '');
+    const caption = standingCaption(name);
     // Graphics mode: the box is a slide switch two cells wide (not a key cap), its state in its tooltip.
     label(s, col, row, `[${on ? '■' : '□'}] ${caption}`, graphics(s) ? { width, keys: false } : { width });
     if (graphics(s)) {
@@ -2165,6 +2204,30 @@ export function orderCard(ctx: PanelContext, panel: OrdersPanel, row: OrderRow, 
   // A study's order has the picture of what the study opens.
   const study = panel.studyOf(ctx, recipe.id);
   return recipeCard(ctx, recipe, kind === 'in_progress' || kind === 'queued', keepCounts(text), text, width, study === undefined ? undefined : studyIcon(ctx, study));
+}
+
+/**
+ * An order of the Orders list in graphics mode (`panels.md` § Orders): a card one row tall, its
+ * output's picture in its first cell and its row's words two cells in, cut at the row's end, "≥10
+ * Barrel · stocked (12)"; the whole row and its inputs by name in its tooltip. `whole` (the selected
+ * order): its row wrapped under itself instead, as in glyph mode.
+ */
+export function orderLine(ctx: PanelContext, panel: OrdersPanel, row: OrderRow, recipe: RecipeRow, width: number, whole = false): RecipeCard {
+  const card = orderCard(ctx, panel, row, recipe, width);
+  const picture = card.icons[0];
+  const text = keepCounts(panel.rowText(ctx, row));
+  const pad = ' '.repeat(ICON_COLS);
+  return {
+    lines: whole ? wrapHang(text, width - ICON_COLS, 2).map((line) => `${pad}${line}`) : [`${pad}${cutText(text, width - ICON_COLS)}`],
+    icons: picture === undefined ? [] : [{ line: 0, at: 0, icon: picture.icon }],
+    makeable: card.makeable,
+    tooltip: card.tooltip,
+  };
+}
+
+/** A standing order's name as its switch reads it: `autoCollectProducts` → "Collect Products". */
+function standingCaption(name: string): string {
+  return name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^auto /, '');
 }
 
 /** An order card's edge: brass while it is queued or in progress, grey stocked or done, red while it waits. */
