@@ -26,6 +26,7 @@ import { validHospitalSupplies } from '@systems/health/supplies';
 import { waterOfBank } from '@systems/foraging/fishing';
 import { cropChoice, isAshTile, plotKindOf } from '@systems/plants/plots';
 import { ASH_SOIL, type PlantRow } from '@systems/plants/facts';
+import { nextNumber, numberUnnumbered } from './numbers';
 
 export interface ZoneTypeRow {
   readonly id: string;
@@ -223,8 +224,10 @@ export class ZoneStore {
     if (tiles === null) return reject('out_of_bounds');
     const ok = this.validate(type, tiles, 0);
     if (!ok.ok) return ok;
+    // 14 § Names and numbers: the number is taken before the slot, so a reused slot changes nothing.
+    const number = nextNumber(this.all().map((z) => this.zone(z) as Zone).filter((z) => z.type === type).map((z) => z.number));
     const id = this.host.entities.create('zone');
-    this.host.entities.add(id, C.Zone, { type: type as Idx<'ZoneTypeDef'>, tiles, settings: {} });
+    this.host.entities.add(id, C.Zone, { type: type as Idx<'ZoneTypeDef'>, tiles, settings: {}, number });
     this.claim(id, tiles);
     created?.(id);
     this.changed(id, 'created');
@@ -350,6 +353,9 @@ export class ZoneStore {
   deserialize(rows: readonly [TileIndex, EntityId][]): void {
     this.zoneAt.clear();
     for (const [t, id] of rows) this.zoneAt.set(t, id);
+    // An older save's zones carry no number: they take the ones they showed, by slot (14 § Names and numbers).
+    numberUnnumbered(this.all(), (id) => (this.zone(id) as Zone).type, (id) => this.zone(id)?.number,
+      (id, number) => this.host.entities.add(id, C.Zone, { ...(this.zone(id) as Zone), number }));
   }
 }
 

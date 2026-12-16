@@ -14,7 +14,7 @@ import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
 import { acceleratorLabel } from '../keymap';
 import { PanelFilter, drawPanelFilter } from './filter';
-import { jobBlockText, keepCounts, wrapHang, wrapText } from '../messages';
+import { buildingNumber, jobBlockText, keepCounts, wrapHang, wrapText } from '../messages';
 import { jobWait } from '../job-wait';
 import { captionButtons, clampList, keyCells, label, separator, table, wrapLabel, type ListState } from '../widgets';
 import { buildings, ownKeyRun, tileXyz, type PanelContext } from './context';
@@ -241,8 +241,9 @@ function jobText(ctx: PanelContext, panel: JobsPanel, j: JobLike): string {
   }
   if (j.target.kind !== 'tile') {
     // A trade names its depot by the depot's number, to fit the column: "Trade, depot #1".
-    const depot = type === 'trade' ? buildings(ctx)?.get(j.target.ref) : undefined;
-    if (depot !== undefined) return ctx.strings.get('ui.jobs.trade_at', { n: (buildings(ctx)?.byType(depot.typeId).indexOf(j.target.ref) ?? 0) + 1 });
+    const b = buildings(ctx);
+    const depot = type === 'trade' ? b?.get(j.target.ref) : undefined;
+    if (depot !== undefined && b !== null) return ctx.strings.get('ui.jobs.trade_at', { n: buildingNumber(b, j.target.ref) });
     const building = ctx.readers.entities.get(j.target.ref, C.Building);
     const item = ctx.readers.entities.get(j.target.ref, C.Item);
     const target = building ? ctx.registry.table<{ id: string; name: string }>('buildings').byIndex(building.type)?.name.toLowerCase()

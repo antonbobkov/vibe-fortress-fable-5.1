@@ -45,7 +45,7 @@ import { acceleratorLabel } from '../keymap';
 import { seasonName } from './calendar';
 import { accel, buildings, items, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
-import { buildingName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle } from '../messages';
+import { buildingName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle, zoneNumber, zonesByNumber } from '../messages';
 import { feedDetailText, feedsText, overGrazed, pastureFeed } from '../pasture';
 import { drawBuildingLines, ownerPickLines, type BuildingLine } from './building';
 import { cellIcon, rowMark } from './gfx';
@@ -523,16 +523,17 @@ function compostWaiting(ctx: PanelContext, zone: ZoneView): number {
   return n;
 }
 
-/** "Farm plot #3": the zone's ordinal among the zones of its type. */
+/** "Farm plot #3": the zone's number among the zones of its type (14 § Names and numbers). */
 function zoneName(ctx: PanelContext, zone: ZoneView): string {
-  const n = (buildings(ctx)?.zonesOfType(zone.type) ?? []).indexOf(zone.id) + 1;
+  const b = buildings(ctx);
+  const n = b === null ? 0 : zoneNumber(b, zone.id);
   return `${ctx.strings.get(`ui.zone.type.${zone.type}`)} #${n}`;
 }
 
-/** The fortress's zones as the menu lists them: by kind in the menu's order, each kind by its ordinal. */
+/** The fortress's zones as the menu lists them: by kind in the menu's order, each kind by its number. */
 export function zoneList(ctx: PanelContext): EntityId[] {
   const b = buildings(ctx);
-  return b === null ? [] : ZONE_KINDS.flatMap((kind) => b.zonesOfType(kind.id));
+  return b === null ? [] : ZONE_KINDS.flatMap((kind) => zonesByNumber(b, b.zonesOfType(kind.id)));
 }
 
 /**

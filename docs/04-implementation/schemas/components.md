@@ -112,7 +112,8 @@ interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 
                      settings: Record<string, unknown>; toggled: boolean /* bridge raised, floodgate open, lever on */;
                      held?: EntityId[] /* the items a building with wants holds, each Installed (14 § Building wants); absent: none */;
                      dryDays?: [EntityId, number][] /* a drying rack's held items and the drying days each has gained (14 § The drying rack); absent: none */,
-                     burnDays?: number /* a candle stand's days burned of its burning candle (14 § Candle stands and lanterns); absent: none */ }
+                     burnDays?: number /* a candle stand's days burned of its burning candle (14 § Candle stands and lanterns); absent: none */,
+                     number?: number /* its number among the buildings of its type, fixed at placing (14 § Names and numbers); absent: an older save, numbered at load */ }
 interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number;
                       priority: Priority; materialFilter: Idx<MaterialDef> | string | null;
                       targetType?: Idx<ItemTypeDef> /* a transform recipe's input 0 narrowed to one type; absent: any */;
@@ -123,7 +124,8 @@ interface OutOfReach { recipe: string /* recipe id */; material?: Idx<MaterialDe
 interface Workshop { orders: WorkOrder[]; currentJobId: number; suspended: boolean; assignedWorker: EntityId;
                      magmaPowered: boolean; lastBlockedReason: string | null;
                      outOfReach?: OutOfReach[] /* 12 § Operation 2; absent: none */ }
-interface Zone { type: Idx<ZoneTypeDef>; tiles: TileIndex[] /* sorted */; settings: Record<string, unknown> }
+interface Zone { type: Idx<ZoneTypeDef>; tiles: TileIndex[] /* sorted */; settings: Record<string, unknown>;
+                 number?: number /* its number among the zones of its type, fixed when made (14 § Names and numbers); absent: an older save, numbered at load */ }
 interface StockpileFilter { categories: string[]; materialClasses: string[] | 'any'; materialTags?: string[]; minQuality: Quality; maxQuality: Quality; allowRot: boolean }
 interface Stockpile { filter: StockpileFilter; containersWanted: { barrel: number; bag: number; bin: number };
                       priority: Priority; linkedSources: EntityId[];

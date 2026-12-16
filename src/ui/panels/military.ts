@@ -29,7 +29,7 @@ import type { KeyPress } from '@platform/input';
 import type { FortressHost } from '../screens/fortress';
 import { creaturesAt } from './look';
 import { creatureWords } from '../announcements';
-import { listText, militaryNoSquad, wrapHang, wrapText, zoneName } from '../messages';
+import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber } from '../messages';
 import { SQUAD_NAME_MAX_CHARS } from '../constants';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
@@ -738,7 +738,11 @@ export class MilitaryPanel {
     if (this.memberChoice.kind === 'remove' || this.memberChoice.kind === 'leader') return [...squad.members];
     if (this.memberChoice.kind === 'weapon' || this.memberChoice.kind === 'armor') return this.gearOptions(ctx, this.memberChoice.kind).map((_value, index) => index);
     if (this.memberChoice.kind === 'draughts') return this.draughtOptions(ctx).map((_value, index) => index);
-    if (this.memberChoice.kind === 'barracks') return [0, ...this.barracksZones(ctx)];
+    // The picker lists the barracks by their number, as the zone menu does (14 § Names and numbers).
+    if (this.memberChoice.kind === 'barracks') {
+      const zones = this.barracksZones(ctx);
+      return [0, ...(zones.length === 0 ? zones : zonesByNumber(ctx.readers.of<BuildingsReader>('14'), zones))];
+    }
     const assigned = new Set(this.squads(ctx).flatMap((s) => s.members));
     return dwarvesOf(ctx).filter((id) => {
       const c = ctx.readers.entities.get(id, C.Creature);

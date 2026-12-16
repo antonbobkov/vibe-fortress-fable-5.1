@@ -29,7 +29,7 @@ import { UNBURIED_DAYS } from '@systems/morale/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { noDressingToBeHad } from './hospital';
 import type { WorkshopsReader } from '@systems/workshops';
-import { capitalize, enchantedName, itemName, matchName, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle } from './messages';
+import { capitalize, enchantedName, itemName, matchName, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
 import { overGrazed, pastureFeed } from './pasture';
@@ -1383,7 +1383,8 @@ export class AnnouncementLog {
     const match = buildings.types().find((row) => row.tags.includes('coffin'))?.inputs[0]?.match;
     const types = match === undefined ? [] : buildings.inputTypes(match);
     const stock = types.length === 0 ? 0 : readers.of<ItemsReader>('13').countAvailable({ types, unoccupied: true });
-    const tomb = buildings.zonesOfType('tomb')[0];
+    // The first tomb the player made (14 § Names and numbers), not the lowest slot.
+    const tomb = zonesByNumber(buildings, buildings.zonesOfType('tomb'))[0];
     const env = { readers, strings: this.strings };
     const key = free >= n ? 'announce.unburied.free'
       : stock > 0 ? (free === 0 ? 'announce.unburied' : 'announce.unburied.few')

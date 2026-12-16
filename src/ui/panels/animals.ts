@@ -14,7 +14,7 @@ import { asWritten, button, captionButtons, label, normalizeName, numberField, s
 import { buildings, confirmThen, ownKeyRun, type PanelContext } from './context';
 import { dwarvesOf } from './units';
 import { acceleratorLabel } from '../keymap';
-import { rejectionText, speciesPlural, wrapText, zoneName } from '../messages';
+import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber, zonesByNumber } from '../messages';
 import { overGrazed, pastureFeed } from '../pasture';
 import { hasOwnName } from '../creature-name';
 import { creatureIcon } from './building';
@@ -116,7 +116,7 @@ export class AnimalsPanel {
         return true;
       }).map((id) => [id]);
     }
-    const pastures = buildings(ctx)?.zonesOfType('pasture') ?? [];
+    const b = buildings(ctx);
     const byKey = new Map<string, { ids: EntityId[]; sort: readonly (string | number)[] }>();
     for (const id of r.tameList()) {
       const creature = ctx.readers.entities.get(id, C.Creature);
@@ -124,7 +124,7 @@ export class AnimalsPanel {
       const species = creature?.species ?? 0;
       const def = r.def(species);
       const speciesName = def?.name ?? '?';
-      const pasture = pastures.indexOf(r.pastureOf(id)) + 1;
+      const pasture = b === null || r.pastureOf(id) === 0 ? 0 : zoneNumber(b, r.pastureOf(id));
       const fed = fedLevel(r, id, species) ?? 4;
       const own = named(creature?.name ?? '', def);
       const status = trainStatus(ctx, id, tame?.trained ?? 'none');
@@ -169,7 +169,7 @@ export class AnimalsPanel {
     const ids = this.selectedGroup(ctx); const r = this.reader(ctx); const b = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
     const id = ids[0];
     if (id === undefined || r === null || b === null) return null;
-    const options = [0, ...b.zonesOfType('pasture')];
+    const options = [0, ...zonesByNumber(b, b.zonesOfType('pasture'))];
     const at = options.indexOf(r.pastureOf(id));
     return assignPasture(ctx, ids, options[(at + 1) % options.length] ?? 0);
   }
@@ -338,7 +338,7 @@ export function tameDetail(ctx: PanelContext, r: AnimalsReader, ids: readonly En
   if (hurt > 0) parts.push(s.get(hurt === 2 ? 'ui.animals.detail.bleeding' : 'ui.animals.detail.wounded'));
   const pasture = r.pastureOf(id);
   parts.push(pasture === 0 ? s.get('ui.animals.detail.no_pasture')
-    : s.get('ui.animals.detail.pasture', { n: (buildings(ctx)?.zonesOfType('pasture') ?? []).indexOf(pasture) + 1 }));
+    : s.get('ui.animals.detail.pasture', { n: zoneNumberOf(ctx, pasture) }));
   const fed = fedLevel(r, id, creature.species);
   if (fed !== null) parts.push(s.get(`ui.animals.fed.${fed}`));
   const now = ctx.readers.calendar.tick;
@@ -351,14 +351,19 @@ export function tameDetail(ctx: PanelContext, r: AnimalsReader, ids: readonly En
   return parts.join(' · ');
 }
 
+/** A pasture's number among the pastures (14 § Names and numbers); 0 with no buildings reader. */
+function zoneNumberOf(ctx: PanelContext, id: EntityId): number {
+  const b = buildings(ctx);
+  return b === null ? 0 : zoneNumber(b, id);
+}
+
 export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ctx: PanelContext): void {
   const r = panel.reader(ctx); if (r === null) return;
   const col = rect.col + 1; const width = rect.cols - 2;
   captionButtons(s, col, rect.row, ctx.strings.get('ui.animals.tabs', { tame: r.tameList().length, wild: r.wildList().length }), [ownKeyRun(ctx, '1'), ownKeyRun(ctx, '2')], { fg: s.theme.key, width });
   const groups = panel.groups(ctx);
   const str = ctx.strings;
-  const pastures = buildings(ctx)?.zonesOfType('pasture') ?? [];
-  const pastureText = (id: EntityId): string => (r.pastureOf(id) === 0 ? '—' : `#${pastures.indexOf(r.pastureOf(id)) + 1}`);
+  const pastureText = (id: EntityId): string => (r.pastureOf(id) === 0 ? '—' : `#${zoneNumberOf(ctx, r.pastureOf(id))}`);
   // The selected tame row in words, under the list: what the columns say, and what they do not.
   const chosen = panel.tab === 0 ? groups[Math.min(panel.list.selected, groups.length - 1)] : undefined;
   const detail = chosen === undefined ? [] : wrapText(tameDetail(ctx, r, chosen), width, 2);

@@ -30,3 +30,12 @@ A zone's number is how the player finds it from the log: "Stockpile #2 (Everythi
 - A unit test: make zone A of a type, free an entity slot (kill a creature or destroy an item), make zone B of the same type. A stays "#1" and B is "#2".
 - The same after a save and load.
 - If buildings share the cause, the same test for two workshops of one type.
+
+## Decision
+
+- **A saved number, given at creation.** `Zone.number` and `Building.number` are set when the zone is made or the building placed (every placing path: `PlaceBuilding`, the wagon, a ruin's wreck, piece or armed trap) and never change. Sorting by a creation tick or counter was rejected: removing an older zone would still renumber the rest, and the log's old lines would point at the wrong zone.
+- **Next number = highest standing number of the type + 1.** It never takes a standing zone's number. A removed zone's number comes back only when it was the highest (remove #3, the next is #3; remove #2 of three, the next is #4 and the gap stays). This needs no saved counter, keeps numbers compact, and the one reuse case is the newest zone, usually a mistake undone at once.
+- **Systems keep the slot order.** `zonesOfType` and `byType` still list by slot, which the systems iterate in, so no simulation behaviour changes. The UI lists by number: the zone menu, the animals panel's pasture choice, the look view's pasture options and the military barracks picker. The unburied alert's `{tomb}` names the lowest-numbered tomb.
+- **Buildings shared the cause** (`buildingName` used `byType` order), and are fixed the same way. Squads carry a saved name, and with `SQUAD_MAX_COUNT` 6 below the 8 preset names a new squad's name is never a standing squad's, so they need nothing. No other UI shows a per-type "#n" (the jobs panel's "Trade, depot #n" now reads the depot's number).
+- **Older saves:** at load, 14 numbers each type's unnumbered zones and buildings after the highest of that type, in slot order: what the save showed before.
+- **World hashes:** the flat-test hashes move only because the wagon now carries `number: 1` (checked: with `number` stripped from every component, all six checkpoints equal the old golden). Re-recorded `world-hashes`.
