@@ -60,6 +60,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     'HearthLit', 'ItemCrafted', 'CavernBreached', 'DeepsilverMined', 'CreatureDied',
     'RaidEnded', 'BuildingCompleted', 'RoomQualityChanged', 'YearPassed',
     'LegendaryReached', 'ImmigrantsArrived', 'EntitiesMoved', 'StoneSet', 'FirstRunecaster', 'SummonCalled',
+    'StudyCompleted', 'WorkshopBrought',
   ];
   private peak = 0;
   private seeded = false;
@@ -70,6 +71,8 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
   private worst: LegendBlackDay | null = null;
   private registry!: InitContext['registry'];
   private rows: readonly MilestoneRow[] = [];
+  /** Every workshop type of the content, for `m_benches`. */
+  private workshopTypes: readonly string[] = [];
   private readerRef!: LegendReader;
 
   override init(ctx: InitContext): void {
@@ -78,6 +81,8 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     this.rows = ctx.registry.table<MilestoneRow>('milestones').ids()
       .map((id) => ctx.registry.table<MilestoneRow>('milestones').byId(id) as MilestoneRow);
     for (const row of this.rows) ctx.register.milestone({ id: row.id, trigger: row.trigger });
+    const buildings = ctx.registry.table<{ id: string; category: string }>('buildings');
+    this.workshopTypes = buildings.ids().filter((id) => buildings.byId(id)?.category === 'workshop');
     this.readerRef = {
       peakPopulation: () => this.peak,
       deepestZ: () => this.deepest,
@@ -143,6 +148,8 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       case 'StoneSet': this.award('m_stone_set', ctx); break;
       case 'FirstRunecaster': this.award('m_runecaster', ctx); break;
       case 'SummonCalled': this.award('m_summon', ctx); break;
+      case 'StudyCompleted': this.studied(ctx, true); break;
+      case 'WorkshopBrought': this.studied(ctx, false); break;
       case 'RaidEnded': {
         const outcome = event['outcome'];
         if (outcome === 'repelled' || outcome === 'wiped') this.award('m_raid', ctx);
@@ -182,6 +189,19 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       }
       default: break;
     }
+  }
+
+  /**
+   * 12 § Studies: a study done gives `m_study` the first time; a study done or a workshop brought
+   * gives `m_benches` once every workshop type is known. Only a fortress that studies earns either:
+   * one that knows everything from the start never does.
+   */
+  private studied(ctx: TickContext, completed: boolean): void {
+    if (!ctx.readers.has('12')) return;
+    const workshops = ctx.readers.of<{ studying(): boolean; knowsWorkshop(type: string): boolean }>('12');
+    if (!workshops.studying()) return;
+    if (completed) this.award('m_study', ctx);
+    if (this.workshopTypes.every((type) => workshops.knowsWorkshop(type))) this.award('m_benches', ctx);
   }
 
   /**

@@ -34,4 +34,4 @@ Hint triggers in the UI unit tests. The tutorial e2e steps with studies on.
 ## Progress
 
 - Done: hints, tutorial, the three leftovers, spec text, tests (`test/unit/ui/t1228-studies-hints.test.ts`; the tutorial e2e takes the mason's and the study). Play-test 13's T-1235, T-1236 and T-1237 folded in (`test/unit/ui/t1235-study-playtest.test.ts`). Screenshots at 1920 × 1080, both modes, before and after: `out/t-benches-hints-shots/`.
-- Follow-up: [T-1238-four-benches-milestones](../../work/T-1238-four-benches-milestones.md).
+- Follow-up: [T-1238-four-benches-milestones](T-1238-four-benches-milestones.md).
