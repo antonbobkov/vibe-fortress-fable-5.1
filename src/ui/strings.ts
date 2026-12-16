@@ -2777,6 +2777,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.help.legend.designation_steady': 'designation steady: blocked, or Reduced motion is on',
   'ui.status.here_one': '{summary} · {thing}',
   'ui.status.here_more': '{summary} · {n} more here',
+  // 24 § Fortress screen layout: the hover line on a creature drawn below the view, through an open tile (23 › Picking).
+  'ui.status.levels_below': '{summary} · {n|level|levels} below',
   'ui.look.heavy_sleeper': 'A heavy sleeper.',
   'ui.look.mood': 'Mood: {tier} ({value})',
   'ui.look.health.wounded': 'Health: Wounded',

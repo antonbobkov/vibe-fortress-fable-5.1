@@ -268,7 +268,8 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 #### Picking
 
 - The tile under a pixel is the tile of the view's level whose drawn surface the pixel shows: a solid block's top is tested before the floor in front of it; through open tiles, the surface seen below answers with the open tile on the view's level above it. So a click on a wall's top picks the wall, and every tool, the cursor and the hover line act on the view's level, as in glyph mode.
-- A click that lands on a creature's picture is a click on that creature's tile, the topmost picture first, even where the picture stands over the tile behind it.
+- A click that lands on a creature's picture is a click on that creature's tile, the topmost picture first, even where the picture stands over the tile behind it. So is the click of a kill or a follow order, which picks a creature: a raider drawn on the floor a level below, seen through an open tile of the view's level, is picked by a click on its picture, as the player sees it. A pick of a tile (a station, a patrol point, a zone, a tool's box) keeps the view's level.
+- While the pointer is on the picture of a creature on a level below, seen through the open tile of the view's level under it (no floor, block or liquid of its own), the hover line describes that creature's tile and says how far down it is: "gloam warrior, Fighting · 1 more here · 1 level below" (24 § Fortress screen layout). The hover outline stays on the open tile's surface below.
 
 #### Keyboard and mouse
 

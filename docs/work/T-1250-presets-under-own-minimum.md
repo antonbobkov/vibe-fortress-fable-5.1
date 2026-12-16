@@ -22,6 +22,14 @@ Decide, per preset:
 - Or soften the hint ("…for a hall that digs") if one pick is meant to be a trade-off.
 - Optional: when the party brings a workshop it cannot build from its supplies, the "The party brings" row says so ("Forge · Signe Hollowdelve — needs an anvil").
 
+## Decision
+
+Both presets meet their own minimum, two picks and one axe, and the Warband brings an anvil, so the forge its armorsmith brings can stand (the orchestrator, 2026-12-16). Totals stay within `EMBARK_BUDGET_BASE`:
+
+- **Warband 1,453 → 1,485.** Added an iron anvil (270) and a copper pick (72). Paid for with the two iron helms (two leather caps in their place, −172: helms are what the forge makes), the 25 iron bolts (25 copper bolts, −30), one of the two war dogs (a dog, −36) and the 10 easy meals (20 more turnips and 20 cabbages, −72), so its food is 80 units in place of 50, none of it ready-cooked. The two iron axes, shields and jerkins, the crossbow, the linen and the brightleaf stay.
+- **Farmstead 1,460 → 1,482.** Added a copper pick (72), paid for with the 5 cheese (30) and the third linen bag (20).
+- The hint stays as it is, and the catalog's rule says every preset brings the minimum. The optional "needs an anvil" note is not added: no preset now brings a workshop it cannot build.
+
 ## Spec
 
 - `docs/03-content/embark-catalog.md` § Presets (Warband, Farmstead) and § Rules of thumb; the totals must still match `embarkPresets.json`.

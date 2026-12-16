@@ -1,7 +1,7 @@
 import type { BuildingsReader } from '@systems/buildings';
 import type { TerrainReader } from '@systems/terrain';
 import type { MoraleReader } from '@systems/morale';
-import { MIN_VIEW_COLS } from '@core/constants';
+import { LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
 /**
  * The fortress screen: `ui-screens/fortress-screen.md`, `02-systems/24-ui-and-input.md`
  * § Fortress screen layout, § Input model, § Inspection, § Announcements and the log, and
@@ -54,7 +54,7 @@ import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizati
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C } from '@core/components';
 import { blockedTiles, sealedBy } from '../seal-check';
-import { clickRung, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
+import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
 import { drawPastureChoice, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
@@ -1796,13 +1796,54 @@ export class FortressScreen implements Screen {
    */
   hoverLine(): string {
     const tile = this.hoverTile();
-    return tile === null ? '' : tileContents(this.host.readers, this.host.registry, this.strings, tile);
+    if (tile === null) return '';
+    const summary = tileContents(this.host.readers, this.host.registry, this.strings, tile);
+    const below = this.hoverBelow();
+    return below === null ? summary : this.strings.get('ui.status.levels_below', { summary, n: this.ui.z - below.z });
   }
 
-  /** The tile the hover line describes: under the mouse, else under the map cursor. */
+  /**
+   * The tile the hover line describes: under the mouse, else under the map cursor. In graphics mode a
+   * creature drawn on a level below, seen through the open tile under the mouse, is described on its
+   * own tile (23 § Graphical mode › Picking).
+   */
   private hoverTile(): TileIndex | null {
+    const below = this.hoverBelow();
+    if (below !== null) return this.tileOf(below);
     const p = this.hoverPoint();
     return (p === null ? null : this.tileOf(p)) ?? this.cursorTile();
+  }
+
+  /** The tile of the creature drawn below the open tile under the mouse, or null ({@link creatureBelow}). */
+  private hoverBelow(): TilePoint | null {
+    return this.hover === null ? null : this.creatureBelow(this.pointer, this.hoverPoint());
+  }
+
+  /**
+   * The tile of a creature drawn on a level below the view, seen through `at`, the open tile of the
+   * view's level under the pointer (no floor, block or liquid of its own), or null. Graphics mode: the
+   * creature whose picture is under the pointer, when it stands below the view's level (23 § Graphical
+   * mode › Picking). Glyph mode: the tile the cell's look-down shows, when a creature is drawn on it
+   * (23 § Compositor, step 2, `open`).
+   */
+  private creatureBelow(p: { readonly px?: number | undefined; readonly py?: number | undefined } | null, at: TilePoint | null): TilePoint | null {
+    if (p === null || at === null) return null;
+    const map = this.host.readers.map;
+    const tile = this.tileOf(at);
+    if (tile === null || map.kindAt(tile) !== TileKind.Open || map.fluidLevelAt(tile) > 0) return null;
+    const view = this.mapView();
+    if (view.mode === 'graphics') {
+      if (p.px === undefined || p.py === undefined) return null;
+      const id = view.creatureAt(p.px, p.py);
+      const pos = id === null ? undefined : this.host.readers.entities.get(id, C.Position);
+      return pos === undefined || pos.z >= at.z ? null : { x: pos.x, y: pos.y, z: pos.z };
+    }
+    for (let k = 1; k <= LEVELS_VISIBLE_BELOW && at.z - k >= 0; k += 1) {
+      const j = map.index(at.x, at.y, at.z - k);
+      if (map.kindAt(j) === TileKind.Open && map.fluidLevelAt(j) === 0) continue;
+      return creaturesAt(this.host.readers, j).length > 0 ? { x: at.x, y: at.y, z: at.z - k } : null;
+    }
+    return null;
   }
 
   // ---------- tiles and points ----------
@@ -1942,8 +1983,21 @@ export class FortressScreen implements Screen {
     return this.pointOfCell(p);
   }
 
-  /** The click ladder's tile: a creature's picture under the pixel is a click on its tile (23 § Graphical mode › Picking). */
+  /**
+   * The tile a click gives a kill or follow order: the click ladder's ({@link clickPoint}), so a creature's
+   * picture under the pointer is a click on its tile, on a level below the view too (23 § Graphical mode › Picking);
+   * a station or a patrol point, a tile, keeps the view's level.
+   */
+  private orderPoint(p: { readonly px?: number | undefined; readonly py?: number | undefined }, at: TilePoint): TilePoint {
+    return this.military.settingKill || this.military.settingFollow ? this.clickPoint(p, at) : at;
+  }
+
+  /**
+   * The click ladder's tile: a creature's picture under the pixel is a click on its tile (23 § Graphical mode › Picking);
+   * in glyph mode a creature the look-down of an open tile draws is a click on its tile ({@link creatureBelow}).
+   */
   private clickPoint(p: { readonly px?: number | undefined; readonly py?: number | undefined }, at: TilePoint): TilePoint {
+    if (this.mapView().mode !== 'graphics') return this.creatureBelow(p, at) ?? at;
     if (p.px === undefined || p.py === undefined) return at;
     const id = this.mapView().creatureAt(p.px, p.py);
     const pos = id === null ? undefined : this.host.readers.entities.get(id, C.Position);
@@ -3946,7 +4000,7 @@ export class FortressScreen implements Screen {
       this.selection = { a: at, b: at };
       return;
     }
-    if (this.pickAt(at, false)) return;
+    if (this.pickAt(this.orderPoint(p, at), false)) return;
     if (this.ui.panel === 'build' && this.build.listing && !this.build.active) {
       // A list is open and nothing is picked: the map places nothing.
       this.notice(this.buildChooseLine());
