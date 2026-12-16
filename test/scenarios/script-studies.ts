@@ -24,9 +24,9 @@ import type { TestWorld } from './test-world';
  * first such workshop takes. A fortress that knows everything is never touched.
  *
  * T-1229: and the player keeps its studies going (`keepStudies`), as one who looks at the Orders
- * panel would: a global study order, which a workshop reaches only after its own orders, is moved
- * to the head of a built workshop of its kind, and a workshop's study order that the script's own
- * orders have been put ahead of goes back before them; a study whose order went with its workshop
+ * panel would: a workshop's study order that the script's own orders have been put ahead of goes
+ * back before them (a global study order goes to the head of a workshop of its kind by the game's
+ * own rule, 12 § Studies, Ordering, T-1246); a study whose order went with its workshop
  * (the script moves workshops) while an order waits on it is ordered again; and a study whose labor
  * no adult has (the script keeps its specialists to their labors) has it given to the adult best
  * at its craft.
@@ -251,18 +251,7 @@ export function keepStudies(w: TestWorld, apply: (cmd: Command) => CommandResult
   for (const row of studyRows(w)) {
     const view = reader.study(row.id);
     if (view === undefined || view.done || view.orderedAt === null) continue;
-    // A global order: to the head of a built workshop of its kind.
-    const at = view.orderedAt === 0 ? host(w, row.at) : 0;
-    if (at !== 0) {
-      const globals = reader.globalOrders();
-      const index = globals.findIndex((o) => o.recipe === -table.index(row.id));
-      const priority = globals[index]?.priority ?? 5;
-      if (index >= 0 && apply({ type: 'RemoveWorkOrder', workshopId: 0, index }).ok &&
-        apply({ type: 'AddWorkOrder', workshopId: at, order: { studyId: row.id, priority } }).ok) {
-        const lastIndex = reader.ordersOf(at).length - 1;
-        if (lastIndex > 0) apply({ type: 'ReorderWorkOrder', workshopId: at, from: lastIndex, to: 0 });
-      }
-    } else if (view.orderedAt !== 0) {
+    if (view.orderedAt !== 0) {
       // A workshop's study order with an order of the script's ahead of it: back before those.
       const orders = reader.ordersOf(view.orderedAt);
       const index = orders.findIndex((o) => o.recipe === -table.index(row.id));

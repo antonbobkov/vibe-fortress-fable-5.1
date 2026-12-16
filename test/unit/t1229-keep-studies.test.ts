@@ -30,7 +30,7 @@ function built(w: TestWorld, type: string, at: number): EntityId {
 const apply = (w: TestWorld) => (cmd: Parameters<typeof command>[1]) => w.game.world.applyCommand(cmd);
 
 describe('T-1229 the script keeps its studies going', () => {
-  it('moves a global study order to the head of a built workshop of its kind', () => {
+  it('finds a global study order at the head of a built workshop of its kind (the game moves it, T-1246)', () => {
     const w = world('t1229-keep-global');
     const reader = w.readers.of<WorkshopsReader>('12');
     // The wood furnace is worked out at the carpenter's; none stands, so the order is global.

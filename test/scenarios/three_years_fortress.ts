@@ -2178,7 +2178,13 @@ export function innerLineBuilt(w: TestWorld, state: FortressState): boolean {
  * line half built for months.
  */
 function keepInnerLine(w: TestWorld, state: FortressState): void {
-  if (!state.gateDoorPlaced || !state.gateDoorPlaced2) return;
+  // T-1247: built once the gate has stood, and kept while a gate door is down. Kept only while both
+  // were placed, the line stayed as the last look left it while a blown door waited: on
+  // `three-years-p4-5` at shift 100 (studies on, day 283) a Gloam charge took the north door and the
+  // walls beside it, the look at the all-clear found wolves and locked the line outright (`endLook`),
+  // nobody could then reach the gate to build its walls, so the door was never placed again and the
+  // line never unlocked: the fortress starved behind it for fifty days.
+  if ((!state.gateDoorPlaced || !state.gateDoorPlaced2) && !state.economy.phases.has('gate stood')) return;
   const buildings = w.readers.of<BuildingsReader>('14');
   const bSystem = w.game.world.scheduler.byId('14') as BuildingsSystem;
   const map = w.map;

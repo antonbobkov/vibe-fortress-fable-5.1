@@ -789,6 +789,7 @@ export class WorkshopOperator {
     this.mergeRegistered();
     this.ensureGlobalSerials();
     const entities = ctx.world.entities;
+    this.placeGlobalStudies(ctx, sink, this.operableBuildings(entities));
     for (const id of this.operableBuildings(entities)) {
       const b = entities.get(id, C.Building);
       let ws = this.workshop(id);
@@ -904,6 +905,40 @@ export class WorkshopOperator {
         if (reason === null && ws.lastBlockedReason !== null) ctx.emit({ type: 'WorkshopIdle', workshopId: id });
         if (reason !== ws.lastBlockedReason) this.save(id, { ...this.workshop(id) as Workshop, lastBlockedReason: reason });
       }
+    }
+  }
+
+  /**
+   * 12 § Studies, Ordering (T-1246): a global study order goes to the head of the orders of a built,
+   * unsuspended workshop of its kind once one stands (a magma variant with its magma), the first in
+   * entity order with no job, else the first, so a busy workshop's own orders do not hold it back
+   * forever and the player sees it there and may move it down. One whose global job is made stays
+   * global until the job ends. A running job of the workshop keeps its order, one place lower.
+   */
+  private placeGlobalStudies(ctx: TickContext, sink: JobSink, ids: readonly EntityId[]): void {
+    if (!this.globalOrders.some((order) => order.recipe < 0)) return;
+    const entities = ctx.world.entities;
+    for (const order of this.globalOrders.slice()) {
+      if (order.recipe >= 0 || sink.exists(`craft:global:${order.serial}`)) continue;
+      const type = this.recipe(order.recipe)?.workshop;
+      let host = 0;
+      for (const id of ids) {
+        const b = entities.get(id, C.Building);
+        const ws = this.workshop(id);
+        if (b === undefined || ws === undefined || b.state !== 'built' || ws.suspended || this.typeOf(id) !== type) continue;
+        if (this.row(b).magmaVariantOf !== undefined && !this.isMagmaPowered(id)) continue;
+        if (ws.currentJobId === 0) { host = id; break; }
+        if (host === 0) host = id;
+      }
+      if (host === 0) continue;
+      const ws = this.workshop(host) as Workshop;
+      const job = (ctx.world.services.jobs as JobBoard).jobs.get(ws.currentJobId);
+      const index = job?.data['orderIndex'];
+      if (job !== undefined && job.data['globalOrder'] !== true && typeof index === 'number' && index >= 0) job.data['orderIndex'] = index + 1;
+      const { serial: _serial, ...local } = order;
+      this.globalOrders.splice(this.globalOrders.indexOf(order), 1);
+      this.save(host, { ...ws, orders: [local, ...ws.orders] });
+      this.reindexGlobalJobs();
     }
   }
 

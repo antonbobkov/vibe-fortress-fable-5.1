@@ -14,7 +14,7 @@ Twenty-seed sweeps of the three-year fortress (20 seeds × shifts 0, 50, 100, 15
 The first studies-on runs measured the three-year script, not the studies. Each fault below came out of a sweep or of the trace `test/perf/t1229_study_trace.test.ts` and was fixed in the script's player (`test/scenarios/script-studies.ts`, `three_years_economy.ts`), each with a test in `test/unit/t1229-*.test.ts`:
 
 - The script never ordered a workshop study: its site checks took the ghost's `not_known` for a bad site, so no seed had a wood furnace or a smelter in three years.
-- A global study order waited behind the busy carpenter's own orders for three years (the game rule: [T-NEW](../../docs/work/T-1246-global-study-order-waits.md)).
+- A global study order waited behind the busy carpenter's own orders for three years (the game rule: [T-NEW](../../docs/archive/tasks/T-1246-global-study-order-waits.md)).
 - A study whose labor no adult had waited (the script keeps its specialists to their labors).
 - A study order went with the forge the script moves below, and was never ordered again.
 - The squad's kit orders, refused while their studies ran, were given again to the forge since moved, and later behind the iron goods ordered meanwhile: the squad was never armed in metal and `three_years_main` forged no mail shirt.
@@ -73,4 +73,4 @@ The decide row in `docs/fun-features.md`, left as it is for the owner: with stud
 
 ## One seed's witness
 
-`three-years-p4-5` at shift 100 failed its T-156 witnesses in the final sweep: a living fortress of 54 with its gate walls not built at the end, after a Gloam raid on day 283; its meals went from 773 to 0 and its wealth from 80,000 to 34,000 between days 280 and 308. Not traced here: [T-NEW](../../docs/work/T-1247-p4-5-gate-witness-studies.md).
+`three-years-p4-5` at shift 100 failed its T-156 witnesses in the final sweep: a living fortress of 54 with its gate walls not built at the end, after a Gloam raid on day 283; its meals went from 773 to 0 and its wealth from 80,000 to 34,000 between days 280 and 308. Not traced here: [T-NEW](../../docs/archive/tasks/T-1247-p4-5-gate-witness-studies.md).
