@@ -1,5 +1,7 @@
 # T-1261 — Continue loads the older of two saves made at the same game tick
 
+**Closed:** 2026-12-16, in e101f7a6c.
+
 **Source:** play-test 17 (`reports/audits/2026-12-16-playtest-17.md`, finding 4) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -29,3 +31,13 @@ The Load list does not help to tell them apart: same-tick saves have the same li
 
 - A unit test: two saves with the same tick, written in order A then B; `newestPlayable` gives B.
 - A unit test: a save with a lower tick written last is the one Continue loads.
+
+## Decision
+
+- Each `saves` record keeps the wall-clock time it was written (`writtenAt`, unix ms; not in the save blob, so the save format is unchanged). An older record has none; a `manual-<unixMs>` id gives its own time.
+- `Continue` loads the save written last (not final), whatever its tick; a save of unknown time counts as older than any with one; ties by tick, then id.
+- The Load list orders each group the same way (written last first) and ends each row with `· saved 2026-12-16 14:32:05` (local time, to the second, so two same-tick saves a few seconds apart differ). Absolute rather than "2 min ago": it needs no redraw as time passes and reads the same in a screenshot. A row of unknown time has no ending.
+
+## Progress
+
+- 2026-12-16: done. `test/unit/t1261-continue-written-last.test.ts`. In the browser (`out/t-pt17-ui-shots/t1261-*`): F5, dig designated while paused, F5 again at the same tick; before, Continue loaded the first save (no digging) and the two Load rows read the same; now it loads the second (36 tiles marked) and the rows end "saved 2026-12-16 10:27:02" and "… 10:27:00".

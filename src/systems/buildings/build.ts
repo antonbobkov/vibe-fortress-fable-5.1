@@ -665,9 +665,10 @@ export class BuildingStore {
    * The build tool's ghost (`fortress-screen.md` § Build tool: "green ok, red blocked" with the
    * reason): the footprint at an origin, the tiles that fail, and the first reason `PlaceBuilding`
    * would give, or null when it would be accepted. `planned` are tiles to count as planned floors
-   * (a drag's tiles placed before this one).
+   * (a drag's tiles placed before this one). `material` is the material `PlaceBuilding` would get
+   * (0: none chosen), for § Placement step 3's magma-safe check; absent, that check is left out.
    */
-  ghost(typeId: string, origin: TileIndex, orientation: number, width?: number, height?: number, planned?: ReadonlySet<TileIndex>): BuildGhost {
+  ghost(typeId: string, origin: TileIndex, orientation: number, width?: number, height?: number, planned?: ReadonlySet<TileIndex>, material?: number): BuildGhost {
     const map = this.map;
     const held = this.plannedFloor(planned);
     const type = this.typeOf(typeId);
@@ -703,6 +704,7 @@ export class BuildingStore {
     if (reason === null && row.tags.includes('bridge') && !this.bridgeHinge(tiles, orientation)) reason = 'bad_placement';
     if (reason === null && row.tags.includes('hearth') && this.hearthId !== 0 && this.host.entities.alive(this.hearthId)) reason = 'hearth_exists';
     if (reason === null && row.tags.includes('magma') && !this.magmaPoweredAt(tiles)) reason = 'bad_placement';
+    if (reason === null && material !== undefined && !this.magmaSafe(tiles, material)) reason = 'not_magma_safe';
     const clears = tiles.filter((t) => isClearablePlant(map.kindAt(t)));
     const fells = trees ? tiles.filter((t) => map.kindAt(t) === TileKind.Tree) : [];
     return { tiles, bad, clears, fells, reason, rule: !trees && bad.some((t) => treeRefuses(map, rule, t)) ? 'chop_first' : rule };

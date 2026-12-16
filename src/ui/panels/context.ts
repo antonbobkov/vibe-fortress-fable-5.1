@@ -33,6 +33,12 @@ export interface PanelContext {
   notice?(text: string, alert?: boolean): void;
   /** Whether time stands still (speed 0). Absent outside the fortress screen. */
   paused?(): boolean;
+  /**
+   * A key that changes whenever the world may have: a tick ran, or a command was applied. A panel
+   * keeps what it worked out from the world (an order's status and its counts) while the key holds,
+   * so a paused frame counts nothing again (24 § Panels). Absent, nothing is kept.
+   */
+  worldStamp?(): string;
   /** An interactive pick prompt replaces an earlier status notice. */
   clearNotice?(): void;
   /** The letters the open panel's accelerators keep on `Shift` (`[S-d]` dump, D-253), by their default keys. None when absent. */

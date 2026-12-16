@@ -235,6 +235,8 @@ export interface FortressHost {
   announcements(): readonly { type: EventType; spec: AnnouncementSpec }[];
   /** A wall clock in milliseconds, for the status hint and the flash (presentation only). */
   now(): number;
+  /** A key that changes whenever a tick runs or a command is applied ({@link PanelContext.worldStamp}); absent, panels keep nothing. */
+  worldStamp?(): string;
   /** `F5` quick save and `F9` quick load (24 § Input model), when the app offers saving (T-M2-11). */
   quickSave?(): void;
   quickLoad?(): void;
@@ -432,6 +434,7 @@ export class FortressScreen implements Screen {
       notice: (text, alert) => this.notice(text, alert),
       clearNotice: () => this.clearNotice(),
       paused: () => host.speed() === 0,
+      ...(host.worldStamp === undefined ? {} : { worldStamp: () => host.worldStamp?.() ?? '' }),
       shiftLetters: this.keymap.shiftLetters(this.keyContexts()),
       ...(host.confirm === undefined ? {} : {
         confirm: (id: string, params: Readonly<Record<string, string | number>>, run: () => void): void => {

@@ -415,19 +415,39 @@ export interface StoredSave {
   readonly header: SaveHeader;
   /** base64 of the container, so the record is plain JSON in every adapter. */
   readonly blob: string;
+  /** When the save was written, unix ms (`persistence.md` § Storage); absent in a record written before it was kept. */
+  readonly writtenAt?: number;
+}
+
+/** A save as the store lists it: its id, its header and when it was written, where that is known. */
+export interface SaveEntry {
+  readonly id: string;
+  readonly header: SaveHeader;
+  /** Unix ms: the record's own time, or for an older record a `manual-<unixMs>` id's; absent when neither says. */
+  readonly writtenAt?: number;
+}
+
+/** When a save was written: its record's time, else the time a `manual-<unixMs>` id carries, else undefined. */
+export function writtenAtOf(id: string, record: Pick<StoredSave, 'writtenAt'>): number | undefined {
+  if (record.writtenAt !== undefined) return record.writtenAt;
+  const manual = /^manual-(\d+)$/.exec(id);
+  return manual === null ? undefined : Number(manual[1]);
 }
 
 /** Reads and writes saves through a {@link StorageAdapter}. */
 export class SaveManager {
   private readonly storage: StorageAdapter;
+  /** The wall clock a record's `writtenAt` is read from. */
+  private readonly clock: () => number;
 
-  constructor(storage: StorageAdapter) {
+  constructor(storage: StorageAdapter, clock: () => number = () => Date.now()) {
     this.storage = storage;
+    this.clock = clock;
   }
 
   async write(id: string, blob: Uint8Array): Promise<void> {
     const header = readSaveHeader(blob);
-    const record: StoredSave = { header, blob: bytesToBase64(blob) };
+    const record: StoredSave = { header, blob: bytesToBase64(blob), writtenAt: this.clock() };
     await this.storage.put('saves', id, record);
   }
 
@@ -436,10 +456,13 @@ export class SaveManager {
     return record === undefined ? undefined : base64ToBytes(record.blob);
   }
 
-  /** Every save's header, by id, ascending. No body is inflated. */
-  async list(): Promise<{ id: string; header: SaveHeader }[]> {
+  /** Every save's header and when it was written, by id, ascending. No body is inflated. */
+  async list(): Promise<SaveEntry[]> {
     const rows = await this.storage.all<StoredSave>('saves');
-    return rows.map((row) => ({ id: row.key, header: row.value.header }));
+    return rows.map((row) => {
+      const writtenAt = writtenAtOf(row.key, row.value);
+      return writtenAt === undefined ? { id: row.key, header: row.value.header } : { id: row.key, header: row.value.header, writtenAt };
+    });
   }
 
   async delete(id: string): Promise<void> {

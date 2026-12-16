@@ -90,9 +90,10 @@ export interface BuildingsReader {
   /**
    * The build tool's ghost: footprint, failing tiles, the plants the builder clears, the trees the
    * placement fells first, the reason `PlaceBuilding` would give (or null), the `on` rule.
-   * `planned` are tiles counted as planned floors (the tiles of a drag placed before this one).
+   * `planned` are tiles counted as planned floors (the tiles of a drag placed before this one);
+   * `material` is the material `PlaceBuilding` would get (0: none), for the magma-safe check.
    */
-  ghost(typeId: string, origin: TileIndex, orientation: number, width?: number, height?: number, planned?: ReadonlySet<TileIndex>): { tiles: TileIndex[]; bad: TileIndex[]; clears: TileIndex[]; fells: TileIndex[]; reason: string | null; rule: string };
+  ghost(typeId: string, origin: TileIndex, orientation: number, width?: number, height?: number, planned?: ReadonlySet<TileIndex>, material?: number): { tiles: TileIndex[]; bad: TileIndex[]; clears: TileIndex[]; fells: TileIndex[]; reason: string | null; rule: string };
   /** Every building type row (for the build menu). */
   types(): readonly BuildingRow[];
   /** The item types an input's `match` names (by id or tag; D-012). */
@@ -242,7 +243,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     cageOccupant: (id) => (buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0,
     holderTile: (id) => buildings.holderTile(id),
     wagon: () => buildings.all().find((id) => buildings.typeIdOf(id) === 'wagon') ?? 0,
-    ghost: (typeId, origin, orientation, width, height, planned) => buildings.ghost(typeId, origin, orientation, width, height, planned),
+    ghost: (typeId, origin, orientation, width, height, planned, material) => buildings.ghost(typeId, origin, orientation, width, height, planned, material),
     types: () => buildings.rowsList(),
     inputTypes: (match) => buildings.typesOf(match),
     room: (zoneId) => {

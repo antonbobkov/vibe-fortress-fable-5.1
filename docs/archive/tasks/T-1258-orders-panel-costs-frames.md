@@ -1,5 +1,7 @@
 # T-1258 — Orders open in a big fortress halves the frame rate, even paused
 
+**Closed:** 2026-12-16, in e101f7a6c.
+
 **Source:** play-test 17 (`reports/audits/2026-12-16-playtest-17.md`, finding 1) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
@@ -31,3 +33,13 @@ Orders is the panel a big fortress lives in, and the drop is felt: a pan or a sc
 
 - A unit test: drawing Orders twice with no tick between calls the items count once per order, not twice.
 - A perf probe on Actions: Orders open at a fortress of 80 dwarves and 35 orders keeps the median frame at 16.7 ms paused and at 4×.
+
+## Decision
+
+- **Orders keeps each order's status while the world's stamp holds** (`PanelContext.worldStamp`: the tick and the count of commands applied, so a command given while paused, a forbid say, is seen at once). One frame asked an order's status three or four times (its row, its colour, the selected card, the Jobs panel's waiting rows); paused, it is now worked out once.
+- **13's `countMatching` (`countAll`) narrows its scan as `countAvailable` does**: one item for an `itemId` filter, the items of the candidate types for a type-bound one, nothing for a melt mark none carries. The counts are the same; the "reserved at" search called it per reserved item over every item of the fortress. This keeps 4× at 16.7 ms too, where the stamp changes every frame.
+- Jobs needed nothing of its own: its cost was the Orders waiting rows.
+
+## Progress
+
+- 2026-12-16: done. `test/unit/ui/t1258-orders-count-once.test.ts`. Measured in headless Chromium, 1920×1080, graphics, `pt16-spring26.deepholm` (60 dwarves), 5 s a panel: paused, Orders median 33.3 ms before, 16.7 after; Jobs 16.7 ms with p95 33.4 before (33.3 median in an earlier glyphs run), 16.7 and p95 16.8 after. Every panel key (s u m d b z l n t c p e a k f y o j) checked: only Orders and Jobs went past 16.7 paused. A paired run back to back on the same busy machine: paused Orders 33.4 → 16.7 ms (47 of 126 frames over 33 ms → none of 291), Jobs 33.3 → 16.7; at 4× Orders 50 → 16.7 and Jobs 50 → 16.7 median. Numbers in `out/t-pt17-ui-shots/before|after/` and `paired-before-after.txt`.
