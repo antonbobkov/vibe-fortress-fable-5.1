@@ -46,3 +46,9 @@ Grief should then fall on a handful of dwarves per death, not dozens.
 - **Look**: `Relations friends: A, B, C; 23 acquaintances; grudges: D`, the living close friends closest first, the living acquaintances counted.
 
 Not taken: raising `FRIEND_TALKS` with the hall's size (harder to explain), a full list behind a key (five names need none), a separate acquaintance grief thought (`dwarf_died` already is one).
+
+## Measured
+
+- Play-test 16's save (Silverstair, Year 4, 63 dwarves), played to just past the next fade day in the dev build at 1920 × 1080: before, Melkorka Veincrown had 67 friends, the median dwarf 13 living friends, the most 55; after, she has 5, the median 2, the most 5. Her Look reads "Relations friends: Revna Stonestair, Ulrik Bearfist, Revna Graniteshield, Helga Ashhold, Melkorka Hollowroot; 54 acquaintances" (`out/t-friends-shots/`, before and after, graphics then glyphs).
+- A death now grieves at most `FRIENDS_MAX` and a spouse by construction (friendship is mutual and capped), so the work file's probe bound (fewer than 10) holds in any hall; `test/unit/dwarves/t1264-close-friends.test.ts` kills a dwarf who had eight friends before the fade and finds only the kept five with `friend_died`, everyone else with `dwarf_died`.
+- World hashes: `test/golden/world-hashes.json` is unchanged. Its runs end at 5000 ticks, before the first fade day (day 7) and before any dwarf could reach a sixth friend, so nothing it hashes moves. Longer runs (scenarios, the sweep) move from the first fade on: closeness falls, friends drop, and the friend-first talk partner choice and the 60/40 relief then part the timelines.
