@@ -1,5 +1,7 @@
 # T-1251 — A farm plot short of seeds says it has none
 
+**Closed:** 2026-12-16, in b9ad416e8.
+
 **Source:** play-test 15 (`reports/audits/2026-12-15-playtest-15.md`, finding 4) · **Size:** XS · **Needs:** — · **Status:** open
 
 ## Why
@@ -10,6 +12,10 @@ On summer 1, "Farm plot #1 has no flax seeds." came while Stocks showed "flax ×
 
 - When some seeds of the crop are reserved for this plot's planting (or some tiles are planted), word it as a shortfall: "Farm plot #1 is short of flax seeds: 9 being planted, 12 tiles wait." Keep "has no flax seeds" for the case where none is in stock or reserved.
 - Or name the count only: "Farm plot #1 needs 12 more flax seeds."
+
+## Decision
+
+The note counts the plot's tiles: `PlotNeedsSeeds` carries `planting` (tiles with a `plant` job) and `waiting` (tiles left without a seed). With some tiles being planted it reads "Farm plot #1 is short of flax seeds: 9 being planted, 12 tiles wait." (`announce.plot_short_of_seeds`); with none it keeps "Farm plot #1 has no flax seeds.". The simulation is unchanged.
 
 ## Spec
 

@@ -1,7 +1,7 @@
 /**
  * Player path: defence (T-330; `docs/process/player-paths.md`).
  *
- * From the Warband embark (two iron axes, two shields, two helms, two leather jerkins) on a
+ * From the Warband embark (two iron axes, two shields, two leather caps, two leather jerkins) on a
  * compact generated forest region with no trait, so that its wolves and bears arrive as they do
  * in any forest, by commands only: a stockpile beside the wagon; woodcutting turned off for
  * everyone, since a civilian woodcutter has first claim on an axe (16 § Equipment) and this
@@ -67,12 +67,15 @@ const scenario: Scenario = {
   // hunger or thirst takes the food and drink the fewest steps away) moves the timeline: on
   // 'pp-defence-5' the bear the squad was sent at killed a soldier on day 39 and the wagon's food ran
   // out; seeds 1, 3, 6 and 8 meet the goal (wolves on days 29, 38 and 20), 2, 4 and 7 see no dangerous
-  // arrival in two seasons, and on 'pp-defence-3' a soldier kills a bear on day 14.
-  seed: 'pp-defence-3',
+  // arrival in two seasons, and on 'pp-defence-3' a soldier kills a bear on day 14. T-1250's Warband (an
+  // anvil and a second pick, leather caps for the iron helms, copper bolts, a dog for a war dog, plain food for
+  // the meals) moves the timeline again: on 'pp-defence-3' no dangerous animal comes; seeds 4, 5, 6 and 8 meet
+  // the goal, 1, 2, 7 and 9 do not, and on 'pp-defence-8' a soldier kills a boar on day 9.
+  seed: 'pp-defence-8',
   world: 'flat-test',
   timeoutMs: 300_000,
   run: () => {
-    const w = pathWorld('pp-defence-3', { preset: 'warband' }, { traits: [] });
+    const w = pathWorld('pp-defence-8', { preset: 'warband' }, { traits: [] });
     const { x: cx, y: cy } = wagon(w);
     const ent = w.game.world.entities;
     const items = w.readers.of<ItemsReader>('13');

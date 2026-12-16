@@ -1,5 +1,7 @@
 # T-1249 — A kill order cannot pick a raider seen on the level below
 
+**Closed:** 2026-12-16, in b9ad416e8.
+
 **Source:** play-test 15 (`reports/audits/2026-12-15-playtest-15.md`, finding 2) · **Size:** S · **Needs:** — · **Status:** open (decide)
 
 ## Why
@@ -18,6 +20,14 @@ Decide one of:
 - **Or say so.** Keep the view-level rule, but when the clicked tile is open and a creature stands on the surface below it, the status line says "The gloam warrior is a level down: `<` to go down." The same hint goes on the hover line before the click.
 
 The first is what a player expects. The second is the smaller change. Either way, tile tools (dig, build, zones) keep the view-level rule.
+
+## Decision
+
+Pick through (the orchestrator, 2026-12-16). When the clicked tile is open space, and a creature stands on the floor below it and is drawn there, the click picks that creature. Graphics mode first, then glyph mode, whose look-down draws the creatures below an open cell dimmed.
+
+- A kill or follow order's click takes the tile the click ladder takes. In graphics mode a creature's picture under the pointer is a click on that creature's tile (23 § Graphical mode › Picking), on the view's level or below it: Look already did this, and the order picks now do too. In glyph mode a click on an open cell whose look-down draws a creature is a click on that creature's tile, for Look and for the orders. Station and patrol picks, zones and tools keep the view's level.
+- The hover line, over a creature drawn a level or more below through an open tile of the view's level with no liquid (its picture in graphics mode, the look-down in glyph mode), describes that creature's tile and ends "· 1 level below" (`ui.status.levels_below`), so the line no longer reads "Open space" over a raider. The hover outline stays where it was.
+- `Enter` at the map cursor keeps the view's level, as in glyph mode.
 
 ## Spec
 

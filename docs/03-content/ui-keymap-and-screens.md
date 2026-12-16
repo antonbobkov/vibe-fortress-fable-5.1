@@ -661,6 +661,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.workshop_missing_input` | "{workshop} is idle: no {input}." |
 | `announce.order_skipped` | "{workshop} skips its {recipe} order: no {input} within reach." |
 | `announce.plot_needs_seeds` | "{plot} has no {species} seeds." |
+| `announce.plot_short_of_seeds` | "{plot} is short of {species} seeds: {planting} being planted, {waiting\|tile waits\|tiles wait}." |
 | `announce.crater_entered` | "{dwarf} stood where the star fell." |
 | `announce.ribs_entered` | "{dwarf} stood inside the ribs of something enormous." |
 | `announce.thane_whim` | "{dwarf}, Thane, wishes for {whim} by the end of the season: {progress}." |
