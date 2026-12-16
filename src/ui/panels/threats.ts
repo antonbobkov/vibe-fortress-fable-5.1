@@ -10,7 +10,7 @@ import { NEAR_DWARF_RADIUS } from '@systems/animals/constants';
 import type { SchedulePreview, ThreatsReader } from '@systems/threats';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import type { Surface } from '../surface';
-import { bar, label, separator, wrapHang, wrapLabel } from '../widgets';
+import { bar, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
 import { seasonName } from './calendar';
 import type { PanelContext } from './context';
@@ -152,8 +152,14 @@ function tileOf(ctx: PanelContext, id: EntityId): number | null {
 }
 
 export class ThreatsPanel {
-  key(_ctx: PanelContext, _press: KeyPress): boolean {
-    return false;
+  /**
+   * The panel scrolls as a whole when its lines do not fit (a short window, or cut above the corner
+   * boxes: 24 § Fortress screen layout): `↑` `↓`, `PageUp` `PageDown` and the wheel.
+   */
+  readonly view: ScrollView = scrollView();
+
+  key(_ctx: PanelContext, press: KeyPress): boolean {
+    return scrollKey(this.view, press);
   }
 }
 
@@ -169,12 +175,18 @@ export function visibleThreatParties(reader: Pick<ThreatsReader, 'activeParties'
 export function drawThreatsPanel(
   s: Surface,
   rect: Rect,
-  _panel: ThreatsPanel,
+  panel: ThreatsPanel,
   ctx: PanelContext,
   deepFound = false,
   /** The breach tile of each breached cavern, `[cavern, tile]`, as the UI saw it (`UiState.breaches`). */
   breaches: readonly (readonly [number, number])[] = [],
 ): void {
+  // Every line is drawn; those that do not fit scroll, a scrollbar in the panel's last column.
+  scrolledBody(s, rect, panel.view, (on, all) => drawThreatsLines(on, all, ctx, deepFound, breaches));
+}
+
+/** The panel's lines from the top of `rect`; returns the row after the last. */
+function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: boolean, breaches: readonly (readonly [number, number])[]): number {
   const t = s.theme;
   const col = rect.col + 1;
   const width = rect.cols - 2;
@@ -382,6 +394,7 @@ export function drawThreatsPanel(
       }
     }
   }
+  return row;
 }
 
 /** 18 § Morale: a party's morale runs from 0 to this. */
