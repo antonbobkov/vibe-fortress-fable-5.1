@@ -92,4 +92,22 @@ describe('T-1229 the script keeps its studies going', () => {
     command(w, { type: 'SetTraffic', tiles: [w.index(1, 1, Z)], mode: 'normal' });
     expect(reader.ordersOf(moved).filter((o) => o.recipe === w.game.registry.table('recipes').index('forge_short_sword'))).toHaveLength(1);
   });
+
+  it('gives an order waiting on a study in the place it was asked for, ahead of orders given since', () => {
+    const w = world('t1229-keep-place');
+    const reader = w.readers.of<WorkshopsReader>('12');
+    const studies = (w.game.world.scheduler.byId('12') as WorkshopsSystem).operator.studies;
+    const recipes = w.game.registry.table('recipes');
+    studies.complete('ws_forge');
+    const forge = built(w, 'forge', w.index(10, 10, Z));
+    const add = (recipeId: string) => command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId, mode: 'maintain', threshold: 3, materialFilter: 'iron' } }, ['precondition_failed']);
+    expect(reader.knowsRecipe('forge_helm')).toBe(true);
+    expect(add('forge_helm').ok).toBe(true);
+    expect(add('forge_short_sword').ok).toBe(false);
+    expect(add('forge_pick').ok).toBe(true);
+    studies.complete('forge_blades');
+    command(w, { type: 'SetTraffic', tiles: [w.index(1, 1, Z)], mode: 'normal' });
+    const names = reader.ordersOf(forge).filter((o) => o.recipe >= 0).map((o) => recipes.idOf(o.recipe));
+    expect(names).toEqual(['forge_helm', 'forge_short_sword', 'forge_pick']);
+  });
 });

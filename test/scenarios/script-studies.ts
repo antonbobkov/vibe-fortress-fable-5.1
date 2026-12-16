@@ -16,7 +16,8 @@ import type { TestWorld } from './test-world';
  *   whose site was taken;
  * - a recipe not known: its study is ordered, the order is refused, and the player gives the same
  *   order again once the study is done (the script would not ask twice), at a built workshop of
- *   its kind if the script has moved the one it named meanwhile.
+ *   its kind if the script has moved the one it named meanwhile, in the place it was asked for:
+ *   behind the orders the workshop held then, ahead of those given since.
  *
  * A study is ordered at a built workshop of its kind (its magma variant too), first in that
  * workshop's list, so that its trials run next; with none built, as a global order, which the
@@ -33,6 +34,29 @@ import type { TestWorld } from './test-world';
 
 /** The orders given again when their recipe's study is done, per world. */
 const waiting = new WeakMap<TestWorld, Command[]>();
+
+/**
+ * T-1229: the orders a waiting order's workshop held when it was asked for, by `orderKey`: given
+ * again, it takes its place behind those and ahead of every order given since, as it would have
+ * stood had it been taken when asked (the script lists its squad's kit before its iron goods).
+ */
+const olderThan = new WeakMap<Command, ReadonlySet<string>>();
+
+function orderKey(o: { recipe: number; mode: string; materialFilter?: number | string | null }): string {
+  return `${o.recipe}:${o.mode}:${String(o.materialFilter ?? null)}`;
+}
+
+/** Gives a waiting order again at `at`, in its place (`olderThan`). */
+function giveInPlace(w: TestWorld, apply: (cmd: Command) => CommandResult, cmd: Command, at: number): void {
+  const result = apply(at === Number(cmd['workshopId'] ?? 0) ? cmd : { ...cmd, workshopId: at });
+  const older = olderThan.get(cmd);
+  if (!result.ok || at === 0 || older === undefined) return;
+  const orders = w.readers.of<WorkshopsReader>('12').ordersOf(at);
+  const last = orders.length - 1;
+  let place = 0;
+  for (let i = 0; i < last; i += 1) if (older.has(orderKey(orders[i]!))) place = i + 1;
+  if (place < last) apply({ type: 'ReorderWorkOrder', workshopId: at, from: last, to: place });
+}
 
 /** The refusals `studyInstead` returned: a script that throws on a refused order lets these pass. */
 const refusals = new WeakSet<CommandResult>();
@@ -140,14 +164,14 @@ export function giveWaitingOrders(w: TestWorld, apply: (cmd: Command) => Command
   for (const cmd of now) {
     const at = Number(cmd['workshopId'] ?? 0);
     if (at === 0 || (entities.alive(at) && entities.get(at, C.Workshop) !== undefined)) {
-      apply(cmd);
+      giveInPlace(w, apply, cmd, at);
       continue;
     }
     const order = cmd['order'] as Record<string, unknown>;
     const kind = reader.recipe(String(order['recipeId'] ?? order['recipe']))?.workshop;
     const there = kind === undefined ? 0 : host(w, kind);
     if (there === 0) still.push(cmd);
-    else apply({ ...cmd, workshopId: there });
+    else giveInPlace(w, apply, cmd, there);
   }
 }
 
@@ -178,7 +202,11 @@ export function studyInstead(w: TestWorld, cmd: Command): CommandResult | null {
     row = studyOf(w, { recipe: recipe.id });
     asked = recipe.id;
     const list = waiting.get(w) ?? [];
-    if (!list.some((c) => JSON.stringify(c) === JSON.stringify(cmd))) list.push(cmd);
+    if (!list.some((c) => JSON.stringify(c) === JSON.stringify(cmd))) {
+      list.push(cmd);
+      const at = Number(cmd['workshopId'] ?? 0);
+      if (at !== 0) olderThan.set(cmd, new Set(reader.ordersOf(at).map(orderKey)));
+    }
     waiting.set(w, list);
   } else return null;
   if (row === undefined) return null;
