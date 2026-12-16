@@ -223,6 +223,11 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Thane and Broker at Trading 1 | Play-test 16: one dwarf held both titles and traded with Trading 1 | Nobles | Keep |
 | A pet adopts a dwarf | The log says "A pet has adopted a dwarf." | Pets | Keep |
 | Wooden swords in year 4 | Play-test 16: the three-year fortress's soldiers still fought with wooden swords in year 4, "wooden weapon, no harm done" | Military kit; the three-year script | Decide: arm the script's squads from the forge, or keep as the hall's poverty |
+| Up the shaft | Play-test 17: a mole hound chased a dwarf up the new shaft; she died on the stair | Caverns | Keep |
+| A forge room into cavern 3 | Play-test 17: digging the magma forge room broke into cavern 3 by accident | Digging; caverns | Keep |
+| Too hot to farm | A cave farm beside the magma sea: every crop reads "too hot" | Farming; temperature | Keep |
+| A slate forge on magma | The magma forge built of slate (melts at 1300 °C; magma is 1200 °C) | Magma workshops | Keep |
+| The troll in its pocket | Play-test 17: a troll lived for years on one tile in its own sealed cavern pocket | Caverns (T-1259) | Decide with T-1259 |
 
 ## Declined
 
