@@ -1,6 +1,6 @@
 /** `10-dwarves.md` §§ Eating and drinking, Sleeping, Social, comfort, joy;
  * `algorithms/creature-brains.md` § startNeed. Plans are saved by 10. */
-import { C, type Brain, type Needs, type Relationships } from '@core/components';
+import { C, type Brain, type Needs } from '@core/components';
 import { crowdTicks } from '@core/crowding';
 import { FLUID_WADE_LEVEL, NEED_MAX, TICKS_PER_HOUR } from '@core/constants';
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
@@ -9,9 +9,10 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
-import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, FRIEND_TALKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
+import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ActivityPlan } from './state';
+import { talkedTogether } from './ties';
 import type { EntityStore } from '@core/entities';
 
 interface SeatTarget { tile: TileIndex; tier: number }
@@ -596,14 +597,8 @@ export class Activities {
       const relief = (friends ? 60 : 40) * (this.isTipsy(who, ctx.tick) ? 2 : 1);
       if (n !== undefined) ctx.world.entities.add(who, C.Needs, { ...n, social: clamp(n.social - relief) });
     }
-    for (const [a, z] of [[id, partner], [partner, id]] as [EntityId, EntityId][]) {
-      const rel = ctx.world.entities.get(a, C.Relationships);
-      if (rel === undefined) continue;
-      const counts = new Map(rel.talkCount);
-      const count = (counts.get(z) ?? 0) + 1; counts.set(z, count);
-      const friendsList = count >= FRIEND_TALKS && !rel.friends.includes(z) ? [...rel.friends, z].sort((x, y) => x - y) : rel.friends;
-      ctx.world.entities.add(a, C.Relationships, { ...rel, friends: friendsList, talkCount: Array.from(counts).sort((x, y) => x[0] - y[0]) } as Relationships);
-    }
+    // `10` § Relationships: closeness rises, and a close pair with room become friends (T-1264).
+    talkedTogether(ctx.world.entities, id, partner);
     ctx.emit({ type: 'Talked', a: id, b: partner, friends });
   }
 

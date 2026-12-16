@@ -2355,6 +2355,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.dwarf.relations': 'Relations {list}',
   'ui.look.dwarf.relations_none': 'Relations none yet',
   'ui.look.dwarf.friends': 'friends: {names}',
+  'ui.look.dwarf.acquaintances': '{n} acquaintances',
+  'ui.look.dwarf.acquaintances_one': '1 acquaintance',
   'ui.look.dwarf.grudges': 'grudges: {names}',
   'ui.look.dwarf.attribute': '{name} {value}',
   'ui.look.dwarf.attr.str': 'Str',

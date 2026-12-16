@@ -155,7 +155,17 @@ The `EntitiesMoved` handler observes entries using the batch’s from/to tiles. 
 
 ### Relationships
 
-`Relationships.friends` and `grudges`; `talkCount: Map<id, n>`. Friend at `FRIEND_TALKS` talks; a sulk argument (15) adds a grudge; grudges fade after `GRUDGE_DAYS`. Friends' deaths cause stronger grief (15). Dwarves choose friends preferentially to talk to.
+`Relationships.friends` and `grudges`; `talkCount: Map<id, n>`. A sulk argument (15) adds a grudge; grudges fade after `GRUDGE_DAYS`. Dwarves choose friends preferentially to talk to.
+
+A friend is a close friend, and a dwarf has few (T-1264):
+
+- **Closeness.** A pair's `talkCount` is its closeness. Each talk (a talk in passing, a social or hall errand's talk, a sparring session) adds one on both sides, to at most `TALKS_MAX`. On every `TALK_FADE_DAYS`th day (the day's index a multiple of it, at `DayPassed`) every closeness of every living dwarf falls by one, and one that reaches zero is forgotten. So a pair keeps its tie only by talking about once a `TALK_FADE_DAYS` days, and the closest friend who is never talked to again is an acquaintance after four fades (28 days, a season).
+- **Close friends** are mutual. A pair whose closeness is `FRIEND_TALKS` or more becomes friends at a talk when each of the two has room: fewer than `FRIENDS_MAX` friends, or a least close friend (lowest closeness; the highest id on a tie) less close than this pair, who is then dropped on both sides. So a full circle takes a newcomer only when the newcomer is closer than someone in it.
+- **Acquaintances** are the other dwarves it has a closeness to. A friend whose closeness falls under `FRIEND_TALKS` is an acquaintance again, on both sides, at the fade. A dwarf with more than `FRIENDS_MAX` friends (a save from before the limit) keeps its closest at the fade.
+- **The spouse** (21 § Composition) is a friend outside the limit; the spouse never fades and is never dropped.
+- A dead friend stays a friend until the tie fades or a closer one takes the place, so `buried_friend` and `memorial_placed` (15) still find the friends at a burial soon after the death.
+
+Only close friends feel `friend_died` (15 § Grief and burial): a death grieves at most `FRIENDS_MAX` dwarves and a spouse, not a third of a grown hall. Everyone else feels `dwarf_died`.
 
 ### Titles
 
@@ -285,7 +295,10 @@ Panel `units`; inspector sections `creature › dwarf` (attributes, skills with 
 | `FIRE_AVOID_RADIUS` | 3 | Tiles, horizontal Chebyshev on one level: how near a burning tile makes a job's tile or a need's target unfit for such a dwarf (*unmeasured*) |
 | `FIRE_FLEE_NODE_LIMIT` | 2048 | Maximum legal tile visits in the search of a dwarf running from a fire for ground that cannot burn (*unmeasured*) |
 | `WATER_FLEE_NODE_LIMIT` | 2048 | Maximum legal tile visits in the search of a dwarf leaving rising water for a dry tile (*unmeasured*) |
-| `FRIEND_TALKS` | 5 | *unmeasured* |
+| `FRIEND_TALKS` | 5 | Closeness (talks) at which two dwarves with room become close friends (§ Relationships) (*unmeasured*) |
+| `FRIENDS_MAX` | 5 | Close friends a dwarf keeps, its spouse aside (§ Relationships): a handful, so a death grieves a few (T-1264) (*unmeasured*) |
+| `TALKS_MAX` | 8 | The most closeness a pair reaches (§ Relationships): the closest friend untalked to falls under `FRIEND_TALKS` after four fades (*unmeasured*) |
+| `TALK_FADE_DAYS` | 7 | Days between fades, when every closeness falls by one (§ Relationships): a tie holds on a talk a week (*unmeasured*) |
 | `GRUDGE_DAYS` | 28 | *unmeasured* |
 | `THANE_SOCIAL_BONUS` | 20 | *unmeasured* |
 | `WARDEN_TRAINING_BONUS_PERCENT` | 25 | *unmeasured* |

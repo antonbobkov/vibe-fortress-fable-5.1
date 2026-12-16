@@ -228,19 +228,32 @@ function itemLinks(readers: ReaderSet, registry: Registry, strings: Strings, ite
   return joinSpans(items.map((item) => [{ text: gearName(readers, registry, strings, item), target: { kind: 'item', id: item } }]), ', ');
 }
 
-/** "Relations friends: Brynja Coldhammer; grudges: Orm Ashbrow" (10 § Relationships), or "Relations none yet". */
+/**
+ * "Relations friends: Brynja Coldhammer, Dis Cragsong; 12 acquaintances; grudges: Orm Ashbrow"
+ * (10 § Relationships), or "Relations none yet".
+ */
 export function relationsText(readers: ReaderSet, strings: Strings, id: EntityId): string {
   return spansText(relationsSpans(readers, strings, id));
 }
 
-/** {@link relationsText} with each friend and grudge a link to that creature's view. */
+/**
+ * {@link relationsText} with each friend and grudge a link to that creature's view. The close friends
+ * come closest first (T-1264); the acquaintances are the other living dwarves it has a closeness to,
+ * counted, not named.
+ */
 export function relationsSpans(readers: ReaderSet, strings: Strings, id: EntityId): Span[] {
   const name = (other: EntityId): string => readers.entities.get(other, C.Creature)?.name ?? '';
-  const friends = readers.of<DwarvesReader>('10').friends(id).filter((other) => name(other) !== '');
-  const grudges = (readers.entities.get(id, C.Relationships)?.grudges ?? []).map((g) => g.id).filter((other) => name(other) !== '');
+  const known = (other: EntityId): boolean => readers.entities.alive(other) && name(other) !== '';
+  const rel = readers.entities.get(id, C.Relationships);
+  const closeness = new Map(rel?.talkCount ?? []);
+  const friends = readers.of<DwarvesReader>('10').friends(id).filter(known)
+    .sort((a, b) => (closeness.get(b) ?? 0) - (closeness.get(a) ?? 0) || a - b);
+  const acquaintances = (rel?.talkCount ?? []).filter(([other, n]) => n > 0 && other !== id && !friends.includes(other) && known(other)).length;
+  const grudges = (rel?.grudges ?? []).map((g) => g.id).filter((other) => name(other) !== '');
   const links = (ids: readonly EntityId[]): Span[] => joinSpans(ids.map((other) => [{ text: name(other), target: { kind: 'creature', id: other } }]), ', ');
   const parts: Span[][] = [];
   if (friends.length > 0) parts.push(stringSpans(strings, 'ui.look.dwarf.friends', { names: links(friends) }));
+  if (acquaintances > 0) parts.push(stringSpans(strings, acquaintances === 1 ? 'ui.look.dwarf.acquaintances_one' : 'ui.look.dwarf.acquaintances', { n: acquaintances }));
   if (grudges.length > 0) parts.push(stringSpans(strings, 'ui.look.dwarf.grudges', { names: links(grudges) }));
   return parts.length === 0 ? [{ text: strings.get('ui.look.dwarf.relations_none') }] : stringSpans(strings, 'ui.look.dwarf.relations', { list: joinSpans(parts, '; ') });
 }
