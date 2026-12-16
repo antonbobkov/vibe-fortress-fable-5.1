@@ -1376,6 +1376,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.depot_pick': '[Space] pick  [t] move {n}  [Esc]',
   'ui.stocks.depot_pick_left': '[Space] pick  [t] move {n} ({left} rotten left)  [Esc]',
   'ui.stocks.nothing_selected': 'Nothing is selected in the stocks list.',
+  'ui.stocks.forbidden_note': '{what} forbidden: {n|unit|units}. [f] again allows them.',
+  'ui.stocks.allowed_note': '{what} allowed again: {n|unit|units}.',
   'ui.stocks.no_metal': 'Nothing here is metal: only metal items melt.',
   // Units panel (`fortress-screen.md` § Sidebar open).
   'ui.units.filter': '/filter: {filter}',
