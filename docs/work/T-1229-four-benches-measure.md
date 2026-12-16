@@ -28,9 +28,18 @@ Compare the result with the design's intended pace (the first season's workshops
 
 The measured runs, recorded in a report under `reports/`. Any tuning change keeps `test/unit/workshops/studies.test.ts` in step with the spec's tuning table.
 
+## Result
+
+Report: [`reports/data/2026-12-16-t1229-studies-measure.md`](../../reports/data/2026-12-16-t1229-studies-measure.md). Final studies-on sweep 49706461268 paired with the studies-off baseline 49590420403; `three_years_main` 49706472857 passes.
+
+- Pacing is as designed: 7 of 18 workshops known by the end of year 1 (wood furnace day 13, smelter 28, forge 33, kennel 57), 12 by year 3; recipe studies done a median 2 to 21 days after they are ordered; a fortress makes about 104 trials (26 dwarf-days) and spends 48 bars, 45 drinks and a dozen logs, stones and ore on them.
+- Tuned: `forge_blades` and `forge_mail` to 60 points and 1 bar a trial (they took 40 of 70 bars and kept the squad unarmed); flax and sporecloth processed at the kitchen, so no bed waits on a study (play-test 13). The constants and the other sizes are kept.
+- The cost: at perils 2 and 4 the squad arms half a year later (the forge is a study), and those halls hold 13% fewer dwarves by year 3, with 4 of 80 extinct; peril 0 is unchanged. The decide row "The squad that waited for a smith" is left to the owner, with the options in the report.
+- Script fixes found on the way: in `test/scenarios/script-studies.ts` and `three_years_economy.ts`, each with a test in `test/unit/t1229-*.test.ts`.
+
 ## Progress
 
 - `test/perf/study_watch.ts` records each sweep seed's studies (the day each workshop became known and how, recipe studies ordered and done, trials and what they used up) and its beds (first bed, beds for every adult, floor nights by season of year 1) in its result file; the sweep job passes `perf_env`, so `-f perf_env="DEEPHOLM_STUDIES=0"` plays the matched baseline knowing everything.
 - Baseline, studies off: sweep 49590420403 (at 41659bff, 80 seed-shifts, verdict pass).
-- Script fixes found by the sweeps and `test/perf/t1229_study_trace.test.ts` (each with a test in `test/unit/t1229-*.test.ts`): the script never ordered a workshop study (its site checks read `not_known` as a bad site); a global study order starved behind the carpenter's orders; studies waited for a labor no adult had; a study order went with a workshop the script moved; the squad's kit orders, given again once their studies were done, went to the forge the script had moved. Game fixes: a save with a study order standing crashed (`id-fields.ts`); a bed's fiber waited on the farmer's workshop's study (flax and sporecloth now at the kitchen).
-- Studies-on sweep with every fix: 49629268358 (paired with the baseline); three_years_main 49629281554.
+- Script fixes found by the sweeps and `test/perf/t1229_study_trace.test.ts` (each with a test in `test/unit/t1229-*.test.ts`): the script never ordered a workshop study (its site checks read `not_known` as a bad site); a global study order starved behind the carpenter's orders; studies waited for a labor no adult had; a study order went with a workshop the script moved; the squad's kit orders, given again once their studies were done, went to the forge the script had moved. Game fixes: a save with a study order standing crashed (master's T-1234 fixed it too, and the merge takes its fix); a bed's fiber waited on the farmer's workshop's study (flax and sporecloth now at the kitchen).
+- Studies-on sweeps: 49695390808 (every script fix but the last, sizes as designed), 49706461268 (final); three_years_main 49706472857 (pass).
