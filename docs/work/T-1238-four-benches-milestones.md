@@ -25,4 +25,4 @@ The legend record of a studying world that finishes a study, and of one that com
 
 ## Progress
 
-- Done: rows, export, journal, spec, tests (`test/unit/ui/t1238-study-milestones.test.ts`).
+- Done: rows, export, journal, spec, tests (`test/unit/ui/t1238-study-milestones.test.ts`). Merged master 1deeb9ba; CI run 49695371633 green on 4f9f4ce8 (e2e: 64 passed). No goldens or world hashes moved: the gated worlds know everything. The three-year sweep, which studies, may gain the two milestones and print other final hashes.
