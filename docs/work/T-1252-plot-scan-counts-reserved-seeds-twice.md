@@ -25,10 +25,11 @@ The fertilizer count beside it already does this right: it takes off only the jo
 
 ## Decision
 
-A `plant` job reserved its seed with `findItems`, so the first farmer to claim one took the whole stack (a stack of 15 flax seeds: one job held all 15, the other 14 waited `missing_input`, and the stack hopped from tile to tile, one planting at a time, the rest left on each planted tile for the next). With that, the work file's case (15 jobs claimed at once) could not happen, and the count fix alone would change little. So the job now takes one seed unit, split from its stack (`data.inputUnits`, as builds and treatments do), and the fertilizer likewise; and the scan takes off only the `plant` jobs that have not reserved their seed. Farmers now plant side by side.
+A `plant` job reserves its seed with `findItems`, which takes a whole item: the first farmer to claim one reserves the whole stack it finds, carries it to the tile, sows one seed and leaves the rest there, free, where the next job's search finds it first. So one stack sows a plot tile by tile ("sowing from the bag"), and `countAvailable` drops by the whole stack when one job claims it, not by one seed. The scan therefore takes off only the `plant` jobs that have not reserved their seed (as `fertilizer()` does), and counts back the rest of any stack a job holds (its units less the one it sows). With single seeds this is the work file's rule; with a stack held it is what the stack will still sow.
+
+Tried first and dropped: a `plant` job taking one seed split from its stack (`data.inputUnits`), so that farmers plant side by side. A lone farmer then walks back to the stockpile for every seed: on `pl_cave_cycle` one novice farmer took 1.3 days to sow 10 seeds where the bag takes under one (about 115 ticks a seed against 45), `t489-forbidden-stand`'s farmer needed more than its six hours, and `defence_year` parted far enough to lose a dwarf on day 31 (killed with no killer, outdoors). That is a change of the farming pace, not of the count, so it is left to `docs/work/T-NEW-plant-job-one-seed.md` for the owner's call; the bag is logged in `docs/fun-features.md`.
 
 ## Progress
 
-- Fix in `src/systems/plants/producer.ts`; test `test/unit/plants/t1252-plot-seed-scan.test.ts` (each case fails without its half of the fix).
-- Golden `iso/creatures-work` re-recorded: the farmer carries one of the two seeds, the other stays where it lay (before: both carried, one left under the farmer).
-- Base sweeps at fadace73b: studies on 49778994201, studies off 49779014585.
+- Fix in `src/systems/plants/producer.ts`; test `test/unit/plants/t1252-plot-seed-scan.test.ts`: single seeds (fails on the old count), a held stack plus 10 new seeds (fails on the old count and on the work file's rule alone), and no farmer (no more jobs than seeds).
+- Base sweeps at fadace73b: studies on 49778994201, studies off 49779014585. The sweeps of the dropped one-seed version (49780461491, 49780477451) were cancelled.

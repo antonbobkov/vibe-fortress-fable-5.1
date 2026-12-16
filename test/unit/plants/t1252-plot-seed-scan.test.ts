@@ -5,8 +5,8 @@
  * a plot of 21 tiles with 15 jobs claimed and 10 new seeds counted 10 − 15 < 0 and made no job for its
  * other 6 tiles while the 10 seeds lay in the stockpile.
  *
- * And a `plant` job takes one seed, split from its stack: before, the first farmer reserved the whole stack,
- * carried it to his tile and left the rest there, and the plot was planted one tile at a time.
+ * A `plant` job reserves the whole stack it fetches and sows one seed of it (the rest lies on its tile for the
+ * next): the scan counts the rest of a held stack back.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as z } from '@app/headless';
@@ -69,16 +69,26 @@ describe('T-1252 the plot scan counts a reserved seed once', () => {
     expect(plantJobs(w)).toHaveLength(21);
   });
 
-  it('a stack of 15 seeds: each of the 15 jobs reserves one seed split from it, and the farmers plant side by side', () => {
+  it('a stack of 15 seeds held by one job: the rest of the stack is counted, and 10 more seeds plant the 6 tiles left', () => {
     const w = plot();
     w.spawnItem('seed', 'flax', w.index(5, 30, z), 15);
     w.step(TICKS_PER_HOUR + 1);
     expect(plantJobs(w)).toHaveLength(15);
-    farmers(w);
-    w.until((t) => plantJobs(t).filter(claimed).length === 15, 2 * TICKS_PER_HOUR);
-    expect(seedUnits(w)).toEqual({ units: 15, reserved: 15, stacks: 15 });
-    w.until((t) => t.plants.cropAtTile.size === 15, 12 * TICKS_PER_HOUR);
-    expect(seedUnits(w).units, 'every seed sown').toBe(0);
+    // One farmer claims a job: it reserves the whole stack, carries it to its tile and sows one seed of it.
+    w.spawnDwarf({ at: w.index(4, 30, z), skills: { farming: 5 } });
+    w.until((t) => plantJobs(t).some(claimed), 2 * TICKS_PER_HOUR);
+    expect(seedUnits(w)).toEqual({ units: 15, reserved: 15, stacks: 1 });
+    // A scan with the stack held makes no job beyond the 15 seeds.
+    const scans = w.tick;
+    w.step(TICKS_PER_HOUR);
+    expect(w.plants.cropAtTile.size, 'none planted yet').toBe(0);
+    expect(w.tick - scans).toBe(TICKS_PER_HOUR);
+    expect(plantJobs(w)).toHaveLength(15);
+    // Ten more seeds come in, by the plot; the next scan makes the jobs for the 6 tiles.
+    w.spawnItem('seed', 'flax', w.index(40, 34, z), 10);
+    w.until((t) => plantJobs(t).length + t.plants.cropAtTile.size > 15, TICKS_PER_HOUR + 1);
+    expect(w.plants.cropAtTile.size, 'still none planted').toBe(0);
+    expect(plantJobs(w)).toHaveLength(21);
   });
 
   it('no farmer: a job not yet claimed still promises its seed, and the plot gets no more jobs than seeds', () => {

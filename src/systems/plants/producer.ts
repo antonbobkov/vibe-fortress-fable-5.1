@@ -175,6 +175,14 @@ export class PlantsProducer implements JobProducer {
     return this.host.map.fluidLevelAt(tile) >= CROP_DROWN_LEVEL;
   }
 
+  /** The units in the items a job holds (a reserved stack counts all its units). */
+  private units(ids: readonly EntityId[]): number {
+    const items = this.items();
+    let n = 0;
+    for (const id of ids) n += items?.get(id)?.count ?? 0;
+    return n;
+  }
+
   private plantJobs(ctx: TickContext, sink: JobSink): void {
     const season = ctx.readers.calendar.season;
     const buildings = this.buildings();
@@ -199,9 +207,11 @@ export class PlantsProducer implements JobProducer {
         const key = plantKey(tile);
         const job = sink.byKey(key);
         if (job !== undefined) {
-          // T-1252: `countAvailable` already leaves out a seed a farmer has reserved for its job; only a job that
-          // has not reserved its seed yet takes one off the count, as `fertilizer()` does.
-          if ((job.inputs[0]?.reserved.length ?? 0) === 0) available -= 1;
+          // T-1252: `countAvailable` already leaves out the seeds a farmer has reserved for a job, so only a job that
+          // has not reserved its seed yet takes one off the count. One that has holds the whole stack it fetched and
+          // sows one seed of it: the rest of that stack is counted back for the plot's other tiles.
+          const held = job.inputs[0]?.reserved ?? [];
+          available += held.length === 0 ? -1 : this.units(held) - 1;
           planting += 1;
           continue;
         }
@@ -219,8 +229,7 @@ export class PlantsProducer implements JobProducer {
           target: { kind: 'tile', ref: tile },
           workTile: 'at',
           inputs: fertilized ? [{ filter, count: 1 }, { filter: { ...FERTILIZER_FILTER }, count: 1 }] : [{ filter, count: 1 }],
-          // T-1252: the job takes one seed (and one fertilizer), split from a stack, not the whole stack.
-          data: { species: plant, zone: zoneId, deliveryTile: tile, inputUnits: true },
+          data: { species: plant, zone: zoneId, deliveryTile: tile },
         });
       }
       if (waiting > 0) this.host.announceNeedsSeeds(ctx, zoneId, plant, planting, waiting);
