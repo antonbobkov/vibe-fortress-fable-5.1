@@ -33,3 +33,5 @@ Tried first and dropped: a `plant` job taking one seed split from its stack (`da
 
 - Fix in `src/systems/plants/producer.ts`; test `test/unit/plants/t1252-plot-seed-scan.test.ts`: single seeds (fails on the old count), a held stack plus 10 new seeds (fails on the old count and on the work file's rule alone), and no farmer (no more jobs than seeds).
 - Base sweeps at fadace73b: studies on 49778994201, studies off 49779014585. The sweeps of the dropped one-seed version (49780461491, 49780477451) were cancelled.
+- CI 49789993049 at de94e091: green, e2e 64 passed; no golden or world hash moved (the hashed `flat-test` runs draw no plot).
+- Paired sweeps at de94e091, all 80 seed-shifts moved in each. Studies on 49790006199 against 49778994201: verdict pass, paired pass; deaths 119.25 → 118.25 (−1, −0.08 noises), living 1229 → 1228.75 (−0.25), deaths rose in 25 seed-shifts and fell in 26. Studies off 49790018565 against 49779014585: verdict pass, paired pass; deaths 108 → 97.75 (−10.25, −0.8 noises), living 1313 → 1332 (+19, +0.52 noises), 23 rose, 31 fell. Nothing at 1.5 noises in either.
