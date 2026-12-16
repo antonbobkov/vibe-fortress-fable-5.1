@@ -14,6 +14,9 @@ import { TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import { C } from '@core/components';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { ItemsReader } from '@systems/items';
 import type { JobsReader, JobsSystem } from '@systems/jobs';
 import { note } from './three_years_measurements';
 import type { TestWorld } from './test-world';
@@ -27,7 +30,7 @@ interface GateJournalState {
   gateDoorId: number;
   gateDoorId2: number;
   economy: { phases: Set<string> };
-  gateJournal?: { last: Record<string, string>; diagDay: number; ground?: Map<number, string> };
+  gateJournal?: { last: Record<string, string>; diagDay: number; fortDay?: number; ground?: Map<number, string> };
 }
 
 export const GATE_JOURNAL = process.env['THREE_YEARS_GATE_JOURNAL'] === '1';
@@ -74,6 +77,34 @@ export function journalGate(w: TestWorld, state: GateJournalState): void {
       if (j !== undefined && j.state === 'open' && w.tick - j.createdTick > TICKS_PER_DAY) stale.push({ id: j.id, key: k });
     }
   }
+  // T-1247: a gate wall planned and not built for more than a day is a stall too; and once a day while
+  // one is down, what the fortress's adults are doing.
+  const wallsDown: number[] = [];
+  for (const [dx, dy] of [[5, 5], [7, 5], [5, 6], [7, 6], [5, 7], [7, 7]] as const) {
+    const id = buildings.at(w.index(state.cx + dx, state.cy + dy, state.z));
+    const b = id === 0 ? undefined : buildings.get(id);
+    if (b?.typeId === 'wall' && b.state === 'built') continue;
+    wallsDown.push(id);
+    const j = id === 0 ? undefined : jobs.byKey(`build:${id}`);
+    if (j !== undefined && (j.state === 'open' || j.state === 'blocked') && w.tick - j.createdTick > TICKS_PER_DAY) stale.push({ id: j.id, key: `build:${id}` });
+  }
+  if (wallsDown.length > 0 && state.economy.phases.has('gate walls') && journal.fortDay !== day) {
+    journal.fortDay = day;
+    const ent = w.game.world.entities;
+    const adults = w.readers.of<DwarvesReader>('10').adults().filter((id) => ent.get(id, C.Creature)?.faction === 'fortress');
+    const doing: Record<string, number> = {};
+    for (const id of adults) {
+      const what = ent.get(id, C.Brain)?.activity ?? '?';
+      doing[what] = (doing[what] ?? 0) + 1;
+    }
+    const items = w.readers.of<ItemsReader>('13');
+    const walls = wallsDown.map((id) => {
+      const j = id === 0 ? undefined : jobs.byKey(`build:${id}`);
+      return id === 0 ? 'none' : `${id}:${buildings.get(id)?.state ?? 'gone'}:${j === undefined ? '-' : `${j.state}${j.blockedReason !== null ? `:${j.blockedReason}` : ''}${j.workerId !== 0 ? `@${j.workerId}` : ''}`}`;
+    });
+    note('three_years_gate_fort', { day, alert: w.game.world.fortress.alert, walls, adults: adults.length, doing,
+      meals: items.count('easy_meal') + items.count('fine_meal') + items.count('lavish_meal') });
+  }
   if (stale.length === 0 || journal.diagDay === day) return;
   journal.diagDay = day;
   const board = (w.game.world.scheduler.byId('11') as JobsSystem).board;
@@ -91,7 +122,7 @@ export function journalGate(w: TestWorld, state: GateJournalState): void {
       else { could += 1; if (board.workerOf(wid).jobId === 0) idleCould += 1; }
     }
     const stands = board.standTiles(job).map((t: TileIndex) => `${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)}`);
-    note('three_years_gate_stall', { day, key, labor, priority: job.priority, workers: workers.length, idle, sheltered, threat, noStand, could, idleCould, stands,
+    note('three_years_gate_stall', { day, key, state: job.state, blocked: job.blockedReason, labor, priority: job.priority, workers: workers.length, idle, sheltered, threat, noStand, could, idleCould, stands,
       alert: w.game.world.fortress.alert });
   }
 }
