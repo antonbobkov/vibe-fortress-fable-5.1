@@ -40,3 +40,25 @@ Depending on the pick:
 ## Tests
 
 For the option picked: a UI test that opens a workshop's panel by a click at 1920 × 1080 and checks the clicked tile's screen position before and after. The test fails on today's 290 px move. A golden of the panel open on the day-7 fortress.
+
+## Mock-ups
+
+2026-12-16 (branch `t-1241-look`): `reports/designs/2026-12-16-beside-panel.html`, pictures in `reports/designs/2026-12-16-beside-panel/`. Play-test 12's day-5 save (`pt12-a`, Coldford: the carpenter's, craftsdwarf's and mason's workshops by the wagon) played on to day 7, each whole screen drawn by the game at 1920 × 1080 in graphics mode (Interface size and map zoom Auto). The mason's and carpenter's panels are opened by a click, Build › Workshops by `b` `w`. Mock-up code: branch `t-1241-look-mockups` (`test/mockups/t-1241-look/`, not for master). No kitchen in that save; the play-test 14 save was not kept.
+
+What they measured: the wagon at x 896 moves to 608 as a workshop's panel or Build opens (288 px), and back on `Esc`. The panel stands beside the map at the view's whole height (61 rows); the corner boxes step to the narrower view's corner (x 1584–1904 → 1008–1328).
+
+| Option | What | Pros | Cons |
+|---|---|---|---|
+| **A** lay over and scroll (pick) | A panel that scrolls when cut is laid over the map at the cap (40 rows at 1920 × 1080) however tall it is | The map and the corner boxes never move; one look for every list panel; T-1239 already made these panels lay themselves out in the cap's rows | The recipe list shows 8 recipes at once instead of 13, Build › Workshops 11 of 21; the rest scroll |
+| B beside, keep the left edge | The map view narrows from the right and the picture keeps its left edge | The panel keeps its full height | The corner boxes still jump 576 px into the map (T-1233's complaint); two layouts for one act; glyph mode keeps its centre |
+| C beside, keep the clicked tile | A click's tile stays under the pointer | Fixes the study flow's clicks | A panel opened by a key (Build, Orders) still slides the map; the boxes jump as in B |
+
+**Pick: A.**
+
+## Decision
+
+2026-12-16 (agent, a play-test finding): **A, lay over and scroll.** A panel whose lists scroll is laid over the map however tall it is, drawn into the rows above the corner boxes, so the map and the boxes never move when it opens or shuts. It is the same rule a new stockpile's editor already follows (T-1233), and T-1239 made every panel in the "Scroll when cut" group lay itself out in those rows. B and C keep two layouts for one act and leave the corner boxes jumping into the map. Where the rows above the boxes are fewer than `GUI_PANEL_SCROLL_MIN_ROWS` (32; 23 at 1280 × 800, where a workshop would show two recipes), the panel stands beside the map as before, so small windows and the 1280 × 800 goldens are unchanged.
+
+## Progress
+
+2026-12-16 (branch `t-1241-look`): built. `FortressScreen.fitOver` cuts a panel taller than `GUI_PANEL_OVER_SHARE` to the cap (or the share, with no corner boxes) when it scrolls and those rows are at least `GUI_PANEL_SCROLL_MIN_ROWS` (new, 32, `src/ui/constants.ts`). Spec: 24 § Fortress screen layout and Tuning constants, 23 § Graphical mode › Camera, `graphical-mode.md`, `panels.md`. Test: `test/unit/ui/graphical/t1241-tall-panel-over-map.test.ts`.

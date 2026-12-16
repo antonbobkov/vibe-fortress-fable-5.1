@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T-1241: a tall panel and the map, mock-ups</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1500px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 920px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .card figure { margin: 8px 0 0; }
+  .card figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-16 · T-1241</div>
+<h1>A tall panel and the map</h1>
+<p class="lede">In graphics mode at 1920 × 1080, every workshop panel and Build › Workshops are too tall to lie over the map, so they stand beside it. The map view gets narrower and keeps its centre, so the whole fortress slides 288 px left as the panel opens and back on <code>Esc</code>. A click right after <code>Esc</code> then lands on the wrong tile. Here are the options, each drawn by the game.</p>
+<p class="meta">How: play-test 12's day-5 save (seed <code>pt12-a</code>, Coldford: the carpenter's, craftsdwarf's and mason's workshops by the wagon), played on to day 7 and loaded with master <code>5e133793</code>. Each whole screen is drawn by the game at 1920 × 1080 in graphics mode, at Interface size Auto (1, 16 px cells) and map zoom Auto. For each option the source is patched as Vite loads it. The mock-up code is on branch <code>t-1241-look-mockups</code> (<code>test/mockups/t-1241-look/</code>, not for master). The workshop panels are opened by a click on the workshop, and Build › Workshops by <code>b</code> <code>w</code>. Click any picture to open it at full size.</p>
+</div>
+
+<h2>What the mock-ups measured</h2>
+<div class="table-wrap"><table>
+<tr><th></th><th>Wagon's screen x, before → panel open</th><th>Panel</th><th>Corner boxes (camera bar, gauge, minimap)</th></tr>
+<tr><td><b>Now</b></td><td>896 → 608 (288 px left), back to 896 on <code>Esc</code></td><td>beside the map, 61 rows (the view's whole height)</td><td>step left to the narrower view's corner: x 1584–1904 → 1008–1328</td></tr>
+<tr><td><b>A</b> lay over and scroll</td><td>896 → 896</td><td>over the map under the stock bar, down to the cap (40 rows): the mason's 36, the carpenter's 40, Build 40; its list scrolls</td><td>stay in the corner</td></tr>
+<tr><td><b>B</b> beside, keep the left edge</td><td>896 → 896</td><td>beside the map, 61 rows</td><td>step left, as now: x 1008–1328</td></tr>
+<tr><td><b>C</b> beside, keep the clicked tile</td><td>896 → 896 for a click; 896 → 608 for a key (Build)</td><td>beside the map, 61 rows</td><td>step left, as now</td></tr>
+</table></div>
+
+<h2>Before: day 7, no panel</h2>
+<div class="grid">
+<div class="card">
+<div class="label">Before</div>
+<p class="what">The fortress with no panel open. The wagon is at x 896, the mason's workshop at x 928 and the carpenter's at x 1056. The corner boxes are in the bottom right corner.</p>
+<figure><a href="2026-12-16-beside-panel/before.webp"><img src="2026-12-16-beside-panel/before.webp" alt="Day 7 fortress, no panel"></a><figcaption>before.webp</figcaption></figure>
+</div>
+<div class="card">
+<div class="label">Now: the mason's panel</div>
+<p class="what">The panel stands beside the map. The map keeps its centre, so every building slides 288 px left, and the corner boxes jump into the map. On <code>Esc</code> everything slides back, under the pointer.</p>
+<figure><a href="2026-12-16-beside-panel/mason-now-after.webp"><img src="2026-12-16-beside-panel/mason-now-after.webp" alt="Now: mason's panel beside the map"></a><figcaption>mason-now-after.webp</figcaption></figure>
+</div>
+</div>
+
+<h2>The mason's workshop (opened by a click)</h2>
+<div class="grid">
+<div class="card pick">
+<div class="label">A · lay over and scroll <span class="tag">pick</span></div>
+<p class="what">A panel that scrolls when cut (a workshop, Build, every list of T-1239's "Scroll when cut" group) is laid over the map at the cap and scrolls, as a new stockpile's editor already does. The map never moves, and the corner boxes stay in the corner. Only the fixed-line panels (Designate, Calendar, …) still stand beside the map when they would be cut, which never happens at 1920 × 1080.</p>
+<p class="cost">The recipe list shows 8 recipes at once instead of 13; the rest scroll (wheel, arrows, scrollbar). The foot (orders, keys, the study line) stays. S: one condition in <code>fitOver</code>.</p>
+<figure><a href="2026-12-16-beside-panel/mason-A-after.webp"><img src="2026-12-16-beside-panel/mason-A-after.webp" alt="A: mason's panel laid over the map"></a><figcaption>mason-A-after.webp</figcaption></figure>
+</div>
+<div class="card">
+<div class="label">B · beside, keep the left edge</div>
+<p class="what">The panel still stands beside the map at full height, but the map view narrows from the right: the tiles stay where they were, and the panel covers what was at the right.</p>
+<p class="cost">The corner boxes still jump 576 px left into the map (the T-1233 complaint), and the stock bar shortens. Two rules for one act: a short panel lies over, a tall one narrows the view. Glyph mode keeps its centre, so the modes differ. S–M: <code>map-view-iso.ts</code>'s rect change, 23 § Camera.</p>
+<figure><a href="2026-12-16-beside-panel/mason-B-after.webp"><img src="2026-12-16-beside-panel/mason-B-after.webp" alt="B: mason's panel beside, map kept still"></a><figcaption>mason-B-after.webp</figcaption></figure>
+</div>
+</div>
+
+<h2>The carpenter's workshop (opened by a click)</h2>
+<div class="grid">
+<div class="card pick">
+<div class="label">A · lay over and scroll <span class="tag">pick</span></div>
+<p class="what">Cut at the cap (40 rows). The orders and keys stay at the foot. The clicked workshop is left of the panel, so the view does not move. A workshop under the panel's rows would move into view as a click's reveal does today.</p>
+<figure><a href="2026-12-16-beside-panel/carpenter-A-after.webp"><img src="2026-12-16-beside-panel/carpenter-A-after.webp" alt="A: carpenter's panel laid over the map"></a><figcaption>carpenter-A-after.webp</figcaption></figure>
+</div>
+<div class="card">
+<div class="label">Now</div>
+<p class="what">The same 288 px slide as for the mason's.</p>
+<figure><a href="2026-12-16-beside-panel/carpenter-now-after.webp"><img src="2026-12-16-beside-panel/carpenter-now-after.webp" alt="Now: carpenter's panel beside the map"></a><figcaption>carpenter-now-after.webp</figcaption></figure>
+</div>
+<div class="card">
+<div class="label">B · beside, keep the left edge</div>
+<figure><a href="2026-12-16-beside-panel/carpenter-B-after.webp"><img src="2026-12-16-beside-panel/carpenter-B-after.webp" alt="B: carpenter's panel beside, map kept still"></a><figcaption>carpenter-B-after.webp</figcaption></figure>
+</div>
+</div>
+
+<h2>Build › Workshops (opened by keys)</h2>
+<div class="grid">
+<div class="card pick">
+<div class="label">A · lay over and scroll <span class="tag">pick</span></div>
+<p class="what">The category list shows 11 of the 21 workshops, and the highlight scrolls it. The material line and the key line stay at its foot.</p>
+<figure><a href="2026-12-16-beside-panel/build-A-after.webp"><img src="2026-12-16-beside-panel/build-A-after.webp" alt="A: Build list laid over the map"></a><figcaption>build-A-after.webp</figcaption></figure>
+</div>
+<div class="card">
+<div class="label">Now</div>
+<p class="what">The whole list shows, and the map slides 288 px left.</p>
+<figure><a href="2026-12-16-beside-panel/build-now-after.webp"><img src="2026-12-16-beside-panel/build-now-after.webp" alt="Now: Build list beside the map"></a><figcaption>build-now-after.webp</figcaption></figure>
+</div>
+<div class="card">
+<div class="label">B · beside, keep the left edge</div>
+<figure><a href="2026-12-16-beside-panel/build-B-after.webp"><img src="2026-12-16-beside-panel/build-B-after.webp" alt="B: Build list beside, map kept still"></a><figcaption>build-B-after.webp</figcaption></figure>
+</div>
+<div class="card">
+<div class="label">C · beside, keep the clicked tile</div>
+<p class="what">For a panel opened by a click, the clicked tile stays under the pointer, unless the panel would cover it, when the view recentres. For a click on the left part of the map, this draws the same picture as B (the mason's and the carpenter's above). A panel opened by a key, such as this Build list, has no clicked tile, so it keeps the centre and slides as Now does.</p>
+<p class="cost">Fixes only the click half of the finding. The study flow (open a bench, <code>[t]</code>, <code>Esc</code>) is fixed, but <code>b</code> <code>w</code> and the Orders' "Add order" path still slide the map. It has the same jumping corner boxes as B. No new picture: B's for a click, Now's for a key.</p>
+</div>
+</div>
+
+<h2>Pick</h2>
+<div class="callout">
+<p><b>A: lay over and scroll.</b> Every list panel then opens the same way: over the map at the right, under the stock bar, ending above the corner boxes. The map and the corner boxes never move when a panel opens or closes at 1920 × 1080, so the click after <code>Esc</code> lands where the player sees. T-1239 made every panel in the "Scroll when cut" group lay itself out in the cap's rows. The price is a shorter recipe list, which already scrolls. B and C keep two layouts for one act and leave the boxes jumping.</p>
+<p>As built: a panel taller than the share is laid over this way only when the rows above the boxes are at least <code>GUI_PANEL_SCROLL_MIN_ROWS</code> (32; 40 at 1920 × 1080). On a smaller window (23 rows at 1280 × 800, where a workshop would show two recipes), it stands beside the map as before.</p>
+</div>
+</main>
+</body>
+</html>
