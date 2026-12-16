@@ -409,7 +409,7 @@ export class WorkshopOperator {
     if (order.mode === 'maintain') {
       // § Work orders: a keep-level reached still makes more while another order waits on its output for want of one material.
       const stock = outputFilter(this.ctx.registry, recipe, order);
-      if (this.items.countAvailable(stock) >= order.threshold && this.oneMaterialWait(recipe, stock) === 0) return 'stocked';
+      if (this.items.countAvailable(stock) >= order.threshold && this.oneMaterialWait(recipe, order.threshold, stock) === 0) return 'stocked';
     }
     if (ws.assignedWorker !== 0 && !this.ctx.world.entities.alive(ws.assignedWorker)) return 'no_worker';
     if (this.row(this.ctx.world.entities.get(id, C.Building) as Building).magmaVariantOf && !this.isMagmaPowered(id)) return 'no_magma';
@@ -676,13 +676,14 @@ export class WorkshopOperator {
 
   /**
    * `12` § Work orders: the units of one material that another order of the fortress waits for, of
-   * a same-material input that the stock of a `maintain` order (`stock`, its counted output) fills,
-   * while that stock holds fewer of every one material; 0 when no order so waits. An order waits so
-   * when it would run by its count (`remaining > 0`, or its own stock under its threshold) and its
-   * input has enough units in stock but too few of any one material ("2 thread (same material)"
-   * with one nettle, one wool and one flax thread). Orders of a suspended workshop do not wait.
+   * a same-material input that the stock of a `maintain` order (`stock`, its counted output; its
+   * `threshold` no more than those units) fills, while that stock holds fewer of every one material;
+   * 0 when no order so waits. An order waits so when it would run by its count (`remaining > 0`, or
+   * its own stock under its threshold) and its input has enough units in stock but too few of any
+   * one material ("2 thread (same material)" with one nettle, one wool and one flax thread). Orders
+   * of a suspended workshop do not wait.
    */
-  oneMaterialWait(recipe: RecipeRow, stock: ItemFilter): number {
+  oneMaterialWait(recipe: RecipeRow, threshold: number, stock: ItemFilter): number {
     const type = stock.type;
     if (type === undefined || !this.oneMaterialTypes().has(type)) return 0;
     const items = this.ctx.registry.table<ItemRow>('items');
@@ -694,7 +695,8 @@ export class WorkshopOperator {
       for (const input of other.inputs) {
         if (input.sameMaterial !== true) continue;
         const filter = this.inputFilter(other, input, order, true, false);
-        if (filter === null || !takesType(items, filter, type)) continue;
+        // A keep-level above what the input takes of one material is a stock kept for itself, not a feeder.
+        if (input.count < threshold || filter === null || !takesType(items, filter, type)) continue;
         if (this.items.countAvailable(filter) < input.count || this.oneMaterialOf(filter, input.count) !== null) continue;
         // The stock already holds as many of one material: what it makes more of would not be taken.
         if (this.oneMaterialOf(stock, input.count) !== null) continue;

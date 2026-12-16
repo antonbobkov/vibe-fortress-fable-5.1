@@ -74,6 +74,20 @@ describe('T-1253 a keep order feeds an order waiting for one material', () => {
     expect(problem(w, loom, 'spin_coarse_thread')).toBe('stocked');
   });
 
+  it('a keep-level above what the weave takes of one material is a stock for itself: it stops at its level', () => {
+    const w = world('t1253-higher');
+    const loom = w.build('loom', w.index(10, 10, z), 'granite');
+    w.step(1);
+    keep(w, loom, 'spin_coarse_thread', 3);
+    keep(w, loom, 'weave_cloth', 14);
+    w.spawnItem('thread', 'nettle_thread', w.index(14, 12, z), 1);
+    w.spawnItem('thread', 'wool_thread', w.index(15, 12, z), 1);
+    w.spawnItem('thread', 'flax_thread', w.index(16, 12, z), 1);
+    w.spawnItem('fiber', 'nettle_fiber', w.index(17, 12, z), 2);
+    expect(problem(w, loom, 'weave_cloth')).toBe('waiting for thread');
+    expect(problem(w, loom, 'spin_coarse_thread')).toBe('stocked');
+  });
+
   it('a weave order at a suspended loom waits for nothing: the spin order at another loom is stocked', () => {
     const w = world('t1253-suspended');
     const spinner = w.build('loom', w.index(10, 10, z), 'granite');

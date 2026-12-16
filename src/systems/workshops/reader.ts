@@ -34,8 +34,9 @@ export interface WorkshopsReader {
   orderStock(order: WorkOrder): number;
   /**
    * The units of one material another order waits for, of a same-material input this `maintain`
-   * order's output fills, while its stock holds fewer of every material (12 § Work orders): such an
-   * order runs past its threshold. 0 when no order so waits, and for a `once` order.
+   * order's output fills, taking no fewer units than its threshold, while its stock holds fewer of
+   * every material (12 § Work orders): such an order runs past its threshold. 0 when no order so
+   * waits, and for a `once` order.
    */
   oneMaterialWait(order: WorkOrder): number;
   isMagmaPowered(id: EntityId): boolean;
@@ -87,7 +88,7 @@ export function makeReader(op: WorkshopOperator): WorkshopsReader {
     },
     oneMaterialWait: (order) => {
       const recipe = op.recipe(order.recipe);
-      return recipe === undefined || order.mode !== 'maintain' ? 0 : op.oneMaterialWait(recipe, outputFilter(registry, recipe, order));
+      return recipe === undefined || order.mode !== 'maintain' ? 0 : op.oneMaterialWait(recipe, order.threshold, outputFilter(registry, recipe, order));
     },
     isMagmaPowered: (id) => op.isMagmaPowered(id),
     mealName: (id) => mealName(entities, registry, id),
