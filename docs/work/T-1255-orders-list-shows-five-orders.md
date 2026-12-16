@@ -42,7 +42,8 @@ At 1920 × 1080 the 35-order fortress shows 18 orders at once (was 5); the test'
 
 ## Progress
 
-- Done: `orders.ts` (`orderLine`, the fold, the page keys); strings; `panels.md` § Orders.
+- Done: `orders.ts` (`orderLine`, the fold, the page keys); strings; `panels.md` § Orders. `test/e2e/graphics-workshop-orders.spec.ts` expects one-row cards.
 - Tests: `test/unit/ui/graphical/t1255-orders-many-at-once.test.ts` (12 or more in view, one row each, the selected one whole; PageDown/PageUp; the fold; glyph mode). Fails without the change. `t1169-orders-cards.test.ts` B, `t966-gui-panels.test.ts` and `t1079-gui-panel-toggles.test.ts` now expect one-row cards and folded standing orders.
 - Goldens: `iso/gui-studies-orders` (the study's order a one-row card, the standing orders folded) and `iso/gui-studies-add-order` (at 1280 × 800 Add order opens straight onto all the recipes, too tall to lay over, and now keeps its place beside the map as the Find filter narrows it, per T-1254's rule).
 - Screenshots: `out/t-pt16-panels-shots/orders-before.png`, `orders-after*.png`.
+- Gates: lint, typecheck, docs:check, strings:check, interface:check clean; local render/ui/golden 3094 passed; CI run 49822362934 green (e2e: 64 passed).

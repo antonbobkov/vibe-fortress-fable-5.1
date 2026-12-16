@@ -56,3 +56,4 @@ Two could still change place with the old rule: the hospital (fixed by scrolling
 - Tests: `test/unit/ui/graphical/t1254-panel-keeps-its-place.test.ts` (Military at 1920 × 1080 with Hearth and six squads; Civilizations with a long log; a hospital with ten patients). Each fails without its fix.
 - Expectations changed: `t1233-panel-stops-above-boxes.test.ts` (Military at 1280 × 800 now stays over the map and scrolls), `t966-gui-panels.test.ts` (Military's barracks row below the fold at 1280 × 800), `t332-panels-military-health.test.ts` (the panel one row taller, so the squad's lines fit with their Stance row).
 - Screenshots: `out/t-pt16-panels-shots/military-before-*.png`, `military-after-*.png`.
+- Gates: lint, typecheck, docs:check, strings:check, interface:check clean; local render/ui/golden 3094 passed; CI run 49822362934 green (e2e: 64 passed).
