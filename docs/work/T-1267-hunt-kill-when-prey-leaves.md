@@ -31,3 +31,13 @@ Also seen: `FIELD_BUTCHER_PERCENT` (`src/systems/foraging/constants.ts`) is not 
 
 - A unit test: a hunt whose quarry is removed by `AnimalLeft` emits no `HuntKill` and grants no XP.
 - A unit test: a mammoth killed by a hunter leaves meat at `FIELD_BUTCHER_PERCENT`, or whatever the spec settles on.
+
+## Decision
+
+- **A kill is a death.** 11 marks a claimed hunt whose quarry gets `CreatureDied` (it sets the job's `diedTick` at the death, which the corpse wait already counted from); a quarry gone without that mark left the map. The hunt is cancelled (`target_gone`) with `HuntAbandoned { escaped, species }`, a note: "The elk got away from Brida Brightmark." No `HuntKill`, no kill XP. 09 also drops its hunter assignment on `AnimalLeft` (the hunt's `JobCancelled` names the tile, not the animal, by then).
+- **Field butchering is wired, as 09 said.** A corpse of size > `CARRY_MAX_SIZE` (elk 110, yak 120, mammoth 220) is not carried: the hunter works `BUTCHER_TICKS` at the corpse, no workshop needed, and 09's `onComplete` of the hunt leaves the products on the corpse's tile at `FIELD_BUTCHER_PERCENT`, each count rounded half up (mammoth: 11 meat, 1 hide, 5 bone, 4 fat, skull and two tusks whole). The products are left for the haulers rather than carried one by one by the hunter ("hauls the products" in 09 now says so). A big corpse of a species without `butcherable` is left where it lies.
+- Trade-off kept: an elk now gives 5 meat in the field where a workshop gave 9 (the rule as specified; logged nowhere else, the spec's *unmeasured* marks stay).
+
+## Progress
+
+Done on branch `t-pt18-hunt`: code, spec (09 § Hunting, § Butchery, § Registrations; 11 events; event catalog), test `test/unit/foraging/t1267-hunt-kill-or-escape.test.ts`.

@@ -583,6 +583,7 @@ export function handleHourlyTemperature(
   const map = ctx.world.map;
   if (!ctx.readers.has('05')) return;
   const materialsReader = ctx.readers.of<{ temperatureAt(tile: TileIndex): number }>('05');
+  const species = ctx.registry.table<{ id: string; coldC?: number }>('creatures');
 
   for (const id of entities.with(C.Creature, C.Position)) {
     if (!entities.alive(id)) continue;
@@ -594,7 +595,8 @@ export function handleHourlyTemperature(
 
     const temp = materialsReader.temperatureAt(tile);
     const isHot = temp > HEAT_INJURY_C;
-    const isCold = temp < COLD_INJURY_C;
+    // `creatures.md` § Cold tolerance: an animal of the cold biomes freezes only below its own `coldC`.
+    const isCold = temp < (species.byIndex(entities.get(id, C.Creature)?.species ?? 0)?.coldC ?? COLD_INJURY_C);
     if (!isHot && !isCold) continue;
 
     // Clothing halves chance

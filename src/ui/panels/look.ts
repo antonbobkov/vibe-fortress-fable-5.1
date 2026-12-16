@@ -936,12 +936,20 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
           }
           if (gfx === null) hp.line(text);
           else gfx.part(hp, col, text, part.hp, part.maxHp);
+          // Wounds whose lines read the same are one line with their count ("light frost ×14"), where the first stood.
+          const woundLines = new Map<string, { n: number; bleeding: boolean }>();
           for (const w of part.wounds) {
             // A wound that bleeds unbandaged says so first, in the alert colour; a long line wraps, never cut.
             const bleeding = w.bleed > 0 && !w.bandaged;
             const flags = [...(bleeding ? ['bleeding'] : []), ...WOUND_FLAGS.filter((flag) => w[flag])].map((flag) => strings.get(`ui.look.wound.${flag}`));
             const flagStr = flags.length > 0 ? ` (${flags.join(', ')})` : '';
-            hp.wrapped('    ', `${w.severity} ${w.type}${flagStr}`, bleeding ? t.alert : t.text);
+            const text = `${w.severity} ${w.type}${flagStr}`;
+            const seen = woundLines.get(text);
+            if (seen === undefined) woundLines.set(text, { n: 1, bleeding });
+            else seen.n += 1;
+          }
+          for (const [text, { n, bleeding }] of woundLines) {
+            hp.wrapped('    ', n > 1 ? strings.get('ui.look.wound.count', { wound: text, n }) : text, bleeding ? t.alert : t.text);
           }
         }
         figure?.done(col, pen.cols);

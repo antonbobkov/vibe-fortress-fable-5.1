@@ -34,3 +34,13 @@ Yak and reindeer are domestic kinds (`factionDefault` not `wild`) that also live
 ## Tests
 
 - A unit test: `SetHuntable { species: 'yak', on: true }` is accepted, and a hunt job is produced for a wild yak and not for a tame one.
+
+## Decision
+
+- `SetHuntable { on: true }` is accepted for a species whose row is wild, that has a `herd` row (reindeer, camel), or that has a wild member on the map now (the `frostmarrow` yak, which spawns wild from a domestic row). Turning a species off is always accepted. Only `wildList()` members are quarry, so tame yaks are never hunted.
+- A species with none of these is refused `precondition_failed`, worded "none of that species lives wild here; tame animals are slaughtered, not hunted". The Wild tab lists only species with wild members, so its `[h]` is never refused that way; no panel change was needed.
+- The default huntable set is unchanged (wild rows only): reindeer and yaks start off and the player turns them on.
+
+## Progress
+
+Done on branch `t-pt18-hunt`: code, spec (09 § Hunting), test in `test/unit/foraging/t1267-hunt-kill-or-escape.test.ts`.

@@ -42,3 +42,13 @@ But no species is exempt. So a yak, a snow leopard, a mammoth or a reindeer, the
 
 - A unit test: a yak outdoors at −30 °C takes no frost wound; a dwarf at −30 °C does.
 - A UI test: Look shows "light frost ×3" for three frost wounds on one leg.
+
+## Decision
+
+- **A `coldC` per species**, in its own small table, `creatures.md` § Cold tolerance (exported as the row's `coldC`), not a new column in every creature table. Values, all *unmeasured*: yak, reindeer, mammoth −60; snow leopard −55; mountain goat, elk, wolf, fox, lynx −50; bear −45. The coldest tundra night (region at the cold end, winter, cold snap) is about −46 °C, so these animals never freeze in their own biomes; a species with no row keeps `COLD_INJURY_C`. Domestic yaks and reindeer get the same tolerance. Heat (`HEAT_INJURY_C` for desert species) is left as it is: nothing in play-test 18 asked for it.
+- **Look folds wound lines that read the same** (severity, type, bleeding and treatment flags) on one part into one line with a count, where the first stood: "light frost ×14".
+- **The Wild tab says `down`** for an unconscious animal, the Military panel's word for an unconscious soldier. Units' "unconscious" does not fit: the Doing column has seven cells at the 36-column sidebar (it would read "uncons»"). Other states keep their short raw words (`graze`, `sleep`), which fit.
+
+## Progress
+
+Done on branch `t-pt18-hunt`: content, code, spec (17 § Wound creation; 05's table; `creatures.md` § Cold tolerance; `content-rows.md`; `fortress-screen.md` § Inspection panel; `panels.md` § Animals), test `test/unit/health/t1272-cold-native.test.ts`.

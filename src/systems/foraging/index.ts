@@ -14,9 +14,9 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { Job, JobSink } from '@systems/jobs';
 import type { ItemsReader } from '@systems/items';
 import type { PlantsReader } from '@systems/plants';
-import { butcherParts, butcherYields } from './butcher';
+import { butcherParts, butcherYields, fieldYields } from './butcher';
 import { cardinal, waterOfBank, floodBodies, type WaterBody } from './fishing';
-import { BUTCHER_ROT_LIMIT, BUTCHER_TICKS, FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, FISH_REGEN_PERCENT,
+import { BUTCHER_ROT_LIMIT, BUTCHER_TICKS, FIELD_BUTCHER_PERCENT, FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, FISH_REGEN_PERCENT,
   FISH_RETRY_TICKS, FISH_TICKS, HUNT_MIN_SIZE, MIN_FISHING_TILES, NETTLE_STING_PERMILLE } from './constants';
 
 /** `09` § Gathering: the stream of the nettle's sting, its own so no other draw moves. */
@@ -25,7 +25,7 @@ import type { ForagingReader } from './reader';
 import type { ForagingStateV1 } from './state';
 
 export * from './constants';
-export { butcherParts, butcherYields, type ButcherPart, type ButcherYields, type ButcherYieldsWithParts } from './butcher';
+export { butcherParts, butcherYields, fieldYields, type ButcherPart, type ButcherYields, type ButcherYieldsWithParts } from './butcher';
 export { floodBodies, fishingWater, type WaterBody } from './fishing';
 export type { ForagingReader } from './reader';
 export const FORAGING_ID = '09';
@@ -35,7 +35,7 @@ const FISH_MATERIAL: Readonly<Record<WaterBody['kind'], string>> = Object.freeze
 export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   readonly id = FORAGING_ID;
   readonly order = 9;
-  override readonly subscribes: readonly EventType[] = ['DayPassed', 'TilesChanged', 'FluidsChanged', 'ZoneChanged', 'CreatureDied', 'JobStarted', 'JobCompleted', 'JobCancelled', 'HuntKill'];
+  override readonly subscribes: readonly EventType[] = ['DayPassed', 'TilesChanged', 'FluidsChanged', 'ZoneChanged', 'CreatureDied', 'JobStarted', 'JobCompleted', 'JobCancelled', 'HuntKill', 'AnimalLeft'];
   override readonly ownsCommands: readonly CommandType[] = ['SetHuntable'];
   private world: WorldLike | null = null;
   private initCtx: InitContext | null = null;
@@ -95,6 +95,8 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       oneOf: { field: 'reason', values: ['no_ammo'] } });
     ctx.register.announcement('HuntAbandoned', { severity: 'alert', stringKey: 'announce.hunt_no_weapon',
       oneOf: { field: 'reason', values: ['no_weapon'] } });
+    ctx.register.announcement('HuntAbandoned', { severity: 'note', stringKey: 'announce.hunt_escaped',
+      oneOf: { field: 'reason', values: ['escaped'] } });
     ctx.register.inspector('zone', { id: 'fishing', order: 30 });
     ctx.register.inspector('zone', { id: 'gather', order: 31 });
   }
@@ -180,7 +182,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     else if (event.type === 'JobStarted' && event['jobType'] === 'hunt') this.hunterAssignments.set(event['target'] as number, event['workerId'] as number);
     else if ((event.type === 'JobCompleted' || event.type === 'JobCancelled') && event['jobType'] === 'hunt') this.hunterAssignments.delete(event['target'] as number);
     else if (event.type === 'HuntKill') this.hunterAssignments.delete(event['targetId'] as number);
-    else if (event.type === 'CreatureDied') this.hunterAssignments.delete(event['id'] as number);
+    else if (event.type === 'CreatureDied' || event.type === 'AnimalLeft') this.hunterAssignments.delete(event['id'] as number);
   }
 
   /**
@@ -206,9 +208,19 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     if (typeof s === 'string' && !this.ctx.registry.table('creatures').has(s)) return reject('not_found');
     const idx = this.speciesIndex(s);
     const row = this.row(idx);
-    if (row === undefined || row.factionDefault !== 'wild') return reject('not_found');
+    if (row === undefined) return reject('not_found');
+    // 09 § Hunting: every species with wild members may be hunted, a domestic kind that lives wild in
+    // herds too (a wild yak, a reindeer); its tame members are never quarry (`huntTargets` lists the wild).
+    if (on && !this.canBeWild(idx, row)) return reject('precondition_failed');
     if (on) this.huntable.add(idx); else this.huntable.delete(idx);
     return OK;
+  }
+
+  /** A species whose row is wild, that lives wild in herds, or that has wild members on the map now. */
+  private canBeWild(idx: number, row: SpeciesRow): boolean {
+    if (row.factionDefault === 'wild' || row.herd !== undefined) return true;
+    const entities = this.world?.entities;
+    return this.animals.wildList().some((id) => entities?.get(id, C.Creature)?.species === idx);
   }
 
   /** Job producer: one fishing job per zone; butcher every eligible corpse at a built workshop. */
@@ -266,6 +278,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     const type = this.ctx.registry.table('jobTypes').idOf(job.type);
     if (type === 'fish') this.completeFish(job, ctx);
     else if (type === 'butcher') this.completeButcher(job, ctx);
+    else if (type === 'hunt' && typeof job.data['fieldButcher'] === 'number') this.completeFieldButcher(job, ctx);
   }
   private completeFish(job: Job, ctx: TickContext): void {
     this.ensureBodies();
@@ -286,18 +299,28 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     if (body.fishPool < 1) ctx.emit({ type: 'FishPoolDepleted', bodyId: body.id });
   }
   private completeButcher(job: Job, ctx: TickContext): void {
-    const corpse = job.data['corpse'] as number;
+    this.butcher(ctx, job.data['corpse'] as number, job.data['anchorTile'] as number, 100, job.data['workshop']);
+  }
+  /** 09 § Hunting: the hunter butchered its quarry where it lay, too big to carry, at `FIELD_BUTCHER_PERCENT`. */
+  private completeFieldButcher(job: Job, ctx: TickContext): void {
+    const corpse = job.data['fieldButcher'] as number;
+    const tile = this.items.tileOf(corpse);
+    if (!ctx.world.entities.alive(corpse) || tile < 0) return;
+    this.butcher(ctx, corpse, tile, FIELD_BUTCHER_PERCENT, 0);
+  }
+  /** 09 § Butchery: the corpse's products on `tile`, meat, hide, bone and fat at `percent`; `ButcheryDone`. */
+  private butcher(ctx: TickContext, corpse: number, tile: number, percent: number, workshopId: unknown): void {
     const c = ctx.world.entities.get(corpse, C.Corpse);
     const row = c === undefined ? undefined : this.row(c.species);
     if (c === undefined || row === undefined) return;
     const rotten = this.items.rotStage(corpse) >= BUTCHER_ROT_LIMIT;
     // 09 § Butchery: a species with no meat or hide in its row gives none; its butcher parts come
     // whole, and none from a rotten corpse.
-    const counts = butcherYields(row.size, row.shell === true, c.juvenile === true, rotten, row.meatValue > 0, row.hideValue > 0);
+    const whole = butcherYields(row.size, row.shell === true, c.juvenile === true, rotten, row.meatValue > 0, row.hideValue > 0);
+    const counts = percent === 100 ? whole : fieldYields(whole, percent);
     const parts = butcherParts(row.butcherParts, rotten);
     const yieldCounts = { ...counts, parts };
     const itemTypes = ctx.registry.table('items'); const materials = ctx.registry.table('materials');
-    const tile = job.data['anchorTile'] as number;
     const spawn = (type: string, material: string, count: number): void => { if (count > 0) ctx.spawn.item(itemTypes.index(type), materials.index(material), tile, count); };
     spawn('raw_meat', `${row.id}_meat`, yieldCounts.meat);
     spawn('raw_hide', `${row.id}_hide`, yieldCounts.hide);
@@ -307,7 +330,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     spawn('shell_piece', `${row.id}_shell`, yieldCounts.shell);
     for (const part of parts) spawn(part.item, part.material, part.count);
     ctx.world.services.items?.destroy(corpse, 'butchered');
-    ctx.emit({ type: 'ButcheryDone', workshopId: job.data['workshop'], species: row.id, yields: yieldCounts });
+    ctx.emit({ type: 'ButcheryDone', workshopId, species: row.id, yields: yieldCounts });
   }
   workCentiTicks(jobIn: unknown): number | undefined {
     const job = jobIn as Job;
