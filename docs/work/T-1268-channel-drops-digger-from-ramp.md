@@ -32,3 +32,9 @@ The step-off rule only looks at the worker's own level. A ramp's way out is up: 
 ## Tests
 
 - A unit test: a channel on a ramp at the bottom of a one-tile pit, over open air, moves the worker up to the level above before the floor opens. No `Fell` event.
+
+## Decision
+
+- The step-off's candidates are the worker's passable 8-neighbours on its level, in tile order, then the tiles 22's walker edges lead to off its level (a ramp's up-exits, a down stair's stair below). Same-level neighbours keep their order and their bound, so a channel with a way on at its level steps off as before; only a worker with no way on at its level can now step up (or down a stair).
+- Refuse rather than warn: a channel whose worker stands on its tile with nowhere to step off, over a drop deeper than the one level the channel opens (the tile below neither a wall nor solid-bottomed, or deep water), does not open. `canComplete` holds it, `completeWait` gives it back at once blocked `no_footing` ("waiting: nowhere to step off"), and `blockHolds` reopens it when a way off or a shallow drop appears. Since the worker walked onto the tile along one of these edges, this only bites when the ways off close while it works (a neighbour channelled or built over) or the worker fell there. No tool warning: with the step-off fixed, the digger is safe in every case the tool could predict.
+- World hashes: unchanged (the golden fixtures dig no channels).

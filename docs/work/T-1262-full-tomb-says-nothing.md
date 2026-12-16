@@ -33,3 +33,10 @@ Once I drew Tomb #2, coffins went in the next day and three dead were buried wit
 
 - Unit: one full tomb, coffins in stock, a body past `UNBURIED_DAYS`: the alert reads the full-tomb line, not "build coffins".
 - Unit: a full tomb's panel shows the full words; a tomb with free tiles does not.
+
+## Decision
+
+- A tomb is full when 14's coffin placement (`TombKeeper.site`) finds no tile it may take; new reader `buildings.tombFull(zoneId)`.
+- The alert checks, in order: a body out of reach with coffins for the rest (T-1269); short of free coffins with every tomb full: `announce.unburied.tomb_full` ("Tomb #1 is full. Zone another tomb [z].", one tomb) or `announce.unburied.tombs_full` ("every tomb is full", several); then the coffin lines as before.
+- The tomb panel keeps "Coffins ready: 0 of 2" as it is and puts the reason on its own wrapped line under it, in the alert colour ("Tomb #1 is full: every tile holds a coffin or keeps the way in. Zone another tomb [z]."), only while fewer are ready than it keeps. A line of its own reads better than a suffix the narrow count row would cut.
+- 12's standing coffin order for a full tomb is left as it is (out of scope; the coffins it makes can still be placed outside a tomb by hand).
