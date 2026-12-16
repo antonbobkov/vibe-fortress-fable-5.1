@@ -1,0 +1,36 @@
+# T-NEW — Wild yaks and reindeer cannot be marked for hunting: "Refused: no such species"
+
+**Source:** play-test 18 (`reports/audits/2026-12-16-playtest-18.md`, finding 5) · **Size:** S · **Needs:** — · **Status:** open
+
+## Why
+
+On the tundra the only big game in the first year was:
+
+- a herd of three wild yaks (later all lying unconscious from frostbite);
+- reindeer (three arrived in Winter);
+- elk and mammoths.
+
+In Animals › Wild, `[h]` on "yak ×3" shows "! Refused: no such species" (`reports/audits/2026-12-16-playtest-18/hunt-refused.webp`).
+
+The cause is in `src/systems/foraging/index.ts`, `applyCommand`:
+
+```ts
+if (row === undefined || row.factionDefault !== 'wild') return reject('not_found');
+```
+
+Yak and reindeer are domestic kinds (`factionDefault` not `wild`) that also live in wild herds. So the panel lists them under Wild and offers `[h]`, and the command refuses them. The reason "no such species" is also wrong: the species is right there in the list.
+
+`09` § Hunting says the huntable species are the ones the player has toggled on. It does not exclude domestic kinds that are wild on the map.
+
+## What to do
+
+- Accept `SetHuntable` for any species that has wild members on the map (or any species whose row can be wild: `wildBiomes` or spawn rows), not only rows with `factionDefault: 'wild'`. Hunting still targets wild members only, never the hall's own animals.
+- If a species truly cannot be hunted, the panel should not offer `[h]` on its row, and the refusal should say why ("yaks can only be slaughtered at a pasture").
+
+## Spec
+
+- `docs/02-systems/09-hunting-gathering-fishing.md` § Hunting: the toggle covers every species with wild members; tame members are never quarry.
+
+## Tests
+
+- A unit test: `SetHuntable { species: 'yak', on: true }` is accepted, and a hunt job is produced for a wild yak and not for a tame one.
