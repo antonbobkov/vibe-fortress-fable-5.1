@@ -34,3 +34,15 @@ Grief should then fall on a handful of dwarves per death, not dozens.
 
 - Unit: a dwarf at the limit who makes a new friend drops one.
 - An Actions probe: at Year 3 with 60 dwarves, the median count of friends is small and a death grieves fewer than 10 dwarves.
+
+## Decision
+
+(2026-12-16, t-friends; the owner's direction through the orchestrator: a small circle of close friends and a wider set of acquaintances, ties that fade, grief by closeness, Look names the close friends and counts the rest.)
+
+- **Closeness is the talk count**, kept as it was in `Relationships.talkCount`; no new field and no save change. A talk adds one, to at most `TALKS_MAX` (8). Every `TALK_FADE_DAYS`th day (7) each closeness falls by one, and one at zero is forgotten. A tie holds on about a talk a week; the closest friend never talked to again is an acquaintance after four fades, 28 days, a season.
+- **Close friends are mutual and few**: `FRIENDS_MAX` (5), the spouse aside. A pair at `FRIEND_TALKS` (5) or more becomes friends when each has room, or each one's least close friend is less close than this pair; that friend is dropped on both sides. A friend whose closeness falls under `FRIEND_TALKS` is an acquaintance again. A save from before keeps its closest five at the first fade.
+- **Grief needs no new thought**: `friend_died` (−15) now falls only on close friends, at most five and a spouse; `dwarf_died` (−5, everyone) is the light touch on the rest of the hall. The weights are unchanged: in a hall of 80 a death moves the spirit about 5 + 5 × 15 / 80 ≈ 6 points (it was about 10 with 27 grieving), still a dip a player sees on the hearth glyph's hover, and the five who grieve show it in their moods. In a small hall nothing changes much, since most dwarves there have five friends or fewer anyway.
+- **A dead friend stays a friend until the tie fades** (or a closer one takes the place), so `buried_friend` and `memorial_placed` still reach the close friends at a burial in the next weeks; no extra cleanup at death.
+- **Look**: `Relations friends: A, B, C; 23 acquaintances; grudges: D`, the living close friends closest first, the living acquaintances counted.
+
+Not taken: raising `FRIEND_TALKS` with the hall's size (harder to explain), a full list behind a key (five names need none), a separate acquaintance grief thought (`dwarf_died` already is one).
