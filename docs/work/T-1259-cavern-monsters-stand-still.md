@@ -50,4 +50,6 @@ The result in play: I dug a corridor toward the crawlers at z19. The last tile, 
 - Probe committed (`e5704819`), run 49863605800: before the fix, 35 of 35 monsters in pockets over one tile never moved in 10 days.
 - After the fix, run 49869941157: 33 of 35 moved (above).
 - Fix in `src/systems/threats/caverns.ts`; tests `test/unit/threats/t1259-cavern-wander.test.ts` (each of the first two fails without its half of the fix; the third fails without the walk going on).
+- World hashes and every golden unchanged (the hashed flat-test runs have no awake cavern monster).
+- Paired sweep: run 49870040736 (`097251b5`) against master's sweep 49790006199 (`de94e091`, the same game code as `d3edc018`): pass over 79 of 80; `three-years-p2-5` at shift 150 crashed in the three-year script (`lookBeforeAllClear` read a hole in the watch list: its south post is made before the north one when the north door is built later). The script now skips the hole (`0fb75fa5`, which changes nothing where there is no hole), and that seed-shift was played again on it (run 49886219600, 65 living, 11 deaths). All 80 paired (`sweep:compare` over the two runs' files): **pass**, deaths −7.5 (± 12.54, −0.6 noises), living +31 (± 35.6, +0.87 noises), deaths up in 25 seed-shifts and down in 25; 78 of 80 timelines moved.
 
