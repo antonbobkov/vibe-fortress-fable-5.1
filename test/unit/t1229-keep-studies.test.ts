@@ -89,6 +89,7 @@ describe('T-1229 the script keeps its studies going', () => {
     const moved = built(w, 'forge', w.index(20, 10, Z));
     studies.complete('forge_blades');
     command(w, { type: 'SetTraffic', tiles: [w.index(1, 1, Z)], mode: 'normal' });
-    expect(reader.ordersOf(moved).some((o) => o.recipe === w.game.registry.table('recipes').index('forge_short_sword'))).toBe(true);
+    command(w, { type: 'SetTraffic', tiles: [w.index(1, 1, Z)], mode: 'normal' });
+    expect(reader.ordersOf(moved).filter((o) => o.recipe === w.game.registry.table('recipes').index('forge_short_sword'))).toHaveLength(1);
   });
 });

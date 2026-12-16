@@ -7,6 +7,7 @@
  * Run on GitHub: `gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1229_study_trace.test.ts
  * -f perf_env="PROBE_SEED=three-years-p4-6 PROBE_SHIFT=150 PROBE_DAYS=120"`. Not part of `npm test`.
  */
+import { appendFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -46,7 +47,10 @@ describe('T-1229 trace: the studies that wait', () => {
       const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
       if (day === lastDay) return;
       lastDay = day;
-      if (SQUAD && day % 10 === 0) {
+      // PROBE_PROGRESS=<file>: each day's wall-clock time, for a run that slows down.
+      const progress = process.env['PROBE_PROGRESS'];
+      if (progress !== undefined) appendFileSync(progress, `${day} ${Date.now()}\n`);
+      if (SQUAD && (day % 10 === 0 || (progress !== undefined && day >= 110))) {
         const forge = state.placedIds['forge'] ?? 0;
         const fstate = forge === 0 ? 'none' : entities.get(forge, C.Building)?.state ?? 'gone';
         const orders = forge === 0 ? '' : reader.ordersOf(forge).map((o) => `${label(o.recipe)}x${o.remaining}${o.mode === 'maintain' ? 'm' : ''}`).join(' ');
@@ -56,7 +60,9 @@ describe('T-1229 trace: the studies that wait', () => {
         const armed = entities.with(C.Equipment).filter((id) => entities.get(id, C.Creature)?.faction === 'fortress' && (entities.get(id, C.Equipment)?.weapon ?? 0) !== 0).length;
         const strong = state.strong === undefined ? 'no strong' : `strong owed ${String((state.strong as { steelOwed?: boolean }).steelOwed)} paused ${(state.strong as { pausedOrders?: unknown[] }).pausedOrders?.length ?? 0}`;
         const asks = [...studyLog(w).asked].filter(([k]) => k.startsWith('forge') || k === 'alloy_steel').map(([k, n]) => `${k}:${n}`).join(',');
-        console.log(`[t1229sq] d${day} forge ${forge} ${fstate} [${orders}] bars ${bars} armed ${armed} squad ${state.squadId} ${strong} asks ${asks}`);
+        const line = `[t1229sq] d${day} forge ${forge} ${fstate} [${orders}] bars ${bars} armed ${armed} squad ${state.squadId} ${strong} asks ${asks}`;
+        console.log(line);
+        if (progress !== undefined) appendFileSync(progress, `${line}\n`);
       }
       const adults = w.readers.of<DwarvesReader>('10').adults().filter((id) => entities.get(id, C.Creature)?.faction === 'fortress');
       for (const row of rows) {
@@ -80,7 +86,10 @@ describe('T-1229 trace: the studies that wait', () => {
     };
     const end = DAYS * TICKS_PER_DAY;
     while (w.tick < end) {
+      const started = Date.now();
       playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, end - w.tick));
+      const progress = process.env['PROBE_PROGRESS'];
+      if (progress !== undefined && Date.now() - started > 3000) appendFileSync(progress, `slow chunk to tick ${w.tick}: ${Date.now() - started} ms\n`);
       checkFortressWorkOrders(w, state);
       checkFortressRooms(w, state);
       checkFortressCaveFarm(w, state);

@@ -133,6 +133,7 @@ export function giveWaitingOrders(w: TestWorld, apply: (cmd: Command) => Command
     const recipe = String((cmd['order'] as Record<string, unknown>)['recipeId'] ?? (cmd['order'] as Record<string, unknown>)['recipe']);
     (reader.knowsRecipe(recipe) ? now : still).push(cmd);
   }
+  waiting.set(w, still);
   // T-1229: an order for a workshop the script has since moved (taken down, and its new one placed)
   // goes to a built workshop of the recipe's kind, as a player would give it there; none built, it waits.
   const entities = w.game.world.entities;

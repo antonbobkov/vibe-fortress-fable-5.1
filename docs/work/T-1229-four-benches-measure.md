@@ -30,8 +30,7 @@ The measured runs, recorded in a report under `reports/`. Any tuning change keep
 
 ## Progress
 
-- `test/perf/study_watch.ts` records each sweep seed's studies (day each workshop became known and how, recipe studies ordered and done, trials and what they used up) in its result file; the sweep job passes `perf_env`, so `-f perf_env="DEEPHOLM_STUDIES=0"` plays the matched baseline knowing everything.
-- Baseline, studies off: sweep 49576697173 (at 6ff08150).
-- First studies-on sweep (49576675436, cancelled after 24 seed-shifts) found the three-year script never ordering a workshop study once T-1226 made the ghost of an unknown workshop say `not_known`: its site checks took that for a bad site. No seed had a wood furnace or a smelter in three years. Fixed in the script (3140d5fc, `test/unit/t1229-script-studies-workshops.test.ts`).
-- Studies-on sweep with the fixed script: 49582859352 (paired with the baseline); three_years_main 49582877640.
-- Next: `analyze.py`-style summary of the two sweeps (pacing table by workshop and recipe study, waits from order to done, never-done, trials' cost, deaths and population paired), tune where the pacing is off, re-sweep, report to `reports/data/`.
+- `test/perf/study_watch.ts` records each sweep seed's studies (the day each workshop became known and how, recipe studies ordered and done, trials and what they used up) and its beds (first bed, beds for every adult, floor nights by season of year 1) in its result file; the sweep job passes `perf_env`, so `-f perf_env="DEEPHOLM_STUDIES=0"` plays the matched baseline knowing everything.
+- Baseline, studies off: sweep 49590420403 (at 41659bff, 80 seed-shifts, verdict pass).
+- Script fixes found by the sweeps and `test/perf/t1229_study_trace.test.ts` (each with a test in `test/unit/t1229-*.test.ts`): the script never ordered a workshop study (its site checks read `not_known` as a bad site); a global study order starved behind the carpenter's orders; studies waited for a labor no adult had; a study order went with a workshop the script moved; the squad's kit orders, given again once their studies were done, went to the forge the script had moved. Game fixes: a save with a study order standing crashed (`id-fields.ts`); a bed's fiber waited on the farmer's workshop's study (flax and sporecloth now at the kitchen).
+- Studies-on sweep with every fix: 49629268358 (paired with the baseline); three_years_main 49629281554.
