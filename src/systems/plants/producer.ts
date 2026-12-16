@@ -197,8 +197,11 @@ export class PlantsProducer implements JobProducer {
         // `07` § Ash: wyrmtongue is sown only on an ash tile; every other crop never on one with `ash`.
         if (ashOnly ? !isAshTile(this.host.map, tile, this.facts.ashSoil) : this.host.map.hasFlag(tile, TileFlag.Ash)) continue;
         const key = plantKey(tile);
-        if (sink.exists(key)) {
-          available -= 1;
+        const job = sink.byKey(key);
+        if (job !== undefined) {
+          // T-1252: `countAvailable` already leaves out a seed a farmer has reserved for its job; only a job that
+          // has not reserved its seed yet takes one off the count, as `fertilizer()` does.
+          if ((job.inputs[0]?.reserved.length ?? 0) === 0) available -= 1;
           planting += 1;
           continue;
         }
@@ -216,7 +219,8 @@ export class PlantsProducer implements JobProducer {
           target: { kind: 'tile', ref: tile },
           workTile: 'at',
           inputs: fertilized ? [{ filter, count: 1 }, { filter: { ...FERTILIZER_FILTER }, count: 1 }] : [{ filter, count: 1 }],
-          data: { species: plant, zone: zoneId, deliveryTile: tile },
+          // T-1252: the job takes one seed (and one fertilizer), split from a stack, not the whole stack.
+          data: { species: plant, zone: zoneId, deliveryTile: tile, inputUnits: true },
         });
       }
       if (waiting > 0) this.host.announceNeedsSeeds(ctx, zoneId, plant, planting, waiting);

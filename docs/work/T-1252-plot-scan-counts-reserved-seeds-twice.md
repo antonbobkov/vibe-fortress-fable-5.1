@@ -22,3 +22,13 @@ The fertilizer count beside it already does this right: it takes off only the jo
 ## Tests
 
 - A unit test: a plot of 21 tiles, 15 seeds, jobs made and claimed (a farmer reserves the seeds), then 10 more seeds: the next scan makes the jobs for the 6 tiles and no `PlotNeedsSeeds`.
+
+## Decision
+
+A `plant` job reserved its seed with `findItems`, so the first farmer to claim one took the whole stack (a stack of 15 flax seeds: one job held all 15, the other 14 waited `missing_input`, and the stack hopped from tile to tile, one planting at a time, the rest left on each planted tile for the next). With that, the work file's case (15 jobs claimed at once) could not happen, and the count fix alone would change little. So the job now takes one seed unit, split from its stack (`data.inputUnits`, as builds and treatments do), and the fertilizer likewise; and the scan takes off only the `plant` jobs that have not reserved their seed. Farmers now plant side by side.
+
+## Progress
+
+- Fix in `src/systems/plants/producer.ts`; test `test/unit/plants/t1252-plot-seed-scan.test.ts` (each case fails without its half of the fix).
+- Golden `iso/creatures-work` re-recorded: the farmer carries one of the two seeds, the other stays where it lay (before: both carried, one left under the farmer).
+- Base sweeps at fadace73b: studies on 49778994201, studies off 49779014585.
