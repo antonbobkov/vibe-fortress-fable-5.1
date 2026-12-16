@@ -2,7 +2,7 @@
  * T-1169 `graphics-workshop-orders` (`panels.md` §§ Add order, Workshop, Orders): in graphics mode a
  * click on a carpenter's workshop with three orders opens its panel; `n`, `↓`, `Enter` adds an order
  * and the sidebar stays on the Workshop panel, its Orders rows reading "+2 more" and then the newest
- * orders; `o` there opens its orders, each a card three rows tall. Keyboard and mouse only; the
+ * orders; `o` there opens its orders, each a card one row tall (T-1255). Keyboard and mouse only; the
  * workshop and its first orders are set up through the hook.
  */
 
@@ -76,14 +76,14 @@ test('T-1169 graphics-workshop-orders', async ({ page }) => {
   expect(rows[head + 3]).toContain(added);
   await shot(page, 'graphics-workshop-orders-enter');
 
-  // `o`: its orders, each a card three rows tall.
+  // `o`: its orders, each a card one row tall (T-1255; each row's words short enough to show whole).
   await page.keyboard.press('o');
   await expect.poll(() => panel(page)).toBe('orders');
   const lines = (await text(page)).split('\n');
   const at3 = ['Chair', 'Table', 'Bucket'].map((name) => lines.findIndex((line) => line.includes(`${name} · `)));
   expect(at3.every((r) => r > 0)).toBe(true);
-  expect(at3[1]! - at3[0]!).toBe(3);
-  expect(at3[2]! - at3[1]!).toBe(3);
+  expect(at3[1]! - at3[0]!).toBe(1);
+  expect(at3[2]! - at3[1]!).toBe(1);
   await shot(page, 'graphics-workshop-orders-cards');
 
   // Esc goes back to the workshop.

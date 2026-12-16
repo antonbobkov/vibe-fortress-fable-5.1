@@ -75,7 +75,7 @@ import { DebugPanel, drawDebugPanel, type DebugHost } from '../panels/debug';
 import type { Strings } from '../strings';
 import { rowText, type ScrollRegion, type Surface } from '../surface';
 import type { UiState } from '../ui-state';
-import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, typedChar, wrapHang } from '../widgets';
+import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
 import { blockedText, buildingName, commandFocus, pluralName, rejectionText, speciesPlural, unreachableFrom, zoneName, zoneEditorMessage } from '../messages';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
@@ -951,6 +951,12 @@ export class FortressScreen implements Screen {
    * panel closes, shows another thing or the cap changes.
    */
   private cut: { readonly key: string; readonly rows: number; readonly beside?: true } | null = null;
+  /**
+   * Graphics mode: where the open panel settled for the thing `key` names, laid over the map or
+   * beside it. It keeps that place while it shows the same thing, whatever its rows do, so the map
+   * never moves under an open panel (24 § Fortress screen layout).
+   */
+  private placed: { readonly key: string; readonly over: boolean } | null = null;
 
   /** The marks the last draw put on the map, in the order they were painted. */
   private marks: readonly MapMark[] = [];
@@ -981,7 +987,7 @@ export class FortressScreen implements Screen {
     const grid = this.host.readers.map;
     paintMapMarkCells({ surface, map: layout.map, camX: this.ui.camX, camY: this.ui.camY, z: this.ui.z, grid }, this.marks);
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
-    else this.cut = null;
+    else { this.cut = null; this.placed = null; }
     // Reduced motion: no flash; the alert line's own `!` and colour mark it (24 § Accessibility and comfort).
     const flash = this.host.now() < this.flashUntil && this.settings.reducedMotion !== true;
     drawLogStrip(surface, layout.log, this.log.lines, this.pinned, flash, this.strings, (line) => this.focusFeedLine(line), this.ctx);
@@ -1253,12 +1259,10 @@ export class FortressScreen implements Screen {
    * Whether the open panel lays itself out in fewer rows than it needs, its lists or its whole body
    * scrolling, so that it may be cut above the corner boxes (24 § Fortress screen layout). Those
    * that do not (fixed lines, or lists that stop at the panel's last row) stand beside the map
-   * instead: Designate, Calendar, Civilizations, Overlays, Population, the panel list, and a zone's
-   * settings other than a stockpile's.
+   * instead: Designate, Calendar, Civilizations, Overlays, Population and the panel list.
    */
   private scrollsWhenCut(): boolean {
     const id = this.ui.panel;
-    if (id === 'zones') return this.zones.scrollsWhenCut(this.ctx);
     return !(id === 'designate' || id === 'calendar' || id === 'civilizations' || id === 'overlays' || id === 'population' || id === 'panels');
   }
 
@@ -1272,28 +1276,45 @@ export class FortressScreen implements Screen {
    * (T-1241), to the cap or, with no corner boxes, to the share, when those are at least
    * `GUI_PANEL_SCROLL_MIN_ROWS`, so the map does not move under it. One that draws past those rows
    * (`past`: it cannot lay itself out in them), or that does not scroll, stands beside the map
-   * instead. The frame lays the sidebar out by {@link sidebarOver}, composing again when it has changed.
+   * instead. Once it has settled for what it shows ({@link placed}) it keeps its place while it shows
+   * the same thing: one laid over that grows past those rows is cut to them (a list scrolls; a panel
+   * that cannot lay itself out there loses its last lines), and one beside the map that shrinks stays
+   * beside it. The frame lays the sidebar out by {@link sidebarOver}, composing again when it has changed.
    */
   private fitOver(surface: Surface, rect: Rect, records: PanelRecords, under: CellsSaved | null, cut: boolean, key: string, past: boolean): void {
     if (surface.mode !== 'graphics') {
       this.overRows = null;
       this.cut = null;
+      this.placed = null;
       return;
     }
+    if (this.placed !== null && this.placed.key !== key) this.placed = null;
+    const keptOver = this.placed?.over === true;
+    const keptBeside = this.placed?.over === false;
+    const settle = (over: boolean): void => { if (this.placed === null) this.placed = { key, over }; };
     const fit = panelFit(surface, rect, records, surface.theme.black);
     if (cut && past && this.cut !== null) {
+      if (keptOver) {
+        // Laid over while it shows the same thing: it keeps the cap's rows, its last lines cut.
+        this.overRows = rect.rows;
+        if (under !== null) fitPanel(surface, rect, records, { rows: rect.rows, foot: 0, footer: 0, footerAt: rect.row + rect.rows }, records.marks, under);
+        return;
+      }
       // It stands beside the map while it shows the same thing; this drawing is cut at the cap meanwhile.
       this.cut = { ...this.cut, beside: true };
       this.overRows = null;
+      settle(false);
       if (under !== null) fitPanel(surface, rect, records, { rows: rect.rows, foot: 0, footer: 0, footerAt: rect.row + rect.rows }, records.marks, under);
       return;
     }
     if (this.cut?.beside === true && this.cut.key === key) {
       this.overRows = null;
+      settle(false);
       return;
     }
     if (cut) {
       this.overRows = fit.rows;
+      settle(true);
       if (under !== null) fitPanel(surface, rect, records, fit, records.marks, under);
       return;
     }
@@ -1305,22 +1326,40 @@ export class FortressScreen implements Screen {
     const scrolls = this.scrollsWhenCut();
     // A taller panel whose lists scroll is cut to them too when they show enough of it (T-1241), so the map keeps its place.
     const tall = fit.rows > most && scrolls && rows >= GUI_PANEL_SCROLL_MIN_ROWS;
-    if (fit.rows > rows && (tall || (fit.rows <= most && cap !== null))) {
-      // One that does not scroll would lose its last lines there: it stands beside the map while it shows the same thing.
-      if (!scrolls) {
-        this.cut = { key, rows, beside: true };
-        this.overRows = null;
-        return;
-      }
-      // Its title row and its foot at the least; else it stands beside the map.
-      this.overRows = rows >= 2 ? rows : null;
-      if (this.overRows === null) return;
+    // Laid over before, while it shows the same thing: cut to those rows rather than set beside the map.
+    const cutOver = (): void => {
+      this.overRows = rows;
       this.cut = { key, rows };
       // Drawn into those rows from the next composition on; this drawing is cut there meanwhile.
       if (under !== null) fitPanel(surface, rect, records, { rows, foot: 1, footer: 0, footerAt: rect.row + rect.rows }, records.marks, under);
+    };
+    if (keptBeside) {
+      this.overRows = null;
+      return;
+    }
+    if (fit.rows > rows && (tall || (fit.rows <= most && cap !== null))) {
+      // One that does not scroll would lose its last lines there: it stands beside the map while it shows the same thing.
+      if (!scrolls && !(keptOver && rows >= 2)) {
+        this.cut = { key, rows, beside: true };
+        this.overRows = null;
+        settle(false);
+        return;
+      }
+      // Its title row and its foot at the least; else it stands beside the map.
+      if (rows < 2) {
+        this.overRows = null;
+        settle(false);
+        return;
+      }
+      cutOver();
+      return;
+    }
+    if (fit.rows > most && keptOver && rows >= 2) {
+      cutOver();
       return;
     }
     this.overRows = fit.rows <= most ? fit.rows : null;
+    settle(this.overRows !== null);
     if (under !== null && this.overRows !== null) fitPanel(surface, rect, records, fit, records.marks, under);
   }
 
@@ -3708,6 +3747,8 @@ export class FortressScreen implements Screen {
           if (this.zones.editorKey(ctx, press)) return true;
           if (this.zones.farmKey(ctx, press)) return true;
           if (this.zones.inspects(ctx)) {
+            // A zone's settings scroll a page while some are out of view.
+            if ((k === 'PageUp' || k === 'PageDown') && scrollKey(this.zones.settingsView, press)) return true;
             if (letter === 'x' && !this.zones.active && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type !== 'stockpile') {
               this.removeZone(this.zones.selected);
               return true;
@@ -4197,6 +4238,9 @@ export class FortressScreen implements Screen {
         this.lookView.move(w.dy > 0 ? 3 : -3);
         return;
       }
+      // Military's squad lines and a zone's settings: over them while they scroll, the wheel scrolls them.
+      if (panel === 'military' && this.military.wheelDetail(w.col, w.row, w.dy > 0 ? 3 : -3)) return;
+      if (panel === 'zones' && this.zones.wheelSettings(w.col, w.row, w.dy > 0 ? 3 : -3)) return;
       if (panel !== null) for (let k = 0; k < 3; k += 1) this.panelKey(panel, { key: w.dy > 0 ? 'ArrowDown' : 'ArrowUp', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
       return;
     }

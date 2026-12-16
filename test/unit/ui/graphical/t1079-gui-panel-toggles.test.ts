@@ -250,7 +250,8 @@ describe('T-1086 the standing orders\' switches', () => {
     const glyph = await fortress('glyphs');
     const gfx = await fortress('graphics');
     const a = frame(glyph, () => glyph.fortress.openPanel('orders'));
-    const b = frame(gfx, () => gfx.fortress.openPanel('orders'));
+    // Graphics mode folds them to their rule's line until it is clicked (T-1255): shown here.
+    const b = frame(gfx, () => { gfx.fortress.orders.standingOpen = true; gfx.fortress.openPanel('orders'); });
     const side = gfx.compositor.layout.sidebar as Rect;
     const switches = marksOf(b, 'toggle', side);
     expect(switches.length).toBe(6);

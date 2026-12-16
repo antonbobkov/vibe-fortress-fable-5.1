@@ -40,7 +40,7 @@ import { dropdown, dropdownKey, type DropdownOption, type DropdownState } from '
 import type { KeyPress } from '@platform/input';
 import { C } from '@core/components';
 import type { Surface } from '../surface';
-import { cutText, drawnCols, keyCells, label, separator, toggleNode, wrapLabel, type TreeNode, type ListState } from '../widgets';
+import { cutText, drawnCols, keyCells, label, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
 import { acceleratorLabel } from '../keymap';
 import { seasonName } from './calendar';
 import { accel, buildings, items, type PanelContext } from './context';
@@ -137,6 +137,15 @@ export class ZoneTool {
   /** The season row the farm plot inspector highlights; it starts on the current season for each plot. */
   farmSeason = 0;
   private farmFor: EntityId = 0;
+  /**
+   * A zone's settings other than a stockpile's (whose editor's lists scroll themselves) scroll as a
+   * whole when they do not fit (a panel laid over the map ends above the corner boxes: 24 § Fortress
+   * screen layout), back at their top for another zone. `PageUp` `PageDown` and the wheel over them scroll them.
+   */
+  readonly settingsView: ScrollView = scrollView();
+  /** The zone whose settings {@link settingsView} scrolls, and where they were last drawn (for the wheel). */
+  private settingsFor: EntityId = 0;
+  settingsRect: Rect | null = null;
 
   /** The tool takes the map: a type is chosen and not idle, or a resize is armed. */
   get active(): boolean {
@@ -157,14 +166,23 @@ export class ZoneTool {
     return env.readers.of<BuildingsReader>('14').zone(this.selected) !== undefined;
   }
 
+  /** The settings are drawn for `zone`: back at their top when it is another than last time. */
+  settingsOf(zone: EntityId, rect: Rect | null): void {
+    if (zone !== this.settingsFor) this.settingsView.scroll = 0;
+    this.settingsFor = zone;
+    this.settingsRect = rect;
+  }
+
   /**
-   * Whether the panel lays itself out in fewer rows than it needs, its lists scrolling (24 § Fortress
-   * screen layout: a panel cut above the corner boxes): the menu's zone list, the owner list and a
-   * stockpile's editor do; the settings of another zone do not.
+   * The wheel at a cell: over a zone's settings while some are out of view it scrolls them by
+   * `lines` and is taken; elsewhere it is not.
    */
-  scrollsWhenCut(env: Pick<PanelContext, 'readers'>): boolean {
-    if (this.ownerOpen || !this.inspects(env)) return true;
-    return env.readers.of<BuildingsReader>('14').zone(this.selected)?.type === 'stockpile';
+  wheelSettings(col: number, row: number, lines: number): boolean {
+    const r = this.settingsRect;
+    if (r === null || !scrolls(this.settingsView)) return false;
+    if (col < r.col || col >= r.col + r.cols || row < r.row || row >= r.row + r.rows) return false;
+    this.settingsView.scroll = Math.max(0, Math.min(this.settingsView.lines - this.settingsView.visible, this.settingsView.scroll + lines));
+    return true;
   }
 
   /** Back to the menu (`[y]`, `Esc` from a zone's settings): no tool, no zone, the map's clicks pick zones again. */
@@ -605,7 +623,6 @@ function drawZoneMenu(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext,
  * place (T-680). `onOpen` opens a zone of the menu's list; by default it selects the zone.
  */
 export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, onRemove?: () => void, onOpen?: (id: EntityId) => void): void {
-  const t = s.theme;
   const strings = ctx.strings;
   let row = rect.row;
   if (tool.ownerOpen) { drawBuildingLines(s, rect, tool.ownerLines(ctx), tool.ownerPick); return; }
@@ -623,8 +640,37 @@ export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: Pane
   cellIcon(s, rect.col, row, `icon:zone/${zone.type}`);
   row += 1;
   const bottom = rect.row + rect.rows - 1;
-  if (zone.type === 'stockpile') { drawStockpileEditor(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool.stockpile, ctx, zone.id, zone.tiles.length); row = bottom; }
-  else if (zone.type === 'farm_plot') row = drawFarmSettings(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool, ctx, zone);
+  if (zone.type === 'stockpile') {
+    tool.settingsOf(0, null);
+    drawStockpileEditor(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool.stockpile, ctx, zone.id, zone.tiles.length);
+    row = bottom;
+  } else {
+    // The settings take the rows down to the action row and scroll as a whole when they do not fit,
+    // so the panel lays itself out in the rows it is given (24 § Fortress screen layout).
+    const area = { col: rect.col, row, cols: rect.cols, rows: bottom - row };
+    tool.settingsOf(zone.id, area.rows > 0 ? area : null);
+    scrolledBody(s, area, tool.settingsView, (on, all) => drawZoneSettings(on, all, tool, ctx, zone));
+    row += Math.max(0, Math.min(area.rows, tool.settingsView.lines));
+  }
+  if (row <= bottom) {
+    const text = strings.get(zone.type === 'stockpile' ? 'ui.zone.stockpile_actions' : 'ui.zone.actions');
+    label(s, rect.col + 1, bottom, text, { width: rect.cols - 2 });
+    // Keyboard and mouse reach the same actions (24 § Input model): the accelerators are clickable.
+    accelerator(s, rect.col + 1, bottom, rect.cols - 2, text, zone.type === 'stockpile' ? 'Del' : 'x', () => onRemove?.());
+    accelerator(s, rect.col + 1, bottom, rect.cols - 2, text, 'e', () => { tool.resizing = true; });
+  }
+}
+
+/**
+ * A zone's settings other than a stockpile's, drawn from `rect`'s top (its first column the blank
+ * cell for pictures); returns the row after the last.
+ */
+function drawZoneSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView): number {
+  const t = s.theme;
+  const strings = ctx.strings;
+  let row = rect.row;
+  const bottom = rect.row + rect.rows - 1;
+  if (zone.type === 'farm_plot') row = drawFarmSettings(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool, ctx, zone);
   else if (zone.type === 'pasture') {
     // 08 § Pastures and feeding: the verdict first, so the sidebar never cuts it; then what it rests on.
     const feed = pastureFeed(ctx.readers, zone.id);
@@ -653,13 +699,7 @@ export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: Pane
   } else {
     row = drawRoomSettings(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool, ctx, zone);
   }
-  if (row <= bottom) {
-    const text = strings.get(zone.type === 'stockpile' ? 'ui.zone.stockpile_actions' : 'ui.zone.actions');
-    label(s, rect.col + 1, bottom, text, { width: rect.cols - 2 });
-    // Keyboard and mouse reach the same actions (24 § Input model): the accelerators are clickable.
-    accelerator(s, rect.col + 1, bottom, rect.cols - 2, text, zone.type === 'stockpile' ? 'Del' : 'x', () => onRemove?.());
-    accelerator(s, rect.col + 1, bottom, rect.cols - 2, text, 'e', () => { tool.resizing = true; });
-  }
+  return row;
 }
 
 function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView): number {

@@ -160,21 +160,27 @@ describe('T-1233 a laid-over panel stops above the corner boxes, which never mov
     expect(boxes(g).rects).toEqual(shut.rects);
   }, 60_000);
 
-  it('a panel that cannot lay itself out in those rows, Military with a squad at 1280 × 800, stands beside the map whole', async () => {
+  it('Military with a squad at 1280 × 800 stays over the map, its squad\'s lines scrolling in the rows above the boxes (T-1254)', async () => {
     const g = await fortress(1280, 800);
     g.fortress.openPanel('military');
+    g.render();
+    const shut = g.compositor.layout.map;
     g.handleKey(press('+'));
     g.render();
+    g.render();
     const l = g.compositor.layout;
-    // Its rows fit the share laid over the map, but past the cap it would draw its barracks past its foot.
-    expect(l.over).toBeUndefined();
+    // It stood beside the map whole before T-1254: past the cap it drew its barracks past its foot.
+    expect(l.over).toBe(true);
+    expect(l.map).toEqual(shut);
     const side = l.sidebar as Rect;
-    expect(side.rows).toBe(l.map.rows);
-    const s = g.uiSurface;
-    const icons = s?.marks.filter((m): m is Extract<typeof m, { kind: 'icon' }> => m.kind === 'icon' && m.rect.col >= side.col).map((m) => m.sprite) ?? [];
-    expect(icons).toContain('icon:zone/barracks');
-    // The boxes in the corner of the map view it leaves.
-    for (const r of boxes(g).rects) expect(r.col + r.cols).toBeLessThan(side.col);
+    expect(side.row + side.rows).toBeLessThan(boxes(g).top);
+    const barracks = (): boolean => (g.uiSurface?.marks ?? []).some((m) => m.kind === 'icon' && m.rect.col >= side.col && m.sprite === 'icon:zone/barracks');
+    for (let k = 0; k < 4 && !barracks(); k += 1) {
+      g.handleKey(press('PageDown'));
+      g.render();
+    }
+    expect(barracks()).toBe(true);
+    expect(g.compositor.layout.map).toEqual(shut);
   }, 60_000);
 
   it('a short panel is laid out as before, over the map with every row it takes', async () => {
