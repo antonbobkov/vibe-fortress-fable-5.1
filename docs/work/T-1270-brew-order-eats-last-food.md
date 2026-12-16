@@ -27,3 +27,16 @@ The order still stood at "≥220 Brew drink · needs 4 plants, 2 in stock", "Wai
 ## Tests
 
 - A unit test: a `maintain` brew order with food stock at the reserve is skipped with `material_kept`, and the status line says why.
+
+## Decision
+
+The warning, not a reserve. The still keeps brewing the last plants when its order says so; the hall
+is told whose order eats the food. A reserve would quietly overrule a standing order the player
+gave, and a hall short of drink also suffers, so this is a trade-off for the player to make
+(`docs/fun-features.md`, "The brew-everything famine"). No simulation change: world hashes stay as
+they are, and no paired sweep is needed.
+
+The daily standing alert (24 § Announcements and the log) comes while the edible units are fewer
+than a season's eating and a standing order turns food into what is not food. It names the order,
+its workshop and the input it takes, and focuses the workshop: "Food is running low: 40 left, and
+the hall eats 49 a season. The brew drink order at Still #1 takes plants: [o] lower or remove it."

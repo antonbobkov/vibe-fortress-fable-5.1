@@ -3040,6 +3040,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.buried.counted': '{dwarf} and {n} others have been laid to rest.',
   'announce.buried.counted.tomb': '{dwarf} and {n} others have been laid to rest in {tomb}.',
   'announce.buried.nameless': 'a dwarf',
+  'announce.food_order': 'Food is running low: {food} left, and the hall eats {need} a season. The {recipe} order at {where} takes {input}: [o] lower or remove it.',
+  'announce.food_order_many': 'Food is running low: {food} left, and the hall eats {need} a season. The {recipe} order at {where} takes {input}, and {more|other order takes|other orders take} food too: [o] lower or remove them.',
+  'announce.food_order.any_workshop': 'any workshop',
   'announce.room_quality': 'A room has become {tierName}.',
   'announce.stockpile_full': '{zone} is full.',
   'announce.miasma': 'Miasma spreads.',
@@ -3070,7 +3073,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 08 § Player-facing behavior ("The cow is starving", "The cat has adopted Ketil Ironvein").
   'announce.animal_starving': '{animal} is starving.',
   'announce.animal_starving.pasture': '{animal} is starving: {pasture} feeds {fed} of {n|grazer|grazers}.',
-  'announce.animal_spawned': '{A_species} has arrived.',
+  'announce.animal_spawned': '{a_species_cap} has arrived.',
   'announce.pet_adopted': '{pet} has adopted {dwarf}.',
   // 12 § Registrations: a created masterwork names its maker and item; missing magma is an alert.
   'announce.masterwork': '{crafter} has created a masterwork {item}.',

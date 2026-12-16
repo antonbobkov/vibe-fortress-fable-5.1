@@ -305,7 +305,7 @@ export class AnnouncementLog {
     // A species with its article, for a line that names one: "An elk has arrived.", "The cage trap has caught a boar.".
     if (typeof out['species'] === 'string' && out['species'] !== '') {
       out['a_species'] = withArticle(this.strings, out['species'].toLowerCase());
-      out['A_species'] = capitalize(out['a_species']);
+      out['a_species_cap'] = capitalize(out['a_species']);
     }
     // 08 § Player-facing behavior: a pet by its own name, else as "The cat" ("The cat has adopted Ketil Ironvein.").
     if (event.type === 'PetAdopted' && typeof e['animalId'] === 'number') out['pet'] = capitalize(this.animalWords(e['animalId'], readers));
@@ -1390,6 +1390,38 @@ export class AnnouncementLog {
   }
 
   /**
+   * 24 § Announcements and the log, food a standing order eats: the caller asks once a day, on
+   * `DayPassed`. While the fortress's edible units are fewer than a season's eating for its dwarves
+   * (`DAYS_PER_SEASON` days, a unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day, as the food hint counts) and some
+   * standing order turns food into something that is not ({@link foodOrders}: a brew), an alert says
+   * so and names the first such order and its workshop: "Food is running low: 40 left, and the hall
+   * eats 49 a season. The brew drink order at Still #1 takes plants: [o] lower or remove it." Its
+   * focus is the order's workshop. A standing alert: it folds by day. Null when no alert is due.
+   */
+  foodOrderAlert(readers: ReaderSet, tick: number): Announced | null {
+    if (!readers.has('10') || !readers.has('12') || !readers.has('13')) return null;
+    const population = readers.of<{ population(): number }>('10').population();
+    if (population <= 0) return null;
+    const food = readers.of<ItemsReader>('13').countMatching({ edible: true });
+    const need = Math.ceil((population * DAYS_PER_SEASON) / HINT_FOOD_DAYS_PER_ITEM);
+    if (food >= need) return null;
+    const orders = foodOrders(readers, this.registry);
+    const first = orders[0];
+    if (first === undefined) return null;
+    const env = { readers, registry: this.registry, strings: this.strings };
+    const name = first.recipe.name;
+    const params = {
+      food, need, more: orders.length - 1,
+      recipe: name.charAt(0).toLowerCase() + name.slice(1),
+      where: first.workshopId === 0 ? this.strings.get('announce.food_order.any_workshop') : buildingName(env, first.workshopId),
+      input: matchName(this.registry, first.input, 2, this.strings),
+    };
+    const key = orders.length === 1 ? 'announce.food_order' : 'announce.food_order_many';
+    const focus = first.workshopId === 0 || !readers.has('14') ? undefined : readers.of<BuildingsReader>('14').get(first.workshopId)?.footprint[0];
+    return this.appendStanding('alert', this.strings.get(key, params), tick, focus, undefined, key);
+  }
+
+  /**
    * 15 § Registrations, the unburied dead: the caller asks once a day, on `DayPassed`. While some
    * dwarf's body has lain unburied past `UNBURIED_DAYS` (the `unburied_dead` thought's condition),
    * an alert counts every unburied dwarf body and the free coffins (14's `freeCoffins`), says how
@@ -1727,6 +1759,34 @@ const PLACE_KEYS = ['defenderId', 'attackerId', 'victimId', 'id', 'creatureId', 
 /** The ids an event may name that a line's `[v]` can open, the one it is about first (T-679). */
 const SUBJECT_KEYS = ['id', 'creatureId', 'itemId', 'dwarfId', 'victimId', 'defenderId', 'attackerId', 'animalId', 'hunterId', 'targetId',
   'killerId', 'thaneId', 'minerId', 'finderId', 'casterId', 'crafterId', 'smithId', 'coffinId', 'cageItemId'] as const;
+
+/**
+ * 24 § Announcements and the log, food a standing order eats: the standing orders that turn food into something that is not food (a
+ * brew of plants into drink, a draught of them), in the orders' list order (each workshop's, then the
+ * global ones). An order stands while it has work to do: a `once` order with some left, a `maintain`
+ * order below its threshold, at a workshop that is not suspended. `input` is the edible input's match.
+ */
+export function foodOrders(readers: ReaderSet, registry: Registry): { workshopId: EntityId; recipe: { readonly name: string }; input: string }[] {
+  if (!readers.has('12') || !readers.has('13')) return [];
+  const workshops = readers.of<WorkshopsReader>('12');
+  const items = readers.of<ItemsReader>('13');
+  const types = registry.table<{ id: string; tags?: readonly string[] }>('items');
+  const edible = (id: string): boolean => items.def(id)?.edible === true;
+  // An input's alternatives by item id, or by tag: every item type the tag names.
+  const eats = (match: string): boolean => match.split('|').some((part) => (types.has(part)
+    ? edible(part)
+    : types.ids().some((id) => types.byId(id)?.tags?.includes(part) === true && edible(id))));
+  const out: { workshopId: EntityId; recipe: { readonly name: string }; input: string }[] = [];
+  for (const { workshopId, order } of workshops.allOrders()) {
+    if (order.mode === 'maintain' ? workshops.orderStock(order) >= order.threshold : order.remaining <= 0) continue;
+    if (workshopId !== 0 && readers.entities.get(workshopId, C.Workshop)?.suspended === true) continue;
+    const recipe = workshops.recipe(order.recipe);
+    if (recipe === undefined || recipe.outputs.some((output) => edible(output.item))) continue;
+    const input = recipe.inputs.find((i) => eats(i.match));
+    if (input !== undefined) out.push({ workshopId, recipe, input: input.match });
+  }
+  return out;
+}
 
 /** Where an entity is: a creature's tile, an item's (through its carrier or container), a building's first tile. */
 function entityTile(readers: ReaderSet, id: number): TileIndex | undefined {

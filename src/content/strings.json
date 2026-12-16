@@ -16,7 +16,7 @@
   "announce.depot_goods_returned": "{count|good|goods} taken back from {depot}.",
   "announce.immigrants_arrived": "{count} dwarves have come to join the hall, {children|of them a child|of them children}.",
   "announce.immigration_skipped": "No immigrants this season: {reason}.",
-  "announce.dangerous_arrived": "{A_species} has come to the valley.",
+  "announce.dangerous_arrived": "{a_species_cap} has come to the valley.",
   "announce.dangerous_arrived_many": "{count} {species} have come to the valley.",
   "announce.reputation_changed": "Our standing with the {civ} has fallen: {reason}.",
   "announce.workshop_missing_input": "{workshop} is idle: no {input}.",
