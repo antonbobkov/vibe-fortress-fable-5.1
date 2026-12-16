@@ -39,3 +39,7 @@ A zone's number is how the player finds it from the log: "Stockpile #2 (Everythi
 - **Buildings shared the cause** (`buildingName` used `byType` order), and are fixed the same way. Squads carry a saved name, and with `SQUAD_MAX_COUNT` 6 below the 8 preset names a new squad's name is never a standing squad's, so they need nothing. No other UI shows a per-type "#n" (the jobs panel's "Trade, depot #n" now reads the depot's number).
 - **Older saves:** at load, 14 numbers each type's unnumbered zones and buildings after the highest of that type, in slot order: what the save showed before.
 - **World hashes:** the flat-test hashes move only because the wagon now carries `number: 1` (checked: with `number` stripped from every component, all six checkpoints equal the old golden). Re-recorded `world-hashes`.
+
+## Progress
+
+Done on branch `t-zone-ordinals`: numbers saved on zones and buildings, the UI reads them, older saves numbered at load, spec 14 § Names and numbers; `test/unit/buildings/t1248-zone-numbers.test.ts` (5 tests, each fails without the fix). CI run 49756139387 green (unit 7157 passed in 4 shards, e2e 64 passed).
