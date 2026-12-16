@@ -175,6 +175,14 @@ export class PlantsProducer implements JobProducer {
     return this.host.map.fluidLevelAt(tile) >= CROP_DROWN_LEVEL;
   }
 
+  /** The units in the items a job holds (a reserved stack counts all its units). */
+  private units(ids: readonly EntityId[]): number {
+    const items = this.items();
+    let n = 0;
+    for (const id of ids) n += items?.get(id)?.count ?? 0;
+    return n;
+  }
+
   private plantJobs(ctx: TickContext, sink: JobSink): void {
     const season = ctx.readers.calendar.season;
     const buildings = this.buildings();
@@ -197,8 +205,13 @@ export class PlantsProducer implements JobProducer {
         // `07` § Ash: wyrmtongue is sown only on an ash tile; every other crop never on one with `ash`.
         if (ashOnly ? !isAshTile(this.host.map, tile, this.facts.ashSoil) : this.host.map.hasFlag(tile, TileFlag.Ash)) continue;
         const key = plantKey(tile);
-        if (sink.exists(key)) {
-          available -= 1;
+        const job = sink.byKey(key);
+        if (job !== undefined) {
+          // T-1252: `countAvailable` already leaves out the seeds a farmer has reserved for a job, so only a job that
+          // has not reserved its seed yet takes one off the count. One that has holds the whole stack it fetched and
+          // sows one seed of it: the rest of that stack is counted back for the plot's other tiles.
+          const held = job.inputs[0]?.reserved ?? [];
+          available += held.length === 0 ? -1 : this.units(held) - 1;
           planting += 1;
           continue;
         }
