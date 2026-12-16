@@ -280,7 +280,7 @@ What a drying rack, or a nitre bed, turns its items into ([14](../02-systems/14-
 
 ## Plurals
 
-More than one of an item is named by its name with an `s`, and a name that already ends in `s` ("boots", "bones") is its own plural. The rows below name their own plural: a mass noun is its own ("40 dung", "50 flour", "70 salt"), and a draught of something puts the `s` on the draught.
+More than one of an item is named by its name with an `s`, or with `es` after a hissing end, `ch`, `sh`, `x` or `z` ("hatches", "crutches", "nest boxes"), and a name that already ends in `s` ("boots", "bones") is its own plural. The rows below name their own plural: a mass noun is its own ("40 dung", "50 flour", "70 salt"), and a draught of something puts the `s` on the draught.
 
 | id | plural |
 |---|---|
@@ -321,6 +321,8 @@ More than one of an item is named by its name with an `s`, and a name that alrea
 | `wet_powder` | wet powder |
 | `salve` | brimstone salve |
 | `rotten` | rotten food |
+| `raw_fish` | raw fish |
+| `cured_fish` | cured fish |
 
 ## Names without a material
 

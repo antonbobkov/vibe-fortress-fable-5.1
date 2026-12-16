@@ -54,7 +54,7 @@ export class BurialStore {
       dead.buried = true;
       const corpse = ctx.world.entities.get(dead.corpseId, C.Corpse);
       if (corpse !== undefined) ctx.world.entities.add(dead.corpseId, C.Corpse, { ...corpse, memorialized: true });
-      ctx.emit({ type: 'Buried', dwarfId: named, coffinId: 0, tombTier: 'none' });
+      ctx.emit({ type: 'Buried', dwarfId: named, name: dead.name, coffinId: 0, tombTier: 'none' });
     }
   }
 
@@ -123,7 +123,7 @@ export class BurialStore {
         break;
       }
     }
-    ctx.emit({ type: 'Buried', dwarfId, coffinId, tombTier });
+    ctx.emit({ type: 'Buried', dwarfId, name: dead.name, coffinId, tombTier });
   }
 
   serialize(): DeadDwarf[] {

@@ -43,6 +43,9 @@ export const LOG_MISERABLE_REASONS = 3;
 /** The day's line of animals bleeding with no dressing (17) names at most this many; more are counted. */
 export const LOG_BLEEDING_NAMES = 3;
 
+/** The day's burial line (14) names at most this many of the dead; more are counted. */
+export const LOG_BURIED_NAMES = 3;
+
 /**
  * The standing alerts (24 § Announcements and the log): alerts that tell of a condition rather than an
  * event, so the same one coming again on the next day folds into its line of the day before, marked

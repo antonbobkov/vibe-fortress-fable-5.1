@@ -6,11 +6,15 @@
  * a `ui.mood.helps.<thought>` string says what helps under it: the summary's three heaviest negative
  * thoughts, and each dwarf's strongest negative thought that has one.
  */
+import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
-import type { EntityId } from '@core/types';
+import type { Registry } from '@core/registry';
+import type { EntityId, TileIndex } from '@core/types';
+import type { CombatReader } from '@systems/combat';
 import type { Rect } from '@render/cellbuffer';
 import type { MoraleReader, ThoughtView } from '@systems/morale';
 import { MOOD_SUMMARY_THOUGHTS } from '../constants';
+import { miasmaSource } from '../messages';
 import { shutInFrom } from '../shut-in';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -41,15 +45,55 @@ export function helpsText(strings: Strings, thoughtId: string): string | null {
   return strings.has(key) ? strings.get('ui.mood.helps_line', { what: strings.get(key) }) : null;
 }
 
+/** The thoughts of idleness and company that the Hearth alert brings on by keeping the civilians in shelter (`panels.md` § Mood). */
+const ALERT_THOUGHTS: readonly string[] = ['restless', 'bored', 'lonely'];
+
+/** Tiles round a dwarf searched for the rot its `in_miasma` thought comes from: miasma lies within a tile of its source. */
+const MIASMA_SEARCH_RADIUS = 2;
+
+/**
+ * A `Helps:` line as things stand in the hall, for the summary's row of a thought (`holders`) or a
+ * dwarf's own: under the Hearth alert, `restless`, `bored` and `lonely` lead with the alert ("Helps:
+ * the Hearth alert keeps civilians in shelter: [m] [1] Calm; then …"); `in_miasma` names the rot
+ * the miasma comes from near one of the holders ("Helps: clear the rot: 4 rotten sweetroot in Farm
+ * plot #12"), else says where miasma comes from; any other thought says what {@link helpsText} says.
+ */
+export function hallHelpsText(readers: ReaderSet, registry: Registry | undefined, strings: Strings, thoughtId: string, holders: readonly EntityId[]): string | null {
+  const plain = helpsText(strings, thoughtId);
+  if (plain === null) return null;
+  if (ALERT_THOUGHTS.includes(thoughtId) && readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth') {
+    return strings.get('ui.mood.helps_line', { what: strings.get('ui.mood.helps_alert', { what: strings.get(`ui.mood.helps.${thoughtId}`) }) });
+  }
+  if (thoughtId === 'in_miasma' && registry !== undefined) {
+    for (const id of holders) {
+      const source = miasmaSource({ readers, registry, strings }, tilesAround(readers, id, MIASMA_SEARCH_RADIUS));
+      if (source !== null) return strings.get('ui.mood.helps_line', { what: strings.get('ui.mood.helps.in_miasma_from', { what: source.what, place: source.place }) });
+    }
+  }
+  return plain;
+}
+
+/** The tiles of a dwarf's level within `radius` of it (a square), or none for a dwarf not on the map. */
+function tilesAround(readers: ReaderSet, id: EntityId, radius: number): TileIndex[] {
+  const pos = readers.entities.get(id, C.Position);
+  if (pos === undefined) return [];
+  const map = readers.map;
+  const out: TileIndex[] = [];
+  for (let dy = -radius; dy <= radius; dy += 1) {
+    for (let dx = -radius; dx <= radius; dx += 1) if (map.inBounds(pos.x + dx, pos.y + dy, pos.z)) out.push(map.index(pos.x + dx, pos.y + dy, pos.z));
+  }
+  return out;
+}
+
 /**
  * A dwarf's own `Helps:` line for one of its thoughts: a hungry or thirsty dwarf shut away from what
  * it needs ({@link shutInFrom}) needs a way out, not the stocks ("Helps: a way out: food is stored
- * but none is on this dwarf's side …"); any other thought says what {@link helpsText} says.
+ * but none is on this dwarf's side …"); any other thought says what {@link hallHelpsText} says of it.
  */
-export function dwarfHelpsText(readers: ReaderSet, strings: Strings, id: EntityId, thoughtId: string): string | null {
+export function dwarfHelpsText(readers: ReaderSet, strings: Strings, id: EntityId, thoughtId: string, registry?: Registry): string | null {
   if (thoughtId === 'hungry' && shutInFrom(readers, id, 'hunger')) return strings.get('ui.mood.helps_line', { what: strings.get('ui.mood.helps_shut_in.hunger') });
   if (thoughtId === 'thirsty' && shutInFrom(readers, id, 'thirst')) return strings.get('ui.mood.helps_line', { what: strings.get('ui.mood.helps_shut_in.thirst') });
-  return helpsText(strings, thoughtId);
+  return hallHelpsText(readers, registry, strings, thoughtId, [id]);
 }
 
 /** Of a dwarf's thoughts, strongest first, the id of the first negative one that says what helps; null for none. */
@@ -206,7 +250,7 @@ function layoutDwarves(ctx: PanelContext, morale: MoraleReader, ids: readonly En
       tier: moodTierName(ctx.strings, morale.tier(id)),
       lines: shown.flatMap((t) => {
         const own = wrapHang(thoughtText(t), room, THOUGHT_INDENT);
-        const helps = t.id === helped ? dwarfHelpsText(ctx.readers, ctx.strings, id, t.id) : null;
+        const helps = t.id === helped ? dwarfHelpsText(ctx.readers, ctx.strings, id, t.id, ctx.registry) : null;
         return helps === null ? own : [...own, ...wrapHang(helps, room - HELPS_INDENT, THOUGHT_INDENT).map((line) => `${' '.repeat(HELPS_INDENT)}${line}`)];
       }),
     };
@@ -240,7 +284,7 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
     const room = width - 1 - Array.from(count).length - 1;
     label(s, col, row, mark, { fg: t.value, width: 1, keys: false });
     let rows = wrapLabel(s, col + 1, row, thoughtText(thought), { width: room, indent: 2, keys: false });
-    const helps = helped.includes(thought) ? helpsText(ctx.strings, thought.id) : null;
+    const helps = helped.includes(thought) ? hallHelpsText(ctx.readers, ctx.registry, ctx.strings, thought.id, thought.holders) : null;
     if (helps !== null) rows += wrapLabel(s, col + 1 + HELPS_INDENT, row + rows, helps, { fg: t.dim, width: room - HELPS_INDENT, indent: 2, keys: false, caps: true });
     label(s, col + width - Array.from(count).length, row, count, { fg: t.value, keys: false });
     const cells = { col, row, cols: width, rows };

@@ -841,6 +841,7 @@
   {
     "id": "cured_fish",
     "name": "cured fish",
+    "plural": "cured fish",
     "category": "food/fish/cured",
     "mult": 2000,
     "stack": 10,
@@ -1991,6 +1992,7 @@
   {
     "id": "raw_fish",
     "name": "raw fish",
+    "plural": "raw fish",
     "category": "food/fish/raw",
     "mult": 1000,
     "stack": 10,
