@@ -258,10 +258,10 @@ Job producer `workshops` (`craft`); panel `orders`; inspector section `building 
 | `OUT_OF_REACH_RETRY_TICKS` | 100 | How long a workshop skips an order whose inputs lie out of reach before it searches again; as 11's `BLOCKED_RETRY_TICKS`, so an order waits no longer for its inputs than a blocked job did (*unmeasured*) |
 | `HALF_FUELS_PER_JOB` | 2 | Half fuels (`fuel_half`) a fuel job burns in place of one bar (*unmeasured*) |
 | `SMOKEHOUSE_HUNGER` | 5 | Hunger a dwarf near a smokehouse gains when it finishes a batch (*unmeasured*) |
-| `STUDY_POINTS_BASE` | 10 | Points a trial adds at level 0 of the study's skill (*unmeasured*) |
-| `STUDY_POINTS_PER_LEVEL` | 2 | More points a trial adds for each level of the study's skill (*unmeasured*) |
-| `STUDY_TRIAL_TICKS` | 300 | Base work of one trial, a quarter of a day (*unmeasured*) |
-| `STUDY_TRIAL_XP` | 8 | Experience a trial gives in the study's skill, as a middling recipe does (*unmeasured*) |
+| `STUDY_POINTS_BASE` | 10 | Points a trial adds at level 0 of the study's skill (measured by T-1229's three-year sweep and kept) |
+| `STUDY_POINTS_PER_LEVEL` | 2 | More points a trial adds for each level of the study's skill (measured by T-1229's three-year sweep and kept) |
+| `STUDY_TRIAL_TICKS` | 300 | Base work of one trial, a quarter of a day (measured by T-1229's three-year sweep and kept) |
+| `STUDY_TRIAL_XP` | 8 | Experience a trial gives in the study's skill, as a middling recipe does (measured by T-1229's three-year sweep and kept) |
 | `CRAFT_KNOWN_LEVEL` | 5 | Level of a bringing craft at which a dwarf makes a workshop known; equal to `EMBARK_SKILL_MAX_PER_SKILL` and `COVERAGE_SKILL` by intent |
 | `STUDIES_AT_EMBARK` | on | Whether a new game begins with the study state at its arrival (§ Studies) |
 
