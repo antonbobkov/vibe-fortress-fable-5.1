@@ -16,7 +16,7 @@ import type { KeyPress } from '@platform/input';
 import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import { hasOwnName } from '../creature-name';
-import { zoneName } from '../messages';
+import { zoneName, zonesByNumber } from '../messages';
 import { feedsText, overGrazed, pastureFeed } from '../pasture';
 import type { Surface } from '../surface';
 import { button, label } from '../widgets';
@@ -40,11 +40,12 @@ export interface PastureOption {
   readonly over: boolean;
 }
 
-/** "Off pasture", then every pasture in zone order with what it feeds with `id` on it. */
+/** "Off pasture", then every pasture by its number with what it feeds with `id` on it. */
 export function pastureOptions(ctx: PanelContext, id: EntityId): PastureOption[] {
   const out: PastureOption[] = [{ zoneId: 0, name: ctx.strings.get('ui.look.pasture.off'), verdict: '', over: false }];
   if (!ctx.readers.has('14')) return out;
-  for (const zoneId of ctx.readers.of<BuildingsReader>('14').zonesOfType('pasture')) {
+  const b = ctx.readers.of<BuildingsReader>('14');
+  for (const zoneId of zonesByNumber(b, b.zonesOfType('pasture'))) {
     const feed = pastureFeed(ctx.readers, zoneId, [id]);
     if (feed === null) continue;
     out.push({ zoneId, name: zoneName(ctx, zoneId), verdict: feedsText(ctx.strings, feed), over: overGrazed(feed) });

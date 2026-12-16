@@ -349,6 +349,11 @@ export interface Building {
   dryDays?: [EntityId, number][];
   /** A candle stand's days burned of its burning candle (`14` § Candle stands and lanterns); absent: none. */
   burnDays?: number;
+  /**
+   * Its number among the buildings of its type ("Kitchen #2", `14` § Names and numbers), given when
+   * it is placed and never changed; absent only in an older save, which 14 numbers at load.
+   */
+  number?: number;
 }
 
 export interface WorkOrder {
@@ -398,6 +403,11 @@ export interface Zone {
   /** Sorted. */
   tiles: TileIndex[];
   settings: Record<string, unknown>;
+  /**
+   * Its number among the zones of its type ("Tomb #2", `14` § Names and numbers), given when it is
+   * made and never changed; absent only in an older save, which 14 numbers at load.
+   */
+  number?: number;
 }
 
 export interface StockpileFilter {

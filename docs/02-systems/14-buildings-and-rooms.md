@@ -166,6 +166,16 @@ A ruin's workshops, hearths, trade depots and wells, and its levers, pressure pl
 - A new stockpile accepts nothing until a filter is set. Its priority is `HAUL_PRIORITY`, or `HAUL_PRIORITY_FOOD` while its filter selects only food, until the player sets one. 13 defines the presets (§ Stockpiles).
 - `ZoneChanged { zoneId, zoneType, change: created | resized | removed | settings, tiles }`: `tiles` is the zone's tiles after the change (before it, for `removed`). 17's `SetHospitalSupplies` raises it too (`settings`), for the hospital setting it writes.
 
+### Names and numbers
+
+The player knows a zone or a building by its type and its number among those of its type: "Tomb #2", "Stockpile #1 (Food)", "Carpenter's workshop #1", "Trade depot #1". The log, the panels and the zone menu use that name, never an entity id.
+
+- The number is given when the zone is made (`CreateZone`) or the building placed (`PlaceBuilding`, the wagon at the arrival, a ruin's wreck or piece), and saved on it (`Zone.number`, `Building.number`). It never changes while the zone or building stands: not when another of its type is removed, nor when its tiles change, nor across a save and load.
+- A new one takes one more than the highest number a standing zone or building of its type holds, so the first is #1. It never takes the number of a standing one. A removed one's number comes back only when it was the highest of its type: with #1, #2 and #3 standing, removing #2 leaves a gap that the next one does not fill (it is #4), and removing #3 makes the next one #3 again.
+- The number is not the id order: entity slots are reused, so a zone made after a creature died or an item was used up may take a lower slot than an older zone of its type. `buildings.zonesOfType` and `buildings.byType` keep the slot order, which the systems iterate in. Where the player sees a list of them (the zone menu, the pasture and barracks choices), it runs by number. A line that names one zone of a type standing for all of them (the unburied dead's "set Tomb #1's coffins ready") names the lowest number.
+- An older save's zones and buildings carry no number. At load, each type's unnumbered ones take the numbers after the highest of that type, in slot order. A save in which none is numbered therefore shows the numbers it showed before, which followed the slot order.
+- Squads carry a saved name, not a number (16 § Squads), and a new squad takes the first of the preset names not in use. With fewer squads allowed than preset names, a squad's name is never another standing squad's.
+
 ### Rooms and quality
 
 A room zone synchronously creates a `Room` entity with tier 0 and score 0. Dirty rooms recompute at this system’s tick: zone changes, building completion or removal on or beside the zone, and terrain changes on or beside it make it dirty. `DayPassed` marks every room dirty and runs recomputation before auto-assignment. A first score at tier 0 emits no quality-change event.
@@ -209,7 +219,7 @@ Each built building contributes `materialValue + type.valueBonus` (plus the link
 
 ## State
 
-- `Building` components (`type, material, state, origin, footprint, orientation, itemId, mode, linkedIds, ownerId, settings`, `held` for a building with wants, `dryDays` for a drying rack and `burnDays` for a candle stand), `buildingAt` map (in `Map3D`), `Zone` components with `tiles` sorted, `zoneAt: Map<TileIndex, zoneId>` (one per tile), `Room` components (`zoneId, score, tier, ownerId, enclosed`), `hearthId`, `depots[]`, `coffins[]`, `dirtyRooms`.
+- `Building` components (`type, material, state, origin, footprint, orientation, itemId, mode, linkedIds, ownerId, settings, number`, `held` for a building with wants, `dryDays` for a drying rack and `burnDays` for a candle stand), `buildingAt` map (in `Map3D`), `Zone` components with `tiles` sorted and their `number` (§ Names and numbers), `zoneAt: Map<TileIndex, zoneId>` (one per tile), `Room` components (`zoneId, score, tier, ownerId, enclosed`), `hearthId`, `depots[]`, `coffins[]`, `dirtyRooms`.
 - Rng stream (auto-assignment ties; reserved).
 - Superset fields of `BuildingsState` (schemas/system-state.md): `pendingJobs`, the buildings waiting for a build or deconstruct job, and `magmaTouched`; `rackDay`, the day's weather so far for the drying racks (`notClear`, `wet`), saved only while a rack is built.
 

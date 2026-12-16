@@ -10,8 +10,8 @@
  * - Job and workshop blocks: `11` § Player-facing behavior ("the jobs panel names the reason"),
  *   `12` § Operation 3 ("waiting for <input>"): the missing item and count, and the workshop that
  *   makes it when the recipes name one to three.
- * - Building names: content names with a per-type ordinal ("Carpenter's workshop #1"), never an
- *   entity id.
+ * - Building and zone names: content names with the per-type number fixed when the thing was made
+ *   ("Carpenter's workshop #1", 14 § Names and numbers), never an entity id.
  *
  * Presentation only: every function reads, none writes.
  */
@@ -150,7 +150,32 @@ function buildingsOf(readers: ReaderSet): BuildingsReader | null {
 }
 
 /**
- * A building as the player knows it: its type's content name and its ordinal among the buildings
+ * A building's number among the buildings of its type, fixed when it was placed (14 § Names and
+ * numbers); 0 for none. A reader that keeps no number (a test's stand-in) gives its place by id.
+ */
+export function buildingNumber(b: BuildingsReader, id: EntityId): number {
+  const view = b.get(id);
+  if (view === undefined) return 0;
+  return view.number !== undefined && view.number > 0 ? view.number : b.byType(view.typeId).indexOf(id) + 1;
+}
+
+/**
+ * A zone's number among the zones of its type, fixed when it was made (14 § Names and numbers); 0
+ * for none. A reader that keeps no number (a test's stand-in) gives its place by id.
+ */
+export function zoneNumber(b: BuildingsReader, id: EntityId): number {
+  const zone = b.zone(id);
+  if (zone === undefined) return 0;
+  return zone.number !== undefined && zone.number > 0 ? zone.number : b.zonesOfType(zone.type).indexOf(id) + 1;
+}
+
+/** Zones of one type in their number order, the order the player made them in ("Tomb #1" first). */
+export function zonesByNumber(b: BuildingsReader, ids: readonly EntityId[]): EntityId[] {
+  return ids.map((id) => [id, zoneNumber(b, id)] as const).sort((x, y) => x[1] - y[1] || x[0] - y[0]).map(([id]) => id);
+}
+
+/**
+ * A building as the player knows it: its type's content name and its number among the buildings
  * of that type ("Carpenter's workshop #1", "Trade depot #2").
  */
 export function buildingName(env: Omit<MessageEnv, 'strings'>, id: EntityId): string {
@@ -159,18 +184,18 @@ export function buildingName(env: Omit<MessageEnv, 'strings'>, id: EntityId): st
   if (b === null || view === undefined) return '';
   const row = env.registry.table<NamedRow>('buildings').byId(view.typeId);
   const name = capitalize(row?.name ?? view.typeId.replace(/_/g, ' '));
-  const ordinal = b.byType(view.typeId).indexOf(id) + 1;
-  return ordinal > 0 ? `${name} #${ordinal}` : name;
+  const n = buildingNumber(b, id);
+  return n > 0 ? `${name} #${n}` : name;
 }
 
-/** A zone as the player knows it: its type and ordinal among zones of that type ("Stockpile #2"). */
+/** A zone as the player knows it: its type and its number among zones of that type ("Stockpile #2"). */
 export function zoneName(env: Omit<MessageEnv, 'registry'>, zoneId: EntityId): string {
   const b = buildingsOf(env.readers);
   const zone = b?.zone(zoneId);
   if (b === null || zone === undefined) return '';
   const key = `ui.zone.type.${zone.type}`;
   const name = env.strings.has(key) ? env.strings.get(key) : capitalize(zone.type.replace(/_/g, ' '));
-  return `${name} #${b.zonesOfType(zone.type).indexOf(zoneId) + 1}`;
+  return `${name} #${zoneNumber(b, zoneId)}`;
 }
 
 /** The category/rot preset name used by both the editor and stockpile announcements. */

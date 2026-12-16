@@ -27,6 +27,8 @@ export interface ZoneView {
   /** Ascending. */
   readonly tiles: readonly TileIndex[];
   readonly settings: Readonly<Record<string, unknown>>;
+  /** Its number among the zones of its type, fixed when it was made ("Tomb #2", 14 § Names and numbers). */
+  readonly number: number;
 }
 
 export interface BuildingsReader {
@@ -35,7 +37,7 @@ export interface BuildingsReader {
   /** Every zone on a tile (a meeting area may lie over a hall), ascending. */
   zonesAt(i: TileIndex): EntityId[];
   zone(id: EntityId): ZoneView | undefined;
-  /** The zones of a type, ascending id. */
+  /** The zones of a type, ascending id (not their number order: slots are reused, 14 § Names and numbers). */
   zonesOfType(type: string): EntityId[];
   zoneSetting(id: EntityId, key: string): unknown;
   /** Whether a tile qualifies for a zone type (the zone tool's green). */
@@ -44,7 +46,7 @@ export interface BuildingsReader {
   at(i: TileIndex): EntityId;
   /** `buildings.get(id)` (a copy). */
   get(id: EntityId): BuildingView | undefined;
-  /** The buildings of a type, ascending id. */
+  /** The buildings of a type, ascending id (not their number order: slots are reused, 14 § Names and numbers). */
   byType(type: string): EntityId[];
   /** The buildings carrying a function tag, ascending id. */
   byTag(tag: string): EntityId[];
@@ -182,7 +184,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
   const view = (id: EntityId): ZoneView | undefined => {
     const z = zones.zone(id);
     if (z === undefined) return undefined;
-    return { id, type: zones.typeIdOf(id), tiles: z.tiles.slice(), settings: { ...z.settings } };
+    return { id, type: zones.typeIdOf(id), tiles: z.tiles.slice(), settings: { ...z.settings }, number: z.number ?? 0 };
   };
   return {
     zoneAt: (i) => zones.zoneAt.get(i) ?? 0,

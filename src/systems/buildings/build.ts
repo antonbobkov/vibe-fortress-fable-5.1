@@ -37,6 +37,7 @@ import type { CoreServices, JobProducer, TickContext } from '@core/system';
 import { BODY_SLOTS, type EntityId, type Idx, type MovementClass, type TileIndex } from '@core/types';
 import { killCreature } from '@systems/health/tick';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
+import { nextNumber, numberUnnumbered } from './numbers';
 import { CONSTRUCTION_KIND, constructionFlags, fellsTrees, isClearablePlant, onRuleHolds, onRuleOf, standsAt, supported, treeRefuses, type OnRule } from './constructions';
 import { BRIDGE_MAX, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, HATCH_MODES, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
 import { ALERT_LOCK_GRACE_TICKS, ALERT_OUTSIDE_CLEAR_TICKS } from '@systems/defense/constants';
@@ -282,6 +283,17 @@ export class BuildingStore {
 
   all(): EntityId[] {
     return this.host.entities.with(C.Building);
+  }
+
+  /** 14 § Names and numbers: the number a new building of the type takes (asked before its slot is taken). */
+  nextNumber(type: number): number {
+    return nextNumber(this.all().map((id) => this.get(id) as Building).filter((b) => b.type === type).map((b) => b.number));
+  }
+
+  /** An older save's buildings carry no number: they take the ones they showed, by slot (14 § Names and numbers). */
+  numberOlder(): void {
+    numberUnnumbered(this.all(), (id) => (this.get(id) as Building).type, (id) => this.get(id)?.number,
+      (id, number) => this.host.entities.add(id, C.Building, { ...(this.get(id) as Building), number }));
   }
 
   /** The buildings of each tag asked for, ascending; kept while no `Building` is written. Derived, never saved. */
@@ -748,9 +760,11 @@ export class BuildingStore {
     if (!this.magmaSafe(tiles, material)) return reject('not_magma_safe');
     if (row.tags.includes('hearth') && this.hearthId !== 0 && this.host.entities.alive(this.hearthId)) return reject('hearth_exists');
 
+    const number = this.nextNumber(type);
     const id = this.host.entities.create('building');
     this.host.entities.add(id, C.Building, {
       type: type as Idx<'BuildingDef'>,
+      number,
       material: material as Idx<'MaterialDef'>,
       state: 'planned',
       origin,
@@ -1335,9 +1349,11 @@ export class BuildingStore {
     const origin = map.offset(centre, -1, -1, 0);
     const tiles = origin < 0 ? null : this.footprint(row, origin, 0);
     if (tiles === null) throw new RangeError('buildings: the wagon does not fit around its centre');
+    const number = this.nextNumber(type);
     const id = this.host.entities.create('building');
     this.host.entities.add(id, C.Building, {
       type: type as Idx<'BuildingDef'>,
+      number,
       material: logs.material as Idx<'MaterialDef'>,
       state: 'built',
       origin,
@@ -1375,9 +1391,11 @@ export class BuildingStore {
     for (const t of tiles) {
       if (this.map.buildingAtTile(t) !== 0 || isClearablePlant(this.map.kindAt(t)) || !onRuleHolds(this.map, rule, t, this.soilMaterial)) return 0;
     }
+    const number = this.nextNumber(type);
     const id = this.host.entities.create('building');
     this.host.entities.add(id, C.Building, {
       type: type as Idx<'BuildingDef'>,
+      number,
       material: piece.material as Idx<'MaterialDef'>,
       state: 'planned',
       origin: piece.tile,
@@ -1425,9 +1443,11 @@ export class BuildingStore {
     if (wreck.loaded !== undefined && wreck.loaded.length > 0 && row.tags.some((tag) => tag.startsWith('trap:'))) {
       return this.placeArmedTrap(type, row, tiles, wreck.material, wreck.loaded);
     }
+    const number = this.nextNumber(type);
     const id = this.host.entities.create('building');
     this.host.entities.add(id, C.Building, {
       type: type as Idx<'BuildingDef'>,
+      number,
       material: wreck.material as Idx<'MaterialDef'>,
       state: 'ruined',
       origin: wreck.tile,
@@ -1456,6 +1476,7 @@ export class BuildingStore {
   private placeArmedTrap(type: number, row: BuildingRow, tiles: TileIndex[], material: number, loaded: readonly { type: string; material: number; quality: number }[]): EntityId {
     const origin = tiles[0] as TileIndex;
     const first = this.typesOf(row.inputs[0]?.match ?? '')[0];
+    const number = this.nextNumber(type);
     const id = this.host.entities.create('building');
     const trapLoaded: EntityId[] = [];
     for (const unit of loaded) {
@@ -1467,6 +1488,7 @@ export class BuildingStore {
     }
     this.host.entities.add(id, C.Building, {
       type: type as Idx<'BuildingDef'>,
+      number,
       material: material as Idx<'MaterialDef'>,
       state: 'built',
       origin,
