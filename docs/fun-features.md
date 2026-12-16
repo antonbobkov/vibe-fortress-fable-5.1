@@ -207,6 +207,10 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Spirits worked out by the barrel | To work out spirits at the still, the hall pours its drink into trials: the three-year fortress spent 30 to 50 drinks on it in its first autumn (T-1227's measured run) | [12](02-systems/12-workshops-and-professions.md) § Studies; the `still_spirits` row of `workshops-and-recipes.md` § Studies | Keep: a trial uses up its stuff by rule; T-1229 may make the trial smaller |
 | The migrant who knew it already | The hall orders the loom's or the kiln's study, and the same day a wave brings a weaver or a potter at 5: the workshop is known at once and the trials are for nothing (three-year seed `p0-3`, day 113) | 12 § Studies, Brought; [21](02-systems/21-immigration.md) § Composition | Keep: points of a brought workshop are dropped by rule |
 | The squad that waited for a smith | At peril 2 the three-year fortress orders the forge's study on day 1 for its squad's kit, has no bar to try it with, and waits until a migrant weaponsmith brings the forge on day 29 (the forge stood on day 6 without studies) | 12 § Studies; the three-year script (`script-studies.ts`) | Decide: the owner's call; a Warband brings its forge, a Balanced hall has to wait or buy bars |
+| The cook worked out the wood furnace | Play-test 13: the hall's cook, the only one free, sat at the bench and worked out the wood furnace before anyone else did | 12 § Studies | Keep: any free dwarf may study; it reads as a story |
+| Spring snow under a winter hint | Play-test 13: snow still fell in early spring while the hint said "Winter comes in 60 days" | 08 § Seasons; hints | Keep: weather lags the calendar; the hint counts the calendar |
+| A table for a hall that has none | Play-test 13: the Thane wished for a table in the dining hall before the fortress had a dining hall | Nobles' wishes | Keep: the wish is the nudge to build one |
+| The crowned leader on the wagon roof | Play-test 13: at night the crowned leader stood on the wagon's roof among the sleepers | Graphics: the wagon | Keep: same as the wagon-roof chat row |
 
 ## Declined
 
