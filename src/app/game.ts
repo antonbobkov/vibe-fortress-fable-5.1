@@ -400,6 +400,8 @@ export class Game {
       registeredPanels: () => this.host.world.registrations.panels,
       announcements: () => this.host.world.registrations.announcements,
       now: () => Date.now(),
+      // A tick or a command: what the panels key their kept counts on (T-1258).
+      worldStamp: () => (this.host.started ? `${this.host.readers.calendar.tick}:${this.host.commandCount}` : ''),
       quickSave: () => void this.quickSave(),
       quickLoad: () => void this.quickLoad(),
       toggleMusic: () => this.toggleMusic(),
@@ -1323,7 +1325,7 @@ export class Game {
   private async refreshListing(): Promise<void> {
     if (this.saves === null) return;
     const rows = await this.saves.list();
-    this.listing = rows.map((row): SaveListing => listingOf(row.id, row.header));
+    this.listing = rows.map((row): SaveListing => listingOf(row.id, row.header, row.writtenAt));
     if (this.top() instanceof LoadScreen) this.render();
   }
 
@@ -1417,7 +1419,7 @@ export class Game {
     return id;
   }
 
-  /** `Continue`: loads the newest save that is not a final one (an ended fortress's view-only save). */
+  /** `Continue`: loads the save written last that is not a final one (an ended fortress's view-only save). */
   async continueNewest(): Promise<void> {
     if (this.saves === null) return;
     const newest = newestPlayable(await this.saves.list());
@@ -2720,9 +2722,10 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
 }
 
 /** The Load screen row of a stored save's header. */
-export function listingOf(id: string, header: SaveHeader): SaveListing {
+export function listingOf(id: string, header: SaveHeader, writtenAt?: number): SaveListing {
   return {
     id,
+    ...(writtenAt === undefined ? {} : { writtenAt }),
     kind: header.kind,
     fortress: header.fortress,
     tick: header.calendar.tick,
@@ -2747,12 +2750,27 @@ function endOf(reason: EndReason): SaveEnd {
   return reason.kind === 'all_dead' ? 'fell' : reason.kind;
 }
 
-/** The save `Continue` loads: the newest by tick that is not a final save, or null when there is none. */
-export function newestPlayable<T extends { readonly header: SaveHeader }>(saves: readonly T[]): T | null {
+/**
+ * Whether save `a` was written after save `b` (24 § Main menu, Continue): by the time each was
+ * written; a save whose time is not known (a record older than the time's keeping) counts as written
+ * before any whose time is. Between two of the same time, or neither known, the later game tick, then
+ * the larger id.
+ */
+export function writtenAfter(a: { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number },
+  b: { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number }): boolean {
+  const at = a.writtenAt ?? -1;
+  const bt = b.writtenAt ?? -1;
+  if (at !== bt) return at > bt;
+  if (a.header.calendar.tick !== b.header.calendar.tick) return a.header.calendar.tick > b.header.calendar.tick;
+  return a.id > b.id;
+}
+
+/** The save `Continue` loads: the one written last that is not a final save, or null when there is none. */
+export function newestPlayable<T extends { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number }>(saves: readonly T[]): T | null {
   let newest: T | null = null;
   for (const save of saves) {
     if (save.header.kind === 'final') continue;
-    if (newest === null || save.header.calendar.tick > newest.header.calendar.tick) newest = save;
+    if (newest === null || writtenAfter(save, newest)) newest = save;
   }
   return newest;
 }

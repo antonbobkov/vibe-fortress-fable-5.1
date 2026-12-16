@@ -36,6 +36,27 @@ export interface SaveListing {
   readonly end?: 'fell' | 'retired' | 'abandoned';
   /** Set when the header could not be read; the save cannot be loaded. */
   readonly unreadable?: string;
+  /** When the save was written, unix ms; absent when its record does not say (`persistence.md` § Storage). */
+  readonly writtenAt?: number;
+}
+
+/**
+ * The Load screen's order inside a group, the save written last first, as `Continue` picks it
+ * (24 § Main menu): by the time written, a save whose time is not known after those whose time is,
+ * then the later game tick, then the larger id.
+ */
+export function newestFirst(a: SaveListing, b: SaveListing): number {
+  const at = a.writtenAt ?? -1;
+  const bt = b.writtenAt ?? -1;
+  if (at !== bt) return bt - at;
+  return b.tick - a.tick || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+}
+
+/** When a save was written, as its Load row says it: "2026-12-16 14:32:05", in the player's own time zone. */
+export function writtenText(unixMs: number): string {
+  const d = new Date(unixMs);
+  const two = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
 }
 
 export interface LoadHost {
@@ -233,12 +254,12 @@ export class LoadScreen implements Screen, ScreenPictures {
     private readonly strings: Strings,
   ) {}
 
-  /** The saves in drawing order: by group, newest first inside a group. */
+  /** The saves in drawing order: by group, the save written last first inside a group. */
   ordered(): SaveListing[] {
     const all = this.host.saves();
     const out: SaveListing[] = [];
     for (const g of GROUPS) {
-      out.push(...all.filter((s) => s.kind === g.kind).sort((a, b) => b.tick - a.tick || (a.id < b.id ? 1 : -1)));
+      out.push(...all.filter((s) => s.kind === g.kind).sort(newestFirst));
     }
     return out;
   }
@@ -251,7 +272,8 @@ export class LoadScreen implements Screen, ScreenPictures {
   }
 
   /**
-   * "Emberhall · Day 12 of Summer, Year 2 · 23 dwarves · 18,450 ☼"; a final save says how its
+   * "Emberhall · Day 12 of Summer, Year 2 · 23 dwarves · 18,450 ☼ · saved 2026-12-16 14:32:05" (the
+   * time written, where the store knows it); a final save says how its
    * fortress ended and that it is a view-only record: "Coldvein Hold · fell in Year 4 (view only)".
    */
   line(s: SaveListing): string {
@@ -260,7 +282,9 @@ export class LoadScreen implements Screen, ScreenPictures {
     if (s.kind === 'final') return `${s.fortress}${testing} · ${this.strings.get(`ui.load.end.${s.end ?? (s.population === 0 ? 'fell' : 'retired')}`, { year: yearOf(s.tick) })}`;
     const date = s.kind === 'auto' ? formatDate(s.tick).replace(/^Day \d+ of /, '') : formatDate(s.tick);
     const auto = s.kind === 'auto' ? ` ${this.strings.get('ui.load.auto_mark')}` : '';
-    return `${s.fortress}${testing} · ${date}${auto} · ${this.strings.get('ui.load.dwarves', { n: s.population })} · ${s.wealth.toLocaleString('en-US')} ☼`;
+    // When it was written, so saves of the same day (or the same tick) can be told apart.
+    const written = s.writtenAt === undefined ? '' : ` · ${this.strings.get('ui.load.saved_at', { when: writtenText(s.writtenAt) })}`;
+    return `${s.fortress}${testing} · ${date}${auto} · ${this.strings.get('ui.load.dwarves', { n: s.population })} · ${s.wealth.toLocaleString('en-US')} ☼${written}`;
   }
 
   draw(surface: Surface): void {

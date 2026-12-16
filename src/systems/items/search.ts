@@ -432,11 +432,21 @@ export class ItemSearch {
   /** Units of matching items of any state (the `no_tool` shim of D-070 asks whether any exist). */
   countAll(filter: ItemFilter): number {
     const core = this.host.core;
+    if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return 0;
     let n = 0;
-    for (const id of this.host.entities.with(C.Item)) {
-      const it = core.item(id);
-      if ((it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+    const count = (id: EntityId): void => {
+      const it = core.get(id);
+      if (it === undefined || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) return;
       if (matches(core, id, it, filter)) n += it.count;
+    };
+    // As countAvailable: one item, or the items of the types the filter can match, not every item
+    // of the fortress (the Orders panel counts the units at the depot and reserved for each order).
+    if (filter.itemId !== undefined) count(filter.itemId);
+    else if (filter.type !== undefined || filter.types !== undefined || filter.category !== undefined || filter.tag !== undefined
+      || filter.edible !== undefined || filter.drinkable !== undefined || filter.emptyContainer !== undefined) {
+      core.forEachOfTypes(this.candidateTypes(filter), count);
+    } else {
+      for (const id of this.host.entities.with(C.Item)) count(id);
     }
     return n;
   }

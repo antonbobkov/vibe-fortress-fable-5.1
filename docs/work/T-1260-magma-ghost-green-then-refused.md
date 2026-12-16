@@ -23,3 +23,16 @@ A player has to guess that `[x]` must be pressed until a magma-safe stone shows 
 
 - A unit test: `buildings.ghost('magma_smelter', …)` over magma with material 0 returns the `not_magma_safe` reason.
 - An e2e or UI test: the ghost is red over magma with "any" and green with brick.
+
+## Decision
+
+All three, as one: the ghost tells the truth, the tool starts on a safe stone, and the line says which are safe.
+
+- **The ghost runs the magma-safe check with the material the click would send.** `buildings.ghost` takes the material (`material?`, 0 for none chosen: "any" and blocks name none). Over or beside magma the ghost is red with "that material is not magma-safe" while the choice is "any", blocks or a material that melts below magma's heat. Without a material the check is left out, as before, for callers that place nothing (the tomb's coffin search, a refused command's rule text).
+- **A magma workshop's material choice starts on the magma-safe material most in stock** (the first safe one in the cycle's order), or stays on "any" when none is. `x` still cycles every material, safe or not.
+- **A line under the material, for magma workshops only:** "magma-safe" (value colour), or in the alert colour "not magma-safe: [x] for slate or brick" (up to `BUILD_MAGMA_NAMED` = 3 safe materials in stock), or "no magma-safe material in stock". A click on it cycles the material. Other buildings near magma (a door, a floor) get the red ghost and its reason, but no line: a line on every stone building's material would be noise everywhere but beside magma.
+- The line wraps to a second row under its first when the names do not fit the build panel (graphics' panel is narrower than glyphs').
+
+## Progress
+
+- 2026-12-16: done. Ghost, start and line in place; `test/unit/ui/t1260-magma-ghost.test.ts`. Looked at 1920×1080 in graphics then glyphs (`out/t-pt17-ui-shots/t1260-*`): before, the smelter ghost beside a magma pool was green on "any"; now it starts on slate with a green ghost and "magma-safe", and on "any" it is red with the reason in the status row and "not magma-safe: [x] for slate or brick".

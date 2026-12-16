@@ -1285,8 +1285,29 @@ export class OrdersPanel {
 
   // ---------- status ----------
 
+  /**
+   * Each order's status as last worked out, while the world's stamp holds ({@link PanelContext.worldStamp}):
+   * a frame asks for an order's status for its row, its colour, its card and the Jobs panel's waiting
+   * rows, and each asking counted the stock again (T-1258).
+   */
+  private statusMemo: { readonly readers: PanelContext['readers']; readonly stamp: string; readonly byOrder: Map<string, OrderStatus> } | null = null;
+
   /** What an order is doing now (D-U5: "waiting for stone (0)", "no carpenter's workshop", "in progress", "done"). */
   status(ctx: PanelContext, row: OrderRow): OrderStatus {
+    const stamp = ctx.worldStamp?.();
+    if (stamp === undefined || row.kind === 'done') return this.statusNow(ctx, row);
+    if (this.statusMemo?.readers !== ctx.readers || this.statusMemo.stamp !== stamp) this.statusMemo = { readers: ctx.readers, stamp, byOrder: new Map() };
+    const { workshopId, index, order } = row.entry;
+    const key = `${workshopId}:${index}:${order.recipe}:${order.mode}:${order.remaining}:${order.threshold}:${order.materialFilter ?? ''}`;
+    let status = this.statusMemo.byOrder.get(key);
+    if (status === undefined) {
+      status = this.statusNow(ctx, row);
+      this.statusMemo.byOrder.set(key, status);
+    }
+    return status;
+  }
+
+  private statusNow(ctx: PanelContext, row: OrderRow): OrderStatus {
     const s = ctx.strings;
     const reader = this.reader(ctx);
     const plain = (kind: OrderStatus['kind'], long?: string): OrderStatus => ({ kind, short: s.get(`ui.orders.status.${kind}`), long: long ?? s.get(`ui.orders.long.${kind}`) });

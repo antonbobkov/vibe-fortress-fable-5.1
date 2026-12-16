@@ -19,8 +19,9 @@ import { buildTicksOf, inputsOf, LAMP_BUILDING, LAMP_MATERIAL, mayBeOfBlocks, on
 import type { StudyRow, StudyView, WorkshopsReader } from '@systems/workshops';
 import type { Registry } from '@core/registry';
 import { workshopHasWork } from '@core/workshop-use';
+import { BUILD_MAGMA_NAMED } from '../constants';
 import { acceleratorLabel } from '../keymap';
-import { alternativesName, blockedText, buildingName, capitalize, itemName, sourceOf, waitingFor, wrapHang, wrapText } from '../messages';
+import { alternativesName, blockedText, buildingName, capitalize, itemName, listText, sourceOf, waitingFor, wrapHang, wrapText } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { drawnCols, label, separator, type ListState } from '../widgets';
@@ -146,6 +147,14 @@ export interface BuildStudy {
 /** The material choice "blocks": a workshop of blocks in place of its logs (14 § Placement, Workshops of stone). */
 export const OF_BLOCKS = -1;
 
+/** The rows a magma workshop's line under its material wraps over at most. */
+const MAGMA_NOTE_ROWS = 2;
+
+/** Whether a material choice is magma-safe (05: it melts above magma's heat); "any" and "blocks" name no material, so are not. */
+export function magmaSafeChoice(registry: Registry, material: number): boolean {
+  return material > 0 && registry.table<{ readonly id: string; readonly magmaSafe?: boolean }>('materials').byIndex(material)?.magmaSafe === true;
+}
+
 export interface MaterialChoice {
   /** 0: any; {@link OF_BLOCKS}: of blocks. */
   readonly material: number;
@@ -188,6 +197,11 @@ export class BuildTool {
   height = 1;
   /** Index into {@link materials}; 0 is "any". */
   materialIndex = 0;
+  /**
+   * Whether this row's material choice has started: a magma workshop starts on the first magma-safe
+   * material in stock (14 § Player-facing behavior), the first time its materials are read.
+   */
+  private materialStarted = false;
   priority = PRIORITY_DEFAULT;
   /** A drag in progress for a type placed one per tile (D-U6): its corners. */
   anchor: TilePoint | null = null;
@@ -275,6 +289,7 @@ export class BuildTool {
     this.width = 1;
     this.height = 1;
     this.materialIndex = 0;
+    this.materialStarted = false;
   }
 
   /** A category accelerator; returns whether it chose one. */
@@ -490,6 +505,19 @@ export class BuildTool {
    * most first; then, for a workshop that may be built of blocks, "blocks" with the stone blocks available.
    */
   materials(ctx: PanelContext): MaterialChoice[] {
+    const out = this.materialChoices(ctx);
+    if (!this.materialStarted) {
+      this.materialStarted = true;
+      // 14 § Player-facing behavior: a magma workshop's choice starts on a magma-safe material in stock.
+      if (this.current(ctx)?.tags.includes('magma') === true && this.materialIndex === 0) {
+        const at = out.findIndex((c) => (c.count > 0 || ctx.playground !== undefined) && magmaSafeChoice(ctx.registry, c.material));
+        if (at > 0) this.materialIndex = at;
+      }
+    }
+    return out;
+  }
+
+  private materialChoices(ctx: PanelContext): MaterialChoice[] {
     const row = this.current(ctx);
     const it = items(ctx);
     // 24 § Playground: every material the playground offers, none of them stock.
@@ -522,6 +550,29 @@ export class BuildTool {
 
   material(ctx: PanelContext): number {
     return this.materials(ctx)[this.materialIndex]?.material ?? 0;
+  }
+
+  /** The material `PlaceBuilding` gets: the chosen one, or 0 for "any" and for blocks, which name none. */
+  private placedMaterial(ctx: PanelContext): number {
+    return Math.max(0, this.material(ctx));
+  }
+
+  /**
+   * A magma workshop's line under its material (14 § Player-facing behavior): "magma-safe", or "not
+   * magma-safe: [x] for slate or brick" naming those in stock, or "no magma-safe material in stock";
+   * null for any other type.
+   */
+  magmaNote(ctx: PanelContext): { readonly text: string; readonly safe: boolean } | null {
+    const row = this.current(ctx);
+    if (row === undefined || !row.tags.includes('magma')) return null;
+    const s = ctx.strings;
+    const mats = this.materials(ctx);
+    if (magmaSafeChoice(ctx.registry, this.material(ctx))) return { text: s.get('ui.build.magma_safe'), safe: true };
+    const names = ctx.registry.table<{ readonly id: string; readonly name: string }>('materials');
+    const safe = mats.filter((c) => (c.count > 0 || ctx.playground !== undefined) && magmaSafeChoice(ctx.registry, c.material))
+      .map((c) => names.byIndex(c.material)?.name ?? '').filter((name) => name !== '');
+    if (safe.length === 0) return { text: s.get('ui.build.magma_none'), safe: false };
+    return { text: s.get('ui.build.magma_pick', { materials: listText(s, safe.slice(0, BUILD_MAGMA_NAMED), 'or') }), safe: false };
   }
 
   /** The command's `materialChoice`: a material index (0: any), or `'blocks'`. */
@@ -564,7 +615,7 @@ export class BuildTool {
     if (row === undefined || b === null) return null;
     if (origin === null) return { tiles: [], bad: [], clears: [], fells: [], reason: 'out_of_bounds', rule: '' };
     return b.ghost(row.id, origin, this.orientation, row.footprint.variable === undefined ? undefined : this.width,
-      row.footprint.variable === undefined ? undefined : this.height);
+      row.footprint.variable === undefined ? undefined : this.height, undefined, this.placedMaterial(ctx));
   }
 
   /** The `PlaceBuilding` for a point, or null with nothing to place. */
@@ -595,7 +646,7 @@ export class BuildTool {
     if (row === undefined || reader === null) return { ok, blocked, rules: [] };
     const failed = new Map<TileIndex, string>();
     for (const tile of rectTiles(ctx.readers.map, a, b)) {
-      const text = blockedText(ctx, row.id, reader.ghost(row.id, tile, this.orientation));
+      const text = blockedText(ctx, row.id, reader.ghost(row.id, tile, this.orientation, undefined, undefined, undefined, this.placedMaterial(ctx)));
       if (text === null) ok.push(tile);
       else failed.set(tile, text);
     }
@@ -607,7 +658,7 @@ export class BuildTool {
       for (let k = 0; k < ok.length && failed.size > 0; k += 1) {
         const from = ok[k] as TileIndex;
         for (const next of [from - w, from + 1, from + w, from - 1]) {
-          if (!failed.has(next) || blockedText(ctx, row.id, reader.ghost(row.id, next, this.orientation, undefined, undefined, planned)) !== null) continue;
+          if (!failed.has(next) || blockedText(ctx, row.id, reader.ghost(row.id, next, this.orientation, undefined, undefined, planned, this.placedMaterial(ctx))) !== null) continue;
           failed.delete(next);
           planned.add(next);
           ok.push(next);
@@ -868,6 +919,16 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   label(s, rect.col + 1, row, strings.get(ctx.playground === undefined ? 'ui.build.material' : 'ui.build.material_free', { material: matName, n: choice?.count ?? 0 }), { width: rect.cols - 2 });
   s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => tool.cycleMaterial(ctx));
   row += 1;
+  // A magma workshop says whether the material is magma-safe, and which in stock are.
+  const magma = tool.magmaNote(ctx);
+  if (magma !== null) {
+    // It wraps, its later rows under its first: "not magma-safe: [x] for slate," / "limestone or brick".
+    for (const line of wrapText(magma.text, rect.cols - 4, MAGMA_NOTE_ROWS)) {
+      label(s, rect.col + 3, row, line, { fg: magma.safe ? t.value : t.alert, width: rect.cols - 4 });
+      s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => tool.cycleMaterial(ctx));
+      row += 1;
+    }
+  }
   const current = tool.current(ctx);
   if (current?.footprint.variable !== undefined) {
     label(s, rect.col + 1, row, strings.get('ui.build.size', { width: tool.width, height: tool.height }), { width: rect.cols - 2 });

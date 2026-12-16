@@ -150,6 +150,8 @@ export const HINT_FOOD_DAYS_PER_ITEM = 4;
 export const ROT_ALERT_DAYS = 3;
 /** Rows under the stocks tree for the selected row's usable line (`panels.md` § Stocks). */
 export const STOCKS_USE_ROWS = 2;
+/** The magma-safe materials in stock a magma workshop's material line names at most (14 § Player-facing behavior). */
+export const BUILD_MAGMA_NAMED = 3;
 /** The quality tier (12's common, the ordinary make) that a Stocks row does not name (`panels.md` § Stocks). */
 export const STOCKS_PLAIN_QUALITY = 1;
 
