@@ -104,8 +104,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WorkOrderSkipped` | `workshopId, recipeId, input` | 12 (an order skipped as out of reach, once until an order of its kind starts) | ui |
 | `RecipeSpoiled` | `workshopId, dwarfId, recipeId` | 12 (a worker under a recipe's `spoilsUnder` skill spoiled the work: a burst rune's stone; inputs spent, nothing made) | ui |
 | `StudyAdvanced` | `studyId, workshopId, dwarfId, added, points` | 12 (a trial of a study done) | ui (none) |
-| `StudyCompleted` | `studyId, workshopId, dwarfId, opens, workshopType` | 12 (a study reached its size; `opens` `workshop` or `recipes`, `workshopType` the workshop it opens, else the one it was done at) | 15, ui |
-| `WorkshopBrought` | `workshopType, dwarfId, skill` | 12 (a dwarf of the fortress has a bringing craft at `CRAFT_KNOWN_LEVEL`) | ui |
+| `StudyCompleted` | `studyId, workshopId, dwarfId, opens, workshopType` | 12 (a study reached its size; `opens` `workshop` or `recipes`, `workshopType` the workshop it opens, else the one it was done at) | 15, 24 (legend), ui |
+| `WorkshopBrought` | `workshopType, dwarfId, skill` | 12 (a dwarf of the fortress has a bringing craft at `CRAFT_KNOWN_LEVEL`) | 24 (legend), ui |
 | `ItemCreated` | `id, itemType, material, count` | 13 | 11, 12, 16, 17 |
 | `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 11, 12, 15 |
 | `ItemMerged` | `id, into, count` | 13 (`items.merge`: stack `id` joined stack `into` and is gone, with no `ItemDestroyed`) | 11, ui |

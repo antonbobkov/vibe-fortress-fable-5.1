@@ -2638,5 +2638,13 @@
   {
     "table": "hints",
     "id": "hint_butcher_unknown"
+  },
+  {
+    "table": "milestones",
+    "id": "m_study"
+  },
+  {
+    "table": "milestones",
+    "id": "m_benches"
   }
 ]

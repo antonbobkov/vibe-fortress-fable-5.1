@@ -668,3 +668,5 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_study_done |
 | hints | hint_brought |
 | hints | hint_butcher_unknown |
+| milestones | m_study |
+| milestones | m_benches |
