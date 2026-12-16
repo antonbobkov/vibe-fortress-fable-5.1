@@ -72,9 +72,9 @@ describe('T-613 the world map shows where the cursor is and what its words mean'
     const screen = mapScreen();
     cursorOn(screen, 'temperate_forest');
     const text = screen.regionLines(200).join('\n');
-    const lacks = text.split('\n').find((l) => l.startsWith('This site lacks:')) ?? '';
-    expect(lacks).toMatch(/^This site lacks: salt crust\b/);
-    expect(lacks).not.toMatch(/(lacks: |, )salt\b(?! crust)/);
+    const lacks = text.split('\n').find((l) => l.startsWith('Scarce here (dear from caravans):')) ?? '';
+    expect(lacks).toMatch(/^Scarce here \(dear from caravans\): salt crust\b/);
+    expect(lacks).not.toMatch(/(caravans\): |, )salt\b(?! crust)/);
   });
 
   it('counts the sites that match, never an ocean or a glacier', () => {

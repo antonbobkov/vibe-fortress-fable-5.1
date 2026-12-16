@@ -22,8 +22,8 @@ function lists(world: WorldMap, region: number): { has: string; lacks: string } 
   const screen = new WorldMapScreen(world, { embark: () => {}, back: () => {} }, keymap, strings, new WorldMapCompositor(registry, palette), registry);
   screen.cursor = { x: region % world.size, y: Math.floor(region / world.size) };
   const text = screen.regionLines(400).join(' ').replace(/\s+/g, ' ');
-  const has = /This site has: (.*?)\. This site lacks:/.exec(text)?.[1] ?? '';
-  const lacks = /This site lacks: (.*?)\./.exec(text)?.[1] ?? '';
+  const has = /This site has: (.*?)\. Scarce here \(dear from caravans\):/.exec(text)?.[1] ?? '';
+  const lacks = /Scarce here \(dear from caravans\): (.*?)\./.exec(text)?.[1] ?? '';
   return { has, lacks };
 }
 

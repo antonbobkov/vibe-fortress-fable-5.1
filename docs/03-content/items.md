@@ -322,6 +322,16 @@ More than one of an item is named by its name with an `s`, and a name that alrea
 | `salve` | brimstone salve |
 | `rotten` | rotten food |
 
+## Names without a material
+
+An item is named by its material and its type ("clay load", "oak log"). Where the game names a type without a material (a recipe's or a building's input, a study's trial, what an order or a job waits for: "1 log or block", "no log or block"), the type's name is enough for most rows. The rows below need more, since their name alone does not say what the item is: a `soil_load` is a "load" of anything until its material is named.
+
+| id | bare | barePlural |
+|---|---|---|
+| `soil_load` | load of soil | loads of soil |
+
+So the kiln's study reads "A trial uses 1 load of soil or block", and an input that names its material keeps the material's name ("1 clay load").
+
 ## Wagon
 
 The wagon is a building (see [buildings-and-furniture.md](buildings-and-furniture.md)); it is not an item.

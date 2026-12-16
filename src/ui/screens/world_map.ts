@@ -393,7 +393,8 @@ export class WorldMapScreen implements Screen, ScreenPictures {
 
   /**
    * The summary's two rows after Wildlife (`02` § What a site has and lacks): "This site has:" and
-   * "This site lacks:", each its goods in table order, a good the map gets only by a roll "likely".
+   * "Scarce here (dear from caravans):", the lacks, each its goods in table order, a good the map
+   * gets only by a roll "likely".
    */
   signatureRows(site: SiteSummary): [string, string] {
     const s = this.strings;
@@ -404,7 +405,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     const list = (goods: readonly string[]): string => (goods.length > 0 ? goods.map(name).join(', ') : s.get('ui.site.none'));
     return [
       s.get('ui.site.has', { list: list(site.signature.has) }),
-      s.get('ui.site.lacks', { list: list(site.signature.lacks) }),
+      s.get('ui.site.scarce', { list: list(site.signature.lacks) }),
     ];
   }
 
@@ -440,9 +441,11 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     for (const [name, value] of this.siteRows(site)) {
       for (const t of wrapHang(`${name.padEnd(SITE_LABEL_COLS - 1)} ${value}`, width, SITE_LABEL_COLS)) text(t);
     }
-    const [has, lacks] = this.signatureRows(site);
+    // The scarce goods are dear, not missing (a site may have its stone under deep soil): the text
+    // colour, which leaves the alert colour to the missing essentials above.
+    const [has, scarce] = this.signatureRows(site);
     for (const t of wrapHang(has, width, 2)) text(t);
-    for (const t of wrapHang(lacks, width, 2)) text(t, 'alert');
+    for (const t of wrapHang(scarce, width, 2)) text(t);
     out.push({ text: '', fg: 'text' });
     out.push({ rating: 'ui.worldmap.wealth', value: r.wealth });
     out.push({ rating: 'ui.worldmap.peril', value: r.peril });

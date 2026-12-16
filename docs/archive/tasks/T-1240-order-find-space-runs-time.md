@@ -1,5 +1,7 @@
 # T-1240 — A space typed in Add order's Find runs time
 
+**Closed:** 2026-12-15, in c840beb5e.
+
 **Source:** play-test 14 (`reports/audits/2026-12-15-playtest-14.md`, finding 1) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -21,3 +23,10 @@ The Add order picker keeps its filter as "lower-case letters" (`src/ui/panels/or
 
 - A UI test: pause, open Orders, press `[n]`, type "brew drink". The filter is "brew drink", Brew drink is highlighted, and the game is still paused.
 - The same check for each `/filter:` field listed above.
+
+## Decision
+
+- A space in Add order's Find is typed: it matches a word break only, so "brew drink", "brew d", "ew dr" and "easy m" find their recipes; letters run together still match as before ("brewdrink"). Case, apostrophes and hyphens do not count ("mechanics w").
+- A space is typed one at a time and never first (a second one, or one in an empty filter, is swallowed); either way it never reaches the pause key.
+- The other `/` filters (Stocks, Jobs, Log, Units, Civilizations) already took a space as text; the test pins Stocks, Jobs, Log and Units. The embark's skill and supplies finds and the world filter run no time, and the Build list has no find field.
+- Spec: `ui-keymap-and-screens.md` § Orders, the Add order paragraph.

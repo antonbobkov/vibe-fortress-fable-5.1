@@ -133,6 +133,14 @@ export function exportItems() {
     const { id: itemId, name, ...rest } = item;
     byKey.set(iid, { id: itemId, name, plural: plain(row.plural), ...rest });
   }
+  // items.md § Names without a material: the rows whose name alone says too little ("load of soil").
+  for (const row of asObjects(findTable(tables, 'Names without a material', 'bare'))) {
+    const iid = plain(row.id);
+    const item = byKey.get(iid);
+    if (item === undefined) throw new Error(`items.md § Names without a material: unknown item ${iid}`);
+    const { id: itemId, name, plural, ...rest } = item;
+    byKey.set(iid, { id: itemId, name, plural, bare: plain(row.bare), barePlural: plain(row.barePlural), ...rest });
+  }
   return byId(Array.from(byKey.values()));
 }
 

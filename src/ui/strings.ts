@@ -405,7 +405,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.site.harmless': 'nothing dangerous',
   'ui.site.also': 'also {list}',
   'ui.site.has': 'This site has: {list}.',
-  'ui.site.lacks': 'This site lacks: {list}.',
+  'ui.site.scarce': 'Scarce here (dear from caravans): {list}.',
   'ui.site.likely': 'likely {good}',
   'ui.site.good.wood': 'wood',
   'ui.site.good.stone': 'stone',

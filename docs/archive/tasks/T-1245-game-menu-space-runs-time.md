@@ -1,5 +1,7 @@
 # T-1245 — After one `Esc` too many, `Space` does nothing in the game menu
 
+**Closed:** 2026-12-15, in c840beb5e.
+
 **Source:** play-test 14 (`reports/audits/2026-12-15-playtest-14.md`, finding 6; also noted in play-test 13) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -21,3 +23,9 @@ The commonest key after closing a panel, though, is `Space` to run the fortress,
 ## Tests
 
 A UI test: the fortress paused, `Esc` with nothing open opens the game menu, then `Space`. The menu is closed and the game runs.
+
+## Decision
+
+- The pause key and the speed keys (`Space`, `+`, `-`, however bound) work in the game menu the way a panel letter does. They close the menu, restore the speed it paused, and act as on the fortress screen. So `Space` runs a fortress that was paused when the menu opened, and pauses one that was running. That is what the player meant either way, and it is the panel letters' rule.
+- Not "always runs": a player at 4× who presses `Space` means to pause.
+- Spec: `ui-keymap-and-screens.md` § Game menu.

@@ -1,8 +1,8 @@
 /**
  * E2E `embark-site-goods` (T-550): on the world map, an alpine site's region panel says what the
- * site has and what it lacks, after the Wildlife row, the lacks in the alert colour
+ * site has and what is scarce there, after the Wildlife row, both in the text colour
  * (`02-systems/02-embark-and-loadout.md` § What a site has and lacks;
- * `ui-screens/menus-and-world.md` § World map). The lacks line is the list the merchants charge
+ * `ui-screens/menus-and-world.md` § World map). The scarce line is the list the merchants charge
  * the scarcity price for.
  */
 
@@ -41,18 +41,20 @@ test('embark-site-goods', async ({ page }) => {
   await expect.poll(() => textOf(page)).toContain('Alpine');
 
   // The two rows follow Wildlife; on a short window the panel scrolls to them.
-  if (!(await textOf(page)).includes('This site lacks:')) await page.keyboard.press('PageDown');
+  if (!(await textOf(page)).includes('Scarce here (dear from caravans):')) await page.keyboard.press('PageDown');
   const text = await textOf(page);
   expect(text).toContain('This site has: stone, lichen,');
-  expect(text).toContain('This site lacks: wood, soil, clay,');
+  // The label fills its row at 1280 x 800, so the list starts on the next: read the panel's rows as one line.
+  const panel = text.split('\n').map((line) => (line.split('│')[1] ?? '').trim()).join(' ').replace(/\s+/g, ' ');
+  expect(panel).toContain('Scarce here (dear from caravans): wood, soil, clay,');
   const rows = text.split('\n');
   const wildlife = rows.findIndex((line) => line.includes('Wildlife'));
   const has = rows.findIndex((line) => line.includes('This site has:'));
-  const lacks = rows.findIndex((line) => line.includes('This site lacks:'));
+  const lacks = rows.findIndex((line) => line.includes('Scarce here (dear from caravans):'));
   if (wildlife >= 0) expect(wildlife).toBeLessThan(has);
   expect(has).toBeLessThan(lacks);
 
-  // The lacks line is drawn in the alert colour, the has line in the text colour.
+  // The scarce line is drawn in the text colour, as the has line is; the alert colour is the missing essentials'.
   const colours = await page.evaluate(() => {
     const hook = (window as unknown as { __deepholm: Hook }).__deepholm;
     const cells = hook.cells();
@@ -62,10 +64,10 @@ test('embark-site-goods', async ({ page }) => {
       const col = (lines[row] ?? '').indexOf(needle);
       return cells.fg[row * cells.cols + col];
     };
-    return { has: at('This site has:'), lacks: at('This site lacks:'), alert: at('No surface soil') };
+    return { has: at('This site has:'), lacks: at('Scarce here (dear from caravans):'), alert: at('No surface soil') };
   });
-  expect(colours.lacks).not.toBe(colours.has);
-  if (colours.alert !== undefined) expect(colours.lacks).toBe(colours.alert);
+  expect(colours.lacks).toBe(colours.has);
+  if (colours.alert !== undefined) expect(colours.lacks).not.toBe(colours.alert);
 
   expect(await screenOf(page)).toBe('world_map');
   expect(errors).toEqual([]);

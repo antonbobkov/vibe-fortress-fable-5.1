@@ -4,7 +4,8 @@
  * save)") laid out as `ui-screens/fortress-screen.md` § Game menu draws it, with the fortress name
  * in the title row (T-M7-09). `Abandon fortress` (confirm) ends the fortress and
  * goes back to the world map of the same world for a new embark (T-672). Every row but Resume keeps
- * its letter on `Shift`, and a bare panel letter opens its panel (`ui-keymap-and-screens.md` § Game menu).
+ * its letter on `Shift`, and a bare panel letter opens its panel, as the pause and speed keys act on the
+ * fortress (`ui-keymap-and-screens.md` § Game menu).
  */
 import type { KeyPress } from '@platform/input';
 import { clickHit, type CellPointer, type Screen } from '../screen';
@@ -33,6 +34,11 @@ export interface GameMenuHost {
    * its panel, as on the fortress screen. Returns whether the letter did; absent: nothing does.
    */
   panelLetter?(press: KeyPress): boolean;
+  /**
+   * The pause key or a speed key (`Space`, `+`, `-`, however bound): closes the menu, restores the
+   * speed it paused, and acts as on the fortress screen. Returns whether the key is one; absent: none is.
+   */
+  timeKey?(press: KeyPress): boolean;
   viewOnly(): boolean;
   /** The clock of the three seconds a message stays up; absent in a bare test host. */
   now?(): number;
@@ -122,6 +128,8 @@ export class GameMenuScreen implements Screen {
     if (press.key === 'ArrowUp' || press.key === '↑') { this.selected = moveSelection(this.items(), this.selected, -1); return true; }
     if (press.key === 'ArrowDown' || press.key === '↓') { this.selected = moveSelection(this.items(), this.selected, 1); return true; }
     if (press.key === 'Enter') { this.choose(this.selected); return true; }
+    // After one `Esc` too many, `Space` runs the fortress (or pauses it) as it would have without the menu.
+    if (this.host.timeKey?.(press) === true) return true;
     // The menu's own letters first; then a bare letter goes on to the panels (D-253).
     const letter = acceleratorOf(press, SHIFT_ONLY);
     const own = letter === '' ? undefined : this.items().find((row) => row.key === (SHIFT_ONLY.has(letter) ? `S-${letter}` : letter));

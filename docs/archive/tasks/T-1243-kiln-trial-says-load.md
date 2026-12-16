@@ -1,5 +1,7 @@
 # T-1243 — The kiln's study asks for "1 load or block"
 
+**Closed:** 2026-12-15, in c840beb5e.
+
 **Source:** play-test 14 (`reports/audits/2026-12-15-playtest-14.md`, finding 4) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -22,3 +24,9 @@ The mason's workshop panel lists the Kiln under To work out as "Kiln · no load 
 ## Tests
 
 A UI test: the mason's panel in a studying fortress. The Kiln's row reads "no load of soil or block", and its foot "A trial uses 1 load of soil or block". The same for a recipe that takes `soil_load` in the Add order picker.
+
+## Decision
+
+- A `soil_load` named without its material is a "load of soil" ("loads of soil"), from a new content table, `items.md` § Names without a material (fields `bare` and `barePlural`). Every place that names an item type without a material uses it (`itemName`): study rows and feet, the Build list, recipe needs, "no …" reasons and job waits. So the kiln reads "no load of soil or block" and "A trial uses 1 load of soil or block".
+- Not "clay or soil load": any soil load does for the kiln's study, so "load of soil" is the true name. A load with its material is unchanged ("clay load").
+- Spec: `items.md` § Names without a material; `workshops-and-recipes.md` § Studies (how a trial is named); `content-rows.md` (the two fields).
