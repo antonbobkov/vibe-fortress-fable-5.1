@@ -18,6 +18,7 @@ import { C } from '@core/components';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader, JobsSystem } from '@systems/jobs';
+import type { TerrainReader } from '@systems/terrain';
 import { note } from './three_years_measurements';
 import type { TestWorld } from './test-world';
 
@@ -25,6 +26,7 @@ interface GateJournalState {
   cx: number;
   cy: number;
   z: number;
+  hallZ?: number;
   gateWallLostTick: number;
   gateDoorBrokenTick?: number;
   gateDoorId: number;
@@ -122,8 +124,33 @@ export function journalGate(w: TestWorld, state: GateJournalState): void {
       else { could += 1; if (board.workerOf(wid).jobId === 0) idleCould += 1; }
     }
     const stands = board.standTiles(job).map((t: TileIndex) => `${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)}`);
+    // T-1247: where the workers stand (walker region and forbidden pocket) against the stands, and the
+    // forbidden tiles of the shaft's 7 by 7 from the gate down to the halls; once a day, with the first stall.
+    let where: Record<string, unknown> = {};
+    if (key === stale[0]?.key) {
+      const pathing = w.readers.pathing;
+      const terrain = w.readers.of<TerrainReader>('03');
+      const at = (t: TileIndex): string => `${pathing.labelOf(t, 'walker')}/${board.pocketOf(t)}`;
+      const regions: Record<string, number> = {};
+      for (const wid of workers as EntityId[]) {
+        const t = board.workerTile(wid);
+        const k = t < 0 ? 'none' : at(t);
+        regions[k] = (regions[k] ?? 0) + 1;
+      }
+      const forbidden: string[] = [];
+      for (let z = state.z; z >= (state.hallZ ?? state.z); z -= 1) {
+        for (let y = state.cy + 3; y <= state.cy + 9; y += 1) {
+          for (let x = state.cx + 3; x <= state.cx + 9; x += 1) {
+            const t = w.index(x, y, z);
+            if (w.map.validIndex(t) && terrain.isForbidden(t)) forbidden.push(`${x},${y},${z}`);
+          }
+        }
+      }
+      where = { regions, standsAt: board.standTiles(job).map((t: TileIndex) => at(t)), forbidden,
+        stairTop: at(w.index(state.cx + 6, state.cy + 6, state.z)), stairFoot: at(w.index(state.cx + 6, state.cy + 6, state.hallZ ?? state.z)) };
+    }
     note('three_years_gate_stall', { day, key, state: job.state, blocked: job.blockedReason, labor, priority: job.priority, workers: workers.length, idle, sheltered, threat, noStand, could, idleCould, stands,
-      alert: w.game.world.fortress.alert });
+      alert: w.game.world.fortress.alert, ...where });
   }
 }
 
