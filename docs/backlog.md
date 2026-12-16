@@ -12,7 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
-| T-1259 | [Cavern monsters never move, and a dig beside them stays "threatened" forever](work/T-1259-cavern-monsters-stand-still.md) | [play-test 17](../reports/audits/2026-12-16-playtest-17.md) | — | open |
 | T-1262 | [A full tomb says nothing, and the dead wait for a month](work/T-1262-full-tomb-says-nothing.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
 | T-1263 | [Mood's Helps lines miss the real cause: the Hearth alert and the stench](work/T-1263-mood-helps-miss-alert-and-stench.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
 | T-1264 | [In a grown hall everyone is friends with everyone](work/T-1264-everyone-is-friends.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |

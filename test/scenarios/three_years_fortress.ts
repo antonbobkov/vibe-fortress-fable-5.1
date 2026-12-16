@@ -4101,7 +4101,9 @@ export function lookBeforeAllClear(w: TestWorld, state: FortressState): boolean 
   const dogSpecies = w.game.registry.table('creatures').index('dog');
   const { since, held } = state.looking;
   let done = true;
-  for (const post of watch) {
+  // T-1259: the south door's post is made before the north door's when the north door is built later,
+  // and the list then has a hole where the north post goes (`keepGateWatch`): a hole holds no post.
+  for (const post of Object.values(watch)) {
     const squad = combat.squad(post.squadId);
     // A post whose tile nobody can stand on (a sapling grown into a tree there) is held by no one:
     // 16 refuses a station order on it (`bad_placement`).
@@ -4176,7 +4178,7 @@ function endLook(w: TestWorld, state: FortressState, found = false): void {
     }
   }
   setGateDoors(w, state, 'lock_on_alert', !found);
-  for (const post of state.watch ?? []) command(w, { type: 'SquadOrder', squadId: post.squadId, order: { kind: 'cancel' } });
+  for (const post of Object.values(state.watch ?? [])) command(w, { type: 'SquadOrder', squadId: post.squadId, order: { kind: 'cancel' } });
 }
 
 function keepGateWatch(w: TestWorld, state: FortressState, adults: readonly number[]): void {

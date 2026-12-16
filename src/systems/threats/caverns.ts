@@ -869,7 +869,9 @@ function findNearestWalkableTileInBand(
 }
 
 /**
- * Picks a random walkable tile within the cavern band.
+ * Picks a random walkable tile on the monster's level (in its cavern band) within ten tiles, of its own
+ * walkable region: one it can walk to (T-1259: a cavern broken into pockets made most picks unreachable).
+ * Not the tile it stands on; -1 when there is none (a pocket of one tile).
  */
 function pickRandomCavernTileInBand(
   myTile: TileIndex,
@@ -882,6 +884,7 @@ function pickRandomCavernTileInBand(
   const myX = map.xOf(myTile);
   const myY = map.yOf(myTile);
   const myZ = Math.max(band[0], Math.min(band[1], map.zOf(myTile)));
+  const label = pathing?.labelOf(myTile, 'walker') ?? 0;
 
   const candidates: TileIndex[] = [];
 
@@ -892,7 +895,7 @@ function pickRandomCavernTileInBand(
       if (!map.inBounds(x, y, myZ)) continue;
       const i = map.index(x, y, myZ);
       if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && !vaultFloor(map, i)) {
-        if (!pathing || pathing.passable(i, 'walker')) {
+        if (i !== myTile && (!pathing || (label !== 0 ? pathing.labelOf(i, 'walker') === label : pathing.passable(i, 'walker')))) {
           candidates.push(i);
         }
       }
@@ -1035,17 +1038,23 @@ export function stepCavernMonsters(
     }
 
     // 5. Inside cavern band -> wander
-    // "monsters wander their cavern"
+    // "monsters wander their cavern", within the walkable region they stand on
     // "monsters do not leave the band without a target"
     H.behaviorState = 'wander';
     if (isInsideBand) {
-      const walkTarget = ctx.world.services.movement?.walkTarget(m) ?? -1;
+      const movement = ctx.world.services.movement;
+      const walkTarget = movement?.walkTarget(m) ?? -1;
       const targetZ = walkTarget >= 0 ? map.zOf(walkTarget) : -1;
       if (walkTarget < 0 || targetZ < band[0] || targetZ > band[1]) {
         const wanderTile = pickRandomCavernTileInBand(myTile, band, ctx, rng);
         if (wanderTile >= 0) {
-          ctx.world.services.movement?.walkTo(m, wanderTile, 'wander', ctx);
+          movement?.walkTo(m, wanderTile, 'wander', ctx);
         }
+      } else {
+        // T-1259: the walk goes on each tick (`walkTo` follows the path); it was begun and never
+        // called again, so it stayed pending and the monster stood still for ever. Once it arrives
+        // or cannot, the walk is gone and the next tick picks another tile.
+        movement?.walkTo(m, walkTarget, 'wander', ctx);
       }
     }
   }
