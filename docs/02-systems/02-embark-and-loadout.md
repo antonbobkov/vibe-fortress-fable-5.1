@@ -41,8 +41,8 @@ For each of `EMBARK_DWARF_COUNT` dwarves, from the `embark.party` rng stream:
 |---|---|---|
 | `balanced` | 2 miners, 1 carpenter/woodcutter, 1 mason/builder, 1 farmer/brewer, 1 cook/herbalist, 1 medic/hunter | 2 picks, 1 axe, 1 iron spear, 1 crossbow, about twenty days of food and half a week of drink, seeds, 2 dogs, 1 cat |
 | `miners_guild` | 3 miners, 1 smelter/smith, 1 mason, 1 brewer, 1 farmer | 3 picks, more drink, an anvil, iron bars |
-| `farmstead` | 2 farmers, 1 herbalist, 1 cook, 1 brewer, 1 carpenter, 1 miner | Seeds of every kind, 2 cows, 4 chickens, 2 sheep, fewer tools |
-| `warband` | 2 soldiers (axe, shield), 1 crossbow hunter, 1 armorsmith, 1 miner, 1 farmer, 1 medic | Iron weapons and mail for two, bolts, 3 war dogs, less food |
+| `farmstead` | 2 farmers, 1 herbalist, 1 cook, 1 brewer, 1 carpenter, 1 miner | Seeds of every kind, 2 cows, 4 chickens, 2 sheep, 2 goats, 2 picks and 1 axe |
+| `warband` | 2 soldiers (axe, shield), 1 crossbow hunter, 1 armorsmith, 1 miner, 1 farmer, 1 medic | Iron axes, shields, leather caps and jerkins for two, a crossbow and bolts, an anvil for the armorsmith's forge, 2 picks, a war dog and a dog, plain food |
 
 A preset fills the party skills and the supply list to `EMBARK_BUDGET_BASE`; any extra peril budget stays unspent for the player. The embark screen opens with `balanced` applied, or, after the first embark, with the preset the last embark used (the testing preset when it was in testing mode), which is saved with the settings (T-672; `ui-screens/embark.md` § Presets menu).
 

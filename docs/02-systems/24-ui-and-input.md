@@ -186,7 +186,7 @@ A fortress dwarf’s `CreatureDied` announcement keeps danger severity, the reco
 
 Refusal text for each command whose handler returns `precondition_failed` names its specific cause; the generic precondition line is reserved for malformed commands. An undo that leaves working designations reports the number of unique batch tiles still designated after the command: "{n} designations kept: work has begun there".
 
-A missing-input workshop note names its type and ordinal and the missing input, once per workshop and reason until that workshop next completes a craft job. Its suppression ids are saved in UI state and cleared on completion, workshop removal or entering a new fortress; older UI sections default to empty. A seed shortage names the farm plot's ordinal.
+A missing-input workshop note names its type and ordinal and the missing input, once per workshop and reason until that workshop next completes a craft job. Its suppression ids are saved in UI state and cleared on completion, workshop removal or entering a new fortress; older UI sections default to empty. A seed shortage names the farm plot's ordinal, and while some of the plot's tiles are being planted it says how many are being planted and how many tiles wait (07 § Registrations).
 
 The first dangerous-species arrival in a fortress pauses the game once, as a first raid does (when the danger auto-pause setting is on), and never again for wildlife; the flag is saved with the hint flags in the UI state. Several dangerous animals of one species arriving together are one line with the count ("3 wolves have come to the valley.").
 

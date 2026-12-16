@@ -6,6 +6,7 @@
  * ```
  * plots (hourly): for each plot, species = settings.cropBySeason[season]
  *   for each tile with no crop and no job: a seed in stock → plant job, else PlotNeedsSeeds once
+ *   (with the plot's tiles being planted and those still waiting for a seed)
  * harvest: crops at stage 3 with `autoHarvest` (11) or a `harvest` designation
  *   a plot with `fertilize` on: one item tagged `fertilizer` as a second input while one is to be had
  * plant  onComplete: consume the delivered seed (and fertilizer), create the Crop at stage 0, CropPlanted
@@ -69,8 +70,11 @@ export interface PlantsProducerHost {
   plantCrop(ctx: TickContext, tile: TileIndex, plant: number, zoneId: EntityId, fertilized?: boolean, strong?: boolean): EntityId;
   /** Remove a crop entity (no event). */
   removeCrop(id: EntityId): void;
-  /** `PlotNeedsSeeds` once per plot per season. */
-  announceNeedsSeeds(ctx: TickContext, zoneId: EntityId, plant: number): void;
+  /**
+   * `PlotNeedsSeeds` once per plot per season: `planting` of the plot's tiles have a `plant` job (a seed found for
+   * each), `waiting` found none.
+   */
+  announceNeedsSeeds(ctx: TickContext, zoneId: EntityId, plant: number, planting: number, waiting: number): void;
   /** `07` § Ash: a wyrmtongue harvest renews its tile's ash. */
   renewAsh(tile: TileIndex, tick: number): void;
 }
@@ -183,7 +187,9 @@ export class PlantsProducer implements JobProducer {
       if (plant === 0) continue;
       const filter = this.seedFilter(plant);
       let available = items === null ? 0 : items.countAvailable(filter);
-      let short = false;
+      // `07` § Farm plots: the plot's tiles with a `plant` job, and those left without a seed.
+      let planting = 0;
+      let waiting = 0;
       const ashOnly = this.facts.ashOnly(plant);
       const fertilize = fertilizeOf(zone.settings);
       for (const tile of zone.tiles) {
@@ -193,16 +199,18 @@ export class PlantsProducer implements JobProducer {
         const key = plantKey(tile);
         if (sink.exists(key)) {
           available -= 1;
+          planting += 1;
           continue;
         }
         if (available <= 0) {
-          short = true;
+          waiting += 1;
           continue;
         }
         available -= 1;
         // `07` § Fertilizer: a second input while fertilizer is to be had; without it otherwise.
         const fertilized = fertilize && this.fertilizer() > 0;
         if (fertilized) this.fertilizerLeft = this.fertilizer() - 1;
+        planting += 1;
         sink.create(key, {
           type: 'plant',
           target: { kind: 'tile', ref: tile },
@@ -211,7 +219,7 @@ export class PlantsProducer implements JobProducer {
           data: { species: plant, zone: zoneId, deliveryTile: tile },
         });
       }
-      if (short) this.host.announceNeedsSeeds(ctx, zoneId, plant);
+      if (waiting > 0) this.host.announceNeedsSeeds(ctx, zoneId, plant, planting, waiting);
     }
   }
 

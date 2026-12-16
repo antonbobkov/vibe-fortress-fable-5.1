@@ -17,7 +17,10 @@ import { cmd, fortressDwarves, pathWorld, playUntil, surfaceZ, wagon, zoneRect }
 
 describe('T-500 the Warband hunts while its axe dwarves are in a squad', () => {
   it('the hunt goes to a dwarf with a free hand, who shoots; no soldier holds the crossbow', () => {
-    const w = pathWorld('pp-defence', { preset: 'warband' }, { traits: [] });
+    // A huntable animal must come within ten days, which only some timelines give: on seeds 'pp-defence'
+    // to 'pp-defence-7' one in eight does, on master 'pp-defence' and since T-1250's Warband (an anvil and a
+    // second pick, copper bolts, caps for helms, plain food for meals) 'pp-defence-5'.
+    const w = pathWorld('pp-defence-5', { preset: 'warband' }, { traits: [] });
     const ent = w.game.world.entities;
     const items = w.readers.of<ItemsReader>('13');
     const dwarves = w.readers.of<DwarvesReader>('10');

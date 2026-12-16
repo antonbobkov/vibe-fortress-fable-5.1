@@ -340,6 +340,10 @@
         "count": 1
       },
       {
+        "entry": "e_pick_copper",
+        "count": 1
+      },
+      {
         "entry": "e_axe_iron",
         "count": 1
       },
@@ -365,10 +369,6 @@
       },
       {
         "entry": "e_dimcaps",
-        "count": 1
-      },
-      {
-        "entry": "e_cheese",
         "count": 1
       },
       {
@@ -445,7 +445,7 @@
       },
       {
         "entry": "e_bag",
-        "count": 3
+        "count": 2
       },
       {
         "entry": "e_cloth",
@@ -781,7 +781,7 @@
         "count": 2
       },
       {
-        "entry": "e_helm_iron",
+        "entry": "e_cap",
         "count": 2
       },
       {
@@ -797,7 +797,7 @@
         "count": 1
       },
       {
-        "entry": "e_bolts_iron",
+        "entry": "e_bolts_copper",
         "count": 1
       },
       {
@@ -809,7 +809,11 @@
         "count": 1
       },
       {
-        "entry": "e_meals",
+        "entry": "e_pick_copper",
+        "count": 1
+      },
+      {
+        "entry": "e_anvil",
         "count": 1
       },
       {
@@ -818,6 +822,10 @@
       },
       {
         "entry": "e_turnips",
+        "count": 2
+      },
+      {
+        "entry": "e_cabbages",
         "count": 1
       },
       {
@@ -834,7 +842,11 @@
       },
       {
         "entry": "e_war_dog",
-        "count": 2
+        "count": 1
+      },
+      {
+        "entry": "e_dog",
+        "count": 1
       },
       {
         "entry": "e_cloth",

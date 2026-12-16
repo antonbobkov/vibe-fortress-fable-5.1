@@ -51,7 +51,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SnowCoverChanged` | `chunks[]` | 06 | 05, 23 |
 | `SeasonEffectsChanged` | `season` | 06 | 07, 18 |
 | `CropPlanted` / `CropHarvested` / `CropDied` | `tile, species[, count, farmerId]` / `tile, reason` | 07 | 15 (harvest), ui |
-| `PlotNeedsSeeds` | `zoneId, species` | 07 | ui |
+| `PlotNeedsSeeds` | `zoneId, species, planting, waiting` | 07 | ui |
 | `SaplingGrew` / `ShrubRegrown` / `GrassRegrown` | `tile[, species]` / `tiles[]` | 07 | 23 |
 | `AnimalSpawned` / `AnimalBorn` / `AnimalLeft` | `id, species` | 08 | 09, 18 (counts), ui |
 | `AnimalStarving` | `id` | 08 | ui |

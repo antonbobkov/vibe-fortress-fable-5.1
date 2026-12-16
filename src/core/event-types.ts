@@ -296,7 +296,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   CropPlanted: "tile, species[, count, farmerId] / tile, reason",
   CropHarvested: "tile, species[, count, farmerId] / tile, reason",
   CropDied: "tile, species[, count, farmerId] / tile, reason",
-  PlotNeedsSeeds: "zoneId, species",
+  PlotNeedsSeeds: "zoneId, species, planting, waiting",
   SaplingGrew: "tile[, species] / tiles[]",
   ShrubRegrown: "tile[, species] / tiles[]",
   GrassRegrown: "tile[, species] / tiles[]",

@@ -165,7 +165,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
       plots: () => this.plotIndex,
       plantCrop: (c, tile, plant, zoneId, fertilized, strong) => this.plantCrop(c, tile, plant, zoneId, fertilized, strong),
       removeCrop: (id) => this.removeCrop(id),
-      announceNeedsSeeds: (c, zoneId, plant) => this.announceNeedsSeeds(c, zoneId, plant),
+      announceNeedsSeeds: (c, zoneId, plant, planting, waiting) => this.announceNeedsSeeds(c, zoneId, plant, planting, waiting),
       renewAsh: (tile, tick) => this.renewAsh(tile, tick),
     });
     this.readerRef = this.makeReader();
@@ -446,12 +446,12 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
     ctx.emit({ type: 'CropDied', tile, species: this.facts.row(crop.plant)?.id ?? '', reason });
   }
 
-  /** "the plot is marked `needsSeeds` once per season with a note". */
-  announceNeedsSeeds(ctx: TickContext, zoneId: EntityId, plant: number): void {
+  /** "the plot is marked `needsSeeds` once per season with a note", which counts its tiles being planted and those waiting. */
+  announceNeedsSeeds(ctx: TickContext, zoneId: EntityId, plant: number, planting: number, waiting: number): void {
     const season = ctx.readers.calendar.season;
     if (this.needsSeedsAnnounced.get(zoneId) === season) return;
     this.needsSeedsAnnounced.set(zoneId, season);
-    ctx.emit({ type: 'PlotNeedsSeeds', zoneId, species: this.facts.row(plant)?.id ?? '' });
+    ctx.emit({ type: 'PlotNeedsSeeds', zoneId, species: this.facts.row(plant)?.id ?? '', planting, waiting });
   }
 
   // ---------- plots ----------
