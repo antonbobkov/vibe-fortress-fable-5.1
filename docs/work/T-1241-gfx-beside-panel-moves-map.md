@@ -1,6 +1,6 @@
 # T-1241 — In graphics mode a workshop panel or the Build list throws the map 290 px left
 
-**Source:** play-test 14 (`reports/audits/2026-12-15-playtest-14.md`, finding 2) · **Size:** M · **Needs:** — · **Status:** open (look: mock-ups first)
+**Source:** play-test 14 (`reports/audits/2026-12-15-playtest-14.md`, finding 2) · **Size:** M · **Needs:** — · **Status:** open (look: mock-ups done, A built)
 
 ## Why
 
@@ -61,4 +61,6 @@ What they measured: the wagon at x 896 moves to 608 as a workshop's panel or Bui
 
 ## Progress
 
-2026-12-16 (branch `t-1241-look`): built. `FortressScreen.fitOver` cuts a panel taller than `GUI_PANEL_OVER_SHARE` to the cap (or the share, with no corner boxes) when it scrolls and those rows are at least `GUI_PANEL_SCROLL_MIN_ROWS` (new, 32, `src/ui/constants.ts`). Spec: 24 § Fortress screen layout and Tuning constants, 23 § Graphical mode › Camera, `graphical-mode.md`, `panels.md`. Test: `test/unit/ui/graphical/t1241-tall-panel-over-map.test.ts`.
+2026-12-16 (branch `t-1241-look`): built. `FortressScreen.fitOver` cuts a panel taller than `GUI_PANEL_OVER_SHARE` to the cap (or the share, with no corner boxes) when it scrolls and those rows are at least `GUI_PANEL_SCROLL_MIN_ROWS` (new, 32, `src/ui/constants.ts`). Spec: 24 § Fortress screen layout and Tuning constants, 23 § Graphical mode › Camera, `graphical-mode.md`, `panels.md`. Tests: `test/unit/ui/graphical/t1241-tall-panel-over-map.test.ts` (fails without the change: the panels stood beside the map); a new picture golden `iso/gui-workshop-over` (the carpenter's panel laid over at 1920 × 1080); `t1222-panel-over-map.test.ts`'s Build list test now expects it laid over. No existing golden changed. Screenshots at 1920 × 1080: `out/t-1241-look-shots/mason-now-before.png`, `{mason,carpenter,build}-now-after.png` (before) and `{mason,carpenter,build}-built-after.png` (after).
+
+CI run 49718880963 green (e2e 64 passed). T-1241 closed.
