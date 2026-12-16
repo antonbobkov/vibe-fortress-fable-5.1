@@ -9,6 +9,10 @@
  * were built again, but the frame composer draws a frame again only in the cells that changed,
  * under one clip of several rectangles, and the raster canvas the game is drawn on in Node clipped
  * to the last of them alone; it clips to all of them, as a canvas does.
+ *
+ * T-1232: a box undone (`Ctrl+Z`) or cleared (`Del`) while paused is gone in the next frame too.
+ * (Play-test 13's chop boxes that "were not drawn" were drawn: a queued designation's blink hid
+ * them in its odd phase; `t944-overlays.test.ts` pins its outline kept in that phase.)
  */
 
 import { readFileSync } from 'node:fs';
@@ -45,8 +49,9 @@ function differing(a: Uint8Array, b: Uint8Array): number {
  * The map rect drawn before and after a box made with the keys while paused (Enter, a step of 10
  * east and south, Enter) on the Designate panel's Chop trees, and as a fresh map painter draws it.
  * `at` sets the view's centre and the cursor there first; without it they stand where they start.
+ * `then` are keys pressed, still paused, once the box is drawn (T-1232: an undo, a clearing box).
  */
-async function boxWhilePaused(at?: { x: number; y: number; z: number }): Promise<{ before: Uint8Array; shown: Uint8Array; fresh: Uint8Array; added: number }> {
+async function boxWhilePaused(at?: { x: number; y: number; z: number }, then: readonly string[] = []): Promise<{ before: Uint8Array; shown: Uint8Array; fresh: Uint8Array; added: number }> {
   const { game, cellPx } = await screenOfSave(blob, { registry, font, display: 'graphics' });
   const canvas = game.surface.canvas as RasterCanvas;
   const press = (spec: string): void => {
@@ -66,6 +71,11 @@ async function boxWhilePaused(at?: { x: number; y: number; z: number }): Promise
   const before = map();
   const designated = count();
   for (const k of ['Enter', 'S-→', 'S-↓', 'Enter']) press(k);
+  if (then.length > 0) {
+    game.centerOn(c.x, c.y, c.z, true);
+    renderSettled(game);
+    for (const k of then) press(k);
+  }
   expect(game.host.speed()).toBe(0);
   const added = count() - designated;
   game.centerOn(c.x, c.y, c.z, true);
@@ -95,6 +105,16 @@ describe('graphics play-test 5: designating while paused', () => {
     expect(differing(fresh, before)).toBeGreaterThan(0);
     expect(differing(shown, fresh)).toBe(0);
   }, 120_000);
+
+  it('T-1232: the box undone with Ctrl+Z while paused, and one cleared with Del, are gone in the next frame', async () => {
+    const undone = await boxWhilePaused({ x: 40, y: 25, z: 32 }, ['C-z']);
+    expect(undone.added).toBe(0);
+    expect(differing(undone.shown, undone.fresh)).toBe(0);
+    // A clearing box (`Del`) over the same tiles, from the corner the chop box ended on.
+    const cleared = await boxWhilePaused({ x: 40, y: 25, z: 32 }, ['Delete', 'Enter', 'S-←', 'S-↑', 'Enter']);
+    expect(cleared.added).toBe(0);
+    expect(differing(cleared.shown, cleared.fresh)).toBe(0);
+  }, 240_000);
 });
 
 describe('T-1207: the raster canvas clips to every rectangle of its path', () => {

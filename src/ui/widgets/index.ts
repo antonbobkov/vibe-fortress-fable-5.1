@@ -14,3 +14,4 @@ export * from './tree';
 export * from './toggle';
 export * from './table';
 export * from './marks';
+export * from './scrolled';

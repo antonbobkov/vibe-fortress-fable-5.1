@@ -13,11 +13,12 @@ import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import type { PlantsReader } from '@systems/plants';
 import { HAULER_WARNING_MIN_WORKERS, IDLE_HAULER_WARNING } from '@systems/jobs/constants';
+import { BUTCHER_ROT_LIMIT } from '@systems/foraging/constants';
 import type { WorkshopsReader } from '@systems/workshops';
 import type { UiState } from './ui-state';
 import type { AnnouncementLog } from './announcements';
 import { HINT_ALERT_REPEAT_DAYS, HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
-import { itemName, withArticle } from './messages';
+import { itemName, studyHostOf, withArticle } from './messages';
 import { raidArrival } from './raid-lines';
 import { foodAtHand } from './food-at-hand';
 import { starvingShutIn } from './shut-in';
@@ -104,6 +105,14 @@ export interface HintFacts {
   walkFood?: boolean;
   /** `hint_quality`: the first item of fine quality or better was made (shown on its `ItemCrafted`). */
   qualityMade?: boolean;
+  /** 12 § Studies: Build › Workshops was shown while some workshop is not known (the screen shows it at once). */
+  studyList?: boolean;
+  /** 12 § Studies: the fortress's first `StudyCompleted` (shown on its event). */
+  studyDone?: boolean;
+  /** 12 § Studies: the fortress's first `WorkshopBrought` (shown on its event). */
+  workshopBrought?: boolean;
+  /** 12 § Studies: a corpse that could be butchered lies on the map and the butcher's shop is not known. */
+  butcherUnknown?: boolean;
 }
 
 /** Each row is the predicate stated by its `03-content/ui-keymap-and-screens.md` content trigger. */
@@ -167,6 +176,10 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_quality': return f.qualityMade === true;
     case 'hint_walk_beds': return f.walkBeds === true;
     case 'hint_walk_food': return f.walkFood === true;
+    case 'hint_study': return f.studyList === true;
+    case 'hint_study_done': return f.studyDone === true;
+    case 'hint_brought': return f.workshopBrought === true;
+    case 'hint_butcher_unknown': return f.butcherUnknown === true;
     default: return false;
   }
 }
@@ -180,6 +193,19 @@ export function fuelShort(readers: ReaderSet, workshopId: number): boolean {
     return recipe !== undefined && reader.isRunnable(recipe.id, workshopId).reason === 'missing_input';
   });
 }
+
+/**
+ * 12 § Studies, 24 § Hints: the workshop types a hint's text names. In a fortress that studies, the
+ * hint adds, for each it has not worked out, where the hall works it out (`ui.hint.study_where`).
+ */
+export const HINT_WORKSHOPS: Readonly<Record<string, readonly string[]>> = {
+  hint_containers: ['clothier'],
+  hint_fuel: ['wood_furnace'],
+  hint_cage: ['kennel'],
+  hint_magma: ['forge'],
+  hint_glowcap: ['jeweler'],
+  hint_cap: ['runeforge'],
+};
 
 export class HintEngine {
   readonly registered: HintRow[] = [];
@@ -231,6 +257,9 @@ export class HintEngine {
       if (event.type === 'MoodTierChanged' && !this.ui.hintsShown.includes('hint_mood') && this.log.lines.some((line) => line.key?.startsWith(MISERABLE_KEY) === true)) {
         this.show('hint_mood', readers.calendar.tick);
       }
+      // 12 § Studies: the first study done, and the first workshop a dwarf brings, say how studies go.
+      if (event.type === 'StudyCompleted') this.show('hint_study_done', readers.calendar.tick);
+      if (event.type === 'WorkshopBrought') this.show('hint_brought', readers.calendar.tick);
       if (event.type === 'DayPassed' && readers.has('11')) {
         const jobs = readers.of<JobsReader>('11');
         if (jobs.wantsHaulingCount() > IDLE_HAULER_WARNING && jobs.workersWithLabor('hauling').length < HAULER_WARNING_MIN_WORKERS) {
@@ -425,9 +454,42 @@ export class HintEngine {
     return a !== undefined && a.faction === 'wild' && this.fortressDwarf(readers, defender);
   }
 
+  /**
+   * `hint_butcher_unknown`: the fortress studies and does not know the butcher's shop, and a corpse of
+   * a butcherable species, fresh enough to butcher (09 § Butchering), lies on the map.
+   */
+  private butcherUnknown(readers: ReaderSet): boolean {
+    if (this.ui.hintsShown.includes('hint_butcher_unknown') || !readers.has('12') || !readers.has('13')) return false;
+    const workshops = readers.of<WorkshopsReader>('12');
+    if (!workshops.studying() || workshops.knowsWorkshop('butcher')) return false;
+    const items = readers.of<ItemsReader>('13');
+    const species = this.registry.table<{ id: string; flags?: Readonly<Record<string, unknown>> }>('creatures');
+    return readers.entities.with(C.Corpse, C.Item).some((id) => {
+      const corpse = readers.entities.get(id, C.Corpse);
+      return corpse !== undefined && species.byIndex(corpse.species)?.flags?.['butcherable'] === true && items.rotStage(id) <= BUTCHER_ROT_LIMIT;
+    });
+  }
+
   private evaluate(readers: ReaderSet): void {
     const f = this.facts(readers);
-    for (const row of this.registered) if (hintPredicate(row.id, f)) this.show(row.id, readers.calendar.tick);
+    for (const row of this.registered) if (hintPredicate(row.id, f)) this.show(row.id, readers.calendar.tick, true, this.studyWhere(row, readers));
+  }
+
+  /**
+   * A hint's text with a sentence for each workshop it names ({@link HINT_WORKSHOPS}) that the fortress
+   * has not worked out: "The hall works out the clothier's shop at the carpenter's workshop before it
+   * can build one." Undefined (the row's own text) when there is none.
+   */
+  private studyWhere(row: HintRow, readers: ReaderSet): string | undefined {
+    const strings = this.log.strings;
+    const buildings = this.registry.table<{ id: string; name: string }>('buildings');
+    const notes = (HINT_WORKSHOPS[row.id] ?? []).flatMap((type) => {
+      const host = studyHostOf(this.registry, readers, type, strings);
+      if (host === null) return [];
+      const workshop = strings.get('ui.study.the', { name: (buildings.byId(type)?.name ?? type).toLowerCase() });
+      return [strings.get('ui.hint.study_where', { workshop, host })];
+    });
+    return notes.length === 0 ? undefined : [row.text, ...notes].join(' ');
   }
 
   /** True when a living fortress dwarf has the labor's bit set in its `Labors.enabled` bitset. */
@@ -530,6 +592,7 @@ export class HintEngine {
       cavernBreached: this.pending('hint_breach'),
       panelLetterShadowed: this.pending('hint_panel_letters'),
       pausedOrder: this.pending('hint_paused'),
+      butcherUnknown: this.butcherUnknown(readers),
       populationCapped: readers.has('10') && readers.has('21') &&
         readers.of<{ population(): number }>('10').population() >= readers.of<{ cap(): number }>('21').cap(),
     };

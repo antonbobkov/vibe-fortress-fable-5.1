@@ -171,6 +171,20 @@ export class CellsSaved {
     }
   }
 
+  /** Whether a cell of the rect's rows from `row` (absolute) down is other than it was. */
+  changedFrom(row: number): boolean {
+    const rect = this.rect;
+    const cells = this.s.cells;
+    for (let r = Math.max(0, row - rect.row); r < rect.rows; r += 1) {
+      const at = (rect.row + r) * cells.cols + rect.col;
+      for (let c = 0; c < rect.cols; c += 1) {
+        const k = r * rect.cols + c;
+        if (cells.glyph[at + c] !== this.glyph[k] || cells.fg[at + c] !== this.fg[k] || cells.bg[at + c] !== this.bg[k]) return true;
+      }
+    }
+    return false;
+  }
+
   /** The rect's rows from `row` (absolute) down, as they were. */
   restore(row: number): void {
     const rect = this.rect;

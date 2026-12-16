@@ -117,7 +117,7 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
   let stockText: string | null = null;
   if (lacking && stock.free - stock.tools - stock.training <= 0) {
     // Any class is made in too many places to name them: the line then names none.
-    const where = wanted === 'any' ? '' : whereWeaponMade(strings, registry, wanted);
+    const where = wanted === 'any' ? '' : whereWeaponMade(strings, registry, wanted, readers);
     stockText = where === '' ? strings.get('ui.military.no_weapon_stock_any', { weapon: noun }) : strings.get('ui.military.no_weapon_stock', { weapon: noun, where });
   }
   return { text: parts.join(' · '), alert: lacking, stock: stockText };

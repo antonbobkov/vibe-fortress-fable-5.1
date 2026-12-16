@@ -153,8 +153,8 @@ export function armorStock(readers: ReaderSet, registry: Registry, preference: s
 }
 
 /** Where a weapon of the class is made, training weapons aside: "a forge", "a bowyer's workshop or a forge"; '' for more than three places or none. */
-export function whereWeaponMade(strings: Strings, registry: Registry, weaponClass: string): string {
-  return whereMade(registry, claimableRows(registry, weaponClass).filter((row) => row.training !== true).map((row) => row.id), strings);
+export function whereWeaponMade(strings: Strings, registry: Registry, weaponClass: string, readers?: ReaderSet): string {
+  return whereMade(registry, claimableRows(registry, weaponClass).filter((row) => row.training !== true).map((row) => row.id), strings, readers);
 }
 
 /**

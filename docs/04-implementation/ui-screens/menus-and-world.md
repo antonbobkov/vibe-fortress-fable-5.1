@@ -87,7 +87,7 @@ The tutorial walks a new player through the basics of a fortress, one step at a 
 **The box.** While the tutorial runs, a box is drawn over the top left corner of the map view, `TUTORIAL_BOX_COLS` wide (narrower when the map view is): its title names the step and the count, the step's text follows, wrapped, and its last row holds two buttons.
 
 ```
-┌─ Tutorial · step 4 of 11 ────────────────┐
+┌─ Tutorial · step 4 of 12 ────────────────┐
 │ Open Designate with [d]: Dig is chosen.  │
 │ Click one corner of a box on a hillside  │
 │ or rock face, then the opposite corner   │
@@ -111,7 +111,8 @@ Every key a step's text or a button names is the key its binding has now (24 § 
 | `stairs_designated` | a tile is designated for down stairs or up/down stairs, or more tiles are down or up/down stairs than when the step began |
 | `stockpile_made` | a stockpile zone exists that accepts at least one item category (a new stockpile takes nothing until its preset or a category is chosen) |
 | `workshop_placed` | a workshop exists, planned, under construction or built |
-| `order_queued` | a work order exists, at a workshop or for the fortress |
+| `study_ordered` | a study's order exists (`02-systems/12-workshops-and-professions.md` § Studies), at a workshop or for the fortress |
+| `order_queued` | a work order of a recipe exists, at a workshop or for the fortress; a study's order is not one |
 | `farm_plot_made` | a farm plot zone exists with a crop chosen for the current season; in a season no surface crop grows in (winter), with a crop chosen for any season |
 | `labors_changed` | any dwarf's labors differ from what they were when the step began |
 | `paused_and_sped` | the game has run at 2× or 4×, and has been paused while it ran, since the step began |

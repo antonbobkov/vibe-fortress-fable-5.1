@@ -285,6 +285,26 @@
     "text": "Dwarves walk {tiles} tiles to bed on average. Beds near the workshops save long walks."
   },
   {
+    "id": "hint_study",
+    "trigger": "Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under To work out, or counted by its last line",
+    "text": "A workshop the hall does not know is worked out at one it has. Under To work out, Enter orders a study's trials once its workshop stands. A dwarf with a workshop's craft at level 5 brings it outright."
+  },
+  {
+    "id": "hint_study_done",
+    "trigger": "the fortress's first StudyCompleted (12 § Studies), after its line",
+    "text": "Trials go faster for a dwarf with more of the study's craft, and a dwarf with a workshop's craft at level 5 brings that workshop outright. A workshop's panel lists what can be worked out there."
+  },
+  {
+    "id": "hint_brought",
+    "trigger": "the fortress's first WorkshopBrought (12 § Studies), after its line",
+    "text": "A dwarf with a workshop's craft at level 5 brings that workshop: the hall can build it without working it out. Migrants bring theirs when they come, and a dwarf brings one on reaching level 5."
+  },
+  {
+    "id": "hint_butcher_unknown",
+    "trigger": "a fortress that studies does not know the butcher's shop, and a corpse of a butcherable species fresh enough to butcher lies on the map, hourly",
+    "text": "A kill lies unbutchered: the hall has not worked out the butcher's shop. It is worked out at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under To work out."
+  },
+  {
     "id": "hint_walk_food",
     "trigger": "the last WALK_HINT_ERRANDS meals and drinks of the fortress (MealEaten, DrankAlcohol, DrankWater, DrankFromPlant) were walked to over WALK_HINT_TILES tiles on average; {tiles} is that average",
     "text": "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks."

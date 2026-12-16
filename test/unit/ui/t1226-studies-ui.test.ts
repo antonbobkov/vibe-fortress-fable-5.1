@@ -16,6 +16,8 @@ import { TestWorld } from '../../scenarios/test-world';
 import { keymap, press, strings, surface } from './ui-fixture';
 
 const z = FLAT_TEST_SURFACE_Z;
+/** The panel's side of a drawn screen as one line: its wrapped rows joined, spaces collapsed. */
+const flat = (text: string): string => text.split('\n').map((line) => line.split('│').slice(1).join(' ')).join(' ').replace(/\s+/g, ' ');
 
 function setup(seed: string, opts: { studies?: boolean; stone?: number } = {}) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
@@ -53,8 +55,8 @@ describe('T-1226 the Build list', () => {
     expect(text).toContain('To work out');
     expect(text).toContain("Craftsdwarf's workshop");
     expect(text).toContain('at the mason');
-    expect(text).toMatch(/\d trials? · 1 stone each \(3\)/);
-    expect(text).toMatch(/\d+ more: nothing to try them with/);
+    expect(flat(text)).toMatch(/30 points: \d trials? of 1 stone, 3 in stock/);
+    expect(flat(text)).toMatch(/\d+ more at workshops not built yet/);
   });
 
   it('Enter on a study orders it at its host, and the row then says it is being worked out', () => {
@@ -71,7 +73,7 @@ describe('T-1226 the Build list', () => {
     expect(f.reader().study('ws_craftdwarf')?.orderedAt).toBe(f.mason);
     expect(f.screen.statusRow2()).toContain("Ordered: work out the craftsdwarf's workshop at");
     expect(f.screen.build.active).toBe(false);
-    expect(f.draw()).toContain('being worked out · 0/30');
+    expect(flat(f.draw())).toContain('being worked out · 0/30 points');
   });
 
   it('without studies the list is as before: every workshop, no "To work out"', () => {
@@ -106,14 +108,14 @@ describe('T-1226 the Workshop panel', () => {
     f.workshop();
     let text = f.draw();
     expect(text).toContain('To work out');
-    expect(text).toMatch(/[●•] Craftsdwarf's workshop +30 /);
+    expect(flat(text)).toMatch(/[●•] Craftsdwarf's workshop 30 points/);
     expect(text).toContain('[t] work it out');
     const recipes = f.screen.orders.workshopRecipes(f.screen.ctx, f.mason).length;
     const studies = f.screen.orders.workshopStudies(f.screen.ctx, f.mason);
     f.screen.orders.workshopList(f.mason).selected = recipes + studies.findIndex((s) => s.row.id === 'ws_craftdwarf');
     text = f.draw();
     expect(text).toContain('Lets the hall build a');
-    expect(text).toMatch(/adds 10\./);
+    expect(flat(text)).toMatch(/adds 10 points\./);
     expect(text).toContain('Urist');
     f.screen.key(press('t'));
     f.w.step(1);
@@ -156,7 +158,7 @@ describe('T-1226 Orders and Add order', () => {
     f.screen.key(press('Down'));
     const text = f.draw();
     expect(text).toContain("Study: Craftsdwarf's workshop");
-    expect(text).toContain('0/30 · in progress');
+    expect(flat(text)).toContain('0/30 points · in progress');
     expect(text).toContain('A trial uses 1 stone.');
     f.screen.key(press('+'));
     expect(f.screen.statusRow2()).toBe('A study is ordered once, of its trials: only its priority and place change.');
