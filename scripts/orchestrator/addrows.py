@@ -4,7 +4,9 @@ src = sys.argv[1]
 p = 'docs/backlog.md'
 s = io.open(p, encoding='utf-8').read().rstrip('\n').split('\n')
 have = {l.split('|')[1].strip() for l in s if l.startswith('| T-')}
-k = max(i for i, l in enumerate(s) if l.startswith('| T-'))
+rowsAt = [i for i, l in enumerate(s) if l.startswith('| T-')]
+# An empty table: add after its header's separator row.
+k = max(rowsAt) if rowsAt else s.index('|---|---|---|---|---|')
 rows = []
 for tid in sys.argv[2:]:
     if tid in have:

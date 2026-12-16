@@ -218,6 +218,10 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The lone bandit | Play-test 15: one Hillfolk bandit, morale shaken, came alone the day after the ambush and left | Raids | Keep |
 | Ruler-straight snowmelt | Melting snow leaves chunk-sized blocks with straight edges | Weather (chunk-based by spec) | Decide: soften the edges or keep |
 | A pasture that feeds no one | A 30-tile pasture reads "Feeds 0 grazers · 48 a grazer" | Pastures | Keep: the panel says why |
+| The Thane's second helping | Play-test 16: the Thane's fine-meals wish was met, and a season later he wished for it again with 34 of 20 already in stock | Nobles' wishes | Keep |
+| Thane and Broker at Trading 1 | Play-test 16: one dwarf held both titles and traded with Trading 1 | Nobles | Keep |
+| A pet adopts a dwarf | The log says "A pet has adopted a dwarf." | Pets | Keep |
+| Wooden swords in year 4 | Play-test 16: the three-year fortress's soldiers still fought with wooden swords in year 4, "wooden weapon, no harm done" | Military kit; the three-year script | Decide: arm the script's squads from the forge, or keep as the hall's poverty |
 
 ## Declined
 
