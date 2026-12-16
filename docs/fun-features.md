@@ -235,6 +235,14 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The crowd at the hearth | About 50 idle dwarves pack around the hearth at the population cap | Idle; hearth | Keep |
 | The three complaints | "The stench is unbearable. I am hungry. I have nothing to do." | Moods | Keep |
 | Seven laid to rest | Seven dead buried in one day; 35 dwarves "Laid a friend to rest." | Burial; grief | Keep |
+| The boneyard ribs | Play-test 18: the old battlefield's boneyard ribs line the tundra | Sites; look | Keep |
+| Battlefield iron for cheese | Play-test 18: the old battlefield's iron sold for a winter's cheese | Trade; sites | Keep |
+| The restless dead | Play-test 18: the dead rise every autumn night and fall to dust at dawn | Sites; threats | Keep |
+| The brew-everything famine | Play-test 18: a "keep ≥ 220" brew order took food from 103 to 7 | Work orders (T-1270) | Decide with T-1270 |
+| A heatwave at 18 °C | Play-test 18: the tundra calls 18 °C a heatwave | Weather | Decide |
+| The Thane under the well | Play-test 18: the Thane's bones lie at the bottom of the lake the well drinks from | Digging (T-1268, T-1269) | Keep the story; fix the fall |
+| Everyone fights | "13 dwarves, a cat and 8 dogs are fighting…" | Combat | Keep |
+| The blackest day | The legend's "The blackest day: 9 dwarves fell." | Legends | Keep |
 
 ## Declined
 
