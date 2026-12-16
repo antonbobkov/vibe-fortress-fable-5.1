@@ -13,5 +13,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
 | T-1259 | [Cavern monsters never move, and a dig beside them stays "threatened" forever](work/T-1259-cavern-monsters-stand-still.md) | [play-test 17](../reports/audits/2026-12-16-playtest-17.md) | — | open |
+| T-1262 | [A full tomb says nothing, and the dead wait for a month](work/T-1262-full-tomb-says-nothing.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
+| T-1263 | [Mood's Helps lines miss the real cause: the Hearth alert and the stench](work/T-1263-mood-helps-miss-alert-and-stench.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
+| T-1264 | [In a grown hall everyone is friends with everyone](work/T-1264-everyone-is-friends.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
+| T-1265 | [Stocks reopens on the last row, so `f` forbids the wrong thing](work/T-1265-stocks-reopens-on-last-row.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
+| T-1266 | [The pet and burial lines name nobody](work/T-1266-pet-and-burial-lines-unnamed.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -228,6 +228,13 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Too hot to farm | A cave farm beside the magma sea: every crop reads "too hot" | Farming; temperature | Keep |
 | A slate forge on magma | The magma forge built of slate (melts at 1300 °C; magma is 1200 °C) | Magma workshops | Keep |
 | The troll in its pocket | Play-test 17: a troll lived for years on one tile in its own sealed cavern pocket | Caverns (T-1259) | Decide with T-1259 |
+| The Thane against the wolf | Play-test 19: the Thane, a Broker, beat a wolf alone at 78% blood | Combat; titles | Keep |
+| A good cry | Play-test 19: the cook locked in her bedroom "Had a good cry." | Moods | Keep |
+| Hunger, then an ambush | Play-test 19: a starvation death followed in the same hour by an ambush; spirit fell to 44.8 and held | Moods; threats | Keep |
+| Whims already met | The Thane's whim is often met when drawn ("33 of 1 in stock"), and 61 dwarves get +4 for it | Titles; moods | Decide |
+| The crowd at the hearth | About 50 idle dwarves pack around the hearth at the population cap | Idle; hearth | Keep |
+| The three complaints | "The stench is unbearable. I am hungry. I have nothing to do." | Moods | Keep |
+| Seven laid to rest | Seven dead buried in one day; 35 dwarves "Laid a friend to rest." | Burial; grief | Keep |
 
 ## Declined
 
