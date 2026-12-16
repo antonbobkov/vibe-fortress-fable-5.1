@@ -146,7 +146,20 @@ export function journalGate(w: TestWorld, state: GateJournalState): void {
           }
         }
       }
-      where = { regions, standsAt: board.standTiles(job).map((t: TileIndex) => at(t)), forbidden,
+      // The stair's foot and the eight tiles round it on the hall level, and the shaft's column.
+      const foot: string[] = [];
+      const hz = state.hallZ ?? state.z;
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          const t = w.index(state.cx + 6 + dx, state.cy + 6 + dy, hz);
+          if (!w.map.validIndex(t)) continue;
+          const b = buildings.get(buildings.at(t));
+          foot.push(`${dx},${dy} ${TileKind[w.map.kindAt(t)]}${b !== undefined ? ` ${b.typeId}:${b.state}${b.mode !== undefined ? `:${b.mode}` : ''}` : ''} ${at(t)}`);
+        }
+      }
+      const shaft: string[] = [];
+      for (let z = state.z; z >= hz; z -= 1) shaft.push(`${z} ${TileKind[w.map.kindAt(w.index(state.cx + 6, state.cy + 6, z))]} ${at(w.index(state.cx + 6, state.cy + 6, z))}`);
+      where = { foot, shaft, regions, standsAt: board.standTiles(job).map((t: TileIndex) => at(t)), forbidden,
         stairTop: at(w.index(state.cx + 6, state.cy + 6, state.z)), stairFoot: at(w.index(state.cx + 6, state.cy + 6, state.hallZ ?? state.z)) };
     }
     note('three_years_gate_stall', { day, key, state: job.state, blocked: job.blockedReason, labor, priority: job.priority, workers: workers.length, idle, sheltered, threat, noStand, could, idleCould, stands,
