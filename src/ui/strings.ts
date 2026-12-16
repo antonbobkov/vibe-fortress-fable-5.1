@@ -1075,7 +1075,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.hospital.no_dressing': 'No cloth or bandages: a bleeding dwarf cannot be bandaged.',
   'ui.zone.hospital.supply': '{supply}: {current}/{wanted}',
   'ui.zone.tomb.coffins_ready': 'Coffins ready: {ready} of {wanted}',
-  'ui.zone.tomb.full': '{zone} is full: every tile holds a coffin or keeps the way in. Zone another tomb [z].',
+  'ui.zone.tomb.full': 'Full: every tile holds a coffin or keeps the way in. Zone another tomb [z].',
   'ui.zone.tomb.coffins_help': "Coffins from stock are placed here for the next dead, far end first; short of stock, {zone} orders them at the mason's or carpenter's. [+] [-] change it.",
   'ui.zone.tomb.coffins_off': '{zone} keeps no coffins ready: place them yourself [b > Furniture], or [+] to keep some.',
   'ui.zone.tomb.ordered': '{n|coffin|coffins} on order at {workshop}',

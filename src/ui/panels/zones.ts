@@ -1053,7 +1053,7 @@ export function tombLines(ctx: PanelContext, zone: ZoneView): { readonly ready: 
   const { ready, wanted } = b?.tombCoffins(zone.id) ?? { ready: 0, wanted: 0 };
   const lines: string[] = [];
   const env = { readers: ctx.readers, registry: ctx.registry, strings: ctx.strings };
-  const full = ready < wanted && b?.tombFull(zone.id) === true ? ctx.strings.get('ui.zone.tomb.full', { zone: zoneTitle(env, zone.id) }) : null;
+  const full = ready < wanted && b?.tombFull(zone.id) === true ? ctx.strings.get('ui.zone.tomb.full') : null;
   for (const id of ctx.readers.entities.with(C.Workshop)) {
     for (const order of ctx.readers.entities.get(id, C.Workshop)?.orders ?? []) {
       if (order.forZoneId !== zone.id) continue;
@@ -1083,7 +1083,7 @@ function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   s.hit({ col: plusCol, row, cols: plus, rows: 1 }, () => set(wanted + 1));
   row += 1;
   // A full tomb says why its coffins stay short, in the alert colour, before the dim lines.
-  for (const line of full === null ? [] : wrapText(full, rect.cols - 2, 2)) {
+  for (const line of full === null ? [] : wrapText(full, rect.cols - 2, 3)) {
     if (row >= bottom) break;
     label(s, rect.col + 1, row, line, { fg: t.bad, width: rect.cols - 2 });
     row += 1;
