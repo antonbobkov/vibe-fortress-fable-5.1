@@ -213,6 +213,11 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Spring snow under a winter hint | Play-test 13: snow still fell in early spring while the hint said "Winter comes in 60 days" | 08 § Seasons; hints | Keep: weather lags the calendar; the hint counts the calendar |
 | A table for a hall that has none | Play-test 13: the Thane wished for a table in the dining hall before the fortress had a dining hall | Nobles' wishes | Keep: the wish is the nudge to build one |
 | The crowned leader on the wagon roof | Play-test 13: at night the crowned leader stood on the wagon's roof among the sleepers | Graphics: the wagon | Keep: same as the wagon-roof chat row |
+| Two axedwarves and a sleeping bear | Play-test 15: two Warband soldiers at Axe 5, sent to kill a sleeping bear, both bled to death; the bear lost a leg | Combat; the Warband preset | Decide: harsh for a combat party's first fight (the hospital had no bed); see T-1250 for the Warband's kit |
+| The ambush of three | Play-test 15: two gloam warriors and an archer killed five of nine dwarves in two days, the smith first; the last soldier is miserable for want of a talk | Raids at peril 2 | Decide: the worst tail of about 0.88 deaths an ambush; no shelter and two unarmed squad members |
+| The lone bandit | Play-test 15: one Hillfolk bandit, morale shaken, came alone the day after the ambush and left | Raids | Keep |
+| Ruler-straight snowmelt | Melting snow leaves chunk-sized blocks with straight edges | Weather (chunk-based by spec) | Decide: soften the edges or keep |
+| A pasture that feeds no one | A 30-tile pasture reads "Feeds 0 grazers · 48 a grazer" | Pastures | Keep: the panel says why |
 
 ## Declined
 
