@@ -11,8 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1253 | [A weave order waits on threads of three materials while the spin order calls them stocked](work/T-1253-weave-waits-on-mixed-thread.md) | [play-test 16](../reports/audits/2026-12-16-playtest-16.md) | — | open |
-| T-1256 | ["Stockpile is full" notes come every day in a big fortress and fill the log](work/T-1256-full-stockpile-notes-fill-the-log.md) | [play-test 16](../reports/audits/2026-12-16-playtest-16.md) | — | open |
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
 | T-1258 | [Orders open in a big fortress halves the frame rate, even paused](work/T-1258-orders-panel-costs-frames.md) | [play-test 17](../reports/audits/2026-12-16-playtest-17.md) | — | open |
 | T-1259 | [Cavern monsters never move, and a dig beside them stays "threatened" forever](work/T-1259-cavern-monsters-stand-still.md) | [play-test 17](../reports/audits/2026-12-16-playtest-17.md) | — | open |
