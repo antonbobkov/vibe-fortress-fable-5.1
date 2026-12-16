@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 15</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+<body>
+<main>
+<h1>Deepholm daily · 15 Dec</h1>
+<p class="sub">The Four Benches design is live, steps 1–5 of 6. A new game starts with only the workshops its party knows. Dwarves work the others out at a bench, or migrants bring them. Two play-tests went through the whole flow, and the panels laid over the map no longer push the corner boxes around.</p>
+
+<h2>Four Benches: working crafts out</h2>
+<figure><img src="embark-brings.webp" alt="The embark screen listing the workshops the party brings" loading="lazy"><figcaption>The embark screen says what the party brings: a dwarf at skill 5 knows that craft's workshop from day 1.</figcaption></figure>
+<div class="grid">
+<figure><img src="build-to-work-out.webp" alt="The Build list with workshops still to work out" loading="lazy"><figcaption>The Build list shows the workshops still to work out, and where each one is worked out.</figcaption></figure>
+<figure><img src="carp-work-it-out.webp" alt="A workshop panel offering a study" loading="lazy"><figcaption>At a workshop, <code>t</code> picks a study and a second <code>t</code> orders it. A dwarf runs trials until the points add up.</figcaption></figure>
+<figure><img src="migrants-bring.webp" alt="An alert: a migrant knows butchery" loading="lazy"><figcaption>Migrants bring crafts too. Here a butcher arrived knowing the butcher's shop, and later a weaponsmith brought the forge.</figcaption></figure>
+<figure><img src="tutorial-study-step.webp" alt="The tutorial's study step" loading="lazy"><figcaption>Hints and the tutorial walk a new player through the first study.</figcaption></figure>
+</div>
+<figure><img src="legend-m-study.webp" alt="The legend's milestones with the first craft worked out" loading="lazy"><figcaption>The legend records the hall's first craft worked out, and later the day every workshop is known.</figcaption></figure>
+
+<h2>Panels and the map</h2>
+<div class="grid">
+<figure><img src="corner-boxes.png" alt="A tall stockpile panel ending above the camera bar and minimap" loading="lazy"><figcaption>A tall panel laid over the map stops above the camera bar and minimap, which no longer move; its list scrolls.</figcaption></figure>
+<figure><img src="threats-scroll.png" alt="The Threats panel scrolled with a scrollbar" loading="lazy"><figcaption>A cut panel scrolls (here Threats with four raids), or stands beside the map if it can't.</figcaption></figure>
+<figure><img src="paused-marks.webp" alt="Chop and dig marks made while paused" loading="lazy"><figcaption>Marks made while paused keep their outline through the blink.</figcaption></figure>
+<figure><img src="save-with-study.webp" alt="A save made with a study queued" loading="lazy"><figcaption>Fixed: saving failed while a study order waited. Play-test 13 found it.</figcaption></figure>
+</div>
+
+<h2>Also done</h2>
+<ul>
+<li>Play-test 12's picks, built: grassy ramps under the hill ghost, short panels laid over a full-width map, and four interface fixes.</li>
+<li>Play-tests 13 and 14 played new games with studies. Twelve findings were filed; six are fixed, and the other six are next: a space typed while searching orders unpauses the game, a panel standing beside the map slides the map sideways, the embark skill rows re-sort under the pointer, and three wording snags.</li>
+<li>A marksdwarf out of bolts no longer counts as fighting.</li>
+<li>Speed: every reference tick is under 20 ms.</li>
+<li>Step 6 is running: a measured three-year game with studies, then tuning the numbers.</li>
+</ul>
+
+<h2>Fun bugs</h2>
+<figure><img src="lightning-fire.webp" alt="Lightning setting a bramble alight in a wet summer" loading="lazy"><figcaption>Lightning lit brambles nine times in one wet summer; each fire was out before anyone arrived.</figcaption></figure>
+<ul>
+<li><span class="tag ask">decide</span>The squad that waited for a smith: with studies on, the forge can wait for a migrant smith until about day 29, instead of being built on day 6.</li>
+<li><span class="tag ask">decide</span>An island of fire: one small island world got 22 volcanoes, and another got 16.</li>
+<li><span class="tag ask">decide</span>A cow and a goat starved six times each in a grassy wetland, because no pasture was made.</li>
+<li><span class="tag keep">keep</span>The cook, the only dwarf free, worked out the wood furnace.</li>
+<li><span class="tag keep">keep</span>A weaponsmith brought the forge to a hall with no stone, no ore and no anvil.</li>
+<li><span class="tag keep">keep</span>The Thane wished for a table in a dining hall the fortress didn't have.</li>
+<li><span class="tag keep">keep</span>A crocodile came to the wetland valley on day 2.</li>
+<li><span class="tag keep">keep</span>Searching orders for "loom" also finds the Wand of blooms.</li>
+</ul>
+</main>
