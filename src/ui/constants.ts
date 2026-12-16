@@ -418,6 +418,14 @@ export const GUI_MINIMAP_REFRESH_MS = 500;
  */
 export const GUI_PANEL_OVER_SHARE = 0.75;
 
+/**
+ * Graphics mode: the fewest rows a panel taller than `GUI_PANEL_OVER_SHARE` whose lists scroll (a
+ * workshop, a category's Build list) is cut to and laid over the map, so that the map does not
+ * move as it opens; with fewer rows to take (a small window) it stands beside the map (24 §
+ * Fortress screen layout; *unmeasured*).
+ */
+export const GUI_PANEL_SCROLL_MIN_ROWS = 32;
+
 /** The seed of a playground's site, with its terrain's id after a bar (24 § Playground). */
 export const PLAYGROUND_SEED = 'playground';
 

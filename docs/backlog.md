@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1229 | [Four Benches, step 6: a measured three-year run with studies, and tuning the numbers](work/T-1229-four-benches-measure.md) | [src](archive/tasks/T-1225-four-benches-core.md) | — | open |
 | T-1231 | [A party's brought workshops are known from the arrival, not from the first tick](work/T-1231-brought-at-arrival.md) | [src](archive/tasks/T-1230-four-benches-embark-screen.md) | — | open |
 | T-1240 | [A space typed in Add order's Find runs time](work/T-1240-order-find-space-runs-time.md) | [play-test 14](../reports/audits/2026-12-15-playtest-14.md) | — | open |
-| T-1241 | [In graphics mode a workshop panel or the Build list throws the map 290 px left](work/T-1241-gfx-beside-panel-moves-map.md) | [play-test 14](../reports/audits/2026-12-15-playtest-14.md) | — | open |
 | T-1242 | [Embark skill rows re-sort under the pointer between two clicks on `+`](work/T-1242-embark-skill-rows-move-under-pointer.md) | [play-test 14](../reports/audits/2026-12-15-playtest-14.md) | — | open |
 | T-1243 | [The kiln's study asks for "1 load or block"](work/T-1243-kiln-trial-says-load.md) | [play-test 14](../reports/audits/2026-12-15-playtest-14.md) | — | open |
 | T-1244 | [The site panel says a site "lacks" wood or stone it plainly has](work/T-1244-site-lacks-reads-as-missing.md) | [play-test 14](../reports/audits/2026-12-15-playtest-14.md) | — | open |

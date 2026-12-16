@@ -30,7 +30,7 @@ import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { HintEngine, type HintRow } from '../hints';
-import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, STATUS_HINT_SECONDS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, STATUS_HINT_SECONDS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -1267,10 +1267,12 @@ export class FortressScreen implements Screen {
    * when they fit in `GUI_PANEL_OVER_SHARE` of the map view's rows under the stock bar. A panel
    * drawn over the map is cut to them, the map showing below it. One whose rows would reach the row
    * above the corner boxes is cut to the cap ({@link panelCap}) and, while it shows the same thing,
-   * drawn into the cap's rows (`cut`), its lists scrolling as on a short window; one that draws
-   * past those rows (`past`: it cannot lay itself out in them), or that does not scroll
-   * ({@link scrollsWhenCut}), stands beside the map instead. The
-   * frame lays the sidebar out by {@link sidebarOver}, composing again when it has changed.
+   * drawn into the cap's rows (`cut`), its lists scrolling as on a short window. A taller panel that
+   * scrolls when cut ({@link scrollsWhenCut}: a workshop, a category's Build list) is cut so too
+   * (T-1241), to the cap or, with no corner boxes, to the share, when those are at least
+   * `GUI_PANEL_SCROLL_MIN_ROWS`, so the map does not move under it. One that draws past those rows
+   * (`past`: it cannot lay itself out in them), or that does not scroll, stands beside the map
+   * instead. The frame lays the sidebar out by {@link sidebarOver}, composing again when it has changed.
    */
   private fitOver(surface: Surface, rect: Rect, records: PanelRecords, under: CellsSaved | null, cut: boolean, key: string, past: boolean): void {
     if (surface.mode !== 'graphics') {
@@ -1298,19 +1300,24 @@ export class FortressScreen implements Screen {
     const map = this.host.layout().map;
     const most = Math.floor(GUI_PANEL_OVER_SHARE * Math.max(0, map.rows - 1));
     const cap = this.panelCap(surface);
-    if (fit.rows <= most && cap !== null && fit.rows > cap) {
+    // The rows a laid-over panel may take: down to two rows above the corner boxes, and no more than the share.
+    const rows = cap === null ? most : Math.min(cap, most);
+    const scrolls = this.scrollsWhenCut();
+    // A taller panel whose lists scroll is cut to them too when they show enough of it (T-1241), so the map keeps its place.
+    const tall = fit.rows > most && scrolls && rows >= GUI_PANEL_SCROLL_MIN_ROWS;
+    if (fit.rows > rows && (tall || (fit.rows <= most && cap !== null))) {
       // One that does not scroll would lose its last lines there: it stands beside the map while it shows the same thing.
-      if (!this.scrollsWhenCut()) {
-        this.cut = { key, rows: cap, beside: true };
+      if (!scrolls) {
+        this.cut = { key, rows, beside: true };
         this.overRows = null;
         return;
       }
       // Its title row and its foot at the least; else it stands beside the map.
-      this.overRows = cap >= 2 ? cap : null;
+      this.overRows = rows >= 2 ? rows : null;
       if (this.overRows === null) return;
-      this.cut = { key, rows: cap };
-      // Drawn into the cap's rows from the next composition on; this drawing is cut there meanwhile.
-      if (under !== null) fitPanel(surface, rect, records, { rows: cap, foot: 1, footer: 0, footerAt: rect.row + rect.rows }, records.marks, under);
+      this.cut = { key, rows };
+      // Drawn into those rows from the next composition on; this drawing is cut there meanwhile.
+      if (under !== null) fitPanel(surface, rect, records, { rows, foot: 1, footer: 0, footerAt: rect.row + rect.rows }, records.marks, under);
       return;
     }
     this.overRows = fit.rows <= most ? fit.rows : null;
