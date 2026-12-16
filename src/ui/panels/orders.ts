@@ -1297,7 +1297,8 @@ export class OrdersPanel {
     if (working) return plain('in_progress');
     if (order.mode === 'maintain') {
       const n = reader.orderStock(order);
-      if (n >= order.threshold) return { kind: 'stocked', short: s.get('ui.orders.status.stocked', { n }), long: s.get('ui.orders.long.stocked', { n, threshold: order.threshold }) };
+      // 12 § Work orders: at its level it still runs while another order waits on its output for want of one material.
+      if (n >= order.threshold && reader.oneMaterialWait(order) === 0) return { kind: 'stocked', short: s.get('ui.orders.status.stocked', { n }), long: s.get('ui.orders.long.stocked', { n, threshold: order.threshold }) };
     }
     let reason: string | null = null;
     for (const id of workshops) {
@@ -1305,7 +1306,7 @@ export class OrdersPanel {
       if (why === null) return plain('queued');
       reason ??= why;
     }
-    const long = workshopBlockText(ctx, reason);
+    const long = workshopBlockText(ctx, reason, recipe, order);
     const far = outOfReach(ctx, reason);
     if (far !== null) return { kind: 'out_of_reach', short: s.get('ui.orders.status.out_of_reach', { item: far.item }), long };
     if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: clothInStock(ctx) }), long };
@@ -1758,15 +1759,20 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
  * `isRunnable` of the orders in turn says which one.
  */
 export function workshopWaiting(reader: WorkshopsReader, id: EntityId, workshop: Workshop): string | null {
+  return workshopWaitingOrder(reader, id, workshop).reason;
+}
+
+/** {@link workshopWaiting}, with the order whose input it names and that order's recipe, when it names one. */
+export function workshopWaitingOrder(reader: WorkshopsReader, id: EntityId, workshop: Workshop): { reason: string | null; order?: WorkOrder; recipe?: RecipeRow } {
   const last = workshop.lastBlockedReason;
-  if (last === null) return null;
-  if (last !== 'missing_input' && last !== 'no_empty_container' && last !== 'out_of_reach') return last;
+  if (last === null) return { reason: null };
+  if (last !== 'missing_input' && last !== 'no_empty_container' && last !== 'out_of_reach') return { reason: last };
   for (const order of workshop.orders) {
     const recipe = reader.recipe(order.recipe);
     const why = recipe === undefined ? null : reader.isRunnable(recipe.id, id, order).reason;
-    if (why !== null && why !== 'complete' && why !== 'stocked') return why;
+    if (why !== null && why !== 'complete' && why !== 'stocked' && recipe !== undefined) return { reason: why, order, recipe };
   }
-  return 'inputs';
+  return { reason: 'inputs' };
 }
 
 /** The rows the workshop panel keeps under its recipe list: the rule, three orders, three action rows, two block lines. */
@@ -1945,7 +1951,8 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
     actionRow(s, col, actions + 1, width, [part(strings.get('ui.workshop.material'), 'material'), part(strings.get('ui.workshop.worker_action'), 'worker')]);
   }
   actionRow(s, col, actions + 2, width, [part(strings.get(workshop.suspended ? 'ui.workshop.resume' : 'ui.workshop.suspend'), 'suspend'), part(strings.get('ui.workshop.deconstruct'), 'deconstruct')]);
-  const why = wrapText(workshopBlockText(ctx, workshopWaiting(reader, id, workshop)), width, 2);
+  const waiting = workshopWaitingOrder(reader, id, workshop);
+  const why = wrapText(workshopBlockText(ctx, waiting.reason, waiting.recipe, waiting.order), width, 2);
   label(s, col, actions + 3, why[0] ?? '', { fg: t.alert, width, keys: false });
   label(s, col, actions + 4, why[1] ?? '', { fg: t.alert, width, keys: false });
 }

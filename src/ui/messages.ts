@@ -1001,6 +1001,11 @@ export interface InputLack {
   readonly reservedAt: string;
   /** The input named for `n` units: "5 iron or steel bars". */
   readonly units: (n: number) => string;
+  /**
+   * A same-material input with enough units in stock but too few of any one material: each material
+   * in stock with its units, most first ("1 nettle", "1 wool"); absent for any other lack.
+   */
+  readonly mixed?: readonly string[];
 }
 
 /** A recipe input's name with the materials its filter takes: "iron or steel bar", "glowstone rough gem", "metal bars". */
@@ -1037,7 +1042,15 @@ export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: strin
   const { materialProperty: _property, ...plainInput } = input;
   const named = recipeInputFilter(env.registry, input.material === 'flux' ? { ...plainInput, material: 'any' } : plainInput, bound);
   const have = items.countAvailable(filter);
-  // Enough in stock: the wait is another (the same material for every unit, distinct items), told as before.
+  const units = (n: number): string => `${n} ${inputName(env, input.match, named, n)}`;
+  // Enough in stock of a same-material input but too few of each material: the materials there are.
+  if (have >= input.count && input.sameMaterial === true) {
+    const mixed = materialsInStock(env, items, filter, input.match);
+    if (mixed.length === 0 || (mixed[0] as { n: number }).n >= input.count) return null;
+    return { item: inputName(env, input.match, named, 1), need: input.count, have, depot: 0, reserved: 0, reservedAt: '', units,
+      mixed: mixed.map((m) => `${m.n} ${m.name}`) };
+  }
+  // Enough in stock: the wait is another (distinct items), told as before.
   if (have >= input.count) return null;
   const depot = items.countMatching({ ...filter, requiredFlags: ItemFlag.AtDepot }) - items.countMatching({ ...filter, requiredFlags: ItemFlag.AtDepot | ItemFlag.Merchant });
   const reserved = items.countMatching({ ...filter, requiredFlags: ItemFlag.Reserved });
@@ -1053,8 +1066,31 @@ export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: strin
       break;
     }
   }
-  return { item: inputName(env, input.match, named, 1), need: input.count, have, depot, reserved, reservedAt,
-    units: (n) => `${n} ${inputName(env, input.match, named, n)}` };
+  return { item: inputName(env, input.match, named, 1), need: input.count, have, depot, reserved, reservedAt, units };
+}
+
+/**
+ * The materials of the units in stock that a filter takes, each with its units, most first (table
+ * order between equals); a material's name drops the item's own name it ends in ("nettle thread"
+ * of thread is "nettle").
+ */
+function materialsInStock(env: MessageEnv, items: ItemsReader, filter: ItemFilter, match: string): { name: string; n: number }[] {
+  const materials = env.registry.table<NamedRow>('materials');
+  const itemNames = match.split('|').map((id) => env.registry.table<NamedRow>('items').byId(id)?.name ?? '').filter((name) => name !== '');
+  const out: { name: string; n: number }[] = [];
+  for (const id of materials.ids()) {
+    const materialId = materials.index(id);
+    if (filter.materialId !== undefined && filter.materialId !== materialId) continue;
+    if (filter.materialIds !== undefined && !filter.materialIds.includes(materialId)) continue;
+    const choice: ItemFilter = { ...filter, materialId };
+    delete choice.materialIds;
+    const n = items.countAvailable(choice);
+    if (n === 0) continue;
+    const full = materials.byIndex(materialId)?.name ?? id;
+    const own = itemNames.find((name) => full.endsWith(` ${name}`));
+    out.push({ name: own === undefined ? full : full.slice(0, full.length - own.length - 1), n });
+  }
+  return out.sort((a, b) => b.n - a.n);
 }
 
 /**
@@ -1063,6 +1099,7 @@ export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: strin
  * units that cannot be used come first, since they are what the player can act on.
  */
 export function lackText(strings: Strings, lack: InputLack): string {
+  if (lack.mixed !== undefined) return strings.get('ui.orders.lack.one_material', { what: lack.units(lack.need), list: lack.mixed.join(', ') });
   if (lack.depot > 0) return strings.get('ui.orders.lack.depot', { what: lack.units(lack.depot) });
   if (lack.reserved > 0) {
     return lack.reservedAt === '' ? strings.get('ui.orders.lack.reserved', { what: lack.units(lack.reserved) })
@@ -1110,9 +1147,11 @@ export function clothInStock(env: MessageEnv): number {
 /**
  * A workshop order's waiting reason as words (`12` § Operation 3: "waiting for <input>"): the
  * reader's `isRunnable` reason, which names the input (`waiting for raw_stone`), or the fuel
- * shortage it reports as `missing_input`.
+ * shortage it reports as `missing_input`. With the order's recipe (and the order), a same-material
+ * input with enough units but too few of one material says so: "Waiting for 2 threads of one
+ * material (1 nettle, 1 wool, 1 flax)".
  */
-export function workshopBlockText(env: MessageEnv, reason: string | null): string {
+export function workshopBlockText(env: MessageEnv, reason: string | null, recipe?: WorkshopRecipe, order?: WorkOrder): string {
   const s = env.strings;
   if (reason === null) return '';
   const far = outOfReach(env, reason);
@@ -1126,7 +1165,9 @@ export function workshopBlockText(env: MessageEnv, reason: string | null): strin
   }
   const waiting = waitingFor(env, reason);
   if (waiting !== null) {
-    const text = s.get('ui.block.waiting_for',{ item: waiting.item, n: waiting.n });
+    const lack = recipe === undefined ? null : inputLack(env, recipe, reason, order);
+    const text = lack?.mixed !== undefined ? s.get('ui.block.one_material', { what: lack.units(lack.need), list: lack.mixed.join(', ') })
+      : s.get('ui.block.waiting_for', { item: waiting.item, n: waiting.n });
     // Where it comes from, as a blocked job's line says it (jobBlockText): stone says where the rock is.
     const source = sourceOf(env, waiting.match.split('|'));
     if (source.advice !== '') return s.get('ui.block.advice', { text, advice: source.advice });

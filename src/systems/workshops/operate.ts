@@ -1,7 +1,7 @@
 /** `12` §§ Operation, Work orders; `economy.md` § Workshop operation. */
 import { C, ItemFlag, type Building, type OutOfReach, type WorkOrder, type Workshop } from '@core/components';
 import { FluidType } from '@core/map3d';
-import type { Registry } from '@core/registry';
+import type { Registry, RegistryTable } from '@core/registry';
 import type { GameEvent } from '@core/events';
 import type { InitContext, JobProducer, TickContext } from '@core/system';
 import type { EntityStore } from '@core/entities';
@@ -137,6 +137,15 @@ export function recipeInputFilter(registry: Registry, input: RecipeRow['inputs']
     else filter.materialClass = material;
   }
   return filter;
+}
+
+/** Whether an input filter may take an item of the type, by its type, alternatives and tag (its material aside). */
+function takesType(items: RegistryTable<ItemRow>, filter: ItemFilter, type: number): boolean {
+  if (filter.type !== undefined && filter.type !== type) return false;
+  if (filter.types !== undefined && !filter.types.includes(type)) return false;
+  if (filter.emptyContainer !== undefined || filter.requiredFlags !== undefined) return false;
+  if (filter.tag !== undefined && items.byIndex(type)?.tags?.includes(filter.tag) !== true) return false;
+  return true;
 }
 
 export function outputFilter(registry: Registry, recipe: RecipeRow, order: WorkOrder): ItemFilter {
@@ -397,7 +406,11 @@ export class WorkshopOperator {
     // 12 § Studies: a study done (or its workshop brought) has nothing left to try.
     if (recipe.study !== undefined && this.studies.isDone(recipe.study)) return 'complete';
     if (order.mode === 'once' && order.remaining <= 0) return 'complete';
-    if (order.mode === 'maintain' && this.items.countAvailable(outputFilter(this.ctx.registry, recipe, order)) >= order.threshold) return 'stocked';
+    if (order.mode === 'maintain') {
+      // § Work orders: a keep-level reached still makes more while another order waits on its output for want of one material.
+      const stock = outputFilter(this.ctx.registry, recipe, order);
+      if (this.items.countAvailable(stock) >= order.threshold && this.oneMaterialWait(recipe, stock) === 0) return 'stocked';
+    }
     if (ws.assignedWorker !== 0 && !this.ctx.world.entities.alive(ws.assignedWorker)) return 'no_worker';
     if (this.row(this.ctx.world.entities.get(id, C.Building) as Building).magmaVariantOf && !this.isMagmaPowered(id)) return 'no_magma';
     for (const input of recipe.inputs) {
@@ -589,7 +602,7 @@ export class WorkshopOperator {
    * (the default), an input that may be cloth takes none while the cloth is kept for dressings
    * (§ Cloth kept for dressings): its other alternatives only, or null when it has none.
    */
-  inputFilter(recipe: RecipeRow, input: RecipeRow['inputs'][number], order: WorkOrder, keep = true): ItemFilter | null {
+  inputFilter(recipe: RecipeRow, input: RecipeRow['inputs'][number], order: WorkOrder, keep = true, oneMaterial = true): ItemFilter | null {
     const registry = this.ctx.registry;
     const firstOutput = recipe.outputs[0];
     const targetIndex = firstOutput !== undefined && 'from' in firstOutput.material ? firstOutput.material.index : 0;
@@ -624,20 +637,84 @@ export class WorkshopOperator {
       }
     }
 
-    if (input.sameMaterial === true) {
-      const materials = registry.table<MaterialRow>('materials');
-      for (const id of materials.ids()) {
-        const materialId = materials.index(id);
-        if (filter.materialId !== undefined && filter.materialId !== materialId) continue;
-        if (filter.materialIds !== undefined && !filter.materialIds.includes(materialId)) continue;
-        if (filter.materialClass !== undefined && materials.byIndex(materialId)?.class !== filter.materialClass) continue;
-        const choice = { ...filter, materialId };
-        delete choice.materialIds;
-        if (this.items.countAvailable(choice) >= input.count) return choice;
-      }
-      return null;
-    }
+    if (input.sameMaterial === true && oneMaterial) return this.oneMaterialOf(filter, input.count);
     return filter;
+  }
+
+  /** The filter narrowed to the first material (in table order) of which `count` units are available, or null when none has so many. */
+  private oneMaterialOf(filter: ItemFilter, count: number): ItemFilter | null {
+    const materials = this.ctx.registry.table<MaterialRow>('materials');
+    for (const id of materials.ids()) {
+      const materialId = materials.index(id);
+      if (filter.materialId !== undefined && filter.materialId !== materialId) continue;
+      if (filter.materialIds !== undefined && !filter.materialIds.includes(materialId)) continue;
+      if (filter.materialClass !== undefined && materials.byIndex(materialId)?.class !== filter.materialClass) continue;
+      const choice = { ...filter, materialId };
+      delete choice.materialIds;
+      if (this.items.countAvailable(choice) >= count) return choice;
+    }
+    return null;
+  }
+
+  /** Per item type: whether some recipe's same-material input may take it (built once; the recipe table does not change in play). */
+  private oneMaterialTypeCache: { recipes: number; types: Set<number> } | null = null;
+
+  private oneMaterialTypes(): Set<number> {
+    if (this.oneMaterialTypeCache?.recipes === this.recipes.size) return this.oneMaterialTypeCache.types;
+    const items = this.ctx.registry.table<ItemRow>('items');
+    const types = new Set<number>();
+    for (const id of Array.from(this.recipes.keys()).sort()) {
+      for (const input of (this.recipes.get(id) as RecipeRow).inputs) {
+        if (input.sameMaterial !== true) continue;
+        const filter = recipeInputFilter(this.ctx.registry, input, NO_ORDER);
+        for (const item of items.ids()) if (takesType(items, filter, items.index(item))) types.add(items.index(item));
+      }
+    }
+    this.oneMaterialTypeCache = { recipes: this.recipes.size, types };
+    return types;
+  }
+
+  /**
+   * `12` § Work orders: the units of one material that another order of the fortress waits for, of
+   * a same-material input that the stock of a `maintain` order (`stock`, its counted output) fills,
+   * while that stock holds fewer of every one material; 0 when no order so waits. An order waits so
+   * when it would run by its count (`remaining > 0`, or its own stock under its threshold) and its
+   * input has enough units in stock but too few of any one material ("2 thread (same material)"
+   * with one nettle, one wool and one flax thread). Orders of a suspended workshop do not wait.
+   */
+  oneMaterialWait(recipe: RecipeRow, stock: ItemFilter): number {
+    const type = stock.type;
+    if (type === undefined || !this.oneMaterialTypes().has(type)) return 0;
+    const items = this.ctx.registry.table<ItemRow>('items');
+    const waiting = (order: WorkOrder): number => {
+      const other = this.recipe(order.recipe);
+      if (other === undefined || other.id === recipe.id || !other.inputs.some((input) => input.sameMaterial === true)) return 0;
+      if (order.mode === 'once' && order.remaining <= 0) return 0;
+      if (order.mode === 'maintain' && this.items.countAvailable(outputFilter(this.ctx.registry, other, order)) >= order.threshold) return 0;
+      for (const input of other.inputs) {
+        if (input.sameMaterial !== true) continue;
+        const filter = this.inputFilter(other, input, order, true, false);
+        if (filter === null || !takesType(items, filter, type)) continue;
+        if (this.items.countAvailable(filter) < input.count || this.oneMaterialOf(filter, input.count) !== null) continue;
+        // The stock already holds as many of one material: what it makes more of would not be taken.
+        if (this.oneMaterialOf(stock, input.count) !== null) continue;
+        return input.count;
+      }
+      return 0;
+    };
+    for (const id of this.ctx.world.entities.with(C.Workshop)) {
+      const ws = this.workshop(id);
+      if (ws === undefined || ws.suspended) continue;
+      for (const order of ws.orders) {
+        const n = waiting(order);
+        if (n > 0) return n;
+      }
+    }
+    for (const order of this.globalOrders) {
+      const n = waiting(order);
+      if (n > 0) return n;
+    }
+    return 0;
   }
 
   /** Per recipe id: its inputs that name one material by the recipe (`material: <id>`), with their item types. */

@@ -69,6 +69,13 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.no_hospital': [],
 });
 
+/**
+ * The seasonal notes (24 § Announcements and the log): notes of a condition that, once told, stands
+ * for a while (a stockpile full, emptied a little and filled again each day), told once a season: a
+ * line of the key and the same words already in the log from this season takes the repeat silently.
+ */
+export const LOG_SEASON_NOTES: readonly string[] = Object.freeze(['announce.stockpile_full']);
+
 /** An entry of the stock bar (24 § Fortress screen layout): the stocked types it counts and the stock category whose picture it shows. */
 export interface HudStock {
   readonly key: 'food' | 'drink' | 'wood' | 'stone' | 'bars' | 'cloth' | 'ammo';

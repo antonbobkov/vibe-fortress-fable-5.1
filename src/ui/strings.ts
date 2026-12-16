@@ -1674,6 +1674,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.lack.depot': '{what} at the depot',
   'ui.orders.lack.reserved': '{what} reserved',
   'ui.orders.lack.reserved_at': '{what} reserved ({where})',
+  'ui.orders.lack.one_material': 'needs {what} of one material ({list})',
   'ui.orders.pick.from': '{item} {source}',
   'ui.orders.pick.source.fat': 'from butchering',
   'ui.orders.pick.source.raw_meat': 'from butchering',
@@ -2092,6 +2093,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.reject.not_found.SetDesignationPriority': 'some of those tiles are no longer designated',
   // A workshop's waiting line (`12` § Operation 3: "waiting for <input>"; D-U4).
   'ui.block.waiting_for': 'Waiting for {item} ({n} available)',
+  'ui.block.one_material': 'Waiting for {what} of one material ({list})',
   'ui.block.order_at': '{text} — order at {where}',
   'ui.block.advice': '{text} — {advice}',
   'ui.advice.stone_dig': 'dig down to rock: the soil here is {n|level|levels} deep',

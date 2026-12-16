@@ -21,8 +21,8 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
-import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, TICKS_PER_DAY } from '@core/constants';
-import { HINT_FOOD_DAYS_PER_ITEM, LOG_BLEEDING_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_STANDING_ALERTS, ROT_ALERT_DAYS } from './constants';
+import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
+import { HINT_FOOD_DAYS_PER_ITEM, LOG_BLEEDING_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
@@ -757,6 +757,8 @@ export class AnnouncementLog {
     if (event.type === 'AttackResolved' && fields['outcome'] === 'hit' && fields['amount'] === 0) {
       return this.done(this.append(severity, this.strings.get('announce.attack_harmless', params), tick, focus, category, 'announce.attack_harmless'));
     }
+    // A seasonal note already told this season (a stockpile full again) adds no line.
+    if (LOG_SEASON_NOTES.includes(key) && this.toldThisSeason(key, text, tick)) return null;
     const done = this.appendStanding(severity, text, tick, focus, category, key);
     // 21 § Registrations: the newcomers a named wave's line names, in its order.
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
@@ -1459,6 +1461,13 @@ export class AnnouncementLog {
       return prev;
     }
     return null;
+  }
+
+  /** Whether the log holds a line of the key with these words (as the log capitalizes them) from the season of `tick`. */
+  private toldThisSeason(key: string, text: string, tick: number): boolean {
+    const words = text.length > 0 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+    const season = Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON);
+    return this.lines.some((line) => line.key === key && line.text === words && Math.floor(dayIndexOf(line.tick) / DAYS_PER_SEASON) === season);
   }
 
   /** The condition a standing alert's line tells of: its key's naming placeholders as its text fills them ('' for the fortress's own). */

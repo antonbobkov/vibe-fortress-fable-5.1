@@ -27,3 +27,10 @@ The jam is not for ever. By Spring 8 of Year 4 the spin order was in progress ag
 
 - A UI test: three thread of three materials, and a weave order. Its Orders line names the one-material shortfall, not "(3 available)".
 - If the keep-level changes: a spin order with "keep ≥2", and one nettle, one wool and one flax thread, is not "stocked".
+
+## Decision
+
+Both: the keep-level changes, and the words tell the truth.
+
+- **The keep-level.** A `maintain` order at its threshold stays runnable while another order of the fortress waits on its output for want of one material: an order that would run by its count, at a workshop that is not suspended (or global), whose `sameMaterial` input takes the order's output type and has enough units but too few of any one material. It runs until one material of its own stock has as many units as that input takes, so it cannot run away: a spin order whose fiber makes a thread the weave cannot take stops at two of that thread. Without a waiting order nothing changes ("≥2 Spin coarse thread" is stocked at two thread of any materials). Counting only the largest single-material stack, always, was rejected: it changes what every keep order of a mixed output means (a "keep 14 thread" order would spin until 14 of one plant), where the jam is only ever about the waiting order's few units. The rule is general: it also covers distilling (20 drink of one material) beside a brew order.
+- **The words.** A same-material input with enough units but too few of one material reads "needs 2 thread of one material (1 flax, 1 wool, 1 nettle)" on the Orders row and in Add order's note, and "Waiting for 2 thread of one material (1 flax, 1 wool, 1 nettle) — order at a loom" in the full status and the workshop panel. The keep order spinning past its level no longer reads "stocked (3)": it reads as any order that runs (queued, in progress, or waiting for its own fiber), through a new reader, `workshops.oneMaterialWait(order)`.

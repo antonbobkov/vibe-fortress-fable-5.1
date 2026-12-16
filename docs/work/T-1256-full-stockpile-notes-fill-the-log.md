@@ -23,3 +23,10 @@ The note is news once: the pile is full, make another or empty it. After that th
 ## Tests
 
 - A log test: a pile that is full on five days running gives one line marked "(5 days)", not five.
+
+## Decision
+
+Throttle, in the log: a full stockpile is told once a season. While the log holds a line of `announce.stockpile_full` with the same words (the same pile by its name) from the current season, a repeat adds no line, no "×n" and no card. The keys are listed in a new constant, `LOG_SEASON_NOTES`, beside `LOG_STANDING_ALERTS` (24 § Announcements and the log); 13 § Registrations already said "once per stockpile per season", which the code had never done.
+
+- **Why not fold it as a standing alert.** A fold counts days in a row and a day without the note ends the run; the play-test's drink pile came on 14 of 20 days, with gaps, so it would still be several lines, and each folded line moves to the newest place, so the strip would show it nearly every day. Once a season is one line per pile per season, and a pile that is full and then emptied and full again in the same season is the same news.
+- **Why not in the simulation** (13's `StockpileFull` only after a whole day with room): the event also re-arms the `noHome` items, and a sim change would move world hashes and need a sweep for a wording problem. The check reads the log's own lines, so it needs no new saved state and a loaded fortress keeps it.
