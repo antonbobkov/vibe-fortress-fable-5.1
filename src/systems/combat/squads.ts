@@ -32,9 +32,14 @@ function followsSquad(entities: EntityStore, id: EntityId): boolean {
   return behavior !== 'need' && behavior !== 'flee' && behavior !== 'retreat' && behavior !== 'patient';
 }
 
+/**
+ * Whether a squad's members are on duty (16 § Squads): in `train` or `active` mode, under a `watchful`
+ * or `hearth` alert, or while a kill order stands in its queue (an `off` squad goes out for the kill
+ * and back to work once its kills are done).
+ */
 export function isSquadEffectiveActive(squad: Squad, alert: Alert): boolean {
   if (alert === 'watchful' || alert === 'hearth') return true;
-  return squad.mode === 'active' || squad.mode === 'train';
+  return squad.mode === 'active' || squad.mode === 'train' || squad.orders.some((order) => order.kind === 'kill');
 }
 
 export function updateSquadDuty(entities: EntityStore, alert: Alert): void {
@@ -317,6 +322,11 @@ export function squadOrder(
     if (!entities.alive(order.targetId)) return reject('not_found');
     const standing = squad.orders.findIndex((queued) => queued.kind !== 'kill');
     squad.orders.splice(standing < 0 ? squad.orders.length : standing, 0, order);
+    // A kill order puts an `off` squad on duty (§ Squads): its members take the target now.
+    for (const m of squad.members) {
+      const soldier = entities.get(m, C.Soldier);
+      if (soldier !== undefined && !soldier.onDuty) entities.add(m, C.Soldier, { ...soldier, onDuty: true });
+    }
     for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
       if (soldier?.onDuty && followsSquad(entities, m)) {

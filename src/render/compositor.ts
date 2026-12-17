@@ -56,7 +56,7 @@ import { SurfaceKind, SurfaceMemo, SurfaceVariety } from './surface';
 import { EnvironmentLayers } from './environment';
 import { DebugOverlayLayers } from './debug-overlays';
 import { blend, brighten } from './palette';
-import { DESIGNATION_PULSE_FACTOR, ZONE_TINT_ALPHA } from './constants';
+import { DESIGNATION_PULSE_FACTOR, FIRE_LINE_TINT_ALPHA, ZONE_TINT_ALPHA } from './constants';
 import { WORLD_CURSOR_COLOR } from './world-map';
 import { SceneLayers, type Mutable } from './scene/scene';
 import {
@@ -750,6 +750,8 @@ export class Compositor {
         case 'connectivity': c = this.debug.connectivityCell(c, o.label); break;
         case 'path': c = this.debug.pathCell(c); break;
         case 'chunk_edge': c = this.debug.chunkCell(c); break;
+        // 19 § Hearth alert retreat: a tile a hostile shooter can shoot into, on a dim red ground.
+        case 'fire_line': c = { ...c, bg: blend(c.bg, this.combatColors.hostile, FIRE_LINE_TINT_ALPHA) }; break;
         case 'tunnel': break;
       }
     }

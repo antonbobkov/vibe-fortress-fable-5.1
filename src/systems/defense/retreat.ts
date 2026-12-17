@@ -6,11 +6,19 @@ import type { BuildingsReader } from '@systems/buildings';
 import { isShelterBarrier } from '@systems/dwarves/shelter';
 import { RETREAT_SEARCH_LIMIT } from './constants';
 
+const NO_FIRE = (): boolean => false;
+
 /**
  * The tile a civilian shelters at (19 § Hearth alert retreat). `kept` is the tile it sheltered at
- * so far: with no hall reachable it is kept while the dwarf still reaches it.
+ * so far: with no hall reachable it is kept while the dwarf still reaches it. A tile `underFire` (in a
+ * hostile shooter's line of fire) is taken only when no shelter out of the fire is found.
  */
-export function retreatTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex = -1): TileIndex {
+export function retreatTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex = -1, underFire: (tile: TileIndex) => boolean = NO_FIRE): TileIndex {
+  const safe = shelterTile(ctx, dwarfId, kept, underFire);
+  return safe >= 0 || underFire === NO_FIRE ? safe : shelterTile(ctx, dwarfId, kept, NO_FIRE);
+}
+
+function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, underFire: (tile: TileIndex) => boolean): TileIndex {
   const pos = ctx.world.entities.get(dwarfId, C.Position);
   if (pos === undefined || !ctx.readers.has('14')) return -1;
   const map = ctx.world.map;
@@ -18,11 +26,11 @@ export function retreatTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex
   const buildings = ctx.readers.of<BuildingsReader>('14');
   const path = ctx.readers.pathing;
   const distance = (a: TileIndex): number => Math.max(Math.abs(map.xOf(a) - pos.x), Math.abs(map.yOf(a) - pos.y)) + 6 * Math.abs(map.zOf(a) - pos.z);
-  const hall = buildings.hearthHallTiles().filter((tile) => path.passable(tile, 'walker') && path.reachable(from, tile, 'walker') &&
+  const hall = buildings.hearthHallTiles().filter((tile) => !underFire(tile) && path.passable(tile, 'walker') && path.reachable(from, tile, 'walker') &&
     ctx.readers.entities.at(tile).every((id) => id === dwarfId || !ctx.readers.entities.has(id, C.Creature)));
   hall.sort((a, b) => distance(a) - distance(b) || a - b);
   if (hall.length > 0) return hall[0] as TileIndex;
-  if (kept >= 0 && map.validIndex(kept) && path.passable(kept, 'walker') && !map.hasFlag(kept, TileFlag.Outdoor) &&
+  if (kept >= 0 && map.validIndex(kept) && !underFire(kept) && path.passable(kept, 'walker') && !map.hasFlag(kept, TileFlag.Outdoor) &&
     !isShelterBarrier(buildings, kept) && path.reachable(from, kept, 'walker')) return kept;
   const visited = new Set<TileIndex>([from]);
   const queue: { tile: TileIndex; doors: number }[] = [{ tile: from, doors: 0 }];
@@ -36,7 +44,7 @@ export function retreatTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex
   const region = path.labelOf(from, 'walker');
   for (let cursor = 0; cursor < queue.length && cursor < RETREAT_SEARCH_LIMIT; cursor += 1) {
     const node = queue[cursor] as { tile: TileIndex; doors: number };
-    if (node.doors > 0 && !map.hasFlag(node.tile, TileFlag.Outdoor) && node.tile !== from && !isShelterBarrier(buildings, node.tile) &&
+    if (node.doors > 0 && !map.hasFlag(node.tile, TileFlag.Outdoor) && node.tile !== from && !isShelterBarrier(buildings, node.tile) && !underFire(node.tile) &&
         (region === 0 || path.labelOf(node.tile, 'walker') === region)) {
       const d = distance(node.tile);
       if (d < bestDistance || (d === bestDistance && node.tile < best)) { best = node.tile; bestDistance = d; }
@@ -48,10 +56,10 @@ export function retreatTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex
     }
   }
   if (best >= 0) return best;
-  if (shutRoom(ctx, buildings, from)) return from;
+  if (!underFire(from) && shutRoom(ctx, buildings, from)) return from;
   const bedroom = buildings.bedroomOf(dwarfId);
   const zone = bedroom === 0 ? undefined : buildings.zone(bedroom);
-  const tiles = zone?.tiles.filter((tile) => path.reachable(from, tile, 'walker')) ?? [];
+  const tiles = zone?.tiles.filter((tile) => !underFire(tile) && path.reachable(from, tile, 'walker')) ?? [];
   tiles.sort((a, b) => distance(a) - distance(b) || a - b);
   return tiles[0] ?? -1;
 }

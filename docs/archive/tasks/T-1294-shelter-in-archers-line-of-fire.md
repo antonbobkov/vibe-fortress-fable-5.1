@@ -1,5 +1,7 @@
 # T-1294 — Sheltering dwarves walk into the raiders' line of fire, and nothing shows it
 
+**Closed:** 2026-12-16, in 740230814.
+
 **Source:** play-test 20 (`reports/audits/2026-12-16-playtest-20.md`, finding 1) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why

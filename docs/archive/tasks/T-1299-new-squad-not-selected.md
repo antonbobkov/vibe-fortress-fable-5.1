@@ -1,5 +1,7 @@
 # T-1299 — [+] new squad leaves the old squad selected, so [a] adds to the wrong one
 
+**Closed:** 2026-12-16, in 740230814.
+
 **Source:** play-test 20 (`reports/audits/2026-12-16-playtest-20.md`, finding 6) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

@@ -2646,5 +2646,13 @@
   {
     "table": "milestones",
     "id": "m_benches"
+  },
+  {
+    "table": "hints",
+    "id": "hint_fortify"
+  },
+  {
+    "table": "hints",
+    "id": "hint_line_of_fire"
   }
 ]

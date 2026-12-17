@@ -16,7 +16,7 @@ import { THREAT_RADIUS, THREAT_THROTTLE_TICKS } from './constants';
 import { weaponOf } from './melee';
 
 /** Whether a creature attacks from range: its species' natural ranged attack (the wyrm's breath), or a launcher or channel in hand. */
-export function attacksFromRange(entities: EntityStore, registry: Registry, id: EntityId): boolean {
+export function attacksFromRange(entities: Pick<EntityStore, 'get' | 'alive'>, registry: Registry, id: EntityId): boolean {
   const creature = entities.get(id, C.Creature);
   if (creature === undefined) return false;
   const row = registry.table<{ id: string; attacks?: { range?: number }[] }>('creatures').byIndex(creature.species);
@@ -90,7 +90,7 @@ export function soldierReaches(
 }
 
 /** The range a creature attacks from, as § Targeting's attack step takes it: its launcher's (12 unset), else its natural ranged attack's. */
-function rangeOf(entities: EntityStore, registry: Registry, id: EntityId): number | undefined {
+export function rangeOf(entities: EntityStore, registry: Registry, id: EntityId): number | undefined {
   const launcher = weaponOf(entities, registry, id)?.weaponDef.launcher;
   if (launcher !== undefined) return launcher.range ?? 12;
   const creature = entities.get(id, C.Creature);

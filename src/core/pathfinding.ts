@@ -44,6 +44,10 @@ export interface TerrainHooks {
   closedZoneAt(i: TileIndex): number;
   /** Whether any fuse zone is closed now; the movers' zone lookup is skipped while none is. */
   closedZonesActive(): boolean;
+  /** 19 § Hearth alert retreat, the line of fire: a hostile shooter in sight can shoot into the tile. */
+  underFire(i: TileIndex): boolean;
+  /** Whether any tile is in a hostile shooter's line of fire now; the paths' fire cost is skipped while none is. */
+  fireActive(): boolean;
 }
 
 export const DEFAULT_TERRAIN_HOOKS: TerrainHooks = Object.freeze({
@@ -54,6 +58,8 @@ export const DEFAULT_TERRAIN_HOOKS: TerrainHooks = Object.freeze({
   forbidden: (): boolean => false,
   closedZoneAt: (): number => 0,
   closedZonesActive: (): boolean => false,
+  underFire: (): boolean => false,
+  fireActive: (): boolean => false,
 });
 
 /** The per-creature facts `passable` needs beyond the movement class. */
@@ -78,6 +84,7 @@ export interface MoverOptions {
  */
 const DIAGONAL_COST_NUMERATOR = PC.DIAGONAL_COST_NUMERATOR;
 const DOOR_COST_PENALTY = PC.DOOR_COST_PENALTY;
+const FIRE_LINE_STEP_COST = PC.FIRE_LINE_STEP_COST;
 const FLUID_MAX_LEVEL = PC.FLUID_MAX_LEVEL;
 const LOS_MAX = PC.LOS_MAX;
 const PATH_CACHE_SIZE = PC.PATH_CACHE_SIZE;
@@ -1130,8 +1137,11 @@ export class Pathfinder {
     const sstamp = scratch.stamp;
     const sparent = scratch.parent;
     const gen = scratch.gen;
+    // `22` § Costs: a fortress mover's path, but a soldier's to its foe, pays for each tile in a shooter's line of fire.
+    const hooks = this.graph.hooks;
+    const fire = this.avoidsFire(r);
     const sink: EdgeSink = (to, stepCost, sx, sy) => {
-      const ng = g + stepCost;
+      const ng = fire && hooks.underFire(to) ? g + stepCost + FIRE_LINE_STEP_COST : g + stepCost;
       if (sstamp[to] === gen && ng >= (sg[to] as number)) return;
       sstamp[to] = gen;
       sg[to] = ng;
@@ -1206,10 +1216,19 @@ export class Pathfinder {
     return reversed;
   }
 
+  /**
+   * `22` § Costs and § Path cache: whether the request pays for tiles in a hostile shooter's line of fire:
+   * a fortress mover's, of any urgency but `combat`, while some tile is in one. Such a path is neither
+   * taken from nor put in the cache, which keeps routes found with no fire in mind.
+   */
+  private avoidsFire(r: PathRequest): boolean {
+    return r.mover.faction === FORTRESS && r.urgency !== 'combat' && this.graph.hooks.fireActive();
+  }
+
   private succeed(r: PathRequest, path: TileIndex[] | readonly TileIndex[], store = true): void {
     r.state = 'ready';
     r.path = path.slice();
-    if (store && this.cacheEnabled && r.path.length > 0) this.cacheStore(r, r.path);
+    if (store && this.cacheEnabled && r.path.length > 0 && !this.avoidsFire(r)) this.cacheStore(r, r.path);
     this.finish(r);
   }
 
@@ -1265,7 +1284,7 @@ export class Pathfinder {
    * tile when it lies on that run. Returns the spliced path, or null when there is no usable entry.
    */
   private cacheLookup(r: PathRequest): TileIndex[] | null {
-    if (!this.cacheEnabled || r.mover.zone !== undefined) return null;
+    if (!this.cacheEnabled || r.mover.zone !== undefined || this.avoidsFire(r)) return null;
     const key = this.cacheKey(r.from, r.to, r.cls, r.mover);
     const entry = this.cache.get(key);
     if (entry === undefined || entry.path.length === 0) return null;

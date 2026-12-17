@@ -15,6 +15,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { pickTicksOf } from '@systems/buildings/breaking';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
+import { attacksFromRange } from '@systems/combat/threats';
 import type { ComingParty, ThreatsReader } from '@systems/threats';
 import type { Said } from './announcements';
 import { capitalize, materialItemName, speciesPlural, withArticle } from './messages';
@@ -231,11 +232,13 @@ function onMap(readers: ReaderSet, m: number): boolean {
 }
 
 /**
- * What a party is doing, in words: approach "coming", engage "attacking", loiter "waiting" (or
+ * What a party is doing, in words: approach "coming", engage "attacking", loiter "waiting" ("shooting" while
+ * a member shoots from where it waits, `partyShooting`, or
  * "looting" while a member on the map holds some of its loot), retreat "leaving". A state with no
  * word reads as itself.
  */
-export function partyDoingWords(strings: Strings, readers: ReaderSet, party: Party): string {
+export function partyDoingWords(strings: Strings, readers: ReaderSet, party: Party, registry: Registry): string {
+  if (party.state === 'loiter' && partyShooting(readers, registry, party)) return strings.get('ui.threats.doing.shooting');
   if (party.state === 'loiter') {
     const holding = party.loot.some((id) => {
       const carrier = readers.entities.get(id, C.Item)?.carriedBy ?? party.animalCarriers?.[id] ?? 0;
@@ -245,6 +248,18 @@ export function partyDoingWords(strings: Strings, readers: ReaderSet, party: Par
   }
   const key = `ui.threats.doing.${party.state}`;
   return strings.has(key) ? strings.get(key) : party.state;
+}
+
+/**
+ * A waiting party is shooting when a member the map shows, still on it, attacks from range (a launcher
+ * in hand or a natural ranged attack) and holds a target (16's `targetOf`): a band at a locked door
+ * shooting through the slits into the hall.
+ */
+export function partyShooting(readers: ReaderSet, registry: Registry, party: Party): boolean {
+  if (!readers.has('16')) return false;
+  const combat = readers.of<CombatReader>('16');
+  return party.members.some((m) => onMap(readers, m) && memberShown(readers, m) && combat.targetOf(m) !== 0 &&
+    attacksFromRange(readers.entities, registry, m));
 }
 
 /** A member the map shows: not stealthed, or spotted (18 § Stealth). One it hides is never counted. */
@@ -261,7 +276,7 @@ export function memberShown(readers: ReaderSet, m: number): boolean {
  */
 export function partyActiveText(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string {
   const count = partyCountWords(strings, readers, party, (m) => memberShown(readers, m));
-  return strings.get('ui.threats.active_party', { party: partyWords(strings, registry, party), count, doing: partyDoingWords(strings, readers, party) });
+  return strings.get('ui.threats.active_party', { party: partyWords(strings, registry, party), count, doing: partyDoingWords(strings, readers, party, registry) });
 }
 
 /**
@@ -343,7 +358,7 @@ export function partyLeadTile(readers: ReaderSet, party: Party): TileIndex | nul
  */
 export function bannerPartyText(strings: Strings, registry: Registry, readers: ReaderSet, party: Party, morale: string): string {
   const count = partyCountWords(strings, readers, party, (m) => memberShown(readers, m));
-  let text = strings.get('ui.banner.party', { party: capitalize(partyWords(strings, registry, party)), count, doing: partyDoingWords(strings, readers, party) });
+  let text = strings.get('ui.banner.party', { party: capitalize(partyWords(strings, registry, party)), count, doing: partyDoingWords(strings, readers, party, registry) });
   const makeup = partyMakeupText(strings, registry, readers, party);
   if (makeup !== '') text += strings.get('ui.banner.makeup', { makeup });
   if (morale !== '' && party.state !== 'retreat') text += strings.get('ui.banner.morale', { word: morale });
@@ -440,6 +455,27 @@ export function raidGone(readers: ReaderSet, partyId: number): boolean {
     const p = threats.party(id);
     return p === undefined || p.state === 'gone' || p.purpose === 'thief' || p.purpose === 'caravan';
   });
+}
+
+/**
+ * 18 § Player-facing behavior, "The alert can come down": the line said when the raids on the map are
+ * gone. With a warned party still to come (`threats.coming()`, the soonest), it says what comes and to
+ * keep the alert: "The raid is gone, but a band of Gloam comes from the south, tomorrow: keep the
+ * alert."; with none, "The raid is gone: [m] [1] lowers the alert.". The key is the string's.
+ */
+export function raidGoneLine(strings: Strings, registry: Registry, readers: ReaderSet): { text: string; key: string } {
+  const coming = readers.has('18') ? readers.of<ThreatsReader>('18').coming()[0] : undefined;
+  if (coming === undefined) return { text: strings.get('announce.raid_gone'), key: 'announce.raid_gone' };
+  const civ = civWords(registry, coming.civ);
+  const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
+  const when = whenWords(strings, coming.arrivalTick, readers.calendar.tick);
+  const comes = withWords(strings, 'coming', coming.breakers ?? []);
+  if (coming.kind === 'siege') {
+    const key = 'announce.raid_gone_coming_siege';
+    return { text: strings.get(key, { civ, band: sizeWords(strings, coming.sizeBand), edge, with: comes, when }), key };
+  }
+  const key = 'announce.raid_gone_coming';
+  return { text: strings.get(key, { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ }), edge, with: comes, when }), key };
 }
 
 /** One stolen thing as `ThiefEscaped` names it: its name, singular, and how many. */

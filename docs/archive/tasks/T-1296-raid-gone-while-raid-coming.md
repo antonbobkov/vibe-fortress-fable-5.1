@@ -1,5 +1,7 @@
 # T-1296 — "The raid is gone: lower the alert" while a Gloam raid is due tomorrow
 
+**Closed:** 2026-12-16, in 740230814.
+
 **Source:** play-test 20 (`reports/audits/2026-12-16-playtest-20.md`, finding 3) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

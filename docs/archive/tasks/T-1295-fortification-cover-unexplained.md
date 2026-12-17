@@ -1,5 +1,7 @@
 # T-1295 — No hint or help says how fortifications give cover
 
+**Closed:** 2026-12-16, in 740230814.
+
 **Source:** play-test 20 (`reports/audits/2026-12-16-playtest-20.md`, finding 2) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

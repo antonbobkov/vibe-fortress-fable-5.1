@@ -16,15 +16,11 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1287 | [A magma sea reads as a repeating wallpaper](work/T-1287-magma-reads-as-wallpaper.md) | [play-test 21](../reports/audits/2026-12-16-playtest-21.md) | — | open |
 | T-1288 | [The lightning flash lights wall tops in stepped bright and dark wedges](work/T-1288-lightning-flash-wall-wedges.md) | [play-test 21](../reports/audits/2026-12-16-playtest-21.md) | — | open |
 | T-1289 | [A stray pale stone patch floats in the black beside the map's edge](work/T-1289-map-edge-stray-patch.md) | [play-test 21](../reports/audits/2026-12-16-playtest-21.md) | — | open |
-| T-1294 | [Sheltering dwarves walk into the raiders' line of fire, and nothing shows it](work/T-1294-shelter-in-archers-line-of-fire.md) | [play-test 20](../reports/audits/2026-12-16-playtest-20.md) | — | open |
-| T-1295 | [No hint or help says how fortifications give cover](work/T-1295-fortification-cover-unexplained.md) | [play-test 20](../reports/audits/2026-12-16-playtest-20.md) | — | open |
-| T-1296 | ["The raid is gone: lower the alert" while a Gloam raid is due tomorrow](work/T-1296-raid-gone-while-raid-coming.md) | [play-test 20](../reports/audits/2026-12-16-playtest-20.md) | — | open |
-| T-1297 | [A kill order for an off-duty squad is taken and nothing happens](work/T-1297-kill-order-off-duty-silent.md) | [play-test 20](../reports/audits/2026-12-16-playtest-20.md) | — | open |
-| T-1298 | [The Open door mode says enemies must break it down; Gloam just open it](work/T-1298-open-door-help-wrong.md) | [play-test 20](../reports/audits/2026-12-16-playtest-20.md) | — | open |
-| T-1299 | [[+] new squad leaves the old squad selected, so [a] adds to the wrong one](work/T-1299-new-squad-not-selected.md) | [play-test 20](../reports/audits/2026-12-16-playtest-20.md) | — | open |
 | T-1303 | [A panel's `[s]` stocks cap and its `[x]` close cap stack into the corner](work/T-1303-panel-corner-caps-side-by-side.md) | [src](archive/tasks/T-1280-panel-text-rows-touch.md) | — | open |
 | T-1304 | [A fire's lift of the night outdoors still falls in tile steps](work/T-1304-fire-night-lift-smooth.md) | [src](archive/tasks/T-1280-panel-text-rows-touch.md) | — | open |
 | T-1305 | [The graphical minimap's grass stays summer green in autumn and winter](work/T-1305-minimap-grass-season.md) | [src](archive/tasks/T-1280-panel-text-rows-touch.md) | — | open |
 | T-1307 | [Bandages on a stockpile read as grey pipes](work/T-1307-bandages-read-as-pipes.md) | [src](archive/tasks/T-1281-brambles-read-as-spiders.md) | — | open |
+| T-1302 | [Glyph mode at 1920 × 1080 leaves the right 384 px black with no panel open](work/T-1302-glyph-narrow-map-black-strip.md) | [src](archive/tasks/T-1294-shelter-in-archers-line-of-fire.md) | — | open |
+| T-1308 | [A dwarf hurt in the raiders' line of fire lies there until the shooting stops](work/T-1308-wounded-left-in-line-of-fire.md) | [src](archive/tasks/T-1294-shelter-in-archers-line-of-fire.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

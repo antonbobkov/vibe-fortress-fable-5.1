@@ -705,7 +705,7 @@ export class BuildingPanel {
       }
       out.push({ id: 'modes', text: s.get('ui.building.modes'), tone: 'key' });
       for (const mode of modes) {
-        out.push({ id: `mode:${mode}`, text: `${mode === current ? '●' : '○'} ${s.get(`ui.building.mode.${mode}`)}`, run: () => void this.setMode(ctx, mode), help: s.get(`ui.building.mode_help.${mode}`) });
+        out.push({ id: `mode:${mode}`, text: `${mode === current ? '●' : '○'} ${s.get(`ui.building.mode.${mode}`)}`, run: () => void this.setMode(ctx, mode), help: s.get(`ui.building.mode_help.${tags.includes('hatch') && mode === 'open' ? 'hatch_open' : mode}`) });
       }
     }
     if (tags.includes('lever')) {

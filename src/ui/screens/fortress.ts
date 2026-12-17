@@ -3388,6 +3388,11 @@ export class FortressScreen implements Screen {
       if (this.ui.panel === 'orders' && this.ui.sidebar && countStep(own) !== 0 && this.orders.selectedRow(this.ctx) !== undefined) return this.orders.key(this.ctx, own);
       if ((this.ui.panel === 'military' || this.ui.panel === 'civilizations') && own.key === '+') return this.panelKey(this.ui.panel, own);
       if (this.ui.panel === 'population' && (own.key === '+' || own.key === '-')) return this.panelKey(this.ui.panel, own);
+      // The Designate tool's `Priority [-] n [+]`: the keys step its priority before they are the game-speed keys.
+      if (this.tool.active && (own.key === '+' || own.key === '=' || own.key === '-')) {
+        this.tool.setPriority(this.tool.priority + (own.key === '-' ? -1 : 1));
+        return true;
+      }
     }
     const global = this.keymap.resolve('global', press);
     if (global !== null) {

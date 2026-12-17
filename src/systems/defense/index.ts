@@ -13,6 +13,8 @@ import { updatePlate } from './plates';
 import { PLATE_RESET_TICKS } from '@systems/buildings/constants';
 import type { DefenseReader } from './reader';
 import { retreatTile } from './retreat';
+import { fireLineTiles } from './fire-line';
+import { FIRE_LINE_REFRESH_TICKS } from './constants';
 import type { DefenseStateV1, PlateRecord, TrapKind, TrapRecord } from './state';
 import { triggerTrap } from './traps';
 import { blastTrapHazards, blastTrapLoad, fireBlastTrap } from './blast-trap';
@@ -35,6 +37,9 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
   readonly chains = new Map<EntityId, EntityId>();
   /** The tile each sheltering civilian keeps while the `hearth` alert lasts (§ Hearth alert retreat). */
   readonly retreats = new Map<EntityId, TileIndex>();
+  /** § Hearth alert retreat, the line of fire: the tiles hostile shooters can shoot into, at the last look. */
+  private fireTiles: TileIndex[] = [];
+  private readonly fireSet = new Set<TileIndex>();
   private world: WorldLike | null = null;
   private initCtx: InitContext | null = null;
   private rng: RngStream | null = null;
@@ -65,6 +70,8 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       trapMode: (id) => this.traps.get(id)?.mode ?? null,
       trapLoadAt: (tile) => (this.world === null ? [] : blastTrapLoad({ world: this.world as TickContext['world'] }, this.traps.get(this.trapTiles.get(tile) ?? 0))),
       retreatTile: (id) => this.retreatOf(id),
+      underFire: (tile) => this.fireSet.size > 0 && this.fireSet.has(tile),
+      fireLine: () => this.fireTiles,
       plateActive: (id) => this.plates.get(id)?.lastState ?? false,
       stationOf: (animalId) => this.world?.entities.get(animalId, C.Tame)?.assignedTo ?? 0,
     };
@@ -77,9 +84,10 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
   private retreatOf(id: EntityId): TileIndex {
     const ctx = this.initCtx;
     if (ctx === null) return -1;
-    if (ctx.world.fortress.alert !== 'hearth') return retreatTile(ctx, id);
+    const fire = this.fireSet.size === 0 ? undefined : (tile: TileIndex): boolean => this.fireSet.has(tile);
+    if (ctx.world.fortress.alert !== 'hearth') return retreatTile(ctx, id, -1, fire);
     const kept = this.retreats.get(id) ?? -1;
-    const tile = retreatTile(ctx, id, kept);
+    const tile = retreatTile(ctx, id, kept, fire);
     if (tile !== kept) {
       if (tile >= 0) this.retreats.set(id, tile);
       else this.retreats.delete(id);
@@ -154,7 +162,27 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
     }
   }
 
+  /** Whether a hostile shooter can shoot into a tile (the pathfinder's hook, 22 § Costs). */
+  underFire(tile: TileIndex): boolean {
+    return this.fireSet.size > 0 && this.fireSet.has(tile);
+  }
+
+  /** Whether any tile is in a hostile shooter's line of fire. */
+  fireActive(): boolean {
+    return this.fireSet.size > 0;
+  }
+
+  private setFireLine(tiles: readonly TileIndex[]): void {
+    this.fireTiles = tiles.slice();
+    this.fireSet.clear();
+    for (const tile of tiles) this.fireSet.add(tile);
+  }
+
   override tick(ctx: TickContext): void {
+    if (ctx.tick % FIRE_LINE_REFRESH_TICKS === 0) {
+      const tiles = fireLineTiles(ctx);
+      if (tiles.length > 0 || this.fireSet.size > 0) this.setFireLine(tiles);
+    }
     for (const id of Array.from(this.plates.keys()).sort((a, b) => a - b)) updatePlate(ctx, id, this.plates.get(id) as PlateRecord);
     blastTrapHazards(ctx, this.traps);
     this.chains.clear();
@@ -244,6 +272,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       plates: Array.from(this.plates.entries()).sort((a, b) => a[0] - b[0]).map(([id, value]) => [id, { ...value }]),
       chains: Array.from(this.chains.entries()).sort((a, b) => a[0] - b[0]),
       ...(this.retreats.size === 0 ? {} : { retreats: Array.from(this.retreats.entries()).sort((a, b) => a[0] - b[0]) }),
+      ...(this.fireTiles.length === 0 ? {} : { fireLine: this.fireTiles.slice() }),
       rng: (this.rng as RngStream).state() };
   }
   deserialize(state: DefenseStateV1, ctx: InitContext): void {
@@ -253,6 +282,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
     this.plates.clear(); for (const [id, record] of state.plates) this.plates.set(id, { ...record });
     this.chains.clear(); for (const [id, animal] of state.chains) this.chains.set(id, animal);
     this.retreats.clear(); for (const [id, tile] of state.retreats ?? []) this.retreats.set(id, tile);
+    this.setFireLine(state.fireLine ?? []);
     this.rng?.setState(state.rng);
   }
 }

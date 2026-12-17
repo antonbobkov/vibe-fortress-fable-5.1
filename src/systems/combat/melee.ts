@@ -228,7 +228,7 @@ export interface WieldedWeapon {
   quality: Quality;
 }
 
-export function getWeaponDef(entities: EntityStore, registry: Registry, itemId: EntityId): WieldedWeapon | null {
+export function getWeaponDef(entities: Pick<EntityStore, 'get' | 'alive'>, registry: Registry, itemId: EntityId): WieldedWeapon | null {
   if (itemId === 0 || !entities.alive(itemId)) return null;
   const item = entities.get(itemId, C.Item);
   if (item === undefined) return null;
@@ -248,7 +248,7 @@ export function getWeaponDef(entities: EntityStore, registry: Registry, itemId: 
  * Returns the weapon wielded by creature `id`.
  * Checks `Equipment.weapon` first, then worker tool (`Worker.toolId` for picks/axes).
  */
-export function weaponOf(entities: EntityStore, registry: Registry, id: EntityId): WieldedWeapon | null {
+export function weaponOf(entities: Pick<EntityStore, 'get' | 'alive'>, registry: Registry, id: EntityId): WieldedWeapon | null {
   const equip = entities.get(id, C.Equipment);
   if (equip && equip.weapon !== 0) {
     const w = getWeaponDef(entities, registry, equip.weapon);

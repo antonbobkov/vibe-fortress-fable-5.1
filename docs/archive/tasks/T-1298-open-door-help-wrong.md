@@ -1,5 +1,7 @@
 # T-1298 — The Open door mode says enemies must break it down; Gloam just open it
 
+**Closed:** 2026-12-16, in 740230814.
+
 **Source:** play-test 20 (`reports/audits/2026-12-16-playtest-20.md`, finding 5) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
