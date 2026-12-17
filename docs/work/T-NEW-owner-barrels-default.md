@@ -27,7 +27,12 @@
   - `zones`, `t553-making-do-kiln`, `t361-full-barrel`, `t677-stockpile-clears-foreign`: set `barrel 0` after their food or drink filter, to keep the case they test.
   - `t332-panels-fortress-core`: the Food pile shows 20 barrels wanted, and the embark's empty barrel is hauled first while the wagon's food waits for it.
   - `u07-zones`: `Space` ticks Food, giving 2 barrels, so `-` stands in for `+`.
+  - `it_containers` (acceptance, a drink stockpile with 0 barrels wanted): sets barrels to 0 after the Drink filter, which now wants 16.
 - World hashes in `test/golden` are unchanged: none of their scenarios sets a food or drink filter.
+
+## Screenshots
+
+`out/t-owner-1216-shots/barrels-food-before.png` and `barrels-food-after.png`: play-test 12's save, its 42-tile stockpile switched to the Food preset, glyph mode at 1920 × 1080. Barrels wanted 0 before, 42 after.
 
 ## Sweep
 

@@ -26,6 +26,9 @@ const scenario: Scenario = {
     const items = w.readers.of<ItemsReader>('13');
     const drinkPile = w.zone('stockpile', rect(w, 20, 20, Z, 4, 4));
     expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: drinkPile, filter: 'drink' })).toEqual({ ok: true });
+    // A drink stockpile wants a barrel a tile by default (13 § Stockpiles); the case is one that wants none.
+    expect(items.stockpile(drinkPile)?.containersWanted.barrel).toBe(16);
+    expect(w.game.world.applyCommand({ type: 'SetStockpileContainers', zoneId: drinkPile, wants: { barrel: 0 } })).toEqual({ ok: true });
     expect(items.stockpile(drinkPile)?.containersWanted.barrel).toBe(0);
     const barrel = w.spawnItem('barrel', 'oak', w.index(40, 40, Z));
     w.spawnItem('drink', 'dimcap_ale', { containerId: barrel }, 20);
