@@ -71,6 +71,13 @@ export const DESIGNATION_PULSE_FACTOR = 1.5;
 /** Blend factor for zone backgrounds. */
 export const ZONE_TINT_ALPHA = 0.25;
 
+/** A tile in a hostile shooter's line of fire (19): its background blends `hostile` at this (the glyph map's dim red). */
+export const FIRE_LINE_TINT_ALPHA = 0.3;
+
+/** The graphical map's line of fire: the diamond's faint `hostile` wash, and its hatch's strength. */
+export const ISO_FIRE_LINE_FILL_ALPHA = 0.16;
+export const ISO_FIRE_LINE_HATCH_ALPHA = 0.55;
+
 /** The least relative luminance of a zone's background: a tint on a black cell is lifted to it. */
 export const ZONE_TINT_MIN_LUMA = 0.18;
 
@@ -311,6 +318,16 @@ export const ISO_WARD_SHELL_ALPHA: readonly [number, number] = [0.55, 0.8];
 
 /** Water's opacity by band of the water ramp (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows; deep water's starts at the third band's. */
 export const ISO_WATER_ALPHA: readonly number[] = [0.55, 0.8, 0.85, 0.9];
+
+/**
+ * How far a magma surface's crust field is raised or sunk at each corner of its tiles (T-1287): by a
+ * hashed bit of the corner, ± this, blended across the tile, so each copy of the surface's square
+ * grows or thins its crust apart from the others and the sea does not read as wallpaper.
+ */
+export const ISO_MAGMA_SWELL = 0.4;
+
+/** The share of magma surface frames that carry a bubble of the hottest melt (T-1287). */
+export const ISO_MAGMA_BUBBLE_SHARE = 0.3;
 
 /**
  * Deep water (from `FLUID_DEEP_LEVEL`, where a creature drowns, to 7) on the graphical map is one

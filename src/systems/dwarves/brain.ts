@@ -373,6 +373,25 @@ function moverOf(ctx: TickContext, id: EntityId): { cls: MovementClass; mover: M
  * cannot enter (a door it cannot pass), or -1. No hall or distance preference applies.
  */
 export function findFleeTile(ctx: TickContext, id: EntityId, threatId: EntityId, sealed = false): TileIndex {
+  // 19 § Hearth alert retreat, the line of fire: the goal is a tile out of every hostile shooter's fire
+  // when one is found, else the nearest as before.
+  const fire = fireTest(ctx);
+  if (fire !== null && !sealed) {
+    const safe = fleeTileAvoiding(ctx, id, threatId, false, fire);
+    if (safe >= 0) return safe;
+  }
+  return fleeTileAvoiding(ctx, id, threatId, sealed, null);
+}
+
+/** 19's `underFire` while some tile is in a hostile shooter's line of fire, else null. */
+export function fireTest(ctx: TickContext): ((tile: TileIndex) => boolean) | null {
+  if (!ctx.readers.has('19')) return null;
+  const defense = ctx.readers.of<{ underFire?(tile: TileIndex): boolean; fireLine?(): readonly TileIndex[] }>('19');
+  if (defense.underFire === undefined || defense.fireLine === undefined || defense.fireLine().length === 0) return null;
+  return (tile) => defense.underFire?.(tile) === true;
+}
+
+function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, sealed: boolean, fire: ((tile: TileIndex) => boolean) | null): TileIndex {
   const map = ctx.world.map;
   const posA = ctx.world.entities.get(id, C.Position);
   const posT = ctx.world.entities.get(threatId, C.Position);
@@ -384,8 +403,8 @@ export function findFleeTile(ctx: TickContext, id: EntityId, threatId: EntityId,
   const combat = ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16') : undefined;
   const occupied = (tile: TileIndex): boolean => ctx.readers.entities.at(tile)
     .some((other) => other === threatId || (combat?.isHostile(id, other) ?? false));
-  const safer = (tile: TileIndex): boolean => map.zOf(tile) !== posT.z ||
-    Math.max(Math.abs(map.xOf(tile) - posT.x), Math.abs(map.yOf(tile) - posT.y)) > currentDist;
+  const safer = (tile: TileIndex): boolean => (fire === null || !fire(tile)) && (map.zOf(tile) !== posT.z ||
+    Math.max(Math.abs(map.xOf(tile) - posT.x), Math.abs(map.yOf(tile) - posT.y)) > currentDist);
   const hallTiles = !sealed && ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14').hearthHallTiles() : [];
   const hall = new Set(hallTiles.filter((tile) => tile !== from && safer(tile) && !occupied(tile) &&
     ctx.readers.pathing.passable(tile, 'walker', mover) && ctx.readers.pathing.reachable(from, tile, 'walker')));
@@ -1042,11 +1061,22 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
       reselect = true;
     } else if (walksToHospital(ctx, id) || (host.hasJobs && ctx.readers.of<JobsReader>('11').hasUrgent(id, PRIORITY_MAX))) {
       reselect = true;
-    } else if (movement !== null && b.targetTile >= 0 && movement.tileOf(id) !== b.targetTile) {
-      const result = movement.walkTo(id, b.targetTile, 'flee', ctx);
-      if (result === 'unreachable' && ctx.readers.has('19')) {
-        b.targetTile = ctx.readers.of<{ retreatTile(id: EntityId): TileIndex }>('19').retreatTile(id);
-        if (b.targetTile < 0) reselect = true;
+    } else {
+      // 19 § Hearth alert retreat: a shelter tile a hostile shooter can shoot into is left for one out of its fire.
+      if (b.targetTile >= 0 && ctx.readers.has('19') && fireTest(ctx)?.(b.targetTile) === true) {
+        const shelter = ctx.readers.of<{ retreatTile(id: EntityId): TileIndex }>('19').retreatTile(id);
+        if (shelter < 0) reselect = true;
+        else if (shelter !== b.targetTile) {
+          b.targetTile = shelter;
+          movement?.stopWalking(id);
+        }
+      }
+      if (!reselect && movement !== null && b.targetTile >= 0 && movement.tileOf(id) !== b.targetTile) {
+        const result = movement.walkTo(id, b.targetTile, 'flee', ctx);
+        if (result === 'unreachable' && ctx.readers.has('19')) {
+          b.targetTile = ctx.readers.of<{ retreatTile(id: EntityId): TileIndex }>('19').retreatTile(id);
+          if (b.targetTile < 0) reselect = true;
+        }
       }
     }
   } else if (b.behavior === 'patient') {

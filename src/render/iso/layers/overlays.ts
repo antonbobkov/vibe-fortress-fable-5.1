@@ -39,13 +39,14 @@ import type { MapReader, ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
+import type { DefenseReader } from '@systems/defense';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import type { MaterialsReader } from '@systems/materials';
 import type { TerrainReader } from '@systems/terrain';
 import type { ThreatsReader } from '@systems/threats';
-import { DESIGNATION_PULSE_FACTOR, ISO_TILE_H, ISO_TILE_W, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA } from '../../constants';
+import { DESIGNATION_PULSE_FACTOR, ISO_FIRE_LINE_FILL_ALPHA, ISO_FIRE_LINE_HATCH_ALPHA, ISO_TILE_H, ISO_TILE_W, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA } from '../../constants';
 import { DESIGNATION_TINTS } from '../../compositor';
 import { CONNECTIVITY_COLORS, DEBUG_OVERLAY_COLORS } from '../../debug-overlays';
 import { TEMPERATURE_RAMP_COLD_C, TEMPERATURE_RAMP_HOT_C } from '../../environment';
@@ -404,6 +405,7 @@ function draw(ctx: LayerContext, tile: LayerTile, s: Surface, ov: readonly Scene
       case 'connectivity': fill(ctx, s, c.labels[(o.label - 1) % c.labels.length] as Rgb, ZONE_TINT_ALPHA, steps); break;
       case 'path': fill(ctx, s, c.path, ZONE_TINT_ALPHA, steps); break;
       case 'chunk_edge': fill(ctx, s, c.chunk, ZONE_TINT_ALPHA, steps); break;
+      case 'fire_line': fireHatch(ctx, s, lit(ctx, c.hostile, steps)); break;
       case 'fluid_level':
       case 'tunnel':
         break;
@@ -443,10 +445,28 @@ function draw(ctx: LayerContext, tile: LayerTile, s: Surface, ov: readonly Scene
       case 'connectivity':
       case 'path':
       case 'chunk_edge':
+      case 'fire_line':
         break;
     }
   }
 }
+
+/**
+ * 19 § Hearth alert retreat: a tile in a hostile shooter's line of fire, a faint `hostile` wash with a
+ * hatch of three strokes across it, along the tile's x axis, so the strip the archers see reads as
+ * striped ground under the dwarves.
+ */
+function fireHatch(ctx: LayerContext, s: Surface, c: Rgb): void {
+  fill(ctx, s, c, ISO_FIRE_LINE_FILL_ALPHA, 0);
+  for (const f of FIRE_HATCH) {
+    const a = ctx.projection.project(s.x + f, s.y + 0.08, s.plane);
+    const b = ctx.projection.project(s.x + f, s.y + 0.92, s.plane);
+    ctx.push({ kind: 'line', x0: Math.round(a.sx), y0: Math.round(a.sy - s.lift), x1: Math.round(b.sx), y1: Math.round(b.sy - s.lift), color: c, alpha: ISO_FIRE_LINE_HATCH_ALPHA, dash: 0 });
+  }
+}
+
+/** Where along the tile's x the hatch's strokes lie. */
+const FIRE_HATCH: readonly number[] = [0.25, 0.5, 0.75];
 
 /** The stockpile usage band: a dark ground, and the fullness over it in the band's colour, two px tall. */
 function band(ctx: LayerContext, s: Surface, fullness: number, c: Rgb, ground: Rgb, steps: number): void {
@@ -584,6 +604,12 @@ function keysOf(frame: IsoFrame): FrameKeys {
   if (on(OVERLAY_STOCKPILE_USAGE) && buildings !== null && readers.has('13')) {
     tagged('u', (h) => {
       for (const [tiles, value] of usageOf(readers, buildings, readers.of<ItemsReader>('13'))) for (const t of tiles) h.add(t, value);
+    });
+  }
+  // 19 § Hearth alert retreat: the line of fire has no event of its own; its tiles go into the key.
+  if (readers.has('19')) {
+    tagged('f', (h) => {
+      for (const t of readers.of<DefenseReader>('19').fireLine()) h.add(t, 1);
     });
   }
   if (readers.has('18')) {

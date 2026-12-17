@@ -160,12 +160,12 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
  * The squad's status line under its members' keys (`ui-screens/panels.md` § Military): how many
  * stand at their post and what the others do, "Now: 2 at post · 1 on the way · 1 eating · 1 down
  * (Fundin F.)", in the alert colour while a member is down or fled; "Off duty: at work." for a squad
- * that is off under a calm alert. Null for a squad with no members.
+ * that is off under a calm alert with no kill order (one puts it on duty, 16 § Squads). Null for a squad with no members.
  */
 export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly text: string; readonly alert: boolean } | null {
   if (squad.members.length === 0 || !ctx.readers.has('16')) return null;
   const strings = ctx.strings;
-  if (squad.mode === 'off' && ctx.readers.of<CombatReader>('16').alert() === 'calm') return { text: strings.get('ui.military.off_duty'), alert: false };
+  if (squad.mode === 'off' && ctx.readers.of<CombatReader>('16').alert() === 'calm' && !squad.orders.some((o) => o.kind === 'kill')) return { text: strings.get('ui.military.off_duty'), alert: false };
   const counts = new Map<SquadState, EntityId[]>();
   for (const id of squad.members) {
     const state = memberState(ctx, squad, id);
@@ -446,6 +446,8 @@ export class MilitaryPanel {
   /** The squad whose lines {@link detail} scrolls, and where they were last drawn (for the wheel). */
   private detailSquad = 0;
   detailRect: Rect | null = null;
+  /** The name of the squad [+] asked for: it is selected as soon as the list holds it (`panels.md` § Military). */
+  private selectName: string | null = null;
 
   cancel(): void {
     this.settingStation = false;
@@ -485,7 +487,16 @@ export class MilitaryPanel {
 
   squads(ctx: PanelContext): readonly SquadWithId[] {
     if (!ctx.readers.has('16')) return [];
-    return ctx.readers.of<CombatReader>('16').squads();
+    const list = ctx.readers.of<CombatReader>('16').squads();
+    if (this.selectName !== null) {
+      const made = list.findIndex((squad) => squad.name === this.selectName);
+      if (made >= 0) {
+        this.list.selected = made;
+        this.selectName = null;
+        this.memberChoice = null;
+      }
+    }
+    return list;
   }
 
   selectedSquad(ctx: PanelContext): SquadWithId | undefined {
@@ -526,6 +537,7 @@ export class MilitaryPanel {
     if (squads.length >= SQUAD_MAX_COUNT) return null;
     const usedNames = new Set(squads.map((s) => s.name));
     const name = squadPresetNames(ctx.strings).find((n) => !usedNames.has(n)) ?? ctx.strings.get('ui.military.squad_numbered', { n: squads.length + 1 });
+    this.selectName = name;
     return { type: 'CreateSquad', name };
   }
 
@@ -808,6 +820,10 @@ export class MilitaryPanel {
     const cmd: Command = { type: 'SquadOrder', squadId: squad.id, order };
     if (host) host.submit(cmd);
     else ctx.submit(cmd);
+    // 16 § Squads: a kill order puts a squad that is off duty on duty until its kills are done.
+    if (this.settingKill && squad.mode === 'off' && ctx.readers.has('16') && ctx.readers.of<CombatReader>('16').alert() === 'calm') {
+      ctx.notice?.(ctx.strings.get('ui.military.kill_on_duty', { squad: squad.name }));
+    }
     return true;
   }
 

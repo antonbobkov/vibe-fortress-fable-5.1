@@ -26,7 +26,7 @@ import type { MapReader, ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
 import { GLYPH_MAP_HOLE, type Rect } from '@render/cellbuffer';
-import { ISO_LEVELS_BELOW } from '@render/constants';
+import { ISO_GRASS_SEASON, ISO_LEVELS_BELOW } from '@render/constants';
 import { blend, type Palette, type Rgb } from '@render/palette';
 import { SceneLayers } from '@render/scene/scene';
 import { CreatureRank } from '@render/scene/types';
@@ -510,7 +510,7 @@ export class Minimap {
       const image = ctx.createImageData(w, h);
       const scene = this.scene;
       const building = scene === null ? null : (i: number): number | null => scene.buildingIn(readers, i)?.material ?? null;
-      const colours = levelColours(map, z, o.palette, this.materialColours(o), building);
+      const colours = levelColours(map, z, o.palette, this.materialColours(o), building, readers.calendar.season);
       const data = image.data;
       for (let y = 0; y < map.h; y += 1) {
         for (let x = 0; x < map.w; x += 1) {
@@ -596,7 +596,7 @@ function seenFrom(map: MapReader, x: number, y: number, cz: number, z: number): 
  * what is on it ({@link tileColour}); an open one the first thing below it within
  * `ISO_LEVELS_BELOW` levels (the map's cut), dimmed a step, else the sky outdoors and the abyss indoors.
  */
-export function levelColours(map: MapReader, z: number, palette: Palette, materials: Int32Array, building: ((i: number) => number | null) | null = null): Int32Array {
+export function levelColours(map: MapReader, z: number, palette: Palette, materials: Int32Array, building: ((i: number) => number | null) | null = null, season = 0): Int32Array {
   const out = new Int32Array(map.w * map.h);
   const undiscovered = palette.color('undiscovered');
   const sky = palette.color('sky_day');
@@ -609,7 +609,7 @@ export function levelColours(map: MapReader, z: number, palette: Palette, materi
         colour = map.isOutdoor(top) ? sky : abyss;
         for (let k = 0; k <= ISO_LEVELS_BELOW && z - k >= 0; k += 1) {
           const i = map.index(x, y, z - k);
-          const own = tileColour(map, i, palette, materials, building);
+          const own = tileColour(map, i, palette, materials, building, season);
           if (own === null) continue;
           colour = k === 0 ? own : palette.dim(own, 1);
           // A third of the tiles a shade darker, by a hash of the column: the ground is not one flat colour.
@@ -625,10 +625,10 @@ export function levelColours(map: MapReader, z: number, palette: Palette, materi
 
 /**
  * A tile's own colour on the minimap, or null for open air: a fluid's; a building's material's, lit a
- * little so a workshop stands out from its floor; a plant's; a floor's cover; else its material's (a
- * wall darker).
+ * little so a workshop stands out from its floor; a plant's; a floor's cover (outdoor grass in its
+ * season's colour, {@link grassInSeason}); else its material's (a wall darker).
  */
-export function tileColour(map: MapReader, i: number, palette: Palette, materials: Int32Array, building: ((i: number) => number | null) | null = null): Rgb | null {
+export function tileColour(map: MapReader, i: number, palette: Palette, materials: Int32Array, building: ((i: number) => number | null) | null = null, season = 0): Rgb | null {
   const fluid = map.fluidAt(i);
   if ((fluid & FLUID_LEVEL_MASK) > 0) {
     if ((fluid & FLUID_FROZEN_BIT) !== 0) return palette.color('ice_blue');
@@ -653,11 +653,22 @@ export function tileColour(map: MapReader, i: number, palette: Palette, material
     case TileKind.StairsDown:
     case TileKind.StairsUpDown:
       if ((flags & TileFlag.Snow) !== 0) return palette.color('snow_white');
-      if ((flags & TileFlag.Grass) !== 0) return palette.color('grass_green');
+      if ((flags & TileFlag.Grass) !== 0) return map.isOutdoor(i) ? grassInSeason(palette, season) : palette.color('grass_green');
       if ((flags & TileFlag.Ash) !== 0) return palette.color('ash_gray');
       if ((flags & TileFlag.Mud) !== 0) return palette.color('mud_brown');
       return material;
   }
+}
+
+/**
+ * The minimap's outdoor grass in a season (0 spring … 3 winter): `grass_green` leaning toward the
+ * season's colour of `ISO_GRASS_SEASON` by its share, as the map's grass does; spring and summer's
+ * as it is.
+ */
+export function grassInSeason(palette: Palette, season: number): Rgb {
+  const green = palette.color('grass_green');
+  const s = ISO_GRASS_SEASON[season] ?? null;
+  return s === null ? green : blend(green, s.color, s.alpha);
 }
 
 /** The four corners of a columns' box, in world tiles, round the box. */

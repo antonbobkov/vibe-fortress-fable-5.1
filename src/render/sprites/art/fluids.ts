@@ -16,8 +16,9 @@
  *   axis by an eighth of a tile a frame (an active tile). Anchored as `top`.
  * - `fluid:magma`: the melt in greys tinted at draw time by the magma ramp colour of the tile's band
  *   (`tint: 'material'`), as water is, with its bright seams in the frame's glow layer, in their own
- *   colours: `u1` … `u7`, `v1` … `v7`, its sides glowing in bands. `fluid:magma-top`, `top`, 16
- *   frames: the surface, its dark crust drifting on the melt and its seams and bubbles glowing.
+ *   colours: `u1` … `u7`, `v1` … `v7`, its sides glowing in bands. `fluid:magma-top`, `top`,
+ *   {@link MAGMA_VARIANTS} frames: the surface, its dark crust drifting on the melt and its seams and
+ *   bubbles glowing, each piece of the square in sixteen swellings of its crust ({@link magmaVariant}).
  * - `fluid:magma-light`: `flow`, 4 frames, bright seams moving as `fluid:water-light`'s streaks do.
  * - `fx:fire`: `burn`, 3 frames, three flame tongues over embers, anchored at the floor's top centre.
  * - `fx:veil/mist` (`drift`, 4 frames): pale blue banks drifting over a tile; `fx:veil/smoke`
@@ -25,6 +26,7 @@
  */
 
 import { FLUID_MAX_LEVEL } from '@core/constants';
+import { ISO_MAGMA_BUBBLE_SHARE, ISO_MAGMA_SWELL } from '../../constants';
 import { defineSprite, setPaint, type SpriteDrawContext } from '../registry';
 import { ditherThreshold, drawBox, type Face, grey, hash01, lit, mix, type Point, type Raster, type Rgb, shade } from '../raster';
 
@@ -61,6 +63,22 @@ export const FLUID_VARIANTS = SQUARE * SQUARE;
 /** The piece of the surface texture a view tile shows. */
 export function surfaceVariant(u: number, v: number): number {
   return (u & (SQUARE - 1)) + SQUARE * (v & (SQUARE - 1));
+}
+
+/**
+ * Magma's surface variants (T-1287): each of the {@link FLUID_VARIANTS} pieces of the square with its
+ * crust raised or sunk at each of the tile's four corners, a bit a corner, so sixteen to a piece.
+ */
+export const MAGMA_VARIANTS = FLUID_VARIANTS * 16;
+
+/**
+ * The magma surface frame a view tile shows: its piece of the square ({@link surfaceVariant}) and
+ * which of its corners (top, +u, +v and +u+v in the view, as drawn: bits 0 … 3) are raised, each by a
+ * hash of that corner, so two tiles sharing a corner swell alike there and the crust runs on.
+ * `corner(du, dv)` is the hash's bit of the tile's view corner `(u + du, v + dv)`.
+ */
+export function magmaVariant(u: number, v: number, corner: (du: number, dv: number) => number): number {
+  return surfaceVariant(u, v) + FLUID_VARIANTS * (corner(0, 0) | (corner(1, 0) << 1) | (corner(0, 1) << 2) | (corner(1, 1) << 3));
 }
 
 /** A point of a surface in the texture's square, in tiles: the tile's piece and its place on the tile. */
@@ -225,12 +243,22 @@ function magmaPixel(ctx: SpriteDrawContext, c: Rgb, glows: boolean): Rgb {
 /**
  * Magma's surface: the glowing melt with islands of dark crust drifting on it, their rims bright
  * where the melt shows through. The field is periodic over the square, so the crust runs on from
- * tile to tile, and a few bubbles of the hottest melt break it, picked by the piece.
+ * tile to tile; each corner of the tile raises or sinks it by `ISO_MAGMA_SWELL` (its bit of the
+ * variant, blended across the tile), so the crust of one copy of the square grows into a raft where
+ * another's thins to a fleck, and the sea has no repeat to read. A bubble of the hottest melt breaks
+ * it on `ISO_MAGMA_BUBBLE_SHARE` of the frames, picked by the frame.
  */
 function magmaTop(r: Raster, ctx: SpriteDrawContext, variant: number): void {
+  const piece = variant % FLUID_VARIANTS;
+  const bits = Math.floor(variant / FLUID_VARIANTS);
+  const c0 = (bits & 1) !== 0 ? ISO_MAGMA_SWELL : -ISO_MAGMA_SWELL;
+  const c1 = (bits & 2) !== 0 ? ISO_MAGMA_SWELL : -ISO_MAGMA_SWELL;
+  const c2 = (bits & 4) !== 0 ? ISO_MAGMA_SWELL : -ISO_MAGMA_SWELL;
+  const c3 = (bits & 8) !== 0 ? ISO_MAGMA_SWELL : -ISO_MAGMA_SWELL;
   drawBox(r, ctx.origin, ctx.basis, FLAT, (_f, a, b, px, py) => {
-    const { U, V } = inSquare(variant, a, b);
+    const { U, V } = inSquare(piece, a, b);
     const field =
+      c0 * (1 - a) * (1 - b) + c1 * a * (1 - b) + c2 * (1 - a) * b + c3 * a * b +
       0.5 * wave(U, V, 1, 1, 0.4 + 1.2 * wave(U, V, 0, 1, 0)) +
       0.4 * wave(U, V, -1, 2, 1.3 + 1.0 * wave(U, V, 1, 0, 0.7)) +
       0.3 * wave(U, V, 3, 1, 2.1 + 0.8 * wave(U, V, 1, -1, 0)) +
@@ -241,11 +269,11 @@ function magmaTop(r: Raster, ctx: SpriteDrawContext, variant: number): void {
     if (field > 0.12 && ditherThreshold(px, py) < 0.5) return magmaPixel(ctx, SEAM, true);
     return magmaPixel(ctx, MELT, false);
   }, 1, TOP_ONLY);
-  // Bubbles: a bright core with a ring, one to a piece.
-  setPaint(ctx, 'glow');
-  for (let k = 0; k < 1; k += 1) {
-    const a = 0.25 + hash01(variant, k, 51) * 0.5;
-    const b = 0.25 + hash01(variant, k, 53) * 0.5;
+  // A bubble, on a share of the frames: a bright core with a ring.
+  if (hash01(variant, 77) < ISO_MAGMA_BUBBLE_SHARE) {
+    setPaint(ctx, 'glow');
+    const a = 0.25 + hash01(variant, 1, 51) * 0.5;
+    const b = 0.25 + hash01(variant, 1, 53) * 0.5;
     const x = Math.floor(ctx.origin.x + a * ctx.basis.ax + b * ctx.basis.bx);
     const y = Math.floor(ctx.origin.y + a * ctx.basis.ay + b * ctx.basis.by);
     r.set(x, y, SEAM_CORE);
@@ -274,13 +302,13 @@ defineSprite({
   },
 });
 
-/** Magma's surface, in the diamond's own frame: `top`, one variant a frame. */
+/** Magma's surface, in the diamond's own frame: `top`, one variant a frame ({@link magmaVariant}). */
 defineSprite({
   key: 'fluid:magma-top',
   size: TOP_SIZE,
   anchor: TOP_ANCHOR,
   facings: 1,
-  frames: { top: FLUID_VARIANTS },
+  frames: { top: MAGMA_VARIANTS },
   tint: 'material',
   draw(r, ctx) {
     magmaTop(r, ctx, ctx.frame);

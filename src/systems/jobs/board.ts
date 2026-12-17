@@ -1403,6 +1403,7 @@ export class JobBoard implements JobsApi, JobSink {
     const threat = this.avoidedThreatTile(workerId);
     if (threat >= 0 && this.avoidsThreat(job, threat)) return false;
     if (this.nearFire(job, workerId)) return false;
+    if (this.underFire(job, workerId)) return false;
     const assigned = job.data['assignedWorker'];
     if (typeof assigned === 'number' && assigned !== 0 && assigned !== workerId) return false;
     // A job may name a worker it is not for (a patient's own treatment, 17 § Patients and hospitals).
@@ -1481,6 +1482,22 @@ export class JobBoard implements JobsApi, JobSink {
     const stands = this.standTiles(job);
     const tiles = stands.length > 0 ? stands : [this.anchorTile(job)];
     return tiles.every((t) => this.nearTile(t, at) && hostileReaches(this.readers, this.world.entities, this.registry, hostile, at, t));
+  }
+
+  /**
+   * `11` § Assignment (19 § Hearth alert retreat, the line of fire): a civilian is offered no job whose
+   * stand tiles all lie in a hostile shooter's line of fire, or whose delivery tile does; it waits, as a
+   * job on a forbidden tile waits. A soldier on duty is not held back.
+   */
+  private underFire(job: Job, workerId: EntityId): boolean {
+    if (!this.readers.has('19')) return false;
+    const defense = this.readers.of<{ underFire?(tile: TileIndex): boolean; fireLine?(): readonly TileIndex[] }>('19');
+    if (defense.underFire === undefined || defense.fireLine === undefined || defense.fireLine().length === 0) return false;
+    if (this.readers.has('16') && this.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(workerId)) return false;
+    const delivery = job.data['deliveryTile'];
+    if (typeof delivery === 'number' && defense.underFire(delivery)) return true;
+    const stands = this.standTiles(job);
+    return stands.length > 0 ? stands.every((t) => defense.underFire?.(t) === true) : defense.underFire(this.anchorTile(job));
   }
 
   /** A dwarf that fled a fire lately is offered no job whose tile lies within `FIRE_AVOID_RADIUS` of a burning tile (10 § Behavior selection, step 1). */

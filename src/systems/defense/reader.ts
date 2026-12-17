@@ -8,6 +8,10 @@ export interface DefenseReader {
   /** The items an armed blast trap on the tile holds ([] for none): 03's chain takes their kegs into a blast that reaches it. */
   trapLoadAt(tile: TileIndex): EntityId[];
   retreatTile(dwarfId: EntityId): TileIndex;
+  /** § Hearth alert retreat, the line of fire: whether a hostile shooter in sight can shoot into the tile. */
+  underFire(tile: TileIndex): boolean;
+  /** Every tile in a hostile shooter's line of fire, by index (the map draws them). */
+  fireLine(): readonly TileIndex[];
   plateActive(id: EntityId): boolean;
   stationOf(animalId: EntityId): EntityId;
 }

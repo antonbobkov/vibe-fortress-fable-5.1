@@ -62,6 +62,13 @@ export const WADE_COST_MULTIPLIER = 2;
 /** `22` § Costs: multiplier for a `restricted` tile entered by a fortress creature. */
 export const RESTRICTED_COST_MULTIPLIER = 5;
 
+/**
+ * `22` § Costs: what a fortress mover's path (any urgency but `combat`) adds for each tile it enters in a
+ * hostile shooter's line of fire (19's `underFire`), so a route out of the fire is taken when one is no
+ * more than about four steps a tile longer. The path's walk is not slowed.
+ */
+export const FIRE_LINE_STEP_COST = 4000;
+
 /** `22` § Costs: multiplier for a `web` tile. */
 export const WEB_COST_MULTIPLIER = 3;
 

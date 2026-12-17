@@ -15,5 +15,7 @@ export interface DefenseStateV1 {
   chains: [EntityId, EntityId][];
   /** Sheltering civilians' kept retreat tiles; absent when none, and in older saves. */
   retreats?: [EntityId, TileIndex][];
+  /** The tiles in a hostile shooter's line of fire at the last look, by index; absent when none, and in older saves. */
+  fireLine?: TileIndex[];
   rng: RngState;
 }

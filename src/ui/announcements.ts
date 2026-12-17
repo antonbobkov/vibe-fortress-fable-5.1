@@ -33,7 +33,7 @@ import { capitalize, enchantedName, itemName, listText, matchName, miasmaSource,
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
 import { overGrazed, pastureFeed } from './pasture';
-import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import type { Strings } from './strings';
@@ -1002,7 +1002,8 @@ export class AnnouncementLog {
    * 18 § Player-facing behavior: a raid's end by its outcome with the party's counts ("The Gloam
    * raid is over: 6 raiders fled with 14 goods, 3 fell."), an alert when it escaped with loot. When
    * no other raid is left and the alert is still up, an alert says it can come down ("The raid is
-   * gone: [m] [1] lowers the alert.").
+   * gone: [m] [1] lowers the alert."), or, while a warned party is still to come, what comes and to
+   * keep the alert (`raidGoneLine`).
    */
   private announceRaidEnded(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const partyId = Number(fields['partyId']);
@@ -1013,7 +1014,8 @@ export class AnnouncementLog {
     // A thief that got away with something was told by its theft line.
     const told = said ?? this.say(spec.stringKey);
     const line = said === null && purpose === 'thief' ? null : this.append(severity, told.text, tick, undefined, spec.category, told.key);
-    const gone = raidGone(readers, partyId) ? this.append('alert', this.strings.get('announce.raid_gone'), tick, undefined, undefined, 'announce.raid_gone') : null;
+    const goneLine = raidGone(readers, partyId) ? raidGoneLine(this.strings, this.registry, readers) : null;
+    const gone = goneLine === null ? null : this.append('alert', goneLine.text, tick, undefined, undefined, goneLine.key);
     const shown = gone ?? line;
     return shown === null ? null : { line: shown, severity: shown.severity, focus: undefined };
   }

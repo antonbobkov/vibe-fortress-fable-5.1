@@ -71,6 +71,8 @@ const TREE_SIZE = { w: 44, h: 60 } as const;
 const TREE_ANCHOR = { x: 22, y: 46 } as const;
 const LOW_SIZE = { w: 36, h: 44 } as const;
 const LOW_ANCHOR = { x: 18, y: 30 } as const;
+/** T-1281: a bramble's mound's half width in px; its canes end inside it. */
+export const BRAMBLE_RX = 9;
 
 // ---------- colours and light ----------
 
@@ -924,31 +926,48 @@ function bush(leaf: Rgb, berry: Rgb, opts: { evergreen?: boolean; twigs?: Rgb; r
   };
 }
 
+/**
+ * T-1281: a bramble is a low thorny mound with five canes of uneven reach rooted in it, arching
+ * across its top and back down onto it, so they cross in a tangle and none reaches the ground
+ * beside it (canes splayed to the ground on both sides read as a spider's legs); their tips pale,
+ * the berries in clusters along them. In winter the canes stand over a low mound of dull leaves.
+ */
 const bramble: ShrubDraw = (r, ctx, f, s, seed) => {
-  // A tangled mound, and thorny canes arching up out of it and back down to the ground.
   const cane = s.winter ? 0x7a4458 : 0x6a6a34;
-  if (!s.winter) bush(0x3a6a2e, 0, { rx: 9, ry: 5 })(r, ctx, f, { fruit: false, winter: false }, seed);
-  for (let k = 0; k < 7; k += 1) {
-    const side = k % 2 === 0 ? -1 : 1;
-    const reach = 7 + Math.round(hash01(seed, k) * 5);
-    const rise = (s.winter ? 7 : 9) + Math.round(hash01(seed, k, 1) * 3);
-    const x0 = f.x + side * (k >> 1);
-    for (let t = 0; t <= reach; t += 1) {
-      const q = t / reach;
-      const x = x0 + side * t;
-      const y = f.y - 1 - Math.round(Math.sin(q * Math.PI * 0.85) * rise);
-      px(r, x, y, shade(cane, side < 0 ? 1.05 : 0.75));
-      if (t % 3 === 2) px(r, x, y - 1, 0xd8c8a0);
+  const rx = BRAMBLE_RX;
+  if (!s.winter) bush(0x3a6a2e, 0, { rx, ry: 5 })(r, ctx, f, { fruit: false, winter: false }, seed);
+  else mass(r, [ell(f.x - 2, f.y - 3, 5, 3), ell(f.x + 3, f.y - 3, 5, 3), ell(f.x, f.y - 4, 7, 3)], 0x584048, seed, { jag: 0.45 });
+  const along: Point[] = [];
+  [-6, -3, 0, 3, 6].forEach((b0, k) => {
+    const bx = f.x + b0 + Math.round((hash01(seed, k, 8) - 0.5) * 2);
+    const by = f.y - (s.winter ? 2 : 5);
+    const rise = (s.winter ? 7 : 8) + Math.round(hash01(seed, k, 1) * 2);
+    // Each cane leans toward the middle, and ends inside the mound.
+    const side = b0 < 0 ? 1 : b0 > 0 ? -1 : hash01(seed, k, 3) < 0.5 ? -1 : 1;
+    const reach = Math.min(rx - 1 - side * (bx - f.x), 6 + Math.round(hash01(seed, k) * 4));
+    const steps = 3 * (rise + reach);
+    let lx = NaN;
+    let ly = NaN;
+    for (let t = 0; t <= steps; t += 1) {
+      const q = t / steps;
+      const x = Math.round(bx + side * reach * q);
+      const y = Math.round(by - rise * Math.sin((Math.PI * q) / 1.15));
+      if (x === lx && y === ly) continue;
+      lx = x;
+      ly = y;
+      px(r, x, y, q > 0.86 ? 0xb89060 : shade(cane, side > 0 ? 1.05 : 0.75));
+      if (Math.round(q * 12) % 3 === 1 && q > 0.15 && q < 0.9) px(r, x, y - 1, 0xf0e4c0);
+      along.push({ x, y });
     }
-  }
+  });
   if (s.fruit) {
-    for (let i = 0; i < 8; i += 1) {
-      const bx = f.x + Math.round((hash01(seed, i, 4) - 0.5) * 14);
-      const by = f.y - 3 - Math.round(hash01(seed, i, 5) * 7);
+    for (let i = 0; i < 6; i += 1) {
+      const at = along[Math.floor(hash01(seed, i, 4) * along.length)] as Point;
       const c = i % 3 === 0 ? 0x401828 : s.winter ? 0x80202a : 0xc81e3c;
-      px(r, bx, by, c);
-      px(r, bx + 1, by, shade(c, 0.75));
-      px(r, bx, by - 1, shade(c, 1.25));
+      px(r, at.x, at.y + 1, c);
+      px(r, at.x + 1, at.y + 1, shade(c, 0.75));
+      px(r, at.x, at.y + 2, shade(c, 0.8));
+      px(r, at.x, at.y, shade(c, 1.3));
     }
   }
 };

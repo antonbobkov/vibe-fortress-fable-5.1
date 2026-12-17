@@ -1,0 +1,15 @@
+# T-1308 — A dwarf hurt in the raiders' line of fire lies there until the shooting stops
+
+**Source:** T-1294 (play-test 20, finding 1) · **Size:** M · **Needs:** — · **Status:** open
+
+## Why
+
+Since T-1294 a civilian is offered no job worked or delivered under fire, so a dwarf who falls in the strip the archers see is neither tended nor carried out while they still shoot; the archers may finish it there. Before T-1294 the doctors walked in and were shot one by one, which is worse, but the player still has no way to get the hurt dwarf out but walls.
+
+## What to do
+
+Decide whether a rescue is worth its risk: a soldier on duty, or a civilian when the dwarf would otherwise die, carries a downed dwarf out of the fire to the nearest tile out of it (17 § Patients and hospitals, carrying), and the path there pays for the fire as any other. Or say on the patient's line that it lies under fire and waits ("under fire: no one can reach it").
+
+## Spec
+
+- `docs/02-systems/17-health-and-medicine.md` (carrying a patient), `docs/02-systems/19-defense-and-traps.md` § Hearth alert retreat (the line of fire).

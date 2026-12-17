@@ -245,6 +245,9 @@ export class SceneLayers {
   private readonly glowing = new Set<EntityId>();
   /** 18 § Siege breakers (T-824): heard tunnels' tiles, 2 dug and 1 still to dig. */
   private readonly tunnels = new Map<TileIndex, number>();
+  /** 19 § Hearth alert retreat: the tiles hostile shooters can shoot into, and the reader's list they were read from. */
+  private readonly fireTiles = new Set<TileIndex>();
+  private fireFrom: readonly TileIndex[] | null = null;
   /** 03 § Blasting (T-837): the packed charges, by face tile, as the items row id packed there. */
   private readonly charges = new Map<TileIndex, string>();
   private readonly stations = new Set<TileIndex>();
@@ -332,6 +335,7 @@ export class SceneLayers {
     this.indexProjectiles(readers);
     this.indexGlow(readers);
     this.indexTunnels(readers);
+    this.indexFire(readers);
     this.indexCharges(readers);
     this.indexSquads(readers);
     this.indexJobs(readers);
@@ -1146,7 +1150,7 @@ export class SceneLayers {
   /**
    * The overlays on a tile, the ones switched on, in step 8's fixed order: designations, zones, squad
    * stations, stockpile usage, light, fluid levels, temperature, jobs, connectivity, paths, chunks;
-   * then a heard tunnel, which is not a toggle. An undiscovered tile has only the overlays the player
+   * then the line of fire and a heard tunnel, which are not toggles. An undiscovered tile has only the overlays the player
    * placed (designations, zones, usage) and the debug ones that do not read the tile.
    */
   overlays(i: TileIndex): readonly SceneOverlay[] {
@@ -1191,6 +1195,7 @@ export class SceneLayers {
     }
     if (on.paths && this.paths.has(i)) (out ??= []).push({ kind: 'path' });
     if (on.chunks && (i % map.w % CHUNK_SIZE === 0 || Math.floor(i / map.w) % map.h % CHUNK_SIZE === 0)) (out ??= []).push({ kind: 'chunk_edge' });
+    if (discovered && this.fireTiles.size > 0 && this.fireTiles.has(i)) (out ??= []).push({ kind: 'fire_line' });
     const tunnel = this.tunnels.size === 0 ? undefined : this.tunnels.get(i);
     if (tunnel !== undefined) (out ??= []).push({ kind: 'tunnel', dug: tunnel === 2 });
     return out ?? NO_OVERLAYS;
@@ -1296,6 +1301,15 @@ export class SceneLayers {
         }
       }
     }
+  }
+
+  /** 19 § Hearth alert retreat: the tiles in a hostile shooter's line of fire, read again only when 19's list is another. */
+  private indexFire(readers: ReaderSet): void {
+    const list = readers.has('19') ? readers.of<DefenseReader>('19').fireLine?.() ?? null : null;
+    if (list === this.fireFrom) return;
+    this.fireFrom = list;
+    this.fireTiles.clear();
+    for (const t of list ?? []) this.fireTiles.add(t);
   }
 
   /** 03 § Blasting: the charges packed and waiting, each by its face. */

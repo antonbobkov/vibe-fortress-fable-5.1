@@ -8,3 +8,5 @@ export const RETREAT_SEARCH_LIMIT = 3000;
 export const ALERT_LOCK_GRACE_TICKS = 400;
 /** 19 § Hearth alert retreat: a door closes after 20 ticks without an outside adjacent fortress creature. */
 export const ALERT_OUTSIDE_CLEAR_TICKS = 20;
+/** 19 § Hearth alert retreat, the line of fire: ticks between two looks at what the hostile shooters can shoot into. */
+export const FIRE_LINE_REFRESH_TICKS = 10;

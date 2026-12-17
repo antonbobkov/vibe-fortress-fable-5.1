@@ -64,6 +64,9 @@ const RUNE = 0x60e0ff;
 const RUNE_DIM = 0x2a90b0;
 /** A locked door's bar: red, darkened by the material it is drawn on. */
 const LOCK_RED = 0xe03030;
+/** T-1284: a door's ring pull. */
+const DOOR_IRON = 0x2a2a30;
+const DOOR_IRON_SHINE = 0xb0b0bc;
 /** The well's water: blue, darkened by the stone. */
 const WATER = 0x5a8ad0;
 /** A coffin's name plate: brass, its engraved lines darker. */
@@ -415,15 +418,28 @@ furniture('memorial_slab', { head: 14, facings: 2, frames: { idle: 1, occupied: 
 
 // Doors, gates and bridges. They lie across their facing: along v on the front drawing.
 
+/**
+ * T-1284: a door's leaf, set back in its frame and a step darker than it, as upright boards (a seam
+ * every fourth of its width): no panels, which on a stone door between stone walls read as a
+ * cabinet's front.
+ */
 function doorLeaf(p: Pen, u: number, v: number, du: number, dv: number, dz: number, locked: boolean): void {
   p.shaded(u, v, 0, du, dv, dz, (side, a, b) => {
     if (side === 'top') return L;
     if (side !== 'front' && side !== 'back') return M;
     if (locked && b > 0.42 && b < 0.54) return LOCK_RED;
-    if (a < 0.06 || a > 0.94 || b < 0.05) return M;
-    if (Math.abs(b - 0.25) < 0.04 || Math.abs(b - 0.78) < 0.04) return D;
-    if (a > 0.74 && a < 0.82 && b > 0.46 && b < 0.56) return K;
-    return Math.abs(a - 0.5) < 0.04 ? L : W;
+    if (a < 0.05 || a > 0.95 || b < 0.04) return K;
+    return (a * 4) % 1 < 0.1 ? K : D;
+  });
+}
+
+/** T-1284: a shut door's ring pull on its leaf's front, in iron (an accent). */
+function ringPull(p: Pen, u: number, v: number, dv: number, dz: number): void {
+  p.in('accent', () => {
+    const c = p.at(u, v + dv * 0.85, 0.42 * dz);
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, 1], [1, 1], [0, 2]] as const) p.r.set(c.x + dx, c.y + dy, DOOR_IRON);
+    p.r.set(c.x - 1, c.y - 1, DOOR_IRON_SHINE);
+    p.r.set(c.x, c.y - 2, DOOR_IRON_SHINE);
   });
 }
 
@@ -434,7 +450,10 @@ furniture('door', { head: 16, facings: 2, frames: { idle: 1, open: 1, locked: 1 
   p.solid(0.4, 0.92, 0, 0.2, 0.08, 1.0, M);
   p.solid(0.4, 0.0, 1.0, 0.2, 1.0, 0.08, L);
   if (open) doorLeaf(p, 0.46, 0.1, 0.48, 0.08, 0.94, false);
-  else doorLeaf(p, 0.45, 0.08, 0.1, 0.84, 0.94, p.ctx.anim === 'locked');
+  else {
+    doorLeaf(p, 0.45, 0.08, 0.1, 0.84, 0.94, p.ctx.anim === 'locked');
+    ringPull(p, 0.55, 0.08, 0.84, 0.94);
+  }
   if (open) p.solid(0.4, 0.08, 0, 0.2, 0.84, 0.02, K);
 });
 

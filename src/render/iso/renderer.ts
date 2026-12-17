@@ -21,7 +21,7 @@ import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_AHEAD_BUILD_MS, ISO_CUT_SKY_LEVELS, ISO_FIRE_LIGHT_DAY, ISO_FIRE_LIGHT_PARTS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
+import { ISO_AHEAD_BUILD_MS, ISO_CUT_SKY_LEVELS, ISO_FIRE_LIGHT_DAY, ISO_FIRE_LIGHT_PARTS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVEL_PX, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { type Mutable, SceneLayers } from '../scene/scene';
@@ -30,11 +30,11 @@ import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../sprites/atlas';
 import type { SpriteKey } from '../sprites/keys';
 import { SurfaceVariety } from '../surface';
 import { IsoCamera } from './camera';
-import { CUT_BLOCK, CUT_SEEN, CUT_SECTION, CUT_UNDER_SEEN, IsoCut, isBlock, levelsDrawn, type CutMap } from './cut';
+import { CUT_BLOCK, CUT_SEEN, CUT_SECTION, CUT_U_FACE, CUT_UNDER_SEEN, CUT_UNDISCOVERED, CUT_V_FACE, IsoCut, isBlock, levelsDrawn, type CutMap } from './cut';
 import { boundsOf, type FlashArea, opBounds, opBoundsInto, opOverlaps, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type Shade, shadeOf, type SilhouetteOp, type SpriteOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
 import { layerEvents } from './layer-events';
-import { FireLight, Lit, litSteps, warmth } from './fire-light';
+import { FireLight, Lit, litSteps, nightVeil, warmth } from './fire-light';
 import { outdoorSteps } from './light';
 import { drawBuildings } from './layers/buildings';
 import { creatureTiles, drawCreatures } from './layers/creatures';
@@ -48,7 +48,7 @@ import { drawTerrain } from './layers/terrain';
 import { drawWeather, flashNow, groundY, isGround, weatherTiles } from './layers/weather';
 import { pass8Switch } from './look-switch';
 import { DrawOrder, REACH_SIDE_PX, REACH_UP_LEVELS, REDRAW_REACH, TileLayer } from './order';
-import { ISO_TILE_BASIS, viewDelta, type IsoProjection, type Turn } from './projection';
+import { ISO_TILE_BASIS, viewDelta, worldDelta, type IsoProjection, type Turn } from './projection';
 import { bodySolidBox, hiddenShare, type SilhouettePixels, silhouetteArea, silhouettePixels, solidCount } from './silhouette';
 
 /** What the painter hands the renderer each frame. */
@@ -99,6 +99,12 @@ export interface LayerTile {
    * unwarmed and this laid over it in the fire's colour (`fire-light.ts`, `floorCorners`); absent, none.
    */
   readonly floorLight?: Shade;
+  /**
+   * Outdoors at night with fire light at its corners (T-1304), its floor's lift of the dark blended
+   * from them (`fire-light.ts`'s `nightVeil`): the floor drawn at `steps` (its brightest corner's), and
+   * a black veil shaded by `veil` laid over it; absent, the floor at the tile's `steps`.
+   */
+  readonly floorNight?: { readonly steps: number; readonly veil: Shade | null };
   /**
    * The lighting steps of its cut top (`CUT_SECTION`, `CUT_UNDER_SEEN`): its steps with no fire light,
    * since a fire's light lights a wall's faces but never the rock its cut stands for; absent, `steps`
@@ -1657,6 +1663,10 @@ export class IsoRenderer {
       const c = this.cornerParts;
       const shade = shadeOf((c[0] as number) * k, (c[1] as number) * k, (c[2] as number) * k, (c[3] as number) * k);
       if (shade !== null) tile.floorLight = shade;
+      if (how === Lit.Outdoor) {
+        const night = nightVeil(this.outdoor, c);
+        if (night !== null) tile.floorNight = night;
+      }
     }
     // A cut top keeps the shade it would have with no fire light, as the rock beyond the lit hall's ring.
     if (part > 0 && (tile.mask & (CUT_SECTION | CUT_UNDER_SEEN)) !== 0) tile.cutSteps = litSteps(this.outdoor, how, 0);
@@ -1974,10 +1984,14 @@ export class IsoRenderer {
    * one in front of it is drawn over it; and outside the box nothing changes.
    */
   /**
-   * A flash frame's outdoor pictures on a level (`DrawList.flash`): each ground tile in view (the
-   * weather's), its ground's diamond and the box of its standing pictures and its moving ones.
+   * A flash frame's outdoor pictures on a level (`DrawList.flash`), in painter's order: each ground
+   * tile in view (the weather's), its ground's diamond and the box of its standing pictures and its
+   * moving ones; and each block drawn (T-1288), its whole picture lit when it stands under the sky
+   * (its tile above outdoor, or a face it shows toward an outdoor tile: a wall's top and sides; or a
+   * cut top lit as the outdoors, a hill's, {@link outdoorTile}), else covering what lies behind it,
+   * so a wall is lit whole or not at all and never in wedges.
    */
-  private flashOf(built: readonly BuiltLayer[], movers: readonly Mover[], out: FlashArea[]): void {
+  private flashOf(k: number, order: DrawOrder, built: readonly BuiltLayer[], movers: readonly Mover[], out: FlashArea[]): void {
     const ctx = this.ctx;
     const moved = new Map<string, Bounds>();
     for (const m of movers) {
@@ -1986,7 +2000,31 @@ export class IsoRenderer {
       moved.set(key, was === undefined ? m.box : { x0: Math.min(was.x0, m.box.x0), y0: Math.min(was.y0, m.box.y0), x1: Math.max(was.x1, m.box.x1), y1: Math.max(was.y1, m.box.y1) });
     }
     const view = this.viewBox;
+    const keyed: { key: number; area: FlashArea }[] = [];
+    const map = ctx.readers.map;
+    const cut = this.building as IsoCut;
+    const proj = ctx.projection;
+    const cols = (this.cache as LayerCache<BuiltLayer>).cols;
+    const du = worldDelta(1, 0, ctx.turn);
+    const dv = worldDelta(0, 1, ctx.turn);
+    const outdoor = (x: number, y: number, z: number): boolean => map.inBounds(x, y, z) && map.isOutdoor(map.index(x, y, z));
     for (const b of built) {
+      // The chunk's blocks.
+      const bx = (b.chunk % cols) * CHUNK_SIZE;
+      const by = Math.floor(b.chunk / cols) * CHUNK_SIZE;
+      for (let y = by; y < Math.min(by + CHUNK_SIZE, map.h); y += 1) {
+        for (let x = bx; x < Math.min(bx + CHUNK_SIZE, map.w); x += 1) {
+          const mask = cut.mask(x, y, k);
+          if ((mask & CUT_BLOCK) === 0) continue;
+          const { u, v } = proj.viewOf(x, y);
+          const p = proj.projectView(u + 0.5, v + 0.5, k);
+          if (p.sx + ISO_TILE_W / 2 < view.x0 || p.sx - ISO_TILE_W / 2 > view.x1 || p.sy + ISO_TILE_H / 2 < view.y0 || p.sy - ISO_LEVEL_PX - ISO_TILE_H / 2 > view.y1) continue;
+          const sky = ((mask & CUT_UNDISCOVERED) === 0 || (mask & CUT_UNDER_SEEN) !== 0) && (this.outdoorTile(map.index(x, y, k), mask) || outdoor(x, y, k + 1)
+            || ((mask & CUT_U_FACE) !== 0 && outdoor(x + du.dx, y + du.dy, k))
+            || ((mask & CUT_V_FACE) !== 0 && outdoor(x + dv.dx, y + dv.dy, k)));
+          keyed.push({ key: order.tile(u, v, k), area: { x: p.sx, y: p.sy, box: null, lift: ISO_LEVEL_PX, lit: sky } });
+        }
+      }
       for (const tile of b.tiles) {
         if (!isGround(ctx, tile.i)) continue;
         let box: Bounds | null = moved.get(`${tile.u},${tile.v}`) ?? null;
@@ -2000,9 +2038,12 @@ export class IsoRenderer {
         const x1 = Math.max(tile.sx + ISO_TILE_W / 2, box?.x1 ?? -Infinity);
         const y1 = Math.max(y + ISO_TILE_H / 2, box?.y1 ?? -Infinity);
         if (x1 < view.x0 || x0 > view.x1 || y1 < view.y0 || y0 > view.y1) continue;
-        out.push({ x: tile.sx, y, box });
+        keyed.push({ key: order.tile(tile.u, tile.v, k), area: { x: tile.sx, y, box } });
       }
     }
+    // Laid in painter's order, so a block in front covers or lights what it stands over, as drawn.
+    keyed.sort((a, c) => a.key - c.key);
+    for (const e of keyed) out.push(e.area);
   }
 
   private level(k: number, built: readonly BuiltLayer[], order: DrawOrder): DrawLevel {
@@ -2029,7 +2070,7 @@ export class IsoRenderer {
       }
       if (keyed.length > before) movers.push({ u: tile.u, v: tile.v, first, box: boxOf(keyed, before) });
     }
-    if (this.flashAreas !== null) this.flashOf(built, movers, this.flashAreas);
+    if (this.flashAreas !== null) this.flashOf(k, order, built, movers, this.flashAreas);
     // The silhouettes of the creatures below over this level's pictures: each just after its picture,
     // and what stands in front of that picture drawn again over it, as over any moving picture.
     for (const a of this.above.get(k) ?? []) {

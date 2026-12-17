@@ -149,6 +149,8 @@ export const OF_BLOCKS = -1;
 
 /** The rows a magma workshop's line under its material wraps over at most. */
 const MAGMA_NOTE_ROWS = 2;
+/** The rows a building's own note may take under its material (`ui.build.note.<id>`: the fortification's cover rule). */
+const BUILD_NOTE_ROWS = 3;
 
 /** Whether a material choice is magma-safe (05: it melts above magma's heat); "any" and "blocks" name no material, so are not. */
 export function magmaSafeChoice(registry: Registry, material: number): boolean {
@@ -930,6 +932,14 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     }
   }
   const current = tool.current(ctx);
+  // A building whose use has a rule the player must know says it, dim, under its material (`panels.md` § Build).
+  const noteKey = current === undefined ? '' : `ui.build.note.${current.id}`;
+  if (noteKey !== '' && strings.has(noteKey)) {
+    for (const line of wrapText(strings.get(noteKey), rect.cols - 2, BUILD_NOTE_ROWS)) {
+      label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });
+      row += 1;
+    }
+  }
   if (current?.footprint.variable !== undefined) {
     label(s, rect.col + 1, row, strings.get('ui.build.size', { width: tool.width, height: tool.height }), { width: rect.cols - 2 });
     s.hit({ col: rect.col + 1, row, cols: 12, rows: 1 }, () => tool.cycleSize(ctx, 'width'));
