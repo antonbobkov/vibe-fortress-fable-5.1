@@ -20,3 +20,11 @@
 ## Tests
 
 - A unit test: 10 barrels, 8 holding food: a keep-in-stock 5 barrel order counts 2 and queues 3.
+
+## Decision
+
+A `maintain` order whose output is a container (barrel, pot, bag, bin, jug) counts only the empty ones, so it makes more when the food piles' barrels (food piles want barrels) fill up. Its line reads "stocked (5 empty of 9)". Checked with the food-pile barrel rule: the still's wait for an empty barrel now ends as the carpenter keeps empties in stock.
+
+## Progress
+
+Done on branch t-newplayer-fixes: outputFilter in src/systems/workshops/operate.ts, order status, spec 12, panels.md, test/unit/workshops/t1317-empty-barrels.test.ts; t585 expectation follows.

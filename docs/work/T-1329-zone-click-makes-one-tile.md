@@ -23,3 +23,11 @@ The first is more consistent. Check it against the bedroom-over-one-bed habit (a
 ## Tests
 
 - A UI test: zone tool, click at A, then click at B. This makes one zone over A–B (first option), or no zone and the hint (second option).
+
+## Decision
+
+Zones take two clicks as dig does, and a drag still works (24 § Input model): a click sets the first corner, the rectangle follows the cursor with the status row "Stockpile 3×2 (6 tiles, 6 qualify) · click the other corner, or drag · [Esc] lets go", and a second click makes the zone. One tile is two clicks on it. The Zones help line reads "─ Drag a rectangle, or click two corners."
+
+## Progress
+
+Done on branch t-newplayer-fixes: src/ui/screens/fortress.ts, strings, spec 24, panels.md, test/unit/ui/t1329-zone-two-clicks.test.ts.

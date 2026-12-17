@@ -104,4 +104,13 @@ describe('T-1323 a brew order keeps a season of food for eating', () => {
     expect(k.w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: k.still, order: { recipeId: 'brew', mode: 'maintain', threshold: 200 } })).toMatchObject({ ok: true });
     expect(keepLog.foodOrderAlert(k.w.readers, k.w.tick)).toBeNull();
   });
+  it('the recipes that take food: a brew and soap\'s tallow do; a meal, flour of grain no one eats raw, flax and sporecloth do not', () => {
+    const h = hall('t1323-inputs', 1, 0);
+    expect(h.reader.foodInputs('brew')).toEqual([0]);
+    expect(h.reader.foodInputs('make_soap')).toEqual([0]);
+    expect(h.reader.foodInputs('mill_flour')).toEqual([]);
+    expect(h.reader.foodInputs('cook_easy_meal')).toEqual([]);
+    expect(h.reader.foodInputs('process_flax')).toEqual([]);
+    expect(h.reader.foodInputs('process_sporecloth')).toEqual([]);
+  });
 });

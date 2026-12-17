@@ -25,3 +25,11 @@ On Autumn 7, 8 and 9 boars wounded Oddny Elkeye, Gerd Bronzehall and Baldr Runew
 ## Tests
 
 - A unit test: five cloth, no hospital, place a cloth pallet. The build job does not claim cloth, and its blocked reason is `cloth_kept`. With raw wool in stock, it takes the wool.
+
+## Decision
+
+A build keeps the cloth kept for wounds as a workshop order does (12 § Cloth kept for dressings, 14 § Placement 2). While taking the cloth would leave less than the kept supply, the build's cloth input narrows to the other types it accepts (raw wool for a pallet) or to nothing; the job carries `clothKept`, its Jobs line reads "cloth kept for wounds (n)", and it is checked again each pass: an idle one whose cloth is now spare is cancelled and made again, taking the cloth. The build list's row reads "(cloth kept for wounds)" before it is placed. Today only the pallet has a cloth input.
+
+## Progress
+
+Done on branch t-newplayer-fixes: src/systems/buildings/build.ts, Jobs line, build row, spec 12/14, fortress-screen.md, test/unit/buildings/t1324-pallet-cloth-kept.test.ts.

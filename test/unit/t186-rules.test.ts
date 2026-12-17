@@ -139,6 +139,8 @@ describe('T-186 the remaining rules have matching code', () => {
     const w = world();
     const dwarf = w.spawnDwarf({ at: w.index(10, 10, 32) });
     const a = w.spawnCreature('wolf', w.index(30, 30, 32), 'wild');
+    // A kill order is for the armed (16 § Squads): the soldier holds a spear.
+    w.game.world.entities.add(dwarf, C.Equipment, { weapon: w.spawnItem('spear', 'iron', w.index(10, 10, 32), 1, 1), shield: 0, armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 }, clothing: { body: 0, legs: 0, feet: 0, over: 0 }, quiver: 0 });
     const b = w.spawnCreature('wolf', w.index(35, 35, 32), 'wild');
     expect(w.game.world.applyCommand({ type: 'CreateSquad', name: 'Guard' }).ok).toBe(true);
     const squad = w.game.world.entities.with(C.Squad)[0]!;

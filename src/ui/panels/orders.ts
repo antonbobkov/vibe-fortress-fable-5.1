@@ -530,8 +530,10 @@ export class OrdersPanel {
     const reader = this.reader(ctx);
     const at = reader?.foodInputs(recipe.id)[0];
     const input = at === undefined ? undefined : recipe.inputs[at];
-    if (input === undefined) return '';
-    return ctx.strings.get('ui.orders.pick.eats_food', { input: matchName(ctx.registry, input.match, 2, ctx.strings), food: foodInStock(ctx), need: foodNeed(ctx) });
+    const need = foodNeed(ctx);
+    // A hall with no dwarves eats nothing: no note.
+    if (input === undefined || need === 0) return '';
+    return ctx.strings.get('ui.orders.pick.eats_food', { input: matchName(ctx.registry, input.match, 2, ctx.strings), food: foodInStock(ctx), need });
   }
 
   /** Whether the fortress has less than a season's eating (24 § Alerts' count): the picker's food note is then in the alert colour. */

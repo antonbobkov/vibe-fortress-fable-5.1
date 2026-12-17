@@ -24,3 +24,11 @@ Rewrite the two lines. Keep them short:
 ## Tests
 
 - The strings check, and the Start tab's UI test text.
+
+## Decision
+
+Step 4: "4. Workshops: [b] Workshops, then orders with [o]. A carpenter's and a mason's workshop first. A still brews plants you could eat: farm first." Step 6: "6. Home: place the wagon's beds ([b] Furniture), draw a Bedroom over them. New beds need cloth or wool, and cloth is kept for wounds. A hearth [b > Special] (3 blocks from the mason) makes a hall where dwarves sit and talk; [e] Mood says what they miss."
+
+## Progress
+
+Done on branch t-newplayer-fixes: src/ui/strings.ts, panels.md; t332 and t280 expectations follow the text.

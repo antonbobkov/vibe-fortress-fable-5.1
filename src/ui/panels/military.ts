@@ -148,7 +148,10 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   const combat = readers.of<CombatReader>('16');
   if (combat.targetOf(id) !== 0) return 'fighting';
   const post = combat.postOf(id);
-  if (post === null) return squad.orders.length > 0 || (squad.patrol?.length ?? 0) > 0 ? 'on_the_way' : 'standing';
+  // 16 § Squads: an unarmed member stays back from a kill order, so only the other orders send it anywhere.
+  const armed = heldWeapon(readers, ctx.registry, id) !== 0;
+  const sent = squad.orders.some((o) => armed || o.kind !== 'kill') || (squad.patrol?.length ?? 0) > 0;
+  if (post === null) return sent ? 'on_the_way' : 'standing';
   const pos = readers.entities.get(id, C.Position);
   const map = readers.map;
   const near = pos !== undefined && pos.z === Math.floor(post / (map.w * map.h)) &&

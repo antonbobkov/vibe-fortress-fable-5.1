@@ -10,7 +10,7 @@ import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import type { EntityId } from '@core/types';
 import type { CombatReader, SquadWithId } from '@systems/combat/reader';
-import { squadOrdersText } from '@ui/panels/military';
+import { squadOrdersText, squadStatus } from '@ui/panels/military';
 import { computeLayout } from '@render/cellbuffer';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
@@ -20,7 +20,7 @@ import { keymap, strings } from '../ui/ui-fixture';
 function squadOfThree(seed: string, mode: 'off' | 'active') {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const ent = w.game.world.entities;
-  const members = [0, 1, 2].map((k) => w.spawnDwarf({ at: w.index(20 + k, 20, Z), name: ['Orm Oakbeard', 'Gunnar Oaksong', 'Baldr Runeward'][k] }));
+  const members = [0, 1, 2].map((k) => w.spawnDwarf({ at: w.index(20 + k, 20, Z), name: ['Orm Oakbeard', 'Gunnar Oaksong', 'Baldr Runeward'][k]! }));
   const armed = members[0] as EntityId;
   const spear = w.spawnItem('spear', 'iron', w.index(20, 20, Z), 1, 1);
   w.items.attachToCarrier(spear, armed);
@@ -82,5 +82,7 @@ describe('T-1326 unarmed soldiers stay back from a kill order', () => {
     s.w.step(1);
     const squad = s.w.game.world.readers.of<CombatReader>('16').squads()[0] as SquadWithId;
     expect(squadOrdersText(screen.ctx, squad)).toBe('kill: a boar (Orm O. goes; 2 unarmed stay)');
+    // The status line counts the unarmed as standing, not on the way to the kill.
+    expect(squadStatus(screen.ctx, squad)?.text).toBe('Now: 2 standing · 1 on the way · no post: they stand where they are');
   });
 });

@@ -25,3 +25,11 @@ The owner should pick one. The second is gentler and fits "Calm: everyone works"
 ## Tests
 
 - A unit test: a squad of three with one weapon, kill order on a boar. Either the confirm is raised, or only the armed member gets the attack job.
+
+## Decision
+
+The gentler rule, true to 16's "the squad is the player's tool": a kill order is for the armed. An unarmed member (no weapon and no tool that serves as one, so a miner with a pick goes) never takes a kill target: in an off squad put on duty for a kill it stays at work; in an active squad it keeps to the standing order. If no member is armed the order is kept but no one goes, and the status line says so. Setting the target says who stays back ("2 unarmed members stay back from the kill (Gunnar O., Baldr R.)."); the Military order line reads "kill: a boar (Orm O. goes; 2 unarmed stay)". No refusal: the order is still the player's.
+
+## Progress
+
+Done on branch t-newplayer-fixes: src/systems/combat/squads.ts and index.ts, military panel, spec 16, panels.md, test/unit/combat/t1326-unarmed-kill.test.ts. Kill-order tests with an unarmed soldier now arm it (squads, t186, t196, t1297).

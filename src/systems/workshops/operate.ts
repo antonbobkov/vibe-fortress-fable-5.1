@@ -828,8 +828,12 @@ export class WorkshopOperator {
     const eats = (match: string): boolean => match.split('|').some((part) => (items.has(part)
       ? edible(part)
       : items.ids().some((id) => items.byId(id)?.tags?.includes(part) === true && edible(id))));
+    // An input of plants no one eats (flax, sporecloth: 07's `edible: false`) takes no food.
+    const plants = this.ctx.registry.table<{ id: string; edible?: boolean }>('plants');
+    const eatenPlant = (material: string): boolean => plants.byId(material)?.edible !== false;
+    const named = (input: RecipeRow['inputs'][number]): readonly string[] => (input.material !== undefined ? [input.material] : input.materials ?? []);
     const found = recipe.outputs.some((output) => edible(output.item)) ? []
-      : recipe.inputs.flatMap((input, k) => (eats(input.match) ? [k] : []));
+      : recipe.inputs.flatMap((input, k) => (eats(input.match) && (named(input).length === 0 || named(input).some(eatenPlant)) ? [k] : []));
     this.foodInputCache.set(recipe.id, found);
     return found;
   }
