@@ -32,3 +32,4 @@ The flash lists each block drawn, in painter's order with the ground (`FlashArea
 ## Progress
 
 - 2026-12-16: cause found (headless harness with the composite operations); fixed in `renderer.ts` `flashOf` and `draw-list.ts` `flashMask`; spec 23 § Fluids, fire and weather (the flash); test `test/unit/render/iso/t1288-flash-wall.test.ts`.
+- 2026-12-17: frame times, Measure (graphics) on GitHub, master 5c62b1533 (run 50003526447) against this branch (run 50003565246), median ms: Node still 5.22 / 5.53, Node 4× 7.97 / 7.14, Node 4× zoom 1 9.73 / 9.29; Chromium still 3.67 / 3.35, 4× 5.32 / 4.89, 4× zoom 1 3.66 / 4.06, longest after a turn 5.57 / 5.98. All within 16.7 ms and within the runs' noise. Both runs failed only the release build's cold atlas build (1,609 / 1,581 ms against 1,500), as master does (docs/work/T-NEW-atlas-cold-build-over-budget.md).

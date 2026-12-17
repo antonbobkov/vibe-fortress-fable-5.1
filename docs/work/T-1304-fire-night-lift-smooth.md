@@ -32,3 +32,4 @@ The Meadow playground at 22:00 with a lantern and a burning shrub, zoom 2 and 3,
 ## Progress
 
 - 2026-12-16: picked A; implemented (`fire-light.ts` `nightVeil`, `LayerTile.floorNight`, `terrain.ts` `floor`); spec 23 § Fire light; test `test/unit/render/iso/t1304-night-lift.test.ts`; T-1183's `floorLook` helper now lays every shaded diamond in order.
+- 2026-12-17: frame times, Measure (graphics) on GitHub, master 5c62b1533 (run 50003526447) against this branch (run 50003565246), median ms: Node still 5.22 / 5.53, Node 4× 7.97 / 7.14, Node 4× zoom 1 9.73 / 9.29; Chromium still 3.67 / 3.35, 4× 5.32 / 4.89, 4× zoom 1 3.66 / 4.06, longest after a turn 5.57 / 5.98. All within 16.7 ms and within the runs' noise. Both runs failed only the release build's cold atlas build (1,609 / 1,581 ms against 1,500), as master does (docs/work/T-NEW-atlas-cold-build-over-budget.md).
