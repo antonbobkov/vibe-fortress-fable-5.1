@@ -58,7 +58,7 @@ async function timeWindow(page: Page, name: string, ms: number): Promise<WindowT
   const r = await page.evaluate(
     ({ ms, name, long }) =>
       new Promise<{ frames: number[]; ticks: number }>((resolve) => {
-        const h = (window as unknown as { __deepholm: { readers: { calendar: { tick: number } } } }).__deepholm;
+        const h = (window as unknown as { __deepholm: { readers: { calendar: { tick: number } }; setSpeed(speed: number): void } }).__deepholm;
         const frames: number[] = [];
         const tick0 = h.readers.calendar.tick;
         const start = performance.now();
@@ -69,6 +69,8 @@ async function timeWindow(page: Page, name: string, ms: number): Promise<WindowT
           frames.push(d);
           if (d > long) performance.measure(`long frame: ${name} ${frames.length}`, { start: prev, end: now });
           prev = now;
+          // A danger pauses the game (the grass fire does): the player runs it on at once.
+          if (frames.length % 30 === 0) h.setSpeed(4);
           if (now - start >= ms) resolve({ frames, ticks: h.readers.calendar.tick - tick0 });
           else requestAnimationFrame(loop);
         };
