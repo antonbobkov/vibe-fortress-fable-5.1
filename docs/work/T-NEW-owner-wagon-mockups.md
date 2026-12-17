@@ -1,6 +1,6 @@
 # T-NEW — The arrival wagon's wheels are upright ellipses: mock-ups for a new wagon
 
-**Source:** the owner, 2026-12-16 ("Make some mocks of arrival wagon - current version looks odd (wheels are ellipses)") · **Size:** S · **Needs:** the owner's pick · **Status:** open
+**Source:** the owner, 2026-12-16 ("Make some mocks of arrival wagon - current version looks odd (wheels are ellipses)") · **Size:** S · **Needs:** — · **Status:** done on branch t-owner-1216; to close at merge
 
 ## Why
 
@@ -20,4 +20,6 @@ Suggested: C; B if the shape should stay close to now.
 
 ## Decision
 
-Waiting for the owner's pick.
+2026-12-17, the owner: option D.
+
+Done on t-owner-1216: `wagon()` in `src/render/sprites/art/workshops.ts` is option D, an open two-wheeled cart (a board bed, two 10-spoke wheels drawn as discs in the cart's side by `discWheel`, shafts and a prop, a load under a tied green tarp). Workshop art gained cloth (`cloth()`, the `CLOTH` flag): a colour kept in the frame's accent layer, so the material tints the wood and not the tarp. Spec: 23 § Buildings. Test: `test/unit/render/sprites/art/owner-wagon-cart.test.ts` (fails on the old wagon: no tarp in the accent layer, no disc wheel).

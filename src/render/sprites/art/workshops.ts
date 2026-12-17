@@ -97,6 +97,13 @@ const LEAF = 0x6aa04a;
 const EMIT = 0x1000000;
 const glowing = (c: Rgb): number => c | EMIT;
 
+/**
+ * A colour flagged to keep its own hue under the material (the frame's accent layer): cloth on a
+ * wooden thing, as the arrival wagon's tarp. It is lit by its face as any pixel is.
+ */
+const CLOTH = 0x2000000;
+const cloth = (c: Rgb): number => c | CLOTH;
+
 // ---------- parts ----------
 
 /** A face of a box in footprint space: its top, or the side facing +u, −u, +v or −v. */
@@ -1139,24 +1146,93 @@ function tradeDepot(): Part[] {
   return p;
 }
 
-/** The wagon: a cart body with a canvas hood across the footprint, four wheels, a yoke. */
+/**
+ * A cart wheel in the plane of the cart's side (u and z), drawn pixel by pixel through the object
+ * basis's inverse, so it is a disc seen in the view and not an upright ellipse: its centre at
+ * (u, v, z), radius `R` in things' units, `spokes` spokes round an iron hub, an iron tyre. The
+ * tyre's far edge shows a pixel up and right of it, so the wheel has a thickness; the far wheel
+ * (`near` false) is in shade.
+ */
+function discWheel(u: number, v: number, z: number, R: number, wood: Rgb, spokes: number, near: boolean, tyre: Rgb = IRON_DARK): DotPart {
+  const light = near ? 0.8 : 0.62;
+  return dots(
+    u,
+    v,
+    z,
+    R * 2,
+    (put) => {
+      const ext = Math.ceil(R * 20) + 2;
+      // A screen pixel (dx, dy) from the centre back to the wheel's plane: u = dx / 16, z = (12u − dy) / 15.
+      const at = (dx: number, dy: number): { d: number; th: number } => {
+        const a = dx / 16;
+        const c = (12 * a - dy) / 15;
+        return { d: Math.hypot(a, c) / R, th: Math.atan2(c, a) };
+      };
+      for (let dy = -ext; dy <= ext; dy += 1) for (let dx = -ext; dx <= ext; dx += 1) if (at(dx - 1, dy + 1).d <= 1) put(dx, dy, shade(tyre, light * 0.7));
+      for (let dy = -ext; dy <= ext; dy += 1) {
+        for (let dx = -ext; dx <= ext; dx += 1) {
+          const { d, th } = at(dx, dy);
+          if (d > 1) continue;
+          const up = Math.sin(th);
+          if (d > 1 - Math.max(0.16, 1.2 / (R * 15))) {
+            put(dx, dy, shade(tyre, light * (up > 0.3 ? 1.35 : up < -0.4 ? 0.8 : 1.05)));
+            continue;
+          }
+          if (d < Math.max(0.2, 1.1 / (R * 15))) {
+            put(dx, dy, shade(IRON_DARK, light * (up > 0 ? 1.3 : 1)));
+            continue;
+          }
+          const step = (Math.PI * 2) / spokes;
+          let k = (th + Math.PI * 2) % step;
+          k = Math.min(k, step - k);
+          const spoke = k * d * R < 0.045;
+          const felloe = d > 0.74;
+          put(dx, dy, shade(wood, light * (felloe ? 0.85 : spoke ? 1.05 : 0.38)));
+        }
+      }
+    },
+    true,
+  );
+}
+
+/** A cart's bed: a floor of boards with low side boards round it. */
+function cartBed(u: number, v: number, z: number, du: number, dv: number, h: number, c: Rgb): BoxPart[] {
+  const t = 0.08;
+  return [
+    box(B(u, v, z, du, dv, 0.1), boards(c, 4)),
+    box(B(u, v, z + 0.1, du, t, h), boards(c, 2)),
+    box(B(u, v + dv - t, z + 0.1, du, t, h), boards(c, 2)),
+    box(B(u, v + t, z + 0.1, t, dv - 2 * t, h), boards(c, 2)),
+    box(B(u + du - t, v + t, z + 0.1, t, dv - 2 * t, h), boards(c, 2)),
+  ];
+}
+
+/** The arrival wagon's tarp: green canvas, a rope across it every quarter, in its own colour. */
+const TARP = 0x7a8a5a;
+
+/**
+ * The wagon (the owner's option D, 2026-12-17): an open cart on two big spoked wheels at its
+ * middle, shafts forward (+u) to the ground and a prop under the back, its load of barrels,
+ * crates and a sack, a tarp tied over the middle; a barrel and a crate set down beside it.
+ */
 function wagon(): Part[] {
   const p: Part[] = [];
-  const body = B(0.2, 0.64, 0.36, 2.6, 1.74, 0.32);
-  p.push(box(body, boards(WOOD, 4)));
-  // The hood: three steps of canvas over hoops.
-  const canvas: Paint = (s, a) => ((s === '+v' || s === '-v' || s === 'top') && (a * 5) % 1 < 0.08 ? shade(LINEN, 0.8) : s === '+u' || s === '-u' ? shade(LINEN, 0.92) : LINEN);
-  p.push(box(B(0.3, 0.68, 0.7, 2.2, 1.64, 0.3), canvas));
-  p.push(box(B(0.3, 0.86, 1.0, 2.2, 1.28, 0.16), canvas));
-  p.push(box(B(0.3, 1.12, 1.16, 2.2, 0.76, 0.1), canvas));
-  // Wheels on both sides; the yoke toward +u.
-  for (const u of [0.6, 2.4]) {
-    p.push(wheel(u, 2.42, 0.42, 6, WOOD_DARK, 6, 0));
-    p.push(wheel(u, 0.6, 0.42, 6, WOOD_DARK, 6, 0));
-  }
-  p.push(box(B(2.8, 1.45, 0.3, 0.16, 0.1, 0.06), flat(WOOD_DARK)));
-  p.push(box(B(2.9, 1.0, 0.36, 0.06, 1.0, 0.06), flat(WOOD_DARK)));
+  p.push(...cartBed(0.3, 0.74, 0.62, 2.1, 1.52, 0.22, WOOD));
+  p.push(box(B(1.3, 0.6, 0.56, 0.1, 1.8, 0.08), flat(IRON_DARK)));
+  p.push(barrel(0.46, 0.9, 0.36, 0.5, WOOD_DARK, 0.72));
+  p.push(barrel(0.46, 1.4, 0.36, 0.5, 0x9a3a3a, 0.72));
+  p.push(crate(1.0, 0.9, 0.5, 0.42, WOOD_PALE, 0.72));
+  const rope = (a: number): boolean => (a * 4) % 1 < 0.08;
+  p.push(box(B(1.0, 1.4, 0.72, 1.2, 0.74, 0.46), (s, a, b) => cloth(rope(a) ? ROPE : s === 'top' ? TARP : shade(TARP, b > 0.8 ? 0.8 : 1))));
+  p.push(crate(1.7, 0.92, 0.44, 0.36, WOOD, 0.72));
+  p.push(sack(2.2, 1.2, LINEN, 0.72));
+  p.push(discWheel(1.35, 2.48, 0.62, 0.62, WOOD_DARK, 10, true));
+  p.push(discWheel(1.35, 0.52, 0.62, 0.62, WOOD_DARK, 10, false));
+  for (const v of [1.0, 2.0]) p.push(box(B(2.4, v, 0.5, 0.56, 0.06, 0.06), flat(WOOD_DARK)));
+  p.push(box(B(2.9, 0.96, 0.34, 0.06, 1.12, 0.06), flat(WOOD_DARK)));
+  p.push(box(B(0.34, 1.46, FLOOR, 0.08, 0.08, 0.56), flat(WOOD_DARK)));
   p.push(barrel(0.05, 0.05, 0.3, 0.4, WOOD_DARK, 0));
+  p.push(crate(0.1, 2.5, 0.38, 0.3, WOOD_PALE, 0));
   return p;
 }
 
@@ -1269,6 +1345,10 @@ function paintClipped(r: Raster, glows: GlowMask, origin: Point, basis: SpriteBa
       }
       const c = paint(side, Math.min(1, Math.max(0, a)), Math.min(1, Math.max(0, b)));
       if (c < 0) return -1;
+      if ((c & CLOTH) !== 0) {
+        glows.mark(px, py, true, 1, ACCENT_KIND);
+        return lit(face, c & 0xffffff);
+      }
       if ((c & EMIT) === 0) return lit(face, c);
       glows.mark(px, py, true, 1);
       return c & 0xffffff;
@@ -1280,7 +1360,13 @@ function paintClipped(r: Raster, glows: GlowMask, origin: Point, basis: SpriteBa
 
 const ALL: Readonly<Record<Face, boolean>> = Object.freeze({ top: true, u: true, v: true });
 
-/** Which pixels of a part's raster glow: set by a glowing pixel, cleared by a plain one drawn over it at half coverage or more. */
+/** A pixel of {@link GlowMask} kept in the accent layer (cloth) and not the glow layer. */
+const ACCENT_KIND = 2;
+
+/**
+ * Which pixels of a part's raster glow (1) or keep their own colour (2, cloth): set by such a
+ * pixel, cleared by a plain one drawn over it at half coverage or more.
+ */
 class GlowMask {
   private readonly on: Uint8Array;
 
@@ -1292,16 +1378,17 @@ class GlowMask {
     this.on.fill(0);
   }
 
-  mark(x: number, y: number, glowing: boolean, alpha: number): void {
+  mark(x: number, y: number, glowing: boolean, alpha: number, kind = 1): void {
     x = Math.floor(x);
     y = Math.floor(y);
     if (x < 0 || y < 0 || x >= this.width || y >= this.height || alpha <= 0) return;
-    if (glowing) this.on[y * this.width + x] = 1;
+    if (glowing) this.on[y * this.width + x] = kind;
     else if (alpha >= 0.5) this.on[y * this.width + x] = 0;
   }
 
-  at(x: number, y: number): boolean {
-    return this.on[y * this.width + x] === 1;
+  /** 0 plain, 1 glowing, {@link ACCENT_KIND} cloth. */
+  at(x: number, y: number): number {
+    return this.on[y * this.width + x] as number;
   }
 }
 
@@ -1410,10 +1497,10 @@ function composite(r: Raster, ctx: SpriteDrawContext, fill: Raster, glows: GlowM
       const at = (y * W + x) * 4;
       const a = d[at + 3] as number;
       if (a === 0) continue;
-      const glowing = glows.at(x, y);
-      if (glowing) setPaint(ctx, 'glow');
+      const kind = glows.at(x, y);
+      if (kind !== 0) setPaint(ctx, kind === ACCENT_KIND ? 'accent' : 'glow');
       r.set(x - 1, y - 1, rgbOf(d[at] as number, d[at + 1] as number, d[at + 2] as number), a / 255);
-      if (glowing) setPaint(ctx, 'tinted');
+      if (kind !== 0) setPaint(ctx, 'tinted');
     }
   }
 }
@@ -1467,7 +1554,7 @@ function drawPiece(r: Raster, ctx: SpriteDrawContext, ws: WorkshopArt, pu: numbe
       const y0 = Math.round(at.y);
       part.draw((dx, dy, c, alpha = 1) => {
         fill.set(x0 + dx, y0 + dy, c & 0xffffff, alpha);
-        glows.mark(x0 + dx, y0 + dy, (c & EMIT) !== 0, alpha);
+        glows.mark(x0 + dx, y0 + dy, (c & (EMIT | CLOTH)) !== 0, alpha, (c & CLOTH) !== 0 ? ACCENT_KIND : 1);
       });
     }
     composite(r, ctx, fill, glows, part.line ? shape : null);
