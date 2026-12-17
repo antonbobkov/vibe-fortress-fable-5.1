@@ -24,3 +24,14 @@ Mock-ups of the Meadow playground and Silverstair's surface in each season at zo
 ## Tests
 
 Goldens of a meadow in winter, if a change is picked.
+
+## Mock-ups
+
+`reports/designs/2026-12-16-look-fixes-1.html` § T-1286. These are Silverstair's surface at noon of Day 11 of Autumn and Day 1 of Winter (play-test 16's save played on), and the Meadow playground in summer, autumn and winter, drawn by the game at 1920 × 1080. The code is on branch `t-look-1-mockups`.
+
+- **A, season tint.** The grass tone leans 45% toward `#A69A52` (golden olive) in autumn and 60% toward `#9C987E` (pale straw grey) in winter, the same for every biome. Spring and summer are unchanged.
+- **B, A and dead tufts.** From autumn the flowers go (half in autumn, all in winter), and 12% or 25% of tiles show straw and brown tufts. At zoom 1 and 2 the tufts read as specks. B also parts from glyph mode's flowers and from 07's flower count.
+
+## Decision
+
+**Option A** (orchestrator's agent pick, 2026-12-16). It ranks first for readability: the season reads at a glance with no clutter. It fits the art: the meadow keeps its smooth patches and its flowers, and summer is untouched. Cost is trivial: one kept blend per tone, and no new art. The tint is global, not per biome: dry biomes start from `grass_dry` and take the same lean.

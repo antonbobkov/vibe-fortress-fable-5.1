@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play-test 21 look fixes 1: text rows, fire light, seasonal grass, mock-ups</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1500px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 920px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+  .card img.px { image-rendering: pixelated; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .card figure { margin: 8px 0 0; }
+  .card figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>
+
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-16 · T-1280, T-1283, T-1286</div>
+<h1>Play-test 21 look fixes, part 1: text rows, fire light, seasonal grass</h1>
+<p class="lede">Three findings from play-test 21's graphics look audit (<code>reports/audits/2026-12-16-playtest-21.md</code>, findings 2, 5 and 8). Each has Now and two options, drawn by the game. Each option was judged on readability first, then on how well it fits the existing art, then on cost. The pick is marked on its card.</p>
+<p class="meta">How: Silverstair is play-test 16's spring save (Day 26 of Spring, Year 4, 60 dwarves). The same fortress was played on to noon of Day 11 of Autumn and noon of Day 1 of Winter. The Meadow playground was moved on a season at a time with Shift+F4. All on master <code>4fca2f1e1</code>. Each whole screen is drawn by the game at 1920 × 1080 in graphics mode, with Interface size Auto (1, so 16 px cells) and Reduced motion on. For each option the source is hooked as Vite loads it. The mock-up code is on branch <code>t-look-1-mockups</code> (<code>test/mockups/t-look-1/</code>, not for master). The pictures are crops of the whole screens. Click any picture to open it.</p>
+</div>
+
+<h2>T-1280 · Panel and status text has no line gap</h2>
+<div class="prose"><p>The bundled 8 × 8 font is drawn at 2 px a design pixel, so it fills its 16 px cell. Capitals use the design's rows 0–6 and descenders row 7. One row's descenders therefore touch the next row's capitals ("joy" into "Skills"). The key caps also fill their whole row, so they touch the row above. No cell moves in either option, so every test that reads text is unchanged.</p></div>
+<div class="grid">
+<div class="card">
+<div class="label">Now</div>
+<p class="what">Letters 14 px tall, descenders 16 px down. Key caps take the whole row.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-1/t1280-detail-now.webp"><img src="2026-12-16-look-fixes-1/t1280-detail-now.webp" alt="joy / Skills, 3×"></a><figcaption>joy / Skills, 3×</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1280-look-now.webp"><img src="2026-12-16-look-fixes-1/t1280-look-now.webp" alt="Look"></a><figcaption>Look</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1280-orders-now.webp"><img src="2026-12-16-look-fixes-1/t1280-orders-now.webp" alt="Orders"></a><figcaption>Orders</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1280-status-now.webp"><img src="2026-12-16-look-fixes-1/t1280-status-now.webp" alt="status bar"></a><figcaption>status bar</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">A · lettering</div>
+<p class="what">In graphics mode the interface draws its letters from a sibling atlas laid out as lettering. The design's row 1 (under the capitals' top) and row 7 (the descenders) are a pixel shorter each, and the letter starts a pixel lower. Capitals are 13 px tall, with a pixel of air above and below, so descenders stand 2 px clear of the next row.</p>
+<p class="cost">Shapes unchanged and crisp: no fraction of a pixel. Glyph mode untouched. S: one layout rule in <code>atlas.ts</code>; one more sheet per colour.</p>
+<figure><a href="2026-12-16-look-fixes-1/t1280-detail-A.webp"><img src="2026-12-16-look-fixes-1/t1280-detail-A.webp" alt="joy / Skills, 3×"></a><figcaption>joy / Skills, 3×</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1280-look-A.webp"><img src="2026-12-16-look-fixes-1/t1280-look-A.webp" alt="Look"></a><figcaption>Look</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1280-orders-A.webp"><img src="2026-12-16-look-fixes-1/t1280-orders-A.webp" alt="Orders"></a><figcaption>Orders</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1280-status-A.webp"><img src="2026-12-16-look-fixes-1/t1280-status-A.webp" alt="status bar"></a><figcaption>status bar</figcaption></figure>
+</div>
+
+<div class="card pick">
+<div class="label">B · lettering, and plates clear of it <span class="tag">pick</span></div>
+<p class="what">A, and the plates round the letters keep clear of them. The key caps sit a pixel inside their row at the top and bottom, so a cap no longer touches the date row above. The title's plate reaches a unit above and below its row, so the title stands inside its plate, not on its rim.</p>
+<p class="cost">Readability: the status bar's three rows separate. Fit: the caps read as keys on a strip, not as a solid bar. S: two insets in <code>widgets.ts</code>. The stacked <code>[s]</code> and <code>[x]</code> caps would need cells to move, so they are not changed.</p>
+<figure><a href="2026-12-16-look-fixes-1/t1280-detail-B.webp"><img src="2026-12-16-look-fixes-1/t1280-detail-B.webp" alt="joy / Skills, 3×"></a><figcaption>joy / Skills, 3×</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1280-look-B.webp"><img src="2026-12-16-look-fixes-1/t1280-look-B.webp" alt="Look"></a><figcaption>Look</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1280-orders-B.webp"><img src="2026-12-16-look-fixes-1/t1280-orders-B.webp" alt="Orders"></a><figcaption>Orders</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1280-status-B.webp"><img src="2026-12-16-look-fixes-1/t1280-status-B.webp" alt="status bar"></a><figcaption>status bar</figcaption></figure>
+</div>
+
+</div>
+<div class="callout"><p><b>Pick: B.</b> Readability: every row gets air, and so do the caps and the title, where A leaves the status bar's caps touching the date row. Fit: the shapes are the same font, crisp, so nothing else in the interface changes. Cost: both are small; B adds two insets. C (taller 18 px rows) would move every hit region; it was not mocked.</p></div>
+
+<h2>T-1283 · Fire light falls in hard tile-stepped diamonds</h2>
+<div class="prose"><p>Each floor diamond takes one warmth, its tile's light in eighths, so the pool round the hearth is a stack of flat diamonds. Both options draw the floor without its tile's warmth and lay the light over it pixel by pixel. The light at each of the diamond's four corners is the mean of the four tiles round that corner (walls left out), and it is blended across the diamond. Everything standing on the floor keeps its tile's warmth. No flicker is added: the flicker is T-1183's open question.</p></div>
+<div class="grid">
+<div class="card">
+<div class="label">Now</div>
+<p class="what">One warmth a floor tile: the pool reads as a patterned rug.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-1/t1283-detail-now.webp"><img src="2026-12-16-look-fixes-1/t1283-detail-now.webp" alt="hearth, zoom 3, 2×"></a><figcaption>hearth, zoom 3, 2×</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1283-hearth3-now.webp"><img src="2026-12-16-look-fixes-1/t1283-hearth3-now.webp" alt="hearth hall, zoom 3"></a><figcaption>hearth hall, zoom 3</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1283-hearth2-now.webp"><img src="2026-12-16-look-fixes-1/t1283-hearth2-now.webp" alt="hearth hall, zoom 2"></a><figcaption>hearth hall, zoom 2</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1283-shops2-now.webp"><img src="2026-12-16-look-fixes-1/t1283-shops2-now.webp" alt="workshops z25, zoom 2"></a><figcaption>workshops z25, zoom 2</figcaption></figure>
+</div>
+
+<div class="card pick">
+<div class="label">A · smooth corners <span class="tag">pick</span></div>
+<p class="what">The corner light is blended across the diamond and drawn as the fire's colour at <code>ISO_FIRE_LIGHT_ADD</code> × light, a smooth wash. The steps between tiles are gone, and the light falls off as light.</p>
+<p class="cost">Readability: the pool reads as light and the floor's own pattern stays clear. Fit: the same warm colour and strength as now, and the same smooth-over-quilt rule as the meadow's grass tone. Cost: one shaded diamond per lit floor tile, drawn into the cached flat layer (a still frame costs nothing); a canvas per corner set, kept.</p>
+<figure><a href="2026-12-16-look-fixes-1/t1283-detail-A.webp"><img src="2026-12-16-look-fixes-1/t1283-detail-A.webp" alt="hearth, zoom 3, 2×"></a><figcaption>hearth, zoom 3, 2×</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1283-hearth3-A.webp"><img src="2026-12-16-look-fixes-1/t1283-hearth3-A.webp" alt="hearth hall, zoom 3"></a><figcaption>hearth hall, zoom 3</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1283-hearth2-A.webp"><img src="2026-12-16-look-fixes-1/t1283-hearth2-A.webp" alt="hearth hall, zoom 2"></a><figcaption>hearth hall, zoom 2</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1283-shops2-A.webp"><img src="2026-12-16-look-fixes-1/t1283-shops2-A.webp" alt="workshops z25, zoom 2"></a><figcaption>workshops z25, zoom 2</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">B · dithered steps</div>
+<p class="what">The same blended light, held to the light's eighths through a 4 × 4 ordered dither in world pixels, so each pixel is one of the existing steps.</p>
+<p class="cost">Pixel-art in spirit, but the dither is a second texture laid over the patterned floors (tile, rough stone), and at zoom 3 it reads as noise. Same cost as A.</p>
+<figure><a href="2026-12-16-look-fixes-1/t1283-detail-B.webp"><img src="2026-12-16-look-fixes-1/t1283-detail-B.webp" alt="hearth, zoom 3, 2×"></a><figcaption>hearth, zoom 3, 2×</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1283-hearth3-B.webp"><img src="2026-12-16-look-fixes-1/t1283-hearth3-B.webp" alt="hearth hall, zoom 3"></a><figcaption>hearth hall, zoom 3</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1283-hearth2-B.webp"><img src="2026-12-16-look-fixes-1/t1283-hearth2-B.webp" alt="hearth hall, zoom 2"></a><figcaption>hearth hall, zoom 2</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1283-shops2-B.webp"><img src="2026-12-16-look-fixes-1/t1283-shops2-B.webp" alt="workshops z25, zoom 2"></a><figcaption>workshops z25, zoom 2</figcaption></figure>
+</div>
+
+</div>
+<div class="callout"><p><b>Pick: A.</b> Readability: the smooth wash reads as light, while B's dither competes with the floor's own pattern. Fit: same colour and strength as now. Cost: the same for both, and inside the cached layers. Not changed: the hearth's flicker glow, a hard-edged diamond three tiles across (in Now too). That belongs to T-1183.</p></div>
+
+<h2>T-1286 · The meadow's grass stays summer green in autumn and winter</h2>
+<div class="prose"><p>The graphical grass tone (the patch field between the biome's grass tints) has no season. Both options lean the tone toward a season colour, the same for every biome: in autumn 45% toward a golden olive <code>#A69A52</code>, in winter 60% toward a pale straw grey <code>#9C987E</code>. Spring and summer keep today's greens, so a summer screen is unchanged. The tone is part of the cached layers, and a new season already redraws every chunk.</p></div>
+<div class="grid">
+<div class="card">
+<div class="label">Now</div>
+<p class="what">Summer green under bare trees in winter, and under orange crowns in autumn.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-1/t1286-winter-now.webp"><img src="2026-12-16-look-fixes-1/t1286-winter-now.webp" alt="Silverstair, Day 1 of Winter, zoom 2"></a><figcaption>Silverstair, Day 1 of Winter, zoom 2</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1286-autumn-now.webp"><img src="2026-12-16-look-fixes-1/t1286-autumn-now.webp" alt="Silverstair, Day 11 of Autumn, zoom 2"></a><figcaption>Silverstair, Day 11 of Autumn, zoom 2</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1286-meadow-winter-now.webp"><img src="2026-12-16-look-fixes-1/t1286-meadow-winter-now.webp" alt="Meadow, winter"></a><figcaption>Meadow, winter</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1286-meadow-autumn-now.webp"><img src="2026-12-16-look-fixes-1/t1286-meadow-autumn-now.webp" alt="Meadow, autumn"></a><figcaption>Meadow, autumn</figcaption></figure>
+</div>
+
+<div class="card pick">
+<div class="label">A · season tint <span class="tag">pick</span></div>
+<p class="what">The grass leans toward its season's colour: olive in autumn under the gold and orange crowns, dull straw grey in winter under bare trees.</p>
+<p class="cost">Readability: the season reads from the ground, not only from the status bar. Fit: the meadow keeps its smooth patches, and summer is untouched. Cost: one blend per tone, kept; no new art.</p>
+<figure><a href="2026-12-16-look-fixes-1/t1286-winter-A.webp"><img src="2026-12-16-look-fixes-1/t1286-winter-A.webp" alt="Silverstair, winter"></a><figcaption>Silverstair, winter</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1286-autumn-A.webp"><img src="2026-12-16-look-fixes-1/t1286-autumn-A.webp" alt="Silverstair, autumn"></a><figcaption>Silverstair, autumn</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1286-meadow-winter-A.webp"><img src="2026-12-16-look-fixes-1/t1286-meadow-winter-A.webp" alt="Meadow, winter"></a><figcaption>Meadow, winter</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1286-meadow-autumn-A.webp"><img src="2026-12-16-look-fixes-1/t1286-meadow-autumn-A.webp" alt="Meadow, autumn"></a><figcaption>Meadow, autumn</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">B · tint and dead tufts</div>
+<p class="what">A, and from autumn the flowers go (half in autumn, all in winter). A share of tiles (12% in autumn, 25% in winter) shows dead tufts: the small flowers' picture in straw and brown.</p>
+<p class="cost">At zoom 1 and 2 the tufts read as specks or pebbles rather than dead grass. It also parts from glyph mode, whose flowers stay, and from 07's flower count, which the hives read. Same cost.</p>
+<figure><a href="2026-12-16-look-fixes-1/t1286-winter-B.webp"><img src="2026-12-16-look-fixes-1/t1286-winter-B.webp" alt="Silverstair, winter"></a><figcaption>Silverstair, winter</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1286-autumn-B.webp"><img src="2026-12-16-look-fixes-1/t1286-autumn-B.webp" alt="Silverstair, autumn"></a><figcaption>Silverstair, autumn</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1286-meadow-winter-B.webp"><img src="2026-12-16-look-fixes-1/t1286-meadow-winter-B.webp" alt="Meadow, winter"></a><figcaption>Meadow, winter</figcaption></figure><figure><a href="2026-12-16-look-fixes-1/t1286-meadow-autumn-B.webp"><img src="2026-12-16-look-fixes-1/t1286-meadow-autumn-B.webp" alt="Meadow, autumn"></a><figcaption>Meadow, autumn</figcaption></figure>
+</div>
+
+</div>
+<div class="callout"><p><b>Pick: A.</b> Readability: the season reads at a glance, and B's tufts add clutter that reads as specks. Fit: A keeps the smooth meadow and the flowers that glyph mode and the hives count. Cost: both trivial. For reference, the Meadow in summer, the same under every option: <a href="2026-12-16-look-fixes-1/t1286-meadow-summer.webp">t1286-meadow-summer.webp</a>.</p></div>
+</main>
+</body>
+</html>

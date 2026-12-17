@@ -29,3 +29,15 @@ Mock-ups of Look, Orders and the status bar at 1920 × 1080, then a pick:
 ## Tests
 
 Goldens of the graphical panels if a change is picked; `ui` tests unchanged under A and B (cells do not move).
+
+## Mock-ups
+
+`reports/designs/2026-12-16-look-fixes-1.html` § T-1280. The game drew them at 1920 × 1080 (Silverstair, Look at a dwarf, Orders, the status bar). The code is on branch `t-look-1-mockups` (`test/mockups/t-look-1/`).
+
+- **A, lettering.** The interface's letters come from a sibling atlas: the design's row 1 and row 7 (the descenders) are a pixel shorter each, and the letter starts a pixel lower. Capitals are 13 px in the 16 px cell, and descenders stand 2 px clear of the next row's capitals. The shapes are crisp, with no fraction of a pixel, and glyph mode is untouched. The key caps still fill their row and touch the date row above.
+- **B, A and plates clear of it.** The key caps sit a pixel inside their row, top and bottom. The title's plate reaches a unit above and below its row, so the title stands inside the plate rather than on its rim. The stacked `[s]` and `[x]` caps would need cells to move, so they were left.
+- C (taller 18 px rows) was not mocked: it moves every hit region.
+
+## Decision
+
+**Option B** (orchestrator's agent pick, 2026-12-16). It ranks first for readability: every row of text gets air, and so do the caps and the title. A leaves the status bar's caps touching the date row. Both fit the art, since the shapes are the same crisp font. Both are cheap; B adds two insets.

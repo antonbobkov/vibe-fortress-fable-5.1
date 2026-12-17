@@ -23,3 +23,14 @@ Mock-ups of the hearth hall and the workshop floor at zoom 2 and 3, then a pick:
 ## Tests
 
 Goldens of a lit hall, if a change is picked; the fire-light unit test (`t1183-fire-light.test.ts`) still holds.
+
+## Mock-ups
+
+`reports/designs/2026-12-16-look-fixes-1.html` § T-1283. Silverstair's hearth hall was drawn at zoom 3 and 2, and the workshops (z25) at zoom 2, by the game at 1920 × 1080. The code is on branch `t-look-1-mockups`. In both options the floor is drawn without its tile's warmth, and the light is laid over it pixel by pixel. The light at each of the diamond's four corners is the mean of the four tiles round that corner (walls left out), blended across the diamond.
+
+- **A, smooth corners.** The fire's colour at `ISO_FIRE_LIGHT_ADD` × light, a smooth wash. The tile steps are gone.
+- **B, dithered steps.** The same light held to eighths through a 4 × 4 ordered dither. It is a second texture over the patterned floors, and at zoom 3 it reads as noise.
+
+## Decision
+
+**Option A** (orchestrator's agent pick, 2026-12-16). It ranks first for readability: the wash reads as light and leaves the floor's own pattern clear. It fits the art, with the same warm colour and strength as now. Cost: a shaded diamond per lit floor tile, drawn into the cached flat layer, so a still frame costs nothing. The hearth's flicker glow (a hard-edged diamond, `HEARTH_GLOW_TILES`) is not changed: it is T-1183's open question.
