@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play-test 21: four looks of things, mock-ups</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1500px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 920px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .card figure { margin: 8px 0 0; }
+  .card figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .card img.px { image-rendering: pixelated; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  .strip figure { margin: 0; }
+  .strip img { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; border: 1px solid var(--rule); }
+  .strip figcaption { font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) { .grid, .strip { grid-template-columns: 1fr; } }
+</style>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-16</div>
+<h1>Play-test 21: four looks of things, mocked up</h1>
+<p class="lede">Play-test 21 found four things in graphics mode that read as something else: brambles as spiders, clothes on the floor as ghosts, "engraved walls" as cabinets and iron bars as coal. Each is mocked up here with two options beside the game as it is now, every picture drawn by the game itself.</p>
+<p class="meta">How: play-test 16's save of Silverstair (Year 4, spring) played on with master, then the whole screen drawn by the game at 1920 × 1080 in graphics mode, zoom 1 to 3, with the art's source patched as Vite loads it for each option (mock-up code on branch <code>t-look-things-mockups</code>, not for master). Surface scenes at 1 pm on a clear day; winter scenes on the first day of winter at noon; the bars scene sets the stockpile's bars to a mix of metals (iron, copper, gold, steel, silver, bronze, tin) so each metal shows. Full screens are scaled to 1280 × 720; crops are 1:1 or larger; click any picture for its own size. The PNGs are in <code>out/t-look-things-shots/mockups/</code>. Report: <code>reports/audits/2026-12-16-playtest-21.md</code>.</p>
+</div>
+
+<h2>Picks at a glance</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Finding</th><th>Pick</th><th>What it does</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>1 · Brambles read as spiders (T-1281)</td><td><b>B</b></td><td>Five canes rooted in the mound arch over it and back onto it; pale tips, berries in clusters; in winter a low mound of dull leaves under the canes</td><td>S: one drawing in <code>plants.ts</code></td></tr>
+<tr><td>2 · Clothes on the floor read as ghosts (T-1282)</td><td><b>A</b></td><td>A garment lying alone is its own picture laid flat on the floor, about half as tall; icons keep the upright picture</td><td>S: a <code>strewn</code> picture for eleven garments in <code>items-gear.ts</code></td></tr>
+<tr><td>3 · "Engraved walls" read as cabinets (T-1284)</td><td><b>A</b></td><td>They are slate <b>doors</b>: the leaf set back in its frame, darker, as boards with an iron ring pull, no panels</td><td>S: the door's drawing in <code>furniture.ts</code></td></tr>
+<tr><td>4 · Iron bars read as coal (T-1285)</td><td><b>B</b></td><td>A pale rim and a glint in their own colours on every bar, darker sides; a stack is three ingots, two and one on them</td><td>S: a rim pass and the bar's drawing in <code>items-goods.ts</code></td></tr>
+</tbody></table></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">1</span>T-1281 · Brambles read as spiders</h2>
+<div class="prose">
+<p>A bramble's canes splay out from its middle and touch the ground on both sides, so at zoom 1 to 2 they read as legs; bare in winter it is a black spider. Both options keep the canes over the mound: five canes of uneven reach rooted in it, each arching across its top and back down onto it, so they cross in a tangle and none reaches the ground beside it.</p>
+<p class="meta">Scenes: the meadow north of the gate, spring day 28 at 1 pm (zoom 1 crop 1.5×, zoom 2 and 3 crops 1:1) and the first day of winter at noon (zoom 2 and 3).</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">Canes splayed from the middle down to the ground on both sides: legs.</p>
+    <p class="cost">—</p>
+    <figure><a href="2026-12-16-look-fixes-2/bramble-z1-now.webp"><img src="2026-12-16-look-fixes-2/bramble-z1-now.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/bramble-z1-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-z1-now-crop.webp" alt=""></a><figcaption>Zoom 1, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-z2-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-z2-now-crop.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-z3-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-z3-now-crop.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-w2-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-w2-now-crop.webp" alt=""></a><figcaption>Winter, zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-w3-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-w3-now-crop.webp" alt=""></a><figcaption>Winter, zoom 3</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">A · canes over the mound</div>
+    <p class="what">Five canes arching over the mound and back onto it, thorns along them, berries spread over the mound; in winter the bare canes alone.</p>
+    <p class="cost">Cost: one drawing.</p>
+    <figure><a href="2026-12-16-look-fixes-2/bramble-z1-A.webp"><img src="2026-12-16-look-fixes-2/bramble-z1-A.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/bramble-z1-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-z1-A-crop.webp" alt=""></a><figcaption>Zoom 1, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-z2-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-z2-A-crop.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-z3-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-z3-A-crop.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-w2-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-w2-A-crop.webp" alt=""></a><figcaption>Winter, zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-w3-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-w3-A-crop.webp" alt=""></a><figcaption>Winter, zoom 3</figcaption></figure>
+    </div>
+  </div>
+  <div class="card pick">
+    <div class="label">B · A, pale tips, clusters, a winter mound<span class="tag">pick</span></div>
+    <p class="what">As A, with pale cane tips and the berries in clusters along the canes; in winter the canes stand over a low mound of dull leaves.</p>
+    <p class="cost">Cost: as A.</p>
+    <figure><a href="2026-12-16-look-fixes-2/bramble-z1-B.webp"><img src="2026-12-16-look-fixes-2/bramble-z1-B.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/bramble-z1-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-z1-B-crop.webp" alt=""></a><figcaption>Zoom 1, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-z2-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-z2-B-crop.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-z3-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-z3-B-crop.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-w2-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-w2-B-crop.webp" alt=""></a><figcaption>Winter, zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bramble-w3-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bramble-w3-B-crop.webp" alt=""></a><figcaption>Winter, zoom 3</figcaption></figure>
+    </div>
+  </div>
+</div>
+<div class="callout"><p><b>Pick: B.</b> Both read as a thorny bush in summer; in winter A is still a dark tangle on the grass, while B's dull mound under the canes keeps it a plant. Same art family as the other shrubs, same cost.</p></div>
+<!-- ================================================================== -->
+<h2><span class="num">2</span>T-1282 · Clothes on the floor read as ghosts</h2>
+<div class="prose">
+<p>A tunic or trousers lying alone is drawn upright, front-on, as tall as a dwarf, so white cloth on the floor reads as pale figures standing among the dwarves.</p>
+<p class="meta">Scenes: the farm plot by the gate, where clothes lie on the grass (zoom 1 to 3), and inside the hall (zoom 2 and 3).</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">Garments standing up at a dwarf's height.</p>
+    <p class="cost">—</p>
+    <figure><a href="2026-12-16-look-fixes-2/clothes-s1-now.webp"><img src="2026-12-16-look-fixes-2/clothes-s1-now.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/clothes-s1-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-s1-now-crop.webp" alt=""></a><figcaption>Zoom 1, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-s2-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-s2-now-crop.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-s3-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-s3-now-crop.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-h2-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-h2-now-crop.webp" alt=""></a><figcaption>Hall, zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-h3-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-h3-now-crop.webp" alt=""></a><figcaption>Hall, zoom 3</figcaption></figure>
+    </div>
+  </div>
+  <div class="card pick">
+    <div class="label">A · laid flat<span class="tag">pick</span></div>
+    <p class="what">The garment's own picture laid on the floor's plane: turned a little, foreshortened, smaller, with a pixel of its side below. It keeps its shape (sleeves, legs), so a tunic still reads as a tunic.</p>
+    <p class="cost">Cost: a <code>strewn</code> picture for each upright garment; the items layer already draws one lying alone by it.</p>
+    <figure><a href="2026-12-16-look-fixes-2/clothes-s1-A.webp"><img src="2026-12-16-look-fixes-2/clothes-s1-A.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/clothes-s1-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-s1-A-crop.webp" alt=""></a><figcaption>Zoom 1, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-s2-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-s2-A-crop.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-s3-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-s3-A-crop.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-h2-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-h2-A-crop.webp" alt=""></a><figcaption>Hall, zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-h3-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-h3-A-crop.webp" alt=""></a><figcaption>Hall, zoom 3</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">B · folded</div>
+    <p class="what">A folded square of cloth with fold lines (a collar notch for a tunic, a waistband for trousers).</p>
+    <p class="cost">Cost: a folded drawing per garment kind.</p>
+    <figure><a href="2026-12-16-look-fixes-2/clothes-s1-B.webp"><img src="2026-12-16-look-fixes-2/clothes-s1-B.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/clothes-s1-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-s1-B-crop.webp" alt=""></a><figcaption>Zoom 1, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-s2-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-s2-B-crop.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-s3-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-s3-B-crop.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-h2-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-h2-B-crop.webp" alt=""></a><figcaption>Hall, zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/clothes-h3-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/clothes-h3-B-crop.webp" alt=""></a><figcaption>Hall, zoom 3</figcaption></figure>
+    </div>
+  </div>
+</div>
+<div class="callout"><p><b>Pick: A.</b> It lies at half the height and no longer stands up, and it still reads as the garment it is. B's folded squares read as pale blocks or books at zoom 1 to 2 and lose what the thing is.</p></div>
+<!-- ================================================================== -->
+<h2><span class="num">3</span>T-1284 · "Engraved walls" read as cabinets: they are doors</h2>
+<div class="prose">
+<p><b>What the cabinets are</b> (probed on the save): the four tall stone boxes around the spiral stair at (23, 14, 26) are <b>slate doors</b>, one on each side of the stair; the engraved walls are the four pillars at its corners and draw as every other cut wall does (swapping their art for smoothed walls changed nothing). A shut door is a leaf with two panel bands and a knob between posts, outlined in black: in slate between slate walls, that reads as a stone cabinet. So both options redraw the door.</p>
+<p class="meta">Scenes: the hall's stair at zoom 1 (crop 1.5×), 2 and 3, and the same stair's top on the surface at zoom 3.</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">Panelled leaves with a knob, flush with the frame: stone cabinets.</p>
+    <p class="cost">—</p>
+    <figure><a href="2026-12-16-look-fixes-2/doors-z1-now.webp"><img src="2026-12-16-look-fixes-2/doors-z1-now.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/doors-z1-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-z1-now-crop.webp" alt=""></a><figcaption>Zoom 1, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/doors-z2-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-z2-now-crop.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/doors-z3-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-z3-now-crop.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/doors-g3-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-g3-now-crop.webp" alt=""></a><figcaption>Surface, zoom 3</figcaption></figure>
+    </div>
+  </div>
+  <div class="card pick">
+    <div class="label">A · boards, set back, a ring pull<span class="tag">pick</span></div>
+    <p class="what">The shut leaf a step darker than its frame and set back in it, as upright boards, with an iron ring pull (an accent, so it reads on any stone or wood); no panels.</p>
+    <p class="cost">Cost: the door's drawing; door goldens.</p>
+    <figure><a href="2026-12-16-look-fixes-2/doors-z1-A.webp"><img src="2026-12-16-look-fixes-2/doors-z1-A.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/doors-z1-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-z1-A-crop.webp" alt=""></a><figcaption>Zoom 1, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/doors-z2-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-z2-A-crop.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/doors-z3-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-z3-A-crop.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/doors-g3-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-g3-A-crop.webp" alt=""></a><figcaption>Surface, zoom 3</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">B · A, no outline</div>
+    <p class="what">As A, without the black outline, so the door sits in the wall line as the walls do.</p>
+    <p class="cost">Cost: as A, and a door alone loses its edge.</p>
+    <figure><a href="2026-12-16-look-fixes-2/doors-z1-B.webp"><img src="2026-12-16-look-fixes-2/doors-z1-B.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/doors-z1-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-z1-B-crop.webp" alt=""></a><figcaption>Zoom 1, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/doors-z2-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-z2-B-crop.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/doors-z3-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-z3-B-crop.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/doors-g3-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/doors-g3-B-crop.webp" alt=""></a><figcaption>Surface, zoom 3</figcaption></figure>
+    </div>
+  </div>
+</div>
+<div class="callout"><p><b>Pick: A.</b> The dark, set-back leaf in a lighter frame reads as an opening with a door in it, at every zoom and on the surface. B melts the doors into the cut walls behind them: they read less as cabinets but also less as anything. The finding's own options (dropping the outline between engraved walls, a lighter relief band) would not change these pictures: the work file now records the misdiagnosis.</p></div>
+<!-- ================================================================== -->
+<h2><span class="num">4</span>T-1285 · Iron bars read as coal</h2>
+<div class="prose">
+<p>A bar is a small ingot in its material's tint; iron's dark grey, a step darker again on a stockpile, makes a stack of black lumps. Copper and gold read as metal by their colour alone; iron, lead and silver do not.</p>
+<p class="meta">Scene: the hall's bar stockpile, its bars set to a mix of metals (iron, copper, gold, steel, silver, bronze, tin), zoom 1 (crop 2×), 2 (1.5×) and 3 (1.2×).</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">Dark lumps: a stack of iron reads as coal.</p>
+    <p class="cost">—</p>
+    <figure><a href="2026-12-16-look-fixes-2/bars-z1-now.webp"><img src="2026-12-16-look-fixes-2/bars-z1-now.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/bars-z1-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bars-z1-now-crop.webp" alt=""></a><figcaption>Zoom 1, 2×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bars-z2-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bars-z2-now-crop.webp" alt=""></a><figcaption>Zoom 2, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bars-z3-now-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bars-z3-now-crop.webp" alt=""></a><figcaption>Zoom 3, 1.2×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">A · a rim and a glint</div>
+    <p class="what">A pale rim along each ingot's lit top edge and a white glint at its left end, in their own colours (the accent layer), so they shine on any metal.</p>
+    <p class="cost">Cost: a rim pass over the ray-cast bar.</p>
+    <figure><a href="2026-12-16-look-fixes-2/bars-z1-A.webp"><img src="2026-12-16-look-fixes-2/bars-z1-A.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/bars-z1-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bars-z1-A-crop.webp" alt=""></a><figcaption>Zoom 1, 2×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bars-z2-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bars-z2-A-crop.webp" alt=""></a><figcaption>Zoom 2, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bars-z3-A-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bars-z3-A-crop.webp" alt=""></a><figcaption>Zoom 3, 1.2×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card pick">
+    <div class="label">B · A, darker sides, three ingots<span class="tag">pick</span></div>
+    <p class="what">As A, with the sides a step darker than the top, a longer ingot, and a stack of three ingots lying the same way, two and one on them, so each shows.</p>
+    <p class="cost">Cost: as A, and the pile's drawing.</p>
+    <figure><a href="2026-12-16-look-fixes-2/bars-z1-B.webp"><img src="2026-12-16-look-fixes-2/bars-z1-B.webp" alt=""></a><figcaption>Zoom 1, 1920 × 1080 (scaled)</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-16-look-fixes-2/bars-z1-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bars-z1-B-crop.webp" alt=""></a><figcaption>Zoom 1, 2×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bars-z2-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bars-z2-B-crop.webp" alt=""></a><figcaption>Zoom 2, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-16-look-fixes-2/bars-z3-B-crop.webp"><img class="px" src="2026-12-16-look-fixes-2/bars-z3-B-crop.webp" alt=""></a><figcaption>Zoom 3, 1.2×</figcaption></figure>
+    </div>
+  </div>
+</div>
+<div class="callout"><p><b>Pick: B.</b> A's rims shine, but on the old stack of six small ingots they break into speckles; B's three bigger ingots each carry a rim and a glint and read as cast bars for every metal, iron included.</p></div>
+
+</main>
+</body>
+</html>

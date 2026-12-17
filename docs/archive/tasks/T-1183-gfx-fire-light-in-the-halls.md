@@ -57,3 +57,5 @@ Drawn by the game itself: `node test/mockups/t1183/run.mjs` (branch `t1183-mocku
 ## Decision
 
 2026-12-13, by the orchestrator (a play-test finding, not owner-raised): **option B without flicker**: a warm pool round each fire, and the underground outside every light half a lighting step darker. This changes spec 23's "the underground is never darkened"; the owner was shown the sheet and may switch to A. Flicker (C) stays out for the frame budget (T-1115).
+
+2026-12-17, the owner: **no flicker.** The fire light stays steady (option B as built); the flicker question is settled and not to be reopened by look passes.

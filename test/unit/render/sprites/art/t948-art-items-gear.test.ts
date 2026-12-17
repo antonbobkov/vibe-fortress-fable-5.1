@@ -8,6 +8,7 @@ import { Palette } from '@render/palette';
 import {
   GEAR_CATEGORIES,
   GEAR_ITEM_IDS,
+  GEAR_LYING,
   GEAR_TOP_CATEGORIES,
 } from '@render/sprites/art/items-gear';
 import { LayeredRaster, SpriteAtlas } from '@render/sprites/atlas';
@@ -150,7 +151,15 @@ describe('T-948 gear items art', () => {
       const def = own(r.id);
       const states = Object.keys(def.frames).sort();
       const expected =
-        r.stack > 1 ? (SHOTS.includes(r.id) ? ['idle', 'pile', 'strewn'] : ['idle', 'pile']) : CONTAINERS.includes(r.id) ? ['full', 'idle'] : ['idle'];
+        r.stack > 1
+          ? SHOTS.includes(r.id)
+            ? ['idle', 'pile', 'strewn']
+            : ['idle', 'pile']
+          : CONTAINERS.includes(r.id)
+            ? ['full', 'idle']
+            : GEAR_LYING.includes(r.id)
+              ? ['idle', 'strewn']
+              : ['idle'];
       expect(states, r.id).toEqual(expected);
       for (const state of states)
         if (state !== 'idle')
