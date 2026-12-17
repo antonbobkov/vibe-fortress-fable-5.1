@@ -971,7 +971,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     }
   }
 
-  /** A pregnancy that has come due: `litter` young beside the mother, `Tame` and juvenile. */
+  /** A pregnancy that has come due: `litter` young beside the mother, `Tame` and juvenile, on her pasture. */
   private births(ctx: TickContext): void {
     const entities = ctx.world.entities;
     for (const id of entities.with(C.Tame)) {
@@ -990,6 +990,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         entities.add(young, C.Tame, {
           ...arrivalTame('none'),
           juvenileUntil: ctx.tick + breeding.growDays * TICKS_PER_DAY,
+          // `08` § Breeding: the young take their mother's pasture.
+          pastureId: t.pastureId,
         });
         ctx.emit({ type: 'AnimalBorn', id: young, species: row?.id ?? '' });
       }

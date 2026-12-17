@@ -12,7 +12,7 @@
  * plant  onComplete: consume the delivered seed (and fertilizer), create the Crop at stage 0, CropPlanted
  * harvest onComplete: yieldCount of yieldItem (rolled, +1 per 5 farming levels, capped at max + 2;
  *                     FERTILIZER_YIELD_BONUS more for a fertilized crop),
- *                     SEEDS_PER_HARVEST seeds, the secondary yield, destroy the crop, CropHarvested
+ *                     SEEDS_PER_HARVEST seeds (one more with SEED_EXTRA_PERMILLE), the secondary yield, destroy the crop, CropHarvested
  * ```
  *
  * The producer is polled by 11 every tick; 07 raises {@link PlantsProducer.due} once per game hour
@@ -29,9 +29,9 @@ import type { ItemFilter, Job, JobSink, JobsReader } from '@systems/jobs';
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import { rollQuality } from '@systems/terrain/rules/engrave';
-import { CROP_DROWN_LEVEL, FERTILIZER_YIELD_BONUS, HARVEST_TICKS, PLANT_TICKS, SEEDS_PER_HARVEST } from './constants';
+import { CROP_DROWN_LEVEL, FERTILIZER_YIELD_BONUS, HARVEST_TICKS, PLANT_TICKS, SEED_EXTRA_PERMILLE, SEEDS_PER_HARVEST } from './constants';
 import type { PlantFacts } from './facts';
-import { harvestCount, isMature, stageLength } from './growth';
+import { harvestCount, isMature, ripensInTime, stageLength } from './growth';
 import { FARM_PLOT, cropsOf, fertilizeOf, isAshTile } from './plots';
 
 /** `11` § Standing orders: "`autoHarvest` (07)". */
@@ -71,10 +71,10 @@ export interface PlantsProducerHost {
   /** Remove a crop entity (no event). */
   removeCrop(id: EntityId): void;
   /**
-   * `PlotNeedsSeeds` once per plot per season: `planting` of the plot's tiles have a `plant` job (a seed found for
-   * each), `waiting` found none.
+   * `PlotNeedsSeeds` once per plot per season, or once a year while `growing` of its tiles hold a crop or a `plant`
+   * job: `planting` of the plot's tiles have a `plant` job (a seed found for each), `waiting` found none.
    */
-  announceNeedsSeeds(ctx: TickContext, zoneId: EntityId, plant: number, planting: number, waiting: number): void;
+  announceNeedsSeeds(ctx: TickContext, zoneId: EntityId, plant: number, planting: number, waiting: number, growing: number): void;
   /** `07` § Ash: a wyrmtongue harvest renews its tile's ash. */
   renewAsh(tile: TileIndex, tick: number): void;
 }
@@ -200,8 +200,12 @@ export class PlantsProducer implements JobProducer {
       let waiting = 0;
       const ashOnly = this.facts.ashOnly(plant);
       const fertilize = fertilizeOf(zone.settings);
+      // `07` § Farm plots: a surface crop that cannot ripen before its seasons end, sown today, is not sown (its seed is kept).
+      const row = this.facts.row(plant);
+      const late = row?.kind === 'crop' && !ripensInTime(row, season, ctx.readers.calendar.dayOfSeason);
       for (const tile of zone.tiles) {
         if (this.host.cropAtTile.has(tile) || this.unplantable(tile)) continue;
+        if (late && !this.host.map.hasFlag(tile, TileFlag.Skylit)) continue;
         // `07` § Ash: wyrmtongue is sown only on an ash tile; every other crop never on one with `ash`.
         if (ashOnly ? !isAshTile(this.host.map, tile, this.facts.ashSoil) : this.host.map.hasFlag(tile, TileFlag.Ash)) continue;
         const key = plantKey(tile);
@@ -232,7 +236,11 @@ export class PlantsProducer implements JobProducer {
           data: { species: plant, zone: zoneId, deliveryTile: tile },
         });
       }
-      if (waiting > 0) this.host.announceNeedsSeeds(ctx, zoneId, plant, planting, waiting);
+      if (waiting > 0) {
+        let growing = planting;
+        for (const tile of zone.tiles) if (this.host.cropAtTile.has(tile)) growing += 1;
+        this.host.announceNeedsSeeds(ctx, zoneId, plant, planting, waiting, growing);
+      }
     }
   }
 
@@ -296,7 +304,7 @@ export class PlantsProducer implements JobProducer {
 
   /**
    * "spawn `yieldCount` of `yieldItem` (rolled, +1 per 5 farming skill levels, capped at
-   * `yieldMax + 2`) and exactly `SEEDS_PER_HARVEST` seeds, plus the secondary yield if any;
+   * `yieldMax + 2`) and `SEEDS_PER_HARVEST` seeds (one more with `SEED_EXTRA_PERMILLE`), plus the secondary yield if any;
    * destroy the crop."
    */
   private completeHarvest(job: Job, ctx: TickContext): void {
@@ -318,7 +326,9 @@ export class PlantsProducer implements JobProducer {
     const quality = rollQuality(skill, this.host.rng);
     const yieldItem = facts.yieldItemOf(crop.plant);
     if (yieldItem !== 0 && count > 0) ctx.spawn.item(yieldItem, facts.yieldMaterialOf(crop.plant), tile, count, quality);
-    if (facts.seedItem !== 0) ctx.spawn.item(facts.seedItem, facts.materialOf(crop.plant), tile, SEEDS_PER_HARVEST, 1);
+    // `07` § Seeds: one seed, and a second with `SEED_EXTRA_PERMILLE`.
+    const seeds = SEEDS_PER_HARVEST + (this.host.rng.chance(SEED_EXTRA_PERMILLE) ? 1 : 0);
+    if (facts.seedItem !== 0) ctx.spawn.item(facts.seedItem, facts.materialOf(crop.plant), tile, seeds, 1);
     // `07` § Farm plots: a crop row's `straw` drops that many straw of its own material, beside the seed.
     const straw = row.straw ?? 0;
     if (straw > 0 && facts.strawItem !== 0) ctx.spawn.item(facts.strawItem, facts.materialOf(crop.plant), tile, straw, 1);

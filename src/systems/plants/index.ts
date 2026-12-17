@@ -165,7 +165,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
       plots: () => this.plotIndex,
       plantCrop: (c, tile, plant, zoneId, fertilized, strong) => this.plantCrop(c, tile, plant, zoneId, fertilized, strong),
       removeCrop: (id) => this.removeCrop(id),
-      announceNeedsSeeds: (c, zoneId, plant, planting, waiting) => this.announceNeedsSeeds(c, zoneId, plant, planting, waiting),
+      announceNeedsSeeds: (c, zoneId, plant, planting, waiting, growing) => this.announceNeedsSeeds(c, zoneId, plant, planting, waiting, growing),
       renewAsh: (tile, tick) => this.renewAsh(tile, tick),
     });
     this.readerRef = this.makeReader();
@@ -446,11 +446,17 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
     ctx.emit({ type: 'CropDied', tile, species: this.facts.row(crop.plant)?.id ?? '', reason });
   }
 
-  /** "the plot is marked `needsSeeds` once per season with a note", which counts its tiles being planted and those waiting. */
-  announceNeedsSeeds(ctx: TickContext, zoneId: EntityId, plant: number, planting: number, waiting: number): void {
-    const season = ctx.readers.calendar.season;
-    if (this.needsSeedsAnnounced.get(zoneId) === season) return;
-    this.needsSeedsAnnounced.set(zoneId, season);
+  /**
+   * "the plot is marked `needsSeeds` once per season with a note", which counts its tiles being planted and those
+   * waiting; once a year while some of its tiles grow (`growing`: a crop or a `plant` job). The note's season is kept
+   * as `year × 4 + season`.
+   */
+  announceNeedsSeeds(ctx: TickContext, zoneId: EntityId, plant: number, planting: number, waiting: number, growing = 0): void {
+    const calendar = ctx.readers.calendar;
+    const stamp = calendar.year * 4 + calendar.season;
+    const last = this.needsSeedsAnnounced.get(zoneId);
+    if (last !== undefined && (last === stamp || (growing > 0 && stamp - last < 4))) return;
+    this.needsSeedsAnnounced.set(zoneId, stamp);
     ctx.emit({ type: 'PlotNeedsSeeds', zoneId, species: this.facts.row(plant)?.id ?? '', planting, waiting });
   }
 
@@ -516,8 +522,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
       return;
     }
     if (event.type === 'SeasonEffectsChanged') {
-      // A new season means new crop choices and a fresh `needsSeeds` note per plot.
-      this.needsSeedsAnnounced.clear();
+      // A new season means new crop choices (and, by its stamp, a fresh `needsSeeds` note for a plot with nothing growing).
       this.producer.due = true;
       return;
     }
