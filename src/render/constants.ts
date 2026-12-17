@@ -171,8 +171,12 @@ export const ISO_LEVELS_BELOW = 8;
 /** Lighting steps a level below the view's is darkened by, for each level down (a quarter: 0.86 a level). */
 export const ISO_BELOW_LEVEL_STEPS = 0.25;
 
-/** The most lighting steps the depth below the view's level darkens a level by (four levels down and deeper). */
-export const ISO_BELOW_STEPS_MAX = 1;
+/**
+ * The most lighting steps the depth below the view's level darkens a level by (two levels down and
+ * deeper): the levels deeper still look the same from the view's level and the one above, so a
+ * level change builds two levels' layers anew, not all eight.
+ */
+export const ISO_BELOW_STEPS_MAX = 0.5;
 
 /** The lip's colour: the pale line along a floor's near edge where the ground beyond it drops a level. */
 export const ISO_LIP_COLOR = 0xe4eeb0;

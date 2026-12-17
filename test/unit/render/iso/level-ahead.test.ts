@@ -15,6 +15,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { loadContent } from '@content/loader';
 import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
+import { TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
 import { ISO_HELD_BUILD_OPS_PER_FRAME } from '@render/constants';
@@ -148,6 +149,18 @@ describe('T-NEW (level-ahead) the levels next to a settled view are built ahead'
 
   it('a level\'s layers that come out as the view\'s share its lists and keys; with the canvas backend the frame that shows the new view draws no layer anew', () => {
     const s = scene();
+    // A pit four levels deep: its floor and walls lie deeper than the depth's darkening reaches
+    // (`ISO_BELOW_STEPS_MAX`) from both views, so they come out the same (T-1325).
+    const granite = s.w.game.registry.table('materials').index('granite');
+    for (let x = 26; x <= 30; x += 1) {
+      for (let y = 22; y <= 26; y += 1) {
+        for (let z = Z - 4; z <= Z; z += 1) {
+          const i = s.w.index(x, y, z);
+          s.w.carve(i, z === Z - 4 ? TileKind.Floor : TileKind.Open, granite);
+          s.w.discover(i);
+        }
+      }
+    }
     const r = new IsoRenderer({ registry, palette, atlas: canvasAtlas, paced: true, ahead: true });
     const backend = new CanvasBackend(canvasAtlas, factory, palette);
     const { lists } = settle(r, s, backend);

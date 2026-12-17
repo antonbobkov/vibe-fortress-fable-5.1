@@ -43,7 +43,9 @@ B + C. The shade and the lip make the meadow read as lower; the hover and box te
 
 ## Progress
 
-- Built: `IsoRenderer.lit` adds the depth steps (`ISO_BELOW_LEVEL_STEPS` 0.25 a level, at most `ISO_BELOW_STEPS_MAX` 1); the terrain layer draws the lip (`ISO_LIP_COLOR`, `ISO_LIP_ALPHA`); `groundBelow` in `fortress.ts` feeds the hover line (`ui.status.ground_below`) and the empty-box notices (`ui.status.ground_below_box`).
+- Built: `IsoRenderer.lit` adds the depth steps (`ISO_BELOW_LEVEL_STEPS` 0.25 a level, at most `ISO_BELOW_STEPS_MAX` 0.5, two levels: deeper levels look the same from the view's level and its neighbours, so a level change rebuilds two levels' layers, not eight); the terrain layer draws the lip (`ISO_LIP_COLOR`, `ISO_LIP_ALPHA`); `groundBelow` in `fortress.ts` feeds the hover line (`ui.status.ground_below`) and the empty-box notices (`ui.status.ground_below_box`).
 - Spec: 23 § The cut (replaces "There is no fog"), constants table; 24 § Fortress screen layout (hover line) and § Input model (empty box); `fortress-screen.md` § Status row 3.
 - Tests: `test/unit/render/iso/t1325-lower-ground.test.ts` (depth shade, the lip), `test/unit/ui/t1325-ground-below.test.ts` (hover, box text); both fail without the change.
+- Overlays on a lower level darken with it (`t944-overlays` expects the dimmed tint); `level-ahead`'s sharing test digs a pit four levels deep, since the ground right under the view no longer shares its layers.
+- Goldens re-recorded after a before/after look at each view: `iso/buildings`, `creatures-raid`, `creatures-work`, `effects-volley`, `fluids-brook`, `iso-halls`, `iso-halls-reference`, `iso-raid`, `iso-raid-reference`, `iso-surface`, `iso-surface-reference`, `items-stockpile`, `marks-tools`, `overlays`, `plants-woods`. In each, only water, ground and map-side faces a level or more down are darker, with the lip along banks; the view's level is unchanged. `test/golden/render/` unchanged.
 - Shots: `out/t-ui-1217-shots/after/lower-*` (graphics, then `lower-glyphs-after`).
