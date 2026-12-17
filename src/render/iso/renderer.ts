@@ -21,7 +21,7 @@ import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_AHEAD_BUILD_MS, ISO_CUT_SKY_LEVELS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
+import { ISO_AHEAD_BUILD_MS, ISO_CUT_SKY_LEVELS, ISO_FIRE_LIGHT_DAY, ISO_FIRE_LIGHT_PARTS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { type Mutable, SceneLayers } from '../scene/scene';
@@ -31,7 +31,7 @@ import type { SpriteKey } from '../sprites/keys';
 import { SurfaceVariety } from '../surface';
 import { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, CUT_SECTION, CUT_UNDER_SEEN, IsoCut, isBlock, levelsDrawn, type CutMap } from './cut';
-import { boundsOf, type FlashArea, opBounds, opBoundsInto, opOverlaps, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type SilhouetteOp, type SpriteOp } from './draw-list';
+import { boundsOf, type FlashArea, opBounds, opBoundsInto, opOverlaps, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type Shade, shadeOf, type SilhouetteOp, type SpriteOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
 import { layerEvents } from './layer-events';
 import { FireLight, Lit, litSteps, warmth } from './fire-light';
@@ -93,6 +93,12 @@ export interface LayerTile {
   readonly steps: number;
   /** How warm its fire light draws its pictures, in parts of `ISO_FIRE_LIGHT_PARTS` (`Palette.lit`); absent, none. */
   readonly light?: number;
+  /**
+   * Its floor's fire light, a share of `ISO_FIRE_LIGHT_ADD` at each of its corners (top, right,
+   * bottom, left as drawn; by a clear day outdoors `ISO_FIRE_LIGHT_DAY` of it): the floor is drawn
+   * unwarmed and this laid over it in the fire's colour (`fire-light.ts`, `floorCorners`); absent, none.
+   */
+  readonly floorLight?: Shade;
   /**
    * The lighting steps of its cut top (`CUT_SECTION`, `CUT_UNDER_SEEN`): its steps with no fire light,
    * since a fire's light lights a wall's faces but never the rock its cut stands for; absent, `steps`
@@ -807,6 +813,8 @@ export class IsoRenderer {
   private outdoor = 0;
   /** The fire light, or null when the renderer draws none (`IsoRendererOptions.fireLight`). */
   private readonly fire: FireLight | null;
+  /** A floor's corners' light, in parts, as {@link FireLight.corners} gives them. */
+  private readonly cornerParts: number[] = [0, 0, 0, 0];
   /** While a flash frame's levels are listed: the outdoor tiles' pictures (`DrawList.flash`); null on other frames. */
   private flashAreas: FlashArea[] | null = null;
   /** While a frame's levels are listed: each drawn level's built layers by chunk, from the lowest, and the lowest's level. */
@@ -1643,6 +1651,13 @@ export class IsoRenderer {
     tile.steps = litSteps(this.outdoor, how, part);
     const warm = warmth(this.outdoor, how, part);
     if (warm > 0) tile.light = warm;
+    // A floor's light, blended from its corners (by a clear day outdoors a share of it, as `warmth`).
+    if (fire.corners(map, tile.x, tile.y, tile.z, this.ctx.turn, this.cornerParts)) {
+      const k = (how !== Lit.Underground && this.outdoor === 0 ? ISO_FIRE_LIGHT_DAY : 1) / ISO_FIRE_LIGHT_PARTS;
+      const c = this.cornerParts;
+      const shade = shadeOf((c[0] as number) * k, (c[1] as number) * k, (c[2] as number) * k, (c[3] as number) * k);
+      if (shade !== null) tile.floorLight = shade;
+    }
     // A cut top keeps the shade it would have with no fire light, as the rock beyond the lit hall's ring.
     if (part > 0 && (tile.mask & (CUT_SECTION | CUT_UNDER_SEEN)) !== 0) tile.cutSteps = litSteps(this.outdoor, how, 0);
     return tile;

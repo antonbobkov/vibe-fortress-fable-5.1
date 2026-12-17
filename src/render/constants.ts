@@ -52,6 +52,13 @@ export const ATLAS_FONT_DESIGN_PX = 8;
 /** The atlas reads the font's shapes at this many times its design size, one design pixel to a square of samples. */
 export const ATLAS_FONT_SAMPLE = 4;
 
+/**
+ * The graphical interface's lettering: the design rows a pixel shorter each (the row under the
+ * capitals' top and the descenders' row), so a letter at two or more px a design px is two px
+ * shorter than its cell, with a pixel of air above and below.
+ */
+export const ATLAS_LETTER_SHORT_ROWS: readonly number[] = [1, 7];
+
 /** Multiplier applied to every channel per dimming step. */
 export const DIM_FACTOR = 0.55;
 
@@ -82,6 +89,18 @@ export const GRASS_TINT_ALPHA = 0.55;
  * would draw a quilt of diamonds).
  */
 export const ISO_GRASS_TONE_STRENGTH = 0.75;
+
+/**
+ * The graphical map's outdoor grass in its season, by season (spring, summer, autumn, winter): the
+ * colour its tone leans toward and how far, or null for none. Spring and summer keep the biome's
+ * greens; autumn turns olive, winter a dull straw grey, as the trees turn.
+ */
+export const ISO_GRASS_SEASON: readonly ({ readonly color: number; readonly alpha: number } | null)[] = Object.freeze([
+  null,
+  null,
+  Object.freeze({ color: 0xa69a52, alpha: 0.45 }),
+  Object.freeze({ color: 0x9c987e, alpha: 0.6 }),
+]);
 
 /** The steps the graphical map blends two neighbouring grass tints in, along the patch field. */
 export const ISO_GRASS_TONE_STEPS = 6;

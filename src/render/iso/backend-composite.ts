@@ -202,6 +202,7 @@ function hashOf(op: DrawOp, level: number): number {
       h = mixed(h, op.h);
       h = mixed(h, op.color);
       h = mixed(h, op.fill ? 1 : 0);
+      if (op.shade !== undefined) for (let n = 0; n < 4; n += 1) h = mixed(h, op.shade[n]);
       break;
     case 'line':
       h = mixed(h, op.x0);
@@ -234,7 +235,7 @@ function sameDraw(a: DrawOp, b: DrawOp): boolean {
     }
     case 'diamond': {
       const o = b as typeof a;
-      return a.x === o.x && a.y === o.y && a.w === o.w && a.h === o.h && a.color === o.color && a.fill === o.fill;
+      return a.x === o.x && a.y === o.y && a.w === o.w && a.h === o.h && a.color === o.color && a.fill === o.fill && a.shade === o.shade;
     }
     case 'line': {
       const o = b as typeof a;

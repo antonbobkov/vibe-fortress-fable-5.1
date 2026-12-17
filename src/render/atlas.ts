@@ -10,12 +10,16 @@
  * out from them pixel by pixel: most glyphs at the largest whole multiple of the design size that
  * fits the cell, centred at whole-pixel offsets; the blocks, shades and box-drawing glyphs across
  * the whole cell, so they join edge to edge. Nothing a slot holds reaches another slot.
+ *
+ * The graphical interface's letters come from a sibling atlas laid out as lettering
+ * ({@link GlyphAtlas.lettering}): the same shapes, each letter two pixels shorter than its cell
+ * (`ATLAS_LETTER_SHORT_ROWS`), so one row's descenders stand clear of the next row's capitals.
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
 import type { Registry } from '@core/registry';
 import { CP437, CP437_COUNT } from './cp437';
-import { ATLAS_COLOR_CACHE, ATLAS_FONT_DESIGN_PX, ATLAS_FONT_SAMPLE } from './constants';
+import { ATLAS_COLOR_CACHE, ATLAS_FONT_DESIGN_PX, ATLAS_FONT_SAMPLE, ATLAS_LETTER_SHORT_ROWS } from './constants';
 import { blue, green, red, type Rgb } from './palette';
 
 /** One row of the `glyphs` list: the extras beyond CP437. */
@@ -50,6 +54,10 @@ export interface AtlasOptions {
   readonly fontFamily?: string;
   /** Colors kept; defaults to `ATLAS_COLOR_CACHE`. */
   readonly cacheSize?: number;
+  /** Laid out as lettering ({@link letterRows}): the graphical interface's letters. */
+  readonly lettering?: boolean;
+  /** The glyph shapes, when another atlas has read them already. */
+  readonly masks?: () => readonly GlyphMask[];
 }
 
 export const DEFAULT_FONT_FAMILY = 'monospace';
@@ -111,11 +119,32 @@ export function glyphPlacement(cellPx: number): { scale: number; offset: number 
 }
 
 /**
+ * Where each design row of a glyph lies in its cell, top px and height. Laid out plainly, row `r`
+ * at `offset + r × scale`, `scale` px tall. As lettering, at a scale of 2 or more, the rows of
+ * `ATLAS_LETTER_SHORT_ROWS` (the row under the capitals' top and the descenders' row) are a pixel
+ * shorter each and the letter starts a pixel lower: it is two pixels shorter than the plain one,
+ * with a pixel of air above and below it in its cell.
+ */
+export function letterRows(cellPx: number, lettering: boolean): { top: number; height: number }[] {
+  const { scale, offset } = glyphPlacement(cellPx);
+  const trim = lettering && scale >= 2;
+  const rows: { top: number; height: number }[] = [];
+  let y = offset + (trim ? 1 : 0);
+  for (let r = 0; r < ATLAS_FONT_DESIGN_PX; r += 1) {
+    const height = trim && ATLAS_LETTER_SHORT_ROWS.includes(r) ? scale - 1 : scale;
+    rows.push({ top: y, height });
+    y += height;
+  }
+  return rows;
+}
+
+/**
  * Lay out a sheet: RGBA pixels `chars.length × cellPx` wide and `cellPx` tall, every pixel the
  * color at full opacity or empty. A glyph that {@link fillsCell} covers its whole cell, each cell
- * pixel taking the design pixel under it; any other is drawn at {@link glyphPlacement}.
+ * pixel taking the design pixel under it; any other is drawn at {@link glyphPlacement}, its rows
+ * as {@link letterRows} lays them out (as lettering when `lettering`).
  */
-export function layoutSheet(masks: readonly GlyphMask[], chars: readonly string[], cellPx: number, color: Rgb): Uint8ClampedArray {
+export function layoutSheet(masks: readonly GlyphMask[], chars: readonly string[], cellPx: number, color: Rgb, lettering = false): Uint8ClampedArray {
   const design = ATLAS_FONT_DESIGN_PX;
   const width = chars.length * cellPx;
   const out = new Uint8ClampedArray(width * cellPx * 4);
@@ -123,6 +152,7 @@ export function layoutSheet(masks: readonly GlyphMask[], chars: readonly string[
   const gr = green(color);
   const b = blue(color);
   const { scale, offset } = glyphPlacement(cellPx);
+  const rows = letterRows(cellPx, lettering);
   const on = (x: number, y: number): void => {
     const at = (y * width + x) * 4;
     out[at] = r;
@@ -142,12 +172,13 @@ export function layoutSheet(masks: readonly GlyphMask[], chars: readonly string[
       return;
     }
     for (let dy = 0; dy < design; dy += 1) {
+      const row = rows[dy] as { top: number; height: number };
       for (let dx = 0; dx < design; dx += 1) {
         if (mask[dy * design + dx] !== 1) continue;
-        for (let sy = 0; sy < scale; sy += 1) {
+        for (let sy = 0; sy < row.height; sy += 1) {
           for (let sx = 0; sx < scale; sx += 1) {
             const x = offset + dx * scale + sx;
-            const y = offset + dy * scale + sy;
+            const y = row.top + sy;
             if (x < cellPx && y < cellPx) on(left + x, y);
           }
         }
@@ -162,11 +193,15 @@ export class GlyphAtlas {
   readonly glyphCount: number;
   readonly fontFamily: string;
   readonly cacheSize: number;
+  /** Whether its sheets are laid out as lettering ({@link letterRows}). */
+  readonly isLettering: boolean;
   private readonly chars: readonly string[];
   private readonly createCanvas: CanvasFactory;
   /** Insertion-ordered: the first key is the least recently used. */
   private readonly sheets = new Map<Rgb, CanvasLike>();
-  private masks: GlyphMask[] | null = null;
+  private masks: readonly GlyphMask[] | null = null;
+  private readonly sharedMasks: (() => readonly GlyphMask[]) | null;
+  private letters: GlyphAtlas | null = null;
   private builds = 0;
 
   constructor(options: AtlasOptions) {
@@ -179,6 +214,18 @@ export class GlyphAtlas {
     this.createCanvas = options.createCanvas;
     this.fontFamily = options.fontFamily ?? DEFAULT_FONT_FAMILY;
     this.cacheSize = options.cacheSize ?? ATLAS_COLOR_CACHE;
+    this.isLettering = options.lettering === true;
+    this.sharedMasks = options.masks ?? null;
+  }
+
+  /**
+   * The graphical interface's letters: an atlas of the same cell size and shapes laid out as
+   * lettering, made once and kept (itself when it is one).
+   */
+  lettering(): GlyphAtlas {
+    if (this.isLettering) return this;
+    this.letters ??= new GlyphAtlas({ cellPx: this.cellPx, chars: this.chars, createCanvas: this.createCanvas, fontFamily: this.fontFamily, cacheSize: this.cacheSize, lettering: true, masks: () => this.glyphMasks() });
+    return this.letters;
   }
 
   /** Colors currently cached. */
@@ -225,7 +272,7 @@ export class GlyphAtlas {
 
   /** The glyph shapes, read from the font once and shared by every color. */
   glyphMasks(): readonly GlyphMask[] {
-    this.masks ??= readGlyphMasks(this.createCanvas, this.chars, this.fontFamily);
+    this.masks ??= this.sharedMasks !== null ? this.sharedMasks() : readGlyphMasks(this.createCanvas, this.chars, this.fontFamily);
     return this.masks;
   }
 
@@ -235,7 +282,7 @@ export class GlyphAtlas {
     const ctx: Ctx2D | null = canvas.getContext('2d');
     if (ctx === null) throw new Error('atlas: no 2D context');
     const image = ctx.createImageData(width, this.cellPx);
-    image.data.set(layoutSheet(this.glyphMasks(), this.chars, this.cellPx, color));
+    image.data.set(layoutSheet(this.glyphMasks(), this.chars, this.cellPx, color, this.isLettering));
     ctx.putImageData(image, 0, 0);
     this.builds += 1;
     return canvas;
