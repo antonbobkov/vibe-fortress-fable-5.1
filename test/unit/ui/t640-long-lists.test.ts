@@ -340,6 +340,10 @@ describe('T-640 a trade request names its material, merges with its twin, and it
     expect(requests).toEqual(['> seed: dimcap  high', '  seed: cavewheat  medium', '  mail shirt: steel  medium', '  bar: iron  low'].map((row) => row.replace('>', rows[at + 1]!.charAt(0))));
     // T-1314: under the rows, roughly what the chosen request costs.
     expect(rows.slice(at + 5, at + 7).join(' ')).toMatch(/seed: dimcap: about \d+ ☼ for \d+\./);
+     // A steel mail shirt is dearer than a new hall's 100 ☼ of trade: the whole line, never cut.
+    f.civilizations.requestSelected = 2;
+    const dear = draw(f, 'civilizations');
+    expect(dear.slice(at + 5, at + 8).map((row) => row.trim()).join(' ')).toMatch(/^mail shirt: steel: about [\d,]+ ☼\. More than our 100 ☼ of trade this year: one lot comes\.$/);
   });
 
   it('the editor asks for an item in a material the civilization brings: "bar: iron"', () => {

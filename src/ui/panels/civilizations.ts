@@ -308,15 +308,15 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     row += 1;
   }
   // 20 § Requests: under the rows, roughly what the chosen request costs, and whether it is more than the
-  // fortress traded in the last year, when one lot comes (T-1314): "anvil: about 270 ☼, more than our 255 ☼ of trade this year: one comes."
+  // fortress traded in the last year, when one lot comes (T-1314): "anvil: about 270 ☼. More than our 255 ☼ of trade this year: one lot comes."
   const chosen = entries[panel.requestSelected];
-  if (!panel.choosingRequest && chosen !== undefined && row < rect.row + rect.rows - 6) {
+  if (!panel.choosingRequest && chosen !== undefined && row < rect.row + rect.rows - 7) {
     const cost = requestEstimate(ctx.registry, civ, trade.reputation(civ), chosen);
     if (cost !== null) {
       const params = { item: requestText(ctx.registry, ctx.strings, chosen), price: cost.price.toLocaleString('en-US'), count: cost.count, afford: Math.round(trade.affordable()).toLocaleString('en-US') };
       const text = ctx.strings.get(cost.count > 1 ? 'ui.civ.request_cost_lot' : 'ui.civ.request_cost', params)
         + (cost.price > trade.affordable() ? ` ${ctx.strings.get('ui.civ.request_dear', params)}` : '');
-      const lines = wrapHang(text, width, 2).slice(0, 2);
+      const lines = wrapHang(text, width, 2).slice(0, 3);
       for (const line of lines) label(s, col, row++, line, { fg: s.theme.dim, width });
     }
   }
