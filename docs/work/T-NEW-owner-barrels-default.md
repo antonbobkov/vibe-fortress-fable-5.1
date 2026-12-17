@@ -36,7 +36,12 @@
 
 ## Sweep
 
-Paired sweep, base on master d4f8545c1 (49960080800) against this branch (see the hand-back for the run id and the result). The master base 49894442562 at 0635610e6 was not reused: master has merged sim changes since (T-1267/1271/1272 hunting and tundra, T-1268/1269/1262, T-1264).
+Paired sweep of 2446a7f8 (run 49966676312) against master d4f8545c (run 49960080800), judged in run 49982730424. The master base 49894442562 at 0635610e6 was not reused: master has merged sim changes since then (T-1267/1271/1272 hunting and tundra, T-1268/1269/1262, T-1264).
+
+- Sweep verdict: **pass**, no bound exceeded. Pooled living 1221.75 and deaths 92.25; no need deaths; 0.25 extinct.
+- Paired verdict: **pass**. Deaths 118 → 92.25 (−25.75, −1.68 noises); living +2.5 (+0.06); deaths rose in 21 seed-shifts and fell in 31. Nothing reaches 1.5 noises.
+- Worth a look: peril-0 living 501.75 → 494 (−7.75, ± 3.08). Peril 0 has few deaths either way, so the loss is in growth; it is not a verdict figure.
+- One invariant finding failed its seed's job: `three-years-p4-5` at shift 0, a soldier on duty frozen two days at 34,16,31 with thirst 99. The base passed that seed-shift. This is the long tail of T-1151, T-1176, T-1205 and T-1224, which a moved timeline brings out. It is filed as `docs/work/T-NEW-p4-5-soldier-frozen-on-duty.md` to trace.
 
 ## Decision
 

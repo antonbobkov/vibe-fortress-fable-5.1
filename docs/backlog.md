@@ -12,7 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
-| T-1279 | [Higher ground lies over the surface as a murky dark veil](work/T-1279-hill-ghost-murky-veil.md) | [play-test 21](../reports/audits/2026-12-16-playtest-21.md) | — | open |
 | T-1280 | [Panel and status text has no line gap: rows touch, titles sit on the frame](work/T-1280-panel-text-rows-touch.md) | [play-test 21](../reports/audits/2026-12-16-playtest-21.md) | — | open |
 | T-1281 | [Bramble shrubs read as green spiders](work/T-1281-brambles-read-as-spiders.md) | [play-test 21](../reports/audits/2026-12-16-playtest-21.md) | — | open |
 | T-1282 | [Clothes lying on the ground stand up at a dwarf's size and read as ghosts](work/T-1282-clothes-on-floor-read-as-ghosts.md) | [play-test 21](../reports/audits/2026-12-16-playtest-21.md) | — | open |
