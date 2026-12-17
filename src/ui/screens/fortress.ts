@@ -1326,7 +1326,8 @@ export class FortressScreen implements Screen {
       return;
     }
     const map = this.host.layout().map;
-    const most = Math.floor(GUI_PANEL_OVER_SHARE * Math.max(0, map.rows - 1));
+    // A workshop's lists, the boxes given way to them, may take the map view's whole height under the stock bar.
+    const most = this.workshopLists() ? Math.max(0, map.rows - 1) : Math.floor(GUI_PANEL_OVER_SHARE * Math.max(0, map.rows - 1));
     const cap = this.panelCap(surface);
     // The rows a laid-over panel may take: down to two rows above the corner boxes, and no more than the share.
     const rows = cap === null ? most : Math.min(cap, most);
@@ -1529,10 +1530,24 @@ export class FortressScreen implements Screen {
     };
   }
 
+  /**
+   * Whether the boxes over the map (the minimap, the level gauge and the camera bar) are drawn: with the
+   * Minimap setting on, and not while a workshop's panel or Build's Workshops list is open, which take
+   * the rows above them for their lists (24 § The minimap and the level gauge).
+   */
+  private boxesOn(): boolean {
+    return this.settings.minimap !== false && !this.workshopLists();
+  }
+
+  /** A workshop's panel or Build's Workshops list is open: the boxes over the map give way to its lists. */
+  private workshopLists(): boolean {
+    return this.ui.sidebar && (this.ui.panel === 'workshop' || (this.ui.panel === 'build' && this.build.category === 'workshop'));
+  }
+
   /** What the minimap shows this frame (graphics mode). */
   private minimapFrame(): MinimapFrame {
     const view = this.mapView();
-    return { readers: this.host.readers, registry: this.host.registry, strings: this.strings, on: this.settings.minimap !== false, scale: this.host.interfaceScale?.() ?? 1, z: this.ui.z, centre: view.centre(), columns: view.columns() };
+    return { readers: this.host.readers, registry: this.host.registry, strings: this.strings, on: this.boxesOn(), scale: this.host.interfaceScale?.() ?? 1, z: this.ui.z, centre: view.centre(), columns: view.columns() };
   }
 
   /** What a press or a drag on the minimap and the level gauge does: the camera's moves of the keys. */
@@ -1978,7 +1993,7 @@ export class FortressScreen implements Screen {
     }
     const surface = this.last;
     const world = this.host.readers.map;
-    const shown = surface !== null && surface.mode === 'graphics' && this.settings.minimap !== false && !(this.host.layout().sidebar !== null && surface.cols < MIN_VIEW_COLS);
+    const shown = surface !== null && surface.mode === 'graphics' && this.boxesOn() && !(this.host.layout().sidebar !== null && surface.cols < MIN_VIEW_COLS);
     const l = shown ? minimapLayout(area.under, world.w, world.h, this.host.interfaceScale?.() ?? 1) : null;
     if (l !== null && [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])].some(within)) return true;
     const map = area.left;
@@ -2008,7 +2023,7 @@ export class FortressScreen implements Screen {
    * boxes are not drawn.
    */
   private panelCap(surface: Surface): number | null {
-    if (surface.mode !== 'graphics' || this.settings.minimap === false || surface.cols < MIN_VIEW_COLS) return null;
+    if (surface.mode !== 'graphics' || !this.boxesOn() || surface.cols < MIN_VIEW_COLS) return null;
     const layout = this.host.layout();
     // The boxes of the map view laid over: its whole width under the stock bar.
     const under = underStockBar({ ...layout.map, cols: layout.cols });

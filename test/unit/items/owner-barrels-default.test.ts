@@ -65,4 +65,25 @@ describe('T-NEW food and drink stockpiles want a barrel a tile by default', () =
     apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter: 'stone' });
     expect(barrels(w, sp)).toBe(5);
   });
+
+  it('in a fortress with no barrel a Food stockpile still takes loose food, which waits only for a barrel on its way', () => {
+    const w = new TestWorld({ seed: 'owner-barrels-none', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    w.spawnDwarf({ at: w.index(20, 20, Z) });
+    const sp = w.zone('stockpile', rect(w, 10, 10, Z, 3, 3));
+    apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter: 'food' });
+    expect(barrels(w, sp)).toBe(9);
+    const turnip = w.spawnItem('plant_food', 'turnip', w.index(25, 25, Z), 3);
+    w.step(3);
+    // Not waiting for a barrel there is none to bring: hauled to lie loose on the stockpile.
+    expect(items(w).haulState(turnip)).not.toBe('container');
+    w.step(600);
+    expect(items(w).stockpileAt(items(w).tileOf(turnip))).toBe(sp);
+    // Drink, which never lies loose, still waits for its barrel.
+    const ale = w.spawnItem('drink', 'ale', w.index(26, 25, Z), 1);
+    const cellar = w.zone('stockpile', rect(w, 10, 15, Z, 2, 2));
+    apply(w, { type: 'SetStockpileFilter', zoneId: cellar, filter: 'drink' });
+    w.step(300);
+    expect(items(w).stockpileAt(items(w).tileOf(ale))).toBe(0);
+    expect(items(w).haulState(ale)).toBe('container');
+  });
 });

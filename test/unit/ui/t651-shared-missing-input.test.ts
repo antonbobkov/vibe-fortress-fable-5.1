@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import type { Command } from '@core/commands';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
-import type { WorkshopsReader } from '@systems/workshops';
 import type { PanelContext } from '@ui/panels/context';
 import { drawOrdersPanel, drawWorkshopPanel, OrdersPanel } from '@ui/panels/orders';
 import { TestWorld } from '../../scenarios/test-world';
@@ -80,8 +79,8 @@ describe('T-651 a missing input every recipe shares is said once', () => {
     expect(rows[2]).toBe('');
     expect(rows[3]).toMatch(/^─+ Recipes ─+$/);
     expect(joined(rows)).toContain('○ Shield · no bar: made at a smelter');
-    const reader = ctx.readers.of<WorkshopsReader>('12');
-    const ordered = orders.groupRecipes(ctx, reader.recipesFor('carpenter')).flatMap((row) => ('recipe' in row ? [row.recipe.id] : []));
+    // The panel's order: its locked recipes toward the bottom (`panels.md` § Workshop).
+    const ordered = orders.workshopGroups(ctx, shop).flatMap((row) => ('recipe' in row ? [row.recipe.id] : []));
     orders.workshopList(shop).selected = ordered.indexOf('make_cabinet_wood');
     rows = workshop(ctx, orders, shop);
     // T-790: one log of the two a cabinet takes says the shortfall.

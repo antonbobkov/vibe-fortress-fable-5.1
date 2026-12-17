@@ -273,7 +273,8 @@ describe('U-07 room panel and stockpile announcements (M9, §4.4)', () => {
     screen.openPanel('zones'); ui.cursor = { x: 30, y: 30 };
     screen.key(press('Enter'));
     expect(screen.zones.selected).toBe(f.pile);
-    screen.key(press('Space')); screen.key(press('q')); screen.key(press('+')); screen.key(press('Tab'));
+    // Space ticks the tree's first row (Food): a barrel a tile by default, then `-` takes one away.
+    screen.key(press('Space')); screen.key(press('q')); screen.key(press('-')); screen.key(press('Tab'));
     expect(speeds).toEqual([]);
     expect(ui.sidebar).toBe(true);
     expect(f.it.stockpile(f.pile)?.containersWanted.barrel).toBe(1);

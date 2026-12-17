@@ -109,7 +109,8 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     expect(rows[6]).toMatch(/^► Drink +\[ \]$/);
     expect(rows[7]).toMatch(/^ {2}Seed +\[ \]$/);
     // The tree gives a row to the cellar line (13 § Aging in a cellar).
-    expect(rows[26]).toMatch(/^Barrels wanted \[-\] +0 \[\+\]$/);
+    // A Food stockpile wants a barrel a tile by default (13 § Stockpiles, Barrels by default).
+    expect(rows[26]).toMatch(/^Barrels wanted \[-\] +20 \[\+\]$/);
     expect(rows[27]).toMatch(/^Bags wanted {4}\[-\] +0 \[\+\]$/);
     expect(rows[28]).toMatch(/^Bins wanted {4}\[-\] +0 \[\+\]$/);
     expect(rows[29]).toMatch(/^Priority +\[-\] +5 \[\+\]$/);
@@ -120,8 +121,8 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     expect(rows[34]).toBe('Links: none');
     expect(rows[35]).toBe('[i] link [x] unlink');
     expect(rows[36]).toBe('[c] Cellar: off');
-    // The Food stockpile takes the wagon's food loose (T-676): five slots reserved by the hauls on their way.
-    expect(rows[37]).toBe('Usage 5/20 tiles');
+    // The embark's empty barrel is on its way first, and the wagon's food waits for it: one slot reserved.
+    expect(rows[37]).toBe('Usage 1/20 tiles');
     expect(rows[38]).toBe('↑↓ select  ←→ open  Space toggle');
     expect(rows[39]).toBe('[Del] remove zone  [e] resize');
   });
@@ -168,13 +169,15 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
 
   it('Jobs counts open, claimed and blocked jobs, and lists the dig order with its priority and who has it', () => {
     const rows = render('jobs');
-    // The five hauls of the wagon's food to the Food stockpile (T-676) and the dig order.
-    expect(rows[0]).toBe('5 open · 1 claimed · 0 blocked');
+    // The haul of the embark's empty barrel to the Food stockpile, which wants a barrel a tile, and the dig order;
+    // the wagon's food waits for the barrel.
+    expect(rows[0]).toBe('1 open · 1 claimed · 0 blocked');
     expect(rows[1]).toMatch(/^\/filter: \[ _+ \]$/);
     expect(rows[2]).toBe('[l] labor: all');
     expect(rows[3]).toBe('[s] state: all');
     expect(rows[4]).toMatch(/^Pri Job +Who \/ reason$/);
     expect(rows[5]).toMatch(/^ 3 {2}Dig \(60,30,z32\) \S+ \S+$/);
+    expect(rows[6]).toMatch(/^ 5 {2}Haul barrel +-$/);
     expect(rows[33]).toBe('[Enter] center  [x] cancel');
     expect(rows[34]).toBe('[p] sooner  [S-p] later (1 first)');
     expect(rows[35]).toBe('[o] standing orders');

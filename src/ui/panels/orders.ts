@@ -123,7 +123,7 @@ export class OrderPicker {
 type PickerRow = RecipeGroupRow | { readonly unknown: RecipeRow; readonly study: StudyRow };
 
 /** A row of a recipe list grouped by what it makes: a heading or a recipe. */
-type RecipeGroupRow = { readonly heading: string } | { readonly recipe: RecipeRow };
+export type RecipeGroupRow = { readonly heading: string } | { readonly recipe: RecipeRow };
 
 function clampCount(n: number): number {
   return Math.max(ORDER_COUNT_MIN, Math.min(ORDER_COUNT_MAX, n));
@@ -420,7 +420,9 @@ export class OrdersPanel {
     // Within a filter's matches: what a built workshop can make now, then what lacks an input, then what has no workshop.
     const ranked = (rows: RecipeRow[]): RecipeRow[] => (needle === '' ? rows
       : rows.map((r, k) => ({ r, k, rank: this.rank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r));
-    const out: PickerRow[] = this.groupRecipes(ctx, ranked(this.candidates(ctx).filter(match)), this.recent);
+    // Opened from a workshop, its locked recipes go toward the bottom, as the Workshop panel lists them.
+    const can = this.picker.workshopId !== 0 ? (r: RecipeRow): boolean => this.makeable(ctx, r) : undefined;
+    const out: PickerRow[] = this.groupRecipes(ctx, ranked(this.candidates(ctx).filter(match)), this.recent, can);
     const studies = ranked(this.studyCandidates(ctx).filter(match));
     if (studies.length > 0) out.push({ heading: ctx.strings.get('ui.orders.picker.to_work_out') }, ...studies.map((recipe) => ({ recipe })));
     if (needle !== '' && this.reader(ctx)?.studying() === true) {
@@ -434,8 +436,13 @@ export class OrdersPanel {
     return out;
   }
 
-  /** Shared category headings and ordering for the picker and finished workshop. */
-  groupRecipes(ctx: PanelContext, all: readonly RecipeRow[], recentIds: readonly string[] = []): RecipeGroupRow[] {
+  /**
+   * Shared category headings and ordering for the picker and finished workshop. With `can` (the Workshop
+   * panel's: what this workshop can make now), the locked recipes go toward the bottom: the categories with
+   * a recipe it can make come first, then the others, each in the categories' order; within a category
+   * the recipes it can make come first, each part in the content order (`panels.md` § Workshop).
+   */
+  groupRecipes(ctx: PanelContext, all: readonly RecipeRow[], recentIds: readonly string[] = [], can?: (recipe: RecipeRow) => boolean): RecipeGroupRow[] {
     const out: RecipeGroupRow[] = [];
     const recent = recentIds.map((id) => all.find((r) => r.id === id)).filter((r): r is RecipeRow => r !== undefined);
     if (recent.length > 0) {
@@ -449,11 +456,29 @@ export class OrdersPanel {
       rows.push(recipe);
       groups.set(category, rows);
     }
-    for (const category of Array.from(groups.keys()).sort()) {
+    let categories = Array.from(groups.keys()).sort();
+    if (can !== undefined) {
+      const open = (c: string): boolean => (groups.get(c) as RecipeRow[]).some(can);
+      categories = [...categories.filter(open), ...categories.filter((c) => !open(c))];
+      for (const c of categories) {
+        const rows = groups.get(c) as RecipeRow[];
+        groups.set(c, [...rows.filter(can), ...rows.filter((r) => !can(r))]);
+      }
+    }
+    for (const category of categories) {
       out.push({ heading: category });
       for (const recipe of groups.get(category) as RecipeRow[]) out.push({ recipe });
     }
     return out;
+  }
+
+  /** The Workshop panel's recipe list: its recipes grouped by category, the locked ones (`○`) toward the bottom. */
+  workshopGroups(ctx: PanelContext, id: EntityId): RecipeGroupRow[] {
+    const reader = this.reader(ctx);
+    const recipes = this.workshopRecipes(ctx, id);
+    if (reader === null) return this.groupRecipes(ctx, recipes);
+    const runnable = new Map(recipes.map((recipe) => [recipe.id, reader.isRunnable(recipe.id, id).runnable]));
+    return this.groupRecipes(ctx, recipes, [], (recipe) => runnable.get(recipe.id) === true);
   }
   pickerRecipes(ctx: PanelContext): RecipeRow[] {
     return this.pickerRows(ctx).flatMap((row) => ('recipe' in row ? [row.recipe] : []));
@@ -1183,7 +1208,7 @@ export class OrdersPanel {
   /** The workshop panel's keys. */
   workshopKey(ctx: PanelContext, id: EntityId, press: KeyPress, takeApart: () => void): boolean {
     const building = this.buildings(ctx)?.get(id);
-    const recipes = this.groupRecipes(ctx, this.workshopRecipes(ctx, id)).flatMap((row) => 'recipe' in row ? [row.recipe] : []);
+    const recipes = this.workshopGroups(ctx, id).flatMap((row) => 'recipe' in row ? [row.recipe] : []);
     const studies = this.workshopStudies(ctx, id);
     const rows = [...recipes, ...studies];
     const state = this.workshopList(id);
@@ -1911,7 +1936,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   const rule = Math.max(rect.row + 3, top + said.length);
   separator(s, col, rule, width, strings.get('ui.workshop.recipes'));
   const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS - (studying ? WORKSHOP_STUDY_ROWS : 0);
-  const grouped = panel.groupRecipes(ctx, recipes);
+  const grouped = panel.workshopGroups(ctx, id);
   const ordered = grouped.flatMap((row) => 'recipe' in row ? [row.recipe] : []);
   const stateList = panel.workshopList(id);
   const recipeRect = { col, row: rule + 1, cols: width, rows: Math.max(1, foot - rule - 1) };

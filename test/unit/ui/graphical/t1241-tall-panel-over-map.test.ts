@@ -6,7 +6,9 @@
  * whose lists scroll is laid over the map however tall it is, cut to the rows above the corner
  * boxes, and scrolls: the map does not move as it opens or shuts (24 § Fortress screen layout).
  * On a window too small for that (fewer than `GUI_PANEL_SCROLL_MIN_ROWS` rows) it stands beside
- * the map as before.
+ * the map as before. Since the owner's workshop-list fix the corner boxes give way to a workshop's
+ * panel and Build's Workshops list, which run down to the view's bottom; Build's other lists still
+ * end above the boxes.
  */
 // Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
 import '@app/graphics-kit';
@@ -93,10 +95,11 @@ function boxesTop(g: Game): number {
 }
 
 describe('T-1241 a tall panel whose lists scroll lies over the map, which does not move', () => {
-  it('the kitchen\'s panel, opened by a click at 1920 × 1080: laid over above the corner boxes, the clicked tile where it was, and still there after Esc', async () => {
+  it('the kitchen\'s panel, opened by a click at 1920 × 1080: laid over, the corner boxes given way to it, the clicked tile where it was, and still there after Esc', async () => {
     const g = await fortress();
     const shut = g.compositor.layout.map;
     const boxes = g.fortress.minimap.layout();
+    const top = boxesTop(g);
     const { tile, at: before } = kitchenTile(g, 640, 500);
     click(g, before);
     expect(g.ui.panel).toBe('workshop');
@@ -106,23 +109,25 @@ describe('T-1241 a tall panel whose lists scroll lies over the map, which does n
     expect(l.map).toEqual(shut);
     const side = l.sidebar as Rect;
     expect(side).toMatchObject({ col: l.cols - SIDEBAR_COLS, row: 1, cols: SIDEBAR_COLS });
-    // Taller than the share, it is cut to end two rows above the boxes, a row of map between; the boxes keep the corner.
+    // Taller than the share, it is cut to the view's rows under the stock bar: the boxes are not drawn while it is open.
     expect(side.rows).toBeGreaterThanOrEqual(GUI_PANEL_SCROLL_MIN_ROWS);
-    expect(side.row + side.rows).toBeLessThanOrEqual(boxesTop(g) - 1);
-    expect(g.fortress.minimap.layout()?.box).toEqual(boxes?.box);
+    expect(side.row + side.rows).toBeGreaterThan(top);
+    expect(side.row + side.rows).toBeLessThanOrEqual(l.map.row + l.map.rows);
+    expect(g.fortress.minimap.layout()).toBeNull();
     // The kitchen stayed under the pointer (before T-1241 it slid 288 px left).
     expect(g.mapView.screenOf(tile)).toEqual(before);
     g.handleKey(press('Esc'));
     g.render();
     expect(g.ui.panel).toBeNull();
     expect(g.mapView.screenOf(tile)).toEqual(before);
+    expect(g.fortress.minimap.layout()?.box).toEqual(boxes?.box);
   });
 
-  it('Build › Workshops by keys at 1920 × 1080: laid over, the map still, and its highlight scrolls the list to its last row', async () => {
+  it('Build › Furniture by keys at 1920 × 1080: laid over above the corner boxes, the map still, and its highlight scrolls the list to its last row', async () => {
     const g = await fortress();
     const tile = kitchen(g)[0] as TilePoint;
     const before = place(g, tile, 640, 500);
-    for (const k of ['b', 'w']) g.handleKey(press(k));
+    for (const k of ['b', 'f']) g.handleKey(press(k));
     g.render();
     const l = g.compositor.layout;
     expect(l.over).toBe(true);
@@ -143,17 +148,20 @@ describe('T-1241 a tall panel whose lists scroll lies over the map, which does n
     expect(g.mapView.screenOf(tile)).toEqual(before);
   });
 
-  it('on a window whose rows above the boxes are fewer than GUI_PANEL_SCROLL_MIN_ROWS (1280 × 800) the kitchen\'s panel stands beside the map as before', async () => {
-    const g = await fortress(1280, 800);
+  it('on a window whose map rows are fewer than GUI_PANEL_SCROLL_MIN_ROWS (1024 × 600) the kitchen\'s panel, the boxes given way, lies over the map\'s rows under the stock bar', async () => {
+    const g = await fortress(1024, 600);
     const map = g.compositor.layout.map;
-    expect(boxesTop(g) - 2).toBeLessThan(GUI_PANEL_SCROLL_MIN_ROWS);
+    expect(map.rows - 1).toBeLessThan(GUI_PANEL_SCROLL_MIN_ROWS);
     expect(Math.floor(GUI_PANEL_OVER_SHARE * (map.rows - 1))).toBeGreaterThan(0);
-    const { at } = kitchenTile(g, 300, 400);
+    const { at } = kitchenTile(g, 300, 300);
     click(g, at);
     expect(g.ui.panel).toBe('workshop');
     const l = g.compositor.layout;
-    expect(l.over).toBeUndefined();
-    expect(l.sidebar).toMatchObject({ row: 0, rows: l.map.rows });
+    expect(l.over).toBe(true);
+    expect(l.map).toEqual(map);
+    const side = l.sidebar as Rect;
+    expect(side.row + side.rows).toBeLessThanOrEqual(map.row + map.rows);
+    expect(side.rows).toBeGreaterThan(Math.floor(GUI_PANEL_OVER_SHARE * (map.rows - 1)));
   });
 
   it('glyph mode keeps the kitchen\'s panel beside the map at 1920 × 1080', async () => {

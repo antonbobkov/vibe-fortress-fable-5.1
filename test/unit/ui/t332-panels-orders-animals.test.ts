@@ -135,9 +135,17 @@ describe('T-332 panels: orders, add order, workshop, animals, mood, population a
     }
     // The wooden shield's rim is a metal bar, and the Balanced wagon brings none.
     expect(rows.some((row) => row.startsWith('○ Shield · no bar: made at a')), rows.join(' | ')).toBe(true);
-    // T-778: the wagon's five linen are the dressings a fortress with no hospital keeps.
-    expect(rows.some((row) => row.startsWith('○ Bed · cloth kept for wounds')), rows.join(' | ')).toBe(true);
     expect(rows.some((row) => /^─+ Furniture ─+/.test(row))).toBe(true);
+    // The locked recipes go toward the bottom of their category: the rows the panel shows of Furniture can all be made.
+    const furniture = rows.findIndex((row) => /^─+ Furniture ─+/.test(row));
+    expect(rows.slice(furniture + 1, 23).every((row) => row.startsWith('•')), rows.join(' | ')).toBe(true);
+    // T-778: the wagon's five linen are the dressings a fortress with no hospital keeps; the bed comes after the chairs.
+    const ordered = game.fortress.orders.workshopGroups(game.fortress.ctx, carpenter).flatMap((row) => ('recipe' in row ? [row.recipe.id] : []));
+    expect(ordered.indexOf('make_bed')).toBeGreaterThan(ordered.indexOf('make_chair_wood'));
+    game.fortress.orders.workshopList(carpenter).selected = ordered.indexOf('make_bed');
+    const scrolled = render('workshop');
+    game.fortress.orders.workshopList(carpenter).selected = 0;
+    expect(scrolled.some((row) => row.startsWith('○ Bed · cloth kept for wounds')), scrolled.join(' | ')).toBe(true);
     expect(rows[23]).toMatch(/^─+ Orders \(1\) ─+$/);
     expect(rows[24]).toBe('x5 Door · in progress');
     expect(rows[27]).toBe('[n] new order  [o] its orders');
