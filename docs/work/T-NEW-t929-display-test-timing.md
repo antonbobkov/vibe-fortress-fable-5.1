@@ -8,7 +8,7 @@
 
 ## Decision
 
-- **The game:** switch first, then the notice, then the frame: the notice's seconds count from when the new mode can draw it (24 § Graphical interface › Switching).
+- **The game:** switch first, then the notice, then the frame: the notice's seconds count from when the new mode can draw it (24 § Graphical interface › Switching). The first switch to graphics in a session loads graphics mode's code first (`graphics-slot.ts`); the notice shows while it loads and is put up again when the switch is made. In a real browser at 1920 × 1080 the load took 4–9 s under load and the notice had run out in glyphs before the map turned (seen before this change too); now it shows on the graphics frame for its four seconds.
 - **The test:** the clock stands still (`Date.now` spied) except during the switch, which takes ten seconds of it. Every assertion is kept; the test now also checks the notice survives a slow switch, and reads no wall time, so a loaded machine draws what an idle one does.
 
 ## Spec
