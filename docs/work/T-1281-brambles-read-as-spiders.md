@@ -23,3 +23,19 @@ Mock-ups of the bramble in each season at zoom 2 and 3 on Silverstair's surface,
 ## Tests
 
 Goldens with brambles, if a change is picked.
+
+## Mock-ups
+
+Rendered by the real game at 1920 × 1080 in graphics mode, zoom 1 to 3, from play-test 16's Silverstair save played on with master; the art's source patched as Vite loads it per option (mock-up code on branch `t-look-things-mockups`, not for master). Page: `reports/designs/2026-12-16-look-fixes-2.html`; PNGs: `out/t-look-things-shots/mockups/`. Scenes: the meadow by the gate, spring at 1 pm, zoom 1 to 3, and the first day of winter at noon, zoom 2 and 3.
+
+- **Now:** canes splay from the middle down to the ground on both sides: legs; bare in winter, a dark spider.
+- **A · canes over the mound:** five canes of uneven reach rooted in the mound, each arching across its top and back down onto it (they cross: a tangle), none reaching the ground beside it; berries spread over the mound. Pro: no legs at any zoom. Con: in winter the bare canes alone are still a dark tangle on the grass.
+- **B · A, pale tips, clusters, a winter mound:** as A, with pale cane tips, berries in clusters along the canes, and in winter a low mound of dull leaves under the canes. Pro: reads as a thorny bush in both seasons. Con: none found; same cost.
+
+## Decision
+
+**B** (orchestrator's pick, prepared here). Readability first: A and B both lose the legs in summer, but in winter only B's dull mound under the canes keeps it a plant and not a dark tangle; it fits the other shrubs (a mound with something on it) and costs the same as A. Spec: 23 § Plants (the bramble's picture).
+
+## Progress
+
+- 2026-12-16: mock-ups done; B implemented in `src/render/sprites/art/plants.ts` (`bramble`, `BRAMBLE_RX`); test `test/unit/render/sprites/art/t1281-look-things.test.ts` (no cane reaches the ground beyond the mound, every season).

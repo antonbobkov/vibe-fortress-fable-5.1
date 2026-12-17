@@ -23,3 +23,19 @@ Mock-ups at zoom 2 and 3 in the hall and on the surface, then a pick:
 ## Tests
 
 Goldens with clothes on the ground, if a change is picked.
+
+## Mock-ups
+
+Rendered by the real game at 1920 × 1080 in graphics mode, zoom 1 to 3, from play-test 16's Silverstair save played on with master; the art's source patched as Vite loads it per option (mock-up code on branch `t-look-things-mockups`, not for master). Page: `reports/designs/2026-12-16-look-fixes-2.html`; PNGs: `out/t-look-things-shots/mockups/`. Scenes: the farm plot by the gate where clothes lie on the grass, zoom 1 to 3, and the hall, zoom 2 and 3.
+
+- **Now:** garments drawn upright, front-on, at a dwarf's height: pale figures.
+- **A · laid flat:** the garment's own picture laid on the floor's plane (turned a little, foreshortened, smaller), with a pixel of its side below. Pro: half the height, no longer stands; still reads as a tunic or trousers. Con: at zoom 1 a pale patch on the ground.
+- **B · folded:** a folded square of cloth with fold lines (a collar notch, a waistband). Pro: tidy. Con: at zoom 1 to 2 the squares read as pale blocks or books, and the garment's kind is lost.
+
+## Decision
+
+**A** (orchestrator's pick, prepared here). Readability first: A lies low and keeps the garment's shape; B's squares read as blocks. A fits the art (it is the garment's own picture) and is cheaper (one rule for every upright garment). Done as a `strewn` picture, the state the items layer already draws for one item lying alone (as spent arrows), for eleven garments drawn upright as worn: breastplate, gambeson, greaves, leather jerkin, leggings, mail shirt, rune robe, scale shirt, scale skirt, trousers, tunic. Their `idle` stays upright, so the interface's icons do not change. Spec: 23 § Items.
+
+## Progress
+
+- 2026-12-16: mock-ups done; A implemented in `src/render/sprites/art/items-gear.ts` (`GEAR_LYING`, `laidFlat`); tests in `t1281-look-things.test.ts` (each lying picture at most three quarters of the upright height and wider than tall) and `t948-art-items-gear.test.ts` (the garments' states).

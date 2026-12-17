@@ -32,9 +32,9 @@ import {
   litBox,
   outline,
   project,
+  Raster,
   shade,
   type Face,
-  type Raster,
   type Rgb,
 } from '../raster';
 import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
@@ -307,6 +307,8 @@ interface GearArt {
   readonly draw: Draw;
   /** The outline's opacity in an animation (1 by default): a spent shot's is faint, so the ground shows past it. */
   readonly edge?: (anim: string) => number;
+  /** T-1282: a garment whose `strewn` picture is its drawing laid flat on the floor. */
+  readonly lying?: true;
 }
 
 const ART = new Map<string, GearArt>();
@@ -320,10 +322,47 @@ function defOf(key: string, art: GearArt): SpriteDef {
     frames: art.frames,
     tint: 'material',
     draw(r: Raster, ctx: SpriteDrawContext) {
+      if (ctx.anim === 'strewn' && art.lying === true) {
+        laidFlat(r, ctx, art);
+        outline(r);
+        return;
+      }
       art.draw(new Ink(r, ctx), ctx.anim);
       outline(r, undefined, art.edge?.(ctx.anim) ?? 1);
     },
   };
+}
+
+/** T-1282: the turn (radians), the scale and the foreshortening of a garment laid on the floor. */
+const LYING_TURN = -0.32;
+const LYING_SCALE = 0.86;
+const LYING_SQUASH = 0.55;
+
+/**
+ * T-1282: a garment lying on the ground (its `strewn` picture): its picture as it is drawn upright,
+ * laid on the floor's plane (turned a little, foreshortened, smaller), with a pixel of its cloth's
+ * side under its lowest edge, so it lies low and never reads as a pale figure standing on its tile.
+ */
+function laidFlat(r: Raster, ctx: SpriteDrawContext, art: GearArt): void {
+  const up = new Raster(r.width, r.height);
+  art.draw(new Ink(up, ctx), 'idle');
+  const a = project(ctx.origin, ctx.object, 0.5, 0.5, 0);
+  const ax = Math.round(a.x);
+  const ay = Math.round(a.y) + 1;
+  const cs = Math.cos(LYING_TURN);
+  const sn = Math.sin(LYING_TURN);
+  const drawn: [number, number][] = [];
+  for (let dy = -10; dy <= 10; dy += 1) {
+    for (let dx = -16; dx <= 16; dx += 1) {
+      const ux = dx / LYING_SCALE;
+      const uy = dy / (LYING_SCALE * LYING_SQUASH);
+      const p = up.get(ax + Math.round(ux * cs + uy * sn), ay - 1 + Math.round(-ux * sn + uy * cs));
+      if (p.a <= 0) continue;
+      r.set(ax + dx, ay + dy, p.c, p.a);
+      drawn.push([ax + dx, ay + dy]);
+    }
+  }
+  for (const [x, y] of drawn) if (r.alphaAt(x, y + 1) === 0) r.set(x, y + 1, shade(L, x < ax ? 0.8 : 0.6));
 }
 
 /** One row's picture; `pile` or `full` adds that state. */
@@ -1806,6 +1845,30 @@ export const GEAR_TOP_CATEGORIES: readonly string[] = Object.freeze([
   'clothing',
   'furniture',
 ]);
+
+/**
+ * T-1282: the garments drawn upright as worn (shirts, tunics, robes, jerkins, breastplates, trousers,
+ * leggings, greaves, skirts), which lie flat on the ground: each has a `strewn` picture, its drawing
+ * laid on the floor, which the items layer draws for one lying alone; `idle` stays the upright
+ * picture the interface's icons show.
+ */
+export const GEAR_LYING: readonly string[] = Object.freeze([
+  'breastplate',
+  'gambeson',
+  'greaves',
+  'leather_jerkin',
+  'leggings',
+  'mail_shirt',
+  'rune_robe',
+  'scale_shirt',
+  'scale_skirt',
+  'trousers',
+  'tunic',
+]);
+for (const id of GEAR_LYING) {
+  const art = ART.get(id) as GearArt;
+  ART.set(id, { ...art, frames: { ...art.frames, strewn: 1 }, lying: true });
+}
 
 /** Every row this batch draws, sorted. */
 export const GEAR_ITEM_IDS: readonly string[] = Object.freeze(Array.from(ART.keys()).sort());
