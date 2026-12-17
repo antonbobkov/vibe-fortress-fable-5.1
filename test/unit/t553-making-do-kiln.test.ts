@@ -263,6 +263,8 @@ describe('T-553 pots', () => {
     for (let y = 20; y < 22; y += 1) for (let x = 50; x < 52; x += 1) tiles.push(w.index(x, y, Z));
     const sp = w.zone('stockpile', tiles);
     expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: sp, filter: 'drink' }).ok).toBe(true);
+    // Wanting no barrels of its own (a drink stockpile wants one a tile by default), it takes the pot whole.
+    expect(w.game.world.applyCommand({ type: 'SetStockpileContainers', zoneId: sp, wants: { barrel: 0 } }).ok).toBe(true);
     const pot = w.spawnItem('pot', 'earthenware', w.index(44, 14, Z));
     w.spawnItem('drink', 'ale', { containerId: pot }, 10);
     const items13 = w.readers.of<ItemsReader>('13');

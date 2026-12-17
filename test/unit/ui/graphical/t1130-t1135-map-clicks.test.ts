@@ -113,19 +113,18 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     g.render();
     expect(g.mapView.centre()).toEqual(centre);
 
-    // A click at the view's far left: the view keeping its centre would leave the tile past the map
-    // view's left edge (T-1204), so it comes to the middle too.
+    // The workshop's panel lies over the map (T-1241; with the corner boxes given way to its lists, at
+    // 1280 × 800 too): a click at the view's far left, clear of the panel, leaves the tile where it was;
+    // one in the middle, within `PANEL_REVEAL_MARGIN` of the panel's edge, comes to the middle of the
+    // map left of the panel.
     shut(g);
     const west = place(g, forge, 200, 380);
     g.pointerDown(click(west.x, west.y));
     g.pointerUp(click(west.x, west.y));
     expect(g.ui.panel).toBe('workshop');
-    const there = g.mapView.screenOf(forge);
-    expect(there).not.toBeNull();
-    expect(Math.abs((there as { x: number }).x - panelLeft(g) / 2)).toBeLessThan(64);
+    expect(g.compositor.layout.over).toBe(true);
+    expect(g.mapView.screenOf(forge)).toEqual(west);
 
-    // A click in the middle of the map opens the panel with the view keeping its centre: the tile
-    // moves left by half the panel's width, and no more.
     shut(g);
     const mid = place(g, forge, 640, 380);
     const before = g.mapView.screenOf(forge);
@@ -133,7 +132,9 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     g.pointerDown(click(mid.x, mid.y));
     g.pointerUp(click(mid.x, mid.y));
     expect(g.ui.panel).not.toBeNull();
-    expect(g.mapView.screenOf(forge)).toEqual({ x: before.x - (1280 - panelLeft(g)) / 2, y: before.y });
+    const middle = g.mapView.screenOf(forge);
+    expect(middle?.y).toBe(before.y);
+    expect(Math.abs((middle?.x ?? 0) - panelLeft(g) / 2)).toBeLessThan(64);
   }, 120_000);
 
   it('graphics: a right click (Look) under the panel moves the tile into view; one below it, and `k`, do not move the view', async () => {

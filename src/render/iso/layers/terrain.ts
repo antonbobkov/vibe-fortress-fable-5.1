@@ -29,9 +29,8 @@
  */
 
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, TileFlag, TileKind } from '@core/map3d';
-import { ISO_CUT_SKY_LEVELS, ISO_FIRE_LIGHT_ADD, ISO_FIRE_LIGHT_COLOR, ISO_HILL_GHOST_ALPHA, ISO_HILL_GHOST_PLANT_ALPHA, ISO_HILL_LAND_SHARE, ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_TILE_H, ISO_TILE_W, ISO_WET_GRASS_DARK } from '../../constants';
+import { ISO_FIRE_LIGHT_ADD, ISO_FIRE_LIGHT_COLOR, ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_TILE_H, ISO_TILE_W, ISO_WET_GRASS_DARK } from '../../constants';
 import type { Registry } from '@core/registry';
-import type { TileIndex } from '@core/types';
 import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import type { Mutable } from '../../scene/scene';
 import type { SceneFinish, SceneTerrain } from '../../scene/types';
@@ -42,10 +41,8 @@ import { shownTerrain, shownTileFlags } from '../snow-stagger';
 import { ISO_MUD_PUDDLE_ONE_IN, ISO_PUDDLE_ALPHA, ISO_PUDDLE_GLINT_LIGHT, ISO_PUDDLE_WATER_MIX } from '../../constants';
 import { CUT_COLOR, CUT_TINT, CUT_TINT_VEIN, CUT_VEIN_LIGHT, mix } from '../../sprites/raster';
 import { blockAbove, CUT_BLOCK, CUT_SECTION, CUT_SEEN, CUT_TOP, CUT_U_FACE, CUT_UNDER_SEEN, CUT_UNDISCOVERED, CUT_V_FACE } from '../cut';
-import { hillGhost } from '../hill-ghost';
 import { viewDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
-import { ghostPlant } from './plants';
 
 /** The world step toward a ramp's high side. */
 const RAMP_STEP: Readonly<Record<string, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
@@ -299,96 +296,15 @@ function block(ctx: LayerContext, tile: LayerTile): void {
   if ((m & CUT_TOP) !== 0) {
     if (section) {
       // The cut keeps the rock's shade: no fire light on it (`cutSteps`). An ore or gem vein leans further toward its colour,
-      // its hatching drawn over in that colour lightened; over it the hill's top, ghosted.
+      // its hatching drawn over in that colour lightened.
       const steps = tile.cutSteps ?? tile.steps;
       const vein = isVein(ctx.registry, material);
       ctx.sprite(tile, refinedKey(ctx, 'tile:cut/section', material), tile.sx, tile.sy, { tint: cutTint(ctx, material, vein), steps });
       if (vein) ctx.sprite(tile, refinedKey(ctx, 'tile:cut/marks', material), tile.sx, tile.sy, { tint: mix(tint, 0xffffff, CUT_VEIN_LIGHT), steps });
-      if (!hillGhost.off) hillTop(ctx, tile, steps);
     } else ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'top', variant, tint });
   }
   if ((m & CUT_U_FACE) !== 0) ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'u', variant, tint });
   if ((m & CUT_V_FACE) !== 0) ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'v', variant, tint });
-}
-
-/**
- * The ground of a hill's top over a cut top: walking up its column from the tile above through blocks
- * (an undiscovered tile counts as one, so a hidden cave gives nothing away), within
- * `ISO_CUT_SKY_LEVELS` levels, the first tile that is no block, when it is outdoor ground (a floor,
- * a ramp (T-1220: the hill's slope stepping up a level), or the ground under a plant or a boulder);
- * else null (a taller hill, a building's floor, a hall).
- * Only discovered tiles are read, and the walk is the cut's night light's, so the ground found lies
- * under the open sky that darkens the cut.
- */
-export function hillGround(map: LayerContext['readers']['map'], x: number, y: number, z: number): TileIndex | null {
-  for (let k = z + 1; k <= z + ISO_CUT_SKY_LEVELS && k < map.d; k += 1) {
-    const a = map.index(x, y, k);
-    if ((map.flagsAt(a) & TileFlag.Discovered) === 0) continue;
-    const kind = map.kindAt(a);
-    if (kind === TileKind.Wall || kind === TileKind.Fortification) continue;
-    if (!map.isOutdoor(a)) return null;
-    return kind === TileKind.Floor || kind === TileKind.Ramp || kind === TileKind.Tree || kind === TileKind.Sapling || kind === TileKind.Shrub || kind === TileKind.Boulder ? a : null;
-  }
-  return null;
-}
-
-/** The answers of {@link landLevel} for each map, by level: the tick each was worked out at. */
-const landOf = new WeakMap<object, Map<number, { tick: number; land: boolean }>>();
-
-/**
- * Whether level `z` is the land's: at least `ISO_HILL_LAND_SHARE` of the map's columns outdoor on it,
- * so a cut on it is a hill rising over the land and not the rock under the ground (a level a fortress
- * digs its first halls in, whose cut carries no ghost). Worked out at most once a tick for each level.
- */
-export function landLevel(map: LayerContext['readers']['map'], z: number, tick: number): boolean {
-  let levels = landOf.get(map);
-  if (levels === undefined) {
-    levels = new Map();
-    landOf.set(map, levels);
-  }
-  const kept = levels.get(z);
-  if (kept !== undefined && kept.tick === tick) return kept.land;
-  const plane = map.w * map.h;
-  const from = z * plane;
-  let outdoor = 0;
-  for (let i = from; i < from + plane; i += 1) if (map.isOutdoor(i as TileIndex)) outdoor += 1;
-  const land = outdoor >= ISO_HILL_LAND_SHARE * plane;
-  levels.set(z, { tick, land });
-  return land;
-}
-
-/**
- * The hill's top ghosted on a cut top (23 § Graphical mode › The cut): its ground, its surface as a
- * floor's (grass, snow, mud, ash, bare ground; the meadow's grass under a plant, a ramp's grass by
- * {@link rampGrass}), at
- * `ISO_HILL_GHOST_ALPHA`, and its tree, sapling or shrub fainter, at `ISO_HILL_GHOST_PLANT_ALPHA`,
- * on the cut's plane and lit as the cut (`steps`); no flowers, puddles, snow edges or boulder. Only on
- * the land's level ({@link landLevel}).
- */
-function hillTop(ctx: LayerContext, tile: LayerTile, steps: number): void {
-  const map = ctx.readers.map;
-  if (!landLevel(map, tile.z, ctx.readers.calendar.tick)) return;
-  const a = hillGround(map, tile.x, tile.y, tile.z);
-  if (a === null) return;
-  const lift = ctx.projection.projectView(0, 0, 1);
-  const x = tile.sx + lift.sx;
-  const y = tile.sy + lift.sy;
-  const t = shownTerrain(ctx.scene, map, a, ctx.readers.calendar.tick, ctx.scene.terrainAt(map, a));
-  let ground = t;
-  if (t.kind !== TileKind.Floor) {
-    // The ground under a plant or a boulder: the meadow's grass, else the bare ground of the block under it, when it is discovered;
-    // a ramp's: its own material, grassed as its grassy neighbours (T-1220), as the ramp on its own level is drawn.
-    const az = Math.floor(a / (map.w * map.h));
-    if (t.kind === TileKind.Ramp) ground = { ...t, flags: t.flags | rampGrass(ctx, tile.x, tile.y, az, t) };
-    else {
-      const below = a - map.w * map.h;
-      const material = (map.flagsAt(below) & TileFlag.Discovered) !== 0 && map.kindAt(below) !== TileKind.Open ? map.materialAt(below) : t.material;
-      ground = { ...t, material, finish: 'rough', flags: t.flags | meadowGrass(ctx, tile.x, tile.y, az, t) };
-    }
-  }
-  const s = surfaceColor(ctx, tile, ground);
-  ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, ground.material) : s.key, x, y, { variant: variantOf(ground), tint: s.color, alpha: ISO_HILL_GHOST_ALPHA, steps });
-  ghostPlant(ctx, tile, a as TileIndex, x, y, ISO_HILL_GHOST_PLANT_ALPHA, steps);
 }
 
 /** An open tile on the lowest level drawn: below it the column goes on, so it shows the sky outdoors (the abyss is the background). */

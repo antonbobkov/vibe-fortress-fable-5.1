@@ -717,8 +717,9 @@ export class Hauling {
       // A slot in a container is keyed by the item that will fill it: only the refusals are shared.
       if (cls === 'none' || slot === null || 'needContainer' in slot) spc.slots.set(kind, slot);
     }
-    // No container to fill and none to wait for: the goods lie loose (T-676), from the tiles scanned once.
-    if (slot === null && cls !== 'none' && store.mayLieLoose(id)) {
+    // No container to fill and none on its way: the goods lie loose (T-676), from the tiles scanned once.
+    const vain = slot !== null && cls !== 'none' && store.waitsInVain(slot, spc.containers.get(cls) as ContainerScan);
+    if ((slot === null || vain) && cls !== 'none' && store.mayLieLoose(id)) {
       spc.tiles ??= store.scanTiles(sp);
       return store.slotInScan(spc.tiles, id);
     }

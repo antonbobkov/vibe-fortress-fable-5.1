@@ -12,7 +12,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
-| T-1279 | [Higher ground lies over the surface as a murky dark veil](work/T-1279-hill-ghost-murky-veil.md) | [play-test 21](../reports/audits/2026-12-16-playtest-21.md) | — | open |
+| T-1306 | [On `three-years-p4-5` at shift 0 a soldier stands two days on duty with thirst 99](work/T-1306-p4-5-soldier-frozen-on-duty.md) | [src](archive/tasks/T-1291-owner-barrels-default.md) | — | open |
 | T-1308 | [A dwarf hurt in the raiders' line of fire lies there until the shooting stops](work/T-1308-wounded-left-in-line-of-fire.md) | [src](archive/tasks/T-1294-shelter-in-archers-line-of-fire.md) | — | open |
 | T-1309 | [The release build's cold atlas build runs over its 1,500 ms budget on Measure](work/T-1309-atlas-cold-build-over-budget.md) | [src](archive/tasks/T-1287-magma-reads-as-wallpaper.md) | — | open |
 | T-1310 | [A caravan left untraded twice, with no word that it was going](work/T-1310-caravan-leaves-untraded-silently.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |

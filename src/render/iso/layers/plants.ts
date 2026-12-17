@@ -204,15 +204,6 @@ function wildPlant(ctx: LayerContext, tile: LayerTile): void {
   plantAt(ctx, tile, tile.i, tile.sx, tile.sy, 1, tile.steps, tile.light ?? 0);
 }
 
-/**
- * The tree, sapling or shrub of discovered tile `i` ghosted at world px `(x, y)` (23 § Graphical mode ›
- * The cut: a hill's top over the cut): at `alpha`, lit by `steps` with no fire light. Its picture is
- * drawn as on its own tile, its baked shadow faded with it.
- */
-export function ghostPlant(ctx: LayerContext, tile: LayerTile, i: TileIndex, x: number, y: number, alpha: number, steps: number): void {
-  plantAt(ctx, tile, i, x, y, alpha, steps, 0);
-}
-
 /** The wild plant of tile `i`, if any, anchored at world px `(x, y)`, at `alpha`, lit by `steps` and `light`. */
 function plantAt(ctx: LayerContext, tile: LayerTile, i: TileIndex, x: number, y: number, alpha: number, steps: number, light: number): void {
   const map = ctx.readers.map;
