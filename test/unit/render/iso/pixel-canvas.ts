@@ -160,7 +160,8 @@ export class PixelCtx implements Ctx2D {
 
   /** A blit whose size is the source's times a whole number (or 1), each source pixel a square of device pixels. */
   drawImage(image: unknown, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void {
-    const src = image as PixelCanvas;
+    // A canvas drawn onto itself is drawn from a copy of itself, as a browser's is.
+    const src = image === this.canvas ? Object.assign(Object.create(PixelCanvas.prototype) as PixelCanvas, { width: this.canvas.width, height: this.canvas.height, data: this.canvas.data.slice() }) : (image as PixelCanvas);
     const zx = dw / sw;
     const zy = dh / sh;
     const alpha = this.canvas.originPath && this.globalAlpha < 1 && sx === 0 && sy === 0 && zx === 1 && zy === 1 ? Math.floor(this.globalAlpha * 255) / 255 : this.globalAlpha;

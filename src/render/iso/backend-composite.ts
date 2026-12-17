@@ -11,7 +11,8 @@
  *   the view and kept frame to frame with the key and version of each layer in it. When they change
  *   (a chunk built again, a layer that enters or leaves the view) only the boxes of the layers that
  *   changed are filled with the background and drawn again from every layer over them, in order; a
- *   view that leaves the canvas, or many changes at once, draws it again whole; a layer patched to
+ *   view that leaves the canvas keeps the pixels its new place shares, moved on the canvas, and
+ *   draws only the strips that came into it so; many changes at once draw it again whole; a layer patched to
  *   a new version (its kept canvas drawn again within a box of its changed ops) is drawn again
  *   within that box alone. A layer a backend draws op by op (its `layer` false) counts as changed at
  *   the next frame, so the base comes to hold every layer's kept canvas, as the frames drawn without
@@ -75,8 +76,13 @@ export interface ComposerDraw {
 /** World px the base reaches past the view on each side, so a small pan keeps it. */
 const MARGIN_PX = 64;
 
-/** More changed layers than this in one frame draw the base again whole. */
-const MOST_CHANGES = 12;
+/**
+ * More changed layers than this in one frame, or their boxes on the canvas over more than
+ * `MOST_CHANGED_AREA` of it, draw the base again whole (a pan brings a row of chunks' layers into view
+ * and takes one out at once: drawn box by box, as they are cheaper whole only when they cover most of it).
+ */
+const MOST_CHANGES = 48;
+const MOST_CHANGED_AREA = 1 / 2;
 
 /** Buried moving pictures whose boxes reach cells over more than a quarter of a frame draw the levels above the first with moving pictures onto the frame. */
 const MOST_BURIED_AREA = 1 / 4;
@@ -1360,6 +1366,7 @@ export class FrameComposer {
     }
     let base = this.base;
     const fits = base !== null && base.background === background && fx0 >= base.x0 && fy0 >= base.y0 && fx0 + fw <= base.x0 + base.canvas.width && fy0 + fh <= base.y0 + base.canvas.height;
+    if (base !== null && !fits && this.scroll(base, fx0, fy0, fw, fh, background, layers)) return base;
     if (base === null || !fits) {
       const s = this.surface(fw + 2 * MARGIN_PX, fh + 2 * MARGIN_PX, base);
       base = { ...s, stamp: (base?.stamp ?? 0) + 1, x0: fx0 - MARGIN_PX, y0: fy0 - MARGIN_PX, background, drawn: [], changes: null };
@@ -1375,6 +1382,7 @@ export class FrameComposer {
   private lowFor(fx0: number, fy0: number, fw: number, fh: number, background: number, layers: readonly DrawLayer[]): Base {
     let low = this.low;
     const fits = low !== null && low.background === background && fx0 >= low.x0 && fy0 >= low.y0 && fx0 + fw <= low.x0 + low.canvas.width && fy0 + fh <= low.y0 + low.canvas.height;
+    if (low !== null && !fits && this.scroll(low, fx0, fy0, fw, fh, background, layers)) return low;
     if (low === null || !fits) {
       const s = this.surface(fw + 2 * MARGIN_PX, fh + 2 * MARGIN_PX, low);
       low = { ...s, stamp: 0, x0: fx0 - MARGIN_PX, y0: fy0 - MARGIN_PX, background, drawn: [], changes: null };
@@ -1384,6 +1392,46 @@ export class FrameComposer {
     }
     this.update(low, layers);
     return low;
+  }
+
+  /**
+   * A pan out of the base's canvas: when the canvas keeps its size and the new place keeps most of
+   * it, the base is brought up to date where it lies, its pixels the new place shares moved on its
+   * own canvas, and only the strips that came into it drawn, each from the background and every
+   * layer over it, as a changed box is. False when it does not (drawn again whole).
+   */
+  private scroll(base: Base, fx0: number, fy0: number, fw: number, fh: number, background: number, layers: readonly DrawLayer[]): boolean {
+    const w = base.canvas.width;
+    const h = base.canvas.height;
+    if (base.background !== background || w !== fw + 2 * MARGIN_PX || h !== fh + 2 * MARGIN_PX) return false;
+    const nx0 = fx0 - MARGIN_PX;
+    const ny0 = fy0 - MARGIN_PX;
+    const ox0 = Math.max(base.x0, nx0);
+    const oy0 = Math.max(base.y0, ny0);
+    const ox1 = Math.min(base.x0 + w, nx0 + w);
+    const oy1 = Math.min(base.y0 + h, ny0 + h);
+    if (ox1 <= ox0 || oy1 <= oy0 || 2 * (ox1 - ox0) * (oy1 - oy0) < w * h) return false;
+    this.update(base, layers);
+    const c = base.ctx;
+    c.globalAlpha = 1;
+    // The base is opaque: its pixels drawn over themselves are moved as they are (a canvas drawn onto itself is drawn from a copy of itself).
+    c.drawImage(base.canvas, ox0 - base.x0, oy0 - base.y0, ox1 - ox0, oy1 - oy0, ox0 - nx0, oy0 - ny0, ox1 - ox0, oy1 - oy0);
+    base.x0 = nx0;
+    base.y0 = ny0;
+    const loose = new Set<DrawLayer>();
+    const drawnLoose = new Set(base.drawn.filter((d) => !d.kept).map((d) => d.id));
+    for (const l of layers) if (drawnLoose.has(`${idOf(l)} by its ops`)) loose.add(l);
+    // The rows above or below what is kept, across the canvas, then the columns left or right of it, between those rows.
+    const strips: Bounds[] = [];
+    if (oy0 > ny0) strips.push({ x0: nx0, y0: ny0, x1: nx0 + w, y1: oy0 });
+    if (oy1 < ny0 + h) strips.push({ x0: nx0, y0: oy1, x1: nx0 + w, y1: ny0 + h });
+    if (ox0 > nx0) strips.push({ x0: nx0, y0: oy0, x1: ox0, y1: oy1 });
+    if (ox1 < nx0 + w) strips.push({ x0: ox1, y0: oy0, x1: nx0 + w, y1: oy1 });
+    for (const box of strips) for (const l of this.repaint(base, box, layers, true)) loose.add(l);
+    base.drawn = this.drawnOf(layers, loose);
+    base.changes = null;
+    base.stamp += 1;
+    return true;
   }
 
   private whole(base: Base, layers: readonly DrawLayer[]): void {
@@ -1435,13 +1483,17 @@ export class FrameComposer {
       if (box.x1 > box.x0 && box.y1 > box.y0) changed.push(box);
     }
     for (const d of base.drawn) if (!now.has(d.id) && !patched.has(d.id)) changed.push(d.bounds);
-    if (changed.length > MOST_CHANGES || kept.some((k, i) => keptNow[i] !== k)) {
+    // Only the boxes on the canvas count: a layer coming into view past its edge changes none of its pixels.
+    const onCanvas = changed.filter((b) => b.x1 > base.x0 && b.x0 < base.x0 + base.canvas.width && b.y1 > base.y0 && b.y0 < base.y0 + base.canvas.height);
+    let area = 0;
+    for (const b of onCanvas) area += (Math.min(b.x1, base.x0 + base.canvas.width) - Math.max(b.x0, base.x0)) * (Math.min(b.y1, base.y0 + base.canvas.height) - Math.max(b.y0, base.y0));
+    if (onCanvas.length > MOST_CHANGES || area > MOST_CHANGED_AREA * base.canvas.width * base.canvas.height || kept.some((k, i) => keptNow[i] !== k)) {
       this.whole(base, layers);
       return;
     }
     const loose = new Set<DrawLayer>();
     const boxes: Bounds[] = [];
-    for (const b of changed) {
+    for (const b of onCanvas) {
       // The box in whole world px, within the canvas.
       const box: Bounds = {
         x0: Math.max(base.x0, Math.floor(b.x0)),

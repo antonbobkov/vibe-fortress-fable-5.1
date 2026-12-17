@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
 | T-1306 | [On `three-years-p4-5` at shift 0 a soldier stands two days on duty with thirst 99](work/T-1306-p4-5-soldier-frozen-on-duty.md) | [src](archive/tasks/T-1291-owner-barrels-default.md) | — | open |
 | T-1317 | ["Barrel ≥30 · stocked (39)" while the still waits for an empty barrel; food rots outside barrels](work/T-1317-barrels-stocked-but-none-empty.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
-| T-1319 | [Graphics mode stalls for 0.2–4 s at a time in the first season, gone by Year 3](work/T-1319-graphics-stalls-first-season.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
 | T-1323 | [A brew order turns the embark's food into drink, and the first word comes at 8 food](work/T-1323-brew-order-eats-embark-food.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
 | T-1324 | [A cloth pallet's build takes the cloth kept for wounds](work/T-1324-pallet-build-takes-kept-cloth.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
 | T-1326 | [A kill order sends an unarmed squad at a boar without a word](work/T-1326-kill-order-unarmed-squad.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
@@ -23,7 +22,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1331 | [A craft-only quality curve, so a fine craft is worth more than a fine meal](work/T-1331-craft-quality-curve.md) | [src](archive/tasks/T-1314-stone-economy-cannot-grow.md) | — | open |
 | T-1332 | [Stocks: fold the repeated level ("log ▾ log"), and Ctrl+A in the filter field](work/T-1332-stocks-tree-repeated-level.md) | [src](archive/tasks/T-1318-stocks-picker-no-marks.md) | — | open |
 | T-1333 | [One offer of many wooden goods costs the Wildwood's standing for good](work/T-1333-wildwood-wood-offer-uncapped.md) | [src](archive/tasks/T-1313-standing-cannot-grow.md) | — | open |
-| T-1334 | [Moving the map and changing level are slow on a strong computer](work/T-1334-perf-pan-and-level.md) | owner, 2026-12-17 | — | open |
 | T-1335 | [A pasture's "Feeds N" runs out within a season, and breeding grows the herd past it](work/T-1335-pasture-feeds-overstated.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
 | T-1336 | [Grazers starve every winter, and the warning comes once, late, and with no way out](work/T-1336-herd-winter-unwarned.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
 | T-1337 | [Farmers replant after a late harvest, and frost kills the crop and its last seeds](work/T-1337-late-replant-frost-kills-seed-line.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |

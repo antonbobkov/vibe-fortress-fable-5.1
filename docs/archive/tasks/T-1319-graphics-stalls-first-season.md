@@ -1,5 +1,7 @@
 # T-1319 — Graphics mode stalls for 0.2–4 s at a time in the first season, gone by Year 3
 
+**Closed:** 2026-12-17.
+
 **Source:** play-test 22 (`reports/audits/2026-12-17-playtest-22.md`, finding 10) · **Size:** M · **Needs:** a trace on Actions · **Status:** open
 
 ## Why

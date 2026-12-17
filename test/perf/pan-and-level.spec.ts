@@ -15,7 +15,11 @@
  * event (an animation frame, a key or pointer event, a collection, a paint); with `GRAPHICS_PROFILE`,
  * V8's CPU profile of them too. With `PAN_URL` the page is another server's (the dev server's, whose
  * functions keep their names). `PAN_FIXTURES` names the saves (default the reference fortress).
- * With `GRAPHICS_FRAME_OUT` set, the figures are written beside it (`-pan-and-level.json`).
+ * With `GRAPHICS_FRAME_OUT` set, the figures are written beside it (`-pan-and-level.json`). With
+ * `GRAPHICS_GPU=swiftshader` (playwright.perf.config.ts) the runners draw through a GPU's path on
+ * SwiftShader: there the GPU process, the CPU standing in for a GPU, is the bottleneck (frames of
+ * seconds with the main thread idle), so it measures nothing a player's GPU does; the stall of a
+ * read of a pixel is held off by `test/unit/render/iso/held-finish.test.ts` instead.
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -45,6 +49,14 @@ const RAPID_PRESSES = 5;
 const RAPID_GAP_MS = 90;
 /** A frame the page marks on its timeline, ms. */
 const LONG_FRAME_MS = 20;
+/**
+ * The bounds held: no frame of any case over `PAN_WORST_FRAME_MS`, and every level change's picture
+ * within `PAN_LEVEL_PICTURE_MS` of its key. A GPU's stall (a read of a pixel waiting for its queue)
+ * made frames of seconds and pictures 8 s late; GitHub's runners draw with no GPU, where the frames
+ * keep within 60 ms and the pictures within 600 ms.
+ */
+const PAN_WORST_FRAME_MS = 500;
+const PAN_LEVEL_PICTURE_MS = 1500;
 
 interface CaseTimes {
   readonly name: string;
@@ -280,4 +292,8 @@ test('the map moved and the level changed in graphics, as a player does', async 
     writeFileSync(path, `${JSON.stringify(all, null, 2)}\n`, 'utf8');
   }
   expect(errors).toEqual([]);
+  for (const c of all) {
+    expect(c.max, `${c.name}: the worst frame`).toBeLessThan(PAN_WORST_FRAME_MS);
+    for (const p of c.picture) expect(p, `${c.name}: a level change's picture`).toBeLessThan(PAN_LEVEL_PICTURE_MS);
+  }
 });
