@@ -252,6 +252,24 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Into the same shots | Ten dwarves walk one by one into the archers' line of fire | Shelter (T-1294) | Fix with T-1294 |
 | The boar sleeps on | A boar sleeps through a kill order given to an off-duty squad | Military (T-1297) | Fix with T-1297 |
 | A pause at every death | The game pauses itself at every death, which slows a massacre to a crawl | Settings | Decide |
+| Willow logs for the elves | Play-test 22: ten willow logs offered to the Wildwood cost 20 standing, logged "x10" | Trade; standing (T-1311) | Keep; fix the warning's timing with T-1311 |
+| Five anvils every spring | The Mountainhome brings the anvils we asked for every spring, each priced above a year of our crafts | Economy (T-1314) | Decide with T-1314 |
+| The Broker and the badger | Our only trader killed by a badger, after bandits had stolen all our cloth | Wildlife; theft | Keep |
+| Robbed by our friends | Hillfolk bandits rob us six days after we traded with and gifted the Hillfolk | Raids; standing | Keep (say why in the log) |
+| Hearth of pets | 12 cats and 12 dogs packed round the dining-hall hearth | Pets | Keep |
+| Hundreds of bats | "Bats. Hundreds of them. Astrid Pinesong counted." | Caverns | Keep |
+| A waterfall's mist | "A waterfall's mist fills the hall. x7" after the cavern opened under the hall | Fluids; mood | Keep |
+| Goats starving at the depot | The merchants' caged goats starve at our depot on every visit | Trade (T-1315) | Fix with T-1315 |
+| The axe thief | Play-test 23: a thief escapes with the only iron axe two days before the boars come | Theft | Keep |
+| The deer got away | "The deer got away from Gerd" all summer, then a boar kills Gerd | Hunting | Keep |
+| A grander hearth hall | The Thane wishes for a grander hearth hall while three dead wait for coffins | Titles | Keep |
+| No depot, no friends | A caravan leaves for want of a depot, standing falls, and Hillfolk bandits come later | Trade; raids | Keep |
+| Warm and slighted | "Warmed myself at the hearth" +1 beside "The Thane sleeps in a hovel" −1 | Mood | Keep |
+| Turnips into drink | A brew order turns the embark's turnips into drink while dwarves starve | Orders (T-1323) | Fix with T-1323 |
+| Pallets from the bandages | Pallets take the linen kept for wounds; three dwarves then bleed to death | Building (T-1324) | Fix with T-1324 |
+| Unarmed Baldr | Unarmed Baldr ("Axe 3") charges a boar on a kill order and dies | Military (T-1326) | Fix with T-1326 |
+| Snow at 10 °C | Snow falls at 10 °C on Autumn 3 | Weather | Decide |
+| Unseen fires | Five lightning fires in one summer, each burning out unseen | Weather; fire | Decide |
 
 ## Declined
 

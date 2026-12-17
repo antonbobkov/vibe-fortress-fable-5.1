@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The arrival wagon: mock-ups</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1500px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 920px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .card figure { margin: 8px 0 0; }
+  .card figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card img, .row img { image-rendering: pixelated; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; align-items: flex-start; }
+  .row figure { margin: 0; }
+  .row img { display: block; height: auto; border-radius: 4px; border: 1px solid var(--rule); max-width: 100%; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+  @media (max-width: 1100px) { .grid3 { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-16 · owner-wagon-mockups</div>
+<h1>The arrival wagon</h1>
+<p class="lede">The owner: the current wagon looks odd, its wheels are ellipses. Each wheel is now drawn as an upright ellipse, a circle squashed sideways, so it does not lie in the wagon's side, and at every zoom it reads as a disc turned toward the viewer. Here are the wagon as it is and four options, each drawn by the game. The owner picks; the game's wagon is not changed yet.</p>
+<p class="meta">How: play-test 12's day-5 save (seed <code>pt12-a</code>, Coldford, snow on the ground), played on to noon, loaded with master <code>a6a981fd</code>. Each picture is the game's own iso renderer and sprite atlas (the raster backend, as the picture goldens draw it), centred on the wagon. For each option the wagon's art in <code>src/render/sprites/art/workshops.ts</code> is patched as Vite loads it. The mock-up code is on branch <code>owner-wagon-mockups</code> (<code>test/mockups/owner-wagon/</code>, not for master). The wagon is wood, so the game tints its whole picture in the wood's colour, the hood too. In B, C and D the cloth keeps its own colour, as furniture's cloth does. The "z" over the wagon is a sleeping founder. Click any picture to open it at full size.</p>
+</div>
+<h2>Side by side, zoom 3</h2>
+<div class="grid3">
+<div class="card"><div class="label">Now</div><p class="what">The wagon as it is: a cart body with a stepped hood, its four wheels drawn as upright ellipses (squashed circles), which do not lie in the wagon's side, so they read as discs facing the viewer.</p><figure><a href="2026-12-16-arrival-wagon/now-z3.png"><img src="2026-12-16-arrival-wagon/now-z3.png" alt="Now, zoom 3"></a></figure></div>
+<div class="card"><div class="label">A · round wheels</div><p class="what">Now's wagon with each wheel a solid plank wheel drawn in its own plane, the wagon's side, as a circle is seen in the iso view, with an iron tyre and a pixel of its far edge showing.</p><figure><a href="2026-12-16-arrival-wagon/A-z3.png"><img src="2026-12-16-arrival-wagon/A-z3.png" alt="A · round wheels, zoom 3"></a></figure></div>
+<div class="card"><div class="label">B · spoked wheels, linen hood</div><p class="what">Now's body and hood, but the hood in its own linen (not tinted by the wood) and bigger spoked wheels with iron tyres, small at the front and large at the back, and a drawbar.</p><figure><a href="2026-12-16-arrival-wagon/B-z3.png"><img src="2026-12-16-arrival-wagon/B-z3.png" alt="B · spoked wheels, linen hood, zoom 3"></a></figure></div>
+<div class="card"><div class="label">C · covered wagon</div><p class="what">A covered wagon: a bowed linen hood over hoops, open at the front (a dark mouth), a bed with side boards, a driver's seat, spoked wheels (big at the back), a drawbar, a sack and a barrel beside it.</p><figure><a href="2026-12-16-arrival-wagon/C-z3.png"><img src="2026-12-16-arrival-wagon/C-z3.png" alt="C · covered wagon, zoom 3"></a></figure></div>
+<div class="card"><div class="label">D · open cart</div><p class="what">A two-wheeled cart: two big spoked wheels at the middle, shafts forward to the ground, a prop under the back, loaded with barrels and crates under a tied green tarp.</p><figure><a href="2026-12-16-arrival-wagon/D-z3.png"><img src="2026-12-16-arrival-wagon/D-z3.png" alt="D · open cart, zoom 3"></a></figure></div>
+</div>
+<h2>Close up, zoom 4</h2>
+<div class="grid3">
+<div class="card"><div class="label">Now</div><figure><a href="2026-12-16-arrival-wagon/now-z4.png"><img src="2026-12-16-arrival-wagon/now-z4.png" alt="Now, zoom 4"></a></figure></div>
+<div class="card"><div class="label">A · round wheels</div><figure><a href="2026-12-16-arrival-wagon/A-z4.png"><img src="2026-12-16-arrival-wagon/A-z4.png" alt="A · round wheels, zoom 4"></a></figure></div>
+<div class="card"><div class="label">B · spoked wheels, linen hood</div><figure><a href="2026-12-16-arrival-wagon/B-z4.png"><img src="2026-12-16-arrival-wagon/B-z4.png" alt="B · spoked wheels, linen hood, zoom 4"></a></figure></div>
+<div class="card"><div class="label">C · covered wagon</div><figure><a href="2026-12-16-arrival-wagon/C-z4.png"><img src="2026-12-16-arrival-wagon/C-z4.png" alt="C · covered wagon, zoom 4"></a></figure></div>
+<div class="card"><div class="label">D · open cart</div><figure><a href="2026-12-16-arrival-wagon/D-z4.png"><img src="2026-12-16-arrival-wagon/D-z4.png" alt="D · open cart, zoom 4"></a></figure></div>
+</div>
+<h2>Now</h2>
+<div class="prose"><p>The wagon as it is: a cart body with a stepped hood, its four wheels drawn as upright ellipses (squashed circles), which do not lie in the wagon's side, so they read as discs facing the viewer.</p><p class="meta">What it would take: nothing.</p></div>
+<div class="row">
+<figure><a href="2026-12-16-arrival-wagon/now-z1.png"><img src="2026-12-16-arrival-wagon/now-z1.png" alt="Now, zoom 1"></a><figcaption>zoom 1</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/now-z2.png"><img src="2026-12-16-arrival-wagon/now-z2.png" alt="Now, zoom 2"></a><figcaption>zoom 2</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/now-z3.png"><img src="2026-12-16-arrival-wagon/now-z3.png" alt="Now, zoom 3"></a><figcaption>zoom 3</figcaption></figure>
+</div>
+<div class="row">
+<figure><a href="2026-12-16-arrival-wagon/now-z3-t1.png"><img src="2026-12-16-arrival-wagon/now-z3-t1.png" alt="Now, zoom 3, camera turned once"></a><figcaption>zoom 3, camera turned once</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/now-z3-t2.png"><img src="2026-12-16-arrival-wagon/now-z3-t2.png" alt="Now, zoom 3, camera turned twice"></a><figcaption>zoom 3, camera turned twice</figcaption></figure>
+</div>
+<h2>A · round wheels</h2>
+<div class="prose"><p>Now's wagon with each wheel a solid plank wheel drawn in its own plane, the wagon's side, as a circle is seen in the iso view, with an iron tyre and a pixel of its far edge showing.</p><p class="meta">What it would take: one helper in the workshop art; the wheels only.</p></div>
+<div class="row">
+<figure><a href="2026-12-16-arrival-wagon/A-z1.png"><img src="2026-12-16-arrival-wagon/A-z1.png" alt="A · round wheels, zoom 1"></a><figcaption>zoom 1</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/A-z2.png"><img src="2026-12-16-arrival-wagon/A-z2.png" alt="A · round wheels, zoom 2"></a><figcaption>zoom 2</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/A-z3.png"><img src="2026-12-16-arrival-wagon/A-z3.png" alt="A · round wheels, zoom 3"></a><figcaption>zoom 3</figcaption></figure>
+</div>
+<div class="row">
+<figure><a href="2026-12-16-arrival-wagon/A-z3-t1.png"><img src="2026-12-16-arrival-wagon/A-z3-t1.png" alt="A · round wheels, zoom 3, camera turned once"></a><figcaption>zoom 3, camera turned once</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/A-z3-t2.png"><img src="2026-12-16-arrival-wagon/A-z3-t2.png" alt="A · round wheels, zoom 3, camera turned twice"></a><figcaption>zoom 3, camera turned twice</figcaption></figure>
+</div>
+<h2>B · spoked wheels, linen hood</h2>
+<div class="prose"><p>Now's body and hood, but the hood in its own linen (not tinted by the wood) and bigger spoked wheels with iron tyres, small at the front and large at the back, and a drawbar.</p><p class="meta">What it would take: A's wheel helper with spokes; the hood drawn in the frame's accent layer (workshop art has only a glow layer now: a small change).</p></div>
+<div class="row">
+<figure><a href="2026-12-16-arrival-wagon/B-z1.png"><img src="2026-12-16-arrival-wagon/B-z1.png" alt="B · spoked wheels, linen hood, zoom 1"></a><figcaption>zoom 1</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/B-z2.png"><img src="2026-12-16-arrival-wagon/B-z2.png" alt="B · spoked wheels, linen hood, zoom 2"></a><figcaption>zoom 2</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/B-z3.png"><img src="2026-12-16-arrival-wagon/B-z3.png" alt="B · spoked wheels, linen hood, zoom 3"></a><figcaption>zoom 3</figcaption></figure>
+</div>
+<div class="row">
+<figure><a href="2026-12-16-arrival-wagon/B-z3-t1.png"><img src="2026-12-16-arrival-wagon/B-z3-t1.png" alt="B · spoked wheels, linen hood, zoom 3, camera turned once"></a><figcaption>zoom 3, camera turned once</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/B-z3-t2.png"><img src="2026-12-16-arrival-wagon/B-z3-t2.png" alt="B · spoked wheels, linen hood, zoom 3, camera turned twice"></a><figcaption>zoom 3, camera turned twice</figcaption></figure>
+</div>
+<h2>C · covered wagon</h2>
+<div class="prose"><p>A covered wagon: a bowed linen hood over hoops, open at the front (a dark mouth), a bed with side boards, a driver's seat, spoked wheels (big at the back), a drawbar, a sack and a barrel beside it.</p><p class="meta">What it would take: as B, plus a new layout for the wagon.</p></div>
+<div class="row">
+<figure><a href="2026-12-16-arrival-wagon/C-z1.png"><img src="2026-12-16-arrival-wagon/C-z1.png" alt="C · covered wagon, zoom 1"></a><figcaption>zoom 1</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/C-z2.png"><img src="2026-12-16-arrival-wagon/C-z2.png" alt="C · covered wagon, zoom 2"></a><figcaption>zoom 2</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/C-z3.png"><img src="2026-12-16-arrival-wagon/C-z3.png" alt="C · covered wagon, zoom 3"></a><figcaption>zoom 3</figcaption></figure>
+</div>
+<div class="row">
+<figure><a href="2026-12-16-arrival-wagon/C-z3-t1.png"><img src="2026-12-16-arrival-wagon/C-z3-t1.png" alt="C · covered wagon, zoom 3, camera turned once"></a><figcaption>zoom 3, camera turned once</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/C-z3-t2.png"><img src="2026-12-16-arrival-wagon/C-z3-t2.png" alt="C · covered wagon, zoom 3, camera turned twice"></a><figcaption>zoom 3, camera turned twice</figcaption></figure>
+</div>
+<h2>D · open cart</h2>
+<div class="prose"><p>A two-wheeled cart: two big spoked wheels at the middle, shafts forward to the ground, a prop under the back, loaded with barrels and crates under a tied green tarp.</p><p class="meta">What it would take: as B, plus a new layout; a cart reads less as a place to sleep.</p></div>
+<div class="row">
+<figure><a href="2026-12-16-arrival-wagon/D-z1.png"><img src="2026-12-16-arrival-wagon/D-z1.png" alt="D · open cart, zoom 1"></a><figcaption>zoom 1</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/D-z2.png"><img src="2026-12-16-arrival-wagon/D-z2.png" alt="D · open cart, zoom 2"></a><figcaption>zoom 2</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/D-z3.png"><img src="2026-12-16-arrival-wagon/D-z3.png" alt="D · open cart, zoom 3"></a><figcaption>zoom 3</figcaption></figure>
+</div>
+<div class="row">
+<figure><a href="2026-12-16-arrival-wagon/D-z3-t1.png"><img src="2026-12-16-arrival-wagon/D-z3-t1.png" alt="D · open cart, zoom 3, camera turned once"></a><figcaption>zoom 3, camera turned once</figcaption></figure>
+<figure><a href="2026-12-16-arrival-wagon/D-z3-t2.png"><img src="2026-12-16-arrival-wagon/D-z3-t2.png" alt="D · open cart, zoom 3, camera turned twice"></a><figcaption>zoom 3, camera turned twice</figcaption></figure>
+</div>
+<h2>Notes</h2>
+<div class="prose"><ul>
+<li>The wheel in A to D is drawn through the view's own projection: each pixel is mapped back to the wagon's side, and only the pixels inside the circle are kept. So it leans with the wagon at every camera turn, and is mirrored with it.</li>
+<li>A is the smallest change. B and C also need the workshop art to draw cloth in its own colour. The rest of the game already does this for furniture, and the workshops do it for their fires.</li>
+<li>D is a cart, not a wagon: the founders sleep in the wagon for the first nights, and an open cart says that less.</li>
+<li>Suggested: C, a covered wagon with round spoked wheels, reads at once as the settlers' wagon at every zoom; B if the shape should stay close to now.</li>
+</ul></div>
+</main>
+</body>
+</html>

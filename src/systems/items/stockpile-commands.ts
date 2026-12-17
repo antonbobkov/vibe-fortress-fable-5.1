@@ -91,7 +91,11 @@ export function applySetStockpileFilter(host: StockpileCommandHost, cmd: Command
   if (typeof filter === 'string') return reject(filter);
   const store = host.store;
   const explicit = store.explicitPriority.includes(id);
-  store.write(id, explicit ? { filter } : { filter, priority: store.defaultPriority(filter) });
+  const sp = store.stockpile(id);
+  // Barrel wants that follow the default for the old filter follow it to the new one (13 § Stockpiles).
+  const tiles = store.tilesOf(id).length;
+  const barrels = sp !== undefined && sp.containersWanted.barrel === store.defaultBarrels(sp.filter, tiles) ? { containersWanted: { ...sp.containersWanted, barrel: store.defaultBarrels(filter, tiles) } } : {};
+  store.write(id, explicit ? { filter, ...barrels } : { filter, priority: store.defaultPriority(filter), ...barrels });
   host.changed(id);
   return OK;
 }

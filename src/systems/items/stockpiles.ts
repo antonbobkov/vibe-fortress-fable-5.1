@@ -376,13 +376,21 @@ export class StockpileStore {
     return true;
   }
 
-  /** Re-read a stockpile's tiles from its zone (created or resized). */
+  /**
+   * Re-read a stockpile's tiles from its zone (created or resized). Barrel wants that follow the
+   * default (`defaultBarrels`) for the tiles it had keep following it for the tiles it has now.
+   */
   syncTiles(id: EntityId): void {
     const old: TileIndex[] = [];
     for (const t of Array.from(this.tiles.keys())) if (this.tiles.get(t) === id) { this.tiles.delete(t); old.push(t); }
     const zone = this.zoneView(id);
     if (zone !== undefined) for (const t of zone.tiles) this.tiles.set(t, id);
     this.clearCompostCounts(old.filter((t) => this.tiles.get(t) !== id));
+    const sp = this.stockpile(id);
+    if (sp === undefined || zone === undefined || this.isCompost(id)) return;
+    const was = this.defaultBarrels(sp.filter, old.length);
+    const now = this.defaultBarrels(sp.filter, zone.tiles.length);
+    if (sp.containersWanted.barrel === was && now !== was) this.write(id, { containersWanted: { ...sp.containersWanted, barrel: now } });
   }
 
   /** 13 § The compost heap: an item on a tile no heap covers any more loses its count. */
@@ -418,6 +426,15 @@ export class StockpileStore {
 
   stockpileAt(i: TileIndex): EntityId {
     return this.tiles.get(i) ?? 0;
+  }
+
+  /**
+   * The barrels a stockpile wants by default (13 § Stockpiles): one a tile while its filter selects only
+   * food and drink, else none. Wants equal to it follow it when the filter or the tiles change.
+   */
+  defaultBarrels(filter: StockpileFilter, tiles: number): number {
+    const cats = filter.categories;
+    return cats.length > 0 && cats.every((c) => categoryUnder(c, 'food') || categoryUnder(c, 'drink')) ? tiles : 0;
   }
 
   /** A filter that selects food only gets `HAUL_PRIORITY_FOOD` by default (13 § Stockpiles). */
@@ -841,6 +858,16 @@ export class StockpileStore {
    * which is drunk only from a barrel, never lies loose, and goods inside an item container (a bag's seed) leave it only
    * for another container. A hospital keeps its supplies in its chests (`findSlot`).
    */
+  /**
+   * A wait for a wanted barrel that none is on its way to fill (13 § Stockpiles, Barrels by default): the tick asks for
+   * the wanted containers before it looks at the goods, so there is no free barrel to bring, or no empty tile to set
+   * one on. Goods that may lie loose do not wait for it (a Food stockpile that wants a barrel a tile, in a fortress
+   * with no barrel yet). A wanted bag or bin, which only the player sets, is waited for as before.
+   */
+  waitsInVain(slot: Slot | ContainerNeeded, scan: ContainerScan): boolean {
+    return 'needContainer' in slot && slot.needContainer === 'barrel' && scan.present === scan.lying;
+  }
+
   mayLieLoose(itemId: EntityId): boolean {
     const it = this.core.get(itemId);
     if (it === undefined || this.core.host.facts.row(it.type).category.startsWith('drink')) return false;
@@ -870,7 +897,7 @@ export class StockpileStore {
         memo?.containers.set(cls, scan);
       }
       const slot = this.slotInContainerScan(spId, itemId, cls, scan);
-      if (slot !== null || this.isHospital(spId) || !this.mayLieLoose(itemId)) return slot;
+      if ((slot !== null && !this.waitsInVain(slot, scan)) || this.isHospital(spId) || !this.mayLieLoose(itemId)) return slot;
     }
     const t = memo?.empty ?? this.emptyTile(spId);
     if (memo !== undefined) memo.empty = t;

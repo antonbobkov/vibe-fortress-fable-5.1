@@ -1264,21 +1264,13 @@ const ROWS: Readonly<Record<string, Row>> = {
     head: 6,
     scale: 1.3,
     draw: (k) => {
-      k.add(
-        pSlab(
-          [
-            [0.0, -0.06],
-            [0.22, -0.14],
-            [0.25, -0.08],
-            [0.04, 0.0],
-          ],
-          0,
-          0.015,
-        ),
-        L,
-      );
-      const q = k.at(-0.04, -0.04, 0, 45).part();
-      q.add(pRod(-0.07, 0.07, 0, 0.08, 0.08), (p) => (p.x > 0.064 ? (Math.floor(len2(p.y, p.z - 0.08) * 75) % 2 === 0 ? D : W) : Math.abs(p.x) < 0.012 ? L : W));
+      // A ribbon of linen folded back and forth in three layers, each a little short of the one under
+      // it, the folds' edges pale and the faces a step darker, so the layers stand apart: soft folded
+      // cloth, with no tube or bend to read as a pipe or a hook.
+      const layer = (_p: V3, n: V3): Rgb => (n.z > 0.9 ? L : W);
+      k.add(pBox(0, 0, 0, 0.32, 0.15, 0.024, 0.01), layer);
+      k.at(-0.03, 0, 0.024).part().add(pBox(0, 0, 0, 0.27, 0.15, 0.024, 0.01), layer);
+      k.at(-0.06, 0, 0.048).part().add(pBox(0, 0, 0, 0.21, 0.15, 0.024, 0.01), layer);
     },
   },
   brightleaf: {

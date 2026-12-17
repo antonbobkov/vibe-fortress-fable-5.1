@@ -114,10 +114,12 @@ describe('T-1309 the atlas build, cheaper with the same pixels', () => {
     }
   });
 
-  it("a workshop piece's relit mirror, replayed after the piece, is the mirror drawn afresh", () => {
-    const def = SPRITES.get('building:forge') as SpriteDef;
+  // The forge (glowing fire), and the arrival cart, whose tarp is cloth in the accent layer.
+  it.each(['building:forge', 'building:wagon'])("a workshop piece's relit mirror, replayed after the piece, is the mirror drawn afresh: %s", (key) => {
+    const def = SPRITES.get(key) as SpriteDef;
     const keys = Object.keys(def.frames).sort();
     let compared = 0;
+    let accent = false;
     for (const facing of [0, 3]) {
       for (const anim of keys) {
         for (let frame = 0; frame < (def.frames[anim] as number); frame += 1) {
@@ -137,11 +139,13 @@ describe('T-1309 the atlas build, cheaper with the same pixels', () => {
             const b = fresh.layer(paint);
             expect(a === null).toBe(b === null);
             if (a !== null && b !== null) expect(Buffer.from(a.data).equals(Buffer.from(b.data))).toBe(true);
+            if (paint === 'accent' && a !== null && a.data.some((v, i) => i % 4 === 3 && v > 0)) accent = true;
           }
           compared += 1;
         }
       }
     }
-    expect(compared).toBeGreaterThan(18);
+    expect(compared).toBeGreaterThan(key === 'building:forge' ? 18 : 1);
+    if (key === 'building:wagon') expect(accent).toBe(true);
   });
 });

@@ -37,6 +37,8 @@ describe('T-361 drink in a barrel off any stockpile reaches a drink stockpile', 
     const w = new TestWorld({ seed: 't361-free', world: 'flat-test', embark: 'default' });
     const sp = w.zone('stockpile', rect(w, 50, 20, Z, 2, 2));
     apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter: 'drink' });
+    // Free tiles: it wants no barrels of its own (a drink stockpile wants one a tile by default).
+    apply(w, { type: 'SetStockpileContainers', zoneId: sp, wants: { barrel: 0 } });
     const { barrel, ale } = fullBarrel(w, w.index(44, 14, Z));
     w.until(() => items(w).stockpileAt(items(w).tileOf(barrel)) === sp, 2500);
     expect(items(w).containerOf(ale)).toBe(barrel);
@@ -61,6 +63,7 @@ describe('T-361 drink in a barrel off any stockpile reaches a drink stockpile', 
     // A drink stockpile with a free tile appears while the stack has its job.
     const free = w.zone('stockpile', rect(w, 50, 24, Z, 2, 2));
     apply(w, { type: 'SetStockpileFilter', zoneId: free, filter: 'drink' });
+    apply(w, { type: 'SetStockpileContainers', zoneId: free, wants: { barrel: 0 } });
     let barrelHauled = false;
     w.until(() => {
       if (jobs().byKey(haulKey(barrel)) !== undefined && jobs().byKey(haulKey(ale)) !== undefined) barrelHauled = true;

@@ -1,5 +1,7 @@
 # T-1279 — Higher ground lies over the surface as a murky dark veil
 
+**Closed:** 2026-12-16, in 51b053f4a.
+
 **Source:** play-test 21 (`reports/audits/2026-12-16-playtest-21.md`, finding 1) · **Size:** S · **Needs:** mock-ups, then a look decision (owner or orchestrator) · **Status:** open
 
 ## Why
@@ -33,3 +35,7 @@ Goldens of a hill over the cut, if a change is picked.
 ## Owner's call
 
 2026-12-16: the owner asked for the hill ghost to go: "it should just show the inside like before". This settles it with no ghost, which none of the options above offered. The work goes with the owner's hill-ghost task on branch t-owner-1216, which closes this file.
+
+## Decision
+
+Settled by the owner's "show the inside like before" (2026-12-16): the ghost is removed and a hill over the view shows its inside, as the cut shows all rock (T-NEW owner-hill-ghost-off, `docs/work/T-1290-owner-hill-ghost-off.md`). No mock-ups needed.

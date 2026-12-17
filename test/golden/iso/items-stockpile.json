@@ -288,6 +288,23 @@
             5,
             3
           ]
+        },
+        {
+          "item": "bandage",
+          "material": "flax_cloth",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "item": "bandage",
+          "material": "flax_cloth",
+          "at": [
+            9,
+            3
+          ],
+          "count": 8
         }
       ],
       "views": [
@@ -301,7 +318,7 @@
           "zoom": 3,
           "w": 640,
           "h": 480,
-          "hash": "879beb08ee8f23d2f0ba044e6802c71a8b875857e25d4674f7fee9773dd1b2ee"
+          "hash": "1262003257ca48c6111fceff64ca3018817745651d4195af8c5669e3e2c289c4"
         },
         {
           "centre": [
@@ -313,7 +330,7 @@
           "zoom": 3,
           "w": 640,
           "h": 480,
-          "hash": "de94b0ffb157b3fcffda837acf4d75b187cf493d50fb9cc69d7910059f2e6d67"
+          "hash": "adfe5a1bb11f6b354f6458906b8b5311cd673daea10c0f25601a0b0ff37e17b2"
         }
       ]
     },
