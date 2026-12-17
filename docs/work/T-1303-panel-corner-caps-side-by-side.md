@@ -28,3 +28,7 @@ A `ui` test that the two caps do not share columns in graphics mode at 1920 × 1
 ## Decision
 
 **A.** In graphics mode, while a panel lies over the map, the stock bar's Stocks key ends a cell left of the panel's `[x]` close key (on the row under it), so the two caps stand side by side and never share a column. Only the key's cells move: the bar, its hit region, the panel and the map do not. Glyph mode is unchanged (the panel stands beside the map). Spec: 24 § Fortress screen layout; `ui-screens/fortress-screen.md`.
+
+## Progress
+
+Done on branch `t-look-4`: the decision built, its spec text written, a test that fails without it; screenshots before and after in `out/t-look-4-shots/` (not in git).

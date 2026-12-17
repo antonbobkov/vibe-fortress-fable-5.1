@@ -30,3 +30,7 @@ A look change: show mock-ups first. Options seen so far:
 ## Decision
 
 **D.** The cells beyond the map's east and south edges are the world's edge: a `│` (east) and `─` (south) rule in `panel_border`, meeting at `┘`, and a `░` hatch in the new palette colour `world_edge` (#1C2228) past them, on black; north of the map (under the stock bar) stays the black void. The camera's clamp is unchanged, so T-1130, T-1204, T-1209, T-1249, T-1193 and the `fortress_wide` golden are untouched. Spec: 23 § Viewport and camera; `algorithms/compositor.md`; `glyphs-and-colors.md` (`world_edge`).
+
+## Progress
+
+Done on branch `t-look-4`: the decision built, its spec text written, a test that fails without it; screenshots before and after in `out/t-look-4-shots/` (not in git).

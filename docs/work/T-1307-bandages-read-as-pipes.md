@@ -33,3 +33,7 @@ Goldens with bandages, if a change is picked.
 ## Decision
 
 **B.** A bandage is folded linen lying on the floor: three layers, each a little short of the one under it, the folds' edges paler than the faces; no tube and no bend. Its material's colour as before. Spec: 23 § Graphical mode › Items. Golden: `iso/items-stockpile` gains a bandage and a stack of them in its showcase.
+
+## Progress
+
+Done on branch `t-look-4`: the decision built, its spec text written, a test that fails without it; screenshots before and after in `out/t-look-4-shots/` (not in git).
