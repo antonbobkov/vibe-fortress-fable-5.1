@@ -1,0 +1,34 @@
+# T-NEW — Grazers starve every winter, and the warning comes once, late, and with no way out
+
+**Source:** play-test 24 (`reports/audits/2026-12-17-playtest-24.md`, finding 2) · **Size:** M · **Needs:** — · **Status:** open
+
+## Why
+
+08 § Pastures is clear that outdoor grass does not feed a herd in winter: "Move retained grazers to a walkable cave-loam pasture with unsnowed cave moss … before surface feeding stops, or reduce the herd." Animals don't eat stored fodder or food. That is a fine rule. But a player never hears it, and the alerts come too late to act on.
+
+What I saw at Brambleford (temperate, winter −3 to −8 °C):
+
+- **Year 1.** The first word about the herd was "The sheep is starving." on Summer 24, when pasture #1 was already at 3 grass. Nothing came at "hungry" or while the grass ran down. Through winter the goats and sheep showed starving in the Animals panel from Winter 6 to Winter 28 with no further line. The announcement is once per animal per season, as specified.
+- **Year 2.** The same, and a goat and a sheep starved to death on Winter 16. Food stood at 384–500, most of it rotting (see the rot finding).
+- **Year 3.** Pasture #4 ran out on Autumn 13. The alert said "The goat is starving: Pasture #4 feeds 0 of 9 grazers." Pastures #1–#3, which had regrown to 150, 237 and 262 grass, sat empty a few tiles away, and the line did not mention them. Then winter came. Between Autumn 23 and Winter 11, seven sheep and goats starved, one or two at a time. A bandit raid killed two more. The herd went from 11 tame grazers to 2 by Spring 1, Year 4 (`herd-winter-y2.webp` shows the snowed pasture the winter before).
+- No hint ever named winter feeding. The farm's hint did ("Winter comes in 60 days… a cave within two levels freezes"). Nothing in the embark's Animals tab or the pasture panel says that grass stops in winter.
+
+So a player who keeps a herd on the surface loses it every winter. The only warnings are "is starving" lines, the first already half-way to death (`ANIMAL_STARVE_DAYS` 10 at condition 100).
+
+## What to do
+
+- **A hint before winter**, beside the farm's: when a fortress has tame grazers on surface pastures only, about 20 days before winter. "Winter in 20 days: snow covers the grass and it stops growing. Grazers need a cave-moss pasture underground, or butcher some ([n] [S-s])."
+- **An earlier line, per pasture:** when a pasture's grass will last fewer than about 7 days at its grazers' rate, one alert per pasture. "Pasture #4 will be bare in 5 days: 9 grazers, 40 grass. Pasture #2 has 237 grass: [n] [p]." Name the pasture with the most spare grass the herd can reach.
+- **The starving line** names a pasture with spare grass when one exists, in place of or beside "feeds 0 of 9".
+- **Keep the rule.** Animals still don't eat stored food. If the owner wants to decide that, it is a separate question.
+
+## Spec
+
+- `docs/02-systems/08-animals-and-domestication.md` § Pastures (winter feeding), § Player-facing (announcements).
+- `docs/02-systems/24-ui-and-input.md` § Hints (the winter hint), § Announcements.
+- `src/ui/strings.ts` (new strings), `src/content/strings.json`.
+
+## Tests
+
+- An announcement test: a pasture whose grass lasts under 7 days at its herd raises the line once, naming a second pasture with spare grass.
+- A hint test: grazers on surface pastures only, 20 days before winter, give the hint once a year.
