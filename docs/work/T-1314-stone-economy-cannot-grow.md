@@ -41,3 +41,9 @@ Owner decides; options:
 ## Progress
 
 - 2026-12-17: done as decided. Probe `test/perf/t1314_economy_probe.test.ts` (temperate grassland, mixed geology, four years) run before and after on Actions. Tests: `test/unit/trade/t1314-requests-afford.test.ts`, `t640-long-lists` (the cost line), `valuation.test.ts` (the worked example at 18 ☼ a fine figurine).
+- 2026-12-17, the probe (temperate grassland, four years; wealth, then stone crafts made that year and their value, trade given/taken):
+  - three-years-p0-1 before (run 50038962655): year 1 30,801 · 216 crafts 648 ☼ · 8/4; year 2 82,796 · 3,654 ☼ · 2,151/1,865; year 3 93,685 · 13,036 ☼ · 10,307/8,967; year 4 114,759 · 19,063 ☼ · 17,329/15,129.
+  - three-years-p0-1 after (run 50058806413): year 1 30,840 · 270 crafts 1,764 ☼ · 311/262; year 2 88,467 · 7,353 ☼ · 3,756/3,193; year 3 100,039 · 11,943 ☼ · 5,895/5,040; year 4 129,697 · 17,637 ☼ · 9,376/8,181.
+  - three-years-p0-3 before (run 50038948259): year 1 25,481 · 545 ☼ · 8/4; year 2 78,572 · 2,661 ☼ · 2,095/1,818; year 3 94,614 · 11,106 ☼ · 6,924/6,029; year 4 118,772 · 21,120 ☼ · 20,822/18,157.
+  - three-years-p0-3 after (run 50058790085): year 1 22,823 · 1,056 ☼ · 165/137; year 2 63,799 · 5,487 ☼ · 2,254/1,956; year 3 91,099 · 16,530 ☼ · 3,960/3,439; year 4 125,655 · 32,100 ☼ · 12,599/11,012.
+  - The first year's caravans now trade (they took 4 ☼ before, 137–262 ☼ after): a lone crafter's first seasons are worth 144–369 ☼, two to five barrels of drink (66–100 ☼). Later years' trade is lower after because the Wildwood stops coming: the scripted trader offered it a first big lot full of wooden goods and its standing fell to −68/−76 at once, healing 3 a year ([T-NEW wildwood wood offer uncapped](T-NEW-wildwood-wood-offer-uncapped.md)). Mountainhome and Hillfolk standing reached +8 to +10 by year 4 (+5 before).
