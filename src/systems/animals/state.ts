@@ -49,6 +49,8 @@ export interface AnimalsStateV1 {
   announcedProducts: string[];
   starvingSince: [EntityId, number][];
   starvingAnnounced: [EntityId, number][];
+  /** `08` § Pastures and feeding, *Breaking out*: each pasture and the season (year × 4 + season) of its line; omitted when none (older saves too). */
+  brokeOutAnnounced?: [EntityId, number][];
   lastTameThink: [EntityId, number][];
   pendingTrain?: [EntityId, 'war' | 'hunting'][];
   pendingTame?: [EntityId, EntityId][];

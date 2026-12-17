@@ -55,6 +55,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SaplingGrew` / `ShrubRegrown` / `GrassRegrown` | `tile[, species]` / `tiles[]` | 07 | 23 |
 | `AnimalSpawned` / `AnimalBorn` / `AnimalLeft` | `id, species` | 08 | 09, 18 (counts), ui |
 | `AnimalStarving` | `id` | 08 | ui |
+| `PastureBrokenOut` | `zoneId, species` | 08 (a grazer has left its bare pasture to graze; once per pasture per season) | ui |
 | `GrassGrazed` | `tile` | 08 | 07 |
 | `ShrubGrazed` | `tile` | 08 | 07 |
 | `ProductReady` | `id, product` | 08 | ui (first only) |

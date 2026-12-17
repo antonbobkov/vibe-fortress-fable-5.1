@@ -3155,6 +3155,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.workshop.input_unspecified': 'input',
   // 08 § Player-facing behavior ("The cow is starving", "The cat has adopted Ketil Ironvein").
   'announce.animal_starving': '{animal} is starving.',
+  'announce.pasture_broken_out': 'The {animals} broke out of {pasture} to find grass.',
   'announce.animal_starving.pasture': '{animal} is starving: {pasture} feeds {fed} of {n|grazer|grazers}.',
   'announce.animal_starving.spare': '{animal} is starving. {spare} has {grass} grass: [n] [p].',
   'announce.animal_starving.pasture_spare': '{animal} is starving: {pasture} feeds {fed} of {n|grazer|grazers}. {spare} has {grass} grass: [n] [p].',

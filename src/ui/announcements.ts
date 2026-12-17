@@ -434,6 +434,11 @@ export class AnnouncementLog {
       out['relicItem'] = materialItemName(material, this.registry.table<NamedRow>('items').byId(e['relicType']) ?? { name: '' });
     }
     if (event.type === 'IceMelted') out['place'] = this.icePlace(readers, (e['tiles'] as readonly TileIndex[] | undefined) ?? []);
+    // 08 § Pastures and feeding, *Breaking out*: the grazers by their plural, and the pasture they left.
+    if (event.type === 'PastureBrokenOut') {
+      out['pasture'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.pasture');
+      out['animals'] = speciesPlural(this.registry.table<NamedRow & { plural?: string }>('creatures').byIndex(Number(e['species'] ?? 0)));
+    }
     if (event.type === 'PlotNeedsSeeds') out['plot'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.farm_plot');
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
