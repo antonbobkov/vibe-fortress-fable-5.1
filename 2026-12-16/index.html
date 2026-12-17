@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 16</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 16 Dec</h1>
+<p class="sub">A day of play-tests and fixes. Six play-tests went into new corners of the game: a year-3 hall of 72, the magma sea, a frozen tundra start, the people side of a hall, and a graphics look audit. Their findings were fixed the same day. Frames stay at 16.7 ms everywhere measured, and two slow panels and slow glyph snow are now fast too.</p>
+
+<h2>New today</h2>
+<ul>
+<li><b>The map stays still.</b> Tall panels (Military, hospital, workshops) lie over the map and scroll. The map never slides sideways.</li>
+<li><b>Orders shows a page.</b> 18–23 one-row orders at 1080p, up from 5, with standing orders folded.</li>
+<li><b>Four Benches is complete.</b> Studies are balanced over three years: 7 workshops known by the end of year 1, 12 by year 3.</li>
+<li><b>Hunting means meat.</b> A big kill is butchered where it falls, and an escaped animal says so. Wild yak and reindeer herds can be hunted. Tundra animals no longer freeze on their own tundra.</li>
+<li><b>Caverns live again.</b> Cavern monsters had stood still for weeks. Now they wander their caves, and a dig they block reopens when they move off.</li>
+<li><b>Friends mean something.</b> Each dwarf has up to five close friends, ties fade without talk, and grief follows closeness. One miner had 67 friends. Now she has 5 friends and 54 acquaintances.</li>
+<li><b>Safer digging, clearer burials.</b> A channel's digger steps up its ramp instead of falling five levels. The burial alert names what holds it back: a full tomb, or a body no one can reach.</li>
+<li><b>Clearer warnings.</b> Several messages now say what is really wrong:
+  <ul>
+  <li>A magma workshop's ghost turns red before a refused click.</li>
+  <li>A brew order eating the last food is named.</li>
+  <li>Mood names the alert and the stench.</li>
+  <li>Weather words match the temperature.</li>
+  <li>Pets and burials are named in the log.</li>
+  <li>Continue loads the save written last.</li>
+  </ul></li>
+<li><b>Faster.</b> Orders and Jobs went from 33 ms to 16.7 ms a frame in a big hall. Glyph mode on a snowy surface did the same.</li>
+</ul>
+
+<h2>Clips</h2>
+<div class="grid">
+<figure><img src="study-trials-at-mason-work-out-craftsdwarfs-workshop.png" alt="A mason works out the craftsdwarf's workshop"><figcaption>A mason studies the craftsdwarf's workshop at her bench (Four Benches).</figcaption></figure>
+<figure><img src="tall-workshop-panel-scrolls-over-still-map.png" alt="A tall workshop panel scrolls over a still map"><figcaption>A tall workshop panel scrolls over the map, and the map stays put.</figcaption></figure>
+<figure><img src="fight-hexer-raid-meets-warded-squad.png" alt="A Gloam hexer raid meets a warded squad"><figcaption>A Gloam hexer raid meets a warded squad (play-test 16).</figcaption></figure>
+<figure><img src="lightning-sets-brambles-alight.png" alt="Lightning sets brambles alight"><figcaption>Lightning sets brambles alight. Storm fires burn out fast.</figcaption></figure>
+<figure><img src="busy-fortress-morning-zoom1.png" alt="A busy fortress morning"><figcaption>A busy morning in a year-3 hall of 72, zoom 1.</figcaption></figure>
+</div>
+<div class="grid">
+<figure><img src="close-friends-look.png" alt="Look panel with five close friends"><figcaption>Look now names five close friends and counts the rest.</figcaption></figure>
+<figure><img src="full-tomb-alert.png" alt="Full tomb alert"><figcaption>"Tomb #1 is full. Zone another tomb."</figcaption></figure>
+<figure><img src="magma-ghost-red.png" alt="Red magma workshop ghost"><figcaption>The magma workshop ghost turns red, and the menu says which stones are magma-safe.</figcaption></figure>
+</div>
+
+<h2>Your points, in progress</h2>
+<ul>
+<li>The hill ghost over cut hills goes, and the cut shows the inside as before.</li>
+<li>Food and drink stockpiles want one barrel per tile by default.</li>
+<li>The minimap hides while a workshop's details are open, and locked entries go to the bottom.</li>
+<li><span class="tag ask">pick</span>The arrival wagon: mock-ups A–D were sent. The agent suggests C, the covered wagon.</li>
+<li><span class="tag ask">decide</span>Fire flicker, on or off: the mock-up was sent again.</li>
+</ul>
+
+<h2>Fun and odd</h2>
+<ul>
+<li><span class="tag keep">keep</span>Sowing from the bag: the first farmer to claim a plot takes the whole seed bag, and the next farmer sows from it.</li>
+<li><span class="tag keep">keep</span>A cook locked in her room "Had a good cry." She starved, and an ambush came in the same hour.</li>
+<li><span class="tag keep">keep</span>The tundra's restless dead rise every autumn night and fall to dust at dawn.</li>
+<li><span class="tag keep">keep</span>A cave farm beside the magma sea, where every crop is "too hot".</li>
+<li><span class="tag keep">keep</span>The Thane's bones lie in the lake the well drinks from. The story stays; the fall that put her there is fixed.</li>
+<li><span class="tag fix">fixed</span>A "heatwave" at 18 °C on the tundra.</li>
+<li><span class="tag ask">decide</span>The Thane's whims are often already met when drawn ("33 of 1 in stock").</li>
+<li><span class="tag ask">decide</span>One seed per planting job, instead of the whole bag (T-1257).</li>
+</ul>
+
+<h2>Next</h2>
+<ul>
+<li>Play-test 21's look findings: panel text spacing, stepped hearth light, grass that stays green all year, brambles that read as spiders, clothes on the floor that read as ghosts, engraved walls, and dull iron bars.</li>
+<li>Play-test 20, defending a hall properly, is still running.</li>
+</ul>
+</main>
+</body>
+</html>
