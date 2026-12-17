@@ -2203,8 +2203,7 @@ export class FortressScreen implements Screen {
     this.stocks.filter.focused = false;
     this.logView.filter.focused = false;
     if (!this.lookFromLog) this.clearLogFilter();
-    this.civilizations.filter.value = '';
-    this.civilizations.filter.focused = false;
+    this.civilizations.closeEditor();
   }
 
   /** The Units filter field: it types every printable key, `Space` included, before any command key. */
@@ -3213,6 +3212,8 @@ export class FortressScreen implements Screen {
     if (this.animals.capEditor !== null) { this.animals.capEditor = null; return; }
     if (this.animals.name.focused) { this.animals.name.focused = false; return; }
     if (this.animals.trainChoice !== null) { this.animals.trainChoice = null; return; }
+    // The Civilizations requests editor closes alone; the panel stays open.
+    if (this.ui.panel === 'civilizations' && this.ui.sidebar && this.civilizations.choosingRequest) { this.civilizations.closeEditor(); return; }
     // The erase tool: its box first, then the tool.
     if (this.erasing) {
       if (this.eraseFrom !== null || this.selection !== null) { this.eraseFrom = null; this.selection = null; } else this.disarmErase();

@@ -178,6 +178,17 @@ class Skips {
 }
 
 /**
+ * 24 § Input model: the designations a dig box keeps rather than replace, as a skip reason (a
+ * planned stair, ramp or channel digs its tile too); null for any other.
+ */
+function keptUnderDig(d: Designation): string | null {
+  if (d === Designation.StairsUp || d === Designation.StairsDown || d === Designation.StairsUpDown) return 'ui.status.skip.planned_stairs';
+  if (d === Designation.Ramp) return 'ui.status.skip.planned_ramp';
+  if (d === Designation.Channel) return 'ui.status.skip.planned_channel';
+  return null;
+}
+
+/**
  * Why a discovered tile could not take a designation: its kind, or for stairs "already open" and
  * "built stairs". 03 carves no constructed wall: for dig, stairs and ramps it reads "built wall".
  * 03 cuts no stairs and no channel under a building: for those a constructed floor (or stair)
@@ -597,7 +608,11 @@ export class DesignateTool {
     }
     const tiles: TileIndex[] = [];
     for (const i of boxTiles(map, a, b)) {
-      if (!discovered(i) || ctx.precondition(i, designation)) tiles.push(i);
+      // A dig box keeps the stairs, ramps and channels planned in it: they dig their tiles too, and
+      // plain dig in their place would cut the levels below off.
+      const kept = designation === Designation.Dig ? keptUnderDig(map.designationAt(i)) : null;
+      if (kept !== null) skips.add(kept);
+      else if (!discovered(i) || ctx.precondition(i, designation)) tiles.push(i);
       else skips.add(skipReason(map, i, designation));
     }
     const commands: Command[] = tiles.length === 0 ? [] : [{ type: 'Designate', tiles, kind: kind.id, priority: this.priority }];

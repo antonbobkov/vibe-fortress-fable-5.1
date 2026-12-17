@@ -170,6 +170,13 @@ export class CivilizationsPanel {
     this.filter.focused = false;
   }
 
+  /** Closes the requests editor and ends its filter: `Esc` in it, and the panel's closing (`panels.md` § Civilizations). */
+  closeEditor(): void {
+    this.choosingRequest = false;
+    this.filter.value = '';
+    this.filter.focused = false;
+  }
+
   /** The editor's filter field takes the keys while it has focus; each change to its text chooses the first match. */
   filterKey(press: KeyPress): boolean {
     if (!this.choosingRequest) return false;
@@ -213,6 +220,13 @@ export class CivilizationsPanel {
         return true;
       }
       if (k === 'Esc' || k === 'Escape') { this.choosingRequest = false; return true; }
+      // `d` and `t` keep the panel's meaning in the editor: it closes, and the depot or the trade opens.
+      if (letter === 'd' || letter === 't') {
+        this.closeEditor();
+        if (letter === 'd') ctx.openPanel('depot');
+        else openTrade();
+        return true;
+      }
       if (k === 'Enter') {
         const request = this.candidateRequest(ctx);
         const entries = mergedRequests(this.trade(ctx).requests(this.civ()));

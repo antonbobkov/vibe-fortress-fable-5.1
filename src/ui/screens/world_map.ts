@@ -90,6 +90,14 @@ export type PanelTone = 'key' | 'text' | 'dim' | 'alert';
 /** One line of the region panel: words in a tone, or a rating with its bar. */
 export type PanelLine = { readonly text: string; readonly fg: PanelTone } | { readonly rating: string; readonly value: number };
 
+/** A row of the filter panel; `range` marks a rating bound, stepped by its `[-]` and `[+]`. */
+export interface FilterRow {
+  readonly text: string;
+  readonly toggle: () => void;
+  readonly adjust: (d: number) => void;
+  readonly range?: true;
+}
+
 /** The filter panel's state; everything open by default. */
 export interface FilterState {
   excludedBiomes: string[];
@@ -542,11 +550,14 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     else button(surface, panel.col + 1, row, 'Enter', s.get('ui.worldmap.embark'), () => this.embark());
   }
 
-  /** The filter panel's rows: biome toggles, rating bounds, river and volcano, traits. */
-  filterRows(): { text: string; toggle: () => void; adjust: (d: number) => void }[] {
+  /**
+   * The filter panel's rows: biome toggles, rating bounds, river and volcano, traits. A rating bound
+   * is a range row (`range`): a click on its `[-]` or `[+]` steps it, a click elsewhere selects it.
+   */
+  filterRows(): FilterRow[] {
     const s = this.strings;
     const f = this.filter;
-    const rows: { text: string; toggle: () => void; adjust: (d: number) => void }[] = [];
+    const rows: FilterRow[] = [];
     for (const b of this.biomes) {
       const on = !f.excludedBiomes.includes(b.id);
       const toggle = (): void => {
@@ -563,7 +574,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
         if (next[0] > next[1]) return;
         f[key] = next;
       };
-      rows.push({ text: `${name.padEnd(14)} [-] ${range[end]} [+]`, toggle: () => adjust(1), adjust });
+      rows.push({ text: `${name.padEnd(14)} [-] ${range[end]} [+]`, toggle: () => adjust(1), adjust, range: true });
     };
     for (const key of ['wealth', 'peril', 'temper'] as const) {
       bound(key, 0);
@@ -601,13 +612,32 @@ export class WorldMapScreen implements Screen, ScreenPictures {
       this.filterList,
       (index) => {
         this.filterList.selected = index;
-        rows[index]?.toggle();
+        if (rows[index]?.range !== true) rows[index]?.toggle();
       },
     );
+    this.rangeHits(surface, panel.col + 1, panel.row + 2, height, rows);
     if (surface.mode === 'graphics') this.markFilter(surface, panel.col + 1, panel.row + 2, height, rows.length);
     separator(surface, panel.col + 1, panel.row + 2 + height, panel.cols - 2);
     label(surface, panel.col + 1, panel.row + 3 + height, s.get('ui.worldmap.filter_help'));
     button(surface, panel.col + 1, panel.row + 4 + height, 'f', s.get('ui.worldmap.close'), () => this.toggle('filter'));
+  }
+
+  /** A range row's `[-]` and `[+]`: a click steps its bound down or up a point and selects the row. */
+  private rangeHits(surface: Surface, col: number, top: number, height: number, rows: readonly FilterRow[]): void {
+    for (let r = 0; r < height; r += 1) {
+      const index = this.filterList.scroll + r;
+      const row = rows[index];
+      if (row === undefined) break;
+      if (row.range !== true) continue;
+      const minus = row.text.indexOf('[-]');
+      const plus = row.text.lastIndexOf('[+]');
+      const step = (d: number) => (): void => {
+        this.filterList.selected = index;
+        row.adjust(d);
+      };
+      if (minus >= 0) surface.hit({ col: col + minus, row: top + r, cols: 3, rows: 1 }, step(-1));
+      if (plus >= 0) surface.hit({ col: col + plus, row: top + r, cols: 3, rows: 1 }, step(1));
+    }
   }
 
   /**
