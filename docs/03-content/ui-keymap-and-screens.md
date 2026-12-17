@@ -99,6 +99,7 @@ The music key acts on every screen, not only the fortress: a screen that does no
 | `k` | look at the mouse (or map center) |
 | `Enter` | act at the map cursor |
 | `1`–`9` | with a designation or zone tool: set priority |
+| `+` `=` `-` | with the designation tool: step its priority up or down (in place of the game speed, as its `Priority [-] n [+]` row shows) |
 | `r` | with a building tool: rotate |
 | `x` | with a building tool: cycle material |
 | `Delete` | with a selection: cancel designations / remove zone / cancel building |

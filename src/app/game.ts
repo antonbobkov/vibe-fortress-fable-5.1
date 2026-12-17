@@ -1926,7 +1926,7 @@ export class Game {
       if (after.cols !== before.cols || after.rows !== before.rows) {
         // Clamped on the new grid ("the viewport never shows outside the map"); the last frame's layout is the old one's.
         const map = this.host.readers.map;
-        this.ui.camX = clampCam(centre.x - Math.floor(after.cols / 2), after.cols, map.w);
+        this.ui.camX = clampCam(centre.x - Math.floor(after.cols / 2), after.cols, map.w, 0, true);
         this.ui.camY = clampCam(centre.y - Math.floor(after.rows / 2), after.rows, map.h, stockBarRect(after) === null ? 0 : 1);
         this.resizeCentre = { ...centre, camX: this.ui.camX, camY: this.ui.camY };
         return;

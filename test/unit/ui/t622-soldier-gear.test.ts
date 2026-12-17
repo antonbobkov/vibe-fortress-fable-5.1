@@ -163,7 +163,7 @@ describe('T-622 the armed line, the stock counts and the dwarf inspector', () =>
     arm(a, spears[0] as EntityId);
     arm(b, spawn('axe'));
     lines = rows(drawMilitary());
-    expect(wrapped(lines, 'Armed').text).toBe(`Armed 2 of 3 · unarmed: ${short(c)} · no spear: ${short(b)}`);
+    expect(wrapped(lines, 'Armed').text).toBe(`Armed 2 of 3 · unarmed: ${short(c)} · not the spear its gear asks for: ${short(b)}`);
     expect(openList('remove')).toEqual(expect.arrayContaining([`${nameOf(a)}  iron spear`, `${nameOf(b)}  iron axe`, `${nameOf(c)}  unarmed`]));
     arm(b, spawn('spear'));
     arm(c, spears[1] as EntityId);

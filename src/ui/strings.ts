@@ -2341,7 +2341,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.armed': 'Armed {n} of {m}',
   'ui.military.armed_wooden': 'Armed {n} of {m} ({k} wooden)',
   'ui.military.unarmed': 'unarmed: {names}',
-  'ui.military.without': 'no {weapon}: {names}',
+  'ui.military.without': 'not the {weapon} its gear asks for: {names}',
   'ui.military.harmless': 'wooden weapon, no harm done: {names}',
   'ui.military.weapon_word': 'weapon',
   'ui.military.ranged_weapon_word': 'ranged weapon',

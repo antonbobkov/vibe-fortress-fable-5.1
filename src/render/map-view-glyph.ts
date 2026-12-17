@@ -49,9 +49,11 @@ export interface GlyphViewSource {
 /**
  * The glyph camera on one axis clamped to a map `extent` wide in a view of `size` cells: from `-before`
  * (the rows a bar over the view's top covers, which the camera may stand north of the map) to the
- * last place that still shows the map's far edge.
+ * last place that still shows the map's far edge. `centred`: a map narrower than the view stands in
+ * its middle (the columns: 23 § Viewport and camera), the void shared on its two sides.
  */
-export function clampCam(cam: number, size: number, extent: number, before = 0): number {
+export function clampCam(cam: number, size: number, extent: number, before = 0, centred = false): number {
+  if (centred && extent < size) return -Math.floor((size - extent) / 2);
   const lo = 0 - before;
   return Math.max(lo, Math.min(Math.max(lo, extent - size), cam));
 }
@@ -61,12 +63,12 @@ export function clampCam(cam: number, size: number, extent: number, before = 0):
  * inside the middle half of a view of `size` cells, clamped to a map `extent` wide (`before`: as
  * {@link clampCam}).
  */
-export function followBox(pos: number, cam: number, size: number, extent: number, before = 0): number {
+export function followBox(pos: number, cam: number, size: number, extent: number, before = 0, centred = false): number {
   const margin = Math.floor(size / 4);
   const lo = cam + margin;
   const hi = cam + size - 1 - margin;
   const moved = pos < lo ? cam - (lo - pos) : pos > hi ? cam + (pos - hi) : cam;
-  return clampCam(moved, size, extent, before);
+  return clampCam(moved, size, extent, before, centred);
 }
 
 export class GlyphMapView implements MapView {
@@ -165,7 +167,7 @@ export class GlyphMapView implements MapView {
     const cam = this.source.cam;
     const size = this.source.size();
     if (size !== null) {
-      cam.camX = followBox(p.x, cam.camX, r.cols, size.w);
+      cam.camX = followBox(p.x, cam.camX, r.cols, size.w, 0, true);
       cam.camY = followBox(p.y, cam.camY, r.rows, size.h, this.coveredTop());
     }
     cam.z = p.z;
@@ -191,7 +193,7 @@ export class GlyphMapView implements MapView {
     if (size === null) return;
     const r = this.source.rect();
     const cam = this.source.cam;
-    cam.camX = clampCam(cam.camX, r.cols, size.w);
+    cam.camX = clampCam(cam.camX, r.cols, size.w, 0, true);
     cam.camY = clampCam(cam.camY, r.rows, size.h, this.coveredTop());
   }
 
