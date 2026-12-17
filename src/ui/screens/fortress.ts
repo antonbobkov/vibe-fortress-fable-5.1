@@ -16,7 +16,7 @@ import { LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
 import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
-import type { ReaderSet } from '@core/readers';
+import type { MapReader, ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EventType } from '@core/event-types';
 import type { AnnouncementSpec, PanelSpec } from '@core/system';
@@ -262,6 +262,28 @@ export interface FortressHost {
 
 /** 24 § Input model: the skip reason of a shrub a gather box leaves out because no dwarf can reach it. */
 const OUT_OF_REACH = 'ui.status.skip.out_of_reach';
+
+/**
+ * T-1325: the level of the ground seen down an open tile: the first tile below it, within
+ * `LEVELS_VISIBLE_BELOW`, that is not open air, when it is ground to stand on (a floor, a plant's or
+ * a boulder's ground, a ramp or stairs) and not a block; null for any other tile or column, a
+ * column with liquid in it among them.
+ */
+export function groundBelow(map: MapReader, tile: TileIndex): number | null {
+  if (map.kindAt(tile) !== TileKind.Open || (map.flagsAt(tile) & TileFlag.Discovered) === 0 || map.fluidLevelAt(tile) > 0) return null;
+  const { x, y, z } = map.unpack(tile);
+  for (let k = z - 1; k >= Math.max(0, z - LEVELS_VISIBLE_BELOW); k -= 1) {
+    const i = map.index(x, y, k);
+    if ((map.flagsAt(i) & TileFlag.Discovered) === 0) return null;
+    const kind = map.kindAt(i);
+    if (kind === TileKind.Open) {
+      if (map.fluidLevelAt(i) > 0) return null;
+      continue;
+    }
+    return kind === TileKind.Wall || kind === TileKind.Fortification ? null : k;
+  }
+  return null;
+}
 
 export class FortressScreen implements Screen {
   readonly id = 'fortress' as const;
@@ -1866,7 +1888,28 @@ export class FortressScreen implements Screen {
     if (tile === null) return '';
     const summary = tileContents(this.host.readers, this.host.registry, this.strings, tile);
     const below = this.hoverBelow();
-    return below === null ? summary : this.strings.get('ui.status.levels_below', { summary, n: this.ui.z - below.z });
+    if (below !== null) return this.strings.get('ui.status.levels_below', { summary, n: this.ui.z - below.z });
+    const ground = groundBelow(this.host.readers.map, tile);
+    if (ground === null || this.host.readers.entities.at(tile).length > 0) return summary;
+    const map = this.host.readers.map;
+    const z = map.unpack(tile).z;
+    return this.keymap.relabel(this.strings.get('ui.status.ground_below', { summary, n: z - ground, z: ground }), this.labelContexts());
+  }
+
+  /**
+   * T-1325: a box on the view's level all of whose tiles are open air over ground a level down (a
+   * meadow below the ground in view) says where its ground is and how to go there, after its
+   * refusal; '' for any other box.
+   */
+  private groundBelowBox(a: TilePoint, b: TilePoint): string {
+    const map = this.host.readers.map;
+    if (a.z !== b.z) return '';
+    for (let y = Math.min(a.y, b.y); y <= Math.max(a.y, b.y); y += 1) {
+      for (let x = Math.min(a.x, b.x); x <= Math.max(a.x, b.x); x += 1) {
+        if (!map.inBounds(x, y, a.z) || groundBelow(map, map.index(x, y, a.z)) !== a.z - 1) return '';
+      }
+    }
+    return ` ${this.keymap.relabel(this.strings.get('ui.status.ground_below_box', { z: a.z - 1 }), this.labelContexts())}`;
   }
 
   /**
@@ -2815,7 +2858,7 @@ export class FortressScreen implements Screen {
       const s = this.strings;
       const out = this.zoneOutcome(type, a, b, 0, except);
       const rule = out.another > 0 ? out.reasons : s.has(`ui.zone.rule.${type}`) ? s.get(`ui.zone.rule.${type}`) : s.get('ui.zone.rule.default');
-      this.notice(s.get('ui.status.zone_none', { tool: s.get(`ui.zone.type.${type}`), n: rectTiles(this.host.readers.map, a, b).length, rule }));
+      this.notice(s.get('ui.status.zone_none', { tool: s.get(`ui.zone.type.${type}`), n: rectTiles(this.host.readers.map, a, b).length, rule }) + this.groundBelowBox(a, b));
       if (type === 'farm_plot') this.hints.show('hint_farm', this.host.readers.calendar.tick, this.hintsOn);
     }
     const create = commands.length > 0 && type !== '' && commands[0]?.type === 'CreateZone';
@@ -3036,7 +3079,7 @@ export class FortressScreen implements Screen {
     }
     if (commands.length === 0) {
       this.notice(plan.already > 0 && plan.skipped.length === 0 ? this.strings.get('ui.status.stairs_already')
-        : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText());
+        : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText() + this.groundBelowBox(a, b));
     }
     else if (!this.reachNotice(plan, commands, a, b)) {
       if (plan.skipped.length > 0) this.notice(this.skippedText(plan));

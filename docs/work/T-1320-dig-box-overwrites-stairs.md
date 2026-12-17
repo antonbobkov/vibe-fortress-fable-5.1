@@ -18,3 +18,8 @@ Spring, Year 1: I designated a stair shaft at (50,52) from z27 down to z20, then
 ## Tests
 
 - A unit test: a stair designation, then a dig box over it: the tile stays a stair designation (or the status line counts it).
+
+## Progress
+
+- Built: a dig box keeps the stairs, ramps and channels already designated in it and counts them as skipped (`planned stairs kept`, `planned ramp kept`, `planned channel kept`). UI plan only: no sim change, so no paired sweep.
+- Spec: 24 § Input model. Test: `test/unit/ui/t1320-dig-keeps-stairs.test.ts` (fails without the change).

@@ -27,3 +27,23 @@ Mock-ups first (`reports/designs/`), then build the pick:
 ## Tests
 
 - Screen goldens at 1920 × 1080 for the two screens.
+
+## Mock-ups
+
+Rendered from the real game at 1920 × 1080 (seed `deep-9646-1`, standard 64), mock code on branch `t-ui-1217-mockups`. Page: `reports/designs/2026-12-17-ui-1217.html`.
+
+- **New world A, centred** (`generated-A`): the setup over the preview, the two centred. Pro: small change. Con: the preview is still two-thirds of the height; the figures float to its right.
+- **New world B, preview left, setup right** (`generated-B`): the preview a square as tall as the screen, the setup, figures and buttons in a column on its right. Pro: uses the screen; the same shape as the world map after it. Con: the right column is mostly empty below the buttons.
+- **World map A, map and panel centred** (`map-A`): no gap, black margins both sides. Con: the panel stays narrow, its text wraps as before.
+- **World map B, the panel takes the rest** (`map-B`): the map as wide as the world, the panel every column right of it. Pro: no gap, less wrapping. Con: a wide panel on very wide screens.
+
+## Decision
+
+B for both: the world on the left, the words on the right, on both screens. The large layout applies from `FRONT_WIDE_COLS` × `FRONT_WIDE_ROWS` (100 × 40) cells; below that both screens keep their 80-column layout (the glyph goldens stay byte-identical). The seed hint is `[Enter] done` alone; Generate's button keeps `[g]`.
+
+## Progress
+
+- Built: `world_gen.ts` split into setup, preview and figures drawn at either layout (`drawWide` on a large screen); `world_map.ts` widens the panel on a large screen; `ui.worldgen.seed_hint` drops `[g] Generate`.
+- Spec: `menus-and-world.md` § World generation, § World map; 24 § Screens outside the fortress (seed keys), constants table (`FRONT_WIDE_COLS`, `FRONT_WIDE_ROWS`, `FRONT_SIDE_COLS`).
+- Tests: `test/unit/ui/t1328-front-wide.test.ts`; picture goldens `iso/gui-front-wide-gen`, `iso/gui-front-wide-map` (1920 × 1080, new; looked at). `u01-keys` expects the shorter hint.
+- Shots: `out/t-ui-1217-shots/after/front-*` (graphics, then `front-glyphs*`).

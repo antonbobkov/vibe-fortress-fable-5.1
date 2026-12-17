@@ -24,3 +24,8 @@ I hit this three times before I understood it.
 ## Tests
 
 - A UI unit test: open the editor, close the panel, reopen: no editor; [d] opens the depot panel.
+
+## Progress
+
+- Built: the requests editor closes with the panel; `Esc` in it closes the editor only; `[d]` and `[t]` keep their panel meaning (depot, trade) and close the editor.
+- Spec: `panels.md` § Civilizations. Test: `test/unit/ui/t1322-civ-editor-closes.test.ts` (fails without the change).

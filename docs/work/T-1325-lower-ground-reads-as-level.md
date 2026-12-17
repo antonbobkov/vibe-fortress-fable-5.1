@@ -28,3 +28,22 @@ Mock-ups first (the owner picks; `reports/designs/`). Options to show:
 
 - A picture golden: a two-level meadow seen from the upper level, with the lower ground shaded (A/B).
 - A UI test for C's hover and tool lines.
+
+## Mock-ups
+
+Rendered from the real game at 1920 × 1080 (Coldpool, `deep-9646-1`, the arrival view at z31), mock code on branch `t-ui-1217-mockups` (`test/mockups/t-ui-1217/`, not for master). Page: `reports/designs/2026-12-17-ui-1217.html`.
+
+- **A, shade by depth** (`lower-A`, `band-A`): a quarter lighting step per level down, at most one. Pro: one rule, cheap (the layers are keyed by the view's level already), matches glyph mode's dimming. Con: alone it is faint at 1080; the meadow still reads as the same level at a glance.
+- **B, A plus a lip** (`band-B`): a pale line along a floor's near edge where the ground beyond drops a level. Pro: the edge reads as a drop, not a hedge; no new art. Con: a line per edge tile on the static layer (a few ops per chunk; frame time unchanged, the layers are cached).
+- **C, words** (`hover-C`): the hover line over open air says where the ground is and the key to go there; an empty dig or zone box says it too. Pro: tells a new player what to press. Con: text only; with nothing else, the picture still misleads.
+
+## Decision
+
+B + C. The shade and the lip make the meadow read as lower; the hover and box text tell the player which key to press. Clicks and tools on the view's level were already right (the tile at z31 is open air, as in glyph mode), so no picking change.
+
+## Progress
+
+- Built: `IsoRenderer.lit` adds the depth steps (`ISO_BELOW_LEVEL_STEPS` 0.25 a level, at most `ISO_BELOW_STEPS_MAX` 1); the terrain layer draws the lip (`ISO_LIP_COLOR`, `ISO_LIP_ALPHA`); `groundBelow` in `fortress.ts` feeds the hover line (`ui.status.ground_below`) and the empty-box notices (`ui.status.ground_below_box`).
+- Spec: 23 § The cut (replaces "There is no fog"), constants table; 24 § Fortress screen layout (hover line) and § Input model (empty box); `fortress-screen.md` § Status row 3.
+- Tests: `test/unit/render/iso/t1325-lower-ground.test.ts` (depth shade, the lip), `test/unit/ui/t1325-ground-below.test.ts` (hover, box text); both fail without the change.
+- Shots: `out/t-ui-1217-shots/after/lower-*` (graphics, then `lower-glyphs-after`).

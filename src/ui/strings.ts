@@ -319,7 +319,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.worldgen.size.standard': 'standard',
   'ui.worldgen.size.large': 'large',
   'ui.worldgen.generate': 'Generate',
-  'ui.worldgen.seed_hint': '[Enter] done · [g] Generate',
+  'ui.worldgen.seed_hint': '[Enter] done',
   'ui.worldgen.stage': 'Stage: {stage}',
   'ui.worldgen.land': 'Land {pct}%',
   'ui.worldgen.mountains': 'Mountains {pct}%',
@@ -2811,6 +2811,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.here_more': '{summary} · {n} more here',
   // 24 § Fortress screen layout: the hover line on a creature drawn below the view, through an open tile (23 › Picking).
   'ui.status.levels_below': '{summary} · {n|level|levels} below',
+  'ui.status.ground_below': '{summary} · ground {n|level|levels} down, on z{z}: [<] goes down',
+  'ui.status.ground_below_box': 'The ground here is a level down, on z{z}: press [<].',
   'ui.look.heavy_sleeper': 'A heavy sleeper.',
   'ui.look.mood': 'Mood: {tier} ({value})',
   'ui.look.health.wounded': 'Health: Wounded',

@@ -168,6 +168,18 @@ export const ISO_ZOOM_LEVELS: readonly number[] = [1, 2, 3, 4];
 /** Levels below the view's level that the cut draws, where the space above them is open. */
 export const ISO_LEVELS_BELOW = 8;
 
+/** Lighting steps a level below the view's is darkened by, for each level down (a quarter: 0.86 a level). */
+export const ISO_BELOW_LEVEL_STEPS = 0.25;
+
+/** The most lighting steps the depth below the view's level darkens a level by (four levels down and deeper). */
+export const ISO_BELOW_STEPS_MAX = 1;
+
+/** The lip's colour: the pale line along a floor's near edge where the ground beyond it drops a level. */
+export const ISO_LIP_COLOR = 0xe4eeb0;
+
+/** The lip's opacity. */
+export const ISO_LIP_ALPHA = 0.9;
+
 /** Tiles across the map view that the graphical `Auto` zoom keeps at least. */
 export const ISO_AUTO_MIN_TILES = 24;
 

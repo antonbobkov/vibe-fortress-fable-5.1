@@ -24,7 +24,7 @@ import type { WorldMapCompositor, WorldPictureFrame, WorldPictureTarget } from '
 import { WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey } from '@render/sprites/world-keys';
 import { localMapSpec, SIGNATURE_LIKELY, siteFrostbite, siteLacks, siteSummary, type LocalMapSpec, type SiteSummary } from '@systems/embark';
 import { CIVS, hasLandRoute, matchesFilter, type RegionFilter, type RegionRecord, type WorldMap } from '@systems/worldgen';
-import { SITE_LABEL_COLS, SITE_LIST_NAMES, START_SITE_REACH_DIVISOR } from '../constants';
+import { FRONT_WIDE_COLS, FRONT_WIDE_ROWS, SITE_LABEL_COLS, SITE_LIST_NAMES, START_SITE_REACH_DIVISOR } from '../constants';
 import type { KeyContext, Keymap } from '../keymap';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import type { Strings } from '../strings';
@@ -276,7 +276,11 @@ export class WorldMapScreen implements Screen, ScreenPictures {
 
   draw(surface: Surface): void {
     this.last = surface;
-    const side = Math.min(SIDEBAR_COLS, Math.max(0, surface.cols - 20));
+    // A large screen: the map as wide as the world, at most, and the panel takes the rest, so no
+    // empty band stands between them (menus-and-world.md § World map).
+    const wide = surface.cols >= FRONT_WIDE_COLS && surface.rows >= FRONT_WIDE_ROWS;
+    const narrow = Math.min(SIDEBAR_COLS, Math.max(0, surface.cols - 20));
+    const side = wide ? surface.cols - 1 - Math.min(this.world.size, surface.cols - SIDEBAR_COLS - 1) : narrow;
     this.panelCols = side;
     this.mapCols = surface.cols - side - 1;
     this.mapRows = surface.rows;
