@@ -1823,7 +1823,8 @@ export class FortressScreen implements Screen {
         const h = Math.abs(a.y - b.y) + 1;
         const type = this.zones.kind ?? '';
         const ok = rectTiles(this.host.readers.map, a, b).filter(this.zones.rectOk(this.ctx, type, a, b, this.zones.resizing ? this.zones.selected : 0)).length;
-        return s.get('ui.status.zone_drag', { tool: name, w, h, n: w * h, ok });
+        // A first corner set by a click: the rectangle follows the cursor until the second (24 § Input model).
+        return s.get(this.zones.end === null && !this.dragging ? 'ui.status.zone_corner' : 'ui.status.zone_drag', { tool: name, w, h, n: w * h, ok });
       }
       return s.get('ui.status.zone', { tool: name });
     }
@@ -4183,6 +4184,12 @@ export class FortressScreen implements Screen {
       return;
     }
     if (this.zones.chosen) {
+      // A zone is drawn as a dig box is: a drag, or two clicks (24 § Input model). The second click
+      // sets the opposite corner and draws the zone.
+      if (this.zones.anchor !== null) {
+        this.commitZone(this.zones.anchor, { x: at.x, y: at.y, z: this.zones.anchor.z });
+        return;
+      }
       // An idle zone tool starts the next rectangle at a press on the map (`panels.md` § Zones).
       this.zones.wake();
       this.zones.anchor = at;
@@ -4325,6 +4332,12 @@ export class FortressScreen implements Screen {
       const za = this.zones.anchor;
       const zat = this.mapPointOf(p);
       const zb = zat === null ? this.zones.end : { x: zat.x, y: zat.y, z: za.z };
+      // A click that stays on its tile is the first corner: the rectangle follows the cursor until the
+      // second click (a second click on the same tile makes a zone of that one tile).
+      if (zb !== null && zb.x === za.x && zb.y === za.y) {
+        this.zones.end = null;
+        return;
+      }
       if (zb !== null) this.commitZone(za, zb);
       return;
     }

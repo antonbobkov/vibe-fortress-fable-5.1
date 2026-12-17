@@ -36,6 +36,8 @@ import type { MoverOptions } from '@core/pathfinding';
 import type { CoreServices, JobProducer, TickContext } from '@core/system';
 import { BODY_SLOTS, type EntityId, type Idx, type MovementClass, type TileIndex } from '@core/types';
 import { killCreature } from '@systems/health/tick';
+import { keptDressings, type HospitalZones } from '@systems/health/supplies';
+import type { ItemsReader } from '@systems/items';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
 import { nextNumber, numberUnnumbered } from './numbers';
 import { CONSTRUCTION_KIND, constructionFlags, fellsTrees, isClearablePlant, onRuleHolds, onRuleOf, standsAt, supported, treeRefuses, type OnRule } from './constructions';
@@ -95,8 +97,19 @@ export function linksItem(row: BuildingRow): boolean {
 
 interface ItemRow {
   readonly id: string;
+  readonly category?: string;
   readonly tags?: readonly string[];
 }
+
+/** What the build producer reads of 11's sink: a job by key, and its cancel (12 § Cloth kept for dressings). */
+interface BuildSink {
+  byKey(key: string): { readonly workerId: EntityId; readonly data: Readonly<Record<string, unknown>>; readonly inputs: readonly { readonly reserved: readonly EntityId[]; readonly delivered: readonly EntityId[] }[] } | undefined;
+  cancelKey(key: string, reason: string): void;
+}
+
+/** 12 § Cloth kept for dressings: the category of cloth, and of the bandages that are dressings beside it. */
+const CLOTH_CATEGORY = 'textile/cloth';
+const BANDAGE_CATEGORY = 'medical/bandage';
 
 /** 14 § Beds: what a bed is made up with (`Slept.bedding`). */
 export type Bedding = 'none' | 'soft' | 'feather';
@@ -527,6 +540,30 @@ export class BuildingStore {
     }));
   }
 
+  /**
+   * 12 § Cloth kept for dressings, for a build (14 § Placement 2): an input that may be cloth takes
+   * none while the dressings to be had after its count (cloth and bandages, available) would be fewer
+   * than the fortress keeps; its other alternatives only (the pallet's raw wool), or none, when the
+   * build waits. Narrows `inputs` in place; true when it narrowed one.
+   */
+  private keepCloth(ctx: TickContext, inputs: { filter: Record<string, unknown>; count: number }[]): boolean {
+    const cloth: number[] = [];
+    for (let t = 1; t < this.itemTypes.length; t += 1) if (this.itemTypes[t]?.category === CLOTH_CATEGORY) cloth.push(t);
+    const takes = inputs.filter((input) => (input.filter['types'] as readonly number[] | undefined)?.some((t) => cloth.includes(t)) === true);
+    if (takes.length === 0 || !ctx.readers.has('13')) return false;
+    const kept = keptDressings(ctx.readers.has('14') ? ctx.readers.of<HospitalZones>('14') : null);
+    if (kept <= 0) return false;
+    const items = ctx.readers.of<ItemsReader>('13');
+    const had = items.countAvailable({ category: CLOTH_CATEGORY }) + items.countAvailable({ category: BANDAGE_CATEGORY });
+    let narrowed = false;
+    for (const input of takes) {
+      if (had - input.count >= kept) continue;
+      input.filter['types'] = (input.filter['types'] as readonly number[]).filter((t) => !cloth.includes(t));
+      narrowed = true;
+    }
+    return narrowed;
+  }
+
   /** `labor` for the build job: the row's, "by material" from the chosen material's class, else `construction`. */
   laborFor(row: BuildingRow, material: number): string {
     // The wagon has no build labor ("placed at embark only"); taking it apart is "everything else".
@@ -930,7 +967,7 @@ export class BuildingStore {
   producer(): JobProducer {
     return {
       id: 'buildings',
-      produce: (ctx: TickContext) => this.produce(ctx),
+      produce: (ctx: TickContext, sink) => this.produce(ctx, sink as BuildSink | undefined),
       onComplete: (job, ctx) => this.onComplete(job as JobLike, ctx),
       canComplete: (job) => this.canComplete(job as JobLike),
       workCentiTicks: (job) => {
@@ -972,7 +1009,7 @@ export class BuildingStore {
     return k === TileKind.StairsUp || k === TileKind.StairsDown || k === TileKind.StairsUpDown ? [below] : [];
   }
 
-  private produce(ctx: TickContext): void {
+  private produce(ctx: TickContext, sink?: BuildSink): void {
     if (this.pending.length === 0) return;
     const jobs = ctx.jobs;
     const waiting: EntityId[] = [];
@@ -984,9 +1021,21 @@ export class BuildingStore {
       const anchor = this.anchorOf(b);
       const material = (b.settings['materialChoice'] as number | undefined) ?? 0;
       if (b.state === 'planned' || b.state === 'constructing') {
-        if (jobs.exists(buildKey(id))) continue;
+        const made = sink?.byKey(buildKey(id));
+        if (made !== undefined || jobs.exists(buildKey(id))) {
+          // 12 § Cloth kept for dressings: a build that kept off the cloth takes it again once it is spare,
+          // while nothing is reserved for it; until then it is looked at each tick.
+          if (made?.data['clothKept'] === true) {
+            const idle = made.workerId === 0 && made.inputs.every((input) => input.reserved.length === 0 && input.delivered.length === 0);
+            if (idle && !this.keepCloth(ctx, this.inputsFor(row, b.footprint.length, material, isOfBlocks(b)))) sink?.cancelKey(buildKey(id), 'cloth_spare');
+            else waiting.push(id);
+          }
+          continue;
+        }
         if (this.awaitsSupport(b, row) || this.treesStanding(b) > 0) { waiting.push(id); continue; }
         const inputs = this.inputsFor(row, b.footprint.length, material, isOfBlocks(b));
+        const clothKept = this.keepCloth(ctx, inputs);
+        if (clothKept) waiting.push(id);
         const plants = b.footprint.filter((t) => isClearablePlant(this.map.kindAt(t))).length;
         jobs.create(buildKey(id), {
           type: 'build',
@@ -1003,6 +1052,7 @@ export class BuildingStore {
             buildTicks: buildTicksOf(row, isOfBlocks(b)) * (row.tags.includes('bridge') ? b.footprint.length : 1),
             inputUnits: inputs.some((i) => i.count > 1),
             ...(plants > 0 ? { clearTicks: plants * CLEAR_PLANT_TICKS } : {}),
+            ...(clothKept ? { clothKept: true } : {}),
           },
         });
       } else if (b.settings['deconstruct'] === true) {

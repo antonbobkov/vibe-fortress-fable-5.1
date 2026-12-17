@@ -153,7 +153,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(rows[1]).toBe('1. Dig in: [d], drag over a rock face.');
     expect(rows[2]).toBe('   Dwarves dig from the side.');
     const text = rows.join(' ').replace(/\s+/g, ' ');
-    expect(text).toContain("4. Workshops: [b] Workshops; then orders with [o]. Build a carpenter's workshop and a still first.");
+    expect(text).toContain("4. Workshops: [b] Workshops, then orders with [o]. A carpenter's and a mason's workshop first. A still brews plants you could eat: farm first.");
     expect(text).toContain('7. Safety: a door on your hall set to Lock on alert, and a squad [m] with iron spears.');
     expect(text).toContain('8. Space pauses. [?] opens this help.');
     for (const row of rows) expect(row).not.toContain('»');

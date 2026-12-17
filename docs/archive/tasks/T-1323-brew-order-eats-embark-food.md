@@ -1,5 +1,7 @@
 # T-1323 — A brew order turns the embark's food into drink, and the first word comes at 8 food
 
+**Closed:** 2026-12-17, in 69a4a9408.
+
 **Source:** play-test 23 (`reports/audits/2026-12-17-playtest-23.md`, finding 1) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
@@ -31,3 +33,11 @@ Also add to Start step 4: "a still brews plants you could eat: farm first, or br
 
 - A unit test: an embark with 60 plants, 7 dwarves and a `maintain 20` brew order at a still; after 20 days, edible food is at least a season's eating (B) or the order line carries the note (A).
 - The picker's row string in a UI test.
+
+## Decision
+
+C, both. A `maintain` order whose recipe turns food into what is not food (a brew, a draught, tallow soap; not flax, sporecloth or grain, plants no one eats raw) does not take the fortress's edible units below a season's eating, `FOOD_KEPT_DAYS_PER_UNIT` = 4 days a unit, so 7 a dwarf (12 § Food kept for eating). The floor is waived while the drinks are fewer than the dwarves, or while the drink would run out before the food (a drink counted 3 days of one dwarf's drinking, `FOOD_KEPT_DRINK_DAYS_PER_UNIT`, a unit of food 4 days of eating): thirst kills sooner than hunger. The first version waived it only for a dry hall; the paired sweep showed the scripted fortress, holding its brews at the floor, drinking four times as much water, so a hall short of drink now brews, and one brew (four plants, twenty drinks) soon puts the floor back. A `once` order is never held, so a player can still brew the last plants. The picker says it ("· takes plants you could eat (69 food, the hall eats 49 a season)", orange while the food is short); a held order's line reads "food kept for eating (n)"; the workshop's idle note says the last food is kept. The food-order alert now also counts what `once` orders have still to take, so it comes before the food is gone, and it no longer names a maintain order that the floor holds. Start step 4 says a still brews plants you could eat: farm first.
+
+## Progress
+
+Done on branch t-newplayer-fixes: sim rule (workshops operate/reader), strings, picker and order line, alert, spec 12 and 24, panels.md, test/unit/workshops/t1323-food-kept.test.ts.

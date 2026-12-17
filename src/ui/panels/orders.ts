@@ -20,7 +20,7 @@ import type { Rgb } from '@render/palette';
 import type { KeyPress } from '@platform/input';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
-import { CLOTH_KEPT, type RecipeRow, type StudyRow, type StudyView, type WorkshopsReader } from '@systems/workshops';
+import { CLOTH_KEPT, FOOD_KEPT, type RecipeRow, type StudyRow, type StudyView, type WorkshopsReader } from '@systems/workshops';
 import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import { STUDY_POINTS_BASE, STUDY_POINTS_PER_LEVEL } from '@systems/workshops/constants';
@@ -28,7 +28,7 @@ import {
   ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX,
 } from '../constants';
 import { jobLabor, jobWait } from '../job-wait';
-import { alternativesName, buildingName, capitalize, clothInStock, inputLack, itemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -145,6 +145,7 @@ function lackWords(ctx: PanelContext, reason: string | null, recipe?: RecipeRow)
 function missingNote(ctx: PanelContext, reason: string | null, recipe?: RecipeRow): string {
   if (reason === 'missing_input') return ctx.strings.get('ui.orders.pick.no_fuel');
   if (reason === CLOTH_KEPT) return ctx.strings.get('ui.orders.pick.cloth_kept');
+  if (reason === FOOD_KEPT) return ctx.strings.get('ui.orders.pick.food_kept');
   const kept = materialKept(ctx, reason);
   if (kept !== null) return ctx.strings.get('ui.orders.pick.material_kept', kept);
   const far = outOfReach(ctx, reason);
@@ -515,6 +516,33 @@ export class OrdersPanel {
    * with one built, the input it lacks, "· no tallow", or "· no fuel".
    */
   pickerNote(ctx: PanelContext, recipe: RecipeRow): string {
+    const note = this.pickerWait(ctx, recipe);
+    const food = this.foodNote(ctx, recipe);
+    return food === '' ? note : note === '' ? food : `${note} ${food}`;
+  }
+
+  /**
+   * A recipe that turns food into what is not food (12 § Food kept for eating: a brew, a draught)
+   * says so in the picker (`panels.md` § Add order): "· takes plants you could eat (69 food, the hall
+   * eats 49 a season)"; '' for any other recipe.
+   */
+  foodNote(ctx: PanelContext, recipe: RecipeRow): string {
+    const reader = this.reader(ctx);
+    const at = reader?.foodInputs(recipe.id)[0];
+    const input = at === undefined ? undefined : recipe.inputs[at];
+    const need = foodNeed(ctx);
+    // A hall with no dwarves eats nothing: no note.
+    if (input === undefined || need === 0) return '';
+    return ctx.strings.get('ui.orders.pick.eats_food', { input: matchName(ctx.registry, input.match, 2, ctx.strings), food: foodInStock(ctx), need });
+  }
+
+  /** Whether the fortress has less than a season's eating (24 § Alerts' count): the picker's food note is then in the alert colour. */
+  foodShort(ctx: PanelContext): boolean {
+    return foodInStock(ctx) < foodNeed(ctx);
+  }
+
+  /** {@link pickerNote}'s wait: what keeps a recipe from running now. */
+  pickerWait(ctx: PanelContext, recipe: RecipeRow): string {
     const s = ctx.strings;
     // A study (12 § Studies): ordered already, or waiting for another to be worked out first.
     const study = this.studyOf(ctx, recipe.id);
@@ -1357,7 +1385,16 @@ export class OrdersPanel {
     if (order.mode === 'maintain') {
       const n = reader.orderStock(order);
       // 12 § Work orders: at its level it still runs while another order waits on its output for want of one material.
-      if (n >= order.threshold && reader.oneMaterialWait(order) === 0) return { kind: 'stocked', short: s.get('ui.orders.status.stocked', { n }), long: s.get('ui.orders.long.stocked', { n, threshold: order.threshold }) };
+      if (n >= order.threshold && reader.oneMaterialWait(order) === 0) {
+        // 12 § Work orders: a container is counted while it holds nothing; the line says how many there are in all.
+        const output = recipe.outputs[0]?.item ?? '';
+        const table = ctx.registry.table<{ id: string; containerClass?: string }>('items');
+        if (table.byId(output)?.containerClass !== undefined && ctx.readers.has('13')) {
+          const all = ctx.readers.of<ItemsReader>('13').countAvailable({ type: table.index(output) });
+          return { kind: 'stocked', short: s.get('ui.orders.status.stocked_empty', { n, all }), long: s.get('ui.orders.long.stocked_empty', { n, all, threshold: order.threshold }) };
+        }
+        return { kind: 'stocked', short: s.get('ui.orders.status.stocked', { n }), long: s.get('ui.orders.long.stocked', { n, threshold: order.threshold }) };
+      }
     }
     let reason: string | null = null;
     for (const id of workshops) {
@@ -1369,6 +1406,7 @@ export class OrdersPanel {
     const far = outOfReach(ctx, reason);
     if (far !== null) return { kind: 'out_of_reach', short: s.get('ui.orders.status.out_of_reach', { item: far.item }), long };
     if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: clothInStock(ctx) }), long };
+    if (reason === FOOD_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.food_kept', { n: foodInStock(ctx) }), long };
     const kept = materialKept(ctx, reason);
     if (kept !== null) return { kind: 'waiting', short: s.get('ui.orders.status.material_kept', kept), long };
     // What is short, by the order's own material filter: "needs 5 iron or steel bars, 3 in stock".
@@ -1600,7 +1638,7 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
         const note = shared !== null && full === shared.note ? shared.short : full;
         return `${dot()} ${named}${note === '' ? '' : ` ${note}`}`;
       };
-      const fg = panel.rank(ctx, recipe) === 2 ? { fg: t.dim } : {};
+      const fg = panel.rank(ctx, recipe) === 2 ? { fg: t.dim } : panel.foodNote(ctx, recipe) !== '' && panel.foodShort(ctx) ? { fg: t.alert } : {};
       if (!gfx) return { text, ...fg };
       const memo = new Map<number, RecipeCard>();
       const card = (cols: number): RecipeCard => {

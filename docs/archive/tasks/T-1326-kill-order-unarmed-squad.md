@@ -1,5 +1,7 @@
 # T-1326 — A kill order sends an unarmed squad at a boar without a word
 
+**Closed:** 2026-12-17, in 69a4a9408.
+
 **Source:** play-test 23 (`reports/audits/2026-12-17-playtest-23.md`, finding 4) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -25,3 +27,13 @@ The owner should pick one. The second is gentler and fits "Calm: everyone works"
 ## Tests
 
 - A unit test: a squad of three with one weapon, kill order on a boar. Either the confirm is raised, or only the armed member gets the attack job.
+
+## Decision
+
+The gentler rule, narrowed by the paired sweep: a kill order that calls an `off` squad from work (under the Calm alert) is for the armed. Its unarmed members (no weapon and no tool that serves as one, so a miner with a pick goes) stay at work while the armed go; with none armed, no one goes and the order stands. A squad already on duty (Train or Active, or any squad under a raised alert) takes its kill orders whole, unarmed members included, and the panel warns. Setting the target says who stays back ("2 unarmed members stay back from the kill (Gunnar O., Baldr R.).") or, for a squad on duty, "The Hearthguard is on duty, so its 2 unarmed members go for the kill too (...)"; the Military order line reads "kill: a boar (Orm O. goes; 2 unarmed stay)" or "kill: a boar (2 unarmed go too)". No refusal: the order is still the player's.
+
+The first version held unarmed members back from every kill order. The three-year script hunts raiders and ambushers indoors with every squad, so unarmed soldiers stopped meeting them and civilians bled out in clusters: the paired sweep was +26 deaths (1.95 noises), its largest mover 5 to 32 deaths in one ambush. A raid is fought by everyone the squad has; only a call from work to a far target holds the unarmed back.
+
+## Progress
+
+Done on branch t-newplayer-fixes: src/systems/combat/squads.ts and index.ts, military panel, spec 16, panels.md, test/unit/combat/t1326-unarmed-kill.test.ts; t1297's kill test arms its soldier (an off squad at calm).

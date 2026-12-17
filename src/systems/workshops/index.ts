@@ -5,7 +5,7 @@ import type { CommandType } from '@core/command-types';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
-import { CLOTH_KEPT, WorkshopOperator } from './operate';
+import { CLOTH_KEPT, FOOD_KEPT, WorkshopOperator } from './operate';
 import { applyOrderCommand, applyWorkerCommand } from './orders';
 import { makeReader, type WorkshopsReader } from './reader';
 import { keepTombOrders } from './tomb-orders';
@@ -15,7 +15,7 @@ import { bringWorkshops, fortressDwarves } from './bring';
 export { qualityForRoll, rollQuality } from './quality';
 export { civilianProfession, militaryTitle } from './professions';
 export { mealName } from './meals';
-export { CLOTH_KEPT, MATERIAL_KEPT, recipeInputFilter, outputFilter, resolveMaterial, resolveOutputMaterial, WorkshopOperator, type RecipeRow } from './operate';
+export { CLOTH_KEPT, FOOD_KEPT, MATERIAL_KEPT, recipeInputFilter, outputFilter, resolveMaterial, resolveOutputMaterial, WorkshopOperator, type RecipeRow } from './operate';
 export type { WorkshopsReader, StudyView } from './reader';
 export { TRIAL_PREFIX, bringsOf, startingWorkshops, type StudyRow } from './studies';
 
@@ -41,6 +41,7 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
     ctx.register.inspector('building', { id: 'workshop', order: 30 });
     ctx.register.announcement('WorkshopBlocked', { severity: 'note', stringKey: 'announce.workshop_missing_input', oneOf: { field: 'reason', values: ['missing_input'] } });
     ctx.register.announcement('WorkshopBlocked', { severity: 'note', stringKey: 'announce.workshop_cloth_kept', oneOf: { field: 'reason', values: [CLOTH_KEPT] } });
+    ctx.register.announcement('WorkshopBlocked', { severity: 'note', stringKey: 'announce.workshop_food_kept', oneOf: { field: 'reason', values: [FOOD_KEPT] } });
     ctx.register.announcement('MasterworkCreated', { severity: 'note', stringKey: 'announce.masterwork' });
     ctx.register.announcement('WorkshopBlocked', { severity: 'alert', stringKey: 'announce.workshop_blocked', oneOf: { field: 'reason', values: ['no_magma'] } });
     ctx.register.announcement('WorkshopBlocked', { severity: 'alert', stringKey: 'announce.workshop_no_container', oneOf: { field: 'reason', values: ['no_empty_container'] } });
