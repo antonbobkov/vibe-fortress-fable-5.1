@@ -163,5 +163,10 @@
     "id": "c_lower_alert_coming",
     "text": "{threat} Lower the alert to {level}?",
     "default": "no"
+  },
+  {
+    "id": "c_move_all_grazers",
+    "text": "Move all {n} grazers to {pasture}? It feeds {fed} of them, and the rest will go hungry there.",
+    "default": "no"
   }
 ]

@@ -218,6 +218,7 @@ The keys of a selected zone, shown in the menu's place, before the panel letters
 | `[c]` | a stockpile: turn the cellar setting on or off | the `[c] cellar` caption |
 | `[a]` | a farm plot: the highlighted row's crop for every season in which that crop can grow | the `[a] all seasons` caption |
 | `[w]` | a farm plot: turn fertilize on or off | the `[w] fertilize` caption |
+| `[m]` | a pasture: move every tame grazer to it (confirm when it would feed fewer than it holds) | the `[m] move all grazers here` row |
 | `Space` | toggle the checkbox (category tree, material classes) | the checkbox |
 | `+` `=` `-` | adjust the focused value | minus or plus button |
 
@@ -374,7 +375,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | Key | Action |
 |---|---|
 | `1` `2` | tame / wild tab |
-| `[p]` | pasture the animal |
+| `[p]` | choose the row's pasture from a list |
 | `[S-s]` | mark for slaughter (confirm) |
 | `[c]` | edit the breeding cap |
 | `[a]` | assign the animal |
@@ -916,6 +917,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_first_ignite` | "Set a fire on purpose? Fire spreads to anything that burns, your own floors and fields too, and rain is the only thing that puts it out." | No |
 | `c_lower_alert` | "{threat}. Lower the alert to {level}?" | No |
 | `c_lower_alert_coming` | "{threat} Lower the alert to {level}?" | No |
+| `c_move_all_grazers` | "Move all {n} grazers to {pasture}? It feeds {fed} of them, and the rest will go hungry there." | No |
 
 ## Settings
 

@@ -1275,6 +1275,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.pasture.grass': '{grass} grass; {per} a grazer',
   'ui.zone.pasture.grass_shrubs': '{grass} grass, {shrubs} grazing shrubs; {per} a grazer',
   'ui.zone.pasture.put_here': 'Add animals: Animals [n], [p].',
+  'ui.zone.pasture.move_all': 'move all grazers here',
+  'ui.zone.pasture.move_all_then': 'Then: {feeds}',
+  'ui.zone.pasture.all_here': 'Every grazer is on {pasture}.',
+  'ui.zone.pasture.moved_all': '{n|grazer|grazers} to {pasture}.',
+  'ui.zone.pasture.moved_all_over': '{n|grazer|grazers} to {pasture}: it feeds {fed} of {all|grazer|grazers}.',
   // 08 § Player-facing behavior: how long the grass lasts at the grazers on the pasture.
   // 09 § Player-facing behavior: the `zone › fishing` inspector section.
   'ui.zone.fishing.body': 'Fishes a {kind} of {tiles} tiles: {fish} of {cap} fish',

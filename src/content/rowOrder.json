@@ -2658,5 +2658,9 @@
   {
     "table": "palette",
     "id": "world_edge"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_move_all_grazers"
   }
 ]

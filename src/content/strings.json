@@ -132,6 +132,7 @@
   "confirm.c_lower_alert_coming": "{threat} Lower the alert to {level}?",
   "confirm.c_main_menu": "Return to the main menu? Unsaved progress since {time} will be lost.",
   "confirm.c_melt_items": "Mark {what} for melting? Melted items are gone; the smelter gives back part of their metal as bars.",
+  "confirm.c_move_all_grazers": "Move all {n} grazers to {pasture}? It feeds {fed} of them, and the rest will go hungry there.",
   "confirm.c_overwrite_loadout": "A loadout named {loadout} is saved already. Replace it with this one?",
   "confirm.c_quickload": "Load the quick save? Unsaved progress will be lost.",
   "confirm.c_release_cage": "Release {creature} from {cage}? It is set down beside the cage, as wild or hostile as it was.",

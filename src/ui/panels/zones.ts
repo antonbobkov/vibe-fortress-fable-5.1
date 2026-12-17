@@ -38,7 +38,7 @@ import { ATTUNE_SESSIONS_PER_DAY, SANCTUM_APPRENTICES } from '@systems/magic/con
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import { CROP_STAGE_MAX, FERTILIZER_YIELD_BONUS, SEED_EXTRA_PERMILLE } from '@systems/plants/constants';
 import { SEASON_GROWTH_PERCENT } from '@systems/weather/constants';
-import { dropdown, dropdownKey, type DropdownOption, type DropdownState } from '../widgets';
+import { button, dropdown, dropdownKey, type DropdownOption, type DropdownState } from '../widgets';
 import type { KeyPress } from '@platform/input';
 import { C } from '@core/components';
 import type { Surface } from '../surface';
@@ -59,6 +59,7 @@ import { drawBuildingLines, ownerPickLines, type BuildingLine } from './building
 import { cellIcon, rowMark } from './gfx';
 import { dwarvesOf, nameOf, professionOf } from './units';
 import { drawStockpileEditor, StockpileEditor, PRESET_ORDER } from './stockpile-editor';
+import { moveAllFeed, moveAllGrazers } from './look-pasture';
 
 /** The zone type kept on `Shift` by default, so that `k` stays Look (`ui-keymap-and-screens.md` § Zones panel). */
 const ZONE_TYPE_SHIFT: ReadonlySet<string> = new Set(['k']);
@@ -705,6 +706,14 @@ function drawZoneSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
       }
       if (feed.animals === 0 && row < bottom) {
         label(s, rect.col + 1, row, strings.get('ui.zone.pasture.put_here'), { fg: t.dim, width: rect.cols - 2 });
+        row += 1;
+      }
+      // `[m]`: every tame grazer here, with what the pasture would then feed (T-1345).
+      const moved = moveAllFeed(ctx, zone.id);
+      if (moved !== null && row < bottom) {
+        button(s, rect.col + 1, row, acceleratorLabel('m', ctx.shiftLetters).slice(1, -1), strings.get('ui.zone.pasture.move_all'), () => moveAllGrazers(ctx, zone.id));
+        row += 1;
+        if (row < bottom) label(s, rect.col + 3, row, strings.get('ui.zone.pasture.move_all_then', { feeds: feedsText(strings, moved) }), { fg: overGrazed(moved) ? t.alert : t.dim, width: rect.cols - 4 });
         row += 1;
       }
     }
