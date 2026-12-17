@@ -43,3 +43,4 @@ Rendered by the real game at 1920 × 1080 in graphics mode, zoom 1 to 3, from pl
 ## Progress
 
 - 2026-12-16: diagnosed (doors, not engraved walls); mock-ups done; A implemented in `src/render/sprites/art/furniture.ts` (`doorLeaf`, `ringPull`); test in `t1281-look-things.test.ts` (a shut door has its iron ring as an accent and its leaf darker than its frame; an open door has no ring).
+- 2026-12-16: goldens re-recorded after looking at each picture beside master's (see the commit); CI run 49973709525 green (unit 7281 passed, e2e 64 passed). Done on branch t-look-things.

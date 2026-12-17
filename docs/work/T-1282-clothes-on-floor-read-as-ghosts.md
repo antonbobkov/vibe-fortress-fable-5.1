@@ -39,3 +39,4 @@ Rendered by the real game at 1920 × 1080 in graphics mode, zoom 1 to 3, from pl
 ## Progress
 
 - 2026-12-16: mock-ups done; A implemented in `src/render/sprites/art/items-gear.ts` (`GEAR_LYING`, `laidFlat`); tests in `t1281-look-things.test.ts` (each lying picture at most three quarters of the upright height and wider than tall) and `t948-art-items-gear.test.ts` (the garments' states).
+- 2026-12-16: goldens re-recorded after looking at each picture beside master's (see the commit); CI run 49973709525 green (unit 7281 passed, e2e 64 passed). Done on branch t-look-things.

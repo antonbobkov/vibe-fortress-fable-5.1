@@ -39,3 +39,4 @@ Rendered by the real game at 1920 × 1080 in graphics mode, zoom 1 to 3, from pl
 ## Progress
 
 - 2026-12-16: mock-ups done; B implemented in `src/render/sprites/art/plants.ts` (`bramble`, `BRAMBLE_RX`); test `test/unit/render/sprites/art/t1281-look-things.test.ts` (no cane reaches the ground beyond the mound, every season).
+- 2026-12-16: goldens re-recorded after looking at each picture beside master's (see the commit); CI run 49973709525 green (unit 7281 passed, e2e 64 passed). Done on branch t-look-things.
