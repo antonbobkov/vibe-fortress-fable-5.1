@@ -49,10 +49,12 @@ describe('T-1192 the crop list marks crops that cannot grow', () => {
     expect(spring).toMatchObject({ label: 'hops', detail: 'not in spring', dim: true });
     const summer = g.fortress.zones.farmOptions(g.fortress.ctx, 1).find((o) => o.id === 'hops');
     expect(summer?.detail).not.toBe('not in summer');
-    // Barley, in spring and summer, can grow in this spring's list: plain, no reason.
+    // Barley, in spring and summer, can grow in this spring's list: plain, its days and use (T-1339), no reason.
     const barley = g.fortress.zones.farmOptions(g.fortress.ctx, 0).find((o) => o.id === 'barley');
     expect(barley?.dim).toBeUndefined();
+    expect(barley?.detailBad).toBeUndefined();
     expect(barley?.detail).toBeUndefined();
+    expect(barley?.note).toBe('28 days · food, drink');
   });
 
   it('a crop that grows only on ash says "needs ash" on a plot that is not all ash', async () => {
@@ -114,7 +116,7 @@ describe('T-1192 the crop list marks crops that cannot grow', () => {
     expect(fgOfText(s, row, 'hops')).toBe(hexOf(theme.dim));
     expect(fgOfText(s, row, 'not in spring')).toBe(hexOf(theme.bad));
     // A crop that can grow keeps its plain colour and its seed note.
-    const barley = lines.findIndex((line, k) => k > row - 6 && /^\s*.*barley( \(no seeds\))?\s*$/.test(line) && !line.includes('['));
+    const barley = lines.findIndex((line, k) => k > row - 10 && /^\s*.*barley( \(no seeds\))?\s*$/.test(line) && !line.includes('['));
     expect(barley).toBeGreaterThan(0);
     expect(fgOfText(s, barley, 'barley')).not.toBe(hexOf(theme.dim));
     // Still a choice: the arrows and Enter set it.

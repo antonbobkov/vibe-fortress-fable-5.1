@@ -1,5 +1,7 @@
 # T-1341 — With a food surplus, rot and miasma alerts fill the log all game
 
+**Closed:** 2026-12-17, in 41b390da2.
+
 **Source:** play-test 24 (`reports/audits/2026-12-17-playtest-24.md`, finding 7) · **Size:** S–M · **Needs:** a decision on wording and level · **Status:** open
 
 ## Why
@@ -42,3 +44,11 @@ Decide, then do:
 ## Tests
 
 - An announcement test: a fortress with two seasons' food raises the rot note at most once in 7 days; one with a week's food still raises the alert daily.
+
+## Decision
+
+A, and the half of B the UI can do:
+
+- With a surplus (the food left after the rot still feeds the fortress a season), the rot line is a note at most once in `ROT_SURPLUS_NOTE_DAYS` (7) that names the stores and the cure: "12 food will rot within 3 days. The stores hold 500 food, 222 days' eating: farm less, or cook it and keep it in barrels." Short of that it stays the daily standing alert.
+- Miasma from rotten food during a surplus is a note, at most once a day, that says why; "refuse is full" joins it when the rot has no refuse stockpile with room: "Rotten food spreads miasma: 17 rotten dimcap in Stockpile #2 (Food): refuse is full. …". A corpse's miasma, and any miasma without a surplus, stays the alert.
+- Hauling rotten food out of a food stockpile before it spreads miasma (B's sim half) is not done here: it changes the haulers' work and wants its own measurement.

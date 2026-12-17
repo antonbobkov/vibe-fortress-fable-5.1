@@ -16,6 +16,8 @@ export const BEETLE_GROWTH_PERCENT = 50;
 export const PLANT_TICKS = 40;
 export const HARVEST_TICKS = 40;
 export const SEEDS_PER_HARVEST = 1;
+/** `07` § Seeds: the chance, ‰, that a harvest gives a second seed (three seeds for two harvests on average; *unmeasured*). */
+export const SEED_EXTRA_PERMILLE = 500;
 /** Work added to a build job per sapling or shrub on its footprint (14 § Placement). */
 export const CLEAR_PLANT_TICKS = 20;
 /** Candidate tiles per day for saplings. */

@@ -769,7 +769,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_fuel` | a smelter or forge is blocked for fuel | "Smelters and forges need fuel. A wood furnace makes charcoal from logs; coal seams burn too." |
 | `hint_hunter` | a living fortress dwarf has hunting enabled and no crossbow or bow exists | "Hunters need a crossbow and bolts, or a bow and arrows." |
 | `hint_farm` | a farm plot placement is refused | "Farms need soil, mud left by water, or cave loam." |
-| `hint_seeds` | first harvest | "Harvest returns one seed. Brewing and cooking do not." |
+| `hint_seeds` | first harvest | "Harvest returns a seed, half the time two. Brewing and cooking do not." |
 | `hint_room` | a bedroom zone with tier bare exists for 3 days | "A room needs walls or doors around it, a bed, and smooth stone to be worth sleeping in." |
 | `hint_alert` | first `ThreatWarning`, or the first fortress dwarf wounded by an animal; again at a raid's arrival (`RaidArrived` of a raid, a siege or bandits) or an ambush sprung while the alert is Calm, unless it showed within `HINT_ALERT_REPEAT_DAYS` | "Click a door and choose Lock on alert. Then [m] and [3] raise the Hearth alert: civilians go to the hearth and those doors lock, but a dwarf in dire need still goes out to eat, drink or sleep, and the medics still tend the wounded." |
 | `hint_depot` | day 14 of summer, year 1, no depot | "Build a trade depot [b > Special] before the caravan arrives." |

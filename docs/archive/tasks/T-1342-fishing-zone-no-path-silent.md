@@ -1,5 +1,7 @@
 # T-1342 — A brook-side fishing zone never fished, and only the Jobs panel said why
 
+**Closed:** 2026-12-17, in 41b390da2.
+
 **Source:** play-test 24 (`reports/audits/2026-12-17-playtest-24.md`, finding 8) · **Size:** S · **Needs:** a check of the zone's tiles · **Status:** open
 
 ## Why
@@ -37,3 +39,12 @@ The brook runs in a cut a level below its banks in places (`fishing-zone.webp`),
 
 - A UI test: a fishing zone with no body shows "no fishable water" in its panel.
 - A unit test of the zone tool's refusal count.
+
+## Finding
+
+The zone tool already refuses a rectangle with no bank ("Fishing: none of the 9 tiles qualify (…)"), so a zone it takes has a bank facing deep water. The play-test's "Fish · no path" was the other case: a bank no fisher could reach. Done:
+
+- The zone panel: "Fishes a river of 40 tiles: 62 of 80 fish", "A try lands a fish 35% of the time, +3% a fishing level"; "No fishable water: no tile of it faces deep, open water" when its water has gone; "No dwarf can reach it: open a way to its banks" while its `fish` job is blocked for want of a path.
+- A standing alert, once a day while it lasts: "Fishing #1: no dwarf can reach it."
+- The refusal's rule now reads "a bank facing deep, open water".
+- I did not reproduce the Brambleford site itself.

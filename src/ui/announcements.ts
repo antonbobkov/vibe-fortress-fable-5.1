@@ -22,7 +22,7 @@ import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HINT_FOOD_DAYS_PER_ITEM, LOG_BLEEDING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS } from './constants';
+import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
@@ -32,7 +32,10 @@ import type { WorkshopsReader } from '@systems/workshops';
 import { capitalize, enchantedName, itemName, listText, matchName, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
-import { overGrazed, pastureFeed } from './pasture';
+import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
+import { fishingTrouble } from './fishing';
+import { TileFlag } from '@core/map3d';
+import type { PlantsReader } from '@systems/plants';
 import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { fortressLabels, reachesFortress } from './cavern-reach';
@@ -536,11 +539,17 @@ export class AnnouncementLog {
     params['animal'] = own ? creature.name : capitalize(this.strings.get('ui.creature.the_species', { species: (row?.name ?? this.strings.get('ui.creature.unknown_animal')).toLowerCase() }));
     const pasture = typeof id === 'number' && readers.has('08') ? readers.of<AnimalsReader>('08').pastureOf(id) : 0;
     const feed = pasture === 0 ? null : pastureFeed(readers, pasture);
-    if (feed === null || !overGrazed(feed)) return 'announce.animal_starving';
+    // A pasture with grass to spare is named, so the player can move the herd there.
+    const spare = sparePasture(readers, pasture);
+    if (spare !== null) {
+      params['spare'] = zoneName({ readers, strings: this.strings }, spare.zoneId);
+      params['grass'] = spare.grass;
+    }
+    if (feed === null || !overGrazed(feed)) return spare === null ? 'announce.animal_starving' : 'announce.animal_starving.spare';
     params['pasture'] = zoneName({ readers, strings: this.strings }, pasture);
     params['fed'] = feed.supported;
     params['n'] = feed.grazers;
-    return 'announce.animal_starving.pasture';
+    return spare === null ? 'announce.animal_starving.pasture' : 'announce.animal_starving.pasture_spare';
   }
 
   /** A creature in a line: {@link creatureWords}, its own name's first word when `short`, "a creature" when it is gone. */
@@ -1347,12 +1356,22 @@ export class AnnouncementLog {
    * in Stockpile #2 (Food)." The fortress's first such line adds where rotten food belongs; with no
    * rotting item found there, the line is the plain "Miasma spreads.".
    */
-  private announceMiasma(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
+  private announceMiasma(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const tiles = Array.isArray(fields['tiles']) ? fields['tiles'] as TileIndex[] : [];
     const source = miasmaSource({ readers, registry: this.registry, strings: this.strings }, tiles);
     let key = spec.stringKey;
     let text = this.strings.get(key);
     let focus = tiles[0];
+    if (source !== null && source.food && foodSurplus(readers)) {
+      // Rotten food of a fortress with a season's food to spare: a note, once a day, that says why and what to do.
+      const since = this.lastOf('announce.miasma_surplus');
+      if (since !== null && dayIndexOf(since) === dayIndexOf(tick)) return null;
+      // Rot that no refuse stockpile has room for says so (13 § Hauling: `full`).
+      const items = readers.of<ItemsReader>('13');
+      const full = items.at(source.tile).some((id) => items.get(id)?.rotStage === 2 && items.haulState(id) === 'full');
+      const note = this.append('note', this.strings.get(full ? 'announce.miasma_surplus_full' : 'announce.miasma_surplus', { what: source.what, place: source.place }), tick, source.tile, spec.category, 'announce.miasma_surplus');
+      return { line: note, severity: 'note', focus: note.focus };
+    }
     if (source !== null) {
       key = 'announce.miasma_from';
       text = this.strings.get(key, { what: source.what, place: source.place });
@@ -1379,10 +1398,12 @@ export class AnnouncementLog {
     if (population <= 0) return null;
     const within = ROT_ALERT_DAYS * TICKS_PER_DAY;
     let n = 0;
+    let food = 0;
     let largest: { id: number; count: number } | null = null;
     for (const id of readers.entities.with(C.Item)) {
       const it = items.get(id);
       if (it === undefined || it.rotStage >= 2 || (it.flags & ItemFlag.Merchant) !== 0 || items.def(it.type)?.edible !== true) continue;
+      food += it.count;
       const outlook = items.rotOutlook(id);
       if (outlook === null || outlook.toRot === null || outlook.toRot > within) continue;
       n += it.count;
@@ -1391,11 +1412,90 @@ export class AnnouncementLog {
     if (largest === null || n * HINT_FOOD_DAYS_PER_ITEM < population) return null;
     const tile = items.tileOf(largest.id);
     const env = { readers, registry: this.registry, strings: this.strings };
+    // A surplus: what is left after the rot still feeds the fortress a season. A calm note, once in `ROT_SURPLUS_NOTE_DAYS`, that says so.
+    if ((food - n) * HINT_FOOD_DAYS_PER_ITEM >= population * DAYS_PER_SEASON) {
+      const since = this.lastOf('announce.rot_surplus');
+      if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
+      const days = Math.floor((food * HINT_FOOD_DAYS_PER_ITEM) / population);
+      const note = this.append('note', this.strings.get('announce.rot_surplus', { n, days: ROT_ALERT_DAYS, food, eating: days }), tick, tile >= 0 ? tile : undefined, undefined, 'announce.rot_surplus');
+      note.subject = largest.id;
+      return { line: note, severity: 'note', focus: note.focus };
+    }
     const text = this.strings.get('announce.rot_soon', { n, days: ROT_ALERT_DAYS, stack: stackName(env, largest.id), place: itemPlace(env, tile) });
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, 'announce.rot_soon');
     done.line.subject = largest.id;
     return done;
+  }
+
+  /** The tick of the newest line of `key`, or null. */
+  private lastOf(key: string): number | null {
+    for (let k = this.lines.length - 1; k >= 0; k -= 1) if (this.lines[k]?.key === key) return (this.lines[k] as LogLine).tick;
+    return null;
+  }
+
+  /**
+   * 08 § Player-facing behavior: the caller asks once a day, on `DayPassed`. For each pasture whose
+   * grass will be bare within `PASTURE_BARE_WARN_DAYS` at its grazers ({@link grassOutlook}), a
+   * standing alert (it folds by day): "Pasture #4 will be bare in 5 days: 9 grazers, 40 grass.", and
+   * the pasture with the most grass to spare when there is one ("Pasture #2 has 237 grass: [n] [p].").
+   */
+  herdAlerts(readers: ReaderSet, tick: number): Announced[] {
+    if (!readers.has('14') || !readers.has('08')) return [];
+    const out: Announced[] = [];
+    const env = { readers, strings: this.strings };
+    for (const zoneId of readers.of<BuildingsReader>('14').zonesOfType('pasture')) {
+      const outlook = grassOutlook(readers, zoneId);
+      if (outlook === null || outlook.days === null || outlook.days >= PASTURE_BARE_WARN_DAYS) continue;
+      const spare = sparePasture(readers, zoneId);
+      const params = { pasture: zoneName(env, zoneId), days: outlook.days, n: outlook.grazers, grass: outlook.grass };
+      const key = spare === null ? 'announce.pasture_bare' : 'announce.pasture_bare.spare';
+      const text = this.strings.get(key, spare === null ? params : { ...params, spare: zoneName(env, spare.zoneId), spareGrass: spare.grass });
+      const zone = readers.of<BuildingsReader>('14').zone(zoneId);
+      out.push(this.appendStanding('alert', text, tick, zone?.tiles[0], undefined, key));
+    }
+    return out;
+  }
+
+  /**
+   * 09 § Player-facing behavior: the caller asks once a day, on `DayPassed`. A fishing zone whose
+   * `fish` job no dwarf can reach ({@link fishingTrouble}) is a standing alert: "Fishing #1: no dwarf
+   * can reach it."
+   */
+  fishingAlerts(readers: ReaderSet, tick: number): Announced[] {
+    if (!readers.has('14')) return [];
+    const buildings = readers.of<BuildingsReader>('14');
+    const out: Announced[] = [];
+    for (const zoneId of buildings.zonesOfType('fishing')) {
+      if (fishingTrouble(readers, zoneId) !== 'no_path') continue;
+      const text = this.strings.get('announce.fishing_no_path', { zone: zoneName({ readers, strings: this.strings }, zoneId) });
+      out.push(this.appendStanding('alert', text, tick, buildings.zone(zoneId)?.tiles[0], undefined, 'announce.fishing_no_path'));
+    }
+    return out;
+  }
+
+  /**
+   * 08 § Pastures and feeding, winter feeding: the caller asks once a day, on `DayPassed`. On the day
+   * `HERD_WINTER_NOTE_DAYS` before winter, while the fortress keeps tame grazers and none of its
+   * pastures has grass under a roof (cave moss), a note says what winter does to them.
+   */
+  herdWinterNote(readers: ReaderSet, tick: number): Announced | null {
+    const calendar = readers.calendar;
+    if (calendar.season !== 2 || calendar.dayOfSeason !== DAYS_PER_SEASON - HERD_WINTER_NOTE_DAYS + 1) return null;
+    if (!readers.has('08') || !readers.has('14') || !readers.has('07')) return null;
+    const animals = readers.of<AnimalsReader>('08');
+    const grazers = animals.tameList().filter((id) => {
+      const creature = readers.entities.get(id, C.Creature);
+      return creature !== undefined && !creature.faction.startsWith('trader:') && animals.def(creature.species)?.diet === 'grazer';
+    });
+    if (grazers.length === 0) return null;
+    const plants = readers.of<PlantsReader>('07');
+    const buildings = readers.of<BuildingsReader>('14');
+    const map = readers.map;
+    const cave = buildings.zonesOfType('pasture').some((id) => (buildings.zone(id)?.tiles ?? []).some((t) => (map.flagsAt(t) & TileFlag.Outdoor) === 0 && plants.hasGrass(t)));
+    if (cave) return null;
+    const line = this.append('note', this.strings.get('announce.herd_winter', { days: HERD_WINTER_NOTE_DAYS, n: grazers.length }), tick, undefined, undefined, 'announce.herd_winter');
+    return { line, severity: 'note', focus: line.focus };
   }
 
   /**
@@ -1867,4 +1967,18 @@ export function subjectOf(event: GameEvent, readers: ReaderSet): EntityId | unde
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** 13 § Rot: the fortress's edible units feed its dwarves a season or more (`HINT_FOOD_DAYS_PER_ITEM` dwarves a unit a day). */
+export function foodSurplus(readers: ReaderSet): boolean {
+  if (!readers.has('13') || !readers.has('10')) return false;
+  const population = readers.of<{ population(): number }>('10').population();
+  if (population <= 0) return false;
+  const items = readers.of<ItemsReader>('13');
+  let food = 0;
+  for (const id of readers.entities.with(C.Item)) {
+    const it = items.get(id);
+    if (it !== undefined && it.rotStage < 2 && (it.flags & ItemFlag.Merchant) === 0 && items.def(it.type)?.edible === true) food += it.count;
+  }
+  return food * HINT_FOOD_DAYS_PER_ITEM >= population * DAYS_PER_SEASON;
 }

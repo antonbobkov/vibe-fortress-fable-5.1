@@ -1,5 +1,7 @@
 # T-1335 — A pasture's "Feeds N" runs out within a season, and breeding grows the herd past it
 
+**Closed:** 2026-12-17, in 41b390da2.
+
 **Source:** play-test 24 (`reports/audits/2026-12-17-playtest-24.md`, finding 1) · **Size:** M · **Needs:** a measured grazing run on Actions · **Status:** open
 
 ## Why
@@ -35,3 +37,21 @@ The grazed ground reads well in graphics: the eaten pasture turns olive and brow
 
 - A scenario test: a pasture at its stated capacity keeps its grazers' condition under "starving" from Spring 1 to Autumn 28.
 - A UI test of the breeding-cap note.
+
+## Done
+
+Measured on loam pastures of goats from Spring 1 to Autumn 28 (a grazed tile regrows only beside grass, so the herd eats a bare patch that regrows at its edge):
+
+| Pasture | Goats | Grass a goat | Result |
+|---|---|---|---|
+| 96 | 2 | 48 | held, at least 40 grass |
+| 96 | 3 | 32 | bare, starving from day 28 |
+| 256 (16 × 16) | 4 | 64 | held, at least 127 |
+| 256 (32 × 8) | 4 | 64 | held, at least 143 |
+| 480 | 7 | 69 | held, at least 143 |
+| 480 | 8 | 60 | bare, starving from day 60 |
+
+`GRASS_PER_GRAZER` is 64 (was 48): 48 holds a small pasture and fails a large one. A seed whose weather started a grass fire burnt a 256 pasture to ash in spring and starved its four goats: the allowance is no promise against fire, as the spec says.
+
+- The pasture panel: "Grass for 12 days at 5 grazers" (alert colour under 7 days), or "Grass holds at 3 grazers".
+- The breeding cap line in the alert colour when the tame grazers are as many as the pastures feed: "Breeding cap 12: pastures feed 9".

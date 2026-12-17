@@ -60,7 +60,7 @@ describe('T-700 the pasture capacity line leads with its verdict and fits the si
     const at = rows.findIndex((row) => row.startsWith('Feeds'));
     expect(rows[at]).toBe('Feeds 0 of 6 grazers');
     expect(fgOfText(s, at, 'Feeds 0 of 6 grazers')).toBe(hexOf(theme.alert));
-    expect(rows[at + 1]).toBe('35 grass; 48 a grazer');
+    expect(rows[at + 1]).toBe('35 grass; 64 a grazer');
     expect(rows.join('\n')).not.toContain('»');
     expect(rows.join('\n')).not.toContain('Add animals');
   });
@@ -68,13 +68,13 @@ describe('T-700 the pasture capacity line leads with its verdict and fits the si
   it('an empty pasture says what it would feed and how to put animals on it', () => {
     const { f, pasture, w } = setup('t700-empty', false);
     // Two grazers' worth of grass.
-    for (let n = 0; n < 96; n += 1) w.map.setFlag(w.index(10 + (n % 12), 10 + Math.floor(n / 12), z), TileFlag.Grass, true);
-    const meadow = w.zone('pasture', Array.from({ length: 96 }, (_, n) => w.index(10 + (n % 12), 10 + Math.floor(n / 12), z)));
+    for (let n = 0; n < 128; n += 1) w.map.setFlag(w.index(10 + (n % 16), 10 + Math.floor(n / 16), z), TileFlag.Grass, true);
+    const meadow = w.zone('pasture', Array.from({ length: 128 }, (_, n) => w.index(10 + (n % 16), 10 + Math.floor(n / 16), z)));
     const { s, rows } = drawPasture(f, meadow);
     const at = rows.findIndex((row) => row.startsWith('Feeds'));
     expect(rows[at]).toBe('Feeds 2 grazers');
     expect(fgOfText(s, at, 'Feeds 2 grazers')).toBe(hexOf(theme.value));
-    expect(rows[at + 1]).toBe('96 grass; 48 a grazer');
+    expect(rows[at + 1]).toBe('128 grass; 64 a grazer');
     expect(rows[at + 2]).toBe('Add animals: Animals [n], [p].');
     void pasture;
   });
@@ -98,7 +98,7 @@ describe('T-700 [p] in Animals says what it did', () => {
 
   it('onto a pasture that feeds them it says only where they went; off the last pasture, that they left it', () => {
     const { f, w, herd, pasture } = setup('t700-assign-fed', false);
-    const tiles = Array.from({ length: 96 }, (_, n) => w.index(10 + (n % 12), 10 + Math.floor(n / 12), z));
+    const tiles = Array.from({ length: 128 }, (_, n) => w.index(10 + (n % 16), 10 + Math.floor(n / 16), z));
     for (const tile of tiles) w.map.setFlag(tile, TileFlag.Grass, true);
     const meadow = w.zone('pasture', tiles);
     f.openPanel('animals');

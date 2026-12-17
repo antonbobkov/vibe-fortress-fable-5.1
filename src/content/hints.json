@@ -52,7 +52,7 @@
   {
     "id": "hint_seeds",
     "trigger": "first harvest",
-    "text": "Harvest returns one seed. Brewing and cooking do not."
+    "text": "Harvest returns a seed, half the time two. Brewing and cooking do not."
   },
   {
     "id": "hint_room",

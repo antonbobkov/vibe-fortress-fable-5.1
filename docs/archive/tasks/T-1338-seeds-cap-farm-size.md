@@ -1,5 +1,7 @@
 # T-1338 — Decide: a farm can never outgrow the embark's seeds, and nothing says where more come from
 
+**Closed:** 2026-12-17, in 41b390da2.
+
 **Source:** play-test 24 (`reports/audits/2026-12-17-playtest-24.md`, finding 4) · **Size:** S–M · **Needs:** an owner decision · **Status:** open
 
 ## Why
@@ -43,3 +45,12 @@ The food economy didn't suffer: 20 dimcap and four small surface plots fed 9–1
 
 - A: a UI test of the panel line, and an announcement test that a plot with tiles growing reports a seed shortage once a year.
 - B: a three-year economy run on Actions, with the seed and food curves.
+
+## Decision
+
+C, both, with B kept small:
+
+- A harvest gives `SEEDS_PER_HARVEST` (1) and one more half the time (`SEED_EXTRA_PERMILLE` 500, on the plants rng). Twenty harvests give about thirty seeds, so a plot sown from ten seeds fills twenty tiles in a few cycles, and the stock still cannot run away. No recipe and no skill term: the rule stays one line.
+- The plot panel says where seeds come from: "Seeds: each harvest gives one (50% of the time two); gathering wild plants and caravans give more."
+- The "has no seeds" note comes once a year while some of the plot's tiles hold a crop or a `plant` job, and once a season otherwise.
+- `hint_seeds` now reads "Harvest returns a seed, half the time two. Brewing and cooking do not."

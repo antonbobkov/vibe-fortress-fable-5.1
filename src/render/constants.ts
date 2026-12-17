@@ -295,6 +295,18 @@ export const ISO_HEARTH_REACH = 3;
 /** 23 › Creatures › Need poses: how far (tiles, either way, on its level) a talking dwarf looks for the dwarf it turns to: 10's reach of a talk. */
 export const ISO_TALK_REACH = 2;
 
+/** 23 › Creatures › The twirl: the chance, ‰, that a resting dwarf twirls in a game hour (*unmeasured*: about once in eight hours at rest). */
+export const ISO_TWIRL_PERMILLE = 125;
+
+/** 23 › Creatures › The twirl: the same for a content dwarf (15's mood tier `content` or `ecstatic`), and for one talking (a little dance; *unmeasured*). */
+export const ISO_TWIRL_HAPPY_PERMILLE = 250;
+
+/** 23 › Creatures › The twirl: the frame steps (`ISO_FRAME_MS` each) one twirl takes: a facing a step, twice round. */
+export const ISO_TWIRL_STEPS = 8;
+
+/** 23 › Creatures › The twirl: the ticks after its twirl's tick within which a dwarf that comes to rest still twirls. */
+export const ISO_TWIRL_WINDOW_TICKS = 10;
+
 /** The share of a dwarf's, a hostile's or a tame animal's picture that things in front of it must hide before its silhouette is drawn over them. */
 export const ISO_SILHOUETTE_MIN_HIDDEN = 0.25;
 

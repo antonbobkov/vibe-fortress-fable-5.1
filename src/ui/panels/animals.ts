@@ -15,7 +15,7 @@ import { buildings, confirmThen, ownKeyRun, type PanelContext } from './context'
 import { dwarvesOf, isDown } from './units';
 import { acceleratorLabel } from '../keymap';
 import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber, zonesByNumber } from '../messages';
-import { overGrazed, pastureFeed } from '../pasture';
+import { overGrazed, pastureFeed, pasturesFeed } from '../pasture';
 import { hasOwnName } from '../creature-name';
 import { creatureIcon } from './building';
 import { cellIcon, graphics, listIcons, rowMark } from './gfx';
@@ -105,6 +105,10 @@ export class AnimalsPanel {
   readonly name: TextFieldState = { value: '', focused: false, maxLength: 24 };
   trainChoice: { animalId: EntityId; selected: 0 | 1 } | null = null;
   capEditor: { species: number; value: number; replace: boolean } | null = null;
+  /** The animal `[p]` last moved: the highlight stays on its row as the list re-sorts, until the player moves it. */
+  follow: EntityId = 0;
+  /** The row the highlight was put on for `follow`; another row chosen since ends the following. */
+  private followAt = -1;
   reader(ctx: PanelContext): AnimalsReader | null { return ctx.readers.has('08') ? ctx.readers.of<AnimalsReader>('08') : null; }
 
   /**
@@ -149,13 +153,19 @@ export class AnimalsPanel {
       }
       return 0;
     };
-    return Array.from(byKey.values()).sort((a, b) => compare(a.sort, b.sort)).map((row) => row.ids);
+    const out = Array.from(byKey.values()).sort((a, b) => compare(a.sort, b.sort)).map((row) => row.ids);
+    if (this.follow !== 0 && this.list.selected !== this.followAt) this.follow = 0;
+    if (this.follow !== 0) {
+      const at = out.findIndex((ids) => ids.includes(this.follow));
+      if (at >= 0) { this.list.selected = at; this.followAt = at; } else this.follow = 0;
+    }
+    return out;
   }
   /** Each row's first animal: the one the row's actions name. */
   rows(ctx: PanelContext): EntityId[] { return this.groups(ctx).map((ids) => ids[0] as EntityId); }
   selectedGroup(ctx: PanelContext): EntityId[] { return this.groups(ctx)[this.list.selected] ?? []; }
   selected(ctx: PanelContext): EntityId { return this.rows(ctx)[this.list.selected] ?? 0; }
-  move(delta: number, ctx: PanelContext): void { this.list.selected = Math.max(0, Math.min(Math.max(0, this.rows(ctx).length - 1), this.list.selected + delta)); }
+  move(delta: number, ctx: PanelContext): void { this.follow = 0; this.list.selected = Math.max(0, Math.min(Math.max(0, this.rows(ctx).length - 1), this.list.selected + delta)); }
   /**
    * The Wild tab's go-to: a click on a row or `Enter` chooses the row and centres the view on its
    * animal, on its level (`panels.md` § Animals); false when there is none to go to.
@@ -180,6 +190,8 @@ export class AnimalsPanel {
     if (id === undefined || r === null || b === null) return null;
     const options = [0, ...zonesByNumber(b, b.zonesOfType('pasture'))];
     const at = options.indexOf(r.pastureOf(id));
+    this.follow = id;
+    this.followAt = this.list.selected;
     return assignPasture(ctx, ids, options[(at + 1) % options.length] ?? 0);
   }
   slaughter(ctx: PanelContext): Command | null {
@@ -401,6 +413,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       return [animal, pastureText(id), fedBar(fedLevel(r, id, creature?.species ?? 0)), trainStatus(ctx, id, tame.trained)];
     }), panel.list, (i) => {
       // A Wild row goes to its animal, as a click on a dwarf's row in a list chooses it.
+      panel.follow = 0;
       panel.list.selected = i;
       if (panel.tab === 1) panel.goTo(ctx, i);
     });
@@ -469,7 +482,15 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       captionButtons(s, col, row, ctx.strings.get('ui.animals.actions2'), [() => panel.startCap(ctx), one ? ownKeyRun(ctx, 'a') : null, one ? ownKeyRun(ctx, 'n') : null], { width }); row += 1;
       button(s, col, row, acceleratorLabel('t', ctx.shiftLetters).slice(1, -1), ctx.strings.get('ui.animals.train'), () => panel.startTrain(ctx)); row += 1;
       const species = ctx.readers.entities.get(panel.selected(ctx), C.Creature)?.species;
-      if (species !== undefined) label(s, col, row, panel.name.focused ? ctx.strings.get('ui.animals.name_prompt') : ctx.strings.get('ui.animals.cap_line', { n: r.breedingCap(species) }), { width });
+      if (species !== undefined) {
+        // 08 § Breeding: with the tame grazers at or over what every pasture feeds, the cap line says so in the alert colour.
+        const pastures = r.def(species)?.diet === 'grazer' ? pasturesFeed(ctx.readers) : null;
+        const full = pastures !== null && pastures.grazers > 0 && pastures.grazers >= pastures.supported;
+        const text = panel.name.focused ? ctx.strings.get('ui.animals.name_prompt')
+          : full ? ctx.strings.get('ui.animals.cap_pastures', { n: r.breedingCap(species), fed: pastures.supported, grazers: pastures.grazers })
+            : ctx.strings.get('ui.animals.cap_line', { n: r.breedingCap(species) });
+        label(s, col, row, text, { width, ...(full && !panel.name.focused ? { fg: s.theme.alert } : {}) });
+      }
       if (panel.name.focused) textField(s, col + 6, row, Math.max(1, width - 10), panel.name);
     }
   } else {
