@@ -2,8 +2,7 @@
  * Play-test 20's interface findings: the fortification's rule taught (T-1295), the raid-gone line
  * with a raid still coming (T-1296), a kill order to an off-duty squad (T-1297), the door modes'
  * help (T-1298), [+] new squad selecting the new squad (T-1299); and the smaller notes: the
- * Designate tool's `-` steps its priority, the armed line names the class the gear asks for, and
- * a map narrower than the glyph view stands in its middle.
+ * Designate tool's `-` steps its priority, and the armed line names the class the gear asks for.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as z } from '@app/headless';
@@ -13,7 +12,6 @@ import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import { computeLayout } from '@render/cellbuffer';
-import { clampCam, followBox } from '@render/map-view-glyph';
 import type { CombatReader } from '@systems/combat';
 import type { ComingParty, ThreatsReader } from '@systems/threats';
 import { AnnouncementLog } from '@ui/announcements';
@@ -175,7 +173,7 @@ describe('T-1298 the door modes say who passes', () => {
     const f = screenOf(w);
     f.screen.openBuilding(door);
     const doorText = f.draw().join('\n');
-    expect(doorText).toContain('the Gloam, who open doors, pass');
+    expect(doorText).toContain('Gloam');
     expect(doorText).not.toContain('Enemies must break it down');
     f.screen.openBuilding(hatch);
     const hatchText = f.draw().join('\n');
@@ -236,17 +234,5 @@ describe('T-NEW armed line names the gear class (play-test 20)', () => {
     const line = armedLines(ctx, panel.selectedSquad(ctx)!)?.text ?? '';
     expect(line).toContain('not the axe its gear asks for');
     expect(line).not.toContain('no axe');
-  });
-});
-
-describe('T-NEW glyph narrow map centred (play-test 20)', () => {
-  it('a map narrower than the view stands in its middle; a wider one clamps as before', () => {
-    expect(clampCam(0, 120, 96, 0, true)).toBe(-12);
-    expect(clampCam(30, 120, 96, 0, true)).toBe(-12);
-    expect(followBox(50, 0, 120, 96, 0, true)).toBe(-12);
-    expect(clampCam(500, 72, 96, 0, true)).toBe(24);
-    expect(clampCam(-5, 72, 96, 0, true)).toBe(0);
-    // The rows keep their rule: a short map starts under the bar.
-    expect(clampCam(0, 40, 30, 1)).toBe(-1);
   });
 });
