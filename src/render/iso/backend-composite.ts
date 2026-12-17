@@ -64,6 +64,12 @@ export interface ComposerDraw {
   stack(ctx: IsoCtx, ops: readonly DrawOp[], k: number, n: number, at: Placement): void;
   /** A colour as a canvas fill style. */
   fill(color: number): string;
+  /**
+   * The drawing recorded on a canvas carried out now, in the frame that budgeted it, and not when the
+   * canvas is first drawn from: with no wait for the pixels (a read of a pixel waits for a GPU's whole
+   * queue, a long frame of its own).
+   */
+  finish(canvas: CanvasLike): void;
 }
 
 /** World px the base reaches past the view on each side, so a small pan keeps it. */
@@ -1204,7 +1210,7 @@ export class FrameComposer {
    * Draw ahead the base of a list not drawn yet (a held-back view's), then, with `frame`, a frame of
    * it (`frame` false: the base alone, for a list that will be handed again), at most `steps` steps
    * this frame: a layer of the base, or a picture (a run drawn as one), a mark, the base's copy or a
-   * buried box of the frame. Each frame's drawing is finished there (a one-pixel read: a canvas draws
+   * buried box of the frame. Each frame's drawing is finished there (drawn from into a pixel, `finish`: a canvas draws
    * what it records when first used), and the frame is begun in a frame after the base's last layers.
    * Whether it is all drawn, and the steps taken (in {@link readySteps}). The first frame that draws
    * most of its layers takes it as its base.
@@ -1244,7 +1250,7 @@ export class FrameComposer {
         if (!this.draws.layer(c, l, at)) r.loose.add(l);
       }
       c.globalAlpha = 1;
-      if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
+      this.draws.finish(r.base.canvas);
       if (r.at < r.layers.length) return false;
       r.base.drawn = this.drawnOf(r.layers, r.loose);
       if (!frame) r.done = true;
@@ -1307,7 +1313,7 @@ export class FrameComposer {
       for (; used < steps && p.top < list.top.length; p.top += 1, used += 1) this.draws.op(f, list.top[p.top] as DrawOp, at);
     }
     f.globalAlpha = 1;
-    if (typeof f.getImageData === 'function') f.getImageData(0, 0, 1, 1);
+    this.draws.finish(p.surface.canvas);
     if (p.level < levels.length || p.top < list.top.length) return used;
     r.frame = { surface: p.surface, shown: { fx0: g.fx0, fy0: g.fy0, fw: g.fw, fh: g.fh, stamp: r.base.stamp, split: g.split, last: g.last, above: [], drawn: new DrawnOps().fill(list) } };
     r.drawing = null;

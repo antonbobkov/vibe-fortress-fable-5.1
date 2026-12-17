@@ -180,6 +180,8 @@ export class CanvasBackend {
   private lastShadeId = 0;
   /** The canvas the reference path cuts a flash frame's outdoor pictures into (`flashDrawn`). */
   private flashCut: CanvasLike | null = null;
+  /** The pixel {@link finish} draws a canvas into. */
+  private finishCanvas: CanvasLike | null = null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
   private readonly clock: (() => number) | null;
   /** What drawing an op of a held view's layers has taken on the clock, ms, over the frames before (null before the first). */
@@ -209,7 +211,27 @@ export class CanvasBackend {
             run: (ops, k) => this.runAt(ops, k),
             stack: (ctx, ops, k, n, at) => this.stack(ctx, ops, k, n, at),
             fill: (c) => this.color(c),
+            finish: (canvas) => this.finish(canvas),
           });
+  }
+
+  /**
+   * The drawing recorded on a canvas carried out now, in the frame that budgeted it (Chromium carries
+   * out a canvas's recorded drawing when it is first drawn from): the canvas drawn from into a pixel
+   * of a canvas of its own. A read of a pixel did it before, but on a GPU's canvas a read waits for
+   * the GPU's whole queue, hundreds of ms a frame, and the held view's drawing, paced by the clock,
+   * then drew its least a frame: seconds to a level change.
+   */
+  private finish(canvas: CanvasLike): void {
+    let scratch = this.finishCanvas;
+    if (scratch === null) {
+      scratch = this.factory(1, 1);
+      this.finishCanvas = scratch;
+    }
+    const c = scratch.getContext('2d') as IsoCtx | null;
+    if (c === null) throw new Error('iso canvas: no 2d context');
+    c.globalAlpha = 1;
+    c.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
   }
 
   /**
@@ -435,8 +457,8 @@ export class CanvasBackend {
   /**
    * The held view's layers drawn into their canvases, the first handed over first, until the frame's
    * ops are drawn (ISO_LAYER_DRAW_OPS_PER_FRAME, or with a clock as many as the frames before drew in
-   * ISO_HELD_DRAW_MS); each canvas drawn into is finished there (a one-pixel
-   * read): a canvas records what is drawn on it and draws it when first used, which would put the work
+   * ISO_HELD_DRAW_MS); each canvas drawn into is finished there (drawn from into a
+   * pixel, `finish`): a canvas records what is drawn on it and draws it when first used, which would put the work
    * of every layer of a held view into the frame that shows it. A layer drawn whole is kept.
    */
   private drawHeld(): void {
@@ -500,7 +522,7 @@ export class CanvasBackend {
       for (let n = d.next; n < end; n += 1) this.op(c, layer.ops[n] as DrawOp, at);
       c.globalAlpha = 1;
       d.next = end;
-      if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
+      this.finish(d.canvas);
       if (end < layer.ops.length) break;
       queue.delete(key);
       this.store(key, { version: layer.version, canvas: d.canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b });

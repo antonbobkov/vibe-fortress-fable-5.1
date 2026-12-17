@@ -30,3 +30,24 @@ Likely candidates: map changes (dig, chop, fire) re-painting large parts of the 
 ## Tests
 
 - A Measure-suite case: early-game digging at 4×, zoom 1: p95 under 33 ms.
+
+## Progress (branch t-perf-1217)
+
+- Measure case `test/perf/first-season.spec.ts` (graphics suite):
+  - Setup: play-test 22's world and site, Balanced preset. A stair shaft and a 20 × 7 hall six levels down, the trees within 16 tiles chopped, and a grass fire near the wagon, all at 4× at zoom 1.
+  - Windows: a minute at the surface and a minute at the hall's level.
+  - Bound: each window's p95 is held under 33 ms.
+- No multi-second stall was reproduced on Actions, with or without the fire, on play-test 22's build or on master:
+  - surface p95 20–27.6 ms;
+  - hall p95 18–19.5 ms;
+  - 80 ticks a second.
+- The fire is the case's measurable cost:
+  - Its light pools drew each shaded diamond on a canvas of its own: 31 ms of one 63 ms frame (`putImageData`, `getContext`, canvases made).
+  - These diamonds now lie on the tint sheet's pages (`TintSheet.putPixels`), with the same pixels (`test/unit/render/iso/t1319-shade-sheet.test.ts`).
+  - On SwiftShader the case is about level: before p95 27.0 ms with 32 frames over 33 ms (50072592193), after p95 27.6 ms with 46 (50079824221).
+  - On this machine's GPU with a 60-tile fire, the surface went from p95 27.2 ms with 36 frames over 33 ms to p95 26.8 ms with 21.
+- The stalls the owner felt were found with T-NEW-perf-pan-and-level:
+  - Cause: the canvas backend's one-pixel reads, which wait for the GPU's whole queue.
+  - The runners have no GPU, so they never showed.
+  - A level change or new ground in view started them, and they ran on for seconds.
+  - Fixed there.

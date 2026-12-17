@@ -2386,6 +2386,7 @@ export class Game {
     return {
       centre: view.centre(),
       z: cam.z,
+      drawnZ: this.mapPainter?.drawnZ() ?? cam.z,
       turn: cam.turn,
       zoom: cam.zoom,
       tileAt: (x, y) => {
@@ -2459,6 +2460,8 @@ export class Game {
 export interface IsoViewState {
   readonly centre: { x: number; y: number; z: number };
   readonly z: number;
+  /** The level of the picture the last frame showed: `z` once a level change's picture is drawn (its view held until then). */
+  readonly drawnZ: number;
   readonly turn: number;
   readonly zoom: number;
   /** The tile of the view's level under a pixel, or null off the map. */
