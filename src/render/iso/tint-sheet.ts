@@ -10,7 +10,8 @@
  * part of each page written since is put on its canvas once, before the frame draws from it (a page
  * drawn from between puts on it waits for them each time). When the pages are full the next one not
  * written this frame is emptied, and what lay on it is tinted again when next asked. A frame is drawn
- * from its place on its page: the same pixels a canvas of its own holds.
+ * from its place on its page: the same pixels a canvas of its own holds. The shaded diamonds of the
+ * fire light and the night veil lie on the same pages ({@link TintSheet.putPixels}).
  */
 
 import type { CanvasFactory } from '@platform/canvas';
@@ -76,29 +77,41 @@ export class TintSheet {
    */
   put(src: TintSource, color: Rgb, rim: Rgb | null): PageSpot | null {
     const r = tintRaster(src.pixels(), color, rim);
-    const spot = this.pages.place(r.width, r.height);
+    return this.write(src.id, colourKey(color, rim), r.width, r.height, r.data);
+  }
+
+  /**
+   * Pixels of the backend's own making (a shaded diamond's), `w × h` RGBA as put, written on a page
+   * under `id` (a number no frame has: below zero) and found again by `get(id, 0, null)`; null when
+   * there is no room for them this frame.
+   */
+  putPixels(id: number, w: number, h: number, data: Uint8ClampedArray): PageSpot | null {
+    return this.write(id, colourKey(0, null), w, h, data);
+  }
+
+  private write(id: number, key: number, w: number, h: number, data: Uint8ClampedArray): PageSpot | null {
+    const spot = this.pages.place(w, h);
     if (spot === null) return null;
     this.made += 1;
     const { x, y } = spot;
     const copy = this.copyOf(spot.page);
-    const row = r.width * 4;
-    for (let j = 0; j < r.height; j += 1) copy.pixels.set(r.data.subarray(j * row, (j + 1) * row), ((y + j) * PAGE_PX + x) * 4);
+    const row = w * 4;
+    for (let j = 0; j < h; j += 1) copy.pixels.set(data.subarray(j * row, (j + 1) * row), ((y + j) * PAGE_PX + x) * 4);
     if (copy.x1 === 0) {
       copy.x0 = x;
       copy.y0 = y;
-      copy.x1 = x + r.width;
-      copy.y1 = y + r.height;
+      copy.x1 = x + w;
+      copy.y1 = y + h;
     } else {
       copy.x0 = Math.min(copy.x0, x);
       copy.y0 = Math.min(copy.y0, y);
-      copy.x1 = Math.max(copy.x1, x + r.width);
-      copy.y1 = Math.max(copy.y1, y + r.height);
+      copy.x1 = Math.max(copy.x1, x + w);
+      copy.y1 = Math.max(copy.y1, y + h);
     }
-    const key = colourKey(color, rim);
-    let byColour = this.spots.get(src.id);
-    if (byColour === undefined) this.spots.set(src.id, (byColour = new Map()));
+    let byColour = this.spots.get(id);
+    if (byColour === undefined) this.spots.set(id, (byColour = new Map()));
     byColour.set(key, spot);
-    copy.held.push(src.id, key);
+    copy.held.push(id, key);
     this.dirty = true;
     return spot;
   }
