@@ -66,6 +66,8 @@ export const SCENES: Record<string, ScreenSpec> = {
   'T1289-west': { save: SPRING, centre: { x: 4, y: 20, z: 32 }, mapZoom: 2, turn: 0 },
   'T1289-south': { save: SPRING, centre: { x: 23, y: 44, z: 32 }, mapZoom: 2, turn: 1 },
   'T1289-south3': { save: SPRING, centre: { x: 23, y: 44, z: 32 }, mapZoom: 2, turn: 3 },
+  'T1289-se': { save: SPRING, centre: { x: 23, y: 44, z: 32 }, mapZoom: 2, turn: 0 },
+  'T1289-nw': { save: SPRING, centre: { x: 3, y: 20, z: 32 }, mapZoom: 2, turn: 2 },
   'T1304-camp2': { save: 'playground:meadow', hours: 22, mapZoom: 2, setup: campAtNight },
   'T1304-camp3': { save: 'playground:meadow', hours: 22, mapZoom: 3, setup: campAtNight },
   'T1305-winter': { save: WINTER, centre: { x: 24, y: 24, z: 32 }, mapZoom: 2 },
