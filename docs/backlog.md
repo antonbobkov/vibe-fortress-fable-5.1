@@ -23,15 +23,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1317 | ["Barrel ≥30 · stocked (39)" while the still waits for an empty barrel; food rots outside barrels](work/T-1317-barrels-stocked-but-none-empty.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
 | T-1318 | [The move-to-depot picker shows nothing on picked rows, and a click doesn't move its cursor](work/T-1318-stocks-picker-no-marks.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
 | T-1319 | [Graphics mode stalls for 0.2–4 s at a time in the first season, gone by Year 3](work/T-1319-graphics-stalls-first-season.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
-| T-1320 | [A dig box over a planned stair silently replaces the stair, and the hall below is cut off](work/T-1320-dig-box-overwrites-stairs.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
-| T-1321 | [On the world map filter, clicking [-] on a range row raises the value](work/T-1321-world-filter-minus-raises.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
-| T-1322 | [The Civilizations panel's requests editor stays open after the panel closes, and then takes the panel's keys](work/T-1322-civ-requests-editor-stays-open.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
 | T-1323 | [A brew order turns the embark's food into drink, and the first word comes at 8 food](work/T-1323-brew-order-eats-embark-food.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
 | T-1324 | [A cloth pallet's build takes the cloth kept for wounds](work/T-1324-pallet-build-takes-kept-cloth.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
-| T-1325 | [Ground a level down looks like the level in view, and clicks there say "Open space"](work/T-1325-lower-ground-reads-as-level.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
 | T-1326 | [A kill order sends an unarmed squad at a boar without a word](work/T-1326-kill-order-unarmed-squad.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
 | T-1327 | [Help › Start's steps 4 and 6 lead to orders that wait or harm](work/T-1327-start-help-steps-blocked.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
-| T-1328 | [The world setup and world map leave most of a 1920 × 1080 screen empty](work/T-1328-front-screens-small-at-1080.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
 | T-1329 | [A click with a zone tool makes a one-tile zone, while dig takes two clicks](work/T-1329-zone-click-makes-one-tile.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
 | T-1330 | [The browser's cold atlas build keeps only a tenth of its budget on the slowest runner kind](work/T-1330-atlas-browser-headroom.md) | [src](archive/tasks/T-1309-atlas-cold-build-over-budget.md) | — | open |
 

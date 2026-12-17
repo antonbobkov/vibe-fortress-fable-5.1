@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI fixes 1217: lower ground, the front screens at 1080</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1500px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 920px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .card figure { margin: 8px 0 0; }
+  .card figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .card img.px { image-rendering: pixelated; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  .strip figure { margin: 0; }
+  .strip img { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; border: 1px solid var(--rule); }
+  .strip figcaption { font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) { .grid, .strip { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">Design notes · play-tests 22 and 23 · all pictures are the real game at 1920 × 1080</p>
+<h1>Lower ground, and the front screens at 1080</h1>
+<p class="lede prose">Two look changes from play-test 23, each shown before and after, with the mock-ups the pick came from. Click a picture for the full size.</p>
+
+<h2><span class="num">1</span>Ground a level down reads as the level in view (T-1325)</h2>
+<div class="prose">
+<p>At Coldpool the wagon stands on z31; the meadow west and south of it is z30. Drawn at its own colours, the meadow looked like the same level, and the step between read as a hedge. A new player put a stockpile there and was told “Open space” five times.</p>
+<p>This was a look problem, not a bug: clicks and tools act on the level in view, as in glyph mode. The hover said “Open space” because the tile at z31 is open air.</p>
+</div>
+<h3>The edge, close up (full size)</h3>
+<div class="grid">
+<div class="card"><div class="label">Now</div><p class="what">The meadow (z30) is as bright as the plateau (z31). The step reads as a hedge.</p><figure><a href="2026-12-17-ui-1217/band-now.webp"><img src="2026-12-17-ui-1217/band-now.webp" alt="Now" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card"><div class="label">A · shade by depth</div><p class="what">Each level down is darkened by a quarter step (about 0.86), at most a full step.</p><figure><a href="2026-12-17-ui-1217/band-A.webp"><img src="2026-12-17-ui-1217/band-A.webp" alt="A · shade by depth" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card"><div class="label">B · A plus a lip</div><p class="what">A pale line along the floor edge where the ground drops away.</p><figure><a href="2026-12-17-ui-1217/band-B.webp"><img src="2026-12-17-ui-1217/band-B.webp" alt="B · A plus a lip" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card pick"><div class="label">Built: B + C<span class="tag">picked</span></div><p class="what">What the branch draws: A's shade and B's lip. The plateau's edge now reads as a drop.</p><figure><a href="2026-12-17-ui-1217/band-after.webp"><img src="2026-12-17-ui-1217/band-after.webp" alt="Built: B + C" loading="lazy"></a><figcaption></figcaption></figure></div>
+</div>
+<h3>The whole view</h3>
+<div class="grid">
+<div class="card"><div class="label">Now</div><p class="what"></p><figure><a href="2026-12-17-ui-1217/lower-now.webp"><img src="2026-12-17-ui-1217/lower-now.webp" alt="Now" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card pick"><div class="label">After (B + C)<span class="tag">picked</span></div><p class="what">The meadow sits back; the plateau and the wagon stand forward.</p><figure><a href="2026-12-17-ui-1217/lower-after.webp"><img src="2026-12-17-ui-1217/lower-after.webp" alt="After (B + C)" loading="lazy"></a><figcaption></figcaption></figure></div>
+</div>
+<h3>C · the hover line and the tools say where the ground is</h3>
+<div class="grid">
+<div class="card"><div class="label">Now</div><p class="what">Hover over the meadow from z31: “Open space”.</p><figure><a href="2026-12-17-ui-1217/hover-now.webp"><img src="2026-12-17-ui-1217/hover-now.webp" alt="Now" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card pick"><div class="label">After<span class="tag">picked</span></div><p class="what">“Open space · ground 1 level down, on z30: [&lt;] goes down”. A dig or zone box drawn on that open air adds “The ground here is a level down, on z30: press [&lt;].”</p><figure><a href="2026-12-17-ui-1217/hover-after.webp"><img src="2026-12-17-ui-1217/hover-after.webp" alt="After" loading="lazy"></a><figcaption></figcaption></figure></div>
+</div>
+<div class="grid">
+<div class="card"><div class="label">Glyph mode, after</div><p class="what">Glyph mode already dims lower levels. It gets the same hover text (shown on the bottom row).</p><figure><a href="2026-12-17-ui-1217/lower-glyphs-after.webp"><img src="2026-12-17-ui-1217/lower-glyphs-after.webp" alt="Glyph mode, after" loading="lazy"></a><figcaption></figcaption></figure></div>
+</div>
+<div class="callout"><p><b>Pick: B + C.</b> A's shade alone is honest but faint at 1080; the lip makes the edge read as a drop without new art, and C tells a new player what to press. Rejected: A alone (still reads as one level at a glance); C alone (text only, the picture still misleads).</p></div>
+
+<h2><span class="num">2</span>New world and the world map at 1920 × 1080 (T-1328)</h2>
+<div class="prose"><p>New world sat in the top-left 740 × 460 px and said “g Generate” twice. The world map drew a 1024 px map, then a 300 px black gap, then the panel.</p></div>
+<h3>New world</h3>
+<div class="grid">
+<div class="card"><div class="label">Now (seed in focus)</div><p class="what">Packed top-left. The seed hint repeats “[g] Generate”.</p><figure><a href="2026-12-17-ui-1217/gen-now.webp"><img src="2026-12-17-ui-1217/gen-now.webp" alt="Now (seed in focus)" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card pick"><div class="label">After (seed in focus)<span class="tag">picked</span></div><p class="what">The seed hint is “[Enter] done” only.</p><figure><a href="2026-12-17-ui-1217/gen-after.webp"><img src="2026-12-17-ui-1217/gen-after.webp" alt="After (seed in focus)" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card"><div class="label">Now (generated)</div><p class="what"></p><figure><a href="2026-12-17-ui-1217/generated-now.webp"><img src="2026-12-17-ui-1217/generated-now.webp" alt="Now (generated)" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card"><div class="label">A · centred</div><p class="what">The setup above the preview, all centred. The map is still only 2/3 of the height.</p><figure><a href="2026-12-17-ui-1217/generated-A.webp"><img src="2026-12-17-ui-1217/generated-A.webp" alt="A · centred" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card"><div class="label">B · preview left, setup right</div><p class="what">The preview as tall as the screen; setup, figures and buttons in a column on the right.</p><figure><a href="2026-12-17-ui-1217/generated-B.webp"><img src="2026-12-17-ui-1217/generated-B.webp" alt="B · preview left, setup right" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card pick"><div class="label">Built: B<span class="tag">picked</span></div><p class="what">Same layout as the world map that follows it.</p><figure><a href="2026-12-17-ui-1217/generated-after.webp"><img src="2026-12-17-ui-1217/generated-after.webp" alt="Built: B" loading="lazy"></a><figcaption></figcaption></figure></div>
+</div>
+<h3>World map</h3>
+<div class="grid">
+<div class="card"><div class="label">Now</div><p class="what">A black gap between the map and the panel.</p><figure><a href="2026-12-17-ui-1217/map-now.webp"><img src="2026-12-17-ui-1217/map-now.webp" alt="Now" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card"><div class="label">A · map and panel centred</div><p class="what">No gap, but black margins on both sides and a narrow panel.</p><figure><a href="2026-12-17-ui-1217/map-A.webp"><img src="2026-12-17-ui-1217/map-A.webp" alt="A · map and panel centred" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card"><div class="label">B · the panel takes the rest</div><p class="what">The map is as wide as the world; the panel takes every column to its right.</p><figure><a href="2026-12-17-ui-1217/map-B.webp"><img src="2026-12-17-ui-1217/map-B.webp" alt="B · the panel takes the rest" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card pick"><div class="label">Built: B<span class="tag">picked</span></div><p class="what">The panel’s text now wraps less.</p><figure><a href="2026-12-17-ui-1217/map-after.webp"><img src="2026-12-17-ui-1217/map-after.webp" alt="Built: B" loading="lazy"></a><figcaption></figcaption></figure></div>
+</div>
+<h3>Glyph mode, after</h3>
+<div class="grid">
+<div class="card"><div class="label">New world (glyphs)</div><p class="what"></p><figure><a href="2026-12-17-ui-1217/gen-glyphs-after.webp"><img src="2026-12-17-ui-1217/gen-glyphs-after.webp" alt="New world (glyphs)" loading="lazy"></a><figcaption></figcaption></figure></div>
+<div class="card"><div class="label">World map (glyphs)</div><p class="what"></p><figure><a href="2026-12-17-ui-1217/map-glyphs-after.webp"><img src="2026-12-17-ui-1217/map-glyphs-after.webp" alt="World map (glyphs)" loading="lazy"></a><figcaption></figcaption></figure></div>
+</div>
+<div class="callout"><p><b>Pick: B for both.</b> The two screens share one layout (world on the left, words on the right), the preview uses the full height, and the map has no gap. The large layout applies from 100 × 40 cells; at 80 columns both screens are unchanged (their glyph goldens are byte-identical).</p></div>
+</main>
+</body>
+</html>

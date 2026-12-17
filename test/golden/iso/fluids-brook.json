@@ -14,7 +14,7 @@
       "zoom": 2,
       "w": 640,
       "h": 400,
-      "hash": "4aba2f078fd58fb7721b7aefc756dc248a3ad533828c858a7e98862331ab1310"
+      "hash": "a71d1f50f1c4096ac9a9875cc0efb795f213c952b2a57e57b88bceb94ded7e74"
     },
     {
       "weather": "rain",
@@ -28,7 +28,7 @@
       "zoom": 2,
       "w": 640,
       "h": 400,
-      "hash": "97fc508b74512f459ac857a9b86ed45651ddac5b367f1a724a989dc07d43fe77"
+      "hash": "10340f8d1341a6cf55edc2a231db8c28707656e23616632f00238b0ecc5f9577"
     },
     {
       "weather": "rain",
@@ -42,7 +42,7 @@
       "zoom": 2,
       "w": 640,
       "h": 400,
-      "hash": "7d90e49ff03d99f139e4e9303219c63bc147344a96b8d5f6e4ce49a08e3d4379"
+      "hash": "976f3cc35f5f722da36e0f35d980e2d1264753ba976ee29a18872283e36acc06"
     },
     {
       "weather": "storm",
@@ -56,7 +56,7 @@
       "zoom": 1,
       "w": 480,
       "h": 320,
-      "hash": "901a5b3936ddf6667103137a6fbc04df88484ac33bff364cf1fcf7792b2d47e9"
+      "hash": "c06f63619e0aa938f8dbe478cd1b6a2a645599fb7e8bd45aa87b453a946dbdad"
     }
   ]
 }
