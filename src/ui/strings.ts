@@ -2346,6 +2346,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.now.standing': '{n} standing',
   'ui.military.now.fighting': '{n} fighting',
   'ui.military.now.on_the_way': '{n} on the way',
+  'ui.military.now.at_work': '{n} at work',
   'ui.military.now.eating': '{n} eating',
   'ui.military.now.drinking': '{n} drinking',
   'ui.military.now.to_bed': '{n} going to bed',

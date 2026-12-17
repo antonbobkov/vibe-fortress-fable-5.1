@@ -83,8 +83,8 @@ describe('T-1326 unarmed soldiers stay back from a kill order', () => {
     s.w.step(1);
     const squad = s.w.game.world.readers.of<CombatReader>('16').squads()[0] as SquadWithId;
     expect(squadOrdersText(screen.ctx, squad)).toBe('kill: a boar (Orm O. goes; 2 unarmed stay)');
-    // The status line counts the unarmed as standing, not on the way to the kill.
-    expect(squadStatus(screen.ctx, squad)?.text).toBe('Now: 2 standing · 1 on the way · no post: they stand where they are');
+    // The status line counts the unarmed at work, not on the way to the kill.
+    expect(squadStatus(screen.ctx, squad)?.text).toBe('Now: 1 on the way · 2 at work');
   });
 
   it('a squad on duty: the order line and the status line warn that its unarmed go too', () => {

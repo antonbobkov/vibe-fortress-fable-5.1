@@ -124,7 +124,7 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['at_post', 'standing', 'fighting', 'on_the_way', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
+const SQUAD_STATES = ['at_post', 'standing', 'fighting', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** The need errands a member on duty may leave its post for, by the activity 10 gives them. */
@@ -142,16 +142,15 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   const brain = readers.entities.get(id, C.Brain);
   if (brain?.behavior === 'patient') return 'in_hospital';
   if (brain?.behavior === 'flee' || brain?.behavior === 'retreat') return 'fled';
+  // 16 § Squads: an unarmed member of a squad called from work for a kill stays at its work.
+  if (calledForKill(ctx, squad) && readers.has('16') && !readers.of<CombatReader>('16').onDuty(id)) return 'at_work';
   // 10 § Sleeping: on the sleep errand, asleep only lying where it sleeps; on its way there, going to bed.
   if (brain?.behavior === 'need' && brain.activity === 'sleep' && !liesAsleep(readers.entities, readers.map, id)) return 'to_bed';
   if (brain?.behavior === 'need') return NEED_STATES[brain.activity] ?? 'on_break';
   const combat = readers.of<CombatReader>('16');
   if (combat.targetOf(id) !== 0) return 'fighting';
   const post = combat.postOf(id);
-  // 16 § Squads: an unarmed member of a squad called from work for a kill stays back, so only the other orders send it anywhere.
-  const back = calledForKill(ctx, squad) && heldWeapon(readers, ctx.registry, id) === 0;
-  const sent = squad.orders.some((o) => !back || o.kind !== 'kill') || (squad.patrol?.length ?? 0) > 0;
-  if (post === null) return sent ? 'on_the_way' : 'standing';
+  if (post === null) return squad.orders.length > 0 || (squad.patrol?.length ?? 0) > 0 ? 'on_the_way' : 'standing';
   const pos = readers.entities.get(id, C.Position);
   const map = readers.map;
   const near = pos !== undefined && pos.z === Math.floor(post / (map.w * map.h)) &&
