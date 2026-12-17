@@ -442,6 +442,27 @@ export function raidGone(readers: ReaderSet, partyId: number): boolean {
   });
 }
 
+/**
+ * 18 § Player-facing behavior, "The alert can come down": the line said when the raids on the map are
+ * gone. With a warned party still to come (`threats.coming()`, the soonest), it says what comes and to
+ * keep the alert: "The raid is gone, but a band of Gloam comes from the south, tomorrow: keep the
+ * alert."; with none, "The raid is gone: [m] [1] lowers the alert.". The key is the string's.
+ */
+export function raidGoneLine(strings: Strings, registry: Registry, readers: ReaderSet): { text: string; key: string } {
+  const coming = readers.has('18') ? readers.of<ThreatsReader>('18').coming()[0] : undefined;
+  if (coming === undefined) return { text: strings.get('announce.raid_gone'), key: 'announce.raid_gone' };
+  const civ = civWords(registry, coming.civ);
+  const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
+  const when = whenWords(strings, coming.arrivalTick, readers.calendar.tick);
+  const comes = withWords(strings, 'coming', coming.breakers ?? []);
+  if (coming.kind === 'siege') {
+    const key = 'announce.raid_gone_coming_siege';
+    return { text: strings.get(key, { civ, band: sizeWords(strings, coming.sizeBand), edge, with: comes, when }), key };
+  }
+  const key = 'announce.raid_gone_coming';
+  return { text: strings.get(key, { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ }), edge, with: comes, when }), key };
+}
+
 /** One stolen thing as `ThiefEscaped` names it: its name, singular, and how many. */
 export interface Stolen {
   readonly name: string;

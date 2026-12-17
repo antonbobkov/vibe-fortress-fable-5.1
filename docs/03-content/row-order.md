@@ -670,3 +670,4 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_butcher_unknown |
 | milestones | m_study |
 | milestones | m_benches |
+| hints | hint_fortify |

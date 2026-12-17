@@ -85,6 +85,11 @@
     "text": "A drawbridge over a channel is the surest gate. Build a lever inside [b], click it, press [i] and click the bridge; [y] pulls it."
   },
   {
+    "id": "hint_fortify",
+    "trigger": "first fortification placed",
+    "text": "A dwarf beside a fortification shoots through it, and shots in at one beside it hit 1 time in 4. But a raider who stands beside the slit too shoots back at open odds, and on through it into the room behind. Keep a ditch or a gap of floor between the slits and the raiders' path, or fire down from one level above."
+  },
+  {
     "id": "hint_cage",
     "trigger": "first cage trap built",
     "text": "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed at a kennel or sold."

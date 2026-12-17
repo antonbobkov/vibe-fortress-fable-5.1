@@ -131,7 +131,7 @@ Job producer `defense` (`rearm_trap`, `clean_trap`); inspector section `building
 - Military panel: while the locks hold the fortress in, the Thirsty and Hungry lines count the dwarves the locked doors keep from the fortress's drink or food, sheltering civilians, civilians working under Watch behind a held lock and soldiers on duty alike, and name the squads of the soldiers among them; a squad's Station row says when the station is out of reach, and when the alert's locked doors are why (Calm opens them); a squad set `off` or `train` reads as the `active` the alert makes it (`ui-screens/panels.md` § Military).
 - Build menu › Traps: the five kinds; placing shows required items and counts available. Mode toggle in the trap panel. A ruin's armed old trap shows red on the map and says in its panel that it springs on anyone until a mode is chosen (14 § Wrecks).
 - Plate panel: trigger condition editor; links list.
-- Hints: "A drawbridge over a channel is the surest gate", "Cage traps catch anything smaller than a wyrm", "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold".
+- Hints: "A drawbridge over a channel is the surest gate", "Cage traps catch anything smaller than a wyrm", "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold", and, when the first fortification is placed, how it gives cover: shots in at one beside it hit 1 time in 4, a raider beside the slit shoots back at open odds and on into the room behind, so keep a ditch or a gap between the slits and the raiders' path, or fire down from one level above (`hint_fortify`). The build list and Look say the cover rule on a fortification too.
 
 ## Tuning constants
 

@@ -2646,5 +2646,9 @@
   {
     "table": "milestones",
     "id": "m_benches"
+  },
+  {
+    "table": "hints",
+    "id": "hint_fortify"
   }
 ]

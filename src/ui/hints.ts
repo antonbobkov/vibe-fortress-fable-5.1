@@ -71,6 +71,8 @@ export interface HintFacts {
   glowcapPatch?: boolean;
   runeforgePlaced?: boolean;
   runeforgeBuilt?: boolean;
+  /** 19 § Player-facing behavior: a fortification is placed (planned or built; `hint_fortify`), or one was built since the last look. */
+  fortificationPlaced?: boolean;
   channelInStock?: boolean;
   sanctumExists?: boolean;
   runecasterExists?: boolean;
@@ -145,6 +147,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_immigration': return f.immigrationSkipped;
     case 'hint_gate': return f.raidEnded;
     case 'hint_cage': return f.cageTrapBuilt;
+    case 'hint_fortify': return f.fortificationPlaced === true;
     case 'hint_troll': return f.doorBroken;
     case 'hint_picklock': return f.lockPicked;
     case 'hint_sapper': return f.tunnelBroke === true;
@@ -361,6 +364,7 @@ export class HintEngine {
     if (event.type === 'VeinFound' && typeof fields['material'] === 'string' &&
       this.registry.table<{ id: string; deepsilver?: boolean }>('minerals').byId(fields['material'])?.deepsilver === true) this.markId('hint_deep');
     if (event.type === 'BuildingCompleted' && fields['buildingType'] === 'cage_trap') this.markId('hint_cage');
+    if (event.type === 'BuildingCompleted' && fields['buildingType'] === 'fortification') this.markId('hint_fortify');
     if (event.type === 'BuildingCompleted' && fields['buildingType'] === 'drying_rack') this.markId('hint_rack');
     if (event.type === 'BuildingCompleted' && fields['buildingType'] === 'floor' && this.skylight(readers, Number(fields['id']))) this.markId('hint_skylight');
     // 08 § Cages: the first caged spider placed in a cage building (a spider ranch).
@@ -571,6 +575,7 @@ export class HintEngine {
       runecraftWithoutSeeds: !glowcapSeeds && (zones('sanctum').length > 0 || (buildings?.byTag('rune_circle').length ?? 0) > 0),
       glowcapPatch: this.pending('hint_glowcap_patch'),
       runeforgePlaced: runeforges.length > 0,
+      fortificationPlaced: byType('fortification').length > 0 || this.pending('hint_fortify'),
       runeforgeBuilt: runeforges.some((id) => buildings?.get(id)?.state === 'built'),
       channelInStock: (items?.count('wand') ?? 0) + (items?.count('staff') ?? 0) > 0,
       sanctumExists: zones('sanctum').length > 0,

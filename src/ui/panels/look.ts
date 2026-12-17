@@ -603,6 +603,8 @@ function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[]
     const info = terrain.inspect(i);
     // 03 § Sealed vaults: what wardstone is, on any discovered tile of it.
     if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone'));
+    // 16 § Ranged resolution, Cover: how a fortification shields, on the tile of one.
+    if (info.discovered && info.kind === TileKind.Fortification) out.push(strings.get('ui.build.note.fortification'));
     const charge = terrain.charges?.().find((c) => c.tile === i);
     if (charge !== undefined) out.push(chargeLine(strings, charge));
     if (info.designation !== null) {
