@@ -25,3 +25,9 @@ T-516 added a red note to the plot panel: "Sown now, flax cannot ripen…". But 
 
 - A unit test: a flax plot whose crop is harvested with 5 days of summer left produces no `plant` jobs; the seeds remain in stock; on Spring 1 the plot is sown.
 - A UI test of the note's new wording.
+
+## Done
+
+- The plants producer does not make a `plant` job for a surface crop (not under a skylight) that cannot ripen before its seasons end, sown today (`ripensInTime`, the reckoning the panel's note uses). The seed stays in stock.
+- The plot's red note: "Too late to sow flax this year: the seed is kept for spring. It needs 24 days to ripen; 9 are left." ("…now: the seed is kept for autumn" when the next season it ripens in comes this year).
+- The three-year script's autumn turnips, which frost always killed, are no longer sown.

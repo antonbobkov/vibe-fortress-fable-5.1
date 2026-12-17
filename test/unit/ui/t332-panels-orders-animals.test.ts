@@ -226,9 +226,11 @@ describe('T-332 panels: orders, add order, workshop, animals, mood, population a
     ]);
     expect(rows[6]).toBe('0 growing · 0 ripe · 2 empty');
     expect(rows[7]).toBe('Fertilize: off (0 in stock)');
-    expect(rows[8]).toBe('↑↓ season · Enter choose crop');
-    expect(rows[9]).toBe('[a] all seasons');
-    expect(rows[10]).toBe('[w] fertilize');
+    // T-1338, T-1339: what fertilizer does, and where seeds come from, dim under it.
+    const keys = rows.indexOf('↑↓ season · Enter choose crop');
+    expect(rows.slice(8, keys).join(' ').replace(/ +/g, ' ')).toBe('+1 yield a plant; uses 1 a sowing (dung, compost, bone ash) Seeds: each harvest gives one (50% of the time two); gathering wild plants and caravans give more.');
+    expect(rows[keys + 1]).toBe('[a] all seasons');
+    expect(rows[keys + 2]).toBe('[w] fertilize');
     expect(rows[31]).toBe('[x] remove zone  [e] resize');
   });
 });

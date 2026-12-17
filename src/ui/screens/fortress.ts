@@ -622,7 +622,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick), this.log.foodOrderAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
         if (done === null) continue;
@@ -3999,7 +3999,7 @@ export class FortressScreen implements Screen {
           }
           return false;
         }
-        if (k === '1' || k === '2') { this.animals.trainChoice = null; this.animals.tab = k === '1' ? 0 : 1; this.animals.list.selected = 0; return true; }
+        if (k === '1' || k === '2') { this.animals.trainChoice = null; this.animals.follow = 0; this.animals.tab = k === '1' ? 0 : 1; this.animals.list.selected = 0; return true; }
         if (!press.shift && (up || down)) { this.animals.move(up ? -1 : 1, ctx); return true; }
         if (this.animals.tab === 0) {
           if (letter === 'p') return submit(this.animals.pasture(ctx));

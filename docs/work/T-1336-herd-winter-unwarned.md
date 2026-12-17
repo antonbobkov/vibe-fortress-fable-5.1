@@ -32,3 +32,9 @@ So a player who keeps a herd on the surface loses it every winter. The only warn
 
 - An announcement test: a pasture whose grass lasts under 7 days at its herd raises the line once, naming a second pasture with spare grass.
 - A hint test: grazers on surface pastures only, 20 days before winter, give the hint once a year.
+
+## Done
+
+- "Winter in 20 days: snow covers the grass and none regrows until spring. Your 6 grazers need a cave-moss pasture underground, or butcher some ([n] [S-s])." A note on Autumn 9 each year the fortress keeps tame grazers and none of its pastures has grass under a roof. It is a log note, not a hint row, so it comes every year whatever the hints setting.
+- "Pasture #4 will be bare in 5 days: 9 grazers, 40 grass. Pasture #2 has 237 grass: [n] [p]." A standing alert, once a day, while a pasture's grass lasts fewer than `PASTURE_BARE_WARN_DAYS` (7) at its grazers.
+- The starving line names the pasture with the most grazers to spare, as the alert does.

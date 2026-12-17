@@ -1398,7 +1398,7 @@ export function stackName(env: MessageEnv, id: EntityId): string {
  * material (or corpse species), with its first tile: what the miasma line and Mood's `Helps:` line
  * name ("4 rotten sweetroot" in "Farm plot #12"); null when none lies there.
  */
-export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { what: string; place: string; tile: TileIndex } | null {
+export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { what: string; place: string; tile: TileIndex; food: boolean } | null {
   if (!env.readers.has('13')) return null;
   const { readers, registry, strings } = env;
   const items = readers.of<ItemsReader>('13');
@@ -1426,7 +1426,7 @@ export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { wh
   const what = best.species === null
     ? strings.get('announce.miasma_rotten', { n: best.n, material: best.material })
     : strings.get(best.n === 1 ? 'announce.miasma_corpse' : 'announce.miasma_corpses', { n: best.n, species: best.species });
-  return { what, place: best.place, tile: best.tile };
+  return { what, place: best.place, tile: best.tile, food: best.species === null };
 }
 
 /**

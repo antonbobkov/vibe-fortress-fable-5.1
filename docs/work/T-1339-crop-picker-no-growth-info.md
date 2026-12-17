@@ -41,3 +41,10 @@ I planted flax without knowing it was my only linen, and turnips without knowing
 ## Tests
 
 - A UI test of a picker row and of the plot panel's ripen line, spring and autumn.
+
+## Done
+
+- A crop's row: under "turnip", dim, "20 days · food" (days at this season's growth, rounded down; food, drink, cloth, runes). On one row with the name it was cut at the sidebar's width for "(no seeds)" crops, so it takes a second row.
+- The plot: "10 barley growing, ripe about Summer 6" (its most-grown unripe crop, the middle one's growth left), or "…: will not ripen before frost".
+- A cave plot's list starts with "Cave crops: grow in the dark, any season, if warm enough".
+- Under the fertilize line: "+1 yield a plant; uses 1 a sowing (dung, compost, bone ash)". Fertilizer adds yield, not growth (07 § Fertilizer), so the line says yield.

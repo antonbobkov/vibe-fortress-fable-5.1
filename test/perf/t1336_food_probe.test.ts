@@ -1,0 +1,198 @@
+/**
+ * T-1336: food and the herd over three years on a temperate site (play-test 24 at Brambleford: the
+ * herd died each winter, flax seeds never grew, and a surplus that rotted filled the log).
+ *
+ * Plays the three-year script on one seed with a herd added: two goats and two sheep, a ewe and a
+ * ram of each, on a surface pasture of about `PROBE_PASTURE` grass tiles 8 to 20 tiles from the wagon,
+ * beside the script's own small pasture; and five flax and five strawberry seeds in the wagon. At each
+ * season's end it records the herd (tame grazers), the seeds by crop, the food (edible units not rotten,
+ * not the merchants'), and the lines an Announcements log fed with the events and the daily alerts
+ * raised in the season: alerts and notes, and the food and herd lines by key. Asserts nothing but that
+ * the fortress lived. The log's own new lines (the pasture and winter lines) are asked for only where
+ * the log has them, so the file runs on a base without them.
+ *
+ * Run on GitHub: `gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1336_food_probe.test.ts
+ * -f perf_env="PROBE_SEED=three-years-p0-3 PROBE_OUT=out/food.json"`. `PROBE_DAYS` shortens it for a local
+ * look. Not part of `npm test`.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { C, ItemFlag } from '@core/components';
+import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
+import type { GameEvent } from '@core/events';
+import type { ReaderSet } from '@core/readers';
+import type { AnimalsReader } from '@systems/animals';
+import type { BuildingsReader } from '@systems/buildings';
+import type { ItemsReader } from '@systems/items';
+import { AnnouncementLog, type Announced } from '@ui/announcements';
+import { Strings } from '@ui/strings';
+import {
+  checkFortressCaveFarm,
+  checkFortressDefense,
+  checkFortressRooms,
+  checkFortressWorkOrders,
+  playThreeYears,
+  setupThreeYearsFortress,
+  threeYearsStudies,
+  threeYearsWorld,
+  THREE_YEARS_RELIEF,
+} from '../scenarios/three_years_fortress';
+
+const SEED = process.env['PROBE_SEED'] ?? 'three-years-p0-3';
+const PERIL = Number(process.env['PROBE_PERIL'] ?? (/-p(\d)-/.exec(SEED)?.[1] ?? '0'));
+const BIOME = process.env['PROBE_BIOME'] ?? 'temperate_forest';
+const YEARS = Number(process.env['PROBE_YEARS'] ?? '3');
+const DAYS = Number(process.env['PROBE_DAYS'] ?? String(YEARS * DAYS_PER_YEAR));
+const PASTURE = Number(process.env['PROBE_PASTURE'] ?? '300');
+const OUT = process.env['PROBE_OUT'];
+
+/** The lines counted by key: the food and the herd's. */
+const KEYS = ['announce.rot_soon', 'announce.rot_surplus', 'announce.miasma', 'announce.miasma_from', 'announce.miasma_surplus',
+  'announce.stockpile_full', 'announce.animal_starving', 'announce.animal_starving.pasture', 'announce.animal_starving.spare',
+  'announce.animal_starving.pasture_spare', 'announce.pasture_bare', 'announce.pasture_bare.spare', 'announce.herd_winter',
+  'announce.plot_needs_seeds', 'announce.food_order', 'announce.food_order_many'];
+
+interface SeasonRow {
+  season: number; year: number; name: string;
+  herd: number; herdBySpecies: Record<string, number>; born: number; died: number; starvedDeaths: number;
+  seeds: Record<string, number>; food: number; population: number;
+  alerts: number; notes: number; byKey: Record<string, number>;
+}
+
+type DailyLog = AnnouncementLog & {
+  herdAlerts?: (r: ReaderSet, tick: number) => Announced[];
+  fishingAlerts?: (r: ReaderSet, tick: number) => Announced[];
+  herdWinterNote?: (r: ReaderSet, tick: number) => Announced | null;
+};
+
+describe('T-1336 probe: food and the herd by season', () => {
+  it(`${SEED} at peril ${PERIL} on ${BIOME}, ${DAYS} days, a pasture of ${PASTURE}`, () => {
+    const w = threeYearsWorld(SEED, PERIL, undefined, THREE_YEARS_RELIEF, threeYearsStudies(), BIOME);
+    const registry = w.game.registry;
+    const items = w.readers.of<ItemsReader>('13');
+    const animals = w.readers.of<AnimalsReader>('08');
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const types = registry.table<{ id: string; edible?: boolean }>('items');
+    const materials = registry.table<{ id: string }>('materials');
+    const creatures = registry.table<{ id: string }>('creatures');
+    const ent = w.game.world.entities;
+    const state = setupThreeYearsFortress(w);
+
+    // The herd's pasture: grass tiles 8 to 20 from the wagon, nearest first, that no zone holds.
+    const wagon = w.game.arrival!.wagon;
+    const near: { t: number; d: number }[] = [];
+    for (let y = wagon.y - 20; y <= wagon.y + 20; y += 1) {
+      for (let x = wagon.x - 20; x <= wagon.x + 20; x += 1) {
+        if (!w.map.inBounds(x, y, wagon.z)) continue;
+        const d = Math.max(Math.abs(x - wagon.x), Math.abs(y - wagon.y));
+        if (d < 8) continue;
+        const t = w.index(x, y, wagon.z);
+        if (buildings.zoneAt(t) !== 0 || !buildings.zoneTileQualifies('pasture', t) || !w.readers.of<{ hasGrass(i: number): boolean }>('07').hasGrass(t)) continue;
+        near.push({ t, d: Math.abs(x - wagon.x) + Math.abs(y - wagon.y) });
+      }
+    }
+    near.sort((a, b) => a.d - b.d || a.t - b.t);
+    const tiles = near.slice(0, PASTURE).map((n) => n.t);
+    const made = w.game.world.applyCommand({ type: 'CreateZone', zoneType: 'pasture', tiles });
+    expect(made.ok).toBe(true);
+    const pasture = buildings.zoneAt(tiles[0]!);
+    const wagonTile = w.index(wagon.x, wagon.y, wagon.z);
+    for (const [species, sex] of [['goat', 0], ['goat', 1], ['sheep', 0], ['sheep', 1]] as const) {
+      const id = w.spawnTame(species, wagonTile, { sex });
+      expect(w.game.world.applyCommand({ type: 'AssignPasture', animalId: id, zoneId: pasture }).ok).toBe(true);
+    }
+    for (const crop of ['flax', 'strawberry']) w.spawnItem('seed', crop, wagonTile, 5);
+
+    const grazer = (id: number): boolean => {
+      const c = ent.get(id, C.Creature);
+      return c !== undefined && !c.faction.startsWith('trader:') && animals.def(c.species)?.diet === 'grazer';
+    };
+    const log = new AnnouncementLog(new Strings(registry), registry) as DailyLog;
+    log.register(w.game.world.registrations.announcements);
+    const seasons: SeasonRow[] = [];
+    const names = ['Spring', 'Summer', 'Autumn', 'Winter'];
+    const open = (): SeasonRow => {
+      const index = Math.floor(w.tick / (DAYS_PER_SEASON * TICKS_PER_DAY));
+      while (seasons.length <= index) {
+        const s = seasons.length;
+        seasons.push({ season: s, year: Math.floor(s / 4) + 1, name: names[s % 4]!, herd: 0, herdBySpecies: {}, born: 0, died: 0, starvedDeaths: 0, seeds: {}, food: 0, population: 0, alerts: 0, notes: 0, byKey: {} });
+      }
+      return seasons[index]!;
+    };
+    const count = (done: Announced | null): void => {
+      if (done === null) return;
+      const row = open();
+      if (done.severity === 'alert') row.alerts += 1; else row.notes += 1;
+      const key = done.line.key ?? '';
+      if (KEYS.includes(key)) row.byKey[key] = (row.byKey[key] ?? 0) + 1;
+    };
+    w.game.world.onEvents((batch: readonly GameEvent[]) => {
+      for (const e of batch) {
+        const r = w.readers;
+        if (e.type === 'DayPassed') {
+          const t = r.calendar.tick;
+          for (const done of [log.rotAlert(r, t), log.foodOrderAlert(r, t), log.unburiedAlert(r, t), log.hospitalAlert(r, t, true),
+            ...(log.herdAlerts?.(r, t) ?? []), ...(log.fishingAlerts?.(r, t) ?? []), log.herdWinterNote?.(r, t) ?? null]) count(done);
+          continue;
+        }
+        if (e.type === 'AnimalBorn') open().born += 1;
+        if (e.type === 'CreatureDied') {
+          const id = Number(e['id'] ?? e['entityId'] ?? 0);
+          const species = Number(e['species'] ?? ent.get(id, C.Creature)?.species ?? -1);
+          if (['goat', 'sheep'].includes(creatures.byIndex(species)?.id ?? '')) {
+            open().died += 1;
+            if (e['cause'] === 'starvation') open().starvedDeaths += 1;
+          }
+        }
+        count(log.announce(e, r, r.calendar.tick));
+      }
+    });
+
+    const close = (row: SeasonRow): void => {
+      const herd = animals.tameList().filter(grazer);
+      row.herd = herd.length;
+      for (const id of herd) {
+        const name = creatures.byIndex(ent.get(id, C.Creature)?.species ?? -1)?.id ?? '?';
+        row.herdBySpecies[name] = (row.herdBySpecies[name] ?? 0) + 1;
+      }
+      let food = 0;
+      for (const id of ent.with(C.Item)) {
+        const it = items.get(id);
+        if (it === undefined || (it.flags & ItemFlag.Merchant) !== 0) continue;
+        const type = types.byIndex(it.type)?.id;
+        if (type === 'seed') {
+          const crop = materials.byIndex(it.material)?.id ?? '?';
+          row.seeds[crop] = (row.seeds[crop] ?? 0) + it.count;
+        } else if (it.rotStage < 2 && items.def(it.type)?.edible === true) food += it.count;
+      }
+      row.food = food;
+      row.population = ent.with(C.Skills).filter((id) => ent.get(id, C.Creature)?.faction === 'fortress').length;
+    };
+
+    const end = DAYS * TICKS_PER_DAY;
+    const bootstrap = 20 * TICKS_PER_DAY;
+    let closed = 0;
+    while (w.tick < end) {
+      const seasonEnd = (closed + 1) * DAYS_PER_SEASON * TICKS_PER_DAY;
+      playThreeYears(w, state, Math.min(w.tick < bootstrap ? 100 : 300, end - w.tick, Math.max(1, seasonEnd - w.tick - 1)));
+      if (w.tick >= seasonEnd - 1) { close(open()); closed += 1; }
+      checkFortressWorkOrders(w, state);
+      checkFortressRooms(w, state);
+      checkFortressCaveFarm(w, state);
+      checkFortressDefense(w, state);
+    }
+    // A run that ends inside a season closes it where it stopped.
+    if (seasons.length > closed) close(seasons[closed]!);
+    for (const row of seasons) {
+      const keys = Object.entries(row.byKey).map(([k, v]) => `${k.replace('announce.', '')} ${v}`).join(', ');
+      console.log(`[t1336] ${SEED} Y${row.year} ${row.name}: herd ${row.herd} ${JSON.stringify(row.herdBySpecies)} (born ${row.born}, died ${row.died}, starved ${row.starvedDeaths}); food ${row.food}, dwarves ${row.population}; seeds ${JSON.stringify(row.seeds)}; alerts ${row.alerts}, notes ${row.notes}; ${keys}`);
+    }
+    if (OUT !== undefined) {
+      mkdirSync(dirname(OUT), { recursive: true });
+      writeFileSync(OUT, JSON.stringify({ seed: SEED, peril: PERIL, biome: BIOME, days: DAYS, pasture: tiles.length, seasons }, null, 2));
+    }
+    expect(seasons.at(-1)?.population ?? 0).toBeGreaterThan(0);
+  }, 6 * 60 * 60 * 1000);
+});

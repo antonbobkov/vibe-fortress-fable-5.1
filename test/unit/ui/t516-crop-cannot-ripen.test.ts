@@ -68,37 +68,38 @@ describe('T-516 the farm plot panel says when the chosen crop cannot ripen', () 
     const { g, zoneId } = await plot('t516-summer');
     setCrop(g, zoneId, 1, 'pumpkin');
     setDay(g, 1, 14);
-    expect(panel(g)).not.toContain('cannot ripen');
+    expect(panel(g)).not.toMatch(/cannot ripen|Too late/);
     setDay(g, 1, 15);
     const late = ripeningOutlook(plant('pumpkin'), 1, 15);
-    expect(panel(g)).toContain(`Sown now, pumpkin cannot ripen before its seasons end: it needs ${late.needDays} days, ${late.leftDays} are left.`);
+    // T-1337: too late, it is not sown, and the note says the seed waits for next summer.
+    expect(panel(g)).toContain(`Too late to sow pumpkin this year: the seed is kept for summer. It needs ${late.needDays} days to ripen; ${late.leftDays} are left.`);
     setCrop(g, zoneId, 1, 'turnip');
     setDay(g, 1, 28);
-    expect(panel(g)).not.toContain('cannot ripen');
+    expect(panel(g)).not.toMatch(/cannot ripen|Too late/);
   });
 
   it('early autumn: no turnip sown in autumn ripens, even on its first day', async () => {
     const { g, zoneId } = await plot('t516-autumn');
     setCrop(g, zoneId, 2, 'turnip');
     setDay(g, 2, 1);
-    expect(panel(g)).toContain('Sown now, turnip cannot ripen before its seasons end: it needs 20 days, 17 are left.');
+    expect(panel(g)).toContain('Too late to sow turnip this year: the seed is kept for spring. It needs 20 days to ripen; 17 are left.');
     // In summer the same autumn row is reckoned from autumn's first day.
     setDay(g, 1, 1);
     expect(panel(g)).toContain('Sown in autumn, turnip cannot ripen before its seasons end: it needs 20 days, 17 are left at most.');
     setCrop(g, zoneId, 2, 0);
-    expect(panel(g)).not.toContain('cannot ripen');
+    expect(panel(g)).not.toMatch(/cannot ripen|Too late/);
   });
 
   it('Shift+A on a spring strawberry gives summer strawberries, and the note says they cannot ripen', async () => {
     const { g, zoneId } = await plot('t516-all');
     setDay(g, 0, 1);
     setCrop(g, zoneId, 0, 'strawberry');
-    expect(panel(g)).not.toContain('cannot ripen');
+    expect(panel(g)).not.toMatch(/cannot ripen|Too late/);
     g.fortress.zones.farmAllSeasons(g.fortress.ctx, 0);
     g.host.step(1);
     const text = panel(g);
     expect(text).toContain('Sown in summer, strawberry cannot ripen before its seasons end: it needs 28 days, 25 are left at most.');
-    expect(text).not.toContain('Sown now');
+    expect(text).not.toContain('Too late');
   });
 });
 

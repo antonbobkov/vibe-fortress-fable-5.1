@@ -26,3 +26,9 @@ Keeping a herd on pastures took the most clicks of the whole food economy.
 
 - A unit test: a lamb born to a ewe on pasture #2 is assigned to #2.
 - A UI test: after `[p]` on a grouped row, the selection is the same animal.
+
+## Done
+
+- Young are born on their mother's pasture.
+- After `[p]` the highlight stays on the animals just moved, wherever the list sorts them, until the player chooses another row.
+- The list instead of cycling, and `[m]` "move all here", are left: `docs/work/T-NEW-pasture-picker-and-move-all.md`.

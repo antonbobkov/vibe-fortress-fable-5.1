@@ -37,8 +37,8 @@ export const HERDS_STREAM = '08.herds';
 export const SPIT_PERMILLE = 50;
 /** `08` § Products, The camel spits: the species that spit. */
 export const SPITTING_SPECIES: readonly string[] = ['camel'];
-/** Growing-season capacity allowance; winter needs accessible cave moss. */
-export const GRASS_PER_GRAZER = 48;
+/** Growing-season capacity allowance, measured to hold a shared pasture's grazers through Spring 1 to Autumn 28; winter needs accessible cave moss. */
+export const GRASS_PER_GRAZER = 64;
 /** `08` § Grazing shrubs: a grazable shrub counts as `1 / SHRUB_GRAZE_WEIGHT` of a grass tile in a pasture's capacity. */
 export const SHRUB_GRAZE_WEIGHT = 4;
 export const CONDITION_PER_HOUR = 2;

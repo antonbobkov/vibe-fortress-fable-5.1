@@ -20,7 +20,7 @@ function pasture(tilesPerGrazer: number, winter = false, cave = false) {
     const own: number[] = [];
     const width = tilesPerGrazer <= 6 ? 3 : 8;
     for (let n = 0; n < tilesPerGrazer; n += 1) {
-      const tile = w.index(3 + (animal % 3) * 9 + n % width, 3 + Math.floor(animal / 3) * 6 + Math.floor(n / width), z);
+      const tile = w.index(3 + (animal % 3) * 9 + n % width, 3 + Math.floor(animal / 3) * (Math.ceil(tilesPerGrazer / width) + 1) + Math.floor(n / width), z);
       if (cave) { w.map.setKind(tile, TileKind.Floor, registry.table('materials').index('cave_loam')); w.map.setFlag(tile, TileFlag.Discovered, true); }
       w.map.setFlag(tile, TileFlag.Grass, true); own.push(tile); tiles.push(tile);
     }

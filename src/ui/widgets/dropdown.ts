@@ -21,6 +21,8 @@ export interface DropdownOption {
    * that brings workshops). The option's mark, hit and highlight cover both rows.
    */
   readonly note?: string;
+  /** The note in the dim colour: facts about the option (a crop's days and use) rather than what it adds. */
+  readonly noteDim?: boolean;
   /** Graphics mode: pictures (sprite ids) one cell each before the note, in its first cells. */
   readonly noteIcons?: readonly string[];
 }
@@ -98,7 +100,7 @@ export function dropdown(
       const icons = s.mode === 'graphics' ? option.noteIcons ?? [] : [];
       icons.forEach((sprite, k) => s.mark({ kind: 'icon', rect: { col: col + 2 + k, row: r + 1, cols: 1, rows: 1 }, sprite }));
       const noteCol = col + 2 + (icons.length > 0 ? icons.length + 1 : 0);
-      label(s, noteCol, r + 1, option.note, { fg: t.good, bg: t.panelBg, width: Math.max(1, listWidth - (noteCol - col)), keys: false });
+      label(s, noteCol, r + 1, option.note, { fg: option.noteDim === true ? t.dim : t.good, bg: t.panelBg, width: Math.max(1, listWidth - (noteCol - col)), keys: false });
     }
     s.hit({ col, row: r, cols: listWidth, rows }, () => onChoose(option.id));
     r += rows;

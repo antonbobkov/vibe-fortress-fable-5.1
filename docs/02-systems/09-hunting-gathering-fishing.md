@@ -74,6 +74,7 @@ Feed the fortress from the wild: hunt animals with ranged weapons, gather plants
 
 - `foraging.isHuntable(species)`, `foraging.huntTargets()` (animal ids currently eligible)
 - `foraging.waterBodyAt(i)`, `foraging.fishPool(bodyId)`, `foraging.canFishAt(i)`
+- `foraging.bankBody(i)` — the water body a bank tile fishes, as the bodies were last flooded (no recount: the fishing zone's inspector reads it)
 - `foraging.fishableWater()` — the kind (`river` or `lake`) of the largest body of open water, not a cavern's, of at least `MIN_FISHING_TILES` tiles with a bank a fishing zone could take, or null; a fresh flood fill of the map that leaves the saved bodies as they are (24's `hint_starving` reads it once)
 - `foraging.butcherYields(species)` — computed from the rules above, for the inspector, with the species' butcher parts
 
@@ -97,6 +98,7 @@ Job producer `foraging` (`hunt`, `fish`, `butcher`); inspector sections `zone �
 
 - Animals panel › Wild tab: a huntable checkbox per species with a count on the map.
 - Zones menu: gather zone, fishing zone.
+- A fishing zone's panel (`zone › fishing`) names the water it fishes, by the bank-to-water lookup, with its kind, size and fish ("Fishes a river of 40 tiles: 62 of 80 fish"; a body under `MIN_FISHING_TILES` has none), and the catch a try ("A try lands a fish 35% of the time, +3% a fishing level", `FISH_BASE_PERMILLE`, `FISH_PER_SKILL`). In the alert colour it says "No fishable water: no tile of it faces deep, open water" when none of its tiles is a bank any more, and "No dwarf can reach it: open a way to its banks" while its `fish` job is blocked for want of a path; the latter is also a standing alert in the log, "Fishing #1: no dwarf can reach it." (24 § Announcements and the log). The zone tool refuses a rectangle with no bank: "Fishing: none of the 9 tiles qualify (a bank facing deep, open water)."
 - The jobs panel shows hunts as "Hunting a deer (Brynja Coldhammer)".
 - Hints: "Hunters need a crossbow and bolts", "Fishing needs deep water next to the bank".
 
