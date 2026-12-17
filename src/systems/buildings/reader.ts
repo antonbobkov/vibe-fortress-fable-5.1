@@ -81,6 +81,8 @@ export interface BuildingsReader {
   tombCoffins(zoneId: EntityId): { readonly ready: number; readonly wanted: number };
   /** The tombs short of coffins after the coffins in stock, ascending (12's standing coffin orders). */
   tombShortfalls(): TombShortfall[];
+  /** 14 § Burial, Coffins ready: no tile of the tomb can take another coffin (each holds one or keeps the way in). */
+  tombFull(zoneId: EntityId): boolean;
   /** The creature held in a cage building, or 0. */
   cageOccupant(id: EntityId): EntityId;
   /** The tile a building's container contents lie on (the wagon), or -1. */
@@ -240,6 +242,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     memorialEligible,
     tombCoffins: (zoneId) => ({ ready: tombs?.ready(zoneId) ?? 0, wanted: tombs?.wanted(zoneId) ?? 0 }),
     tombShortfalls: () => tombs?.shortfalls() ?? [],
+    tombFull: (zoneId) => tombs?.full(zoneId) ?? false,
     cageOccupant: (id) => (buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0,
     holderTile: (id) => buildings.holderTile(id),
     wagon: () => buildings.all().find((id) => buildings.typeIdOf(id) === 'wagon') ?? 0,

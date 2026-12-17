@@ -1045,13 +1045,15 @@ function drawSanctumSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelC
 
 /**
  * 14 § Burial, Coffins ready: the tomb's room facts, then its coffins ready against its setting with
- * `[-]`/`[+]`, the standing coffin order 12 keeps for it, and what the setting does.
+ * `[-]`/`[+]`, why they stay short when the tomb is full (`full`, in the alert colour), the standing
+ * coffin order 12 keeps for it, and what the setting does.
  */
-export function tombLines(ctx: PanelContext, zone: ZoneView): { readonly ready: number; readonly wanted: number; readonly lines: readonly string[] } {
+export function tombLines(ctx: PanelContext, zone: ZoneView): { readonly ready: number; readonly wanted: number; readonly full: string | null; readonly lines: readonly string[] } {
   const b = buildings(ctx);
   const { ready, wanted } = b?.tombCoffins(zone.id) ?? { ready: 0, wanted: 0 };
   const lines: string[] = [];
   const env = { readers: ctx.readers, registry: ctx.registry, strings: ctx.strings };
+  const full = ready < wanted && b?.tombFull(zone.id) === true ? ctx.strings.get('ui.zone.tomb.full') : null;
   for (const id of ctx.readers.entities.with(C.Workshop)) {
     for (const order of ctx.readers.entities.get(id, C.Workshop)?.orders ?? []) {
       if (order.forZoneId !== zone.id) continue;
@@ -1059,7 +1061,7 @@ export function tombLines(ctx: PanelContext, zone: ZoneView): { readonly ready: 
     }
   }
   lines.push(ctx.strings.get(wanted === 0 ? 'ui.zone.tomb.coffins_off' : 'ui.zone.tomb.coffins_help', { zone: zoneTitle(env, zone.id) }));
-  return { ready, wanted, lines };
+  return { ready, wanted, full, lines };
 }
 
 function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView): number {
@@ -1067,7 +1069,7 @@ function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   let row = drawRoomSettings(s, rect, tool, ctx, zone);
   const bottom = rect.row + rect.rows;
   if (row >= bottom) return row;
-  const { ready, wanted, lines } = tombLines(ctx, zone);
+  const { ready, wanted, full, lines } = tombLines(ctx, zone);
   const text = ctx.strings.get('ui.zone.tomb.coffins_ready', { ready, wanted });
   const plusCol = rect.col + rect.cols - 1 - drawnCols(s, '[+]');
   const minusCol = plusCol - drawnCols(s, '[-]');
@@ -1080,6 +1082,12 @@ function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   const plus = label(s, plusCol, row, '[+]');
   s.hit({ col: plusCol, row, cols: plus, rows: 1 }, () => set(wanted + 1));
   row += 1;
+  // A full tomb says why its coffins stay short, in the alert colour, before the dim lines.
+  for (const line of full === null ? [] : wrapText(full, rect.cols - 2, 3)) {
+    if (row >= bottom) break;
+    label(s, rect.col + 1, row, line, { fg: t.bad, width: rect.cols - 2 });
+    row += 1;
+  }
   for (const line of lines.flatMap((l) => wrapText(l, rect.cols - 2, 2))) {
     if (row >= bottom) break;
     label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });

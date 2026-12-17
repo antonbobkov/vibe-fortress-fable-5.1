@@ -1,5 +1,7 @@
 # T-1269 — A body no one can reach waits for burial for ever; the alert says only "coffins are free"
 
+**Closed:** 2026-12-16, in 04382f42e.
+
 **Source:** play-test 18 (`reports/audits/2026-12-16-playtest-18.md`, finding 3) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -28,3 +30,10 @@ In Jobs, "Bury coffin" stayed "waiting". All that time the `unburied_dead` thoug
 ## Tests
 
 - A UI test: with a dwarf corpse on a tile with no path and a free coffin, the standing alert names the body and "no one can reach".
+
+## Decision
+
+- "Out of reach": the body's tile has no walker label of a living fortress dwarf (22's connectivity labels, as 18's `fortressLabels`); with no dwarf alive, no body is told out of reach. Bodies out of reach take no coffin, so the coffins are set against the bodies that can be reached; when those are covered, the line names the oldest body out of reach and its tile (`announce.unburied.unreachable`, "… and 2 more lie …" for several), and focuses it (a click on the log line goes there).
+- Once the body is bones (rot stage 3, when a slab can name the dwarf) the line adds the memorial slab (`announce.unburied.unreachable_slab`).
+- A body no one can reach is not counted lost after N days: the thought lasts until it is buried or a slab names the dwarf. The slab is the player's answer, and the line now points at it.
+- "No hauler" and "forbidden" stay on `announce.unburied.free`, as before.
