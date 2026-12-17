@@ -17,5 +17,7 @@ export interface DefenseStateV1 {
   retreats?: [EntityId, TileIndex][];
   /** The tiles in a hostile shooter's line of fire at the last look, by index; absent when none, and in older saves. */
   fireLine?: TileIndex[];
+  /** Those of them under heavy fire (more than `RESCUE_MAX_SHOOTERS` shooters) at the last look; absent when none, and in older saves. */
+  heavyFire?: TileIndex[];
   rng: RngState;
 }

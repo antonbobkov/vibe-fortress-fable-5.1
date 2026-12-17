@@ -13,8 +13,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
 | T-1306 | [On `three-years-p4-5` at shift 0 a soldier stands two days on duty with thirst 99](work/T-1306-p4-5-soldier-frozen-on-duty.md) | [src](archive/tasks/T-1291-owner-barrels-default.md) | — | open |
-| T-1308 | [A dwarf hurt in the raiders' line of fire lies there until the shooting stops](work/T-1308-wounded-left-in-line-of-fire.md) | [src](archive/tasks/T-1294-shelter-in-archers-line-of-fire.md) | — | open |
-| T-1309 | [The release build's cold atlas build runs over its 1,500 ms budget on Measure](work/T-1309-atlas-cold-build-over-budget.md) | [src](archive/tasks/T-1287-magma-reads-as-wallpaper.md) | — | open |
 | T-1310 | [A caravan left untraded twice, with no word that it was going](work/T-1310-caravan-leaves-untraded-silently.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
 | T-1311 | [The Wildwood's "We do not care for wooden things" comes after the −20, not before](work/T-1311-wildwood-wood-warning-after-offence.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
 | T-1312 | [The trade screen drops quality from row names, so two "6 andesite amulets" rows differ two to one](work/T-1312-trade-rows-hide-quality.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
@@ -35,5 +33,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1327 | [Help › Start's steps 4 and 6 lead to orders that wait or harm](work/T-1327-start-help-steps-blocked.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
 | T-1328 | [The world setup and world map leave most of a 1920 × 1080 screen empty](work/T-1328-front-screens-small-at-1080.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
 | T-1329 | [A click with a zone tool makes a one-tile zone, while dig takes two clicks](work/T-1329-zone-click-makes-one-tile.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
+| T-1330 | [The browser's cold atlas build keeps only a tenth of its budget on the slowest runner kind](work/T-1330-atlas-browser-headroom.md) | [src](archive/tasks/T-1309-atlas-cold-build-over-budget.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

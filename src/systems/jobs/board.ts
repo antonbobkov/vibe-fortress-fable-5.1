@@ -1491,9 +1491,11 @@ export class JobBoard implements JobsApi, JobSink {
    */
   private underFire(job: Job, workerId: EntityId): boolean {
     if (!this.readers.has('19')) return false;
-    const defense = this.readers.of<{ underFire?(tile: TileIndex): boolean; fireLine?(): readonly TileIndex[] }>('19');
+    const defense = this.readers.of<{ underFire?(tile: TileIndex): boolean; heavyFire?(tile: TileIndex): boolean; fireLine?(): readonly TileIndex[] }>('19');
     if (defense.underFire === undefined || defense.fireLine === undefined || defense.fireLine().length === 0) return false;
     if (this.readers.has('16') && this.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(workerId)) return false;
+    // A rescue: a fallen dwarf is carried out of the fire unless it lies under heavy fire.
+    if (this.typeId(job) === 'carry_patient' && job.target.kind === 'entity' && defense.heavyFire?.(this.workerTile(job.target.ref)) === true) return true;
     const delivery = job.data['deliveryTile'];
     if (typeof delivery === 'number' && defense.underFire(delivery)) return true;
     const stands = this.standTiles(job);
