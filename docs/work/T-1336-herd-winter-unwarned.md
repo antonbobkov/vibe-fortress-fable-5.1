@@ -38,3 +38,19 @@ So a player who keeps a herd on the surface loses it every winter. The only warn
 - "Winter in 20 days: snow covers the grass and none regrows until spring. Your 6 grazers need a cave-moss pasture underground, or butcher some ([n] [S-s])." A note on Autumn 9 each year the fortress keeps tame grazers and none of its pastures has grass under a roof. It is a log note, not a hint row, so it comes every year whatever the hints setting.
 - "Pasture #4 will be bare in 5 days: 9 grazers, 40 grass. Pasture #2 has 237 grass: [n] [p]." A standing alert, once a day, while a pasture's grass lasts fewer than `PASTURE_BARE_WARN_DAYS` (7) at its grazers.
 - The starving line names the pasture with the most grazers to spare, as the alert does.
+
+## Probe
+
+The food probe (`test/perf/t1336_food_probe.test.ts`, `three-years-p0-3`, temperate forest, a herd of two goats and two sheep on a pasture of 300 tiles) ran on Measure 50151287700 (base) and 50151302016 (this change). The script does not act on any line.
+
+| | Base | This change |
+|---|---|---|
+| Herd at the end of Y1 Autumn / Y1 Winter / Y3 Winter | 6 / 2 / 2 | 6 / 0 / 0 |
+| Starved deaths over the three years | 4 | 8 |
+| Winter note; "will be bare" alert-days | none; none | 1 (Autumn 9); 32 |
+| Seeds at the end (turnip, strawberry, dimcap, flax) | 208, 134, 56, 5 | 726, 200, 1056, 5 |
+| Food at the end | 2629 | 2548 |
+| "Will rot soon" alerts / surplus rot notes | 271 / 0 | 1 / 43 |
+| Alerts / notes over three years | 1690 / 645 | 1502 / 769 |
+
+Flax stays at 5 in both runs because the script never sows flax. The herd now gets its warning, but with nobody acting on it, the whole herd dies in its first winter. Whether a cave pasture saves it is in [T-NEW-herd-winter-outcome](T-NEW-herd-winter-outcome.md).
