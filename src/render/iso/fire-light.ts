@@ -445,40 +445,53 @@ export interface MapLike {
  */
 export function floorCorners(map: MapLike, level: Uint8Array, x: number, y: number, z: number, turn: Turn, out: number[]): boolean {
   // The light of the 3 × 3 view tiles round it (−1 … +1 along u and v), a wall's or one off the map as −1.
+  const steps = RING_STEPS[turn] as Int8Array;
   let any = false;
-  for (let b = 0; b < 3; b += 1) {
-    for (let a = 0; a < 3; a += 1) {
-      const d = worldDelta(a - 1, b - 1, turn);
-      const nx = x + d.dx;
-      const ny = y + d.dy;
-      let l = -1;
-      if (nx >= 0 && ny >= 0 && nx < map.w && ny < map.h && map.kindAt((z * map.h + ny) * map.w + nx) !== TileKind.Wall) {
-        l = level[ny * map.w + nx] as number;
-        if (l > 0) any = true;
-      }
-      ring[b * 3 + a] = l;
+  for (let k = 0; k < 9; k += 1) {
+    const nx = x + (steps[k * 2] as number);
+    const ny = y + (steps[k * 2 + 1] as number);
+    let l = -1;
+    if (nx >= 0 && ny >= 0 && nx < map.w && ny < map.h && map.kindAt((z * map.h + ny) * map.w + nx) !== TileKind.Wall) {
+      l = level[ny * map.w + nx] as number;
+      if (l > 0) any = true;
     }
+    ring[k] = l;
   }
   if (!any) return false;
-  // A corner (0 or 1 along u, 0 or 1 along v) is shared by the tiles a − 1 … a, b − 1 … b of it.
-  const corner = (a: number, b: number): number => {
-    let sum = 0;
-    let n = 0;
-    for (let q = b; q <= b + 1; q += 1) {
-      for (let p = a; p <= a + 1; p += 1) {
-        const l = ring[q * 3 + p] as number;
-        if (l < 0) continue;
-        sum += l;
-        n += 1;
-      }
-    }
-    return n === 0 ? 0 : sum / n;
-  };
-  out[0] = corner(0, 0);
-  out[1] = corner(1, 0);
-  out[2] = corner(1, 1);
-  out[3] = corner(0, 1);
+  out[0] = cornerOfRing(0, 0);
+  out[1] = cornerOfRing(1, 0);
+  out[2] = cornerOfRing(1, 1);
+  out[3] = cornerOfRing(0, 1);
   return true;
 }
 
+/** The light of the 3 × 3 view tiles round the floor {@link floorCorners} reads, −1 for none (u along, then v). */
 const ring = new Float64Array(9);
+
+/** By turn, the world steps to the 3 × 3 view tiles round a tile (−1 … +1 along u, then v), x and y each. */
+const RING_STEPS: readonly Int8Array[] = ([0, 1, 2, 3] as const).map((turn) => {
+  const out = new Int8Array(18);
+  for (let b = 0; b < 3; b += 1) {
+    for (let a = 0; a < 3; a += 1) {
+      const d = worldDelta(a - 1, b - 1, turn);
+      out[(b * 3 + a) * 2] = d.dx;
+      out[(b * 3 + a) * 2 + 1] = d.dy;
+    }
+  }
+  return out;
+});
+
+/** The corner `(a, b)` (0 or 1 along u and v) of the floor in the ring's middle: the mean of the tiles a − 1 … a, b − 1 … b of it that have light to give. */
+function cornerOfRing(a: number, b: number): number {
+  let sum = 0;
+  let n = 0;
+  for (let q = b; q <= b + 1; q += 1) {
+    for (let p = a; p <= a + 1; p += 1) {
+      const l = ring[q * 3 + p] as number;
+      if (l < 0) continue;
+      sum += l;
+      n += 1;
+    }
+  }
+  return n === 0 ? 0 : sum / n;
+}
