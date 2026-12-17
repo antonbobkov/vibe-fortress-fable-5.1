@@ -432,16 +432,16 @@ Everything visible, in the display mode the player chose. The overlay menu (24) 
 | `ISO_LAYER_REDRAWS_PER_FRAME` | 4 | Static layers built into in one frame of the game's map while older ones, or a held view, stand in |
 | `ISO_LAYER_BUILD_OPS_PER_FRAME` | 300 | Ops one paced frame draws into the static layers it builds, at most (the tile that reaches it finished) |
 | `ISO_LAYER_TINT_OPS` | 20 | What a tinted frame those layers ask for first counts for in `ISO_LAYER_BUILD_OPS_PER_FRAME`: making one in Chromium costs about as much as building and drawing twenty ops |
-| `ISO_HELD_BUILD_OPS_PER_FRAME` | 480 | The same for a frame of a held view, which draws the list it last drew and no moving pass |
+| `ISO_HELD_BUILD_OPS_PER_FRAME` | 1600 | The same for a frame of a held view, which draws the list it last drew and no moving pass |
 | `ISO_LAYER_BEGIN_OPS` | 60 | What beginning a layer's build for a held view counts for in a frame's `ISO_HELD_BUILD_OPS_PER_FRAME` (its set-up); those builds are not capped by `ISO_LAYER_REDRAWS_PER_FRAME` |
-| `ISO_LAYER_DRAW_OPS_PER_FRAME` | 400 | Ops of a held view's layers the canvas backend draws into their canvases in one frame |
-| `ISO_HELD_BUILD_MS` | 2 | On the game's clock, the ms a held view's frame builds for at most (past its first step) |
-| `ISO_HELD_DRAW_MS` | 2 | On the game's clock, the ms of ops (as the frames before drew them) the canvas backend draws of a held view's layers in a frame |
+| `ISO_LAYER_DRAW_OPS_PER_FRAME` | 1600 | Ops of a held view's layers the canvas backend draws into their canvases in one frame |
+| `ISO_HELD_BUILD_MS` | 5 | On the game's clock, the ms a held view's frame builds for at most (past its first step) |
+| `ISO_HELD_DRAW_MS` | 4 | On the game's clock, the ms of ops (as the frames before drew them) the canvas backend draws of a held view's layers in a frame |
 | `ISO_LAYER_DRAW_OPS_MIN` | 60 | The fewest ops it draws of them in a frame, however slow they were |
 | `ISO_TINT_MADE_OPS` | 5 | What a tinted frame made while drawing them counts for in `ISO_LAYER_DRAW_OPS_PER_FRAME` |
 | `ISO_READY_TINTS_PER_FRAME` | 48 | Tinted frames of the held-back view's moving pictures the canvas backend makes in one frame |
 | `ISO_READY_STEPS_PER_FRAME` | 32 | Steps of the held-back view's base and frame ahead (a layer, a picture, a box) the canvas backend draws in a frame with no clock, or before one is timed |
-| `ISO_READY_DRAW_MS` | 2 | On the game's clock, the ms of steps (as the frames before took them) the canvas backend draws of a held-back view's base and frame ahead in a frame |
+| `ISO_READY_DRAW_MS` | 4 | On the game's clock, the ms of steps (as the frames before took them) the canvas backend draws of a held-back view's base and frame ahead in a frame |
 | `ISO_READY_STEPS_MIN` | 4 | The fewest such steps a frame on the clock |
 | `ISO_READY_STEPS_MAX` | 400 | The most such steps a frame on the clock |
 | `ISO_AHEAD_BUILD_MS` | 1 | On the game's clock, the ms a settled frame builds the views a level up and down for at most (past its first step), within `ISO_HELD_BUILD_OPS_PER_FRAME` (*unmeasured*) |

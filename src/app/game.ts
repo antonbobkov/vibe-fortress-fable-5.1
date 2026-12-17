@@ -253,6 +253,9 @@ export class Game {
     coveredTop: () => (stockBarRect(this.compositor.layout.map) === null ? 0 : 1),
   });
   private isoView: IsoMapView | null = null;
+  /** Whether the browser's frame loop draws every frame ({@link drawOnFrames}), and whether an input owes it a frame. */
+  private framesDraw = false;
+  private drawOwed = false;
   /**
    * What draws the cells in graphics mode: the same cells and marks as stone, iron and brass (24 §
    * Graphical interface); null in glyph mode, where the renderer draws them.
@@ -1461,7 +1464,7 @@ export class Game {
   zoomBy(delta: number, pointer?: { x: number; y: number }): void {
     if (this.isoView !== null && this.top() === FORTRESS && this.host.started) {
       this.isoView.zoom(delta < 0 ? -1 : 1, pointer);
-      this.render();
+      this.redraw();
       return;
     }
     const requested = this.userSettings.zoom;
@@ -1956,7 +1959,28 @@ export class Game {
   }
 
   /** Compose and draw one frame. */
+  /**
+   * The browser's frame loop draws every frame (`boot`): what an input changes is then drawn at the
+   * next frame, not at once as well (a held arrow drew its frame three times over: the pan's, the
+   * key's and the frame's own).
+   */
+  drawOnFrames(): void {
+    this.framesDraw = true;
+  }
+
+  /** What an input changed drawn: at the next frame when the frame loop draws every frame, else now. */
+  private redraw(): void {
+    if (this.framesDraw) this.drawOwed = true;
+    else this.render();
+  }
+
+  /** The frame an input owes drawn now: before the next input acts (on the screen as the last input left it) and before a test reads the screen. */
+  drawOwedFrame(): void {
+    if (this.drawOwed) this.render();
+  }
+
   render(): void {
+    this.drawOwed = false;
     if (this.busy === null && this.host.started && this.top() === FORTRESS && !this.tradeHidden && this.host.readers.has('20') && this.host.readers.of<TradeReader>('20').sessionOpen()) {
       this.host.setSpeed(0);
       this.pushScreen(new TradeSessionScreen({
@@ -2201,6 +2225,7 @@ export class Game {
   /** A key press, routed to the screen on top. Returns whether the key was consumed. */
   handleKey(key: KeyPress): boolean {
     if (this.busy !== null) return false;
+    this.drawOwedFrame();
     if (this.tutorialKey(key)) return true;
     const screen = this.inputScreen();
     if (screen === null) return false;
@@ -2220,7 +2245,7 @@ export class Game {
       this.toggleDisplay();
       return true;
     }
-    this.render();
+    this.redraw();
     return used;
   }
 
@@ -2229,8 +2254,9 @@ export class Game {
     if (this.busy !== null) return;
     const screen = this.inputScreen();
     if (screen?.keyUp === undefined) return;
+    this.drawOwedFrame();
     screen.keyUp(key);
-    this.render();
+    this.redraw();
   }
 
   /**
@@ -2282,22 +2308,23 @@ export class Game {
   pointerLeave(): void {
     const was = this.uiPointer;
     this.uiPointer = null;
-    if (was !== null && this.uiPainter !== null && this.busy === null) this.render();
+    if (was !== null && this.uiPainter !== null && this.busy === null) this.redraw();
   }
 
   pointerDown(action: PointerAction): void {
     if (this.busy !== null) return;
+    this.drawOwedFrame();
     const p = this.cellPointer(action);
     this.pointAt(p.col, p.row, p.button === 0 || (this.uiPointer?.down ?? false));
     this.tutorialInput = true;
     // A press on the tutorial's box is the box's: its buttons act, and the map under it is not touched.
     if (this.tutorial !== null && this.top() === FORTRESS && this.tutorial.press(p.col, p.row, p.button)) {
       if (this.tutorial.ended) this.tutorial = null;
-      this.render();
+      this.redraw();
       return;
     }
     this.inputScreen()?.pointerDown?.(p);
-    this.render();
+    this.redraw();
   }
 
   pointerMove(action: PointerAction): void {
@@ -2307,36 +2334,38 @@ export class Game {
     const screen = this.inputScreen();
     if (screen?.pointerMove === undefined) {
       // Graphics mode lights what the pointer is over, so a move to another cell is drawn.
-      if (moved && this.uiPainter !== null) this.render();
+      if (moved && this.uiPainter !== null) this.redraw();
       return;
     }
     screen.pointerMove(p);
-    this.render();
+    this.redraw();
   }
 
   pointerUp(action: PointerAction): void {
     if (this.busy !== null) return;
+    this.drawOwedFrame();
     const p = this.cellPointer(action);
     const released = this.pointAt(p.col, p.row, action.button === 0 ? false : this.uiPointer?.down ?? false);
     const screen = this.inputScreen();
     this.tutorialInput = true;
     if (screen?.pointerUp === undefined) {
       // A button that was sunk rises again.
-      if (released && this.uiPainter !== null) this.render();
+      if (released && this.uiPainter !== null) this.redraw();
       return;
     }
     screen.pointerUp(p);
-    this.render();
+    this.redraw();
   }
 
   wheel(action: WheelAction): void {
     if (this.busy !== null) return;
+    this.drawOwedFrame();
     const screen = this.inputScreen();
     this.tutorialInput = true;
     if (screen?.wheel === undefined) return;
     const at = this.cellAt(action.x, action.y);
     screen.wheel({ ...at, ...this.devicePx(action.x, action.y), dy: action.dy, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta });
-    this.render();
+    this.redraw();
   }
 
   /** The surface of the last UI frame (its widgets' click regions). */
@@ -2350,7 +2379,7 @@ export class Game {
   /** "arrow keys pan by one cell, `Shift` + arrows by ten" (graphics: a tile along the screen arrow); the camera stays inside the map. */
   pan(dx: number, dy: number): boolean {
     this.mapView.pan(dx, dy);
-    this.render();
+    this.redraw();
     return true;
   }
 
@@ -2358,7 +2387,7 @@ export class Game {
   changeZ(dz: number): boolean {
     if (this.host.started) this.mapView.changeZ(dz);
     else this.ui.z = Math.max(0, Math.min(LOCAL_MAP_Z - 1, this.ui.z + dz));
-    this.render();
+    this.redraw();
     return true;
   }
 
@@ -2561,6 +2590,7 @@ export function testHook(game: Game): TestHook {
       },
     },
     cells: () => {
+      game.drawOwedFrame();
       const buffer = game.cellBuffer();
       if (buffer === null) return { cols: 0, rows: 0, glyph: [], fg: [], bg: [] };
       return {
@@ -2571,9 +2601,15 @@ export function testHook(game: Game): TestHook {
         bg: Array.from(buffer.bg),
       };
     },
-    text: () => game.textRows(),
+    text: () => {
+      game.drawOwedFrame();
+      return game.textRows();
+    },
     screen: () => game.screen,
-    cellCenter: (col, row) => game.cellCenter(col, row),
+    cellCenter: (col, row) => {
+      game.drawOwedFrame();
+      return game.cellCenter(col, row);
+    },
     dwarves: () => {
       if (!game.host.started) return [];
       const headless = game.host.headless;
@@ -2596,6 +2632,7 @@ export function testHook(game: Game): TestHook {
     screenshotName: (name) => `reports/screenshots/${name}.png`,
     key: (key, shift = false) => {
       game.handleKey({ key, repeat: false, shift, ctrl: false, alt: false, meta: false });
+      game.drawOwedFrame();
     },
     hash: () => (game.host.started ? game.host.headless.hash() : ''),
     lastSaveId: () => game.lastSaveId,
@@ -2603,7 +2640,10 @@ export function testHook(game: Game): TestHook {
     tutorial: () => game.tutorialState(),
     worldMapCursor: () => game.worldMapCursor(),
     display: () => game.display,
-    isoView: () => game.isoViewState(),
+    isoView: () => {
+      game.drawOwedFrame();
+      return game.isoViewState();
+    },
     spriteAtlas: () => game.spriteAtlasStats(),
   };
 }
@@ -2730,6 +2770,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     game.updateSounds();
   });
 
+  game.drawOnFrames();
   if (testBuild) {
     (window as unknown as { __deepholm: TestHook }).__deepholm = testHook(game);
   }

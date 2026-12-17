@@ -197,13 +197,13 @@ export const ISO_LAYER_TINT_OPS = 20;
  * The same for the layers of a view held back while they are built (a turn or a level change): the
  * held view's frames draw its picture as it was, with no moving pass, so they build more.
  */
-export const ISO_HELD_BUILD_OPS_PER_FRAME = 480;
+export const ISO_HELD_BUILD_OPS_PER_FRAME = 1600;
 
 /**
  * The most time, ms, a held view's frame spends building on the game's clock: it stops at the tile
  * past it, within ISO_HELD_BUILD_OPS_PER_FRAME too, so a slow machine builds fewer ops a frame.
  */
-export const ISO_HELD_BUILD_MS = 2;
+export const ISO_HELD_BUILD_MS = 5;
 
 /**
  * What beginning a layer's build for a held view counts for in a frame's ISO_LAYER_BUILD_OPS_PER_FRAME
@@ -213,14 +213,14 @@ export const ISO_HELD_BUILD_MS = 2;
 export const ISO_LAYER_BEGIN_OPS = 60;
 
 /** The ops of the layers built for a held view the canvas backend draws into their canvases in one frame. */
-export const ISO_LAYER_DRAW_OPS_PER_FRAME = 400;
+export const ISO_LAYER_DRAW_OPS_PER_FRAME = 1600;
 
 /**
  * The time, ms, the canvas backend aims to spend drawing a held view's layers in one frame on the
  * game's clock: it draws as many ops (within ISO_LAYER_DRAW_OPS_PER_FRAME) as the frames before
  * drew in that time, at least ISO_LAYER_DRAW_OPS_MIN.
  */
-export const ISO_HELD_DRAW_MS = 2;
+export const ISO_HELD_DRAW_MS = 4;
 export const ISO_LAYER_DRAW_OPS_MIN = 60;
 
 /**
@@ -248,7 +248,7 @@ export const ISO_TINT_MADE_OPS = 5;
  */
 export const ISO_READY_TINTS_PER_FRAME = 48;
 export const ISO_READY_STEPS_PER_FRAME = 32;
-export const ISO_READY_DRAW_MS = 2;
+export const ISO_READY_DRAW_MS = 4;
 export const ISO_READY_STEPS_MIN = 4;
 export const ISO_READY_STEPS_MAX = 400;
 

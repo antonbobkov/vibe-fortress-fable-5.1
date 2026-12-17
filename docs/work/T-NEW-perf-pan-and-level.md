@@ -71,6 +71,21 @@ The same cases headed on this machine's GPU, at zooms 1 to 3, the surface and un
 
 Before, at zooms 1 and 2: held arrows up to 1,454 ms a frame, a drag 721 ms, a level change 1,262 ms, quick level changes 6,548 ms, and underground at zoom 1 still frames of 94 ms.
 
+## Step 2 measured (causes 2 and 3 fixed)
+
+- An input's frame is owed and drawn by the frame loop: `keydown` dispatch while an arrow is held fell from 414 to 4 ms a second.
+- A held view's budgets were raised: `ISO_HELD_BUILD_MS` 2 → 5, `ISO_HELD_BUILD_OPS_PER_FRAME` 480 → 1,600, `ISO_HELD_DRAW_MS` 2 → 4, `ISO_LAYER_DRAW_OPS_PER_FRAME` 400 → 1,600, `ISO_READY_DRAW_MS` 2 → 4.
+
+| Kind of case | p95 of the cases' p95 | Worst frame | Frames over 33 ms | Level key to the new level's picture |
+|---|---|---|---|---|
+| Held arrows | 25.2 ms | 55 ms | 5 of 3,617 | — |
+| Drag | 23.1 ms | 28 ms | 0 of 903 | — |
+| One level change | 25.1 ms | 26 ms | 0 of 723 | median 87, worst 229 ms |
+| Five quick level changes | 24.8 ms | 86 ms | 3 of 1,108 | median 78, worst 272 ms |
+| Still | 23.8 ms | 28 ms | 0 of 899 | — |
+
+Cause 4 (the base drawn again whole on a pan) is left: its frames are now few (5 of 3,617 over 33 ms), and the fix risks the composer's pixels for little.
+
 ## Why Measure missed it
 
 - **No GPU on the runners.** Chromium's canvases there are software, where a one-pixel readback costs next to nothing, so cause 1 does not exist there. Remedy: try Chromium's GPU canvas on SwiftShader on the runners (`--use-angle=swiftshader --enable-unsafe-swiftshader`), so a readback costs a GPU round trip.
