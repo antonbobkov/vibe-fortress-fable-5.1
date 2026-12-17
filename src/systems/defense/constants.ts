@@ -10,3 +10,8 @@ export const ALERT_LOCK_GRACE_TICKS = 400;
 export const ALERT_OUTSIDE_CLEAR_TICKS = 20;
 /** 19 § Hearth alert retreat, the line of fire: ticks between two looks at what the hostile shooters can shoot into. */
 export const FIRE_LINE_REFRESH_TICKS = 10;
+/**
+ * 19 § Hearth alert retreat, the line of fire: the most hostile shooters that may shoot into a fallen dwarf's tile
+ * while a civilian goes in to carry it out; under more the tile is under heavy fire and the rescue waits.
+ */
+export const RESCUE_MAX_SHOOTERS = 1;

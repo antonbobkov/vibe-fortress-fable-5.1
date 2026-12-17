@@ -30,6 +30,8 @@ export function rgbOf(r: number, g: number, b: number): Rgb {
 
 /** Every channel times `f` (a light level: above 1 brightens), rounded and clamped. */
 export function shade(c: Rgb, f: number): Rgb {
+  // At full light each channel is itself: the colour's own 24 bits.
+  if (f === 1) return c & 0xffffff;
   return rgbOf(red(c) * f, green(c) * f, blue(c) * f);
 }
 
@@ -113,7 +115,7 @@ const LIGHT_V = 0.8;
 const LIGHT_U = 0.6;
 
 /** Whether the side lights are swapped: a frame drawn to be shown mirrored (see {@link drawMirrorLit}). */
-let sidesSwapped = false;
+let sidesSwappedNow = false;
 /** How often a side face's light has been read: whether a drawing depends on which side is lit. */
 let sideReads = 0;
 
@@ -126,11 +128,11 @@ export const FACE_LIGHT: Readonly<Record<Face, number>> = Object.freeze({
   top: 1,
   get v(): number {
     sideReads += 1;
-    return sidesSwapped ? LIGHT_U : LIGHT_V;
+    return sidesSwappedNow ? LIGHT_U : LIGHT_V;
   },
   get u(): number {
     sideReads += 1;
-    return sidesSwapped ? LIGHT_V : LIGHT_U;
+    return sidesSwappedNow ? LIGHT_V : LIGHT_U;
   },
 });
 
@@ -140,13 +142,13 @@ export const FACE_LIGHT: Readonly<Record<Face, number>> = Object.freeze({
  * one that did not looks the same either way, so its mirror is a plain flip.
  */
 export function drawMirrorLit(mirrored: boolean, draw: () => void): boolean {
-  const was = sidesSwapped;
+  const was = sidesSwappedNow;
   const reads = sideReads;
-  sidesSwapped = mirrored;
+  sidesSwappedNow = mirrored;
   try {
     draw();
   } finally {
-    sidesSwapped = was;
+    sidesSwappedNow = was;
   }
   return sideReads !== reads;
 }
@@ -154,6 +156,19 @@ export function drawMirrorLit(mirrored: boolean, draw: () => void): boolean {
 /** A colour as a face shows it. */
 export function lit(face: Face, c: Rgb): Rgb {
   return shade(c, FACE_LIGHT[face]);
+}
+
+/** Whether the side lights are swapped now: a frame is being drawn to be shown mirrored ({@link drawMirrorLit}). */
+export function sidesSwapped(): boolean {
+  return sidesSwappedNow;
+}
+
+/**
+ * A colour as a face shows it in a frame drawn to be shown mirrored, the side lights swapped: what
+ * {@link lit} gives inside `drawMirrorLit(true, …)`. It counts as no read of a side's light.
+ */
+export function litSwapped(face: Face, c: Rgb): Rgb {
+  return shade(c, face === 'top' ? 1 : face === 'u' ? LIGHT_V : LIGHT_U);
 }
 
 /** An axis-aligned box in view space: its low corner and its extent. */
@@ -201,10 +216,10 @@ export class Raster {
     }
     const a0 = (d[at + 3] as number) / 255;
     const outA = alpha + a0 * (1 - alpha);
-    const mixed = (src: number, dst: number): number => (src * alpha + dst * a0 * (1 - alpha)) / outA;
-    d[at] = mixed(red(c), d[at] as number);
-    d[at + 1] = mixed(green(c), d[at + 1] as number);
-    d[at + 2] = mixed(blue(c), d[at + 2] as number);
+    // Each channel: (src · alpha + dst · a0 · (1 − alpha)) / outA.
+    d[at] = (red(c) * alpha + (d[at] as number) * a0 * (1 - alpha)) / outA;
+    d[at + 1] = (green(c) * alpha + (d[at + 1] as number) * a0 * (1 - alpha)) / outA;
+    d[at + 2] = (blue(c) * alpha + (d[at + 2] as number) * a0 * (1 - alpha)) / outA;
     d[at + 3] = outA * 255;
   }
 
@@ -261,7 +276,8 @@ export class Raster {
         const at = (j * src.width + i) * 4;
         const a = (src.data[at + 3] as number) / 255;
         if (a === 0) continue;
-        this.set(x + i, y + j, rgbOf(src.data[at] as number, src.data[at + 1] as number, src.data[at + 2] as number), a * alpha);
+        // The bytes are whole channels already: no rounding or clamping to do.
+        this.set(x + i, y + j, ((src.data[at] as number) << 16) | ((src.data[at + 1] as number) << 8) | (src.data[at + 2] as number), a * alpha);
       }
     }
   }
@@ -362,39 +378,91 @@ export function drawBox(r: Raster, origin: Point, b: SpriteBasis, box: Box, shad
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
-  for (const pu of [u, u + du]) {
-    for (const pv of [v, v + dv]) {
-      for (const pz of [z, z + dz]) {
-        const s = project(origin, b, pu, pv, pz);
-        x0 = Math.min(x0, s.x);
-        x1 = Math.max(x1, s.x);
-        y0 = Math.min(y0, s.y);
-        y1 = Math.max(y1, s.y);
+  for (let k = 0; k < 8; k += 1) {
+    const s = project(origin, b, k & 4 ? u + du : u, k & 2 ? v + dv : v, k & 1 ? z + dz : z);
+    x0 = Math.min(x0, s.x);
+    x1 = Math.max(x1, s.x);
+    y0 = Math.min(y0, s.y);
+    y1 = Math.max(y1, s.y);
+  }
+  // Each face's numbers, flat: its screen origin, its two edge vectors and their determinant.
+  const faceOf: Face[] = [];
+  const nums: number[] = [];
+  for (const f of list) {
+    const so = project(origin, b, f.o[0], f.o[1], f.o[2]);
+    const s1 = lin(f.e1);
+    const s2 = lin(f.e2);
+    const det = s1[0] * s2[1] - s1[1] * s2[0];
+    if (!(Math.abs(det) > 1e-9)) continue;
+    faceOf.push(f.face);
+    nums.push(so.x, so.y, s1[0], s1[1], s2[0], s2[1], det);
+  }
+  const n = faceOf.length;
+  const xs = Math.floor(x0);
+  const xe = Math.ceil(x1);
+  // Each face's columns on a row, a pixel wider each way than where it lies: no pixel outside them
+  // passes its test, so only they are tested, in the faces' order as before.
+  const lo = [xe, xe, xe];
+  const hi = [xs - 1, xs - 1, xs - 1];
+  const span = [xs, xe - 1];
+  for (let py = Math.floor(y0), ye = Math.ceil(y1); py < ye; py += 1) {
+    let from = xe;
+    let to = xs - 1;
+    for (let k = 0; k < n; k += 1) {
+      const o = k * 7;
+      const qy = py + 0.5 - (nums[o + 1] as number);
+      const det = nums[o + 6] as number;
+      // a = (qx · s2y − qy · s2x) / det and b = (s1x · qy − s1y · qx) / det, with qx = px + 0.5 − sox.
+      span[0] = xs;
+      span[1] = xe - 1;
+      narrowColumns(span, (nums[o + 5] as number) / det, ((0.5 - (nums[o] as number)) * (nums[o + 5] as number) - qy * (nums[o + 4] as number)) / det);
+      narrowColumns(span, -(nums[o + 3] as number) / det, ((nums[o + 2] as number) * qy - (nums[o + 3] as number) * (0.5 - (nums[o] as number))) / det);
+      const l = span[0] as number;
+      const h = span[1] as number;
+      lo[k] = l;
+      hi[k] = h;
+      if (l <= h) {
+        if (l < from) from = l;
+        if (h > to) to = h;
       }
     }
-  }
-  const prepared = list
-    .map((f) => {
-      const so = project(origin, b, f.o[0], f.o[1], f.o[2]);
-      const s1 = lin(f.e1);
-      const s2 = lin(f.e2);
-      return { face: f.face, so, s1, s2, det: s1[0] * s2[1] - s1[1] * s2[0] };
-    })
-    .filter((f) => Math.abs(f.det) > 1e-9);
-  for (let py = Math.floor(y0); py < Math.ceil(y1); py += 1) {
-    for (let px = Math.floor(x0); px < Math.ceil(x1); px += 1) {
-      for (const f of prepared) {
-        const qx = px + 0.5 - f.so.x;
-        const qy = py + 0.5 - f.so.y;
-        const al = (qx * f.s2[1] - qy * f.s2[0]) / f.det;
-        const be = (f.s1[0] * qy - f.s1[1] * qx) / f.det;
-        if (al < 0 || al >= 1 || be < 0 || be >= 1) continue;
-        const c = shader(f.face, al, be, px, py);
+    for (let px = from; px <= to; px += 1) {
+      for (let k = 0; k < n; k += 1) {
+        if (px < (lo[k] as number) || px > (hi[k] as number)) continue;
+        const o = k * 7;
+        const qx = px + 0.5 - (nums[o] as number);
+        const qy = py + 0.5 - (nums[o + 1] as number);
+        const det = nums[o + 6] as number;
+        const al = (qx * (nums[o + 5] as number) - qy * (nums[o + 4] as number)) / det;
+        if (al < 0 || al >= 1) continue;
+        const be = ((nums[o + 2] as number) * qy - (nums[o + 3] as number) * qx) / det;
+        if (be < 0 || be >= 1) continue;
+        const c = shader(faceOf[k] as Face, al, be, px, py);
         if (c >= 0) r.set(px, py, c, alpha);
         break;
       }
     }
   }
+}
+
+/** How far outside a face's exact interval a pixel's coordinate can still be found inside it, by rounding. */
+const FACE_SPAN_SLACK = 1e-6;
+
+/**
+ * Narrow the columns `span` ([lo, hi], within the row's) to where a face's coordinate `k1·px + k0`
+ * may lie in [0, 1): a column wider each way than the exact interval, so rounding never leaves a
+ * pixel of the face outside it. Empty when lo > hi.
+ */
+function narrowColumns(span: number[], k1: number, k0: number): void {
+  if (Math.abs(k1) < 1e-9) {
+    // Level along the row: the whole row or none of it.
+    if (k0 < -FACE_SPAN_SLACK || k0 >= 1 + FACE_SPAN_SLACK) span[0] = (span[1] as number) + 1;
+    return;
+  }
+  const t0 = -k0 / k1;
+  const t1 = (1 - k0) / k1;
+  span[0] = Math.max(span[0] as number, Math.floor(Math.min(t0, t1)) - 1);
+  span[1] = Math.min(span[1] as number, Math.ceil(Math.max(t0, t1)) + 1);
 }
 
 /** A box in one colour with its three lit faces (top 1, +v 0.8, +u 0.6). */

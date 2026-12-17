@@ -10,6 +10,8 @@ export interface DefenseReader {
   retreatTile(dwarfId: EntityId): TileIndex;
   /** § Hearth alert retreat, the line of fire: whether a hostile shooter in sight can shoot into the tile. */
   underFire(tile: TileIndex): boolean;
+  /** § Hearth alert retreat, the line of fire: whether more than `RESCUE_MAX_SHOOTERS` hostile shooters can shoot into the tile. */
+  heavyFire(tile: TileIndex): boolean;
   /** Every tile in a hostile shooter's line of fire, by index (the map draws them). */
   fireLine(): readonly TileIndex[];
   plateActive(id: EntityId): boolean;

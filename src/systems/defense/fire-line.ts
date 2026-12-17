@@ -9,21 +9,29 @@ import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import { hasAdjacentFortification, lineOfSightRanged } from '@systems/combat/ranged';
 import { hasShotToHand, rangeOf } from '@systems/combat/threats';
+import { RESCUE_MAX_SHOOTERS } from './constants';
+
+/** The tiles under fire, and those of them under heavy fire: more than `RESCUE_MAX_SHOOTERS` shooters can shoot into them. */
+export interface FireLine {
+  readonly tiles: TileIndex[];
+  readonly heavy: TileIndex[];
+}
 
 /**
  * Every tile in a hostile shooter's line of fire, by index: for each hostile of a party or of the Deep
  * that is shown (not stealthed, or spotted), conscious and not caged, with a launcher or a natural
  * ranged attack and a shot to hand, each tile a walker may stand on within its range that it has a
  * line of fire to (16's ranged line: on its level, or one level down through the fortification it
- * stands beside).
+ * stands beside). Those that more than `RESCUE_MAX_SHOOTERS` shooters have a line to are under heavy fire.
  */
-export function fireLineTiles(ctx: TickContext): TileIndex[] {
+export function fireLineTiles(ctx: TickContext): FireLine {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
   const readers = ctx.readers;
-  if (!readers.has('pathing')) return [];
+  if (!readers.has('pathing')) return { tiles: [], heavy: [] };
   const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : undefined;
-  const out = new Set<TileIndex>();
+  // How many shooters have a line to each tile, counted no further than heavy fire needs.
+  const out = new Map<TileIndex, number>();
   for (const id of entities.with(C.Hostile)) {
     const hostile = entities.get(id, C.Hostile);
     if (hostile === undefined || (hostile.stealthed && hostile.spotted !== true) || !entities.alive(id)) continue;
@@ -42,13 +50,15 @@ export function fireLineTiles(ctx: TickContext): TileIndex[] {
       for (let y = Math.max(0, pos.y - reach); y <= Math.min(map.h - 1, pos.y + reach); y += 1) {
         for (let x = Math.max(0, pos.x - reach); x <= Math.min(map.w - 1, pos.x + reach); x += 1) {
           const tile = map.index(x, y, z);
-          if (out.has(tile)) continue;
+          const seen = out.get(tile) ?? 0;
+          if (seen > RESCUE_MAX_SHOOTERS) continue;
           const kind = map.kindAt(tile);
           if (kind === TileKind.Wall || kind === TileKind.Open || !readers.pathing.passable(tile, 'walker')) continue;
-          if (lineOfSightRanged(map, from, tile, range, buildings, false)) out.add(tile);
+          if (lineOfSightRanged(map, from, tile, range, buildings, false)) out.set(tile, seen + 1);
         }
       }
     }
   }
-  return Array.from(out).sort((a, b) => a - b);
+  const tiles = Array.from(out.keys()).sort((a, b) => a - b);
+  return { tiles, heavy: tiles.filter((tile) => (out.get(tile) as number) > RESCUE_MAX_SHOOTERS) };
 }

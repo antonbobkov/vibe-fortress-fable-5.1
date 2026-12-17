@@ -5,7 +5,7 @@
 
 import { C, type Wound } from '@core/components';
 import type { ReaderSetLike } from '@core/system';
-import type { EntityId, Fixed, Severity, Tick, WoundType } from '@core/types';
+import type { EntityId, Fixed, Severity, Tick, TileIndex, WoundType } from '@core/types';
 import type { JobsReader } from '@systems/jobs';
 import { RESERVE_KEEP_TICKS } from '@systems/jobs/constants';
 import { FRACTURE_PERCENT, HEAL_BASE_TICKS, LIGHT_MAX, PAIN_DISCHARGE, SERIOUS_MAX } from './constants';
@@ -70,15 +70,24 @@ export function woundTreatmentNeeds(wounds: readonly Wound[]): string[] {
  * A bleeding patient is bandaged where it lies (§ Patients and hospitals): while a wound made less
  * than `RESERVE_KEEP_TICKS` ago bleeds without a bandage, another dwarf has the medicine labor and
  * the patient's `stop_bleeding` job is not blocked (no cloth, no medic who can reach it), a conscious
- * patient does not walk to its bed and an unconscious one is not carried.
+ * patient does not walk to its bed and an unconscious one is not carried. A patient lying under fire
+ * (19's line of fire) is not held for its bandage: it leaves the fire first.
  */
 export function awaitsBandage(readers: ReaderSetLike, id: EntityId, tick: Tick): boolean {
   const body = readers.entities.get(id, C.Body);
   if (body === undefined || !body.parts.some(p => p.wounds.some(w =>
     w.bleed > 0 && !w.bandaged && tick - w.createdTick < RESERVE_KEEP_TICKS))) return false;
-  if (!readers.has('11')) return false;
+  if (!readers.has('11') || liesUnderFire(readers, id)) return false;
   const jobs = readers.of<JobsReader>('11');
   return jobs.byKey(`stop_bleeding:${id}`)?.state !== 'blocked' && jobs.workersWithLabor('medicine').some(w => w !== id);
+}
+
+/** Whether a creature lies in a hostile shooter's line of fire (19's `underFire`). */
+export function liesUnderFire(readers: ReaderSetLike, id: EntityId): boolean {
+  if (!readers.has('19')) return false;
+  const pos = readers.entities.get(id, C.Position);
+  if (pos === undefined || !readers.map.inBounds(pos.x, pos.y, pos.z)) return false;
+  return readers.of<{ underFire?(tile: TileIndex): boolean }>('19').underFire?.(readers.map.index(pos.x, pos.y, pos.z)) === true;
 }
 
 export const BLEED_TABLE: Readonly<Record<WoundType, Readonly<Record<Severity, Fixed>>>> = {

@@ -2881,6 +2881,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.care.no_bed': 'Care: no free hospital bed.',
   'ui.look.care.no_medicine': 'Care: no one has Medicine enabled ([l] Labors).',
   'ui.look.care.carry': 'Care: waiting to be carried to the hospital.',
+  'ui.look.care.under_fire': 'Care: lying where more than one raider shoots, and no one goes in to carry it out. Kill the shooters, or wall off their line.',
   'ui.look.care.treating': 'Care: {job} by {name}.',
   'ui.look.care.needs': 'Care: needs {item} ({n} in stock).',
   'ui.look.care.no_dressing': 'Care: bleeding, and no bandage or cloth to bandage it. Buy them from a caravan, or weave cloth at a loom.',

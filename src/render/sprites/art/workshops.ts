@@ -25,7 +25,7 @@
  * colours under any material and at night. Nothing here is copied from any game's art.
  */
 
-import { type Box, drawBox, type Face, grey, hash01, lit, mix, OUTLINE_COLOR, type Point, project, Raster, type Rgb, rgbOf, shade, type SpriteBasis } from '../raster';
+import { type Box, drawBox, type Face, FACE_LIGHT, grey, hash01, lit, litSwapped, mix, OUTLINE_COLOR, type Point, project, Raster, type Rgb, shade, sidesSwapped, type SpriteBasis } from '../raster';
 import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
 
 // ---------- the pieces ----------
@@ -1237,7 +1237,7 @@ function clipBox(b: Box, u0: number, v0: number, pad = 0): Box | null {
  * Paint a clipped box: its face pixels mapped back to the whole box's sides and places, lit by the
  * view's face; a pixel painted with `EMIT` is drawn as it is and marked in `glows`.
  */
-function paintClipped(r: Raster, glows: GlowMask, origin: Point, basis: SpriteBasis, whole: Box, cut: Box, back: boolean, paint: Paint, faces: Readonly<Record<Face, boolean>>): void {
+function paintClipped(r: Fill, glows: GlowMask, origin: Point, basis: SpriteBasis, whole: Box, cut: Box, back: boolean, paint: Paint, faces: Readonly<Record<Face, boolean>>): void {
   drawBox(
     r,
     origin,
@@ -1269,7 +1269,13 @@ function paintClipped(r: Raster, glows: GlowMask, origin: Point, basis: SpriteBa
       }
       const c = paint(side, Math.min(1, Math.max(0, a)), Math.min(1, Math.max(0, b)));
       if (c < 0) return -1;
-      if ((c & EMIT) === 0) return lit(face, c);
+      if ((c & EMIT) === 0) {
+        if (r.twin !== null) {
+          r.twinColor = litSwapped(face, c);
+          if (face !== 'top') r.sided = true;
+        }
+        return lit(face, c);
+      }
       glows.mark(px, py, true, 1);
       return c & 0xffffff;
     },
@@ -1288,8 +1294,9 @@ class GlowMask {
     this.on = new Uint8Array(width * height);
   }
 
-  clear(): void {
-    this.on.fill(0);
+  /** Clear the rectangle (x0, y0) … (x1, y1), inclusive. */
+  clearRect(x0: number, y0: number, x1: number, y1: number): void {
+    for (let y = y0; y <= y1; y += 1) this.on.fill(0, y * this.width + x0, y * this.width + x1 + 1);
   }
 
   mark(x: number, y: number, glowing: boolean, alpha: number): void {
@@ -1370,22 +1377,77 @@ function dotColumn(d: DotPart, back: boolean, w: number, h: number): { u: number
 }
 
 /**
+ * A part's raster that keeps the bounds of the pixels written to it since it was last cleared, so a
+ * piece clears and reads only those (`composite`).
+ */
+class Fill extends Raster {
+  x0 = 0;
+  y0 = 0;
+  x1 = -1;
+  y1 = -1;
+  /**
+   * The raster of the same pixels as the frame's mirror shows them (its side lights swapped), written
+   * with this one: the colour of the next pixel `twinColor` (-1 for the same colour), its coverage the same.
+   */
+  twin: Fill | null = null;
+  twinColor = -1;
+  /** Whether a side face's light was read for a pixel written here since the twin was set. */
+  sided = false;
+
+  constructor(width: number, height: number) {
+    super(width, height);
+    this.x0 = width;
+    this.y0 = height;
+  }
+
+  override set(x: number, y: number, c: Rgb, alpha = 1): void {
+    super.set(x, y, c, alpha);
+    if (this.twin !== null) {
+      this.twin.set(x, y, this.twinColor < 0 ? c : this.twinColor, alpha);
+      this.twinColor = -1;
+    }
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height || alpha <= 0) return;
+    if (x < this.x0) this.x0 = x;
+    if (x > this.x1) this.x1 = x;
+    if (y < this.y0) this.y0 = y;
+    if (y > this.y1) this.y1 = y;
+  }
+
+  /** Clear the pixels written since the last clear (the twin's too), and the same rectangle of `glows`. */
+  clearWritten(glows: GlowMask): void {
+    this.twin?.clearWritten(glows);
+    if (this.x1 >= 0) {
+      const W = this.width;
+      for (let y = this.y0; y <= this.y1; y += 1) this.data.fill(0, (y * W + this.x0) * 4, (y * W + this.x1 + 1) * 4);
+      glows.clearRect(this.x0, this.y0, this.x1, this.y1);
+    }
+    this.x0 = this.width;
+    this.y0 = this.height;
+    this.x1 = -1;
+    this.y1 = -1;
+  }
+}
+
+/**
  * Lay a part's pixels (`fill`, on a raster with a pixel of margin) onto the piece, with its dark
  * outline first when `shape` is given: every empty pixel beside a filled one that `shape`, the whole
  * thing's silhouette, leaves empty, so a cut gets no outline. Only the filled pixels' bounds are
  * visited. A pixel `glows` marks is painted in the frame's glow layer.
  */
-function composite(r: Raster, ctx: SpriteDrawContext, fill: Raster, glows: GlowMask, shape: Raster | null): void {
+function composite(r: Raster, ctx: SpriteDrawContext, fill: Fill, glows: GlowMask, shape: Raster | null, mirror: MirrorOps | null): void {
   const W = fill.width;
+  const m = mirror === null ? null : (fill.twin as Fill).data;
   const H = fill.height;
   const d = fill.data;
   let x0 = W;
   let y0 = H;
   let x1 = -1;
   let y1 = -1;
-  for (let y = 0; y < H; y += 1) {
+  for (let y = fill.y0; y <= fill.y1; y += 1) {
     const row = y * W;
-    for (let x = 0; x < W; x += 1) {
+    for (let x = fill.x0; x <= fill.x1; x += 1) {
       if ((d[(row + x) * 4 + 3] as number) === 0) continue;
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
@@ -1401,7 +1463,10 @@ function composite(r: Raster, ctx: SpriteDrawContext, fill: Raster, glows: GlowM
       for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x += 1) {
         const at = (y * W + x) * 4 + 3;
         if ((d[at] as number) !== 0 || (s[at] as number) !== 0) continue;
-        if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) r.set(x - 1, y - 1, OUTLINE_COLOR);
+        if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) {
+          r.set(x - 1, y - 1, OUTLINE_COLOR);
+          mirror?.ops.push(x - 1, y - 1, OUTLINE_COLOR, 1, 0);
+        }
       }
     }
   }
@@ -1412,14 +1477,35 @@ function composite(r: Raster, ctx: SpriteDrawContext, fill: Raster, glows: GlowM
       if (a === 0) continue;
       const glowing = glows.at(x, y);
       if (glowing) setPaint(ctx, 'glow');
-      r.set(x - 1, y - 1, rgbOf(d[at] as number, d[at + 1] as number, d[at + 2] as number), a / 255);
+      r.set(x - 1, y - 1, ((d[at] as number) << 16) | ((d[at + 1] as number) << 8) | (d[at + 2] as number), a / 255);
       if (glowing) setPaint(ctx, 'tinted');
+      if (m !== null) (mirror as MirrorOps).ops.push(x - 1, y - 1, ((m[at] as number) << 16) | ((m[at + 1] as number) << 8) | (m[at + 2] as number), a / 255, glowing ? 1 : 0);
     }
   }
 }
 
+/** A piece's scratch rasters, kept clear between pieces: made once for each size. */
+interface Scratch {
+  readonly fill: Fill;
+  /** The fill's twin while a piece is drawn with its mirror. */
+  readonly twin: Fill;
+  readonly glows: GlowMask;
+  readonly silhouette: Raster;
+}
+const scratches = new Map<string, Scratch>();
+
+function scratchOf(W: number, H: number): Scratch {
+  const key = `${W}x${H}`;
+  let s = scratches.get(key);
+  if (s === undefined) {
+    s = { fill: new Fill(W, H), twin: new Fill(W, H), glows: new GlowMask(W, H), silhouette: new Raster(W, H) };
+    scratches.set(key, s);
+  }
+  return s;
+}
+
 /** Draw the piece at view offset (pu, pv) of a workshop in the drawn facing, at a frame of its working loop or still. */
-function drawPiece(r: Raster, ctx: SpriteDrawContext, ws: WorkshopArt, pu: number, pv: number, work: number | null): void {
+function drawPiece(r: Raster, ctx: SpriteDrawContext, ws: WorkshopArt, pu: number, pv: number, work: number | null, mirror: MirrorOps | null = null): void {
   const back = ctx.facing === 3;
   const basis = ctx.object;
   // The footprint's corner on a raster with a pixel of margin all round the frame.
@@ -1441,12 +1527,11 @@ function drawPiece(r: Raster, ctx: SpriteDrawContext, ws: WorkshopArt, pu: numbe
   });
   const W = r.width + 2;
   const H = r.height + 2;
-  const fill = new Raster(W, H);
-  const glows = new GlowMask(W, H);
-  const silhouette = new Raster(W, H);
+  const { fill, twin, glows, silhouette } = scratchOf(W, H);
+  fill.twin = mirror === null ? null : twin;
+  fill.sided = false;
   for (const it of painterOrder(items)) {
-    fill.data.fill(0);
-    glows.clear();
+    fill.clearWritten(glows);
     let shape: Raster = fill;
     const part = it.part;
     if (part.kind === 'box') {
@@ -1470,8 +1555,48 @@ function drawPiece(r: Raster, ctx: SpriteDrawContext, ws: WorkshopArt, pu: numbe
         glows.mark(x0 + dx, y0 + dy, (c & EMIT) !== 0, alpha);
       });
     }
-    composite(r, ctx, fill, glows, part.line ? shape : null);
+    composite(r, ctx, fill, glows, part.line ? shape : null, mirror);
   }
+  fill.clearWritten(glows);
+  fill.twin = null;
+  if (mirror !== null) mirror.sided = fill.sided;
+}
+
+/**
+ * A piece's mirror (its frame drawn with the side lights swapped, to be shown flipped: the atlas's
+ * relit mirror), made while the piece is drawn as it is: the same parts in the same places, only the
+ * side faces' light differs. Kept for the next drawing of the frame, which replays it.
+ */
+interface MirrorOps {
+  /** The frame it is the mirror of, and where in it. */
+  readonly key: string;
+  readonly r: { readonly width: number; readonly height: number };
+  /** Each pixel written, in order: x, y, colour, coverage, and 1 when it is written in the glow paint. */
+  readonly ops: number[];
+  /** Whether the drawing read a side face's light. */
+  sided: boolean;
+}
+
+/** The mirror made with the last piece drawn as it is. */
+let pendingMirror: MirrorOps | null = null;
+
+/** A frame's identity for its mirror: everything its drawing reads. */
+function mirrorKey(ws: WorkshopArt, ctx: SpriteDrawContext): string {
+  const o = ctx.object;
+  return `${ws.id}|${ctx.facing}|${ctx.anim}|${ctx.frame}|${ctx.origin.x},${ctx.origin.y}|${o.ax},${o.ay},${o.bx},${o.by},${o.cx},${o.cy}`;
+}
+
+/** Draw a piece's mirror kept from its drawing as it is: the same pixels in the same order and paints. */
+function replayMirror(r: Raster, ctx: SpriteDrawContext, mirror: MirrorOps): void {
+  const ops = mirror.ops;
+  for (let i = 0; i < ops.length; i += 5) {
+    const glowing = ops[i + 4] === 1;
+    if (glowing) setPaint(ctx, 'glow');
+    r.set(ops[i] as number, ops[i + 1] as number, ops[i + 2] as number, ops[i + 3] as number);
+    if (glowing) setPaint(ctx, 'tinted');
+  }
+  // As the drawing would: a read of a side's light when it read one.
+  if (mirror.sided) void FACE_LIGHT.u;
 }
 
 /** The pieces of a workshop that change in its working loop, in either drawn facing. */
@@ -1516,7 +1641,18 @@ function workshopSprite(ws: WorkshopArt): SpriteDef {
     draw(r, ctx) {
       const [at, mode] = ctx.anim.split('/');
       const [u, v] = (at ?? '0,0').split(',').map(Number);
-      drawPiece(r, ctx, ws, u ?? 0, v ?? 0, mode === 'work' ? ctx.frame : null);
+      const key = mirrorKey(ws, ctx);
+      const kept = pendingMirror;
+      pendingMirror = null;
+      if (sidesSwapped()) {
+        // The atlas draws a frame's relit mirror right after the frame: the one made with it is replayed.
+        if (kept !== null && kept.key === key && kept.r.width === r.width && kept.r.height === r.height) replayMirror(r, ctx, kept);
+        else drawPiece(r, ctx, ws, u ?? 0, v ?? 0, mode === 'work' ? ctx.frame : null);
+        return;
+      }
+      const mirror: MirrorOps = { key, r: { width: r.width, height: r.height }, ops: [], sided: false };
+      drawPiece(r, ctx, ws, u ?? 0, v ?? 0, mode === 'work' ? ctx.frame : null, mirror);
+      pendingMirror = mirror;
     },
   };
 }

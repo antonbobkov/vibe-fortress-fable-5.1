@@ -120,8 +120,11 @@ export class LayeredRaster extends Raster {
 
   override set(x: number, y: number, c: Rgb, alpha = 1): void {
     const k = this.current;
-    if (k === 0) super.set(x, y, c, alpha);
-    else {
+    if (k === 0) {
+      super.set(x, y, c, alpha);
+      // Nothing drawn in the layers above yet: nothing for this pixel to cover.
+      if (this.over[0] === null && this.over[1] === null) return;
+    } else {
       let o = this.over[k - 1] ?? null;
       if (o === null) {
         o = new Raster(this.width, this.height);

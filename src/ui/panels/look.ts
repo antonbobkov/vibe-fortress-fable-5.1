@@ -249,10 +249,10 @@ function hospitalBedFree(buildings: BuildingsReader, hospitals: readonly EntityI
 }
 
 /**
- * The first of nine facts that applies to a patient, read from 14 (hospital, beds), 11 (the labor,
- * the job board) and 13 (stock): bleeding with no bandage or cloth, no hospital, no free bed, no one
- * with Medicine on, waiting to be carried, a treatment under way, a treatment short of a supply,
- * waiting for a medic, resting.
+ * The first of ten facts that applies to a patient, read from 19 (heavy fire), 14 (hospital, beds), 11
+ * (the labor, the job board) and 13 (stock): waiting to be carried out of heavy fire, bleeding with no
+ * bandage or cloth, no hospital, no free bed, no one with Medicine on, waiting to be carried, a
+ * treatment under way, a treatment short of a supply, waiting for a medic, resting.
  * Null for a creature that is not a patient.
  */
 export function careLine(readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId): CareLine | null {
@@ -260,6 +260,13 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
   if (patient === undefined) return animalCareLine(readers, strings, id);
   const say = (key: string, args: Record<string, string | number> = {}, urgent = false): CareLine => ({ text: strings.get(key, args), urgent });
   if (has(readers, '11')) {
+    // It lies where more raiders shoot than anyone goes in under (19's heavy fire): nobody carries it out.
+    const carry = readers.of<JobsReader>('11').byKey(`carry_patient:${id}`);
+    const pos = readers.entities.get(id, C.Position);
+    if (carry !== undefined && carry.workerId === 0 && pos !== undefined && has(readers, '19') &&
+        readers.of<{ heavyFire?(tile: TileIndex): boolean }>('19').heavyFire?.(readers.map.index(pos.x, pos.y, pos.z)) === true) {
+      return say('ui.look.care.under_fire', {}, true);
+    }
     // Its bandaging waits for a dressing the fortress does not have: the one fact that kills by itself.
     const bandaging = readers.of<JobsReader>('11').byKey(`stop_bleeding:${id}`);
     if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'missing_input') return say('ui.look.care.no_dressing', {}, true);
