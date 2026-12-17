@@ -15,7 +15,7 @@ import { LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
 
 import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
-import { TileFlag, TileKind, type Designation } from '@core/map3d';
+import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EventType } from '@core/event-types';
@@ -34,7 +34,7 @@ import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, 
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
-import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, type DesignatePlan, type TilePoint } from '../panels/designate';
+import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, type BatchReach, type DesignatePlan, type TilePoint } from '../panels/designate';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingPanel } from '../panels/building';
 import { buildings, confirmThen, type PanelContext, type PlaygroundView } from '../panels/context';
@@ -259,6 +259,9 @@ export interface FortressHost {
   /** A playground's clock: an hour later, or the next season. Absent in a game. */
   playgroundTime?(step: 'hour' | 'season'): void;
 }
+
+/** 24 § Input model: the skip reason of a shrub a gather box leaves out because no dwarf can reach it. */
+const OUT_OF_REACH = 'ui.status.skip.out_of_reach';
 
 export class FortressScreen implements Screen {
   readonly id = 'fortress' as const;
@@ -596,7 +599,7 @@ export class FortressScreen implements Screen {
       const fight = this.log.engage(event, readers, readers.calendar.tick);
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
-        : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
+        : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick), this.log.foodOrderAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
           this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen)]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -745,6 +748,7 @@ export class FortressScreen implements Screen {
     this.ui.workshopIdleNotes = [];
     this.ui.wildlifeAlerted = false;
     this.ui.miasmaAdvised = false;
+    this.ui.waterFroze = false;
     this.ui.breaches = [];
   }
 
@@ -2279,6 +2283,8 @@ export class FortressScreen implements Screen {
     this.zones.byClick = false;
     // The log opens on its newest entry, unmarked: a choice holds while the panel stays open (24 § Announcements and the log).
     if (id === 'log' && !backToLog && (id !== this.ui.panel || !this.ui.sidebar)) this.logView.reset();
+    // Stocks opens on its first row, the food (24 § Rot is shown where the food is): its one-key actions never land on the row it was closed on.
+    if (id === 'stocks' && (id !== this.ui.panel || !this.ui.sidebar)) this.stocks.openAtTop();
     // Help opens on the Start tab the first time in a fortress.
     if (id === 'help' && !this.ui.hintsShown.includes(HELP_START)) { this.help.setTab(2); this.ui.hintsShown.push(HELP_START); this.ui.hintsShown.sort(); }
     this.ui.panel = id;
@@ -2965,7 +2971,7 @@ export class FortressScreen implements Screen {
   commit(a: TilePoint, b: TilePoint): Command[] {
     const map = this.host.readers.map;
     // A harvest rectangle holding no ripe crop sends nothing and says so.
-    const plan = this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b);
+    const plan = this.gatherInReach(this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b));
     const commands = plan.commands
       .filter((cmd) => cmd.type !== 'DesignateHarvest' || this.anyRipe(cmd['tiles'] as readonly TileIndex[]));
     const hasUnconfirmedDeepsilver = !this.host.readers.fortress.state.deepsilverConfirmed && commands.some((cmd) => {
@@ -3008,7 +3014,10 @@ export class FortressScreen implements Screen {
       this.tool.end = null;
       return [];
     }
-    if (commands.length === 0) this.notice(plan.already > 0 && plan.skipped.length === 0 ? this.strings.get('ui.status.stairs_already') : this.emptyRectText());
+    if (commands.length === 0) {
+      this.notice(plan.already > 0 && plan.skipped.length === 0 ? this.strings.get('ui.status.stairs_already')
+        : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText());
+    }
     else if (!this.reachNotice(plan, commands, a, b)) {
       if (plan.skipped.length > 0) this.notice(this.skippedText(plan));
       else if ((plan.reprioritized ?? 0) > 0) this.notice(this.designatedText(plan));
@@ -3048,13 +3057,13 @@ export class FortressScreen implements Screen {
   }
 
   /**
-   * 24 § Input model: a batch with tiles no fortress dwarf can reach, by 22's walker labels and 03's
-   * stand tiles, says so on the status row and as a note in the log at its first tile. False when
-   * every tile can be reached (or there is no dwarf or no pathing to ask).
+   * 24 § Input model: the tiles of a batch no fortress dwarf can reach, by 22's walker labels and
+   * 03's stand tiles, with every designation already made worked through with it. Null when there
+   * is no `Designate` in it, no dwarf or no pathing to ask.
    */
-  private reachNotice(plan: DesignatePlan, commands: readonly Command[], a: TilePoint, b: TilePoint): boolean {
+  private batchReachOf(commands: readonly Command[]): BatchReach | null {
     const readers = this.host.readers;
-    if (!readers.has('pathing') || !commands.some((c) => c.type === 'Designate')) return false;
+    if (!readers.has('pathing') || !commands.some((c) => c.type === 'Designate')) return null;
     const pathing = readers.pathing;
     const labels = new Set<number>();
     for (const id of dwarvesOf(this.ctx)) {
@@ -3062,7 +3071,7 @@ export class FortressScreen implements Screen {
       const label = p === undefined ? 0 : pathing.labelOf(readers.map.index(p.x, p.y, p.z), 'walker');
       if (label !== 0) labels.add(label);
     }
-    if (labels.size === 0) return false;
+    if (labels.size === 0) return null;
     // The designations already made are worked with the batch: a room under a shaft not yet carved is in reach.
     const pending = readers.has('03')
       ? readers.of<TerrainReader>('03').designations().flatMap((d) => {
@@ -3070,11 +3079,44 @@ export class FortressScreen implements Screen {
         return id === undefined ? [] : [[d.tile, id] as const];
       })
       : [];
-    const reach = batchReach(readers.map, {
+    return batchReach(readers.map, {
       reached: (i) => labels.has(pathing.labelOf(i, 'walker')),
       passable: (i) => pathing.passable(i, 'walker'),
       cornerBlocks: (i) => pathing.cornerBlocks(i, 'walker'),
     }, commands, pending);
+  }
+
+  /**
+   * 24 § Input model: gathering opens no way to anything, so a gather box leaves out the shrubs no
+   * dwarf can reach, counted among the skipped tiles as out of reach, rather than mark jobs that
+   * would wait for ever (play-test 18: 446 gather jobs at "no path" all game).
+   */
+  private gatherInReach(plan: DesignatePlan): DesignatePlan {
+    const gather = plan.commands.filter((c) => c.type === 'Designate' && c['kind'] === 'gather');
+    if (gather.length === 0) return plan;
+    const reach = this.batchReachOf(gather);
+    if (reach === null || reach.unreachable.length === 0) return plan;
+    const out = new Set(reach.unreachable);
+    const commands = plan.commands.flatMap((c) => {
+      if (!gather.includes(c)) return [c];
+      const tiles = (c['tiles'] as readonly TileIndex[]).filter((t) => !out.has(t));
+      return tiles.length === 0 ? [] : [{ ...c, tiles }];
+    });
+    const map = this.host.readers.map;
+    const again = reach.unreachable.filter((t) => map.designationAt(t) !== Designation.None && map.designationPriorityAt(t) !== this.tool.priority).length;
+    const skipped = [...plan.skipped, { reason: OUT_OF_REACH, n: out.size }].sort((x, y) => y.n - x.n);
+    return { ...plan, commands, designated: plan.designated - out.size, skipped, reprioritized: Math.max(0, (plan.reprioritized ?? 0) - again) };
+  }
+
+  /**
+   * 24 § Input model: a batch with tiles no fortress dwarf can reach, by 22's walker labels and 03's
+   * stand tiles, says so on the status row and as a note in the log at its first tile. False when
+   * every tile can be reached (or there is no dwarf or no pathing to ask).
+   */
+  private reachNotice(plan: DesignatePlan, commands: readonly Command[], a: TilePoint, b: TilePoint): boolean {
+    const readers = this.host.readers;
+    const reach = this.batchReachOf(commands);
+    if (reach === null) return false;
     const first = reach.unreachable[0];
     if (first === undefined) return false;
     const tool = this.tool.name(this.strings);

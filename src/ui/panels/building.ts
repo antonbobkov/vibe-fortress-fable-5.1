@@ -29,7 +29,7 @@ import { LINKABLE_TAGS, PLATE_LEVEL_MAX, PLATE_SIZE_MAX, PLATE_SIZE_STEP } from 
 import { hasOwnName } from '../creature-name';
 import { goodsWaiting, goodsWaitText, type GoodsWaitReason } from '../goods-wait';
 import { acceleratorLabel } from '../keymap';
-import { buildingName, capitalize, jobBlockText, matchName, materialItemName, whereMade, wrapText, zoneName } from '../messages';
+import { buildingName, capitalize, jobBlockText, matchName, materialItemName, whereMade, withArticle, wrapText, zoneName } from '../messages';
 import type { Surface } from '../surface';
 import { label, type ListState } from '../widgets';
 import { accel, buildings, confirmThen, items, type PanelContext } from './context';
@@ -408,7 +408,7 @@ export class BuildingPanel {
     // An animal is named after its species until the player names it: "a wolf".
     const species = ctx.registry.table<{ id: string; name: string }>('creatures').byIndex(creature.species);
     if (hasOwnName(ctx.registry, creature)) return creature.name;
-    return species === undefined ? '' : `a ${species.name}`;
+    return species === undefined ? '' : withArticle(ctx.strings, species.name.toLowerCase());
   }
 
   /** The string key of what a caged creature does in a built cage, or '' (14 § Cages). */

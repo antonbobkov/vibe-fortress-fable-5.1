@@ -12,7 +12,7 @@ import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
 import { asWritten, button, captionButtons, label, normalizeName, numberField, separator, table, textField, wrapLabel, type ListState, type TextFieldState } from '../widgets';
 import { buildings, confirmThen, ownKeyRun, type PanelContext } from './context';
-import { dwarvesOf } from './units';
+import { dwarvesOf, isDown } from './units';
 import { acceleratorLabel } from '../keymap';
 import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber, zonesByNumber } from '../messages';
 import { overGrazed, pastureFeed } from '../pasture';
@@ -28,6 +28,15 @@ export function fedLevel(r: AnimalsReader, id: EntityId, species: number): numbe
   if (r.def(species)?.diet !== 'grazer') return null;
   const condition = r.condition(id);
   return condition >= 100 ? 0 : condition >= 67 ? 1 : condition >= 34 ? 2 : 3;
+}
+
+/**
+ * The Wild tab's Doing column (`panels.md` § Animals): the animal's state, and "down" for one that is
+ * unconscious whatever its state was when it fell, as the Military panel says of a soldier, in the
+ * seven cells the column has at the sidebar's width.
+ */
+function wildDoing(ctx: PanelContext, r: AnimalsReader, id: EntityId): string {
+  return isDown(ctx, id) ? ctx.strings.get('ui.animals.down') : r.state(id);
 }
 
 /** How many levels the Fed column's bar shows: 0 starving to 3 fed. */
@@ -384,7 +393,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       if (tame === undefined) {
         const count = r.bySpecies(creature?.species ?? 0, true).length;
         const hunt = ctx.readers.has('09') && ctx.readers.of<ForagingReader>('09').isHuntable(creature?.species ?? 0);
-        return [`${species} ×${count}`, str.get(hunt ? 'ui.animals.hunt_on' : 'ui.animals.hunt_off'), wildWhere(ctx, id), r.state(id)];
+        return [`${species} ×${count}`, str.get(hunt ? 'ui.animals.hunt_on' : 'ui.animals.hunt_off'), wildWhere(ctx, id), wildDoing(ctx, r, id)];
       }
       // A wounded row starts with the status bar's wounded mark, where no cut reaches it.
       const mark = hurtLevel(ctx.readers, id) > 0 ? str.get('ui.animals.hurt_mark') : '';

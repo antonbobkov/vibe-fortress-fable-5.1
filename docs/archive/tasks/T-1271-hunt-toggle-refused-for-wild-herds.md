@@ -1,5 +1,7 @@
 # T-1271 — Wild yaks and reindeer cannot be marked for hunting: "Refused: no such species"
 
+**Closed:** 2026-12-16, in 7e1206e14.
+
 **Source:** play-test 18 (`reports/audits/2026-12-16-playtest-18.md`, finding 5) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -34,3 +36,15 @@ Yak and reindeer are domestic kinds (`factionDefault` not `wild`) that also live
 ## Tests
 
 - A unit test: `SetHuntable { species: 'yak', on: true }` is accepted, and a hunt job is produced for a wild yak and not for a tame one.
+
+## Decision
+
+- `SetHuntable { on: true }` is accepted for a species whose row is wild, that has a `herd` row (reindeer, camel), or that has a wild member on the map now (the `frostmarrow` yak, which spawns wild from a domestic row). Turning a species off is always accepted. Only `wildList()` members are quarry, so tame yaks are never hunted.
+- A species with none of these is refused `precondition_failed`, worded "none of that species lives wild here; tame animals are slaughtered, not hunted". The Wild tab lists only species with wild members, so its `[h]` is never refused that way; no panel change was needed.
+- The default huntable set is unchanged (wild rows only): reindeer and yaks start off and the player turns them on.
+
+## Progress
+
+Done on branch `t-pt18-hunt`: code, spec (09 § Hunting), test in `test/unit/foraging/t1267-hunt-kill-or-escape.test.ts`.
+
+Gates: CI 49900901346 green (unit 7218, e2e 64). Paired sweep 49897490763 against master base 49894442562 (default shifts, no env): pass (deaths +6.25, +1.35 noises; living -6, -1.37 noises; 7 of 80 timelines moved). Golden world hashes and render goldens unchanged.

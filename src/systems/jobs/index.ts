@@ -189,6 +189,11 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
       board.trigger('no_worker');
     } else if (type === 'CreatureDied') {
       board.workerDied(event['id'] as EntityId);
+      // 09 § Hunting: a quarry that died is a kill; one gone without a death (it left the map) is not.
+      for (const id of board.ids) {
+        const job = board.jobs.get(id) as Job;
+        if ((job.data['animal'] ?? job.target.ref) === event['id'] && board.typeId(job) === 'hunt' && typeof job.data['diedTick'] !== 'number') job.data['diedTick'] = ctx.tick;
+      }
     } else if (type === 'CreatureUnconscious') {
       // § Job steps, interruptions: a worker that goes down gives its job back in the same tick.
       board.releaseDown(event['id'] as EntityId);

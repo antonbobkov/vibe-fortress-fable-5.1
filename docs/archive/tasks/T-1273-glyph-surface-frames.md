@@ -1,5 +1,7 @@
 # T-1273 — Glyph mode at a snowy surface runs at 33 ms a frame, even paused
 
+**Closed:** 2026-12-16, in 4208a036f.
+
 **Source:** play-test 18 (`reports/audits/2026-12-16-playtest-18.md`, finding 7) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

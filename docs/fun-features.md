@@ -134,6 +134,7 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The indoor barrel first | Thirsty dwarves sneak to an indoor barrel before the yard's (T-1178) | [10](02-systems/10-dwarves.md) | Kept |
 | Bolts through the locked hatch | Two marksdwarves locked into the gate's gallery shot their last bolts at the ram's trollkin and stood a day and a half glaring at it with empty crossbows; then the forge made bolts, and 43 were in a quiver behind the hatch that was still locked: a soldier's kit is claimed from stock wherever it stands (`three-years-p2-4`, T-1224) | [16](02-systems/16-combat.md) § Equipment | Keep (T-1224's view): it is what keeps a shut gallery shooting; to remove, make the claim a haul to the soldier |
 | Locked in with the crossbows | The three-year player locked its gallery's hatch over its marksdwarves through a four-day raid alert: one stood two days in there at a thirst of 100, with 700 drinks in the halls below (`three-years-p2-4`, T-1224) | The player's, not the game's: a locked hatch shuts everyone in, 10 § Eating and drinking | Fixed in the script (T-1224): the hatch opens for a marksdwarf whose hunger or thirst is past its hold mark |
+| A mammoth too big to carry | A hunter does not drag home an elk, a yak or a mammoth (size over `CARRY_MAX_SIZE`): it butchers it where it fell, in the snow, and leaves 60% of the meat, hide, bone and fat there for the haulers; an elk gives 5 meat in the field where a workshop gives 9 | [09](02-systems/09-hunting-gathering-fishing.md) § Hunting, § Butchery | The size branch of `stepHunt` (`jobs/steps.ts`) and `completeFieldButcher` (`foraging/index.ts`); `CARRY_MAX_SIZE`, `FIELD_BUTCHER_PERCENT` |
 
 ## Candidates, not yet planned
 
@@ -238,8 +239,8 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The boneyard ribs | Play-test 18: the old battlefield's boneyard ribs line the tundra | Sites; look | Keep |
 | Battlefield iron for cheese | Play-test 18: the old battlefield's iron sold for a winter's cheese | Trade; sites | Keep |
 | The restless dead | Play-test 18: the dead rise every autumn night and fall to dust at dawn | Sites; threats | Keep |
-| The brew-everything famine | Play-test 18: a "keep ≥ 220" brew order took food from 103 to 7 | Work orders (T-1270) | Decide with T-1270 |
-| A heatwave at 18 °C | Play-test 18: the tundra calls 18 °C a heatwave | Weather | Decide |
+| The brew-everything famine | Play-test 18: a "keep ≥ 220" brew order took food from 103 to 7 | Work orders; the food-order alert (24 § Announcements and the log) | Keep: the still still brews the last plants; the alert names the order that eats the food |
+| A heatwave at 18 °C | Play-test 18: the tundra calls 18 °C a heatwave | Weather (T-1274) | Fixed: heatwaves only where a summer can reach 30 °C |
 | The Thane under the well | Play-test 18: the Thane's bones lie at the bottom of the lake the well drinks from | Digging (T-1268, T-1269) | Keep the story; fix the fall |
 | Everyone fights | "13 dwarves, a cat and 8 dogs are fighting…" | Combat | Keep |
 | The blackest day | The legend's "The blackest day: 9 dwarves fell." | Legends | Keep |

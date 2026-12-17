@@ -1,5 +1,7 @@
 # T-1266 — The pet and burial lines name nobody
 
+**Closed:** 2026-12-16, in 4208a036f.
+
 **Source:** play-test 19 (`reports/audits/2026-12-16-playtest-19.md`, finding 5) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

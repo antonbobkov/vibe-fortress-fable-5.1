@@ -76,6 +76,7 @@ interface SpeciesDef extends RowBase {
   factionDefault: Faction; perception: number; gear?: string /* gear table key */;
   remains?: { item: Id<ItemTypeDef>; count: number }[] /* creatures.md § Remains; made of the material of the item's id */;
   butcherParts?: { item: Id<ItemTypeDef>; material: Id<MaterialDef>; count: number }[] /* creatures.md § Butcher parts */;
+  coldC?: number /* creatures.md § Cold tolerance: frostbite only below this °C, in place of 17's COLD_INJURY_C */;
 }
 
 interface PlantDef extends RowBase {

@@ -19,7 +19,7 @@ import { buildTree, label, tree, type TreeNode, type TreeState } from '../widget
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
 import { categoryIcon, itemIcon, type IconCell } from './building';
 import { graphics, listIcons } from './gfx';
-import { ageNote, agedMaterial, corpseWhose, enchantedName, rotText, wrapHang } from '../messages';
+import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, rotText, wrapHang } from '../messages';
 import { TICKS_PER_DAY } from '@core/constants';
 import { ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
 
@@ -290,6 +290,12 @@ export class StocksPanel {
     else this.tree.expanded.add(node);
   }
 
+  /** The panel opens: the cursor and the scroll on the first row, the food; the rows opened before stay open. */
+  openAtTop(): void {
+    this.tree.selected = 0;
+    this.tree.scroll = 0;
+  }
+
   startDepot(depotId: EntityId): void {
     this.depotSelection = depotId;
     this.depotChosen.clear();
@@ -478,7 +484,14 @@ export class StocksPanel {
       return;
     }
     const send = (): void => { for (const c of commands) ctx.submit(c); };
-    if (kind === 'ForbidItem' || !commands.some((c) => c['on'] === true)) send();
+    if (kind === 'ForbidItem') {
+      // A forbid says what it did, so `f` on a whole category is never silent (`panels.md` § Stocks).
+      const units = this.selectedItems(ctx).reduce((n, id) => n + (items(ctx)?.get(id)?.count ?? 0), 0);
+      const on = commands.some((c) => c['on'] === true);
+      const what = capitalize(this.selectedName(ctx));
+      send();
+      ctx.notice?.(ctx.strings.get(on ? 'ui.stocks.forbidden_note' : 'ui.stocks.allowed_note', { what, n: units }));
+    } else if (!commands.some((c) => c['on'] === true)) send();
     else confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_items' : 'c_dump_items', { what: this.selectedName(ctx) }, send);
   }
 
