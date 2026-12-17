@@ -2076,14 +2076,34 @@ function shutBetween(w: TestWorld, state: FortressState): boolean {
   // front of it yet: the squad at the gatehouse stair, and anybody else there, is let in behind it
   // before the tunnel breaks through (see `tunnelInFront`).
   // T-1175: or once the squads are brought below for a raid that has stood a day outside (`RAID_POST_TICKS`).
+  // T-1306: or for a dwarf in front of the line at a critical thirst or hunger, whatever stands there with it.
   if (threatOnMap(w)) {
-    if (!(tunnelInFront(w, state) || state.belowAlert === state.alertSince) || hostileInFront(w, state)) return false;
     between = (q) => inFrontOfLine(w, state, w.index(q.x, q.y, q.z));
+    if (starvingInFront(w, state)) return true;
+    if (!(tunnelInFront(w, state) || state.belowAlert === state.alertSince) || hostileInFront(w, state)) return false;
   }
   return ent.with(C.Labors).some((id) => {
     if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') return false;
     const q = ent.get(id, C.Position);
     return q !== undefined && between(q);
+  });
+}
+
+/**
+ * T-1306: a fortress dwarf between the gate and the second line at a critical thirst or hunger, while the alert
+ * locks the line. Its drink and food are behind the line, and a locked door blocks everyone (10 § Eating and
+ * drinking), so a player who sees it lets it in, even with a hostile in front of the line. On `three-years-p4-5`
+ * at shift 0 (day 237) a sprung ambush's archer came into the shaft, where the squad, its swords training
+ * swords, could not hurt it; one soldier fought it there for five days, her thirst at 100 for twenty hours.
+ */
+function starvingInFront(w: TestWorld, state: FortressState): boolean {
+  const ent = w.game.world.entities;
+  const dwarves = w.readers.of<DwarvesReader>('10');
+  return ent.with(C.Labors).some((id) => {
+    if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') return false;
+    const q = ent.get(id, C.Position);
+    if (q === undefined || !inFrontOfLine(w, state, w.index(q.x, q.y, q.z))) return false;
+    return dwarves.need(id, 'thirst') >= (CRITICAL.thirst ?? NEED_MAX) || dwarves.need(id, 'hunger') >= (CRITICAL.hunger ?? NEED_MAX);
   });
 }
 

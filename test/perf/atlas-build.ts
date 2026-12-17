@@ -34,6 +34,20 @@ export function atlasBuildBudget(probeMs: number): number {
   return Math.max(ATLAS_BUILD_BUDGET_MS, (ATLAS_BUILD_BUDGET_MS * probeMs) / ATLAS_PROBE_REFERENCE_MS);
 }
 
+/**
+ * The runner probe's time timed in a page of Chromium (`atlas-build.spec.ts`) on a runner the browser's cold build's budget
+ * is set for, ms: GitHub's faster common kind (AMD EPYC 7763). Chromium's probe is not Node's, so it has its own reference.
+ */
+export const ATLAS_PAGE_PROBE_REFERENCE_MS = 100;
+
+/**
+ * The browser's cold build's budget on a runner whose in-page probe took `probeMs`: `ATLAS_BUILD_BUDGET_MS` scaled as
+ * {@link atlasBuildBudget} scales the Node build's, by the page's own probe against its own reference.
+ */
+export function atlasPageBudget(probeMs: number): number {
+  return Math.max(ATLAS_BUILD_BUDGET_MS, (ATLAS_BUILD_BUDGET_MS * probeMs) / ATLAS_PAGE_PROBE_REFERENCE_MS);
+}
+
 /** An art batch: its file's name and the keys its import registered. */
 export interface ArtBatch {
   readonly name: string;
