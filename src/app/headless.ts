@@ -395,6 +395,12 @@ export class HeadlessGame {
       this.pathing.graph.hooks.closedZoneAt = (i) => terrain.core.closedZoneAt(i);
       this.pathing.graph.hooks.closedZonesActive = () => terrain.core.closedZonesActive();
     }
+    // 19 § Hearth alert retreat: the tiles hostile shooters can shoot into cost a fortress mover's path more (22 § Costs).
+    const defense = systems.find((s) => s instanceof DefenseSystem) as DefenseSystem | undefined;
+    if (defense !== undefined) {
+      this.pathing.graph.hooks.underFire = (i) => defense.underFire(i);
+      this.pathing.graph.hooks.fireActive = () => defense.fireActive();
+    }
     // 14's buildings block movement through 22's hook (T-M2-05), besides any hook the caller gave.
     const buildings = systems.find((s) => s instanceof BuildingsSystem) as BuildingsSystem | undefined;
     if (buildings !== undefined) {

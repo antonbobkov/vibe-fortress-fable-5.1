@@ -64,6 +64,13 @@ export const DESIGNATION_PULSE_FACTOR = 1.5;
 /** Blend factor for zone backgrounds. */
 export const ZONE_TINT_ALPHA = 0.25;
 
+/** A tile in a hostile shooter's line of fire (19): its background blends `hostile` at this (the glyph map's dim red). */
+export const FIRE_LINE_TINT_ALPHA = 0.3;
+
+/** The graphical map's line of fire: the diamond's faint `hostile` wash, and its hatch's strength. */
+export const ISO_FIRE_LINE_FILL_ALPHA = 0.16;
+export const ISO_FIRE_LINE_HATCH_ALPHA = 0.55;
+
 /** The least relative luminance of a zone's background: a tint on a black cell is lifted to it. */
 export const ZONE_TINT_MIN_LUMA = 0.18;
 

@@ -42,8 +42,9 @@ Answer "can this creature get there, and how" quickly and deterministically for 
 | `web` | ×3, and entering entangles for `WEB_TICKS` |
 | Door tile | +200 (opening delay) |
 | Trap tile (own traps, dwarves) | +0 |
+| Tile in a hostile shooter's line of fire (19 `underFire`; a fortress mover's path of any urgency but `combat`) | +`FIRE_LINE_STEP_COST` |
 
-The costs of water, snow, `restricted`, `web` and a door are *unmeasured*; the step costs are distances.
+The costs of water, snow, `restricted`, `web` and a door are *unmeasured*; the step costs are distances. The line of fire's cost is the path's only: it is added to the A* step into such a tile and never slows the walk (the movement helper's `cost` leaves it out). While any tile is under fire, a fortress mover's path that pays it is neither taken from nor put in the path cache, so a route found with no fire in mind is not served under it, nor one found under it after.
 
 ### Edges
 
@@ -186,6 +187,7 @@ None directly. Unreachable jobs are explained in the jobs panel; the connectivit
 | `CROWD_MAX_PERCENT` | 100 | The most a crowd adds; twice the time (*unmeasured*) |
 | `REPATH_LIMIT` | 3 | Attempts before the brain gives up the goal (*unmeasured*) |
 | `LOS_MAX` | 30 | *unmeasured* |
+| `FIRE_LINE_STEP_COST` | 4000 | Added to a fortress mover's step into a tile under fire (§ Costs), about four steps' worth (*unmeasured*) |
 
 ## Extension points
 

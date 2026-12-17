@@ -266,6 +266,7 @@ export type SceneOverlay =
   | { readonly kind: 'connectivity'; readonly label: number }
   | { readonly kind: 'path' }
   | { readonly kind: 'chunk_edge' }
+  | { readonly kind: 'fire_line' }
   | { readonly kind: 'tunnel'; readonly dug: boolean };
 
 /** Step 9: the dimming steps of a tile, night (two under a storm) and fog, outdoors only. */

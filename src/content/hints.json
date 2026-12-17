@@ -90,6 +90,11 @@
     "text": "A dwarf beside a fortification shoots through it, and shots in at one beside it hit 1 time in 4. But a raider who stands beside the slit too shoots back at open odds, and on through it into the room behind. Keep a ditch or a gap of floor between the slits and the raiders' path, or fire down from one level above."
   },
   {
+    "id": "hint_line_of_fire",
+    "trigger": "the first hit from beyond arm's reach by a hostile that attacks from range on a dwarf of the fortress not on duty",
+    "text": "Raiders are shooting into the halls. The tiles they can shoot into show red on the map, and dwarves keep out of them while they can. A raider beside a fortification shoots through it: wall off the way from the slits into the hall, or set the slits back behind a ditch."
+  },
+  {
     "id": "hint_cage",
     "trigger": "first cage trap built",
     "text": "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed at a kennel or sold."

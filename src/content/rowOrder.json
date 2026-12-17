@@ -2650,5 +2650,9 @@
   {
     "table": "hints",
     "id": "hint_fortify"
+  },
+  {
+    "table": "hints",
+    "id": "hint_line_of_fire"
   }
 ]

@@ -9,6 +9,7 @@ import type { AnimalsReader } from '@systems/animals';
 import { HIVE_FLOWERS_MIN } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
+import { attacksFromRange } from '@systems/combat/threats';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import type { PlantsReader } from '@systems/plants';
@@ -71,6 +72,8 @@ export interface HintFacts {
   glowcapPatch?: boolean;
   runeforgePlaced?: boolean;
   runeforgeBuilt?: boolean;
+  /** 19 § Hearth alert retreat: the first shot from range by a hostile that hit a civilian of the fortress (shown on its event). */
+  shotIntoHall?: boolean;
   /** 19 § Player-facing behavior: a fortification is placed (planned or built; `hint_fortify`), or one was built since the last look. */
   fortificationPlaced?: boolean;
   channelInStock?: boolean;
@@ -148,6 +151,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_gate': return f.raidEnded;
     case 'hint_cage': return f.cageTrapBuilt;
     case 'hint_fortify': return f.fortificationPlaced === true;
+    case 'hint_line_of_fire': return f.shotIntoHall === true;
     case 'hint_troll': return f.doorBroken;
     case 'hint_picklock': return f.lockPicked;
     case 'hint_sapper': return f.tunnelBroke === true;
@@ -365,6 +369,8 @@ export class HintEngine {
       this.registry.table<{ id: string; deepsilver?: boolean }>('minerals').byId(fields['material'])?.deepsilver === true) this.markId('hint_deep');
     if (event.type === 'BuildingCompleted' && fields['buildingType'] === 'cage_trap') this.markId('hint_cage');
     if (event.type === 'BuildingCompleted' && fields['buildingType'] === 'fortification') this.markId('hint_fortify');
+    // 19 § Hearth alert retreat: a hostile shooter's first hit from range on a civilian says where the danger shows.
+    if (event.type === 'AttackResolved' && fields['outcome'] === 'hit' && this.shotCivilian(readers, Number(fields['attackerId']), Number(fields['defenderId']))) this.markId('hint_line_of_fire');
     if (event.type === 'BuildingCompleted' && fields['buildingType'] === 'drying_rack') this.markId('hint_rack');
     if (event.type === 'BuildingCompleted' && fields['buildingType'] === 'floor' && this.skylight(readers, Number(fields['id']))) this.markId('hint_skylight');
     // 08 § Cages: the first caged spider placed in a cage building (a spider ranch).
@@ -445,6 +451,17 @@ export class HintEngine {
     if (item === undefined) return false;
     const category = this.registry.table<{ id: string; category?: string }>('items').byIndex(item.type)?.category ?? '';
     return category === 'food' || category.startsWith('food/');
+  }
+
+  /** A hostile that attacks from range hit a dwarf of the fortress that is not on duty, from beyond arm's reach. */
+  private shotCivilian(readers: ReaderSet, attacker: number, defender: number): boolean {
+    if (!this.fortressDwarf(readers, defender)) return false;
+    const faction = readers.entities.get(attacker, C.Creature)?.faction ?? '';
+    if (!(faction.startsWith('hostile') || faction === 'deep') || !attacksFromRange(readers.entities, this.registry, attacker)) return false;
+    if (readers.has('16') && readers.of<CombatReader>('16').onDuty(defender)) return false;
+    const a = readers.entities.get(attacker, C.Position);
+    const d = readers.entities.get(defender, C.Position);
+    return a !== undefined && d !== undefined && (a.z !== d.z || Math.max(Math.abs(a.x - d.x), Math.abs(a.y - d.y)) > 1);
   }
 
   private fortressDwarf(readers: ReaderSet, id: number): boolean {
@@ -576,6 +593,7 @@ export class HintEngine {
       glowcapPatch: this.pending('hint_glowcap_patch'),
       runeforgePlaced: runeforges.length > 0,
       fortificationPlaced: byType('fortification').length > 0 || this.pending('hint_fortify'),
+      shotIntoHall: this.pending('hint_line_of_fire'),
       runeforgeBuilt: runeforges.some((id) => buildings?.get(id)?.state === 'built'),
       channelInStock: (items?.count('wand') ?? 0) + (items?.count('staff') ?? 0) > 0,
       sanctumExists: zones('sanctum').length > 0,
