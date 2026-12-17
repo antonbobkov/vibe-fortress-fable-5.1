@@ -30,6 +30,8 @@ function setup(seed: string): { w: TestWorld; sp: number; stone: number; meal: n
   w.step(5);
   const sp = w.zone('stockpile', [tile]);
   apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter: 'food' });
+  // Its meal lies loose (a food stockpile wants a barrel a tile by default).
+  apply(w, { type: 'SetStockpileContainers', zoneId: sp, wants: { barrel: 0 } });
   return { w, sp, stone, meal, tile };
 }
 

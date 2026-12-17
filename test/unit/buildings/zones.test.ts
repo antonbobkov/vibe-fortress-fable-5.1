@@ -213,6 +213,8 @@ describe('T-M2-03 stockpiles', () => {
     const w = world();
     const sp = w.zone('stockpile', rect(w, 10, 30, Z, 3, 3));
     apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter: 'drink' });
+    // A drink stockpile wants a barrel a tile by default: this one is set to want none.
+    apply(w, { type: 'SetStockpileContainers', zoneId: sp, wants: { barrel: 0 } });
     const t = w.index(40, 40, Z);
     const barrel = w.spawnItem('barrel', 'oak', t);
     w.spawnItem('drink', 'dimcap_ale', { containerId: barrel }, 20);

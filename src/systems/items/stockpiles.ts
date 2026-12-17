@@ -376,13 +376,21 @@ export class StockpileStore {
     return true;
   }
 
-  /** Re-read a stockpile's tiles from its zone (created or resized). */
+  /**
+   * Re-read a stockpile's tiles from its zone (created or resized). Barrel wants that follow the
+   * default (`defaultBarrels`) for the tiles it had keep following it for the tiles it has now.
+   */
   syncTiles(id: EntityId): void {
     const old: TileIndex[] = [];
     for (const t of Array.from(this.tiles.keys())) if (this.tiles.get(t) === id) { this.tiles.delete(t); old.push(t); }
     const zone = this.zoneView(id);
     if (zone !== undefined) for (const t of zone.tiles) this.tiles.set(t, id);
     this.clearCompostCounts(old.filter((t) => this.tiles.get(t) !== id));
+    const sp = this.stockpile(id);
+    if (sp === undefined || zone === undefined || this.isCompost(id)) return;
+    const was = this.defaultBarrels(sp.filter, old.length);
+    const now = this.defaultBarrels(sp.filter, zone.tiles.length);
+    if (sp.containersWanted.barrel === was && now !== was) this.write(id, { containersWanted: { ...sp.containersWanted, barrel: now } });
   }
 
   /** 13 § The compost heap: an item on a tile no heap covers any more loses its count. */
@@ -418,6 +426,15 @@ export class StockpileStore {
 
   stockpileAt(i: TileIndex): EntityId {
     return this.tiles.get(i) ?? 0;
+  }
+
+  /**
+   * The barrels a stockpile wants by default (13 § Stockpiles): one a tile while its filter selects only
+   * food and drink, else none. Wants equal to it follow it when the filter or the tiles change.
+   */
+  defaultBarrels(filter: StockpileFilter, tiles: number): number {
+    const cats = filter.categories;
+    return cats.length > 0 && cats.every((c) => categoryUnder(c, 'food') || categoryUnder(c, 'drink')) ? tiles : 0;
   }
 
   /** A filter that selects food only gets `HAUL_PRIORITY_FOOD` by default (13 § Stockpiles). */
