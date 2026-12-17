@@ -36,6 +36,10 @@ export interface ActiveCaravan {
   attacked: boolean;
   lost: boolean;
   giftedThisCaravan?: number;
+  /** A `TradeOpen` sent while the caravan walked to the depot: the trade job is made when it reaches it (omitted while false). */
+  tradeAsked?: boolean;
+  /** The day-before-leaving alert has been raised for this stay (omitted while false). */
+  leavingWarned?: boolean;
 }
 
 export interface TradeStateV1 {
@@ -46,5 +50,7 @@ export interface TradeStateV1 {
   lastBrought: Record<string, string[]>;
   session?: TradeSession | null;
   reputationLog?: ReputationEntry[];
+  /** The fortress's trades of the last year: when, and the valuation it gave (omitted while empty). */
+  recentTrades?: { tick: number; given: number }[];
   rng: RngState;
 }

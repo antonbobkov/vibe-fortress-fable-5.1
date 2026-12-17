@@ -248,6 +248,8 @@ export function tradeBlocked(env: MessageEnv, depotId: EntityId): string | null 
   const trade = env.readers.of<TradeReader>('20');
   const active = trade.activeCaravan();
   if (active?.state === 'atDepot') return null;
+  // 20 § The session: a trade may be asked for while the caravan walks to this depot; it is sent when it arrives.
+  if (active !== null && (active.state === 'toDepot' || active.state === 'unload') && (active.depotId ?? depotId) === depotId && caravanUnreachable(env, depotId) === null) return null;
   if (active !== null) return caravanUnreachable(env, depotId) ?? s.get('ui.status.caravan_coming', { civ: civName(active.civ, s) });
   const when = Object.entries(trade.schedule()).map(([civ, season]) => s.get('ui.status.caravan_when', { civ: civName(civ, s), season }));
   return when.length === 0 ? s.get('ui.status.no_caravan_soon') : s.get('ui.status.no_caravan', { when: when.join(', ') });
@@ -353,6 +355,15 @@ export function materialItemName(material: string, type: { readonly name: string
 export function ageWord(strings: Strings, age: number | undefined): string {
   if (age === 2) return strings.get('ui.item.vintage');
   return age === 1 ? strings.get('ui.item.aged') : '';
+}
+
+/**
+ * A reputation, or a change to it, as a player reads it: a whole number with its sign ("+2", "-20",
+ * "+0"); the standing keeps its fraction inside (20 § Reputation effects).
+ */
+export function reputationFigure(rep: number): string {
+  const n = Math.round(rep) || 0;
+  return `${n >= 0 ? '+' : ''}${n}`;
 }
 
 /** An item's quality word, `ui.item.quality.<n>` ("fine"); '' for a quality with no row. */
@@ -1221,11 +1232,24 @@ export function tradeWait(env: MessageEnv, depotId: EntityId, prospective = fals
   const session = env.readers.of<TradeReader>('20').session();
   // An open session whose screen is hidden: `[t]` shows it again.
   if (session !== null) return env.strings.get('ui.trade.wait.open', { who: traderName(env, session.traderId) });
+  // A trade asked for before the caravan reached the depot (20 § The session).
+  const active = env.readers.of<TradeReader>('20').activeCaravan();
+  if (active?.tradeAsked === true && (active.depotId ?? depotId) === depotId) return tradeAskedLine(env, active.civ);
   const job = env.readers.of<JobsReader>('11').byKey(`trade:${depotId}`);
   if (job === undefined && !prospective) return null;
   const assigned = job === undefined ? brokerFor(env) : typeof job.data['assignedWorker'] === 'number' ? job.data['assignedWorker'] : 0;
   return tradeWaitFor(env, job?.workerId ?? 0, assigned, typeof job?.workTile === 'number' ? job.workTile : -1, false, depotId, job === undefined,
     { brokerAway: job?.data['brokerAway'] === true });
+}
+
+/**
+ * A trade asked for while the caravan walks to the depot (20 § The session): "Trade asked for: Thurid
+ * Ironhand, the Broker, goes when the Wildwood reach the depot. [t] again forgets it."
+ */
+export function tradeAskedLine(env: MessageEnv, civ: string): string {
+  const broker = brokerFor(env);
+  const who = broker === 0 ? env.strings.get('ui.trade.wait.a_trader') : traderName(env, broker);
+  return env.strings.get('ui.trade.wait.asked', { who, civ: civName(civ, env.strings) });
 }
 
 /** A trader by name, the Broker as "{name}, the Broker,". */

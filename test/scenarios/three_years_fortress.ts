@@ -134,9 +134,11 @@ export function threeYearsStudies(): boolean {
   return forced === '1' ? true : forced === '0' ? false : STUDIES_AT_EMBARK;
 }
 
-export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none', relief: 0 | 1 | 2 | 3 = THREE_YEARS_RELIEF, studies = threeYearsStudies()): TestWorld {
+export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none', relief: 0 | 1 | 2 | 3 = THREE_YEARS_RELIEF, studies = threeYearsStudies(),
+  biome = 'temperate_forest'): TestWorld {
   const registry = contentRegistry();
-  const spec = regionSpec(seed, { peril, wealth: 2, biome: 'temperate_forest', geology: 'mixed', traits: peril === 0 ? ['serene_vale'] : [], relief,
+  // `biome`: the fixture's temperate forest, or another for a probe (T-1314's stone site on grassland).
+  const spec = regionSpec(seed, { peril, wealth: 2, biome, geology: 'mixed', traits: peril === 0 ? ['serene_vale'] : [], relief,
     river: { class: 'brook', inflow: ['w'], outflow: 's' } }, registry);
   const map = new Map3D(48, 48, LOCAL_MAP_Z);
   const local = generateLocal(spec, map, registry);

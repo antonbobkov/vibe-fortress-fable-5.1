@@ -5,6 +5,7 @@ import type { Civ } from '@core/types';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import { itemValue } from '@systems/items/value';
+import { merchantPrice } from './valuation';
 
 /** The Hillfolk's honey sundries entry, offered only when the Wildwood is the farther home. */
 const HILLFOLK_HONEY = 'honey';
@@ -168,6 +169,39 @@ function drawGood(registry: Registry, entry: GoodsEntry, reputation: number, rng
   return { type, material, count, value, ...(container ? { container } : {}), ...(companion ? { companion } : {}), ...(entry.units !== undefined ? { units: entry.units } : {}) };
 }
 
+/**
+ * § Requests: roughly what a request's good costs, for the requests panel ("anvil: about 270 ☼"):
+ * the merchants' price (`MERCHANT_MARKUP`) of the smallest lot one draw brings (`count`, a bundle's
+ * units for goods sold in bundles), common quality, the material the request names, else the
+ * entry's likeliest material (the mean value of a class pool). Preference and scarcity are left out.
+ * `null` when no entry sells it.
+ */
+export function requestEstimate(registry: Registry, civ: Civ, reputation: number, request: Pick<TradeRequest, 'itemType' | 'material'>, site: GoodsSite = {}): { count: number; price: number } | null {
+  const entry = requestedEntry(eligibleGoodsEntries(registry, civ, reputation, site), { ...request, priority: 1 });
+  if (entry === undefined) return null;
+  const units = entry.units ?? CARAVAN_BUNDLE_UNITS[request.itemType] ?? 1;
+  const count = entry.count[0] * units;
+  const species = registry.table<SpeciesRow>('creatures').byId(request.itemType);
+  const types = registry.table<ItemRow>('items');
+  const materials = registry.table<MaterialRow>('materials');
+  if (species !== undefined && entry.materials.length === 0) {
+    const cage = types.byId('cage');
+    const pine = materials.byId('pine');
+    if (!cage || !pine) return null;
+    return { count, price: Math.round(merchantPrice((species.value + itemValue(pine.value, cage.mult, 1, cage.quality, 1)) * count)) };
+  }
+  const row = types.byId(request.itemType) ?? types.byId(types.ids().find((id) => types.byId(id)?.tags?.includes(request.itemType)) ?? '');
+  if (row === undefined) return null;
+  const likeliest = [...entry.materials].sort((a, b) => b.weight - a.weight)[0]?.material;
+  const key = request.material ?? likeliest;
+  if (key === undefined) return null;
+  const pool = materials.has(key) ? [materials.byId(key) as MaterialRow]
+    : materials.ids().filter((id) => materials.byId(id)?.class === key && !NEVER_SOLD_MATERIALS.includes(id) && (id !== 'deepsilver' || reputation >= DEEPSILVER_SALE_REP)).map((id) => materials.byId(id) as MaterialRow);
+  if (pool.length === 0) return null;
+  const value = pool.reduce((sum, mat) => sum + itemValue(mat.value, row.mult, 1, row.quality, count), 0) / pool.length;
+  return { count, price: Math.round(merchantPrice(value)) };
+}
+
 /** The entry's goods: one item key or several. */
 function keysOf(entry: GoodsEntry): string[] {
   return Array.isArray(entry.item) ? entry.item : [entry.item];
@@ -202,7 +236,8 @@ export function extraPermille(entry: GoodsEntry, requests: readonly TradeRequest
  * `extra` entry then rolls once on `extraRng` (raised when a request names it) and adds one good past
  * the budget, so the budget and the ordinary draws are what they would be without it.
  */
-export function generateGoods(registry: Registry, civ: Civ, renown: number, reputation: number, requests: readonly TradeRequest[], rng: RngStream, extraRng: RngStream, site: GoodsSite = {}): PlannedGood[] {
+export function generateGoods(registry: Registry, civ: Civ, renown: number, reputation: number, requests: readonly TradeRequest[], rng: RngStream, extraRng: RngStream, site: GoodsSite = {},
+  afford = Number.POSITIVE_INFINITY): PlannedGood[] {
   const entries = eligibleGoodsEntries(registry, civ, reputation, site);
   const result: PlannedGood[] = [];
   const budget = caravanBudget(renown, reputation);
@@ -221,6 +256,8 @@ export function generateGoods(registry: Registry, civ: Civ, renown: number, repu
       if (!good || good.value <= 0 || good.value > requestRemaining * 1.2) break;
       result.push(good);
       requestRemaining -= good.value;
+      // § Requests: a good dearer than the fortress's last year of trade comes once, not until the share is spent.
+      if (merchantPrice(good.value) > afford) break;
     }
   }
 

@@ -157,6 +157,15 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.verdict.wooden': 'We do not care for wooden things.',
   'ui.trade.verdict.short': 'Not enough. Add {n} ☼ of goods.',
   'ui.trade.verdict.fair': 'A fair offer.',
+  // T-1316: the merchant's line for nothing marked, a gift, and an offer that gives more than they ask.
+  'ui.trade.verdict.empty': 'Mark goods to trade: theirs on the left, ours on the right.',
+  'ui.trade.verdict.gift': 'Nothing of theirs is marked: [g] gives our {n} ☼ of goods as a gift.',
+  'ui.trade.verdict.overpaid': 'A fair offer, and {n} ☼ more than they ask: some of our goods could stay.',
+  // T-1311: a good of ours the Wildwood take offence at.
+  'ui.trade.dislikes_wood': 'they dislike wood',
+  // T-1312, T-1315: a good's quality, and a cage by the animal in it.
+  'ui.trade.with_quality': '{name} ({quality})',
+  'ui.trade.caged': '{cage} of {animal}',
   'ui.trade.keys': '[Tab] side [+]/[-] qty [a] all [Enter] Offer [g] Gift [x] Done [Esc] Hide',
   // Lists in a line: "a, b and c" (`ui.list.and`), "a, b or c" (`ui.list.or`).
   'ui.list.and': '{rest} and {last}',
@@ -972,6 +981,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.civ.footer': '[d] depot  [t] trade now',
   'ui.civ.request_add': 'Add: {what}',
   'ui.civ.request_any': '{item}: any',
+  // 20 § Requests: what a request's good roughly costs.
+  'ui.civ.request_cost': '{item}: about {price} ☼.',
+  'ui.civ.request_cost_lot': '{item}: about {price} ☼ for {count}.',
+  'ui.civ.request_dear': 'More than our {afford} ☼ of trade this year: one lot comes.',
   'ui.civ.request_none': 'no good matches the filter',
   'ui.civ.request_keys1': '[↑↓] item  [←→] material',
   'ui.civ.request_keys2': '[Enter] add  [Esc] cancel',
@@ -1382,6 +1395,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.melt': '[S-m] melt',
   'ui.stocks.to_depot': '[t] to depot',
   'ui.stocks.depot_pick': '[Space] pick  [t] move {n}  [Esc]',
+  'ui.stocks.depot_sent': '{n|good|goods} marked for {depot}.',
   'ui.stocks.depot_pick_left': '[Space] pick  [t] move {n} ({left} rotten left)  [Esc]',
   'ui.stocks.nothing_selected': 'Nothing is selected in the stocks list.',
   'ui.stocks.forbidden_note': '{what} forbidden: {n|unit|units}. [f] again allows them.',
@@ -2257,6 +2271,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.wait.to_bed_stand_in': '{who} is going to bed: another dwarf with the trading labor trades instead.',
   'ui.trade.wait.away_stand_in': '{who} is far from the depot: another dwarf with the trading labor trades instead.',
   'ui.trade.wait.open': 'The trade is open, {who} trading: [t] shows it.',
+  // 20 § The session: a trade asked for before the caravan reaches the depot, and forgotten again.
+  'ui.trade.wait.asked': 'Trade asked for: {who} goes when the {civ} reach the depot. [t] again forgets it.',
+  'ui.trade.wait.a_trader': 'a dwarf with the trading labor',
+  'ui.trade.wait.forgotten': 'No trade asked of the {civ}: [t] asks again.',
   'ui.trade.wait.not_taken': 'No one has taken the trade yet.',
   'ui.trade.wait.not_taken_hauls': 'No one has taken the trade yet: {n|good is|goods are} still being carried to the depot.',
   'ui.trade.wait.late_hauls': 'No one took the trade: {n|good was|goods were} still being carried to the depot.',

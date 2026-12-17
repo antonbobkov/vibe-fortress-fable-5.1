@@ -2,7 +2,8 @@ import type { Civ, Edge, EntityId, TileIndex } from '@core/types';
 import type { ReputationEntry, TradeRequest, TradeSession } from './state';
 
 export interface TradeReader {
-  activeCaravan(): { civ: Civ; state: string; daysRemaining: number } | null;
+  /** The caravan here or on its way: its depot, and whether a trade was asked for before it reached it (20 § The session). */
+  activeCaravan(): { civ: Civ; state: string; daysRemaining: number; depotId?: EntityId; tradeAsked?: boolean } | null;
   schedule(): Readonly<Record<string, string>>;
   isBanned(civ: Civ): boolean;
   reputation(civ: Civ): number;
@@ -12,6 +13,10 @@ export interface TradeReader {
   price(civ: Civ, itemId: EntityId): number;
   /** A merchant good priced at the scarcity price: its material the site lacks (20 § The scarcity price). */
   isScarce(itemId: EntityId): boolean;
+  /** A good that people take offence at when it is offered: wood to the Wildwood (20 § The session). */
+  dislikes(civ: Civ, itemId: EntityId): boolean;
+  /** What a request may cost before it comes only once: the fortress's trade of the last year, at least `REQUEST_AFFORD_MIN` (20 § Requests). */
+  affordable(): number;
   depotItems(): readonly EntityId[];
   /** Fortress goods still being carried to that depot: its `haul_to_depot` jobs (20 § Moving goods to the depot). */
   depotHauls(depotId: EntityId): number;

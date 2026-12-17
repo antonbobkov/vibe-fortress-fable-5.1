@@ -53,7 +53,8 @@ const scenario: Scenario = {
     w.submit({ type: 'TradeOffer', give: [{ itemId: chair, count: 1 }], take: [] });
     w.step(1);
     expect(w.events('GiftGiven')).toHaveLength(1);
-    expect(trade.reputation('hillfolk')).toBeCloseTo(beforeGift + giftValue / 100);
+    // T-1313: a gift's value / 100 rounds up.
+    expect(trade.reputation('hillfolk')).toBeCloseTo(beforeGift + Math.ceil(giftValue / 100));
     expect((w.game.world.entities.get(chair, C.Item)?.flags ?? 0) & ItemFlag.Merchant).toBeTruthy();
     w.submit({ type: 'TradeCancel' });
     w.step(1);

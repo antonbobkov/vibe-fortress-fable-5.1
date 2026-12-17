@@ -2,7 +2,7 @@
 
 **Owner:** `ui/screens/trade_session` · **Depends on:** [`../../02-systems/20-trade-and-caravans.md`](../../02-systems/20-trade-and-caravans.md), [`../../03-content/caravan-goods.md`](../../03-content/caravan-goods.md)
 
-Modal over the fortress screen; the simulation is paused while it is shown. `Esc` hides it and the game runs on: the session stays open, and `[t]` in the depot panel shows the screen again with no new trip. `[x]` is "done trading": the session ends for this visit (20 § The session).
+Modal over the fortress screen; the simulation is paused while it is shown. `Esc` hides it and the game runs on: the session stays open, and `[t]` in the depot panel shows the screen again with no new trip, with the goods marked as they were left. `[x]` is "done trading": the session ends for this visit (20 § The session).
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -17,12 +17,12 @@ Modal over the fortress screen; the simulation is paused while it is shown. `Esc
 │   [-] 10 [+]                       = 120    │   [-] 0 [+]                                  │
 │   bag of 10 barley seeds             15 ☼   │   4 cut quartz                           48 ☼│
 │   [-] 2 [+]                        = 30     │   [-] 4 [+]                        = 48      │
-│   2 sheep                            72 ☼   │   3 oak chairs (common)                  27 ☼│
+│   2 sheep                            72 ☼   │   3 oak chairs                           27 ☼│
 │   [-] 2 [+]                        = 72     │   [-] 0 [+]                                  │
 │   …                                         │   …                                          │
 ├─────────────────────────────────────────────┴──────────────────────────────────────────────┤
 │ We take 258 ☼ · We give 1,584 ☼ (their valuation) · They want at least 12% over: 289 ☼     │
-│ "A fair offer." · Wood goods offered: none                                                  │
+│ "A fair offer."                                                                             │
 │ [Tab] side [+]/[-] qty [a] all [Enter] Offer [g] Gift [x] Done [Esc] Hide                    │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -31,7 +31,8 @@ Rules of the display:
 
 - The keys line is a row of buttons: a click on a key or the word after it does what the key does (`[Enter] Offer`, `[x] Done`, `[Esc] Hide` and the rest), so a trade can be made with the mouse alone; in graphics mode each key is drawn as a key cap.
 - The title names the Broker, the dwarf who holds the title, and the trading skill of the dwarf who trades. When someone else trades (no dwarf holds the title, or the Broker's `trading` labor is off), it names both: "Broker: none (Torgeir Grimfoot trades, skill 0)"; the compact title says "Broker: none (Torgeir Grimfoot trades)" and keeps the skill and reputation at the right.
-- Goods are named as the stocks name them, with the plural of `items.md` § Plurals: "40 dung", "50 flour", "70 salt".
+- Goods are named as the stocks name them, with the plural of `items.md` § Plurals: "40 dung", "50 flour", "70 salt"; a quality-bearing good names its quality past the plain tier, as Stocks does, and goods of two qualities are two rows: "30 stone figurines (fine)", "6 andesite amulets (superior)".
+- A caged animal is named by the cage and the animal in it: "1 pine cage of a sheep", "2 pine cages of goats"; cages are one row only when they hold the same kind of animal.
 - A packed good (20 § Party) is one row named by its container and what it holds: "1 pine barrel of 20 ale", "2 pine bags of 10 barley seeds". Containers are one row only when they hold the same goods (type, material, state and count).
 
 - 
@@ -267,7 +268,7 @@ remain
 separate 
 rows.
 - The footer recomputes on every change: `We take` = Σ price × qty; `We give` = Σ valuation × qty; the requirement line shows the margin percent, rounded to a whole number, and the absolute minimum.
-- The merchant's line: "Not enough. Add 31 ☼ of goods." when short; "A fair offer." when acceptable; "We do not care for wooden things." once when any wooden item is selected for the Wildwood. "Where did you get this?" (`ui.trade.star_steel`), once a session, after the first offer that holds star steel, for any civilization; it stands in place of the verdict until the next change.
+- The merchant's line follows the marks: with nothing marked, "Mark goods to trade: theirs on the left, ours on the right." (dim); with only our goods marked, "Nothing of theirs is marked: [g] gives our 120 ☼ of goods as a gift."; "Not enough. Add 31 ☼ of goods." when short; "A fair offer." when acceptable; "A fair offer, and 40 ☼ more than they ask: some of our goods could stay." when one of our marked goods could be left out and the offer would still be enough. While any good the people take offence at is marked (`trade.dislikes`: wood, or a wand, for the Wildwood), the line begins "We do not care for wooden things." in the bad colour, before the offer is made; the reputation falls only when it is offered (20 § The session). Such a good's row says "they dislike wood" beside its quantity, marked or not. "Where did you get this?" (`ui.trade.star_steel`), once a session, after the first offer that holds star steel, for any civilization; it stands in place of the verdict until the next change.
 - The right column is read at each draw: the session opens with the goods at the depot so far, and goods that the haulers bring while it is open join the column. While the depot's `haul_to_depot` jobs remain (`trade.depotHauls`), a line under the column, in the dim colour, says how many: "12 more on the way" (`ui.trade.more_on_way`); the column keeps a row for it.
 - After `Offer` succeeds, the columns refresh; bought goods appear in the fortress column (they are now at the depot) and can be hauled away by removing them from the depot afterwards.
 - `Gift` requires the left quantities to be all zero.
