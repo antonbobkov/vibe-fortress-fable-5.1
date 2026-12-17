@@ -39,7 +39,11 @@ export interface SpriteOp {
   readonly clip?: Bounds;
 }
 
-/** A diamond `w × h` px centred at world px `(x, y)`, filled or outlined one pixel wide. */
+/**
+ * A diamond `w × h` px centred at world px `(x, y)`, filled or outlined one pixel wide. A filled one
+ * with a `shade` is shaded: each pixel's opacity is `alpha` times the shade blended across the
+ * diamond from its four corners ({@link shadeAlpha}).
+ */
 export interface DiamondOp {
   readonly kind: 'diamond';
   readonly x: number;
@@ -49,6 +53,54 @@ export interface DiamondOp {
   readonly color: Rgb;
   readonly alpha: number;
   readonly fill: boolean;
+  readonly shade?: Shade;
+}
+
+/**
+ * A shaded diamond's shares at its top, right, bottom and left corners, 0 … 1, in steps of
+ * `1 / SHADE_STEPS`; made by {@link shadeOf}, so equal shades are one object.
+ */
+export type Shade = readonly [number, number, number, number];
+
+/** The steps a shade's corners are kept in. */
+export const SHADE_STEPS = 64;
+
+const shades = new Map<number, Shade>();
+
+/**
+ * The shade of four corner shares (top, right, bottom, left; each clamped to 0 … 1 and rounded to
+ * `1 / SHADE_STEPS`), one object per shade so ops that draw alike compare alike; null when every
+ * corner is 0.
+ */
+export function shadeOf(top: number, right: number, bottom: number, left: number): Shade | null {
+  const q = (v: number): number => Math.max(0, Math.min(SHADE_STEPS, Math.round(v * SHADE_STEPS)));
+  const a = q(top);
+  const b = q(right);
+  const c = q(bottom);
+  const d = q(left);
+  if (a + b + c + d === 0) return null;
+  const key = ((a * 65 + b) * 65 + c) * 65 + d;
+  let s = shades.get(key);
+  if (s === undefined) {
+    s = Object.freeze([a / SHADE_STEPS, b / SHADE_STEPS, c / SHADE_STEPS, d / SHADE_STEPS]) as Shade;
+    shades.set(key, s);
+  }
+  return s;
+}
+
+/**
+ * A shaded diamond's opacity at the pixel `(px, py)` (its centre `(px + 0.5, py + 0.5)`): `alpha`
+ * times the shade at that point, blended bilinearly from the corners along the diamond's two edges
+ * (a tile's view axes), in whole 255ths, as both backends draw it.
+ */
+export function shadeAlpha(px: number, py: number, op: { x: number; y: number; w: number; h: number; alpha: number }, shade: Shade): number {
+  const ex = (px + 0.5 - op.x) / (op.w / 2);
+  const ey = (py + 0.5 - op.y) / (op.h / 2);
+  // 0 at the top corner, 1 at the right (u) and at the left (v).
+  const u = Math.max(0, Math.min(1, (ex + ey) / 2 + 0.5));
+  const v = Math.max(0, Math.min(1, (ey - ex) / 2 + 0.5));
+  const l = shade[0] * (1 - u) * (1 - v) + shade[1] * u * (1 - v) + shade[2] * u * v + shade[3] * (1 - u) * v;
+  return Math.round(255 * op.alpha * l) / 255;
 }
 
 /** A one-pixel line between world px; `dash` > 0 draws dashes and gaps of that many px. */

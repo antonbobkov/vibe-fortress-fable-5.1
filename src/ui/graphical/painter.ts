@@ -13,7 +13,8 @@
  *    button's plate, a selected row's brass, a bar's trough;
  * 3. the box-drawing rules in the border colour (and a frame mark's) as iron, with rivets at their
  *    corners;
- * 4. every other glyph in its colour, except under a mark that stands for its cells (a bar, a
+ * 4. every other glyph in its colour, from the atlas's lettering (each letter two pixels shorter
+ *    than its cell, so rows of text do not touch), except under a mark that stands for its cells (a bar, a
  *    toggle, a scrollbar, an icon whose key has art), the brackets of a key cap, the `S-` of a Shift
  *    key's cap (`[S-s]`: the Shift sign `icon:key/shift` over those cells, its letter a capital), and
  *    a panel's edge, which its frame replaces.
@@ -50,6 +51,8 @@ export interface GlyphSheets {
   readonly cellPx: number;
   sheet(fg: Rgb): unknown;
   sourceX(glyph: number): number;
+  /** The same glyphs laid out as lettering (23 › Atlas), which the words are drawn from; absent, these. */
+  lettering?(): GlyphSheets;
 }
 
 /** Per-cell flags the marks set before anything is drawn. */
@@ -313,7 +316,8 @@ export class GraphicalUiPainter {
 
   // ---------- pass 3 and 4: iron rules and glyphs ----------
 
-  private text(cells: CellBuffer, scene: MarkScene, sheets: GlyphSheets): void {
+  private text(cells: CellBuffer, scene: MarkScene, glyphs: GlyphSheets): void {
+    const sheets = glyphs.lettering?.() ?? glyphs;
     const cell = sheets.cellPx;
     const t = scene.theme;
     for (let row = 0; row < cells.rows; row += 1) {

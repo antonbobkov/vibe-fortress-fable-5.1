@@ -26,7 +26,7 @@ import type { DrawList, SpriteOp } from '@render/iso/draw-list';
 import { lightParts, lightSources } from '@render/iso/fire-light';
 import { ART_MODULES } from '@render/iso/painter';
 import { IsoRenderer } from '@render/iso/renderer';
-import { blue, green, Palette, red, type Rgb } from '@render/palette';
+import { blend, blue, green, Palette, red, type Rgb } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import type { BuildingsReader } from '@systems/buildings';
 
@@ -50,6 +50,25 @@ function floorOp(camera: IsoCamera, list: DrawList, x: number, y: number, z: num
 }
 
 const tintOf = (op: SpriteOp): Rgb => op.tint ?? 0xffffff;
+
+/**
+ * A floor as it looks at its middle: its sprite's tint, with the fire light laid over it there (a
+ * shaded diamond at its place, T-1283) blended in at the light's opacity in the middle (its corners' mean).
+ */
+function floorLook(camera: IsoCamera, list: DrawList, x: number, y: number, z: number): Rgb {
+  const floor = floorOp(camera, list, x, y, z);
+  for (const level of list.levels) {
+    if (level.z !== z) continue;
+    for (const layer of level.layers) {
+      for (const op of layer.ops) {
+        if (op.kind !== 'diamond' || op.shade === undefined || op.x !== floor.x || op.y !== floor.y) continue;
+        const mean = (op.shade[0] + op.shade[1] + op.shade[2] + op.shade[3]) / 4;
+        return blend(tintOf(floor), op.color, op.alpha * mean);
+      }
+    }
+  }
+  return tintOf(floor);
+}
 /** How warm a colour is: its red over its blue. */
 const warmthOf = (c: Rgb): number => red(c) - blue(c);
 const brightness = (c: Rgb): number => red(c) + green(c) + blue(c);
@@ -103,17 +122,19 @@ describe('T-1183 a hearth lights the hall round it, and the rest of the undergro
   });
 
   it('draws a floor beside the hearth warmer and brighter than the same floor with no light', () => {
-    const with_ = tintOf(floorOp(lit.camera, lit.list, nx, ny, hz));
+    const with_ = floorLook(lit.camera, lit.list, nx, ny, hz);
     const without = tintOf(floorOp(plain.camera, plain.list, nx, ny, hz));
     expect(warmthOf(with_)).toBeGreaterThan(warmthOf(without));
     expect(red(with_)).toBeGreaterThan(red(without));
   });
 
   it('draws a floor far from every light as with no fire light (not darkened), and warmer near the hearth than there', () => {
-    const farTint = tintOf(floorOp(lit.camera, lit.list, fx, fy, hz));
+    // Its picture as with no light (a light laid over it near a lit floor only warms it).
+    expect(tintOf(floorOp(lit.camera, lit.list, fx, fy, hz))).toBe(tintOf(floorOp(plain.camera, plain.list, fx, fy, hz)));
+    const farTint = floorLook(lit.camera, lit.list, fx, fy, hz);
     const farPlain = tintOf(floorOp(plain.camera, plain.list, fx, fy, hz));
-    expect(farTint).toBe(farPlain);
-    const nearTint = tintOf(floorOp(lit.camera, lit.list, nx, ny, hz));
+    expect(brightness(farTint)).toBeGreaterThanOrEqual(brightness(farPlain));
+    const nearTint = floorLook(lit.camera, lit.list, nx, ny, hz);
     const nearPlain = tintOf(floorOp(plain.camera, plain.list, nx, ny, hz));
     expect(warmthOf(nearTint) - warmthOf(nearPlain)).toBeGreaterThan(warmthOf(farTint) - warmthOf(farPlain));
   });
@@ -162,8 +183,8 @@ describe('T-1183 a fire on the surface at night lifts the dark round it', () => 
     s.burning.add(fire);
     s.renderer.onEvents([{ type: 'FireStarted', tile: fire } as unknown as GameEvent]);
     const after = s.build();
-    const near = tintOf(floorOp(s.camera, after, 17, 16, 2));
-    const farTint = tintOf(floorOp(s.camera, after, 26, 16, 2));
+    const near = floorLook(s.camera, after, 17, 16, 2);
+    const farTint = floorLook(s.camera, after, 26, 16, 2);
     expect(farTint).toBe(nearBefore);
     expect(brightness(near)).toBeGreaterThan(brightness(farTint));
     expect(warmthOf(near)).toBeGreaterThan(warmthOf(farTint));
@@ -213,13 +234,13 @@ describe('T-1183 a fire on the surface at night lifts the dark round it', () => 
     const fire = map.index(16, 16, 2);
     s.burning.add(fire);
     s.renderer.onEvents([{ type: 'FireStarted', tile: fire } as unknown as GameEvent]);
-    const before = tintOf(floorOp(s.camera, s.build(), 19, 16, 2));
+    const before = floorLook(s.camera, s.build(), 19, 16, 2);
     // A change far from every light moves nothing.
     s.renderer.onEvents([{ type: 'TilesChanged', tiles: [map.index(2, 2, 2)] } as unknown as GameEvent]);
-    expect(tintOf(floorOp(s.camera, s.build(), 19, 16, 2))).toBe(before);
+    expect(floorLook(s.camera, s.build(), 19, 16, 2)).toBe(before);
     map.setKind(map.index(18, 16, 2), TileKind.Floor, granite);
     s.renderer.onEvents([{ type: 'TilesChanged', tiles: [map.index(18, 16, 2)] } as unknown as GameEvent]);
-    const after = tintOf(floorOp(s.camera, s.build(), 19, 16, 2));
+    const after = floorLook(s.camera, s.build(), 19, 16, 2);
     expect(warmthOf(after)).toBeGreaterThan(warmthOf(before));
   });
 });
