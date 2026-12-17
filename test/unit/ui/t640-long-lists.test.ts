@@ -326,7 +326,7 @@ describe('T-640 a trade request names its material, merges with its twin, and it
     ])).toEqual([{ itemType: 'seed', material: 'dimcap', priority: 3 }, { itemType: 'seed', material: 'cavewheat', priority: 2 }, { itemType: 'bar', priority: 1 }]);
   });
 
-  it('the panel lists "seed: dimcap  high" once, and never the money sign', () => {
+  it('the panel lists "seed: dimcap  high" once, and the chosen one\'s rough cost under the rows (T-1314)', () => {
     const { w, f } = setup('t640-request-panel');
     w.game.world.applyCommand({ type: 'SetRequests', civ: 'mountainhome', entries: [
       { itemType: 'seed', material: 'dimcap', priority: 3 }, { itemType: 'seed', material: 'cavewheat', priority: 2 },
@@ -338,7 +338,12 @@ describe('T-640 a trade request names its material, merges with its twin, and it
     const at = rows.findIndex((row) => row.startsWith('Requests'));
     const requests = rows.slice(at + 1, at + 5).map((row) => row.replace(/ {2,}/g, '  '));
     expect(requests).toEqual(['> seed: dimcap  high', '  seed: cavewheat  medium', '  mail shirt: steel  medium', '  bar: iron  low'].map((row) => row.replace('>', rows[at + 1]!.charAt(0))));
-    expect(rows.slice(at, at + 6).join('\n')).not.toContain('☼');
+    // T-1314: under the rows, roughly what the chosen request costs.
+    expect(rows.slice(at + 5, at + 7).join(' ')).toMatch(/seed: dimcap: about \d+ ☼ for \d+\./);
+     // A steel mail shirt is dearer than a new hall's 100 ☼ of trade: the whole line, never cut.
+    f.civilizations.requestSelected = 2;
+    const dear = draw(f, 'civilizations');
+    expect(dear.slice(at + 5, at + 8).map((row) => row.trim()).join(' ')).toMatch(/^mail shirt: steel: about [\d,]+ ☼\. More than our 100 ☼ of trade this year: one lot comes\.$/);
   });
 
   it('the editor asks for an item in a material the civilization brings: "bar: iron"', () => {

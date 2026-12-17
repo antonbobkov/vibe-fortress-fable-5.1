@@ -1,5 +1,7 @@
 # T-1313 — Standing with a people cannot grow: a year's trade earns +1, the yearly drift takes it back
 
+**Closed:** 2026-12-17, in b6b709413.
+
 **Source:** play-test 22 (`reports/audits/2026-12-17-playtest-22.md`, finding 4) · **Size:** S · **Needs:** owner decision on the numbers · **Status:** open
 
 ## Why
@@ -31,3 +33,11 @@ Owner decides the numbers; a suggestion:
 
 - A unit test: reputation shown in the panel row and trade title is an integer string.
 - A sim test with the new drift: four yearly trades of 300 ☼ leave the standing above 0.
+
+## Decision
+
+2026-12-17, by the orchestrator: favours drift 1 a year (`REP_DRIFT_FAVOUR_PER_YEAR`) and grudges 3 (`REP_DRIFT_GRUDGE_PER_YEAR`); a trade whose goods taken are worth over 100 ☼ (`TRADE_REPUTATION_BIG`) gives at least +2 (`TRADE_REPUTATION_BIG_DELTA`), less gives +1, `floor(value / 500)` up to +5 above that; a gift gives `ceil(value / 100)`, at most +10 a caravan; reputation is shown as a whole number (rounded) everywhere, the fraction kept inside.
+
+## Progress
+
+- 2026-12-17: done as decided; spec 20 § The session and § Reputation effects, `caravan-goods.md` § Reputation events, `panels.md` § Civilizations. Tests: `test/unit/trade/t1313-standing-grows.test.ts`, `test/unit/ui/t1310-trade-asked-ui.test.ts`, the trade title in `t1311-trade-session-words.test.ts`.

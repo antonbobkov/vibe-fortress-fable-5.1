@@ -46,7 +46,7 @@ Likely candidates: map changes (dig, chop, fire) re-painting large parts of the 
   - These diamonds now lie on the tint sheet's pages (`TintSheet.putPixels`), with the same pixels (`test/unit/render/iso/t1319-shade-sheet.test.ts`).
   - On SwiftShader the case is about level: before p95 27.0 ms with 32 frames over 33 ms (50072592193), after p95 27.6 ms with 46 (50079824221).
   - On this machine's GPU with a 60-tile fire, the surface went from p95 27.2 ms with 36 frames over 33 ms to p95 26.8 ms with 21.
-- The stalls the owner felt were found with T-NEW-perf-pan-and-level:
+- The stalls the owner felt were found with T-1334-perf-pan-and-level:
   - Cause: the canvas backend's one-pixel reads, which wait for the GPU's whole queue.
   - The runners have no GPU, so they never showed.
   - A level change or new ground in view started them, and they ran on for seconds.

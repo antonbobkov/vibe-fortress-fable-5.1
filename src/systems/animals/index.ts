@@ -755,9 +755,13 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     const season = ctx.readers.calendar.season;
     for (const id of entities.with(C.Tame)) {
       const t = entities.get(id, C.Tame);
-      const species = entities.get(id, C.Creature)?.species ?? 0;
+      const creature = entities.get(id, C.Creature);
+      const species = creature?.species ?? 0;
       // "`none`-diet species … need no feeding; they forage abstractly."
       if (t === undefined || this.facts.dietOf(species) !== 'grazer') continue;
+      // A caravan's animals, its pack beasts and the caged goods, eat the caravan's own supplies
+      // (20 § Party, Movement step 7): they neither hunger nor starve until the fortress buys them.
+      if (creature?.faction.startsWith('trader:') === true) { this.starvingSince.delete(id); continue; }
       const condition = Math.min(CONDITION_MAX, t.condition + rise);
       if (condition !== t.condition) entities.add(id, C.Tame, { ...t, condition });
       if (condition < CONDITION_MAX) {

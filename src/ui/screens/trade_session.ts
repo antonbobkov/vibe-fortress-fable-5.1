@@ -12,7 +12,7 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
-import { materialItemName } from '../messages';
+import { materialItemName, qualityWord, reputationFigure, speciesPlural, withArticle } from '../messages';
 import { hospitalWantsItem } from '../hospital';
 import { captionButtons, clampList, drawnCols, keyCells, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from '../panels/building';
@@ -62,9 +62,12 @@ interface GoodsRow extends GoodsMember { name: string; type: number; material: n
  * What stacks that make one row share (`trade-session.md`): item type, material, quality and state
  * (rot stage, wear, an enchantment, a cellar's age), as Stocks merges like stacks.
  */
-function goodsKey(rec: Pick<Item, 'type' | 'material' | 'quality' | 'rotStage' | 'wear' | 'enchant' | 'age'>): string {
-  return `${rec.type}:${rec.material}:${rec.quality}:${rec.rotStage}:${rec.wear}:${rec.enchant?.id ?? ''}.${rec.enchant?.tier ?? ''}:${rec.age ?? 0}`;
+function goodsKey(rec: Pick<Item, 'type' | 'material' | 'quality' | 'rotStage' | 'wear' | 'enchant' | 'age'>, species = -1): string {
+  return `${rec.type}:${rec.material}:${rec.quality}:${rec.rotStage}:${rec.wear}:${rec.enchant?.id ?? ''}.${rec.enchant?.tier ?? ''}:${rec.age ?? 0}:${species}`;
 }
+
+/** The quality a row names: every tier of a quality-bearing good but the plain one, as Stocks names them. */
+const PLAIN_QUALITY = 1;
 
 export class TradeSessionScreen implements Screen {
   readonly id = 'trade_session' as const;
@@ -101,22 +104,43 @@ export class TradeSessionScreen implements Screen {
       const value = side === 'merchant' ? trade.price(civ, id) : trade.valuation(civ, id);
       // 20 § Party: a packed good is one row with what it holds, grouped only with containers holding the same.
       const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
-      const key = [goodsKey(rec), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
+      // A cage is one row per animal kind it holds (T-1315): "2 pine cages of sheep".
+      const key = [goodsKey(rec, this.occupantSpecies(id)), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
       return [{ id, count: rec.count, value, name: this.rowName(id, rec.count), type: rec.type, material: rec.material, quality: rec.quality, key, members: [{ id, count: rec.count, value }] }];
     });
   }
 
-  /** A good as its row names it; a packed good by its container and what it holds, "pine barrel of 20 ale" (20 § Party). */
+  /** The species index of the animal a cage holds, or -1. */
+  private occupantSpecies(id: EntityId): number {
+    const occupant = this.items().get(id)?.occupantId ?? 0;
+    return occupant === 0 ? -1 : this.host.readers.entities.get(occupant, C.Creature)?.species ?? -1;
+  }
+
+  /**
+   * A good as its row names it: with its quality past the plain tier, "6 andesite amulets (fine)"
+   * (T-1312); a packed good by its container and what it holds, "pine barrel of 20 ale" (20 § Party);
+   * a cage by the animal in it, "1 pine cage of a sheep", "2 pine cages of sheep" (T-1315).
+   */
   private rowName(id: EntityId, count: number): string {
     const items = this.items();
-    const name = (type: number, material: number, n: number): string => materialItemName(
-      this.host.registry.table<{ id: string; name: string }>('materials').byIndex(material)?.name ?? '',
-      this.host.registry.table<{ id: string; name: string; plural?: string }>('items').byIndex(type) ?? { name: items.def(type)?.name ?? this.strings.get('ui.item.goods') }, n);
+    const name = (type: number, material: number, n: number, quality: number): string => {
+      const plain = materialItemName(
+        this.host.registry.table<{ id: string; name: string }>('materials').byIndex(material)?.name ?? '',
+        this.host.registry.table<{ id: string; name: string; plural?: string }>('items').byIndex(type) ?? { name: items.def(type)?.name ?? this.strings.get('ui.item.goods') }, n);
+      const word = items.def(type)?.quality === true && quality !== PLAIN_QUALITY ? qualityWord(this.strings, quality) : '';
+      return word === '' ? plain : this.strings.get('ui.trade.with_quality', { name: plain, quality: word });
+    };
     const rec = items.get(id);
     if (rec === undefined) return '';
+    const species = this.occupantSpecies(id);
+    if (species >= 0) {
+      const kind = this.host.registry.table<{ id: string; name: string; plural?: string }>('creatures').byIndex(species);
+      const animal = count === 1 ? withArticle(this.strings, (kind?.name ?? '').toLowerCase()) : speciesPlural(kind);
+      return this.strings.get('ui.trade.caged', { cage: name(rec.type, rec.material, count, PLAIN_QUALITY), animal });
+    }
     const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
-    if (inner.length === 0) return name(rec.type, rec.material, count);
-    return this.strings.get('ui.trade.packed', { container: name(rec.type, rec.material, count), contents: inner.map((r) => `${r.count} ${name(r.type, r.material, r.count)}`).join(', ') });
+    if (inner.length === 0) return name(rec.type, rec.material, count, rec.quality);
+    return this.strings.get('ui.trade.packed', { container: name(rec.type, rec.material, count, rec.quality), contents: inner.map((r) => `${r.count} ${name(r.type, r.material, r.count, r.quality)}`).join(', ') });
   }
 
   /**
@@ -257,7 +281,7 @@ export class TradeSessionScreen implements Screen {
     const standIn = traderId !== 0 && holder !== traderId;
     const broker = !standIn ? trader
       : holder !== 0 ? this.host.readers.entities.get(holder, C.Creature)?.name ?? this.strings.get('ui.trade.no_broker') : this.strings.get('ui.trade.no_broker');
-    const reputation = `${trade.reputation(civ) >= 0 ? '+' : ''}${trade.reputation(civ)}`;
+    const reputation = reputationFigure(trade.reputation(civ));
     const params = { civ: this.strings.get(`ui.civ.name.${civ}`), broker, trader, skill, reputation };
     const title = this.strings.get(standIn ? 'ui.trade.title_stand_in' : 'ui.trade.title', params);
     const available = surface.cols - 4;
@@ -325,7 +349,9 @@ export class TradeSessionScreen implements Screen {
         const wanted = side === 'merchant' && row.members.some((member) => hospitalWantsItem(this.host, member.id));
         // 03 § Blasting, blasting oil: the merchants say what a cask does, ahead of any other mark.
         const oil = side === 'merchant' && this.host.registry.table<{ id: string; tags?: readonly string[] }>('items').byIndex(row.type)?.tags?.includes('oil') === true;
-        const mark = oil ? 'ui.trade.blasting_oil' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
+        // 20 § The session: a good of ours they take offence at (wood to the Wildwood) says so before it is marked (T-1311).
+        const disliked = side === 'fortress' && row.members.some((member) => trade.dislikes(civ, member.id));
+        const mark = oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
         const scarceCol = col + words + drawn + 2;
         if (mark !== null && scarceCol < col + width - 1) {
           label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
@@ -350,9 +376,14 @@ export class TradeSessionScreen implements Screen {
     const totalsText = Array.from(fullTotals).length <= available ? fullTotals : this.strings.get('ui.trade.totals_short', totalsParams);
     label(surface, 2, footer, totalsText, { fg: t.value, width: available });
     if (totalsText !== fullTotals) surface.tooltip({ col: 2, row: footer, cols: available, rows: 1 }, fullTotals);
-    const wood = trade.session()?.woodWarning ?? false;
     if (this.notice !== null) surface.text(2, footer + 1, this.notice, t.alert);
-    else surface.text(2, footer + 1, wood ? this.strings.get('ui.trade.verdict.wooden') : totals.shortfall > 0 ? this.strings.get('ui.trade.verdict.short', { n: totals.shortfall }) : this.strings.get('ui.trade.verdict.fair'), totals.shortfall > 0 ? t.bad : t.good);
+    else {
+      const verdict = this.verdict(totals);
+      // 20 § The session: a wooden good marked for the Wildwood is disliked before the offer is made (T-1311).
+      const wooden = [...this.give].some(([id, count]) => count > 0 && trade.dislikes(civ, id));
+      const text = wooden ? `${this.strings.get('ui.trade.verdict.wooden')} ${verdict.text}` : verdict.text;
+      surface.text(2, footer + 1, text, wooden || verdict.tone === 'bad' ? t.bad : verdict.tone === 'dim' ? t.dim : t.good);
+    }
     // The keys line: a click on a key or its word does what the key does; in graphics mode each key is a cap (glyph mode keeps its dim line).
     const keysText = this.strings.get('ui.trade.keys');
     const keysOptions = { fg: t.dim, keys: graphics(surface), relabel: ['trade_session', 'panel'] as KeyContext[] };
@@ -377,6 +408,23 @@ export class TradeSessionScreen implements Screen {
       }
     }
     lines.forEach((line, k) => captionButtons(surface, 2, footer + 2 + k, line, keyCells(surface, line, keysOptions).map((c) => byKey[c.key] ?? null), keysOptions));
+  }
+
+  /**
+   * The merchant's line for the marked goods (T-1316): nothing marked asks for goods; our side alone is
+   * a gift; short says how much to add; enough says fair, or by how much it overpays when a marked
+   * good of ours could be left out and the offer would still be enough.
+   */
+  verdict(totals: TradeTotals = this.totals()): { text: string; tone: 'good' | 'bad' | 'dim' } {
+    const taking = [...this.take.values()].some((n) => n > 0);
+    const giving = [...this.give.values()].some((n) => n > 0);
+    if (!taking && !giving) return { text: this.strings.get('ui.trade.verdict.empty'), tone: 'dim' };
+    if (!taking) return { text: this.strings.get('ui.trade.verdict.gift', { n: Math.round(totals.give) }), tone: 'good' };
+    if (totals.shortfall > 0) return { text: this.strings.get('ui.trade.verdict.short', { n: totals.shortfall }), tone: 'bad' };
+    const over = totals.give - totals.required;
+    const cheapest = Math.min(...this.goods('fortress').filter((row) => this.quantity('fortress', row.id) > 0).map((row) => row.value / row.count));
+    if (over >= 1 && cheapest <= over) return { text: this.strings.get('ui.trade.verdict.overpaid', { n: Math.floor(over) }), tone: 'good' };
+    return { text: this.strings.get('ui.trade.verdict.fair'), tone: 'good' };
   }
 
   /**

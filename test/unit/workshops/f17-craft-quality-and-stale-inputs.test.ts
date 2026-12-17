@@ -34,17 +34,17 @@ describe('F-17a crafts carry their quality', () => {
     for (const id of ['figurine', 'ring', 'amulet']) expect(checked).toContain(id);
   });
 
-  it('a stone craft is worth material × type × quality: a fine granite figurine is 9 marks', () => {
+  it('a stone craft is worth material × type × quality: a fine granite figurine is 18 marks', () => {
     const w = new TestWorld({ seed: 'f17-quality-value', world: 'flat-test', embark: 'none' });
     const items = w.readers.of<ItemsReader>('13');
     const at = w.index(10, 10, 32);
     const byTier = [0, 1, 2, 3, 4, 5].map((q) => items.value(w.spawnItem('figurine', 'granite', at, 1, q)));
-    // granite 2 × figurine 3 × (0.5, 1, 1.5, 2, 3, 5): items.md § Value examples, balance.md § Trade.
-    expect(byTier).toEqual([3, 6, 9, 12, 18, 30]);
-    expect(byTier).toEqual(QUALITY_VALUE_PERMILLE.map((p) => Math.floor((2 * 3 * p) / 1000)));
-    expect(items.value(w.spawnItem('amulet', 'granite', at, 1, 2))).toBe(9);
-    expect(items.value(w.spawnItem('ring', 'granite', at, 1, 2))).toBe(6);
-    expect(items.value(w.spawnItem('ring', 'granite', at, 1, 5))).toBe(20);
+    // granite 2 × figurine 6 × (0.5, 1, 1.5, 2, 3, 5): items.md § Value examples, balance.md § Trade (T-1314 doubled the crafts).
+    expect(byTier).toEqual([6, 12, 18, 24, 36, 60]);
+    expect(byTier).toEqual(QUALITY_VALUE_PERMILLE.map((p) => Math.floor((2 * 6 * p) / 1000)));
+    expect(items.value(w.spawnItem('amulet', 'granite', at, 1, 2))).toBe(18);
+    expect(items.value(w.spawnItem('ring', 'granite', at, 1, 2))).toBe(12);
+    expect(items.value(w.spawnItem('ring', 'granite', at, 1, 5))).toBe(40);
   });
 
   it('a craft made at the workshop is valued by the quality it was rolled with', () => {

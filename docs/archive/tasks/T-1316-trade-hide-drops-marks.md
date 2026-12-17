@@ -1,5 +1,7 @@
 # T-1316 — Esc (Hide) on the trade screen forgets the marked quantities; "A fair offer." hides an empty or overpaid offer
 
+**Closed:** 2026-12-17, in b6b709413.
+
 **Source:** play-test 22 (`reports/audits/2026-12-17-playtest-22.md`, finding 7) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -20,3 +22,7 @@
 
 - A UI unit test: mark 3 of a row, Esc, reopen: 3 still marked.
 - A UI unit test: verdict strings for empty, short, fair and overpaid offers.
+
+## Progress
+
+- 2026-12-17: the game keeps the session's screen while the session stays open, so Esc and `[t]` bring back the same marks; a closed session drops it. The verdict reads the marks: nothing marked "Mark goods to trade: …", only ours "[g] gives our N ☼ of goods as a gift.", short, fair, and "A fair offer, and N ☼ more than they ask: some of our goods could stay." when one of our marked goods could be left out. Tests: `test/unit/ui/t1311-trade-session-words.test.ts` (the game-level hide test fails without the fix).

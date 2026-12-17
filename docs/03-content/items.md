@@ -142,9 +142,9 @@ A basket is a container of class `bin` that holds 15 items, woven of reeds at th
 
 | id | name | category | mult | stack | glyph | fg | materials |
 |---|---|---|---|---|---|---|---|
-| `figurine` | figurine | craft/figurine | 3 | 5 | `♀` | material | stone, bone, wood, metal, shell |
-| `ring` | ring | craft/ring | 2 | 5 | `○` | material | as figurine |
-| `amulet` | amulet | craft/amulet | 3 | 5 | `♀` | material | as figurine |
+| `figurine` | figurine | craft/figurine | 6 | 5 | `♀` | material | stone, bone, wood, metal, shell |
+| `ring` | ring | craft/ring | 4 | 5 | `○` | material | as figurine |
+| `amulet` | amulet | craft/amulet | 6 | 5 | `♀` | material | as figurine |
 | `mug` | mug | craft/mug | 2 | 5 | `∂` | material | stone, wood, metal, bone (horn), glass |
 | `totem` | totem | craft/totem | 5 | 1 | `♀` | material | skull |
 | `crown` | crown | craft/crown | 50 | 1 | `¤` | material | metal; quality-bearing; no recipe makes one: the old folk's, a king's tomb's relic ([03](../02-systems/03-terrain-and-mining.md) § Sealed vaults) |

@@ -3,7 +3,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { TradeReader } from '@systems/trade';
 import type { ItemsReader } from '@systems/items';
-import { brokerOnWay, buildingName, caravanUnreachable, materialItemName, tradeBlocked, tradeWait, unreachableFrom, wrapHang } from '../messages';
+import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemName, qualityWord, tradeAskedLine, tradeBlocked, tradeWait, unreachableFrom, wrapHang } from '../messages';
 import { DEPOT_WARNING_ROWS } from '../constants';
 import type { Surface } from '../surface';
 import { label, type ListState, clampList } from '../widgets';
@@ -75,9 +75,17 @@ export class DepotPanel {
   /** `[t] Trade`: open the session, or say why it cannot open (§4.2). */
   trade(ctx: PanelContext, paused = false): void {
     const depotId = this.selectedDepot(ctx);
+    const active = ctx.readers.has('20') ? ctx.readers.of<TradeReader>('20').activeCaravan() : null;
+    // 20 § The session: `[t]` again forgets a trade asked for before the caravan reached the depot.
+    if (active?.tradeAsked === true && !ctx.readers.of<TradeReader>('20').sessionOpen()) {
+      ctx.submit({ type: 'TradeCancel' });
+      ctx.notice?.(ctx.strings.get('ui.trade.wait.forgotten', { civ: civName(active.civ, ctx.strings) }));
+      return;
+    }
     const why = tradeBlocked(ctx, depotId);
     if (why === null) {
-      ctx.notice?.(brokerOnWay(ctx, depotId, paused));
+      // Asked while the caravan walks to the depot, the trade is remembered and sent when it arrives.
+      ctx.notice?.(active !== null && active.state !== 'atDepot' ? tradeAskedLine(ctx, active.civ) : brokerOnWay(ctx, depotId, paused));
       ctx.submit({ type: 'TradeOpen', depotId });
     }
     else ctx.notice?.(why);
@@ -154,7 +162,10 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
     // The name the trade session gives the same stacks: the material and the type, in the plural above one.
     const type = ctx.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items').byIndex(group.type);
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(group.material)?.name ?? '';
-    const name = materialItemName(material, type ?? { name: ctx.readers.of<ItemsReader>('13').def(group.type)?.name ?? ctx.strings.get('ui.item.goods') }, group.count);
+    const plain = materialItemName(material, type ?? { name: ctx.readers.of<ItemsReader>('13').def(group.type)?.name ?? ctx.strings.get('ui.item.goods') }, group.count);
+    // Its quality past the plain tier, as the trade session names it: "6 andesite amulets (fine)" (T-1312).
+    const tier = ctx.readers.of<ItemsReader>('13').def(group.type)?.quality === true && group.quality !== 1 ? qualityWord(ctx.strings, group.quality) : '';
+    const name = tier === '' ? plain : ctx.strings.get('ui.trade.with_quality', { name: plain, quality: tier });
     const row = top + index - panel.list.scroll;
     const mark = index === panel.list.selected ? '▶' : ' ';
     const words = `${group.count} ${name}  ${Math.round(group.value)} ☼`;
@@ -179,5 +190,5 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
   };
   action(ctx.strings.get('ui.depot.move'), s.theme.key, moveGoods);
   action(ctx.strings.get('ui.depot.remove'), s.theme.key, () => panel.remove(ctx));
-  action(ctx.strings.get('ui.depot.trade'), active?.state === 'atDepot' ? s.theme.key : s.theme.dim, () => panel.trade(ctx, paused));
+  action(ctx.strings.get('ui.depot.trade'), tradeBlocked(ctx, depotId) === null || active?.tradeAsked === true ? s.theme.key : s.theme.dim, () => panel.trade(ctx, paused));
 }

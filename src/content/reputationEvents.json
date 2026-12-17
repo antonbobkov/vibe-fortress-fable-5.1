@@ -1,12 +1,12 @@
 [
   {
     "event": "Trade completed",
-    "delta": "+clamp(1, 5, value / 500)",
+    "delta": "+clamp(1, 5, value / 500), at least +2 over 100 ☼",
     "civ": "trading civ"
   },
   {
     "event": "Gift",
-    "delta": "+value / 100, max +10 per caravan",
+    "delta": "+value / 100 rounded up, max +10 per caravan",
     "civ": "trading civ"
   },
   {
@@ -41,7 +41,7 @@
   },
   {
     "event": "Yearly drift",
-    "delta": "±5 toward 0",
+    "delta": "toward 0: −1 from a favour, +3 to a grudge",
     "civ": "all"
   }
 ]

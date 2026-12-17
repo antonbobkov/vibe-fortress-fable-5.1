@@ -29,13 +29,14 @@ describe('T-M7-02 trade valuation', () => {
 
   it('uses the amended worked example with an unrounded margin and a rounded requirement', () => {
     const margin = marginPercent(4, 10);
-    const crafts = 30 * 9;
-    const meals = 42 * 60 * 0.8;
+    // T-1314: a fine granite figurine is 18 ☼ (craft mult 6).
+    const crafts = 30 * 18;
+    const meals = 36 * 60 * 0.8;
     const required = requiredValue(2000, margin);
     expect(margin).toBe(12.5);
     expect(required).toBe(2250);
     expect(crafts + meals).toBeGreaterThanOrEqual(required);
-    expect(required - (crafts + 41 * 60 * 0.8)).toBe(12);
+    expect(required - (crafts + 35 * 60 * 0.8)).toBe(30);
     expect(tradeReputation(2000)).toBe(4);
   });
 });

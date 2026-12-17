@@ -654,6 +654,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.titled_name` | "{name}, {titles}," |
 | `announce.the_title` | "the {title}" |
 | `announce.trade_missed` | "The {civ} caravan is leaving without trading. {why}" |
+| `announce.caravan_leaving` | "The {civ} caravan leaves tomorrow: [c] [t] to trade." |
 | `announce.depot_goods_returned` | "{count\|good\|goods} taken back from {depot}." |
 | `announce.immigrants_arrived` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}." |
 | `announce.immigration_skipped` | "No immigrants this season: {reason}." |

@@ -1,4 +1,4 @@
-# T-NEW-perf-pan-and-level: moving the map and changing level are slow on a strong computer
+# T-1334 — moving the map and changing level are slow on a strong computer
 
 ## Why
 
@@ -96,6 +96,17 @@ Before, at zooms 1 and 2: held arrows up to 1,454 ms a frame, a drag 721 ms, a l
   | Without | 27.9 / 27.3 ms | 7 / 6 | 25.2 / 25.2 ms |
 
   A GPU blits a whole base cheaply. It is kept for machines that draw with no GPU, where the base drawn whole is CPU work: the runners measure this case so.
+
+## On the runners (software canvases, the graphics suite)
+
+| Kind of case | After step 1 (50095184999) | After steps 2 and 3 (50115035125) |
+|---|---|---|
+| Held arrows | p95 37.9 ms, worst 56 ms, 108 frames of 3,575 over 33 ms | p95 29.9 ms, worst 41 ms, 20 of 3,597 |
+| Drag | p95 32.4 ms, worst 40 ms, 10 of 908 | p95 26.9 ms, worst 33 ms, 1 of 908 |
+| One level change: to the picture | median 108, worst 442 ms | median 132, worst 298 ms |
+| Five quick level changes: to the picture | median 46, worst 564 ms | median 73, worst 643 ms |
+
+The frame bench's frames after a turn and after a level down kept within the budget (0.96× and 0.69× at the longest). The first season held: surface p95 25.8 ms, hall 19.0 ms.
 
 ## SwiftShader's GPU path on the runners
 

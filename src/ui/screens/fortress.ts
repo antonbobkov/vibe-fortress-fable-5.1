@@ -3367,7 +3367,14 @@ export class FortressScreen implements Screen {
     if (this.ui.sidebar && this.ui.panel === 'units' && this.units.editing && this.unitsFilterKey(press)) return true;
     if (this.ui.sidebar && this.ui.panel === 'animals' && this.animals.name.focused && this.panelKey('animals', press)) return true;
     if (this.ui.sidebar && this.ui.panel === 'jobs' && this.jobs.filter.key(press)) { this.jobs.resetSelection(); return true; }
-    if (this.ui.sidebar && this.ui.panel === 'stocks' && this.stocks.filter.key(press)) { this.stocks.tree.selected = 0; this.stocks.tree.scroll = 0; return true; }
+    if (this.ui.sidebar && this.ui.panel === 'stocks') {
+      // A new filter starts the cursor at the top; leaving the field (`Enter`, `Esc`) keeps it where it is (T-1318).
+      const was = this.stocks.filter.value;
+      if (this.stocks.filter.key(press)) {
+        if (this.stocks.filter.value !== was) { this.stocks.tree.selected = 0; this.stocks.tree.scroll = 0; }
+        return true;
+      }
+    }
     if (this.ui.sidebar && this.ui.panel === 'civilizations' && this.civilizations.filter.focused && this.civilizations.filterKey(press)) return true;
     if (this.ui.sidebar && this.ui.panel === 'log') {
       // Each change to the text selects the newest matching entry, unmarked (panels.md § Log).

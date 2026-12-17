@@ -17,6 +17,7 @@ import { CATEGORY_TREE, categoryUnder } from '@systems/items';
 import type { Surface } from '../surface';
 import { buildTree, label, tree, type TreeNode, type TreeState } from '../widgets';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
+import { buildingName } from '../messages';
 import { categoryIcon, itemIcon, type IconCell } from './building';
 import { graphics, listIcons } from './gfx';
 import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, rotText, wrapHang } from '../messages';
@@ -109,6 +110,8 @@ export class StocksPanel {
   private forestCache: { totals: object; query: string; forest: TreeNode[] } | null = null;
   /** The stacks of each row of like stacks in the current forest, filled as its types are opened. */
   private readonly stackGroups = new Map<string, EntityId[]>();
+  /** Under a filter, the stacks a row kept for its matching rows holds: its count, and what a pick of it takes (T-1318). */
+  private readonly filtered = new Map<string, EntityId[]>();
 
   categories(): TreeNode[] {
     // The soil row comes right after stone, whose other rows its path order keeps together.
@@ -186,6 +189,7 @@ export class StocksPanel {
     const query = this.filter.value.toLowerCase();
     if (this.forestCache !== null && this.forestCache.totals === totals && this.forestCache.query === query) return this.forestCache.forest;
     this.stackGroups.clear();
+    this.filtered.clear();
     const forest = this.buildForest(ctx, totals, query);
     this.forestCache = { totals, query, forest };
     return forest;
@@ -212,7 +216,10 @@ export class StocksPanel {
       const kept = nodes.flatMap((n) => {
         if (n.name.toLowerCase().includes(query) || (!n.id.includes(':') && n.id.toLowerCase().includes(query))) return [{ node: n, strong: !isStackRow(n.id) }];
         const children = narrow(n.children);
-        return children.length ? [{ node: { ...n, children: children.map((c) => c.node) }, strong: children.some((c) => c.strong) }] : [];
+        if (children.length === 0) return [];
+        // The row holds only its matching rows' stacks (T-1318): "wood 10" over 10 willow logs, not 61.
+        this.filtered.set(n.id, children.flatMap((c) => this.rowItems(ctx, c.node.id)));
+        return [{ node: { ...n, children: children.map((c) => c.node) }, strong: children.some((c) => c.strong) }];
       });
       return [...kept.filter((k) => k.strong), ...kept.filter((k) => !k.strong)];
     };
@@ -264,6 +271,12 @@ export class StocksPanel {
   opens(id: string): boolean {
     return this.tree.expanded.has(id) || (this.filter.value !== '' && !id.startsWith(STACKS_ROW));
   }
+
+  /** The ids of the rows the tree shows, in order. */
+  visibleRows(ctx: PanelContext): string[] { return this.visible(ctx); }
+
+  /** Whether a row is listed for its matching rows under the filter, its stacks only theirs. */
+  isFiltered(id: string): boolean { return this.filtered.has(id); }
 
   private visible(ctx: PanelContext): string[] {
     const out: string[] = [];
@@ -341,6 +354,19 @@ export class StocksPanel {
     return this.depotEligible(ctx).filter((id) => !this.depotSkips(ctx, id));
   }
 
+  /** Whether a row's goods are picked for the depot: all that may go, some, or none (T-1318). */
+  depotMark(ctx: PanelContext, node: string): 'all' | 'partial' | 'none' {
+    if (this.depotChosen.size === 0) return 'none';
+    const reader = items(ctx);
+    let chosen = 0;
+    let open = 0;
+    for (const id of this.rowItems(ctx, node)) {
+      if (this.depotChosen.has(id)) chosen += 1;
+      else if (((reader?.get(id)?.flags ?? ItemFlag.Merchant) & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0) open += 1;
+    }
+    return chosen === 0 ? 'none' : open === 0 ? 'all' : 'partial';
+  }
+
   toggleDepot(ctx: PanelContext): void {
     const ids = this.depotChoices(ctx);
     const left = this.depotEligible(ctx).filter((id) => this.depotSkips(ctx, id));
@@ -367,7 +393,12 @@ export class StocksPanel {
   }
 
   confirmDepot(ctx: PanelContext): void {
-    if (this.depotSelection && this.depotChosen.size > 0) ctx.submit({ type: 'MoveToDepot', depotId: this.depotSelection, itemIds: [...this.depotChosen] });
+    if (this.depotSelection && this.depotChosen.size > 0) {
+      const n = this.depotUnits(ctx).n;
+      ctx.submit({ type: 'MoveToDepot', depotId: this.depotSelection, itemIds: [...this.depotChosen] });
+      // What went, by the depot's name (T-1318): "33 goods marked for Trade depot #1."
+      ctx.notice?.(ctx.strings.get('ui.stocks.depot_sent', { n, depot: buildingName(ctx, this.depotSelection) }));
+    }
     this.cancelDepot();
     ctx.openPanel('depot');
   }
@@ -424,6 +455,8 @@ export class StocksPanel {
 
   /** The stacks under a row: the stack itself, a row of like stacks, a type's stacks, or every stack of a category's types. */
   rowItems(ctx: PanelContext, node: string): EntityId[] {
+    const kept = this.filter.value === '' ? undefined : this.filtered.get(node);
+    if (kept !== undefined) return kept;
     const { types, itemIds } = this.totals(ctx);
     if (node.startsWith('item:')) return [Number(node.slice(5))];
     if (node.startsWith(STACKS_ROW)) return this.stackGroups.get(node) ?? [];
@@ -577,16 +610,26 @@ export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx:
     };
     expand(panel.visibleForest(ctx));
   }
+  // The move-to-depot picker: each row's pick as a box, ■ all, ▪ some, □ none; a click on the box picks it (T-1318).
+  const picking = panel.depotSelection !== 0;
   const shown = tree(
     s,
     { col: rect.col + 1, row: rect.row + 1, cols: rect.cols - 2, rows: height },
     panel.visibleForest(ctx),
     state,
-    null,
-    { select: (index) => { panel.tree.selected = index; } },
+    picking ? (node) => panel.depotMark(ctx, node.id) : null,
+    {
+      // A click puts the cursor on the row and leaves the filter field, so `Space` picks that row (T-1318).
+      select: (index) => { panel.tree.selected = index; panel.filter.focused = false; },
+      ...(picking ? { toggle: (node: TreeNode) => {
+        panel.tree.selected = Math.max(0, panel.visibleRows(ctx).indexOf(node.id));
+        panel.filter.focused = false;
+        panel.toggleDepot(ctx);
+      }, markChecked: true } : {}),
+    },
     (n) => {
       const it = items(ctx);
-      const v = isStackRow(n.id) || n.id.startsWith('type:')
+      const v = isStackRow(n.id) || n.id.startsWith('type:') || (panel.filter.value !== '' && panel.isFiltered(n.id))
         ? panel.rowItems(ctx, n.id).reduce((sum, id) => ({ count: sum.count + (it?.get(id)?.count ?? 0), value: sum.value + (it?.value(id) ?? 0) }), { count: 0, value: 0 })
         : totals.get(n.id) ?? { count: 0, value: 0 };
       return `${v.count.toLocaleString('en-US').padStart(6)} ${marks(v.value).padStart(8)}`;

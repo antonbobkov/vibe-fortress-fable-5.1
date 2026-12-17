@@ -304,6 +304,8 @@ export class Game {
   private busy: string | null = null;
   /** The open trade session's screen was hidden with `Esc`; `[t]` (`TradeOpen`) shows it again (20 § The session). */
   private tradeHidden = false;
+  /** The open session's screen, kept while it is hidden so its marks stay (T-1316); dropped when the session ends. */
+  private tradeScreen: TradeSessionScreen | null = null;
   /** The running tutorial (`ui-screens/menus-and-world.md` § Tutorial); presentation only, never saved. */
   private tutorial: Tutorial | null = null;
   /** The wall-clock time of the tutorial's last check, and whether a key or click has come since. */
@@ -1827,6 +1829,7 @@ export class Game {
     this.fortress.tool.clearHistory();
     this.busy = null;
     this.tradeHidden = false;
+    this.tradeScreen = null;
     this.fortress.resetSession();
     this.fortress.resetHints();
     this.sidebarWas = null;
@@ -1981,9 +1984,12 @@ export class Game {
 
   render(): void {
     this.drawOwed = false;
-    if (this.busy === null && this.host.started && this.top() === FORTRESS && !this.tradeHidden && this.host.readers.has('20') && this.host.readers.of<TradeReader>('20').sessionOpen()) {
+    const sessionOpen = this.host.started && this.host.readers.has('20') && this.host.readers.of<TradeReader>('20').sessionOpen();
+    // 20 § The session: a hidden session's screen comes back with its marks; a session that ended takes them with it.
+    if (!sessionOpen) this.tradeScreen = null;
+    if (this.busy === null && this.top() === FORTRESS && !this.tradeHidden && sessionOpen) {
       this.host.setSpeed(0);
-      this.pushScreen(new TradeSessionScreen({
+      this.tradeScreen ??= new TradeSessionScreen({
         readers: this.host.readers,
         registry: this.registry,
         submit: (command) => this.host.submit(command),
@@ -1991,7 +1997,8 @@ export class Game {
         back: () => this.popScreen(),
         hide: () => { this.tradeHidden = true; },
         strings: this.strings,
-      }));
+      });
+      this.pushScreen(this.tradeScreen);
     }
     const top = this.top();
     if (this.busy !== null || top !== FORTRESS) {

@@ -1,5 +1,7 @@
 # T-1330 — The browser's cold atlas build keeps only a tenth of its budget on the slowest runner kind
 
+**Closed:** 2026-12-17, in ed19f5293.
+
 **Source:** T-1309 (its Measure runs) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
