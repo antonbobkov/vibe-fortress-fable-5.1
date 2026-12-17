@@ -313,6 +313,16 @@ export const ISO_WARD_SHELL_ALPHA: readonly [number, number] = [0.55, 0.8];
 export const ISO_WATER_ALPHA: readonly number[] = [0.55, 0.8, 0.85, 0.9];
 
 /**
+ * How far a magma surface's crust field is raised or sunk at each corner of its tiles (T-1287): by a
+ * hashed bit of the corner, ± this, blended across the tile, so each copy of the surface's square
+ * grows or thins its crust apart from the others and the sea does not read as wallpaper.
+ */
+export const ISO_MAGMA_SWELL = 0.4;
+
+/** The share of magma surface frames that carry a bubble of the hottest melt (T-1287). */
+export const ISO_MAGMA_BUBBLE_SHARE = 0.3;
+
+/**
  * Deep water (from `FLUID_DEEP_LEVEL`, where a creature drowns, to 7) on the graphical map is one
  * colour, `water_3` blended toward `water_7` this far at `FLUID_DEEP_LEVEL` and at level 7 (linearly
  * between), so a river sloshing between 6 and 7 does not flip between two bands; its opacity runs

@@ -95,6 +95,7 @@ function context(world: World, out: Drawn): LayerContext {
     palette,
     registry,
     projection,
+    turn: 0,
     animMs: world.animMs ?? 0,
     reducedMotion: world.reducedMotion ?? false,
     sprite: (_tile: LayerTile, key: string, x: number, y: number, o: SpriteOptions = {}) => {

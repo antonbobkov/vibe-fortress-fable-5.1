@@ -96,9 +96,8 @@ describe('T-1304 a fire\'s lift of the night falls smoothly over the ground', ()
           if (level.z !== Z) continue;
           for (const layer of level.layers) {
             for (const op of layer.ops) {
-              if (op.x !== c.sx || op.y !== c.sy) continue;
-              if (op.kind === 'sprite' && tint === null) tint = (op as SpriteOp).tint;
-              if (op.kind === 'diamond' && op.color === 0x000000 && op.shade !== undefined) veil = op.shade;
+              if (op.kind === 'sprite' && op.x === c.sx && op.y === c.sy && tint === null) tint = (op as SpriteOp).tint ?? 0xffffff;
+              if (op.kind === 'diamond' && op.x === c.sx && op.y === c.sy && op.color === 0x000000 && op.shade !== undefined) veil = op.shade;
             }
           }
         }
