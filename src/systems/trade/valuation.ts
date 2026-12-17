@@ -1,6 +1,6 @@
 import type { Registry } from '@core/registry';
 import type { Civ } from '@core/types';
-import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MARGIN_PER_SKILL, MARGIN_REP_DIVISOR, MERCHANT_MARKUP, TRADE_REPUTATION_VALUE } from './constants';
+import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MARGIN_PER_SKILL, MARGIN_REP_DIVISOR, MERCHANT_MARKUP, TRADE_REPUTATION_BIG, TRADE_REPUTATION_BIG_DELTA, TRADE_REPUTATION_VALUE } from './constants';
 
 interface Preference { civ: Civ; key: string; percent: number }
 
@@ -55,9 +55,9 @@ export function requiredValue(receivedPrice: number, margin: number): number {
 }
 
 export function tradeReputation(receivedPrice: number): number {
-  return Math.max(1, Math.min(5, Math.floor(receivedPrice / TRADE_REPUTATION_VALUE)));
+  return Math.max(receivedPrice > TRADE_REPUTATION_BIG ? TRADE_REPUTATION_BIG_DELTA : 1, Math.min(5, Math.floor(receivedPrice / TRADE_REPUTATION_VALUE)));
 }
 
 export function giftReputation(value: number, alreadyGifted: number): number {
-  return Math.max(0, Math.min(GIFT_REPUTATION_CAP - alreadyGifted, value / GIFT_REPUTATION_VALUE));
+  return Math.max(0, Math.min(GIFT_REPUTATION_CAP - alreadyGifted, Math.ceil(value / GIFT_REPUTATION_VALUE)));
 }

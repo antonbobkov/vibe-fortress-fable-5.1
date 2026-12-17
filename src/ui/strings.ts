@@ -2254,6 +2254,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.wait.to_bed_stand_in': '{who} is going to bed: another dwarf with the trading labor trades instead.',
   'ui.trade.wait.away_stand_in': '{who} is far from the depot: another dwarf with the trading labor trades instead.',
   'ui.trade.wait.open': 'The trade is open, {who} trading: [t] shows it.',
+  // 20 § The session: a trade asked for before the caravan reaches the depot, and forgotten again.
+  'ui.trade.wait.asked': 'Trade asked for: {who} goes when the {civ} reach the depot. [t] again forgets it.',
+  'ui.trade.wait.a_trader': 'a dwarf with the trading labor',
+  'ui.trade.wait.forgotten': 'No trade asked of the {civ}: [t] asks again.',
   'ui.trade.wait.not_taken': 'No one has taken the trade yet.',
   'ui.trade.wait.not_taken_hauls': 'No one has taken the trade yet: {n|good is|goods are} still being carried to the depot.',
   'ui.trade.wait.late_hauls': 'No one took the trade: {n|good was|goods were} still being carried to the depot.',

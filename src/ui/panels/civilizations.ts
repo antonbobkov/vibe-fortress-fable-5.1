@@ -6,7 +6,7 @@ import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import { eligibleGoodsEntries, neverSold, REQUEST_MAX, type TradeReader, type TradeRequest } from '@systems/trade';
 import type { Registry } from '@core/registry';
-import { itemName, tradeWait, wrapHang } from '../messages';
+import { itemName, reputationFigure, tradeWait, wrapHang } from '../messages';
 import { DEPOT_WARNING_ROWS } from '../constants';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -23,7 +23,7 @@ export function reputationEntryText(ctx: PanelContext, entry: ReputationRow): st
   const key = ctx.strings.has(`ui.civ.rep_reason.${entry.reason}`) ? `ui.civ.rep_reason.${entry.reason}` : 'ui.civ.rep_reason.other';
   const date = logDate(ctx.strings, entry.tick, ctx.readers.calendar.tick);
   const reason = (entry.count ?? 1) > 1 ? ctx.strings.get('ui.civ.rep_count', { reason: ctx.strings.get(key), n: entry.count ?? 1 }) : ctx.strings.get(key);
-  return `${entry.delta >= 0 ? '+' : ''}${entry.delta} ${reason} (${date})`;
+  return `${reputationFigure(entry.delta)} ${reason} (${date})`;
 }
 
 /** A reputation log row: one change, or `count` changes of one reason on one day folded into one (`panels.md` § Civilizations). */
@@ -261,7 +261,7 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     const rep = trade.reputation(civ);
     const here = active?.civ === civ ? ctx.strings.get('ui.civ.here') : '';
     const banned = trade.isBanned(civ) ? ctx.strings.get('ui.civ.banned') : '';
-    const line = ctx.strings.get('ui.civ.row', { name: civName(ctx, civ), rep: `${rep >= 0 ? '+' : ''}${rep}`, when: trade.schedule()[civ] ?? '' });
+    const line = ctx.strings.get('ui.civ.row', { name: civName(ctx, civ), rep: reputationFigure(rep), when: trade.schedule()[civ] ?? '' });
     label(s, col, row, `${index === panel.selected ? '▶' : ' '} ${line}${here}${banned}`, { fg: index === panel.selected ? s.theme.key : s.theme.text, width });
     // Graphics mode: the civilization's people as a picture in the blank after the mark, the chosen row on brass.
     if (graphics(s)) {

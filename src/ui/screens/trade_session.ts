@@ -12,7 +12,7 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
-import { materialItemName } from '../messages';
+import { materialItemName, reputationFigure } from '../messages';
 import { hospitalWantsItem } from '../hospital';
 import { captionButtons, clampList, drawnCols, keyCells, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from '../panels/building';
@@ -257,7 +257,7 @@ export class TradeSessionScreen implements Screen {
     const standIn = traderId !== 0 && holder !== traderId;
     const broker = !standIn ? trader
       : holder !== 0 ? this.host.readers.entities.get(holder, C.Creature)?.name ?? this.strings.get('ui.trade.no_broker') : this.strings.get('ui.trade.no_broker');
-    const reputation = `${trade.reputation(civ) >= 0 ? '+' : ''}${trade.reputation(civ)}`;
+    const reputation = reputationFigure(trade.reputation(civ));
     const params = { civ: this.strings.get(`ui.civ.name.${civ}`), broker, trader, skill, reputation };
     const title = this.strings.get(standIn ? 'ui.trade.title_stand_in' : 'ui.trade.title', params);
     const available = surface.cols - 4;

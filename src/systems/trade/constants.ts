@@ -20,6 +20,8 @@ export const DEPOT_WAIT_DAYS = 3;
 /** Tiles the search for where a caravan's way to the depot breaks visits at most (20 § Movement step 6). */
 export const CARAVAN_GAP_SEARCH_TILES = 40000;
 export const CARAVAN_STAY_DAYS = 5;
+/** A caravan nothing was traded with says it leaves this many days before its stay ends (20 § The session). */
+export const CARAVAN_LEAVING_WARN_DAYS = 1;
 /** The party kinds whose warning or presence stops a stay's clock (20 § Movement step 4): a raid, a siege, bandits. */
 export const RAIDING: readonly string[] = ['raid', 'siege', 'bandits'];
 /** T-517: a leave's limit, and how long within it a guard keeps fighting. */
@@ -38,10 +40,15 @@ export const MARGIN_MIN = 3;
 export const MARGIN_PER_SKILL = 0.5;
 export const MARGIN_REP_DIVISOR = 20;
 export const TRADE_XP = 15;
-export const REP_DRIFT_PER_YEAR = 5;
+/** A favour (reputation above 0) fades toward 0 by this much a year; a grudge (below 0) by `REP_DRIFT_GRUDGE_PER_YEAR` (20 § Reputation effects). */
+export const REP_DRIFT_FAVOUR_PER_YEAR = 1;
+export const REP_DRIFT_GRUDGE_PER_YEAR = 3;
 export const GIFT_REPUTATION_CAP = 10;
 export const GIFT_REPUTATION_VALUE = 100;
 export const TRADE_REPUTATION_VALUE = 500;
+/** A trade whose goods taken are worth more than this gives at least `TRADE_REPUTATION_BIG_DELTA` (20 § Reputation effects). */
+export const TRADE_REPUTATION_BIG = 100;
+export const TRADE_REPUTATION_BIG_DELTA = 2;
 export const TRADE_XP_VALUE = 1000;
 export const EXOTIC_CAGED_PREFERENCE = 200;
 export const REPUTATION_MIN = -100;
