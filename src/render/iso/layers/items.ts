@@ -29,7 +29,7 @@
  *   meal) and else in its material's. A stack of more than one unit is its pile: the row's
  *   `pile:<id>` (the goods), else its sprite's `pile` state (the gear), else `pile:generic`. A
  *   container is drawn `full` while it holds something; one alone whose sprite has `strewn` (a spent
- *   arrow or bolt) is drawn by the one of those the tile's hash picks. An item has no facing: facing
+ *   arrow or bolt; a garment laid flat, T-1282) is drawn by the one of those the tile's hash picks. An item has no facing: facing
  *   0 at every turn. A tile of several things draws the next of them (`SceneLayers.behind`) behind
  *   the top one at {@link HEAP_OFFSET}, as it would be drawn alone: two logs lie as two logs.
  * - **On its floor** ({@link onFloor}): a dark item has a lit rim, as a dark creature has; on a
@@ -474,7 +474,8 @@ function thingLayers(ctx: LayerContext, it: SceneItem, tileIndex: number): ItemL
 
 /**
  * One item lying alone: its `idle`, or, when its sprite has `strewn` pictures (a spent arrow or
- * bolt), the one of them the tile's hash picks, so the shots on the ground lie every way.
+ * bolt, so the shots on the ground lie every way; a garment laid flat), the one of them the tile's
+ * hash picks.
  */
 function strewn(ctx: LayerContext, own: SpriteKey, tint: Rgb, tileIndex: number): ItemLayer {
   const count = ctx.atlas.resolve(own).def?.frames['strewn'] ?? 0;

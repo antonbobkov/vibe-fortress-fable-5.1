@@ -28,7 +28,7 @@
  */
 
 import { grey, hash01, outline, project, shade, type Point, type Raster, type Rgb } from '../raster';
-import { defineSprite, type SpriteDef, type SpriteDrawContext } from '../registry';
+import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
 
 // ---------- the frame ----------
 
@@ -399,7 +399,7 @@ const MIN_STEP = 0.003;
  * the outline. With `toWhite` (a material-tinted picture) the solids' greys are brightened together
  * until the brightest is white, so the brightest pixel takes the material's colour exactly.
  */
-function render(r: Raster, ctx: SpriteDrawContext, scene: Scene, toWhite: boolean): void {
+function render(r: Raster, ctx: SpriteDrawContext, scene: Scene, toWhite: boolean, shine = false): void {
   const b = ctx.object;
   const o = ctx.origin;
   // The direction toward the viewer: the null vector of the projection, pointing up.
@@ -421,6 +421,9 @@ function render(r: Raster, ctx: SpriteDrawContext, scene: Scene, toWhite: boolea
   const depth = new Float64Array(w * h).fill(-Infinity);
   const ids = new Int32Array(w * h).fill(-1);
   const colour = new Int32Array(w * h);
+  // The surface's normal at each pixel, up and toward +v: a metal's rim is found by them.
+  const upN = new Float64Array(w * h);
+  const vN = new Float64Array(w * h);
   // The frame's points: the tile's top centre is (0, 0, 0), at u = v = 0.5.
   const screen = (x: number, y: number, z: number): Point => project(o, b, x + 0.5, y + 0.5, z);
 
@@ -508,6 +511,8 @@ function render(r: Raster, ctx: SpriteDrawContext, scene: Scene, toWhite: boolea
         depth[i] = hit;
         ids[i] = s.part;
         colour[i] = shade(s.shader(s.toLocal(hx, hy, hz), n), lightOf(n));
+        upN[i] = n.z;
+        vN[i] = n.y;
       }
     }
   }
@@ -542,6 +547,7 @@ function render(r: Raster, ctx: SpriteDrawContext, scene: Scene, toWhite: boolea
       r.set(px, py, shade(colour[i] as number, edge[i] === 1 ? gain * CONTOUR : gain));
     }
   }
+  if (shine) metalRim(r, ctx, ids, edge, upN, vN);
   for (const { t, d } of scene.decals) {
     d(r, (x, y, z) => {
       const p = screen(t.tx + t.k * (t.c * x - t.s * y), t.ty + t.k * (t.s * x + t.c * y), t.tz + t.k * z);
@@ -549,6 +555,42 @@ function render(r: Raster, ctx: SpriteDrawContext, scene: Scene, toWhite: boolea
     });
   }
   outline(r);
+}
+
+/** T-1285: a worked metal's rim and glint, in their own colours (the accent layer), so a dark metal still shines. */
+const METAL_RIM: Rgb = 0xf0f0f0;
+const METAL_GLINT: Rgb = 0xffffff;
+
+/**
+ * T-1285: a worked metal catches the light on its edges: every pixel of a part's top (its normal up)
+ * that lies on that part's face toward +v (the lit side) and under the top's own pixel is drawn in
+ * {@link METAL_RIM}, and the leftmost of each part's rim has a glint, a white pixel and a fainter one
+ * over it. They are the accent layer's, kept out of the material's tint, so iron's dark grey shines
+ * as gold's yellow does.
+ */
+function metalRim(r: Raster, ctx: SpriteDrawContext, ids: Int32Array, edge: Uint8Array, up: Float64Array, toV: Float64Array): void {
+  const w = r.width;
+  const h = r.height;
+  const was = setPaint(ctx, 'accent');
+  const first = new Map<number, [number, number]>();
+  for (let py = 1; py < h - 1; py += 1) {
+    for (let px = 0; px < w; px += 1) {
+      const i = py * w + px;
+      const id = ids[i] as number;
+      if (id < 0 || edge[i] === 1 || (up[i] as number) < 0.8) continue;
+      const below = i + w;
+      if ((ids[below] as number) !== id || (up[below] as number) > 0.5 || (toV[below] as number) < 0.5) continue;
+      if ((ids[i - w] as number) !== id) continue;
+      r.set(px, py, METAL_RIM);
+      const f = first.get(id);
+      if (f === undefined || px < f[0]) first.set(id, [px, py]);
+    }
+  }
+  for (const [gx, gy] of first.values()) {
+    r.set(gx + 1, gy, METAL_GLINT);
+    r.set(gx + 1, gy - 1, METAL_GLINT, 0.6);
+  }
+  setPaint(ctx, was);
 }
 
 // ---------- shaders ----------
@@ -712,6 +754,8 @@ interface Row {
   readonly frames?: number;
   /** The drawing's scale (1 when not given). */
   readonly scale?: number;
+  /** T-1285: worked metal: its rim and a glint in their own colours (`metalRim`). */
+  readonly shine?: true;
 }
 
 const DRAUGHT_HEAD = 12;
@@ -723,8 +767,10 @@ const ROWS: Readonly<Record<string, Row>> = {
   // ----- bars and fuel -----
   bar: {
     head: 6,
+    shine: true,
     draw: (k) => {
-      k.add(pIngot(0, 0, 0, 0.4, 0.18, 0.1, 0.22), (p, n) => (n.z > 0.8 && Math.abs(p.x) < 0.06 && Math.abs(p.y) < 0.025 ? L : W));
+      // T-1285: the sides a step darker than the top, as worked metal's are.
+      k.add(pIngot(0, 0, 0, 0.44, 0.2, 0.11, 0.2), (_p, n) => (n.z > 0.8 ? W : M));
     },
   },
   charcoal_bar: {
@@ -1896,7 +1942,7 @@ function itemDef(key: string, row: Row, draw: Draw = row.draw, scale = row.scale
     draw(r, ctx) {
       const scene = new Scene();
       draw(new Pen(scene, IDENTITY, scene.nextPart(), ctx.frame).at(0, 0, 0, 0, scale));
-      render(r, ctx, scene, row.colour !== true);
+      render(r, ctx, scene, row.colour !== true, row.shine === true);
     },
   };
 }
@@ -1975,7 +2021,13 @@ const blocks =
   };
 
 const PILES: Readonly<Record<string, Pile>> = {
-  bar: courses('bar', [[[0, -0.2], [0, 0], [0, 0.2]], [[-0.09, 0], [0.09, 0]], [[0, 0]]], 0.1),
+  // T-1285: three ingots lying the same way, two and one on them, so each shows.
+  bar: {
+    head: 8,
+    draw: (k) => {
+      for (const [y, z] of [[-0.11, 0], [0.11, 0], [0, 0.11]] as const) place((ROWS['bar'] as Row).draw, k, 0, y, z, 0);
+    },
+  },
   charcoal_bar: courses('charcoal_bar', [[[0, -0.13], [0, 0.13]], [[-0.1, 0], [0.1, 0]], [[0, 0]]], 0.17),
   coal_bar: courses('coal_bar', [[[-0.17, -0.11], [0.17, -0.11], [-0.17, 0.11], [0.17, 0.11]], [[0, -0.1], [0, 0.1]]], 0.14),
   dung_cake: stacked('dung_cake', 4, 0.075),
