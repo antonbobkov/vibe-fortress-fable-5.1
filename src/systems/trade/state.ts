@@ -50,5 +50,7 @@ export interface TradeStateV1 {
   lastBrought: Record<string, string[]>;
   session?: TradeSession | null;
   reputationLog?: ReputationEntry[];
+  /** The fortress's trades of the last year: when, and the valuation it gave (omitted while empty). */
+  recentTrades?: { tick: number; given: number }[];
   rng: RngState;
 }

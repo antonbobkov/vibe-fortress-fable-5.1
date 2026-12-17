@@ -4,7 +4,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { Civ } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
-import { eligibleGoodsEntries, neverSold, REQUEST_MAX, type TradeReader, type TradeRequest } from '@systems/trade';
+import { eligibleGoodsEntries, neverSold, REQUEST_MAX, requestEstimate, type TradeReader, type TradeRequest } from '@systems/trade';
 import type { Registry } from '@core/registry';
 import { itemName, reputationFigure, tradeWait, wrapHang } from '../messages';
 import { DEPOT_WARNING_ROWS } from '../constants';
@@ -306,6 +306,19 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     if (Array.from(name).length > room) s.tooltip({ col, row, cols: width, rows: 1 }, name.replace(/^[▶\s]+/, ''));
     s.hit({ col, row, cols: width, rows: 1 }, () => { panel.requestSelected = index; });
     row += 1;
+  }
+  // 20 § Requests: under the rows, roughly what the chosen request costs, and whether it is more than the
+  // fortress traded in the last year, when one lot comes (T-1314): "anvil: about 270 ☼, more than our 255 ☼ of trade this year: one comes."
+  const chosen = entries[panel.requestSelected];
+  if (!panel.choosingRequest && chosen !== undefined && row < rect.row + rect.rows - 6) {
+    const cost = requestEstimate(ctx.registry, civ, trade.reputation(civ), chosen);
+    if (cost !== null) {
+      const params = { item: requestText(ctx.registry, ctx.strings, chosen), price: cost.price.toLocaleString('en-US'), count: cost.count, afford: Math.round(trade.affordable()).toLocaleString('en-US') };
+      const text = ctx.strings.get(cost.count > 1 ? 'ui.civ.request_cost_lot' : 'ui.civ.request_cost', params)
+        + (cost.price > trade.affordable() ? ` ${ctx.strings.get('ui.civ.request_dear', params)}` : '');
+      const lines = wrapHang(text, width, 2).slice(0, 2);
+      for (const line of lines) label(s, col, row++, line, { fg: s.theme.dim, width });
+    }
   }
   if (panel.choosingRequest && row < rect.row + rect.rows - 5) {
     const request = panel.candidateRequest(ctx);

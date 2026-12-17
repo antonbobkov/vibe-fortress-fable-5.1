@@ -80,7 +80,7 @@ A merchant good whose material the site lacks (02 § What a site has and lacks: 
 
 ### Requests
 
-`SetRequests { civ, entries: { itemType, material?, priority: 1..3 }[] }` up to `REQUEST_MAX` entries; stored per civ; used by the next caravan's goods generation (`REQUEST_SHARE` of budget, priority weights 3, 2, 1). A request finds the list's entry of its item whose material pool holds the material it names, else the first entry of its item; a request that finds an extra entry raises that entry's roll (§ Party) and spends nothing of the share. The civilizations panel shows the requests and what the last caravan brought: each request by its item and the material it names ("bar: iron", "seed: dimcap"), and its priority as a word, never the money sign; its editor offers, for an item, each material the civilization's list brings it in. Two requests of one item and material are one row at the higher priority (`panels.md` § Civilizations). Requests can name a scarce good (logs to a desert, through the Hillfolk's sundries), and the request share brings it as any request; it is priced at the scarcity price.
+`SetRequests { civ, entries: { itemType, material?, priority: 1..3 }[] }` up to `REQUEST_MAX` entries; stored per civ; used by the next caravan's goods generation (`REQUEST_SHARE` of budget, priority weights 3, 2, 1). A request finds the list's entry of its item whose material pool holds the material it names, else the first entry of its item; a request that finds an extra entry raises that entry's roll (§ Party) and spends nothing of the share. The civilizations panel shows the requests and what the last caravan brought: each request by its item and the material it names ("bar: iron", "seed: dimcap"), roughly what it costs (`requestEstimate`: the merchants' price of the smallest lot one draw brings, at common quality, of the material named or the entry's likeliest, a class pool's mean, before preference and scarcity, on a line under the rows for the chosen request: "anvil: about 270 ☼."), and its priority as a word; its editor offers, for an item, each material the civilization's list brings it in. Two requests of one item and material are one row at the higher priority (`panels.md` § Civilizations). A request for a good dearer than the fortress can afford comes once: each draw for a request is the share's until it is spent, but a draw whose price (`MERCHANT_MARKUP` on its value) is more than the fortress's trade of the last year (the valuation of the goods it gave in the trades of the last `DAYS_PER_YEAR` days, at least `REQUEST_AFFORD_MIN`, 100 ☼) is the request's last, so a hall that sells 250 ☼ a year and asks for anvils at high priority gets one anvil, not five. Requests can name a scarce good (logs to a desert, through the Hillfolk's sundries), and the request share brings it as any request; it is priced at the scarcity price.
 
 ### Never sold
 
@@ -109,7 +109,7 @@ Reputation drifts toward 0 each year: a favour (above 0) by `REP_DRIFT_FAVOUR_PE
 ### Reader
 
 - `trade.activeCaravan()` (civ, state, days remaining, depot, whether a trade was asked for on its way), `trade.schedule()` ("Hillfolk: summer", never the day), `trade.isBanned(civ)`
-- `trade.reputation(civ)`, `trade.marginPercent(civ)`, `trade.valuation(civ, itemId)`, `trade.price(civ, itemId)` (with the scarcity price), `trade.isScarce(itemId)` (a merchant good priced at the scarcity price), `trade.dislikes(civ, itemId)` (a good that people take offence at when offered: wood, or a wand, to the Wildwood)
+- `trade.reputation(civ)`, `trade.marginPercent(civ)`, `trade.valuation(civ, itemId)`, `trade.price(civ, itemId)` (with the scarcity price), `trade.isScarce(itemId)` (a merchant good priced at the scarcity price), `trade.dislikes(civ, itemId)` (a good that people take offence at when offered: wood, or a wand, to the Wildwood), `trade.affordable()` (the fortress's trade of the last year, at least `REQUEST_AFFORD_MIN`: a request dearer than it comes once)
 - `trade.depotItems()`, `trade.merchantItems()` (the merchants' goods, a packed good's container but not what it holds), `trade.requests(civ)`, `trade.lastBrought(civ)`
 - `trade.depotHauls(depotId)` — fortress goods still being carried to that depot: its waiting `haul_to_depot` jobs
 - `trade.caravanReach(tiles)` — for each trading civilization, its edge and whether a walker from that edge reaches any of `tiles` (§ Movement step 6)
@@ -176,6 +176,7 @@ Job producer `trade` (`haul_to_depot`, `trade`); panel `civilizations` (reputati
 | `MARGIN_PER_SKILL` | 0.5 | Percent per trading skill level (*unmeasured*) |
 | `MARGIN_REP_DIVISOR` | 20 | *unmeasured* |
 | `TRADE_XP` | 15 | *unmeasured* |
+| `REQUEST_AFFORD_MIN` | 100 | The least the fortress is taken to afford for a request, in ☼ (*unmeasured*) |
 | `CARAVAN_LEAVING_WARN_DAYS` | 1 | Days before a stay ends that an untraded caravan says it leaves |
 | `REP_DRIFT_FAVOUR_PER_YEAR` | 1 | A favour's fade toward 0 a year (*unmeasured*) |
 | `REP_DRIFT_GRUDGE_PER_YEAR` | 3 | A grudge's fade toward 0 a year (*unmeasured*) |

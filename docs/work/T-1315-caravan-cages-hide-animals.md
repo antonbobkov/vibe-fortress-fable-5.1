@@ -20,3 +20,11 @@
 
 - A UI unit test: a merchant cage with a sheep is named "1 pine cage of a sheep".
 - A sim test: a caravan with caged goats stays 5 days; no `CreatureStarving` announcement for them.
+
+## Decision
+
+2026-12-17, by the agent (the simplest rule true to 20 § Movement step 7, "Caravan members eat and drink their own supplies"): a caravan's animals, its pack beasts and its caged goods (faction `trader:<civ>`), eat the caravan's own supplies: they neither hunger nor starve, at the depot or on the road. One the fortress buys becomes the fortress's and grazes from then on.
+
+## Progress
+
+- 2026-12-17: a cage row names its animal ("1 pine cage of a sheep", "2 pine cages of goats"), one row per kind; 08 skips `trader:` tame creatures in the hourly hunger. Spec 20 step 7 and 08 § Pastures and feeding. Tests: `test/unit/animals/t1315-caravan-animals-fed.test.ts`, `test/unit/ui/t1311-trade-session-words.test.ts`.

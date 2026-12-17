@@ -3,7 +3,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { TradeReader } from '@systems/trade';
 import type { ItemsReader } from '@systems/items';
-import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemName, tradeAskedLine, tradeBlocked, tradeWait, unreachableFrom, wrapHang } from '../messages';
+import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemName, qualityWord, tradeAskedLine, tradeBlocked, tradeWait, unreachableFrom, wrapHang } from '../messages';
 import { DEPOT_WARNING_ROWS } from '../constants';
 import type { Surface } from '../surface';
 import { label, type ListState, clampList } from '../widgets';
@@ -162,7 +162,10 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
     // The name the trade session gives the same stacks: the material and the type, in the plural above one.
     const type = ctx.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items').byIndex(group.type);
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(group.material)?.name ?? '';
-    const name = materialItemName(material, type ?? { name: ctx.readers.of<ItemsReader>('13').def(group.type)?.name ?? ctx.strings.get('ui.item.goods') }, group.count);
+    const plain = materialItemName(material, type ?? { name: ctx.readers.of<ItemsReader>('13').def(group.type)?.name ?? ctx.strings.get('ui.item.goods') }, group.count);
+    // Its quality past the plain tier, as the trade session names it: "6 andesite amulets (fine)" (T-1312).
+    const tier = ctx.readers.of<ItemsReader>('13').def(group.type)?.quality === true && group.quality !== 1 ? qualityWord(ctx.strings, group.quality) : '';
+    const name = tier === '' ? plain : ctx.strings.get('ui.trade.with_quality', { name: plain, quality: tier });
     const row = top + index - panel.list.scroll;
     const mark = index === panel.list.selected ? '▶' : ' ';
     const words = `${group.count} ${name}  ${Math.round(group.value)} ☼`;

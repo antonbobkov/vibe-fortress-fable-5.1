@@ -26,3 +26,7 @@ Every caravan starts with the depot panel's [m] move, a stocks tree where Space 
 ## Tests
 
 - UI unit tests: Space marks the row; a click moves the cursor; a filtered parent's count.
+
+## Progress
+
+- 2026-12-17: the picker draws each row's pick as a box (■ all, ▪ some, □ none; ticked rows in graphics mode); a click on the box picks. A click on a row leaves the filter field, and leaving the field with Enter or Esc keeps the cursor (the real cause of "the next Space picks the top row": the focused filter reset the cursor). Under a filter a row counts and picks only its matching stacks (`wood 10`, not 61). The repeated level ("log ▾ log", a category over the one type of its name) is left: folding it moves every Stocks tree's ids and depths (`t738-stocks-like-stacks` and the Stocks goldens), more than this task. After `[t]`: "33 goods marked for Trade depot #1." Ctrl+A in the filter is not done. Test: `test/unit/ui/t1318-depot-picker.test.ts`.

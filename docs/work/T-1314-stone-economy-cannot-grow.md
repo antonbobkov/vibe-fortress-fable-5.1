@@ -30,3 +30,14 @@ Owner decides; options:
 ## Tests
 
 - After the choice: an economy probe on Actions (a stone site, four years) with wealth and trade totals by year.
+
+## Decision
+
+2026-12-17, by the orchestrator: options A and C, not B or D.
+
+- A: craft values doubled, figurine 3 → 6, ring 2 → 4, amulet 3 → 6 (every material: a common granite figurine 12 ☼, fine 18, masterwork 60). The before-probe's first-year dedicated crafter made 39–72 stone crafts a season worth 74–269 ☼ (value when made); Hearthrest's part-time crafter on a keep-30 order sold about 60 ☼ a season, and a barrel of drink costs 66–100 ☼ (Hillfolk 66, Mountainhome 76, Wildwood 100), so doubling puts that crafter's season at about a barrel. The global quality table (12 § Quality) is not changed: it moves every good's value (meals, furniture, arms) and with it wealth-gated migration; a craft-only quality curve is a follow-up (T-NEW below).
+- C: a request whose one draw's price is more than the fortress's trade of the last year (the valuation it gave in the last `DAYS_PER_YEAR` days, at least `REQUEST_AFFORD_MIN` = 100 ☼) comes once. The Civilizations panel says under the request rows what the chosen request roughly costs ("anvil: about 270 ☼.") and, when that is more than the hall can afford, "More than our 255 ☼ of trade this year: one lot comes."
+
+## Progress
+
+- 2026-12-17: done as decided. Probe `test/perf/t1314_economy_probe.test.ts` (temperate grassland, mixed geology, four years) run before and after on Actions. Tests: `test/unit/trade/t1314-requests-afford.test.ts`, `t640-long-lists` (the cost line), `valuation.test.ts` (the worked example at 18 ☼ a fine figurine).

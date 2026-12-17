@@ -156,7 +156,7 @@ export function tree(
   forest: readonly TreeNode[],
   state: TreeState,
   checked: ((node: TreeNode) => TriState) | null,
-  handlers: { toggle?: (node: TreeNode) => void; select?: (index: number) => void },
+  handlers: { toggle?: (node: TreeNode) => void; select?: (index: number) => void; markChecked?: boolean },
   extra?: (node: TreeNode) => string,
 ): TreeRow[] {
   const rows = visibleRows(forest, state.expanded);
@@ -178,7 +178,9 @@ export function tree(
     const nameWidth = Math.max(4, Math.min(fixed, rect.cols - (checked !== null ? 4 : 0) - Array.from(right).length));
     const indent = `${'  '.repeat(item.depth)}${arrow} `;
     const head = n.short !== undefined && Array.from(indent + n.name).length > nameWidth ? indent + n.short : indent + n.name;
-    s.mark({ kind: 'row', rect: { col: rect.col, row, cols: rect.cols, rows: 1 }, selected: index === state.selected, marked: false });
+    // Graphics mode: with `markChecked`, a row checked in whole or in part is ticked (the depot picker's picks).
+    const ticked = handlers.markChecked === true && checked !== null && checked(n) !== 'none';
+    s.mark({ kind: 'row', rect: { col: rect.col, row, cols: rect.cols, rows: 1 }, selected: index === state.selected, marked: ticked });
     label(s, rect.col, row, head, { width: nameWidth, keys: false, ...(n.alert === true ? { fg: s.theme.alert } : {}) });
     let col = rect.col + nameWidth;
     if (checked !== null) {

@@ -20,3 +20,7 @@ The rule (20 § Selling disliked items: −2 per wooden item offered, also when 
 ## Tests
 
 - A UI unit test: marking a log on the Wildwood's session shows `ui.trade.verdict.wooden` before any offer; reputation unchanged until Enter.
+
+## Progress
+
+- 2026-12-17: new reader `trade.dislikes(civ, itemId)` (the sim's own rule, wood or a wand to the Wildwood). A disliked good of ours says "they dislike wood" beside its quantity, marked or not; while one is marked the verdict starts "We do not care for wooden things." The reputation still falls only on the offer. "Wood goods offered: none" dropped from the wireframe. Test: `test/unit/ui/t1311-trade-session-words.test.ts`.

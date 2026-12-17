@@ -46,6 +46,8 @@ export const REP_DRIFT_GRUDGE_PER_YEAR = 3;
 export const GIFT_REPUTATION_CAP = 10;
 export const GIFT_REPUTATION_VALUE = 100;
 export const TRADE_REPUTATION_VALUE = 500;
+/** § Requests: the least the fortress is taken to afford, in ☼, whatever its last year of trade (*unmeasured*). */
+export const REQUEST_AFFORD_MIN = 100;
 /** A trade whose goods taken are worth more than this gives at least `TRADE_REPUTATION_BIG_DELTA` (20 § Reputation effects). */
 export const TRADE_REPUTATION_BIG = 100;
 export const TRADE_REPUTATION_BIG_DELTA = 2;

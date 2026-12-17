@@ -25,3 +25,7 @@ A player reads "[t] trade" as "trade when they are ready". 20 § The session req
 
 - A unit test: [t] while the caravan walks to the depot; on `CaravanAtDepot` a `trade` job exists for the Broker.
 - A unit test: a caravan at the depot with no trade: the leaving alert comes one day before `CaravanDeparted`.
+
+## Progress
+
+- 2026-12-17: `TradeOpen` while the caravan walks to (or unloads at) its depot is remembered (`tradeAsked`, saved) and its job made on `CaravanAtDepot`; `[t]` again (`TradeCancel` with no session) forgets it. The depot's line and the notice say "Trade asked for: Thurid Ironhand, the Broker, goes when the Wildwood reach the depot. [t] again forgets it." A caravan nothing was traded with, with no session and no trade job, raises `CaravanLeaving` (alert "The Wildwood caravan leaves tomorrow: [c] [t] to trade.") `CARAVAN_LEAVING_WARN_DAYS` (1) before its stay ends, once. Esc does not cancel (the depot panel's Esc closes the panel); `[t]` again does. Tests: `test/unit/trade/t1310-trade-asked.test.ts`, `test/unit/ui/t1310-trade-asked-ui.test.ts`.

@@ -2,7 +2,7 @@
 import { C, ItemFlag } from '@core/components';
 import type { Command, CommandResult } from '@core/commands';
 import { OK, reject } from '@core/commands';
-import { TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { yearOf } from '@core/calendar';
 import type { GameEvent } from '@core/events';
 import type { EventType } from '@core/event-types';
@@ -20,7 +20,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
 import { STEP_COST } from '@core/path-constants';
-import { CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GUARD_FIGHT_DAYS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
+import { REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GUARD_FIGHT_DAYS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
 import { blastingOilGood, generateGoods, neverSold, rollBlastingOil } from './goods';
 import { arrivalTick, initialSchedule, skipCaravan, TRADE_CIVS } from './schedule';
@@ -48,6 +48,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   private lastBroughtState: Record<string, string[]> = { hillfolk: [], wildwood: [], mountainhome: [] };
   private sessionState: TradeSession | null = null;
   private reputationEntries: ReputationEntry[] = [];
+  /** § Requests: the fortress's trades of the last year, to measure what it can afford. */
+  private recentTrades: { tick: number; given: number }[] = [];
   private readerRef!: TradeReader;
   // A completion rejected in 10 is retried in 11 after the old job is removed.
   // This flag is cleared in the same atomic tick, before any save can observe it.
@@ -84,6 +86,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       valuation: (civ, id) => this.valuation(ctx, civ, id),
       price: (civ, id) => this.parts(ctx, id).reduce((sum, part) => sum + merchantPrice(this.ownValuation(ctx, civ, part)) * this.scarcityPercent(ctx, part) / 100, 0),
       dislikes: (civ, id) => this.dislikes(ctx, civ, id),
+      affordable: () => this.affordable(ctx.world.calendar.tick, false),
       isScarce: (id) => this.parts(ctx, id).some((part) => this.scarcityPercent(ctx, part) !== 100),
       depotItems: () => {
         const ids: EntityId[] = [];
@@ -434,6 +437,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     } else {
       a.boughtValue += receivedValue;
       a.soldValue += givenValue;
+      this.recentTrades.push({ tick: ctx.tick, given: givenValue });
       const averageValue = (givenValue + receivedValue) / 2;
       this.reputation(ctx, a.civ, tradeReputation(receivedValue), 'trade');
       grantXp(ctx.world.entities, ctx.registry, session.traderId, 'trading', TRADE_XP * (1 + averageValue / TRADE_XP_VALUE), (event) => ctx.emit(event));
@@ -628,12 +632,24 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     }
   }
 
+  /**
+   * § Requests: what the fortress can afford, its trade of the last year (the valuation of the goods
+   * it gave), at least `REQUEST_AFFORD_MIN`.
+   */
+  private affordable(tick: number, prune = true): number {
+    const since = tick - DAYS_PER_YEAR * TICKS_PER_DAY;
+    const recent = this.recentTrades.filter((t) => t.tick > since);
+    if (prune) this.recentTrades = recent;
+    return Math.max(REQUEST_AFFORD_MIN, recent.reduce((sum, t) => sum + t.given, 0));
+  }
+
   private arrive(ctx: TickContext, civ: Civ): void {
     const renown = ctx.readers.of<ThreatsReader>('18').renown();
     const rep = ctx.world.fortress.reputation[civ] ?? 0;
     const distance = this.spec?.civDistance;
     const goods = generateGoods(ctx.registry, civ, renown, rep, this.requestsState[civ] ?? [], this.rng, ctx.world.rngFor('25'),
-      { wildwoodFarther: distance !== undefined && distance.wildwood > distance.hillfolk, ...(this.spec ? { biome: this.spec.biome } : {}) });
+      { wildwoodFarther: distance !== undefined && distance.wildwood > distance.hillfolk, ...(this.spec ? { biome: this.spec.biome } : {}) },
+      this.affordable(ctx.tick));
     // § Blasting oil: a cask on top of the goods, last, on its own stream; or the wagon lost on the road.
     const oil = rollBlastingOil(yearOf(ctx.tick), () => ctx.world.rngFor(OIL_STREAM));
     const cask = oil === 'carried' ? blastingOilGood(ctx.registry) : null;
@@ -915,6 +931,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       stateVersion: 1, schedule: structuredClone(this.scheduleState), activeCaravan: this.active && structuredClone(this.active),
       requests: structuredClone(this.requestsState), lastBrought: structuredClone(this.lastBroughtState), rng: this.rng.state(),
       session: this.sessionState && structuredClone(this.sessionState), reputationLog: structuredClone(this.reputationEntries),
+      ...(this.recentTrades.length > 0 ? { recentTrades: structuredClone(this.recentTrades) } : {}),
     };
   }
 
@@ -929,6 +946,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     this.lastBroughtState = structuredClone(state.lastBrought);
     this.sessionState = state.session ? structuredClone(state.session) : null;
     this.reputationEntries = structuredClone(state.reputationLog ?? []);
+    this.recentTrades = structuredClone(state.recentTrades ?? []);
     this.rng.setState(state.rng);
   }
 }
