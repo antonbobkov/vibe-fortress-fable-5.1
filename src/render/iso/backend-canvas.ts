@@ -24,7 +24,8 @@
  *
  * Sprites come from the atlas's page canvases; a tinted or mirrored frame from a {@link TintCache}.
  * A frame's accent and glow layers are drawn over it as the op says (`SpriteOp.light`).
- * Diamonds and lines are filled as runs of whole pixels, as the raster backend draws them.
+ * Diamonds and lines are filled as runs of whole pixels, as the raster backend draws them; a shaded
+ * diamond (a lit floor's light) is blitted from a kept canvas of its pixels.
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
@@ -35,7 +36,7 @@ import { TINT_CANVAS_LEFT, TintCache } from '../sprites/tint';
 import { FrameComposer } from './backend-composite';
 import { diamondInterior, linePixels } from './backend-raster';
 import { flashMask } from './draw-list';
-import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp, type SilhouetteOp } from './draw-list';
+import { boundsOf, type Bounds, type DiamondOp, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp, type Shade, shadeAlpha, type SilhouetteOp } from './draw-list';
 import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette';
 import { CanvasPages, ORIGIN_SKIP, type PageSpot } from './canvas-pages';
 import { SilhouetteSheet } from './silhouette-sheet';
@@ -49,6 +50,9 @@ interface SheetSpot {
   readonly x: number;
   readonly y: number;
 }
+
+/** The shaded diamonds' canvases kept at most; past it they are all let go and made again as drawn. */
+const SHADE_CANVASES = 2048;
 
 const sameBounds = (a: Bounds, b: Bounds): boolean => a.x0 === b.x0 && a.y0 === b.y0 && a.x1 === b.x1 && a.y1 === b.y1;
 
@@ -167,6 +171,8 @@ export class CanvasBackend {
   private stacksMade = 0;
   /** The canvas a run past the frame's share is drawn on as one and blitted from, kept by none (grown to the largest run asked). */
   private scratchStack: { readonly canvas: CanvasLike; readonly ctx: Ctx2D } | null = null;
+  /** The shaded diamonds' canvases, by what they draw ({@link CanvasBackend.shaded}). */
+  private readonly shades = new Map<string, CanvasLike>();
   /** The canvas the reference path cuts a flash frame's outdoor pictures into (`flashDrawn`). */
   private flashCut: CanvasLike | null = null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
@@ -636,6 +642,45 @@ export class CanvasBackend {
     return { kept: next, box };
   }
 
+  /**
+   * A shaded diamond (a lit floor's light): its pixels, each at its own opacity ({@link shadeAlpha}),
+   * made once into a canvas of their own by size, place in the pixel, colour, opacity and shade, kept
+   * (at most `SHADE_CANVASES`), and drawn with one blit.
+   */
+  private shaded(ctx: IsoCtx, op: DiamondOp, shade: Shade, at: Placement): void {
+    const x0 = Math.floor(op.x - op.w / 2);
+    const y0 = Math.floor(op.y - op.h / 2);
+    const w = op.w + 1;
+    const h = op.h + 1;
+    const key = `${op.w},${op.h},${op.x - x0},${op.y - y0},${op.color},${op.alpha},${shade.join(',')}`;
+    let canvas = this.shades.get(key);
+    if (canvas === undefined) {
+      if (this.shades.size >= SHADE_CANVASES) this.shades.clear();
+      canvas = this.factory(w, h);
+      const c = canvas.getContext('2d');
+      if (c !== null) {
+        const image = c.createImageData(w, h);
+        const r = (op.color >> 16) & 255;
+        const g = (op.color >> 8) & 255;
+        const b = op.color & 255;
+        for (let j = 0; j < h; j += 1) {
+          for (let i = 0; i < w; i += 1) {
+            if (!inDiamond(x0 + i, y0 + j, op.x, op.y, op.w, op.h)) continue;
+            const a = Math.round(255 * shadeAlpha(x0 + i, y0 + j, op, shade));
+            if (a === 0) continue;
+            image.data.set([r, g, b, a], (j * w + i) * 4);
+          }
+        }
+        c.putImageData(image, 0, 0);
+      }
+      this.shades.set(key, canvas);
+    }
+    // Its pixels carry the op's opacity.
+    ctx.globalAlpha = 1;
+    const z = at.zoom;
+    ctx.drawImage(canvas, 0, 0, w, h, at.ox + x0 * z, at.oy + y0 * z, w * z, h * z);
+  }
+
   private color(c: Rgb): string {
     let s = this.hex.get(c);
     if (s === undefined) {
@@ -701,6 +746,10 @@ export class CanvasBackend {
         break;
       }
       case 'diamond': {
+        if (op.fill && op.shade !== undefined) {
+          this.shaded(ctx, op, op.shade, at);
+          break;
+        }
         ctx.fillStyle = this.color(op.color);
         const x0 = Math.floor(op.x - op.w / 2);
         const y0 = Math.floor(op.y - op.h / 2);

@@ -26,6 +26,7 @@ import {
 import { blend, brighten, type Palette, type Rgb } from './palette';
 import {
   GRASS_TINT_ALPHA,
+  ISO_GRASS_SEASON,
   ISO_GRASS_TONE_STEPS,
   ISO_GRASS_TONE_STRENGTH,
   PLANT_SHADE_DARK,
@@ -149,6 +150,16 @@ export class SurfaceVariety {
       hue = step === 0 ? (tints[j] as Rgb) : this.mix(tints[j] as Rgb, tints[j + 1] as Rgb, step / ISO_GRASS_TONE_STEPS);
     }
     return this.mix(base, hue, GRASS_TINT_ALPHA * ISO_GRASS_TONE_STRENGTH);
+  }
+
+  /**
+   * The graphical map's outdoor grass tone in its season (0 spring … 3 winter): leaning toward the
+   * season's colour of `ISO_GRASS_SEASON` by its share, or as it is in a season with none. One of a
+   * small set of colours, kept, as the tones are.
+   */
+  grassInSeason(tone: Rgb, season: number): Rgb {
+    const s = ISO_GRASS_SEASON[season] ?? null;
+    return s === null ? tone : this.mix(tone, s.color, s.alpha);
   }
 
   /** The flower on an outdoor grass tile of variant hash `h`, in its colour, or null: {@link grass}'s flowers. */

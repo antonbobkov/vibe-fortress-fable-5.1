@@ -5,7 +5,7 @@
  * The unit tests, the picture goldens and the screenshots of the graphical mode draw through it in
  * Node. It draws what the canvas backend draws: every op at whole pixels, scaled by the list's
  * whole-number zoom with no smoothing, a sprite tinted per pixel by multiplying (`tint.ts`) and its
- * accent and glow layers over it as the op says (`SpriteOp.light`),
+ * accent and glow layers over it as the op says (`SpriteOp.light`), a shaded diamond pixel by pixel,
  * each pixel blended over what is under it at its coverage times the op's opacity.
  */
 
@@ -13,7 +13,7 @@ import { blue, green, red, type Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { Raster } from '../sprites/raster';
 import { rimMask, tintChannel } from '../sprites/tint';
-import { type Bounds, type DrawList, type DrawOp, flashed, flashMask, inDiamond } from './draw-list';
+import { type Bounds, type DrawList, type DrawOp, flashed, flashMask, inDiamond, shadeAlpha } from './draw-list';
 import { SILHOUETTE_ALPHA, silhouettePixels } from './silhouette';
 
 /** Draws lists into rasters; keeps the atlas frames it has cut out. */
@@ -116,7 +116,7 @@ export class RasterBackend {
           for (let wx = x0; wx <= x0 + op.w; wx += 1) {
             if (!inDiamond(wx, wy, op.x, op.y, op.w, op.h)) continue;
             if (!op.fill && diamondInterior(wx, wy, op)) continue;
-            block(wx, wy, op.color, op.alpha);
+            block(wx, wy, op.color, op.fill && op.shade !== undefined ? shadeAlpha(wx, wy, op, op.shade) : op.alpha);
           }
         }
         return;

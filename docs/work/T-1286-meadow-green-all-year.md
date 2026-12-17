@@ -35,3 +35,7 @@ Goldens of a meadow in winter, if a change is picked.
 ## Decision
 
 **Option A** (orchestrator's agent pick, 2026-12-16). It ranks first for readability: the season reads at a glance with no clutter. It fits the art: the meadow keeps its smooth patches and its flowers, and summer is untouched. Cost is trivial: one kept blend per tone, and no new art. The tint is global, not per biome: dry biomes start from `grass_dry` and take the same lean.
+
+## Progress
+
+Done on branch `t-look-1`. `SurfaceVariety.grassInSeason` leans the graphical map's outdoor grass tone toward `ISO_GRASS_SEASON`'s colour for the season (autumn `#A69A52` at 0.45, winter `#9C987E` at 0.6; spring and summer none); the terrain layer draws it, and a new season already rebuilds every chunk. Glyph mode is unchanged. Spec: 23 § Graphical mode › Terrain and its table. Test: `test/unit/render/iso/t1286-grass-season.test.ts`. The minimap's grass stays green: `T-NEW-minimap-grass-season.md`. Screenshots: `out/t-look-1-shots/T-1286-{autumn,winter,summer-meadow}-{before,after}.png` (summer's map byte-identical), glyph check `glyphs-winter-{before,after}.png` (byte-identical).

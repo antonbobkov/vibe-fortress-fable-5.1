@@ -6,7 +6,8 @@
  * an undiscovered block plain in `undiscovered`, but as the cut in the material of a discovered
  * block straight above it on the view's level; a floor by its finish and surface (grass, cave moss,
  * mud, snow, ash; the outdoor surface varied as the glyph map varies it, but outdoor grass in its
- * smooth tone, `SurfaceVariety.grassTone`, darkened where mud lies on it, with a flat pool of rain
+ * smooth tone, `SurfaceVariety.grassTone`, leaning toward its season's colour
+ * (`SurfaceVariety.grassInSeason`), darkened where mud lies on it, with a flat pool of rain
  * water (`tile:floor/puddles`: flat, darker than its ground, with a glint) on one tile in `ISO_PUDDLE_ONE_IN`,
  * and on one mud tile in `ISO_MUD_PUDDLE_ONE_IN`; snow feathered at its edge, {@link snowSides}, and its coming and
  * going staggered tile by tile (`snow-stagger.ts`); a glass floor at
@@ -28,7 +29,7 @@
  */
 
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, TileFlag, TileKind } from '@core/map3d';
-import { ISO_CUT_SKY_LEVELS, ISO_HILL_GHOST_ALPHA, ISO_HILL_GHOST_PLANT_ALPHA, ISO_HILL_LAND_SHARE, ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_WET_GRASS_DARK } from '../../constants';
+import { ISO_CUT_SKY_LEVELS, ISO_FIRE_LIGHT_ADD, ISO_FIRE_LIGHT_COLOR, ISO_HILL_GHOST_ALPHA, ISO_HILL_GHOST_PLANT_ALPHA, ISO_HILL_LAND_SHARE, ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_TILE_H, ISO_TILE_W, ISO_WET_GRASS_DARK } from '../../constants';
 import type { Registry } from '@core/registry';
 import type { TileIndex } from '@core/types';
 import { PaletteMemo, type Palette, type Rgb } from '../../palette';
@@ -434,7 +435,8 @@ function surfaceColor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): Surf
     if (!outdoor) return { key: 'tile:floor/grass', color: base, flower: null, bare: false, grassy: true };
     // Outdoor grass in its smooth tone (no tile drawn apart from its neighbours), its flowers as the glyph map's.
     const wet = (f & SceneTerrainFlag.Mud) !== 0;
-    const tone = ctx.surface.grassTone(base, tile.x, tile.y);
+    // In its season's colour (a new season redraws every chunk: `plants.ts`'s rule marks them all).
+    const tone = ctx.surface.grassInSeason(ctx.surface.grassTone(base, tile.x, tile.y), ctx.readers.calendar.season);
     const flower = ctx.surface.flower(t.variant);
     return { key: 'tile:floor/grass', color: wet ? wetGrass(tone) : tone, flower, bare: false, grassy: true, wet };
   }
@@ -477,7 +479,10 @@ function puddled(s: Surface, t: SceneTerrain, meadow: boolean): boolean {
  */
 function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: number, meadow = false): void {
   const s = surfaceColor(ctx, tile, t);
-  ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, t.material) : s.key, tile.sx, tile.sy, { variant: variantOf(t), tint: s.color, alpha });
+  const glow = tile.floorLight;
+  // A lit floor drawn unwarmed, its fire light laid over it blended from its corners: the pool falls off smoothly, not tile by tile.
+  ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, t.material) : s.key, tile.sx, tile.sy, glow === undefined ? { variant: variantOf(t), tint: s.color, alpha } : { variant: variantOf(t), tint: s.color, alpha, light: 0 });
+  if (glow !== undefined) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: ISO_TILE_W, h: ISO_TILE_H, color: ISO_FIRE_LIGHT_COLOR, alpha: ISO_FIRE_LIGHT_ADD * alpha, fill: true, shade: glow });
   if (s.flower !== null && !meadow) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
   if (puddled(s, t, meadow)) {
     // T-1223: a flat pool darker than its ground (on wet grass the grass leaning toward the water; on mud the mud's own colour), and a glint.

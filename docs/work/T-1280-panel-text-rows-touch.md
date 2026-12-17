@@ -41,3 +41,7 @@ Goldens of the graphical panels if a change is picked; `ui` tests unchanged unde
 ## Decision
 
 **Option B** (orchestrator's agent pick, 2026-12-16). It ranks first for readability: every row of text gets air, and so do the caps and the title. A leaves the status bar's caps touching the date row. Both fit the art, since the shapes are the same crisp font. Both are cheap; B adds two insets.
+
+## Progress
+
+Done on branch `t-look-1`. The interface's words come from a lettering sibling of the glyph atlas (`GlyphAtlas.lettering()`, `letterRows`, `ATLAS_LETTER_SHORT_ROWS`): design rows 1 and 7 a pixel shorter and the glyph a pixel lower, so at 16 px a letter spans px 1 to 14 and two rows of text stand 2 px apart. Box-drawing glyphs keep the whole cell, so frames still join. A key cap sits `GUI_KEYCAP_INSET_PX` inside its row; a panel's title plate reaches a drawing unit above and below its row. No cell moves; glyph mode is unchanged. Spec: 23 § The glyph atlas and its table, 24 § Graphical interface and its table, `graphical-mode.md`. Test: `test/unit/ui/graphical/t1280-lettering.test.ts`. The `[s]` and `[x]` caps side by side would move cells, so it is left to `T-NEW-panel-corner-caps-side-by-side.md`. Screenshots: `out/t-look-1-shots/T-1280-{look,orders}-{before,after}.png`, glyph check `glyphs-look-{before,after}.png` (byte-identical).
