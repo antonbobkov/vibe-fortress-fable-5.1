@@ -34,7 +34,7 @@ import { CUT_BLOCK, CUT_SEEN, CUT_SECTION, CUT_UNDER_SEEN, IsoCut, isBlock, leve
 import { boundsOf, type FlashArea, opBounds, opBoundsInto, opOverlaps, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type Shade, shadeOf, type SilhouetteOp, type SpriteOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
 import { layerEvents } from './layer-events';
-import { FireLight, Lit, litSteps, warmth } from './fire-light';
+import { FireLight, Lit, litSteps, nightVeil, warmth } from './fire-light';
 import { outdoorSteps } from './light';
 import { drawBuildings } from './layers/buildings';
 import { creatureTiles, drawCreatures } from './layers/creatures';
@@ -99,6 +99,12 @@ export interface LayerTile {
    * unwarmed and this laid over it in the fire's colour (`fire-light.ts`, `floorCorners`); absent, none.
    */
   readonly floorLight?: Shade;
+  /**
+   * Outdoors at night with fire light at its corners (T-1304), its floor's lift of the dark blended
+   * from them (`fire-light.ts`'s `nightVeil`): the floor drawn at `steps` (its brightest corner's), and
+   * a black veil shaded by `veil` laid over it; absent, the floor at the tile's `steps`.
+   */
+  readonly floorNight?: { readonly steps: number; readonly veil: Shade | null };
   /**
    * The lighting steps of its cut top (`CUT_SECTION`, `CUT_UNDER_SEEN`): its steps with no fire light,
    * since a fire's light lights a wall's faces but never the rock its cut stands for; absent, `steps`
@@ -1657,6 +1663,10 @@ export class IsoRenderer {
       const c = this.cornerParts;
       const shade = shadeOf((c[0] as number) * k, (c[1] as number) * k, (c[2] as number) * k, (c[3] as number) * k);
       if (shade !== null) tile.floorLight = shade;
+      if (how === Lit.Outdoor) {
+        const night = nightVeil(this.outdoor, c);
+        if (night !== null) tile.floorNight = night;
+      }
     }
     // A cut top keeps the shade it would have with no fire light, as the rock beyond the lit hall's ring.
     if (part > 0 && (tile.mask & (CUT_SECTION | CUT_UNDER_SEEN)) !== 0) tile.cutSteps = litSteps(this.outdoor, how, 0);

@@ -16,7 +16,8 @@
  *   picture the tile's lighting dims is warmed by it (`Palette.lit`), by day outdoors only a share
  *   of it. The underground is never darkened, lit or not (T-1183's owner decision: option A). A
  *   floor is not warmed tile by tile: its light is blended across it from its corners
- *   ({@link floorCorners}) and laid over it in the fire's colour, so the pool falls off smoothly.
+ *   ({@link floorCorners}) and laid over it in the fire's colour, so the pool falls off smoothly;
+ *   outdoors at night its lift of the dark is blended so too ({@link nightVeil}).
  * - **The cache.** The light is worked out again only when what it hangs on may have changed: a
  *   building built, changed or removed, a floodgate or bridge moved, a tile a flood reached changed,
  *   a fire started, spread or gone out, a candle brought or burnt out (a job done, a day passed);
@@ -30,12 +31,14 @@ import { TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import {
+  DIM_FACTOR,
   ISO_FIRE_LIGHT,
   ISO_FIRE_LIGHT_DAY,
   ISO_FIRE_LIGHT_NIGHT_LIFT,
   ISO_FIRE_LIGHT_PARTS,
   ISO_FIRE_LIGHT_WALL,
 } from '../constants';
+import { type Shade, shadeOf } from './draw-list';
 import { type Turn, worldDelta } from './projection';
 
 /** The parts of 14's reader the light reads. */
@@ -250,6 +253,29 @@ export enum Lit {
 export function litSteps(sky: number, lit: Lit, part: number): number {
   if (lit !== Lit.Outdoor || sky <= 0) return 0;
   return Math.round(sky * (1 - ISO_FIRE_LIGHT_NIGHT_LIFT * (part / ISO_FIRE_LIGHT_PARTS)) * 16) / 16;
+}
+
+/**
+ * An outdoor floor's lift of the night, blended across it from its corners (T-1304), as its warmth
+ * is (`floorCorners`): the floor drawn at the steps of its brightest corner (in sixteenths of a step,
+ * as {@link litSteps}), and a veil of black laid over it from the corners, each corner's share the
+ * dimming the steps of its own light leave over those, `1 − DIM_FACTOR^(s − lo)`. A multiply, so the
+ * floor keeps its colours and grain, and the dark falls off smoothly toward the pool's edge, not tile
+ * by tile. `parts` are the corners' light (`floorCorners`, as drawn: top, right, bottom, left). The
+ * floor's steps are its brightest corner's in whole sixteenths, rounded down; the veil null where it
+ * is too faint to draw (an even light); null with no night (`sky` 0).
+ */
+export function nightVeil(sky: number, parts: readonly number[]): { steps: number; veil: Shade | null } | null {
+  if (sky <= 0) return null;
+  const at = (k: number): number => sky * (1 - ISO_FIRE_LIGHT_NIGHT_LIFT * ((parts[k] as number) / ISO_FIRE_LIGHT_PARTS));
+  const s0 = at(0);
+  const s1 = at(1);
+  const s2 = at(2);
+  const s3 = at(3);
+  const lo = Math.floor(Math.min(s0, s1, s2, s3) * 16) / 16;
+  // Each share against the steps drawn, so the brightest corner's sixteenth rounded away is in its veil too.
+  const share = (s: number): number => Math.max(0, 1 - DIM_FACTOR ** (s - lo));
+  return { steps: lo, veil: shadeOf(share(s0), share(s1), share(s2), share(s3)) };
 }
 
 /** How warm a tile's pictures are drawn, in parts: its light, but under a clear day's sky (not underground) only {@link ISO_FIRE_LIGHT_DAY} of it. */

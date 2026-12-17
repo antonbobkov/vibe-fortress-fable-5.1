@@ -52,22 +52,24 @@ function floorOp(camera: IsoCamera, list: DrawList, x: number, y: number, z: num
 const tintOf = (op: SpriteOp): Rgb => op.tint ?? 0xffffff;
 
 /**
- * A floor as it looks at its middle: its sprite's tint, with the fire light laid over it there (a
- * shaded diamond at its place, T-1283) blended in at the light's opacity in the middle (its corners' mean).
+ * A floor as it looks at its middle: its sprite's tint, with the shaded diamonds laid over it there
+ * (its night veil, T-1304, then its fire light, T-1283) blended in, in order, each at its opacity in
+ * the middle (its corners' mean).
  */
 function floorLook(camera: IsoCamera, list: DrawList, x: number, y: number, z: number): Rgb {
   const floor = floorOp(camera, list, x, y, z);
+  let look = tintOf(floor);
   for (const level of list.levels) {
     if (level.z !== z) continue;
     for (const layer of level.layers) {
       for (const op of layer.ops) {
         if (op.kind !== 'diamond' || op.shade === undefined || op.x !== floor.x || op.y !== floor.y) continue;
         const mean = (op.shade[0] + op.shade[1] + op.shade[2] + op.shade[3]) / 4;
-        return blend(tintOf(floor), op.color, op.alpha * mean);
+        look = blend(look, op.color, op.alpha * mean);
       }
     }
   }
-  return tintOf(floor);
+  return look;
 }
 /** How warm a colour is: its red over its blue. */
 const warmthOf = (c: Rgb): number => red(c) - blue(c);
