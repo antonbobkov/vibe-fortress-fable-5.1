@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look fixes 4: the glyph map's edge, the corner caps, bandages, mock-ups</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1500px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 920px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .card figure { margin: 8px 0 0; }
+  .card figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .card img.px { image-rendering: pixelated; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  .strip figure { margin: 0; }
+  .strip img { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; border: 1px solid var(--rule); }
+  .strip figcaption { font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) { .grid, .strip { grid-template-columns: 1fr; } }
+</style>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-17 · T-1302, T-1303, T-1307</div>
+<h1>Look fixes, part 4: the glyph map's edge, the corner caps, bandages</h1>
+<p class="lede">Three small look findings: glyph mode at 1920 × 1080 leaves a black strip east of the map (play-test 20), a panel's <code>[x]</code> close cap stands right under the stock bar's <code>[s]</code> cap in graphics mode (T-1280's mock-ups), and bandages on a stockpile read as grey pipes (play-test 21). Each has Now and its options, every picture drawn by the game. Each option was judged on readability first, then on how it fits what is there, then on cost. The pick is marked on its card.</p>
+<p class="meta">How: master 5c62b1533 (the T-1294..T-1299 merge changes none of these pictures). Each whole screen is drawn by the game at 1920 × 1080 (Interface size Auto, 16 px cells, Reduced motion on); each option's source is patched as Vite loads it. The mock-up code is on branch <code>t-look-4-mockups</code> (<code>test/mockups/t-look-4/</code>, not for master). Scenes: a new fortress on the default embark (a 96 × 96 map) at noon of its first day, on the surface and five levels down; play-test 16's Silverstair save (Year 4, spring, an older 48 × 48 map) played on to 1 pm. The pictures are crops of the whole screens; click one to open it.</p>
+</div>
+
+<h2>Picks at a glance</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Finding</th><th>Pick</th><th>What it does</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>1 · Glyph mode leaves the right 384 px black (T-1302)</td><td><b>D</b></td><td>The cells beyond the map's east and south edges are the world's edge: a <code>│</code> / <code>─</code> rule in the panel border's colour along the map, a dim <code>░</code> hatch beyond it. The camera is unchanged.</td><td>S: the void branch of the compositor's map loop; one palette colour</td></tr>
+<tr><td>2 · The <code>[s]</code> and <code>[x]</code> caps stack in the corner (T-1303)</td><td><b>A</b></td><td>While a panel lies over the map, the stock bar's <code>[s]</code> ends a cell left of the panel's <code>[x]</code>: the two side by side, a row apart. No other cell moves.</td><td>S: the key's column in <code>stock-bar.ts</code></td></tr>
+<tr><td>3 · Bandages read as grey pipes (T-1307)</td><td><b>B</b></td><td>A bandage is a ribbon of linen folded in three layers, each short of the one under it, the folds' edges pale: soft folded cloth, no tube and no hook.</td><td>S: one drawing in <code>items-goods.ts</code></td></tr>
+</tbody></table></div>
+<!-- ================================================================== -->
+<h2><span class="num">1</span>T-1302 · Glyph mode leaves the right 384 px black with no panel open</h2>
+<div class="prose">
+<p>Every new local map is 96 tiles wide, and at 1920 × 1080 the glyph map view with no panel open is 120 cells. The camera never shows outside the map, so a map narrower than the view stands against the view's west edge and the 24 columns east of it are the void, drawn black: it reads as a gap, not as the end of the world. Graphics mode is not touched (its map is a diamond in its own dark).</p>
+<p class="meta">Crops: the right half of the screen (960 × 760, 1:1) on the default embark, surface and five levels down; Silverstair (48 × 48, so the void is east and south) the whole screen at half size.</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">The 24 columns east of the map black, the same black as the screen past the status rows.</p>
+    <p class="cost">—</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1302-embark-now.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-embark-now.webp" alt=""></a><figcaption>Surface</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1302-hall-now.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-hall-now.webp" alt=""></a><figcaption>Five levels down</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1302-silver-now.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-silver-now.webp" alt=""></a><figcaption>Silverstair, whole screen ½×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">A · centre the map</div>
+    <p class="what">A map narrower than the view stands in its middle (<code>camX</code> negative), the void split, 12 columns each side.</p>
+    <p class="cost">Cost: moves the camera rules T-1130, T-1204, T-1209, T-1249 and T-1193 settled on narrow maps and the <code>fortress_wide</code> golden; tried on the T-1294..T-1299 branch and taken back. Still two black strips.</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1302-embark-A.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-embark-A.webp" alt=""></a><figcaption>Surface</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">B · a rule at the edge</div>
+    <p class="what">The first column east of the map a <code>│</code> in the panel border's colour; the rest black.</p>
+    <p class="cost">Cost: S. The edge is plain, but the black beyond still looks like an empty sidebar.</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1302-embark-B.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-embark-B.webp" alt=""></a><figcaption>Surface</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1302-hall-B.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-hall-B.webp" alt=""></a><figcaption>Five levels down</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">C · a hatch beyond</div>
+    <p class="what">Every cell east of the map a dim <code>░</code>: a texture that is plainly not ground.</p>
+    <p class="cost">Cost: S. Five levels down, the undiscovered rock (near black) meets the hatch with no line between them.</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1302-embark-C.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-embark-C.webp" alt=""></a><figcaption>Surface</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1302-hall-C.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-hall-C.webp" alt=""></a><figcaption>Five levels down</figcaption></figure>
+    </div>
+  </div>
+  <div class="card pick">
+    <div class="label">D · the rule and the hatch<span class="tag">pick</span></div>
+    <p class="what">B and C: the rule along the map's edge, the hatch beyond it. On a map narrower and shorter than the view the rule runs along the south edge too and meets at the corner (in the build; the mock-up draws the east side).</p>
+    <p class="cost">Cost: S, and one palette colour for the hatch.</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1302-embark-D.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-embark-D.webp" alt=""></a><figcaption>Surface</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1302-hall-D.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-hall-D.webp" alt=""></a><figcaption>Five levels down</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1302-silver-D.webp"><img class="px" src="2026-12-17-look-fixes-4/t1302-silver-D.webp" alt=""></a><figcaption>Silverstair, whole screen ½×</figcaption></figure>
+    </div>
+  </div>
+</div>
+<div class="callout"><p><b>Pick: D.</b> Readability: the rule says where the map ends on grass and on undiscovered rock alike, and the hatch says that what lies beyond is nothing, where B leaves a black panel-sized hole and C loses the edge underground. Fit: the rule is the border colour every panel frame uses; the hatch is dimmer than any ground. Cost: no camera rule moves, so none of the narrow-map tasks or the layout goldens move; A was dropped for that, and it still leaves the void, only split.</p></div>
+<!-- ================================================================== -->
+<h2><span class="num">2</span>T-1303 · A panel's <code>[s]</code> and <code>[x]</code> caps stack in the corner</h2>
+<div class="prose">
+<p>In graphics mode a panel short enough lies over the map under the stock bar, its right edge at the screen's. The stock bar ends with its <code>[s]</code> key at the same columns as the panel's <code>[x]</code> on the row under it, so the two caps stand one on the other and read as one block. Glyph mode sets the panel beside the map, so the bar ends at the panel's edge and nothing stacks.</p>
+<p class="meta">Crops: the top right corner (760 × 220 at 1.25×), Silverstair at zoom 2 with Units and with Stocks open; glyph mode with Units open for comparison.</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">The <code>[s]</code> cap right over the <code>[x]</code> cap.</p>
+    <p class="cost">—</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1303-units-now.webp"><img class="px" src="2026-12-17-look-fixes-4/t1303-units-now.webp" alt=""></a><figcaption>Units</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1303-stocks-now.webp"><img class="px" src="2026-12-17-look-fixes-4/t1303-stocks-now.webp" alt=""></a><figcaption>Stocks</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1303-glyphs-now.webp"><img class="px" src="2026-12-17-look-fixes-4/t1303-glyphs-now.webp" alt=""></a><figcaption>Glyph mode (unchanged in every option)</figcaption></figure>
+    </div>
+  </div>
+  <div class="card pick">
+    <div class="label">A · side by side<span class="tag">pick</span></div>
+    <p class="what">While a panel lies over the map, the <code>[s]</code> cap ends a cell left of the panel's <code>[x]</code>: the two side by side in the corner, a row apart, never in the same columns.</p>
+    <p class="cost">Cost: S. Only the cap's three cells move; the bar, its hit region and the panel stay.</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1303-units-A.webp"><img class="px" src="2026-12-17-look-fixes-4/t1303-units-A.webp" alt=""></a><figcaption>Units</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1303-stocks-A.webp"><img class="px" src="2026-12-17-look-fixes-4/t1303-stocks-A.webp" alt=""></a><figcaption>Stocks</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">B · left of the panel</div>
+    <p class="what">While a panel lies over the map, the <code>[s]</code> cap stands left of the panel's left edge, where the bar ends in glyph mode.</p>
+    <p class="cost">Cost: S. The key lands in the middle of the bar, far from the corner where the eye looks for it, and leaves the entries less room.</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1303-units-B.webp"><img class="px" src="2026-12-17-look-fixes-4/t1303-units-B.webp" alt=""></a><figcaption>Units</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1303-stocks-B.webp"><img class="px" src="2026-12-17-look-fixes-4/t1303-stocks-B.webp" alt=""></a><figcaption>Stocks</figcaption></figure>
+    </div>
+  </div>
+</div>
+<div class="callout"><p><b>Pick: A.</b> Readability: two separate caps, each on its own row, where the eye finds keys. Fit: the stock bar keeps its right end over the map; B puts the key mid-bar, where nothing else in the interface keeps a key. Cost: both are the key's column alone; no cell of the panel or the map moves, so every test that reads the panel is unchanged.</p></div>
+<!-- ================================================================== -->
+<h2><span class="num">3</span>T-1307 · Bandages on a stockpile read as grey pipes</h2>
+<div class="prose">
+<p>A bandage was a roll seen end on, its end in dark and light rings, with a flat strip from it: a pipe with a bend, or a hook. On a stockpile its linen is shaded a step darker, so it is grey on grey stone. The options change the drawing only (its material's colour as before).</p>
+<p class="meta">Silverstair's hall, z26, the medical stockpile beside the beds, 1 pm. Crops round the stockpile: zoom 1 at 2.5×, zoom 2 at 1.75×, zoom 3 at 1.25×.</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">A tube standing on its end with a strip bent from it: pipes and hooks.</p>
+    <p class="cost">—</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1307-z1-now.webp"><img class="px" src="2026-12-17-look-fixes-4/t1307-z1-now.webp" alt=""></a><figcaption>Zoom 1</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1307-z2-now.webp"><img class="px" src="2026-12-17-look-fixes-4/t1307-z2-now.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1307-z3-now.webp"><img class="px" src="2026-12-17-look-fixes-4/t1307-z3-now.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">A · a rolled bandage</div>
+    <p class="what">A fat roll lying on its side, its loose end a thin ribbon unrolled from it in a wave.</p>
+    <p class="cost">Cost: S. At this pitch the roll's end barely shows, so the roll reads as a ball and the ribbon as a handle: a spoon or a tadpole. (Two earlier tries, a roll standing on its end and a roll across the view, read as a frying pan and a flowerpot.)</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1307-z1-A.webp"><img class="px" src="2026-12-17-look-fixes-4/t1307-z1-A.webp" alt=""></a><figcaption>Zoom 1</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1307-z2-A.webp"><img class="px" src="2026-12-17-look-fixes-4/t1307-z2-A.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1307-z3-A.webp"><img class="px" src="2026-12-17-look-fixes-4/t1307-z3-A.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+    </div>
+  </div>
+  <div class="card pick">
+    <div class="label">B · a folded strip<span class="tag">pick</span></div>
+    <p class="what">A ribbon of linen folded back and forth in three layers, each a little short of the one under it; the folds' edges pale and the faces a step darker, so the layers stand apart.</p>
+    <p class="cost">Cost: S, one drawing.</p>
+    <div class="pair">
+      <figure><a href="2026-12-17-look-fixes-4/t1307-z1-B.webp"><img class="px" src="2026-12-17-look-fixes-4/t1307-z1-B.webp" alt=""></a><figcaption>Zoom 1</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1307-z2-B.webp"><img class="px" src="2026-12-17-look-fixes-4/t1307-z2-B.webp" alt=""></a><figcaption>Zoom 2</figcaption></figure>
+      <figure><a href="2026-12-17-look-fixes-4/t1307-z3-B.webp"><img class="px" src="2026-12-17-look-fixes-4/t1307-z3-B.webp" alt=""></a><figcaption>Zoom 3</figcaption></figure>
+    </div>
+  </div>
+</div>
+<div class="callout"><p><b>Pick: B.</b> Readability: soft folded linen with no tube and no bend, so nothing in it reads as a pipe or a hook; it reads as cloth at zoom 2 and 3 and as a small pale pad at zoom 1. A's roll is too small at this pitch to show its turns. C (keep it) leaves the play-test's finding. Fit: the same lit boxes as the other goods; cost one drawing.</p></div>
+
+</main>
+</body>
+</html>

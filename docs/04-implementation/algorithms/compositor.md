@@ -10,7 +10,7 @@ frame(now):
 compose():
   layout = computeLayout(canvasCols, canvasRows, sidebarOpen)     // map rect, sidebar rect, log rect, status rect
   for row in 0..map.rows-1: for col in 0..map.cols-1:
-    x = camX + col; y = camY + row; z = camZ; if out of map: cells[...] = { ' ', black, black }; continue
+    x = camX + col; y = camY + row; z = camZ; if out of map: cells[...] = x < 0 or y < 0 ? { ' ', black, black } : x == map.w and y < map.h ? { '│', panel_border, black } : y == map.h and x < map.w ? { '─', panel_border, black } : x == map.w and y == map.h ? { '┘', panel_border, black } : { '░', world_edge, black } (23 § Viewport and camera, the world's edge); continue
     cells[row][col] = composeMapCell(idx(x,y,z), x, y, z)
   ui.drawPanels(cells, layout)     // sidebar, log strip, status bar as text cells
   drawCursor(cells)

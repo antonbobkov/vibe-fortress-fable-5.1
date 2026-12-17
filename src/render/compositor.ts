@@ -179,6 +179,11 @@ export class Compositor {
   private readonly noMaterial: Rgb;
   private readonly undiscovered: Rgb;
   private readonly black: Rgb;
+  /** The world's edge beyond the map (§ Viewport and camera): its rule's colour and its hatch's. */
+  private readonly edgeRule: Rgb;
+  private readonly edgeHatch: Rgb;
+  /** The edge's glyphs: the rules along the map's east and south edges, their corner, the hatch. */
+  private readonly edgeGlyphs: { readonly east: number; readonly south: number; readonly corner: number; readonly hatch: number };
   /** The map cursor's background, the world map's cursor colour (23 § Compositor step 10). */
   private readonly cursorBg: Rgb;
   /** Where the last frame drew the map cursor, in cells; null when it drew none. */
@@ -250,6 +255,8 @@ export class Compositor {
     this.materialColors[0] = this.noMaterial;
     this.undiscovered = palette.color('undiscovered');
     this.black = palette.color('black');
+    this.edgeRule = palette.color('panel_border');
+    this.edgeHatch = palette.color('world_edge');
     this.cursorBg = palette.color(WORLD_CURSOR_COLOR);
     this.skyDay = palette.color('sky_day');
     this.skyNight = palette.color('sky_night');
@@ -275,6 +282,7 @@ export class Compositor {
       return at < 0 ? chars.indexOf('?') : at;
     };
     this.glyphOf = indexOf;
+    this.edgeGlyphs = { east: indexOf('│'), south: indexOf('─'), corner: indexOf('┘'), hatch: indexOf('░') };
     const species = options.registry.table<SpeciesRow>('creatures');
     for (const id of species.ids()) {
       const row = species.byId(id) as SpeciesRow;
@@ -373,7 +381,7 @@ export class Compositor {
       for (let col = 0; col < rect.cols; col += 1) {
         const x = ui.camX + col;
         if (!map.inBounds(x, y, ui.z)) {
-          cells.set(rect.col + col, rect.row + row, GLYPH_NONE, this.black, this.black);
+          this.edgeCell(cells, rect.col + col, rect.row + row, x, y, map.w, map.h);
           continue;
         }
         const cell = this.composeMapCell(readers, map.index(x, y, ui.z), x, y, ui.z, daylight);
@@ -382,6 +390,22 @@ export class Compositor {
     }
     this.drawCursor(cells, ui, rect.cols, rect.rows);
     return cells;
+  }
+
+  /**
+   * A cell of the map view beyond the map (§ Viewport and camera): east and south of it, where a map
+   * narrower or shorter than the view leaves room, the world's edge, a rule along the map's side
+   * and a dim hatch past it; north and west of it (the row under the stock bar) the void, black.
+   */
+  private edgeCell(cells: CellBuffer, col: number, row: number, x: number, y: number, w: number, h: number): void {
+    if (x < 0 || y < 0) {
+      cells.set(col, row, GLYPH_NONE, this.black, this.black);
+      return;
+    }
+    const g = this.edgeGlyphs;
+    const rule = x === w ? (y < h ? g.east : y === h ? g.corner : -1) : y === h && x < w ? g.south : -1;
+    if (rule >= 0) cells.set(col, row, rule, this.edgeRule, this.black);
+    else cells.set(col, row, g.hatch, this.edgeHatch, this.black);
   }
 
   /** `composeMapCell(i, x, y, z)`. */

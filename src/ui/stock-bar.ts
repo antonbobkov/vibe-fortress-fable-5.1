@@ -86,9 +86,11 @@ function entryCols(s: Surface, entry: StockEntry, form: Form): number {
 /**
  * Draws the bar over the map view's top row: the entries left to right in the widest form that
  * holds them all (a too narrow bar keeps those that fit in the narrowest), then the Stocks key at the
- * right end. Each entry's tooltip says its count in words; the whole bar opens Stocks.
+ * right end. Each entry's tooltip says its count in words; the whole bar opens Stocks. `besideCap`:
+ * the close key of a panel laid over the map under the bar (graphics mode); the Stocks key then ends
+ * a cell left of it, so the two keys stand side by side and never one over the other.
  */
-export function drawStockBar(s: Surface, map: Rect, entries: readonly StockEntry[], strings: Strings, open: () => void): void {
+export function drawStockBar(s: Surface, map: Rect, entries: readonly StockEntry[], strings: Strings, open: () => void, besideCap: Rect | null = null): void {
   const bar = stockBarRect(map);
   if (bar === null) return;
   const t = s.theme;
@@ -97,8 +99,9 @@ export function drawStockBar(s: Surface, map: Rect, entries: readonly StockEntry
   s.mark({ kind: 'cover', rect: bar });
   const key = strings.get('ui.stock_bar.open');
   const keyCols = Array.from(s.keyNames?.(key) ?? key).length;
+  const keyAt = Math.min(bar.col + bar.cols - 1 - keyCols, besideCap === null ? Infinity : besideCap.col - 1 - keyCols);
   // The entries end a cell clear of the key.
-  const room = bar.cols - 1 - keyCols - 2;
+  const room = keyAt - bar.col - 2;
   const forms = formsOf(s);
   const need = (form: Form): number => entries.reduce((sum, entry, k) => sum + entryCols(s, entry, form) + (k > 0 ? GAP : 0), 0);
   const form = forms.find((f) => need(f) <= room) ?? (forms[forms.length - 1] as Form);
@@ -117,6 +120,6 @@ export function drawStockBar(s: Surface, map: Rect, entries: readonly StockEntry
     s.tooltip({ col: from, row: bar.row, cols: width, rows: 1 }, strings.get(`ui.stock_bar.tip.${entry.key}`, { n: entry.n }));
     col += GAP;
   }
-  label(s, bar.col + bar.cols - 1 - keyCols, bar.row, key, { bg: t.panelBg });
+  label(s, keyAt, bar.row, key, { bg: t.panelBg });
   s.hit(bar, open);
 }

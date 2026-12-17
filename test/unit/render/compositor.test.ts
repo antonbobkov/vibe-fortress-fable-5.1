@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { STATUS_ROWS, SIDEBAR_COLS } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import { LOG_ROWS, PLANT_SHADE_DARK, PLANT_SHADE_LIGHT } from '@render/constants';
+import { glyphChars } from '@render/atlas';
 import { Compositor } from '@render/compositor';
 import { blend, brighten, Palette } from '@render/palette';
 import { GLYPH_WATER_HIGH } from '@render/environment';
@@ -173,7 +174,7 @@ describe('T-M0-13 compositor: step 2, looking down through open tiles', () => {
 });
 
 describe('T-M0-13 compositor: the viewport', () => {
-  it('fills cells outside the map with black and leaves the log and status rows blank', () => {
+  it('draws the world\'s edge beyond the map\'s east and south edges, the void north and west of it black, and leaves the log and status rows blank', () => {
     const fixture = buildTerrainFixture();
     const palette = new Palette(fixture.registry);
     const compositor = new Compositor({ registry: fixture.registry, palette });
@@ -184,11 +185,23 @@ describe('T-M0-13 compositor: the viewport', () => {
       ROWS,
     );
     const black = palette.color('black');
-    // (4 + 4, 4 + 0) is off the east edge of an 8-wide map.
-    expect(cells.get(4, 0)).toEqual({ glyph: GLYPH_NONE, fg: black, bg: black });
+    const chars = glyphChars(fixture.registry);
+    const edge = (ch: string, fg: string): Cell => ({ glyph: chars.indexOf(ch), fg: palette.color(fg), bg: black });
+    // (4 + 4, 4 + 0) is the first column off the east edge of an 8-wide map: a rule; past it the hatch.
+    expect(cells.get(4, 0)).toEqual(edge('│', 'panel_border'));
+    expect(cells.get(5, 0)).toEqual(edge('░', 'world_edge'));
+    // (4 + 0, 4 + 4) is the first row off its south edge: a rule, meeting the east one at a corner.
+    expect(cells.get(0, 4)).toEqual(edge('─', 'panel_border'));
+    expect(cells.get(4, 4)).toEqual(edge('┘', 'panel_border'));
+    expect(cells.get(5, 5)).toEqual(edge('░', 'world_edge'));
     for (let row = FIXTURE_H; row < ROWS; row += 1) {
       expect(cells.get(0, row)).toEqual({ glyph: GLYPH_NONE, fg: black, bg: black });
     }
+    // North and west of the map (the row under the stock bar) the void stays black.
+    const north = compositor.compose(fixture.world.readers, { camX: -2, camY: -1, z: FIXTURE_Z, sidebarOpen: false, cursor: null }, COLS, ROWS);
+    expect(north.get(0, 0)).toEqual({ glyph: GLYPH_NONE, fg: black, bg: black });
+    expect(north.get(4, 0)).toEqual({ glyph: GLYPH_NONE, fg: black, bg: black });
+    expect(north.get(0, 3)).toEqual({ glyph: GLYPH_NONE, fg: black, bg: black });
   });
 
   it('gives the map rectangle less width when the sidebar is open', () => {

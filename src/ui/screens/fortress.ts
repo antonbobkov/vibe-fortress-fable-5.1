@@ -964,6 +964,8 @@ export class FortressScreen implements Screen {
    * never moves under an open panel (24 § Fortress screen layout).
    */
   private placed: { readonly key: string; readonly over: boolean } | null = null;
+  /** The open panel's `[x]` close key's cells this frame, null when no panel draws one. */
+  private closeCap: Rect | null = null;
 
   /** The marks the last draw put on the map, in the order they were painted. */
   private marks: readonly MapMark[] = [];
@@ -993,6 +995,7 @@ export class FortressScreen implements Screen {
     ];
     const grid = this.host.readers.map;
     paintMapMarkCells({ surface, map: layout.map, camX: this.ui.camX, camY: this.ui.camY, z: this.ui.z, grid }, this.marks);
+    this.closeCap = null;
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
     else { this.cut = null; this.placed = null; }
     // Reduced motion: no flash; the alert line's own `!` and colour mark it (24 § Accessibility and comfort).
@@ -1002,7 +1005,9 @@ export class FortressScreen implements Screen {
     // for the boxes: the minimap, the gauge and the camera bar wait until it closes (24 › The minimap and the level gauge).
     const boxes = surface.mode === 'graphics' && !(layout.sidebar !== null && surface.cols < MIN_VIEW_COLS);
     // The stock bar across the map view's top row; the boxes over the map lay out under it.
-    drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings), this.strings, () => this.openPanel('stocks'));
+    // A panel laid over the map has its `[x]` on the row under the bar's right end: the bar's `[s]` stands beside it.
+    const besideCap = layout.over === true ? this.closeCap : null;
+    drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings), this.strings, () => this.openPanel('stocks'), besideCap);
     const under = underStockBar(layout.map);
     const area = this.boxesArea(layout);
     this.minimap.draw(surface, area.under, boxes ? this.minimapFrame() : null);
@@ -1201,6 +1206,7 @@ export class FortressScreen implements Screen {
     const closeAt = inner.col + inner.cols - key.length - 1;
     label(surface, closeAt, inner.row, key, { relabel: false });
     const closeCells = { col: closeAt, row: inner.row, cols: key.length, rows: 1 };
+    this.closeCap = closeCells;
     surface.tooltip(closeCells, this.strings.get('ui.panel.close_tip'));
     surface.hit(closeCells, () => this.openPanel(null));
     // What a panel draws past the sidebar's last row is cut: the status rows repaint its words, so its marks and clicks go too.

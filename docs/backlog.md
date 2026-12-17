@@ -13,9 +13,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
 | T-1279 | [Higher ground lies over the surface as a murky dark veil](work/T-1279-hill-ghost-murky-veil.md) | [play-test 21](../reports/audits/2026-12-16-playtest-21.md) | — | open |
-| T-1303 | [A panel's `[s]` stocks cap and its `[x]` close cap stack into the corner](work/T-1303-panel-corner-caps-side-by-side.md) | [src](archive/tasks/T-1280-panel-text-rows-touch.md) | — | open |
-| T-1307 | [Bandages on a stockpile read as grey pipes](work/T-1307-bandages-read-as-pipes.md) | [src](archive/tasks/T-1281-brambles-read-as-spiders.md) | — | open |
-| T-1302 | [Glyph mode at 1920 × 1080 leaves the right 384 px black with no panel open](work/T-1302-glyph-narrow-map-black-strip.md) | [src](archive/tasks/T-1294-shelter-in-archers-line-of-fire.md) | — | open |
 | T-1308 | [A dwarf hurt in the raiders' line of fire lies there until the shooting stops](work/T-1308-wounded-left-in-line-of-fire.md) | [src](archive/tasks/T-1294-shelter-in-archers-line-of-fire.md) | — | open |
 | T-1309 | [The release build's cold atlas build runs over its 1,500 ms budget on Measure](work/T-1309-atlas-cold-build-over-budget.md) | [src](archive/tasks/T-1287-magma-reads-as-wallpaper.md) | — | open |
 

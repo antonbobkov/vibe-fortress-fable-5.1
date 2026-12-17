@@ -118,3 +118,29 @@ describe('T-1285 a bar shines whatever its metal', () => {
     });
   }
 });
+
+describe('T-1307 a bandage is folded linen, not a pipe', () => {
+  for (const key of ['item:bandage', 'item-cat:medical']) {
+    it(`draws ${key} lying folded: no upright tube (no straight sides standing three rows or more)`, () => {
+      const px = solid(frameOf(key, 'idle'));
+      const ys = [...new Set(px.map(([, y]) => y))].sort((a, b) => a - b);
+      const edges = ys.map((y) => {
+        const xs = px.filter(([, py]) => py === y).map(([x]) => x);
+        return [Math.min(...xs), Math.max(...xs)] as const;
+      });
+      // A tube standing on its end has both sides straight up for its height; folded layers lying on the floor slant.
+      let run = 1;
+      let longest = 1;
+      for (let k = 1; k < edges.length; k += 1) {
+        const [l0, r0] = edges[k - 1] as readonly [number, number];
+        const [l1, r1] = edges[k] as readonly [number, number];
+        run = l0 === l1 && r0 === r1 ? run + 1 : 1;
+        longest = Math.max(longest, run);
+      }
+      expect(longest).toBeLessThan(3);
+      // Lying: no taller than it is wide.
+      const xs = px.map(([x]) => x);
+      expect(ys.length).toBeLessThanOrEqual(Math.max(...xs) - Math.min(...xs) + 1);
+    });
+  }
+});

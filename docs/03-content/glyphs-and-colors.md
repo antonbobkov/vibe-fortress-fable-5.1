@@ -88,6 +88,7 @@ Hex values for the light-on-dark default. The colorblind palette replaces every 
 | `abyss` | #000000 | |
 | `panel_bg` | #101418 | |
 | `panel_border` | #556677 | |
+| `world_edge` | #1C2228 | |
 | `text` | #E0E0E0 | |
 | `text_dim` | #808080 | |
 | `text_key` | #FFFF55 | #FFFF55 |
