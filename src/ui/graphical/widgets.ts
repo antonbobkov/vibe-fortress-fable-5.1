@@ -11,6 +11,7 @@ import type { Ctx2D } from '@platform/canvas';
 import type { CellBuffer, Rect } from '@render/cellbuffer';
 import { blend, type Rgb } from '@render/palette';
 import { hash01, Raster } from '@render/sprites/raster';
+import { GUI_KEYCAP_INSET_PX } from '../constants';
 import type { BarTone, CardTone, IconLayer, UiMark } from '../ui-marks';
 import { drawBodyOutline } from './body-outline';
 import { drawPortrait, portraitDrawsPicture } from './portraits';
@@ -280,16 +281,20 @@ function drawRow(scene: MarkScene, r: Rect, selected: boolean, marked: boolean, 
   }
 }
 
-/** A key cap: a dark plate with an iron rim over its cells; `dy` px lower on a pressed button. */
+/**
+ * A key cap: a dark plate with an iron rim over its cells, `GUI_KEYCAP_INSET_PX` inside its row at the
+ * top and the bottom (the lettering leaves that much air), so a cap never touches the row above or
+ * below; `dy` px lower on a pressed button.
+ */
 function drawKeycap(scene: MarkScene, r: Rect, dy: number): void {
   const { pen, theme: t, unit, cell } = scene;
   const p = pxRect(scene, r);
-  // The glyphs fill their cells, so the cap takes the whole row; its sides are the brackets' cells.
+  // Its sides are the brackets' cells.
   const dx = Math.max(1, Math.floor(cell / 4));
   const x = p.x + dx;
   const w = p.w - 2 * dx;
-  const y = p.y + dy;
-  const h = p.h - dy;
+  const y = p.y + dy + GUI_KEYCAP_INSET_PX;
+  const h = p.h - dy - 2 * GUI_KEYCAP_INSET_PX;
   pen.fill(x, y, w, h, t.iron);
   pen.fill(x + unit, y + unit, w - 2 * unit, h - 2 * unit, t.trough);
   pen.fill(x + unit, y + unit, w - 2 * unit, unit, blend(t.trough, t.ironLight, 0.25));
@@ -519,7 +524,8 @@ function drawPanel(scene: MarkScene, r: Rect): void {
   pen.fill(fx, fy, unit, fh, blend(t.iron, t.ironLight, 0.5));
   for (const [cx, cy] of [[fx, fy], [fx + fw - 1, fy], [fx, fy + fh - 1], [fx + fw - 1, fy + fh - 1]] as const) rivet(scene, cx, cy);
   openWordsOnEdges(scene, r);
-  // The title on a brass-edged plate: the run of text on the top edge.
+  // The title on a brass-edged plate: the run of text on the top edge, the plate a unit taller than
+  // its row above and below, so the letters stand inside its rim.
   let first = -1;
   let last = -1;
   for (let k = 1; k < r.cols - 1; k += 1) {
@@ -531,9 +537,11 @@ function drawPanel(scene: MarkScene, r: Rect): void {
   if (first < 0) return;
   const x0 = p.x + first * cell - Math.floor(cell / 2);
   const w = (last - first + 1) * cell + cell;
-  pen.fill(x0, p.y, w, cell, t.brassDark);
-  pen.fill(x0 + unit, p.y + unit, w - 2 * unit, cell - 2 * unit, t.stoneDark);
-  pen.fill(x0 + unit, p.y + unit, w - 2 * unit, unit, blend(t.stoneDark, t.brass, 0.4));
+  const y0 = p.y - unit;
+  const h = cell + 2 * unit;
+  pen.fill(x0, y0, w, h, t.brassDark);
+  pen.fill(x0 + unit, y0 + unit, w - 2 * unit, h - 2 * unit, t.stoneDark);
+  pen.fill(x0 + unit, y0 + unit, w - 2 * unit, unit, blend(t.stoneDark, t.brass, 0.4));
 }
 
 /**

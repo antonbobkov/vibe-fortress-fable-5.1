@@ -9,7 +9,7 @@
 
 import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
-import { GlyphAtlas, type GlyphMask } from '@render/atlas';
+import { GlyphAtlas, type GlyphMask, letterRows } from '@render/atlas';
 import { CellBuffer } from '@render/cellbuffer';
 import { Palette } from '@render/palette';
 import { SHIFT_SIGN_ROWS } from '@render/sprites/art/ui-icons';
@@ -53,11 +53,13 @@ function count(canvas: RasterCanvas, x0: number, x1: number, c: number): number 
   return n;
 }
 
-/** The lit pixels of a glyph drawn at a cell size, as the font's mask scaled. */
+/** The lit pixels of a glyph drawn at a cell size, as the font's mask scaled into the interface's lettering rows (T-1280). */
 function glyphPixels(ch: string, cell: number): number {
   const mask = masks.get(ch) as GlyphMask;
-  const on = Array.from(mask).filter((v) => v > 0).length;
-  return on * (cell / 8) ** 2;
+  const rows = letterRows(cell, true);
+  let n = 0;
+  for (let k = 0; k < mask.length; k += 1) if ((mask[k] as number) > 0) n += (cell / 8) * (rows[Math.floor(k / 8)]?.height ?? 0);
+  return n;
 }
 
 describe('T-1102 a Shift key cap draws the Shift sign', () => {

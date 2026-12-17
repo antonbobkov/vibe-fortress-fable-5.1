@@ -14,11 +14,13 @@
  * - **What it does.** A tile's light is part of its lighting ({@link litSteps}, {@link warmth}):
  *   outdoors at night it lifts the night's steps ({@link ISO_FIRE_LIGHT_NIGHT_LIFT}); and every
  *   picture the tile's lighting dims is warmed by it (`Palette.lit`), by day outdoors only a share
- *   of it. The underground is never darkened, lit or not (T-1183's owner decision: option A).
+ *   of it. The underground is never darkened, lit or not (T-1183's owner decision: option A). A
+ *   floor is not warmed tile by tile: its light is blended across it from its corners
+ *   ({@link floorCorners}) and laid over it in the fire's colour, so the pool falls off smoothly.
  * - **The cache.** The light is worked out again only when what it hangs on may have changed: a
  *   building built, changed or removed, a floodgate or bridge moved, a tile a flood reached changed,
  *   a fire started, spread or gone out, a candle brought or burnt out (a job done, a day passed);
- *   the chunks whose tiles' light moved are marked for their level's layers to be built again
+ *   the chunks whose tiles' light moved, and those beside such a tile, are marked for their level's layers to be built again
  *   (`LayerCache.markRedraw`). A still frame costs nothing.
  */
 
@@ -34,6 +36,7 @@ import {
   ISO_FIRE_LIGHT_PARTS,
   ISO_FIRE_LIGHT_WALL,
 } from '../constants';
+import { type Turn, worldDelta } from './projection';
 
 /** The parts of 14's reader the light reads. */
 interface BuildingsLike {
@@ -384,12 +387,22 @@ export class FireLight {
       const marked = new Set<number>();
       for (let k = 0; k < plane; k += 1) {
         if ((a?.[k] ?? 0) === (b?.[k] ?? 0)) continue;
-        const cx = Math.floor((k % map.w) / CHUNK_SIZE);
-        const cy = Math.floor(Math.floor(k / map.w) / CHUNK_SIZE);
-        const c = cy * marks.cols + cx;
-        if (marked.has(c)) continue;
-        marked.add(c);
-        marks.markRedraw(cx, cy, z);
+        // Its chunk's, and those of the tiles beside it, whose floors' corners blend its light.
+        const x = k % map.w;
+        const y = Math.floor(k / map.w);
+        for (let dy = -1; dy <= 1; dy += 1) {
+          for (let dx = -1; dx <= 1; dx += 1) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h) continue;
+            const cx = Math.floor(nx / CHUNK_SIZE);
+            const cy = Math.floor(ny / CHUNK_SIZE);
+            const c = cy * marks.cols + cx;
+            if (marked.has(c)) continue;
+            marked.add(c);
+            marks.markRedraw(cx, cy, z);
+          }
+        }
       }
     }
     this.levels = next;
@@ -402,4 +415,83 @@ export class FireLight {
     const z = Math.floor(i / plane);
     return parts.get(z)?.[i - z * plane] ?? 0;
   }
+
+  /**
+   * The fire light at a floor tile's four corners under a turn (top, right, bottom, left as drawn),
+   * in parts, into `out`: at each the mean of the light of the four tiles round it, leaving out walls
+   * and the map's edge ({@link floorCorners}). False, with `out` untouched, when no tile round it is
+   * lit.
+   */
+  corners(map: MapLike, x: number, y: number, z: number, turn: Turn, out: number[]): boolean {
+    const level = this.levels.parts.get(z);
+    if (level === undefined) return false;
+    return floorCorners(map, level, x, y, z, turn, out);
+  }
+}
+
+/** The parts of the map {@link floorCorners} reads. */
+export interface MapLike {
+  readonly w: number;
+  readonly h: number;
+  kindAt(i: TileIndex): TileKind;
+}
+
+/**
+ * A floor tile's fire light at its four corners under a turn (top, right, bottom, left as drawn), in
+ * parts, into `out`, from its level's light (`level`, a part per tile, `y * w + x`): at each corner
+ * the mean of the four tiles round it, a wall's (its faces' light) and the map's edge left out, so
+ * the light runs smoothly over a floor and its edge stays as bright as the floor beside it. False,
+ * with `out` untouched, when no tile round it is lit.
+ */
+export function floorCorners(map: MapLike, level: Uint8Array, x: number, y: number, z: number, turn: Turn, out: number[]): boolean {
+  // The light of the 3 × 3 view tiles round it (−1 … +1 along u and v), a wall's or one off the map as −1.
+  const steps = RING_STEPS[turn] as Int8Array;
+  let any = false;
+  for (let k = 0; k < 9; k += 1) {
+    const nx = x + (steps[k * 2] as number);
+    const ny = y + (steps[k * 2 + 1] as number);
+    let l = -1;
+    if (nx >= 0 && ny >= 0 && nx < map.w && ny < map.h && map.kindAt((z * map.h + ny) * map.w + nx) !== TileKind.Wall) {
+      l = level[ny * map.w + nx] as number;
+      if (l > 0) any = true;
+    }
+    ring[k] = l;
+  }
+  if (!any) return false;
+  out[0] = cornerOfRing(0, 0);
+  out[1] = cornerOfRing(1, 0);
+  out[2] = cornerOfRing(1, 1);
+  out[3] = cornerOfRing(0, 1);
+  return true;
+}
+
+/** The light of the 3 × 3 view tiles round the floor {@link floorCorners} reads, −1 for none (u along, then v). */
+const ring = new Float64Array(9);
+
+/** By turn, the world steps to the 3 × 3 view tiles round a tile (−1 … +1 along u, then v), x and y each. */
+const RING_STEPS: readonly Int8Array[] = ([0, 1, 2, 3] as const).map((turn) => {
+  const out = new Int8Array(18);
+  for (let b = 0; b < 3; b += 1) {
+    for (let a = 0; a < 3; a += 1) {
+      const d = worldDelta(a - 1, b - 1, turn);
+      out[(b * 3 + a) * 2] = d.dx;
+      out[(b * 3 + a) * 2 + 1] = d.dy;
+    }
+  }
+  return out;
+});
+
+/** The corner `(a, b)` (0 or 1 along u and v) of the floor in the ring's middle: the mean of the tiles a − 1 … a, b − 1 … b of it that have light to give. */
+function cornerOfRing(a: number, b: number): number {
+  let sum = 0;
+  let n = 0;
+  for (let q = b; q <= b + 1; q += 1) {
+    for (let p = a; p <= a + 1; p += 1) {
+      const l = ring[q * 3 + p] as number;
+      if (l < 0) continue;
+      sum += l;
+      n += 1;
+    }
+  }
+  return n === 0 ? 0 : sum / n;
 }

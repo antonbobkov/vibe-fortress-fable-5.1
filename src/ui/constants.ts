@@ -405,6 +405,9 @@ export const SITE_LABEL_COLS = 9;
  */
 export const START_SITE_REACH_DIVISOR = 4;
 
+/** How far inside its row a key cap sits at the top and the bottom in graphics mode, px: the lettering's air (24 § Graphical interface › Marks; *unmeasured*). */
+export const GUI_KEYCAP_INSET_PX = 1;
+
 /** How long an alert or danger line shows as a card over the map in graphics mode, seconds (24 § Graphical interface; *unmeasured*). */
 export const GUI_FEED_SECONDS = 8;
 

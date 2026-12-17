@@ -2,7 +2,7 @@
  * T-957: the graphical interface's painter and theme (24 § Graphical interface › Marks; D-256).
  * Each mark kind is drawn on the raster canvas, which draws in Node as the browser's canvas does
  * for the calls the painter makes; a cell with no mark is its glyph, pixel for pixel as the glyph
- * renderer draws it, on stone.
+ * renderer draws it from the atlas's lettering sheets (T-1280), on stone.
  */
 // Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
 import '@app/graphics-kit';
@@ -47,10 +47,10 @@ function paint(s: Surface, marks: readonly UiMark[] = s.marks): RasterCanvas {
   return canvas;
 }
 
-/** The surface drawn by the glyph renderer on a raster canvas. */
+/** The surface drawn by the glyph renderer on a raster canvas, from the atlas's lettering sheets (the interface's words: T-1280). */
 function glyphPaint(s: Surface): RasterCanvas {
   const canvas = new RasterCanvas(s.cols * CELL, s.rows * CELL, masks);
-  new Renderer({ surface: new CanvasSurface(canvas), atlas, palette }).draw(s.cells);
+  new Renderer({ surface: new CanvasSurface(canvas), atlas: atlas.lettering(), palette }).draw(s.cells);
   return canvas;
 }
 
@@ -227,7 +227,7 @@ describe('T-957 the marks on the raster backend', () => {
 });
 
 describe('T-957 a cell with no mark', () => {
-  it('is drawn as its glyph, pixel for pixel as the glyph renderer draws it, on stone', () => {
+  it('is drawn as its glyph, pixel for pixel as the glyph renderer draws it (as lettering), on stone', () => {
     const s = surface(8, 2);
     s.text(1, 0, 'Ab%', theme.bad);
     s.text(1, 1, 'x', theme.text, theme.panelBg);
