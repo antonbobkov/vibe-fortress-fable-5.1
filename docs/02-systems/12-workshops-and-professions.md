@@ -143,14 +143,16 @@ A fortress knows some workshop types and some recipes. It may place only a works
 
 `roll = skill × 5 + rng.int(0, 40)`:
 
-| Roll | Tier | Value multiplier | Notes |
-|---|---|---|---|
-| < 30 | poor | ×0.5 | Furniture gives no room value; weapons −20% damage; armor −20% |
-| 30–54 | common | ×1.0 | |
-| 55–74 | fine | ×1.5 | |
-| 75–89 | superior | ×2.0 | |
-| 90–104 | exceptional | ×3.0 | |
-| ≥ 105 | masterwork | ×5.0 | Crafter gets `made_masterwork` thought; other dwarves get `saw_masterwork` on seeing it; the item is announced |
+| Roll | Tier | Value multiplier | Craft value | Notes |
+|---|---|---|---|---|
+| < 30 | poor | ×0.5 | ×0.5 | Furniture gives no room value; weapons −20% damage; armor −20% |
+| 30–54 | common | ×1.0 | ×1.0 | |
+| 55–74 | fine | ×1.5 | ×2.0 | |
+| 75–89 | superior | ×2.0 | ×3.0 | |
+| 90–104 | exceptional | ×3.0 | ×4.0 | |
+| ≥ 105 | masterwork | ×5.0 | ×6.0 | Crafter gets `made_masterwork` thought; other dwarves get `saw_masterwork` on seeing it; the item is announced |
+
+A craft (an item of a `craft/*` type: a figurine, ring, amulet, mug, totem or crown) takes the Craft value column (`CRAFT_QUALITY_VALUE_PERMILLE`), every other quality-bearing item the Value multiplier column (`QUALITY_VALUE_PERMILLE`). A craft is made to be looked at and sold, so its maker's skill is most of its worth: a fine granite figurine is worth 24 ☼, a masterwork 72 ☼, about a barrel of drink at a caravan; meals, furniture and arms keep the gentler column, so the wealth that brings migrants moves with crafts only.
 
 Level 20 rolls 100–140, so masterworks are common for legends and impossible below level 13. Stone crafts, the craft a fortress has the stuff for, give 24 experience a job, 8 for each of the three crafts it makes ([`workshops-and-recipes.md`](../03-content/workshops-and-recipes.md) § Craftsdwarf): a crafter of average Wits needs about 200 stones from level 5 to 13, so one kept at a craftsdwarf's workshop on a standing stone-crafts order makes the first masterwork late in year 3 ([`balance.md`](../03-content/balance.md) § Wealth curve). Meals use the cook's roll the same way; drinks and bars have no quality. The roll, the tier bounds and the value multipliers are *unmeasured*.
 

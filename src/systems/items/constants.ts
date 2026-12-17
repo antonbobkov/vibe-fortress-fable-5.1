@@ -66,5 +66,14 @@ export const WEIGHT_UNITS_HEAVY = 10;
  */
 export const QUALITY_VALUE_PERMILLE: readonly number[] = Object.freeze([500, 1000, 1500, 2000, 3000, 5000]);
 
+/**
+ * `12-workshops-and-professions.md` § Quality, "Craft value" column, in permille, by quality tier: a
+ * craft's (`CRAFT_CATEGORY`) own value multipliers, steeper than the shared table above.
+ */
+export const CRAFT_QUALITY_VALUE_PERMILLE: readonly number[] = Object.freeze([500, 1000, 2000, 3000, 4000, 6000]);
+
+/** 13 § Value: the category whose types (`craft/*`) take `CRAFT_QUALITY_VALUE_PERMILLE`. */
+export const CRAFT_CATEGORY = 'craft';
+
 /** The radii `findItem` expands through (`algorithms/jobs-and-hauling.md` § Item search). */
 export const FIND_RADII: readonly number[] = Object.freeze([4, 8, 16, 32, FIND_RADIUS_MAX]);

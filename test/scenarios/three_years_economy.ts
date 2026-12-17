@@ -1698,7 +1698,9 @@ export function trade(w: TestWorld, state: FortressState): void {
   if (state.economy.traded.has(key)) return;
   const give = reader.depotItems().filter((id) => {
     const type = types.byIndex(ent.get(id, C.Item)?.type ?? -1);
-    return (type?.category.startsWith('craft/') || type?.id === 'lavish_meal' || type?.id === 'raw_stone' || type?.id === 'log') && reader.valuation(caravan.civ, id) > 0;
+    // T-1333: a sensible player offers no good the people dislike (wood to the Wildwood), which the trade screen marks.
+    return (type?.category.startsWith('craft/') || type?.id === 'lavish_meal' || type?.id === 'raw_stone' || type?.id === 'log') && reader.valuation(caravan.civ, id) > 0 &&
+      !reader.dislikes(caravan.civ, id);
   });
   const budget = give.reduce((s, id) => s + reader.valuation(caravan.civ, id), 0);
   // T-810: the player closes a trade it has nothing to do in ("done trading"), and calls the trader

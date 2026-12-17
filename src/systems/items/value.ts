@@ -5,24 +5,33 @@
  * value(item) = materialValue × type.valueMultiplier × qualityMultiplier × count × ageFactor
  * ```
  *
- * "integer marks, where `qualityMultiplier` is 12's tier table (0.5 … 5.0) and 1.0 for non-quality
- * items". The multiplier is content `Fixed` (thousandths) and the quality factor permille, so the
- * product is exact before the one final truncation to whole marks.
+ * "integer marks, where `qualityMultiplier` is 12's tier table (0.5 … 5.0), a craft's own column
+ * (0.5 … 6.0), and 1.0 for non-quality items". The multiplier is content `Fixed` (thousandths) and the
+ * quality factor permille, so the product is exact before the one final truncation to whole marks.
  */
 
-import { AGED_VALUE_PERCENT, QUALITY_VALUE_PERMILLE, VINTAGE_VALUE_PERCENT, WEIGHT_UNITS_HEAVY, WEIGHT_UNITS_LIGHT, WEIGHT_UNITS_MEDIUM } from './constants';
+import { AGED_VALUE_PERCENT, CRAFT_CATEGORY, CRAFT_QUALITY_VALUE_PERMILLE, QUALITY_VALUE_PERMILLE, VINTAGE_VALUE_PERCENT, WEIGHT_UNITS_HEAVY, WEIGHT_UNITS_LIGHT, WEIGHT_UNITS_MEDIUM } from './constants';
 
-/** 12's value multiplier of a quality tier, in permille; 1000 for an item type that bears no quality. */
-export function qualityPermille(quality: number, qualityBearing: boolean): number {
+/**
+ * 12's value multiplier of a quality tier, in permille: a craft's own column when `craft`, else the
+ * shared one; 1000 for an item type that bears no quality.
+ */
+export function qualityPermille(quality: number, qualityBearing: boolean, craft = false): number {
   if (!qualityBearing) return 1000;
-  return QUALITY_VALUE_PERMILLE[quality] ?? 1000;
+  return (craft ? CRAFT_QUALITY_VALUE_PERMILLE : QUALITY_VALUE_PERMILLE)[quality] ?? 1000;
+}
+
+/** 13 § Value: whether a type of this category is a craft (`craft/*`), whose quality has its own multipliers. */
+export function isCraftCategory(category: string): boolean {
+  return category === CRAFT_CATEGORY || category.startsWith(`${CRAFT_CATEGORY}/`);
 }
 
 /**
- * `value(item)` in whole marks. `multFixed` is the type's `mult` in thousandths (content `Fixed`).
+ * `value(item)` in whole marks. `multFixed` is the type's `mult` in thousandths (content `Fixed`);
+ * `craft` takes the craft column of 12's quality table.
  */
-export function itemValue(materialValue: number, multFixed: number, quality: number, qualityBearing: boolean, count: number, age = 0): number {
-  const q = qualityPermille(quality, qualityBearing);
+export function itemValue(materialValue: number, multFixed: number, quality: number, qualityBearing: boolean, count: number, age = 0, craft = false): number {
+  const q = qualityPermille(quality, qualityBearing, craft);
   if (age > 0) return Math.floor((materialValue * multFixed * q * count * agePercent(age)) / 100_000_000);
   return Math.floor((materialValue * multFixed * q * count) / 1_000_000);
 }

@@ -27,7 +27,7 @@ import { C } from '@core/components';
 import { RngStream } from '@core/rng';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import { itemValue } from '@systems/items/value';
+import { isCraftCategory, itemValue } from '@systems/items/value';
 import { vaultState, type TerrainSystem } from '@systems/terrain';
 import { drawTreasure, kindContents, type VaultContent, type VaultKind } from '@systems/terrain/generate/vaults';
 import type { ThreatsReader } from '@systems/threats';
@@ -44,7 +44,7 @@ const VARIANTS = (process.env['T832_VARIANTS'] ?? ALL.join(',')).split(',');
 const Z = 25;
 const registry = contentRegistry();
 const materials = registry.table<{ id: string; value: number }>('materials');
-const items = registry.table<{ id: string; mult: number; quality: boolean }>('items');
+const items = registry.table<{ id: string; mult: number; quality: boolean; category: string }>('items');
 const species = registry.table<{ id: string }>('creatures');
 const WARD = materials.index('wardstone');
 const [X0, Y0, Z0, X1, Y1, Z1] = [50, 40, Z - 1, 56, 46, Z + 2];
@@ -53,7 +53,7 @@ const CENTRE = { x: 53, y: 43 };
 function worth(contents: readonly VaultContent[]): number {
   return contents.reduce((sum, c) => {
     const row = items.byId(c.type)!;
-    return sum + itemValue(materials.byId(c.material)!.value, row.mult, c.quality, row.quality, c.count);
+    return sum + itemValue(materials.byId(c.material)!.value, row.mult, c.quality, row.quality, c.count, 0, isCraftCategory(row.category));
   }, 0);
 }
 
@@ -97,7 +97,7 @@ function laid(w: TestWorld): { n: number; worth: number; relic: boolean } {
     if (row.id === 'raw_stone' || row.id === 'pick' || row.id === 'powder_keg') continue;
     if (it.carriedBy !== 0) continue;
     n += it.count;
-    total += itemValue(materials.byIndex(it.material)!.value, row.mult, it.quality, row.quality, it.count);
+    total += itemValue(materials.byIndex(it.material)!.value, row.mult, it.quality, row.quality, it.count, 0, isCraftCategory(row.category));
     if (it.name !== undefined) relic = true;
   }
   return { n, worth: total, relic };

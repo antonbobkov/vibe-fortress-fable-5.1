@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
 import type { EntityId } from '@core/types';
 import type { ItemsReader } from '@systems/items';
-import { QUALITY_VALUE_PERMILLE } from '@systems/items/constants';
+import { CRAFT_QUALITY_VALUE_PERMILLE } from '@systems/items/constants';
 import type { JobsSystem } from '@systems/jobs';
 import { RESERVE_KEEP_TICKS } from '@systems/jobs/constants';
 import type { Job } from '@systems/jobs/state';
@@ -34,17 +34,17 @@ describe('F-17a crafts carry their quality', () => {
     for (const id of ['figurine', 'ring', 'amulet']) expect(checked).toContain(id);
   });
 
-  it('a stone craft is worth material × type × quality: a fine granite figurine is 18 marks', () => {
+  it('a stone craft is worth material × type × quality: a fine granite figurine is 24 marks', () => {
     const w = new TestWorld({ seed: 'f17-quality-value', world: 'flat-test', embark: 'none' });
     const items = w.readers.of<ItemsReader>('13');
     const at = w.index(10, 10, 32);
     const byTier = [0, 1, 2, 3, 4, 5].map((q) => items.value(w.spawnItem('figurine', 'granite', at, 1, q)));
-    // granite 2 × figurine 6 × (0.5, 1, 1.5, 2, 3, 5): items.md § Value examples, balance.md § Trade (T-1314 doubled the crafts).
-    expect(byTier).toEqual([6, 12, 18, 24, 36, 60]);
-    expect(byTier).toEqual(QUALITY_VALUE_PERMILLE.map((p) => Math.floor((2 * 6 * p) / 1000)));
-    expect(items.value(w.spawnItem('amulet', 'granite', at, 1, 2))).toBe(18);
-    expect(items.value(w.spawnItem('ring', 'granite', at, 1, 2))).toBe(12);
-    expect(items.value(w.spawnItem('ring', 'granite', at, 1, 5))).toBe(40);
+    // granite 2 × figurine 6 × 12's craft column (0.5, 1, 2, 3, 4, 6): balance.md § Trade (T-1314 doubled the crafts, T-1331 their quality).
+    expect(byTier).toEqual([6, 12, 24, 36, 48, 72]);
+    expect(byTier).toEqual(CRAFT_QUALITY_VALUE_PERMILLE.map((p) => Math.floor((2 * 6 * p) / 1000)));
+    expect(items.value(w.spawnItem('amulet', 'granite', at, 1, 2))).toBe(24);
+    expect(items.value(w.spawnItem('ring', 'granite', at, 1, 2))).toBe(16);
+    expect(items.value(w.spawnItem('ring', 'granite', at, 1, 5))).toBe(48);
   });
 
   it('a craft made at the workshop is valued by the quality it was rolled with', () => {
@@ -66,7 +66,7 @@ describe('F-17a crafts carry their quality', () => {
       qualities.add(it.quality);
       const mult = (registry.byIndex(it.type) as ItemRowLike).mult;
       expect(items.value(event['itemId'] as EntityId))
-        .toBe(Math.floor((2 * mult * (QUALITY_VALUE_PERMILLE[it.quality] as number) * it.count) / 1_000_000));
+        .toBe(Math.floor((2 * mult * (CRAFT_QUALITY_VALUE_PERMILLE[it.quality] as number) * it.count) / 1_000_000));
     }
     // A level-12 crafter rolls above common, so the quality factor is really exercised.
     expect([...qualities].some((q) => q >= 2)).toBe(true);

@@ -45,7 +45,7 @@ import type { ItemsStateV1 } from './state';
 
 export { ItemCore, type ItemChange, type ItemListener } from './api';
 export { ItemFacts, categoryUnder, type ItemTypeRow } from './facts';
-export { itemValue, qualityPermille } from './value';
+export { isCraftCategory, itemValue, qualityPermille } from './value';
 export { isAvailable } from './counts';
 export type { HaulState, ItemsReader, RotOutlook, StockCountView } from './reader';
 export { ItemSearch, matches, type ItemFilter, type SearchOptions } from './search';

@@ -19,7 +19,7 @@ import type { EntityId, Idx, Quality, Tick, TileIndex } from '@core/types';
 import { StockCounts, isAvailable, type Contribution } from './counts';
 import type { ItemFacts } from './facts';
 import { CONTAINED_MEMO_KEPT } from './constants';
-import { itemValue, portableValue, weightUnits } from './value';
+import { isCraftCategory, itemValue, portableValue, weightUnits } from './value';
 
 /** 13 § Value: the stuffing that makes a featherbed (`items.md` § Furniture, `stuffed`). */
 const FEATHER_STUFFING = 'feather';
@@ -500,7 +500,7 @@ export class ItemCore implements ItemsApi {
     const row = this.host.facts.row(it.type);
     // 13 § Value: a stuffed item stuffed with feathers (a featherbed's bedding and pillow) is worth its type's `mult` × 2.
     const mult = it.stuffing !== undefined && this.host.facts.materialIdOf(it.stuffing) === FEATHER_STUFFING ? row.mult * 2 : row.mult;
-    const base = itemValue(this.host.facts.materialValue(it.material), mult, it.quality, row.quality, it.count, it.age ?? 0);
+    const base = itemValue(this.host.facts.materialValue(it.material), mult, it.quality, row.quality, it.count, it.age ?? 0, isCraftCategory(row.category));
     return it.enchant === undefined ? base : base + this.host.facts.enchantValue(it.enchant.id, it.count);
   }
 
