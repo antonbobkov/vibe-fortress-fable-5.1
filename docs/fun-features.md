@@ -270,6 +270,14 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Unarmed Baldr | Unarmed Baldr ("Axe 3") charges a boar on a kill order and dies | Military (T-1326) | Fix with T-1326 |
 | Snow at 10 °C | Snow falls at 10 °C on Autumn 3 | Weather | Decide |
 | Unseen fires | Five lightning fires in one summer, each burning out unseen | Weather; fire | Decide |
+| Ten cheese by autumn | Play-test 24: the Thane wishes for 10 cheese by autumn (8 in stock, the order kept at 5) while 4 dead wait for burial | Titles | Keep |
+| The dog pack | The dogs bred from 2 to 12 and fought the Hillfolk bandits beside the squad | Pets; raids | Keep |
+| The deer got away, again | Sigrun the hunter: "The deer got away…" all Year 1, then killed by a bandit | Hunting | Keep |
+| Dagny and the boars | Dagny fought 2 boars alone and bled to death within the hour | Wildlife | Keep |
+| No ammunition, a dead lynx anyway | "Sigrid carries no ammunition for the hunt" (Ammo 12 on the bar), then "A lynx has bled to death" | Hunting | Keep |
+| The last flax seed | Frost killed the replanted flax and every linen seed with it | Farming (T-1337) | Fix with T-1337 |
+| Goats beside the feast | Goats starve on a bare pasture beside 500 rotting food, three regrown pastures empty next door | Animals (T-1335, T-1336) | Fix with T-1335/T-1336 |
+| Miasma from plenty | "Miasma spreads" from the food stockpile nine times a day in a fortress with too much food | Alerts (T-1341) | Fix with T-1341 |
 
 ## Declined
 

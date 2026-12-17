@@ -24,5 +24,13 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1332 | [Stocks: fold the repeated level ("log ▾ log"), and Ctrl+A in the filter field](work/T-1332-stocks-tree-repeated-level.md) | [src](archive/tasks/T-1318-stocks-picker-no-marks.md) | — | open |
 | T-1333 | [One offer of many wooden goods costs the Wildwood's standing for good](work/T-1333-wildwood-wood-offer-uncapped.md) | [src](archive/tasks/T-1313-standing-cannot-grow.md) | — | open |
 | T-1334 | [Moving the map and changing level are slow on a strong computer](work/T-1334-perf-pan-and-level.md) | owner, 2026-12-17 | — | open |
+| T-1335 | [A pasture's "Feeds N" runs out within a season, and breeding grows the herd past it](work/T-1335-pasture-feeds-overstated.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
+| T-1336 | [Grazers starve every winter, and the warning comes once, late, and with no way out](work/T-1336-herd-winter-unwarned.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
+| T-1337 | [Farmers replant after a late harvest, and frost kills the crop and its last seeds](work/T-1337-late-replant-frost-kills-seed-line.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
+| T-1338 | [Decide: a farm can never outgrow the embark's seeds, and nothing says where more come from](work/T-1338-seeds-cap-farm-size.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
+| T-1339 | [The crop picker and plot panel don't say how long a crop takes, what it gives, or what fertilizer does](work/T-1339-crop-picker-no-growth-info.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
+| T-1340 | [Every newborn needs a pasture by hand, and [p] re-sorts the list under the cursor](work/T-1340-pasture-assignment-chores.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
+| T-1341 | [With a food surplus, rot and miasma alerts fill the log all game](work/T-1341-food-surplus-rot-alerts.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
+| T-1342 | [A brook-side fishing zone never fished, and only the Jobs panel said why](work/T-1342-fishing-zone-no-path-silent.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
