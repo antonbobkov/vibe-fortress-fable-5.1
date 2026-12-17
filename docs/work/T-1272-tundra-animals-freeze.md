@@ -52,3 +52,5 @@ But no species is exempt. So a yak, a snow leopard, a mammoth or a reindeer, the
 ## Progress
 
 Done on branch `t-pt18-hunt`: content, code, spec (17 § Wound creation; 05's table; `creatures.md` § Cold tolerance; `content-rows.md`; `fortress-screen.md` § Inspection panel; `panels.md` § Animals), test `test/unit/health/t1272-cold-native.test.ts`.
+
+Gates: CI 49900901346 green (unit 7218, e2e 64). Paired sweep 49897490763 against master base 49894442562 (default shifts, no env): pass (deaths +6.25, +1.35 noises; living -6, -1.37 noises; 7 of 80 timelines moved). Golden world hashes and render goldens unchanged.

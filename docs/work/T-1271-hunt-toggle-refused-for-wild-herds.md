@@ -44,3 +44,5 @@ Yak and reindeer are domestic kinds (`factionDefault` not `wild`) that also live
 ## Progress
 
 Done on branch `t-pt18-hunt`: code, spec (09 § Hunting), test in `test/unit/foraging/t1267-hunt-kill-or-escape.test.ts`.
+
+Gates: CI 49900901346 green (unit 7218, e2e 64). Paired sweep 49897490763 against master base 49894442562 (default shifts, no env): pass (deaths +6.25, +1.35 noises; living -6, -1.37 noises; 7 of 80 timelines moved). Golden world hashes and render goldens unchanged.
