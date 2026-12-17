@@ -4,7 +4,8 @@
  *
  * - in the release build (the test build, as `vite build` makes it, served by `vite preview`): the
  *   game started in graphics mode, and the atlas's own timing of its build (the hook's
- *   `spriteAtlas()`), cold, in three fresh pages;
+ *   `spriteAtlas()`), cold, in three fresh pages; the middle one is held to the budget scaled by the
+ *   runner's speed, the runner probe timed in a blank page (`atlasPageBudget`, T-1330);
  * - by art batch, in a fresh page of the Vite dev server that loads no game (`blank.html`):
  *   `atlas-build-page.ts`, the whole cold and warm and each batch alone, with the page canvases.
  *
@@ -16,7 +17,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import type { AtlasStats } from '@render/sprites/atlas';
-import { ATLAS_BUILD_BUDGET_MS, atlasBuildLines } from './atlas-build';
+import { atlasBuildLines, atlasPageBudget } from './atlas-build';
+import { PROBE_RUNS, probeWork } from './runner-probe';
 
 /** The release build's server (`playwright.perf.config.ts`). */
 const RELEASE = 'http://127.0.0.1:5177';
@@ -28,6 +30,24 @@ function write(name: string, data: unknown): void {
   const path = out.replace(/\.json$/, `-${name}.json`);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+}
+
+/**
+ * The runner probe (`runner-probe.ts`) timed in the page, ms: the least of `PROBE_RUNS` runs after one to compile it, as
+ * `probeMs` times it in Node. The probe's own source is sent, so the page runs the same work.
+ */
+async function pageProbeMs(page: Page): Promise<number> {
+  return page.evaluate(`(() => {
+    const probeWork = ${probeWork.toString()};
+    let sink = probeWork();
+    let least = Infinity;
+    for (let k = 0; k < ${PROBE_RUNS}; k += 1) {
+      const t0 = performance.now();
+      sink += probeWork();
+      least = Math.min(least, performance.now() - t0);
+    }
+    return sink < 0 ? -1 : least;
+  })()`) as Promise<number>;
 }
 
 async function call<T>(page: Page, body: string): Promise<T> {
@@ -47,12 +67,17 @@ test('T-978 the atlas build in the release build, cold', async ({ page }) => {
     expect(stats).not.toBeNull();
     runs.push(stats as AtlasStats);
   }
-  write('release', runs);
+  // The runner's speed, timed in a blank page of the same browser after the three builds (no game running beside it).
+  await page.goto('about:blank');
+  const probe = await pageProbeMs(page);
+  const budget = atlasPageBudget(probe);
+  write('release', { runs, probeMs: probe, budgetMs: budget });
   const first = runs[0] as AtlasStats;
-  console.log(`release build, cold, three fresh pages: ${runs.map((s) => `${s.ms.toFixed(1)} ms`).join(', ')}; ${first.frames} frames, ${first.pages} pages, ${(first.bytes / (1024 * 1024)).toFixed(0)} MB of pages`);
+  console.log(`release build, cold, three fresh pages: ${runs.map((s) => `${s.ms.toFixed(1)} ms`).join(', ')}; ${first.frames} frames, ${first.pages} pages, ${(first.bytes / (1024 * 1024)).toFixed(0)} MB of pages; the page's runner probe ${probe.toFixed(1)} ms, budget ${budget.toFixed(0)} ms`);
   expect(errors).toEqual([]);
+  expect(probe).toBeGreaterThan(0);
   const median = runs.map((s) => s.ms).sort((a, b) => a - b)[1] as number;
-  expect(median).toBeLessThanOrEqual(ATLAS_BUILD_BUDGET_MS);
+  expect(median).toBeLessThanOrEqual(budget);
 });
 
 test('T-978 the atlas build by art batch', async ({ page }) => {

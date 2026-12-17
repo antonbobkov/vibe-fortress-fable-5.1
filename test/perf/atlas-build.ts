@@ -34,6 +34,22 @@ export function atlasBuildBudget(probeMs: number): number {
   return Math.max(ATLAS_BUILD_BUDGET_MS, (ATLAS_BUILD_BUDGET_MS * probeMs) / ATLAS_PROBE_REFERENCE_MS);
 }
 
+/**
+ * T-1330: the runner probe's time in a page of Chromium (`atlas-build.spec.ts`) on the runner kind the browser's cold build's
+ * budget is set for, ms: GitHub's AMD EPYC 7763, where the page's probe took 53.9 ms (Node's 119.7 ms on the same runner:
+ * Chromium's probe is not Node's, so it has its own reference). The budget is the plain 1,500 ms there, and grows on a slower
+ * kind with that kind's own slowness: on an Intel Xeon Platinum 8370C the cold build kept a tenth of its 1,500 ms.
+ */
+export const ATLAS_PAGE_PROBE_REFERENCE_MS = 55;
+
+/**
+ * The browser's cold build's budget on a runner whose in-page probe took `probeMs`: `ATLAS_BUILD_BUDGET_MS` scaled as
+ * {@link atlasBuildBudget} scales the Node build's, by the page's own probe against its own reference.
+ */
+export function atlasPageBudget(probeMs: number): number {
+  return Math.max(ATLAS_BUILD_BUDGET_MS, (ATLAS_BUILD_BUDGET_MS * probeMs) / ATLAS_PAGE_PROBE_REFERENCE_MS);
+}
+
 /** An art batch: its file's name and the keys its import registered. */
 export interface ArtBatch {
   readonly name: string;

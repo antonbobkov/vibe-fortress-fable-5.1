@@ -51,8 +51,10 @@ interface SheetSpot {
   readonly y: number;
 }
 
-/** The shaded diamonds' canvases kept at most; past it they are all let go and made again as drawn. */
+/** The shaded diamonds' canvases kept at most (made when the tint sheet has no room); past it they are all let go and made again as drawn. */
 const SHADE_CANVASES = 2048;
+/** The shaded diamonds' ids on the tint sheet kept at most; past it they are all let go, and a diamond asked again is written under a new one. */
+const SHADE_IDS = 8192;
 
 const sameBounds = (a: Bounds, b: Bounds): boolean => a.x0 === b.x0 && a.y0 === b.y0 && a.x1 === b.x1 && a.y1 === b.y1;
 
@@ -171,10 +173,15 @@ export class CanvasBackend {
   private stacksMade = 0;
   /** The canvas a run past the frame's share is drawn on as one and blitted from, kept by none (grown to the largest run asked). */
   private scratchStack: { readonly canvas: CanvasLike; readonly ctx: Ctx2D } | null = null;
-  /** The shaded diamonds' canvases, by what they draw ({@link CanvasBackend.shaded}). */
+  /** The shaded diamonds' canvases, by what they draw, made only when the tint sheet has no room ({@link CanvasBackend.shaded}). */
   private readonly shades = new Map<string, CanvasLike>();
+  /** The ids of the shaded diamonds on the tint sheet, by what they draw: below zero, each new one the next lower, none used twice. */
+  private readonly shadeIds = new Map<string, number>();
+  private lastShadeId = 0;
   /** The canvas the reference path cuts a flash frame's outdoor pictures into (`flashDrawn`). */
   private flashCut: CanvasLike | null = null;
+  /** The pixel {@link finish} draws a canvas into. */
+  private finishCanvas: CanvasLike | null = null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
   private readonly clock: (() => number) | null;
   /** What drawing an op of a held view's layers has taken on the clock, ms, over the frames before (null before the first). */
@@ -204,7 +211,27 @@ export class CanvasBackend {
             run: (ops, k) => this.runAt(ops, k),
             stack: (ctx, ops, k, n, at) => this.stack(ctx, ops, k, n, at),
             fill: (c) => this.color(c),
+            finish: (canvas) => this.finish(canvas),
           });
+  }
+
+  /**
+   * The drawing recorded on a canvas carried out now, in the frame that budgeted it (Chromium carries
+   * out a canvas's recorded drawing when it is first drawn from): the canvas drawn from into a pixel
+   * of a canvas of its own. A read of a pixel did it before, but on a GPU's canvas a read waits for
+   * the GPU's whole queue, hundreds of ms a frame, and the held view's drawing, paced by the clock,
+   * then drew its least a frame: seconds to a level change.
+   */
+  private finish(canvas: CanvasLike): void {
+    let scratch = this.finishCanvas;
+    if (scratch === null) {
+      scratch = this.factory(1, 1);
+      this.finishCanvas = scratch;
+    }
+    const c = scratch.getContext('2d') as IsoCtx | null;
+    if (c === null) throw new Error('iso canvas: no 2d context');
+    c.globalAlpha = 1;
+    c.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
   }
 
   /**
@@ -430,8 +457,8 @@ export class CanvasBackend {
   /**
    * The held view's layers drawn into their canvases, the first handed over first, until the frame's
    * ops are drawn (ISO_LAYER_DRAW_OPS_PER_FRAME, or with a clock as many as the frames before drew in
-   * ISO_HELD_DRAW_MS); each canvas drawn into is finished there (a one-pixel
-   * read): a canvas records what is drawn on it and draws it when first used, which would put the work
+   * ISO_HELD_DRAW_MS); each canvas drawn into is finished there (drawn from into a
+   * pixel, `finish`): a canvas records what is drawn on it and draws it when first used, which would put the work
    * of every layer of a held view into the frame that shows it. A layer drawn whole is kept.
    */
   private drawHeld(): void {
@@ -495,7 +522,7 @@ export class CanvasBackend {
       for (let n = d.next; n < end; n += 1) this.op(c, layer.ops[n] as DrawOp, at);
       c.globalAlpha = 1;
       d.next = end;
-      if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
+      this.finish(d.canvas);
       if (end < layer.ops.length) break;
       queue.delete(key);
       this.store(key, { version: layer.version, canvas: d.canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b });
@@ -571,8 +598,9 @@ export class CanvasBackend {
     return this.warmTints(op);
   }
 
-  /** The tinted frames a sprite op draws, written to their pages if they are not held (put at the next flush): how many were made. */
+  /** The tinted frames a sprite op draws (a shaded diamond's pixels), written to their pages if they are not held (put at the next flush): how many were made. */
   private warmTints(op: DrawOp): number {
+    if (op.kind === 'diamond') return op.fill && op.shade !== undefined ? this.warmShade(op, op.shade) : 0;
     if (op.kind !== 'sprite') return 0;
     const f = op.frame;
     let made = this.warmLayer(f, op.tint, op.rim ?? null);
@@ -642,42 +670,91 @@ export class CanvasBackend {
     return { kept: next, box };
   }
 
-  /**
-   * A shaded diamond (a lit floor's light): its pixels, each at its own opacity ({@link shadeAlpha}),
-   * made once into a canvas of their own by size, place in the pixel, colour, opacity and shade, kept
-   * (at most `SHADE_CANVASES`), and drawn with one blit.
-   */
-  private shaded(ctx: IsoCtx, op: DiamondOp, shade: Shade, at: Placement): void {
+  /** A shaded diamond's box in world px (its top left, and its size) and what it draws, as a key. */
+  private shadeOf(op: DiamondOp, shade: Shade): { readonly x0: number; readonly y0: number; readonly w: number; readonly h: number; readonly key: string } {
     const x0 = Math.floor(op.x - op.w / 2);
     const y0 = Math.floor(op.y - op.h / 2);
-    const w = op.w + 1;
-    const h = op.h + 1;
-    const key = `${op.w},${op.h},${op.x - x0},${op.y - y0},${op.color},${op.alpha},${shade.join(',')}`;
+    return { x0, y0, w: op.w + 1, h: op.h + 1, key: `${op.w},${op.h},${op.x - x0},${op.y - y0},${op.color},${op.alpha},${shade.join(',')}` };
+  }
+
+  /** A shaded diamond's id on the tint sheet. */
+  private shadeId(key: string): number {
+    let id = this.shadeIds.get(key);
+    if (id === undefined) {
+      // Forgotten past the sheet's reach: a diamond asked again after its key was let go is written again under a new id.
+      if (this.shadeIds.size >= SHADE_IDS) this.shadeIds.clear();
+      this.lastShadeId -= 1;
+      id = this.lastShadeId;
+      this.shadeIds.set(key, id);
+    }
+    return id;
+  }
+
+  /** A shaded diamond's pixels, each at its own opacity ({@link shadeAlpha}), RGBA over its box. */
+  private shadePixels(op: DiamondOp, shade: Shade, x0: number, y0: number, w: number, h: number): Uint8ClampedArray {
+    const data = new Uint8ClampedArray(w * h * 4);
+    const r = (op.color >> 16) & 255;
+    const g = (op.color >> 8) & 255;
+    const b = op.color & 255;
+    for (let j = 0; j < h; j += 1) {
+      for (let i = 0; i < w; i += 1) {
+        if (!inDiamond(x0 + i, y0 + j, op.x, op.y, op.w, op.h)) continue;
+        const a = Math.round(255 * shadeAlpha(x0 + i, y0 + j, op, shade));
+        if (a === 0) continue;
+        const at = (j * w + i) * 4;
+        data[at] = r;
+        data[at + 1] = g;
+        data[at + 2] = b;
+        data[at + 3] = a;
+      }
+    }
+    return data;
+  }
+
+  /** A shaded diamond's pixels written to the tint sheet if they are not held (put at the next flush): how many were made. */
+  private warmShade(op: DiamondOp, shade: Shade): number {
+    const s = this.shadeOf(op, shade);
+    const id = this.shadeId(s.key);
+    if (this.tintSheet.get(id, 0, null) !== null || this.shades.has(s.key)) return 0;
+    this.tintSheet.putPixels(id, s.w, s.h, this.shadePixels(op, shade, s.x0, s.y0, s.w, s.h));
+    return 1;
+  }
+
+  /**
+   * A shaded diamond (a lit floor's light): its pixels, each at its own opacity ({@link shadeAlpha}),
+   * made once by size, place in the pixel, colour, opacity and shade and drawn with one blit: from the
+   * tint sheet's pages, where they lie beside the tinted frames, or, with no room there this frame, from
+   * a canvas of their own, kept (at most `SHADE_CANVASES`). A grass fire lights hundreds of floors, each
+   * at its own corners, and a canvas made for each was most of a layer's build while it spread (T-1319).
+   */
+  private shaded(ctx: IsoCtx, op: DiamondOp, shade: Shade, at: Placement): void {
+    const { x0, y0, w, h, key } = this.shadeOf(op, shade);
+    // Its pixels carry the op's opacity.
+    ctx.globalAlpha = 1;
+    const z = at.zoom;
     let canvas = this.shades.get(key);
     if (canvas === undefined) {
+      const id = this.shadeId(key);
+      // On its page, written there now (and put at once) if it was not before the drawing.
+      let spot = this.tintSheet.get(id, 0, null);
+      if (spot === null) {
+        spot = this.tintSheet.putPixels(id, w, h, this.shadePixels(op, shade, x0, y0, w, h));
+        if (spot !== null) this.tintSheet.flush();
+      }
+      if (spot !== null) {
+        ctx.drawImage(spot.page.canvas, spot.x, spot.y, w, h, at.ox + x0 * z, at.oy + y0 * z, w * z, h * z);
+        return;
+      }
       if (this.shades.size >= SHADE_CANVASES) this.shades.clear();
       canvas = this.factory(w, h);
       const c = canvas.getContext('2d');
       if (c !== null) {
         const image = c.createImageData(w, h);
-        const r = (op.color >> 16) & 255;
-        const g = (op.color >> 8) & 255;
-        const b = op.color & 255;
-        for (let j = 0; j < h; j += 1) {
-          for (let i = 0; i < w; i += 1) {
-            if (!inDiamond(x0 + i, y0 + j, op.x, op.y, op.w, op.h)) continue;
-            const a = Math.round(255 * shadeAlpha(x0 + i, y0 + j, op, shade));
-            if (a === 0) continue;
-            image.data.set([r, g, b, a], (j * w + i) * 4);
-          }
-        }
+        image.data.set(this.shadePixels(op, shade, x0, y0, w, h));
         c.putImageData(image, 0, 0);
       }
       this.shades.set(key, canvas);
     }
-    // Its pixels carry the op's opacity.
-    ctx.globalAlpha = 1;
-    const z = at.zoom;
     ctx.drawImage(canvas, 0, 0, w, h, at.ox + x0 * z, at.oy + y0 * z, w * z, h * z);
   }
 

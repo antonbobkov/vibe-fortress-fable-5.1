@@ -96,6 +96,11 @@ export class IsoMapPainter implements MapPainter {
     return this.renderer === null || (this.renderer.settled && this.backend?.behind !== true);
   }
 
+  /** The level of the view the last frame drew (the camera's unless its view is held while its layers are built); null before one. */
+  drawnZ(): number | null {
+    return this.renderer?.drawnView?.z ?? null;
+  }
+
   /** The sprite atlas, built on first use: the map's, and the graphical interface's icons (24 § Graphical interface › Marks). */
   spriteAtlas(): SpriteAtlas {
     const o = this.options;
