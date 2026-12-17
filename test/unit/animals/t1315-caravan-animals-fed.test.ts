@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
-import { CONDITION_MAX } from '@systems/animals/constants';
+import { CONDITION_MAX } from '@systems/animals/tame';
 import { CARAVAN_STAY_DAYS } from '@systems/trade';
 import { TestWorld } from '../../scenarios/test-world';
 
