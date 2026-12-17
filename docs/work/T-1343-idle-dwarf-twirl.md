@@ -23,3 +23,13 @@ So the turning is a feature now, not a bug. It must not be "fixed" away by a lat
 
 - A unit test that a dwarf at rest twirls at the set rate over a long run, and never while walking or working.
 - Goldens: unchanged if the twirl never falls on a golden frame; otherwise re-record after looking.
+
+## Cause
+
+The turning in the 2026-12-14 shelter clip (`played-halls`, a raid outside, the hall huddled at the hearth) is T-1186's glance. A huddler faces the hearth's middle, and on the huddle's shiver (beat steps 6 and 8 of its 10) it faces the danger's side. With the raid across the hall from the fire, each shiver turns it a half or a quarter turn and back. The clip's frames (10 a second) sample the 8-a-second beat unevenly, so the turns land on different frames for each dwarf (each has its own beat), which reads as random turning. The glance stays as it is (23 § Need poses).
+
+## Decision
+
+The twirl is its own thing beside the glance (23 § Creatures, The twirl): a resting dwarf (idle, warm, huddle or chat; not at work, seated, walking, or holding a mug or bread) turns twice round through the four facings, a quarter turn every 125 ms, once in a game hour at most, at a tick hashed from its id and the hour: 125‰ an hour, 250‰ for a dwarf content or better, or talking (the dance). Never in the hour it is first seen, never with Reduced motion. Glyph mode has no facing and skips it. Look only: it reads the calendar's tick and changes nothing in the world.
+
+Clip: `out/t-food-fixes-shots/twirl.png` (`node scripts/record.mjs --fixture played-halls --center 26,15,26 --ticks 180 --every 3 --zoom 3 --size 360x240`): the huddler at the hearth's north-west twirls at tick 84090.
