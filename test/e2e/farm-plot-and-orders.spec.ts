@@ -205,7 +205,9 @@ test('U-02 farm-plot-and-orders', async ({ page }) => {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Shift+F');
   const fourth = await pixel(page, f.x + PLOT_W - 1, f.y + 1);
+  // A zone of one tile is two clicks on it, as a dig box is (24 § Input model).
   await page.mouse.move(fourth.x, fourth.y); await page.mouse.down(); await page.mouse.up();
+  await page.mouse.down(); await page.mouse.up();
   await page.evaluate(() => (window as unknown as { __deepholm: FarmHook }).__deepholm.step(1));
   await page.keyboard.press('Escape');
   await page.mouse.click(fourth.x, fourth.y);

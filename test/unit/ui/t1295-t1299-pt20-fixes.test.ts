@@ -134,6 +134,10 @@ describe('T-1297 a kill order to an off-duty squad', () => {
     const w = world('t1297-kill-off');
     const a = w.spawnDwarf({ at: w.index(20, 20, z) });
     const boar = w.spawnCreature('boar', w.index(40, 20, z), 'wild');
+    // A kill order is for the armed (16 § Squads): the soldier holds a spear.
+    const spear = w.spawnItem('spear', 'iron', w.index(20, 20, z), 1, 1);
+    w.items.attachToCarrier(spear, a);
+    w.game.world.entities.add(a, C.Equipment, { weapon: spear, shield: 0, armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 }, clothing: { body: 0, legs: 0, feet: 0, over: 0 }, quiver: 0 });
     const notices: string[] = [];
     const ctx = ctxOf(w, notices);
     const panel = new MilitaryPanel();
