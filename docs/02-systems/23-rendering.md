@@ -376,7 +376,7 @@ Everything visible, in the display mode the player chose. The overlay menu (24) 
 | `ISO_DEEP_WATER_MIX` | 0.4, 0.56 | How far deep water's colour is blended from `water_3` toward `water_7` at `FLUID_DEEP_LEVEL` and at level 7, linearly between (*unmeasured*) |
 | `ISO_GRASS_TONE_STRENGTH` | 0.75 | Share of `GRASS_TINT_ALPHA` the graphical map's outdoor grass leans toward its tone, on every tile (*unmeasured*) |
 | `ISO_GRASS_TONE_STEPS` | 6 | Steps in which the graphical map blends two neighbouring grass tints along the patch field (*unmeasured*) |
-| `ISO_GRASS_SEASON` | spring none, summer none, autumn `#A69A52` at 0.45, winter `#9C987E` at 0.6 | The colour the graphical map's outdoor grass tone leans toward in each season, and how far (*unmeasured*) |
+| `ISO_GRASS_SEASON` | spring none, summer none, autumn `#A69A52` at 0.45, winter `#9C987E` at 0.6 | The colour the graphical map's outdoor grass tone (and the minimap's grass, 24 § The minimap and the level gauge) leans toward in each season, and how far (*unmeasured*) |
 | `ISO_WET_GRASS_DARK` | 0.3 | How far wet grass (outdoor grass under mud) is darkened toward black on the graphical map (*unmeasured*) |
 | `ISO_PUDDLE_ONE_IN` | 24 | One wet grass tile in this many, by tile hash, shows a pool of rain water (T-1223: 8 sprinkled a thawed meadow with hundreds of dots) (*unmeasured*) |
 | `ISO_MUD_PUDDLE_ONE_IN` | 9 | One mud tile in this many, by tile hash, shows a pool of rain water (T-1223, from 3) (*unmeasured*) |
