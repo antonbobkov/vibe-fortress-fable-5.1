@@ -1987,8 +1987,9 @@ export class IsoRenderer {
    * A flash frame's outdoor pictures on a level (`DrawList.flash`), in painter's order: each ground
    * tile in view (the weather's), its ground's diamond and the box of its standing pictures and its
    * moving ones; and each block drawn (T-1288), its whole picture lit when it stands under the sky
-   * (its tile above outdoor, or a face it shows toward an outdoor tile: a wall's top and sides), else
-   * covering what lies behind it, so a wall is lit whole or not at all and never in wedges.
+   * (its tile above outdoor, or a face it shows toward an outdoor tile: a wall's top and sides; or a
+   * cut top lit as the outdoors, a hill's, {@link outdoorTile}), else covering what lies behind it,
+   * so a wall is lit whole or not at all and never in wedges.
    */
   private flashOf(k: number, order: DrawOrder, built: readonly BuiltLayer[], movers: readonly Mover[], out: FlashArea[]): void {
     const ctx = this.ctx;
@@ -2018,7 +2019,7 @@ export class IsoRenderer {
           const { u, v } = proj.viewOf(x, y);
           const p = proj.projectView(u + 0.5, v + 0.5, k);
           if (p.sx + ISO_TILE_W / 2 < view.x0 || p.sx - ISO_TILE_W / 2 > view.x1 || p.sy + ISO_TILE_H / 2 < view.y0 || p.sy - ISO_LEVEL_PX - ISO_TILE_H / 2 > view.y1) continue;
-          const sky = (mask & CUT_UNDISCOVERED) === 0 && (outdoor(x, y, k + 1)
+          const sky = ((mask & CUT_UNDISCOVERED) === 0 || (mask & CUT_UNDER_SEEN) !== 0) && (this.outdoorTile(map.index(x, y, k), mask) || outdoor(x, y, k + 1)
             || ((mask & CUT_U_FACE) !== 0 && outdoor(x + du.dx, y + du.dy, k))
             || ((mask & CUT_V_FACE) !== 0 && outdoor(x + dv.dx, y + dv.dy, k)));
           keyed.push({ key: order.tile(u, v, k), area: { x: p.sx, y: p.sy, box: null, lift: ISO_LEVEL_PX, lit: sky } });
