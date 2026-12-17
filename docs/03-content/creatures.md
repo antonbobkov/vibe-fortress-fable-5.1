@@ -198,6 +198,23 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `cave_crawler` | `shell_piece` | `chitin` | 2 |
 | `rockgnaw` | `tusk` | `ivory` | 2 |
 
+## Cold tolerance
+
+The animals of the cold biomes, furred or fat against it, take frostbite only below their own `coldC` in °C, a row's `coldC` field, in place of 17's `COLD_INJURY_C` ([17](../02-systems/17-health-and-medicine.md) § Wound creation, Heat and cold). Each lies below the coldest night of the biomes it lives in, a winter cold snap on the coldest tundra, so the tundra's own wildlife does not freeze where it lives. A species not listed takes frostbite below `COLD_INJURY_C`. Every number in the table is *unmeasured*.
+
+| species | coldC |
+|---|---|
+| `yak` | −60 |
+| `reindeer` | −60 |
+| `mammoth` | −60 |
+| `snow_leopard` | −55 |
+| `mountain_goat` | −50 |
+| `elk` | −50 |
+| `wolf` | −50 |
+| `fox` | −50 |
+| `lynx` | −50 |
+| `bear` | −45 |
+
 ## Plurals
 
 More than one of a species is named by the plural of its name's last word: a word ending in `lf` or `fe`, and `dwarf`, take `ves` ("wolves", "dwarves", "elves"); a word ending in `s`, `x`, `z`, `ch` or `sh` takes `es` ("lynxes", "foxes"); a consonant and `y` take `ies`; any other word takes `s` ("cows", "snow leopards"). The rows below name their own plural, as a row's `plural` field.

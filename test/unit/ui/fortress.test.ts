@@ -391,7 +391,8 @@ describe('T-M1-14 announcements', () => {
       AnimalSpawned: 'note',
       // 09 § Registrations ("`HuntKill` note … `HuntAbandoned { no_ammo }` alert").
       HuntKill: 'note',
-      HuntAbandoned: 'alert',
+      // `{ no_ammo }` and `{ no_weapon }` alerts, then the `{ escaped }` note (T-1267), the later row.
+      HuntAbandoned: 'note',
       // 10 § Registrations ("starving (alert), … title assigned (note), came of age (note),
       // legendary (note)").
       Starving: 'alert',

@@ -224,6 +224,13 @@ function exportHerds(tables) {
   return bySpecies;
 }
 
+/** creatures.md § Cold tolerance: the species that take frostbite only below their own °C -> { species: coldC }. */
+function exportColdTolerance(tables) {
+  const bySpecies = new Map();
+  for (const row of asObjects(findTable(tables, 'Cold tolerance', 'coldC'))) bySpecies.set(id(row.species), int(row.coldC));
+  return bySpecies;
+}
+
 /** creatures.md § Plurals: the species that name their own plural -> { species: plural }. */
 function exportPlurals(tables) {
   const bySpecies = new Map();
@@ -237,6 +244,7 @@ export function exportCreatures() {
   const butcherParts = exportButcherParts(tables);
   const herds = exportHerds(tables);
   const plurals = exportPlurals(tables);
+  const coldC = exportColdTolerance(tables);
   const out = [];
   for (const section of SECTIONS) {
     const table = findTable(tables, section, 'plan');
@@ -284,6 +292,7 @@ export function exportCreatures() {
           remains: remains.get(sid),
           butcherParts: butcherParts.get(sid),
           herd: herds.get(sid),
+          coldC: coldC.get(sid),
           glyph: glyph(row.glyph),
           fg: plain(row.fg) === 'state color' ? 'dwarf_normal' : id(row.fg),
         }),
@@ -292,6 +301,9 @@ export function exportCreatures() {
   }
   for (const sid of plurals.keys()) {
     if (!out.some((c) => c.id === sid)) throw new Error(`creatures.md § Plurals: unknown species ${sid}`);
+  }
+  for (const sid of coldC.keys()) {
+    if (!out.some((c) => c.id === sid)) throw new Error(`creatures.md § Cold tolerance: unknown species ${sid}`);
   }
   return byId(out);
 }

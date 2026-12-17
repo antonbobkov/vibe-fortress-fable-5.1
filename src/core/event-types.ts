@@ -313,7 +313,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   RoostFound: "tile, dwarfId",
   HuntStarted: "hunterId, targetId[, reason]",
   HuntKill: "hunterId, targetId[, reason]",
-  HuntAbandoned: "hunterId, targetId[, reason]",
+  HuntAbandoned: "hunterId, targetId[, reason, species]",
   FishCaught: "fisherId, bodyId, species",
   ButcheryDone: "workshopId, species, yields",
   FishPoolDepleted: "bodyId",

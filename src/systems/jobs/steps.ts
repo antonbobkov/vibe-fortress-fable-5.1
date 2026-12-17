@@ -16,7 +16,7 @@ import { crowdEffort } from '@core/crowding';
 import type { TickContext } from '@core/system';
 import type { BuildingsReader } from '@systems/buildings';
 import { grantXp } from '@systems/dwarves';
-import { CORPSE_WAIT_TICKS } from '@systems/foraging/constants';
+import { BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS } from '@systems/foraging/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import { effortPerTick, effortRequired, estDistance, progressOf } from './assign';
 import type { JobBoard } from './board';
@@ -268,6 +268,14 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
   const targetId = typeof job.data['animal'] === 'number' ? job.data['animal'] as EntityId : job.target.ref;
   const movement = board.movement;
 
+  // 09 § Hunting: a quarry gone without dying (it fled off the map) got away: no kill, no corpse to wait for.
+  if (!entities.alive(targetId) && typeof job.data['diedTick'] !== 'number') {
+    ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'escaped',
+      species: typeof job.data['preySpecies'] === 'number' ? job.data['preySpecies'] : 0 });
+    board.cancel(job.id, 'target_gone');
+    return;
+  }
+
   // Case 1: Target is dead -> haul corpse to butcher's workshop
   if (!entities.alive(targetId)) {
     if (!job.data['killEmitted']) {
@@ -277,8 +285,7 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
     }
 
     // 09 § Hunting: the corpse is the quarry's own, which 11 learns from `CorpseCreated` (13 makes it
-    // on its next tick). The hunter waits `CORPSE_WAIT_TICKS` for it and takes no other corpse.
-    if (typeof job.data['diedTick'] !== 'number') job.data['diedTick'] = ctx.tick;
+    // on its next tick). The hunter waits `CORPSE_WAIT_TICKS` from the death for it and takes no other corpse.
     const corpseId = typeof job.data['corpseId'] === 'number' ? (job.data['corpseId'] as number) : 0;
     if (corpseId === 0) {
       if (ctx.tick - (job.data['diedTick'] as number) >= CORPSE_WAIT_TICKS) complete(board, job, workerId, ctx);
@@ -325,6 +332,23 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
       return;
     }
     if (workerTile === corpseTile) {
+      // 09 § Hunting: a corpse too big to carry is butchered where it lies, and 09 makes the products
+      // when the job completes (`fieldButcher`); one that is not butchered at all is left there.
+      const corpse = entities.get(corpseId, C.Corpse);
+      if ((corpse?.weight ?? 0) > CARRY_MAX_SIZE) {
+        const row = ctx.registry.table<{ id: string; flags: Readonly<Record<string, boolean>> }>('creatures').byIndex(corpse?.species ?? 0);
+        if (row?.flags['butcherable'] !== true) {
+          complete(board, job, workerId, ctx);
+          return;
+        }
+        const worked = (typeof job.data['fieldWork'] === 'number' ? job.data['fieldWork'] as number : 0) + 1;
+        job.data['fieldWork'] = worked;
+        if (worked >= BUTCHER_TICKS) {
+          job.data['fieldButcher'] = corpseId;
+          complete(board, job, workerId, ctx);
+        }
+        return;
+      }
       board.items.pickUp(corpseId, workerId);
       board.setWorker(workerId, { carrying: corpseId });
       return;

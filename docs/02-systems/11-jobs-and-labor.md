@@ -197,7 +197,7 @@ A producer's sink also lists the keys of its live jobs, `keysWithPrefix(prefix)`
 
 ### Events emitted
 
-`JobCreated`, `JobClaimed`, `JobStarted` (entering `working`; each job event carries the content id as `jobType`), `JobCompleted { jobId, jobType, workerId, target }`, `JobCancelled { jobId, reason }`, `JobBlocked { jobId, reason }`, `JobUnblocked`, `ItemReserved { itemId, jobId }`, `ItemReleased { itemId, jobId }`, `ToolEquipped { dwarfId, itemId }`, `ToolDropped { itemId }`. While it executes 09's hunt jobs it emits `HuntStarted { hunterId, targetId }`, `HuntKill { hunterId, targetId, targetSpecies }` (once, when the quarry is dead; the job then takes the corpse that `CorpseCreated` names for that creature and no other) and `HuntAbandoned { hunterId, targetId, reason }`.
+`JobCreated`, `JobClaimed`, `JobStarted` (entering `working`; each job event carries the content id as `jobType`), `JobCompleted { jobId, jobType, workerId, target }`, `JobCancelled { jobId, reason }`, `JobBlocked { jobId, reason }`, `JobUnblocked`, `ItemReserved { itemId, jobId }`, `ItemReleased { itemId, jobId }`, `ToolEquipped { dwarfId, itemId }`, `ToolDropped { itemId }`. While it executes 09's hunt jobs it emits `HuntStarted { hunterId, targetId }`, `HuntKill { hunterId, targetId, targetSpecies }` (once, when the quarry died: a `CreatureDied` for it marks the job; the job then takes the corpse that `CorpseCreated` names for that creature and no other) and `HuntAbandoned { hunterId, targetId, reason }` (`no_ammo`, `no_weapon`, `lost_target`, `unreachable`, or `escaped` with the quarry's `species` when the quarry is gone with no death, off the map: 09 § Hunting).
 
 ### Registrations
 

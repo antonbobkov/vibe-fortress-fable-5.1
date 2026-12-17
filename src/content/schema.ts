@@ -840,6 +840,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     remains: opt(arr(obj({ item: itemRef, count: int }), 1)),
     butcherParts: opt(arr(obj({ item: itemRef, material: materialRef, count: int }), 1)),
     herd: opt(obj({ biomes: arr(obj({ biome: biomeRef, weight: int }), 1), group: tupleOf(2, int), season: opt(arr(int)) })),
+    coldC: opt(int),
   }),
 
   plants: rows({

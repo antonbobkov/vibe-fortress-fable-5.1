@@ -122,6 +122,7 @@
     },
     "factionDefault": "wild",
     "perception": 12,
+    "coldC": -45,
     "glyph": "B",
     "fg": "bear_brown"
   },
@@ -987,6 +988,7 @@
         "count": 2
       }
     ],
+    "coldC": -50,
     "glyph": "E",
     "fg": "elk_brown"
   },
@@ -1094,6 +1096,7 @@
     },
     "factionDefault": "wild",
     "perception": 12,
+    "coldC": -50,
     "glyph": "f",
     "fg": "fox_orange"
   },
@@ -1915,6 +1918,7 @@
     },
     "factionDefault": "wild",
     "perception": 12,
+    "coldC": -50,
     "glyph": "l",
     "fg": "lynx_tan"
   },
@@ -2040,6 +2044,7 @@
         "count": 2
       }
     ],
+    "coldC": -60,
     "glyph": "M",
     "fg": "mammoth_brown"
   },
@@ -2148,6 +2153,7 @@
         "count": 2
       }
     ],
+    "coldC": -50,
     "glyph": "g",
     "fg": "goat_white"
   },
@@ -2369,6 +2375,7 @@
         3
       ]
     },
+    "coldC": -60,
     "glyph": "R",
     "fg": "reindeer_brown"
   },
@@ -2569,6 +2576,7 @@
     },
     "factionDefault": "wild",
     "perception": 12,
+    "coldC": -55,
     "glyph": "L",
     "fg": "leopard_pale"
   },
@@ -2934,6 +2942,7 @@
     },
     "factionDefault": "wild",
     "perception": 12,
+    "coldC": -50,
     "glyph": "w",
     "fg": "wolf_gray"
   },
@@ -2996,6 +3005,7 @@
         "count": 2
       }
     ],
+    "coldC": -60,
     "glyph": "Y",
     "fg": "yak_black"
   }

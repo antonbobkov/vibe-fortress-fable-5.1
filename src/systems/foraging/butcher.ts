@@ -52,3 +52,12 @@ export function butcherParts(parts: readonly ButcherPart[] | undefined, rotten =
   if (rotten || parts === undefined) return [];
   return parts.filter((p) => p.count > 0).map((p) => ({ item: p.item, material: p.material, count: p.count }));
 }
+
+/**
+ * 09 § Hunting, § Butchery: a corpse butchered in the field gives `percent` of its meat, hide, bone
+ * and fat, each rounded to the nearest whole item (a half up); its skull and shell are whole.
+ */
+export function fieldYields(counts: ButcherYields, percent: number): ButcherYields {
+  const scale = (n: number): number => Math.floor((n * percent + 50) / 100);
+  return { ...counts, meat: scale(counts.meat), hide: scale(counts.hide), bone: scale(counts.bone), fat: scale(counts.fat) };
+}
