@@ -244,6 +244,14 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The Thane under the well | Play-test 18: the Thane's bones lie at the bottom of the lake the well drinks from | Digging (T-1268, T-1269) | Keep the story; fix the fall |
 | Everyone fights | "13 dwarves, a cat and 8 dogs are fighting…" | Combat | Keep |
 | The blackest day | The legend's "The blackest day: 9 dwarves fell." | Legends | Keep |
+| The trap and the Hillfolk | Play-test 20: a stone-fall trap kills a bandit, and the Hillfolk take offence | Traps; standing | Keep |
+| Driven off, then fallen | "The first raid was driven off", a day before the hall fell | Milestones | Keep |
+| Our own bolt as loot | The Gloam leave with our own copper bolt and a stone from the corridor | Raids | Keep |
+| Saved by a cavern pool | A dry wetland: thirst saved by digging 8 levels down to a cavern pool | Water; digging | Keep |
+| A grander hall | The Thane wishes for a grander hall in the season it falls | Titles | Keep |
+| Into the same shots | Ten dwarves walk one by one into the archers' line of fire | Shelter (T-1294) | Fix with T-1294 |
+| The boar sleeps on | A boar sleeps through a kill order given to an off-duty squad | Military (T-1297) | Fix with T-1297 |
+| A pause at every death | The game pauses itself at every death, which slows a massacre to a crawl | Settings | Decide |
 
 ## Declined
 
