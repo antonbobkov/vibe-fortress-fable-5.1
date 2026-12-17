@@ -84,7 +84,26 @@ Before, at zooms 1 and 2: held arrows up to 1,454 ms a frame, a drag 721 ms, a l
 | Five quick level changes | 24.8 ms | 86 ms | 3 of 1,108 | median 78, worst 272 ms |
 | Still | 23.8 ms | 28 ms | 0 of 899 | — |
 
-Cause 4 (the base drawn again whole on a pan) is left: its frames are now few (5 of 3,617 over 33 ms), and the fix risks the composer's pixels for little.
+## Step 3 (cause 4: the base scrolled on a pan)
+
+- A pan out of the base's canvas keeps the pixels the new place shares, moved on the base's own canvas, and draws only the strips that came into it. The base is drawn again whole only when changed boxes on the canvas are more than 48 or cover more than half of it. Before, the limit was 12 boxes, which a pan bringing a row of chunks' layers in and taking one out exceeded.
+- The pixels are the same: `test/unit/render/iso/base-scroll.test.ts` pans each way past the margin, comparing every frame with a whole drawing. The base is drawn whole once, at the first frame; without the scroll it was six times.
+- On this machine's GPU it made no difference beyond noise. Two runs each way, held arrows at zooms 1–2 on the surface and underground:
+
+  | | Held arrows p95 | Frames over 33 ms | Drag p95 |
+  |---|---|---|---|
+  | With the scroll | 26.9 / 27.1 ms | 6 / 9 | 26.2 / 25.4 ms |
+  | Without | 27.9 / 27.3 ms | 7 / 6 | 25.2 / 25.2 ms |
+
+  A GPU blits a whole base cheaply. It is kept for machines that draw with no GPU, where the base drawn whole is CPU work: the runners measure this case so.
+
+## SwiftShader's GPU path on the runners
+
+`GRAPHICS_GPU=swiftshader` draws through Chromium's GPU path on SwiftShader. Before the fixes it showed the stall: pan worst 5.1 s, still frames underground of 86 ms (50100882342).
+
+After the fixes it was no better (50102644955). Its profile (50105309270) shows why: the main thread is idle through frames of 6 s, waiting for the GPU process, whose CPU stands in for a GPU. So it models a very slow GPU and nothing a player has.
+
+The stall's class is held off by `held-finish.test.ts`: no read of a pixel while a held view is drawn. The Measure case tracks the frames on the runners' software canvases.
 
 ## Why Measure missed it
 
