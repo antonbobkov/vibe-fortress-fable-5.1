@@ -1,5 +1,7 @@
 # T-1265 — Stocks reopens on the last row, so `f` forbids the wrong thing
 
+**Closed:** 2026-12-16, in 4208a036f.
+
 **Source:** play-test 19 (`reports/audits/2026-12-16-playtest-19.md`, finding 4) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

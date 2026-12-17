@@ -37,7 +37,7 @@ creatureOver(c, i): cs = spatial.at(i).creatures.filter(drawable: not stealthed)
 overlays(c, i): for ov in activeOverlays (fixed order): c = ov.apply(c, i)    // designation tint bg; zone tint blend; digits replace glyph only if no creature; temperature bg ramp; jobs highlight; stations
 lighting(c, i): if outdoor(i): if not daylight: c = dim(c, storm ? 2 : 1); if fog: c = dim(c, 1); return c
 dim(c, k): { c.glyph, dimColor(c.fg, k), dimColor(c.bg, k) }   // cached per (color, k)
-draw(cells): ctx.clearRect; for each run of equal bg in a row: fillRect; for each cell with glyph != ' ': ctx.drawImage(atlas(fg).canvas, sx, sy, cell, cell, dx, dy, cell, cell)
+draw(cells): unless the last frame's cells are on this canvas, ctx.clearRect and every cell changed; for each run of equal bg among a row's changed cells: fillRect; for each changed cell with glyph != ' ': ctx.drawImage(atlas(fg).canvas, sx, sy, cell, cell, dx, dy, cell, cell); keep cells as the last frame's (a changed cell: its glyph, fg or bg differs from the last frame's)
 atlas(fg): LRU get or build: offscreen canvas glyphCount × cell, written pixel by pixel in fg from the glyph masks (read from the font once; 23 § Atlas)
 ```
 

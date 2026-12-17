@@ -2127,6 +2127,8 @@ export class Game {
   private drawCells(cells: CellBuffer, surface: Surface, seeThrough = false): void {
     if (this.uiPainter === null) this.renderer.draw(cells);
     else {
+      // The canvas is the graphical painters' now: back in glyph mode the renderer draws every cell again.
+      this.renderer.invalidate();
       this.uiPainter.draw(cells, surface.marks, this.atlas, this.uiPointer, seeThrough);
       // The pixels past the last cell are stone, not black (24 › Graphical interface); under a dialog the backdrop painted them.
       if (!seeThrough) this.uiPainter.margins(this.surface.widthPx, this.surface.heightPx, cells.cols, cells.rows, this.atlas.cellPx);

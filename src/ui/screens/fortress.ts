@@ -596,7 +596,7 @@ export class FortressScreen implements Screen {
       const fight = this.log.engage(event, readers, readers.calendar.tick);
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
-        : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
+        : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick), this.log.foodOrderAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
           this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen)]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -2279,6 +2279,8 @@ export class FortressScreen implements Screen {
     this.zones.byClick = false;
     // The log opens on its newest entry, unmarked: a choice holds while the panel stays open (24 § Announcements and the log).
     if (id === 'log' && !backToLog && (id !== this.ui.panel || !this.ui.sidebar)) this.logView.reset();
+    // Stocks opens on its first row, the food (24 § Rot is shown where the food is): its one-key actions never land on the row it was closed on.
+    if (id === 'stocks' && (id !== this.ui.panel || !this.ui.sidebar)) this.stocks.openAtTop();
     // Help opens on the Start tab the first time in a fortress.
     if (id === 'help' && !this.ui.hintsShown.includes(HELP_START)) { this.help.setTab(2); this.ui.hintsShown.push(HELP_START); this.ui.hintsShown.sort(); }
     this.ui.panel = id;

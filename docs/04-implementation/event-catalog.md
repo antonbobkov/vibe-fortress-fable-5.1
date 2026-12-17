@@ -130,7 +130,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `FortressShutOut` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksHeld` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksCleared` | `id, doors[], tile` | 14 | ui |
-| `Buried` | `dwarfId, coffinId, tombTier` | 14 | 15, ui |
+| `Buried` | `dwarfId, name, coffinId, tombTier` | 14 | 15, ui |
 | `MechanismToggled` | `id, newState` | 14 (`newState` `fired`: a blast trap's link sent it a signal) | 19 (fires the blast trap), ui (none) |
 | `MoodTierChanged` | `id, from, to` | 15 | 10, ui |
 | `ThoughtGained` | `id, thoughtId, value[, detail]` | 15 (`detail`, the word its text names, when it has one: a relic's name, 15 § Likes) | ui |

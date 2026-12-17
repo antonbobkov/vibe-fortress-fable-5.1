@@ -13,15 +13,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
 | T-1262 | [A full tomb says nothing, and the dead wait for a month](work/T-1262-full-tomb-says-nothing.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
-| T-1263 | [Mood's Helps lines miss the real cause: the Hearth alert and the stench](work/T-1263-mood-helps-miss-alert-and-stench.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
-| T-1265 | [Stocks reopens on the last row, so `f` forbids the wrong thing](work/T-1265-stocks-reopens-on-last-row.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
-| T-1266 | [The pet and burial lines name nobody](work/T-1266-pet-and-burial-lines-unnamed.md) | [play-test 19](../reports/audits/2026-12-16-playtest-19.md) | — | open |
 | T-1267 | [A hunt says "brought down" when the prey only fled off the map](work/T-1267-hunt-kill-when-prey-leaves.md) | [play-test 18](../reports/audits/2026-12-16-playtest-18.md) | — | open |
 | T-1268 | [A channel dug from a ramp in a pit drops its digger: the Thane fell five levels into the cavern lake and drowned](work/T-1268-channel-drops-digger-from-ramp.md) | [play-test 18](../reports/audits/2026-12-16-playtest-18.md) | — | open |
 | T-1269 | [A body no one can reach waits for burial for ever; the alert says only "coffins are free"](work/T-1269-burial-blocked-by-unreachable-body.md) | [play-test 18](../reports/audits/2026-12-16-playtest-18.md) | — | open |
-| T-1270 | [A keep-in-stock brew order brews the hall's last food](work/T-1270-brew-order-eats-last-food.md) | [play-test 18](../reports/audits/2026-12-16-playtest-18.md) | — | open |
 | T-1271 | [Wild yaks and reindeer cannot be marked for hunting: "Refused: no such species"](work/T-1271-hunt-toggle-refused-for-wild-herds.md) | [play-test 18](../reports/audits/2026-12-16-playtest-18.md) | — | open |
 | T-1272 | [Tundra animals freeze on their own tundra: yaks and a snow leopard lie unconscious under a stack of "light frost"](work/T-1272-tundra-animals-freeze.md) | [play-test 18](../reports/audits/2026-12-16-playtest-18.md) | — | open |
-| T-1273 | [Glyph mode at a snowy surface runs at 33 ms a frame, even paused](work/T-1273-glyph-surface-frames.md) | [play-test 18](../reports/audits/2026-12-16-playtest-18.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -1,5 +1,7 @@
 # T-1263 — Mood's Helps lines miss the real cause: the Hearth alert and the stench
 
+**Closed:** 2026-12-16, in 4208a036f.
+
 **Source:** play-test 19 (`reports/audits/2026-12-16-playtest-19.md`, finding 2) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

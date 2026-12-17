@@ -868,7 +868,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
       for (const thought of morale.thoughts(id)) {
         if (Math.round(thought.value) === 0) continue;
         wrapped('  ', thoughtText(thought));
-        const helps = thought.id === helped ? dwarfHelpsText(readers, strings, id, thought.id) : null;
+        const helps = thought.id === helped ? dwarfHelpsText(readers, strings, id, thought.id, registry) : null;
         if (helps !== null) {
           if (gfx === null) wrapped('    ', helps, t.dim);
           else gfx.hint(pen, col, helps);

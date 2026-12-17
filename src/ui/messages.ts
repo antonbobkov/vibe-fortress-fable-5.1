@@ -292,12 +292,21 @@ export function unreachableFrom(env: MessageEnv, tiles: readonly TileIndex[]): s
  * `items.md` § Names without a material). A match word that names no item type
  * (a recipe's tag match, `fuel`) is the tag's word ({@link tagWord}).
  */
+/**
+ * `items.md` § Plurals: more than one of an item is its name with an `s`, or `es` after a hissing end
+ * (ch, sh, x, z: "hatches", "nest boxes"); a name that already ends in `s` ("boots") is its own.
+ */
+export function itemPlural(name: string): string {
+  if (name.endsWith('s')) return name;
+  return /(?:ch|sh|x|z)$/.test(name) ? `${name}es` : `${name}s`;
+}
+
 export function itemName(registry: Registry, strings: Strings, id: string, n = 1): string {
   const row = registry.table<NamedRow & { bare?: string; barePlural?: string }>('items').byId(id);
   if (row === undefined) return tagWord(strings, id);
   // items.md § Names without a material: "load of soil", where "load" alone says nothing.
-  if (row.bare !== undefined) return n === 1 ? row.bare : row.barePlural ?? `${row.bare}s`;
-  return n === 1 ? row.name : row.plural ?? (row.name.endsWith('s') ? row.name : `${row.name}s`);
+  if (row.bare !== undefined) return n === 1 ? row.bare : row.barePlural ?? itemPlural(row.bare);
+  return n === 1 ? row.name : row.plural ?? itemPlural(row.name);
 }
 
 /** The first words of an item type in a cured or salted form (`items.md` § Food). */
@@ -324,7 +333,7 @@ function namedByMaterial(category: string | undefined): boolean {
  */
 export function materialItemName(material: string, type: { readonly name: string; readonly plural?: string | undefined; readonly category?: string | undefined }, n = 1): string {
   // A name that already ends in s ("boots") is its own plural when the table gives none.
-  const typeName = n === 1 ? type.name : type.plural ?? (type.name.endsWith('s') ? type.name : `${type.name}s`);
+  const typeName = n === 1 ? type.name : type.plural ?? itemPlural(type.name);
   if (material === '') return typeName;
   if (namedByMaterial(type.category)) return material;
   const m = material.split(' ');
@@ -832,7 +841,7 @@ export function filterText(registry: Registry, filter: Readonly<Record<string, u
   const items = registry.table<NamedRow>('items');
   const nameOf = (index: number): string => {
     const row = items.byIndex(index);
-    return row === undefined ? '' : n === 1 ? row.name : row.plural ?? (row.name.endsWith('s') ? row.name : `${row.name}s`);
+    return row === undefined ? '' : n === 1 ? row.name : row.plural ?? itemPlural(row.name);
   };
   let name = '';
   if (typeof filter['type'] === 'number') name = nameOf(filter['type']);
@@ -1358,6 +1367,42 @@ export function stackName(env: MessageEnv, id: EntityId): string {
   const meal = env.readers.has('12') ? env.readers.of<{ mealName(itemId: EntityId): string | null }>('12').mealName(id) : null;
   const material = env.registry.table<NamedRow>('materials').byIndex(it.material)?.name ?? '';
   return `${it.count} ${corpseName(env, id) ?? meal ?? materialItemName(material, items.def(it.type) ?? { name: '' }, it.count)}`;
+}
+
+/**
+ * 13 § Rot, miasma: the largest group of rotting units lying loose on the tiles, by place and by
+ * material (or corpse species), with its first tile: what the miasma line and Mood's `Helps:` line
+ * name ("4 rotten sweetroot" in "Farm plot #12"); null when none lies there.
+ */
+export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { what: string; place: string; tile: TileIndex } | null {
+  if (!env.readers.has('13')) return null;
+  const { readers, registry, strings } = env;
+  const items = readers.of<ItemsReader>('13');
+  const groups = new Map<string, { place: string; tile: TileIndex; n: number; material: string; species: string | null }>();
+  const seen = new Set<number>();
+  for (const tile of tiles) {
+    for (const id of items.at(tile)) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const it = items.get(id);
+      if (it === undefined || it.rotStage !== 2 || it.containerId !== 0) continue;
+      const corpse = readers.entities.get(id, C.Corpse);
+      const species = corpse === undefined ? null : registry.table<NamedRow>('creatures').byIndex(corpse.species)?.name ?? '';
+      const material = registry.table<NamedRow>('materials').byIndex(it.material)?.name ?? '';
+      const place = itemPlace(env, tile);
+      const key = `${place}|${species === null ? `m:${material}` : `c:${species}`}`;
+      const g = groups.get(key) ?? { place, tile, n: 0, material, species };
+      g.n += it.count;
+      groups.set(key, g);
+    }
+  }
+  let best: { place: string; tile: TileIndex; n: number; material: string; species: string | null } | null = null;
+  for (const g of groups.values()) if (best === null || g.n > best.n) best = g;
+  if (best === null) return null;
+  const what = best.species === null
+    ? strings.get('announce.miasma_rotten', { n: best.n, material: best.material })
+    : strings.get(best.n === 1 ? 'announce.miasma_corpse' : 'announce.miasma_corpses', { n: best.n, species: best.species });
+  return { what, place: best.place, tile: best.tile };
 }
 
 /**
