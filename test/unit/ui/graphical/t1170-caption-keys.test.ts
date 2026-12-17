@@ -384,6 +384,9 @@ describe('T-1170 the Animals panel\'s tabs and key rows', () => {
       const { f, sent, clickPart } = animals(display);
       expect(f.animals.tab).toBe(0);
       clickPart('[p] pasture');
+      // T-1345: the click opens the list of pastures; a click on Pasture #1 chooses it.
+      expect(sent).toEqual([]);
+      clickPart('Pasture #1');
       expect(sent.map((c) => c.type)).toContain('AssignPasture');
       sent.length = 0;
       clickPart('[S-s] slaughter');
