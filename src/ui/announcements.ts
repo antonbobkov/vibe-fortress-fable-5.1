@@ -1400,12 +1400,15 @@ export class AnnouncementLog {
 
   /**
    * 24 § Announcements and the log, food a standing order eats: the caller asks once a day, on
-   * `DayPassed`. While the fortress's edible units are fewer than a season's eating for its dwarves
-   * (`DAYS_PER_SEASON` days, a unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day, as the food hint counts) and some
-   * standing order turns food into something that is not ({@link foodOrders}: a brew), an alert says
-   * so and names the first such order and its workshop: "Food is running low: 40 left, and the hall
-   * eats 49 a season. The brew drink order at Still #1 takes plants: [o] lower or remove it." Its
-   * focus is the order's workshop. A standing alert: it folds by day. Null when no alert is due.
+   * `DayPassed`. While the fortress's edible units, less what its standing `once` orders will still
+   * take of them, are fewer than a season's eating for its dwarves (`DAYS_PER_SEASON` days, a unit
+   * for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day, as the food hint counts) and some standing order
+   * turns food into something that is not ({@link foodOrders}: a brew), an alert says so and names the
+   * first such order and its workshop: "Food is running low: 40 left, and the hall eats 49 a season.
+   * The brew drink order at Still #1 takes plants: [o] lower or remove it."; while the food itself is a
+   * season's or more, it says what the orders will take: "The brew drink order at Still #1 will take
+   * 40 of the 69 food, and the hall eats 49 a season: [o] lower or remove it." Its focus is the
+   * order's workshop. A standing alert: it folds by day. Null when no alert is due.
    */
   foodOrderAlert(readers: ReaderSet, tick: number): Announced | null {
     if (!readers.has('10') || !readers.has('12') || !readers.has('13')) return null;
@@ -1413,19 +1416,21 @@ export class AnnouncementLog {
     if (population <= 0) return null;
     const food = readers.of<ItemsReader>('13').countMatching({ edible: true });
     const need = Math.ceil((population * DAYS_PER_SEASON) / HINT_FOOD_DAYS_PER_ITEM);
-    if (food >= need) return null;
-    const orders = foodOrders(readers, this.registry);
+    const orders = foodOrders(readers);
+    const planned = orders.reduce((sum, order) => sum + order.planned, 0);
+    if (food - planned >= need) return null;
     const first = orders[0];
     if (first === undefined) return null;
     const env = { readers, registry: this.registry, strings: this.strings };
     const name = first.recipe.name;
     const params = {
-      food, need, more: orders.length - 1,
+      food, need, more: orders.length - 1, planned: Math.min(food, planned),
       recipe: name.charAt(0).toLowerCase() + name.slice(1),
       where: first.workshopId === 0 ? this.strings.get('announce.food_order.any_workshop') : buildingName(env, first.workshopId),
       input: matchName(this.registry, first.input, 2, this.strings),
     };
-    const key = orders.length === 1 ? 'announce.food_order' : 'announce.food_order_many';
+    const key = food >= need ? (orders.length === 1 ? 'announce.food_order_plan' : 'announce.food_order_plan_many')
+      : orders.length === 1 ? 'announce.food_order' : 'announce.food_order_many';
     const focus = first.workshopId === 0 || !readers.has('14') ? undefined : readers.of<BuildingsReader>('14').get(first.workshopId)?.footprint[0];
     return this.appendStanding('alert', this.strings.get(key, params), tick, focus, undefined, key);
   }
@@ -1810,26 +1815,27 @@ const SUBJECT_KEYS = ['id', 'creatureId', 'itemId', 'dwarfId', 'victimId', 'defe
  * 24 § Announcements and the log, food a standing order eats: the standing orders that turn food into something that is not food (a
  * brew of plants into drink, a draught of them), in the orders' list order (each workshop's, then the
  * global ones). An order stands while it has work to do: a `once` order with some left, a `maintain`
- * order below its threshold, at a workshop that is not suspended. `input` is the edible input's match.
+ * order below its threshold and not held by the food kept for eating (12 § Food kept for eating), at a
+ * workshop that is not suspended. `input` is the edible input's match; `planned` the food a `once`
+ * order will still take (its input's count times what is left of it), 0 for a `maintain` order.
  */
-export function foodOrders(readers: ReaderSet, registry: Registry): { workshopId: EntityId; recipe: { readonly name: string }; input: string }[] {
+export function foodOrders(readers: ReaderSet): { workshopId: EntityId; recipe: { readonly name: string }; input: string; planned: number }[] {
   if (!readers.has('12') || !readers.has('13')) return [];
   const workshops = readers.of<WorkshopsReader>('12');
   const items = readers.of<ItemsReader>('13');
-  const types = registry.table<{ id: string; tags?: readonly string[] }>('items');
-  const edible = (id: string): boolean => items.def(id)?.edible === true;
-  // An input's alternatives by item id, or by tag: every item type the tag names.
-  const eats = (match: string): boolean => match.split('|').some((part) => (types.has(part)
-    ? edible(part)
-    : types.ids().some((id) => types.byId(id)?.tags?.includes(part) === true && edible(id))));
-  const out: { workshopId: EntityId; recipe: { readonly name: string }; input: string }[] = [];
+  // 12 § Food kept for eating: a `maintain` order takes none of the food kept for eating.
+  const kept = workshops.keptFood();
+  const food = items.countAvailable({ edible: true });
+  const out: { workshopId: EntityId; recipe: { readonly name: string }; input: string; planned: number }[] = [];
   for (const { workshopId, order } of workshops.allOrders()) {
     if (order.mode === 'maintain' ? workshops.orderStock(order) >= order.threshold : order.remaining <= 0) continue;
     if (workshopId !== 0 && readers.entities.get(workshopId, C.Workshop)?.suspended === true) continue;
     const recipe = workshops.recipe(order.recipe);
-    if (recipe === undefined || recipe.outputs.some((output) => edible(output.item))) continue;
-    const input = recipe.inputs.find((i) => eats(i.match));
-    if (input !== undefined) out.push({ workshopId, recipe, input: input.match });
+    const at = recipe === undefined ? undefined : workshops.foodInputs(recipe.id)[0];
+    const input = at === undefined ? undefined : recipe?.inputs[at];
+    if (recipe === undefined || input === undefined) continue;
+    if (order.mode === 'maintain' && kept > 0 && food - input.count < kept) continue;
+    out.push({ workshopId, recipe, input: input.match, planned: order.mode === 'once' ? input.count * order.remaining : 0 });
   }
   return out;
 }

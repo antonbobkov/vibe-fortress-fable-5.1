@@ -28,3 +28,9 @@ export const CRAFT_KNOWN_LEVEL = 5;
  * fortress knows everything.
  */
 export const STUDIES_AT_EMBARK: boolean = true;
+
+/**
+ * 12 § Food kept for eating: the days one edible unit is counted to feed one dwarf, by which a
+ * `maintain` order that turns food into what is not food keeps a season's eating (*unmeasured*).
+ */
+export const FOOD_KEPT_DAYS_PER_UNIT = 4;

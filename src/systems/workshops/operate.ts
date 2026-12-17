@@ -19,7 +19,8 @@ import { ALCHEMY_MISHAP_PERMILLE, RUNE_SPOIL_PERMILLE } from '@systems/magic/con
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import { distillable } from './spirits';
 import { Studies } from './studies';
-import { STUDY_TRIAL_XP } from './constants';
+import { FOOD_KEPT_DAYS_PER_UNIT, STUDY_TRIAL_XP } from './constants';
+import { DAYS_PER_SEASON } from '@core/constants';
 
 export interface RecipeRow {
   readonly id: string;
@@ -69,7 +70,7 @@ export interface RecipeRow {
 
 interface BuildingRow { readonly id: string; readonly category: string; readonly tags: readonly string[]; readonly magmaVariantOf?: string; readonly workTile?: number; readonly outputTile?: number }
 interface MaterialRow { readonly id: string; readonly class: string; readonly tags?: readonly string[]; readonly meltsAtC: number; readonly nextStage?: string }
-interface ItemRow { readonly id: string; readonly category?: string; readonly tags?: readonly string[]; readonly drinkable?: boolean }
+interface ItemRow { readonly id: string; readonly category?: string; readonly tags?: readonly string[]; readonly drinkable?: boolean; readonly edible?: boolean; readonly containerClass?: string }
 interface PlantRow { readonly id: string; readonly brew?: string }
 
 export function recipeInputFilter(registry: Registry, input: RecipeRow['inputs'][number], order: WorkOrder): ItemFilter {
@@ -153,6 +154,9 @@ export function outputFilter(registry: Registry, recipe: RecipeRow, order: WorkO
   if (first === undefined) return {};
   const items = registry.table<ItemRow>('items');
   const filter: ItemFilter = items.has(first.item) ? { type: items.index(first.item) } : { tag: first.item };
+  // 12 § Work orders: a container (a barrel, a bag, a bin, a pot) is counted only while it holds nothing.
+  const containerClass = items.byId(first.item)?.containerClass;
+  if (containerClass !== undefined) filter.emptyContainer = containerClass;
   const materials = registry.table<MaterialRow>('materials');
   // 12 § Work orders: an output whose material the recipe sets (deepfire, glass blocks, iron bars,
   // obsidian daggers) is counted by that material alone, whatever the order's filter.
@@ -247,6 +251,8 @@ export const OUT_OF_REACH = 'out of reach';
 
 /** `12` § Cloth kept for dressings: the waiting reason of an order that would take the fortress's last dressings. */
 export const CLOTH_KEPT = 'cloth_kept';
+/** `12` § Food kept for eating: the waiting reason of a `maintain` order that would take the food the fortress keeps for eating. */
+export const FOOD_KEPT = 'food_kept';
 /**
  * `12` § Materials kept for orders: the waiting reason of an order whose input's units are all kept
  * for another order, before the input's match, the kept material's id and the keeping recipe's id.
@@ -431,7 +437,7 @@ export class WorkshopOperator {
             return `${MATERIAL_KEPT} ${input.match} ${materialId} ${keeper}`;
           }
         }
-        return CLOTH_KEPT;
+        return this.foodKept(recipe, input, order) ? FOOD_KEPT : CLOTH_KEPT;
       }
       if (input.distinct === true) {
         const b = this.ctx.world.entities.get(id, C.Building) as Building;
@@ -610,6 +616,8 @@ export class WorkshopOperator {
     const filterOrder = inputIndex === targetIndex ? order : { ...order, materialFilter: null };
     const filter = recipeInputFilter(registry, input, filterOrder);
     if (keep) {
+      // § Food kept for eating: a `maintain` order's food input takes none of the food kept for eating.
+      if (this.foodKept(recipe, input, order)) return null;
       const cloth = this.clothTypes();
       const takesCloth = filter.type !== undefined ? cloth.includes(filter.type) : filter.types?.some((type) => cloth.includes(type)) === true;
       if (takesCloth && this.clothKept(recipe, input.count)) {
@@ -802,6 +810,51 @@ export class WorkshopOperator {
     if (kept <= 0) return false;
     const had = this.items.countAvailable({ category: CLOTH_CATEGORY }) + this.items.countAvailable({ category: BANDAGE_CATEGORY });
     return had - count < kept;
+  }
+
+  /** Per recipe: the indices of its inputs that take food, when it turns food into what is not food (§ Food kept for eating). */
+  private readonly foodInputCache = new Map<string, readonly number[]>();
+
+  /**
+   * `12` § Food kept for eating: the inputs of a recipe that turns food into what is not food (an
+   * input whose alternatives, by item or by tag, name an edible item type, and no edible output: a
+   * brew, a draught); none for a recipe with an edible output (a meal) or no edible input.
+   */
+  foodInputs(recipe: RecipeRow): readonly number[] {
+    const known = this.foodInputCache.get(recipe.id);
+    if (known !== undefined) return known;
+    const items = this.ctx.registry.table<ItemRow>('items');
+    const edible = (id: string): boolean => items.byId(id)?.edible === true;
+    const eats = (match: string): boolean => match.split('|').some((part) => (items.has(part)
+      ? edible(part)
+      : items.ids().some((id) => items.byId(id)?.tags?.includes(part) === true && edible(id))));
+    const found = recipe.outputs.some((output) => edible(output.item)) ? []
+      : recipe.inputs.flatMap((input, k) => (eats(input.match) ? [k] : []));
+    this.foodInputCache.set(recipe.id, found);
+    return found;
+  }
+
+  /**
+   * `12` § Food kept for eating: the edible units the fortress keeps from its `maintain` orders, a
+   * season's eating for its dwarves (`DAYS_PER_SEASON` days, one unit a dwarf each
+   * `FOOD_KEPT_DAYS_PER_UNIT` days); 0 while it has fewer drinks than dwarves, when a hall brews its food.
+   */
+  keptFood(): number {
+    if (!this.ctx.readers.has('10')) return 0;
+    const population = this.ctx.readers.of<{ population(): number }>('10').population();
+    if (population <= 0) return 0;
+    if (this.items.countAvailable({ drinkable: true }) < population) return 0;
+    return Math.ceil((population * DAYS_PER_SEASON) / FOOD_KEPT_DAYS_PER_UNIT);
+  }
+
+  /**
+   * `12` § Food kept for eating: whether a `maintain` order's input that takes food would leave fewer
+   * edible units to be had than the fortress keeps for eating ({@link keptFood}).
+   */
+  foodKept(recipe: RecipeRow, input: RecipeRow['inputs'][number], order: WorkOrder): boolean {
+    if (order.mode !== 'maintain' || !this.foodInputs(recipe).includes(recipe.inputs.indexOf(input))) return false;
+    const kept = this.keptFood();
+    return kept > 0 && this.items.countAvailable({ edible: true }) - input.count < kept;
   }
 
   workTile(b: Building): TileIndex {
