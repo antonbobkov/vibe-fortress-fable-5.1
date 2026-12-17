@@ -1,5 +1,7 @@
 # T-1334 — moving the map and changing level are slow on a strong computer
 
+**Closed:** 2026-12-17.
+
 ## Why
 
 The owner (2026-12-17): "performance is still bad, even on a strong computer ... Moving the map around is slow, switching level is slow." The Measure suite reads 16.7 ms frames, so it misses what a player has.
