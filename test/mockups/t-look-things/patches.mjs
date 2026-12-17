@@ -260,6 +260,7 @@ export const plugins = [{
   name: 'look-things-mockups',
   enforce: 'pre',
   transform(code, id) {
+    if (process.env.NOPATCH) return null;
     const p = id.replace(/\\/g, '/').split('?')[0];
     for (const [file, fn] of FILES) if (p.endsWith(file)) return fn(code);
     return null;
