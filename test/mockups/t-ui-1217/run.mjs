@@ -26,6 +26,15 @@ export const FINDINGS = {
       glyphs: { save: COLDPOOL, display: 'glyphs', hover: { x: 43, y: 60 }, crop: [0, 0, 1920, 1080, 0.5] },
     },
   },
+  small: {
+    options: { now: {} },
+    scenes: {
+      filter: { save: 'front:map', keys: ['f', 'Down', 'Down', 'Down'], crop: [0, 0, 1920, 1080, 0.5] },
+      filterGlyphs: { save: 'front:map', display: 'glyphs', keys: ['f', 'Down', 'Down', 'Down'], crop: [0, 0, 1920, 1080, 0.5] },
+      civ: { save: COLDPOOL, keys: ['c', 'a', 'Escape'], crop: [0, 0, 1920, 1080, 0.5] },
+      civGlyphs: { save: COLDPOOL, display: 'glyphs', keys: ['c', 'a', 'Escape'], crop: [0, 0, 1920, 1080, 0.5] },
+    },
+  },
   front: {
     options: { now: {}, A: { front: 'A' }, B: { front: 'B' } },
     scenes: {
