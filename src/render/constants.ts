@@ -346,18 +346,6 @@ export const ISO_FIRE_LIGHT_DAY = 0.4;
  */
 export const ISO_CUT_SKY_LEVELS = 2;
 
-/**
- * A level is the land's when at least this share of the map's columns are outdoor on it (the land lies
- * at or under it): only there is a hill's top ghosted on its cut; under the land the cut stays bare.
- */
-export const ISO_HILL_LAND_SHARE = 0.4;
-
-/** The opacity of the hill top's ground ghosted on the cut under it (the ground over it within `ISO_CUT_SKY_LEVELS`). */
-export const ISO_HILL_GHOST_ALPHA = 0.45;
-
-/** The opacity of the hill top's trees, saplings and shrubs ghosted on the cut under it: fainter than its ground. */
-export const ISO_HILL_GHOST_PLANT_ALPHA = 0.3;
-
 /** One outdoor ground tile in this many carries a raindrop at a time, in rain. */
 export const ISO_RAIN_ONE_IN = 6;
 

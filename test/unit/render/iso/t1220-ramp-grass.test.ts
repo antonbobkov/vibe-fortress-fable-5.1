@@ -1,9 +1,8 @@
 /**
- * T-1220: the hill-top ghost was crossed by near-black hatched bands, and a hill's rim was striped
- * soil tile by tile, so long ridges read as roads (23 § Graphical mode › The cut, Terrain pictures).
- * A cut top whose column reaches a ramp first (the hill's slope stepping up a level) now ghosts the
- * ramp's ground, grassed as its neighbours, so the ghost is one even area; and an outdoor ramp takes
- * its grassy neighbours' grass, so the rim is a green bank. A ramp with no grass round it stays bare.
+ * T-1220: a hill's rim was striped soil tile by tile, so long ridges read as roads (23 § Graphical
+ * mode › Terrain pictures). An outdoor ramp takes its grassy neighbours' grass, so the rim is a green
+ * bank. A ramp with no grass round it stays bare. (The hill-top ghost T-1220 also grassed is gone:
+ * the cut over a ramp shows the hill's inside, `hill-cut-no-ghost.test.ts`.)
  */
 
 import { readFileSync } from 'node:fs';
@@ -14,7 +13,6 @@ import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
-import { ISO_HILL_GHOST_ALPHA } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList, SpriteOp } from '@render/iso/draw-list';
@@ -93,15 +91,14 @@ function opsAt(b: { list: DrawList; camera: IsoCamera }, [x, y]: readonly [numbe
   return (b.list.levels.find((l) => l.z === Z)?.layers ?? []).flatMap((l) => l.ops).filter((op): op is SpriteOp => op.kind === 'sprite' && op.x === p.sx && op.y === p.sy);
 }
 
-describe('T-1220 ramps under the hill ghost and on a hill\'s rim are grass', () => {
+describe('T-1220 ramps on a hill\'s rim are grass', () => {
   const green = scene(true);
 
-  it('ghosts a ramp over the cut as grass, at ISO_HILL_GHOST_ALPHA, as the hill\'s top beside it', () => {
-    const ghost = opsAt(green, GHOST_RAMP, Z + 1).filter((op) => op.alpha < 1);
-    expect(ghost.map((op) => op.alpha)).toEqual([ISO_HILL_GHOST_ALPHA]);
-    expect(GRASS.has((ghost[0] as SpriteOp).frame.id)).toBe(true);
-    const beside = opsAt(green, [15, 16], Z + 1).filter((op) => op.alpha < 1);
-    expect(GRASS.has((beside[0] as SpriteOp).frame.id)).toBe(true);
+  it('draws the cut over a ramp of the hill above as the cut, with no ghost of the ramp', () => {
+    const ops = opsAt(green, GHOST_RAMP, Z);
+    expect(ops.length).toBeGreaterThan(0);
+    expect(ops.filter((op) => op.alpha < 1)).toEqual([]);
+    expect(ops.some((op) => GRASS.has(op.frame.id) || RAMP_GRASS.has(op.frame.id))).toBe(false);
   });
 
   it('draws an outdoor ramp beside grass as the grassed ramp, in the grass\'s colour', () => {
@@ -112,12 +109,9 @@ describe('T-1220 ramps under the hill ghost and on a hill\'s rim are grass', () 
     expect((ramp[0] as SpriteOp).tint).toBe(ground.tint);
   });
 
-  it('leaves a ramp with no grass round it bare, and its ghost the bare ground', () => {
+  it('leaves a ramp with no grass round it bare', () => {
     const bare = scene(false);
     expect(opsAt(bare, RIM_RAMP, Z).some((op) => RAMP_GRASS.has(op.frame.id))).toBe(false);
     expect(opsAt(bare, RIM_RAMP, Z).length).toBeGreaterThan(0);
-    const ghost = opsAt(bare, GHOST_RAMP, Z + 1).filter((op) => op.alpha < 1);
-    expect(ghost).toHaveLength(1);
-    expect(GRASS.has((ghost[0] as SpriteOp).frame.id)).toBe(false);
   });
 });
