@@ -6,6 +6,7 @@
  */
 
 import {
+  COLD_SNAP_MAX_C,
   DAYLIGHT_HARSH_TEMPER,
   DAYLIGHT_HOURS,
   DAY_CURVE_C,
@@ -13,6 +14,7 @@ import {
   DAY_CURVE_MIN_C,
   FOG_VISIBILITY_PERCENT,
   FROSTMARROW_SUMMER_GROWTH_PERCENT,
+  HEATWAVE_MIN_C,
   HEATWAVE_THIRST_PERCENT,
   OVERCAST_GROWTH_PERCENT,
   SEASON_GROWTH_PERCENT,
@@ -118,11 +120,16 @@ export function visibilityModifier(state: WeatherStateId): number {
   return state === 'fog' ? FOG_VISIBILITY_PERCENT : 100;
 }
 
-/** `heatwave` only in summer at temper ≥ 2; `cold_snap` only in autumn and winter at temper ≥ 2. */
+/**
+ * `heatwave` only in summer at temper ≥ 2, and only where the season's warmest clear hour under the
+ * heatwave reaches `HEATWAVE_MIN_C`; `cold_snap` only in autumn and winter at temper ≥ 2, and only
+ * where the season's coldest clear hour under the cold snap is at most `COLD_SNAP_MAX_C`. So the
+ * tundra's summer has no "heatwave" at 18 °C, nor a tropical winter a "cold snap" at 14 °C.
+ */
 export function allowed(state: WeatherStateId, season: number, climate: Climate): boolean {
   const s = climateSeason(season, climate);
-  if (state === 'heatwave') return s === SUMMER && climate.temper >= 2;
-  if (state === 'cold_snap') return (s === AUTUMN || s === WINTER) && climate.temper >= 2;
+  if (state === 'heatwave') return s === SUMMER && climate.temper >= 2 && seasonDayTemps(season, climate)[1] + WEATHER_DELTA_C.heatwave >= HEATWAVE_MIN_C;
+  if (state === 'cold_snap') return (s === AUTUMN || s === WINTER) && climate.temper >= 2 && seasonDayTemps(season, climate)[0] + WEATHER_DELTA_C.cold_snap <= COLD_SNAP_MAX_C;
   return true;
 }
 
@@ -151,13 +158,11 @@ export function transitionWeights(row: Readonly<Record<string, number>>, season:
 
 /**
  * The constraints applied after the draw: `snow` above `SNOW_C` becomes `rain`; `rain` and `storm`
- * at or below it become `snow`; under `frostmarrow` ("snow whenever precipitation") rain and
- * storm are always snow. `surfaceC` is the surface temperature at the time of the draw.
+ * at or below it become `snow`. `surfaceC` is the surface temperature at the time of the draw.
  */
-export function constrain(next: WeatherStateId, surfaceC: number, climate: Climate): WeatherStateId {
-  const frost = climate.traits.includes('frostmarrow');
-  if (next === 'snow') return frost || surfaceC <= SNOW_C ? 'snow' : 'rain';
-  if (next === 'rain' || next === 'storm') return frost || surfaceC <= SNOW_C ? 'snow' : next;
+export function constrain(next: WeatherStateId, surfaceC: number): WeatherStateId {
+  if (next === 'snow') return surfaceC <= SNOW_C ? 'snow' : 'rain';
+  if (next === 'rain' || next === 'storm') return surfaceC <= SNOW_C ? 'snow' : next;
   return next;
 }
 
@@ -166,13 +171,11 @@ export function constrain(next: WeatherStateId, surfaceC: number, climate: Clima
  * `surfaceC` is this hour's surface temperature under `state`. `snow` above `SNOW_C` becomes
  * `rain`; `rain` or `storm` at or below it becomes `snow` when the hour under `snow` (whose
  * `weatherDelta` is warmer) is at or below it too, else it stays: rain at 0 °C, a storm at −1 or
- * 0 °C (freezing rain). So a state never flips back the same hour. `frostmarrow`: always snow.
+ * 0 °C (freezing rain). So a state never flips back the same hour.
  */
-export function followTemperature(state: WeatherStateId, surfaceC: number, climate: Climate): WeatherStateId {
-  const frost = climate.traits.includes('frostmarrow');
-  if (state === 'snow') return frost || surfaceC <= SNOW_C ? 'snow' : 'rain';
+export function followTemperature(state: WeatherStateId, surfaceC: number): WeatherStateId {
+  if (state === 'snow') return surfaceC <= SNOW_C ? 'snow' : 'rain';
   if (state === 'rain' || state === 'storm') {
-    if (frost) return 'snow';
     const asSnow = surfaceC - WEATHER_DELTA_C[state] + WEATHER_DELTA_C.snow;
     return surfaceC <= SNOW_C && asSnow <= SNOW_C ? 'snow' : state;
   }

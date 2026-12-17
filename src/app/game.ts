@@ -558,8 +558,11 @@ export class Game {
   /** The display key: glyphs or graphics, saved with the settings (24 § Graphical interface). */
   toggleDisplay(): void {
     const next: DisplayMode = this.userSettings.display === 'graphics' ? 'glyphs' : 'graphics';
+    // The switch first: the notice's seconds start once the new mode can draw it, however long the switch took.
+    this.applySettings({ ...this.userSettings, display: next });
+    this.persistSettings();
     if (this.top() === FORTRESS && this.host.started) this.fortress.notice(this.strings.get(next === 'graphics' ? 'ui.display.graphics' : 'ui.display.glyphs'));
-    this.changeSettings({ display: next });
+    this.render();
   }
 
   /** The mute key: music on or off, saved with the settings. */

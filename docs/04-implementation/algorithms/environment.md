@@ -55,7 +55,7 @@ burnableTile(T): constructed wood anywhere, or outdoor natural tree/sapling/shru
 onHour():
   if tick >= stateEndsTick: transition()
   surfaceTempCached = seasonBase() + dayCurve[hour] + tempDelta[state] + temperSpread()
-  if not forced: follow = precipitation by temperature (06 § Weather transitions: snow > SNOW_C → rain; rain/storm ≤ SNOW_C → snow when the hour under snow is ≤ SNOW_C too; frostmarrow → snow); if follow != state: state = follow (stateEndsTick kept); recompute surfaceTempCached
+  if not forced: follow = precipitation by temperature (06 § Weather transitions: snow > SNOW_C → rain; rain/storm ≤ SNOW_C → snow when the hour under snow is ≤ SNOW_C too); if follow != state: state = follow (stateEndsTick kept); recompute surfaceTempCached
   if state != state at the start of the hour: emit WeatherChanged{from, to}
   growthModifierCached = seasonGrowth[season] * stateGrowth[state] / 100 (stateGrowth: overcast 90, else 100)
   isDaylight = hour in daylight window for (season, temper)
@@ -65,12 +65,12 @@ onHour():
   else if surfaceTempCached > MELT_C: melt SNOW_CHUNKS_PER_HOUR covered chunks (clear Snow; mud on soil); emit SnowCoverChanged
   clear Wet on chunks with wetChunks[c] + WET_DURATION_HOURS*TICKS_PER_HOUR < tick
 transition():
-  row = transitions[season][state]; weights = copy; apply temper scaling (storm, fog, heatwave, cold_snap × (1 + temper*0.5); clear × (1 - temper*0.1)); trait rules; disallow heatwave/cold_snap per season and temper
+  row = transitions[season][state]; weights = copy; apply temper scaling (storm, fog, heatwave, cold_snap × (1 + temper*0.5); clear × (1 - temper*0.1)); trait rules; disallow heatwave/cold_snap per season and temper, and heatwave unless seasonDayTemps max + 10 ≥ HEATWAVE_MIN_C, cold_snap unless seasonDayTemps min − 12 ≤ COLD_SNAP_MAX_C
   next = rng.weighted(weights); constraints: snow ↔ rain by SNOW_C using previous hour’s cached surface temperature
   state = next; stateEndsTick = tick + rng.int(minHours, maxHours) * TICKS_PER_HOUR   // onHour emits WeatherChanged
 ```
 
-Outdoor iteration means exposed tiles (outdoor, non-open, no unfrozen liquid), excluding sky. Snow cover and melt choose chunk columns; stored sets and event arrays name the chunks with exposed tiles. Daylight uses `[sunrise, sunset)`. The seasonal lookups and `frostmarrow` constraints follow 06. A forced test state remains until released with `null`; the next weather tick then transitions.
+Outdoor iteration means exposed tiles (outdoor, non-open, no unfrozen liquid), excluding sky. Snow cover and melt choose chunk columns; stored sets and event arrays name the chunks with exposed tiles. Daylight uses `[sunrise, sunset)`. The seasonal lookups follow 06. A forced test state remains until released with `null`; the next weather tick then transitions.
 
 ## Plant growth (hourly)
 

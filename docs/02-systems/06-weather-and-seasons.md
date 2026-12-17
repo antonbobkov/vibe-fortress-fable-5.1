@@ -23,13 +23,13 @@ The calendar defines the seasons. This system defines what they mean:
 | Season | Growth multiplier (surface) | Daylight (temper 0–1) | Daylight (temper 2–4) | Notes |
 |---|---|---|---|---|
 | spring | 100% | 6–19 | 7–18 | Thaw; rivers run; planting |
-| summer | 120% | 5–21 | 6–20 | Heatwaves possible at temper ≥ 2 |
+| summer | 120% | 5–21 | 6–20 | Heatwaves possible at temper ≥ 2 on a warm enough site |
 | autumn | 80% | 6–19 | 7–18 | Harvest; the restless dead on `old_battlefield` |
-| winter | 0% | 8–17 | 9–16 | Surface farming stops; snow; cold snaps at temper ≥ 2 |
+| winter | 0% | 8–17 | 9–16 | Surface farming stops; snow; cold snaps at temper ≥ 2 on a cold enough site |
 
 The growth multipliers are measured ([farm yield](../../reports/audits/2026-10-18-farm-yield.md)): a turnip takes 20.8, 17.3 and 26.4 days from sowing to harvest when sown in spring, summer and autumn. The daylight hours are *unmeasured*.
 
-`frostmarrow` uses winter for every seasonal lookup in autumn and spring as well (temperature, temper spread, daylight, growth, transition row and extreme-weather constraints); its summer growth multiplier is 80%, and rain or storm becomes snow.
+`frostmarrow` uses winter for every seasonal lookup in autumn and spring as well (temperature, temper spread, daylight, growth, transition row and extreme-weather constraints); its summer growth multiplier is 80%. Its precipitation follows `SNOW_C` as anywhere: its summer rain is rain.
 
 ### Surface temperature
 
@@ -49,6 +49,7 @@ Each weather state has a duration rolled from its range in the content table (`4
 - `snow` requires `surfaceTempC ≤ SNOW_C`; otherwise it becomes `rain`.
 - `rain` and `storm` with `surfaceTempC ≤ SNOW_C` become `snow`.
 - `heatwave` only in summer at temper ≥ 2; `cold_snap` only in autumn and winter at temper ≥ 2.
+- `heatwave` only where the season's warmest hour under it reaches `HEATWAVE_MIN_C`: `weather.seasonDayTempsC()`'s warmest plus heatwave's `weatherDelta`. `cold_snap` only where the season's coldest hour under it is at most `COLD_SNAP_MAX_C`: the coldest plus cold snap's `weatherDelta`. So a tundra summer whose hottest heatwave hour would be 26 °C has no heatwave, and a tropical winter whose cold snap would bottom out at 2 °C has no cold snap: the words agree with the temperature. Like the season and temper rule, this removes the state's weight before the draw.
 - `thunderhead` doubles the probability mass of `storm` in every row and renormalizes.
 - `serene_vale` removes `storm`, `heatwave` and `cold_snap`.
 
@@ -56,7 +57,6 @@ Precipitation then follows the temperature every hour, for the whole of the stat
 
 - `snow` with `surfaceTempC > SNOW_C` becomes `rain`.
 - `rain` or `storm` with `surfaceTempC ≤ SNOW_C` becomes `snow`, if the hour's temperature under `snow` is at or below `SNOW_C` too; otherwise it keeps falling as it is. Snow's `weatherDelta` is warmer than rain's and storm's, so at the boundary a rain reads 0 °C, or a storm −1 or 0 °C, rather than turning to a snow that would read above `SNOW_C` and turn back: freezing rain.
-- Under `frostmarrow`, `rain` and `storm` are always `snow`.
 
 The change keeps `stateEndsTick` and draws nothing, so the transition rows and the durations are unchanged; the temperature is recomputed under the new state, and `WeatherChanged { from, to }` is emitted as for a drawn change (announced when it turns to `snow`). So snow never falls, and never lays cover, above `SNOW_C`, and rain never falls more than a degree below it. A state forced for a test is held as it is.
 
@@ -124,7 +124,7 @@ None.
 
 ### Registrations
 
-Announcements: `WeatherChanged` to `storm`, `snow`, `heatwave`, `cold_snap` as notes ("A storm rolls in from the west."); `SeasonChanged` as a note with the season line ("Spring, Year 2. The river runs again."); inspector section `tile › weather` for outdoor tiles.
+Announcements: `WeatherChanged` to `storm`, `snow`, `heatwave`, `cold_snap` as notes ("A storm rolls in from the west."); `SeasonChanged` as a note with the season line ("Summer, Year 2."); the spring line adds "The river runs again." ("Spring, Year 2. The river runs again.") only when outdoor water froze or thawed (04's `TileFrozen`, `TileThawed`) since the last spring line, so a site with no surface water, or water that never froze, says only "Spring, Year 2." (presentation state, saved in the UI section); inspector section `tile › weather` for outdoor tiles.
 
 ## Player-facing behavior
 
@@ -143,6 +143,8 @@ Announcements: `WeatherChanged` to `storm`, `snow`, `heatwave`, `cold_snap` as n
 | `SNOW_CHUNKS_PER_HOUR` | 8 | Of 36 outdoor chunks per level at standard size (*unmeasured*) |
 | `SNOW_MOVE_COST_PERCENT` | 150 | *unmeasured* |
 | `WILT_PERMILLE` | 50 | Per heatwave hour per surface crop (*unmeasured*) |
+| `HEATWAVE_MIN_C` | 30 | A heatwave's hottest hour reaches at least this; a cooler summer has none (*unmeasured*) |
+| `COLD_SNAP_MAX_C` | 0 | A cold snap's coldest hour is at most this, so outdoor water can freeze; a warmer winter has none (*unmeasured*) |
 
 Biome climate rows, state durations and transition tables are content (`regions-biomes-and-traits.md` and `weatherTables`).
 

@@ -4,7 +4,7 @@
  */
 // Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
 import '@app/graphics-kit';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadContent } from '@content/loader';
 import { Game, testHook } from '@app/game';
 import { SettingsStore } from '@app/settings-store';
@@ -107,42 +107,56 @@ describe('T-929 the display key', () => {
   it('in the fortress: the status row says so, the map becomes the hole and comes back, and nothing else moves', async () => {
     const g = game();
     await g.start({ embark: 'default' });
-    g.host.step(20);
-    g.handleKey(press('z'));
-    g.render();
-    const before = { hash: g.host.headless.hash(), camX: g.ui.camX, camY: g.ui.camY, z: g.ui.z, panel: g.ui.panel, tick: g.host.readers.calendar.tick };
-    const glyphMap = mapText(g);
-    expect(glyphMap.join('').trim()).not.toBe('');
+    // The clock stands still but for the switch, which takes ten seconds: the notice and the
+    // animation frames read no wall time, so a loaded machine draws what an idle one does, and the
+    // notice's seconds count from when the switch is done.
+    let now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const host = g as unknown as { switchDisplay(mode: string): void };
+    const realSwitch = host.switchDisplay.bind(g);
+    const slow = vi.spyOn(host, 'switchDisplay').mockImplementation((mode) => { realSwitch(mode); now += 10_000; });
+    try {
+      g.host.step(20);
+      g.handleKey(press('z'));
+      g.render();
+      const before = { hash: g.host.headless.hash(), camX: g.ui.camX, camY: g.ui.camY, z: g.ui.z, panel: g.ui.panel, tick: g.host.readers.calendar.tick };
+      const glyphMap = mapText(g);
+      expect(glyphMap.join('').trim()).not.toBe('');
 
-    expect(g.handleKey(press('F6'))).toBe(true);
-    expect(g.display).toBe('graphics');
-    expect(g.textRows().join('\n')).toContain('Display: graphics.');
-    const cells = g.cellBuffer();
-    // The map view under the stock bar, which covers its top row (T-1193).
-    const rect = underStockBar(g.compositor.layout.map);
-    expect(cells).not.toBeNull();
-    // Every map cell the interface does not write over is a hole, and a hole reads as a space.
-    // Zones, short, lies over the map (T-1222): its cells are not the map's.
-    const side = g.compositor.layout.over === true ? g.compositor.layout.sidebar : null;
-    const panel = (col: number, row: number): boolean => side !== null && col >= side.col && row >= side.row && row < side.row + side.rows;
-    let holes = 0;
-    let open = 0;
-    for (let row = rect.row; row < rect.row + rect.rows; row += 1) {
-      for (let col = rect.col; col < rect.col + rect.cols; col += 1) {
-        if (panel(col, row)) continue;
-        open += 1;
-        if (cells?.glyph[row * cells.cols + col] === GLYPH_MAP_HOLE) holes += 1;
+      expect(g.handleKey(press('F6'))).toBe(true);
+      expect(g.display).toBe('graphics');
+      expect(g.textRows().join('\n')).toContain('Display: graphics.');
+      const cells = g.cellBuffer();
+      // The map view under the stock bar, which covers its top row (T-1193).
+      const rect = underStockBar(g.compositor.layout.map);
+      expect(cells).not.toBeNull();
+      // Every map cell the interface does not write over is a hole, and a hole reads as a space.
+      // Zones, short, lies over the map (T-1222): its cells are not the map's.
+      const side = g.compositor.layout.over === true ? g.compositor.layout.sidebar : null;
+      const panel = (col: number, row: number): boolean => side !== null && col >= side.col && row >= side.row && row < side.row + side.rows;
+      let holes = 0;
+      let open = 0;
+      for (let row = rect.row; row < rect.row + rect.rows; row += 1) {
+        for (let col = rect.col; col < rect.col + rect.cols; col += 1) {
+          if (panel(col, row)) continue;
+          open += 1;
+          if (cells?.glyph[row * cells.cols + col] === GLYPH_MAP_HOLE) holes += 1;
+        }
       }
-    }
-    expect(holes).toBeGreaterThan(open * 0.9);
-    expect(mapText(g).join('\n')).not.toEqual(glyphMap.join('\n'));
-    expect({ hash: g.host.headless.hash(), camX: g.ui.camX, camY: g.ui.camY, z: g.ui.z, panel: g.ui.panel, tick: g.host.readers.calendar.tick }).toEqual(before);
+      expect(holes).toBeGreaterThan(open * 0.9);
+      expect(mapText(g).join('\n')).not.toEqual(glyphMap.join('\n'));
+      expect({ hash: g.host.headless.hash(), camX: g.ui.camX, camY: g.ui.camY, z: g.ui.z, panel: g.ui.panel, tick: g.host.readers.calendar.tick }).toEqual(before);
 
-    expect(g.handleKey(press('F6'))).toBe(true);
-    expect(g.display).toBe('glyphs');
-    expect(g.textRows().join('\n')).toContain('Display: glyphs.');
-    expect(mapText(g)).toEqual(glyphMap);
-    expect(g.host.headless.hash()).toBe(before.hash);
+      expect(g.handleKey(press('F6'))).toBe(true);
+      expect(g.display).toBe('glyphs');
+      expect(g.textRows().join('\n')).toContain('Display: glyphs.');
+      expect(mapText(g)).toEqual(glyphMap);
+      expect(g.host.headless.hash()).toBe(before.hash);
+      expect(slow).toHaveBeenCalledTimes(2);
+    } finally {
+      slow.mockRestore();
+      clock.mockRestore();
+    }
   });
 
   it('in graphics mode the painter paints the map rect before the cells, and no cell is drawn over a hole', async () => {

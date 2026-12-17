@@ -18,6 +18,10 @@ export const SNOW_CHUNKS_PER_HOUR = 8;
 /** `22` owns the value's use; it is restated nowhere (D-019). */
 export const SNOW_MOVE_COST_PERCENT = PATH_SNOW_MOVE_COST_PERCENT;
 export const WILT_PERMILLE = 50;
+/** A heatwave's hottest hour reaches at least this; a cooler site's summer has none. */
+export const HEATWAVE_MIN_C = 30;
+/** A cold snap's coldest hour is at most this; a warmer site's winter has none. */
+export const COLD_SNAP_MAX_C = 0;
 
 /** `tick-order.md`: 06 runs at `(tick − 7) % 50`, one game hour. */
 export const WEATHER_CADENCE = 50;
