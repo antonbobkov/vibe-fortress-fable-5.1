@@ -5,7 +5,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { server } from './vite.mjs';
-import { plugins } from './patches.mjs';
+import { plugins as patches } from './patches.mjs';
+
+// AFTER=1: render the branch's own code (the after shots), copied into the t-ui-1217 worktree, with no patches and one option, `after`.
+const AFTER = process.env.AFTER === '1';
+const plugins = AFTER ? [] : patches;
 
 const outDir = process.argv[2] ?? 'out/t-ui-1217-shots/mockups';
 const only = process.argv.slice(3);
@@ -19,6 +23,7 @@ export const FINDINGS = {
       arrival: { save: COLDPOOL, mapZoom: 2, crop: [0, 0, 1920, 1080, 0.5] },
       z1: { save: COLDPOOL, mapZoom: 1, crop: [0, 0, 1920, 1080, 0.5] },
       hover: { save: COLDPOOL, mapZoom: 2, hover: { x: 43, y: 60 }, crop: [0, 900, 1920, 180, 1] },
+      glyphs: { save: COLDPOOL, display: 'glyphs', hover: { x: 43, y: 60 }, crop: [0, 0, 1920, 1080, 0.5] },
     },
   },
   front: {
@@ -27,6 +32,8 @@ export const FINDINGS = {
       gen: { save: 'front:gen', crop: [0, 0, 1920, 1080, 0.5] },
       generated: { save: 'front:gen', generated: true, crop: [0, 0, 1920, 1080, 0.5] },
       map: { save: 'front:map', crop: [0, 0, 1920, 1080, 0.5] },
+      glyphsGen: { save: 'front:gen', generated: true, display: 'glyphs', crop: [0, 0, 1920, 1080, 0.5] },
+      glyphsMap: { save: 'front:map', display: 'glyphs', crop: [0, 0, 1920, 1080, 0.5] },
     },
   },
 };
@@ -62,7 +69,7 @@ if (process.argv[1]?.endsWith('run.mjs')) {
       if (only.length > 0 && !only.includes(finding) && !only.some((o) => o.startsWith(`${finding}:`))) continue;
       for (const [sceneId, scene] of Object.entries(f.scenes)) {
         if (only.some((o) => o.startsWith(`${finding}:`)) && !only.includes(`${finding}:${sceneId}`)) continue;
-        for (const [option, flags] of Object.entries(f.options)) {
+        for (const [option, flags] of Object.entries(AFTER ? { after: {} } : f.options)) {
           if (process.env.OPTS !== undefined && !process.env.OPTS.split(',').includes(option)) continue;
           const t0 = Date.now();
           const r = await sc.screen({ ...scene, flags });
