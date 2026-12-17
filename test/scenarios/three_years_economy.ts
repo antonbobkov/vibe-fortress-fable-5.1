@@ -2360,6 +2360,19 @@ function keepBrewing(w: TestWorld, stillId: number, threshold: number): void {
  * inside for up to four days, and nobody brews while it shelters.
  */
 export const DRINK_RESERVE_DAYS = 7;
+/**
+ * T-1344: the carpenter's keep order for barrels. A keep order counts only the empty barrels (12 § Work
+ * orders), and the piles, the still and its brews keep nearly every barrel full: kept at the barrels
+ * wanted in all, the order was seldom met and doubled the second year's barrels. So it asks for the
+ * barrels wanted in all less those that hold something, and at least one empty, for the still.
+ */
+export function emptyBarrelsWanted(w: TestWorld, wanted: number): number {
+  const items = w.readers.of<ItemsReader>('13');
+  const barrel = w.game.registry.table('items').index('barrel');
+  const full = items.countAvailable({ type: barrel }) - items.countAvailable({ type: barrel, emptyContainer: 'barrel' });
+  return Math.max(1, Math.min(ORDER_STOCK_MAX, wanted - full));
+}
+
 /** T-656: the barrels the carpenter makes first, ahead of its furniture and beds, while the stills wait for one. */
 export const BARRELS_AHEAD = 4;
 
@@ -3063,12 +3076,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
     // The brew stays in its barrel at the still (T-361), so the barrels that hold drink are made
     // on top of those the stockpiles want, or the drink stockpiles are left with none.
     const wanted = day < 2 * 28 ? 20 : Math.min(200, Math.max(20, foodBarrels + Math.ceil(Math.max(items.count('drink'), population0 * 0.77 * DRINK_DAYS) / 20) + 10));
-    // T-1344: a keep order counts only the empty barrels (12 § Work orders), and the piles, the still and
-    // its brews keep nearly every barrel full, so the order keeps the barrels wanted in all: the empties
-    // it asks for are those wanted less the barrels that hold something (at least one, for the still).
-    const barrelType = w.game.registry.table('items').index('barrel');
-    const full = items.countAvailable({ type: barrelType }) - items.countAvailable({ type: barrelType, emptyContainer: 'barrel' });
-    const threshold = Math.max(1, Math.min(ORDER_STOCK_MAX, wanted - full));
+    const threshold = emptyBarrelsWanted(w, wanted);
     if (barrels >= 0 && orders()[barrels]!.threshold !== threshold) command(w, { type: 'EditWorkOrder', workshopId: carpenter, index: barrels, patch: { threshold } });
     // Beds come before barrels until every dwarf and the hospital has one: in a bedroom, or once the
     // bedrooms are spent in a dormitory (T-571).
