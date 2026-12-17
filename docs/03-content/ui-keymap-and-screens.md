@@ -99,7 +99,6 @@ The music key acts on every screen, not only the fortress: a screen that does no
 | `k` | look at the mouse (or map center) |
 | `Enter` | act at the map cursor |
 | `1`–`9` | with a designation or zone tool: set priority |
-| `+` `=` `-` | with the designation tool: step its priority up or down (in place of the game speed, as its `Priority [-] n [+]` row shows) |
 | `r` | with a building tool: rotate |
 | `x` | with a building tool: cycle material |
 | `Delete` | with a selection: cancel designations / remove zone / cancel building |
@@ -161,6 +160,8 @@ The keys of a rectangle dragged with no tool (§ Mouse); `Delete` is the Map con
 | `[S-k]` | blast (again: one more keg, up to four) |
 | `[f]` | traffic (again: the next traffic mode) |
 | `[p]` | give the tool's priority to the last box drawn |
+
+While the designation tool is open, `+` (or `=`) and `-` step its priority up and down, as the two brackets of its `Priority [-] n [+]` row do, in place of the game speed.
 
 ### Build panel
 

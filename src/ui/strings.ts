@@ -1953,7 +1953,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.building.mode.lock_on_alert': 'Lock on alert',
   'ui.building.mode.enemies': 'Enemies only',
   'ui.building.mode.all': 'Everyone',
-  'ui.building.mode_help.open': 'Dwarves, pets and traders pass, and so do raiders who open doors, like the Gloam. Wild beasts and the raiders who cannot open it must break it down. Lock it to keep everyone out.',
+  'ui.building.mode_help.open': 'Dwarves, pets, traders and the Gloam, who open doors, pass. Others must break it down.',
   'ui.building.mode_help.hatch_open': 'Anyone passes up and down, raiders and beasts too.',
   'ui.building.mode_help.locked': 'Nobody passes, and nothing falls through a hatch.',
   'ui.building.mode_help.no_pets': 'As Open, but tame animals do not pass.',

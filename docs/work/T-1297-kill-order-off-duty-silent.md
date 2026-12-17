@@ -25,3 +25,7 @@ Either of these:
 ## Tests
 
 - A unit test: issue `kill` to an Off squad under Calm, then check either the waiting line or that the squad goes on duty.
+
+## Decision
+
+Act on it. A kill order given to an Off squad puts it on duty for the kill: its members go as an Active squad's would, and once every kill order it holds is done (each target dead, or the order cancelled) the squad is Off again and they go back to work. The hint's steps then work as they read, and the Military panel says so when the order is given ("The Hearthguard goes on duty for the kill, and back to work once it is done."). Saying it and leaving the squad idle would teach a rule the player then has to undo by hand on every beast.
