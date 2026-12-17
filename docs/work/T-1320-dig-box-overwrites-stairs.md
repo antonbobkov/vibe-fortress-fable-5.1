@@ -23,3 +23,4 @@ Spring, Year 1: I designated a stair shaft at (50,52) from z27 down to z20, then
 
 - Built: a dig box keeps the stairs, ramps and channels already designated in it and counts them as skipped (`planned stairs kept`, `planned ramp kept`, `planned channel kept`). UI plan only: no sim change, so no paired sweep.
 - Spec: 24 § Input model. Test: `test/unit/ui/t1320-dig-keeps-stairs.test.ts` (fails without the change).
+- Gates: lint, typecheck, docs, strings, interface checks; local render, ui and golden suites (3231 passed); CI run 50070559503 green (unit 7365 passed, e2e 64 passed).

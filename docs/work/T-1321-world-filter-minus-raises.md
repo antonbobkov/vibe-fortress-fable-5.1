@@ -23,3 +23,4 @@ Choosing the embark, I clicked the [-] of "Peril [-] 3 [+]" in the world map's f
 
 - Built: a range row's `[-]` and `[+]` are their own click targets (a click on the row elsewhere selects it and does nothing else); "1 site matches".
 - Spec: `menus-and-world.md` § World map, filter panel. Test: `test/unit/ui/t1321-world-filter-range.test.ts` (fails without the change).
+- Gates: lint, typecheck, docs, strings, interface checks; local render, ui and golden suites (3231 passed); CI run 50070559503 green (unit 7365 passed, e2e 64 passed).

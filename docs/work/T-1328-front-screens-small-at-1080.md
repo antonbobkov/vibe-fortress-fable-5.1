@@ -47,3 +47,4 @@ B for both: the world on the left, the words on the right, on both screens. The 
 - Spec: `menus-and-world.md` § World generation, § World map; 24 § Screens outside the fortress (seed keys), constants table (`FRONT_WIDE_COLS`, `FRONT_WIDE_ROWS`, `FRONT_SIDE_COLS`).
 - Tests: `test/unit/ui/t1328-front-wide.test.ts`; picture goldens `iso/gui-front-wide-gen`, `iso/gui-front-wide-map` (1920 × 1080, new; looked at). `u01-keys` expects the shorter hint.
 - Shots: `out/t-ui-1217-shots/after/front-*` (graphics, then `front-glyphs*`).
+- Gates: lint, typecheck, docs, strings, interface checks; local render, ui and golden suites (3231 passed); CI run 50070559503 green (unit 7365 passed, e2e 64 passed).

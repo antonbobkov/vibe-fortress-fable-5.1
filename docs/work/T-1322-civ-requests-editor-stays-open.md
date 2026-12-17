@@ -29,3 +29,4 @@ I hit this three times before I understood it.
 
 - Built: the requests editor closes with the panel; `Esc` in it closes the editor only; `[d]` and `[t]` keep their panel meaning (depot, trade) and close the editor.
 - Spec: `panels.md` § Civilizations. Test: `test/unit/ui/t1322-civ-editor-closes.test.ts` (fails without the change).
+- Gates: lint, typecheck, docs, strings, interface checks; local render, ui and golden suites (3231 passed); CI run 50070559503 green (unit 7365 passed, e2e 64 passed).
