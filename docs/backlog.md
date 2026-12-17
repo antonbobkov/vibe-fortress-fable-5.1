@@ -32,5 +32,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1340 | [Every newborn needs a pasture by hand, and [p] re-sorts the list under the cursor](work/T-1340-pasture-assignment-chores.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
 | T-1341 | [With a food surplus, rot and miasma alerts fill the log all game](work/T-1341-food-surplus-rot-alerts.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
 | T-1342 | [A brook-side fishing zone never fished, and only the Jobs panel said why](work/T-1342-fishing-zone-no-path-silent.md) | [play-test 24](../reports/audits/2026-12-17-playtest-24.md) | — | open |
+| T-1343 | [A resting dwarf sometimes turns on the spot: keep it, as a little dance](work/T-1343-idle-dwarf-twirl.md) | owner, 2026-12-17 | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

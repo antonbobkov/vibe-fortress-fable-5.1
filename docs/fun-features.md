@@ -278,6 +278,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The last flax seed | Frost killed the replanted flax and every linen seed with it | Farming (T-1337) | Fix with T-1337 |
 | Goats beside the feast | Goats starve on a bare pasture beside 500 rotting food, three regrown pastures empty next door | Animals (T-1335, T-1336) | Fix with T-1335/T-1336 |
 | Miasma from plenty | "Miasma spreads" from the food stockpile nine times a day in a fortress with too much food | Alerts (T-1341) | Fix with T-1341 |
+| The twirl | Sheltering dwarves turn on the spot (2026-12-14 shelter clip); the owner: "very cute… Maybe it's a dance" | Idle animation (T-1343) | Keep (owner, 2026-12-17) |
 
 ## Declined
 
