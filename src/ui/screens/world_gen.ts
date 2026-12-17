@@ -14,6 +14,7 @@
  */
 
 import { WORLD_SIZE_LARGE, WORLD_SIZE_SMALL, WORLD_SIZE_STANDARD } from '@core/constants';
+import { FRONT_SIDE_COLS, FRONT_WIDE_COLS, FRONT_WIDE_ROWS } from '../constants';
 import type { KeyPress } from '@platform/input';
 import { GLYPH_MAP_HOLE } from '@render/cellbuffer';
 import type { WorldMapCompositor, WorldPictureFrame, WorldPictureTarget } from '@render/world-map';
@@ -119,37 +120,75 @@ export class WorldGenScreen implements Screen, ScreenPictures {
 
   draw(surface: Surface): void {
     this.last = surface;
+    if (surface.cols >= FRONT_WIDE_COLS && surface.rows >= FRONT_WIDE_ROWS) {
+      this.drawWide(surface);
+      return;
+    }
+    const s = this.strings;
+    this.drawSetup(surface, 1, 0, surface.cols - 1);
+    // The preview box and the stage line.
+    const boxCols = Math.max(10, Math.min(42, surface.cols - 38));
+    const boxRows = Math.max(5, Math.min(22, surface.rows - 8));
+    this.drawPreview(surface, 1, 4, boxCols, boxRows);
+    this.drawFigures(surface, boxCols + 5, 5);
+    const foot = 4 + boxRows + 2;
+    button(surface, 1, foot, 'Enter', s.get('ui.worldgen.continue'), () => this.continue(), { enabled: this.world !== null });
+    button(surface, 36, foot, 'Esc', s.get('ui.worldgen.back'), () => this.host.back());
+  }
+
+  /**
+   * A large screen (at least `FRONT_WIDE_COLS` by `FRONT_WIDE_ROWS` cells): the preview a square as
+   * tall as the screen leaves, on the left, and the setup, the stage and figures and the two
+   * buttons in a column `FRONT_SIDE_COLS` wide on its right, the two centred together.
+   */
+  private drawWide(surface: Surface): void {
+    const s = this.strings;
+    const box = Math.max(10, Math.min(surface.rows - 4, surface.cols - FRONT_SIDE_COLS - 6));
+    const width = box + 2 + 4 + FRONT_SIDE_COLS;
+    const ox = Math.max(0, Math.floor((surface.cols - width) / 2));
+    const oy = Math.max(0, Math.floor((surface.rows - box - 2) / 2));
+    const side = ox + box + 6;
+    this.drawPreview(surface, ox + 1, oy, box, box);
+    this.drawSetup(surface, side, oy + 1, Math.min(surface.cols - 1, side + FRONT_SIDE_COLS));
+    this.drawFigures(surface, side, oy + 6);
+    button(surface, side, oy + 12, 'Enter', s.get('ui.worldgen.continue'), () => this.continue(), { enabled: this.world !== null });
+    button(surface, side, oy + 14, 'Esc', s.get('ui.worldgen.back'), () => this.host.back());
+  }
+
+  /** The title, the seed and its keys, the sizes and Generate, from (col, row), the keys kept left of `right`. */
+  private drawSetup(surface: Surface, col: number, row: number, right: number): void {
     const s = this.strings;
     const t = surface.theme;
-    label(surface, 1, 0, s.get('ui.worldgen.title'), { fg: t.key });
-    label(surface, 1, 1, s.get('ui.worldgen.seed'));
-    textField(surface, 7, 1, 20, this.seed, () => this.setFocus('seed'));
-    button(surface, 32, 1, 'r', s.get('ui.worldgen.random'), () => this.randomize());
+    label(surface, col, row, s.get('ui.worldgen.title'), { fg: t.key });
+    label(surface, col, row + 1, s.get('ui.worldgen.seed'));
+    textField(surface, col + 6, row + 1, 20, this.seed, () => this.setFocus('seed'));
+    button(surface, col + 31, row + 1, 'r', s.get('ui.worldgen.random'), () => this.randomize());
     // The seed's keys beside it; on a grid too narrow for them there, beside Generate (24 § Screens outside the fortress).
     const seedHint = s.get('ui.worldgen.seed_hint');
-    const hintBeside = 46 + drawnCols(surface, seedHint) <= surface.cols - 1;
-    if (this.focus === 'seed' && hintBeside) label(surface, 46, 1, seedHint, { fg: t.dim, width: Math.max(0, surface.cols - 47) });
+    const hintBeside = col + 45 + drawnCols(surface, seedHint) <= right;
+    if (this.focus === 'seed' && hintBeside) label(surface, col + 45, row + 1, seedHint, { fg: t.dim, width: Math.max(0, right - col - 45) });
 
-    label(surface, 1, 2, s.get('ui.worldgen.size'));
-    let c = 7;
+    label(surface, col, row + 2, s.get('ui.worldgen.size'));
+    let c = col + 6;
     WORLD_SIZES.forEach((opt, index) => {
       const mark = index === this.sizeIndex ? '(•)' : '( )';
       const caption = `${mark} ${s.get(`ui.worldgen.size.${opt.id}`)} ${opt.size}`;
-      const n = label(surface, c, 2, caption);
-      surface.hit({ col: c, row: 2, cols: n, rows: 1 }, () => {
+      const n = label(surface, c, row + 2, caption);
+      surface.hit({ col: c, row: row + 2, cols: n, rows: 1 }, () => {
         this.sizeIndex = index;
         this.setFocus('size');
       });
       c += n + 3;
     });
-    if (this.focus === 'size') surface.invert({ col: 1, row: 2, cols: 4, rows: 1 });
-    const generateCols = button(surface, 1, 3, 'g', s.get('ui.worldgen.generate'), () => this.generate(), { focused: this.focus === 'generate' });
-    if (this.focus === 'seed' && !hintBeside) label(surface, generateCols + 4, 3, seedHint, { fg: t.dim, width: Math.max(0, surface.cols - generateCols - 5) });
+    if (this.focus === 'size') surface.invert({ col, row: row + 2, cols: 4, rows: 1 });
+    const generateCols = button(surface, col, row + 3, 'g', s.get('ui.worldgen.generate'), () => this.generate(), { focused: this.focus === 'generate' });
+    if (this.focus === 'seed' && !hintBeside) label(surface, col + generateCols + 3, row + 3, seedHint, { fg: t.dim, width: Math.max(0, right - col - generateCols - 3) });
+  }
 
-    // The preview box and the stage line.
-    const boxCols = Math.max(10, Math.min(42, surface.cols - 38));
-    const boxRows = Math.max(5, Math.min(22, surface.rows - 8));
-    this.box(surface, 1, 4, boxCols + 2, boxRows + 2);
+  /** The preview's box at (col, row) round `cols` by `rows` cells of regions, each the region it samples. */
+  private drawPreview(surface: Surface, col: number, row: number, boxCols: number, boxRows: number): void {
+    const t = surface.theme;
+    this.box(surface, col, row, boxCols + 2, boxRows + 2);
     const world = this.world;
     const sample = (q: number, r: number): number => {
       if (world === null) return -1;
@@ -158,32 +197,36 @@ export class WorldGenScreen implements Screen, ScreenPictures {
       return y * world.size + x;
     };
     const graphics = surface.mode === 'graphics' && world !== null;
+    const left = col + 1;
+    const top = row + 1;
     if (world !== null) {
       for (let r = 0; r < boxRows; r += 1) {
         for (let q = 0; q < boxCols; q += 1) {
-          if (!surface.inside(2 + q, 5 + r)) continue;
-          if (graphics) surface.put(2 + q, 5 + r, GLYPH_MAP_HOLE, t.black, t.black);
-          else surface.cells.setCell(2 + q, 5 + r, this.preview.regionCell(world, sample(q, r)));
+          if (!surface.inside(left + q, top + r)) continue;
+          if (graphics) surface.put(left + q, top + r, GLYPH_MAP_HOLE, t.black, t.black);
+          else surface.cells.setCell(left + q, top + r, this.preview.regionCell(world, sample(q, r)));
         }
       }
     }
-    const shown = { col: 2, row: 5, cols: Math.max(0, Math.min(boxCols, surface.cols - 2)), rows: Math.max(0, Math.min(boxRows, surface.rows - 5)) };
+    const shown = { col: left, row: top, cols: Math.max(0, Math.min(boxCols, surface.cols - left)), rows: Math.max(0, Math.min(boxRows, surface.rows - top)) };
     this.picture = graphics && world !== null ? { world, rect: shown, regionAt: sample, cursor: null } : null;
-    const side = boxCols + 5;
+  }
+
+  /** The stage line at (col, row) and, under it a row apart, the world's figures. */
+  private drawFigures(surface: Surface, col: number, row: number): void {
+    const s = this.strings;
     if (this.stage.length > 0) {
       const caption = s.get('ui.worldgen.stage', { stage: this.stage });
-      const n = label(surface, side, 5, caption);
-      bar(surface, side + n + 1, 5, this.stagePct, 100, 10);
-      label(surface, side + n + 12, 5, `${this.stagePct}%`);
+      const n = label(surface, col, row, caption);
+      bar(surface, col + n + 1, row, this.stagePct, 100, 10);
+      label(surface, col + n + 12, row, `${this.stagePct}%`);
     }
+    const world = this.world;
     if (world !== null) {
       const st = worldStats(world);
-      label(surface, side, 7, `${s.get('ui.worldgen.land', { pct: st.landPct })}   ${s.get('ui.worldgen.mountains', { pct: st.mountainPct })}`);
-      label(surface, side, 8, `${s.get('ui.worldgen.rivers', { n: st.rivers })}    ${s.get('ui.worldgen.volcanoes', { n: st.volcanoes })}`);
+      label(surface, col, row + 2, `${s.get('ui.worldgen.land', { pct: st.landPct })}   ${s.get('ui.worldgen.mountains', { pct: st.mountainPct })}`);
+      label(surface, col, row + 3, `${s.get('ui.worldgen.rivers', { n: st.rivers })}    ${s.get('ui.worldgen.volcanoes', { n: st.volcanoes })}`);
     }
-    const foot = 4 + boxRows + 2;
-    button(surface, 1, foot, 'Enter', s.get('ui.worldgen.continue'), () => this.continue(), { enabled: world !== null });
-    button(surface, 36, foot, 'Esc', s.get('ui.worldgen.back'), () => this.host.back());
   }
 
   /** Graphics mode: the preview's regions, as pictures, in its holes. */

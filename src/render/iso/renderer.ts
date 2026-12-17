@@ -21,7 +21,7 @@ import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_AHEAD_BUILD_MS, ISO_CUT_SKY_LEVELS, ISO_FIRE_LIGHT_DAY, ISO_FIRE_LIGHT_PARTS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVEL_PX, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
+import { ISO_AHEAD_BUILD_MS, ISO_BELOW_LEVEL_STEPS, ISO_BELOW_STEPS_MAX, ISO_CUT_SKY_LEVELS, ISO_FIRE_LIGHT_DAY, ISO_FIRE_LIGHT_PARTS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVEL_PX, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { type Mutable, SceneLayers } from '../scene/scene';
@@ -1627,12 +1627,28 @@ export class IsoRenderer {
   }
 
   /**
-   * A tile with its lighting (`steps`, `light`) set: an outdoor one ({@link outdoorTile}) the
-   * outdoors' steps, the underground none; with the fire light, each lifted and warmed by the tile's
-   * light (`fire-light.ts`), the underground never darkened; a cut top's own steps (`cutSteps`)
-   * those with no fire light.
+   * A tile with its lighting (`steps`, `light`) set ({@link litHere}), and a tile below the view's
+   * level darkened by its depth as well: `ISO_BELOW_LEVEL_STEPS` for each level down, at most
+   * `ISO_BELOW_STEPS_MAX` (23 § Graphical mode › The cut), so lower ground reads as lower.
    */
   private lit(tile: Mutable<LayerTile>): LayerTile {
+    this.litHere(tile);
+    const down = this.ctx.viewZ - tile.z;
+    if (down <= 0) return tile;
+    const d = Math.min(ISO_BELOW_STEPS_MAX, down * ISO_BELOW_LEVEL_STEPS);
+    tile.steps += d;
+    if (tile.cutSteps !== undefined) tile.cutSteps += d;
+    if (tile.floorNight !== undefined) tile.floorNight = { ...tile.floorNight, steps: tile.floorNight.steps + d };
+    return tile;
+  }
+
+  /**
+   * A tile's lighting where it stands: an outdoor one ({@link outdoorTile}) the outdoors' steps, the
+   * underground none; with the fire light, each lifted and warmed by the tile's light
+   * (`fire-light.ts`), the underground never darkened; a cut top's own steps (`cutSteps`) those with
+   * no fire light.
+   */
+  private litHere(tile: Mutable<LayerTile>): LayerTile {
     const outdoor = this.outdoorTile(tile.i, tile.mask);
     const fire = this.fire;
     if (fire === null) {

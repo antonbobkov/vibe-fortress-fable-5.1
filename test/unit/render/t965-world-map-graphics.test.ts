@@ -179,7 +179,8 @@ describe('T-965 the screens in graphics mode', () => {
     const gfx = surface(100, 40);
     gfx.mode = 'graphics';
     screen.draw(gfx);
-    expect(gfx.cells.glyph[5 * 100 + 2]).toBe(GLYPH_MAP_HOLE);
+    // 100 × 40 takes the large screen's layout (T-1328): the preview's first region at (5, 2).
+    expect(gfx.cells.glyph[2 * 100 + 5]).toBe(GLYPH_MAP_HOLE);
     const glyph = surface(100, 40);
     screen.draw(glyph);
     expect(glyph.cells.glyph.includes(GLYPH_MAP_HOLE)).toBe(false);

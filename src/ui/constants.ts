@@ -469,3 +469,12 @@ export const PLAYGROUND_MATERIALS: readonly string[] = [
   'iron', 'copper', 'bronze', 'steel', 'silver', 'gold', 'star_steel',
   'glass', 'glowstone', 'bone',
 ];
+
+/** The fewest columns at which New world and the world map take the large screen's layout (*unmeasured*). */
+export const FRONT_WIDE_COLS = 100;
+
+/** The fewest rows at which New world and the world map take the large screen's layout (*unmeasured*). */
+export const FRONT_WIDE_ROWS = 40;
+
+/** New world's setup column on a large screen, cells (*unmeasured*). */
+export const FRONT_SIDE_COLS = 52;

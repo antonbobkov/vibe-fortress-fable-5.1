@@ -21,7 +21,9 @@
  * gem vein's leans `CUT_TINT_VEIN` toward its own colour, with its hatching drawn over it in the
  * material's colour lightened (`CUT_VEIN_LIGHT`), so a vein reads at a glance. A plant or a boulder
  * on a meadow (two of its four sides grass) stands on the meadow's grass, with a small patch of the
- * bare ground at its foot (`tile:floor/foot`), not on a bare diamond.
+ * bare ground at its foot (`tile:floor/foot`), not on a bare diamond. A floor or a plant's ground
+ * whose near neighbour (+u or +v on the screen) on its level is open air over ground a level or more
+ * down draws the lip, a pale line along that edge ({@link lip}), so a drop reads as a drop.
  *
  * A picture of a material is refined by it (23 § Graphical mode › The sprite atlas): the layer draws
  * `<key>/<material id>`, else `<key>/<material class>`, else `<key>`, the first with art of its own
@@ -29,7 +31,7 @@
  */
 
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, TileFlag, TileKind } from '@core/map3d';
-import { ISO_FIRE_LIGHT_ADD, ISO_FIRE_LIGHT_COLOR, ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_TILE_H, ISO_TILE_W, ISO_WET_GRASS_DARK } from '../../constants';
+import { ISO_FIRE_LIGHT_ADD, ISO_FIRE_LIGHT_COLOR, ISO_LIP_ALPHA, ISO_LIP_COLOR, ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_TILE_H, ISO_TILE_W, ISO_WET_GRASS_DARK } from '../../constants';
 import type { Registry } from '@core/registry';
 import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import type { Mutable } from '../../scene/scene';
@@ -218,8 +220,51 @@ export function drawTerrain(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
   const map = ctx.readers.map;
   const t = shownTerrain(ctx.scene, map, tile.i, ctx.readers.calendar.tick, ctx.scene.terrainAt(map, tile.i));
   terrain(ctx, tile, t);
+  lip(ctx, tile, t.kind);
   // A web is strung over the tile's terrain, in its own colour.
   if ((t.flags & SceneTerrainFlag.Web) !== 0) ctx.sprite(tile, 'fx:web', tile.sx, tile.sy);
+}
+
+/** The kinds whose ground lies flat on the tile: a floor, and the ground under a plant or a boulder. */
+function groundKind(kind: TileKind): boolean {
+  return kind === TileKind.Floor || kind === TileKind.Tree || kind === TileKind.Sapling || kind === TileKind.Shrub || kind === TileKind.Boulder;
+}
+
+/** The world steps of the view's +u and +v under a turn. */
+const NEAR: readonly (readonly [number, number])[][] = [0, 1, 2, 3].map((turn) =>
+  ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).filter(([dx, dy]) => {
+    const d = viewDelta(dx, dy, turn as 0 | 1 | 2 | 3);
+    return d.du + d.dv === 1;
+  }).sort(([ax, ay], [bx, by]) => viewDelta(bx, by, turn as 0 | 1 | 2 | 3).du - viewDelta(ax, ay, turn as 0 | 1 | 2 | 3).du));
+
+/**
+ * The lip (23 § Graphical mode › The cut): where a tile's ground meets, across its near +u or +v
+ * edge, a discovered open tile on its level over a discovered tile that is not a block (a floor a
+ * level down, water, more open air), a pale line `ISO_LIP_COLOR` along that edge a pixel inside it,
+ * dimmed by the tile's light, so the ground's edge reads as a drop and not as a hedge.
+ */
+function lip(ctx: LayerContext, tile: LayerTile, kind: TileKind): void {
+  if (!groundKind(kind) || tile.z < 1) return;
+  const map = ctx.readers.map;
+  const near = NEAR[ctx.turn] as readonly (readonly [number, number])[];
+  let color: Rgb | null = null;
+  for (let k = 0; k < near.length; k += 1) {
+    const [dx, dy] = near[k] as readonly [number, number];
+    const x = tile.x + dx;
+    const y = tile.y + dy;
+    if (x < 0 || y < 0 || x >= map.w || y >= map.h) continue;
+    const n = map.index(x, y, tile.z);
+    const under = map.index(x, y, tile.z - 1);
+    if (map.kindAt(n) !== TileKind.Open || (map.flagsAt(n) & TileFlag.Discovered) === 0 || (map.flagsAt(under) & TileFlag.Discovered) === 0) continue;
+    const below = map.kindAt(under);
+    if (below === TileKind.Wall || below === TileKind.Fortification) continue;
+    color ??= ctx.palette.dim(ISO_LIP_COLOR, tile.steps);
+    ctx.flat(true);
+    // The near +u edge is the diamond's lower right, the +v edge its lower left.
+    if (k === 0) ctx.push({ kind: 'line', x0: tile.sx, y0: tile.sy + ISO_TILE_H / 2 - 1, x1: tile.sx + ISO_TILE_W / 2 - 1, y1: tile.sy, color, alpha: ISO_LIP_ALPHA, dash: 0 });
+    else ctx.push({ kind: 'line', x0: tile.sx - ISO_TILE_W / 2 + 1, y0: tile.sy, x1: tile.sx, y1: tile.sy + ISO_TILE_H / 2 - 1, color, alpha: ISO_LIP_ALPHA, dash: 0 });
+    ctx.flat(false);
+  }
 }
 
 /** The terrain of a tile the cut shows that is not a block. */

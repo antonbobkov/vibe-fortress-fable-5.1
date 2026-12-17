@@ -23,7 +23,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { TileIndex } from '@core/types';
 import { glyphChars } from '@render/atlas';
-import { DESIGNATION_PULSE_FACTOR, ISO_TILE_H, ISO_TILE_W, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA } from '@render/constants';
+import { DESIGNATION_PULSE_FACTOR, ISO_BELOW_LEVEL_STEPS, ISO_TILE_H, ISO_TILE_W, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA } from '@render/constants';
 import { DESIGNATION_TINTS } from '@render/compositor';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
@@ -182,9 +182,10 @@ describe('T-944 the overlays layer of the graphical map', () => {
     const dig = designationTint(Designation.Dig);
     expect(fillsAt(layerOf(list, WALL).ops, h.middle(WALL, Z + 1), dig)).toHaveLength(1);
     expect(fillsAt(allOps(list), h.middle(WALL, Z), dig)).toHaveLength(0);
-    const remove = designationTint(Designation.Remove);
+    // A level below is darkened by its depth (23 § The cut), its overlays with it.
+    const remove = palette.dim(designationTint(Designation.Remove), ISO_BELOW_LEVEL_STEPS);
     expect(fillsAt(layerOf(list, PIT, Z - 1, true).ops, h.middle(PIT, Z - 1), remove)).toHaveLength(1);
-    expect(fillsAt(allOps(list), h.middle(PIT, Z), remove)).toHaveLength(0);
+    expect(fillsAt(allOps(list), h.middle(PIT, Z), designationTint(Designation.Remove))).toHaveLength(0);
     // Its fill, then its outline in the tint, inside the diamond.
     const d = fillsAt(allOps(list), h.middle(WALL, Z + 1), dig)[0] as DiamondOp;
     expect(d.alpha).toBe(DESIGNATION_ALPHA);

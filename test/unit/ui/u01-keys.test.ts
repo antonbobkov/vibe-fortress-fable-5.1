@@ -175,6 +175,6 @@ describe('U-01 world generation: [g] Generate works from the seed field (Q11)', 
     b.s.key(press('g'));
     expect(b.s.seed.value).toBe('deep-1xg');
     expect(b.seeds).toEqual([]);
-    expect(strings.get('ui.worldgen.seed_hint')).toBe('[Enter] done · [g] Generate');
+    expect(strings.get('ui.worldgen.seed_hint')).toBe('[Enter] done');
   });
 });
