@@ -221,7 +221,7 @@ export class AnnouncementLog {
     /** The game's strings, which every line is worded from. */
     readonly strings: Strings,
     private readonly registry: Registry,
-    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean } = { workshopIdleNotes: [] },
+    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean; waterFroze?: boolean } = { workshopIdleNotes: [] },
   ) {}
 
   /** Load the rows systems registered (`register.announcement`). */
@@ -648,6 +648,8 @@ export class AnnouncementLog {
     // 16 § Kills and loot: a fortress dwarf's death line that named its killer is the kill's only line.
     if (event.type === 'KillRecorded' && typeof fields['victimId'] === 'number' && this.killsTold.delete(fields['victimId'])) return null;
     if (event.type === 'AlertChanged') this.shutIn.reset();
+    // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
+    if (event.type === 'TileFrozen' || event.type === 'TileThawed') { this.history.waterFroze = true; return null; }
     if (event.type === 'HourPassed') return this.announceShutIn(readers, tick);
     // 10 § Titles: the titles a dwarf's death vacates are told with its death.
     const dead = event.type === 'TitleAssigned' && fields['dwarfId'] === 0 && typeof fields['previousId'] === 'number' ? this.deaths.get(fields['previousId']) : undefined;
@@ -696,6 +698,11 @@ export class AnnouncementLog {
       this.seen.add(event.type);
     }
     let key = spec.keyField === undefined ? spec.stringKey : `${spec.stringKey}.${String(fields[spec.keyField])}`;
+    // 06 § Registrations: "The river runs again." only on a map whose outdoor water froze since the last spring line.
+    if (event.type === 'SeasonChanged' && fields['season'] === 0) {
+      if (this.history.waterFroze === true) key = 'announce.season.0_thaw';
+      this.history.waterFroze = false;
+    }
     // §4.5: "drop the clause when 0" children came.
     if (event.type === 'ImmigrantsArrived' && fields['children'] === 0) key = 'announce.immigrants_arrived_adults';
     // 18 § Arrival and warning: a raid's warning by its size band, a siege's by its kind.

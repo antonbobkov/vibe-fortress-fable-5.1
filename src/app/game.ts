@@ -558,8 +558,16 @@ export class Game {
   /** The display key: glyphs or graphics, saved with the settings (24 § Graphical interface). */
   toggleDisplay(): void {
     const next: DisplayMode = this.userSettings.display === 'graphics' ? 'glyphs' : 'graphics';
-    if (this.top() === FORTRESS && this.host.started) this.fortress.notice(this.strings.get(next === 'graphics' ? 'ui.display.graphics' : 'ui.display.glyphs'));
-    this.changeSettings({ display: next });
+    // The switch first: the notice's seconds start once the new mode can draw it, however long the switch took.
+    this.applySettings({ ...this.userSettings, display: next });
+    this.persistSettings();
+    this.displayNotice(next);
+    this.render();
+  }
+
+  /** The fortress status row's "Display: …" notice, its seconds from now. */
+  private displayNotice(mode: DisplayMode): void {
+    if (this.top() === FORTRESS && this.host.started) this.fortress.notice(this.strings.get(mode === 'graphics' ? 'ui.display.graphics' : 'ui.display.glyphs'));
   }
 
   /** The mute key: music on or off, saved with the settings. */
@@ -726,6 +734,8 @@ export class Game {
       () => {
         if (this.userSettings.display !== 'graphics' || this.display === 'graphics') return;
         this.switchDisplay('graphics');
+        // The display key's notice shows while the code loads; the switch, however long it took, puts it up again.
+        if (this.mapPainter !== null) this.displayNotice('graphics');
         this.render();
       },
       (error: unknown) => {

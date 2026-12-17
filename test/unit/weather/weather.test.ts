@@ -27,7 +27,7 @@ const at = (c: Partial<Climate>): Climate => ({ ...grassland, ...c });
 describe('T-M3-06 weather: tuning constants and tables', () => {
   it('every row of 06 § Tuning constants is in src/systems/weather/constants.ts', () => {
     const rows = tuningConstants('02-systems/06-weather-and-seasons.md');
-    expect(rows.length).toBe(7);
+    expect(rows.length).toBe(9);
     const values = K as unknown as Record<string, number>;
     for (const row of rows) expect([row.name, values[row.name]]).toEqual([row.name, row.value]);
   });
@@ -83,12 +83,12 @@ describe('T-M3-06 weather: transitions', () => {
   const row = { clear: 40, overcast: 30, rain: 20, storm: 3, snow: 2, fog: 5, heatwave: 5, cold_snap: 5 };
 
   it('snow ↔ rain by SNOW_C', () => {
-    expect(constrain('snow', 1, grassland)).toBe('rain');
-    expect(constrain('snow', 0, grassland)).toBe('snow');
-    expect(constrain('rain', 0, grassland)).toBe('snow');
-    expect(constrain('storm', -5, grassland)).toBe('snow');
-    expect(constrain('storm', 5, grassland)).toBe('storm');
-    expect(constrain('clear', -5, grassland)).toBe('clear');
+    expect(constrain('snow', 1)).toBe('rain');
+    expect(constrain('snow', 0)).toBe('snow');
+    expect(constrain('rain', 0)).toBe('snow');
+    expect(constrain('storm', -5)).toBe('snow');
+    expect(constrain('storm', 5)).toBe('storm');
+    expect(constrain('clear', -5)).toBe('clear');
   });
 
   it('heatwave only in summer at temper ≥ 2; cold snap only in autumn and winter at temper ≥ 2', () => {
@@ -127,7 +127,7 @@ describe('T-M3-06 weather: transitions', () => {
     expect(serene[idx('fog')]).toBeGreaterThan(0);
   });
 
-  it('frostmarrow: winter values in spring and autumn, 80% summer growth, snow whenever precipitation', () => {
+  it('frostmarrow: winter values in spring and autumn, 80% summer growth; its precipitation follows SNOW_C as anywhere', () => {
     const frost = at({ traits: ['frostmarrow'], seasonTemp: [-2, 8, 0, -16], referenceTempC: -6, tempC: -6 });
     expect(seasonBase(0, frost)).toBe(-16);
     expect(seasonBase(2, frost)).toBe(-16);
@@ -136,9 +136,10 @@ describe('T-M3-06 weather: transitions', () => {
     expect(growthModifier(1, 'clear', frost)).toBe(80);
     expect(isDaylightAt(0, 8, frost)).toBe(true);
     expect(isDaylightAt(0, 7, frost)).toBe(false);
-    expect(constrain('rain', 20, frost)).toBe('snow');
-    expect(constrain('storm', 20, frost)).toBe('snow');
-    expect(constrain('snow', 20, frost)).toBe('snow');
+    expect(constrain('rain', 20)).toBe('rain');
+    expect(constrain('storm', 20)).toBe('storm');
+    expect(constrain('snow', 20)).toBe('rain');
+    expect(constrain('rain', -5)).toBe('snow');
   });
 
   it('weightedIndex walks the weights in order and gives -1 for none', () => {
@@ -268,32 +269,28 @@ describe('T-701 precipitation follows the temperature every hour', () => {
   const registry = contentRegistry();
   const winter = 3 * DAYS_PER_SEASON * TICKS_PER_DAY;
 
-  it('the rule: snow above SNOW_C is rain, rain or storm at or below it is snow unless snow would be above it, frostmarrow always snow', () => {
-    expect(followTemperature('snow', 0, grassland)).toBe('snow');
-    expect(followTemperature('snow', 1, grassland)).toBe('rain');
-    expect(followTemperature('snow', 11, grassland)).toBe('rain');
-    expect(followTemperature('rain', 1, grassland)).toBe('rain');
-    expect(followTemperature('rain', -1, grassland)).toBe('snow');
-    expect(followTemperature('rain', -2, grassland)).toBe('snow');
-    expect(followTemperature('storm', -2, grassland)).toBe('snow');
+  it('the rule: snow above SNOW_C is rain, rain or storm at or below it is snow unless snow would be above it', () => {
+    expect(followTemperature('snow', 0)).toBe('snow');
+    expect(followTemperature('snow', 1)).toBe('rain');
+    expect(followTemperature('snow', 11)).toBe('rain');
+    expect(followTemperature('rain', 1)).toBe('rain');
+    expect(followTemperature('rain', -1)).toBe('snow');
+    expect(followTemperature('rain', -2)).toBe('snow');
+    expect(followTemperature('storm', -2)).toBe('snow');
     // Freezing rain: snow's weatherDelta (−2) is warmer than rain's (−3) and storm's (−4), so the
     // same hour under snow would be above SNOW_C; the rain keeps falling rather than flip back.
-    expect(followTemperature('rain', 0, grassland)).toBe('rain');
-    expect(followTemperature('storm', -1, grassland)).toBe('storm');
-    expect(followTemperature('storm', 0, grassland)).toBe('storm');
+    expect(followTemperature('rain', 0)).toBe('rain');
+    expect(followTemperature('storm', -1)).toBe('storm');
+    expect(followTemperature('storm', 0)).toBe('storm');
     for (const s of ['clear', 'overcast', 'fog', 'heatwave', 'cold_snap'] as const) {
-      expect(followTemperature(s, -10, grassland)).toBe(s);
-      expect(followTemperature(s, 10, grassland)).toBe(s);
+      expect(followTemperature(s, -10)).toBe(s);
+      expect(followTemperature(s, 10)).toBe(s);
     }
-    const frost = at({ traits: ['frostmarrow'] });
-    expect(followTemperature('rain', 20, frost)).toBe('snow');
-    expect(followTemperature('storm', 20, frost)).toBe('snow');
-    expect(followTemperature('snow', 20, frost)).toBe('snow');
     // A state the rule gives never flips again at the temperature it brings (no hourly ping-pong).
     for (let base = -10; base <= 10; base += 1) {
       for (const s of ['snow', 'rain', 'storm'] as const) {
-        const next = followTemperature(s, base + K.WEATHER_DELTA_C[s], grassland);
-        expect(followTemperature(next, base + K.WEATHER_DELTA_C[next], grassland)).toBe(next);
+        const next = followTemperature(s, base + K.WEATHER_DELTA_C[s]);
+        expect(followTemperature(next, base + K.WEATHER_DELTA_C[next])).toBe(next);
       }
     }
   });
@@ -347,7 +344,7 @@ describe('T-701 precipitation follows the temperature every hour', () => {
     expect(w.events('WeatherChanged').at(-1)).toMatchObject({ from: 'snow', to: 'rain' });
   });
 
-  it('frostmarrow: a rain is snow at the next weather tick, whatever the temperature', () => {
+  it('frostmarrow: a summer storm above SNOW_C stays a storm, and a snow there turns to rain (play-test 18: snow at +9 °C)', () => {
     const w = new TestWorld({ seed: 'we-unit', world: 'local', spec: regionSpec('we-unit', { temper: 0, traits: ['frostmarrow'] }, registry), startTick: DAYS_PER_SEASON * TICKS_PER_DAY + 14 * TICKS_PER_HOUR });
     const reader = w.readers.of<WeatherReader>('06');
     w.step(TICKS_PER_HOUR);
@@ -355,7 +352,11 @@ describe('T-701 precipitation follows the temperature every hour', () => {
     const ends = w.tick + 10 * TICKS_PER_HOUR;
     w.weather.stateEndsTick = ends;
     w.step(TICKS_PER_HOUR);
-    expect(reader.state()).toBe('snow');
+    expect(reader.surfaceTempC()).toBeGreaterThan(K.SNOW_C);
+    expect(reader.state()).toBe('storm');
+    w.weather.state = 'snow';
+    w.step(TICKS_PER_HOUR);
+    expect(reader.state()).toBe('rain');
     expect(w.weather.stateEndsTick).toBe(ends);
   });
 

@@ -192,7 +192,7 @@ In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface) each c
 │                                                            │ cold, storms and heat.            │
 │                                                            │ Trait: Frostmarrow                │
 │                                                            │ Winter cold in spring and autumn; │
-│                                                            │   snow instead of rain.           │
+│                                                            │   wild yaks, more snow leopards.  │
 │                                                            │                                   │
 │                                                            │ Mountainhome 9 regions (E)        │
 │                                                            │ Hillfolk 5 regions (S)            │

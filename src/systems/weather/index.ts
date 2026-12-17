@@ -222,7 +222,7 @@ export class WeatherSystem extends BaseSystem<WeatherStateV1> {
     const weights = transitionWeights(row, season, this.climate);
     const k = weightedIndex(weights, (total) => rng.int(0, total - 1));
     const drawn = k < 0 ? INITIAL_WEATHER : (WEATHER_STATES[k] as WeatherStateId);
-    const next = constrain(drawn, this.surfaceTempCached, this.climate);
+    const next = constrain(drawn, this.surfaceTempCached);
     this.state = next;
     this.stateEndsTick = ctx.tick + this.rollHours(next) * TICKS_PER_HOUR;
   }
@@ -232,7 +232,7 @@ export class WeatherSystem extends BaseSystem<WeatherStateV1> {
    * turns to rain and rain or storm at or below it to snow, keeping `stateEndsTick` (no draw).
    */
   private followTemperature(): void {
-    const next = followTemperature(this.state, this.surfaceTempCached, this.climate);
+    const next = followTemperature(this.state, this.surfaceTempCached);
     if (next === this.state) return;
     this.state = next;
     this.refresh();

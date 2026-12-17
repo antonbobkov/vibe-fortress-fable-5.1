@@ -47,7 +47,7 @@
     "freq": 100,
     "companion": true,
     "hooks": {
-      "06": "winter values in autumn and spring, summer growth 80%, snow whenever precipitation",
+      "06": "winter values in autumn and spring, summer growth 80%",
       "08": "adds yak (wild, tameable, group 2–4) and snow_leopard cap +2",
       "07": "surface crops grow only in summer"
     }
