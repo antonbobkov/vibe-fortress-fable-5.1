@@ -48,7 +48,10 @@ export const CUT_SECTION = 4;
 export const CUT_U_FACE = 8;
 /** A block's `+v` face is drawn. */
 export const CUT_V_FACE = 16;
-/** The tile is undiscovered: drawn as an unexplored block. */
+/**
+ * The tile is drawn as an unexplored block: it is undiscovered, or it is a block seen only on the
+ * map's side below what its column shows known there ({@link IsoCut.knownDownTo}).
+ */
 export const CUT_UNDISCOVERED = 32;
 /** The tile is a block (see the module comment). */
 export const CUT_BLOCK = 64;
@@ -93,6 +96,9 @@ export function levelsDrawn(z: number): { from: number; to: number } {
   return { from: Math.max(0, z - ISO_LEVELS_BELOW), to: z };
 }
 
+/** A column of {@link IsoCut}'s known-side cache not worked out yet. */
+const UNKNOWN = -2;
+
 /**
  * The cut of one view: its level and turn over a map. `mask` answers per tile; the column test
  * it rests on is cached per column until `setView` is called again (once a frame).
@@ -102,9 +108,11 @@ export class IsoCut {
   private from = 0;
   private turn: Turn = 0;
   private readonly seenFromCache: Int16Array;
+  private readonly knownCache: Int16Array;
 
   constructor(readonly map: CutMap) {
     this.seenFromCache = new Int16Array(map.w * map.h).fill(-1);
+    this.knownCache = new Int16Array(map.w * map.h).fill(UNKNOWN);
   }
 
   /** Sets the view's level and turn and forgets the cached columns (the map may have changed). */
@@ -113,6 +121,7 @@ export class IsoCut {
     this.from = levelsDrawn(z).from;
     this.turn = turn;
     this.seenFromCache.fill(-1);
+    this.knownCache.fill(UNKNOWN);
   }
 
   get level(): number {
@@ -155,18 +164,47 @@ export class IsoCut {
       // The tile above counts as open only when discovered: a hidden cave over the rock cuts as the rock does.
       if (block && known && k === this.z && map.inBounds(x, y, k + 1) && !openAir(map, map.index(x, y, k + 1))) m |= CUT_SECTION;
     }
+    let buried = false;
     if (block) {
       const u = worldDelta(1, 0, this.turn);
       const v = worldDelta(0, 1, this.turn);
-      if (this.faceShows(x + u.dx, y + u.dy, k)) m |= CUT_U_FACE;
-      if (this.faceShows(x + v.dx, y + v.dy, k)) m |= CUT_V_FACE;
+      const uFace = this.faceShows(x + u.dx, y + u.dy, k);
+      const vFace = this.faceShows(x + v.dx, y + v.dy, k);
+      if (uFace) m |= CUT_U_FACE;
+      if (vFace) m |= CUT_V_FACE;
       if (m !== 0) m |= CUT_BLOCK;
+      // Seen only on the map's side, below the known ground under the column's top: drawn as the unknown rock there.
+      buried = known && (uFace || vFace) && (!uFace || !map.inBounds(x + u.dx, y + u.dy, k)) && (!vFace || !map.inBounds(x + v.dx, y + v.dy, k)) && k < this.knownDownTo(x, y);
     }
+    if (buried) m |= CUT_UNDISCOVERED;
     if (m !== 0 && !known) {
       m |= CUT_UNDISCOVERED;
       if ((m & CUT_TOP) !== 0 && k === this.z && blockAbove(map, x, y, k) !== null) m |= CUT_UNDER_SEEN;
     }
     return m;
+  }
+
+  /**
+   * The lowest level down to which column `(x, y)`'s side shows what is known: from its ground top
+   * (the highest block the view shows of it, the one it is seen down to or the one under the floor it
+   * is seen down to) down through discovered blocks, to the last before the first tile that is not
+   * one. The map's side draws the blocks below it as unknown rock, whatever is known of them, so
+   * nothing known floats on the side apart from the ground above it.
+   */
+  knownDownTo(x: number, y: number): number {
+    const c = y * this.map.w + x;
+    const cached = this.knownCache[c] ?? UNKNOWN;
+    if (cached !== UNKNOWN) return cached;
+    const map = this.map;
+    const seen = this.seenFrom(x, y);
+    let k = isBlock(map, map.index(x, y, seen)) ? seen : seen - 1;
+    while (k > this.from) {
+      const below = map.index(x, y, k - 1);
+      if (!discovered(map, below) || !isBlock(map, below)) break;
+      k -= 1;
+    }
+    this.knownCache[c] = k;
+    return k;
   }
 
   /** A block's face toward `(nx, ny, k)` shows when that tile is no block and is seen, or lies off the map (the map's side). */

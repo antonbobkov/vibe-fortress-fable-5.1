@@ -29,13 +29,14 @@ import { TileFlag, TileKind } from '@core/map3d';
 import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL } from '@core/constants';
 import { ISO_DEEP_WATER_MIX, ISO_FRAME_MS, ISO_LEVEL_PX, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '../../constants';
 import { PaletteMemo, type Palette, type Rgb } from '../../palette';
-import { mix } from '../../sprites/raster';
+import { hash01, mix } from '../../sprites/raster';
 import type { SceneFluid } from '../../scene/types';
-import { fluidBand, fluidHeightPx, GLINT_VARIANTS, surfaceVariant } from '../../sprites/art/fluids';
+import { fluidBand, fluidHeightPx, GLINT_VARIANTS, magmaVariant, surfaceVariant } from '../../sprites/art/fluids';
 import type { MapReader } from '@core/readers';
 import type { TileIndex } from '@core/types';
 import { CUT_BLOCK, CUT_TOP, CUT_UNDISCOVERED } from '../cut';
 import { lightSwitch } from '../look-switch';
+import { worldDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 import type { SceneLayers } from '../../scene/scene';
 
@@ -204,13 +205,31 @@ function surface(ctx: LayerContext, tile: LayerTile, f: SceneFluid & { kind: 'wa
   if (magma) {
     const tint = ramps(ctx.palette).magma[band] as Rgb;
     for (const face of sides) ctx.sprite(tile, 'fluid:magma', tile.sx, tile.sy, { anim: `${face}${level}`, tint, steps: 0 });
-    ctx.sprite(tile, 'fluid:magma-top', tile.sx, tile.sy - h, { anim: 'top', variant, tint, steps: 0 });
+    ctx.sprite(tile, 'fluid:magma-top', tile.sx, tile.sy - h, { anim: 'top', variant: magmaTopVariant(ctx, tile), tint, steps: 0 });
     return;
   }
   const { tint, alpha } = waterLook(ctx.palette, level);
   for (const face of sides) ctx.sprite(tile, 'fluid:water', tile.sx, tile.sy, { anim: `${face}${level}`, tint, alpha });
   ctx.sprite(tile, 'fluid:water-top', tile.sx, tile.sy - h, { anim: 'top', variant, tint, alpha });
   ctx.sprite(tile, 'fluid:water-light', tile.sx, tile.sy - h, { anim: 'still', variant: glintOf(tile) });
+}
+
+/**
+ * A magma tile's surface frame (T-1287): its piece of the square and its corners' swelling, each
+ * corner's bit a hash of that corner of the world's grid and the level, so the swelling stays on its
+ * place of the sea as the view turns and two tiles sharing a corner swell alike there.
+ */
+function magmaTopVariant(ctx: LayerContext, tile: LayerTile): number {
+  const du = worldDelta(1, 0, ctx.turn);
+  const dv = worldDelta(0, 1, ctx.turn);
+  // The tile's middle in the world, and from it the world corner under each view corner.
+  const mx = tile.x + 0.5;
+  const my = tile.y + 0.5;
+  return magmaVariant(tile.u, tile.v, (cu, cv) => {
+    const x = Math.round(mx + (cu - 0.5) * du.dx + (cv - 0.5) * dv.dx);
+    const y = Math.round(my + (cu - 0.5) * du.dy + (cv - 0.5) * dv.dy);
+    return hash01(x, y, tile.z, 93) < 0.5 ? 1 : 0;
+  });
 }
 
 /**

@@ -144,12 +144,18 @@ export interface Bounds {
 /**
  * An outdoor tile's pictures on a flash frame (23 § Graphical mode › Fluids, fire and weather): the
  * diamond of its ground, `ISO_TILE_W × ISO_TILE_H` centred at world px `(x, y)`, and the box of the
- * pictures standing on it and moving over it (null: none).
+ * pictures standing on it and moving over it (null: none). A block's (T-1288) is the hexagon of its
+ * picture: the diamond swept up `lift` px from its floor's to its top's. A block not under the sky
+ * covers (`lit` false): it takes the flash off the pixels it covers of the areas before it.
  */
 export interface FlashArea {
   readonly x: number;
   readonly y: number;
   readonly box: Bounds | null;
+  /** A block's height, px: its area the diamond swept from `y` up to `y − lift`; absent, 0. */
+  readonly lift?: number;
+  /** False for a block that covers what lies behind it and is not lit; absent, lit. */
+  readonly lit?: boolean;
 }
 
 /**
@@ -230,30 +236,51 @@ export interface DrawList {
 }
 
 /**
- * Which world px of the rect `w × h` from `(x0, y0)` a flash lights: 1 in each area's diamond (the
- * pixels {@link inDiamond} gives) and box, 0 elsewhere, row by row from the top left.
+ * Which world px of the rect `w × h` from `(x0, y0)` a flash lights: the areas laid in their order
+ * (the painter's), each lit one setting 1 in its diamond (the pixels {@link inDiamond} gives, swept
+ * up its `lift`) and box, each covering one 0 in its own; 0 elsewhere, row by row from the top left.
  */
 export function flashMask(areas: readonly FlashArea[], x0: number, y0: number, w: number, h: number, out: Uint8Array = new Uint8Array(w * h)): Uint8Array {
   out.fill(0, 0, w * h);
+  let value = 1;
   const span = (y: number, a: number, b: number): void => {
     const lo = Math.max(a, x0);
     const hi = Math.min(b, x0 + w);
     if (y < y0 || y >= y0 + h || hi <= lo) return;
-    out.fill(1, (y - y0) * w + (lo - x0), (y - y0) * w + (hi - x0));
+    out.fill(value, (y - y0) * w + (lo - x0), (y - y0) * w + (hi - x0));
   };
   const hw = ISO_TILE_W / 2;
   const hh = ISO_TILE_H / 2;
+  /** The run of row `y` of the diamond centred at `(cx, cy)`, the pixels inDiamond answers, found from its middle outward; null, none. */
+  const run = (y: number, cx: number, cy: number): [number, number] | null => {
+    const r = (1 - Math.abs((y + 0.5 - cy) / hh)) * hw;
+    if (r < 0) return null;
+    let a = Math.floor(cx - r - 0.5) - 1;
+    let b = Math.ceil(cx + r - 0.5) + 1;
+    while (a <= b && !inDiamond(a, y, cx, cy, ISO_TILE_W, ISO_TILE_H)) a += 1;
+    while (b >= a && !inDiamond(b, y, cx, cy, ISO_TILE_W, ISO_TILE_H)) b -= 1;
+    return a <= b ? [a, b + 1] : null;
+  };
   for (const f of areas) {
-    const top = Math.floor(f.y - hh);
-    for (let y = top; y <= Math.ceil(f.y + hh); y += 1) {
-      // The row's run of the diamond: the pixels inDiamond answers, found from its middle outward.
-      const r = (1 - Math.abs((y + 0.5 - f.y) / hh)) * hw;
-      if (r < 0) continue;
-      let a = Math.floor(f.x - r - 0.5) - 1;
-      let b = Math.ceil(f.x + r - 0.5) + 1;
-      while (a <= b && !inDiamond(a, y, f.x, f.y, ISO_TILE_W, ISO_TILE_H)) a += 1;
-      while (b >= a && !inDiamond(b, y, f.x, f.y, ISO_TILE_W, ISO_TILE_H)) b -= 1;
-      if (a <= b) span(y, a, b + 1);
+    value = f.lit === false ? 0 : 1;
+    const lift = f.lift ?? 0;
+    const up = f.y - lift;
+    for (let y = Math.floor(up - hh); y <= Math.ceil(f.y + hh); y += 1) {
+      // The diamond's row, or the swept diamond's: its top's and its floor's runs, the whole width between their middles.
+      const low = run(y, f.x, f.y);
+      if (lift === 0) {
+        if (low !== null) span(y, low[0], low[1]);
+        continue;
+      }
+      const high = run(y, f.x, up);
+      if (y + 0.5 > up && y + 0.5 < f.y) {
+        const a = run(Math.floor(f.y), f.x, f.y);
+        if (a !== null) span(y, a[0], a[1]);
+        continue;
+      }
+      const a = Math.min(low?.[0] ?? Infinity, high?.[0] ?? Infinity);
+      const b = Math.max(low?.[1] ?? -Infinity, high?.[1] ?? -Infinity);
+      if (a < b) span(y, a, b);
     }
     const box = f.box;
     if (box !== null) for (let y = Math.floor(box.y0); y < Math.ceil(box.y1); y += 1) span(y, Math.floor(box.x0), Math.ceil(box.x1));

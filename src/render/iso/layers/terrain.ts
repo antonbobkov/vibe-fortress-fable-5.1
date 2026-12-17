@@ -480,8 +480,14 @@ function puddled(s: Surface, t: SceneTerrain, meadow: boolean): boolean {
 function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: number, meadow = false): void {
   const s = surfaceColor(ctx, tile, t);
   const glow = tile.floorLight;
+  const night = tile.floorNight;
   // A lit floor drawn unwarmed, its fire light laid over it blended from its corners: the pool falls off smoothly, not tile by tile.
-  ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, t.material) : s.key, tile.sx, tile.sy, glow === undefined ? { variant: variantOf(t), tint: s.color, alpha } : { variant: variantOf(t), tint: s.color, alpha, light: 0 });
+  // Outdoors at night its lift of the dark too: drawn at its brightest corner's steps, a black veil over it from the corners (T-1304).
+  const key = s.bare ? refinedKey(ctx, s.key, t.material) : s.key;
+  if (night !== undefined) {
+    ctx.sprite(tile, key, tile.sx, tile.sy, { variant: variantOf(t), tint: s.color, alpha, steps: night.steps, light: 0 });
+    if (night.veil !== null) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: ISO_TILE_W, h: ISO_TILE_H, color: 0x000000, alpha, fill: true, shade: night.veil });
+  } else ctx.sprite(tile, key, tile.sx, tile.sy, glow === undefined ? { variant: variantOf(t), tint: s.color, alpha } : { variant: variantOf(t), tint: s.color, alpha, light: 0 });
   if (glow !== undefined) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: ISO_TILE_W, h: ISO_TILE_H, color: ISO_FIRE_LIGHT_COLOR, alpha: ISO_FIRE_LIGHT_ADD * alpha, fill: true, shade: glow });
   if (s.flower !== null && !meadow) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
   if (puddled(s, t, meadow)) {
