@@ -21,3 +21,15 @@ Mock-ups of the same stockpile at zoom 2 and 3, then a pick:
 ## Tests
 
 Goldens with bandages, if a change is picked.
+
+## Mock-ups
+
+[`reports/designs/2026-12-17-look-fixes-4.html`](../../reports/designs/2026-12-17-look-fixes-4.html) § 3: Silverstair's medical stockpile at zoom 1, 2 and 3.
+
+- **A, a rolled bandage:** a fat roll on its side with a waved ribbon; at this pitch the roll's end hardly shows, so it reads as a spoon or a tadpole (a roll on its end read as a frying pan, a roll across the view as a flowerpot).
+- **B, a folded strip:** a ribbon of linen folded in three layers, each short of the one under it, the folds' edges pale.
+- **C, keep it:** leaves the finding.
+
+## Decision
+
+**B.** A bandage is folded linen lying on the floor: three layers, each a little short of the one under it, the folds' edges paler than the faces; no tube and no bend. Its material's colour as before. Spec: 23 § Graphical mode › Items. Golden: `iso/items-stockpile` gains a bandage and a stack of them in its showcase.

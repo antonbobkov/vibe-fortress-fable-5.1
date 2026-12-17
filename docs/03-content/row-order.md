@@ -672,3 +672,4 @@ Every new row of every table goes at the end of this table, including generated 
 | milestones | m_benches |
 | hints | hint_fortify |
 | hints | hint_line_of_fire |
+| palette | world_edge |

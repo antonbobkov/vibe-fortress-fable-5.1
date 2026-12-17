@@ -17,3 +17,14 @@ Put the two caps side by side, or move the stocks cap left of the panel's top ed
 ## Tests
 
 A `ui` test that the two caps do not share columns in graphics mode at 1920 × 1080; the graphical panel goldens that show the corner.
+
+## Mock-ups
+
+[`reports/designs/2026-12-17-look-fixes-4.html`](../../reports/designs/2026-12-17-look-fixes-4.html) § 2: Silverstair at zoom 2 with Units and Stocks laid over the map.
+
+- **A, side by side:** while a panel lies over the map the `[s]` ends a cell left of the panel's `[x]`.
+- **B, left of the panel:** the `[s]` stands left of the panel's left edge, mid-bar.
+
+## Decision
+
+**A.** In graphics mode, while a panel lies over the map, the stock bar's Stocks key ends a cell left of the panel's `[x]` close key (on the row under it), so the two caps stand side by side and never share a column. Only the key's cells move: the bar, its hit region, the panel and the map do not. Glyph mode is unchanged (the panel stands beside the map). Spec: 24 § Fortress screen layout; `ui-screens/fortress-screen.md`.
