@@ -148,9 +148,9 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   const combat = readers.of<CombatReader>('16');
   if (combat.targetOf(id) !== 0) return 'fighting';
   const post = combat.postOf(id);
-  // 16 § Squads: an unarmed member stays back from a kill order, so only the other orders send it anywhere.
-  const armed = heldWeapon(readers, ctx.registry, id) !== 0;
-  const sent = squad.orders.some((o) => armed || o.kind !== 'kill') || (squad.patrol?.length ?? 0) > 0;
+  // 16 § Squads: an unarmed member of a squad called from work for a kill stays back, so only the other orders send it anywhere.
+  const back = calledForKill(ctx, squad) && heldWeapon(readers, ctx.registry, id) === 0;
+  const sent = squad.orders.some((o) => !back || o.kind !== 'kill') || (squad.patrol?.length ?? 0) > 0;
   if (post === null) return sent ? 'on_the_way' : 'standing';
   const pos = readers.entities.get(id, C.Position);
   const map = readers.map;
@@ -223,7 +223,7 @@ export function bestCombatSkill(ctx: PanelContext, id: EntityId): string {
  * gloam captain and 2 more; follow: Liv H."; '' with neither. A target gone from the map is not
  * named (16 drops its order).
  */
-export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders'> & Partial<Pick<SquadWithId, 'members'>>): string {
+export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders'> & Partial<Pick<SquadWithId, 'members' | 'mode'>>): string {
   const alive = (id: EntityId): boolean => ctx.readers.entities.alive(id) && ctx.readers.entities.get(id, C.Creature) !== undefined;
   const kills = squad.orders.flatMap((o) => (o.kind === 'kill' && alive(o.targetId) ? [o.targetId] : []));
   const follow = squad.orders.flatMap((o) => (o.kind === 'follow' && alive(o.dwarfId) ? [o.dwarfId] : []));
@@ -233,7 +233,7 @@ export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'ord
     const c = ctx.readers.entities.get(first, C.Creature);
     const target = creatureWords(ctx.strings, ctx.registry, c?.name, c?.species);
     const kill = kills.length === 1 ? ctx.strings.get('ui.military.orders_kill', { target }) : ctx.strings.get('ui.military.orders_kill_more', { target, n: kills.length - 1 });
-    parts.push(killGoers(ctx, squad.members ?? [], kill));
+    parts.push(killGoers(ctx, squad.members ?? [], kill, squad.mode === undefined || calledForKill(ctx, { mode: squad.mode })));
   }
   const whom = follow[follow.length - 1];
   if (whom !== undefined) parts.push(ctx.strings.get('ui.military.orders_follow', { dwarf: shortDwarfName(ctx.readers.entities.get(whom, C.Creature)?.name ?? '') }));
@@ -241,15 +241,25 @@ export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'ord
 }
 
 /**
- * 16 § Squads, kill orders: who goes, when some members are unarmed and stay back: "kill: a boar (Orm
- * goes; 2 unarmed stay)", "kill: a boar (all unarmed: no one goes)"; the order's words alone while
- * every member who is not down holds a weapon.
+ * 16 § Squads: whether a squad's kill orders call it from work (mode Off under the Calm alert), so
+ * that only its armed members go; a squad already on duty takes them whole.
  */
-function killGoers(ctx: PanelContext, members: readonly EntityId[], kill: string): string {
+function calledForKill(ctx: PanelContext, squad: Pick<SquadWithId, 'mode'>): boolean {
+  return squad.mode === 'off' && (!ctx.readers.has('16') || ctx.readers.of<CombatReader>('16').alert() === 'calm');
+}
+
+/**
+ * 16 § Squads, kill orders: who goes, when some members are unarmed. A squad called from work: "kill:
+ * a boar (Orm goes; 2 unarmed stay)", "kill: a boar (all unarmed: no one goes)"; a squad on duty, whose
+ * unarmed go too: "kill: a boar (2 unarmed go too)". The order's words alone while every member who is
+ * not down holds a weapon.
+ */
+function killGoers(ctx: PanelContext, members: readonly EntityId[], kill: string, called: boolean): string {
   const up = members.filter((id) => !isDown(ctx, id));
   const armed = up.filter((id) => heldWeapon(ctx.readers, ctx.registry, id) !== 0);
   const unarmed = up.length - armed.length;
   if (unarmed === 0) return kill;
+  if (!called) return ctx.strings.get('ui.military.kill_unarmed_too', { orders: kill, n: unarmed });
   if (armed.length === 0) return ctx.strings.get('ui.military.kill_none_go', { orders: kill });
   const names = armed.map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
   return ctx.strings.get('ui.military.kill_stay', { orders: kill, goes: ctx.strings.get(armed.length === 1 ? 'ui.military.kill_goes_one' : 'ui.military.kill_goes_many', { names }), n: unarmed });
@@ -840,11 +850,14 @@ export class MilitaryPanel {
     if (host) host.submit(cmd);
     else ctx.submit(cmd);
     // 16 § Squads: a kill order puts a squad that is off duty on duty until its kills are done; its
-    // unarmed members stay back, and the status line names them when the order is given.
+    // unarmed members stay back, and the status line names them when the order is given. A squad on
+    // duty takes the order whole, and the line warns of its unarmed members.
     const up = squad.members.filter((id) => !isDown(ctx, id));
     const unarmed = up.filter((id) => heldWeapon(ctx.readers, ctx.registry, id) === 0);
-    if (this.settingKill && unarmed.length > 0) {
-      const names = unarmed.map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
+    const names = unarmed.map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
+    if (this.settingKill && unarmed.length > 0 && !calledForKill(ctx, squad)) {
+      ctx.notice?.(ctx.strings.get('ui.military.kill_unarmed_go', { squad: squad.name, n: unarmed.length, names }));
+    } else if (this.settingKill && unarmed.length > 0) {
       ctx.notice?.(unarmed.length === up.length ? ctx.strings.get('ui.military.kill_unarmed_all', { squad: squad.name })
         : ctx.strings.get('ui.military.kill_unarmed', { n: unarmed.length, names }));
     } else if (this.settingKill && squad.mode === 'off' && ctx.readers.has('16') && ctx.readers.of<CombatReader>('16').alert() === 'calm') {

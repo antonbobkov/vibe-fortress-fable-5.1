@@ -41,7 +41,7 @@ export interface WorkshopsReader {
   oneMaterialWait(order: WorkOrder): number;
   /**
    * The edible units the fortress keeps from its `maintain` orders that turn food into what is not
-   * food (12 § Food kept for eating): a season's eating, or 0 while it has fewer drinks than dwarves.
+   * food (12 § Food kept for eating): a season's eating, or 0 while it has fewer drinks than dwarves or less drink than food by the days each lasts.
    */
   keptFood(): number;
   /** The inputs of a recipe that take food, by index, when it turns food into what is not food (12 § Food kept for eating). */

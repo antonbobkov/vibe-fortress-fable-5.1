@@ -156,8 +156,6 @@ describe('T-196 16 a kill order reaches a target out of perception', () => {
     const w = newWorld('t196-kill-order');
     const soldier = w.spawnDwarf({ at: w.index(30, 55, Z) });
     w.game.world.applyCommand({ type: 'CreateSquad', name: 'Guard', leaderId: soldier });
-    // A kill order is for the armed (16 § Squads): the soldier holds a spear.
-    w.game.world.entities.add(soldier, C.Equipment, { weapon: w.spawnItem('spear', 'iron', w.index(30, 55, Z), 1, 1), shield: 0, armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 }, clothing: { body: 0, legs: 0, feet: 0, over: 0 }, quiver: 0 });
     const squadId = w.readers.of<CombatReader>('16').squads()[0]?.id ?? 0;
     expect(w.game.world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'active' }).ok).toBe(true);
     const deer = w.spawnCreature('deer', w.index(30, 30, Z), 'wild');

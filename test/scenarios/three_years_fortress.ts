@@ -1097,7 +1097,10 @@ export const CARPENTER_ORDERS: readonly StandingOrder[] = [
   // T-691: buckets for the medics' cleaning and the patients' water, a log each, ahead of the barrels
   // (whose order is seldom met): `three-years-p2-1` at shift 0 had none when a wildfire burned its dwarves.
   { recipeId: 'make_bucket', threshold: 3 },
-  { recipeId: 'make_barrel', threshold: 20 },
+  // A container's keep order counts only the empty ones (12 § Work orders): eight empties for the
+  // still and the piles. Twenty empties, the old count of every barrel, doubled the second year's
+  // barrels and ran the logs out on twice as many days.
+  { recipeId: 'make_barrel', threshold: 8 },
 ];
 
 /** The mason's standing orders, in the order the workshop walks them (12 § Operation). Stone blocks maintain 30: vital for the hearth, constructions and workshops. */

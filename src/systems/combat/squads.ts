@@ -51,13 +51,6 @@ export function goesToKill(entities: Pick<EntityStore, 'get' | 'alive'>, registr
   return weaponOf(entities, registry, id) !== null;
 }
 
-/** The order a member follows now: the squad's first, save that an unarmed member passes over the kill orders (16 § Squads). */
-export function memberOrder(entities: Pick<EntityStore, 'get' | 'alive'>, registry: Registry, squad: Squad, id: EntityId): SquadOrder | undefined {
-  const first = squad.orders[0];
-  if (first?.kind !== 'kill' || goesToKill(entities, registry, id)) return first;
-  return squad.orders.find((order) => order.kind !== 'kill');
-}
-
 /**
  * Whether a member is on duty (16 § Squads): as its squad ({@link isSquadEffectiveActive}), save that
  * an `off` squad on duty for its kill orders alone leaves its unarmed members at work. Without the
@@ -351,14 +344,14 @@ export function squadOrder(
     const standing = squad.orders.findIndex((queued) => queued.kind !== 'kill');
     squad.orders.splice(standing < 0 ? squad.orders.length : standing, 0, order);
     // A kill order puts an `off` squad on duty (§ Squads): its armed members take the target now; the
-    // unarmed stay back.
+    // unarmed stay at work. A squad already on duty takes it whole.
     for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
       if (soldier !== undefined && !soldier.onDuty && goesToKill(entities, registry, m)) entities.add(m, C.Soldier, { ...soldier, onDuty: true });
     }
     for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
-      if (soldier?.onDuty && followsSquad(entities, m) && goesToKill(entities, registry, m)) {
+      if (soldier?.onDuty && followsSquad(entities, m)) {
         const first = squad.orders[0];
         if (first?.kind === 'kill') targets.setTarget(m, first.targetId);
       }
@@ -543,13 +536,13 @@ function fixedPost(
  * A member's fixed post now, as positioning gives it (`combat.postOf`, 16 § Squads): null for a
  * creature in no squad, and as {@link fixedPost} says. A read: nothing moves, nothing is stored.
  */
-export function memberPost(ctx: PostContext, alert: Alert, m: EntityId, registry: Registry): TileIndex | null {
+export function memberPost(ctx: PostContext, alert: Alert, m: EntityId): TileIndex | null {
   const entities = ctx.world.entities;
   const squadId = entities.get(m, C.Soldier)?.squadId ?? 0;
   const squad = squadId === 0 ? undefined : entities.get(squadId, C.Squad);
   const pos = entities.get(m, C.Position);
   if (squad === undefined || pos === undefined || !squad.members.includes(m)) return null;
-  return fixedPost(ctx, squadId, squad, m, ctx.world.map.index(pos.x, pos.y, pos.z), alert, memberOrder(entities, registry, squad, m));
+  return fixedPost(ctx, squadId, squad, m, ctx.world.map.index(pos.x, pos.y, pos.z), alert, squad.orders[0]);
 }
 
 export function stepSquads(
@@ -596,11 +589,11 @@ export function stepSquads(
       break;
     }
 
+    const currentOrder = squad.orders.length > 0 ? squad.orders[0] : undefined;
+
     for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
       if (!soldier || !soldier.onDuty) continue;
-      // An unarmed member passes over the kill orders: it keeps to the standing order (§ Squads).
-      const currentOrder = memberOrder(entities, ctx.registry, squad, m);
 
       const posM = entities.get(m, C.Position);
       if (!posM) continue;
@@ -625,12 +618,7 @@ export function stepSquads(
 
       // If already has an active target, keep engaging. A `hold` soldier with no kill order notes its
       // post: 16's attack step walks it back there while it cannot strike the target (§ Squads, T-502).
-      let activeTarget = targets.targetOf(m);
-      // A member left unarmed lets go of a kill order's target it took while it held a weapon.
-      if (activeTarget !== 0 && currentOrder?.kind !== 'kill' && squad.orders.some((order) => order.kind === 'kill' && order.targetId === activeTarget)) {
-        targets.clearTarget(m);
-        activeTarget = 0;
-      }
+      const activeTarget = targets.targetOf(m);
       if (activeTarget !== 0) {
         if (soldier.stance === 'hold' && currentOrder?.kind !== 'kill') {
           const post = fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);

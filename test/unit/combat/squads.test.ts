@@ -239,9 +239,6 @@ describe('T-M6-05: Squads, orders, duty, stations, patrols, alerts', () => {
 
     const soldier = spawnAdultDwarf(game, at);
     const targetCreature = game.world.services.spawn.creature(wolfIndex, at, 'wild');
-    // A kill order is for the armed (16 § Squads): the soldier holds a spear.
-    const spear = game.world.services.spawn.item(game.registry.table('items').index('spear'), game.registry.table('materials').index('iron'), at, 1, 1);
-    game.world.entities.add(soldier, C.Equipment, { weapon: spear, shield: 0, armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 }, clothing: { body: 0, legs: 0, feet: 0, over: 0 }, quiver: 0 });
 
     game.world.applyCommand({ type: 'CreateSquad', name: 'Vanguard' });
     const combatReader = game.world.readers.of<CombatReader>('16');

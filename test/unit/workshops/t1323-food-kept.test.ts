@@ -37,7 +37,7 @@ function hall(seed: string, plants: number, drink: number) {
 
 describe('T-1323 a brew order keeps a season of food for eating', () => {
   it('seven dwarves keep 49 food: a keep-200 brew order stops there and says why', () => {
-    const h = hall('t1323-keep', 60, 10);
+    const h = hall('t1323-keep', 60, 100);
     expect(Math.ceil((7 * DAYS_PER_SEASON) / FOOD_KEPT_DAYS_PER_UNIT)).toBe(49);
     expect(h.reader.keptFood()).toBe(49);
     expect(h.w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: h.still, order: { recipeId: 'brew', mode: 'maintain', threshold: 200 } })).toMatchObject({ ok: true });
@@ -59,6 +59,15 @@ describe('T-1323 a brew order keeps a season of food for eating', () => {
     expect(h.brews()).toBe(4);
   });
 
+  it('a hall whose drink would run out before its food keeps none: 60 food last 240 dwarf-days, 10 drinks 30', () => {
+    const h = hall('t1323-short-drink', 60, 10);
+    expect(h.reader.keptFood()).toBe(0);
+    // With 80 drinks (240 dwarf-days) the drink lasts as long as the food: the floor holds.
+    h.w.spawnItem('drink', 'ale', h.w.index(42, 40, Z), 70);
+    h.w.step(1);
+    expect(h.reader.keptFood()).toBe(49);
+  });
+
   it('a dry hall (fewer drinks than dwarves) keeps no food: thirst kills sooner', () => {
     const h = hall('t1323-dry', 60, 0);
     expect(h.reader.keptFood()).toBe(0);
@@ -67,7 +76,7 @@ describe('T-1323 a brew order keeps a season of food for eating', () => {
   });
 
   it('the picker says the brew takes food, and the order line says the food is kept', () => {
-    const h = hall('t1323-panel', 52, 10);
+    const h = hall('t1323-panel', 52, 100);
     expect(h.w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: h.still, order: { recipeId: 'brew', mode: 'maintain', threshold: 200 } })).toMatchObject({ ok: true });
     h.w.step(5);
     const host: FortressHost = {
@@ -98,7 +107,7 @@ describe('T-1323 a brew order keeps a season of food for eating', () => {
     expect(log.foodOrderAlert(h.w.readers, h.w.tick)?.line.text).toBe(
       'The brew drink order at Still #1 will take 40 plants of the 69 food, and the hall eats 49 a season: [o] lower or remove it.');
     // A keep order is held at the season's food: it is not named.
-    const k = hall('t1323-alert-keep', 52, 10);
+    const k = hall('t1323-alert-keep', 52, 100);
     const keepLog = new AnnouncementLog(strings, k.w.game.registry);
     keepLog.register(k.w.game.world.registrations.announcements);
     expect(k.w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: k.still, order: { recipeId: 'brew', mode: 'maintain', threshold: 200 } })).toMatchObject({ ok: true });

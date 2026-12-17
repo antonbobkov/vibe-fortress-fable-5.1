@@ -34,3 +34,8 @@ export const STUDIES_AT_EMBARK: boolean = true;
  * `maintain` order that turns food into what is not food keeps a season's eating (*unmeasured*).
  */
 export const FOOD_KEPT_DAYS_PER_UNIT = 4;
+/**
+ * 12 § Food kept for eating: days one drink is counted to slake one dwarf (the sweep's dwarves drink
+ * about a third of a unit a day), by which a hall whose drink would run out before its food brews it.
+ */
+export const FOOD_KEPT_DRINK_DAYS_PER_UNIT = 3;

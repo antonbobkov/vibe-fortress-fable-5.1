@@ -19,7 +19,7 @@ import { ALCHEMY_MISHAP_PERMILLE, RUNE_SPOIL_PERMILLE } from '@systems/magic/con
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import { distillable } from './spirits';
 import { Studies } from './studies';
-import { FOOD_KEPT_DAYS_PER_UNIT, STUDY_TRIAL_XP } from './constants';
+import { FOOD_KEPT_DAYS_PER_UNIT, FOOD_KEPT_DRINK_DAYS_PER_UNIT, STUDY_TRIAL_XP } from './constants';
 import { DAYS_PER_SEASON } from '@core/constants';
 
 export interface RecipeRow {
@@ -841,13 +841,15 @@ export class WorkshopOperator {
   /**
    * `12` § Food kept for eating: the edible units the fortress keeps from its `maintain` orders, a
    * season's eating for its dwarves (`DAYS_PER_SEASON` days, one unit a dwarf each
-   * `FOOD_KEPT_DAYS_PER_UNIT` days); 0 while it has fewer drinks than dwarves, when a hall brews its food.
+   * `FOOD_KEPT_DAYS_PER_UNIT` days); 0 while it has fewer drinks than dwarves, or its drink would run out before its food (`FOOD_KEPT_DRINK_DAYS_PER_UNIT` days a drink), when a hall brews its food.
    */
   keptFood(): number {
     if (!this.ctx.readers.has('10')) return 0;
     const population = this.ctx.readers.of<{ population(): number }>('10').population();
     if (population <= 0) return 0;
-    if (this.items.countAvailable({ drinkable: true }) < population) return 0;
+    // Thirst kills sooner than hunger: a dry hall, or one whose drink would run out before its food, brews it.
+    const drinks = this.items.countAvailable({ drinkable: true });
+    if (drinks < population || drinks * FOOD_KEPT_DRINK_DAYS_PER_UNIT < this.items.countAvailable({ edible: true }) * FOOD_KEPT_DAYS_PER_UNIT) return 0;
     return Math.ceil((population * DAYS_PER_SEASON) / FOOD_KEPT_DAYS_PER_UNIT);
   }
 
