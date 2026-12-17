@@ -36,6 +36,8 @@ export interface ScreenSpec {
   readonly after?: readonly string[];
   /** The option switches the patches read. */
   readonly flags?: Record<string, unknown>;
+  /** The display, graphics by default (glyphs: the glyph-mode check). */
+  readonly display?: 'graphics' | 'glyphs';
 }
 
 const registry = contentRegistry();
@@ -56,7 +58,7 @@ export async function screen(spec: ScreenSpec): Promise<{ picture: Picture; hour
     height: spec.height ?? 1080,
     reducedMotion: true,
   });
-  game.startDisplay('graphics');
+  game.startDisplay(spec.display ?? 'graphics');
   game.changeSettings({ hints: false, graphicsZoom: spec.mapZoom, ...(spec.uiZoom === undefined ? {} : { zoom: spec.uiZoom }) });
   if (spec.save.startsWith('playground:')) {
     await game.startPlayground(spec.save.slice('playground:'.length) as 'meadow');
