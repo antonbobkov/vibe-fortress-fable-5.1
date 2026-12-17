@@ -28,5 +28,12 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1320 | [A dig box over a planned stair silently replaces the stair, and the hall below is cut off](work/T-1320-dig-box-overwrites-stairs.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
 | T-1321 | [On the world map filter, clicking [-] on a range row raises the value](work/T-1321-world-filter-minus-raises.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
 | T-1322 | [The Civilizations panel's requests editor stays open after the panel closes, and then takes the panel's keys](work/T-1322-civ-requests-editor-stays-open.md) | [play-test 22](../reports/audits/2026-12-17-playtest-22.md) | — | open |
+| T-1323 | [A brew order turns the embark's food into drink, and the first word comes at 8 food](work/T-1323-brew-order-eats-embark-food.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
+| T-1324 | [A cloth pallet's build takes the cloth kept for wounds](work/T-1324-pallet-build-takes-kept-cloth.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
+| T-1325 | [Ground a level down looks like the level in view, and clicks there say "Open space"](work/T-1325-lower-ground-reads-as-level.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
+| T-1326 | [A kill order sends an unarmed squad at a boar without a word](work/T-1326-kill-order-unarmed-squad.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
+| T-1327 | [Help › Start's steps 4 and 6 lead to orders that wait or harm](work/T-1327-start-help-steps-blocked.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
+| T-1328 | [The world setup and world map leave most of a 1920 × 1080 screen empty](work/T-1328-front-screens-small-at-1080.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
+| T-1329 | [A click with a zone tool makes a one-tile zone, while dig takes two clicks](work/T-1329-zone-click-makes-one-tile.md) | [play-test 23](../reports/audits/2026-12-17-playtest-23.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
