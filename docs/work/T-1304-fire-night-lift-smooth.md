@@ -17,3 +17,18 @@ Mock-ups of a burning tile and a lantern on the surface at night, now and with t
 ## Tests
 
 The light's corners at night (T-1283's test of shared corners, for the lift); the surface goldens at night if any.
+
+## Mock-ups
+
+The Meadow playground at 22:00 with a lantern and a burning shrub, zoom 2 and 3, on `t-look-3-mockups` (not for master); the page is [`reports/designs/2026-12-16-look-fixes-3.html`](../../reports/designs/2026-12-16-look-fixes-3.html).
+
+- **A**: the floor drawn at its brightest corner's steps, and a black veil over it shaded from the corners, each corner's share `1 − DIM_FACTOR^(s − lo)`. A multiply: the floor keeps its colours and grain, and the dark falls off smoothly.
+- **B**: the floor at the night's full dark, and a wash of its own colour at the brightest corner's lift laid over it by the corners. Smooth too, but the wash flattens the grass near the fire.
+
+## Decision
+
+**A**, the same corner blend as T-1283. At each corner the floor is as dark as that corner's light leaves it, whichever floor it is drawn on. It adds one cached diamond per lit outdoor floor at night, built with the layer, so a still frame costs nothing. No flicker (T-1183).
+
+## Progress
+
+- 2026-12-16: picked A; implemented (`fire-light.ts` `nightVeil`, `LayerTile.floorNight`, `terrain.ts` `floor`); spec 23 § Fire light; test `test/unit/render/iso/t1304-night-lift.test.ts`; T-1183's `floorLook` helper now lays every shaded diamond in order.

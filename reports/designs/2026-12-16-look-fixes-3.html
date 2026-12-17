@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play-test 21 look fixes 3: magma sea, flash on walls, map side, night lift, minimap grass</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1500px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 920px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card img.px { image-rendering: pixelated; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .card figure { margin: 8px 0 0; }
+  .card figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>
+
+</head>
+<body>
+<main>
+<p class="eyebrow">Deepholm · design · 2026-12-16</p>
+<h1>Play-test 21 look fixes 3</h1>
+<div class="prose">
+<p class="lede">Five look fixes from play-test 21 and T-1283/T-1286. All pictures are the game's own renders at 1920 × 1080 in graphics mode. Mock-up options ran on the <code>t-look-3-mockups</code> branch, which is not for master. "After" is the <code>t-look-3</code> branch.</p>
+<p class="meta">Saves: Silverstair (pt16, Spring and Winter of Year 4), the Inside the rock playground (magma at z3) and the Meadow playground at 22:00 with a lantern and a burning shrub. Crops are 1:1 unless marked half size.</p>
+</div>
+
+<h2>T-1287 · The magma sea reads as wallpaper</h2>
+<div class="prose"><p>The surface repeats over a 4 × 4 tile square, so a large sea shows the same crust blobs in rows. The options were checked at zoom 1, 2 and 3. Option B of the work file (a slow drift) was dropped: it needs the moving pass or rebuilding the chunks on a clock, which costs frames on a large sea.</p></div>
+<div class="grid">
+<div class="card">
+<div class="label">Now</div>
+<p class="what">The same 16 pieces, a square of four tiles repeating: clear diagonal rows of identical blobs.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/t1287-now.webp"><img src="2026-12-16-look-fixes-3/t1287-now.webp" alt="Inside the rock, z3, zoom 2 (half size)"></a><figcaption>Inside the rock, z3, zoom 2 (half size)</figcaption></figure><figure><a href="2026-12-16-look-fixes-3/t1287-z1-now.webp"><img src="2026-12-16-look-fixes-3/t1287-z1-now.webp" alt="zoom 1 (half size)"></a><figcaption>zoom 1 (half size)</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">A · an 8-tile square</div>
+<p class="what">The same field over a square twice as large, 64 frames.</p>
+<p class="cost">Still repeats, at a longer period; the rows are visible at zoom 1. 64 atlas frames.</p>
+<figure><a href="2026-12-16-look-fixes-3/t1287-A.webp"><img src="2026-12-16-look-fixes-3/t1287-A.webp" alt="zoom 2 (half size)"></a><figcaption>zoom 2 (half size)</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">B · corner plates over fine melt</div>
+<p class="what">Crust plates set by a hash of each corner (three kinds), over a finer melt field.</p>
+<p class="cost">No repeat, but spotty: the crust reads as scattered flecks with a diagonal bias, and less like magma. 81 + 16 frames.</p>
+<figure><a href="2026-12-16-look-fixes-3/t1287-B.webp"><img src="2026-12-16-look-fixes-3/t1287-B.webp" alt="zoom 2 (half size)"></a><figcaption>zoom 2 (half size)</figcaption></figure>
+</div>
+
+<div class="card pick">
+<div class="label">C · the field swelled at its corners <span class="tag">pick</span></div>
+<p class="what">Today's field and thresholds, but each grid corner raises or sinks the crust by ±0.4 (a hashed bit, blended across the tile). Each copy of a piece takes one of 16 swellings: a raft in one place, a fleck in the next.</p>
+<p class="cost">Keeps today's look and breaks the rows. Two tiles sharing a corner swell alike there, so the crust still runs on with no seam. 256 frames drawn once into the atlas; no cost per frame.</p>
+<figure><a href="2026-12-16-look-fixes-3/t1287-C.webp"><img src="2026-12-16-look-fixes-3/t1287-C.webp" alt="zoom 2 (half size)"></a><figcaption>zoom 2 (half size)</figcaption></figure><figure><a href="2026-12-16-look-fixes-3/t1287-after.webp"><img src="2026-12-16-look-fixes-3/t1287-after.webp" alt="After (the branch), zoom 2 (half size)"></a><figcaption>After (the branch), zoom 2 (half size)</figcaption></figure><figure><a href="2026-12-16-look-fixes-3/t1287-z1-after.webp"><img src="2026-12-16-look-fixes-3/t1287-z1-after.webp" alt="After, zoom 1 (half size)"></a><figcaption>After, zoom 1 (half size)</figcaption></figure>
+</div>
+
+</div>
+<div class="callout"><p><b>Pick: C.</b> It is the only option that keeps the magma's look (melt, crust rafts, bright rims) and has no repeat to read. A only lengthens the period, and B changes the material's look. C is still, so Reduced motion needs nothing. Each corner's swelling is hashed on the world grid, so it stays in place when the view turns.</p></div>
+
+<h2>T-1288 · The lightning flash lights wall tops in wedges</h2>
+<div class="prose"><p><b>This was a bug, not the design.</b> The spec lists "a wall's top" among the pictures the flash lights. The cause: a wall block is not ground (its tile is not outdoor), so it was never in the flash's list. The diamonds of the outdoor ground behind it overlap the wall's top and sides on screen, and the flash mask had no painter's order, so it lit those overlaps: wedges in a step pattern. The fix lists each block drawn, in painter's order with the ground. A block under the sky (its tile above outdoor, a face toward an outdoor tile, or a hill's cut top lit as the outdoors) is lit over its whole picture. Any other block covers what lies behind it. So no mock-ups were needed.</p></div>
+<div class="grid">
+<div class="card">
+<div class="label">The frame before</div>
+<p class="what">The wall and gate at Silverstair in a storm at night.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/t1288-before.webp"><img src="2026-12-16-look-fixes-3/t1288-before.webp" alt="Frame before the stroke"></a><figcaption>Frame before the stroke</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">Now (flash frame)</div>
+<p class="what">The wall's top and sides lit in stepped wedges.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/t1288-now.webp"><img src="2026-12-16-look-fixes-3/t1288-now.webp" alt="Stroke frame"></a><figcaption>Stroke frame</figcaption></figure><figure><a href="2026-12-16-look-fixes-3/t1288-full-now.webp"><img src="2026-12-16-look-fixes-3/t1288-full-now.webp" alt="Whole screen (half size)"></a><figcaption>Whole screen (half size)</figcaption></figure>
+</div>
+
+<div class="card pick">
+<div class="label">After (flash frame) <span class="tag">pick</span></div>
+<p class="what">The wall lit whole, as the grass round it is. The hill's cut, which flashed in steps before, now flashes evenly too.</p>
+<p class="cost">Only the stroke frame does more work: it walks the blocks of the levels drawn, once a stroke.</p>
+<figure><a href="2026-12-16-look-fixes-3/t1288-after.webp"><img src="2026-12-16-look-fixes-3/t1288-after.webp" alt="Stroke frame"></a><figcaption>Stroke frame</figcaption></figure><figure><a href="2026-12-16-look-fixes-3/t1288-full-after.webp"><img src="2026-12-16-look-fixes-3/t1288-full-after.webp" alt="Whole screen (half size)"></a><figcaption>Whole screen (half size)</figcaption></figure>
+</div>
+
+</div>
+
+<h2>T-1289 · A stray pale patch floats beside the map's edge</h2>
+<div class="prose"><p><b>Cause:</b> the cut draws the map's side for every block, down to <code>ISO_LEVELS_BELOW</code> levels. Undiscovered rock there is near black, but the fortress had dug halls to the map's edge at z25–27, and their known walls were drawn in limestone: a pale band floating in the black. <b>Fix:</b> from each column's ground top down, the side shows blocks in their own material only while every block above them down to the ground top is discovered. Below the first unknown tile it shows unexplored rock. A revealed map keeps its strata, a fortress shows its soil band over the dark, and a face seen over open air on the map is unchanged.</p></div>
+<div class="grid">
+<div class="card">
+<div class="label">Now · south-east side (turn 0)</div>
+<p class="what">The south side of Silverstair: a limestone and slate band (z25–27) floats in the black, below the soil.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/t1289-se-now.webp"><img src="2026-12-16-look-fixes-3/t1289-se-now.webp" alt="Silverstair, z32, zoom 2"></a><figcaption>Silverstair, z32, zoom 2</figcaption></figure>
+</div>
+
+<div class="card pick">
+<div class="label">After · south-east side <span class="tag">pick</span></div>
+<p class="what">The side is the soil band over dark rock; the patch is gone.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/t1289-se-after.webp"><img src="2026-12-16-look-fixes-3/t1289-se-after.webp" alt="Silverstair, z32, zoom 2"></a><figcaption>Silverstair, z32, zoom 2</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">Now · north-west side (turn 2)</div>
+<p class="what">The same along the west edge: the hall's walls in the black.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/t1289-nw-now.webp"><img src="2026-12-16-look-fixes-3/t1289-nw-now.webp" alt="Silverstair, z32, zoom 2"></a><figcaption>Silverstair, z32, zoom 2</figcaption></figure>
+</div>
+
+<div class="card pick">
+<div class="label">After · north-west side <span class="tag">pick</span></div>
+<p class="what"></p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/t1289-nw-after.webp"><img src="2026-12-16-look-fixes-3/t1289-nw-after.webp" alt="Silverstair, z32, zoom 2"></a><figcaption>Silverstair, z32, zoom 2</figcaption></figure>
+</div>
+
+</div>
+
+<h2>T-1304 · A fire's lift of the night still falls in tile steps</h2>
+<div class="prose"><p>T-1283 blends a floor's warm wash from its corners, but outdoors at night the lift of the dark (<code>ISO_FIRE_LIGHT_NIGHT_LIFT</code>) was still each tile's step, so diamonds showed under the smooth wash. No flicker was added (T-1183 is the owner's open question).</p></div>
+<div class="grid">
+<div class="card">
+<div class="label">Now</div>
+<p class="what">Diamond steps round the lantern and the burning shrub.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/t1304-now.webp"><img src="2026-12-16-look-fixes-3/t1304-now.webp" alt="Meadow, 22:00, zoom 3"></a><figcaption>Meadow, 22:00, zoom 3</figcaption></figure>
+</div>
+
+<div class="card pick">
+<div class="label">A · floor at its brightest corner, a black veil from the corners <span class="tag">pick</span></div>
+<p class="what">The floor is drawn at its brightest corner's steps, then a black veil is laid over it, shaded from its four corners. Each corner's share is the dimming that corner's own light leaves.</p>
+<p class="cost">A multiply: the grass keeps its colours and grain, and the dark falls off smoothly with no tile steps. One cached diamond per lit outdoor floor at night, built with the layer; a still frame costs nothing.</p>
+<figure><a href="2026-12-16-look-fixes-3/t1304-A.webp"><img src="2026-12-16-look-fixes-3/t1304-A.webp" alt="Meadow, 22:00, zoom 3"></a><figcaption>Meadow, 22:00, zoom 3</figcaption></figure><figure><a href="2026-12-16-look-fixes-3/t1304-after.webp"><img src="2026-12-16-look-fixes-3/t1304-after.webp" alt="After (the branch)"></a><figcaption>After (the branch)</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">B · floor at the night's dark, a wash of its own colour</div>
+<p class="what">The floor is drawn at full night, with a wash of its colour at the brightest corner's lift laid over it from the corners.</p>
+<p class="cost">Also smooth, but the wash is flat: the grass texture washes out near the fire.</p>
+<figure><a href="2026-12-16-look-fixes-3/t1304-B.webp"><img src="2026-12-16-look-fixes-3/t1304-B.webp" alt="Meadow, 22:00, zoom 3"></a><figcaption>Meadow, 22:00, zoom 3</figcaption></figure>
+</div>
+
+</div>
+<div class="callout"><p><b>Pick: A.</b> It is the same corner blend as T-1283 and keeps the ground's grain. At each corner the floor is exactly as dark as that corner's light leaves it, whichever floor it is drawn on.</p></div>
+
+<h2>T-1305 · The minimap's grass stays summer green</h2>
+<div class="prose"><p>The minimap now draws outdoor grass as the map does: <code>grass_green</code> leaning toward the season's colour of <code>ISO_GRASS_SEASON</code> by its share (olive in autumn, straw grey in winter), unchanged in spring and summer. The picture is redrawn every <code>GUI_MINIMAP_REFRESH_MS</code>, so a new season shows within half a second. No decision was needed.</p></div>
+<div class="grid">
+<div class="card">
+<div class="label">Now</div>
+<p class="what">Winter: a bright green minimap beside a grey-olive map.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/t1305-now.webp"><img src="2026-12-16-look-fixes-3/t1305-now.webp" alt="Silverstair, Day 1 of Winter"></a><figcaption>Silverstair, Day 1 of Winter</figcaption></figure>
+</div>
+
+<div class="card pick">
+<div class="label">After <span class="tag">pick</span></div>
+<p class="what">The minimap's grass in winter's straw-olive, as the map's.</p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/t1305-after.webp"><img src="2026-12-16-look-fixes-3/t1305-after.webp" alt="Silverstair, Day 1 of Winter"></a><figcaption>Silverstair, Day 1 of Winter</figcaption></figure>
+</div>
+
+</div>
+
+<h2>Glyph mode</h2>
+<div class="prose"><p>Glyph mode is not touched by any of the five changes. The same scenes on the branch, as a check (half size):</p></div>
+<div class="grid">
+<div class="card">
+<div class="label">Magma</div>
+<p class="what"></p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/glyph-magma.webp"><img src="2026-12-16-look-fixes-3/glyph-magma.webp" alt="Inside the rock, z3"></a><figcaption>Inside the rock, z3</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">Camp at night</div>
+<p class="what"></p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/glyph-camp.webp"><img src="2026-12-16-look-fixes-3/glyph-camp.webp" alt="Meadow, 22:00"></a><figcaption>Meadow, 22:00</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">Map's edge</div>
+<p class="what"></p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/glyph-edge.webp"><img src="2026-12-16-look-fixes-3/glyph-edge.webp" alt="Silverstair, west edge"></a><figcaption>Silverstair, west edge</figcaption></figure>
+</div>
+
+<div class="card">
+<div class="label">Storm (stroke frame)</div>
+<p class="what"></p>
+<p class="cost"></p>
+<figure><a href="2026-12-16-look-fixes-3/glyph-storm.webp"><img src="2026-12-16-look-fixes-3/glyph-storm.webp" alt="Silverstair, storm"></a><figcaption>Silverstair, storm</figcaption></figure>
+</div>
+
+</div>
+</main>
+</body>
+</html>

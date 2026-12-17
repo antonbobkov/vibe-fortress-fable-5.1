@@ -20,3 +20,15 @@ It may be the clip to the outdoor pictures (a wall top under open sky is outdoor
 ## Tests
 
 A render test: on the flash frame every pixel of an outdoor wall's top is brighter than on the frame before, or none is.
+
+## Finding
+
+A bug, not the design: 23 lists "a wall's top" among the pictures the flash lights. A wall block is not ground (its tile is not outdoor), so it was never listed. The diamonds of the outdoor ground behind it overlap its top and sides on screen, and the mask had no painter's order, so the overlaps lit as stepped wedges. No mock-ups were needed. Before and after renders are on [`reports/designs/2026-12-16-look-fixes-3.html`](../../reports/designs/2026-12-16-look-fixes-3.html).
+
+## Decision
+
+The flash lists each block drawn, in painter's order with the ground (`FlashArea.lift`, `lit`). A block under the sky (its tile above outdoor, a face it shows toward an outdoor tile, or a cut top lit as the outdoors, a hill's) is lit over its whole picture. Any other block covers what lies behind it. A wall flashes whole; the hill's cut, which flashed in steps, now flashes evenly.
+
+## Progress
+
+- 2026-12-16: cause found (headless harness with the composite operations); fixed in `renderer.ts` `flashOf` and `draw-list.ts` `flashMask`; spec 23 § Fluids, fire and weather (the flash); test `test/unit/render/iso/t1288-flash-wall.test.ts`.

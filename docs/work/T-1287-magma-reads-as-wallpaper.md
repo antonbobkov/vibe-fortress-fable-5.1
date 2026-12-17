@@ -23,3 +23,20 @@ Mock-ups of a magma sea at zoom 1, 2 and 3, then a pick:
 ## Tests
 
 Goldens of a magma sea, if a change is picked.
+
+## Mock-ups
+
+Real 1920 × 1080 renders of the Inside the rock playground's magma (z3) at zoom 1, 2 and 3, on the `t-look-3-mockups` branch (not for master); the page is [`reports/designs/2026-12-16-look-fixes-3.html`](../../reports/designs/2026-12-16-look-fixes-3.html).
+
+- **A, an 8-tile square** (64 frames): the same field over a square twice as large. It still repeats, at a longer period; the rows are visible at zoom 1.
+- **B (the work file's A), corner plates over fine melt** (81 + 16 frames): crust plates set by a hash of each corner, over a finer melt. It has no repeat but looks spotty, the crust scattered flecks with a diagonal bias, and less like magma.
+- **C, the field swelled at its corners** (256 frames): today's field and thresholds, each grid corner raising or sinking the crust by ±0.4 (a hashed bit blended across the tile), so each copy of a piece takes one of 16 swellings. It keeps today's look and breaks the rows, and tiles sharing a corner swell alike, so the crust runs on with no seam.
+- The work file's B (a slow drift) was not drawn: it needs the moving pass, or rebuilding the chunks on a clock, which costs frames on a large sea.
+
+## Decision
+
+**C** (orchestrator's agent's pick, 2026-12-16). It is the only option that keeps the magma's look and has no repeat to read. It is still (Reduced motion needs nothing). It costs 256 atlas frames drawn once, and nothing per frame. Each corner's bit hashes the world corner and level, so the swelling stays in place as the view turns. New constants: `ISO_MAGMA_SWELL` 0.4 and `ISO_MAGMA_BUBBLE_SHARE` 0.3 (a bubble on that share of frames, where there was one on every piece).
+
+## Progress
+
+- 2026-12-16: mock-ups A, B and C; picked C; implemented (`art/fluids.ts` `magmaVariant`, `layers/fluids.ts` `magmaTopVariant`); spec 23 § Fluids and its constants; test `test/unit/render/iso/t1287-magma-sea.test.ts`.
