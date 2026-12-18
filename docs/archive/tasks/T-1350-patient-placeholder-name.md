@@ -1,5 +1,7 @@
 # T-1350 — "{dwarf} is wounded and needs care." in the log after a mass-casualty raid at 4×
 
+**Closed:** 2026-12-17, in 718424246.
+
 **Source:** play-test 25 (`reports/audits/2026-12-17-playtest-25.md`, finding 3) · **Size:** S · **Needs:** the announcement's names · **Status:** open
 
 ## Why
@@ -23,3 +25,9 @@ Loaded `three-years-p2-3-day336.deepholm` (Measure run 50169136324) and played a
 
 - A unit test: a `PatientAdmitted` whose creature is destroyed before the UI hears it still names it, or says nothing.
 - A strings test: no announcement in a scripted raid shows `{`.
+
+## Progress
+
+- Cause: a `PatientAdmitted` heard by the log after its patient died in the same batch of ticks. The announcement read the name from the dead entity, found none, and left `{dwarf}` in the line. A probe (`test/perf/t1350_patient_probe.test.ts`) on the day-336 save found 4 such lines in 8000 ticks, all of patients who died in the same batch.
+- Fix: a `PatientAdmitted` whose patient no longer exists says nothing (its death line says it); any other line whose dwarf is gone names them "a dwarf" (`announce.unknown_dwarf`), never `{dwarf}` (17, 24).
+- Tests: `test/unit/ui/t1350-patient-gone.test.ts`.

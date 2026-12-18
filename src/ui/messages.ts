@@ -458,6 +458,11 @@ function whimRow(registry: Registry, whimId: string): WhimRowLike | undefined {
   return registry.hasTable('whims') ? registry.table<WhimRowLike>('whims').byId(whimId) : undefined;
 }
 
+/** A whim row's kind (`stock`, `room`, `tier`, `engraved`), or undefined for a row gone from the content. */
+export function whimKind(registry: Registry, whimId: string): WhimRowLike['kind'] | undefined {
+  return whimRow(registry, whimId)?.kind;
+}
+
 /**
  * How far the fortress is with a whim (`10` § The Thane's whim): a `stock` whim by the units in stock
  * and its count of its item ("3 of 20 fine meals in stock", "0 of 20 mead in stock"; "0 of 1 in stock"

@@ -35,7 +35,7 @@ describe('T-816 the Thane\'s line', () => {
     w.dwarves.whim = { id: 'whim_hall_tier', setTick: SEASON, target: 5 };
     const view = w.readers.of<DwarvesReader>('10').whim()!;
     expect(view).toMatchObject({ kind: 'tier', count: 5, met: false });
-    expect(whimLine(ctx, view)).toMatch(/^The Thane wishes for a grander hearth hall by the end of summer: \w+ now, Royal wished for, not yet\.$/);
+    expect(whimLine(ctx, view)).toMatch(/^The Thane wishes for a grander hearth hall by the end of summer: \w+ now, Royal wished for, not yet\. Zone a hearth hall round the hearth to raise it: Zones \[z\]\.$/);
   });
 
   it('an engraved bedroom counts its tiles', () => {

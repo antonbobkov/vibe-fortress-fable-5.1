@@ -1,5 +1,7 @@
 # T-1349 — With 71 zones, the Zones list shows 26, the wheel doesn't scroll it, and the hearth hall is 63 presses of Tab away
 
+**Closed:** 2026-12-17, in 718424246.
+
 **Source:** play-test 25 (`reports/audits/2026-12-17-playtest-25.md`, finding 2) · **Size:** S · **Needs:** the Zones panel's list · **Status:** open
 
 ## Why
@@ -32,3 +34,10 @@ A late fortress's rooms are below its farms in the list, so the zones a player w
 
 - A UI test: a fortress with 71 zones; a wheel step over the list scrolls it.
 - A UI test of the chosen way of finding a zone (the filter, or the kind letter).
+
+## Progress
+
+- Chose the `/` filter (panels.md § Zones): the kinds' letters already choose a kind to make, and header rows would add a step to every zone. `/`, `hearth`, `Enter`, `Enter` opens the hearth hall; the title reads "Zones · 1 of 71 · filter: hearth"; a text that keeps nothing reads "No zone of that name."; the filter ends with the panel.
+- The wheel over the list scrolls it three rows a notch (a focus scrolled out of view is let go). The rows fill the panel to its keys line, which now reads "Tab next · Enter open · / filter".
+- Tests: `test/unit/ui/t1349-zones-list.test.ts` (71 zones at 1920 × 1080: the wheel scrolls to the last zone and back; the filter finds the meeting area under 70 stockpiles and Enter, Enter opens it; no match; ends with the panel). `t703-sidebar-fit` expects the new keys line.
+- Screenshots: `out/t-late-fixes-shots/t1349-zones-list-graphics.png`, `t1349-zones-filter-graphics.png`, `t1349-zones-filter-glyphs.png` (the play-test's day-336 save, 71 zones).

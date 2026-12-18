@@ -1,5 +1,7 @@
 # T-1353 — Decide: a fortress of 80 can go seven years with no Thane and nothing says so; a tier whim says no way to meet it
 
+**Closed:** 2026-12-17, in 718424246.
+
 **Source:** play-test 25 (`reports/audits/2026-12-17-playtest-25.md`, finding 6) · **Size:** S · **Needs:** a hint or standing line for vacant titles; the whim line for a `tier` whim · **Status:** open (decide)
 
 ## Why
@@ -35,3 +37,11 @@ The autumn whim was "something superior, of anyone's make by the end of the seas
 ## Decision
 
 2026-12-17, by the orchestrator: say it. With no Thane for a season after the fortress could have one, a calm note names how to appoint one. A tier whim names what meets it (for example "a hearth hall of N tiles with a smoothed floor"). A whim already met when drawn is drawn again.
+
+## Progress
+
+- `hint_thane`: at a `SeasonChanged`, a fortress of `THANE_HINT_DWARVES` (20) living dwarves with no living Thane is marked; if the next season change finds the same, the calm hint shows once: "Nobody is Thane. A Thane wishes for something each season, and a wish met cheers the whole fortress. Units [u], then [t] on a dwarf, to give a title." A Thane named, or fewer dwarves, clears the mark (24 § Hints, 10 § Titles).
+- A `tier` whim not met names what raises the hall, from the hall's own settings: "… Modest now, Royal wished for, not yet. Hearth hall #1: Grand at 400: 244 to go; Raises it: smooth 100 tiles (+300). Zones [z]." With no hearth hall zoned: "Zone a hearth hall round the hearth to raise it: Zones [z]." The Thane line may wrap to six rows.
+- The draw skips a row already met at the draw (10 § The Thane's whim): a sim change, for fortresses with a Thane only.
+- Tests: `test/unit/ui/t1353-thane-unprompted.test.ts` (the hint once, a season on; a Thane clears it; under 20 no hint; the tier line; `whim_superior` never drawn with four superior statues in stock, which fails without the fix).
+- Paired sweep (run 50209493571 against base 50206294716 at 4a4face95): **pass**, deaths +8 (+0.67 noises), living -0.5 (-0.01 noises), 74 of 80 timelines moved (only fortresses with a Thane draw differently). One job, p4-6 at shift 50, failed its witnesses (five bedrooms of seven): the timeline lost a Year-2 wave; left as `T-1354-p4-6-shift-50-five-bedrooms`.

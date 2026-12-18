@@ -207,6 +207,7 @@
   "hint.hint_stockpile": "Set up a stockpile [z] so hauled goods have somewhere to go.",
   "hint.hint_study": "A workshop the hall does not know is worked out at one it has. Under To work out, Enter orders a study's trials once its workshop stands. A dwarf with a workshop's craft at level 5 brings it outright.",
   "hint.hint_study_done": "Trials go faster for a dwarf with more of the study's craft, and a dwarf with a workshop's craft at level 5 brings that workshop outright. A workshop's panel lists what can be worked out there.",
+  "hint.hint_thane": "Nobody is Thane. A Thane wishes for something each season, and a wish met cheers the whole fortress. Units [u], then [t] on a dwarf, to give a title.",
   "hint.hint_troll": "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest.",
   "hint.hint_walk_beds": "Dwarves walk {tiles} tiles to bed on average. Beds near the workshops save long walks.",
   "hint.hint_walk_food": "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks.",

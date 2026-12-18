@@ -234,7 +234,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     }
     if (thane === 0) return;
     const facts = whimFacts(this.reader(), ctx.world.entities);
-    const all = rows.filter((row) => whimPossible(ctx.readers, ctx.registry, row, facts, thane));
+    // A whim the fortress already meets at the draw is no wish: it is not drawn (10 § The Thane's whim).
+    const all = rows.filter((row) => whimPossible(ctx.readers, ctx.registry, row, facts, thane) && !whimMet(ctx.readers, ctx.registry, row, thane));
     const possible = all.length > 1 ? all.filter((row) => row.id !== previous) : all;
     if (possible.length === 0) return;
     const row = possible[ctx.world.rngFor(WHIMS_STREAM).int(0, possible.length - 1)] as (typeof possible)[number];

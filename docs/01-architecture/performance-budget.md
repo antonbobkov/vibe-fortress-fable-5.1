@@ -6,7 +6,7 @@
 
 The *reference scenario* is: standard map, year 3, 80 dwarves, 120 tame and wild animals, 25,000 items, 600 buildings, 60 zones, a river crossing the map, one breached cavern, a 40-tile waterfall channel running, at speed 4× on a 2020 mid-range laptop (4-core, integrated graphics) in Chrome. Two saved fixtures stand for it (§ Reference fixtures).
 
-Target: average tick ≤ 6 ms, worst tick ≤ 20 ms, so that 4× (80 ticks/s) fits in a 16 ms frame with `MAX_TICKS_PER_FRAME` = 8 leaving room for rendering.
+Target: average tick ≤ 6 ms, worst tick ≤ 20 ms, so that 4× (80 ticks/s) fits in a 16 ms frame with `MAX_TICKS_PER_FRAME` = 8 leaving room for rendering. A tick over the target slows the game, not the frames: a frame starts no tick after its ticks have taken `MAX_TICK_MS_PER_FRAME` (simulation-core.md § The frame loop), and the speed's "slow" (§ Load shedding rules) says so.
 
 ## Reference fixtures
 

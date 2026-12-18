@@ -1,5 +1,7 @@
 # T-1351 — A legendary crafter's masterwork a day fills the log for years, with the beginner's hint each time
 
+**Closed:** 2026-12-17, in 718424246.
+
 **Source:** play-test 25 (`reports/audits/2026-12-17-playtest-25.md`, finding 4) · **Size:** S · **Needs:** the masterwork notes and the hint · **Status:** open
 
 ## Why
@@ -27,3 +29,9 @@ It was the same in Year 4. Together with the rot and miasma lines (T-1341) they 
 
 - A UI test: a crafter's three masterworks in a day make one folded line.
 - A test that the masterwork hint is not given again after it has been given once in that fortress.
+
+## Progress
+
+- A crafter's masterworks of a season fold into the season's first line, rewritten: "Urist has made 3 masterworks this season: a gold crown, 2 mugs." (`announce.masterwork_many`), moved to the newest place, and the masterwork thought says itself once (24 § Masterworks, 12).
+- `hint_quality` skips a maker Legendary in the recipe's skill (a beginner's hint); hints shown are saved with the fortress, so it does not come back after a load (checked).
+- Tests: `test/unit/ui/t1351-masterwork-lines.test.ts`.

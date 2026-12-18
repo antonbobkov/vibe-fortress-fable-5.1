@@ -16,8 +16,8 @@ import { seasonName } from './calendar';
 import type { PanelContext } from './context';
 import type { KeyPress } from '@platform/input';
 import type { EntityId } from '@core/types';
-import { visibleHostileIds } from '../status';
-import { listText, speciesPlural, withArticle } from '../messages';
+import { hostilesSeen } from '../status';
+import { capitalize, listText, speciesPlural, withArticle } from '../messages';
 import { breakerLines, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
@@ -207,8 +207,9 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   // Active threats
   const active = threats ? visibleThreatParties(threats) : [];
   // D-U8: the status bar's `!n` and this line agree: hostiles in view without a party (a cavern
-  // monster come up, a wild predator) are counted here too.
-  const seenIds = visibleHostileIds(ctx.readers);
+  // monster come up, a wild predator) are counted here too, while they can walk to the fortress.
+  const seen = hostilesSeen(ctx.readers);
+  const seenIds = seen.threat;
   const wildlife = wildlifeRows(ctx);
   if (active.length === 0) {
     const none = wildlife.length > 0 ? ctx.strings.get('ui.threats.active_wildlife') : ctx.strings.get('ui.threats.active_none');
@@ -265,6 +266,16 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
           row += 1;
         }
       }
+    }
+  }
+  // Hostiles in view with no way to the fortress, dim, under the Active line: "10 cave crawlers (no way in)".
+  if (seen.noWayIn.length > 0) {
+    const first = tileOf(ctx, seen.noWayIn[0] as EntityId);
+    for (const part of wrapHang(capitalize(ctx.strings.get('ui.threats.no_way_in', { list: hostilesText(ctx, seen.noWayIn) })), width, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, part, { fg: t.dim, width, keys: false });
+      if (first !== null) s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(first));
+      row += 1;
     }
   }
 

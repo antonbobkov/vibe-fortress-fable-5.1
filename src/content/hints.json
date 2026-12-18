@@ -276,7 +276,7 @@
   },
   {
     "id": "hint_quality",
-    "trigger": "the first item of fine quality or better made in the fortress (ItemCrafted), naming its maker and the item",
+    "trigger": "the first item of fine quality or better made in the fortress by a maker not Legendary in its recipe's skill (ItemCrafted), naming its maker and the item",
     "text": "{dwarf} made {what}. Quality comes from skill: a dwarf who works one craft gets better at it, and from Talented (13) can make a masterwork. Give a workshop one worker [w]."
   },
   {
@@ -313,6 +313,11 @@
     "id": "hint_butcher_unknown",
     "trigger": "a fortress that studies does not know the butcher's shop, and a corpse of a butcherable species fresh enough to butcher lies on the map, hourly",
     "text": "A kill lies unbutchered: the hall has not worked out the butcher's shop. It is worked out at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under To work out."
+  },
+  {
+    "id": "hint_thane",
+    "trigger": "at a SeasonChanged, the fortress has no living Thane and at least THANE_HINT_DWARVES living dwarves, and had both at the SeasonChanged before (24 § Hints)",
+    "text": "Nobody is Thane. A Thane wishes for something each season, and a wish met cheers the whole fortress. Units [u], then [t] on a dwarf, to give a title."
   },
   {
     "id": "hint_walk_food",

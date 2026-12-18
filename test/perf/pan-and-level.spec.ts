@@ -42,6 +42,8 @@ const SPEED = Number(process.env['PAN_SPEED'] ?? 1);
 const HOLD_MS = Number(process.env['PAN_HOLD_MS'] ?? 2500);
 /** A held key's repeat interval, ms (Windows' default repeat is about 30 a second). */
 const KEY_REPEAT_MS = 33;
+/** How long the frames after a held key's release are timed, for the view to stop, ms. */
+const SETTLE_MS = Number(process.env['PAN_SETTLE_MS'] ?? 3000);
 /** How long the frames after a level change are timed, ms. */
 const AFTER_LEVEL_MS = 1000;
 /** Presses in a quick succession of level changes, and the time between them, ms. */
@@ -66,6 +68,13 @@ interface CaseTimes {
   readonly p95: number;
   readonly max: number;
   readonly over33: number;
+  /** Frames over 100 ms: a player feels each as a hitch. */
+  readonly over100: number;
+  /** The game's ticks a second over the case, and its speed at the end (0 paused). */
+  readonly tps: number;
+  readonly speed: number;
+  /** For a held key: from the key's release to the last frame that still moved the view, ms (0: it stopped at once). */
+  readonly settle: number | null;
   /** From each key to the end of the first frame after it drew, ms. */
   readonly shown: readonly number[];
   /** For a level change: from its last key to the first frame that showed the new level's picture (its view no longer held), ms. */
@@ -87,19 +96,26 @@ interface Rec {
   shown: number[];
   levelAt: number | null;
   picture: number[];
+  /** The view's centre at the last frame, the time of the last frame that moved it, and when a held key was let go. */
+  centre: string;
+  lastMove: number;
+  upAt: number | null;
+  tick0: number;
+  t0: number;
 }
 
 /** The page's frame recorder: every animation frame's time while a case runs, and each key's time to the next frame's end. */
 async function install(page: Page): Promise<void> {
   await page.evaluate((long) => {
     const w = window as unknown as { __rec: Rec };
-    const rec: Rec = { on: false, name: '', frames: [], keys: [], shown: [], levelAt: null, picture: [] };
+    const rec: Rec = { on: false, name: '', frames: [], keys: [], shown: [], levelAt: null, picture: [], centre: '', lastMove: 0, upAt: null, tick0: 0, t0: 0 };
     w.__rec = rec;
-    const h = (window as unknown as { __deepholm: { isoView(): { z: number; drawnZ: number } | null } }).__deepholm;
+    const h = (window as unknown as { __deepholm: { isoView(): { z: number; drawnZ: number; centre: { x: number; y: number; z: number } } | null } }).__deepholm;
     let prev = performance.now();
     window.addEventListener('keydown', (e) => {
       if (!rec.on) return;
-      rec.keys.push(performance.now());
+      // The key's time as the platform gave it: a key that waited behind long frames counts its wait.
+      rec.keys.push(Math.min(performance.now(), e.timeStamp));
       if (e.key === '<' || e.key === '>') rec.levelAt = performance.now();
     }, { capture: true });
     const loop = (now: number): void => {
@@ -110,6 +126,8 @@ async function install(page: Page): Promise<void> {
         if (d > long) performance.measure(`long frame: ${rec.name} ${rec.frames.length}`, { start: prev, end: t });
         // The game's frame callback runs before this one (it asked first): the view it drew.
         const v = h.isoView();
+        const centre = v === null ? '' : `${v.centre.x.toFixed(2)},${v.centre.y.toFixed(2)}`;
+        if (centre !== rec.centre) { rec.centre = centre; rec.lastMove = t; }
         if (rec.levelAt !== null && v !== null && v.drawnZ === v.z && rec.levelAt < now) {
           rec.picture.push(t - rec.levelAt);
           rec.levelAt = null;
@@ -128,7 +146,10 @@ async function install(page: Page): Promise<void> {
 }
 
 async function measure(page: Page, name: string, kind: string, act: () => Promise<void>): Promise<CaseTimes> {
-  await page.evaluate((n) => {
+  await page.evaluate(([n, speed]) => {
+    // A siege's alerts pause the game (auto-pause): each case starts at the speed asked for again.
+    const hook = (window as unknown as { __deepholm: { host: { speed(): number }; setSpeed(s: number): void } }).__deepholm;
+    if (hook.host.speed() !== speed) hook.setSpeed(speed);
     const rec = (window as unknown as { __rec: Rec }).__rec;
     rec.name = n;
     rec.frames = [];
@@ -136,18 +157,24 @@ async function measure(page: Page, name: string, kind: string, act: () => Promis
     rec.shown = [];
     rec.levelAt = null;
     rec.picture = [];
+    rec.upAt = null;
+    rec.lastMove = 0;
     rec.on = true;
+    rec.tick0 = (window as unknown as { __deepholm: { readers: { calendar: { tick: number } } } }).__deepholm.readers.calendar.tick;
+    rec.t0 = performance.now();
     performance.mark(`case start: ${n}`);
-  }, name);
+  }, [name, SPEED] as const);
   await act();
   const r = await page.evaluate((n) => {
     const rec = (window as unknown as { __rec: Rec }).__rec;
     rec.on = false;
     performance.measure(`case: ${n}`, `case start: ${n}`);
-    return { frames: rec.frames.slice(1), shown: rec.shown.slice(), picture: rec.picture.slice() };
+    const h = (window as unknown as { __deepholm: { readers: { calendar: { tick: number } }; host: { speed(): number } } }).__deepholm;
+    const tps = ((h.readers.calendar.tick - rec.tick0) * 1000) / Math.max(1, performance.now() - rec.t0);
+    return { tps, speed: h.host.speed(), frames: rec.frames.slice(1), shown: rec.shown.slice(), picture: rec.picture.slice(), settle: rec.upAt === null ? null : Math.max(0, rec.lastMove - rec.upAt) };
   }, name);
   const s = [...r.frames].sort((a, b) => a - b);
-  return { name, kind, frames: s.length, median: pct(s, 0.5), p95: pct(s, 0.95), max: s[s.length - 1] ?? 0, over33: s.filter((f) => f > 33.4).length, shown: r.shown, picture: r.picture };
+  return { name, kind, frames: s.length, median: pct(s, 0.5), p95: pct(s, 0.95), max: s[s.length - 1] ?? 0, over33: s.filter((f) => f > 33.4).length, over100: s.filter((f) => f > 100).length, tps: r.tps, speed: r.speed, settle: r.settle, shown: r.shown, picture: r.picture };
 }
 
 async function holdKey(page: Page, key: string, ms: number): Promise<void> {
@@ -157,6 +184,9 @@ async function holdKey(page: Page, key: string, ms: number): Promise<void> {
     await page.waitForTimeout(KEY_REPEAT_MS);
   }
   await page.keyboard.up(key);
+  await page.evaluate(() => { (window as unknown as { __rec: Rec }).__rec.upAt = performance.now(); });
+  // The view may still be moving: the frames after the release are timed too.
+  await page.waitForTimeout(SETTLE_MS);
 }
 
 async function drag(page: Page, ms: number): Promise<void> {
@@ -276,14 +306,15 @@ test('the map moved and the level changed in graphics, as a player does', async 
     }
   }
   for (const c of all) {
-    console.log(`  ${c.name}: ${c.frames} frames, median ${c.median.toFixed(1)} / p95 ${c.p95.toFixed(1)} / max ${c.max.toFixed(0)} ms; over 33 ms ${c.over33}${c.shown.length === 0 ? '' : `; key to frame ${c.shown.map((x) => x.toFixed(0)).join(', ')} ms`}${c.picture.length === 0 ? '' : `; to the new level's picture ${c.picture.map((x) => x.toFixed(0)).join(', ')} ms`}`);
+    console.log(`  ${c.name}: ${c.frames} frames at ${c.speed}x, ${c.tps.toFixed(0)} ticks/s, median ${c.median.toFixed(1)} / p95 ${c.p95.toFixed(1)} / max ${c.max.toFixed(0)} ms; over 33 ms ${c.over33}, over 100 ms ${c.over100}${c.settle === null ? '' : `; still moving ${c.settle.toFixed(0)} ms after the release`}${c.shown.length === 0 ? '' : `; key to frame ${c.shown.map((x) => x.toFixed(0)).join(', ')} ms`}${c.picture.length === 0 ? '' : `; to the new level's picture ${c.picture.map((x) => x.toFixed(0)).join(', ')} ms`}`);
   }
   for (const kind of ['pan by key', 'drag', 'one level', 'rapid levels', 'still']) {
     const cs = all.filter((c) => c.kind === kind);
     if (cs.length === 0) continue;
     const shown = cs.flatMap((c) => c.shown).sort((a, b) => a - b);
     const picture = cs.flatMap((c) => c.picture).sort((a, b) => a - b);
-    console.log(`  ${kind}: p95 of the cases' p95 ${pct(cs.map((c) => c.p95).sort((a, b) => a - b), 0.95).toFixed(1)} ms, worst ${Math.max(...cs.map((c) => c.max)).toFixed(0)} ms, ${cs.reduce((t, c) => t + c.over33, 0)} frames over 33 ms of ${cs.reduce((t, c) => t + c.frames, 0)}${shown.length === 0 ? '' : `; key to frame median ${pct(shown, 0.5).toFixed(0)}, worst ${(shown[shown.length - 1] ?? 0).toFixed(0)} ms`}${picture.length === 0 ? '' : `; to the new level's picture median ${pct(picture, 0.5).toFixed(0)}, worst ${(picture[picture.length - 1] ?? 0).toFixed(0)} ms`}`);
+    const settles = cs.flatMap((c) => (c.settle === null ? [] : [c.settle])).sort((a, b) => a - b);
+    console.log(`  ${kind}: p95 of the cases' p95 ${pct(cs.map((c) => c.p95).sort((a, b) => a - b), 0.95).toFixed(1)} ms, worst ${Math.max(...cs.map((c) => c.max)).toFixed(0)} ms, ${cs.reduce((t, c) => t + c.over33, 0)} frames over 33 ms and ${cs.reduce((t, c) => t + c.over100, 0)} over 100 ms of ${cs.reduce((t, c) => t + c.frames, 0)}${settles.length === 0 ? '' : `; still moving after the release median ${pct(settles, 0.5).toFixed(0)}, worst ${(settles[settles.length - 1] ?? 0).toFixed(0)} ms`}${shown.length === 0 ? '' : `; key to frame median ${pct(shown, 0.5).toFixed(0)}, worst ${(shown[shown.length - 1] ?? 0).toFixed(0)} ms`}${picture.length === 0 ? '' : `; to the new level's picture median ${pct(picture, 0.5).toFixed(0)}, worst ${(picture[picture.length - 1] ?? 0).toFixed(0)} ms`}`);
   }
   const out = process.env['GRAPHICS_FRAME_OUT'];
   if (out !== undefined && out !== '') {
