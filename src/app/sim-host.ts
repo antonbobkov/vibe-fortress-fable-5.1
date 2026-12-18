@@ -2,7 +2,7 @@
  * The simulation host and the frame loop.
  *
  * Implements `01-architecture/simulation-core.md` § The simulation host (`InProcessHost`) and
- * § The frame loop, verbatim: the accumulator, the 250 ms cap, `MAX_TICKS_PER_FRAME`, "fell
+ * § The frame loop, verbatim: the accumulator, the 250 ms cap, `MAX_TICKS_PER_FRAME` and `MAX_TICK_MS_PER_FRAME`, "fell
  * behind: run slower, never skip", and the hidden-tab pause of `tech-stack.md` § Frame and
  * simulation loop ("When the tab is hidden, the simulation pauses. On return it does not catch
  * up.").
@@ -14,7 +14,7 @@
 import { FLAT_TEST_SPEC, HeadlessGame, type HeadlessEmbark, type HeadlessOptions } from '@app/headless';
 import { edgeWagonSite } from '@systems/embark/edge-site';
 import { STUDIES_AT_EMBARK } from '@systems/workshops/constants';
-import { MAX_TICKS_PER_FRAME, SIM_TICKS_PER_SECOND } from '@core/constants';
+import { MAX_TICK_MS_PER_FRAME, MAX_TICKS_PER_FRAME, SIM_TICKS_PER_SECOND } from '@core/constants';
 import { C } from '@core/components';
 import { LOAD_SHEDDING_RATE_SAMPLE_MS } from '@core/performance-constants';
 import { AnimalsSystem } from '@systems/animals';
@@ -287,6 +287,8 @@ export class InProcessHost implements SimulationHost {
 export interface FrameDriverOptions {
   readonly host: SimulationHost;
   readonly render: () => void;
+  /** The wall clock the ticks' time is read from, ms (`performance.now` by default). */
+  readonly clock?: () => number;
 }
 
 /**
@@ -298,8 +300,10 @@ export interface FrameDriverOptions {
  *   if speed == 0: accumulatorMs = 0; render(); return
  *   tickIntervalMs = 1000 / (SIM_TICKS_PER_SECOND × speed)
  *   accumulatorMs += min(nowMs − lastFrameMs, 250)
+ *   ticksStartMs = clock()
  *   while accumulatorMs ≥ tickIntervalMs and ticksThisFrame < MAX_TICKS_PER_FRAME: host.step(1) …
- *   if ticksThisFrame == MAX_TICKS_PER_FRAME: accumulatorMs = 0
+ *     if clock() − ticksStartMs ≥ MAX_TICK_MS_PER_FRAME: break
+ *   if accumulatorMs ≥ tickIntervalMs: accumulatorMs = 0     // fell behind
  *   render(); lastFrameMs = nowMs
  * ```
  */
@@ -309,7 +313,9 @@ export class FrameDriver {
 
   private readonly host: SimulationHost;
   private readonly render: () => void;
+  private readonly clock: () => number;
   private accumulatorMs = 0;
+  private behindNow = false;
   private lastFrameMs = 0;
   private ticks = 0;
   private completedTicks = 0;
@@ -342,6 +348,7 @@ export class FrameDriver {
   constructor(options: FrameDriverOptions) {
     this.host = options.host;
     this.render = options.render;
+    this.clock = options.clock ?? (() => performance.now());
   }
 
   /** Ticks simulated in the last frame; the status bar reads the rate from it. */
@@ -353,8 +360,17 @@ export class FrameDriver {
     return this.accumulatorMs;
   }
 
+  /**
+   * The last frame stopped with ticks still owed (`MAX_TICKS_PER_FRAME` or `MAX_TICK_MS_PER_FRAME`) and
+   * dropped them: the game runs slower than its speed.
+   */
+  get behind(): boolean {
+    return this.behindNow;
+  }
+
   onFrame(nowMs: number, hidden: boolean): void {
     this.ticks = 0;
+    this.behindNow = false;
     const speed = this.host.speed();
     if (hidden || speed === 0) {
       this.resetRate(nowMs);
@@ -369,13 +385,21 @@ export class FrameDriver {
     if (this.rateStartMs === null || speed !== this.rateSpeed || (this.host.rateEpoch ?? 0) !== this.rateEpoch) this.resetRate(nowMs);
     const tickIntervalMs = 1000 / (SIM_TICKS_PER_SECOND * speed);
     this.accumulatorMs += Math.min(nowMs - this.lastFrameMs, FrameDriver.MAX_FRAME_MS);
+    // A frame's ticks stop at `MAX_TICK_MS_PER_FRAME` of wall time (after the tick that crosses it), so a
+    // tick slower than the speed asks for slows the game, not the frames: input and drawing keep their frame.
+    const ticksStartMs = this.accumulatorMs >= tickIntervalMs ? this.clock() : 0;
     while (this.accumulatorMs >= tickIntervalMs && this.ticks < MAX_TICKS_PER_FRAME) {
       this.host.step(1);
       this.accumulatorMs -= tickIntervalMs;
       this.ticks += 1;
       this.completedTicks += 1;
+      if (this.clock() - ticksStartMs >= MAX_TICK_MS_PER_FRAME) break;
     }
-    if (this.ticks === MAX_TICKS_PER_FRAME) this.accumulatorMs = 0;
+    // Fell behind: run slower, never skip and never burst.
+    if (this.accumulatorMs >= tickIntervalMs || this.ticks === MAX_TICKS_PER_FRAME) {
+      this.behindNow = this.accumulatorMs >= tickIntervalMs;
+      this.accumulatorMs = 0;
+    }
     if (this.host.speed() === speed && (this.host.rateEpoch ?? 0) === this.rateEpoch) this.sampleRate(nowMs, speed);
     else this.resetRate(nowMs);
     this.render();

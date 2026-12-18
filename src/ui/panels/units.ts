@@ -36,7 +36,9 @@ import type { MoraleReader } from '@systems/morale';
 import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
-import { whimProgressText, whimWhereMade, wrapText } from '../messages';
+import { whimKind, whimProgressText, whimWhereMade, wrapText, zoneName } from '../messages';
+import { roomRaiseLines } from './zones';
+import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
 import { shutInNeed } from '../shut-in';
 import { accel, type PanelContext } from './context';
@@ -86,7 +88,7 @@ export const ACTIVITY_ICON_GLYPH = '∙';
 const ACTION_ROWS = 6;
 
 /** Rows the Thane line may wrap to. */
-const WHIM_ROWS = 4;
+const WHIM_ROWS = 6;
 
 /**
  * 24 § Panels, the units panel's Thane line (10 § The Thane's whim): what the Thane wishes for, by
@@ -97,8 +99,30 @@ export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonl
   const s = ctx.strings;
   const progress = whimProgressText(s, ctx.registry, whim.id, whim.have, whim.count);
   const text = s.get(whim.met ? 'ui.units.whim_met' : 'ui.units.whim_unmet', { whim: whim.text, season: ctx.readers.calendar.seasonName, progress });
+  if (!whim.met && whimKind(ctx.registry, whim.id) === 'tier') return whimHallText(ctx, text);
   const where = whim.met ? '' : whimWhereMade(ctx.registry, whim.id, ctx.strings, ctx.readers);
   return where === '' ? text : s.get('ui.units.whim_where', { text, where });
+}
+
+/**
+ * A `tier` whim not yet met names what raises the hearth hall, as the hall's own settings do (panels.md § Zones):
+ * "… not yet. Hearth hall #1: Grand at 400: 228 to go · enclose it for ×1.5; Raises it: smooth 1 tile (+2). [z]".
+ */
+function whimHallText(ctx: PanelContext, text: string): string {
+  if (!ctx.readers.has('14')) return text;
+  const b = ctx.readers.of<BuildingsReader>('14');
+  const tile = b.hearthHallTiles()[0];
+  const hall = tile === undefined ? 0 : b.zoneAt(tile);
+  // With no hearth hall zoned the hall is the hearth's square: zoning it is the way up.
+  if (hall === 0 || b.zone(hall)?.type !== 'hearth_hall') return ctx.strings.get('ui.units.whim_hall_none', { text });
+  const score = b.roomScore(hall);
+  const diagnostics = b.roomDiagnostics(hall);
+  if (score === undefined || diagnostics === undefined) return text;
+  const lines = diagnostics.missing.length === 0
+    ? roomRaiseLines(ctx, score, diagnostics, b.zone(hall)?.tiles.length ?? 0).map((line) => line.text)
+    : diagnostics.missing.map((missing) => ctx.strings.get(`ui.zone.needs.${missing}`));
+  if (lines.length === 0) return text;
+  return ctx.strings.get('ui.units.whim_hall', { text, hall: zoneName({ readers: ctx.readers, strings: ctx.strings }, hall), raise: lines.join('; ') });
 }
 
 export function dwarvesOf(ctx: PanelContext): EntityId[] {

@@ -40,6 +40,7 @@ Names are the identifiers to use in code. Values are integers unless stated.
 | `SIM_TICKS_PER_SECOND` | 20 | Ticks per real second at speed 1×; one game day per real minute |
 | `SPEED_MULTIPLIERS` | 1, 2, 4 | Available speeds besides pause |
 | `MAX_TICKS_PER_FRAME` | 8 | Upper bound on ticks simulated in one animation frame; the game slows rather than skipping |
+| `MAX_TICK_MS_PER_FRAME` | 10 | Wall time, in ms, after which a frame starts no further tick (it always runs one when one is owed); the game slows rather than the frames |
 | `START_SEASON` | spring | Embark always happens on day 1 of spring, year 1 |
 | `START_HOUR` | 8 | Hour of arrival |
 

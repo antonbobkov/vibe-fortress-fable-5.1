@@ -43,7 +43,7 @@ import { drawJobsPanel, JobsPanel, type WaitingOrders } from '../panels/jobs';
 import { drawLaborsPanel, LaborsPanel } from '../panels/labors';
 import { drawStocksPanel, StocksPanel } from '../panels/stocks';
 import { drawUnitsPanel, dwarvesOf, idleCount, UnitsPanel } from '../panels/units';
-import { drawZonesPanel, removalConfirm, ZoneTool } from '../panels/zones';
+import { drawZonesPanel, removalConfirm, ZoneTool, zoneList } from '../panels/zones';
 import { countStep, drawOrdersPanel, drawWorkshopPanel, OrdersPanel } from '../panels/orders';
 import { drawAnimalsPanel, AnimalsPanel } from '../panels/animals';
 import { drawMoodPanel, moodTierName, MoodPanel } from '../panels/mood';
@@ -2245,6 +2245,8 @@ export class FortressScreen implements Screen {
     this.jobs.filter.focused = false;
     this.stocks.filter.value = '';
     this.stocks.filter.focused = false;
+    this.zones.filter.value = '';
+    this.zones.filter.focused = false;
     this.logView.filter.focused = false;
     if (!this.lookFromLog) this.clearLogFilter();
     this.civilizations.closeEditor();
@@ -2297,6 +2299,10 @@ export class FortressScreen implements Screen {
       filter = this.logView.filter.value;
       counts = { shown: matchLines(surface, this.log.lines, this.logFilter, filter, this.strings).length, total: filterLines(this.log.lines, this.logFilter).length };
     } else if (id === 'stocks' && this.stocks.filter.value !== '') filter = this.stocks.filter.value;
+    else if (id === 'zones' && this.zones.filter.value !== '' && !this.zones.inspects(this.host)) {
+      filter = this.zones.filter.value;
+      counts = { shown: this.zones.list(ctx).length, total: zoneList(ctx).length };
+    }
     else if (id === 'civilizations' && this.civilizations.choosingRequest && this.civilizations.filter.value !== '') {
       filter = this.civilizations.filter.value;
       counts = { shown: this.civilizations.candidates(ctx).length, total: this.civilizations.allCandidates(ctx).length };
@@ -3378,6 +3384,14 @@ export class FortressScreen implements Screen {
       }
     }
     if (this.ui.sidebar && this.ui.panel === 'civilizations' && this.civilizations.filter.focused && this.civilizations.filterKey(press)) return true;
+    if (this.ui.sidebar && this.ui.panel === 'zones' && !this.zones.inspects(this.host)) {
+      // Each change to the zone filter's text focuses the first zone it keeps: `Enter` leaves the field, a second opens it.
+      const was = this.zones.filter.value;
+      if (this.zones.filter.key(press)) {
+        if (this.zones.filter.value !== was) this.zones.filtered(this.ctx);
+        return true;
+      }
+    }
     if (this.ui.sidebar && this.ui.panel === 'log') {
       // Each change to the text selects the newest matching entry, unmarked (panels.md § Log).
       const before = this.logView.filter.value;
@@ -3744,7 +3758,7 @@ export class FortressScreen implements Screen {
   /** A text field of the open panel has the keyboard: letters are text, not hotkeys. */
   private textFocused(): boolean {
     if (!this.ui.sidebar) return false;
-    return (this.ui.panel === 'jobs' && this.jobs.filter.focused) || (this.ui.panel === 'stocks' && this.stocks.filter.focused) || (this.ui.panel === 'log' && this.logView.filter.focused) || (this.ui.panel === 'civilizations' && this.civilizations.choosingRequest && this.civilizations.filter.focused) || (this.ui.panel === 'units' && this.units.editing) || (this.ui.panel === 'animals' && this.animals.name.focused);
+    return (this.ui.panel === 'jobs' && this.jobs.filter.focused) || (this.ui.panel === 'stocks' && this.stocks.filter.focused) || (this.ui.panel === 'zones' && this.zones.filter.focused) || (this.ui.panel === 'log' && this.logView.filter.focused) || (this.ui.panel === 'civilizations' && this.civilizations.choosingRequest && this.civilizations.filter.focused) || (this.ui.panel === 'units' && this.units.editing) || (this.ui.panel === 'animals' && this.animals.name.focused);
   }
 
   /**
@@ -3889,6 +3903,7 @@ export class FortressScreen implements Screen {
             return false;
           }
           // The menu (T-680): `Enter` opens the zone `Tab` chose, else the zone at the map cursor; a letter chooses a kind to make.
+          if (k === '/' && !this.zones.active) { this.zones.filter.focused = true; return true; }
           if (k === 'Enter' && !this.zones.active) {
             const focused = this.zones.focused(ctx);
             if (focused !== 0) { this.openListedZone(focused); return true; }
@@ -4384,6 +4399,7 @@ export class FortressScreen implements Screen {
       // Military's squad lines and a zone's settings: over them while they scroll, the wheel scrolls them.
       if (panel === 'military' && this.military.wheelDetail(w.col, w.row, w.dy > 0 ? 3 : -3)) return;
       if (panel === 'zones' && this.zones.wheelSettings(w.col, w.row, w.dy > 0 ? 3 : -3)) return;
+      if (panel === 'zones' && this.zones.wheelList(this.ctx, w.col, w.row, w.dy > 0 ? 3 : -3)) return;
       if (panel !== null) for (let k = 0; k < 3; k += 1) this.panelKey(panel, { key: w.dy > 0 ? 'ArrowDown' : 'ArrowUp', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
       return;
     }

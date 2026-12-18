@@ -2660,6 +2660,10 @@
     "id": "world_edge"
   },
   {
+    "table": "hints",
+    "id": "hint_thane"
+  },
+  {
     "table": "confirmations",
     "id": "c_move_all_grazers"
   }

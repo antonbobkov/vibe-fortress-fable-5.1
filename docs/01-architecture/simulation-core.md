@@ -38,14 +38,19 @@ onFrame(nowMs):
   tickIntervalMs = 1000 / (SIM_TICKS_PER_SECOND × speed)
   accumulatorMs += min(nowMs − lastFrameMs, 250)     // cap: a long stall does not cause a burst
   ticksThisFrame = 0
+  ticksStartMs = clock()                                // wall time
   while accumulatorMs ≥ tickIntervalMs and ticksThisFrame < MAX_TICKS_PER_FRAME:
     host.step(1)
     accumulatorMs −= tickIntervalMs
     ticksThisFrame += 1
-  if ticksThisFrame == MAX_TICKS_PER_FRAME: accumulatorMs = 0     // fell behind: run slower, never skip
+    if clock() − ticksStartMs ≥ MAX_TICK_MS_PER_FRAME: break
+  if accumulatorMs ≥ tickIntervalMs or ticksThisFrame == MAX_TICKS_PER_FRAME:
+    accumulatorMs = 0                                   // fell behind: run slower, never skip
   render()
   lastFrameMs = nowMs
 ```
+
+A frame owed ticks always runs one, and starts no other once its ticks have taken `MAX_TICK_MS_PER_FRAME` of wall time. So when a tick costs more than the speed allows (a siege of 60 hostiles against 80 dwarves at 4× takes 11 to 13 ms a tick, where 4× gives a tick 12.5 ms of a 16.7 ms frame for everything), the game runs slower than its speed and the frames stay short: the keys, the mouse and the drawing keep their frame. The ticks the frame could not run are dropped, never caught up in a burst.
 
 The status bar shows actual ticks per second from `host.stats()`. When the actual rate is below 80% of the requested rate for more than two seconds, the status bar shows the speed indicator in yellow.
 

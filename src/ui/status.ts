@@ -33,6 +33,7 @@ import type { HealthReader } from '@systems/health';
 import type { ThreatsReader } from '@systems/threats';
 import type { TradeReader } from '@systems/trade';
 import { UI_NORMAL_SPACING, UI_COMPACT_SPACING } from './constants';
+import { fortressLabels, reachesFortress } from './cavern-reach';
 
 export type Speed = 0 | 1 | 2 | 4;
 
@@ -126,8 +127,9 @@ function statusFieldsBare(readers: ReaderSet, strings: Strings, z: number, speed
 }
 
 /**
- * `!n` (D-U8, S6): the hostiles on discovered tiles that are not hidden, plus every spotted one.
- * A creature in a sealed cavern far below is not counted; the threats panel's "Active" agrees.
+ * `!n` (D-U8, S6): the hostiles on discovered tiles that are not hidden, plus every spotted one,
+ * less those with no way in ({@link hostilesSeen}). A creature in a sealed cavern far below is not
+ * counted; the threats panel's "Active" agrees.
  */
 export function visibleHostiles(readers: ReaderSet): number {
   return visibleHostileIds(readers).length;
@@ -135,16 +137,35 @@ export function visibleHostiles(readers: ReaderSet): number {
 
 /** The hostiles {@link visibleHostiles} counts, in entity order. */
 export function visibleHostileIds(readers: ReaderSet): readonly number[] {
-  if (!readers.has('18')) return [];
+  return hostilesSeen(readers).threat;
+}
+
+/**
+ * The hostiles in view (on discovered tiles and not hidden, or spotted), in entity order, parted by
+ * whether they are a threat now: one of a raiding party always is (its breakers dig and blast their
+ * way in); any other only while it can walk to the fortress (18's reach rule, `reachesFortress`). The
+ * rest, a cavern's crawlers cut off from the halls, have `noWayIn`: the threats panel shows them dim,
+ * and they are counted again the moment a way opens.
+ */
+export function hostilesSeen(readers: ReaderSet): { readonly threat: readonly number[]; readonly noWayIn: readonly number[] } {
+  if (!readers.has('18')) return { threat: [], noWayIn: [] };
   const threats = readers.of<ThreatsReader>('18');
   const map = readers.map;
-  return readers.entities.with(C.Creature, C.Position).filter((id) => {
+  const seen = readers.entities.with(C.Creature, C.Position).filter((id) => {
     if (!readers.entities.alive(id) || !threats.isHostile(id)) return false;
     if (threats.isSpotted(id)) return true;
     const p = readers.entities.get(id, C.Position);
     if (p === undefined || threats.isStealthed(id)) return false;
     return (map.flagsAt(map.index(p.x, p.y, p.z)) & TileFlag.Discovered) !== 0;
   });
+  if (seen.length === 0) return { threat: seen, noWayIn: [] };
+  // With no dwarf standing anywhere (no pathing to ask), every hostile in view counts.
+  const found = fortressLabels(readers);
+  const labels = found !== null && found.size === 0 ? null : found;
+  const threat: number[] = [];
+  const noWayIn: number[] = [];
+  for (const id of seen) (threats.partyOf(id) !== undefined || reachesFortress(readers, id, labels) ? threat : noWayIn).push(id);
+  return { threat, noWayIn };
 }
 
 /**

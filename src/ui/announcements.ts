@@ -29,7 +29,7 @@ import { UNBURIED_DAYS } from '@systems/morale/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { noDressingToBeHad } from './hospital';
 import type { WorkshopsReader } from '@systems/workshops';
-import { capitalize, enchantedName, itemName, listText, matchName, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { capitalize, enchantedName, itemName, itemPlural, listText, matchName, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
@@ -209,6 +209,8 @@ export class AnnouncementLog {
   private bleeding: { line: LogLine; ids: number[]; names: string[] } | null = null;
   /** The day's burial line, the dead it names and the tomb every burial of it was in ('' for none or several; `announceBuried`). */
   private burials: { line: LogLine; names: string[]; tomb: string } | null = null;
+  /** Each crafter's masterworks of the season, by item name in the order first made, and their line (`announceMasterwork`; not saved). */
+  private readonly masterworks = new Map<number, { line: LogLine; season: number; items: Map<string, number>; n: number }>();
   /** The open line of each announced thought this tick and the dwarves it names (`announceThought`; not saved). */
   private readonly thoughtLines = new Map<string, { line: LogLine; tick: number; ids: number[]; names: string[] }>();
   /** Where each party's last line put it, for a line that comes after it left the map (a theft, its raid's end; not saved). */
@@ -686,10 +688,14 @@ export class AnnouncementLog {
       return candidate.oneOf === undefined || candidate.oneOf.values.includes(fields[candidate.oneOf.field] as string | number | boolean);
     });
     if (spec === undefined) return null;
+    // 17 § Registrations: a patient gone before its line is made (it died in the same frame's ticks, at 4x) has
+    // no line; its death line names it.
+    if (event.type === 'PatientAdmitted' && typeof fields['id'] === 'number' && !readers.entities.has(fields['id'], C.Creature)) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
     if (event.type === 'Starving') return this.announceStarving(event, readers, tick, spec);
     if (event.type === 'MoodTierChanged') return this.announceMiserable(event, readers, tick, spec);
     if (event.type === 'ThoughtGained') return this.announceThought(event, readers, tick, spec);
+    if (event.type === 'MasterworkCreated' && typeof fields['tile'] !== 'number' && typeof fields['crafterId'] === 'number') return this.announceMasterwork(event, fields['crafterId'], readers, tick, spec);
     if (event.type === 'NoDressing' && typeof fields['id'] === 'number' && !readers.entities.has(fields['id'], C.Attributes)) {
       return this.announceBleedingAnimal(event, fields['id'], readers, tick, spec);
     }
@@ -773,6 +779,8 @@ export class AnnouncementLog {
     if (event.type === 'SulkHappened' && fields['kind'] === 'break') key = params['piece'] === undefined ? 'announce.sulk_break_nothing' : params['place'] === '' ? 'announce.sulk_break_unplaced' : 'announce.sulk_break';
     // A tunnel line with no tile keeps a line with no side.
     if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
+    // A line never shows a raw `{dwarf}`: a subject the readers no longer know is "a dwarf".
+    if (params['dwarf'] === undefined) params['dwarf'] = this.strings.get('announce.unknown_dwarf');
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     const tail = raidArrival(fields) ? calmTail(this.strings, readers) : null;
@@ -1313,6 +1321,9 @@ export class AnnouncementLog {
     const fields = event as unknown as Record<string, unknown>;
     const id = Number(fields['id']);
     const thoughtId = String(fields['thoughtId'] ?? '');
+    // A crafter's thought on its masterwork is said with the season's first masterwork only (`announceMasterwork`).
+    const row = this.registry.table<{ id: string; trigger?: { event?: string } }>('thoughts').byId(thoughtId);
+    if (row?.trigger?.event === 'MasterworkCreated' && (this.masterworks.get(id)?.n ?? 0) > 1) return null;
     const params = this.params(event, readers);
     const name = String(params['dwarf'] ?? '');
     const thought = String(params['thought'] ?? '');
@@ -1337,6 +1348,38 @@ export class AnnouncementLog {
     const said = this.thoughtText([name], thought, spec);
     const line = this.append(spec.severity, said.text, tick, focus, spec.category, said.key);
     this.thoughtLines.set(thoughtId, { line, tick, ids: [id], names: [name] });
+    return { line, severity: spec.severity, focus };
+  }
+
+  /**
+   * 12 § Quality, 24 § Announcements and the log: a crafter's masterworks of one season are one line. The first
+   * is the plain note ("Vera Runeshield has created a masterwork amulet."); each later one rewrites it, counted
+   * by item in the order first made, and moves it to the newest place: "Vera Runeshield has made 3 masterworks
+   * this season: 2 amulets and a ring." (`announce.masterwork_many`). A later event of the line is no news.
+   */
+  private announceMasterwork(event: GameEvent, crafter: number, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
+    const params = this.params(event, readers);
+    const item = String(params['item'] ?? '');
+    const season = Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON);
+    const open = this.masterworks.get(crafter);
+    const k = open === undefined ? -1 : this.lines.indexOf(open.line);
+    if (open !== undefined && k >= 0 && open.season === season) {
+      open.n += 1;
+      open.items.set(item, (open.items.get(item) ?? 0) + 1);
+      const parts = [...open.items].map(([name, n]) => (n === 1 ? withArticle(this.strings, name) : `${n} ${itemPlural(name)}`));
+      const list = parts.length === 1 ? parts[0] as string
+        : this.strings.get('announce.list_and', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] as string });
+      open.line.text = capitalize(this.strings.get('announce.masterwork_many', { crafter: String(params['crafter'] ?? ''), n: open.n, list }));
+      open.line.key = 'announce.masterwork_many';
+      open.line.tick = tick;
+      open.line.count = 1;
+      this.lines.splice(k, 1);
+      this.lines.push(open.line);
+      return { line: open.line, severity: open.line.severity, focus: open.line.focus, folded: true };
+    }
+    const focus = focusOf(event, readers);
+    const line = this.append(spec.severity, this.strings.get(spec.stringKey, params), tick, focus, spec.category, spec.stringKey);
+    this.masterworks.set(crafter, { line, season, items: new Map([[item, 1]]), n: 1 });
     return { line, severity: spec.severity, focus };
   }
 

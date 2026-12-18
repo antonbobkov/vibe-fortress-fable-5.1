@@ -156,6 +156,9 @@ export const HINT_CHECK_HOURS = 1;
 /** `hint_quality` shows at the first item made of this quality tier or better (2, fine). */
 export const QUALITY_HINT_TIER = 2;
 
+/** `hint_thane`: the living dwarves at two season changes in a row with no Thane, at which the hint shows. */
+export const THANE_HINT_DWARVES = 20;
+
 /** `hint_alert` shows again for a raid at a Calm fortress, but not within this many days of its last showing. */
 export const HINT_ALERT_REPEAT_DAYS = 28;
 
