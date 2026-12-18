@@ -97,7 +97,26 @@ it('T-1357 desert year probe: deaths and drinks on Crackmoor', () => {
 
   const start = [...(w.game.arrival?.dwarves ?? [])];
   const startSet = new Set(start);
-  for (let day = 0; day < DAYS; day += 1) w.step(TICKS_PER_DAY);
+  // Day by day: when each founder died and of what, and the days drink and water were last drunk.
+  const died: { day: number; cause: string }[] = [];
+  let seenDeaths = 0;
+  let alcohol = 0;
+  let water = 0;
+  let lastAlcoholDay = -1;
+  let firstWaterDay = -1;
+  let lastWaterDay = -1;
+  for (let day = 0; day < DAYS; day += 1) {
+    w.step(TICKS_PER_DAY);
+    const deathsNow = w.events('CreatureDied');
+    for (const e of deathsNow.slice(seenDeaths)) if (startSet.has(Number(e['id']))) died.push({ day: day + 1, cause: String(e['cause'] ?? 'unknown') });
+    seenDeaths = deathsNow.length;
+    const a = w.events('DrankAlcohol').length;
+    if (a > alcohol) lastAlcoholDay = day + 1;
+    alcohol = a;
+    const wa = w.events('DrankWater').length;
+    if (wa > water) { lastWaterDay = day + 1; if (firstWaterDay < 0) firstWaterDay = day + 1; }
+    water = wa;
+  }
 
   const deaths: Record<string, number> = {};
   for (const e of w.events('CreatureDied')) {
@@ -109,6 +128,7 @@ it('T-1357 desert year probe: deaths and drinks on Crackmoor', () => {
   const result = {
     probe: 't1357_desert_year', seed: SEED, region: REGION, biome: spec.biome, days: DAYS,
     wagon, still: still !== 0, shrubs: shrubs.length, stair,
+    died, lastAlcoholDay, firstWaterDay, lastWaterDay,
     dwarves: start.length, alive: start.filter((id) => w.game.world.entities.alive(id)).length, deaths,
     drankWater: count('DrankWater'), drankAlcohol: count('DrankAlcohol'), drankFromPlant: count('DrankFromPlant'),
     brewed: w.events('ItemCrafted').filter((e) => e['recipeId'] === 'brew').length,
