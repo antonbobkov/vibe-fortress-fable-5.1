@@ -3088,15 +3088,17 @@ export class FortressScreen implements Screen {
       this.notice(plan.already > 0 && plan.skipped.length === 0 ? this.strings.get('ui.status.stairs_already')
         : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText() + this.groundBelowBox(a, b));
     }
-    else if (!this.reachNotice(plan, commands, a, b)) {
-      if (plan.skipped.length > 0) this.notice(this.skippedText(plan));
-      else if ((plan.reprioritized ?? 0) > 0) this.notice(this.designatedText(plan));
+    let said: string | null = null;
+    if (commands.length > 0 && !this.reachNotice(plan, commands, a, b)) {
+      if (plan.skipped.length > 0) said = this.skippedText(plan);
+      else if ((plan.reprioritized ?? 0) > 0) said = this.designatedText(plan);
+      if (said !== null) this.notice(said);
     }
-    // 24 § Input model: a stair that ends over open air has no way on down, and says so.
+    // 24 § Input model: a stair that ends over open air has no way on down, and says so after the count.
     const overAir = this.tool.kind === 'stairs' && !this.tool.clearing ? stairOverAir(map, commands) : -1;
     if (overAir >= 0) {
       const text = this.strings.get('ui.status.stairs_over_air', { z: map.unpack(overAir).z });
-      this.notice(text);
+      this.notice(said === null ? text : `${said} ${text}`);
       this.log.append('note', text, this.host.readers.calendar.tick, overAir);
     }
     this.tool.rememberBox(map, this.tool.name(this.strings), a, b, commands);

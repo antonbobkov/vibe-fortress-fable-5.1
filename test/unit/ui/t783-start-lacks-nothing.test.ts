@@ -92,13 +92,13 @@ describe('T-783 the world map starts on a site that lacks nothing, near the cent
     }
   });
 
-  it('on probe-5 it starts on a temperate grassland that lacks nothing, nine regions from the centre', () => {
+  it('on probe-5 it starts on a wetland that lacks nothing (its marsh pools are water, T-1361), five regions from the centre', () => {
     const w = generate('probe-5', WORLD_SIZE_STANDARD, registry);
     const region = start(w);
-    expect(region).toBe(1577);
-    expect(w.regions[region]?.biome).toBe('temperate_grassland');
+    expect(region).toBe(1947);
+    expect(w.regions[region]?.biome).toBe('wetland');
     expect(lacks(w, region)).toEqual([]);
     expect(siteFrostbite(localMapSpec(w, region, registry), registry)).toBeNull();
-    expect(Math.max(Math.abs((region % w.size) - 32), Math.abs(Math.floor(region / w.size) - 32))).toBe(9);
+    expect(Math.max(Math.abs((region % w.size) - 32), Math.abs(Math.floor(region / w.size) - 32))).toBe(5);
   });
 });
