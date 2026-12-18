@@ -451,6 +451,8 @@ export function pickUpLoot(m: EntityId, lootId: EntityId, P: Party, ctx: TickCon
       steadyByLoot(P);
     }
     if (ctx.world.services.items) {
+      // 11 § Job steps: a job's input carried off (a workshop's delivered bars) leaves that job at once.
+      if (it.reservedBy !== 0) ctx.world.services.jobs?.itemTaken?.(lootId);
       ctx.world.services.items.attachToCarrier(lootId, m);
     } else {
       const p = entities.get(lootId, C.Position);

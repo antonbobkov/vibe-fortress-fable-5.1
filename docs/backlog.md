@@ -12,7 +12,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
-| T-1366 | [A craft job holds an item that no longer lives (three-years-p2-4, shift 100)](work/T-1366-craft-job-holds-dead-item.md) | [src](archive/tasks/T-1355-herd-starves-year-two.md) | — | open |
 | T-1367 | [The played fixture keeps a bandaging for a dwarf long gone, holding the wagon's cloth](work/T-1367-played-fixture-stale-bandaging.md) | [src](archive/tasks/T-1364-wolf-pack-hospital-bleeds.md) | — | open |
+| T-1369 | [Jobs hear of an item destroyed in the dispatch a tick late](work/T-1369-dead-item-heard-a-tick-late.md) | [src](archive/tasks/T-1366-craft-job-holds-dead-item.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

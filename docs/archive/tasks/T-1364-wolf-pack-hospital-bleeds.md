@@ -29,7 +29,7 @@ It may be fair peril-4 drama, or the hospital may not be stopping the bleeding (
 - After: master at the branch point (run 50281750692, hash `131e80e8473d4329`) and the branch (run 50285931254, hash `a59f0ab642dd56ea`) already take other timelines with no wolf bleed-outs and no `NoDressing`; on the T-1354 trace code with the script fix (run 50294014928, hash `77b959ae3d91a7f7`) the wagon's cloth is never spent below five, the hospital keeps 8 bandages and 12 cloth from day 155, no pack comes in days 195-260 and the fortress grows to 42.
 - Paired sweep 50285968725 against base 50281584207 (master at 94aa3033f, default settings): **pass**, 79 of 80 timelines moved (the script's trades), deaths -8.75 (-0.69 noises), living +15.25 (+0.42 noises); peril 0 deaths 3 to 0. Every seed job of the change green. The base failed one seed job on a T-176 invariant (p2-4 at shift 100, a craft job holding a gone input), not this change's: `T-NEW-T-1366`.
 - CI 50294477584 green (e2e 64 passed).
-- Found and not done: `T-1367-played-fixture-stale-bandaging` (the played fixture's bandaging of a gone dwarf holds the wagon's cloth), the p2-4@100 craft job, filed already as [T-1366](../../work/T-1366-craft-job-holds-dead-item.md).
+- Found and not done: `T-1367-played-fixture-stale-bandaging` (the played fixture's bandaging of a gone dwarf holds the wagon's cloth), the p2-4@100 craft job, filed already as [T-1366](T-1366-craft-job-holds-dead-item.md).
 
 ## Decision
 
