@@ -84,6 +84,8 @@ export interface EconomyState {
   thanePieces?: { building: number; forbidden: number[] }[];
   /** T-664: the dwarf a remnant keeps on the founding woodcutter's trade while he is gone (`keepWoodcutter`). */
   remnantFeller?: number;
+  /** T-1354: the last tick the script saw a log in stock (`woodGone`'s drought), from its first look. */
+  logSeenTick?: number;
   /** T-894: the trees designated for felling beyond the timber plan (`treesBeyondPlan`), kept while they stand. */
   timberBeyond?: number[];
   /** T-664: a famine the player answers (`keepFoodFirst`): its first day and the dwarves given farming for it. */
