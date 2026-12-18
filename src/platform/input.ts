@@ -125,9 +125,12 @@ export interface InputOptions {
 /** Keys the game owns that the browser would act on: scrolling, focus, and `F5` (reload), `F9`, `F12` (24 § Input model). */
 const DEFAULT_SWALLOW = new Set(['←', '→', '↑', '↓', ' ', 'Tab', 'F5', 'F9', 'F12']);
 
-/** Whether the browser's own use of a key is suppressed whatever the keymap says: the keys of {@link DEFAULT_SWALLOW} and `Ctrl+S`. */
+/**
+ * Whether the browser's own use of a key is suppressed whatever the keymap says: the keys of
+ * {@link DEFAULT_SWALLOW}, `Ctrl+S`, and `Ctrl+A` (a filter field's select-all, never the page's).
+ */
 export function swallowedByDefault(key: KeyPress): boolean {
-  return DEFAULT_SWALLOW.has(key.key) || (key.ctrl && key.key.toLowerCase() === 's');
+  return DEFAULT_SWALLOW.has(key.key) || (key.ctrl && (key.key.toLowerCase() === 's' || key.key.toLowerCase() === 'a'));
 }
 
 /**

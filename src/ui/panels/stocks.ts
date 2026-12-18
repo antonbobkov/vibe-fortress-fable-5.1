@@ -112,6 +112,8 @@ export class StocksPanel {
   private readonly stackGroups = new Map<string, EntityId[]>();
   /** Under a filter, the stacks a row kept for its matching rows holds: its count, and what a pick of it takes (T-1318). */
   private readonly filtered = new Map<string, EntityId[]>();
+  /** The categories shown as the one type of their own name they hold (`log`, not `log ▾ log`). */
+  private readonly folded = new Set<string>();
 
   categories(): TreeNode[] {
     // The soil row comes right after stone, whose other rows its path order keeps together.
@@ -190,6 +192,7 @@ export class StocksPanel {
     if (this.forestCache !== null && this.forestCache.totals === totals && this.forestCache.query === query) return this.forestCache.forest;
     this.stackGroups.clear();
     this.filtered.clear();
+    this.folded.clear();
     const forest = this.buildForest(ctx, totals, query);
     this.forestCache = { totals, query, forest };
     return forest;
@@ -204,6 +207,13 @@ export class StocksPanel {
           if (stocksCategory(it.categoryOf(type)) !== n.id) continue;
           const stacks = itemIds.get(type) ?? [];
           children.push(lazyNode(`type:${type}`, it.def(type)?.name ?? String(type), stacks.length > 0, () => this.stackRows(ctx, type, stacks)));
+        }
+        // A category that holds only the one type of its own name is that type's row, under the
+        // category's id so its opening and its picks carry over: `log`, opening to its stacks.
+        const only = children.length === 1 ? children[0] as TreeNode : null;
+        if (only !== null && only.id.startsWith('type:') && only.name === n.name) {
+          this.folded.add(n.id);
+          return { id: n.id, name: n.name, openable: only.openable ?? true, get children(): readonly TreeNode[] { return only.children; } };
         }
         return { ...n, children };
       });
@@ -340,7 +350,7 @@ export class StocksPanel {
    */
   private depotSkips(ctx: PanelContext, id: EntityId): boolean {
     const node = this.selectedNode(ctx);
-    if (node === null || node.startsWith('item:') || node.startsWith(STACKS_ROW) || node.startsWith('type:')) return false;
+    if (node === null || node.startsWith('item:') || node.startsWith(STACKS_ROW) || node.startsWith('type:') || this.folded.has(node)) return false;
     if (categoryUnder(node, DEPOT_SKIPS)) return false;
     const reader = items(ctx);
     const rec = reader?.get(id);
