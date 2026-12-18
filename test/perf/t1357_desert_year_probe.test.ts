@@ -21,7 +21,7 @@ import { TestWorld } from '../scenarios/test-world';
 
 const SEED = 'deep-8980-1';
 const REGION = 477;
-const DAYS = 4 * 28;
+const DAYS = Number(process.env['T1357_DAYS'] ?? 4 * 28);
 
 it('T-1357 desert year probe: deaths and drinks on Crackmoor', () => {
   const registry = contentRegistry();
@@ -45,7 +45,7 @@ it('T-1357 desert year probe: deaths and drinks on Crackmoor', () => {
   }
   w.step(1);
   if (still !== 0) {
-    command(w, { type: 'AddWorkOrder', workshopId: still, order: { recipeId: 'brew', mode: 'maintain', remaining: 0, threshold: 40, priority: 5 } });
+    command(w, { type: 'AddWorkOrder', workshopId: still, order: { recipeId: 'brew', mode: 'once', remaining: 200, priority: 5 } });
   }
 
   // Every surface shrub gathered.
@@ -63,25 +63,32 @@ it('T-1357 desert year probe: deaths and drinks on Crackmoor', () => {
   }
   if (shrubs.length > 0) command(w, { type: 'Designate', kind: 'gather', tiles: shrubs, priority: 4 });
 
-  // The nearest cavern lake below: a dry floor beside water, whose column above is solid to the surface.
+  // The nearest cavern lake below: a stair column solid from the surface down to a level where a
+  // side neighbour is a dry cavern floor beside water, so the stair opens into the cavern by the lake.
   let stair: { x: number; y: number; zTop: number; zBottom: number } | null = null;
   let best = Number.POSITIVE_INFINITY;
+  const besideWater = (x: number, y: number, z: number): boolean => {
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      const n = map.index(x + dx, y + dy, z);
+      if (map.fluidTypeAt(n) === FluidType.Water && map.fluidLevelAt(n) > 0) return true;
+    }
+    return false;
+  };
   for (let z = wagon.z - 4; z > 2 && stair === null; z -= 1) {
-    for (let y = 2; y < map.h - 2; y += 1) {
-      for (let x = 2; x < map.w - 2; x += 1) {
-        const i = map.index(x, y, z);
-        if (map.kindAt(i) !== TileKind.Floor || map.fluidLevelAt(i) > 0) continue;
-        let wet = false;
-        for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-          const n = map.index(x + dx, y + dy, z);
-          if (map.fluidTypeAt(n) === FluidType.Water && map.fluidLevelAt(n) > 0) wet = true;
-        }
-        if (!wet) continue;
+    for (let y = 3; y < map.h - 3; y += 1) {
+      for (let x = 3; x < map.w - 3; x += 1) {
         const top = map.columnSurfaceZ(x, y);
-        let ok = top > z + 1;
-        for (let zz = z + 1; zz < top && ok; zz += 1) if (!solid(map.index(x, y, zz))) ok = false;
+        if (top <= z + 1) continue;
+        let ok = true;
+        for (let zz = z; zz < top && ok; zz += 1) if (!solid(map.index(x, y, zz))) ok = false;
+        if (!ok) continue;
+        let opens = false;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const n = map.index(x + dx, y + dy, z);
+          if (map.kindAt(n) === TileKind.Floor && map.fluidLevelAt(n) === 0 && besideWater(x + dx, y + dy, z)) opens = true;
+        }
         const d = Math.max(Math.abs(x - wagon.x), Math.abs(y - wagon.y));
-        if (ok && d < best) { best = d; stair = { x, y, zTop: top, zBottom: z }; }
+        if (opens && d < best) { best = d; stair = { x, y, zTop: top, zBottom: z }; }
       }
     }
     if (best < Number.POSITIVE_INFINITY) break;
