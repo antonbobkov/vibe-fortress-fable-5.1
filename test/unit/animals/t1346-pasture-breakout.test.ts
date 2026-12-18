@@ -20,7 +20,7 @@ const Z = FLAT_TEST_SURFACE_Z;
 const H = Z - 2;
 
 /** T-683's world: a hall two levels down with stairs up, the wagon outdoors on grass, and a bare pasture to the west. */
-function world(seed: string): { w: TestWorld; wagon: TileIndex; pasture: TileIndex[]; zoneId: EntityId } {
+function world(seed: string, withHall = true): { w: TestWorld; wagon: TileIndex; pasture: TileIndex[]; zoneId: EntityId } {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const map = w.game.map;
   w.digRoom(10, 10, H, 8, 8);
@@ -30,8 +30,10 @@ function world(seed: string): { w: TestWorld; wagon: TileIndex; pasture: TileInd
   for (let z = H; z <= Z; z += 1) for (let y = 2; y < 30; y += 1) for (let x = 2; x < 34; x += 1) w.discover(map.index(x, y, z));
   const hall: TileIndex[] = [];
   for (let y = 10; y < 18; y += 1) for (let x = 10; x < 18; x += 1) hall.push(map.index(x, y, H));
-  w.build('hearth', map.index(14, 14, H), 'granite');
-  w.zone('hearth_hall', hall);
+  if (withHall) {
+    w.build('hearth', map.index(14, 14, H), 'granite');
+    w.zone('hearth_hall', hall);
+  }
   const wagon = map.index(24, 22, Z);
   w.dwarves.wagonTile = wagon;
   for (let y = 16; y < 29; y += 1) for (let x = 18; x < 31; x += 1) map.setFlag(map.index(x, y, Z), TileFlag.Grass, true);
@@ -40,7 +42,7 @@ function world(seed: string): { w: TestWorld; wagon: TileIndex; pasture: TileInd
   for (let y = 3; y < 7; y += 1) for (let x = 3; x < 9; x += 1) pasture.push(map.index(x, y, Z));
   const zoneId = w.zone('pasture', pasture);
   w.step(1);
-  expect(w.readers.of<BuildingsReader>('14').hearthHallTiles().length).toBeGreaterThan(0);
+  expect(w.readers.of<BuildingsReader>('14').hearthHallTiles().length > 0).toBe(withHall);
   expect(w.reachable(pasture[0]!, wagon)).toBe(true);
   return { w, wagon, pasture, zoneId };
 }
@@ -111,6 +113,17 @@ describe('T-1346 a hungry grazer breaks out of a bare pasture', () => {
     hungry(w, goat, 0);
     w.step(200);
     expect(pasture).toContain(w.game.movement.tileOf(goat));
+    expect(w.events('PastureBrokenOut')).toEqual([]);
+  });
+
+  it('before the hall a hungry grazer stays on its bare pasture', () => {
+    const { w, pasture, zoneId } = world('t1346-nohall', false);
+    const cow = w.spawnTame('cow', pasture[0]!);
+    expect(w.game.world.applyCommand({ type: 'AssignPasture', animalId: cow, zoneId }).ok).toBe(true);
+    w.until((x) => x.readers.calendar.isDaylight, 2400);
+    hungry(w, cow, 70);
+    w.step(300);
+    expect(pasture).toContain(w.game.movement.tileOf(cow));
     expect(w.events('PastureBrokenOut')).toEqual([]);
   });
 });

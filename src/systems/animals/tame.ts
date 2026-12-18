@@ -225,6 +225,13 @@ export function shrubForTame(host: TameHost, id: EntityId, t: Tame, tick: Tick):
   return best;
 }
 
+/** T-1346: no tile of the pasture has grass (not under snow) or a grazing shrub, whoever holds it. */
+function pastureBare(host: TameHost, zoneId: EntityId): boolean {
+  const map = host.map;
+  return host.pastureTiles(zoneId).every((tile) =>
+    !(map.hasFlag(tile, TileFlag.Grass) && !map.hasFlag(tile, TileFlag.Snow)) && !host.grazableShrub(tile));
+}
+
 /**
  * The tile a grazer is walking to is still grass for it: uneaten, unclaimed, not passed over, in its pasture
  * (or within 6 tiles with no pasture) and in its region.
@@ -308,12 +315,14 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
   }
 
   const grazer = host.facts.dietOf(species) === 'grazer';
-  // T-1346, *Breaking out*: a grazer whose pasture has no grass or grazing shrub left for it does as an
-  // unassigned grazer does once it is hungry, and keeps to that while it is out and the pasture stays bare;
-  // its assignment stays, so it goes back when the pasture regrows (or the player moves it).
+  // T-1346, *Breaking out*: once there is a grazing ground (the wagon, after the hall), a grazer whose pasture
+  // is bare (no grass and no grazing shrub on any of its tiles; a tile a herd-mate is about to eat still
+  // counts) does as an unassigned grazer does once it is hungry, and keeps to that while it is out and the
+  // pasture stays bare. Its assignment stays, so it goes back when the pasture regrows (or the player moves
+  // it). Before the hall it stays: out, it would eat the grass about the fence that the pasture regrows from.
   const brokeOut = grazer && next.pastureId !== 0 &&
     (next.condition > CONDITION_EAT_ABOVE || !host.pastureTiles(next.pastureId).includes(at)) &&
-    grassForTame(host, id, next, ctx.tick) < 0 && shrubForTame(host, id, next, ctx.tick) < 0;
+    host.grazeGround() >= 0 && pastureBare(host, next.pastureId);
   if (brokeOut) host.brokeOut(next.pastureId, id, ctx);
   // What it grazes by: its own Tame, or with no pasture while it is out.
   const free: Tame = brokeOut ? { ...next, pastureId: 0 } : next;

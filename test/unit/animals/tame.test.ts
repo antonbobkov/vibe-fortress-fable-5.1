@@ -96,12 +96,7 @@ describe('T-M4-04 tame animals', () => {
     for (const tile of grass) w.map.setFlag(tile, TileFlag.Grass, true);
     const pasture = w.zone('pasture', grass);
     for (const animalId of [cow, sheep]) expect(w.game.world.applyCommand({ type: 'AssignPasture', animalId, zoneId: pasture }).ok).toBe(true);
-    // Kept fed: the 20 tiles are bare within a week, and a grazer that breaks out of a bare pasture in a
-    // world with no wagon and no hall finds no grass (T-1346).
-    for (let day = 0; day < 29; day += 1) {
-      for (const id of [cow, sheep]) w.game.world.entities.add(id, C.Tame, { ...w.game.world.entities.get(id, C.Tame)!, condition: 0 });
-      w.step(TICKS_PER_DAY);
-    }
+    w.step(29 * TICKS_PER_DAY);
     const jobs = w.readers.of<JobsReader>('11');
     expect(jobs.byKey(`milk:${cow}`)).toBeDefined();
     expect(jobs.byKey(`wool:${sheep}`)).toBeDefined();
