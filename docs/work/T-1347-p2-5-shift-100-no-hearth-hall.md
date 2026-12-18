@@ -25,3 +25,8 @@ It is not T-1306's change: master at 58474213e, without it, fails the same way (
 ## Decision
 
 The script's own play, not a game problem: the rules did what they say (a workshop's unclaimed job yields only to an order ahead of it; a posted soldier takes no civilian job), and a player would give the labor to someone. The three-year script now does (`keepAHandAtEachBench` in `three_years_economy.ts`, testing-strategy.md): a workshop job that has stood open for `RAISE_AFTER_DAYS` calm daily looks because every holder of its labor stands at a post gets a hand, the unposted, unwounded dwarf with the fewest labors (bench specialists, the brewer, the broker and then the strong squad last). A training squad and a patient keep their labors (they come back to work): counting them as gone fired on day 18 for a smelting study on this seed and re-rolled the timeline. On 58474213e the rule fires on day 80 (crafts and cooking), the timeline is unchanged before it, and the hearth stands by day 112.
+
+## Result
+
+- On 58474213e with the rule (run 50191835374): `three-years-p2-5` at shift 100 ends Year 3 with 79 dwarves (10 waves) and passes its witnesses; the rule gave crafts and cooking on day 80 and cooking again on day 113.
+- Paired sweep 50191838683 against master's 50181332462 (6c261dc9e, the same code as the branch point 4640a9993): pass. 21 of 80 timelines moved; deaths -3.5 (-0.49 noises), living +27.75 (+1.61 noises); rises 10 vs falls 11. `three-years-p2-5` at shift 0, which stalled at six or seven dwarves in earlier sweeps, went from 52 to 78 living.
