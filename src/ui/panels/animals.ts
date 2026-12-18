@@ -14,7 +14,7 @@ import { buildings, confirmThen, ownKeyRun, type PanelContext } from './context'
 import { dwarvesOf, isDown } from './units';
 import { acceleratorLabel } from '../keymap';
 import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber } from '../messages';
-import { overGrazed, pastureFeed, pasturesFeed } from '../pasture';
+import { breedingStoppedText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
 import { hasOwnName } from '../creature-name';
 import { creatureIcon } from './building';
 import { cellIcon, graphics, listIcons, rowMark } from './gfx';
@@ -514,13 +514,18 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       button(s, col, row, acceleratorLabel('t', ctx.shiftLetters).slice(1, -1), ctx.strings.get('ui.animals.train'), () => panel.startTrain(ctx)); row += 1;
       const species = ctx.readers.entities.get(panel.selected(ctx), C.Creature)?.species;
       if (species !== undefined) {
-        // 08 § Breeding: with the tame grazers at or over what every pasture feeds, the cap line says so in the alert colour.
-        const pastures = r.def(species)?.diet === 'grazer' ? pasturesFeed(ctx.readers) : null;
-        const full = pastures !== null && pastures.grazers > 0 && pastures.grazers >= pastures.supported;
-        const text = panel.name.focused ? ctx.strings.get('ui.animals.name_prompt')
-          : full ? ctx.strings.get('ui.animals.cap_pastures', { n: r.breedingCap(species), fed: pastures.supported, grazers: pastures.grazers })
-            : ctx.strings.get('ui.animals.cap_line', { n: r.breedingCap(species) });
-        label(s, col, row, text, { width, ...(full && !panel.name.focused ? { fg: s.theme.alert } : {}) });
+        const text = panel.name.focused ? ctx.strings.get('ui.animals.name_prompt') : ctx.strings.get('ui.animals.cap_line', { n: r.breedingCap(species) });
+        label(s, col, row, text, { width });
+        // 08 § Breeding: with the grazers and their unborn young as many as every pasture feeds, none
+        // is conceived; the line under the cap says so in the alert colour, and why.
+        const stopped = r.def(species)?.diet === 'grazer' && !panel.name.focused ? breedingStoppedText(ctx.strings, pasturesFeed(ctx.readers)) : null;
+        const room = Math.min(2, rect.row + rect.rows - 1 - row);
+        if (stopped !== null && room > 0) {
+          for (const line of wrapText(stopped, width, room)) {
+            row += 1;
+            label(s, col, row, line, { width, fg: s.theme.alert });
+          }
+        }
       }
       if (panel.name.focused) textField(s, col + 6, row, Math.max(1, width - 10), panel.name);
     }

@@ -20,3 +20,9 @@
 ## Tests
 
 - The food probe on three-years-p0-3: the herd by season through year three, starved deaths against run 50228600438.
+
+## Progress
+
+- Cause: nothing in the simulation held births to the pastures. The breeding cap is the player's number, 12 a species (goats and sheep counted apart), and T-1335's "Breeding cap 12: pastures feed 9" was only a line in the Animals panel. The probe's 300-tile pasture fed 4; the herd bred to 11 under two caps of 12.
+- Fix (branch t-herd-3): 08 § Breeding, *the pastures' room*. A grazer is conceived only while the tame grazers (young included) and the pregnant ones are fewer than every pasture feeds at full grass (grass and grazed soil that regrows, 64 a grazer). A litter is cut to the room left, at least one young. No pasture, no grazer breeding. The Animals panel and the pasture's zone panel say "Breeding stopped: 4 grazers; pastures feed 4 at full grass".
+- Next: the probe and a paired sweep on Actions (base sweep 50252545570 on master 72d48b9be).

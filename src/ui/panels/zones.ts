@@ -49,7 +49,7 @@ import { seasonName } from './calendar';
 import { accel, buildings, items, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
 import { buildingName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle, zoneNumber, zonesByNumber } from '../messages';
-import { feedDetailText, feedsText, grassOutlook, grassOutlookText, overGrazed, pastureFeed } from '../pasture';
+import { breedingStoppedText, feedDetailText, feedsText, grassOutlook, grassOutlookText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
 import { PASTURE_BARE_WARN_DAYS } from '../constants';
 import { fishingTrouble } from '../fishing';
 import type { ForagingReader } from '@systems/foraging';
@@ -749,6 +749,14 @@ function drawZoneSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
         const fg = outlook.days === null ? t.good : outlook.days < PASTURE_BARE_WARN_DAYS ? t.alert : t.dim;
         for (const line of wrapText(grassOutlookText(strings, outlook), rect.cols - 2, 2)) {
           if (row < bottom) label(s, rect.col + 1, row, line, { fg, width: rect.cols - 2 });
+          row += 1;
+        }
+      }
+      // 08 § Breeding: no grazer is conceived while the grazers fill every pasture; it says so here too.
+      const stopped = breedingStoppedText(strings, pasturesFeed(ctx.readers));
+      if (stopped !== null) {
+        for (const line of wrapText(stopped, rect.cols - 2, 3)) {
+          if (row < bottom) label(s, rect.col + 1, row, line, { fg: t.alert, width: rect.cols - 2 });
           row += 1;
         }
       }

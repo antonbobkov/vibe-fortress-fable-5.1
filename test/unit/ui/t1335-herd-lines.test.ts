@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { TileFlag } from '@core/map3d';
@@ -108,13 +109,34 @@ describe('T-1335 the breeding cap says when the pastures feed no more', () => {
     return { s, rows, at, line: rows[at] ?? '' };
   }
 
-  it('two goats and grass for one: "Breeding cap 12: pastures feed 1" in the alert colour', () => {
+  it('two goats and grass for one: under the cap, "Breeding stopped" and why, in the alert colour (T-1355)', () => {
     const { w, f } = setup('t1335-cap');
     const meadow = pasture(w, 10, 10, 64, 16);
     const goats = herd(w, 'goat', 2, meadow.id);
-    const { s, at, line } = capRow(f, goats[0]!);
-    expect(line).toBe('Breeding cap 12: pastures feed 1');
-    expect(fgOfText(s, at, 'Breeding cap')).toBe(hexOf(theme.alert));
+    const { s, rows, at, line } = capRow(f, goats[0]!);
+    expect(line).toBe('Breeding cap: 12');
+    expect(fgOfText(s, at, 'Breeding cap')).not.toBe(hexOf(theme.alert));
+    expect(rows.slice(at + 1, at + 3)).toEqual(['Breeding stopped: 2 grazers; pastures', 'feed 1 at full grass']);
+    expect(fgOfText(s, at + 1, 'Breeding stopped')).toBe(hexOf(theme.alert));
+  });
+
+  it('T-1355: a goat with young on the way counts it; with no pasture, it says so; the pasture panel says it too', () => {
+    const { w, f } = setup('t1355-cap');
+    const meadow = pasture(w, 10, 10, 192, 16);
+    const goats = herd(w, 'goat', 2, meadow.id);
+    const doe = w.game.world.entities.get(goats[0]!, C.Tame)!;
+    w.game.world.entities.add(goats[0]!, C.Tame, { ...doe, pregnantUntil: w.tick + 10 * TICKS_PER_DAY });
+    const a = capRow(f, goats[0]!);
+    expect(a.rows.slice(a.at + 1, a.at + 3).join(' ')).toBe('Breeding stopped: 2 grazers and 1 unborn; pastures feed 3 at full grass');
+    const zone = zoneRows(f, meadow.id);
+    expect(zone.rows.join(' ')).toContain('Breeding stopped: 2 grazers and 1 unborn; pastures feed 3 at full grass');
+    // The doe not pregnant: room for one more, and no line.
+    w.game.world.entities.add(goats[0]!, C.Tame, { ...doe, pregnantUntil: 0 });
+    expect(capRow(f, goats[0]!).rows.join(' ')).not.toContain('Breeding stopped');
+    expect(zoneRows(f, meadow.id).rows.join(' ')).not.toContain('Breeding stopped');
+    w.game.world.applyCommand({ type: 'RemoveZone', zoneId: meadow.id });
+    const b = capRow(f, goats[0]!);
+    expect(b.rows[b.at + 1]).toBe('Breeding stopped: no pasture feeds the');
   });
 
   it('grass for four and two goats: the plain cap line', () => {

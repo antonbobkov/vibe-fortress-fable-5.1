@@ -8,7 +8,8 @@ import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { AnimalsReader } from '@systems/animals';
-import { CONDITION_PER_GRASS, CONDITION_PER_HOUR, GRASS_PER_GRAZER, SHRUB_GRAZE_WEIGHT } from '@systems/animals/constants';
+import { CONDITION_PER_GRASS, CONDITION_PER_HOUR, GRASS_PER_GRAZER } from '@systems/animals/constants';
+import { pastureFull, pastureGrass, type PastureRoom } from '@systems/animals/pastures';
 import { GRASS_REGROW_PERMILLE } from '@systems/plants/constants';
 import { HOURS_PER_DAY } from '@core/constants';
 import { TileFlag } from '@core/map3d';
@@ -38,14 +39,8 @@ export function pastureFeed(readers: ReaderSet, zoneId: EntityId, moving: readon
   const zone = readers.of<BuildingsReader>('14').zone(zoneId);
   if (zone === undefined || zone.type !== 'pasture') return null;
   const animals = readers.of<AnimalsReader>('08');
-  const plants = readers.has('07') ? readers.of<PlantsReader>('07') : null;
-  const grass = plants === null ? 0 : zone.tiles.filter((tile) => plants.hasGrass(tile)).length;
-  // 08 § Grazing shrubs: a grazable shrub counts as 1 / SHRUB_GRAZE_WEIGHT of a grass tile.
-  const shrubs = plants === null ? 0 : zone.tiles.filter((tile) => {
-    const def = plants.def(plants.speciesAt(tile));
-    return def?.graze === true && def.kind === 'shrub';
-  }).length;
-  const supported = Math.floor((grass + shrubs / SHRUB_GRAZE_WEIGHT) / GRASS_PER_GRAZER);
+  // 08's own count, so the zone panel's "Feeds N" is the number breeding counts.
+  const { grass, shrubs, supported } = pastureGrass(zone.tiles, readers.has('07') ? readers.of<PlantsReader>('07') : null);
   const moved = new Set(moving);
   const on = [...animals.tameList().filter((id) => !moved.has(id) && animals.pastureOf(id) === zoneId), ...moved];
   const grazes = (id: EntityId): boolean => animals.def(readers.entities.get(id, C.Creature)?.species ?? 0)?.diet === 'grazer';
@@ -141,15 +136,22 @@ export function sparePasture(readers: ReaderSet, except: EntityId): { readonly z
   return best;
 }
 
-/** 08 § Breeding: every pasture's feed together, against the fortress's tame grazers. */
-export function pasturesFeed(readers: ReaderSet): { readonly supported: number; readonly grazers: number } {
-  if (!readers.has('14') || !readers.has('08')) return { supported: 0, grazers: 0 };
-  let supported = 0;
-  for (const id of readers.of<BuildingsReader>('14').zonesOfType('pasture')) supported += pastureFeed(readers, id)?.supported ?? 0;
-  const animals = readers.of<AnimalsReader>('08');
-  const grazers = animals.tameList().filter((id) => {
-    const creature = readers.entities.get(id, C.Creature);
-    return creature !== undefined && !creature.faction.startsWith('trader:') && animals.def(creature.species)?.diet === 'grazer';
-  }).length;
-  return { supported, grazers };
+/**
+ * 08 § Breeding: every pasture's feed together against the fortress's tame grazers and the young they
+ * carry, as 08 counts it; `full` while no grazer is conceived. Null with no 08.
+ */
+export function pasturesFeed(readers: ReaderSet): (PastureRoom & { readonly full: boolean }) | null {
+  if (!readers.has('08')) return null;
+  const room = readers.of<AnimalsReader>('08').pastureRoom();
+  return { ...room, full: pastureFull(room) };
+}
+
+/**
+ * "Breeding stopped: the pastures feed 4 of 4 grazers", "…: no pasture"; the young on their way are
+ * counted with the grazers ("4 of 3 grazers, 1 unborn"). Null while the pastures have room.
+ */
+export function breedingStoppedText(strings: Strings, feed: (PastureRoom & { readonly full: boolean }) | null): string | null {
+  if (feed === null || !feed.full || feed.grazers === 0) return null;
+  if (feed.fed === 0) return strings.get('ui.pasture.breeding_none');
+  return strings.get(feed.carried > 0 ? 'ui.pasture.breeding_stopped_unborn' : 'ui.pasture.breeding_stopped', { fed: feed.fed, n: feed.grazers, unborn: feed.carried });
 }

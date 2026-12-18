@@ -9,7 +9,8 @@ const scenario: Scenario = {
   // T-192: this tests domestic feeding/breeding on its fixed grass patch without wild competitors.
   surfaceWildlife: 'none',
   run: (w) => {
-    const tiles = Array.from({ length: 20 }, (_, n) => w.index(8 + n % 5, 8 + Math.floor(n / 5), FLAT_TEST_SURFACE_Z));
+    // T-1355: grazers breed only while the pastures feed more of them: 192 grass feeds 3.
+    const tiles = Array.from({ length: 192 }, (_, n) => w.index(8 + n % 16, 8 + Math.floor(n / 16), FLAT_TEST_SURFACE_Z));
     for (const tile of tiles) w.map.setFlag(tile, TileFlag.Grass, true);
     const pasture = w.zone('pasture', tiles);
     for (const sex of [0, 1] as const) {
