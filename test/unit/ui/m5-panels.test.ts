@@ -29,10 +29,10 @@ describe('T-M5-08 Stocks, global orders and material dropdown', () => {
     const panel = g.fortress.stocks;
     panel.tree.expanded.add('stone');
     panel.tree.expanded.add('stone/block');
-    while (panel.selectedNode(g.fortress.ctx) !== `type:${type}`) panel.move(1, g.fortress.ctx);
+    // `stone/block` holds only stone blocks, named block: the category is the type's row (T-1332).
+    while (panel.selectedNode(g.fortress.ctx) !== 'stone/block') panel.move(1, g.fortress.ctx);
     expect(panel.flagCommands(g.fortress.ctx, 'MeltItem')).toEqual([{ type: 'MeltItem', itemId: metal, on: true }]);
     expect(panel.flagCommands(g.fortress.ctx, 'DumpItem')).toEqual([{ type: 'DumpItem', typeId: type, on: true }]);
-    panel.tree.expanded.add(`type:${type}`);
     while (panel.selectedNode(g.fortress.ctx) !== `item:${stone}`) panel.move(1, g.fortress.ctx);
     expect(panel.flagCommands(g.fortress.ctx, 'MeltItem')).toEqual([]);
     expect(panel.flagCommands(g.fortress.ctx, 'ForbidItem')).toEqual([{ type: 'ForbidItem', itemId: stone, on: true }]);

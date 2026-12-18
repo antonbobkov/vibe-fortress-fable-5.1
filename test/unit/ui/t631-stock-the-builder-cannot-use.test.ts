@@ -78,7 +78,8 @@ describe('T-631 Stocks says how much of a row can be used now, and why not the r
 
     const panel = new StocksPanel();
     const straw = w.game.registry.table('items').index('straw');
-    select(panel, ctx, `type:${straw}`);
+    // The straw's row: its category holds only straw, so it is the type's row (T-1332).
+    select(panel, ctx, 'textile/straw');
     const lines = draw(panel, ctx);
     // 21 barley straw in all; 4 free.
     const use = lines.findIndex((line) => line.trim().startsWith('Usable'));
@@ -100,7 +101,7 @@ describe('T-631 Stocks says how much of a row can be used now, and why not the r
     expect(fgOfText(s, row, 'Usable')).toBe(hexOf(theme.alert));
 
     // A free stack, and the reeds: no line.
-    select(panel, ctx, `type:${w.game.registry.table('items').index('reed')}`);
+    select(panel, ctx, 'textile/reed');
     expect(draw(panel, ctx).some((line) => line.includes('Usable'))).toBe(false);
   });
 
@@ -111,7 +112,8 @@ describe('T-631 Stocks says how much of a row can be used now, and why not the r
     w.spawnItem('reed', 'reed_bed', w.index(31, 30, Z), 4);
     const panel = new StocksPanel();
     const straw = w.game.registry.table('items').index('straw');
-    select(panel, ctx, `type:${straw}`);
+    // The straw's row: its category holds only straw, so it is the type's row (T-1332).
+    select(panel, ctx, 'textile/straw');
     expect(draw(panel, ctx).some((line) => line.includes('Usable'))).toBe(false);
     // No tick passes: the counts are cached for the tick, the line reads the items as they are.
     w.game.world.applyCommand({ type: 'ForbidItem', itemId: a, on: true });

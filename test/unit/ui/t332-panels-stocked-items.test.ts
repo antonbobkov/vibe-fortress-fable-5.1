@@ -49,17 +49,19 @@ describe('T-332 panels: stocked items and global material filter', () => {
     const stone = at('stone ');
     expect(rows[stone]).toMatch(/^▼ stone +1 +3 ☼$/);
     expect(rows[stone + 1]).toMatch(/^ {2}▼ block +1 +3 ☼$/);
-    expect(rows[stone + 2]).toMatch(/^ {4}► block +1 +3 ☼$/);
+    // `block` holds only the stone_block type, named block: the category is the type's row and opens to the stacks (T-1332).
+    expect(rows[stone + 2]).toMatch(/^ {6}granite x1 +1 +3 ☼$/);
     const tool = rows.findIndex((row) => /^▼ tool /.test(row));
     expect(rows[tool]).toMatch(/^▼ tool +\d+ +\d+ ☼$/);
     expect(rows[tool + 1]).toMatch(/^ {2}► pick +\d+ +\d+ ☼$/);
     expect(rows[tool + 2]).toMatch(/^ {2}▼ axe +2 +440 ☼$/);
-    expect(rows[tool + 3]).toMatch(/^ {4}► axe +2 +440 ☼$/);
+    expect(rows[tool + 3]).toMatch(/^ {6}iron x1 +1 +120 ☼$/);
+    expect(rows[tool + 4]).toMatch(/^ {6}steel x1 +1 +320 ☼$/);
     // The branches that stay shut keep the closed arrow and the next category follows them.
     expect(rows[stone - 1]).toMatch(/^► seed /);
     // The embark's quiver has its own row under tool, a leaf of 13's tree (T-781).
-    expect(rows[tool + 4]).toMatch(/^ {2}► quiver +1 +\d+ ☼$/);
-    expect(rows[tool + 5]).toMatch(/^► textile /);
+    expect(rows[tool + 5]).toMatch(/^ {2}► quiver +1 +\d+ ☼$/);
+    expect(rows[tool + 6]).toMatch(/^► textile /);
     expect(rows.find((row) => row.startsWith('Wealth'))).toBe('Wealth 2,019 ☼   (buildings 2 ☼)');
     expect(rows[30]).toBe('[f] forbid  [S-d] dump');
     expect(rows[31]).toBe('[S-m] melt  [t] to depot');

@@ -72,7 +72,8 @@ describe('T-121 retained UI decisions', () => {
     const rows: string[] = [];
     const walk = (nodes: Readonly<ReturnType<StocksPanel['visibleForest']>>) => { for (const n of nodes) { rows.push(n.id); panel.tree.expanded.add(n.id); walk(n.children); } };
     walk(panel.visibleForest(ctx));
-    panel.tree.selected = rows.indexOf(`type:${w.game.world.entities.get(ids[0]!, C.Item)!.type}`);
+    // The bucket's row: its category, which holds only buckets, is the type's row (T-1332).
+    panel.tree.selected = rows.indexOf('container/bucket');
     return { w, ids, ctx, panel, rows, sent, asked, approve: () => approve?.() };
   }
 

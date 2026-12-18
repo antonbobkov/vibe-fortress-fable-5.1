@@ -21,3 +21,7 @@ T-1318 fixed the move-to-depot picker's marks, its click and its filtered counts
 ## Tests
 
 - UI unit tests: a filtered "willow" tree has one log row; Ctrl+A then a key replaces the filter.
+
+## Progress
+
+- 2026-12-18: done. A category whose only stocked child is the one type of its own name is drawn as that type's row under the category's id (`log`, `figurine`, `ring`, `seed`, `drink`, …), opening straight to the stacks; its depot pick acts as the type's (no rot left behind). `Ctrl+A` in the shared `PanelFilter` selects the text (drawn inverted), the next character replaces it, `Backspace` clears it; the browser's own select-all is swallowed. Test: `test/unit/ui/t1332-stocks-fold-and-select-all.test.ts`. Screenshots (1920 × 1080, graphics then glyphs): `out/t-trade-2-shots/{before,after}-{graphics,glyphs}-{stocks,filter-willow,ctrl-a}.png`.
