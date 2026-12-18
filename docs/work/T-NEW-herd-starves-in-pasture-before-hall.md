@@ -1,0 +1,32 @@
+# T-NEW — Decide: before the hearth is built, a grazed-out herd starves inside its pasture while the panel says "its grazers graze outside"
+
+**Source:** play-test 27 (`reports/audits/2026-12-19-playtest-27.md`, finding 2) · **Severity:** major (4 of 6 goats dead in four days, beside a marsh full of grass) · **Size:** S · **Needs:** owner's pick · **Status:** open
+
+## Why
+
+The wetland (seed `deep-8980-1`, Mirereach at 41,8). I embarked with 6 goats and drew a 15-tile pasture by the wagon (12 grass), then moved all six onto it with [m]. The panel warned "Feeds 0 of 6 grazers" and "Grass for 1 day at 6 grazers". The hall was still to be dug, so there was no hearth yet.
+
+- Spring 2: "Pasture #2 will be bare in 1 day: 6 grazers, 12 grass."
+- Spring 4–5: "The goat is starving: Pasture #2 feeds 0 of 6 grazers." (four times)
+- By Spring 14: "A goat has starved to death." ×4. Two goats were left, standing on the bare pasture (`goats-bare-pasture.webp`).
+- All the while the pasture's panel read "Resting: its grazers graze outside until it has 6 grass".
+
+08 § *Breaking out*: "Before the hall it stays: grass regrows only beside grass … a herd let out about a small pasture would eat the grass it regrows from." So this is the spec's rule. But the panel promises the opposite, and the starving line doesn't say why the goats stay.
+
+I replayed the same start with a hearth built on Day 1 (a testing embark with six blocks). On Spring 3: "The goats broke out of Pasture #1 to find grass." The herd grazed about the wagon and the hall, the pasture grew back, and none starved (`clips/goats-rest.png`). So the resting works as designed once a hearth stands. Before one, it is a trap, and a new player who drew a pasture on Day 1 falls into it.
+
+## Options
+
+- **A. Let a starving grazer out before the hall too (my pick).** Keep it in while it is merely hungry, as now, to protect the regrowth. Once it is starving (condition at the starving mark), it breaks out and grazes about the wagon as an unassigned grazer does before the hall. A few tufts lost is better than a dead herd.
+- **B. Keep the rule, say it.** Before the hall, the panel reads "No hearth yet: its grazers stay in. Widen it [e] or give them another pasture". The starving line adds "(no hearth hall yet, so it stays in)". The *Resting* line shows only after the hall.
+
+Either way, the *Resting* line should not promise grazing outside when there is no hall.
+
+## Spec
+
+- `docs/02-systems/08-animals-and-domestication.md` (§ Pastures and feeding: *Breaking out*, *Resting*; § Player-facing behavior, the pasture panel and the starving line).
+
+## Tests
+
+- For A: a system test where a starving grazer in a bare pasture before the hall walks out and eats grass outside.
+- For B: a UI test where, before the hall, a bare pasture's panel says its grazers stay in, and the starving line says why.
