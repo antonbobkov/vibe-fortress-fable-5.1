@@ -151,6 +151,8 @@ export interface TameHost extends BrainHost {
   stationTile(animalId: EntityId, assignedTo: EntityId): TileIndex;
   /** T-1346: this grazer is out of its bare pasture; `PastureBrokenOut` goes out once per pasture per season. */
   brokeOut(zoneId: EntityId, animalId: EntityId, ctx: TickContext): void;
+  /** T-1355, *Resting*: the pasture's grass is under its rest mark, so its grazers that are out stay out. */
+  pastureResting(zoneId: EntityId, tick: Tick): boolean;
 }
 
 export function tameOf(host: BrainHost, id: EntityId): Tame | undefined {
@@ -313,12 +315,17 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
   // to that while it is out and the pasture still has nothing for it. Its assignment stays, so it goes back
   // when the pasture regrows (or the player moves it). Before the hall it stays: out, it would eat the grass
   // about the fence that the pasture regrows from.
-  const brokeOut = grazer && next.pastureId !== 0 &&
-    (next.condition > CONDITION_EAT_ABOVE || !host.pastureTiles(next.pastureId).includes(at)) &&
+  // T-1355, *Resting*: one that is out stays out, as an unassigned grazer, until the pasture's grass is
+  // back to its rest mark, and leaves the pasture's grass alone meanwhile (`grazeSkipped`), so the few
+  // tufts it regrows from are not eaten as they come.
+  const outside = grazer && next.pastureId !== 0 && !host.pastureTiles(next.pastureId).includes(at);
+  const resting = outside && host.grazeGround() >= 0 && host.pastureResting(next.pastureId, ctx.tick);
+  const brokeOut = !resting && grazer && next.pastureId !== 0 &&
+    (next.condition > CONDITION_EAT_ABOVE || outside) &&
     host.grazeGround() >= 0 && grassForTame(host, id, next, ctx.tick) < 0 && shrubForTame(host, id, next, ctx.tick) < 0;
   if (brokeOut) host.brokeOut(next.pastureId, id, ctx);
   // What it grazes by: its own Tame, or with no pasture while it is out.
-  const free: Tame = brokeOut ? { ...next, pastureId: 0 } : next;
+  const free: Tame = brokeOut || resting ? { ...next, pastureId: 0 } : next;
 
   // T-683, *After the hall*: an unpastured grazer grazes about the wagon by day and comes in to the hall at
   // night, under an alert, or while a threat stands near the wagon; shut out of the hall, it stays out.

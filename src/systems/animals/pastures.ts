@@ -5,7 +5,7 @@
 
 import type { TileIndex } from '@core/types';
 import type { PlantsReader } from '@systems/plants';
-import { GRASS_PER_GRAZER, SHRUB_GRAZE_WEIGHT } from './constants';
+import { GRASS_PER_GRAZER, PASTURE_REST_GRASS, SHRUB_GRAZE_WEIGHT } from './constants';
 
 /** A pasture's grass and grazing shrubs, and the grazers they feed. */
 export interface PastureGrass {
@@ -44,6 +44,23 @@ export function pastureGround(tiles: readonly TileIndex[], plants: PlantsReader 
     if (def?.graze === true && def.kind === 'shrub') shrubs += 1;
   }
   return Math.floor((ground + shrubs / SHRUB_GRAZE_WEIGHT) / GRASS_PER_GRAZER);
+}
+
+/**
+ * `08` § Pastures and feeding, *Resting*: the grass (with its grazing shrubs, as in its capacity) a
+ * pasture holds again before its grazers that are out go back to it: `PASTURE_REST_GRASS` a grazer
+ * assigned, but no more than half its ground (`pastureGround`'s tiles), so a pasture too small for its
+ * grazers still takes them back.
+ */
+export function restMark(grazers: number, groundTiles: number): number {
+  return Math.min(grazers * PASTURE_REST_GRASS, Math.floor(groundTiles / 2));
+}
+
+/** `08` § Pastures and feeding, *Resting*: a pasture's grass, its rest mark, and whether it is under it. */
+export interface PastureRest {
+  readonly grass: number;
+  readonly mark: number;
+  readonly resting: boolean;
 }
 
 /** `08` § Breeding: every pasture's feed against the fortress's tame grazers and the young they carry. */

@@ -41,6 +41,11 @@ export const SPITTING_SPECIES: readonly string[] = ['camel'];
 export const GRASS_PER_GRAZER = 64;
 /** `08` § Grazing shrubs: a grazable shrub counts as `1 / SHRUB_GRAZE_WEIGHT` of a grass tile in a pasture's capacity. */
 export const SHRUB_GRAZE_WEIGHT = 4;
+/**
+ * `08` § Pastures and feeding, *Resting* (T-1355): grazers out of their pasture go back once its grass is
+ * this much a grazer assigned to it, or half its ground if that is less (*unmeasured*).
+ */
+export const PASTURE_REST_GRASS = 32;
 export const CONDITION_PER_HOUR = 2;
 export const CONDITION_PER_GRASS = 25;
 /** Days at condition 100 before a grazer dies. */
