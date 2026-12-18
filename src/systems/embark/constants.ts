@@ -17,6 +17,8 @@ export const ARRIVAL_SEARCH_RADIUS = 20;
 export const ARRIVAL_MAGMA_CLEARANCE = 6;
 /** Logs from deconstructing the wagon. */
 export const WAGON_LOGS = 3;
+/** The world map's biome whose regions are open sea: a local map's edge beside one faces the ocean (`seaEdges`). */
+export const SEA_BIOME = 'ocean';
 /** Elevation difference to a neighbour per relief level above 1 (`relief = 1 + floor(maxDiff / RELIEF_DIFF_STEP)`). */
 export const RELIEF_DIFF_STEP = 96;
 /** Most dwarves a testing embark can bring (`02` § Testing mode). */

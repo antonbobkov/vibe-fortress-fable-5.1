@@ -13,6 +13,7 @@ import type { Edge } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { DRINK_STEP_SPACING, SPRING_EDGE_MARGIN } from '../constants';
 import { COL_LAKE, COL_RIVER, COL_SINK, COL_SOURCE, stageStream, type LocalGen } from './common';
+import { carveSea, seaColumns } from './coast';
 
 /** "widen to the class width (brook 1, river 3, major 5)". */
 export const RIVER_WIDTH: Readonly<Record<string, number>> = { brook: 1, river: 3, major: 5 };
@@ -278,11 +279,16 @@ export function stageRivers(g: LocalGen): void {
     }
   }
   const disc = center !== null ? discColumns(g, center, st.int(LAKE_RADIUS_MIN, LAKE_RADIUS_MAX)) : null;
-  const wet = [...new Set([...carves.flatMap((carve) => [...carve.band]), ...(disc ?? [])])];
+  // Stage 2c: the sea of a coast, on its own stream; its shore joins the banks that set the water surface.
+  const sea = seaColumns(g);
+  const seaWet: number[] = [];
+  if (sea !== null) for (let c = 0; c < sea.length; c += 1) if (sea[c] === 1) seaWet.push(c);
+  const wet = [...new Set([...carves.flatMap((carve) => [...carve.band]), ...(disc ?? []), ...seaWet])];
   if (wet.length === 0) return;
   const surface = waterSurface(g, wet);
   for (const carve of carves) carvePath(g, carve.band, river?.class ?? '', surface, carve.inflow, river?.outflowEdge ?? null, carve.spring);
   if (disc !== null) carveLake(g, disc, surface);
+  if (sea !== null) carveSea(g, sea, surface);
   for (const carve of carves) cutRiverSteps(g, carve.path, surface);
   if (center !== null) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) cutDrinkingStep(g, center, dx, dy, surface);
 }

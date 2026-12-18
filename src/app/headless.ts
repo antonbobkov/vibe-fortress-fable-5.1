@@ -24,6 +24,7 @@ import { entityIndex } from '@core/entities';
 import type { ComponentType } from '@core/entities';
 import type { GameSystem } from '@core/system';
 import type { Registry } from '@core/registry';
+import type { Edge } from '@core/types';
 import {
   EmbarkSession,
   arrive,
@@ -225,7 +226,7 @@ export const REGION_SPEC_ELEVATION = 158;
  * region of `acceptance-tests.md` ("a `serene_vale`-like region (peril 0, wealth 2, temper 0)
  * unless the test says otherwise"), seeded from the scenario seed (D-046).
  */
-export function regionSpec(seed: string, region: Partial<RegionRecord> & { readonly relief?: 0 | 1 | 2 | 3 }, registry: Registry = contentRegistry()): LocalMapSpec {
+export function regionSpec(seed: string, region: Partial<RegionRecord> & { readonly relief?: 0 | 1 | 2 | 3; readonly seaEdges?: readonly Edge[] }, registry: Registry = contentRegistry()): LocalMapSpec {
   const biome = region.biome ?? FLAT_TEST_SPEC.biome;
   const biomeRow = registry.table<{ id: string; soilDepth: number }>('biomes').byId(biome);
   if (biomeRow === undefined) throw new RangeError(`regionSpec: unknown biome ${biome}`);
@@ -254,6 +255,8 @@ export function regionSpec(seed: string, region: Partial<RegionRecord> & { reado
     arrivalEdge: edges.mountainhome,
     ...(region.tempC === undefined ? {} : { tempC: region.tempC }),
     ...(region.civDistance === undefined ? {} : { civDistance: Object.freeze({ ...region.civDistance }) }),
+    // T-1362: a test may give the edges that face the ocean; none otherwise.
+    ...(region.seaEdges === undefined || region.seaEdges.length === 0 ? {} : { seaEdges: Object.freeze([...region.seaEdges]) }),
   });
 }
 

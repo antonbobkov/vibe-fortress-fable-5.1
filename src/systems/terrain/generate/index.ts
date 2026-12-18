@@ -66,7 +66,7 @@ export interface LocalMapResult {
   readonly layerStack: readonly StackLayer[];
   /** Surface z per column (`y × w + x`), the bed in river and lake columns. */
   readonly surface: Int16Array;
-  /** Column flags (`COL_RIVER`, `COL_LAKE`, `COL_SOURCE`, `COL_SINK`). */
+  /** Column flags (`COL_RIVER`, `COL_LAKE`, `COL_SOURCE`, `COL_SINK`, `COL_SEA`). */
   readonly columns: Uint8Array;
   readonly waterSources: readonly TileIndex[];
   readonly sinks: readonly TileIndex[];
@@ -117,6 +117,7 @@ export function newLocalGen(spec: LocalMapSpec, map: Map3D, registry: Registry):
     rocky: new Uint8Array(map.w * map.h),
     scree: new Uint8Array(map.w * map.h),
     marsh: new Uint8Array(map.w * map.h),
+    beach: new Uint8Array(map.w * map.h),
     veins: [],
     spawns: [],
     warmSprings: [],

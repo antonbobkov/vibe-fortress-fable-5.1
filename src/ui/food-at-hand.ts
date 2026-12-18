@@ -42,7 +42,7 @@ function animals(readers: ReaderSet, registry: Registry, strings: Strings): stri
 }
 
 /** The water a fishing zone could take, when no fishing zone exists (09 § Fishing), or null. */
-function fishableWater(readers: ReaderSet): 'river' | 'lake' | null {
+function fishableWater(readers: ReaderSet): 'river' | 'lake' | 'sea' | null {
   if (!readers.has('09') || !readers.has('14')) return null;
   if (readers.of<BuildingsReader>('14').zonesOfType('fishing').length > 0) return null;
   return readers.of<ForagingReader>('09').fishableWater();

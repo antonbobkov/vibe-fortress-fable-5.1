@@ -22,6 +22,8 @@ export const COL_RIVER = 1;
 export const COL_LAKE = 2;
 export const COL_SOURCE = 4;
 export const COL_SINK = 8;
+/** The sea of a coast (stage 2c): lake columns fed from the map's edge. */
+export const COL_SEA = 16;
 
 /**
  * Something generation owes the world once entities exist (`algorithms/local-map-generation.md`
@@ -83,6 +85,8 @@ export interface LocalGen {
   readonly scree: Uint8Array;
   /** A wetland's marsh pools (stage 2b), lake columns one level deep. */
   readonly marsh: Uint8Array;
+  /** The shore of a coast (stage 2c): dry columns of sand within `SEA_BEACH` of the sea. */
+  readonly beach: Uint8Array;
   readonly veins: VeinRecord[];
   readonly spawns: SpawnEntry[];
   readonly warmSprings: TileIndex[];

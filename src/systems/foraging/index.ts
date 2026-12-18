@@ -30,7 +30,7 @@ export { floodBodies, fishingWater, type WaterBody } from './fishing';
 export type { ForagingReader } from './reader';
 export const FORAGING_ID = '09';
 
-const FISH_MATERIAL: Readonly<Record<WaterBody['kind'], string>> = Object.freeze({ river: 'trout_meat', lake: 'perch_meat', cavern: 'blindfish_meat' });
+const FISH_MATERIAL: Readonly<Record<WaterBody['kind'], string>> = Object.freeze({ river: 'trout_meat', lake: 'perch_meat', cavern: 'blindfish_meat', sea: 'herring_meat' });
 
 export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   readonly id = FORAGING_ID;
@@ -142,7 +142,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   private waterOfBank(tile: TileIndex): number {
     return waterOfBank(this.map, tile);
   }
-  private fishableWater(): 'river' | 'lake' | null {
+  private fishableWater(): 'river' | 'lake' | 'sea' | null {
     const { bodies, bodyOfTile } = floodBodies(this.map, 0);
     const banked = new Set<number>();
     for (const [tile, body] of bodyOfTile) {
@@ -153,7 +153,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       if (body.kind === 'cavern' || body.tileCount < MIN_FISHING_TILES || !banked.has(body.id)) continue;
       if (best === undefined || body.tileCount > best.tileCount) best = body;
     }
-    return best === undefined ? null : best.kind === 'river' ? 'river' : 'lake';
+    return best === undefined ? null : best.kind === 'river' || best.kind === 'sea' ? best.kind : 'lake';
   }
   private canFishAt(tile: TileIndex): boolean {
     return this.map.validIndex(tile) && this.ctx.readers.pathing.passable(tile, 'walker') && this.waterOfBank(tile) >= 0;
@@ -165,7 +165,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     for (const body of this.bodies) {
       if (body.tileCount < MIN_FISHING_TILES) continue;
       const capacity = body.tileCount * FISH_PER_TILE;
-      body.fishPool = Math.min(capacity, body.fishPool + capacity * FISH_REGEN_PERCENT * (body.kind === 'river' ? 2 : 1) / 100);
+      body.fishPool = Math.min(capacity, body.fishPool + capacity * FISH_REGEN_PERCENT * (body.kind === 'river' || body.kind === 'sea' ? 2 : 1) / 100);
     }
     for (const id of this.buildings.zonesOfType('gather')) {
       const zone = this.buildings.zone(id);

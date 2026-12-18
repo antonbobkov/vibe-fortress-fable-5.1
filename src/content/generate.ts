@@ -327,10 +327,11 @@ export function generatedMaterials(
     }
   }
   // "For fish: `trout_meat`, `perch_meat`, `blindfish_meat` are created from the three fish rows
-  // with value 2, 2, 3."
+  // with value 2, 2, 3", and `herring_meat`, the sea's, with value 2.
   add(baseMaterial('trout_meat', 'trout', 'meat', 2, 100, 'meat_red'));
   add(baseMaterial('perch_meat', 'perch', 'meat', 2, 100, 'meat_red'));
   add(baseMaterial('blindfish_meat', 'blindfish', 'meat', 3, 100, 'meat_red'));
+  add(baseMaterial('herring_meat', 'herring', 'meat', 2, 100, 'meat_red'));
 
   // "Each plant species is a material of class `plant` with the value in plants.md."
   // A row's `materialTags` go on the material it yields (`wyrmtongue` a seasoning, `cactus_pulp`

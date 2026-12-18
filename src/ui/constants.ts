@@ -422,6 +422,15 @@ export const SITE_LABEL_COLS = 9;
  */
 export const START_SITE_REACH_DIVISOR = 4;
 
+/**
+ * The biomes of an easy start, which the world map's starting cursor prefers to any other among the
+ * sites that lack nothing within its reach (24 § Tuning constants; `ui-screens/menus-and-world.md` § World map).
+ */
+export const START_SITE_EASY_BIOMES: readonly string[] = ['temperate_grassland', 'temperate_forest'];
+
+/** The biomes of a hard start, which the starting cursor takes after every other (mud and crocodiles, sand, cold, bare rock). */
+export const START_SITE_HARD_BIOMES: readonly string[] = ['wetland', 'desert', 'tundra', 'alpine'];
+
 /** How far inside its row a key cap sits at the top and the bottom in graphics mode, px: the lettering's air (24 § Graphical interface › Marks; *unmeasured*). */
 export const GUI_KEYCAP_INSET_PX = 1;
 

@@ -1,5 +1,7 @@
 # T-1362 — Decide: an island fortress has no sea; the local map is forest to every edge
 
+**Closed:** 2026-12-18, in e2fd46e94.
+
 **Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 7) · **Size:** L · **Needs:** a decision, then mock-ups for the owner · **Status:** open (decide)
 
 ## Why
@@ -41,3 +43,5 @@ My pick is 1, with fresh water still needing a lake or a still (sea water not dr
 ## Progress
 
 - 2026-12-18 (branch `t-biome-fixes`): not started. The batch's other six tasks took the time; this one (size L: a new local-map stage for sea along the ocean sides, a sand shore, the arrival edge on land, the summary's line) stays open for its own branch.
+- 2026-12-18 (branch `t-coast`): done. A new local-map stage 2c lays the sea along every edge whose neighbour on the world map is ocean (`LocalMapSpec.seaEdges`): a band about 12 columns wide with a wandering coastline, joining the map's one water surface, shelving to 3 levels deep, fed by sources on the map's edge, over a shore of bare sand that climbs a level every two columns. A landing (a three-column dry strip) crosses the sea on each edge a civilization or the party comes from, and arrivals on a sea edge only take dry tiles, so they step ashore there. The sea is fresh enough to drink (logged in `fun-features.md`; salt water is `T-1368-salt-sea`), holds herring, and the site summary names it ("the sea on every side, with a sandy shore"). Bare sand draws in one tone in both displays. Every standard seed's default region (the first land region in id order) lies on the coast, so every generated world now has a sea.
+- 2026-12-18 (branch `t-coast`): CI 50322165814 green (e2e 64 passed). Paired sweep 50335845911 against the master base 50317946125: pass, 0 of 80 timelines moved (the sweep's fortresses lie on inland fixture sites, so the sea never reaches them). Shots before and after, Deephollow and Greenmoor, graphics (two zooms) and glyphs: `out/t-coast-shots/`.

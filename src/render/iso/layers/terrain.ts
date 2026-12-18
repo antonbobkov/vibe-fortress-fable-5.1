@@ -90,6 +90,18 @@ function colors(palette: Palette): Colors {
 
 /** Materials of natural rock (`stone`, `obsidian`), whose bare outdoor floors take the biome's lichen and moss. */
 const rockOf = new WeakMap<Registry, Uint8Array>();
+/** The `sand` material's index (-1 with none): its bare floors lie in one tone (23 § Outdoor surface). */
+const sandIndexOf = new WeakMap<Registry, number>();
+function sandOf(registry: Registry): number {
+  let i = sandIndexOf.get(registry);
+  if (i === undefined) {
+    const materials = registry.table('materials');
+    i = materials.has('sand') ? materials.index('sand') : -1;
+    sandIndexOf.set(registry, i);
+  }
+  return i;
+}
+
 function rock(registry: Registry): Uint8Array {
   let r = rockOf.get(registry);
   if (r === undefined) {
@@ -402,7 +414,7 @@ function surfaceColor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): Surf
     return { key: 'tile:floor/grass', color: wet ? wetGrass(tone) : tone, flower, bare: false, grassy: true, wet };
   }
   // A bare outdoor floor keeps the surface variety's colour over its material's picture.
-  if (outdoor) return { key: 'tile:floor/rough', color: ctx.surface.bareFloor(material, rock(ctx.registry)[t.material] === 1, tile.x, tile.y, t.variant).fg, flower: null, bare: true, grassy: false };
+  if (outdoor) return { key: 'tile:floor/rough', color: ctx.surface.bareFloor(material, rock(ctx.registry)[t.material] === 1, tile.x, tile.y, t.variant, t.material === sandOf(ctx.registry)).fg, flower: null, bare: true, grassy: false };
   return { key: 'tile:floor/rough', color: material, flower: null, bare: true, grassy: false };
 }
 

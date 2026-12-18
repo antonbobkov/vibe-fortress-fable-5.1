@@ -11,7 +11,7 @@ import { noise2 } from '@core/noise';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { LocalMapSpec } from '@systems/embark';
-import { COL_LAKE, COL_RIVER, clamp, hasTrait, materialIndex, stageStream, type LocalGen, type StackLayer } from './common';
+import { COL_LAKE, COL_RIVER, COL_SEA, clamp, hasTrait, materialIndex, stageStream, type LocalGen, type StackLayer } from './common';
 
 interface TemplateRow {
   readonly id: string;
@@ -107,6 +107,7 @@ export function stageColumns(g: LocalGen): void {
     ? [[materialIndex(g, 'loam'), 1]]
     : (biome?.soil ?? []).map((s) => [materialIndex(g, s.material), s.weight] as const);
   const obsidian = materialIndex(g, 'obsidian');
+  const sand = g.registry.table('materials').has('sand') ? materialIndex(g, 'sand') : -1;
   const soilDepth = soilDepthOf(g);
   const stackIdx = g.stack.map((l) => materialIndex(g, l.material));
   const rockAt = (depth: number): number => stackIdx[layerIndexAt(g.stack, depth)] as number;
@@ -118,8 +119,11 @@ export function stageColumns(g: LocalGen): void {
       const c = y * g.w + x;
       const top = g.heights[c] as number;
       const wet = ((g.colFlags[c] as number) & (COL_RIVER | COL_LAKE)) !== 0;
+      // Stage 2c: the sea's bed and its shore are sand, at least one tile deep, on a map with soil
+      // (an alpine or a glasslands coast stays rock or obsidian, as the summary says).
+      const sandy = sand >= 0 && soilDepth > 0 && !glass && (((g.colFlags[c] as number) & COL_SEA) !== 0 || g.beach[c] === 1);
       // Outcrops and crags are bare rock: no soil over them (on glasslands the obsidian caps them too).
-      const soil = g.rocky[c] === 1 && !glass ? 0 : soilDepth;
+      const soil = g.rocky[c] === 1 && !glass ? 0 : sandy ? Math.max(1, soilDepth) : soilDepth;
       const n = noise2(undulationSalt, x, y, [UNDULATION_PERIOD], [UNDULATION_AMP]);
       const undulation = clamp(-1, 1, Math.round(n / FIXED_SCALE) - 1);
       for (let z = lowest; z < g.d; z += 1) {
@@ -130,7 +134,9 @@ export function stageColumns(g: LocalGen): void {
         } else if (z > top - soil) {
           map.kind[i] = TileKind.Wall;
           // "Below the surface in a river bed the soil is replaced by the stone below."
-          map.material[i] = wet
+          map.material[i] = sandy
+            ? sand
+            : wet
             ? rockAt(undulation)
             : glass
               ? obsidian

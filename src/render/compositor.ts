@@ -227,6 +227,8 @@ export class Compositor {
   private readonly surfaceMemo = new SurfaceMemo();
   /** Per material index: 1 natural rock (stone, obsidian), 0 otherwise. */
   private readonly rockMaterial: Uint8Array;
+  /** The `sand` material's index (-1 with none): its bare floors lie in one tone (23 § Outdoor surface). */
+  private readonly sandMaterial: number;
   /** Materials of class `bone` (`giant_bone`, `ivory`): a boulder of one draws `•` (23 § Compositor). */
   private readonly boneMaterial: Uint8Array;
   /** Materials of class `ward` (wardstone): a rough wall of it is `▓`. */
@@ -319,6 +321,7 @@ export class Compositor {
       const cls = (materials.byId(id) as MaterialColorRow & { class?: string }).class;
       if (cls === 'stone' || cls === 'obsidian') this.rockMaterial[materials.index(id)] = 1;
     }
+    this.sandMaterial = materials.has('sand') ? materials.index('sand') : -1;
     this.boneMaterial = new Uint8Array(ids.length + 1);
     for (const id of ids) {
       if ((materials.byId(id) as MaterialColorRow & { class?: string }).class === 'bone') this.boneMaterial[materials.index(id)] = 1;
@@ -609,7 +612,7 @@ export class Compositor {
       fg = (flags & SF_MOSS) !== 0 ? this.moss : (flags & SF_DRY) !== 0 ? this.grassDry : this.grass;
       if (plainGrass) return this.surfaceCell(map, i, SurfaceKind.Grass, fg);
     } else if (plain) {
-      return this.surfaceCell(map, i, this.rockMaterial[t.material] === 1 ? SurfaceKind.Rock : SurfaceKind.Bare, material);
+      return this.surfaceCell(map, i, this.rockMaterial[t.material] === 1 ? SurfaceKind.Rock : t.material === this.sandMaterial ? SurfaceKind.Sand : SurfaceKind.Bare, material);
     }
     if ((flags & SF_MUD) !== 0) fg = this.mud;
     if ((flags & SF_SNOW) !== 0) {
@@ -715,7 +718,7 @@ export class Compositor {
     const x = col % map.w;
     const y = (col - x) / map.w;
     const h = this.scene.variant(map, i);
-    const cell = kind === SurfaceKind.Grass ? this.surface.grass(color, x, y, h) : this.surface.bareFloor(color, kind === SurfaceKind.Rock, x, y, h);
+    const cell = kind === SurfaceKind.Grass ? this.surface.grass(color, x, y, h) : this.surface.bareFloor(color, kind === SurfaceKind.Rock, x, y, h, kind === SurfaceKind.Sand);
     this.surfaceMemo.put(plane, col, z, kind, color, cell);
     return cell;
   }
