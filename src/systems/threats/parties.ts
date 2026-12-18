@@ -16,6 +16,7 @@ import type { Edge, EntityId, TileIndex } from '@core/types';
 import { HEXER_RUNE } from '@systems/magic/constants';
 import { MILLI } from '@systems/magic/rune';
 import { POWDER_KEG_ITEM } from '@systems/terrain/api';
+import { seaAlongEdge } from '@systems/terrain/shore';
 import { ARRIVAL_SPREAD, ARRIVAL_TICKS, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
 import { assignHostileSkills, calculateGearTier, equipHostileCreature } from './gear';
 import type { PendingSpawnState } from './state';
@@ -196,18 +197,20 @@ function pushHexers(members: PlannedMember[], kind: string, peril: number, year:
 }
 
 /**
- * Finds walkable outdoor tiles along the given map edge, spaced by `spread`.
+ * Finds walkable outdoor tiles along the given map edge, spaced by `spread`. Along a sea edge only
+ * the dry ones count: arrivals from the sea step ashore at its landing (03 stage 2c), not on its bed.
  */
 export function findEdgeTiles(
   map: Map3D,
   edge: Edge,
   count: number,
   spread = ARRIVAL_SPREAD,
-  accepts?: (tile: TileIndex) => boolean,
+  given?: (tile: TileIndex) => boolean,
 ): TileIndex[] {
   const candidates: TileIndex[] = [];
   const width = map.w;
   const height = map.h;
+  const accepts = seaAlongEdge(map, edge) ? (t: TileIndex): boolean => map.fluidLevelAt(t) === 0 && (given?.(t) ?? true) : given;
 
   if (edge === 'n') {
     for (let x = 0; x < width; x += spread) {

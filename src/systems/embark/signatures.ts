@@ -64,13 +64,17 @@ function rowsOf(spec: LocalMapSpec, registry: Registry): SignatureRow[] {
 /**
  * The surface soil the local map is laid with (03 § Local map generation, stage 3): the biome's
  * soil materials, most common first (ties by id); `loam` alone on a `serene_vale`; none at soil
- * depth 0 or in the `glasslands`, whose surface is obsidian.
+ * depth 0 or in the `glasslands`, whose surface is obsidian; then `sand` on a coast, for its shore (stage 2c).
  */
 export function siteSoilMaterials(spec: LocalMapSpec, registry: Registry): string[] {
   const biome = registry.table<BiomeSoilRow>('biomes').byId(spec.biome);
   if (biome === undefined || spec.traits.includes('glasslands') || specSoilDepth(spec) <= 0) return [];
-  if (spec.traits.includes('serene_vale')) return ['loam'];
-  return [...biome.soil].sort((a, b) => b.weight - a.weight || (a.material < b.material ? -1 : a.material > b.material ? 1 : 0)).map((s) => s.material);
+  const own = spec.traits.includes('serene_vale')
+    ? ['loam']
+    : [...biome.soil].sort((a, b) => b.weight - a.weight || (a.material < b.material ? -1 : a.material > b.material ? 1 : 0)).map((s) => s.material);
+  // 03 stage 2c: a coast's shore is sand, after the biome's own soils.
+  const shore = (spec.seaEdges?.length ?? 0) > 0 && registry.table('materials').has('sand') && !own.includes('sand');
+  return shore ? [...own, 'sand'] : own;
 }
 
 /** The site's soil goods: the materials of its surface soil tagged `soil_drop`, most common first. */

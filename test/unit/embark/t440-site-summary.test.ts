@@ -14,7 +14,7 @@ import { FluidType, TileFlag, TileKind } from '@core/map3d';
 import { WorldMapCompositor } from '@render/world-map';
 import { localMapSpec, siteSummary, type LocalMapSpec, type SiteSummary } from '@systems/embark';
 import { generateLocalMap } from '@systems/terrain/generate';
-import { COL_LAKE, COL_RIVER } from '@systems/terrain/generate/common';
+import { COL_LAKE, COL_RIVER, COL_SEA } from '@systems/terrain/generate/common';
 import { generate, type RegionRecord, type WorldMap } from '@systems/worldgen';
 import { WorldMapScreen } from '@ui/screens/world_map';
 import { keymap, palette, press, registry, strings, surface, theme } from '../ui/ui-fixture';
@@ -37,6 +37,7 @@ interface Actual {
   grass: number;
   riverColumns: number;
   lakeColumns: number;
+  seaColumns: number;
   springs: number;
   outdoorWater: number;
 }
@@ -52,11 +53,11 @@ function world(seed: string): WorldMap {
   return w;
 }
 
-/** The first region, over the seeds in order and the regions in id order, that `pick` accepts. */
-function find(pick: (r: RegionRecord) => boolean): Site {
+/** The first region, over the seeds in order and the regions in id order, that `pick` accepts (with its world, to look at its neighbours). */
+function find(pick: (r: RegionRecord, w: WorldMap) => boolean): Site {
   for (const seed of SEEDS) {
     const w = world(seed);
-    const region = w.regions.find((r) => r.biome !== 'ocean' && r.biome !== 'glacier' && pick(r));
+    const region = w.regions.find((r) => r.biome !== 'ocean' && r.biome !== 'glacier' && pick(r, w));
     if (region === undefined) continue;
     const spec = localMapSpec(w, region.id, registry);
     return { world: w, region, spec, summary: siteSummary(spec, registry) };
@@ -66,7 +67,7 @@ function find(pick: (r: RegionRecord) => boolean): Site {
 
 function measure(spec: LocalMapSpec): Actual {
   const { map, result } = generateLocalMap(spec, registry);
-  const a: Actual = { soilColumns: 0, soilDepths: new Set(), trees: 0, shrubs: 0, grass: 0, riverColumns: 0, lakeColumns: 0, springs: result.warmSprings.length, outdoorWater: 0 };
+  const a: Actual = { soilColumns: 0, soilDepths: new Set(), trees: 0, shrubs: 0, grass: 0, riverColumns: 0, lakeColumns: 0, seaColumns: 0, springs: result.warmSprings.length, outdoorWater: 0 };
   const soil = (i: number): boolean => materials.byIndex(map.materialAt(i))?.class === 'soil';
   const minerals = registry.table<{ id: string; hosts: readonly string[] }>('minerals');
   const inSoil = (i: number): boolean => {
@@ -78,7 +79,9 @@ function measure(spec: LocalMapSpec): Actual {
       const c = y * map.w + x;
       const flags = result.columns[c] as number;
       if ((flags & COL_RIVER) !== 0) a.riverColumns += 1;
-      if ((flags & COL_LAKE) !== 0) a.lakeColumns += 1;
+      // The sea (03 stage 2c) is a lake column too; the summary names it apart.
+      if ((flags & COL_SEA) !== 0) a.seaColumns += 1;
+      else if ((flags & COL_LAKE) !== 0) a.lakeColumns += 1;
       const top = result.surface[c] as number;
       const i = map.index(x, y, top);
       const kind = map.kindAt(i);
@@ -125,6 +128,7 @@ function expectMatch(site: Site, a: Actual): void {
   // Water: the river, the lake and the springs, and no surface water when the summary says none.
   expect(s.water.river !== null, `${where}: river`).toBe(a.riverColumns > 0);
   expect(s.water.lake, `${where}: lake`).toBe(a.lakeColumns > 0);
+  expect(s.water.sea.length > 0, `${where}: sea`).toBe(a.seaColumns > 0);
   expect(s.water.springs, `${where}: springs`).toBe(a.springs > 0);
   expect(s.lacks.includes('water'), `${where}: no water`).toBe(a.outdoorWater === 0);
 }
@@ -180,7 +184,8 @@ describe('T-440 world map: the region panel shows the summary and flags what is 
   let site: Site;
   let screen: WorldMapScreen;
   beforeAll(() => {
-    site = find((r) => r.biome === 'alpine' && !r.traits.includes('glasslands') && r.river === null && !r.lake);
+    // Inland: by the sea (T-1362) it would have water.
+    site = find((r, w) => r.biome === 'alpine' && !r.traits.includes('glasslands') && r.river === null && !r.lake && localMapSpec(w, r.id, registry).seaEdges === undefined);
     screen = new WorldMapScreen(site.world, { embark: () => {}, back: () => {} }, keymap, strings, new WorldMapCompositor(registry, palette), registry);
     screen.cursor = { x: site.region.id % site.world.size, y: Math.floor(site.region.id / site.world.size) };
   });

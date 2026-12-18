@@ -10,7 +10,7 @@ import { hash64 } from '@core/noise';
 import type { Registry } from '@core/registry';
 import type { Civ, Edge } from '@core/types';
 import type { RegionRecord, WorldMap } from '@systems/worldgen';
-import { RELIEF_DIFF_STEP } from './constants';
+import { RELIEF_DIFF_STEP, SEA_BIOME } from './constants';
 
 export interface LocalMapSpec {
   readonly seed: string;
@@ -42,6 +42,12 @@ export interface LocalMapSpec {
    * the schema's `LocalMapSpec`; absent in older saves and test specs, where the Hillfolk bring none.
    */
   readonly civDistance?: Readonly<Record<Civ, number>>;
+  /**
+   * The map's edges that face the ocean: those whose cardinal neighbour region on the world map is
+   * `ocean` (03 § Local map generation, stage 2c lays the sea along them). A superset of the schema's
+   * `LocalMapSpec`; absent when no edge does, and in older saves and test specs.
+   */
+  readonly seaEdges?: readonly Edge[];
 }
 
 export interface EmbarkState {
@@ -76,12 +82,33 @@ export function reliefOf(world: WorldMap, regionId: number): 0 | 1 | 2 | 3 {
   return (diff === 0 ? 0 : Math.min(3, 1 + Math.floor(diff / RELIEF_DIFF_STEP))) as 0 | 1 | 2 | 3;
 }
 
+/** The edges in their fixed order: north, east, south, west. */
+const EDGES: readonly Edge[] = ['n', 'e', 's', 'w'];
+
+/**
+ * The edges of a region's local map that face the ocean: an edge faces it when the region beside it
+ * on the world map (north, east, south or west; none past the world's border) is of `SEA_BIOME`.
+ */
+export function seaEdgesOf(world: WorldMap, regionId: number): Edge[] {
+  const size = world.size;
+  const x = regionId % size;
+  const y = Math.floor(regionId / size);
+  const step: Readonly<Record<Edge, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+  return EDGES.filter((e) => {
+    const nx = x + step[e][0];
+    const ny = y + step[e][1];
+    if (nx < 0 || ny < 0 || nx >= size || ny >= size) return false;
+    return world.regions[ny * size + nx]?.biome === SEA_BIOME;
+  });
+}
+
 /** Build the spec of one region: `seed: hash(worldSeed, regionId)` and the region's fields. */
 export function localMapSpec(world: WorldMap, regionId: number, registry: Registry): LocalMapSpec {
   const r: RegionRecord | undefined = world.regions[regionId];
   if (r === undefined) throw new RangeError(`localMapSpec: no region ${regionId}`);
   const biome = registry.table<BiomeRow>('biomes').byId(r.biome);
   if (biome === undefined) throw new RangeError(`localMapSpec: unknown biome ${r.biome}`);
+  const sea = seaEdgesOf(world, regionId);
   return Object.freeze({
     seed: hash64(world.seed, regionId),
     regionId,
@@ -105,5 +132,6 @@ export function localMapSpec(world: WorldMap, regionId: number, registry: Regist
     arrivalEdge: r.nearestEdgeTo.mountainhome,
     tempC: r.tempC,
     civDistance: Object.freeze({ ...r.civDistance }),
+    ...(sea.length === 0 ? {} : { seaEdges: Object.freeze(sea) }),
   });
 }

@@ -58,19 +58,19 @@ describe('T-332 screens: what each outside screen says', () => {
     const panel = text.map((line) => line.slice(line.indexOf('│') + 1).trim()).filter((line) => line !== '');
     expect(panel[0]).toBe('Oldfield');
     expect(panel[1]).toBe('Forest');
-    // T-440: the missing essential first, then the site summary rows.
-    expect(panel.slice(2, 5)).toEqual(['No water on the surface: drink', 'what you bring or brew; dig down', 'to a cavern lake.']);
-    expect(panel[5]).toBe('Soil     loam, clay, 3 levels deep');
-    expect(panel[6]).toMatch(/^Trees {4}about [\d,]+: oak, ash and/);
-    expect(panel[11]).toBe('Water    none on the surface');
+    // T-440: the missing essentials first (none here: the sea is water, T-1362), then the site summary rows.
+    expect(panel.some((line) => line.startsWith('No '))).toBe(false);
+    expect(panel.slice(2, 4)).toEqual(['Soil     loam, clay, sand, 3', 'levels deep']);
+    expect(panel[4]).toMatch(/^Trees {4}about [\d,]+: oak, ash and/);
+    expect(panel.slice(9, 12)).toEqual(['Water    the sea to the north,', 'east and west, with a', 'sandy shore']);
     expect(panel[12]).toMatch(/^Stone {4}metamorphic: /);
     expect(panel[14]).toMatch(/^Ores {5}likely /);
     // T-801: the Ores row ends with where and how deep deepsilver lies, two rows more.
     expect(panel.slice(16, 19).join(' ')).toMatch(/^deepsilver likely, beside the Sea of Fire \(about \d+ levels down\)$/);
     expect(panel[19]).toMatch(/^Climate {2}warm, about \d+°C; summer$/);
     expect(panel[21]).toMatch(/^Wildlife dangerous: /);
-    // T-550: what the site has and lacks, after Wildlife; the lacks as scarce (T-1244); the soil goods first (T-599).
-    expect(panel.slice(24, 28).map((line) => line.replace(/ +▼$/, ''))).toEqual(['This site has: clay, wood, honey,', 'nettle fiber, copper, gems.', 'Scarce here (dear from caravans):', 'salt crust, sand, flux stone.']);
+    // T-550: what the site has and lacks, after Wildlife; the lacks as scarce (T-1244); the soil goods first (T-599), the shore's sand among them.
+    expect(panel.slice(24, 28).map((line) => line.replace(/ +▼$/, ''))).toEqual(['This site has: clay, sand, wood,', 'honey, nettle fiber, copper,', 'gems.', 'Scarce here (dear from caravans):']);
     // The ratings, the trait and the neighbours are below the fold of this 32-row window: the panel scrolls.
     expect(panel[27]).toMatch(/▼$/);
     expect(panel[28]).toBe('[f] filter  [?] legend');

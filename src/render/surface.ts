@@ -171,9 +171,11 @@ export class SurfaceVariety {
 
   /**
    * An outdoor bare floor of natural rock or soil: loose stones and pebbles (`∙`, `·`) among the
-   * plain `.`; rock in a patch above `ROCK_TINT_FROM` leans toward the biome's lichen or moss.
+   * plain `.`; rock in a patch above `ROCK_TINT_FROM` leans toward the biome's lichen or moss. Sand
+   * (`even`), like any bare floor of a biome with no grass, lies in one tone: a shore or a dune is
+   * not a quilt.
    */
-  bareFloor(material: Rgb, rock: boolean, x: number, y: number, h: number): Cell {
+  bareFloor(material: Rgb, rock: boolean, x: number, y: number, h: number, even = false): Cell {
     const g = h % 10;
     const glyph = g < 6 ? GLYPH_ROUGH_FLOOR : g < 9 ? GLYPH_PEBBLE : GLYPH_STONE;
     let fg = material;
@@ -184,7 +186,7 @@ export class SurfaceVariety {
         const tint = tints[(h >>> 12) % tints.length] as Rgb;
         fg = this.mix(material, tint, (h >>> 5) % 2 === 0 ? ROCK_TINT_ALPHA : ROCK_TINT_ALPHA / 2);
       }
-    } else if ((h >>> 5) % 4 === 0 && this.look.grassTints.length > 0) {
+    } else if ((h >>> 5) % 4 === 0 && this.look.grassTints.length > 0 && !even) {
       // A biome with no grass (the desert's sand) lies in one tone.
       fg = this.mix(material, this.black, PLANT_SHADE_DARK / 2);
     }
@@ -209,8 +211,8 @@ export class SurfaceVariety {
   }
 }
 
-/** What a kept surface cell was drawn for: grass, a bare floor of rock, a bare floor of anything else. */
-export const SurfaceKind = { Grass: 1, Rock: 2, Bare: 3 } as const;
+/** What a kept surface cell was drawn for: grass, a bare floor of rock, of sand, or of anything else. */
+export const SurfaceKind = { Grass: 1, Rock: 2, Bare: 3, Sand: 4 } as const;
 export type SurfaceKind = (typeof SurfaceKind)[keyof typeof SurfaceKind];
 
 /**

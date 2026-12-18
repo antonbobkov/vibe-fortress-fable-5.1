@@ -50,6 +50,22 @@ export const MARSH_EDGE_MARGIN = 3;
 export const MARSH_WET_RADIUS = 2;
 /** Stage 9a: floors within this many tiles of a marsh pool are bare mud, with no grass (*unmeasured*). */
 export const MARSH_BANK_RADIUS = 1;
+/** Stage 2c, the sea of a coast: the sea's mean width in from an edge that faces the ocean, in columns (*unmeasured*). */
+export const SEA_BAND = 12;
+/** Stage 2c: the most the sea's width wanders either way of `SEA_BAND` along the coast (*unmeasured*). */
+export const SEA_BAND_JITTER = 3;
+/** Stage 2c: the period of the coastline's wander, in columns (*unmeasured*). */
+export const SEA_BAND_PERIOD = 16;
+/** Stage 2c: dry columns within this of the sea are the sandy shore (*unmeasured*). */
+export const SEA_BEACH = 3;
+/** Stage 2c: columns inland per level the coast may climb from the water (*unmeasured*). */
+export const SEA_COAST_RUN = 2;
+/** Stage 2c: the deepest sea, in levels below the water surface (*unmeasured*). */
+export const SEA_DEPTH = 3;
+/** Stage 2c: columns out from the shore per level the sea's bed falls (*unmeasured*). */
+export const SEA_SHELF = 2;
+/** Stage 2c: the width of a landing, the dry strip across the sea where arrivals from that edge step ashore (*unmeasured*). */
+export const SEA_LANDING_WIDTH = 3;
 /** Stage 9b, the boneyards: skeletons a desert, badlands, wetland or tundra map lays (*unmeasured*). */
 export const BONEYARD_MIN = 1;
 export const BONEYARD_MAX = 3;

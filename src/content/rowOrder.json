@@ -2666,5 +2666,9 @@
   {
     "table": "confirmations",
     "id": "c_move_all_grazers"
+  },
+  {
+    "table": "materials",
+    "id": "herring_meat"
   }
 ]

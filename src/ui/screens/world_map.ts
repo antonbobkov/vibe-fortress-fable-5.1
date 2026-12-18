@@ -24,13 +24,13 @@ import type { WorldMapCompositor, WorldPictureFrame, WorldPictureTarget } from '
 import { WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey } from '@render/sprites/world-keys';
 import { localMapSpec, SIGNATURE_LIKELY, siteFrostbite, siteLacks, siteSummary, type LocalMapSpec, type SiteSummary } from '@systems/embark';
 import { CIVS, hasLandRoute, matchesFilter, type RegionFilter, type RegionRecord, type WorldMap } from '@systems/worldgen';
-import { FRONT_WIDE_COLS, FRONT_WIDE_ROWS, SITE_LABEL_COLS, SITE_LIST_NAMES, START_SITE_REACH_DIVISOR } from '../constants';
+import { FRONT_WIDE_COLS, FRONT_WIDE_ROWS, SITE_LABEL_COLS, SITE_LIST_NAMES, START_SITE_EASY_BIOMES, START_SITE_HARD_BIOMES, START_SITE_REACH_DIVISOR } from '../constants';
 import type { KeyContext, Keymap } from '../keymap';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { bar, button, label, list, separator, type ListState } from '../widgets';
-import { chainText, wrapHang, wrapText } from '../messages';
+import { chainText, listText, wrapHang, wrapText } from '../messages';
 
 /** The season words of `ui.season.<word>`, spring … winter. */
 const SEASON_WORDS = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -190,11 +190,12 @@ export class WorldMapScreen implements Screen, ScreenPictures {
 
   /**
    * Where the cursor starts: the region nearest the centre where a fortress can embark (and that the
-   * filter keeps, when one is set), by Chebyshev distance, ties to the lowest id. It prefers the
-   * nearest site with no frostbite from the first night (02 § Site summary) and no missing essential
-   * (§ What a site has and lacks) within the world's size / `START_SITE_REACH_DIVISOR` of the centre;
-   * else the nearest with no frostbite from the first night; else the nearest. The centre on a world
-   * with none.
+   * filter keeps, when one is set), by Chebyshev distance, ties to the lowest id. It prefers a site
+   * with no frostbite from the first night (02 § Site summary) and no missing essential (§ What a
+   * site has and lacks) within the world's size / `START_SITE_REACH_DIVISOR` of the centre: of those,
+   * the nearest of an easy start's biome (`START_SITE_EASY_BIOMES`), else the nearest of a biome that
+   * is no hard start's (`START_SITE_HARD_BIOMES`), else the nearest; else the nearest with no
+   * frostbite from the first night; else the nearest. The centre on a world with none.
    */
   private startCursor(): { x: number; y: number } {
     const size = this.world.size;
@@ -202,13 +203,23 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     const reach = Math.floor(size / START_SITE_REACH_DIVISOR);
     const matches = this.matches();
     const distance = (id: number): number => Math.max(Math.abs((id % size) - mid), Math.abs(Math.floor(id / size) - mid));
+    // An easy start's biome first, a hard start's last (`START_SITE_EASY_BIOMES`, `START_SITE_HARD_BIOMES`).
+    const ease = (r: RegionRecord): number => (START_SITE_EASY_BIOMES.includes(r.biome) ? 0 : START_SITE_HARD_BIOMES.includes(r.biome) ? 2 : 1);
     const nearest = (keep: (r: RegionRecord) => boolean): RegionRecord | null => {
       // Regions come in id order, and the sort is stable, so ties go to the lowest id.
       const sites = this.world.regions.filter(keep).sort((a, b) => distance(a.id) - distance(b.id));
       const spec = (r: RegionRecord): LocalMapSpec => localMapSpec(this.world, r.id, this.registry);
       const thaws = (r: RegionRecord): boolean => siteFrostbite(spec(r), this.registry)?.arrival !== true;
-      return sites.find((r) => distance(r.id) <= reach && thaws(r) && siteLacks(spec(r), this.registry).length === 0) ??
-        sites.find(thaws) ?? sites[0] ?? null;
+      // The nearest good site of the easiest ease: the sites come nearest first, so the first of an
+      // ease is its nearest, and a site no easier than the best found so far needs no look.
+      let easiest: RegionRecord | null = null;
+      for (const r of sites) {
+        if (distance(r.id) > reach) break;
+        if (easiest !== null && ease(r) >= ease(easiest)) continue;
+        if (thaws(r) && siteLacks(spec(r), this.registry).length === 0) easiest = r;
+        if (easiest !== null && ease(easiest) === 0) break;
+      }
+      return easiest ?? sites.find(thaws) ?? sites[0] ?? null;
     };
     const site = (matches === undefined ? null : nearest((r) => this.embarkable(r) && matches(r.id))) ?? nearest((r) => this.embarkable(r));
     return site === null ? { x: mid, y: mid } : { x: site.id % size, y: Math.floor(site.id / size) };
@@ -375,7 +386,9 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     }
     if (w.lake && (w.river === null || w.river.outflow !== null)) water.push(s.get('ui.site.lake'));
     if (w.marsh) water.push(s.get('ui.site.marsh'));
-    if ((w.river !== null || w.lake || w.marsh) && w.freezes) water.push(s.get('ui.site.freezes'));
+    if (w.sea.length === 4) water.push(s.get('ui.site.sea_round'));
+    else if (w.sea.length > 0) water.push(s.get('ui.site.sea', { edges: listText(s, w.sea.map(edge), 'and') }));
+    if ((w.river !== null || w.lake || w.marsh || w.sea.length > 0) && w.freezes) water.push(s.get('ui.site.freezes'));
     if (w.springs) water.push(s.get('ui.site.springs'));
 
     const ores = site.ores.length > 0 ? s.get('ui.site.ores_value', { ores: this.listOf(site.ores.map(material)) }) : s.get('ui.site.ores_none');

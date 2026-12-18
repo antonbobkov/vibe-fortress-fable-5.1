@@ -222,7 +222,7 @@ For every species with `butcherable: true` in [creatures.md](creatures.md), the 
 - `<species>_hide` — class `leather`, value `hideValue` (3–12), density 90, color `hide_brown`; tanning produces the single `leather` material.
 - `<species>_shell` for shelled species instead of hide (value 4).
 
-For fish: `trout_meat`, `perch_meat`, `blindfish_meat` are created from the three fish rows with value 2, 2, 3.
+For fish: `trout_meat`, `perch_meat`, `blindfish_meat` are created from the three fish rows with value 2, 2, 3, and `herring_meat`, the sea's fish (`herring`), with value 2.
 
 ## Material colors summary
 

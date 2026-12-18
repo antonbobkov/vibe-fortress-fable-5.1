@@ -30,9 +30,9 @@ const LAKE: Site = { ...DRY, lake: true };
 /** Nothing missing, but frostbite from the first night: a taiga by a lake at −30 °C. */
 const FROZEN_LAKE: Site = { biome: 'taiga', tempC: -30, temper: 3, traits: [], river: null, lake: true };
 
-/** The world as an ocean but for the regions given. */
+/** The world as a glacier but for the regions given (no ocean beside them, so no site has a sea, T-1362). */
 function world(sites: ReadonlyMap<number, Site>): WorldMap {
-  return { ...base, regions: base.regions.map((r) => (sites.has(r.id) ? { ...r, ...sites.get(r.id) } : { ...r, biome: 'ocean' })) };
+  return { ...base, regions: base.regions.map((r) => (sites.has(r.id) ? { ...r, ...sites.get(r.id) } : { ...r, biome: 'glacier' })) };
 }
 
 function start(w: WorldMap): number {
@@ -92,13 +92,14 @@ describe('T-783 the world map starts on a site that lacks nothing, near the cent
     }
   });
 
-  it('on probe-5 it starts on a wetland that lacks nothing (its marsh pools are water, T-1361), five regions from the centre', () => {
+  it('on probe-5 it starts on a forest by the sea that lacks nothing (an easy start, T-1365; the sea is water, T-1362), two regions from the centre', () => {
     const w = generate('probe-5', WORLD_SIZE_STANDARD, registry);
     const region = start(w);
-    expect(region).toBe(1947);
-    expect(w.regions[region]?.biome).toBe('wetland');
+    expect(region).toBe(2018);
+    expect(w.regions[region]?.biome).toBe('temperate_forest');
+    expect(localMapSpec(w, region, registry).seaEdges).toEqual(['n']);
     expect(lacks(w, region)).toEqual([]);
     expect(siteFrostbite(localMapSpec(w, region, registry), registry)).toBeNull();
-    expect(Math.max(Math.abs((region % w.size) - 32), Math.abs(Math.floor(region / w.size) - 32))).toBe(5);
+    expect(Math.max(Math.abs((region % w.size) - 32), Math.abs(Math.floor(region / w.size) - 32))).toBe(2);
   });
 });

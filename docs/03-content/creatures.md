@@ -232,7 +232,7 @@ More than one of a species is named by the plural of its name's last word: a wor
 
 ## Fish pools
 
-Water body kinds and their fish material: river → `trout`, lake → `perch`, cavern lake → `blindfish`. These are not creatures; the `blind_fish` creature above is the visible schooling animal in cavern lakes and is separate from the pool.
+Water body kinds and their fish material: river → `trout`, lake → `perch`, cavern lake → `blindfish`, sea → `herring`. These are not creatures; the `blind_fish` creature above is the visible schooling animal in cavern lakes and is separate from the pool.
 
 ## Speeds in play
 

@@ -64,6 +64,7 @@
   "ui.starving_hint.fish": "a {water} to fish (a fishing zone, [z] then [i])",
   "ui.starving_hint.river": "river",
   "ui.starving_hint.lake": "lake",
+  "ui.starving_hint.sea": "sea",
   "ui.starving_hint.gather": "{n|ripe shrub|ripe shrubs} to gather ([d] then [g])",
   "ui.starving_hint.caravan_depot": "the {civ} caravan sells food: build a trade depot [b > Special]",
   "ui.starving_hint.caravan_trade": "the {civ} caravan sells food: trade at the depot [c]",

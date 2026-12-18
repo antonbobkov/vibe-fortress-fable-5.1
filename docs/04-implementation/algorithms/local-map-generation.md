@@ -28,8 +28,15 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
   lakeCenter(st): uniform centre where radius 12 fits inside the map, in the half of the map on spec.arrivalEdge's side (T-453)
   if spec.river and no inflow edge: spring = st point SPRING_EDGE_MARGIN from every edge, in the half away from the outflow edge (if any)
        path = wander(st, spring, outflow midpoint or lakeCenter); carved as above; the spring's band columns → SOURCE
-  waterSurface = min of h over the dry tiles cardinally beside riverTiles and lakeTiles
+  // 2c. the sea, on a coast (spec.seaEdges), stream 'terrain.coast'; nothing drawn without one
+  for e in spec.seaEdges (n, e, s, w): salt = st2c.u32(); width(a) = SEA_BAND + round((noise(salt, a, 0, [SEA_BAND_PERIOD], [1]) - 0.5) * 2 * SEA_BAND_JITTER)
+       seaTiles += every column whose distance in from e < width(its place along e)
+  for e in seaEdges that spec.civEdges or spec.arrivalEdge name: the SEA_LANDING_WIDTH columns across e at floor(len/3), from e to mid-map, leave seaTiles
+  waterSurface = min of h over the dry tiles cardinally beside riverTiles, lakeTiles and seaTiles
   for q in riverTiles: h[q] = waterSurface - depth; for q in lakeTiles: h[q] = min(h[q], waterSurface - 2); waterTop[q] = waterSurface
+  for dry q not river or lake, d = Chebyshev steps to seaTiles >= 1: h[q] = min(h[q], waterSurface + floor((d-1)/SEA_COAST_RUN)); d <= SEA_BEACH: shore (sand, bare)
+  for q in seaTiles, k = Chebyshev steps to land: h[q] = min(h[q], waterSurface - min(SEA_DEPTH, 1 + floor((k-1)/SEA_SHELF))); waterTop[q] = waterSurface;
+       a lake column, never a river's sink; on a sea edge's border → SOURCE
   for each path, at i = floor(DRINK_STEP_SPACING/2), then every DRINK_STEP_SPACING: step(path[i], each way across the path); for a lake: step(center, each cardinal way)
   step(p, d): from p along d to the first dry tile, then k = 0, 1, ...: rise = waterSurface + k; stop at the tile with h <= rise; off the map or at water: no step
        h[lane k] = min(rise, h[end] + end - k); from relief 1 lane tiles and the end grow nothing and hold no boulder
@@ -49,7 +56,8 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
       else if z > top: kind=Open
       else if z > top - soilDepth: kind=Wall, material = soilMaterial or pick(biome.soil by weight, stream 'terrain.soil')
       else: kind=Wall, material = layerAt(stack, top - soilDepth - z + undulation)
-    surface tile (x,y,top): if in riverTiles or lakeTiles: kind of bed tile = Floor of the stone below; fill z from the bed tile through waterTop-1 with water 7 (waterTop is the map's waterSurface); edge tiles of inflow and the spring's band → SOURCE; outflow → sink list
+    seaTiles and the shore, when soilDepth > 0 and not glasslands: the soil is sand, at least one level deep
+    surface tile (x,y,top): if in riverTiles or lakeTiles: kind of bed tile = Floor of the stone below (the sea's: of sand); fill z from the bed tile through waterTop-1 with water 7 (waterTop is the map's waterSurface); edge tiles of inflow and the spring's band → SOURCE; outflow → sink list
     else: kind(x,y,top) = Floor (the column's top solid becomes the walkable surface: i.e. set tile at z=top to Floor with its material; tiles above Open)
   progress('layers')
   // 4. caverns

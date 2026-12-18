@@ -38,7 +38,7 @@ export function stageMarshPools(g: LocalGen): void {
   for (let y = MARSH_EDGE_MARGIN; y < g.h - MARSH_EDGE_MARGIN; y += 1) {
     for (let x = MARSH_EDGE_MARGIN; x < g.w - MARSH_EDGE_MARGIN; x += 1) {
       const c = y * g.w + x;
-      if (wet(g, c) || g.rocky[c] === 1) continue;
+      if (wet(g, c) || g.rocky[c] === 1 || g.beach[c] === 1) continue;
       const h = g.heights[c] as number;
       let contained = true;
       let around = 0;
