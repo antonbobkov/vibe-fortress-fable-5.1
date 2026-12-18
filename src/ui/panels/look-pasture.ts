@@ -3,8 +3,8 @@
  * choosing "Pasture""; 24 § Inspection): the foot's `[p] pasture` row names the pasture it is on, and
  * `[p]` or that row opens a picker of every pasture with what its grass will feed once the animal is
  * on it ("Feeds 0 of 6 grazers", in the alert colour when it is too small) and "Off pasture". Choosing
- * one sends `AssignPasture` and says on the status row what it did, as the Animals panel's `[p]` does.
- * Presentation state, not saved.
+ * one sends `AssignPasture` and says on the status row what it did. The Animals panel's `[p]` opens the
+ * same picker for a row's animals, every animal of the row together (T-1345). Presentation state, not saved.
  */
 
 import { C } from '@core/components';
@@ -17,11 +17,12 @@ import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import { hasOwnName } from '../creature-name';
 import { zoneName, zonesByNumber } from '../messages';
+import type { PastureFeed } from '../pasture';
 import { feedsText, overGrazed, pastureFeed } from '../pasture';
 import type { Surface } from '../surface';
 import { button, label } from '../widgets';
 import { assignPasture } from './animals';
-import type { PanelContext } from './context';
+import { confirmThen, type PanelContext } from './context';
 
 /** Whether a creature is a tame grazer of the fortress, the one kind `AssignPasture` takes (08 § Pastures and feeding). */
 export function pastureGrazer(readers: ReaderSet, id: EntityId): boolean {
@@ -40,13 +41,13 @@ export interface PastureOption {
   readonly over: boolean;
 }
 
-/** "Off pasture", then every pasture by its number with what it feeds with `id` on it. */
-export function pastureOptions(ctx: PanelContext, id: EntityId): PastureOption[] {
+/** "Off pasture", then every pasture by its number with what it feeds with `ids` on it. */
+export function pastureOptions(ctx: PanelContext, ids: readonly EntityId[]): PastureOption[] {
   const out: PastureOption[] = [{ zoneId: 0, name: ctx.strings.get('ui.look.pasture.off'), verdict: '', over: false }];
   if (!ctx.readers.has('14')) return out;
   const b = ctx.readers.of<BuildingsReader>('14');
   for (const zoneId of zonesByNumber(b, b.zonesOfType('pasture'))) {
-    const feed = pastureFeed(ctx.readers, zoneId, [id]);
+    const feed = pastureFeed(ctx.readers, zoneId, ids);
     if (feed === null) continue;
     out.push({ zoneId, name: zoneName(ctx, zoneId), verdict: feedsText(ctx.strings, feed), over: overGrazed(feed) });
   }
@@ -59,21 +60,36 @@ export function pastureFootText(ctx: PanelContext, id: EntityId): string {
   return ctx.strings.get('ui.look.pasture.keys', { pasture: zoneId === 0 ? ctx.strings.get('ui.look.pasture.none') : zoneName(ctx, zoneId) });
 }
 
-/** The picker of a tame grazer's view: closed, or open for one animal with a choice selected. */
+/**
+ * The pasture picker: closed, or open for a tame grazer's view (one animal) or an Animals panel row (its
+ * animals) with a choice selected.
+ */
 export class PastureChoice {
-  /** The animal it is open for; 0 while it is closed. */
-  animalId: EntityId = 0;
+  /** The animals it is open for; none while it is closed. */
+  ids: readonly EntityId[] = [];
+  /** How the prompt names them ("2 cows"); '' names the one animal as its view does ("the cow"). */
+  words = '';
   selected = 0;
+
+  /** The (first) animal it is open for; 0 while it is closed. */
+  get animalId(): EntityId { return this.ids[0] ?? 0; }
 
   /** Open for `id` with its pasture now selected. */
   open(ctx: PanelContext, id: EntityId): void {
-    this.animalId = id;
-    const now = ctx.readers.of<AnimalsReader>('08').pastureOf(id);
-    this.selected = Math.max(0, pastureOptions(ctx, id).findIndex((o) => o.zoneId === now));
+    this.openFor(ctx, [id]);
+  }
+
+  /** Open for the animals `ids`, named `words` in the prompt, with the first one's pasture selected. */
+  openFor(ctx: PanelContext, ids: readonly EntityId[], words = ''): void {
+    this.ids = [...ids];
+    this.words = words;
+    const now = ctx.readers.of<AnimalsReader>('08').pastureOf(this.animalId);
+    this.selected = Math.max(0, pastureOptions(ctx, this.ids).findIndex((o) => o.zoneId === now));
   }
 
   close(): void {
-    this.animalId = 0;
+    this.ids = [];
+    this.words = '';
   }
 
   /** Whether it is open for the creature `id`, still a tame grazer; a picker left open for another is closed. */
@@ -85,10 +101,10 @@ export class PastureChoice {
 
   /** The choice made: `AssignPasture`, with its status line, and the picker closed. */
   choose(ctx: PanelContext, index = this.selected): Command[] {
-    const option = pastureOptions(ctx, this.animalId)[index];
-    const id = this.animalId;
+    const option = pastureOptions(ctx, this.ids)[index];
+    const ids = this.ids;
     this.close();
-    return option === undefined ? [] : assignPasture(ctx, [id], option.zoneId);
+    return option === undefined ? [] : assignPasture(ctx, ids, option.zoneId);
   }
 
   /**
@@ -97,7 +113,7 @@ export class PastureChoice {
    */
   key(ctx: PanelContext, press: KeyPress, submit: (cmds: readonly Command[]) => void): boolean {
     const k = press.key;
-    const n = pastureOptions(ctx, this.animalId).length;
+    const n = pastureOptions(ctx, this.ids).length;
     if (k === 'ArrowUp' || k === '↑' || k === 'ArrowDown' || k === '↓') {
       const step = k === 'ArrowUp' || k === '↑' ? -1 : 1;
       this.selected = (this.selected + step + n) % n;
@@ -112,9 +128,10 @@ export class PastureChoice {
 /**
  * The picker in `rect`, in place of the view's sections: "Pasture for the cow:", "Off pasture", each
  * pasture with its verdict at the right (in the alert colour when it is too small, dim otherwise),
- * then `[Enter] choose  [Esc] cancel`. A click on a row chooses it.
+ * then `[Enter] choose  [Esc] cancel`. A click on a row chooses it, through `choose` (by default the picker's own).
  */
-export function drawPastureChoice(s: Surface, rect: Rect, ctx: PanelContext, choice: PastureChoice, submit: (cmds: readonly Command[]) => void): void {
+export function drawPastureChoice(s: Surface, rect: Rect, ctx: PanelContext, choice: PastureChoice, submit: (cmds: readonly Command[]) => void,
+  choose: (index: number) => Command[] = (index) => choice.choose(ctx, index)): void {
   const t = s.theme;
   const col = rect.col + 1;
   const width = rect.cols - 2;
@@ -124,10 +141,11 @@ export function drawPastureChoice(s: Surface, rect: Rect, ctx: PanelContext, cho
   const id = choice.animalId;
   const creature = ctx.readers.entities.get(id, C.Creature);
   const species = ctx.readers.of<AnimalsReader>('08').def(creature?.species ?? 0)?.name ?? '';
-  const animal = !hasOwnName(ctx.registry, creature) || creature === undefined ? ctx.strings.get('ui.look.pasture.the_species', { species }) : creature.name;
+  const animal = choice.words !== '' ? choice.words
+    : !hasOwnName(ctx.registry, creature) || creature === undefined ? ctx.strings.get('ui.look.pasture.the_species', { species }) : creature.name;
   label(s, col, row, ctx.strings.get('ui.look.pasture.prompt', { animal }), { fg: t.key, width });
   row += 1;
-  const options = pastureOptions(ctx, id);
+  const options = pastureOptions(ctx, choice.ids);
   // Rows past the space left keep the keys' row in view; the selection is always among those shown.
   const room = Math.max(1, bottom - row - 1);
   const first = Math.max(0, Math.min(choice.selected - room + 1, options.length - room));
@@ -140,10 +158,43 @@ export function drawPastureChoice(s: Surface, rect: Rect, ctx: PanelContext, cho
     label(s, col, row, `${selected ? '▶ ' : '  '}${option.name}`, { fg: selected ? t.value : t.text, width: nameWidth, keys: false });
     if (verdict > 0) label(s, col + width - verdict, row, option.verdict, { fg: option.over ? t.alert : t.dim, width: verdict, keys: false });
     if (selected) s.invert(cells);
-    s.hit(cells, () => submit(choice.choose(ctx, k)));
+    s.hit(cells, () => submit(choose(k)));
     row += 1;
   }
   if (row >= bottom) return;
-  const n = button(s, col, row, 'Enter', ctx.strings.get('ui.look.pasture.choose'), () => submit(choice.choose(ctx)));
+  const n = button(s, col, row, 'Enter', ctx.strings.get('ui.look.pasture.choose'), () => submit(choose(choice.selected)));
   button(s, col + n + 2, row, 'Esc', ctx.strings.get('ui.text_input.cancel'), () => choice.close());
+}
+
+/** Every tame grazer of the fortress that is not on pasture `zoneId`: what `[m]` on the pasture moves (T-1345). */
+export function grazersElsewhere(ctx: PanelContext, zoneId: EntityId): EntityId[] {
+  if (!ctx.readers.has('08')) return [];
+  const animals = ctx.readers.of<AnimalsReader>('08');
+  return animals.tameList().filter((id) => animals.pastureOf(id) !== zoneId && pastureGrazer(ctx.readers, id));
+}
+
+/** What pasture `zoneId` feeds with every tame grazer on it, as `[m]` would leave it; null with none to move. */
+export function moveAllFeed(ctx: PanelContext, zoneId: EntityId): PastureFeed | null {
+  const ids = grazersElsewhere(ctx, zoneId);
+  return ids.length === 0 ? null : pastureFeed(ctx.readers, zoneId, ids);
+}
+
+/**
+ * `[m]` on a pasture's settings: every tame grazer of the fortress to it, after asking when its grass
+ * would feed fewer than it holds (`c_move_all_grazers`). The status row says what it did: "9 grazers to
+ * Pasture #2.", in the alert colour "9 grazers to Pasture #2: it feeds 4 of 9 grazers.".
+ */
+export function moveAllGrazers(ctx: PanelContext, zoneId: EntityId): void {
+  const ids = grazersElsewhere(ctx, zoneId);
+  const feed = ids.length === 0 ? null : pastureFeed(ctx.readers, zoneId, ids);
+  const pasture = zoneName(ctx, zoneId);
+  if (feed === null) { ctx.notice?.(ctx.strings.get('ui.zone.pasture.all_here', { pasture })); return; }
+  const over = overGrazed(feed);
+  const run = (): void => {
+    ctx.notice?.(over ? ctx.strings.get('ui.zone.pasture.moved_all_over', { n: ids.length, pasture, fed: feed.supported, all: feed.grazers })
+      : ctx.strings.get('ui.zone.pasture.moved_all', { n: ids.length, pasture }), over);
+    for (const animalId of ids) ctx.submit({ type: 'AssignPasture', animalId, zoneId });
+  };
+  if (over) confirmThen(ctx, 'c_move_all_grazers', { n: feed.grazers, pasture, fed: feed.supported }, run);
+  else run();
 }

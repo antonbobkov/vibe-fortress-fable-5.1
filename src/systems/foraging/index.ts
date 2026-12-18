@@ -80,6 +80,11 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       waterBodyAt: (tile) => { this.ensureBodies(); const id = this.bodyOfTile.get(tile); return id === undefined ? undefined : this.body(id); },
       fishPool: (id) => { this.ensureBodies(); return this.body(id)?.fishPool ?? 0; },
       canFishAt: (tile) => this.canFishAt(tile),
+      bankBody: (tile) => {
+        const water = this.canFishAt(tile) ? this.waterOfBank(tile) : -1;
+        const id = water < 0 ? undefined : this.bodyOfTile.get(water);
+        return id === undefined ? undefined : this.body(id);
+      },
       fishableWater: () => this.fishableWater(),
       butcherYields: (s) => {
         const row = this.row(s);

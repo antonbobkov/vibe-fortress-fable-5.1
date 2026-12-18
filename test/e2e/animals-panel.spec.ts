@@ -150,7 +150,7 @@ test('animals-panel', async ({ page }) => {
   await page.keyboard.press('Shift+S');
   await expect.poll(getCowSlaughter).toBe(false);
 
-  // 3. Assign to pasture (Shift+P).
+  // 3. Assign to pasture (Shift+P): T-1345, it opens the list of pastures, Off pasture first; Enter on Pasture #1.
   const getAnimalPasture = async (): Promise<number> =>
     page.evaluate((id) => {
       const h = (window as unknown as { __deepholm: AnimalsHook }).__deepholm;
@@ -159,6 +159,10 @@ test('animals-panel', async ({ page }) => {
 
   expect(await getAnimalPasture()).toBe(0);
   await page.keyboard.press('Shift+P');
+  await expect.poll(() => textOf(page)).toContain('Pasture for');
+  expect(await getAnimalPasture()).toBe(0);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
   await expect.poll(getAnimalPasture).toBe(pastureId);
 
   // 4. Set breeding cap (Shift+C).

@@ -22,17 +22,20 @@ import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HINT_FOOD_DAYS_PER_ITEM, LOG_BLEEDING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS } from './constants';
+import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { noDressingToBeHad } from './hospital';
 import type { WorkshopsReader } from '@systems/workshops';
-import { capitalize, enchantedName, itemName, listText, matchName, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { capitalize, enchantedName, itemName, itemPlural, listText, matchName, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
-import { overGrazed, pastureFeed } from './pasture';
+import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
+import { fishingTrouble } from './fishing';
+import { TileFlag } from '@core/map3d';
+import type { PlantsReader } from '@systems/plants';
 import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { fortressLabels, reachesFortress } from './cavern-reach';
@@ -206,6 +209,8 @@ export class AnnouncementLog {
   private bleeding: { line: LogLine; ids: number[]; names: string[] } | null = null;
   /** The day's burial line, the dead it names and the tomb every burial of it was in ('' for none or several; `announceBuried`). */
   private burials: { line: LogLine; names: string[]; tomb: string } | null = null;
+  /** Each crafter's masterworks of the season, by item name in the order first made, and their line (`announceMasterwork`; not saved). */
+  private readonly masterworks = new Map<number, { line: LogLine; season: number; items: Map<string, number>; n: number }>();
   /** The open line of each announced thought this tick and the dwarves it names (`announceThought`; not saved). */
   private readonly thoughtLines = new Map<string, { line: LogLine; tick: number; ids: number[]; names: string[] }>();
   /** Where each party's last line put it, for a line that comes after it left the map (a theft, its raid's end; not saved). */
@@ -431,6 +436,11 @@ export class AnnouncementLog {
       out['relicItem'] = materialItemName(material, this.registry.table<NamedRow>('items').byId(e['relicType']) ?? { name: '' });
     }
     if (event.type === 'IceMelted') out['place'] = this.icePlace(readers, (e['tiles'] as readonly TileIndex[] | undefined) ?? []);
+    // 08 § Pastures and feeding, *Breaking out*: the grazers by their plural, and the pasture they left.
+    if (event.type === 'PastureBrokenOut') {
+      out['pasture'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.pasture');
+      out['animals'] = speciesPlural(this.registry.table<NamedRow & { plural?: string }>('creatures').byIndex(Number(e['species'] ?? 0)));
+    }
     if (event.type === 'PlotNeedsSeeds') out['plot'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.farm_plot');
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
@@ -536,11 +546,17 @@ export class AnnouncementLog {
     params['animal'] = own ? creature.name : capitalize(this.strings.get('ui.creature.the_species', { species: (row?.name ?? this.strings.get('ui.creature.unknown_animal')).toLowerCase() }));
     const pasture = typeof id === 'number' && readers.has('08') ? readers.of<AnimalsReader>('08').pastureOf(id) : 0;
     const feed = pasture === 0 ? null : pastureFeed(readers, pasture);
-    if (feed === null || !overGrazed(feed)) return 'announce.animal_starving';
+    // A pasture with grass to spare is named, so the player can move the herd there.
+    const spare = sparePasture(readers, pasture);
+    if (spare !== null) {
+      params['spare'] = zoneName({ readers, strings: this.strings }, spare.zoneId);
+      params['grass'] = spare.grass;
+    }
+    if (feed === null || !overGrazed(feed)) return spare === null ? 'announce.animal_starving' : 'announce.animal_starving.spare';
     params['pasture'] = zoneName({ readers, strings: this.strings }, pasture);
     params['fed'] = feed.supported;
     params['n'] = feed.grazers;
-    return 'announce.animal_starving.pasture';
+    return spare === null ? 'announce.animal_starving.pasture' : 'announce.animal_starving.pasture_spare';
   }
 
   /** A creature in a line: {@link creatureWords}, its own name's first word when `short`, "a creature" when it is gone. */
@@ -672,10 +688,14 @@ export class AnnouncementLog {
       return candidate.oneOf === undefined || candidate.oneOf.values.includes(fields[candidate.oneOf.field] as string | number | boolean);
     });
     if (spec === undefined) return null;
+    // 17 § Registrations: a patient gone before its line is made (it died in the same frame's ticks, at 4x) has
+    // no line; its death line names it.
+    if (event.type === 'PatientAdmitted' && typeof fields['id'] === 'number' && !readers.entities.has(fields['id'], C.Creature)) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
     if (event.type === 'Starving') return this.announceStarving(event, readers, tick, spec);
     if (event.type === 'MoodTierChanged') return this.announceMiserable(event, readers, tick, spec);
     if (event.type === 'ThoughtGained') return this.announceThought(event, readers, tick, spec);
+    if (event.type === 'MasterworkCreated' && typeof fields['tile'] !== 'number' && typeof fields['crafterId'] === 'number') return this.announceMasterwork(event, fields['crafterId'], readers, tick, spec);
     if (event.type === 'NoDressing' && typeof fields['id'] === 'number' && !readers.entities.has(fields['id'], C.Attributes)) {
       return this.announceBleedingAnimal(event, fields['id'], readers, tick, spec);
     }
@@ -759,6 +779,8 @@ export class AnnouncementLog {
     if (event.type === 'SulkHappened' && fields['kind'] === 'break') key = params['piece'] === undefined ? 'announce.sulk_break_nothing' : params['place'] === '' ? 'announce.sulk_break_unplaced' : 'announce.sulk_break';
     // A tunnel line with no tile keeps a line with no side.
     if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
+    // A line never shows a raw `{dwarf}`: a subject the readers no longer know is "a dwarf".
+    if (params['dwarf'] === undefined) params['dwarf'] = this.strings.get('announce.unknown_dwarf');
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     const tail = raidArrival(fields) ? calmTail(this.strings, readers) : null;
@@ -1299,6 +1321,9 @@ export class AnnouncementLog {
     const fields = event as unknown as Record<string, unknown>;
     const id = Number(fields['id']);
     const thoughtId = String(fields['thoughtId'] ?? '');
+    // A crafter's thought on its masterwork is said with the season's first masterwork only (`announceMasterwork`).
+    const row = this.registry.table<{ id: string; trigger?: { event?: string } }>('thoughts').byId(thoughtId);
+    if (row?.trigger?.event === 'MasterworkCreated' && (this.masterworks.get(id)?.n ?? 0) > 1) return null;
     const params = this.params(event, readers);
     const name = String(params['dwarf'] ?? '');
     const thought = String(params['thought'] ?? '');
@@ -1326,6 +1351,38 @@ export class AnnouncementLog {
     return { line, severity: spec.severity, focus };
   }
 
+  /**
+   * 12 § Quality, 24 § Announcements and the log: a crafter's masterworks of one season are one line. The first
+   * is the plain note ("Vera Runeshield has created a masterwork amulet."); each later one rewrites it, counted
+   * by item in the order first made, and moves it to the newest place: "Vera Runeshield has made 3 masterworks
+   * this season: 2 amulets and a ring." (`announce.masterwork_many`). A later event of the line is no news.
+   */
+  private announceMasterwork(event: GameEvent, crafter: number, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
+    const params = this.params(event, readers);
+    const item = String(params['item'] ?? '');
+    const season = Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON);
+    const open = this.masterworks.get(crafter);
+    const k = open === undefined ? -1 : this.lines.indexOf(open.line);
+    if (open !== undefined && k >= 0 && open.season === season) {
+      open.n += 1;
+      open.items.set(item, (open.items.get(item) ?? 0) + 1);
+      const parts = [...open.items].map(([name, n]) => (n === 1 ? withArticle(this.strings, name) : `${n} ${itemPlural(name)}`));
+      const list = parts.length === 1 ? parts[0] as string
+        : this.strings.get('announce.list_and', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] as string });
+      open.line.text = capitalize(this.strings.get('announce.masterwork_many', { crafter: String(params['crafter'] ?? ''), n: open.n, list }));
+      open.line.key = 'announce.masterwork_many';
+      open.line.tick = tick;
+      open.line.count = 1;
+      this.lines.splice(k, 1);
+      this.lines.push(open.line);
+      return { line: open.line, severity: open.line.severity, focus: open.line.focus, folded: true };
+    }
+    const focus = focusOf(event, readers);
+    const line = this.append(spec.severity, this.strings.get(spec.stringKey, params), tick, focus, spec.category, spec.stringKey);
+    this.masterworks.set(crafter, { line, season, items: new Map([[item, 1]]), n: 1 });
+    return { line, severity: spec.severity, focus };
+  }
+
   /** The thought line's words and key: `announce.thought` for one dwarf, `announce.thought_pair` for two, `announce.thought_many` for more. */
   private thoughtText(names: readonly string[], thought: string, spec: AnnouncementSpec): Said {
     if (names.length === 1) return this.say(spec.stringKey, { dwarf: names[0] ?? '', thought });
@@ -1347,12 +1404,22 @@ export class AnnouncementLog {
    * in Stockpile #2 (Food)." The fortress's first such line adds where rotten food belongs; with no
    * rotting item found there, the line is the plain "Miasma spreads.".
    */
-  private announceMiasma(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
+  private announceMiasma(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const tiles = Array.isArray(fields['tiles']) ? fields['tiles'] as TileIndex[] : [];
     const source = miasmaSource({ readers, registry: this.registry, strings: this.strings }, tiles);
     let key = spec.stringKey;
     let text = this.strings.get(key);
     let focus = tiles[0];
+    if (source !== null && source.food && foodSurplus(readers)) {
+      // Rotten food of a fortress with a season's food to spare: a note, once a day, that says why and what to do.
+      const since = this.lastOf('announce.miasma_surplus');
+      if (since !== null && dayIndexOf(since) === dayIndexOf(tick)) return null;
+      // Rot that no refuse stockpile has room for says so (13 § Hauling: `full`).
+      const items = readers.of<ItemsReader>('13');
+      const full = items.at(source.tile).some((id) => items.get(id)?.rotStage === 2 && items.haulState(id) === 'full');
+      const note = this.append('note', this.strings.get(full ? 'announce.miasma_surplus_full' : 'announce.miasma_surplus', { what: source.what, place: source.place }), tick, source.tile, spec.category, 'announce.miasma_surplus');
+      return { line: note, severity: 'note', focus: note.focus };
+    }
     if (source !== null) {
       key = 'announce.miasma_from';
       text = this.strings.get(key, { what: source.what, place: source.place });
@@ -1379,10 +1446,12 @@ export class AnnouncementLog {
     if (population <= 0) return null;
     const within = ROT_ALERT_DAYS * TICKS_PER_DAY;
     let n = 0;
+    let food = 0;
     let largest: { id: number; count: number } | null = null;
     for (const id of readers.entities.with(C.Item)) {
       const it = items.get(id);
       if (it === undefined || it.rotStage >= 2 || (it.flags & ItemFlag.Merchant) !== 0 || items.def(it.type)?.edible !== true) continue;
+      food += it.count;
       const outlook = items.rotOutlook(id);
       if (outlook === null || outlook.toRot === null || outlook.toRot > within) continue;
       n += it.count;
@@ -1391,6 +1460,15 @@ export class AnnouncementLog {
     if (largest === null || n * HINT_FOOD_DAYS_PER_ITEM < population) return null;
     const tile = items.tileOf(largest.id);
     const env = { readers, registry: this.registry, strings: this.strings };
+    // A surplus: what is left after the rot still feeds the fortress a season. A calm note, once in `ROT_SURPLUS_NOTE_DAYS`, that says so.
+    if ((food - n) * HINT_FOOD_DAYS_PER_ITEM >= population * DAYS_PER_SEASON) {
+      const since = this.lastOf('announce.rot_surplus');
+      if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
+      const days = Math.floor((food * HINT_FOOD_DAYS_PER_ITEM) / population);
+      const note = this.append('note', this.strings.get('announce.rot_surplus', { n, days: ROT_ALERT_DAYS, food, eating: days }), tick, tile >= 0 ? tile : undefined, undefined, 'announce.rot_surplus');
+      note.subject = largest.id;
+      return { line: note, severity: 'note', focus: note.focus };
+    }
     const text = this.strings.get('announce.rot_soon', { n, days: ROT_ALERT_DAYS, stack: stackName(env, largest.id), place: itemPlace(env, tile) });
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, 'announce.rot_soon');
@@ -1398,14 +1476,87 @@ export class AnnouncementLog {
     return done;
   }
 
+  /** The tick of the newest line of `key`, or null. */
+  private lastOf(key: string): number | null {
+    for (let k = this.lines.length - 1; k >= 0; k -= 1) if (this.lines[k]?.key === key) return (this.lines[k] as LogLine).tick;
+    return null;
+  }
+
+  /**
+   * 08 § Player-facing behavior: the caller asks once a day, on `DayPassed`. For each pasture whose
+   * grass will be bare within `PASTURE_BARE_WARN_DAYS` at its grazers ({@link grassOutlook}), a
+   * standing alert (it folds by day): "Pasture #4 will be bare in 5 days: 9 grazers, 40 grass.", and
+   * the pasture with the most grass to spare when there is one ("Pasture #2 has 237 grass: [n] [p].").
+   */
+  herdAlerts(readers: ReaderSet, tick: number): Announced[] {
+    if (!readers.has('14') || !readers.has('08')) return [];
+    const out: Announced[] = [];
+    const env = { readers, strings: this.strings };
+    for (const zoneId of readers.of<BuildingsReader>('14').zonesOfType('pasture')) {
+      const outlook = grassOutlook(readers, zoneId);
+      if (outlook === null || outlook.days === null || outlook.days >= PASTURE_BARE_WARN_DAYS) continue;
+      const spare = sparePasture(readers, zoneId);
+      const params = { pasture: zoneName(env, zoneId), days: outlook.days, n: outlook.grazers, grass: outlook.grass };
+      const key = spare === null ? 'announce.pasture_bare' : 'announce.pasture_bare.spare';
+      const text = this.strings.get(key, spare === null ? params : { ...params, spare: zoneName(env, spare.zoneId), spareGrass: spare.grass });
+      const zone = readers.of<BuildingsReader>('14').zone(zoneId);
+      out.push(this.appendStanding('alert', text, tick, zone?.tiles[0], undefined, key));
+    }
+    return out;
+  }
+
+  /**
+   * 09 § Player-facing behavior: the caller asks once a day, on `DayPassed`. A fishing zone whose
+   * `fish` job no dwarf can reach ({@link fishingTrouble}) is a standing alert: "Fishing #1: no dwarf
+   * can reach it."
+   */
+  fishingAlerts(readers: ReaderSet, tick: number): Announced[] {
+    if (!readers.has('14')) return [];
+    const buildings = readers.of<BuildingsReader>('14');
+    const out: Announced[] = [];
+    for (const zoneId of buildings.zonesOfType('fishing')) {
+      if (fishingTrouble(readers, zoneId) !== 'no_path') continue;
+      const text = this.strings.get('announce.fishing_no_path', { zone: zoneName({ readers, strings: this.strings }, zoneId) });
+      out.push(this.appendStanding('alert', text, tick, buildings.zone(zoneId)?.tiles[0], undefined, 'announce.fishing_no_path'));
+    }
+    return out;
+  }
+
+  /**
+   * 08 § Pastures and feeding, winter feeding: the caller asks once a day, on `DayPassed`. On the day
+   * `HERD_WINTER_NOTE_DAYS` before winter, while the fortress keeps tame grazers and none of its
+   * pastures has grass under a roof (cave moss), a note says what winter does to them.
+   */
+  herdWinterNote(readers: ReaderSet, tick: number): Announced | null {
+    const calendar = readers.calendar;
+    if (calendar.season !== 2 || calendar.dayOfSeason !== DAYS_PER_SEASON - HERD_WINTER_NOTE_DAYS + 1) return null;
+    if (!readers.has('08') || !readers.has('14') || !readers.has('07')) return null;
+    const animals = readers.of<AnimalsReader>('08');
+    const grazers = animals.tameList().filter((id) => {
+      const creature = readers.entities.get(id, C.Creature);
+      return creature !== undefined && !creature.faction.startsWith('trader:') && animals.def(creature.species)?.diet === 'grazer';
+    });
+    if (grazers.length === 0) return null;
+    const plants = readers.of<PlantsReader>('07');
+    const buildings = readers.of<BuildingsReader>('14');
+    const map = readers.map;
+    const cave = buildings.zonesOfType('pasture').some((id) => (buildings.zone(id)?.tiles ?? []).some((t) => (map.flagsAt(t) & TileFlag.Outdoor) === 0 && plants.hasGrass(t)));
+    if (cave) return null;
+    const line = this.append('note', this.strings.get('announce.herd_winter', { days: HERD_WINTER_NOTE_DAYS, n: grazers.length }), tick, undefined, undefined, 'announce.herd_winter');
+    return { line, severity: 'note', focus: line.focus };
+  }
+
   /**
    * 24 § Announcements and the log, food a standing order eats: the caller asks once a day, on
-   * `DayPassed`. While the fortress's edible units are fewer than a season's eating for its dwarves
-   * (`DAYS_PER_SEASON` days, a unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day, as the food hint counts) and some
-   * standing order turns food into something that is not ({@link foodOrders}: a brew), an alert says
-   * so and names the first such order and its workshop: "Food is running low: 40 left, and the hall
-   * eats 49 a season. The brew drink order at Still #1 takes plants: [o] lower or remove it." Its
-   * focus is the order's workshop. A standing alert: it folds by day. Null when no alert is due.
+   * `DayPassed`. While the fortress's edible units, less what its standing `once` orders will still
+   * take of them, are fewer than a season's eating for its dwarves (`DAYS_PER_SEASON` days, a unit
+   * for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day, as the food hint counts) and some standing order
+   * turns food into something that is not ({@link foodOrders}: a brew), an alert says so and names the
+   * first such order and its workshop: "Food is running low: 40 left, and the hall eats 49 a season.
+   * The brew drink order at Still #1 takes plants: [o] lower or remove it."; while the food itself is a
+   * season's or more, it says what the orders will take: "The brew drink order at Still #1 will take
+   * 40 of the 69 food, and the hall eats 49 a season: [o] lower or remove it." Its focus is the
+   * order's workshop. A standing alert: it folds by day. Null when no alert is due.
    */
   foodOrderAlert(readers: ReaderSet, tick: number): Announced | null {
     if (!readers.has('10') || !readers.has('12') || !readers.has('13')) return null;
@@ -1413,19 +1564,21 @@ export class AnnouncementLog {
     if (population <= 0) return null;
     const food = readers.of<ItemsReader>('13').countMatching({ edible: true });
     const need = Math.ceil((population * DAYS_PER_SEASON) / HINT_FOOD_DAYS_PER_ITEM);
-    if (food >= need) return null;
-    const orders = foodOrders(readers, this.registry);
+    const orders = foodOrders(readers);
+    const planned = orders.reduce((sum, order) => sum + order.planned, 0);
+    if (food - planned >= need) return null;
     const first = orders[0];
     if (first === undefined) return null;
     const env = { readers, registry: this.registry, strings: this.strings };
     const name = first.recipe.name;
     const params = {
-      food, need, more: orders.length - 1,
+      food, need, more: orders.length - 1, planned: Math.min(food, planned),
       recipe: name.charAt(0).toLowerCase() + name.slice(1),
       where: first.workshopId === 0 ? this.strings.get('announce.food_order.any_workshop') : buildingName(env, first.workshopId),
       input: matchName(this.registry, first.input, 2, this.strings),
     };
-    const key = orders.length === 1 ? 'announce.food_order' : 'announce.food_order_many';
+    const key = food >= need ? (orders.length === 1 ? 'announce.food_order_plan' : 'announce.food_order_plan_many')
+      : orders.length === 1 ? 'announce.food_order' : 'announce.food_order_many';
     const focus = first.workshopId === 0 || !readers.has('14') ? undefined : readers.of<BuildingsReader>('14').get(first.workshopId)?.footprint[0];
     return this.appendStanding('alert', this.strings.get(key, params), tick, focus, undefined, key);
   }
@@ -1810,26 +1963,27 @@ const SUBJECT_KEYS = ['id', 'creatureId', 'itemId', 'dwarfId', 'victimId', 'defe
  * 24 § Announcements and the log, food a standing order eats: the standing orders that turn food into something that is not food (a
  * brew of plants into drink, a draught of them), in the orders' list order (each workshop's, then the
  * global ones). An order stands while it has work to do: a `once` order with some left, a `maintain`
- * order below its threshold, at a workshop that is not suspended. `input` is the edible input's match.
+ * order below its threshold and not held by the food kept for eating (12 § Food kept for eating), at a
+ * workshop that is not suspended. `input` is the edible input's match; `planned` the food a `once`
+ * order will still take (its input's count times what is left of it), 0 for a `maintain` order.
  */
-export function foodOrders(readers: ReaderSet, registry: Registry): { workshopId: EntityId; recipe: { readonly name: string }; input: string }[] {
+export function foodOrders(readers: ReaderSet): { workshopId: EntityId; recipe: { readonly name: string }; input: string; planned: number }[] {
   if (!readers.has('12') || !readers.has('13')) return [];
   const workshops = readers.of<WorkshopsReader>('12');
   const items = readers.of<ItemsReader>('13');
-  const types = registry.table<{ id: string; tags?: readonly string[] }>('items');
-  const edible = (id: string): boolean => items.def(id)?.edible === true;
-  // An input's alternatives by item id, or by tag: every item type the tag names.
-  const eats = (match: string): boolean => match.split('|').some((part) => (types.has(part)
-    ? edible(part)
-    : types.ids().some((id) => types.byId(id)?.tags?.includes(part) === true && edible(id))));
-  const out: { workshopId: EntityId; recipe: { readonly name: string }; input: string }[] = [];
+  // 12 § Food kept for eating: a `maintain` order takes none of the food kept for eating.
+  const kept = workshops.keptFood();
+  const food = items.countAvailable({ edible: true });
+  const out: { workshopId: EntityId; recipe: { readonly name: string }; input: string; planned: number }[] = [];
   for (const { workshopId, order } of workshops.allOrders()) {
     if (order.mode === 'maintain' ? workshops.orderStock(order) >= order.threshold : order.remaining <= 0) continue;
     if (workshopId !== 0 && readers.entities.get(workshopId, C.Workshop)?.suspended === true) continue;
     const recipe = workshops.recipe(order.recipe);
-    if (recipe === undefined || recipe.outputs.some((output) => edible(output.item))) continue;
-    const input = recipe.inputs.find((i) => eats(i.match));
-    if (input !== undefined) out.push({ workshopId, recipe, input: input.match });
+    const at = recipe === undefined ? undefined : workshops.foodInputs(recipe.id)[0];
+    const input = at === undefined ? undefined : recipe?.inputs[at];
+    if (recipe === undefined || input === undefined) continue;
+    if (order.mode === 'maintain' && kept > 0 && food - input.count < kept) continue;
+    out.push({ workshopId, recipe, input: input.match, planned: order.mode === 'once' ? input.count * order.remaining : 0 });
   }
   return out;
 }
@@ -1861,4 +2015,18 @@ export function subjectOf(event: GameEvent, readers: ReaderSet): EntityId | unde
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** 13 § Rot: the fortress's edible units feed its dwarves a season or more (`HINT_FOOD_DAYS_PER_ITEM` dwarves a unit a day). */
+export function foodSurplus(readers: ReaderSet): boolean {
+  if (!readers.has('13') || !readers.has('10')) return false;
+  const population = readers.of<{ population(): number }>('10').population();
+  if (population <= 0) return false;
+  const items = readers.of<ItemsReader>('13');
+  let food = 0;
+  for (const id of readers.entities.with(C.Item)) {
+    const it = items.get(id);
+    if (it !== undefined && it.rotStage < 2 && (it.flags & ItemFlag.Merchant) === 0 && items.def(it.type)?.edible === true) food += it.count;
+  }
+  return food * HINT_FOOD_DAYS_PER_ITEM >= population * DAYS_PER_SEASON;
 }

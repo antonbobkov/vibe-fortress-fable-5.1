@@ -35,22 +35,32 @@ import type { MagicReader } from '@systems/magic';
 import type { MaterialsReader } from '@systems/materials';
 import { NEAR_SURFACE_DEPTH } from '@systems/materials/constants';
 import { ATTUNE_SESSIONS_PER_DAY, SANCTUM_APPRENTICES } from '@systems/magic/constants';
-import { TICKS_PER_DAY } from '@core/constants';
-import { dropdown, dropdownKey, type DropdownOption, type DropdownState } from '../widgets';
+import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
+import { CROP_STAGE_MAX, FERTILIZER_YIELD_BONUS, SEED_EXTRA_PERMILLE } from '@systems/plants/constants';
+import { SEASON_GROWTH_PERCENT } from '@systems/weather/constants';
+import { button, dropdown, dropdownKey, type DropdownOption, type DropdownState } from '../widgets';
 import type { KeyPress } from '@platform/input';
 import { C } from '@core/components';
 import type { Surface } from '../surface';
+import type { Strings } from '../strings';
 import { cutText, drawnCols, keyCells, label, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
 import { acceleratorLabel } from '../keymap';
 import { seasonName } from './calendar';
 import { accel, buildings, items, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
 import { buildingName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle, zoneNumber, zonesByNumber } from '../messages';
-import { feedDetailText, feedsText, overGrazed, pastureFeed } from '../pasture';
+import { feedDetailText, feedsText, grassOutlook, grassOutlookText, overGrazed, pastureFeed } from '../pasture';
+import { PASTURE_BARE_WARN_DAYS } from '../constants';
+import { fishingTrouble } from '../fishing';
+import type { ForagingReader } from '@systems/foraging';
+import { FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, MIN_FISHING_TILES } from '@systems/foraging/constants';
+import type { Rgb } from '@render/palette';
 import { drawBuildingLines, ownerPickLines, type BuildingLine } from './building';
 import { cellIcon, rowMark } from './gfx';
 import { dwarvesOf, nameOf, professionOf } from './units';
 import { drawStockpileEditor, StockpileEditor, PRESET_ORDER } from './stockpile-editor';
+import { moveAllFeed, moveAllGrazers } from './look-pasture';
+import { drawPanelFilter, PanelFilter } from './filter';
 
 /** The zone type kept on `Shift` by default, so that `k` stays Look (`ui-keymap-and-screens.md` § Zones panel). */
 const ZONE_TYPE_SHIFT: ReadonlySet<string> = new Set(['k']);
@@ -120,6 +130,10 @@ export class ZoneTool {
   /** The menu's zone list: the row `Tab` has focused (-1: none), and the first row in view. */
   listFocus = -1;
   listScroll = 0;
+  /** The menu's `/` filter: the list keeps the zones whose name holds its text (panels.md § Zones). */
+  readonly filter = new PanelFilter();
+  /** Where the menu's list was last drawn, and how many rows it shows (for the wheel). */
+  listRect: Rect | null = null;
   /** `e`: the next rectangle resizes the selected zone. */
   resizing = false;
   /**
@@ -185,6 +199,34 @@ export class ZoneTool {
     return true;
   }
 
+  /**
+   * The wheel at a cell: over the menu's list while it is longer than its rows, it scrolls the list by `lines`
+   * and is taken; a focus scrolled out of view is let go, as the list keeps a focus in view.
+   */
+  wheelList(ctx: PanelContext, col: number, row: number, lines: number): boolean {
+    const r = this.listRect;
+    if (r === null || this.inspects(ctx)) return false;
+    if (col < r.col || col >= r.col + r.cols || row < r.row || row >= r.row + r.rows) return false;
+    const n = this.list(ctx).length;
+    this.listScroll = Math.max(0, Math.min(n - r.rows, this.listScroll + lines));
+    if (this.listFocus >= 0 && (this.listFocus < this.listScroll || this.listFocus >= this.listScroll + r.rows)) this.listFocus = -1;
+    return true;
+  }
+
+  /** The menu's list as it stands: every zone ({@link zoneList}), or the filter's. */
+  list(ctx: PanelContext): EntityId[] {
+    const all = zoneList(ctx);
+    const text = this.filter.value.trim().toLowerCase();
+    if (text === '') return all;
+    return all.filter((id) => zoneListName(ctx, id).toLowerCase().includes(text));
+  }
+
+  /** The filter's text changed: the focus goes to the first zone it keeps, at the top of the list. */
+  filtered(ctx: PanelContext): void {
+    this.listScroll = 0;
+    this.listFocus = this.list(ctx).length > 0 && this.filter.value !== '' ? 0 : -1;
+  }
+
   /** Back to the menu (`[y]`, `Esc` from a zone's settings): no tool, no zone, the map's clicks pick zones again. */
   menu(): void {
     this.cancel();
@@ -195,7 +237,7 @@ export class ZoneTool {
 
   /** `Tab` and `Shift+Tab` in the menu: the next or previous zone of the list; false when there is none, so `Tab` keeps its global meaning. */
   cycleList(ctx: PanelContext, step: number): boolean {
-    const n = zoneList(ctx).length;
+    const n = this.list(ctx).length;
     if (n === 0) { this.listFocus = -1; return false; }
     this.listFocus = this.listFocus < 0 ? (step > 0 ? 0 : n - 1) : (this.listFocus + step + n) % n;
     return true;
@@ -203,7 +245,7 @@ export class ZoneTool {
 
   /** The zone the menu's focus is on, or 0. */
   focused(ctx: PanelContext): EntityId {
-    return this.listFocus < 0 ? 0 : zoneList(ctx)[this.listFocus] ?? 0;
+    return this.listFocus < 0 ? 0 : this.list(ctx)[this.listFocus] ?? 0;
   }
 
   /** A zone was made: the tool idles, unless the next rectangle is already being drawn. */
@@ -359,12 +401,16 @@ export class ZoneTool {
     if (kind === undefined || kind === 'none' || kind === 'mixed') return [];
     const zone = buildings(ctx)?.zone(this.selected);
     const plot = zone === undefined ? null : farmPlotFacts(ctx, zone);
-    return [{ id: '0', label: ctx.strings.get('ui.zone.farm_none') }, ...ctx.registry.table<PlantRow>('plants').rows
+    // 07 § Player-facing behavior: a cave plot's list says first what its crops are.
+    const header: DropdownOption[] = kind === 'surface' ? [] : [{ id: '', label: ctx.strings.get('ui.zone.farm_cave_header'), dim: true }];
+    return [{ id: '0', label: ctx.strings.get('ui.zone.farm_none') }, ...header, ...ctx.registry.table<PlantRow>('plants').rows
       .filter((p) => (p.kind === 'crop' || p.kind === 'cave_crop') && lightMatches(p, kind))
       .map((p): DropdownOption => {
         const why = plot === null ? null : farmUnfit(ctx, plot, p, season);
         if (why !== null) return { id: p.id, label: p.name, detail: why, dim: true, detailBad: true };
-        return { id: p.id, label: this.seedsOf(ctx, p) === 0 ? ctx.strings.get('ui.zone.farm_no_seeds', { name: p.name }) : p.name };
+        // Under it, dim, its days to ripen sown in this season here and what it is for: "20 days · food".
+        const note = ctx.strings.get('ui.zone.farm_crop_detail', { days: cropDays(p, season, plot?.covered === true || kind !== 'surface'), use: cropUses(ctx.strings, p) });
+        return { id: p.id, label: this.seedsOf(ctx, p) === 0 ? ctx.strings.get('ui.zone.farm_no_seeds', { name: p.name }) : p.name, note, noteDim: true };
       })];
   }
 
@@ -381,6 +427,7 @@ export class ZoneTool {
     if (menu.open) {
       const result = dropdownKey(menu, this.farmOptions(ctx, season), key);
       if (result === null) return false;
+      if (result === '') return true;
       if (result !== 'handled') ctx.submit({ type: 'SetPlotCrop', zoneId: this.selected, season, speciesId: result === '0' ? 0 : result });
       return true;
     }
@@ -554,6 +601,12 @@ export function zoneList(ctx: PanelContext): EntityId[] {
   return b === null ? [] : ZONE_KINDS.flatMap((kind) => zonesByNumber(b, b.zonesOfType(kind.id)));
 }
 
+/** A zone's name as the menu lists it, and as its filter matches it: "Hearth hall #1", a stockpile's preset name. */
+export function zoneListName(ctx: PanelContext, id: EntityId): string {
+  const env = { readers: ctx.readers, strings: ctx.strings };
+  return buildings(ctx)?.zone(id)?.type === 'stockpile' ? stockpileName(env, id) : zoneTitle(env, id);
+}
+
 /**
  * The menu (T-680): the kinds of zone to make, each with its letter, then the fortress's zones, a
  * row each with its size; a click on a row, or `Tab` to it and `Enter`, opens its settings.
@@ -583,12 +636,21 @@ function drawZoneMenu(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext,
   label(s, col, row, strings.get(drawing ? 'ui.zone.help1' : 'ui.zone.menu_help1'), { fg: t.dim, width });
   label(s, col, row + 1, strings.get(drawing ? 'ui.zone.help2' : 'ui.zone.menu_help2'), { fg: t.dim, width });
   row += 2;
+  tool.listRect = null;
   if (row >= bottom) return;
-  const list = zoneList(ctx);
-  separator(s, col, row, width, strings.get('ui.zone.list', { n: list.length }));
+  const all = zoneList(ctx).length;
+  const list = tool.list(ctx);
+  separator(s, col, row, width, strings.get('ui.zone.list', { n: all }));
+  row += 1;
+  if (all === 0) {
+    if (row < bottom) label(s, col, row, strings.get('ui.zone.list_none'), { fg: t.dim, width });
+    return;
+  }
+  // `/` filters the list by name (panels.md § Zones): "hearth" finds the hearth hall among seventy zones.
+  if (row < bottom) drawPanelFilter(s, col, row, width, tool.filter, ctx);
   row += 1;
   if (list.length === 0) {
-    if (row < bottom) label(s, col, row, strings.get('ui.zone.list_none'), { fg: t.dim, width });
+    if (row < bottom) label(s, col, row, strings.get('ui.zone.list_no_match'), { fg: t.dim, width });
     return;
   }
   // The last row says how to reach a zone by keyboard; the rows above it scroll to keep the focus in view.
@@ -599,14 +661,14 @@ function drawZoneMenu(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext,
     if (tool.listFocus >= tool.listScroll + rows) tool.listScroll = tool.listFocus - rows + 1;
   }
   tool.listScroll = Math.max(0, Math.min(tool.listScroll, list.length - rows));
-  const env = { readers: ctx.readers, strings };
+  tool.listRect = { col: rect.col, row, cols: rect.cols, rows };
   const b = buildings(ctx);
   for (let k = tool.listScroll; k < list.length && k < tool.listScroll + rows; k += 1) {
     const id = list[k] as EntityId;
     const zone = b?.zone(id);
     const size = strings.get('ui.zone.list_size', { n: zone?.tiles.length ?? 0 });
     const sizeCols = drawnCols(s, size);
-    const name = zone?.type === 'stockpile' ? stockpileName(env, id) : zoneTitle(env, id);
+    const name = zoneListName(ctx, id);
     label(s, col, row, name, { width: Math.max(1, width - sizeCols - 1) });
     label(s, col + width - sizeCols, row, size, { fg: t.dim, width: sizeCols });
     if (k === tool.listFocus) s.invert({ col, row, cols: width, rows: 1 });
@@ -681,8 +743,25 @@ function drawZoneSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
         if (row < bottom) label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });
         row += 1;
       }
+      // How long its grass lasts at the grazers on it.
+      const outlook = grassOutlook(ctx.readers, zone.id, feed);
+      if (outlook !== null) {
+        const fg = outlook.days === null ? t.good : outlook.days < PASTURE_BARE_WARN_DAYS ? t.alert : t.dim;
+        for (const line of wrapText(grassOutlookText(strings, outlook), rect.cols - 2, 2)) {
+          if (row < bottom) label(s, rect.col + 1, row, line, { fg, width: rect.cols - 2 });
+          row += 1;
+        }
+      }
       if (feed.animals === 0 && row < bottom) {
         label(s, rect.col + 1, row, strings.get('ui.zone.pasture.put_here'), { fg: t.dim, width: rect.cols - 2 });
+        row += 1;
+      }
+      // `[m]`: every tame grazer here, with what the pasture would then feed (T-1345).
+      const moved = moveAllFeed(ctx, zone.id);
+      if (moved !== null && row < bottom) {
+        button(s, rect.col + 1, row, acceleratorLabel('m', ctx.shiftLetters).slice(1, -1), strings.get('ui.zone.pasture.move_all'), () => moveAllGrazers(ctx, zone.id));
+        row += 1;
+        if (row < bottom) label(s, rect.col + 3, row, strings.get('ui.zone.pasture.move_all_then', { feeds: feedsText(strings, moved) }), { fg: overGrazed(moved) ? t.alert : t.dim, width: rect.cols - 4 });
         row += 1;
       }
     }
@@ -692,6 +771,8 @@ function drawZoneSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     row = drawTombSettings(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool, ctx, zone);
   } else if (zone.type === 'sanctum') {
     row = drawSanctumSettings(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool, ctx, zone);
+  } else if (zone.type === 'fishing') {
+    row = drawFishingSettings(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, ctx, zone);
   } else if (zone.type === 'compost') {
     // 13 § The compost heap: what lies on it waiting to turn.
     if (row <= bottom) label(s, rect.col + 1, row, strings.get('ui.zone.compost_turning', { n: compostWaiting(ctx, zone) }), { fg: t.value, width: rect.cols - 2 });
@@ -720,7 +801,7 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     label(s, rect.col + 1, row, seasonName(ctx.strings, SEASON_NAMES[season] ?? ''), { width: 8, ...(here ? { fg: t.value } : {}) });
     const menu = tool.farmMenus[season] as DropdownState;
     const used = dropdown(s, rect.col + 9, row, 18, plant?.name ?? 'none', options, menu,
-      (choice) => { menu.open = false; ctx.submit({ type: 'SetPlotCrop', zoneId: zone.id, season, speciesId: choice === '0' ? 0 : choice }); },
+      (choice) => { if (choice === '') return; menu.open = false; ctx.submit({ type: 'SetPlotCrop', zoneId: zone.id, season, speciesId: choice === '0' ? 0 : choice }); },
       () => { for (const m of tool.farmMenus) m.open = false; menu.open = true; menu.highlighted = Math.max(0, options.findIndex((o) => o.id === (plant?.id ?? '0'))); tool.farmSeason = season; },
       Math.max(18, rect.cols - 10));
     if (plant !== undefined) {
@@ -737,6 +818,9 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     const crops = ctx.strings.get('ui.zone.farm_crops', { growing: cropIds.length - ready, ripe: ready, empty: Math.max(0, zone.tiles.length - cropIds.length) });
     row += wrapLabel(s, rect.col + 1, row, crops, { width: rect.cols - 2, indent: 2, maxRows: Math.max(1, rect.row + rect.rows - row) });
   } else row += 1;
+  // When the plot's main crop ripens: "10 barley growing, ripe about Summer 6".
+  const ripen = ripenLine(ctx, plants, zone, cropIds);
+  if (ripen !== null && row < rect.row + rect.rows) row += wrapLabel(s, rect.col + 1, row, ripen, { width: rect.cols - 2, indent: 2, fg: t.dim, maxRows: Math.max(1, rect.row + rect.rows - row) });
   // `07` § Fertilizer: the plot's setting and the fertilizer in stock; a click turns it on or off.
   if (row < rect.row + rect.rows) {
     const on = plants.plotFertilize(zone.id);
@@ -745,6 +829,10 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     s.hit({ col: rect.col + 1, row, cols: n, rows: 1 }, () => tool.farmFertilize(ctx));
   }
   row += 1;
+  // What fertilizer does and costs (07 § Fertilizer).
+  if (row < rect.row + rect.rows) row += wrapLabel(s, rect.col + 1, row, ctx.strings.get('ui.zone.farm_fertilize_does', { bonus: FERTILIZER_YIELD_BONUS }), { width: rect.cols - 2, indent: 2, fg: t.dim, maxRows: Math.max(1, rect.row + rect.rows - row) });
+  // 07 § Seeds: where seeds come from.
+  if (row < rect.row + rect.rows) row += wrapLabel(s, rect.col + 1, row, ctx.strings.get('ui.zone.farm_seed_sources', { percent: Math.round(SEED_EXTRA_PERMILLE / 10) }), { width: rect.cols - 2, indent: 2, fg: t.dim, maxRows: Math.max(1, rect.row + rect.rows - row) });
   row = drawFarmCold(s, { col: rect.col, row, cols: rect.cols, rows: rect.row + rect.rows - row }, ctx, zone, plants);
   row = drawFarmLate(s, { col: rect.col, row, cols: rect.cols, rows: rect.row + rect.rows - row }, ctx, zone, plants);
   for (const key of ['ui.zone.farm_keys1', 'ui.zone.farm_keys2', 'ui.zone.farm_keys3']) {
@@ -886,7 +974,12 @@ function drawFarmLate(s: Surface, rect: Rect, ctx: PanelContext, zone: ZoneView,
     const outlook = ripeningOutlook(plant, season, now ? calendar.dayOfSeason : 1);
     if (outlook.ripens) continue;
     const params = { name: plant.name, need: outlook.needDays, left: outlook.leftDays, season: seasonNames[season] as string };
-    texts.push(ctx.strings.get(now ? 'ui.zone.farm_late' : 'ui.zone.farm_late_season', params));
+    if (!now) { texts.push(ctx.strings.get('ui.zone.farm_late_season', params)); continue; }
+    // 07 § Farm plots: a crop too late to ripen is not sown; its seed waits for the next season it ripens in.
+    const next = [1, 2, 3, 4].map((k) => (season + k) % 4).find((s2) => (settings[s2] ?? 0) === id && ripeningOutlook(plant, s2, 1).ripens)
+      ?? (plant.seasons ?? []).find((s2) => ripeningOutlook(plant, s2, 1).ripens);
+    const key = next === undefined ? 'ui.zone.farm_late_kept' : next > season ? 'ui.zone.farm_late_now' : 'ui.zone.farm_late';
+    texts.push(ctx.strings.get(key, { ...params, season: next === undefined ? '' : seasonNames[next] as string }));
   }
   const t = s.theme;
   let row = rect.row;
@@ -1251,4 +1344,96 @@ function drawHospitalSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: Panel
   }
 
   return row;
+}
+
+/**
+ * 09 § Player-facing behavior, the `zone › fishing` inspector section: the water it fishes (its kind,
+ * size and fish), the catch a try, and what stops it: "No fishable water" when none of its tiles is a
+ * bank, "No dwarf can reach it" while its `fish` job is blocked for want of a path (`fishingTrouble`).
+ */
+function drawFishingSettings(s: Surface, rect: Rect, ctx: PanelContext, zone: ZoneView): number {
+  const t = s.theme;
+  const strings = ctx.strings;
+  let row = rect.row;
+  const lines: { text: string; fg: Rgb }[] = [];
+  const trouble = fishingTrouble(ctx.readers, zone.id);
+  if (trouble === 'no_water') lines.push({ text: strings.get('ui.zone.fishing.no_water'), fg: t.alert });
+  else {
+    const foraging = ctx.readers.has('09') ? ctx.readers.of<ForagingReader>('09') : null;
+    const bank = foraging === null ? undefined : zone.tiles.find((tile) => foraging.canFishAt(tile));
+    const body = bank === undefined || foraging === null ? undefined : foraging.bankBody(bank);
+    if (body !== undefined) {
+      lines.push({ text: strings.get('ui.zone.fishing.body', { kind: strings.get(`ui.zone.fishing.kind.${body.kind}`), tiles: body.tileCount, fish: Math.floor(body.fishPool), cap: body.tileCount >= MIN_FISHING_TILES ? body.tileCount * FISH_PER_TILE : 0 }), fg: t.value });
+      lines.push({ text: strings.get('ui.zone.fishing.catch', { base: Math.round(FISH_BASE_PERMILLE / 10), per: Math.round(FISH_PER_SKILL / 10) }), fg: t.dim });
+    }
+    if (trouble === 'no_path') lines.push({ text: strings.get('ui.zone.fishing.no_path'), fg: t.alert });
+  }
+  for (const { text, fg } of lines) {
+    for (const line of wrapText(text, rect.cols - 2, 2)) {
+      if (row < rect.row + rect.rows) label(s, rect.col + 1, row, line, { fg, width: rect.cols - 2 });
+      row += 1;
+    }
+  }
+  return row;
+}
+
+/**
+ * 07 § Player-facing behavior: a crop's days to ripen sown in `season` (four stages of `stageDays`
+ * at the season's growth percent, rounded down); a cave crop, or any crop under glass, at 100.
+ */
+export function cropDays(row: PlantRow, season: number, cave: boolean): number {
+  const need = (CROP_STAGE_MAX + 1) * (row.stageDays ?? 0);
+  const percent = cave || row.kind === 'cave_crop' ? 100 : SEASON_GROWTH_PERCENT[season] ?? 0;
+  return percent <= 0 ? need : Math.floor((need * 100) / percent);
+}
+
+/** What a crop is for, as its list row says it: food (raw or cooked), drink (it brews), cloth (fiber), runes (glowcap). */
+export function cropUses(strings: Strings, row: PlantRow): string {
+  const r = row as PlantRow & { readonly edible?: boolean; readonly cookable?: boolean; readonly brew?: string };
+  const uses: string[] = [];
+  if (r.edible === true || r.cookable === true) uses.push(strings.get('ui.zone.farm_use.food'));
+  if (r.brew !== undefined) uses.push(strings.get('ui.zone.farm_use.drink'));
+  if (r.yieldItem === 'fiber') uses.push(strings.get('ui.zone.farm_use.cloth'));
+  if (r.yieldItem === 'glowcap') uses.push(strings.get('ui.zone.farm_use.runes'));
+  return uses.join(', ');
+}
+
+/**
+ * 07 § Player-facing behavior: the plot's most-grown species among its unripe crops, their count,
+ * and the day the middle one of them ripens, counted at the seasons' growth percents (a cave crop or a
+ * plot under glass at 100); "won't ripen before frost" when it does not within its seasons. Null
+ * with nothing growing.
+ */
+function ripenLine(ctx: PanelContext, plants: PlantsReader, zone: ZoneView, cropIds: readonly EntityId[]): string | null {
+  const bySpecies = new Map<string, { row: PlantRow; left: number[] }>();
+  for (const id of cropIds) {
+    const info = plants.cropInfo(id);
+    if (info === undefined || info.stage >= CROP_STAGE_MAX && info.percent >= 100) continue;
+    const row = plants.def(info.species);
+    if (row === undefined) continue;
+    const entry = bySpecies.get(row.id) ?? { row, left: [] };
+    entry.left.push((CROP_STAGE_MAX + 1 - info.stage - info.percent / 100) * (row.stageDays ?? 0));
+    bySpecies.set(row.id, entry);
+  }
+  let main: { row: PlantRow; left: number[] } | undefined;
+  for (const entry of bySpecies.values()) if (main === undefined || entry.left.length > main.left.length) main = entry;
+  if (main === undefined) return null;
+  const left = [...main.left].sort((a, b) => a - b)[Math.floor(main.left.length / 2)] ?? 0;
+  const cave = main.row.kind === 'cave_crop' || allSkylit(ctx.readers.map, zone.tiles);
+  const calendar = ctx.readers.calendar;
+  let season = calendar.season;
+  let day = calendar.dayOfSeason;
+  let grown = 0;
+  for (let k = 0; k <= DAYS_PER_SEASON * 4; k += 1) {
+    if (grown >= left) {
+      return ctx.strings.get('ui.zone.farm_ripe_about', { n: main.left.length, name: main.row.name, season: seasonName(ctx.strings, SEASON_NAMES[season] ?? ''), day });
+    }
+    const grows = cave || main.row.seasons === undefined || main.row.seasons.includes(season);
+    // A surface crop out of its seasons in winter dies of frost (07 § Growth).
+    if (!cave && season === 3 && !grows) break;
+    grown += grows ? (cave ? 100 : SEASON_GROWTH_PERCENT[season] ?? 0) / 100 : 0;
+    day += 1;
+    if (day > DAYS_PER_SEASON) { day = 1; season = (season + 1) % 4; }
+  }
+  return ctx.strings.get('ui.zone.farm_ripe_never', { n: main.left.length, name: main.row.name });
 }

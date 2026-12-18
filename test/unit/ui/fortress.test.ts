@@ -303,6 +303,8 @@ describe('T-M1-14 announcements', () => {
       CropDied: 'note',
       // T-M4-03: 08 § Registrations ("announcements for starving, pet death, adoption").
       AnimalStarving: 'alert',
+      // T-1346: 08 § Pastures and feeding, Breaking out.
+      PastureBrokenOut: 'note',
       PetAdopted: 'note',
       // T-561: 08 § Products, The camel spits (the day's first spit).
       SpatOn: 'note',

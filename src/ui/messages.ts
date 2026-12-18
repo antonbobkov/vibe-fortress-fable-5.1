@@ -23,12 +23,12 @@ import type { Command } from '@core/commands';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
-import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
-import { CLOTH_KEPT, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
+import { CLOTH_KEPT, FOOD_KEPT, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
 import type { ItemsReader, RotOutlook } from '@systems/items';
@@ -45,6 +45,7 @@ import { withSuffix } from '@content/generate';
 import type { Strings } from './strings';
 import type { Binding } from './keymap';
 import { actionText, contextTitle } from './panels/help';
+import { HINT_FOOD_DAYS_PER_ITEM } from './constants';
 
 /** Parts in a line: "a, b and c" (`ui.list.and`) or "a, b or c" (`ui.list.or`); one part alone, '' for none. */
 export function listText(strings: Strings, parts: readonly string[], conjunction: 'and' | 'or'): string {
@@ -455,6 +456,11 @@ interface WhimRowLike {
 
 function whimRow(registry: Registry, whimId: string): WhimRowLike | undefined {
   return registry.hasTable('whims') ? registry.table<WhimRowLike>('whims').byId(whimId) : undefined;
+}
+
+/** A whim row's kind (`stock`, `room`, `tier`, `engraved`), or undefined for a row gone from the content. */
+export function whimKind(registry: Registry, whimId: string): WhimRowLike['kind'] | undefined {
+  return whimRow(registry, whimId)?.kind;
 }
 
 /**
@@ -935,6 +941,11 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
     const it = env.readers.has('13') ? env.readers.of<ItemsReader>('13') : null;
     const owed = (i: BlockedJob['inputs'][number]): number => i.count - i.delivered.length - (i.reserved?.length ?? 0);
     const short = it === null ? undefined : job.inputs.find((i) => owed(i) > 0 && it.countAvailable(i.filter as ItemFilterLike) < owed(i));
+    // 12 § Cloth kept for dressings: a build that keeps off the cloth (a pallet) and lacks its other choice says so.
+    if (short !== undefined && job.data?.['clothKept'] === true) {
+      const kept = keptDressings(env.readers.has('14') ? env.readers.of<BuildingsReader>('14') : null);
+      return { short: s.get('ui.orders.status.cloth_kept', { n: clothInStock(env) }), long: s.get('ui.block.cloth_kept', { n: clothInStock(env), kept }) };
+    }
     const input = short ?? job.inputs.find((i) => i.count - i.delivered.length > 0) ?? job.inputs[0];
     if (input !== undefined) {
       const filter = input.filter as Readonly<Record<string, unknown>>;
@@ -1164,6 +1175,20 @@ export function clothInStock(env: MessageEnv): number {
   return env.readers.has('13') ? env.readers.of<ItemsReader>('13').countAvailable({ category: 'textile/cloth' }) : 0;
 }
 
+/** The edible units to be had (12 § Food kept for eating; 24 § Alerts' food lines count them so). */
+export function foodInStock(env: MessageEnv): number {
+  return env.readers.has('13') ? env.readers.of<ItemsReader>('13').countAvailable({ edible: true }) : 0;
+}
+
+/**
+ * A season's eating for the fortress, as 24 § Alerts' food lines count it: `DAYS_PER_SEASON` days, a
+ * unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day.
+ */
+export function foodNeed(env: MessageEnv): number {
+  const population = env.readers.has('10') ? env.readers.of<{ population(): number }>('10').population() : 0;
+  return Math.ceil((population * DAYS_PER_SEASON) / HINT_FOOD_DAYS_PER_ITEM);
+}
+
 /**
  * A workshop order's waiting reason as words (`12` § Operation 3: "waiting for <input>"): the
  * reader's `isRunnable` reason, which names the input (`waiting for raw_stone`), or the fuel
@@ -1182,6 +1207,11 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
   if (reason === CLOTH_KEPT) {
     const kept = keptDressings(env.readers.has('14') ? env.readers.of<BuildingsReader>('14') : null);
     return s.get('ui.block.cloth_kept', { n: clothInStock(env), kept });
+  }
+  // 12 § Food kept for eating: the food there is, and the season's eating the fortress keeps.
+  if (reason === FOOD_KEPT) {
+    const kept = env.readers.has('12') ? env.readers.of<WorkshopsReader>('12').keptFood() : 0;
+    return s.get('ui.block.food_kept', { n: foodInStock(env), kept });
   }
   const waiting = waitingFor(env, reason);
   if (waiting !== null) {
@@ -1398,7 +1428,7 @@ export function stackName(env: MessageEnv, id: EntityId): string {
  * material (or corpse species), with its first tile: what the miasma line and Mood's `Helps:` line
  * name ("4 rotten sweetroot" in "Farm plot #12"); null when none lies there.
  */
-export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { what: string; place: string; tile: TileIndex } | null {
+export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { what: string; place: string; tile: TileIndex; food: boolean } | null {
   if (!env.readers.has('13')) return null;
   const { readers, registry, strings } = env;
   const items = readers.of<ItemsReader>('13');
@@ -1426,7 +1456,7 @@ export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { wh
   const what = best.species === null
     ? strings.get('announce.miasma_rotten', { n: best.n, material: best.material })
     : strings.get(best.n === 1 ? 'announce.miasma_corpse' : 'announce.miasma_corpses', { n: best.n, species: best.species });
-  return { what, place: best.place, tile: best.tile };
+  return { what, place: best.place, tile: best.tile, food: best.species === null };
 }
 
 /**

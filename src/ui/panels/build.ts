@@ -17,6 +17,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import { buildTicksOf, inputsOf, LAMP_BUILDING, LAMP_MATERIAL, mayBeOfBlocks, onRuleOf, type BuildingRow } from '@systems/buildings';
 import type { StudyRow, StudyView, WorkshopsReader } from '@systems/workshops';
+import { keptDressings } from '@systems/health/supplies';
 import type { Registry } from '@core/registry';
 import { workshopHasWork } from '@core/workshop-use';
 import { BUILD_MAGMA_NAMED } from '../constants';
@@ -482,9 +483,29 @@ export class BuildTool {
       const have = this.units(ctx, input.match);
       if (have === 0) return ctx.strings.get('ui.build.count_none', { item: alternativesName(ctx.registry, input.match, 1, ctx.strings) });
       const per = input.count === 'tiles' ? 1 : Math.max(1, input.count);
+      // 12 § Cloth kept for dressings: a build takes no kept cloth, so one with no other choice to hand waits.
+      if (this.clothKeptFor(ctx, input.match, per)) return ctx.strings.get('ui.build.cloth_kept');
       fewest = Math.min(fewest, Math.floor(have / per));
     }
     return String(fewest);
+  }
+
+  /**
+   * 12 § Cloth kept for dressings: whether an input that may be cloth would wait for the kept cloth:
+   * its other alternatives (raw wool) are fewer than `per`, and the dressings to be had after it
+   * (cloth and bandages) would be fewer than the fortress keeps.
+   */
+  clothKeptFor(ctx: PanelContext, match: string, per: number): boolean {
+    const it = items(ctx);
+    const table = ctx.registry.table<{ id: string; category?: string }>('items');
+    const types = buildings(ctx)?.inputTypes(match) ?? [];
+    const cloth = types.filter((type) => table.byIndex(type)?.category === 'textile/cloth');
+    if (it === null || cloth.length === 0) return false;
+    const others = types.filter((type) => !cloth.includes(type));
+    if (others.length > 0 && it.countAvailable({ types: others }) >= per) return false;
+    const kept = keptDressings(buildings(ctx));
+    const had = it.countAvailable({ category: 'textile/cloth' }) + it.countAvailable({ category: 'medical/bandage' });
+    return kept > 0 && had - per < kept;
   }
 
   /**

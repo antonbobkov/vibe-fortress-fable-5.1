@@ -43,7 +43,7 @@ import { drawJobsPanel, JobsPanel, type WaitingOrders } from '../panels/jobs';
 import { drawLaborsPanel, LaborsPanel } from '../panels/labors';
 import { drawStocksPanel, StocksPanel } from '../panels/stocks';
 import { drawUnitsPanel, dwarvesOf, idleCount, UnitsPanel } from '../panels/units';
-import { drawZonesPanel, removalConfirm, ZoneTool } from '../panels/zones';
+import { drawZonesPanel, removalConfirm, ZoneTool, zoneList } from '../panels/zones';
 import { countStep, drawOrdersPanel, drawWorkshopPanel, OrdersPanel } from '../panels/orders';
 import { drawAnimalsPanel, AnimalsPanel } from '../panels/animals';
 import { drawMoodPanel, moodTierName, MoodPanel } from '../panels/mood';
@@ -57,7 +57,7 @@ import { blockedTiles, sealedBy } from '../seal-check';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
-import { drawPastureChoice, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
+import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
 import type { ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
@@ -622,7 +622,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick), this.log.foodOrderAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
         if (done === null) continue;
@@ -1823,7 +1823,8 @@ export class FortressScreen implements Screen {
         const h = Math.abs(a.y - b.y) + 1;
         const type = this.zones.kind ?? '';
         const ok = rectTiles(this.host.readers.map, a, b).filter(this.zones.rectOk(this.ctx, type, a, b, this.zones.resizing ? this.zones.selected : 0)).length;
-        return s.get('ui.status.zone_drag', { tool: name, w, h, n: w * h, ok });
+        // A first corner set by a click: the rectangle follows the cursor until the second (24 § Input model).
+        return s.get(this.zones.end === null && !this.dragging ? 'ui.status.zone_corner' : 'ui.status.zone_drag', { tool: name, w, h, n: w * h, ok });
       }
       return s.get('ui.status.zone', { tool: name });
     }
@@ -2244,6 +2245,8 @@ export class FortressScreen implements Screen {
     this.jobs.filter.focused = false;
     this.stocks.filter.value = '';
     this.stocks.filter.focused = false;
+    this.zones.filter.value = '';
+    this.zones.filter.focused = false;
     this.logView.filter.focused = false;
     if (!this.lookFromLog) this.clearLogFilter();
     this.civilizations.closeEditor();
@@ -2296,6 +2299,10 @@ export class FortressScreen implements Screen {
       filter = this.logView.filter.value;
       counts = { shown: matchLines(surface, this.log.lines, this.logFilter, filter, this.strings).length, total: filterLines(this.log.lines, this.logFilter).length };
     } else if (id === 'stocks' && this.stocks.filter.value !== '') filter = this.stocks.filter.value;
+    else if (id === 'zones' && this.zones.filter.value !== '' && !this.zones.inspects(this.host)) {
+      filter = this.zones.filter.value;
+      counts = { shown: this.zones.list(ctx).length, total: zoneList(ctx).length };
+    }
     else if (id === 'civilizations' && this.civilizations.choosingRequest && this.civilizations.filter.value !== '') {
       filter = this.civilizations.filter.value;
       counts = { shown: this.civilizations.candidates(ctx).length, total: this.civilizations.allCandidates(ctx).length };
@@ -3255,6 +3262,7 @@ export class FortressScreen implements Screen {
     if (this.animals.capEditor !== null) { this.animals.capEditor = null; return; }
     if (this.animals.name.focused) { this.animals.name.focused = false; return; }
     if (this.animals.trainChoice !== null) { this.animals.trainChoice = null; return; }
+    if (this.animals.pastureChoice.animalId !== 0) { this.animals.pastureChoice.close(); return; }
     // The Civilizations requests editor closes alone; the panel stays open.
     if (this.ui.panel === 'civilizations' && this.ui.sidebar && this.civilizations.choosingRequest) { this.civilizations.closeEditor(); return; }
     // The erase tool: its box first, then the tool.
@@ -3376,6 +3384,14 @@ export class FortressScreen implements Screen {
       }
     }
     if (this.ui.sidebar && this.ui.panel === 'civilizations' && this.civilizations.filter.focused && this.civilizations.filterKey(press)) return true;
+    if (this.ui.sidebar && this.ui.panel === 'zones' && !this.zones.inspects(this.host)) {
+      // Each change to the zone filter's text focuses the first zone it keeps: `Enter` leaves the field, a second opens it.
+      const was = this.zones.filter.value;
+      if (this.zones.filter.key(press)) {
+        if (this.zones.filter.value !== was) this.zones.filtered(this.ctx);
+        return true;
+      }
+    }
     if (this.ui.sidebar && this.ui.panel === 'log') {
       // Each change to the text selects the newest matching entry, unmarked (panels.md § Log).
       const before = this.logView.filter.value;
@@ -3742,7 +3758,7 @@ export class FortressScreen implements Screen {
   /** A text field of the open panel has the keyboard: letters are text, not hotkeys. */
   private textFocused(): boolean {
     if (!this.ui.sidebar) return false;
-    return (this.ui.panel === 'jobs' && this.jobs.filter.focused) || (this.ui.panel === 'stocks' && this.stocks.filter.focused) || (this.ui.panel === 'log' && this.logView.filter.focused) || (this.ui.panel === 'civilizations' && this.civilizations.choosingRequest && this.civilizations.filter.focused) || (this.ui.panel === 'units' && this.units.editing) || (this.ui.panel === 'animals' && this.animals.name.focused);
+    return (this.ui.panel === 'jobs' && this.jobs.filter.focused) || (this.ui.panel === 'stocks' && this.stocks.filter.focused) || (this.ui.panel === 'zones' && this.zones.filter.focused) || (this.ui.panel === 'log' && this.logView.filter.focused) || (this.ui.panel === 'civilizations' && this.civilizations.choosingRequest && this.civilizations.filter.focused) || (this.ui.panel === 'units' && this.units.editing) || (this.ui.panel === 'animals' && this.animals.name.focused);
   }
 
   /**
@@ -3879,9 +3895,15 @@ export class FortressScreen implements Screen {
               this.zones.resizing = true;
               return true;
             }
+            // T-1345: `[m]` on a pasture moves every tame grazer to it.
+            if (letter === 'm' && !this.zones.active && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === 'pasture') {
+              moveAllGrazers(ctx, this.zones.selected);
+              return true;
+            }
             return false;
           }
           // The menu (T-680): `Enter` opens the zone `Tab` chose, else the zone at the map cursor; a letter chooses a kind to make.
+          if (k === '/' && !this.zones.active) { this.zones.filter.focused = true; return true; }
           if (k === 'Enter' && !this.zones.active) {
             const focused = this.zones.focused(ctx);
             if (focused !== 0) { this.openListedZone(focused); return true; }
@@ -3999,10 +4021,12 @@ export class FortressScreen implements Screen {
           }
           return false;
         }
-        if (k === '1' || k === '2') { this.animals.trainChoice = null; this.animals.tab = k === '1' ? 0 : 1; this.animals.list.selected = 0; return true; }
+        // `[p]`'s pasture picker takes its arrows, `Enter`, `Backspace` and `Esc` first (T-1345).
+        if (this.animals.tab === 0 && this.animals.pastureKey(ctx, press, submit)) return true;
+        if (k === '1' || k === '2') { this.animals.trainChoice = null; this.animals.pastureChoice.close(); this.animals.follow = 0; this.animals.tab = k === '1' ? 0 : 1; this.animals.list.selected = 0; return true; }
         if (!press.shift && (up || down)) { this.animals.move(up ? -1 : 1, ctx); return true; }
         if (this.animals.tab === 0) {
-          if (letter === 'p') return submit(this.animals.pasture(ctx));
+          if (letter === 'p') { this.animals.startPasture(ctx); return true; }
           if (letter === 's') { this.animals.slaughterAsk(ctx); return true; }
           if (letter === 'c') { this.animals.startCap(ctx); return true; }
           if (letter === 'a') return submit(this.animals.assign(ctx));
@@ -4183,6 +4207,12 @@ export class FortressScreen implements Screen {
       return;
     }
     if (this.zones.chosen) {
+      // A zone is drawn as a dig box is: a drag, or two clicks (24 § Input model). The second click
+      // sets the opposite corner and draws the zone.
+      if (this.zones.anchor !== null) {
+        this.commitZone(this.zones.anchor, { x: at.x, y: at.y, z: this.zones.anchor.z });
+        return;
+      }
       // An idle zone tool starts the next rectangle at a press on the map (`panels.md` § Zones).
       this.zones.wake();
       this.zones.anchor = at;
@@ -4325,6 +4355,12 @@ export class FortressScreen implements Screen {
       const za = this.zones.anchor;
       const zat = this.mapPointOf(p);
       const zb = zat === null ? this.zones.end : { x: zat.x, y: zat.y, z: za.z };
+      // A click that stays on its tile is the first corner: the rectangle follows the cursor until the
+      // second click (a second click on the same tile makes a zone of that one tile).
+      if (zb !== null && zb.x === za.x && zb.y === za.y) {
+        this.zones.end = null;
+        return;
+      }
       if (zb !== null) this.commitZone(za, zb);
       return;
     }
@@ -4363,6 +4399,7 @@ export class FortressScreen implements Screen {
       // Military's squad lines and a zone's settings: over them while they scroll, the wheel scrolls them.
       if (panel === 'military' && this.military.wheelDetail(w.col, w.row, w.dy > 0 ? 3 : -3)) return;
       if (panel === 'zones' && this.zones.wheelSettings(w.col, w.row, w.dy > 0 ? 3 : -3)) return;
+      if (panel === 'zones' && this.zones.wheelList(this.ctx, w.col, w.row, w.dy > 0 ? 3 : -3)) return;
       if (panel !== null) for (let k = 0; k < 3; k += 1) this.panelKey(panel, { key: w.dy > 0 ? 'ArrowDown' : 'ArrowUp', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
       return;
     }

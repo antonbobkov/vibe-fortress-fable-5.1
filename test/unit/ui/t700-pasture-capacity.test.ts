@@ -60,7 +60,7 @@ describe('T-700 the pasture capacity line leads with its verdict and fits the si
     const at = rows.findIndex((row) => row.startsWith('Feeds'));
     expect(rows[at]).toBe('Feeds 0 of 6 grazers');
     expect(fgOfText(s, at, 'Feeds 0 of 6 grazers')).toBe(hexOf(theme.alert));
-    expect(rows[at + 1]).toBe('35 grass; 48 a grazer');
+    expect(rows[at + 1]).toBe('35 grass; 64 a grazer');
     expect(rows.join('\n')).not.toContain('»');
     expect(rows.join('\n')).not.toContain('Add animals');
   });
@@ -68,13 +68,13 @@ describe('T-700 the pasture capacity line leads with its verdict and fits the si
   it('an empty pasture says what it would feed and how to put animals on it', () => {
     const { f, pasture, w } = setup('t700-empty', false);
     // Two grazers' worth of grass.
-    for (let n = 0; n < 96; n += 1) w.map.setFlag(w.index(10 + (n % 12), 10 + Math.floor(n / 12), z), TileFlag.Grass, true);
-    const meadow = w.zone('pasture', Array.from({ length: 96 }, (_, n) => w.index(10 + (n % 12), 10 + Math.floor(n / 12), z)));
+    for (let n = 0; n < 128; n += 1) w.map.setFlag(w.index(10 + (n % 16), 10 + Math.floor(n / 16), z), TileFlag.Grass, true);
+    const meadow = w.zone('pasture', Array.from({ length: 128 }, (_, n) => w.index(10 + (n % 16), 10 + Math.floor(n / 16), z)));
     const { s, rows } = drawPasture(f, meadow);
     const at = rows.findIndex((row) => row.startsWith('Feeds'));
     expect(rows[at]).toBe('Feeds 2 grazers');
     expect(fgOfText(s, at, 'Feeds 2 grazers')).toBe(hexOf(theme.value));
-    expect(rows[at + 1]).toBe('96 grass; 48 a grazer');
+    expect(rows[at + 1]).toBe('128 grass; 64 a grazer');
     expect(rows[at + 2]).toBe('Add animals: Animals [n], [p].');
     void pasture;
   });
@@ -87,7 +87,7 @@ describe('T-700 [p] in Animals says what it did', () => {
     for (const id of herd.slice(2)) w.game.world.applyCommand({ type: 'AssignPasture', animalId: id, zoneId: pasture });
     f.openPanel('animals');
     f.animals.list.selected = f.animals.groups(f.ctx).findIndex((ids) => ids.includes(herd[0]!));
-    f.key(press('p'));
+    f.key(press('p')); f.key(press('ArrowDown')); f.key(press('Enter'));
     expect(sent.filter((c) => c.type === 'AssignPasture').map((c) => c['animalId'])).toEqual([herd[0], herd[1]]);
     expect(f.statusRow2()).toBe('2 cows to Pasture #1: it feeds 0 of 6 grazers.');
     const s = surface(80, 42);
@@ -98,18 +98,18 @@ describe('T-700 [p] in Animals says what it did', () => {
 
   it('onto a pasture that feeds them it says only where they went; off the last pasture, that they left it', () => {
     const { f, w, herd, pasture } = setup('t700-assign-fed', false);
-    const tiles = Array.from({ length: 96 }, (_, n) => w.index(10 + (n % 12), 10 + Math.floor(n / 12), z));
+    const tiles = Array.from({ length: 128 }, (_, n) => w.index(10 + (n % 16), 10 + Math.floor(n / 16), z));
     for (const tile of tiles) w.map.setFlag(tile, TileFlag.Grass, true);
     const meadow = w.zone('pasture', tiles);
     f.openPanel('animals');
     // The cows are on Pasture #1, the small one; the next is Pasture #2, the meadow, which feeds two.
     for (const id of herd.slice(0, 2)) w.game.world.applyCommand({ type: 'AssignPasture', animalId: id, zoneId: pasture });
     f.animals.list.selected = f.animals.groups(f.ctx).findIndex((ids) => ids.includes(herd[0]!));
-    f.key(press('p'));
+    f.key(press('p')); f.key(press('ArrowDown')); f.key(press('Enter'));
     expect(f.statusRow2()).toBe('2 cows to Pasture #2.');
     for (const id of herd.slice(0, 2)) w.game.world.applyCommand({ type: 'AssignPasture', animalId: id, zoneId: meadow });
     f.animals.list.selected = f.animals.groups(f.ctx).findIndex((ids) => ids.includes(herd[0]!));
-    f.key(press('p'));
+    f.key(press('p')); f.key(press('ArrowDown')); f.key(press('Enter'));
     expect(f.statusRow2()).toBe('2 cows off the pasture.');
   });
 });

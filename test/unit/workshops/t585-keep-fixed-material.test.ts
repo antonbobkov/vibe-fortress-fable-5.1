@@ -32,7 +32,8 @@ describe('T-585 a keep order counts the material its recipe makes', () => {
     const m = (id: string): number => w.game.registry.table('materials').index(id);
     expect(counted(w, 'make_glass_block')).toEqual({ type: items.index('stone_block'), materialId: m('glass') });
     expect(counted(w, 'fire_bricks')).toEqual({ type: items.index('stone_block'), materialId: m('brick') });
-    expect(counted(w, 'make_jug')).toEqual({ type: items.index('bucket'), materialId: m('earthenware') });
+    // A container's keep order counts only the empty ones (12 § Work orders).
+    expect(counted(w, 'make_jug')).toEqual({ type: items.index('bucket'), materialId: m('earthenware'), emptyContainer: 'bucket' });
     expect(counted(w, 'smelt_hematite')).toEqual({ type: items.index('bar'), materialId: m('iron') });
     expect(counted(w, 'alloy_steel')).toEqual({ type: items.index('bar'), materialId: m('steel') });
     expect(counted(w, 'knap_dagger_obsidian')).toEqual({ type: items.index('dagger'), materialId: m('obsidian') });

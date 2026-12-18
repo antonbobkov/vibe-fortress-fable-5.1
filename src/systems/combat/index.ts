@@ -771,7 +771,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     if (event.type === 'AlertChanged') {
       this.alertState = (event['to'] as Alert) ?? 'calm';
       ctx.world.fortress.alert = this.alertState;
-      updateSquadDuty(ctx.world.entities, this.alertState);
+      updateSquadDuty(ctx.world.entities, this.alertState, ctx.registry);
       return;
     }
 
@@ -802,7 +802,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       const to = rawLevel as Alert;
       this.alertState = to;
       ctx.world.fortress.alert = to;
-      updateSquadDuty(ctx.world.entities, to);
+      updateSquadDuty(ctx.world.entities, to, ctx.registry);
       ctx.emit({ type: 'AlertChanged', from, to });
       return OK;
     }
@@ -847,6 +847,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         this.targets,
         cmd,
         (e) => ctx.emit(e),
+        ctx.registry,
       );
     }
     if (cmd.type === 'RenameSquad') {

@@ -39,6 +39,13 @@ export interface WorkshopsReader {
    * waits, and for a `once` order.
    */
   oneMaterialWait(order: WorkOrder): number;
+  /**
+   * The edible units the fortress keeps from its `maintain` orders that turn food into what is not
+   * food (12 § Food kept for eating): a season's eating, or 0 while it has fewer drinks than dwarves or less drink than food by the days each lasts.
+   */
+  keptFood(): number;
+  /** The inputs of a recipe that take food, by index, when it turns food into what is not food (12 § Food kept for eating). */
+  foodInputs(recipeId: string): readonly number[];
   isMagmaPowered(id: EntityId): boolean;
   mealName(itemId: EntityId): string | null;
   /** 12 § Studies: the fortress has a study state (it does not know everything). */
@@ -72,7 +79,9 @@ export function makeReader(op: WorkshopOperator): WorkshopsReader {
     isRunnable: (recipeId, workshopId, of) => {
       const recipe = op.recipe(recipeId);
       if (recipe === undefined) return { runnable: false, reason: 'not_found' };
-      const order: WorkOrder = { recipe: op.recipeIndex(recipeId), remaining: 1, mode: 'once', threshold: 0, priority: 5,
+      // A `maintain` order is asked as one under its level, so the food it keeps (12 § Food kept for eating) is told.
+      const keep = of?.mode === 'maintain';
+      const order: WorkOrder = { recipe: op.recipeIndex(recipeId), remaining: 1, mode: keep ? 'maintain' : 'once', threshold: keep ? Number.MAX_SAFE_INTEGER : 0, priority: 5,
         materialFilter: of?.materialFilter ?? null, ...(of?.targetType === undefined ? {} : { targetType: of.targetType }) };
       const reason = op.problem(order, workshopId);
       return { runnable: reason === null, reason };
@@ -89,6 +98,11 @@ export function makeReader(op: WorkshopOperator): WorkshopsReader {
     oneMaterialWait: (order) => {
       const recipe = op.recipe(order.recipe);
       return recipe === undefined || order.mode !== 'maintain' ? 0 : op.oneMaterialWait(recipe, order.threshold, outputFilter(registry, recipe, order));
+    },
+    keptFood: () => op.keptFood(),
+    foodInputs: (id) => {
+      const recipe = op.recipe(id);
+      return recipe === undefined ? [] : op.foodInputs(recipe);
     },
     isMagmaPowered: (id) => op.isMagmaPowered(id),
     mealName: (id) => mealName(entities, registry, id),

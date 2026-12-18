@@ -31,9 +31,9 @@
 
 import { C, type Equipment } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
-import { FLUID_DEEP_LEVEL } from '@core/constants';
+import { FLUID_DEEP_LEVEL, TICKS_PER_HOUR } from '@core/constants';
 import type { Registry } from '@core/registry';
-import { FLUID_ANIM_MS, ISO_CROWN_MIN_ZOOM, ISO_FALL_MS, ISO_FRAME_MS, ISO_RIPPLE_ALPHA, ISO_STEP_TWEEN_MS, ISO_SWIM_SHOWN_PX, ISO_TILE_H, ISO_TILE_W, ISO_WARD_SHELL_ALPHA } from '../../constants';
+import { FLUID_ANIM_MS, ISO_CROWN_MIN_ZOOM, ISO_FALL_MS, ISO_FRAME_MS, ISO_RIPPLE_ALPHA, ISO_STEP_TWEEN_MS, ISO_SWIM_SHOWN_PX, ISO_TILE_H, ISO_TILE_W, ISO_TWIRL_HAPPY_PERMILLE, ISO_TWIRL_PERMILLE, ISO_TWIRL_STEPS, ISO_TWIRL_WINDOW_TICKS, ISO_WARD_SHELL_ALPHA } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { sulkOf } from '../../scene/sulk';
@@ -127,6 +127,10 @@ interface Memory {
   /** The frame it was last seen in (drawn or not), and the frame it was last drawn in. */
   seen: number;
   drawn: number;
+  /** The twirl (23 › Creatures › The twirl): the game hour it last twirled in (or was first seen in), when its twirl began (ms on the presentation clock) and its way round (1 or 3 facings a step). */
+  twirlHour: number;
+  twirlAt: number;
+  twirlDir: number;
 }
 
 /** The layer's state for one renderer (one scene). */
@@ -380,7 +384,7 @@ registerEventRule((scene, events) => {
 /** A creature's first memory, at its tile: facing a way chosen by its id, its blows and wounds as they are (not played). */
 function newMemory(st: LayerState, ctx: LayerContext, id: EntityId, x: number, y: number, z: number, combat: CombatLike | null): Memory {
   const [fx, fy] = firstDirection(id);
-  const m: Memory = { x, y, z, fx, fy, fromX: x, fromY: y, fromZ: z, stepAt: NEVER, slideMs: ISO_STEP_TWEEN_MS, falling: false, carrying: 0, bendAt: NEVER, bendUp: false, walkSince: NEVER, engaged: combat?.lastEngagementTick(id), attackAt: NEVER, wounds: woundCount(ctx, id), hurtAt: NEVER, warded: null, wardAt: NEVER, glanceAt: NEVER, seen: st.frame, drawn: NEVER };
+  const m: Memory = { x, y, z, fx, fy, fromX: x, fromY: y, fromZ: z, stepAt: NEVER, slideMs: ISO_STEP_TWEEN_MS, falling: false, carrying: 0, bendAt: NEVER, bendUp: false, walkSince: NEVER, engaged: combat?.lastEngagementTick(id), attackAt: NEVER, wounds: woundCount(ctx, id), hurtAt: NEVER, warded: null, wardAt: NEVER, glanceAt: NEVER, seen: st.frame, drawn: NEVER, twirlHour: Math.floor(ctx.readers.calendar.tick / TICKS_PER_HOUR), twirlAt: NEVER, twirlDir: 1 };
   st.memory.set(id, m);
   st.falls.delete(id);
   return m;
@@ -1038,6 +1042,60 @@ function chipsFly(work: SceneWork): boolean {
   return work.verb === 'swing' || (work.verb === 'tap' && work.tool === 'chisel');
 }
 
+/** The need poses a dwarf twirls in (23 › Creatures › The twirl): at rest by the fire, in shelter, in a talk; not with a mug or bread in its hand. */
+const TWIRL_POSES: ReadonlySet<SceneNeedPose> = new Set<SceneNeedPose>(['warm', 'huddle', 'chat']);
+
+/**
+ * 23 › Creatures › The twirl: the tick within game hour `hour` at which dwarf `id` twirls, or null when
+ * it does not twirl that hour: a hash of the id and the hour against `permille`, so a replay twirls
+ * the same dwarves at the same moments, and nothing in the world is drawn on.
+ */
+export function twirlTick(id: EntityId, hour: number, permille: number): number | null {
+  let h = Math.imul(id ^ 0x5bd1e995, 0x9e3779b1) ^ Math.imul(hour + 0x7f4a7c15, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35);
+  h ^= h >>> 13;
+  const roll = (h >>> 0) % 1000;
+  return roll < permille ? hour * TICKS_PER_HOUR + ((h >>> 10) % TICKS_PER_HOUR) : null;
+}
+
+/** The facing a twirl shows at `step` of its `ISO_TWIRL_STEPS` (null once it is over): a quarter turn a step from `from`, `dir` 1 or 3. */
+export function twirlStep(from: number, dir: number, step: number): number | null {
+  if (step < 0 || step >= ISO_TWIRL_STEPS) return null;
+  return (from + dir * (step + 1)) % 4;
+}
+
+/**
+ * 23 › Creatures › The twirl: the facing a fortress dwarf is drawn in. A dwarf `resting` (awake,
+ * standing still, idle or in the `warm`, `huddle` or `chat` pose, not at work, seated or bending)
+ * within `ISO_TWIRL_WINDOW_TICKS` of its hour's twirl tick ({@link twirlTick}: `ISO_TWIRL_PERMILLE`,
+ * `ISO_TWIRL_HAPPY_PERMILLE` for one content or better or one talking) turns through the four facings
+ * twice on the frame clock and stands as it was. Once an hour at most, never in the hour it is first
+ * seen (so a save loaded or a dwarf come into view does not set a crowd spinning), never with Reduced
+ * motion.
+ */
+function twirlFacing(ctx: LayerContext, m: Memory, id: EntityId, resting: boolean, talking: boolean, facing: number): number {
+  if (ctx.reducedMotion) return facing;
+  const tick = ctx.readers.calendar.tick;
+  const hour = Math.floor(tick / TICKS_PER_HOUR);
+  if (resting && hour !== m.twirlHour) {
+    const morale = ctx.readers.has('15') ? ctx.readers.of<{ tier(id: EntityId): number }>('15') : null;
+    const glad = talking || (morale !== null && morale.tier(id) >= TWIRL_GLAD_TIER);
+    const at = twirlTick(id, hour, glad ? ISO_TWIRL_HAPPY_PERMILLE : ISO_TWIRL_PERMILLE);
+    if (at !== null && tick >= at && tick - at < ISO_TWIRL_WINDOW_TICKS) {
+      m.twirlHour = hour;
+      m.twirlAt = ctx.animMs;
+      m.twirlDir = (at & 1) === 0 ? 1 : 3;
+    }
+  }
+  if (m.twirlAt === NEVER) return facing;
+  const turned = resting ? twirlStep(facing, m.twirlDir, Math.floor((ctx.animMs - m.twirlAt) / ISO_FRAME_MS)) : null;
+  if (turned === null) m.twirlAt = NEVER;
+  return turned ?? facing;
+}
+
+/** 15's mood tier `content`: a dwarf at it or `ecstatic` twirls at `ISO_TWIRL_HAPPY_PERMILLE`. */
+const TWIRL_GLAD_TIER = 3;
+
 /** The work tools that are no item (`art/gear-layers.ts`'s `tool:` layers). */
 const WORK_TOOL_LAYERS: ReadonlySet<string> = new Set(['hammer', 'chisel', 'rod']);
 
@@ -1078,7 +1136,10 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const stall = anim === 'idle' || anim === 'asleep' ? towardStall(ctx, st, tile, c.entity) : null;
   // T-1186: a huddler by the fire glances toward the danger on its shiver (the huddle's second frame).
   const glance = needy && need.glance !== undefined && Math.floor(tMs / ISO_FRAME_MS) === 1 ? need.glance : null;
-  const facing = glance !== null ? facingOf(glance[0], glance[1], ctx.turn) : stall === null ? facingOf(m.fx, m.fy, ctx.turn) : facingOf(stall[0], stall[1], ctx.turn);
+  const facing0 = glance !== null ? facingOf(glance[0], glance[1], ctx.turn) : stall === null ? facingOf(m.fx, m.fy, ctx.turn) : facingOf(stall[0], stall[1], ctx.turn);
+  // The twirl (owner, T-1343): a dwarf at rest now and then turns round on the spot, twice.
+  const resting = awake && bend !== true && !atWork && !seated && !sliding(ctx, m) && (anim === 'idle' || (needy && TWIRL_POSES.has(need.pose)));
+  const facing = twirlFacing(ctx, m, c.entity, resting, needy && need.pose === 'chat', facing0);
   // The weapon hand: the swung tool at a swing, empty at any other work, in the seat and at its needs.
   const hold = atWork ? (work.verb === 'swing' ? (work.item !== 0 ? work.item : null) : 0) : seated || needy ? 0 : null;
   const layers = pictureOf(ctx, st, c, anim, hold);

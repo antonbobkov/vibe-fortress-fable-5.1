@@ -37,6 +37,7 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The cats' corner | Cats keep to themselves: they heap, up to four and curled, not by the hearth with the dogs but in a corner of the hearth hall, the nook farthest from where creatures walk in. A cat that adopted a dwarf joins them while its dwarf is in the hall, so the cats that once stood together on the hall's way in for a day or two (T-510) now hold their club off the path, slowing no one | [08](02-systems/08-animals-and-domestication.md) § Tame behavior, The cats' corner; § Pets | Removable: `isCat`, `catsCorner` and the cat branch of `clubSpot` (`animals/index.ts`; without it a cat heaps on the pets' spot). The owned-pet rule (`byHall` in `thinkTame`'s follow branch) is not part of it: it is the fix for the crowding |
 | The cat goes its own way | Before there is a hearth hall the wagon's animals amble about it, the cows and sheep drifting from grass to grass; the cat roams twice as far as the rest (12 tiles to their 6) and is often the one you find at the treeline (T-675) | [08](02-systems/08-animals-and-domestication.md) § Tame behavior, *Before the hall* | Removable: `CAT_ROAM_RADIUS` (`animals/constants.ts`) set to `TAME_AMBLE_RADIUS` |
 | The herd's commute | With no pasture drawn, the cows, sheep and goats file out of the hall each morning to graze about the wagon and file back in at dusk, or the moment the alert goes up; one the gate shuts out spends the alarm grazing by the wagon, wary of what comes (T-683) | [08](02-systems/08-animals-and-domestication.md) § Tame behavior, *After the hall* | A trade-off rather than a removable feature: without a pasture the grazers would starve in the hall. A pasture keeps them in it instead |
+| The goats break out | Once the fortress has its hall, a hungry herd on a bare pasture (winter, or grazed down) does not wait to starve: it leaves the pasture to graze where an unpenned herd would, about the wagon by day and in the hall at night, and files back once the pasture has grass again. The log says so once a season: "The goats broke out of Pasture #1 to find grass." A herd left on an outdoor pasture in winter may still go hungry outside, but it tries (T-1346) | [08](02-systems/08-animals-and-domestication.md) § Pastures and feeding, *Breaking out* | Removable: `brokeOut` and `free` in `thinkTame` (`animals/tame.ts`; with them gone the grazer keeps to its pasture), `brokeOut` and `brokeOutAnnounced` in `animals/index.ts` and the `PastureBrokenOut` line; `brokeOutAnnounced` is optional in saves |
 | The cats' night heap | By day the cats prowl the hall and the rooms about it, never outdoors; at night (and under an alert) they all go back to their corner and heap, curled (T-683) | [08](02-systems/08-animals-and-domestication.md) § Tame behavior, *After the hall* | Removable: the cat branch after the grazers' in `thinkTame` (`animals/tame.ts`); without it the cats keep to their corner all day |
 | Sowing from the bag | A farmer fetching a seed takes up the whole stack, sows one and leaves the rest on the tile, where the next planting job picks it up: one stack sows a plot tile by tile, and a lone farmer walks to the stockpile once. Several farmers share one stack in turn, not side by side (T-1252) | [07](02-systems/07-plants-and-farming.md) § Farm plots (`plant` job) | A trade-off, for the owner's call (`docs/work/T-1257-plant-job-one-seed.md`): `inputUnits: true` on the `plant` job's data (`plants/producer.ts`) makes each job take one seed |
 | A sleeper dozes through a volley, by luck | A wild animal asleep wakes at once when a blow or bolt lands; a miss, parry or block wakes it only on a roll (60%), so a deer can still sleep through a hunter's missed bolts if the dice are kind (T-535, T-540) | [08](02-systems/08-animals-and-domestication.md) § Wild behavior, `sleep`, *Noise* | Removable: wake on any outcome in the `AttackResolved` handler (`animals/index.ts`); T-535 found that this moves hunting timelines (`pp_defence`), so measure |
@@ -270,6 +271,31 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Unarmed Baldr | Unarmed Baldr ("Axe 3") charges a boar on a kill order and dies | Military (T-1326) | Fix with T-1326 |
 | Snow at 10 °C | Snow falls at 10 °C on Autumn 3 | Weather | Decide |
 | Unseen fires | Five lightning fires in one summer, each burning out unseen | Weather; fire | Decide |
+| Ten cheese by autumn | Play-test 24: the Thane wishes for 10 cheese by autumn (8 in stock, the order kept at 5) while 4 dead wait for burial | Titles | Keep |
+| The dog pack | The dogs bred from 2 to 12 and fought the Hillfolk bandits beside the squad | Pets; raids | Keep |
+| The deer got away, again | Sigrun the hunter: "The deer got away…" all Year 1, then killed by a bandit | Hunting | Keep |
+| Dagny and the boars | Dagny fought 2 boars alone and bled to death within the hour | Wildlife | Keep |
+| No ammunition, a dead lynx anyway | "Sigrid carries no ammunition for the hunt" (Ammo 12 on the bar), then "A lynx has bled to death" | Hunting | Keep |
+| The last flax seed | Frost killed the replanted flax and every linen seed with it | Farming (T-1337) | Fix with T-1337 |
+| Goats beside the feast | Goats starve on a bare pasture beside 500 rotting food, three regrown pastures empty next door | Animals (T-1335, T-1336) | Fix with T-1335/T-1336 |
+| Miasma from plenty | "Miasma spreads" from the food stockpile nine times a day in a fortress with too much food | Alerts (T-1341) | Fix with T-1341 |
+| The twirl | Sheltering dwarves turn on the spot (2026-12-14 shelter clip); the owner: "very cute… Maybe it's a dance" | Idle animation (T-1343) | Keep (owner, 2026-12-17) |
+| We drove them off | Play-test 25: 52 happy dwarves, "We drove them off." after an ambush that killed 13 | Mood, raids | Keep |
+| Vera Runeshield | A Legendary jeweller makes a masterwork every day for four years | Skills | Keep (fold the lines: T-1351) |
+| A grander hall, no stone | The Thane wishes for a grander hearth hall in a fortress with no stone | Titles | Keep |
+| The picklock runs | "A soldier hears someone at the lock … the picklock runs." | Thieves | Keep |
+| Ten bundles of straw | Raiders escape with ten bundles of cavewheat straw | Raids | Keep |
+| 312 of 1 | The Thane's wish for "something superior" was met the moment it was made | Titles (T-1353) | Fix with T-1353 |
+| The crawlers that never came | Ten unreachable cave crawlers stood as a red "!10" for four years | Threats (T-1352) | Fix with T-1352 |
+| Inside the ribs | Play-test 26: "Vigga Steeleye stood inside the ribs of something enormous." (desert boneyard) | Sites | Keep |
+| Drank cactus. Cactus. | A desert dwarf's thought | Thoughts | Keep |
+| Camels among the pines | Camels among pines and cacti; a lightning fire in a desert rainstorm | Wildlife, weather | Keep |
+| The mixed ambush | "4 dogs, 11 dwarves and a cat are fighting a gloam archer, 2 gloam warriors and a crocodile." | Raids | Keep |
+| Linen from the starving | A thief made off with 5 linen from a starving swamp fortress | Thieves | Keep |
+| Nothing to smash | "Frode Ravencrown stormed about in a temper, but found nothing to smash." | Mood | Keep |
+| Ulf and the snow leopard | A snow leopard killed Ulf, lost a limb and bled to death beside him | Wildlife | Keep |
+| Minus forty-seven | An alpine cold snap of -47 °C | Weather | Keep |
+| Crocodiles in a dry swamp | Two crocodiles came to a swamp with no water | Biomes (T-1361) | Fix with T-1361 |
 
 ## Declined
 

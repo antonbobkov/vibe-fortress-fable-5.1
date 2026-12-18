@@ -6,7 +6,6 @@ import type { Rect } from '@render/cellbuffer';
 import type { KeyPress } from '@platform/input';
 import { BREEDING_CAP_MIN, BREEDING_CAP_MAX, BREEDING_CAP_BIG_STEP } from '../constants';
 import { trainKey, type AnimalsReader } from '@systems/animals';
-import type { BuildingsReader } from '@systems/buildings';
 import type { ForagingReader } from '@systems/foraging';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
@@ -14,11 +13,12 @@ import { asWritten, button, captionButtons, label, normalizeName, numberField, s
 import { buildings, confirmThen, ownKeyRun, type PanelContext } from './context';
 import { dwarvesOf, isDown } from './units';
 import { acceleratorLabel } from '../keymap';
-import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber, zonesByNumber } from '../messages';
-import { overGrazed, pastureFeed } from '../pasture';
+import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber } from '../messages';
+import { overGrazed, pastureFeed, pasturesFeed } from '../pasture';
 import { hasOwnName } from '../creature-name';
 import { creatureIcon } from './building';
 import { cellIcon, graphics, listIcons, rowMark } from './gfx';
+import { drawPastureChoice, PastureChoice, pastureOptions } from './look-pasture';
 
 /**
  * How fed a tame grazer is, from its condition (08: hunger, 0 fed to 100 starving): 3 (fed) to 0
@@ -105,6 +105,12 @@ export class AnimalsPanel {
   readonly name: TextFieldState = { value: '', focused: false, maxLength: 24 };
   trainChoice: { animalId: EntityId; selected: 0 | 1 } | null = null;
   capEditor: { species: number; value: number; replace: boolean } | null = null;
+  /** `[p]`'s picker: Off pasture and every pasture, for the selected row's animals (T-1345). */
+  readonly pastureChoice = new PastureChoice();
+  /** The animal `[p]` last moved: the highlight stays on its row as the list re-sorts, until the player moves it. */
+  follow: EntityId = 0;
+  /** The row the highlight was put on for `follow`; another row chosen since ends the following. */
+  private followAt = -1;
   reader(ctx: PanelContext): AnimalsReader | null { return ctx.readers.has('08') ? ctx.readers.of<AnimalsReader>('08') : null; }
 
   /**
@@ -149,13 +155,19 @@ export class AnimalsPanel {
       }
       return 0;
     };
-    return Array.from(byKey.values()).sort((a, b) => compare(a.sort, b.sort)).map((row) => row.ids);
+    const out = Array.from(byKey.values()).sort((a, b) => compare(a.sort, b.sort)).map((row) => row.ids);
+    if (this.follow !== 0 && this.list.selected !== this.followAt) this.follow = 0;
+    if (this.follow !== 0) {
+      const at = out.findIndex((ids) => ids.includes(this.follow));
+      if (at >= 0) { this.list.selected = at; this.followAt = at; } else this.follow = 0;
+    }
+    return out;
   }
   /** Each row's first animal: the one the row's actions name. */
   rows(ctx: PanelContext): EntityId[] { return this.groups(ctx).map((ids) => ids[0] as EntityId); }
   selectedGroup(ctx: PanelContext): EntityId[] { return this.groups(ctx)[this.list.selected] ?? []; }
   selected(ctx: PanelContext): EntityId { return this.rows(ctx)[this.list.selected] ?? 0; }
-  move(delta: number, ctx: PanelContext): void { this.list.selected = Math.max(0, Math.min(Math.max(0, this.rows(ctx).length - 1), this.list.selected + delta)); }
+  move(delta: number, ctx: PanelContext): void { this.follow = 0; this.list.selected = Math.max(0, Math.min(Math.max(0, this.rows(ctx).length - 1), this.list.selected + delta)); }
   /**
    * The Wild tab's go-to: a click on a row or `Enter` chooses the row and centres the view on its
    * animal, on its level (`panels.md` § Animals); false when there is none to go to.
@@ -170,17 +182,39 @@ export class AnimalsPanel {
     return true;
   }
   /**
-   * `[p]`: the row's animals to the next pasture, every animal of a group together. The status row
-   * says what it did, and in the alert colour when the pasture's grass feeds fewer grazers than it
-   * will hold ("2 cows to Pasture #1: it feeds 0 of 6 grazers.").
+   * `[p]`: a picker of Off pasture and every pasture with what it will feed with the row's animals on
+   * it ("Feeds 3 of 5 grazers"), the row's pasture now chosen; `[p]` again closes it. A row that does
+   * not graze is refused on the status row as `AssignPasture` refuses it.
    */
-  pasture(ctx: PanelContext): Command[] | null {
-    const ids = this.selectedGroup(ctx); const r = this.reader(ctx); const b = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
+  startPasture(ctx: PanelContext): void {
+    const ids = this.selectedGroup(ctx); const r = this.reader(ctx);
     const id = ids[0];
-    if (id === undefined || r === null || b === null) return null;
-    const options = [0, ...zonesByNumber(b, b.zonesOfType('pasture'))];
-    const at = options.indexOf(r.pastureOf(id));
-    return assignPasture(ctx, ids, options[(at + 1) % options.length] ?? 0);
+    if (this.pastureChoice.animalId !== 0) { this.pastureChoice.close(); return; }
+    if (id === undefined || r === null || !ctx.readers.has('14')) return;
+    if (r.def(ctx.readers.entities.get(id, C.Creature)?.species ?? 0)?.diet !== 'grazer') {
+      ctx.notice?.(rejectionText(ctx, { type: 'AssignPasture', animalId: id, zoneId: 0 }, 'not_grazer'));
+      return;
+    }
+    this.capEditor = null; this.trainChoice = null; this.name.focused = false;
+    this.pastureChoice.openFor(ctx, ids, groupWords(ctx, r, ids));
+  }
+  /**
+   * The picker's choice: the row's animals to the pasture, every animal of the row together. The status
+   * row says what it did, in the alert colour when the pasture's grass feeds fewer grazers than it will
+   * hold ("2 cows to Pasture #1: it feeds 0 of 6 grazers."), and the highlight follows the animals.
+   */
+  choosePasture(ctx: PanelContext, index = this.pastureChoice.selected): Command[] {
+    const id = this.pastureChoice.animalId;
+    if (id === 0) return [];
+    this.follow = id;
+    this.followAt = this.list.selected;
+    return this.pastureChoice.choose(ctx, index);
+  }
+  /** The picker's keys: `↑` `↓` move, `Enter` chooses, `Esc` or `Backspace` closes it. */
+  pastureKey(ctx: PanelContext, press: KeyPress, submit: (cmds: readonly Command[]) => void): boolean {
+    if (this.pastureChoice.animalId === 0) return false;
+    if (press.key === 'Enter') { submit(this.choosePasture(ctx)); return true; }
+    return this.pastureChoice.key(ctx, press, submit);
   }
   slaughter(ctx: PanelContext): Command | null {
     const id = this.selected(ctx); if (id === 0) return null;
@@ -307,7 +341,7 @@ export function assignPasture(ctx: PanelContext, ids: readonly EntityId[], zoneI
  * A tame row's animals counted, as the line under the list and `[p]`'s notice say them: "2 sheep",
  * "8 cows", "1 cow" (the species' plural from `creatures.md` § Plurals), or an animal's own name.
  */
-function groupWords(ctx: PanelContext, r: AnimalsReader, ids: readonly EntityId[]): string {
+export function groupWords(ctx: PanelContext, r: AnimalsReader, ids: readonly EntityId[]): string {
   const creature = ctx.readers.entities.get(ids[0] ?? 0, C.Creature);
   const def = r.def(creature?.species ?? 0);
   if (creature !== undefined && named(creature.name, def)) return creature.name;
@@ -375,10 +409,15 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   const pastureText = (id: EntityId): string => (r.pastureOf(id) === 0 ? '—' : `#${zoneNumberOf(ctx, r.pastureOf(id))}`);
   // The selected tame row in words, under the list: what the columns say, and what they do not.
   const chosen = panel.tab === 0 ? groups[Math.min(panel.list.selected, groups.length - 1)] : undefined;
+  // The picker is for the selected row's animals: another row chosen closes it.
+  if (panel.pastureChoice.animalId !== 0 && !(chosen ?? []).includes(panel.pastureChoice.animalId)) panel.pastureChoice.close();
   const detail = chosen === undefined ? [] : wrapText(tameDetail(ctx, r, chosen), width, 2);
   // A bleeding row's words are drawn in the alert colour.
   const detailFg = chosen !== undefined && hurtLevel(ctx.readers, chosen[0] ?? 0) === 2 ? s.theme.alert : s.theme.dim;
-  const height = Math.max(2, rect.rows - (panel.tab === 0 ? 8 : 7) - detail.length);
+  // `[p]`'s picker takes the actions' place, with a row for each choice, its prompt and its keys.
+  const picking = panel.tab === 0 && panel.pastureChoice.animalId !== 0 && groups.length > 0;
+  const below = picking ? Math.max(8, pastureOptions(ctx, panel.pastureChoice.ids).length + 4) : panel.tab === 0 ? 8 : 7;
+  const height = Math.max(2, rect.rows - below - detail.length);
   table(s, { col, row: rect.row + 1, cols: width, rows: height },
     panel.tab === 0
       ? [{ title: str.get('ui.animals.col.animal'), width: ANIMAL_COLS, mark: true }, { title: str.get('ui.animals.col.pasture'), width: PASTURE_COLS }, { title: str.get('ui.animals.col.fed'), width: FED_LEVELS + 1 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
@@ -401,6 +440,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       return [animal, pastureText(id), fedBar(fedLevel(r, id, creature?.species ?? 0)), trainStatus(ctx, id, tame.trained)];
     }), panel.list, (i) => {
       // A Wild row goes to its animal, as a click on a dwarf's row in a list chooses it.
+      panel.follow = 0;
       panel.list.selected = i;
       if (panel.tab === 1) panel.goTo(ctx, i);
     });
@@ -430,7 +470,11 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
     return;
   }
   if (panel.tab === 0) {
-    if (panel.capEditor !== null) {
+    if (picking) {
+      // A click on a row chooses as `Enter` does: the highlight follows the animals.
+      drawPastureChoice(s, { col: rect.col, row, cols: rect.cols, rows: rect.row + rect.rows - row }, ctx, panel.pastureChoice,
+        (cmds) => { for (const cmd of cmds) ctx.submit(cmd); }, (index) => panel.choosePasture(ctx, index));
+    } else if (panel.capEditor !== null) {
       const editor = panel.capEditor;
       // The cap is a number field: its keys, and so its captions, are not rebound.
       asWritten(s, () => {
@@ -469,7 +513,15 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       captionButtons(s, col, row, ctx.strings.get('ui.animals.actions2'), [() => panel.startCap(ctx), one ? ownKeyRun(ctx, 'a') : null, one ? ownKeyRun(ctx, 'n') : null], { width }); row += 1;
       button(s, col, row, acceleratorLabel('t', ctx.shiftLetters).slice(1, -1), ctx.strings.get('ui.animals.train'), () => panel.startTrain(ctx)); row += 1;
       const species = ctx.readers.entities.get(panel.selected(ctx), C.Creature)?.species;
-      if (species !== undefined) label(s, col, row, panel.name.focused ? ctx.strings.get('ui.animals.name_prompt') : ctx.strings.get('ui.animals.cap_line', { n: r.breedingCap(species) }), { width });
+      if (species !== undefined) {
+        // 08 § Breeding: with the tame grazers at or over what every pasture feeds, the cap line says so in the alert colour.
+        const pastures = r.def(species)?.diet === 'grazer' ? pasturesFeed(ctx.readers) : null;
+        const full = pastures !== null && pastures.grazers > 0 && pastures.grazers >= pastures.supported;
+        const text = panel.name.focused ? ctx.strings.get('ui.animals.name_prompt')
+          : full ? ctx.strings.get('ui.animals.cap_pastures', { n: r.breedingCap(species), fed: pastures.supported, grazers: pastures.grazers })
+            : ctx.strings.get('ui.animals.cap_line', { n: r.breedingCap(species) });
+        label(s, col, row, text, { width, ...(full && !panel.name.focused ? { fg: s.theme.alert } : {}) });
+      }
       if (panel.name.focused) textField(s, col + 6, row, Math.max(1, width - 10), panel.name);
     }
   } else {

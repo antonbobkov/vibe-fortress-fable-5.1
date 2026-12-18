@@ -213,13 +213,13 @@ export const ISO_LAYER_TINT_OPS = 20;
  * The same for the layers of a view held back while they are built (a turn or a level change): the
  * held view's frames draw its picture as it was, with no moving pass, so they build more.
  */
-export const ISO_HELD_BUILD_OPS_PER_FRAME = 480;
+export const ISO_HELD_BUILD_OPS_PER_FRAME = 1600;
 
 /**
  * The most time, ms, a held view's frame spends building on the game's clock: it stops at the tile
  * past it, within ISO_HELD_BUILD_OPS_PER_FRAME too, so a slow machine builds fewer ops a frame.
  */
-export const ISO_HELD_BUILD_MS = 2;
+export const ISO_HELD_BUILD_MS = 5;
 
 /**
  * What beginning a layer's build for a held view counts for in a frame's ISO_LAYER_BUILD_OPS_PER_FRAME
@@ -229,14 +229,14 @@ export const ISO_HELD_BUILD_MS = 2;
 export const ISO_LAYER_BEGIN_OPS = 60;
 
 /** The ops of the layers built for a held view the canvas backend draws into their canvases in one frame. */
-export const ISO_LAYER_DRAW_OPS_PER_FRAME = 400;
+export const ISO_LAYER_DRAW_OPS_PER_FRAME = 1600;
 
 /**
  * The time, ms, the canvas backend aims to spend drawing a held view's layers in one frame on the
  * game's clock: it draws as many ops (within ISO_LAYER_DRAW_OPS_PER_FRAME) as the frames before
  * drew in that time, at least ISO_LAYER_DRAW_OPS_MIN.
  */
-export const ISO_HELD_DRAW_MS = 2;
+export const ISO_HELD_DRAW_MS = 4;
 export const ISO_LAYER_DRAW_OPS_MIN = 60;
 
 /**
@@ -264,7 +264,7 @@ export const ISO_TINT_MADE_OPS = 5;
  */
 export const ISO_READY_TINTS_PER_FRAME = 48;
 export const ISO_READY_STEPS_PER_FRAME = 32;
-export const ISO_READY_DRAW_MS = 2;
+export const ISO_READY_DRAW_MS = 4;
 export const ISO_READY_STEPS_MIN = 4;
 export const ISO_READY_STEPS_MAX = 400;
 
@@ -294,6 +294,18 @@ export const ISO_HEARTH_REACH = 3;
 
 /** 23 › Creatures › Need poses: how far (tiles, either way, on its level) a talking dwarf looks for the dwarf it turns to: 10's reach of a talk. */
 export const ISO_TALK_REACH = 2;
+
+/** 23 › Creatures › The twirl: the chance, ‰, that a resting dwarf twirls in a game hour (*unmeasured*: about once in eight hours at rest). */
+export const ISO_TWIRL_PERMILLE = 125;
+
+/** 23 › Creatures › The twirl: the same for a content dwarf (15's mood tier `content` or `ecstatic`), and for one talking (a little dance; *unmeasured*). */
+export const ISO_TWIRL_HAPPY_PERMILLE = 250;
+
+/** 23 › Creatures › The twirl: the frame steps (`ISO_FRAME_MS` each) one twirl takes: a facing a step, twice round. */
+export const ISO_TWIRL_STEPS = 8;
+
+/** 23 › Creatures › The twirl: the ticks after its twirl's tick within which a dwarf that comes to rest still twirls. */
+export const ISO_TWIRL_WINDOW_TICKS = 10;
 
 /** The share of a dwarf's, a hostile's or a tame animal's picture that things in front of it must hide before its silhouette is drawn over them. */
 export const ISO_SILHOUETTE_MIN_HIDDEN = 0.25;

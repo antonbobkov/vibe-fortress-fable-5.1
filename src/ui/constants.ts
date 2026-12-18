@@ -52,6 +52,15 @@ export const LOG_BURIED_NAMES = 3;
  * with the days in a row it has come. Each key names the placeholders that tell one such condition
  * from another (one animal, one place, one kind of container); a key with none is the fortress's own.
  */
+/** 08 § Player-facing behavior: a pasture whose grass lasts fewer days than this at its grazers is told of (an alert, its panel line in the alert colour). */
+export const PASTURE_BARE_WARN_DAYS = 7;
+
+/** 08 § Player-facing behavior: the days before winter that the winter-feeding note comes, for a herd on surface pastures. */
+export const HERD_WINTER_NOTE_DAYS = 20;
+
+/** 13 § Rot, the alert before food rots: with a surplus (a season's eating left after the rot) it is a note, at most once in this many days. */
+export const ROT_SURPLUS_NOTE_DAYS = 7;
+
 export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'announce.rot_soon': [],
   'announce.workshop_no_container': ['container'],
@@ -60,6 +69,11 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.miasma_from': ['place'],
   'announce.animal_starving': ['animal'],
   'announce.animal_starving.pasture': ['animal', 'pasture'],
+  'announce.animal_starving.spare': ['animal'],
+  'announce.animal_starving.pasture_spare': ['animal', 'pasture'],
+  'announce.pasture_bare': ['pasture'],
+  'announce.fishing_no_path': ['zone'],
+  'announce.pasture_bare.spare': ['pasture'],
   'announce.unburied': [],
   'announce.unburied.few': [],
   'announce.unburied.free': [],
@@ -141,6 +155,9 @@ export const HINT_CHECK_HOURS = 1;
 
 /** `hint_quality` shows at the first item made of this quality tier or better (2, fine). */
 export const QUALITY_HINT_TIER = 2;
+
+/** `hint_thane`: the living dwarves at two season changes in a row with no Thane, at which the hint shows. */
+export const THANE_HINT_DWARVES = 20;
 
 /** `hint_alert` shows again for a raid at a Calm fortress, but not within this many days of its last showing. */
 export const HINT_ALERT_REPEAT_DAYS = 28;
