@@ -35,3 +35,10 @@ The autumn whim was "something superior, of anyone's make by the end of the seas
 ## Decision
 
 2026-12-17, by the orchestrator: say it. With no Thane for a season after the fortress could have one, a calm note names how to appoint one. A tier whim names what meets it (for example "a hearth hall of N tiles with a smoothed floor"). A whim already met when drawn is drawn again.
+
+## Progress
+
+- `hint_thane`: at a `SeasonChanged`, a fortress of `THANE_HINT_DWARVES` (20) living dwarves with no living Thane is marked; if the next season change finds the same, the calm hint shows once: "Nobody is Thane. A Thane wishes for something each season, and a wish met cheers the whole fortress. Units [u], then [t] on a dwarf, to give a title." A Thane named, or fewer dwarves, clears the mark (24 § Hints, 10 § Titles).
+- A `tier` whim not met names what raises the hall, from the hall's own settings: "… Modest now, Royal wished for, not yet. Hearth hall #1: Grand at 400: 244 to go; Raises it: smooth 100 tiles (+300). Zones [z]." With no hearth hall zoned: "Zone a hearth hall round the hearth to raise it: Zones [z]." The Thane line may wrap to six rows.
+- The draw skips a row already met at the draw (10 § The Thane's whim): a sim change, for fortresses with a Thane only.
+- Tests: `test/unit/ui/t1353-thane-unprompted.test.ts` (the hint once, a season on; a Thane clears it; under 20 no hint; the tier line; `whim_superior` never drawn with four superior statues in stock, which fails without the fix).

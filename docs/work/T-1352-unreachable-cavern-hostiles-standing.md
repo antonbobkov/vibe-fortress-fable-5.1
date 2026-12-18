@@ -31,3 +31,9 @@ My pick is 1: the cavern line already names them, and the red count then means w
 ## Decision
 
 2026-12-17, by the orchestrator: hostiles with no path to the fortress do not count in the red alert badge or the Active line. They show dim on the Threats panel as "10 cave crawlers (no way in)", and turn red again the moment a path opens (a dig into their cavern).
+
+## Progress
+
+- A hostile in view that walks to nothing of the fortress (18's walker labels, as the Caverns line reads them) and is in no raid party is not counted: no `!n`, not in Active. The Threats panel shows them dim under Active: "10 cave crawlers (no way in)", a click goes to the first. They count again as soon as a way opens. With no dwarf standing anywhere, every hostile counts (fortress-screen.md, panels.md § Threats).
+- Tests: `test/unit/ui/t1352-no-way-in.test.ts` (a sealed pocket: not counted, dim line; a stair dug down: counted). `t958-gui-status-log`'s hostile on another level now has a stair down to it.
+- Screenshots: `out/t-late-fixes-shots/t1352-threats-before-graphics.png`, `t1352-threats-after-graphics.png`, `t1352-threats-after-glyphs.png` (day-728 save: "Active: none", "10 cave crawlers (no way in)", no `!10`).

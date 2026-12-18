@@ -114,6 +114,8 @@ export interface HintFacts {
   studyList?: boolean;
   /** 12 § Studies: the fortress's first `StudyCompleted` (shown on its event). */
   studyDone?: boolean;
+  /** `hint_thane`: a second season change in a row with no Thane in a fortress of `THANE_HINT_DWARVES` (on the event only). */
+  thaneVacant?: boolean;
   /** 12 § Studies: the fortress's first `WorkshopBrought` (shown on its event). */
   workshopBrought?: boolean;
   /** 12 § Studies: a corpse that could be butchered lies on the map and the butcher's shop is not known. */
@@ -185,6 +187,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_walk_food': return f.walkFood === true;
     case 'hint_study': return f.studyList === true;
     case 'hint_study_done': return f.studyDone === true;
+    case 'hint_thane': return f.thaneVacant === true;
     case 'hint_brought': return f.workshopBrought === true;
     case 'hint_butcher_unknown': return f.butcherUnknown === true;
     default: return false;

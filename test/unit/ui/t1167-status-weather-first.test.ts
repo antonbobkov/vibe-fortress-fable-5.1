@@ -16,7 +16,7 @@ function readers(weather = 'overcast'): ReaderSet {
     '06': { state: () => weather, isDaylight: () => true, surfaceTempC: () => 18 },
     '10': { population: () => 79, list: () => [] },
     '15': { hallSpiritTier: () => 1 },
-    '18': { isHostile: () => true, isSpotted: () => true, isStealthed: () => false },
+    '18': { isHostile: () => true, isSpotted: () => true, isStealthed: () => false, partyOf: () => ({ id: 1 }) },
     '20': { activeCaravan: () => ({ state: 'at_depot' }) },
   };
   return {
