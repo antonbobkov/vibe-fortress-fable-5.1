@@ -279,6 +279,13 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Goats beside the feast | Goats starve on a bare pasture beside 500 rotting food, three regrown pastures empty next door | Animals (T-1335, T-1336) | Fix with T-1335/T-1336 |
 | Miasma from plenty | "Miasma spreads" from the food stockpile nine times a day in a fortress with too much food | Alerts (T-1341) | Fix with T-1341 |
 | The twirl | Sheltering dwarves turn on the spot (2026-12-14 shelter clip); the owner: "very cute… Maybe it's a dance" | Idle animation (T-1343) | Keep (owner, 2026-12-17) |
+| We drove them off | Play-test 25: 52 happy dwarves, "We drove them off." after an ambush that killed 13 | Mood, raids | Keep |
+| Vera Runeshield | A Legendary jeweller makes a masterwork every day for four years | Skills | Keep (fold the lines: T-1351) |
+| A grander hall, no stone | The Thane wishes for a grander hearth hall in a fortress with no stone | Titles | Keep |
+| The picklock runs | "A soldier hears someone at the lock … the picklock runs." | Thieves | Keep |
+| Ten bundles of straw | Raiders escape with ten bundles of cavewheat straw | Raids | Keep |
+| 312 of 1 | The Thane's wish for "something superior" was met the moment it was made | Titles (T-1353) | Fix with T-1353 |
+| The crawlers that never came | Ten unreachable cave crawlers stood as a red "!10" for four years | Threats (T-1352) | Fix with T-1352 |
 
 ## Declined
 
