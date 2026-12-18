@@ -12,6 +12,7 @@ import { TileKind } from '@core/map3d';
 import { LOG_ROWS } from '@render/constants';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { FrameDriver, InProcessHost, type SimulationHost, type Speed } from '@app/sim-host';
+import { LoadShedding } from '@app/load-shedding';
 import { Game, testHook } from '@app/game';
 import { BuildingsSystem } from '@systems/buildings';
 import { MockCanvas, mockCanvasFactory } from './render/canvas-mock';
@@ -173,6 +174,9 @@ describe('T-M0-13 sim host: the frame loop', () => {
     const step = host.step.bind(host);
     host.step = (n: number) => { step(n); clock += 12 * n; };
     host.setSpeed(4);
+    // The host's load shedding hears the rate as the game's does: the status bar then says "4x slow".
+    const shedding = new LoadShedding(() => undefined);
+    (host as { observeTickRate?: (now: number, actual: number, requested: number) => void }).observeTickRate = (now, actual, requested) => shedding.observe(now, actual, requested);
     const driver = new FrameDriver({ host, render: () => undefined, clock: () => clock });
     driver.reset(0);
     let frameAt = 0;
@@ -189,6 +193,12 @@ describe('T-M0-13 sim host: the frame loop', () => {
     // About 50 ticks a second, not 80; the frames 17 to 20 ms, not 100.
     expect(host.ticks).toBeLessThan(30 * 1.1);
     expect(frameAt / 30).toBeLessThan(21);
+    for (let k = 0; k < 300; k += 1) {
+      frameAt = Math.max(frameAt + 1000 / 60, clock + 5);
+      clock = frameAt;
+      driver.onFrame(frameAt, false);
+    }
+    expect(shedding.active).toBe(true);
     // Ticks of 4 ms keep 4x: two ticks fit a frame's budget, and nothing is owed.
     clock = 0;
     host.step = (n: number) => { step(n); clock += 4 * n; };
