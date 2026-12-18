@@ -112,6 +112,10 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
       severity: 'alert',
       stringKey: 'announce.no_dressing',
     });
+    ctx.register.announcement('NoMedic', {
+      severity: 'alert',
+      stringKey: 'announce.no_medic',
+    });
     ctx.register.announcement('Frostbitten', {
       severity: 'alert',
       stringKey: 'announce.frostbitten',

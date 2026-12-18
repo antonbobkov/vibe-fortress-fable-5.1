@@ -2959,6 +2959,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.care.treating': 'Care: {job} by {name}.',
   'ui.look.care.needs': 'Care: needs {item} ({n} in stock).',
   'ui.look.care.no_dressing': 'Care: bleeding, and no bandage or cloth to bandage it. Buy them from a caravan, or weave cloth at a loom.',
+  'ui.look.care.no_way': 'Care: bleeding, and no medic can reach it to bandage it.',
   'ui.look.care.no_animal_care': 'Care: no one has Animal care enabled ([l] Labors).',
   'ui.look.care.bandage_waiting': 'Care: waiting to be bandaged.',
   'ui.look.care.waiting': 'Care: waiting for a medic.',
@@ -3220,6 +3221,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.infection': '{dwarf} has developed an infection.',
   'announce.frostbitten': '{dwarf} has frostbite. This cold wounds dwarves outdoors: dig a room underground, where they will idle and sleep, and keep the work outside short.',
   'announce.no_dressing': '{dwarf} is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
+  'announce.no_medic': '{dwarf} is bleeding and no one else has Medicine enabled to bandage it: turn it on in [l] Labors.',
   // T-723: the day's line of fortress animals bleeding with nothing to bandage them.
   'announce.no_dressing.animal': '{animal} is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_dressing.animals': '{animals} are bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',

@@ -597,8 +597,8 @@ export class AnnouncementLog {
    * "has starved to death", "has been killed by a boar"; a blow with no killer known "has died of
    * wounds". A cause with no line of its own keeps the plain "has died." (null).
    */
-  private deathKey(cause: unknown, killer: unknown): string | null {
-    return deathLineKey(this.strings, cause, killer);
+  private deathKey(cause: unknown, killer: unknown, untreated?: unknown): string | null {
+    return deathLineKey(this.strings, cause, killer, untreated);
   }
 
   /**
@@ -746,7 +746,8 @@ export class AnnouncementLog {
     }
     const params = this.params(event, readers);
     // 17 § Registrations: a death says how it came, by its cause ("Ketil Ironvein has bled to death.").
-    if (event.type === 'CreatureDied' && key !== 'announce.summon_faded') key = this.deathKey(fields['cause'], params['killer']) ?? key;
+    // T-1364: a dwarf that bled to death unbandaged says why: no dressing, no medic, no way to it.
+    if (event.type === 'CreatureDied' && key !== 'announce.summon_faded') key = this.deathKey(fields['cause'], params['killer'], dwarfDeath ? fields['untreated'] : undefined) ?? key;
     // A fortress dwarf killed by a creature: the death line names the killer and is a combat line too.
     const killTold = dwarfDeath && key === 'announce.died.killed_by' && typeof creatureId === 'number';
     if (killTold) this.killsTold.add(creatureId);
@@ -1817,10 +1818,12 @@ export class AnnouncementLog {
 
 /**
  * 17 § Registrations: the string key of a death's line by its cause (`announce.died.<cause>`); a
- * blow names its killer when one is known. Null for a cause with no line of its own.
+ * blow names its killer when one is known, and a dwarf that bled to death unbandaged why it was not
+ * bandaged (`announce.died.bled_out.<untreated>`, T-1364). Null for a cause with no line of its own.
  */
-export function deathLineKey(strings: Strings, cause: unknown, killer: unknown): string | null {
+export function deathLineKey(strings: Strings, cause: unknown, killer: unknown, untreated?: unknown): string | null {
   if (typeof cause !== 'string') return null;
+  if (cause === 'bled_out' && typeof untreated === 'string' && strings.has(`announce.died.bled_out.${untreated}`)) return `announce.died.bled_out.${untreated}`;
   if (cause === 'killed') return typeof killer === 'string' && killer !== '' ? 'announce.died.killed_by' : 'announce.died.killed';
   const key = `announce.died.${cause}`;
   return strings.has(key) ? key : null;

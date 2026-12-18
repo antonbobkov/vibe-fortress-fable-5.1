@@ -17,6 +17,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import type { TradeReader } from '@systems/trade/reader';
 import type { WorkshopsReader } from '@systems/workshops';
 import { merchantPrice, requiredValue } from '@systems/trade/valuation';
+import { hospitalDressings } from '@systems/health/supplies';
 import { designateDig, designateEngraveTiles, hallBlockSite, onWagonSide, opensToHillside, siteTiles, treesBeyondPlan, type FortressState } from './three_years_fortress';
 import type { TestWorld } from './test-world';
 import { command, isKeptOff } from './script-commands';
@@ -1729,12 +1730,20 @@ export function trade(w: TestWorld, state: FortressState): void {
   // T-926: a good packed in a container (a barrel of ale, a bag of seed) is bought with it, and wished
   // for by what it holds (20 § Party).
   const packed = (id: number): number | undefined => ent.get(id, C.Container)?.contents?.[0];
+  // T-1364: the dressings the hospitals keep (17 § Patients and hospitals: their `cloth` and `bandages`
+  // wants) and the fortress lacks are bought first, as a player reads the trade screen's "the hospital
+  // wants" mark: a wolf pack's bites bled out ten dwarves in seven weeks of `three-years-p4-6` at shift
+  // 50 once the wagon's linen was gone, while the visit before it had spent its goods on logs.
+  let dressingsShort = Math.max(0, hospitalDressings(w.readers.of<BuildingsReader>('14')) -
+    items.countAvailable({ category: 'medical/bandage' }) - items.countAvailable({ category: 'textile/cloth' }));
+  const isDressing = (type: string): boolean => type === 'cloth' || type === 'bandage';
   const priority = (id: number): number => {
     const inner = packed(id);
     if (inner !== undefined) return priority(inner);
     const it = ent.get(id, C.Item);
     const type = types.byIndex(it?.type ?? -1)?.id ?? '';
     if (type === 'anvil' && awaitingAnvil && id === anvil) return 0;
+    if (isDressing(type) && dressingsShort > 0) return 0;
     if (type === 'log' && items.available('log') < 40) return 1;
     if (type === 'bar' || type === 'charcoal_bar') return 2;
     // T-603: steel bars and the steel kit for the squad that trains for the ambushes, and flux for the smelter's own steel.
@@ -1786,9 +1795,11 @@ export function trade(w: TestWorld, state: FortressState): void {
     const seed = ent.get(packed(id) ?? id, C.Item);
     const isSeed = types.byIndex(seed?.type ?? -1)?.id === 'seed';
     const perUnit = packed(id) === undefined ? 1 : seed?.count ?? 0;
-    const wantedUnits = isSeed ? Math.ceil(Math.max(0, SEED_PER_VISIT - seedTaken) / Math.max(1, perUnit)) : it.count;
+    // The hospitals' dressings up to what they lack; a cloth or bandage beyond it is the ordinary wish.
+    const dressing = priority(id) === 0 && isDressing(types.byIndex(it.type)?.id ?? '');
+    const wantedUnits = isSeed ? Math.ceil(Math.max(0, SEED_PER_VISIT - seedTaken) / Math.max(1, perUnit)) : dressing ? dressingsShort : it.count;
     const count = Math.min(it.count, wantedUnits, Math.floor((Math.floor(spending) / (1 + reader.marginPercent(caravan.civ) / 100) - cost) / unitPrice));
-    if (count > 0) { take.push({ itemId: id, count }); cost += unitPrice * count; if (isSeed) seedTaken += count * perUnit; }
+    if (count > 0) { take.push({ itemId: id, count }); cost += unitPrice * count; if (isSeed) seedTaken += count * perUnit; if (dressing) dressingsShort -= count; }
   }
   if (take.length > 0) for (const id of goods) if (free(id) && priority(id) !== 6) take.push({ itemId: id, count: ent.get(id, C.Item)!.count });
   if (!take.length || requiredValue(cost, reader.marginPercent(caravan.civ)) > budget) {

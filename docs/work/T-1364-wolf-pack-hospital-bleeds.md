@@ -16,3 +16,8 @@ It may be fair peril-4 drama, or the hospital may not be stopping the bleeding (
 ## Spec
 
 - `docs/02-systems/17-health-and-medicine.md` § Treatment; `docs/02-systems/08-animals-and-domestication.md` (wild animals) and 18 for the pack's stay.
+
+## Progress
+
+- Before: traced `three-years-p4-6` at shift 50 on the T-1354 trace code (t-late-fixes 63912b855, hash `116f7276f2d8dc14` reproduced), run 50269462340 (`test/perf/wolf_trace.ts` on branch `t-wolves-trace`, not for master). One pack of four wolves came on day 204 and lived till days 229-238, killed one by one by the dwarves it bit; a second pack came on day 244. The pack hunted a dwarf at the gate every third day (08's hunger), as the spec says; the fortress sheltered (T-539) and had no armoured squad. Every bitten dwarf was taken to the hospital and every dwarf had Medicine on; the wagon's five linen ran out on day 212 (no bandage, no thread all along), and from then each serious bite bled out within a day, the `stop_bleeding` job blocked for a missing input. The caravan of day 194 had spent its goods on logs.
+- Fix (WIP): the three-year script buys the hospitals' dressings first; a bled-out dwarf's death line says why it went unbandaged (`CreatureDied.untreated`); `NoMedic` alert; the Care line for a medic who cannot reach.
