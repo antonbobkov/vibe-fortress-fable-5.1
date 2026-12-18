@@ -1,8 +1,8 @@
 /**
  * `Text` (24 § Concepts › Widget): a single-line text field drawn `[ value________ ]`
  * (`Seed  [ coldmere-4471________ ]`, `Fortress name [ Emberhall__________ ]`). A focused field
- * shows the caret as an inverted cell after the text. Editing is by key: printable characters
- * append, `Backspace` deletes. Its cells are a `field` mark (24 § Graphical interface › Marks): in
+ * shows the caret as an inverted cell after the text, or its whole text inverted while selected.
+ * Editing is by key: printable characters append, `Backspace` deletes. Its cells are a `field` mark (24 § Graphical interface › Marks): in
  * graphics mode a sunken trough stands for the brackets and the `_` fill.
  */
 
@@ -12,6 +12,8 @@ import type { Surface } from '../surface';
 export interface TextFieldState {
   value: string;
   focused: boolean;
+  /** The whole text is selected (`Ctrl+A` in a panel filter): drawn inverted in place of the caret. */
+  readonly selected?: boolean;
   readonly maxLength: number;
 }
 
@@ -59,7 +61,9 @@ export function textField(s: Surface, col: number, row: number, width: number, s
     s.put(col + 2 + k, row, s.glyphs.index(ch ?? '_'), ch === undefined ? t.dim : t.value, t.black);
   }
   s.text(col + 2 + width, row, ' ]', t.border);
-  if (state.focused) {
+  if (state.focused && state.selected === true && shown.length > 0) {
+    s.invert({ col: col + 2, row, cols: Math.min(shown.length, width), rows: 1 });
+  } else if (state.focused) {
     const caret = Math.min(shown.length, width - 1);
     s.invert({ col: col + 2 + caret, row, cols: 1, rows: 1 });
   }

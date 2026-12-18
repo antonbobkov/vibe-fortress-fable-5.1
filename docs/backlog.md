@@ -12,9 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
-| T-1331 | [A craft-only quality curve, so a fine craft is worth more than a fine meal](work/T-1331-craft-quality-curve.md) | [src](archive/tasks/T-1314-stone-economy-cannot-grow.md) | — | open |
-| T-1332 | [Stocks: fold the repeated level ("log ▾ log"), and Ctrl+A in the filter field](work/T-1332-stocks-tree-repeated-level.md) | [src](archive/tasks/T-1318-stocks-picker-no-marks.md) | — | open |
-| T-1333 | [One offer of many wooden goods costs the Wildwood's standing for good](work/T-1333-wildwood-wood-offer-uncapped.md) | [src](archive/tasks/T-1313-standing-cannot-grow.md) | — | open |
 | T-1355 | [The herd that lives through its first winter starves in year two](work/T-1355-herd-starves-year-two.md) | [src](archive/tasks/T-1346-herd-winter-outcome.md) | — | open |
 | T-1356 | [Wild fruit never brews: the still says "no plant" beside 334 sunfruit and cactus](work/T-1356-wild-fruit-never-brews.md) | [play-test 26](../reports/audits/2026-12-18-playtest-26.md) | — | open |
 | T-1357 | [Decide: dwarves die of thirst 12 levels above the cavern lake they dug to](work/T-1357-cavern-water-out-of-drink-reach.md) | [play-test 26](../reports/audits/2026-12-18-playtest-26.md) | — | open |

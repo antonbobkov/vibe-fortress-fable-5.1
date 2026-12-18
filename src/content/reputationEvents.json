@@ -11,7 +11,7 @@
   },
   {
     "event": "Wooden item offered to the Wildwood",
-    "delta": "−2 per item",
+    "delta": "−2 per item, at most −6 an offer",
     "civ": "Wildwood"
   },
   {

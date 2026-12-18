@@ -69,7 +69,8 @@ describe('T-738 Stocks shows like stacks as one row', () => {
     expect(shown.filter((id) => id.startsWith('item:'))).toEqual([]);
     const lines = draw(panel, ctx);
     expect(lines.filter((line) => line.includes('barley'))).toHaveLength(1);
-    expect(lines.find((line) => line.includes('barley'))).toMatch(/^ {5}► barley +120 +\d+ ☼$/);
+    // `seed` holds only seed: it is the type's row, so the barley sits one level under it (T-1332).
+    expect(lines.find((line) => line.includes('barley'))).toMatch(/^ {3}► barley +120 +\d+ ☼$/);
     select(panel, ctx, merged[0] as string);
     expect(panel.rotLine(ctx)).toEqual({ text: '18 stacks', alert: false });
     expect(draw(panel, ctx)).toContain(' 18 stacks');

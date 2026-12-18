@@ -65,6 +65,10 @@ export const REP_FORTRESS_KILL = -50;
 export const REP_CARAVAN_LOST = -10;
 export const REP_BANDIT_KILLED = -1;
 export const REP_BANDIT_CAGED = 3;
+/** 20 § The session: each disliked good offered (wood to the Wildwood), once per item per session. */
+export const REP_DISLIKED_GOOD = -2;
+/** 20 § The session: the most disliked goods one offer is charged for, so an offer costs at most −6. */
+export const REP_DISLIKED_OFFER_STACKS = 3;
 
 /** Unit multipliers in `caravan-goods.md`'s three lists. */
 export const CARAVAN_BUNDLE_UNITS: Readonly<Record<string, number>> = {

@@ -24,7 +24,7 @@ import { C } from '@core/components';
 import { RngStream } from '@core/rng';
 import { TileKind, type Map3D } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import { itemValue } from '@systems/items/value';
+import { isCraftCategory, itemValue } from '@systems/items/value';
 import { vaultState, type TerrainSystem } from '@systems/terrain';
 import { generateLocalMap } from '@systems/terrain/generate';
 import { drawTreasure, type VaultContent, type VaultRecord } from '@systems/terrain/generate/vaults';
@@ -40,14 +40,14 @@ const VARIANTS = (process.env['T831_VARIANTS'] ?? 'placement,pick,iron,keg,read3
 const Z = 25;
 const registry = contentRegistry();
 const materials = registry.table<{ id: string; value: number }>('materials');
-const items = registry.table<{ id: string; mult: number; quality: boolean }>('items');
+const items = registry.table<{ id: string; mult: number; quality: boolean; category: string }>('items');
 const WARD = materials.index('wardstone');
 
 /** What a vault's contents are worth, in marks (13 § Value). */
 function worth(contents: readonly VaultContent[]): number {
   return contents.reduce((sum, c) => {
     const row = items.byId(c.type)!;
-    return sum + itemValue(materials.byId(c.material)!.value, row.mult, c.quality, row.quality, c.count);
+    return sum + itemValue(materials.byId(c.material)!.value, row.mult, c.quality, row.quality, c.count, 0, isCraftCategory(row.category));
   }, 0);
 }
 
@@ -145,7 +145,7 @@ function laid(w: TestWorld): { n: number; worth: number } {
     // A blast's stone scattered into the chamber is not the treasure.
     if (row.id === 'raw_stone') continue;
     n += it.count;
-    total += itemValue(materials.byIndex(it.material)!.value, row.mult, it.quality, row.quality, it.count);
+    total += itemValue(materials.byIndex(it.material)!.value, row.mult, it.quality, row.quality, it.count, 0, isCraftCategory(row.category));
   }
   return { n, worth: total };
 }

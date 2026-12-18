@@ -141,7 +141,7 @@ Applied to `value(item)` to get the merchant's valuation when buying from the fo
 | `medical/brightleaf` | 100 | 100 | 130 |
 | `medical/vial`, `medical/draught` | 150 | 100 | 100 |
 | creatures (caged) | 120 (exotic cave beasts 200) | 100 | 150 |
-| any item with material class `wood` | 100 | 100 | 20 (and −2 reputation per item offered); for the Wildwood a wand or staff counts as wooden |
+| any item with material class `wood` | 100 | 100 | 20 (and −2 reputation per item offered, at most −6 an offer); for the Wildwood a wand or staff counts as wooden |
 | `bar` deepsilver, deepsilver items | 300 | 200 | 150 |
 | `furniture/*` | 100 | 110 | 80 (wood: 20) |
 | material `pewter` | 110 | | |
@@ -167,7 +167,7 @@ Never in any list or request: star steel, aged and vintage goods, silk cloth, gi
 |---|---|---|
 | Trade completed | +clamp(1, 5, value / 500), at least +2 over 100 ☼ | trading civ |
 | Gift | +value / 100 rounded up, max +10 per caravan | trading civ |
-| Wooden item offered to the Wildwood | −2 per item | Wildwood |
+| Wooden item offered to the Wildwood | −2 per item, at most −6 an offer | Wildwood |
 | Caravan member killed by the fortress (a fortress creature or a trap) | −50, ban 2 years | that civ |
 | Caravan left without a depot | −2 | that civ |
 | Caravan lost (a merchant killed by the fortress) | −10 | that civ |

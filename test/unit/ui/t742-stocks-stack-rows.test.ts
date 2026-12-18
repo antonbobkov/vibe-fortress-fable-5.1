@@ -51,12 +51,12 @@ describe('T-742 Stocks stack rows keep their facts and name their quality', () =
   it('a single stack five levels down drops its units from its name, never cut; the line under the tree names it with them', () => {
     const { w, ctx, panel, type } = setup('t742-deep');
     const bag = w.spawnItem('plant_food', 'barley', w.index(10, 10, Z), 1);
-    // Two levels down, a stack's name holds its units.
+    // One level down (`seed` holds only seed, so it is the type's row, T-1332), a stack's name holds its units.
     const seed = w.spawnItem('seed', 'barley', w.index(11, 10, Z), 1);
-    for (const id of ['food', 'food/plant', 'food/plant/raw', `type:${type('plant_food')}`, 'seed', `type:${type('seed')}`]) panel.tree.expanded.add(id);
+    for (const id of ['food', 'food/plant', 'food/plant/raw', `type:${type('plant_food')}`, 'seed']) panel.tree.expanded.add(id);
     const lines = draw(panel, ctx);
     expect(lines.find((line) => line.includes('barley') && line.indexOf('barley') > 10)).toMatch(/^ {11}barley +1 +\d+ ☼$/);
-    expect(lines.find((line) => /^ {7}barley x1 /.test(line))).toMatch(/^ {7}barley x1 +1 +\d+ ☼$/);
+    expect(lines.find((line) => /^ {5}barley x1 /.test(line))).toMatch(/^ {5}barley x1 +1 +\d+ ☼$/);
     expect(lines.join('\n')).not.toContain('»');
     select(panel, ctx, `item:${bag}`);
     expect(panel.rotLine(ctx).text).toMatch(/^barley ×1 · /);
