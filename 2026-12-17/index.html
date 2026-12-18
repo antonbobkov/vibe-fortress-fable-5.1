@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 17</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 17 Dec</h1>
+<p class="sub">Speed first. Moving the map and changing level were slow on a real graphics card. The cause is found and fixed, and the worst stalls went from seconds to a few dozen milliseconds. Also today: your four points, trade, a new player's first hour, food and herds, and the twirl.</p>
+
+<h2>New today</h2>
+<ul>
+<li><b>Much faster panning and level changes.</b> The game read a pixel back after drawing, which made the graphics card stop and wait. On a GPU, held-arrow panning went from 1.45 s worst frames to about 60 ms. Five quick level changes went from a 6.5 s frame to under half a second. A new speed test pans and changes levels, so this can't come back unseen.</li>
+<li><b>Your points.</b> No hill ghost over cut hills. Food and drink stockpiles want one barrel per tile. The workshop list has room: the minimap hides while a workshop is open, and locked entries go to the bottom. The arrival wagon is D, the open two-wheeled cart. The fire light stays steady, no flicker.</li>
+<li><b>Trade works early.</b> You can ask to trade before the caravan reaches the depot, and you're warned before it leaves. Standing with a people now grows. Stone crafts are worth twice as much, so year-1 caravans actually trade (137–262 ☼, up from 4).</li>
+<li><b>A new player's first hour.</b> Brewing leaves a season of food for eating. Building a bed doesn't take the cloth kept for wounds. Unarmed soldiers off duty stay at work when a kill order calls. Barrel orders count empty barrels. Start help is rewritten. A zone is drawn with a drag or two clicks.</li>
+<li><b>Food and herds.</b> Pastures say honestly how many animals they feed, and herds get an early winter warning. Farms don't replant what frost will kill, and harvests give back extra seed so a farm can grow. The crop picker shows growth time and yield. A food surplus gives a calm note, not a daily flood of rot alerts.</li>
+<li><b>Play-test 25, the late game.</b> Years 4–7, with 80 dwarves and sieges of 65. Panning is now smooth at every zoom, on the surface and underground. A level change shows its new picture in under 0.6 s. Wealth grew from 119k to 294k.</li>
+<li><b>Defence and looks.</b> Defence: a fallen dwarf is carried out of light fire. Looks: lower ground reads as lower, and doors, brambles, bars and clothes read better. The New World and world map use the whole screen.</li>
+</ul>
+
+<h2>Clips</h2>
+<div class="grid">
+<figure><img src="twirl.png" alt="A resting dwarf twirls on the spot"><figcaption>The twirl you spotted: a resting dwarf now turns on the spot now and then. A little dance, kept on purpose.</figcaption></figure>
+<figure><img src="wagon.png" alt="The arrival cart, option D"><figcaption>The arrival wagon, option D: the open two-wheeled cart.</figcaption></figure>
+<figure><img src="barrels.png" alt="Food stockpile wanting barrels"><figcaption>A food stockpile now wants one barrel per tile.</figcaption></figure>
+<figure><img src="pasture-feeds.png" alt="Pasture panel"><figcaption>A pasture says how many it really feeds.</figcaption></figure>
+<figure><img src="crop-list.png" alt="Crop list with growth facts"><figcaption>The crop picker shows growth time, yield and use.</figcaption></figure>
+<figure><img src="military.png" alt="Military panel with unarmed soldiers held back"><figcaption>An off-duty squad called to a kill: "2 unarmed stay".</figcaption></figure>
+<figure><img src="fire-line.png" alt="A raid's fire line"><figcaption>Gloam archers arrive, and the ground they can shoot is shaded red (play-test 20 fixes).</figcaption></figure>
+<figure><img src="doors.png" alt="Doors before and after"><figcaption>Doors, before and after.</figcaption></figure>
+<figure><img src="brambles.png" alt="Brambles before and after"><figcaption>Brambles no longer read as spiders.</figcaption></figure>
+</div>
+
+<h2>Your points, in progress</h2>
+<ul>
+<li><span class="tag ask">pick</span>Interface size. The big text comes from a saved Interface size of 1.5; set it to Auto to fix it now. For the default, pick A (16 px), B (14 px, recommended), C (12 px) or D (8 px letters in 12 px cells). The options page was sent in the chat.</li>
+<li>Hungry animals on a bare winter pasture will break out to find grass ("The goats broke out…"). Being built.</li>
+</ul>
+
+<h2>Fun and odd</h2>
+<ul>
+<li><span class="tag keep">keep</span>The twirl (your pick): resting dwarves turn on the spot.</li>
+<li><span class="tag keep">keep</span>The Thane wishes for 10 cheese by autumn while 4 dead wait for burial.</li>
+<li><span class="tag keep">keep</span>The dogs bred from 2 to 12 and fought the bandits beside the squad.</li>
+<li><span class="tag keep">keep</span>Sigrun the hunter: "The deer got away…" all year 1, then a bandit got her.</li>
+<li><span class="tag keep">keep</span>"Sigrid carries no ammunition for the hunt", and then a lynx bled to death anyway.</li>
+<li><span class="tag fix">fixed</span>Frost killed the replanted flax and every linen seed with it.</li>
+<li><span class="tag fix">fixed</span>"Miasma spreads" from the food stockpile nine times a day, in a fortress with too much food.</li>
+<li><span class="tag fix">fixing</span>Goats starving on a bare pasture next to three that had grown back.</li>
+<li><span class="tag ask">decide</span>Snow falling at 9–11 °C in rain.</li>
+<li><span class="tag ask">decide</span>Lightning fires several times a summer, each burning out unseen.</li>
+<li><span class="tag keep">keep</span>Raiders escaping with ten bundles of cavewheat straw.</li>
+<li><span class="tag keep">keep</span>A legendary jeweller makes a masterwork every day for four years.</li>
+<li><span class="tag ask">decide</span>One seed per planting job, instead of the whole bag (T-1257).</li>
+</ul>
+
+<h2>Next</h2>
+<ul>
+<li>A big siege at 4× speed: when the game can't keep up, it will slow the game instead of the frame rate. Also from play-test 25: a long Zones list that scrolls, fewer masterwork lines, no red alarm for monsters that can't get in, and a nudge when there is no Thane.</li>
+<li>Trade follow-ups: a cap on the wood offence, finer crafts worth more, and a tidier stocks list.</li>
+<li>Tracing one world seed whose fortress stopped building its hearth hall after one of the past few days' changes.</li>
+</ul>
+</main>
+</body>
+</html>
