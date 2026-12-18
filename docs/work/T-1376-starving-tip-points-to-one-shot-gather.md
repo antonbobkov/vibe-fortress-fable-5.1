@@ -1,0 +1,31 @@
+# T-1376 — Starving dwarves sit idle beside 204 ripe shrubs: the tip points to one-shot gathering, not the Gather zone
+
+**Source:** play-test 27 (`reports/audits/2026-12-19-playtest-27.md`, finding 7) · **Severity:** minor (one step from a lost desert) · **Size:** S · **Needs:** — · **Status:** open
+
+## Why
+
+The desert (seed `deep-8980-1`, Crackmoor at 29,7). In Spring, Year 1, I designated gathering with [d] [g] over the surface on three levels. The dwarves picked the shrubs clean, and the still brewed most of the fruit (see below).
+
+By Summer the shrubs had fruited again, but the designation was spent. From Summer 8 to Summer 25 the log read:
+
+- "Vigga Steeleye is miserable: 'Nothing lifts my spirits. I have nothing to do. I am hungry.'"
+- "6 dwarves are starving: Jofrid, Thyra, Eydis, Bergthor, Vigga, Dagr."
+- The tip, once: "Dwarves are starving, and there is food at hand: 1 cat and 2 dogs to slaughter … 204 ripe shrubs to gather ([d] then [g])."
+
+The Jobs panel showed no gather job at all. I then drew two Gather zones (450 and 56 tiles) with [z] [g]. Within days the food came in, the starving lines stopped, and the fortress ended the year with 11 dwarves and no deaths.
+
+The tip names the one-shot tool. The standing tool, the one that fixes this for good, is never mentioned, and "I have nothing to do" beside 204 ripe shrubs reads like a bug.
+
+## What to do
+
+- In the starving tip, name the Gather zone: "… 204 ripe shrubs to gather: [z] [g] draws a Gather zone that picks them each time they fruit (or [d] [g] once)."
+- Maybe: when a gather designation is used up and its shrubs fruit again, a note once: "The shrubs you gathered in Spring have fruited again: a Gather zone [z] [g] keeps picking them."
+
+## Spec
+
+- `docs/02-systems/09-hunting-gathering-fishing.md` (§ Gathering; Gather zones).
+- `docs/02-systems/10-dwarves.md` and `24-ui-and-input.md` (the starving tip, "food at hand").
+
+## Tests
+
+- A UI test: the starving tip with ripe shrubs and no Gather zone names [z] [g].

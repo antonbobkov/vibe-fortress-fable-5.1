@@ -300,6 +300,13 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Ulf and the snow leopard | A snow leopard killed Ulf, lost a limb and bled to death beside him | Wildlife | Keep |
 | Minus forty-seven | An alpine cold snap of -47 °C | Weather | Keep |
 | Crocodiles in a dry swamp | Two crocodiles came to a swamp with no water | Biomes (T-1361) | Fix with T-1361 |
+| Ten dogs, three goats | Play-test 27: the dogs bred to 10 while the goats stopped at 3 (pasture room) | Animals | Keep |
+| Seven round the hearth | Seven dwarves in a ring round the new hearth, goats grazing round them | Animals, mood | Keep |
+| The deer got away | Hunters chase deer to the map edge | Hunting | Keep |
+| A day off while starving | Starving dwarves take "the day off" | Mood | Keep |
+| Over the causeway | A caravan walks in over a three-tile causeway through the sea | Coast | Keep |
+| Wolf, boar, Bergthor | A wolf killed a boar; Bergthor killed the wolf and was knocked out | Wildlife | Keep |
+| 52 degrees at noon | A desert farm at 52 °C in summer, -14 °C in a winter cold snap | Weather | Keep |
 
 ## Declined
 
