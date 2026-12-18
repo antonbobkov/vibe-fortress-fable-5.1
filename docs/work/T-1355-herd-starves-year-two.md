@@ -40,3 +40,5 @@
 | this change 50266254987 | 4 4 4 4 | 4 4 4 4 | 4 4 4 4 | 0 |
 
 The pasture's grass at season ends with this change: 186, 132, 115, 58 in Y1; 116, 120, 124, 57 in Y2; 120, 131, 125, 57 in Y3 (the room only: 10 by Y1 winter, then 19 to 43). "Will be bare" alert-days fell from 28 a season to 0 to 11. The herd still reads "starving" now and then (1 to 4 lines a season) and lives.
+
+**Sweep.** Paired sweep 50269022258 against master's 50252545570: pass, 0 of 80 timelines moved (the script's fortresses keep no breeding grazers in a pasture). Both fail the invariants of `three-years-p2-4` at shift 100 alike (a craft job holding a dead item, T-NEW craft-job-holds-dead-item).
