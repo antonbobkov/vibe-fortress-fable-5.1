@@ -26,6 +26,7 @@ import type { ReaderSet } from '@core/readers';
 import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
+import { TileFlag } from '@core/map3d';
 import { AnnouncementLog, type Announced } from '@ui/announcements';
 import { Strings } from '@ui/strings';
 import {
@@ -59,6 +60,8 @@ interface SeasonRow {
   herd: number; herdBySpecies: Record<string, number>; born: number; died: number; starvedDeaths: number;
   seeds: Record<string, number>; food: number; population: number;
   alerts: number; notes: number; byKey: Record<string, number>;
+  /** T-1355: the probe pasture at the season's end (grass, grazed soil waiting for grass, snowed grass, neither), its least grass on a day of the season, the herd in it, the wild animals counted in it each day, and 08's room where it has one. */
+  pasture?: { tiles: number; grass: number; bare: number; snowed: number; other: number; minGrass: number; herdIn: number; wildDays: number; room?: unknown };
 }
 
 type DailyLog = AnnouncementLog & {
@@ -109,6 +112,16 @@ describe('T-1336 probe: food and the herd by season', () => {
       const c = ent.get(id, C.Creature);
       return c !== undefined && !c.faction.startsWith('trader:') && animals.def(c.species)?.diet === 'grazer';
     };
+    // T-1355: the pasture's ground by day.
+    const tileSet = new Set(tiles);
+    const plantsR = w.readers.of<{ hasGrass(i: number): boolean; bareSoil(): number[] }>('07');
+    const grassNow = (): number => tiles.filter((t) => plantsR.hasGrass(t)).length;
+    let minGrass = Number.POSITIVE_INFINITY;
+    let wildDays = 0;
+    const inPasture = (id: number): boolean => {
+      const p = ent.get(id, C.Position);
+      return p !== undefined && tileSet.has(w.index(p.x, p.y, p.z));
+    };
     const log = new AnnouncementLog(new Strings(registry), registry) as DailyLog;
     log.register(w.game.world.registrations.announcements);
     const seasons: SeasonRow[] = [];
@@ -133,6 +146,8 @@ describe('T-1336 probe: food and the herd by season', () => {
         const r = w.readers;
         if (e.type === 'DayPassed') {
           const t = r.calendar.tick;
+          minGrass = Math.min(minGrass, grassNow());
+          wildDays += animals.wildList().filter(inPasture).length;
           for (const done of [log.rotAlert(r, t), log.foodOrderAlert(r, t), log.unburiedAlert(r, t), log.hospitalAlert(r, t, true),
             ...(log.herdAlerts?.(r, t) ?? []), ...(log.fishingAlerts?.(r, t) ?? []), log.herdWinterNote?.(r, t) ?? null]) count(done);
           continue;
@@ -168,6 +183,16 @@ describe('T-1336 probe: food and the herd by season', () => {
         } else if (it.rotStage < 2 && items.def(it.type)?.edible === true) food += it.count;
       }
       row.food = food;
+      const bare = new Set(plantsR.bareSoil());
+      let grass = 0; let bareN = 0; let snowed = 0;
+      for (const t of tiles) {
+        if (plantsR.hasGrass(t)) { grass += 1; if (w.map.hasFlag(t, TileFlag.Snow)) snowed += 1; } else if (bare.has(t)) bareN += 1;
+      }
+      const roomOf = (animals as { pastureRoom?: () => unknown }).pastureRoom;
+      row.pasture = { tiles: tiles.length, grass, bare: bareN, snowed, other: tiles.length - grass - bareN, minGrass: Number.isFinite(minGrass) ? minGrass : grass,
+        herdIn: herd.filter(inPasture).length, wildDays, ...(roomOf === undefined ? {} : { room: roomOf.call(animals) }) };
+      minGrass = Number.POSITIVE_INFINITY;
+      wildDays = 0;
       row.population = ent.with(C.Skills).filter((id) => ent.get(id, C.Creature)?.faction === 'fortress').length;
     };
 
@@ -187,6 +212,7 @@ describe('T-1336 probe: food and the herd by season', () => {
     if (seasons.length > closed) close(seasons[closed]!);
     for (const row of seasons) {
       const keys = Object.entries(row.byKey).map(([k, v]) => `${k.replace('announce.', '')} ${v}`).join(', ');
+      if (row.pasture !== undefined) console.log(`[t1355] ${SEED} Y${row.year} ${row.name}: pasture ${JSON.stringify(row.pasture)}`);
       console.log(`[t1336] ${SEED} Y${row.year} ${row.name}: herd ${row.herd} ${JSON.stringify(row.herdBySpecies)} (born ${row.born}, died ${row.died}, starved ${row.starvedDeaths}); food ${row.food}, dwarves ${row.population}; seeds ${JSON.stringify(row.seeds)}; alerts ${row.alerts}, notes ${row.notes}; ${keys}`);
     }
     if (OUT !== undefined) {
