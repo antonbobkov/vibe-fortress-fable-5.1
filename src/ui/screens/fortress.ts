@@ -34,7 +34,7 @@ import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, 
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
-import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, type BatchReach, type DesignatePlan, type TilePoint } from '../panels/designate';
+import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, stairOverAir, type BatchReach, type DesignatePlan, type TilePoint } from '../panels/designate';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingPanel } from '../panels/building';
 import { buildings, confirmThen, type PanelContext, type PlaygroundView } from '../panels/context';
@@ -3091,6 +3091,13 @@ export class FortressScreen implements Screen {
     else if (!this.reachNotice(plan, commands, a, b)) {
       if (plan.skipped.length > 0) this.notice(this.skippedText(plan));
       else if ((plan.reprioritized ?? 0) > 0) this.notice(this.designatedText(plan));
+    }
+    // 24 § Input model: a stair that ends over open air has no way on down, and says so.
+    const overAir = this.tool.kind === 'stairs' && !this.tool.clearing ? stairOverAir(map, commands) : -1;
+    if (overAir >= 0) {
+      const text = this.strings.get('ui.status.stairs_over_air', { z: map.unpack(overAir).z });
+      this.notice(text);
+      this.log.append('note', text, this.host.readers.calendar.tick, overAir);
     }
     this.tool.rememberBox(map, this.tool.name(this.strings), a, b, commands);
     for (const c of commands) this.host.submit(c);

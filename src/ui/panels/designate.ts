@@ -444,6 +444,34 @@ export function rampTopped(map: MapReader, a: TilePoint, b: TilePoint, unreachab
   });
 }
 
+/**
+ * The stairs tool (24 § Input model): the lowest stair of a batch with a way down (down or up/down)
+ * whose tile below is discovered open air that the batch gives no stairs: a stair that ends over
+ * the void, with no way on down (a shaft that broke into a cavern's air). -1 when there is none.
+ */
+export function stairOverAir(map: MapReader, commands: readonly Command[]): TileIndex {
+  const stairs = new Set<TileIndex>();
+  const down: TileIndex[] = [];
+  for (const c of commands) {
+    if (c.type !== 'Designate') continue;
+    const kind = c['kind'];
+    if (kind !== 'stairs_up' && kind !== 'stairs_down' && kind !== 'stairs_updown') continue;
+    for (const t of c['tiles'] as readonly TileIndex[]) {
+      stairs.add(t);
+      if (kind !== 'stairs_up') down.push(t);
+    }
+  }
+  let found = -1;
+  for (const t of down) {
+    const { x, y, z } = map.unpack(t);
+    if (z === 0) continue;
+    const below = map.index(x, y, z - 1);
+    if (stairs.has(below) || (map.flagsAt(below) & TileFlag.Discovered) === 0 || map.kindAt(below) !== TileKind.Open) continue;
+    if (found < 0 || t < found) found = t;
+  }
+  return found;
+}
+
 export interface DesignateContext {
   readonly map: MapReader;
   /** 03's transition precondition for a tile and kind (`precondition()` of `@systems/terrain`). */

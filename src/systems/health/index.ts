@@ -318,7 +318,8 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
       if (b !== undefined && b.parts[1]) {
         const torsoMaxHp = b.parts[1].maxHp;
         const amount = (torsoMaxHp * STARVE_PERCENT) / 100;
-        applyDamage(ctx, id, 'torso', 'wasting', amount, 0, this.wounded, this.lastAttacker, 'starvation');
+        // 17 § Death: a dwarf who wasted for want of drink dies of thirst, not of starvation.
+        applyDamage(ctx, id, 'torso', 'wasting', amount, 0, this.wounded, this.lastAttacker, event['need'] === 'thirst' ? 'thirst' : 'starvation');
       }
       return;
     }

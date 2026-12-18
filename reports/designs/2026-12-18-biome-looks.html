@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T-1361: a desert that looks like sand, a wetland with pools</title>
+<style>
+  :root { --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8; --panel: #fffdf9; --accent: #9a4a1c; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c; --panel: #1f1c16; --accent: #e08a52; color-scheme: dark; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 1960px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 36px 0 8px; border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+  h3 { font-size: 16px; margin: 22px 0 6px; color: var(--accent); }
+  p, li { max-width: 980px; }
+  .muted { color: var(--muted); }
+  .opt { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px; margin: 14px 0; }
+  .shots { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; color: var(--muted); margin: 2px 0 10px; }
+  img { width: 100%; max-width: 1920px; height: auto; display: block; image-rendering: pixelated; border: 1px solid var(--rule); }
+  details summary { cursor: pointer; color: var(--muted); }
+  table { border-collapse: collapse; margin: 8px 0; }
+  td, th { border: 1px solid var(--rule); padding: 3px 8px; text-align: left; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>T-1361: a desert that looks like sand, a wetland with pools</h1>
+<p class="muted">Play-test 26, finding 6. Seed <code>deep-8980-1</code>, a new fortress with the default embark on Crackmoor (desert, 29,7) and Mirereach (wetland, 41,8). Every picture is the game drawing itself at 1920 × 1080 (graphics at map zoom 1 and 2, then glyphs), with the option's rule switched on in the map's generation (mock-up code on branch <code>t1361-mockups</code>). Day 1 of Spring, paused.</p>
+<p>The decision so far: a desert draws as sand, and a wetland gets marsh pools and wet ground. These are the ways to do each. My picks are <b>desert B</b> and <b>wetland C</b>.</p>
+
+<h2>Desert (Crackmoor)</h2>
+<p>Now every surface floor carries the <code>grass</code> flag, so the desert draws as olive grass and the minimap is green. The biome has no grass tints and no flowers, and its soil is sand 90, silt 10.</p>
+
+<div class="opt"><h3>Now</h3>
+<p>8,077 of 9,216 surface tiles are grass.</p>
+<div class="shots">
+<figure><img src="2026-12-18-biome-looks/desert-now-graphics-z1.webp" alt=""><figcaption>Now, graphics, zoom 1</figcaption></figure>
+<details><summary>zoom 2 and glyphs</summary>
+<figure><img src="2026-12-18-biome-looks/desert-now-graphics-z2.webp" alt=""><figcaption>Now, graphics, zoom 2</figcaption></figure>
+<figure><img src="2026-12-18-biome-looks/desert-now-glyphs.webp" alt=""><figcaption>Now, glyphs</figcaption></figure>
+</details></div></div>
+
+<div class="opt"><h3>A. No grass where the biome has no grass tints</h3>
+<p>Stage 9 lays no <code>grass</code> in a biome whose surface row has no grass tints (the desert, and the bare alpine, glacier and ocean, which have no soil to grass anyway). One rule, generation only.</p>
+<p><b>Pro:</b> the smallest change. <b>Con:</b> the ground is a quilt: the one tile in ten of silt draws grey, and the renderer draws one bare tile in four darker, so the sand is a checkerboard of three tones, worst at zoom 2.</p>
+<div class="shots">
+<figure><img src="2026-12-18-biome-looks/desert-A-graphics-z1.webp" alt=""><figcaption>A, graphics, zoom 1</figcaption></figure>
+<details><summary>zoom 2 and glyphs</summary>
+<figure><img src="2026-12-18-biome-looks/desert-A-graphics-z2.webp" alt=""><figcaption>A, graphics, zoom 2</figcaption></figure>
+<figure><img src="2026-12-18-biome-looks/desert-A-glyphs.webp" alt=""><figcaption>A, glyphs</figcaption></figure>
+</details></div></div>
+
+<div class="opt"><h3>B. A, with the top floor all sand and the bare sand in one tone (my pick)</h3>
+<p>As A, and the desert's surface floor is sand on every column (its silt lies under the top), and the graphical map draws bare outdoor sand in one tone with no darker tile in four. The glyph map keeps its <code>.</code> <code>·</code> <code>∙</code> variety.</p>
+<p><b>Pro:</b> reads as a sand sea at both zooms; the cacti, sunfruit, pines, boneyards and salt crusts stand out on it. <b>Con:</b> two changes (generation and the renderer's bare sand); a desert's top soil no longer gives silt when dug (it is under the top level). With no grass anywhere (A, B), no new trees seed in the desert: 07's regrowth plants saplings only on grass.</p>
+<div class="shots">
+<figure><img src="2026-12-18-biome-looks/desert-B-graphics-z1.webp" alt=""><figcaption>B, graphics, zoom 1</figcaption></figure>
+<figure><img src="2026-12-18-biome-looks/desert-B-graphics-z2.webp" alt=""><figcaption>B, graphics, zoom 2</figcaption></figure>
+<figure><img src="2026-12-18-biome-looks/desert-B-glyphs.webp" alt=""><figcaption>B, glyphs</figcaption></figure>
+</div></div>
+
+<div class="opt"><h3>C. B, with patches of dry scrub</h3>
+<p>As B, and about one tile in twelve keeps its grass, in patches by a noise field, drawn in the dry grass colour.</p>
+<p><b>Pro:</b> some life, and a little grazing for the camels. <b>Con:</b> the patches read as grassland again at zoom 1, and the camels already graze the cacti.</p>
+<div class="shots">
+<figure><img src="2026-12-18-biome-looks/desert-C-graphics-z1.webp" alt=""><figcaption>C, graphics, zoom 1</figcaption></figure>
+<details><summary>zoom 2 and glyphs</summary>
+<figure><img src="2026-12-18-biome-looks/desert-C-graphics-z2.webp" alt=""><figcaption>C, graphics, zoom 2</figcaption></figure>
+<figure><img src="2026-12-18-biome-looks/desert-C-glyphs.webp" alt=""><figcaption>C, glyphs</figcaption></figure>
+</details></div></div>
+
+<h2>Wetland (Mirereach)</h2>
+<p>Now the wetland has no surface water (its summary says "No water on the surface") and draws as a bright, even willow wood. The pictures are centred on the arrival wagon's tile one level up (z28), where most of the site's ground lies: the wagon itself stands in a valley at z27.</p>
+<p>All three options lay pools the same way: a new stage-2 step for <code>wetland</code>, on its own stream, picks about 10% of the dry surface columns by a patch field (favouring hollows), where every neighbour column stands at least as high, and lowers each one level with water at level 3 (wading depth) on its floor. The existing reed conversion (near water, ×3 in a wetland) then rings them with reeds. Water at hand changes how the biome plays: it is no longer dry, and needs a sweep.</p>
+
+<div class="opt"><h3>Now</h3>
+<p>No surface water; 6,778 of 9,216 surface tiles are grass.</p>
+<div class="shots">
+<figure><img src="2026-12-18-biome-looks/wetland-now-graphics-z1.webp" alt=""><figcaption>Now, graphics, zoom 1</figcaption></figure>
+<details><summary>zoom 2 and glyphs</summary>
+<figure><img src="2026-12-18-biome-looks/wetland-now-graphics-z2.webp" alt=""><figcaption>Now, graphics, zoom 2</figcaption></figure>
+<figure><img src="2026-12-18-biome-looks/wetland-now-glyphs.webp" alt=""><figcaption>Now, glyphs</figcaption></figure>
+</details></div></div>
+
+<div class="opt"><h3>A. Pools only</h3>
+<p>922 tiles of shallow water in small pools, with reeds round them.</p>
+<p><b>Pro:</b> simplest; water at hand. <b>Con:</b> between the pools it is the same bright wood; no "wet ground".</p>
+<div class="shots">
+<figure><img src="2026-12-18-biome-looks/wetland-A-graphics-z1.webp" alt=""><figcaption>A, graphics, zoom 1</figcaption></figure>
+<details><summary>zoom 2 and glyphs</summary>
+<figure><img src="2026-12-18-biome-looks/wetland-A-graphics-z2.webp" alt=""><figcaption>A, graphics, zoom 2</figcaption></figure>
+<figure><img src="2026-12-18-biome-looks/wetland-A-glyphs.webp" alt=""><figcaption>A, glyphs</figcaption></figure>
+</details></div></div>
+
+<div class="opt"><h3>B. Pools and wet grass round them</h3>
+<p>As A, and the soil floors within two tiles of a pool start with <code>mud</code>, which the graphical map draws as wet grass (darker, a pool of rain on one tile in 24).</p>
+<p><b>Pro:</b> darker ground round the water. <b>Con:</b> it does not last as a mark of the biome: the first rain leaves mud on every outdoor soil floor of any map for good (04 § Mud), so after a day of rain every meadow looks like this.</p>
+<div class="shots">
+<figure><img src="2026-12-18-biome-looks/wetland-B-graphics-z1.webp" alt=""><figcaption>B, graphics, zoom 1</figcaption></figure>
+<details><summary>zoom 2 and glyphs</summary>
+<figure><img src="2026-12-18-biome-looks/wetland-B-graphics-z2.webp" alt=""><figcaption>B, graphics, zoom 2</figcaption></figure>
+<figure><img src="2026-12-18-biome-looks/wetland-B-glyphs.webp" alt=""><figcaption>B, glyphs</figcaption></figure>
+</details></div></div>
+
+<div class="opt"><h3>C. Pools in bare mud, wet grass beyond (my pick)</h3>
+<p>As B, and the soil floor right beside a pool (one tile) has no grass: bare mud, drawn as wet earth in ridges with its own puddles.</p>
+<p><b>Pro:</b> reads as a bog at both zooms, and the bare muddy banks stay after rain (grass regrows only where grazing took it). Mud is farmable, so a wetland fortress can farm by the pools. <b>Con:</b> fewer reeds on the bare banks (the reed conversion takes grass or shrub tiles), and a little less grazing.</p>
+<div class="shots">
+<figure><img src="2026-12-18-biome-looks/wetland-C-graphics-z1.webp" alt=""><figcaption>C, graphics, zoom 1</figcaption></figure>
+<figure><img src="2026-12-18-biome-looks/wetland-C-graphics-z2.webp" alt=""><figcaption>C, graphics, zoom 2</figcaption></figure>
+<figure><img src="2026-12-18-biome-looks/wetland-C-glyphs.webp" alt=""><figcaption>C, glyphs</figcaption></figure>
+</div></div>
+
+<h2>Numbers</h2>
+<table>
+<tr><th>Site, option</th><th>surface grass</th><th>surface water</th><th>mud at arrival</th></tr>
+<tr><td>Desert now</td><td>8,077</td><td>0</td><td>0</td></tr>
+<tr><td>Desert A / B</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Desert C</td><td>770</td><td>0</td><td>0</td></tr>
+<tr><td>Wetland now</td><td>6,778</td><td>0</td><td>0</td></tr>
+<tr><td>Wetland A</td><td>5,354</td><td>922</td><td>0</td></tr>
+<tr><td>Wetland B</td><td>5,354</td><td>922</td><td>1,825</td></tr>
+<tr><td>Wetland C</td><td>4,874</td><td>922</td><td>1,825</td></tr>
+</table>
+<p class="muted">Of the 9,216 columns of a 96 × 96 map. The pools move the wagon a few tiles (it now stands at 48,47 instead of 50,45).</p>
+</main>
+</body>
+</html>
