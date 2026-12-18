@@ -2645,7 +2645,7 @@ export class FortressScreen implements Screen {
     if (this.lookAt.kind === 'tile' && this.lookBack.length === 0) return;
     const id = Number(event['id'] ?? 0);
     if (event.type === 'CreatureDied' && this.watched(id)) {
-      this.lookEnds.set(id, { kind: 'died', cause: String(event['cause'] ?? ''), killer: deathKiller(this.strings, this.host.registry, event), tick: this.host.readers.calendar.tick, corpse: 0 });
+      this.lookEnds.set(id, { kind: 'died', cause: String(event['cause'] ?? ''), killer: deathKiller(this.strings, this.host.registry, event), tick: this.host.readers.calendar.tick, corpse: 0, ...(typeof event['untreated'] === 'string' ? { untreated: event['untreated'] } : {}) });
     } else if (event.type === 'CorpseCreated') {
       const end = this.lookEnds.get(Number(event['creatureId'] ?? 0));
       if (end?.kind === 'died') end.corpse = id;

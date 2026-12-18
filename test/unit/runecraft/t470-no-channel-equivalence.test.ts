@@ -80,7 +80,7 @@ function fight(w: TestWorld, fighters: EntityId[], foes: EntityId[], dwarf: Enti
     for (const e of batch) {
       if (!COMBAT_EVENTS.has(e.type)) continue;
       const shown = e.type === 'LimbLost' ? { ...e, name: undefined, species: undefined }
-        : e.type === 'CreatureDied' ? { ...e, killerName: undefined, killerSpecies: undefined, petOf: undefined } : e;
+        : e.type === 'CreatureDied' ? { ...e, killerName: undefined, killerSpecies: undefined, petOf: undefined, untreated: undefined } : e;
       seen.push(`${w.tick} ${JSON.stringify(shown)}`);
     }
   });

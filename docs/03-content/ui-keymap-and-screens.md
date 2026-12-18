@@ -712,6 +712,9 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `ui.starving_hint.shut_in` | "Food is in the stockpiles, but {n\|dwarf cannot\|dwarves cannot} reach it: [u] lists them." |
 | `ui.starving_hint.none` | "Dwarves are starving, and nothing to eat is at hand: dig down to a cavern, or trade with the next caravan." |
 | `announce.died.bled_out` | "{name} has bled to death." |
+| `announce.died.bled_out.no_dressing` | "{name} has bled to death: there was no bandage or cloth to bandage the wound. Buy them [c] or weave cloth at a loom." |
+| `announce.died.bled_out.no_medic` | "{name} has bled to death: no one else had Medicine enabled to bandage the wound ([l] Labors)." |
+| `announce.died.bled_out.no_way` | "{name} has bled to death where no medic could reach." |
 | `announce.died.starvation` | "{name} has starved to death." |
 | `announce.died.thirst` | "{name} has died of thirst." |
 | `announce.died.infection` | "{name} has died of an infection." |

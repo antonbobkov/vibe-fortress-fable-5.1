@@ -14,8 +14,8 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
 | T-1362 | [Decide: an island fortress has no sea; the local map is forest to every edge](work/T-1362-island-embark-has-no-sea.md) | [play-test 26](../reports/audits/2026-12-18-playtest-26.md) | — | open |
 | T-1363 | [The three-year script's chops stand open for months with axes loose or held by dwarves at other work](work/T-1363-script-chops-wait-on-axes.md) | [src](archive/tasks/T-1354-p4-6-shift-50-five-bedrooms.md) | — | open |
-| T-1364 | [A wolf pack hangs about the gate for seven weeks and the bitten bleed out in the hospital](work/T-1364-wolf-pack-hospital-bleeds.md) | [src](archive/tasks/T-1354-p4-6-shift-50-five-bedrooms.md) | — | open |
 | T-1365 | [The world map's start cursor now lands on wetlands](work/T-1365-start-cursor-prefers-wetlands.md) | [src](archive/tasks/T-1361-desert-and-wetland-look-like-grassland.md) | — | open |
 | T-1366 | [A craft job holds an item that no longer lives (three-years-p2-4, shift 100)](work/T-1366-craft-job-holds-dead-item.md) | [src](archive/tasks/T-1355-herd-starves-year-two.md) | — | open |
+| T-1367 | [The played fixture keeps a bandaging for a dwarf long gone, holding the wagon's cloth](work/T-1367-played-fixture-stale-bandaging.md) | [src](archive/tasks/T-1364-wolf-pack-hospital-bleeds.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

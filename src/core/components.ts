@@ -244,6 +244,12 @@ export interface Patient {
    * behavior); a wound that bleeds until bandaged, made after it, raises it again. Absent: none raised.
    */
   noDressingAlerted?: Tick;
+  /**
+   * The tick of the alert that this dwarf bleeds with no other dwarf having the medicine labor (`17`
+   * § Player-facing behavior, T-1364); a wound that bleeds until bandaged, made after it, raises it again.
+   * Absent: none raised.
+   */
+  noMedicAlerted?: Tick;
 }
 
 /** `components.md` § ItemFlag. */

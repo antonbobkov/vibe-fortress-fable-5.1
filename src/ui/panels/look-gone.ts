@@ -23,13 +23,13 @@ import { drawSpanRow, stringSpans, wrapSpans, type LinkSink, type LookTarget, ty
 
 /** What the fortress heard of a thing's end, from the event that ended it (presentation state). */
 export type LookEnd =
-  | { readonly kind: 'died'; readonly cause: string; readonly killer: string; readonly tick: number; corpse: EntityId }
+  | { readonly kind: 'died'; readonly cause: string; readonly killer: string; readonly tick: number; corpse: EntityId; readonly untreated?: string }
   | { readonly kind: 'destroyed'; readonly reason: string }
   | { readonly kind: 'merged'; readonly into: EntityId };
 
 /** How a thing in view is gone (24 § Inspection), or null while the map shows it. */
 export type GoneState =
-  | { readonly kind: 'died'; readonly cause: string; readonly killer: string; readonly tick: number; readonly corpse: EntityId }
+  | { readonly kind: 'died'; readonly cause: string; readonly killer: string; readonly tick: number; readonly corpse: EntityId; readonly untreated?: string }
   | { readonly kind: 'used'; readonly reason: string }
   | { readonly kind: 'hidden' }
   | { readonly kind: 'left' };
@@ -40,7 +40,7 @@ export type GoneState =
  */
 export function creatureGone(readers: ReaderSet, id: EntityId, shown: boolean, end: LookEnd | undefined): GoneState | null {
   if (shown) return null;
-  if (end?.kind === 'died') return { kind: 'died', cause: end.cause, killer: end.killer, tick: end.tick, corpse: end.corpse };
+  if (end?.kind === 'died') return { kind: 'died', cause: end.cause, killer: end.killer, tick: end.tick, corpse: end.corpse, ...(end.untreated !== undefined ? { untreated: end.untreated } : {}) };
   if (readers.entities.alive(id) && readers.entities.has(id, C.Creature)) return { kind: 'hidden' };
   return { kind: 'left' };
 }
@@ -104,10 +104,10 @@ export function footRows(rows: number, extra = 0): number {
   return rows >= 7 + extra ? 3 + extra : 0;
 }
 
-/** A dead creature's cause, as its log line says it: "Roald Deephelm has been killed by a hillfolk bandit." */
-function causeText(strings: Strings, name: string, state: { cause: string; killer: string }): string {
+/** A dead creature's cause, as its log line says it: "Roald Deephelm has been killed by a hillfolk bandit." (a bleeding left untreated says why, T-1364) */
+function causeText(strings: Strings, name: string, state: { cause: string; killer: string; untreated?: string }): string {
   if (state.cause === 'faded') return strings.get('announce.summon_faded', { name });
-  const key = deathLineKey(strings, state.cause, state.killer) ?? 'ui.look.died';
+  const key = deathLineKey(strings, state.cause, state.killer, state.untreated) ?? 'ui.look.died';
   return strings.get(key, { name, killer: state.killer });
 }
 

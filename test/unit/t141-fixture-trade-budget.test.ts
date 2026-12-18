@@ -21,8 +21,8 @@ describe('T-141 old fixture respects the rounded trade margin', () => {
       sessionOpen: () => true, marginPercent: () => 8, depotItems: () => [1], merchantItems: () => [2],
       valuation: (_civ: string, id: number) => id === 1 ? 3.9 : 0, price: () => 12, dislikes: () => false };
     const w = { tick: 243 * TICKS_PER_DAY,
-      readers: { of: (id: string) => id === '20' ? trader : id === '14' ? { depots: () => [10], get: () => undefined }
-        : id === '13' ? { available: () => 0, count: () => 0 } : id === '10' ? { adults: () => [] }
+      readers: { of: (id: string) => id === '20' ? trader : id === '14' ? { depots: () => [10], get: () => undefined, zonesOfType: () => [] }
+        : id === '13' ? { available: () => 0, count: () => 0, countAvailable: () => 0 } : id === '10' ? { adults: () => [] }
         : { byKey: () => undefined, list: () => [], laborPriority: () => 4, laborEnabled: () => true } },
       game: { registry: { table: () => ({ index: (id: string) => id === 'anvil' ? 3 : 0, byIndex: (id: number) => id === 1
         ? { id: 'figurine', category: 'craft/figurine' } : id === 3 ? { id: 'anvil', category: 'tool/anvil' } : { id: 'bar', category: 'bar/metal' } }) },

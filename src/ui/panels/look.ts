@@ -270,6 +270,9 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
     // Its bandaging waits for a dressing the fortress does not have: the one fact that kills by itself.
     const bandaging = readers.of<JobsReader>('11').byKey(`stop_bleeding:${id}`);
     if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'missing_input') return say('ui.look.care.no_dressing', {}, true);
+    // T-1364: its bandaging waits for a medic who cannot get to it (a locked door, a cut-off hall).
+    if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'unreachable' &&
+        readers.of<JobsReader>('11').workersWithLabor('medicine').some((m) => m !== id)) return say('ui.look.care.no_way', {}, true);
   }
   if (has(readers, '14')) {
     const buildings = readers.of<BuildingsReader>('14');

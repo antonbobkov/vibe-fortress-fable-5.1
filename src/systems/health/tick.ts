@@ -52,7 +52,7 @@ export function killCreature(
   id: EntityId,
   cause: string,
   killerId: EntityId = 0,
-  options: { readonly noCorpse?: boolean } = {},
+  options: { readonly noCorpse?: boolean; readonly untreated?: Untreated } = {},
 ): boolean {
   const entities = ctx.world.entities;
   if (!entities.alive(id)) return false;
@@ -99,6 +99,7 @@ export function killCreature(
     ageTicks: creature?.ageTicks,
     wornItems,
     ...(options.noCorpse === true ? { noCorpse: true } : {}),
+    ...(options.untreated !== undefined ? { untreated: options.untreated } : {}),
   });
   return true;
 }
@@ -123,14 +124,58 @@ function findHospitalOrFreeBed(ctx: TickContext, patientId: EntityId): { hospita
 /**
  * 17 § Player-facing behavior: a dwarf bleeding from a wound that bleeds until it is bandaged (not a
  * light one, which clots), while no bandage or cloth is to be had and no medic is bringing one, raises
- * `NoDressing` once; a later such wound raises it again.
+ * `NoDressing` once; a later such wound raises it again. While no other dwarf has the medicine labor,
+ * the same wound raises `NoMedic` once (T-1364), kept in `noMedicAlerted` by the same rule.
  */
 function warnNoDressing(ctx: TickContext, id: EntityId, wounds: readonly Wound[]): void {
   const entities = ctx.world.entities;
   const patient = entities.get(id, C.Patient);
-  if (patient === undefined || !noDressingFor(ctx, id, wounds, patient.noDressingAlerted, 'stop_bleeding')) return;
-  entities.add(id, C.Patient, { ...patient, noDressingAlerted: ctx.tick });
-  ctx.emit({ type: 'NoDressing', id });
+  if (patient === undefined) return;
+  if (noDressingFor(ctx, id, wounds, patient.noDressingAlerted, 'stop_bleeding')) {
+    entities.add(id, C.Patient, { ...patient, noDressingAlerted: ctx.tick });
+    ctx.emit({ type: 'NoDressing', id });
+  }
+  const newest = newestUnclotted(wounds);
+  if (newest < 0 || (patient.noMedicAlerted !== undefined && newest <= patient.noMedicAlerted) || !ctx.readers.has('11')) return;
+  if (ctx.readers.of<JobsReader>('11').workersWithLabor('medicine').some((m) => m !== id)) return;
+  entities.add(id, C.Patient, { ...(entities.get(id, C.Patient) ?? patient), noMedicAlerted: ctx.tick });
+  ctx.emit({ type: 'NoMedic', id });
+}
+
+/** The tick of the newest wound that bleeds until it is bandaged (not a light one, which clots) and bleeds unbandaged; -1 for none. */
+function newestUnclotted(wounds: readonly Wound[]): number {
+  let newest = -1;
+  for (const w of wounds) {
+    if (w.bleed > 0 && !w.bandaged && w.severity !== 'light' && w.createdTick > newest) newest = w.createdTick;
+  }
+  return newest;
+}
+
+/** Why a dwarf that bled to death was not bandaged (17 § Death and corpses, T-1364). */
+export type Untreated = 'no_dressing' | 'no_medic' | 'no_way';
+
+/**
+ * 17 § Death and corpses: why a dwarf bleeding to death from a wound that bleeds until it is bandaged
+ * was not bandaged: its `stop_bleeding` waited for a dressing (or none is to be had and no medic
+ * carries one), no other dwarf has the medicine labor, or no medic could reach it. Undefined when none
+ * of these holds (a medic on the way, a bleeding a medic was too slow for) and for a creature that is
+ * no dwarf.
+ */
+export function untreatedReason(ctx: TickContext, id: EntityId, wounds: readonly Wound[]): Untreated | undefined {
+  if (!ctx.world.entities.has(id, C.Attributes) || newestUnclotted(wounds) < 0 || !ctx.readers.has('11')) return undefined;
+  const jobs = ctx.readers.of<JobsReader>('11');
+  const job = jobs.byKey(`stop_bleeding:${id}`);
+  const live = job !== undefined && job.state !== 'done' && job.state !== 'cancelled';
+  if (live && job.state === 'blocked' && job.blockedReason === 'missing_input') return 'no_dressing';
+  // A job holding its dressing (reserved or brought) has one, whoever is to put it on.
+  const holds = live && job.inputs.some((i) => i.reserved.length > 0 || i.delivered.length > 0);
+  if ((!live || (job.workerId === 0 && !holds)) && ctx.readers.has('13')) {
+    const items = ctx.readers.of<ItemsReader>('13');
+    if (items.countAvailable(DRESSING_BANDAGE) + items.countAvailable(DRESSING_CLOTH) === 0) return 'no_dressing';
+  }
+  if (!jobs.workersWithLabor('medicine').some((m) => m !== id)) return 'no_medic';
+  if (live && job.state === 'blocked' && job.blockedReason === 'unreachable') return 'no_way';
+  return undefined;
 }
 
 /**
@@ -155,10 +200,7 @@ function warnAnimalNoDressing(ctx: TickContext, id: EntityId, wounds: readonly W
  */
 function noDressingFor(ctx: TickContext, id: EntityId, wounds: readonly Wound[], alerted: number | undefined, kind: string): boolean {
   if (!ctx.readers.has('13')) return false;
-  let newest = -1;
-  for (const w of wounds) {
-    if (w.bleed > 0 && !w.bandaged && w.severity !== 'light' && w.createdTick > newest) newest = w.createdTick;
-  }
+  const newest = newestUnclotted(wounds);
   if (newest < 0 || (alerted !== undefined && newest <= alerted)) return false;
   if (ctx.readers.has('11') && (ctx.readers.of<JobsReader>('11').byKey(`${kind}:${id}`)?.workerId ?? 0) !== 0) return false;
   const items = ctx.readers.of<ItemsReader>('13');
@@ -457,7 +499,8 @@ export function tickHealth(
     // Death from blood loss
     const deathBloodThreshold = Math.floor((b.maxBlood * BLOOD_DEATH_PERCENT) / 100);
     if (b.blood < deathBloodThreshold) {
-      killCreature(ctx, id, 'bled_out', lastAttacker.get(id) ?? 0);
+      const untreated = untreatedReason(ctx, id, allWounds);
+      killCreature(ctx, id, 'bled_out', lastAttacker.get(id) ?? 0, untreated === undefined ? {} : { untreated });
       woundedSet.delete(id);
       lastAttacker.delete(id);
       continue;
