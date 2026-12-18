@@ -57,3 +57,12 @@ Once, at the very start of the peril-2 siege (Spring 1, Year 6, hours 1–8), th
 | still, after | 289 | 0 | 26.1 ms | 36 ms | | 60–65 |
 
   The siege runs at about 3× instead of 4× on this machine, and every frame is under 100 ms.
+- On Actions (Measure, suite graphics, the same save at 4×, zooms 1 to 3, surface and underground; before run 50208411766 on base + the measure, after run 50209458249). The runner ticks faster than this machine, so it kept nearly 4× (70–80 ticks/s after, 77–85 before):
+
+| Case | over 100 ms before → after | p95 of p95 before → after | worst before → after | key to frame worst before → after |
+|---|---|---|---|---|
+| pan by key | 17 of 6934 → 1 of 7521 | 65.0 → 45.8 ms | 271 → 197 ms | 1557 → 150 ms |
+| drag | 1 of 782 → 0 of 851 | 64.0 → 43.6 ms | 119 → 68 ms | |
+| one level | 0 → 0 | 66.8 → 53.0 ms | 87 → 66 ms | 93 → 56 ms |
+| rapid levels | 2 of 974 → 0 of 1038 | 69.2 → 56.9 ms | 110 → 96 ms | 150 → 180 ms |
+| still | 4 of 795 → 0 of 860 | 63.0 → 45.9 ms | 126 → 66 ms | |
