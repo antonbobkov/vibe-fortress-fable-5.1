@@ -149,6 +149,23 @@ describe('T-1335 the breeding cap says when the pastures feed no more', () => {
   });
 });
 
+describe('T-1355 a grazed-out pasture says it rests', () => {
+  it('2 grass of 64 ground and two goats: "Resting: … until it has 32 grass"; regrown to 32, no line', () => {
+    const { w, f } = setup('t1355-rest');
+    const meadow = pasture(w, 10, 10, 64, 16);
+    herd(w, 'goat', 2, meadow.id);
+    const bare = (w.game.world.scheduler.byId('07') as unknown as { bareSoil: TileIndex[] }).bareSoil;
+    meadow.tiles.forEach((tile, k) => { if (k >= 2) { w.map.setFlag(tile, TileFlag.Grass, false); bare.push(tile); } });
+    bare.sort((a, b) => a - b);
+    const { s, rows } = zoneRows(f, meadow.id);
+    const at = rows.findIndex((row) => row.startsWith('Resting'));
+    expect(rows.slice(at, at + 2).join(' ')).toBe('Resting: its grazers graze outside until it has 32 grass');
+    expect(fgOfText(s, at, 'Resting')).toBe(hexOf(theme.value));
+    meadow.tiles.slice(2, 32).forEach((tile) => w.map.setFlag(tile, TileFlag.Grass, true));
+    expect(zoneRows(f, meadow.id).rows.join(' ')).not.toContain('Resting');
+  });
+});
+
 describe('T-1336 a pasture soon bare, and the winter note', () => {
   it('Pasture #1 will be bare in 2 days and names Pasture #2, once: the next day folds into the same line', () => {
     const { w, log } = setup('t1336-bare');
