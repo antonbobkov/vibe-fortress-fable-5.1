@@ -147,6 +147,28 @@ const RAISED_JOB_TYPES: ReadonlySet<string> = new Set(['craft', 'build', 'rearm_
 export const DIG_RAISE_AFTER_DAYS = 20;
 
 /**
+ * T-1363: while the logs run short (`logsShort`), the player raises every chop one step, to
+ * ROUTINE - 1, and no further, as T-911 raises the waiting digs. Priority is strict and a job does not
+ * age (11 § Assignment): in `three-years-p4-6` at shift 50 the woodcutter, his woodcutting, carpentry
+ * and hauling labors on, hauled to the stockpiles at the chops' priority, nearer to hand, from day 73
+ * to day 121 with the founder's axe free and no log in stock, and from day 199 to day 283 the two axes
+ * were with him and a cook, at their nearer work, while the others with the labor left the chops to
+ * them: no log for most of both spells, with 150 trees of the plan standing. The raise is the trees'
+ * designation priority (03), so a chop blocked for want of an axe or a worker is raised with the rest.
+ */
+export function raiseChopsWhileShort(w: TestWorld): void {
+  if (!logsShort(w)) return;
+  const jobs = w.readers.of<JobsReader>('11');
+  const tiles: number[] = [];
+  for (const job of jobs.list()) {
+    if (job.state === 'done' || job.state === 'cancelled' || job.target.kind !== 'tile' || jobs.typeOf(job.id) !== 'chop') continue;
+    const priority = w.map.designationPriorityAt(job.target.ref);
+    if (w.map.designationAt(job.target.ref) !== 0 && priority > ROUTINE - 1 && priority < BUSY_PRIORITY) tiles.push(job.target.ref);
+  }
+  if (tiles.length > 0) command(w, { type: 'SetDesignationPriority', tiles, priority: ROUTINE - 1 });
+}
+
+/**
  * T-923: the miners outside the squads for each pick the player keeps for digging; at least
  * PICKS_KEPT, and never more picks than miners. Measured with the halls the fortress grows for its
  * idle hands (`growHalls`, the pacing probe over days 8–224): one pick for three miners instead of six
@@ -379,6 +401,11 @@ export function growWorkHall(w: TestWorld, state: FortressState): void {
 /** Logs kept in stock, and the trees designated at a time to keep them. */
 const TIMBER_RESERVE = 40;
 const TIMBER_BATCH = 8;
+
+/** T-656: the logs run short: fewer in stock than a quarter of TIMBER_RESERVE. */
+export function logsShort(w: TestWorld): boolean {
+  return w.readers.of<ItemsReader>('13').available('log') < TIMBER_RESERVE / 4;
+}
 /** Ore faces opened for the squad's kit: 21 bars less the five in the wagon, with a margin. */
 const SQUAD_ORE_FACES = 20;
 
@@ -583,7 +610,7 @@ export function keepWoodcutter(w: TestWorld, state: FortressState): void {
   const { specialists } = state.economy;
   if (specialists['woodcutter'] !== undefined && !ent.alive(specialists['woodcutter'])) delete specialists['woodcutter'];
   const founder = w.game.arrival?.dwarves[2];
-  const short = w.readers.of<ItemsReader>('13').available('log') < TIMBER_RESERVE / 4;
+  const short = logsShort(w);
   const able = founder !== undefined && ent.alive(founder) && ent.get(founder, C.Brain)?.behavior !== 'patient' &&
     !(state.strong?.trained ?? []).includes(founder) && !short;
   if (specialists['woodcutter'] === undefined && !able && fortressDwarves(w).length >= SPECIALIST_MIN_POPULATION) {
@@ -631,12 +658,20 @@ export function keepWoodcutter(w: TestWorld, state: FortressState): void {
   const items = w.readers.of<ItemsReader>('13');
   const axe = w.game.registry.table('items').index('axe');
   if (items.available('axe') > 0 || items.carriedItems(feller).some((id) => ent.get(id, C.Item)?.type === axe)) return;
+  // T-1363: the axe stands first among the forge's orders, behind its studies only (which the player
+  // keeps first, `keepStudies`), a step ahead of routine work, until the feller has one. Ordered once
+  // at ROUTINE and put first, it was pushed back by the orders put first after it (a study, the
+  // squad's greaves) and waited 51 days in `three-years-p4-6` at shift 50 (days 58 to 109), and an axe
+  // order of the iron goods further down the list stood for it and kept it from being made.
   const recipe = w.game.registry.table('recipes').index('forge_battle_axe');
   const orders = (): readonly WorkOrder[] => ent.get(forge, C.Workshop)?.orders ?? [];
-  if (orders().some((o) => o.recipe === recipe)) return;
-  if (command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_battle_axe', mode: 'once', remaining: 1, materialFilter: 'iron', priority: ROUTINE } }).ok) {
-    command(w, { type: 'ReorderWorkOrder', workshopId: forge, from: orders().length - 1, to: 0 });
+  let at = orders().findIndex((o) => o.recipe === recipe && o.mode === 'once' && o.priority <= ROUTINE - 1);
+  if (at < 0) {
+    if (!command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_battle_axe', mode: 'once', remaining: 1, materialFilter: 'iron', priority: ROUTINE - 1 } }).ok) return;
+    at = orders().length - 1;
   }
+  const first = orders().findIndex((o) => o.recipe >= 0);
+  if (first >= 0 && at > first) command(w, { type: 'ReorderWorkOrder', workshopId: forge, from: at, to: first });
 }
 
 /** F-17h: true while the squad's metal chain still owes the three soldiers their kit. */
@@ -2452,7 +2487,7 @@ export const BARRELS_AHEAD = 4;
  * player has BARRELS_AHEAD barrels made first, and holds the wood furnace while they want the logs
  * (unless the squad's kit is being forged).
  */
-function barrelsForDrink(w: TestWorld, state: FortressState, carpenter: number): void {
+export function barrelsForDrink(w: TestWorld, state: FortressState, carpenter: number): void {
   const ent = w.game.world.entities;
   const items = w.readers.of<ItemsReader>('13');
   const buildings = w.readers.of<BuildingsReader>('14');
@@ -2470,7 +2505,10 @@ function barrelsForDrink(w: TestWorld, state: FortressState, carpenter: number):
   const furnace = state.placedIds['wood_furnace'] ?? 0;
   const ws = ent.get(furnace, C.Workshop);
   if (ws === undefined) return;
-  const hold = ahead >= 0 && !armingSquad(state) && items.available('log') < (orders()[ahead]?.remaining ?? 0) + 1;
+  // T-1363: and while the logs run short at all: the kiln burnt most of the few logs felled in
+  // `three-years-p4-6` at shift 50 (26 charcoal from 41 logs, days 124 to 139) while the carpenter's
+  // beds waited for them, so the player keeps the last logs for the carpenter.
+  const hold = !armingSquad(state) && ((ahead >= 0 && items.available('log') < (orders()[ahead]?.remaining ?? 0) + 1) || logsShort(w));
   if (ws.suspended !== hold) command(w, { type: 'SuspendWorkshop', workshopId: furnace, on: hold });
 }
 
@@ -2950,6 +2988,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   keepMasonAtWork(w, state);
   raiseWaitingWork(w, state);
   raiseWaitingDigs(w);
+  raiseChopsWhileShort(w);
   keepPicks(w, state);
   // Masonry includes hundreds of room-finishing jobs. Keep a separate furnace worker on fuel,
   // iron and alloy rather than asking the builder to smelt after every nearby smoothing job.

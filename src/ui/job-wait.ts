@@ -10,7 +10,8 @@
  * the tool leaves the job to one who carries it). So it does when every one of the rest without the
  * tool leaves the job to its holders (11's `jobs.leavesForTool`) and no holder is free to take it,
  * whatever the holders are doing (at a job, asleep, eating). Of the rest, priority is strict and a job does not age, so a job waits while more
- * urgent jobs are open to them, or while every one of them is at another job. A free dwarf who has
+ * urgent jobs are open to them, while jobs of its own priority lie nearer them (11 takes the nearest
+ * first), or while every one of them is at another job. A free dwarf who has
  * not taken it is out of reach of it, at a need, or kept from it by something the panel does not see.
  *
  * Presentation only: every function reads, none writes.
@@ -24,12 +25,13 @@ import type { DwarvesReader } from '@systems/dwarves';
 import type { HealthReader } from '@systems/health';
 import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
+import { estDistance } from '@systems/jobs/assign';
 import { JOB_THREAT_FLIGHTS } from './constants';
 import { jobBlockText, jobThreatText, threatAtText, type MessageEnv } from './messages';
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
-export type JobWaitReason = 'no_labor' | 'on_duty' | 'hurt' | 'sheltering' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'not_taken';
+export type JobWaitReason = 'no_labor' | 'on_duty' | 'hurt' | 'sheltering' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'not_taken';
 
 export interface JobWait {
   readonly reason: JobWaitReason;
@@ -167,6 +169,8 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
     const count = s.get(ahead === 1 ? 'ui.job_wait.jobs.one' : 'ui.job_wait.jobs.many', { n: ahead });
     return { reason: 'ahead', text: s.get('ui.job_wait.ahead', { jobs: count, whom }) };
   }
+  const near = nearer(env, job, mine, effective, available);
+  if (near > 0) return { reason: 'nearer', text: s.get(near === 1 ? 'ui.job_wait.nearer.one' : 'ui.job_wait.nearer.many', { n: near, whom }) };
   const free = available.filter((id) => jobs.forWorker(id) === undefined);
   if (free.length === 0) return say('busy');
   const tile = jobTile(env, job);
@@ -185,6 +189,39 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   }
   const idle = free.length === 1 ? 'one' : 'many';
   return { reason: 'not_taken', text: s.get(`ui.job_wait.not_taken.${idle}`, { name: name(free[0] as EntityId), n: free.length, labor }) };
+}
+
+/**
+ * 11 § Assignment sorts the jobs of one priority by distance, so a job waits while jobs of its own
+ * effective priority lie nearer the dwarves who could take it: the open jobs of that priority, open
+ * to one of them by labor (or for one of them), whose tile is nearer that dwarf than this job's is,
+ * by the assignment's own estimate (`estDistance`). A dwarf with no tile counts no job nearer.
+ */
+function nearer(env: MessageEnv, job: Job, mine: number, effective: (j: Pick<Job, 'priority' | 'type' | 'data'>) => number, available: readonly EntityId[]): number {
+  const jobs = env.readers.of<JobsReader>('11');
+  const map = env.readers.map;
+  const at = (tile: TileIndex): { x: number; y: number; z: number } => ({ x: tile % map.w, y: Math.floor(tile / map.w) % map.h, z: Math.floor(tile / (map.w * map.h)) });
+  const here = jobTile(env, job);
+  if (here < 0) return 0;
+  const origins: { id: EntityId; pos: { x: number; y: number; z: number }; far: number }[] = [];
+  for (const id of available) {
+    const pos = env.readers.entities.get(id, C.Position);
+    if (pos === undefined) continue;
+    origins.push({ id, pos, far: estDistance(pos, at(here)) });
+  }
+  if (origins.length === 0) return 0;
+  let count = 0;
+  for (const other of jobs.list('open')) {
+    if (other.id === job.id || effective(other) !== mine) continue;
+    const l = jobLabor(env, other);
+    if (l === '') continue;
+    const only = typeof other.data['assignedWorker'] === 'number' ? other.data['assignedWorker'] : 0;
+    const tile = jobTile(env, other);
+    if (tile < 0) continue;
+    const there = at(tile);
+    if (origins.some((o) => (only === 0 || only === o.id) && jobs.laborEnabled(o.id, l) && estDistance(o.pos, there) < o.far)) count += 1;
+  }
+  return count;
 }
 
 /** The item category of a job's tool, as 11 searches for it; absent for no tool or one the panel does not name. */

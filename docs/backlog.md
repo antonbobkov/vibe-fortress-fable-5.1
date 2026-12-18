@@ -13,7 +13,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-1257 | [Decide: a planting job takes one seed, not the whole stack](work/T-1257-plant-job-one-seed.md) | [src](archive/tasks/T-1252-plot-scan-counts-reserved-seeds-twice.md) | — | open |
 | T-1362 | [Decide: an island fortress has no sea; the local map is forest to every edge](work/T-1362-island-embark-has-no-sea.md) | [play-test 26](../reports/audits/2026-12-18-playtest-26.md) | — | open |
-| T-1363 | [The three-year script's chops stand open for months with axes loose or held by dwarves at other work](work/T-1363-script-chops-wait-on-axes.md) | [src](archive/tasks/T-1354-p4-6-shift-50-five-bedrooms.md) | — | open |
 | T-1365 | [The world map's start cursor now lands on wetlands](work/T-1365-start-cursor-prefers-wetlands.md) | [src](archive/tasks/T-1361-desert-and-wetland-look-like-grassland.md) | — | open |
 | T-1366 | [A craft job holds an item that no longer lives (three-years-p2-4, shift 100)](work/T-1366-craft-job-holds-dead-item.md) | [src](archive/tasks/T-1355-herd-starves-year-two.md) | — | open |
 | T-1367 | [The played fixture keeps a bandaging for a dwarf long gone, holding the wagon's cloth](work/T-1367-played-fixture-stale-bandaging.md) | [src](archive/tasks/T-1364-wolf-pack-hospital-bleeds.md) | — | open |
