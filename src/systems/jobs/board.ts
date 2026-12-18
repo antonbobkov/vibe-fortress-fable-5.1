@@ -1646,6 +1646,29 @@ export class JobBoard implements JobsApi, JobSink {
     return true;
   }
 
+  /**
+   * `jobs.itemTaken(itemId)` (§ Job steps): a creature not of the fortress carried the item off (18's
+   * thief or raider took it as loot). A job that lists it as an input lets it go at once, as on
+   * `ItemDestroyed`, and its reservation is released: the job fetches another and never works an
+   * input in a thief's hands, nor holds the id until the thief leaves the map with it.
+   */
+  itemTaken(itemId: EntityId): void {
+    let held = false;
+    for (const id of this.ids) {
+      const job = this.jobs.get(id);
+      if (job === undefined) continue;
+      for (const input of job.inputs) {
+        if (!input.reserved.includes(itemId) && !input.delivered.includes(itemId)) continue;
+        input.reserved = input.reserved.filter((it) => it !== itemId);
+        input.delivered = input.delivered.filter((it) => it !== itemId);
+        job.data['inputsInvalidated'] = true;
+        held = true;
+        if (this.items.reservedFor?.(itemId) === job.id) this.releaseItem(itemId, job.id);
+      }
+    }
+    if (held) this.trigger('missing_input');
+  }
+
   /** Called before worker removal; the later death event repeats this idempotently. */
   workerDied(workerId: EntityId, deathTile = this.workerTile(workerId)): void {
     const worker = this.world.entities.get(workerId, C.Worker);

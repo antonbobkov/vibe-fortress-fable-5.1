@@ -119,6 +119,8 @@ export interface JobsApi {
   interrupt(workerId: EntityId, keepProgress: boolean): void;
   /** Before removing a dead worker, return its job and drop held, unworn items. */
   workerDied?(workerId: EntityId, deathTile?: TileIndex): void;
+  /** A creature not of the fortress carried the item off (18's loot): every job lets it go as an input and its reservation is released. */
+  itemTaken?(itemId: EntityId): void;
   /** `SetBuildingPriority` and friends: a job's priority (11's sink). */
   setPriority?(jobId: number, priority: number): void;
   /** A dwarf's labor, as `SetLabor` sets it (25 turns `attunement` on for an apprentice); false when refused. */
