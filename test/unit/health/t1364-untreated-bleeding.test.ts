@@ -14,9 +14,10 @@ import { TileKind } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import { AnnouncementLog } from '@ui/announcements';
 import { careLine } from '@ui/panels/look';
+import { creatureGone, drawGoneView } from '@ui/panels/look-gone';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
-import { strings } from '../ui/ui-fixture';
+import { strings, surface } from '../ui/ui-fixture';
 
 const NEEDS = ['hunger', 'thirst', 'rest', 'social', 'comfort', 'purpose', 'joy'] as const;
 
@@ -61,6 +62,12 @@ describe('T-1364 a dwarf that bleeds to death unbandaged says why', () => {
     expect(a.death()?.['cause']).toBe('bled_out');
     expect(a.death()?.['untreated']).toBe('no_dressing');
     expect(a.line('CreatureDied')).toBe(`${a.name} has bled to death: there was no bandage or cloth to bandage the wound. Buy them [c] or weave cloth at a loom.`);
+    // The gone view of the dead dwarf says the same reason as its log line.
+    const d = a.death()!;
+    const gone = creatureGone(a.w.readers, a.hurt, false, { kind: 'died', cause: 'bled_out', killer: '', tick: a.w.tick, corpse: 0, untreated: String(d['untreated']) });
+    const s = surface(60, 20);
+    drawGoneView(s, { col: 0, row: 0, cols: 60, rows: 20 }, a.w.readers, a.w.game.registry, strings, gone!, { name: a.name, sub: '', holder: 0, last: null }, { add: () => undefined } as never);
+    expect(s.lines().map((l) => l.trim()).join(' ').replace(/\s+/g, ' ')).toContain('there was no bandage or cloth');
   });
 
   it('no one else with Medicine: `NoMedic` once at the cut, and the death carries `no_medic`', () => {
