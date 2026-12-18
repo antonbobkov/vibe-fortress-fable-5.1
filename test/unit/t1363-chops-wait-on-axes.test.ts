@@ -88,12 +88,23 @@ describe('T-1363 the three-year script keeps its chops worked while the logs run
     keepWoodcutter(w, state);
     expect(orders()[0]?.recipe).toBe(axe);
     expect(orders().filter((o) => o.recipe === axe && o.priority === ROUTINE - 1).length).toBe(1);
+    // A study stands first (the player keeps it there, `keepStudies`): the axe goes right behind it.
+    w.studies();
+    const study = w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: forge, order: { studyId: 'forge_blades', priority: ROUTINE } });
+    expect(study).toEqual({ ok: true });
+    {
+      expect(w.game.world.applyCommand({ type: 'ReorderWorkOrder', workshopId: forge, from: orders().length - 1, to: 0 }).ok).toBe(true);
+      keepWoodcutter(w, state);
+      expect(orders()[0]?.recipe).toBeLessThan(0);
+      expect(orders()[1]?.recipe).toBe(axe);
+    }
     // A free axe: nothing more is ordered or moved.
     w.spawnItem('axe', 'iron', w.index(13, 13, z));
     w.step(1);
-    expect(w.game.world.applyCommand({ type: 'ReorderWorkOrder', workshopId: forge, from: 0, to: orders().length - 1 }).ok).toBe(true);
+    const at = orders().findIndex((o) => o.recipe === axe);
+    expect(w.game.world.applyCommand({ type: 'ReorderWorkOrder', workshopId: forge, from: at, to: orders().length - 1 }).ok).toBe(true);
     keepWoodcutter(w, state);
-    expect(orders()[0]?.recipe).not.toBe(axe);
+    expect(orders()[orders().length - 1]?.recipe).toBe(axe);
   });
 
   it('holds the wood furnace while the logs run short, and lets it burn again with ten', () => {

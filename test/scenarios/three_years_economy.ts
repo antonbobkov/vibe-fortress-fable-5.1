@@ -657,10 +657,11 @@ export function keepWoodcutter(w: TestWorld, state: FortressState): void {
   const items = w.readers.of<ItemsReader>('13');
   const axe = w.game.registry.table('items').index('axe');
   if (items.available('axe') > 0 || items.carriedItems(feller).some((id) => ent.get(id, C.Item)?.type === axe)) return;
-  // T-1363: the axe stands first at the forge, a step ahead of routine work, until the feller has one.
-  // Ordered once at ROUTINE and put first, it was pushed back by the orders put first after it (a
-  // study, the squad's greaves) and waited 51 days in `three-years-p4-6` at shift 50 (days 58 to 109),
-  // and an axe order of the iron goods further down the list stood for it and kept it from being made.
+  // T-1363: the axe stands first among the forge's orders, behind its studies only (which the player
+  // keeps first, `keepStudies`), a step ahead of routine work, until the feller has one. Ordered once
+  // at ROUTINE and put first, it was pushed back by the orders put first after it (a study, the
+  // squad's greaves) and waited 51 days in `three-years-p4-6` at shift 50 (days 58 to 109), and an axe
+  // order of the iron goods further down the list stood for it and kept it from being made.
   const recipe = w.game.registry.table('recipes').index('forge_battle_axe');
   const orders = (): readonly WorkOrder[] => ent.get(forge, C.Workshop)?.orders ?? [];
   let at = orders().findIndex((o) => o.recipe === recipe && o.mode === 'once' && o.priority <= ROUTINE - 1);
@@ -668,7 +669,8 @@ export function keepWoodcutter(w: TestWorld, state: FortressState): void {
     if (!command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_battle_axe', mode: 'once', remaining: 1, materialFilter: 'iron', priority: ROUTINE - 1 } }).ok) return;
     at = orders().length - 1;
   }
-  if (at > 0) command(w, { type: 'ReorderWorkOrder', workshopId: forge, from: at, to: 0 });
+  const first = orders().findIndex((o) => o.recipe >= 0);
+  if (first >= 0 && at > first) command(w, { type: 'ReorderWorkOrder', workshopId: forge, from: at, to: first });
 }
 
 /** F-17h: true while the squad's metal chain still owes the three soldiers their kit. */
