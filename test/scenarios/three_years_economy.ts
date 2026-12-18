@@ -52,6 +52,8 @@ export interface EconomyState {
   brewer?: number;
   /** T-570: the workshops' and buildings' jobs found open at the daily look, by job id: the tick first found so (or last raised). */
   waiting?: Map<number, number>;
+  /** T-1347: the labors a workshop's open job waits on with nobody off duty to hold them, by labor: the tick first found so. */
+  handsShort?: Map<string, number>;
   /** Cave plots dug for bought cave seed, and whether each is zoned yet. */
   readonly cavePlans: { tiles: number[]; zoneId: number }[];
   /** The larder beside the pantry: its tiles, and its stockpile once dug. */
@@ -2068,6 +2070,54 @@ export function keepAHauler(w: TestWorld): void {
 }
 
 /**
+ * T-1347: a workshop's job that stands open because every adult who holds its labor is posted (in a
+ * squad standing at its post, `active`: the gate watch) gets a hand, as a player gives the labor to
+ * someone once the job has waited RAISE_AFTER_DAYS daily looks while no alert is up: the dwarf with
+ * the fewest labors who is neither posted nor in the hospital, a bench specialist, the brewer or the
+ * broker, then a soldier of the strong squad, last; the lowest id first among equals. A training
+ * squad and a patient still hold their labors: they are back at work once the squad stands down or
+ * the wound heals, and a post is kept for good. The founders
+ * keep their professions (the cook cooks, the seventh founder keeps the general labors), and in
+ * `three-years-p2-5` at shift 100 (master `58474213e`) wolves killed the cook and the seventh
+ * founder in the first month, the two immigrants who held cooking and crafts were posted at the gate
+ * watch, and the mason's first order, a memorial slab (engraving, under `crafts`), stood open from
+ * day 66 to the end: the workshop holds one job (12 § Operation) and the stone blocks behind it were
+ * never cut, so the hearth stood planned for want of three blocks, the fortress had no hearth hall,
+ * its hall spirit stayed under immigration's floor (21) and it stalled at nine dwarves.
+ */
+export function keepAHandAtEachBench(w: TestWorld, state: FortressState): void {
+  if (w.game.world.fortress.alert !== 'calm') return;
+  const ent = w.game.world.entities;
+  const jobs = w.readers.of<JobsReader>('11');
+  const combat = w.readers.of<CombatReader>('16');
+  const adults = fortressDwarves(w);
+  const posted = (id: number): boolean => combat.squadOf(id)?.mode === 'active';
+  const patient = (id: number): boolean => ent.get(id, C.Brain)?.behavior === 'patient';
+  const short = (state.economy.handsShort ??= new Map<string, number>());
+  const seen = new Set<string>();
+  for (const job of jobs.list('open')) {
+    const labor = job.data['labor'];
+    if (jobs.typeOf(job.id) !== 'craft' || job.workerId !== 0 || typeof labor !== 'string' || seen.has(labor)) continue;
+    if (adults.some((id) => !posted(id) && jobs.laborEnabled(id, labor))) continue;
+    seen.add(labor);
+    const since = short.get(labor);
+    if (since === undefined) { short.set(labor, w.tick); continue; }
+    if (w.tick - since < RAISE_AFTER_DAYS * TICKS_PER_DAY) continue;
+    const benched = new Set([...Object.values(state.economy.specialists), state.economy.brewer ?? 0, state.economy.broker?.id ?? 0]);
+    const trained = new Set(state.strong?.trained ?? []);
+    const labors = w.game.registry.table<{ id: string }>('labors').rows.slice(1).map((row) => row.id);
+    const held = (id: number): number => labors.filter((l) => jobs.laborEnabled(id, l)).length;
+    const hand = adults.filter((id) => !posted(id) && !patient(id)).sort((a, b) => Number(trained.has(a)) - Number(trained.has(b)) ||
+      Number(benched.has(a)) - Number(benched.has(b)) || held(a) - held(b) || a - b)[0];
+    if (hand === undefined) continue;
+    command(w, { type: 'SetLabor', dwarfId: hand, labor, on: true });
+    note('three_years_bench_hand', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, labor, dwarf: hand, recipe: String(job.data['recipe'] ?? '') });
+    short.delete(labor);
+  }
+  for (const labor of [...short.keys()]) if (!seen.has(labor)) short.delete(labor);
+}
+
+/**
  * T-567: the builder is the mason's workshop's worker, as the smith is the forge's. The mason's
  * orders (blocks, doors, tables and the chairs of the halls) are routine work, and 11 never ages a
  * job: once the founding mason had gone to the metal chain or the stone crafts, every immigrant with
@@ -3223,6 +3273,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   checkBrewer(w, state);
   keepAMiner(w, state);
   keepAHauler(w);
+  keepAHandAtEachBench(w, state);
   checkFarm(w, state);
   checkCaveStrips(w, state);
   checkCrops(w);
