@@ -1512,22 +1512,55 @@ export function keepDormitories(w: TestWorld, state: FortressState, livingPop: n
 export const STONE_BEDS_TIMBER = 4;
 
 /**
+ * T-1354: the days with no log in stock, while a wooden bed waits at a bedroom or a dormitory, after
+ * which the script beds the fortress in stone though trees still stand: a season.
+ */
+export const STONE_BEDS_DROUGHT_DAYS = 28;
+
+/**
  * T-890: true once the fortress's wood is gone: no log in stock and fewer than STONE_BEDS_TIMBER
  * trees of the timber plan standing. Felling and fire take the plan's trees and a sapling takes
  * years to grow (07), so the answer is kept (the `stone beds` phase). In `three-years-p4-4` at
  * shift 50 fires burnt more than half the plan's 171 trees in Year 1, the last stood until day 153,
  * and the carpenter's bed order waited on a log for the rest of the run: the fortress grew to 37
  * with five beds and ended Year 3 with four bedrooms.
+ * T-1354: or once no log has been in stock for STONE_BEDS_DROUGHT_DAYS while a wooden bed waits for
+ * one, as a player whose carpenter has waited a season puts the mason on the beds. In
+ * `three-years-p4-6` at shift 50 the founding woodcutter, who held the only axe, fell in a raid on
+ * day 65 and the raiders took his axe; the forge's came on day 150 to dwarves who took their other
+ * work first, wolves killed both, and their axes lay a month where they fell. The fortress had no
+ * log for most of days 78 to 150 and 210 to 285 with 150 trees standing, the few felled
+ * went to the charcoal kiln, and the fortress slept 13 to 23 dwarves in six beds from day 85 to the
+ * end: five bedrooms of seven.
  */
 export function woodGone(w: TestWorld, state: FortressState): boolean {
   const { phases } = state.economy;
   if (phases.has('stone beds')) return true;
-  if (w.readers.of<ItemsReader>('13').available('log') > 0) return false;
+  if (w.readers.of<ItemsReader>('13').available('log') > 0) {
+    state.economy.logSeenTick = w.tick;
+    return false;
+  }
+  const seen = state.economy.logSeenTick ??= w.tick;
   // T-894: the trees the script fells beyond its plan count as the plan's do.
   const standing = state.timberTiles.filter((t) => w.map.kindAt(t) === TileKind.Tree).length;
-  if (standing >= STONE_BEDS_TIMBER || standing + treesBeyondPlan(w, state).length >= STONE_BEDS_TIMBER) return false;
+  const drought = w.tick - seen >= STONE_BEDS_DROUGHT_DAYS * TICKS_PER_DAY && woodenBedsWaiting(w, state);
+  if (!drought && (standing >= STONE_BEDS_TIMBER || standing + treesBeyondPlan(w, state).length >= STONE_BEDS_TIMBER)) return false;
   phases.add('stone beds');
   return true;
+}
+
+/** T-890: the tiles of the script's bed sites: each set-up bedroom's (the hospital's too) and each dormitory bed's. */
+function bedSites(w: TestWorld, state: FortressState): number[] {
+  return [
+    ...state.bedroomPlans.filter((bp) => bp.setup).map((bp) => w.index(bp.bedX, bp.bedY, state.hallZ)),
+    ...(state.dormitories ?? []).flatMap((d) => d.beds),
+  ];
+}
+
+/** T-1354: whether a wooden bed placed at one of the script's bed sites still waits to be built. */
+function woodenBedsWaiting(w: TestWorld, state: FortressState): boolean {
+  const buildings = w.readers.of<BuildingsReader>('14');
+  return bedSites(w, state).some((t) => { const b = buildings.get(buildings.at(t)); return b?.typeId === 'bed' && b.state === 'planned'; });
 }
 
 /**
@@ -1572,11 +1605,7 @@ export function bedType(w: TestWorld, state: FortressState): 'bed' | 'stone_bed'
 export function keepStoneBeds(w: TestWorld, state: FortressState): void {
   if (!woodGone(w, state)) return;
   const buildings = w.readers.of<BuildingsReader>('14');
-  const sites = [
-    ...state.bedroomPlans.filter((bp) => bp.setup).map((bp) => w.index(bp.bedX, bp.bedY, state.hallZ)),
-    ...(state.dormitories ?? []).flatMap((d) => d.beds),
-  ];
-  for (const t of sites) {
+  for (const t of bedSites(w, state)) {
     const id = buildings.at(t);
     const b = id === 0 ? undefined : buildings.get(id);
     if (b?.typeId !== 'bed' || b.state !== 'planned') continue;
