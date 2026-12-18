@@ -167,7 +167,9 @@ export function untreatedReason(ctx: TickContext, id: EntityId, wounds: readonly
   const job = jobs.byKey(`stop_bleeding:${id}`);
   const live = job !== undefined && job.state !== 'done' && job.state !== 'cancelled';
   if (live && job.state === 'blocked' && job.blockedReason === 'missing_input') return 'no_dressing';
-  if ((!live || job.workerId === 0) && ctx.readers.has('13')) {
+  // A job holding its dressing (reserved or brought) has one, whoever is to put it on.
+  const holds = live && job.inputs.some((i) => i.reserved.length > 0 || i.delivered.length > 0);
+  if ((!live || (job.workerId === 0 && !holds)) && ctx.readers.has('13')) {
     const items = ctx.readers.of<ItemsReader>('13');
     if (items.countAvailable(DRESSING_BANDAGE) + items.countAvailable(DRESSING_CLOTH) === 0) return 'no_dressing';
   }
