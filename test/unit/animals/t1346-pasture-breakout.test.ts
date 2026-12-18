@@ -127,3 +127,33 @@ describe('T-1346 a hungry grazer breaks out of a bare pasture', () => {
     expect(w.events('PastureBrokenOut')).toEqual([]);
   });
 });
+
+describe('T-1355 a grazed-out pasture rests until its grass is back to its mark', () => {
+  /** Pasture tiles grass (the first `grass`) or bare soil waiting for grass (07's `bareSoil`), so the ground is all 24. */
+  function ground(w: TestWorld, pasture: readonly TileIndex[], grass: number): void {
+    const bare = (w.game.world.scheduler.byId('07') as unknown as { bareSoil: TileIndex[] }).bareSoil;
+    pasture.forEach((tile, k) => {
+      w.game.map.setFlag(tile, TileFlag.Grass, k < grass);
+      if (k >= grass && !bare.includes(tile)) bare.push(tile);
+    });
+    bare.sort((a, b) => a - b);
+  }
+
+  it('a hungry cow out of a pasture with 2 tufts of 24 stays out and leaves them; at 12 (half its ground) it goes back', () => {
+    const { w, wagon, pasture, zoneId } = world('t1355-rest');
+    const cow = w.spawnTame('cow', wagon);
+    expect(w.game.world.applyCommand({ type: 'AssignPasture', animalId: cow, zoneId }).ok).toBe(true);
+    ground(w, pasture, 2);
+    expect(w.readers.of<AnimalsReader>('08').pastureRest(zoneId)).toEqual({ grass: 2, mark: 12, resting: true });
+    w.until((x) => x.readers.calendar.isDaylight, 2400);
+    hungry(w, cow, 70);
+    w.step(300);
+    expect(pasture, 'out, while its pasture rests').not.toContain(w.game.movement.tileOf(cow));
+    expect(pasture.slice(0, 2).every((tile) => w.game.map.hasFlag(tile, TileFlag.Grass)), 'the tufts left to regrow from').toBe(true);
+    expect(w.events('PastureBrokenOut'), 'resting is no break-out').toEqual([]);
+    ground(w, pasture, 12);
+    expect(w.readers.of<AnimalsReader>('08').pastureRest(zoneId).resting).toBe(false);
+    hungry(w, cow, 70);
+    w.until((x) => pasture.includes(x.game.movement.tileOf(cow)), 600);
+  });
+});

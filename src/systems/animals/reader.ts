@@ -5,6 +5,7 @@
 
 import type { EntityId } from '@core/types';
 import type { SpeciesRow } from './facts';
+import type { PastureRest, PastureRoom } from './pastures';
 
 export interface AnimalsReader {
   isWild(id: EntityId): boolean;
@@ -27,6 +28,10 @@ export interface AnimalsReader {
   capOf(species: number | string): number;
   /** The player's breeding cap for a species (`BREEDING_CAP_DEFAULT` until set). */
   breedingCap(species: number | string): number;
+  /** `08` § Breeding: what every pasture feeds, the fortress's tame grazers and the pregnant ones among them. */
+  pastureRoom(): PastureRoom;
+  /** `08` § Pastures and feeding, *Resting*: a pasture's grass, its rest mark and whether it is under it. */
+  pastureRest(zoneId: EntityId): PastureRest;
   /** Nest box buildings, ascending id. */
   nestBoxes(): EntityId[];
   /** Built hives, ascending id (`08` § Hives). */

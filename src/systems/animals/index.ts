@@ -40,6 +40,7 @@ import {
   NOISE_MISS_PERMILLE,
   PREDATOR_HUNGER_DAYS,
   PASTURE_ZONE,
+  SHRUB_GRAZE_WEIGHT,
   PET_PILE_MAX,
   PET_PILE_SIZE_MAX,
   TAME_THINK_TICKS,
@@ -63,12 +64,14 @@ import { Hives } from './hives';
 import type { AnimalsReader } from './reader';
 import { initialCavernSpawn, dailySpawn, dailyHerds, leavers, regionSurfaceSpecies, surfaceCap, cavernCap, type SpawnHost } from './spawn';
 import type { AnimalsStateV1, EggRecord, SpeciesCount } from './state';
+import { pastureFull, pastureGrass, pastureGround, restMark, type PastureRest, type PastureRoom } from './pastures';
 
 export * from './constants';
 export * from './brain';
 export * from './tame';
 export { AnimalsProducer, honeyKey, trainKey, type AnimalsProducerHost } from './producer';
 export { Hives, type HivesHost } from './hives';
+export { pastureFull, pastureGrass, pastureGround, restMark, type PastureGrass, type PastureRest, type PastureRoom } from './pastures';
 export { AnimalFacts, type SpeciesRow, type Diet, type Temperament } from './facts';
 export { cavernCap, dailyHerds, dailySpawn, dangerousQuiet, edgeSpawnTiles, farFromDwarves, groupSize, groupTiles, herdPermille, leavers, regionSurfaceSpecies, spawnPermille, surfaceCap, type SpawnHost } from './spawn';
 export type { AnimalsReader } from './reader';
@@ -403,6 +406,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       claimGraze: (tile) => this.claimGraze(tile),
       grazeClaimed: (tile) => this.grazeClaimed(tile),
       grazeSkipped: (animalId, tile, tick) => {
+        if (this.leftToRest(animalId, tile, tick)) return true;
         const skip = this.grazeSkips.get(animalId);
         if (skip === undefined) return false;
         if (skip.until <= tick) {
@@ -433,6 +437,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         }
         return -1;
       },
+      pastureResting: (zoneId, tick) => this.pastureRest(zoneId, tick).resting,
       brokeOut: (zoneId, animalId, ctx) => {
         const calendar = this.readers.calendar;
         const stamp = calendar.year * 4 + calendar.season;
@@ -994,7 +999,12 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       if (creature === undefined || breeding === undefined) continue;
       const at = this.tileOf(id);
       const cap = this.breedingCaps.get(creature.species) ?? BREEDING_CAP_DEFAULT;
-      const n = Math.min(this.rng.int(breeding.litter[0], breeding.litter[1]), Math.max(0, cap - this.countOf(creature.species, false)));
+      let n = Math.min(this.rng.int(breeding.litter[0], breeding.litter[1]), Math.max(0, cap - this.countOf(creature.species, false)));
+      // `08` § Breeding: a grazer's litter is no more than the pastures feed, but the one young her pregnancy counted.
+      if (row?.diet === 'grazer') {
+        const room = this.pastureRoom();
+        n = Math.min(n, Math.max(1, room.fed - room.grazers - room.carried));
+      }
       for (const tile of this.tilesAround(at, n)) {
         const young = ctx.world.services.spawn.creature(creature.species, tile, 'fortress', { sex: this.rng.int(0, 1) as 0 | 1 });
         entities.add(young, C.Tame, {
@@ -1020,6 +1030,9 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       list.push(id);
       bySpecies.set(species, list);
     }
+    // `08` § Breeding: grazers of every species share the pastures; none is conceived once they and
+    // the young they carry are as many as all the pastures feed.
+    let pastureRoom: number | null = null;
     for (const species of Array.from(bySpecies.keys()).sort((a, b) => a - b)) {
       const row = this.facts.row(species);
       const breeding = row?.breeding;
@@ -1028,6 +1041,12 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       const herd = bySpecies.get(species) as EntityId[];
       const cap = this.breedingCaps.get(species) ?? BREEDING_CAP_DEFAULT;
       if (herd.length + herd.filter((id) => (entities.get(id, C.Tame)?.pregnantUntil ?? 0) > 0).length >= cap) continue;
+      const grazer = row?.diet === 'grazer';
+      if (grazer && pastureRoom === null) {
+        const room = this.pastureRoom();
+        pastureRoom = pastureFull(room) ? 0 : room.fed - room.grazers - room.carried;
+      }
+      if (grazer && (pastureRoom ?? 0) <= 0) continue;
       const males = herd.filter((id) => entities.get(id, C.Creature)?.sex === 1 && isAdult(entities.get(id, C.Tame) as Tame, ctx.tick));
       if (males.length === 0) continue;
       let expected = herd.length + herd.filter((id) => (entities.get(id, C.Tame)?.pregnantUntil ?? 0) > 0).length;
@@ -1039,9 +1058,11 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         if (t.noBreed || t.slaughter || t.pregnantUntil !== 0 || !isAdult(t, ctx.tick)) continue;
         const mate = males.find((m) => breedRadiusOk(this.tameHost, id, m, t.pastureId !== 0 && entities.get(m, C.Tame)?.pastureId === t.pastureId));
         if (mate === undefined) continue;
+        if (grazer && (pastureRoom ?? 0) <= 0) break;
         if (!this.rng.chance(BREED_PERMILLE)) continue;
         entities.add(id, C.Tame, { ...t, pregnantUntil: ctx.tick + breeding.gestationDays * TICKS_PER_DAY });
         expected += 1;
+        if (grazer && pastureRoom !== null) pastureRoom -= 1;
       }
     }
   }
@@ -1167,6 +1188,90 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   }
 
   // ---------- counts and the world around the animals ----------
+
+  /**
+   * `08` § Breeding: what every pasture feeds at full grass (its grass and its grazed soil that
+   * regrows, `GRASS_PER_GRAZER` a grazer), the fortress's tame grazers, young included, and the
+   * pregnant ones among them.
+   * A caravan's animals are the caravan's.
+   */
+  private pastureRoom(): PastureRoom {
+    let fed = 0;
+    if (this.readers.has('14')) {
+      const buildings = this.readers.of<BuildingsReader>('14');
+      const plants = this.readers.has('07') ? this.readers.of<PlantsReader>('07') : null;
+      const pastures = buildings.zonesOfType('pasture');
+      const bare = new Set(pastures.length > 0 && plants !== null ? plants.bareSoil() : []);
+      for (const id of pastures) fed += pastureGround(buildings.zone(id)?.tiles ?? [], plants, bare);
+    }
+    let grazers = 0;
+    let carried = 0;
+    for (const id of this.entities.with(C.Tame)) {
+      const creature = this.entities.get(id, C.Creature);
+      if (creature === undefined || creature.faction.startsWith('trader:') || this.facts.row(creature.species)?.diet !== 'grazer') continue;
+      grazers += 1;
+      if ((this.entities.get(id, C.Tame)?.pregnantUntil ?? 0) > 0) carried += 1;
+    }
+    return { fed, grazers, carried };
+  }
+
+  /** The rest marks worked out this tick (grass and assignments do not change within 08's tick). */
+  private restMemo: { tick: number; bare: ReadonlySet<TileIndex>; zones: Map<EntityId, PastureRest>; tiles: Map<EntityId, ReadonlySet<TileIndex>> } = { tick: -1, bare: new Set(), zones: new Map(), tiles: new Map() };
+
+  /**
+   * `08` § Pastures and feeding, *Resting*: a grazer out of its pasture while the pasture rests (after
+   * the hall) passes over the pasture's grass, so it regrows.
+   */
+  private leftToRest(animalId: EntityId, tile: TileIndex, tick: number): boolean {
+    const zoneId = this.entities.get(animalId, C.Tame)?.pastureId ?? 0;
+    if (zoneId === 0) return false;
+    const rest = this.pastureRest(zoneId, tick);
+    if (!rest.resting) return false;
+    let tiles = this.restMemo.tiles.get(zoneId);
+    if (tiles === undefined) {
+      tiles = new Set(this.readers.has('14') ? (this.readers.of<BuildingsReader>('14').zone(zoneId)?.tiles ?? []) : []);
+      this.restMemo.tiles.set(zoneId, tiles);
+    }
+    return tiles.has(tile) && !tiles.has(this.tileOf(animalId)) && this.tameHost.grazeGround() >= 0;
+  }
+
+  /**
+   * `08` § Pastures and feeding, *Resting*: pasture `zoneId`'s grass (with its grazing shrubs, as in its
+   * capacity), its rest mark (`restMark` for the tame grazers assigned to it), and whether its grass is
+   * under the mark. Worked out once a tick for each pasture.
+   */
+  private pastureRest(zoneId: EntityId, tick: number): PastureRest {
+    if (this.restMemo.tick !== tick) {
+      const plants = this.readers.has('07') ? this.readers.of<PlantsReader>('07') : null;
+      this.restMemo = { tick, bare: new Set(plants === null ? [] : plants.bareSoil()), zones: new Map(), tiles: new Map() };
+    }
+    const known = this.restMemo.zones.get(zoneId);
+    if (known !== undefined) return known;
+    const rest = this.workOutRest(zoneId, this.restMemo.bare);
+    this.restMemo.zones.set(zoneId, rest);
+    return rest;
+  }
+
+  private workOutRest(zoneId: EntityId, bare: ReadonlySet<TileIndex>): PastureRest {
+    const zone = zoneId === 0 || !this.readers.has('14') ? undefined : this.readers.of<BuildingsReader>('14').zone(zoneId);
+    let rest: PastureRest = { grass: 0, mark: 0, resting: false };
+    if (zone !== undefined && zone.type === PASTURE_ZONE) {
+      const plants = this.readers.has('07') ? this.readers.of<PlantsReader>('07') : null;
+      const feed = pastureGrass(zone.tiles, plants);
+      const ground = plants === null ? 0 : zone.tiles.filter((t) => plants.hasGrass(t) || bare.has(t)).length;
+      let grazers = 0;
+      for (const id of this.entities.with(C.Tame)) {
+        if (this.entities.get(id, C.Tame)?.pastureId !== zoneId) continue;
+        if (this.facts.row(this.entities.get(id, C.Creature)?.species ?? 0)?.diet === 'grazer') grazers += 1;
+      }
+      const grass = feed.grass + feed.shrubs / SHRUB_GRAZE_WEIGHT;
+      const mark = restMark(grazers, ground);
+      // Nothing regrows outdoors in winter (06 season 3; 07 § Grass), so an outdoor pasture does not rest then: its grazers eat what is left.
+      const winterOut = this.readers.calendar.season === 3 && zone.tiles.some((t) => this.map.hasFlag(t, TileFlag.Outdoor));
+      rest = { grass: Math.floor(grass), mark, resting: !winterOut && grass < mark };
+    }
+    return rest;
+  }
 
   private countOf(species: number, wild: boolean): number {
     let n = 0;
@@ -1639,6 +1744,9 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         return weight <= 0 ? 0 : surfaceCap(this.spawner, species, weight);
       },
       breedingCap: (s) => this.breedingCaps.get(asSpecies(s)) ?? BREEDING_CAP_DEFAULT,
+      pastureRoom: () => this.pastureRoom(),
+      // Worked out afresh: a read between ticks must not fill the tick's memo the brains use.
+      pastureRest: (zoneId) => this.workOutRest(zoneId, new Set(this.readers.has('07') ? this.readers.of<PlantsReader>('07').bareSoil() : [])),
       isDangerous: (s) => this.facts.isDangerous(asSpecies(s)),
       nestBoxes: () => this.readers.has('14') ? this.readers.of<BuildingsReader>('14').byTag(NEST_BOX_TAG).filter((id) => this.readers.of<BuildingsReader>('14').get(id)?.state === 'built') : [],
       hives: () => this.hives.ids.slice(),
@@ -1747,6 +1855,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     this.starvingAnnounced.clear();
     for (const [a, b] of state.starvingAnnounced ?? []) this.starvingAnnounced.set(a, b);
     this.brokeOutAnnounced.clear();
+    this.restMemo = { tick: -1, bare: new Set(), zones: new Map(), tiles: new Map() };
     for (const [a, b] of state.brokeOutAnnounced ?? []) this.brokeOutAnnounced.set(a, b);
     this.lastTameThink.clear();
     for (const [a, b] of state.lastTameThink ?? []) this.lastTameThink.set(a, b);

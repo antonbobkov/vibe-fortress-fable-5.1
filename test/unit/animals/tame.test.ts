@@ -4,7 +4,7 @@ import { FLAT_TEST_SURFACE_Z, buildFlatTestMap } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
-import { BREEDING_CAP_DEFAULT, CONDITION_PER_GRASS, CONDITION_PER_HOUR, conditionRise } from '@systems/animals';
+import { BREEDING_CAP_DEFAULT, CONDITION_PER_GRASS, CONDITION_PER_HOUR, GRASS_PER_GRAZER, conditionRise } from '@systems/animals';
 import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -49,6 +49,10 @@ describe('T-M4-04 tame animals', () => {
 
   it('breeding cap prevents pregnancy, and C-003: cow gestation lasts 60 days', () => {
     const w = world('cow-gestation');
+    // T-1355: grazers breed only while the pastures feed more of them; this one feeds 3.
+    const meadow = Array.from({ length: 3 * GRASS_PER_GRAZER }, (_, k) => at(w, 2 + (k % 24), 16 + Math.floor(k / 24)));
+    for (const tile of meadow) w.map.setFlag(tile, TileFlag.Grass, true);
+    w.zone('pasture', meadow);
     const female = w.spawnTame('cow', at(w), { sex: 0 });
     w.spawnTame('cow', at(w, 11), { sex: 1 });
     expect(w.game.world.applyCommand({ type: 'SetBreedingCap', species: 'cow', cap: 2 }).ok).toBe(true);

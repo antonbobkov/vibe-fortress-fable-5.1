@@ -75,7 +75,9 @@ describe('T-700 the pasture capacity line leads with its verdict and fits the si
     expect(rows[at]).toBe('Feeds 2 grazers');
     expect(fgOfText(s, at, 'Feeds 2 grazers')).toBe(hexOf(theme.value));
     expect(rows[at + 1]).toBe('128 grass; 64 a grazer');
-    expect(rows[at + 2]).toBe('Add animals: Animals [n], [p].');
+    // T-1355: the fortress's six grazers fill every pasture (this one and Pasture #1), so none breeds; it says so.
+    expect(rows.slice(at + 2, at + 4).join(' ')).toBe('Breeding stopped: 6 grazers; pastures feed 2 at full grass');
+    expect(rows[at + 4]).toBe('Add animals: Animals [n], [p].');
     void pasture;
   });
 });
