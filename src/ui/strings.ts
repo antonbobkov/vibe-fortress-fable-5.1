@@ -1647,6 +1647,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.job_wait.jobs.one': '1 more urgent job',
   'ui.job_wait.jobs.many': '{n} more urgent jobs',
   'ui.job_wait.ahead': 'Nobody takes it yet: {jobs} come first for {whom}. Give it a lower number (more urgent) to have it sooner.',
+  'ui.job_wait.nearer.one': 'Nobody takes it yet: 1 job of the same priority lies nearer {whom}, and the nearest is taken first. Give it a lower number (more urgent) to have it sooner.',
+  'ui.job_wait.nearer.many': 'Nobody takes it yet: {n} jobs of the same priority lie nearer {whom}, and the nearest are taken first. Give it a lower number (more urgent) to have it sooner.',
   'ui.job_wait.busy.one': 'Nobody takes it yet: {who} is busy with another job. It comes next.',
   'ui.job_wait.busy.many': 'Nobody takes it yet: {who} are busy with other jobs. It comes next when one is free.',
   'ui.job_wait.unreachable': 'Nobody takes it: no free dwarf with the {labor} labor can reach it. Open a way to it.',
