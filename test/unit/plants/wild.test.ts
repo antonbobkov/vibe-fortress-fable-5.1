@@ -19,7 +19,7 @@ import { TestWorld } from '../../scenarios/test-world';
 
 const registry = contentRegistry();
 const facts = new PlantFacts(registry);
-const materials = registry.table<{ id: string; class: string }>('materials');
+const materials = registry.table<{ id: string; class: string; tags?: readonly string[] }>('materials');
 
 function newWorld(seed: string): TestWorld {
   return new TestWorld({ seed, registry, map: buildFlatTestMap(registry, 24, 24), embark: 'none' });
@@ -123,6 +123,7 @@ describe('T-M4-02 wild plants: grass and ash', () => {
       tick: 0,
       season,
       classOf: (m) => soil.get(m) ?? '',
+      drains: (m) => materials.byIndex(m)?.tags?.includes('drains') === true,
       caveLoam: materials.index('cave_loam'),
       treeDensity: 0,
       treeWeights: [],

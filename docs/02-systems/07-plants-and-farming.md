@@ -92,8 +92,8 @@ Seeds come from: harvest (`SEEDS_PER_HARVEST`, and one more half the time, `SEED
 
 ### Grass
 
-- Outdoor soil floors start with `grass`. Cavern `cave_loam` floors start with `grass` (cave moss, drawn in a different color but the same flag).
-- Grazing (08) clears the flag; one tile feeds one grazer, and 08 holds the tile as claimed until the flag is gone, so the tile cannot be eaten twice. Regrowth: each `DayPassed`, every tile in `bareSoil` (a sorted set maintained from grazing events and construction removal) with at least one cardinal `grass` neighbor regrows with `GRASS_REGROW_PERMILLE`, except outdoors in winter and on `ash` or `snow` tiles.
+- Outdoor soil floors start with `grass`, but for a soil that `drains` (sand: a desert, a beach; `materials.md` § Soil), which starts and stays bare. Cavern `cave_loam` floors start with `grass` (cave moss, drawn in a different color but the same flag).
+- Grazing (08) clears the flag; one tile feeds one grazer, and 08 holds the tile as claimed until the flag is gone, so the tile cannot be eaten twice. Regrowth: each `DayPassed`, every tile in `bareSoil` (a sorted set of the floors grass may grow on, an outdoor soil floor not of a soil that `drains` or a cave-loam floor below ground, maintained from grazing events and construction removal) with at least one cardinal `grass` neighbor regrows with `GRASS_REGROW_PERMILLE`, except outdoors in winter and on `ash` or `snow` tiles.
 - Constructions, roads and farm plots clear `grass` permanently while they exist.
 
 ### Flowers

@@ -103,6 +103,7 @@ export class WeatherSystem extends BaseSystem<WeatherStateV1> {
   climate: Climate = { seasonTemp: [0, 0, 0, 0], referenceTempC: 0, tempC: 0, temper: 0, traits: [] };
   private durations = new Map<string, WeatherStateRow>();
   private transitions = new Map<string, Readonly<Record<string, number>>>();
+  /** A soil that rain and melting snow mud: of class `soil` and not tagged `drains`. */
   private soilOf: (material: number) => boolean = () => false;
   private tallAt: (i: TileIndex) => boolean = () => false;
   /** Highest outdoor solid tile per map column; fluid exposure is checked each hour. */
@@ -160,9 +161,13 @@ export class WeatherSystem extends BaseSystem<WeatherStateV1> {
     for (const id of states.ids()) this.durations.set(id, states.byId(id) as WeatherStateRow);
     this.transitions = new Map();
     for (const row of ctx.registry.derived<readonly TransitionRow[]>('weatherTables')) this.transitions.set(`${row.season}:${row.from}`, row.to);
-    const materials = ctx.registry.table<{ id: string; class: string }>('materials');
+    // Rain and melting snow mud a soil floor, but not a soil that `drains` (sand: `materials.md` § Soil).
+    const materials = ctx.registry.table<{ id: string; class: string; tags?: readonly string[] }>('materials');
     const soil: boolean[] = [];
-    for (let m = 1; m <= materials.size; m += 1) soil[m] = materials.byIndex(m)?.class === 'soil';
+    for (let m = 1; m <= materials.size; m += 1) {
+      const row = materials.byIndex(m);
+      soil[m] = row?.class === 'soil' && row.tags?.includes('drains') !== true;
+    }
     this.soilOf = (m) => soil[m] === true;
     const entities = ctx.world.entities;
     this.tallAt = (i) => {

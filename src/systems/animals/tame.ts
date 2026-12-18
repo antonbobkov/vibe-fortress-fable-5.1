@@ -8,7 +8,8 @@
  *          its pasture (or within 6 with none) and eats it; otherwise it wanders near the pasture;
  *          with no pasture it ambles about the wagon before the hall (T-675), and after it a grazer
  *          grazes about the wagon by day and a cat prowls the halls by day (T-683)
- *          a hungry grazer whose pasture has nothing left for it breaks out, as if unassigned (T-1346)
+ *          a hungry grazer whose pasture has nothing left for it breaks out, as if unassigned (T-1346);
+ *          before the hall only a starving one does (T-1371)
  * hourly:  condition += CONDITION_PER_HOUR (×2 in a cold snap); 100 → AnimalStarving once per
  *          season; ANIMAL_STARVE_DAYS at 100 → CreatureDied { starvation }
  * daily:   pregnancies come due (AnimalBorn, juveniles); breeding rolls under the breeding cap;
@@ -313,16 +314,20 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
   // T-1346, *Breaking out*: once there is a grazing ground (the wagon, after the hall), a grazer whose pasture
   // has no grass or grazing shrub left for it does as an unassigned grazer does once it is hungry, and keeps
   // to that while it is out and the pasture still has nothing for it. Its assignment stays, so it goes back
-  // when the pasture regrows (or the player moves it). Before the hall it stays: out, it would eat the grass
-  // about the fence that the pasture regrows from.
+  // when the pasture regrows (or the player moves it). Before the hall only a starving one breaks out (T-1371):
+  // a merely hungry one stays, since out it would eat the grass about the fence that the pasture regrows from,
+  // but a herd kept in a bare pasture with no hall starves beside grass.
   // T-1355, *Resting*: one that is out stays out, as an unassigned grazer, until the pasture's grass is
   // back to its rest mark, and leaves the pasture's grass alone meanwhile (`grazeSkipped`), so the few
-  // tufts it regrows from are not eaten as they come.
+  // tufts it regrows from are not eaten as they come; before the hall as after it, but a starving one is not
+  // held out before the hall, where no grazing ground promises grass outside: it eats what the pasture regrows.
+  const hasGround = host.grazeGround() >= 0;
+  const starving = next.condition >= CONDITION_MAX;
   const outside = grazer && next.pastureId !== 0 && !host.pastureTiles(next.pastureId).includes(at);
-  const resting = outside && host.grazeGround() >= 0 && host.pastureResting(next.pastureId, ctx.tick);
-  const brokeOut = !resting && grazer && next.pastureId !== 0 &&
-    (next.condition > CONDITION_EAT_ABOVE || outside) &&
-    host.grazeGround() >= 0 && grassForTame(host, id, next, ctx.tick) < 0 && shrubForTame(host, id, next, ctx.tick) < 0;
+  const resting = outside && (hasGround || !starving) && host.pastureResting(next.pastureId, ctx.tick);
+  const leaves = starving || (next.condition > CONDITION_EAT_ABOVE && hasGround);
+  const brokeOut = !resting && grazer && next.pastureId !== 0 && (leaves || outside) &&
+    grassForTame(host, id, next, ctx.tick) < 0 && shrubForTame(host, id, next, ctx.tick) < 0;
   if (brokeOut) host.brokeOut(next.pastureId, id, ctx);
   // What it grazes by: its own Tame, or with no pasture while it is out.
   const free: Tame = brokeOut || resting ? { ...next, pastureId: 0 } : next;

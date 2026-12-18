@@ -1524,7 +1524,8 @@
     "burnable": false,
     "burnTicks": 0,
     "tags": [
-      "soil_drop"
+      "soil_drop",
+      "drains"
     ]
   },
   {

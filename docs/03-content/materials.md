@@ -37,13 +37,15 @@ Columns: `value` is marks per unit; `density` is relative (water 100; used for c
 |---|---|---|---|---|---|---|---|
 | `loam` | loam | soil | 0 | 150 | 30 | `loam_brown` | best farming soil |
 | `clay` | clay | soil | 0 | 180 | 40 | `clay_red` | `soil_drop` |
-| `sand` | sand | soil | 0 | 160 | 20 | `sand_yellow` | `soil_drop`; deserts, riverbanks |
+| `sand` | sand | soil | 0 | 160 | 20 | `sand_yellow` | `soil_drop`, `drains`; deserts, riverbanks, beaches |
 | `silt` | silt | soil | 0 | 150 | 25 | `silt_gray` | wetlands |
 | `peat` | peat | soil | 0 | 100 | 20 | `peat_black` | `soil_drop`; burnable (tile burns 200 ticks, leaves ash) |
 | `cave_loam` | cave loam | soil | 0 | 160 | 30 | `cave_umber` | cavern floors; grows cave moss |
 | `ash_soil` | ash | soil | 0 | 120 | 20 | `ash_gray` | `glasslands` surface patches |
 
 Soil tiles drop nothing when dug, except those tagged `soil_drop`, which drop a `soil_load` half the time, whether a wall is dug or a floor is channelled ([03](../02-systems/03-terrain-and-mining.md) § Tile transitions).
+
+A soil tagged `drains` lets rain through: rain and melting snow leave no mud on a floor of it ([06](../02-systems/06-weather-and-seasons.md) § Effects of each state, § Snow cover), and grass does not spread onto it outdoors ([07](../02-systems/07-plants-and-farming.md) § Grass), so a desert stays sand and a beach stays a beach. Standing water still muds it ([04](../02-systems/04-fluids.md) § Mud).
 
 ## Ice
 

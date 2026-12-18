@@ -157,3 +157,30 @@ describe('T-1355 a grazed-out pasture rests until its grass is back to its mark'
     w.until((x) => pasture.includes(x.game.movement.tileOf(cow)), 600);
   });
 });
+
+describe('T-1371 before the hall a starving grazer leaves its bare pasture', () => {
+  it('starving, it walks out, eats grass about the wagon and stays out while the pasture is bare; regrown, it goes back', () => {
+    const { w, wagon, pasture, zoneId } = world('t1371-out', false);
+    const goat = w.spawnTame('goat', pasture[0]!);
+    expect(w.game.world.applyCommand({ type: 'AssignPasture', animalId: goat, zoneId }).ok).toBe(true);
+    w.until((x) => x.readers.calendar.isDaylight, 2400);
+    hungry(w, goat, 100);
+    let grazedOut = false;
+    for (let k = 0; k < 40 && !grazedOut; k += 1) {
+      w.step(25);
+      const at = w.game.movement.tileOf(goat);
+      grazedOut = !pasture.includes(at) && far(w, at, wagon) <= TAME_AMBLE_RADIUS && w.game.world.entities.get(goat, C.Tame)!.condition < 100;
+    }
+    expect(grazedOut, 'out of its bare pasture and fed on grass about the wagon').toBe(true);
+    expect(w.readers.of<AnimalsReader>('08').pastureOf(goat), 'the assignment stays').toBe(zoneId);
+    expect(w.events('PastureBrokenOut').map((e) => e['zoneId'])).toEqual([zoneId]);
+    // Fed but still hungry, it stays out while the pasture has nothing for it.
+    hungry(w, goat, 70);
+    w.step(300);
+    expect(pasture).not.toContain(w.game.movement.tileOf(goat));
+    // The pasture regrows: it goes back and eats there.
+    for (const tile of pasture) w.game.map.setFlag(tile, TileFlag.Grass, true);
+    hungry(w, goat, 70);
+    w.until((x) => pasture.includes(x.game.movement.tileOf(goat)), 600);
+  });
+});
