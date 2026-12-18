@@ -146,7 +146,10 @@ async function install(page: Page): Promise<void> {
 }
 
 async function measure(page: Page, name: string, kind: string, act: () => Promise<void>): Promise<CaseTimes> {
-  await page.evaluate((n) => {
+  await page.evaluate(([n, speed]) => {
+    // A siege's alerts pause the game (auto-pause): each case starts at the speed asked for again.
+    const hook = (window as unknown as { __deepholm: { host: { speed(): number }; setSpeed(s: number): void } }).__deepholm;
+    if (hook.host.speed() !== speed) hook.setSpeed(speed);
     const rec = (window as unknown as { __rec: Rec }).__rec;
     rec.name = n;
     rec.frames = [];
@@ -160,7 +163,7 @@ async function measure(page: Page, name: string, kind: string, act: () => Promis
     rec.tick0 = (window as unknown as { __deepholm: { readers: { calendar: { tick: number } } } }).__deepholm.readers.calendar.tick;
     rec.t0 = performance.now();
     performance.mark(`case start: ${n}`);
-  }, name);
+  }, [name, SPEED] as const);
   await act();
   const r = await page.evaluate((n) => {
     const rec = (window as unknown as { __rec: Rec }).__rec;

@@ -1,6 +1,6 @@
 /** 24 § Hints; ui-keymap-and-screens.md § Hints. Presentation state is saved in the ui section. */
 import { C } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
+import { SKILL_MAX_LEVEL, TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
@@ -18,7 +18,7 @@ import { BUTCHER_ROT_LIMIT } from '@systems/foraging/constants';
 import type { WorkshopsReader } from '@systems/workshops';
 import type { UiState } from './ui-state';
 import type { AnnouncementLog } from './announcements';
-import { HINT_ALERT_REPEAT_DAYS, HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
+import { HINT_ALERT_REPEAT_DAYS, HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
 import { itemName, studyHostOf, withArticle } from './messages';
 import { raidArrival } from './raid-lines';
 import { foodAtHand } from './food-at-hand';
@@ -254,7 +254,8 @@ export class HintEngine {
         this.show('hint_starving', readers.calendar.tick, true, this.starvingText(readers));
       }
       // The first item of fine quality or better says how quality is made, naming its maker and the item.
-      if (event.type === 'ItemCrafted' && Number(event['quality'] ?? 0) >= QUALITY_HINT_TIER && !this.ui.hintsShown.includes('hint_quality')) {
+      // A beginner's hint: a Legendary crafter's work does not call it (a save with no hints seen, written headless, would).
+      if (event.type === 'ItemCrafted' && Number(event['quality'] ?? 0) >= QUALITY_HINT_TIER && !this.ui.hintsShown.includes('hint_quality') && !this.legendaryCrafter(readers, event as Readonly<Record<string, unknown>>)) {
         this.show('hint_quality', readers.calendar.tick, true, this.qualityText(readers, event as Readonly<Record<string, unknown>>));
       }
       // A long average walk to bed, or to food and drink, says where to put them.
@@ -266,6 +267,7 @@ export class HintEngine {
       }
       // 12 § Studies: the first study done, and the first workshop a dwarf brings, say how studies go.
       if (event.type === 'StudyCompleted') this.show('hint_study_done', readers.calendar.tick);
+      if (event.type === 'SeasonChanged') this.thaneVacant(readers);
       if (event.type === 'WorkshopBrought') this.show('hint_brought', readers.calendar.tick);
       if (event.type === 'DayPassed' && readers.has('11')) {
         const jobs = readers.of<JobsReader>('11');
@@ -312,6 +314,28 @@ export class HintEngine {
     if (shut.length > 0) return strings.get('ui.starving_hint.shut_in', { n: shut.length });
     const food = foodAtHand(readers, this.registry, strings);
     return food.length === 0 ? strings.get('ui.starving_hint.none') : strings.get('hint.hint_starving', { food: food.join('; ') });
+  }
+
+  /**
+   * `hint_thane` (10 § Titles): a fortress of `THANE_HINT_DWARVES` with no living Thane at a season change is
+   * marked; at the next with neither changed the hint shows. A Thane named, or fewer dwarves, clears the mark.
+   */
+  private thaneVacant(readers: ReaderSet): void {
+    const id = 'hint_thane';
+    if (this.ui.hintsShown.includes(id) || !readers.has('10')) return;
+    const dwarves = readers.of<{ population(): number; holder(title: string): number }>('10');
+    const thane = dwarves.holder('thane');
+    const vacant = (thane === 0 || !readers.entities.alive(thane)) && dwarves.population() >= THANE_HINT_DWARVES;
+    if (!vacant) { this.ui.hintPending = this.ui.hintPending.filter((pending) => pending !== id); return; }
+    if (this.pending(id)) this.show(id, readers.calendar.tick);
+    else this.markId(id);
+  }
+
+  /** The crafter of an `ItemCrafted` is Legendary in its recipe's skill. */
+  private legendaryCrafter(readers: ReaderSet, event: Readonly<Record<string, unknown>>): boolean {
+    if (!readers.has('10')) return false;
+    const skill = this.registry.table<{ id: string; skill?: string }>('recipes').byId(String(event['recipeId'] ?? ''))?.skill;
+    return skill !== undefined && readers.of<{ skill(id: number, skillId: string): number }>('10').skill(Number(event['crafterId'] ?? 0), skill) >= SKILL_MAX_LEVEL;
   }
 
   /** `hint_quality`'s words: "Frode Brightward made a fine figurine. Quality comes from skill: …". */

@@ -61,6 +61,8 @@ export const SIM_TICKS_PER_SECOND = 20;
 export const SPEED_MULTIPLIERS: readonly [1, 2, 4] = [1, 2, 4];
 /** Upper bound on ticks simulated in one animation frame; the game slows rather than skipping. */
 export const MAX_TICKS_PER_FRAME = 8;
+/** Wall time one animation frame may spend on ticks: once its ticks have taken this long, the frame stops ticking and draws. */
+export const MAX_TICK_MS_PER_FRAME = 10;
 /** Embark always happens on day 1 of spring, year 1. */
 export const START_SEASON = 'spring';
 /** Hour of arrival. */

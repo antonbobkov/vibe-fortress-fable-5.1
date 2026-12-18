@@ -7,7 +7,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { loadContent } from '@content/loader';
-import { MAX_TICKS_PER_FRAME, SIM_TICKS_PER_SECOND, STATUS_ROWS } from '@core/constants';
+import { MAX_TICK_MS_PER_FRAME, MAX_TICKS_PER_FRAME, SIM_TICKS_PER_SECOND, STATUS_ROWS } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import { LOG_ROWS } from '@render/constants';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
@@ -164,6 +164,42 @@ describe('T-M0-13 sim host: the frame loop', () => {
     driver.onFrame(1000, false);
     expect(driver.lastFrameTicks).toBe(MAX_TICKS_PER_FRAME);
     expect(driver.accumulator).toBe(0);
+  });
+
+  it('T-1348: stops ticking once a frame\'s ticks have taken MAX_TICK_MS_PER_FRAME, and says it is behind', () => {
+    // Ticks of 12 ms at 4x (a late siege): a frame owes 80 ticks a second but runs one, then draws.
+    let clock = 0;
+    const host = fakeHost();
+    const step = host.step.bind(host);
+    host.step = (n: number) => { step(n); clock += 12 * n; };
+    host.setSpeed(4);
+    const driver = new FrameDriver({ host, render: () => undefined, clock: () => clock });
+    driver.reset(0);
+    let frameAt = 0;
+    for (let k = 0; k < 30; k += 1) {
+      // The next frame comes when the last one's ticks are done and 5 ms of drawing after them.
+      frameAt = Math.max(frameAt + 1000 / 60, clock + 5);
+      clock = frameAt;
+      driver.onFrame(frameAt, false);
+      expect(driver.lastFrameTicks).toBeLessThanOrEqual(1);
+    }
+    expect(12).toBeGreaterThanOrEqual(MAX_TICK_MS_PER_FRAME);
+    expect(driver.behind).toBe(true);
+    expect(driver.accumulator).toBe(0);
+    // About 50 ticks a second, not 80; the frames 17 to 20 ms, not 100.
+    expect(host.ticks).toBeLessThan(30 * 1.1);
+    expect(frameAt / 30).toBeLessThan(21);
+    // Ticks of 4 ms keep 4x: two ticks fit a frame's budget, and nothing is owed.
+    clock = 0;
+    host.step = (n: number) => { step(n); clock += 4 * n; };
+    driver.reset(0);
+    host.ticks = 0;
+    for (let k = 1; k <= 60; k += 1) {
+      clock = k * (1000 / 60);
+      driver.onFrame(clock, false);
+    }
+    expect(driver.behind).toBe(false);
+    expect(host.ticks).toBeGreaterThanOrEqual(79);
   });
 
   it('simulates nothing while paused or hidden, and does not catch up afterwards', () => {

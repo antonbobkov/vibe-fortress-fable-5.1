@@ -35,7 +35,7 @@ An ESLint `no-restricted-imports` configuration (listed in `04-implementation/to
 ## Frame and simulation loop
 
 - `requestAnimationFrame` drives rendering at up to `TARGET_FPS`.
-- The simulation host accumulates real time and steps the world by whole ticks at the current speed, at most `MAX_TICKS_PER_FRAME` per frame. If the tab cannot keep up, the game runs slower rather than skipping ticks; the status bar shows the actual ticks per second.
+- The simulation host accumulates real time and steps the world by whole ticks at the current speed, at most `MAX_TICKS_PER_FRAME` per frame and no more after the frame's ticks have taken `MAX_TICK_MS_PER_FRAME` (simulation-core.md § The frame loop). If the tab cannot keep up, the game runs slower rather than skipping ticks or stretching its frames; the status bar shows the actual ticks per second.
 - When the tab is hidden, the simulation pauses. On return it does not catch up.
 
 ## Content pipeline

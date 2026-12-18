@@ -202,7 +202,7 @@ describe('T-703 the lines the playtest found cut', () => {
     const f = setup();
     f.screen.openPanel('zones');
     let { rows } = side(f);
-    expect(rows).toContain('Tab next zone · Enter settings');
+    expect(rows).toContain('Tab next · Enter open · / filter');
     expect(rows.find((row) => row.includes('120 tiles'))).toMatch(/^Stockpile #1 .* 120 tiles$/);
     f.screen.zones.selectZone(f.stockpile);
     rows = side(f).rows;

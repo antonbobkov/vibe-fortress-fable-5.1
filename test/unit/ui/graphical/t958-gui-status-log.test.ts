@@ -11,6 +11,7 @@ import '@app/graphics-kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
 import { C } from '@core/components';
+import { TileKind } from '@core/map3d';
 import type { LogLine } from '@ui/announcements';
 import { GUI_FEED_CARDS, GUI_FEED_SECONDS } from '@ui/constants';
 import { cardKind, NotificationFeed } from '@ui/graphical/feed';
@@ -93,7 +94,17 @@ describe('T-958 the status bar in graphics mode', () => {
       world.entities.add(id, C.Hostile, { partyId: 0, role: 'warrior', behaviorState: 'attack', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 });
       return id;
     };
-    // A spotted hostile on another level: counted, not in view.
+    // A spotted hostile on another level, a stair down to it from the fortress's: counted, not in view.
+    // (One walled in where nothing walks to the fortress would not count: T-1352.)
+    const stair = (z: number, kind: TileKind): void => {
+      const i = map.index(game.ui.camX + 3, game.ui.camY + 3, z);
+      game.host.world.map.setKind(i, kind, map.materialAt(i));
+    };
+    stair(game.ui.z, TileKind.StairsDown);
+    stair(game.ui.z - 1, TileKind.StairsUpDown);
+    stair(game.ui.z - 2, TileKind.StairsUpDown);
+    stair(game.ui.z - 3, TileKind.StairsUp);
+    game.host.step(1);
     hostile(game.ui.camX + 3, game.ui.camY + 3, game.ui.z - 3);
     game.render();
     const pill = (): { bg: number; tip: string | null; sprite: boolean } => {

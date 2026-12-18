@@ -59,6 +59,7 @@ import { drawBuildingLines, ownerPickLines, type BuildingLine } from './building
 import { cellIcon, rowMark } from './gfx';
 import { dwarvesOf, nameOf, professionOf } from './units';
 import { drawStockpileEditor, StockpileEditor, PRESET_ORDER } from './stockpile-editor';
+import { drawPanelFilter, PanelFilter } from './filter';
 
 /** The zone type kept on `Shift` by default, so that `k` stays Look (`ui-keymap-and-screens.md` § Zones panel). */
 const ZONE_TYPE_SHIFT: ReadonlySet<string> = new Set(['k']);
@@ -128,6 +129,10 @@ export class ZoneTool {
   /** The menu's zone list: the row `Tab` has focused (-1: none), and the first row in view. */
   listFocus = -1;
   listScroll = 0;
+  /** The menu's `/` filter: the list keeps the zones whose name holds its text (panels.md § Zones). */
+  readonly filter = new PanelFilter();
+  /** Where the menu's list was last drawn, and how many rows it shows (for the wheel). */
+  listRect: Rect | null = null;
   /** `e`: the next rectangle resizes the selected zone. */
   resizing = false;
   /**
@@ -193,6 +198,34 @@ export class ZoneTool {
     return true;
   }
 
+  /**
+   * The wheel at a cell: over the menu's list while it is longer than its rows, it scrolls the list by `lines`
+   * and is taken; a focus scrolled out of view is let go, as the list keeps a focus in view.
+   */
+  wheelList(ctx: PanelContext, col: number, row: number, lines: number): boolean {
+    const r = this.listRect;
+    if (r === null || this.inspects(ctx)) return false;
+    if (col < r.col || col >= r.col + r.cols || row < r.row || row >= r.row + r.rows) return false;
+    const n = this.list(ctx).length;
+    this.listScroll = Math.max(0, Math.min(n - r.rows, this.listScroll + lines));
+    if (this.listFocus >= 0 && (this.listFocus < this.listScroll || this.listFocus >= this.listScroll + r.rows)) this.listFocus = -1;
+    return true;
+  }
+
+  /** The menu's list as it stands: every zone ({@link zoneList}), or the filter's. */
+  list(ctx: PanelContext): EntityId[] {
+    const all = zoneList(ctx);
+    const text = this.filter.value.trim().toLowerCase();
+    if (text === '') return all;
+    return all.filter((id) => zoneListName(ctx, id).toLowerCase().includes(text));
+  }
+
+  /** The filter's text changed: the focus goes to the first zone it keeps, at the top of the list. */
+  filtered(ctx: PanelContext): void {
+    this.listScroll = 0;
+    this.listFocus = this.list(ctx).length > 0 && this.filter.value !== '' ? 0 : -1;
+  }
+
   /** Back to the menu (`[y]`, `Esc` from a zone's settings): no tool, no zone, the map's clicks pick zones again. */
   menu(): void {
     this.cancel();
@@ -203,7 +236,7 @@ export class ZoneTool {
 
   /** `Tab` and `Shift+Tab` in the menu: the next or previous zone of the list; false when there is none, so `Tab` keeps its global meaning. */
   cycleList(ctx: PanelContext, step: number): boolean {
-    const n = zoneList(ctx).length;
+    const n = this.list(ctx).length;
     if (n === 0) { this.listFocus = -1; return false; }
     this.listFocus = this.listFocus < 0 ? (step > 0 ? 0 : n - 1) : (this.listFocus + step + n) % n;
     return true;
@@ -211,7 +244,7 @@ export class ZoneTool {
 
   /** The zone the menu's focus is on, or 0. */
   focused(ctx: PanelContext): EntityId {
-    return this.listFocus < 0 ? 0 : zoneList(ctx)[this.listFocus] ?? 0;
+    return this.listFocus < 0 ? 0 : this.list(ctx)[this.listFocus] ?? 0;
   }
 
   /** A zone was made: the tool idles, unless the next rectangle is already being drawn. */
@@ -567,6 +600,12 @@ export function zoneList(ctx: PanelContext): EntityId[] {
   return b === null ? [] : ZONE_KINDS.flatMap((kind) => zonesByNumber(b, b.zonesOfType(kind.id)));
 }
 
+/** A zone's name as the menu lists it, and as its filter matches it: "Hearth hall #1", a stockpile's preset name. */
+export function zoneListName(ctx: PanelContext, id: EntityId): string {
+  const env = { readers: ctx.readers, strings: ctx.strings };
+  return buildings(ctx)?.zone(id)?.type === 'stockpile' ? stockpileName(env, id) : zoneTitle(env, id);
+}
+
 /**
  * The menu (T-680): the kinds of zone to make, each with its letter, then the fortress's zones, a
  * row each with its size; a click on a row, or `Tab` to it and `Enter`, opens its settings.
@@ -596,12 +635,21 @@ function drawZoneMenu(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext,
   label(s, col, row, strings.get(drawing ? 'ui.zone.help1' : 'ui.zone.menu_help1'), { fg: t.dim, width });
   label(s, col, row + 1, strings.get(drawing ? 'ui.zone.help2' : 'ui.zone.menu_help2'), { fg: t.dim, width });
   row += 2;
+  tool.listRect = null;
   if (row >= bottom) return;
-  const list = zoneList(ctx);
-  separator(s, col, row, width, strings.get('ui.zone.list', { n: list.length }));
+  const all = zoneList(ctx).length;
+  const list = tool.list(ctx);
+  separator(s, col, row, width, strings.get('ui.zone.list', { n: all }));
+  row += 1;
+  if (all === 0) {
+    if (row < bottom) label(s, col, row, strings.get('ui.zone.list_none'), { fg: t.dim, width });
+    return;
+  }
+  // `/` filters the list by name (panels.md § Zones): "hearth" finds the hearth hall among seventy zones.
+  if (row < bottom) drawPanelFilter(s, col, row, width, tool.filter, ctx);
   row += 1;
   if (list.length === 0) {
-    if (row < bottom) label(s, col, row, strings.get('ui.zone.list_none'), { fg: t.dim, width });
+    if (row < bottom) label(s, col, row, strings.get('ui.zone.list_no_match'), { fg: t.dim, width });
     return;
   }
   // The last row says how to reach a zone by keyboard; the rows above it scroll to keep the focus in view.
@@ -612,14 +660,14 @@ function drawZoneMenu(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext,
     if (tool.listFocus >= tool.listScroll + rows) tool.listScroll = tool.listFocus - rows + 1;
   }
   tool.listScroll = Math.max(0, Math.min(tool.listScroll, list.length - rows));
-  const env = { readers: ctx.readers, strings };
+  tool.listRect = { col: rect.col, row, cols: rect.cols, rows };
   const b = buildings(ctx);
   for (let k = tool.listScroll; k < list.length && k < tool.listScroll + rows; k += 1) {
     const id = list[k] as EntityId;
     const zone = b?.zone(id);
     const size = strings.get('ui.zone.list_size', { n: zone?.tiles.length ?? 0 });
     const sizeCols = drawnCols(s, size);
-    const name = zone?.type === 'stockpile' ? stockpileName(env, id) : zoneTitle(env, id);
+    const name = zoneListName(ctx, id);
     label(s, col, row, name, { width: Math.max(1, width - sizeCols - 1) });
     label(s, col + width - sizeCols, row, size, { fg: t.dim, width: sizeCols });
     if (k === tool.listFocus) s.invert({ col, row, cols: width, rows: 1 });
