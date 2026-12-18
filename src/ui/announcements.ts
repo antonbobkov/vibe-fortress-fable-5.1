@@ -198,6 +198,8 @@ export class AnnouncementLog {
   private readonly seen = new Set<string>();
   /** The open frost line of each plot and crop (`announceFrost`). */
   private readonly frostLines = new Map<string, { line: LogLine; n: number }>();
+  /** The day's obsidian line and its count (`announceObsidian`; not saved). */
+  private obsidianLine: { line: LogLine; n: number } | null = null;
   /** The open line of what each party escaped with (`announceTheft`). */
   private readonly theftLines = new Map<number, { line: LogLine; stolen: Stolen[] }>();
   /** The day's starving line of each need and the dwarves it names (`announceStarving`). */
@@ -698,6 +700,8 @@ export class AnnouncementLog {
     // no line; its death line names it.
     if (event.type === 'PatientAdmitted' && typeof fields['id'] === 'number' && !readers.entities.has(fields['id'], C.Creature)) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
+    if (event.type === 'ObsidianFormed') return this.announceObsidian(fields, readers, tick, spec);
+    if (event.type === 'MistProduced') return this.announceMist(fields, readers, tick, spec);
     if (event.type === 'Starving') return this.announceStarving(event, readers, tick, spec);
     if (event.type === 'MoodTierChanged') return this.announceMiserable(event, readers, tick, spec);
     if (event.type === 'ThoughtGained') return this.announceThought(event, readers, tick, spec);
@@ -996,6 +1000,50 @@ export class AnnouncementLog {
     const line = this.append(spec.severity, text, tick, tile, spec.category, spec.stringKey);
     this.frostLines.set(key, { line, n });
     return { line, severity: spec.severity, focus: tile };
+  }
+
+  /**
+   * 04 § Player-facing behavior: obsidian formed on a tile the player has not discovered has no line
+   * (it is found with its cavern); the rest of a day's are one line that counts them and centres on
+   * the first ("Obsidian has formed: 12 tiles near (40,45,z17).").
+   */
+  private announceObsidian(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
+    const tile = typeof fields['tile'] === 'number' ? fields['tile'] : -1;
+    const map = readers.map;
+    if (tile < 0 || (map.flagsAt(tile) & TileFlag.Discovered) === 0) return null;
+    const prev = this.obsidianLine;
+    const merges = prev !== null && this.lines.includes(prev.line) && dayIndexOf(prev.line.tick) === dayIndexOf(tick);
+    const n = merges ? prev.n + 1 : 1;
+    const focus = merges ? (prev.line.focus ?? tile) : tile;
+    const { x, y, z } = map.unpack(focus);
+    const text = this.strings.get(spec.stringKey, { n, x, y, z });
+    if (merges) {
+      prev.n = n;
+      prev.line.text = text;
+      prev.line.tick = tick;
+      return { line: prev.line, severity: prev.line.severity, focus: prev.line.focus };
+    }
+    const line = this.append(spec.severity, text, tick, focus, spec.category, spec.stringKey);
+    this.obsidianLine = { line, n };
+    return { line, severity: spec.severity, focus };
+  }
+
+  /**
+   * 04 § Player-facing behavior: a new mist area with no discovered tile has no line; the mist "fills
+   * the hall" when one of its discovered tiles is in a zone (a room), else "fills the cavern". It
+   * centres on its first discovered tile.
+   */
+  private announceMist(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
+    const map = readers.map;
+    const tiles = Array.isArray(fields['tiles']) ? (fields['tiles'] as unknown[]).filter((t): t is number => typeof t === 'number') : [];
+    const seen = tiles.filter((t) => (map.flagsAt(t) & TileFlag.Discovered) !== 0);
+    const first = seen[0];
+    if (first === undefined) return null;
+    const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+    const inHall = buildings !== null && seen.some((t) => buildings.zoneAt(t) !== 0);
+    const key = inHall ? spec.stringKey : `${spec.stringKey}.cavern`;
+    const line = this.append(spec.severity, this.strings.get(key), tick, first, spec.category, key);
+    return { line, severity: spec.severity, focus: first };
   }
 
   /**
