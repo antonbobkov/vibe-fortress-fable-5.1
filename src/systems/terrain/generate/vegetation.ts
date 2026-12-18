@@ -27,6 +27,7 @@ interface BiomeRow {
   readonly id: string;
   readonly treeDensity: Fixed;
   readonly shrubDensity: Fixed;
+  readonly surface?: { readonly grassTints: readonly string[] };
 }
 
 /** `fungal_depths` (07 hook): "cavern shrub density ×2". */
@@ -62,6 +63,8 @@ export function stageVegetation(g: LocalGen): void {
   const shrubs = speciesFor(g, ['shrub'], byBiome);
   const willows = speciesFor(g, ['tree'], (p) => p.biomes?.find((b) => b.biome === 'riverbank')?.weight ?? 0);
   const materials = g.registry.table<{ id: string; class: string }>('materials');
+  // A biome with no grass tints (`regions-biomes-and-traits.md` § Biome surface: the desert) lays no grass.
+  const grass = (biome?.surface?.grassTints.length ?? 0) > 0 ? TileFlag.Grass : 0;
 
   // Columns within RIVER_TREE_CLEARANCE of a river column.
   const nearRiver = new Uint8Array(g.w * g.h);
@@ -91,7 +94,7 @@ export function stageVegetation(g: LocalGen): void {
           map.kind[i] = TileKind.Tree;
           map.material[i] = st.weighted(willows);
         } else {
-          map.flags[i] = (map.flags[i] as number) | TileFlag.Grass;
+          map.flags[i] = (map.flags[i] as number) | grass;
         }
         continue;
       }
@@ -102,7 +105,7 @@ export function stageVegetation(g: LocalGen): void {
         map.kind[i] = TileKind.Shrub;
         map.material[i] = st.weighted(shrubs);
       } else {
-        map.flags[i] = (map.flags[i] as number) | TileFlag.Grass;
+        map.flags[i] = (map.flags[i] as number) | grass;
       }
     }
   }

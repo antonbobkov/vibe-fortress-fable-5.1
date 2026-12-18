@@ -382,8 +382,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       this.announceStarving(id, n, Math.floor(ctx.tick / TICKS_PER_DAY), (e) => ctx.emit(e));
       const hungry = this.hungerMaxSince.get(id);
       const thirsty = this.thirstMaxSince.get(id);
-      if ((hungry !== undefined && ctx.tick - hungry >= STARVE_DAYS * TICKS_PER_DAY)
-        || (thirsty !== undefined && ctx.tick - thirsty >= DEHYDRATE_DAYS * TICKS_PER_DAY)) ctx.emit({ type: 'Starvation', id });
+      // 10 § Eating and drinking: the damage names its need, hunger when both have run their time.
+      const starved = hungry !== undefined && ctx.tick - hungry >= STARVE_DAYS * TICKS_PER_DAY;
+      const parched = thirsty !== undefined && ctx.tick - thirsty >= DEHYDRATE_DAYS * TICKS_PER_DAY;
+      if (starved || parched) ctx.emit({ type: 'Starvation', id, need: starved ? 'hunger' : 'thirst' });
     }
   }
 

@@ -9,7 +9,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
-import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
+import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ActivityPlan } from './state';
 import { talkedTogether } from './ties';
@@ -321,12 +321,13 @@ function bed(ctx: TickContext, id: EntityId, from: TileIndex, wagon: TileIndex, 
 /**
  * The nearest stand tile beside drinkable water (10 § Eating and drinking): the least
  * (horizontal Chebyshev distance + vertical distance × `Z_DISTANCE_WEIGHT`, stand tile index)
- * over the water tiles within `DRINK_SEARCH_RADIUS`. The scan reads the fluid bytes of each row
+ * over the water tiles within `DRINK_SEARCH_RADIUS` and `levels` levels up or down (`DRINK_SEARCH_LEVELS`,
+ * or every level of the map for the wide search). The scan reads the fluid bytes of each row
  * directly, so a search with no water in reach costs one pass over the bytes (T-416); the
  * pruning only drops tiles strictly farther than the best found, so the choice is the same in any
  * scan order. Exported for its unit test.
  */
-export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileIndex) => boolean): TileIndex {
+export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileIndex) => boolean, levels: number = DRINK_SEARCH_LEVELS): TileIndex {
   const m = ctx.world.map;
   if (!m.validIndex(from)) return -1;
   const fx = m.xOf(from);
@@ -342,9 +343,9 @@ export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileInd
   let best = -1;
   let bestDistance = Number.POSITIVE_INFINITY;
 
-  // Search level by level outward: dz = 0, -1, +1, -2, +2, ..., -8, +8
+  // Search level by level outward: dz = 0, -1, +1, -2, +2, ..., -levels, +levels
   const dzSequence: number[] = [0];
-  for (let step = 1; step <= 8; step += 1) {
+  for (let step = 1; step <= levels; step += 1) {
     dzSequence.push(-step, step);
   }
 
@@ -714,10 +715,14 @@ export class Activities {
     }
     const w = water(ctx, from, allowed);
     if (w >= 0) return { item: 0, target: w };
-    if (stocked === null) return null;
     // D-120: alcohol out of any barrel is still drinkable when no barrel, well or water exists.
-    const any = placed(find({ drinkable: true }, searchOptions));
+    const any = stocked === null ? null : placed(find({ drinkable: true }, searchOptions));
     if (any !== null) return any;
+    // 10 § Eating and drinking: with no drink in the near search, any water the dwarf can reach, however deep
+    // (a cavern lake under a dry site), before a plant.
+    const deep = water(ctx, from, allowed, ctx.world.map.d);
+    if (deep >= 0) return { item: 0, target: deep };
+    if (stocked === null) return null;
     // 10 § Eating and drinking: after every drink source, a plant whose material is `drinkable` (a cactus).
     const plantFood = drinkablePlantFilter(ctx);
     return plantFood === null ? null : placed(find(plantFood, searchOptions), true);

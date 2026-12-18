@@ -81,6 +81,8 @@ export interface LocalGen {
   readonly rocky: Uint8Array;
   /** Columns of scree around a crag, where boulders lie thick (stage 9). */
   readonly scree: Uint8Array;
+  /** A wetland's marsh pools (stage 2b), lake columns one level deep. */
+  readonly marsh: Uint8Array;
   readonly veins: VeinRecord[];
   readonly spawns: SpawnEntry[];
   readonly warmSprings: TileIndex[];

@@ -38,6 +38,7 @@ import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
+import { HeatWatch } from './farm-heat';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import type { Strings } from './strings';
 
@@ -197,12 +198,16 @@ export class AnnouncementLog {
   private readonly seen = new Set<string>();
   /** The open frost line of each plot and crop (`announceFrost`). */
   private readonly frostLines = new Map<string, { line: LogLine; n: number }>();
+  /** The day's obsidian line and its count (`announceObsidian`; not saved). */
+  private obsidianLine: { line: LogLine; n: number } | null = null;
   /** The open line of what each party escaped with (`announceTheft`). */
   private readonly theftLines = new Map<number, { line: LogLine; stolen: Stolen[] }>();
   /** The day's starving line of each need and the dwarves it names (`announceStarving`). */
   private readonly starving = new Map<string, { line: LogLine; ids: number[]; names: string[] }>();
   /** The once-per-alert lines of sheltering dwarves locked away from their drink or food (`announceShutIn`; not saved). */
   private readonly shutIn = new ShutInWatch();
+  /** The once-a-season lines of farm plots whose crops the heat has stopped (`announceHeat`; not saved). */
+  private readonly heat = new HeatWatch();
   /** The day's miserable line, the dwarves it names and the reasons each gave (`announceMiserable`). */
   private miserable: { line: LogLine; ids: number[]; names: string[]; reasons: Reason[][] } | null = null;
   /** The day's line of fortress animals bleeding with no dressing and the animals it names (`announceBleedingAnimal`). */
@@ -666,7 +671,10 @@ export class AnnouncementLog {
     if (event.type === 'AlertChanged') this.shutIn.reset();
     // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
     if (event.type === 'TileFrozen' || event.type === 'TileThawed') { this.history.waterFroze = true; return null; }
-    if (event.type === 'HourPassed') return this.announceShutIn(readers, tick);
+    if (event.type === 'HourPassed') {
+      const heat = this.announceHeat(readers, tick);
+      return this.announceShutIn(readers, tick) ?? heat;
+    }
     // 10 § Titles: the titles a dwarf's death vacates are told with its death.
     const dead = event.type === 'TitleAssigned' && fields['dwarfId'] === 0 && typeof fields['previousId'] === 'number' ? this.deaths.get(fields['previousId']) : undefined;
     if (dead !== undefined) return this.announceTitleVacated(fields, dead, tick);
@@ -692,6 +700,8 @@ export class AnnouncementLog {
     // no line; its death line names it.
     if (event.type === 'PatientAdmitted' && typeof fields['id'] === 'number' && !readers.entities.has(fields['id'], C.Creature)) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
+    if (event.type === 'ObsidianFormed') return this.announceObsidian(fields, readers, tick, spec);
+    if (event.type === 'MistProduced') return this.announceMist(fields, readers, tick, spec);
     if (event.type === 'Starving') return this.announceStarving(event, readers, tick, spec);
     if (event.type === 'MoodTierChanged') return this.announceMiserable(event, readers, tick, spec);
     if (event.type === 'ThoughtGained') return this.announceThought(event, readers, tick, spec);
@@ -993,6 +1003,50 @@ export class AnnouncementLog {
   }
 
   /**
+   * 04 § Player-facing behavior: obsidian formed on a tile the player has not discovered has no line
+   * (it is found with its cavern); the rest of a day's are one line that counts them and centres on
+   * the first ("Obsidian has formed: 12 tiles near (40,45,z17).").
+   */
+  private announceObsidian(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
+    const tile = typeof fields['tile'] === 'number' ? fields['tile'] : -1;
+    const map = readers.map;
+    if (tile < 0 || (map.flagsAt(tile) & TileFlag.Discovered) === 0) return null;
+    const prev = this.obsidianLine;
+    const merges = prev !== null && this.lines.includes(prev.line) && dayIndexOf(prev.line.tick) === dayIndexOf(tick);
+    const n = merges ? prev.n + 1 : 1;
+    const focus = merges ? (prev.line.focus ?? tile) : tile;
+    const { x, y, z } = map.unpack(focus);
+    const text = this.strings.get(spec.stringKey, { n, x, y, z });
+    if (merges) {
+      prev.n = n;
+      prev.line.text = text;
+      prev.line.tick = tick;
+      return { line: prev.line, severity: prev.line.severity, focus: prev.line.focus };
+    }
+    const line = this.append(spec.severity, text, tick, focus, spec.category, spec.stringKey);
+    this.obsidianLine = { line, n };
+    return { line, severity: spec.severity, focus };
+  }
+
+  /**
+   * 04 § Player-facing behavior: a new mist area with no discovered tile has no line; the mist "fills
+   * the hall" when one of its discovered tiles is in a zone (a room), else "fills the cavern". It
+   * centres on its first discovered tile.
+   */
+  private announceMist(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
+    const map = readers.map;
+    const tiles = Array.isArray(fields['tiles']) ? (fields['tiles'] as unknown[]).filter((t): t is number => typeof t === 'number') : [];
+    const seen = tiles.filter((t) => (map.flagsAt(t) & TileFlag.Discovered) !== 0);
+    const first = seen[0];
+    if (first === undefined) return null;
+    const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+    const inHall = buildings !== null && seen.some((t) => buildings.zoneAt(t) !== 0);
+    const key = inHall ? spec.stringKey : 'announce.mist_produced.cavern';
+    const line = this.append(spec.severity, this.strings.get(key), tick, first, spec.category, key);
+    return { line, severity: spec.severity, focus: first };
+  }
+
+  /**
    * 18 § Player-facing behavior: a `ThiefEscaped` names what was taken ("A thief has escaped with an
    * iron short sword!"). The escapes of one party within the dedup window (`LOG_DEDUP_TICKS`, or the
    * same day) are one line that counts and lists them ("Raiders have escaped with 14 goods: iron
@@ -1165,6 +1219,24 @@ export class AnnouncementLog {
       const focus = first === undefined ? undefined : readers.map.index(first.x, first.y, first.z);
       const line = this.append('alert', this.strings.get(key, { n: ids.length }), tick, focus, undefined, key);
       done = { line, severity: 'alert', focus };
+    }
+    return done;
+  }
+
+  /**
+   * 07 § Player-facing behavior: once a season, a farm plot whose growing crops the heat has stopped
+   * (each over its species' `maxC`) is an alert naming the species with most such tiles ("Farm plot #1:
+   * the heat has stopped the barley (19 of 19 crops over 30°C). …"). Checked each game hour
+   * (`HeatWatch`); its focus is the first such crop's tile.
+   */
+  private announceHeat(readers: ReaderSet, tick: number): Announced | null {
+    let done: Announced | null = null;
+    for (const stall of this.heat.check(readers)) {
+      const key = 'announce.crop_heat';
+      const zone = zoneName({ readers, strings: this.strings }, stall.zoneId);
+      const text = this.strings.get(key, { zone, name: stall.plant.name, n: stall.n, m: stall.m, max: stall.plant.maxC });
+      const line = this.append('alert', text, tick, stall.tile, undefined, key);
+      done = { line, severity: 'alert', focus: stall.tile };
     }
     return done;
   }

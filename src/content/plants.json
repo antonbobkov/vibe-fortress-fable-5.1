@@ -86,6 +86,7 @@
     "value": 1,
     "edible": true,
     "cookable": true,
+    "brew": "cactus_wine",
     "secondary": {
       "item": "fiber",
       "material": "cactus_fiber",
@@ -174,6 +175,7 @@
     "value": 2,
     "edible": true,
     "cookable": true,
+    "brew": "strawberry_wine",
     "regrowDays": 28,
     "wildSeedPermille": 0,
     "biomes": [
@@ -419,6 +421,7 @@
     "value": 2,
     "edible": true,
     "cookable": true,
+    "brew": "rootwine",
     "regrowDays": 42,
     "wildSeedPermille": 0,
     "biomes": [
@@ -1112,6 +1115,7 @@
     "value": 3,
     "edible": true,
     "cookable": true,
+    "brew": "strawberry_wine",
     "regrowDays": 35,
     "wildSeedPermille": 0,
     "biomes": [

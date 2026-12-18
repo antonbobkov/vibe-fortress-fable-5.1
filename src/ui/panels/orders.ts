@@ -20,7 +20,7 @@ import type { Rgb } from '@render/palette';
 import type { KeyPress } from '@platform/input';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
-import { CLOTH_KEPT, FOOD_KEPT, type RecipeRow, type StudyRow, type StudyView, type WorkshopsReader } from '@systems/workshops';
+import { brewByMaterial, CLOTH_KEPT, FOOD_KEPT, type RecipeRow, type StudyRow, type StudyView, type WorkshopsReader } from '@systems/workshops';
 import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import { STUDY_POINTS_BASE, STUDY_POINTS_PER_LEVEL } from '@systems/workshops/constants';
@@ -1284,7 +1284,12 @@ export class OrdersPanel {
     }
     if (recipe === undefined) return [];
     const brew = recipe.outputs.some((output) => 'plantDrink' in output.material);
-    if (brew) return [any, ...ctx.registry.table<{ id: string; name: string; brew?: string }>('plants').rows.filter((plant) => plant.brew !== undefined).map((plant) => ({ id: plant.id, name: plant.name }))];
+    // `plants.md` § Brewing summary: the still takes a plant by the material it yields (a shrub's fruit too).
+    if (brew) {
+      const materials = ctx.registry.table<{ id: string; name: string }>('materials');
+      return [any, ...[...brewByMaterial(ctx.registry).keys()].filter((id) => materials.has(id))
+        .map((id) => ({ id, name: materials.byId(id)?.name ?? id }))];
+    }
     const itemTypes = ctx.registry.table<{ id: string; materials: string[] | 'any' }>('items');
     const classes = new Set<string>();
     // A transform recipe's filter picks the material of the item it is set in: input 0's alternatives.

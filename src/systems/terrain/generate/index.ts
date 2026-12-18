@@ -15,6 +15,7 @@ import type { LocalMapSpec } from '@systems/embark';
 import type { LocalGen, SpawnEntry, StackLayer, VeinRecord } from './common';
 import { stageHeight } from './height';
 import { fillWater, stageRivers } from './rivers';
+import { fillMarshPools, stageMarshBanks, stageMarshPools } from './marsh';
 import { stageColumns } from './layers';
 import { stageSea } from './sea';
 import { stageCaverns, stageRoosts } from './caverns';
@@ -115,6 +116,7 @@ export function newLocalGen(spec: LocalMapSpec, map: Map3D, registry: Registry):
     bare: new Uint8Array(map.w * map.h),
     rocky: new Uint8Array(map.w * map.h),
     scree: new Uint8Array(map.w * map.h),
+    marsh: new Uint8Array(map.w * map.h),
     veins: [],
     spawns: [],
     warmSprings: [],
@@ -153,10 +155,15 @@ export function generateLocal(
   map.flags.fill(0);
   const run: Record<LocalStage, () => void> = {
     height: () => stageHeight(g),
-    rivers: () => stageRivers(g),
+    rivers: () => {
+      stageRivers(g);
+      // 03 § Local map generation, stage 2b: a wetland's marsh pools, on their own stream.
+      stageMarshPools(g);
+    },
     layers: () => {
       stageColumns(g);
       fillWater(g);
+      fillMarshPools(g);
     },
     sea: () => stageSea(g),
     caverns: () => {
@@ -174,6 +181,8 @@ export function generateLocal(
       stageRamps(g);
       stageBoulders(g);
       stageVegetation(g);
+      // Stage 9a: the marsh's mud, drawing nothing.
+      stageMarshBanks(g);
       stageRarePatches(g);
       stageSnow(g);
       // 03 § Local map generation, stage 9b: the boneyards, on their own stream.

@@ -37,3 +37,7 @@ My pick is 1, with fresh water still needing a lake or a still (sea water not dr
 ## Decision
 
 2026-12-18, by the orchestrator: an islet or coastal site gets sea on its local map along the sides the world map shows as ocean, with a shore of sand. Size L; after T-1356..T-1361.
+
+## Progress
+
+- 2026-12-18 (branch `t-biome-fixes`): not started. The batch's other six tasks took the time; this one (size L: a new local-map stage for sea along the ocean sides, a sand shore, the arrival edge on land, the summary's line) stays open for its own branch.

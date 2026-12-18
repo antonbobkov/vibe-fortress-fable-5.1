@@ -40,6 +40,16 @@ export const CRATER_RADIUS_MAX = 5;
 export const CRATER_EDGE_DISTANCE = 20;
 /** `starfall`: chance per mille that a crater floor tile grows wild wyrmtongue (*unmeasured*). */
 export const CRATER_WYRMTONGUE_PERMILLE = 150;
+/** Stage 2b, a wetland's marsh: pools per mille of its dry columns (*unmeasured*). */
+export const MARSH_POOL_PERMILLE = 100;
+/** Stage 2b: a marsh pool's water level, shallow enough to wade (*unmeasured*). */
+export const MARSH_POOL_LEVEL = 3;
+/** Stage 2b: least distance of a marsh pool from every edge (*unmeasured*). */
+export const MARSH_EDGE_MARGIN = 3;
+/** Stage 9a: floors within this many tiles of a marsh pool are mud (*unmeasured*). */
+export const MARSH_WET_RADIUS = 2;
+/** Stage 9a: floors within this many tiles of a marsh pool are bare mud, with no grass (*unmeasured*). */
+export const MARSH_BANK_RADIUS = 1;
 /** Stage 9b, the boneyards: skeletons a desert, badlands, wetland or tundra map lays (*unmeasured*). */
 export const BONEYARD_MIN = 1;
 export const BONEYARD_MAX = 3;

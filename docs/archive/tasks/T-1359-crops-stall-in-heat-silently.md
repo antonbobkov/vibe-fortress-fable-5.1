@@ -1,6 +1,8 @@
 # T-1359 — A desert summer stops the barley and the farm says nothing
 
-**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 4) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-18, in fc6b4a65c.
+
+**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 4) · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why
 
@@ -26,3 +28,8 @@ In the desert fortress (seed `deep-8980-1`, Crackmoor at 29,7) I zoned a 19-tile
 ## Tests
 
 - A UI test: a farm of barley at 38°C shows "Too hot", and the picker notes it.
+
+## Progress
+
+- Done. The farm plot panel adds "Too hot to grow: {n} of {m} tiles are over {max}°C for {name}." with "It grows again when the heat breaks; …" under the cold note. A plot whose growing crops the heat stops is an alert once a season (`announce.crop_heat`, checked hourly by `src/ui/farm-heat.ts`). The crop picker's existing `too hot` reason stays as it was.
+- Test: `test/unit/ui/t1359-too-hot.test.ts` (the panel note at 38°C; the alert told once, naming the plot, the crop and 30°C).

@@ -17,6 +17,7 @@ import { baseSurfaceZ, RELIEF_AMPLITUDE } from '@systems/terrain/generate/height
 import { BASEMENT, GLASSLANDS_FIRST_LAYER, specSoilDepth } from '@systems/terrain/generate/layers';
 import { expectedOreCount } from '@systems/terrain/generate/minerals';
 import { carvesLake, carvesRiver } from '@systems/terrain/generate/rivers';
+import { marshBiome } from '@systems/terrain/generate/marsh';
 import { surfaceTreeDensity } from '@systems/terrain/generate/vegetation';
 import { SPRING, SUMMER, WINTER, allowed, seasonBase, surfaceTemp, temperSpread, type Climate } from '@systems/weather/transitions';
 import { COLD_INJURY_C, SNOW_OVERRIDE } from '@systems/materials/constants';
@@ -42,6 +43,8 @@ export interface SiteSummary {
     /** The river the local map carves, or null. */
     readonly river: { readonly class: string; readonly inflow: readonly Edge[]; readonly outflow: Edge | null } | null;
     readonly lake: boolean;
+    /** A wetland's shallow marsh pools (03 stage 2b). */
+    readonly marsh: boolean;
     /** `gemsprings` warm springs (they lie on soil, and never freeze). */
     readonly springs: boolean;
     /** The winter's mean is below the freezing point: the river or lake likely freezes. */
@@ -85,6 +88,7 @@ interface BiomeRow {
   readonly soil: readonly { readonly material: string; readonly weight: number }[];
   readonly treeDensity: Fixed;
   readonly shrubDensity: Fixed;
+  readonly surface?: { readonly grassTints: readonly string[] };
 }
 
 interface PlantRow {
@@ -280,6 +284,7 @@ interface Essentials {
   readonly materials: string[];
   readonly river: boolean;
   readonly lake: boolean;
+  readonly marsh: boolean;
   readonly springs: boolean;
   readonly treeDensity: Fixed;
   /** The tree species, the biome's by weight and then the riverbank's by a river; empty with no trees. */
@@ -293,7 +298,7 @@ function essentialsOf(spec: LocalMapSpec, registry: Registry, biome: BiomeRow): 
   const treeDensity = surfaceTreeDensity(spec.traits, biome);
   const treeSpecies = hasSoil && treeDensity > 0 ? plantsOf(registry, 'tree', spec.biome) : [];
   if (hasSoil && treeDensity > 0 && river) for (const id of plantsOf(registry, 'tree', 'riverbank')) if (!treeSpecies.includes(id)) treeSpecies.push(id);
-  return { materials, river, lake: carvesLake(spec), springs: hasSoil && spec.traits.includes('gemsprings'), treeDensity, treeSpecies };
+  return { materials, river, lake: carvesLake(spec), marsh: marshBiome(spec.biome), springs: hasSoil && spec.traits.includes('gemsprings'), treeDensity, treeSpecies };
 }
 
 /** The missing essentials of a site, in the summary's order. */
@@ -301,7 +306,7 @@ function lacksOf(e: Essentials, spec: LocalMapSpec): SiteSummary['lacks'] {
   const lacks: ('soil' | 'trees' | 'water')[] = [];
   if (e.materials.length === 0) lacks.push('soil');
   if (e.treeSpecies.length === 0) lacks.push('trees');
-  if (!(e.river && spec.river !== null) && !e.lake && !e.springs) lacks.push('water');
+  if (!(e.river && spec.river !== null) && !e.lake && !e.marsh && !e.springs) lacks.push('water');
   return lacks;
 }
 
@@ -340,7 +345,7 @@ export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary
   const shrubSpecies = hasSoil && biome.shrubDensity > 0 ? plantsOf(registry, 'shrub', spec.biome) : [];
   // 03 stage 10 conversions: the converted plants are listed after their kind's own species, and
   // the shrubs they add on open ground counted in.
-  const conversions = conversionsOf(registry, spec.biome, river || essentials.lake);
+  const conversions = conversionsOf(registry, spec.biome, river || essentials.lake || essentials.marsh);
   for (const c of conversions) if (c.kind === 'tree' && trees !== null && !treeSpecies.includes(c.id)) treeSpecies.push(c.id);
   const baseShrubs = shrubSpecies.length > 0 ? Math.round(((FIXED_SCALE - treeDensity) * biome.shrubDensity * tiles) / (FIXED_SCALE * FIXED_SCALE)) : 0;
   const bareSoil = hasSoil ? ((FIXED_SCALE - treeDensity) * (FIXED_SCALE - biome.shrubDensity) * tiles) / (FIXED_SCALE * FIXED_SCALE) : 0;
@@ -363,6 +368,7 @@ export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary
   const water = {
     river: river && spec.river !== null ? { class: spec.river.class, inflow: spec.river.inflowEdges, outflow: spec.river.outflowEdge } : null,
     lake: essentials.lake,
+    marsh: essentials.marsh,
     springs: essentials.springs,
     freezes: winterC < FREEZE_C,
   };
@@ -402,7 +408,8 @@ export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary
     ground: hasSoil ? 'soil' : glass ? 'obsidian' : 'rock',
     trees,
     shrubs,
-    grass: hasSoil,
+    // 03 stage 9: a biome with no grass tints (the desert) lays none.
+    grass: hasSoil && (biome.surface?.grassTints.length ?? 0) > 0,
     water,
     stone: { geology: spec.geology, layers },
     ores: byWeight(ores),

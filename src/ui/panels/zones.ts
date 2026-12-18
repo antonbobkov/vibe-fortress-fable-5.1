@@ -912,29 +912,47 @@ export function farmUnfit(ctx: PanelContext, plot: FarmPlotFacts, plant: PlantRo
 /**
  * `07` § Player-facing behavior: the tiles of the plot below the minimum temperature of the crop
  * standing on them, or of the current season's choice when a tile is empty, with the species that
- * has most of them. Draws nothing when no tile is too cold.
+ * has most of them; then, the same way, the tiles above the crop's maximum. Draws nothing when no
+ * tile is too cold or too hot.
  */
 function drawFarmCold(s: Surface, rect: Rect, ctx: PanelContext, zone: ZoneView, plants: PlantsReader): number {
   if (!ctx.readers.has('05')) return rect.row;
   const materials = ctx.readers.of<MaterialsReader>('05');
   const chosen = plants.plotSettings(zone.id)[ctx.readers.calendar.season] ?? 0;
   const cold = new Map<string, { row: PlantRow; n: number }>();
+  const hot = new Map<string, { row: PlantRow; n: number }>();
   for (const tile of zone.tiles) {
     const crop = plants.cropAt(tile);
     const info = crop === 0 ? undefined : plants.cropInfo(crop);
     const plant = info === undefined ? (chosen === 0 ? undefined : plants.def(chosen)) : plants.def(info.species);
-    if (plant === undefined || materials.temperatureAt(tile) >= plant.minC) continue;
-    const entry = cold.get(plant.id);
-    if (entry === undefined) cold.set(plant.id, { row: plant, n: 1 });
+    if (plant === undefined) continue;
+    const t = materials.temperatureAt(tile);
+    const tally = t < plant.minC ? cold : t > plant.maxC ? hot : undefined;
+    if (tally === undefined) continue;
+    const entry = tally.get(plant.id);
+    if (entry === undefined) tally.set(plant.id, { row: plant, n: 1 });
     else entry.n += 1;
   }
-  let worst: { row: PlantRow; n: number } | undefined;
-  for (const entry of cold.values()) if (worst === undefined || entry.n > worst.n) worst = entry;
-  if (worst === undefined) return rect.row;
+  const worstOf = (tally: Map<string, { row: PlantRow; n: number }>): { row: PlantRow; n: number } | undefined => {
+    let worst: { row: PlantRow; n: number } | undefined;
+    for (const entry of tally.values()) if (worst === undefined || entry.n > worst.n) worst = entry;
+    return worst;
+  };
   const t = s.theme;
-  const text = ctx.strings.get('ui.zone.farm_cold', { n: worst.n, m: zone.tiles.length, min: worst.row.minC, name: worst.row.name });
-  const help = ctx.strings.get('ui.zone.farm_cold_help', { depth: NEAR_SURFACE_DEPTH });
-  const lines = [...wrapText(text, rect.cols - 2, 2).map((line) => ({ line, fg: t.bad })), ...wrapText(help, rect.cols - 2, 2).map((line) => ({ line, fg: t.dim }))];
+  const lines: { line: string; fg: number }[] = [];
+  const add = (text: string, help: string): void => {
+    lines.push(...wrapText(text, rect.cols - 2, 2).map((line) => ({ line, fg: t.bad })), ...wrapText(help, rect.cols - 2, 2).map((line) => ({ line, fg: t.dim })));
+  };
+  const coldest = worstOf(cold);
+  if (coldest !== undefined) {
+    add(ctx.strings.get('ui.zone.farm_cold', { n: coldest.n, m: zone.tiles.length, min: coldest.row.minC, name: coldest.row.name }),
+      ctx.strings.get('ui.zone.farm_cold_help', { depth: NEAR_SURFACE_DEPTH }));
+  }
+  const hottest = worstOf(hot);
+  if (hottest !== undefined) {
+    add(ctx.strings.get('ui.zone.farm_hot', { n: hottest.n, m: zone.tiles.length, max: hottest.row.maxC, name: hottest.row.name }),
+      ctx.strings.get('ui.zone.farm_hot_help', { depth: NEAR_SURFACE_DEPTH }));
+  }
   let row = rect.row;
   for (const { line, fg } of lines) {
     if (row >= rect.row + rect.rows) break;

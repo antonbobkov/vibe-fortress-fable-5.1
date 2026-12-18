@@ -71,7 +71,27 @@ export interface RecipeRow {
 interface BuildingRow { readonly id: string; readonly category: string; readonly tags: readonly string[]; readonly magmaVariantOf?: string; readonly workTile?: number; readonly outputTile?: number }
 interface MaterialRow { readonly id: string; readonly class: string; readonly tags?: readonly string[]; readonly meltsAtC: number; readonly nextStage?: string }
 interface ItemRow { readonly id: string; readonly category?: string; readonly tags?: readonly string[]; readonly drinkable?: boolean; readonly edible?: boolean; readonly containerClass?: string }
-interface PlantRow { readonly id: string; readonly brew?: string }
+interface PlantRow { readonly id: string; readonly brew?: string; readonly yieldMaterial?: string }
+
+const brewsByRegistry = new WeakMap<Registry, Map<string, string>>();
+
+/**
+ * `plants.md` § Brewing summary: the drink each brewable plant material makes at the still, by the
+ * material the plant yields (a crop's own, a wild shrub's fruit: `bramble_berry`, `cactus_pulp`).
+ */
+export function brewByMaterial(registry: Registry): ReadonlyMap<string, string> {
+  const kept = brewsByRegistry.get(registry);
+  if (kept !== undefined) return kept;
+  const out = new Map<string, string>();
+  const plants = registry.table<PlantRow>('plants');
+  for (const id of plants.ids()) {
+    const row = plants.byId(id);
+    const material = row?.yieldMaterial ?? id;
+    if (row?.brew !== undefined && !out.has(material)) out.set(material, row.brew);
+  }
+  brewsByRegistry.set(registry, out);
+  return out;
+}
 
 export function recipeInputFilter(registry: Registry, input: RecipeRow['inputs'][number], order: WorkOrder): ItemFilter {
   const items = registry.table<ItemRow>('items');
@@ -105,9 +125,7 @@ export function recipeInputFilter(registry: Registry, input: RecipeRow['inputs']
     filter.materialIds = filter.materialIds !== undefined ? filter.materialIds.filter((id) => safe.includes(id)) : safe;
   }
   if (input.materialProperty === 'brewable') {
-    const plants = registry.table<PlantRow>('plants');
-    const brewable = plants.ids().filter((id) => plants.byId(id)?.brew !== undefined)
-      .filter((id) => materials.has(id))
+    const brewable = [...brewByMaterial(registry).keys()].filter((id) => materials.has(id))
       .map((id) => materials.index(id));
     filter.materialIds = filter.materialIds !== undefined ? filter.materialIds.filter((id) => brewable.includes(id)) : brewable;
   }
@@ -168,7 +186,7 @@ export function outputFilter(registry: Registry, recipe: RecipeRow, order: WorkO
   const selected = typeof order.materialFilter === 'number'
     ? materials.byIndex(order.materialFilter)?.id : order.materialFilter;
   const material = typeof selected === 'string' && 'plantDrink' in first.material
-    ? registry.table<PlantRow>('plants').byId(selected)?.brew ?? order.materialFilter
+    ? brewByMaterial(registry).get(selected) ?? order.materialFilter
     : order.materialFilter;
   if (typeof material === 'number') filter.materialId = material;
   else if (typeof material === 'string' && materials.has(material)) filter.materialId = materials.index(material);
@@ -196,7 +214,7 @@ export function resolveMaterial(registry: Registry, rule: RecipeRow['outputs'][n
   const material = inputMaterials['from' in rule ? rule.index : 0] ?? 0;
   if ('plantDrink' in rule) {
     const plant = mats.byIndex(material)?.id ?? '';
-    const brew = registry.table<PlantRow>('plants').byId(plant)?.brew;
+    const brew = brewByMaterial(registry).get(plant);
     return brew === undefined ? material : mats.index(brew);
   }
   return material;

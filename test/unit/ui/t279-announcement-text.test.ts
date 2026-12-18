@@ -157,13 +157,15 @@ describe('T-279 merging and dates', () => {
   it('announces obsidian once a day however often it forms', () => {
     const { w, log } = world('t279-obsidian');
     const day = 52 * TICKS_PER_DAY;
+    for (let k = 0; k < 6; k += 1) w.discover(10 + k);
     for (let k = 0; k < 6; k += 1) {
       log.announce({ type: 'ObsidianFormed', tile: 10 + k }, w.readers, day + k * 150);
       log.append('note', `Other line ${k}.`, day + k * 150 + 1);
     }
-    const obsidian = log.lines.filter((line) => line.text === 'Obsidian has formed.');
+    // T-1360: the day's obsidian is one line that counts the tiles.
+    const obsidian = log.lines.filter((line) => line.text.startsWith('Obsidian has formed'));
     expect(obsidian).toHaveLength(1);
-    expect(obsidian[0]?.count).toBe(6);
+    expect(obsidian[0]?.text).toBe('Obsidian has formed: 6 tiles near (10,0,z0).');
   });
 
   it('a line merged after midnight does not stop a later same-day merge', () => {

@@ -1,6 +1,8 @@
 # T-1360 — "Obsidian has formed" ×407 and "A waterfall's mist fills the hall" ×20, from a cavern nobody has seen
 
-**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 5) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-18, in fc6b4a65c.
+
+**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 5) · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why
 
@@ -26,3 +28,8 @@ Two of my fortresses dug into cavern one for water (seed `deep-8980-1`). The bre
 
 - A unit test: water meeting magma on undiscovered tiles emits no log line; on discovered tiles, one line a day with the count.
 - A unit test: the mist line in an undiscovered cavern says nothing; in a discovered cavern with no room it says "the cavern".
+
+## Progress
+
+- Done. `ObsidianFormed` on an undiscovered tile has no line; a day's others are one line with the count and the first tile ("Obsidian has formed: 12 tiles near (40,45,z17)."), which a click centres on. `MistProduced` with no discovered tile has no line; it "fills the hall" when a discovered tile is in a zone, else "fills the cavern".
+- Test: `test/unit/ui/t1360-unseen-fluid-lines.test.ts`.

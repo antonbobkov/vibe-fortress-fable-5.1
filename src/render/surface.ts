@@ -184,7 +184,8 @@ export class SurfaceVariety {
         const tint = tints[(h >>> 12) % tints.length] as Rgb;
         fg = this.mix(material, tint, (h >>> 5) % 2 === 0 ? ROCK_TINT_ALPHA : ROCK_TINT_ALPHA / 2);
       }
-    } else if ((h >>> 5) % 4 === 0) {
+    } else if ((h >>> 5) % 4 === 0 && this.look.grassTints.length > 0) {
+      // A biome with no grass (the desert's sand) lies in one tone.
       fg = this.mix(material, this.black, PLANT_SHADE_DARK / 2);
     }
     return { glyph, fg, bg: this.black };
