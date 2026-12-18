@@ -1,6 +1,6 @@
 # T-1358 — A dwarf who dies of thirst beside 86 food "has starved to death"
 
-**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 3) · **Size:** S · **Needs:** — · **Status:** open
+**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 3) · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why
 
@@ -28,3 +28,8 @@ In the alpine fortress (seed `deep-8980-1`, Cloudspur at 14,40), the stocks held
 
 - A unit test: a dwarf with thirst at `NEED_MAX` for `DEHYDRATE_DAYS` and food at hand dies with cause `thirst`, and the log says "has died of thirst."
 - The same with hunger still reads "has starved to death."
+
+## Progress
+
+- Done. `Starvation { id, need }`: the dwarves system names the need (hunger when both have run their time); 17 applies the wasting with cause `thirst` for thirst, and the death reads "{name} has died of thirst." (`announce.died.thirst`).
+- Test: `test/unit/t1358-thirst-death.test.ts` (thirst with food at hand: cause `thirst` and the line; hunger still "has starved to death.").

@@ -374,7 +374,8 @@ export class WorldMapScreen implements Screen, ScreenPictures {
         : s.get(spring ? 'ui.site.river_spring' : 'ui.site.river', { ...params, to: edge(w.river.outflow) }));
     }
     if (w.lake && (w.river === null || w.river.outflow !== null)) water.push(s.get('ui.site.lake'));
-    if ((w.river !== null || w.lake) && w.freezes) water.push(s.get('ui.site.freezes'));
+    if (w.marsh) water.push(s.get('ui.site.marsh'));
+    if ((w.river !== null || w.lake || w.marsh) && w.freezes) water.push(s.get('ui.site.freezes'));
     if (w.springs) water.push(s.get('ui.site.springs'));
 
     const ores = site.ores.length > 0 ? s.get('ui.site.ores_value', { ores: this.listOf(site.ores.map(material)) }) : s.get('ui.site.ores_none');

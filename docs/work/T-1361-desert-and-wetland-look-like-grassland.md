@@ -1,6 +1,6 @@
 # T-1361 — Decide: in graphics a desert reads as olive grassland and a wetland as a dry green wood
 
-**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 6) · **Size:** M · **Needs:** a decision, then mock-ups for the owner · **Status:** open (decide)
+**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 6) · **Size:** M · **Needs:** a decision, then mock-ups for the owner · **Status:** done
 
 ## Why
 
@@ -37,3 +37,24 @@ My pick: 1 and 2. A desert with sand and a swamp with water are what a player ch
 ## Decision
 
 2026-12-18, by the orchestrator: fix both. A desert draws as sand (no grass on sand floor), and a wetland gets marsh pools and wet ground on the local map. Make 2-3 mock-ups first; the orchestrator picks (a play-test finding, not an owner look issue).
+
+2026-12-18, by the orchestrator, after the mock-ups: desert B (no grass, sand floor, one tone) and wetland C (pools with reeds, a mud ring, bare mud banks). No sapling regrowth in the desert is fine: it's a desert (logged in `fun-features.md`, keep).
+
+## Mock-ups
+
+The page: `reports/designs/2026-12-18-biome-looks.html`. The code that drew them is on branch `t1361-mockups` (not for master): Vite patches over the generator's stages and the bare-floor tone, drawn by the game at 1920 × 1080 on Crackmoor (region 477) and Mirereach (region 553) of seed `deep-8980-1`.
+
+- **Desert A, bare.** No grass on the soil floors; the floors stay sand and silt, drawn as now. Pros: the least change. Cons: the silt tenth and the one-in-four darker tile make a quilt; still reads a little patchy.
+- **Desert B, sand.** No grass, every surface floor sand, bare sand drawn in one tone. Pros: reads as a desert at a glance, in graphics and in glyphs. Cons: loses the silt (used by nothing) and the desert's few saplings never regrow (no grass).
+- **Desert C, tufts.** As B, with grass kept on a sparse patch share (about 8%). Pros: a little life. Cons: the tufts read as grassland again from a distance.
+- **Wetland A, pools.** A tenth of the dry ground as shallow pools (level 3) in hollows, reeds by them from the conversions. Pros: water at hand, a marsh at a glance. Cons: the ground between is the same bright wood.
+- **Wetland B, + wet ground.** As A, with mud within two tiles of a pool (drawn as wet grass and puddles). Pros: the pools sit in darker wet ground. Cons: the banks still carry grass to the water's edge.
+- **Wetland C, + bare banks.** As B, with no grass within one tile of a pool (bare mud). Pros: reads as bog; the pools have banks. Cons: less grazing by the water.
+
+**Picked:** desert B and wetland C.
+
+## Progress
+
+- Built as picked: desert soil is sand 100 in the content; stage 9 lays no grass where the biome has no grass tints; the renderer draws bare floor in one tone in such a biome. Wetland: stage 2b lays the marsh pools (stream `terrain.marsh`), the water pass sets them to level 3, stage 9a lays the mud and bare banks; reeds come from stage 10 as by any water. The site summary names "shallow marsh pools" and no longer says a wetland has no water.
+- The built maps match the mock-ups: Mirereach's counts are C's exactly (4,874 grass, 922 water, 1,825 mud); Crackmoor has no grass and all-sand floors (cleaner than B, whose ramps kept silt).
+- Test: `test/unit/terrain/t1361-desert-and-wetland.test.ts`.

@@ -1,6 +1,6 @@
 # T-1357 — Decide: dwarves die of thirst 12 levels above the cavern lake they dug to
 
-**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 2) · **Size:** M · **Needs:** a decision · **Status:** open (decide)
+**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 2) · **Size:** M · **Needs:** a decision · **Status:** done
 
 ## Why
 
@@ -36,3 +36,8 @@ My pick is 1, with 2's text on the site summary: the summary tells the player to
 ## Decision
 
 2026-12-18, by the orchestrator: yes. A thirsty dwarf with no drink within the 8-level search walks to any water it can reach, however deep, before it is too late; the search widens only when the near one finds nothing, so ordinary forts are unchanged. A stair that ends over open air is flagged on the status row when designated.
+
+## Progress
+
+- Done as decided. `water()` takes a level reach (`DRINK_SEARCH_LEVELS`, 8); when no barrel, well, near water or loose alcohol is found, the search runs again over every level of the map before the cactus. The stairs tool flags a batch whose lowest down stair stands over discovered open air with no stairs below it: a status-row notice and a log note at that stair (`ui.status.stairs_over_air`).
+- Tests: `test/unit/dwarves/t1357-deep-water.test.ts` (12 levels down: the near search misses, the wide one finds the bank; a dwarf at critical thirst walks down and drinks), `test/unit/ui/t1357-stair-over-air.test.ts`.

@@ -1041,7 +1041,7 @@ export class AnnouncementLog {
     if (first === undefined) return null;
     const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
     const inHall = buildings !== null && seen.some((t) => buildings.zoneAt(t) !== 0);
-    const key = inHall ? spec.stringKey : `${spec.stringKey}.cavern`;
+    const key = inHall ? spec.stringKey : 'announce.mist_produced.cavern';
     const line = this.append(spec.severity, this.strings.get(key), tick, first, spec.category, key);
     return { line, severity: spec.severity, focus: first };
   }

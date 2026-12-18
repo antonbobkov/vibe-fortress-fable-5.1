@@ -34,7 +34,7 @@ Columns: `seasonTemp` spring / summer / autumn / winter in °C at the biome's `r
 | `mountain` | mountain | 4 | 4 / 15 / 5 / −8 | 1 | sand 50, silt 50 | 0.06 | 0.03 | 0.7 | `▲` | `granite_gray` | yes |
 | `alpine` | alpine | −4 | −2 / 9 / −1 / −16 | 0 | — | 0.02 | 0.02 | 0.5 | `▲` | `alpine_white` | yes |
 | `savanna` | savanna | 22 | 22 / 30 / 24 / 14 | 2 | loam 40, sand 40, clay 20 | 0.03 | 0.05 | 1.1 | `"` | `savanna_gold` | yes |
-| `desert` | desert | 26 | 24 / 36 / 26 / 12 | 1 | sand 90, silt 10 | 0.005 | 0.01 | 0.4 | `∙` | `sand_yellow` | yes |
+| `desert` | desert | 26 | 24 / 36 / 26 / 12 | 1 | sand 100 | 0.005 | 0.01 | 0.4 | `∙` | `sand_yellow` | yes |
 | `badlands` | badlands | 20 | 18 / 32 / 20 / 6 | 1 | clay 60, sand 40 | 0.01 | 0.02 | 0.5 | `≡` | `badlands_red` | yes |
 | `tropical_forest` | tropical forest | 26 | 25 / 29 / 26 / 22 | 4 | clay 50, loam 50 | 0.28 | 0.12 | 1.4 | `♣` | `jungle_green` | yes |
 | `dark_forest` | dark forest | 8 | 7 / 17 / 8 / −3 | 3 | peat 40, loam 40, clay 20 | 0.26 | 0.06 | 1.0 | `♣` | `dark_forest_green` | yes |
@@ -45,7 +45,7 @@ Daylight hours per season and temper are in 06.
 
 ## Biome surface
 
-How the local map's surface looks and lies, beyond its soil and plants. Columns: `boulders`, the probability per dry surface floor of a loose boulder at generation from relief 1 (03 stage 9; three times as likely on bare rock); `outcrops` and `crags`, the counts per 96 × 96 map at relief 1 (03 stage 1 adds more with relief; level ground, relief 0, has none); `snow`, the share of the exposed dry surface under snow when the map is generated; `grass tints`, the colours grass leans toward in patches; `flowers`, the share of grass tiles drawn as flowers, and their colours; `rock tints`, the lichen and moss colours of bare rock floors (23 § Compositor step 2).
+How the local map's surface looks and lies, beyond its soil and plants. Columns: `boulders`, the probability per dry surface floor of a loose boulder at generation from relief 1 (03 stage 9; three times as likely on bare rock); `outcrops` and `crags`, the counts per 96 × 96 map at relief 1 (03 stage 1 adds more with relief; level ground, relief 0, has none); `snow`, the share of the exposed dry surface under snow when the map is generated; `grass tints`, the colours grass leans toward in patches (a biome with none, the desert, lays no grass at all, 03 stage 9, and its bare ground lies in one tone, 23); `flowers`, the share of grass tiles drawn as flowers, and their colours; `rock tints`, the lichen and moss colours of bare rock floors (23 § Compositor step 2).
 
 | id | boulders | outcrops | crags | snow | grass tints | flowers | flower colors | rock tints |
 |---|---|---|---|---|---|---|---|---|

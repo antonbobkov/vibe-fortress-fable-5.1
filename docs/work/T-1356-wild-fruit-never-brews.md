@@ -1,6 +1,6 @@
 # T-1356 — Wild fruit never brews: the still says "no plant" beside 334 sunfruit and cactus
 
-**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 1) · **Size:** S · **Needs:** — · **Status:** open
+**Source:** play-test 26 (`reports/audits/2026-12-18-playtest-26.md`, finding 1) · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why
 
@@ -32,3 +32,8 @@ For a dry site this matters most. The site summary says "No water on the surface
 
 - A unit test: a still with an empty barrel and 4 sunfruit brews strawberry wine; with 4 cactus pulp, cactus wine; with 4 bramble berries, strawberry wine.
 - A content test: every plant row the Brewing summary names has a `brew`.
+
+## Progress
+
+- Done. The plants exporter reads a shrub's brew from its product cell (`brew \`id\``), so `bramble`, `sunfruit`, `frostberry` and `barrel_cactus` carry `brew`. The brewable list, the order's material choices and the still's output are keyed by the yielded material (`brewByMaterial` in `src/systems/workshops/operate.ts`): `sunfruit` and `bramble_berry` brew strawberry wine, `frostberry` rootwine, `cactus_pulp` cactus wine.
+- Test: `test/unit/t1356-wild-fruit-brews.test.ts` (each fruit brewed at a still; every row of `plants.md` § Brewing summary matches).

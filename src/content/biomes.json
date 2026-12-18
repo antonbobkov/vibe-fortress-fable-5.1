@@ -192,11 +192,7 @@
     "soil": [
       {
         "material": "sand",
-        "weight": 90
-      },
-      {
-        "material": "silt",
-        "weight": 10
+        "weight": 100
       }
     ],
     "treeDensity": 5,

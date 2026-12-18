@@ -149,7 +149,7 @@ export function exportPlants() {
     const product = plain(row.product);
     const marks = ticked(row.product);
     const valueMatch = /value\s+(\d+)/.exec(product);
-    const brewMatch = /brew\s+`([a-z_]+)`/.exec(product);
+    const brewMatch = /brew\s+`([a-z_]+)`/.exec(row.product ?? '');
     // "; and 1 `fiber` (`cactus_fiber`)": a second product, given with the first.
     const second = /and\s+(\d+)\s+`([a-z_]+)`\s*\(`([a-z_]+)`\)/.exec(row.product ?? '');
     const sid = plain(row.id);
