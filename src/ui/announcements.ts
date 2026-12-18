@@ -38,6 +38,7 @@ import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
+import { HeatWatch } from './farm-heat';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import type { Strings } from './strings';
 
@@ -203,6 +204,8 @@ export class AnnouncementLog {
   private readonly starving = new Map<string, { line: LogLine; ids: number[]; names: string[] }>();
   /** The once-per-alert lines of sheltering dwarves locked away from their drink or food (`announceShutIn`; not saved). */
   private readonly shutIn = new ShutInWatch();
+  /** The once-a-season lines of farm plots whose crops the heat has stopped (`announceHeat`; not saved). */
+  private readonly heat = new HeatWatch();
   /** The day's miserable line, the dwarves it names and the reasons each gave (`announceMiserable`). */
   private miserable: { line: LogLine; ids: number[]; names: string[]; reasons: Reason[][] } | null = null;
   /** The day's line of fortress animals bleeding with no dressing and the animals it names (`announceBleedingAnimal`). */
@@ -666,7 +669,10 @@ export class AnnouncementLog {
     if (event.type === 'AlertChanged') this.shutIn.reset();
     // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
     if (event.type === 'TileFrozen' || event.type === 'TileThawed') { this.history.waterFroze = true; return null; }
-    if (event.type === 'HourPassed') return this.announceShutIn(readers, tick);
+    if (event.type === 'HourPassed') {
+      const heat = this.announceHeat(readers, tick);
+      return this.announceShutIn(readers, tick) ?? heat;
+    }
     // 10 § Titles: the titles a dwarf's death vacates are told with its death.
     const dead = event.type === 'TitleAssigned' && fields['dwarfId'] === 0 && typeof fields['previousId'] === 'number' ? this.deaths.get(fields['previousId']) : undefined;
     if (dead !== undefined) return this.announceTitleVacated(fields, dead, tick);
@@ -1165,6 +1171,24 @@ export class AnnouncementLog {
       const focus = first === undefined ? undefined : readers.map.index(first.x, first.y, first.z);
       const line = this.append('alert', this.strings.get(key, { n: ids.length }), tick, focus, undefined, key);
       done = { line, severity: 'alert', focus };
+    }
+    return done;
+  }
+
+  /**
+   * 07 § Player-facing behavior: once a season, a farm plot whose growing crops the heat has stopped
+   * (each over its species' `maxC`) is an alert naming the species with most such tiles ("Farm plot #1:
+   * the heat has stopped the barley (19 of 19 crops over 30°C). …"). Checked each game hour
+   * (`HeatWatch`); its focus is the first such crop's tile.
+   */
+  private announceHeat(readers: ReaderSet, tick: number): Announced | null {
+    let done: Announced | null = null;
+    for (const stall of this.heat.check(readers)) {
+      const key = 'announce.crop_heat';
+      const zone = zoneName({ readers, strings: this.strings }, stall.zoneId);
+      const text = this.strings.get(key, { zone, name: stall.plant.name, n: stall.n, m: stall.m, max: stall.plant.maxC });
+      const line = this.append('alert', text, tick, stall.tile, undefined, key);
+      done = { line, severity: 'alert', focus: stall.tile };
     }
     return done;
   }

@@ -1250,6 +1250,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.farm_crops': '{growing}\u00a0growing · {ripe}\u00a0ripe · {empty}\u00a0empty',
   'ui.zone.farm_cold': 'Too cold to grow: {n} of {m} tiles are under {min}°C for {name}.',
   'ui.zone.farm_cold_help': 'Rock {depth} levels below the surface stays warm all year.',
+  'ui.zone.farm_hot': 'Too hot to grow: {n} of {m} tiles are over {max}°C for {name}.',
+  'ui.zone.farm_hot_help': 'It grows again when the heat breaks; rock {depth} levels below the surface stays mild all year.',
   // 07 § Player-facing behavior (T-516): a surface crop that, sown now or on the first day of its
   // row's season, cannot ripen before its growing seasons end (`ripeningOutlook`).
   'ui.zone.farm_late': 'Too late to sow {name} this year: the seed is kept for {season}. It needs {need} days to ripen; {left|is|are} left.',
