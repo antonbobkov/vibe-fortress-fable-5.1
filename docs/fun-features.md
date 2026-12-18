@@ -287,6 +287,15 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Ten bundles of straw | Raiders escape with ten bundles of cavewheat straw | Raids | Keep |
 | 312 of 1 | The Thane's wish for "something superior" was met the moment it was made | Titles (T-1353) | Fix with T-1353 |
 | The crawlers that never came | Ten unreachable cave crawlers stood as a red "!10" for four years | Threats (T-1352) | Fix with T-1352 |
+| Inside the ribs | Play-test 26: "Vigga Steeleye stood inside the ribs of something enormous." (desert boneyard) | Sites | Keep |
+| Drank cactus. Cactus. | A desert dwarf's thought | Thoughts | Keep |
+| Camels among the pines | Camels among pines and cacti; a lightning fire in a desert rainstorm | Wildlife, weather | Keep |
+| The mixed ambush | "4 dogs, 11 dwarves and a cat are fighting a gloam archer, 2 gloam warriors and a crocodile." | Raids | Keep |
+| Linen from the starving | A thief made off with 5 linen from a starving swamp fortress | Thieves | Keep |
+| Nothing to smash | "Frode Ravencrown stormed about in a temper, but found nothing to smash." | Mood | Keep |
+| Ulf and the snow leopard | A snow leopard killed Ulf, lost a limb and bled to death beside him | Wildlife | Keep |
+| Minus forty-seven | An alpine cold snap of -47 °C | Weather | Keep |
+| Crocodiles in a dry swamp | Two crocodiles came to a swamp with no water | Biomes (T-1361) | Fix with T-1361 |
 
 ## Declined
 
