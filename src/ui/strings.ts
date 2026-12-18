@@ -1277,6 +1277,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.pasture.grass': '{grass} grass; {per} a grazer',
   'ui.zone.pasture.grass_shrubs': '{grass} grass, {shrubs} grazing shrubs; {per} a grazer',
   'ui.zone.pasture.put_here': 'Add animals: Animals [n], [p].',
+  'ui.zone.pasture.move_all': 'move all grazers here',
+  'ui.zone.pasture.move_all_then': 'Then: {feeds}',
+  'ui.zone.pasture.all_here': 'Every grazer is on {pasture}.',
+  'ui.zone.pasture.moved_all': '{n|grazer|grazers} to {pasture}.',
+  'ui.zone.pasture.moved_all_over': '{n|grazer|grazers} to {pasture}: it feeds {fed} of {all|grazer|grazers}.',
   // 08 § Player-facing behavior: how long the grass lasts at the grazers on the pasture.
   // 09 § Player-facing behavior: the `zone › fishing` inspector section.
   'ui.zone.fishing.body': 'Fishes a {kind} of {tiles} tiles: {fish} of {cap} fish',
@@ -3159,6 +3164,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.workshop.input_unspecified': 'input',
   // 08 § Player-facing behavior ("The cow is starving", "The cat has adopted Ketil Ironvein").
   'announce.animal_starving': '{animal} is starving.',
+  'announce.pasture_broken_out': 'The {animals} broke out of {pasture} to find grass.',
   'announce.animal_starving.pasture': '{animal} is starving: {pasture} feeds {fed} of {n|grazer|grazers}.',
   'announce.animal_starving.spare': '{animal} is starving. {spare} has {grass} grass: [n] [p].',
   'announce.animal_starving.pasture_spare': '{animal} is starving: {pasture} feeds {fed} of {n|grazer|grazers}. {spare} has {grass} grass: [n] [p].',

@@ -110,7 +110,10 @@ describe('T-640 Animals groups unnamed animals and names its columns', () => {
     const { f, sent, cows, pasture, w } = herd();
     f.animals.list.selected = 2;
     expect(f.animals.selectedGroup(f.ctx)).toHaveLength(13);
+    // T-1345: [p] opens the list of pastures, Off pasture first; Enter on Pasture #1.
     f.key(press('P', { shift: true }));
+    f.key(press('ArrowDown'));
+    f.key(press('Enter'));
     expect(sent).toHaveLength(13);
     expect(sent.every((c) => c.type === 'AssignPasture' && c['zoneId'] === pasture)).toBe(true);
     sent.length = 0;

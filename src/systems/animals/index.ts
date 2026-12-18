@@ -159,6 +159,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   /** Since when an animal has been at `CONDITION_MAX`, and the season its note went out. */
   readonly starvingSince = new Map<EntityId, number>();
   readonly starvingAnnounced = new Map<EntityId, number>();
+  /** T-1346: each pasture whose grazers broke out, and the season (year × 4 + season) its line went out. */
+  readonly brokeOutAnnounced = new Map<EntityId, number>();
   private readonly lastTameThink = new Map<EntityId, number>();
   /** `08` § Bat roosts: each roost's drop tile, in generation order (its index is its place here). */
   readonly roosts: TileIndex[] = [];
@@ -258,6 +260,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.panel({ id: 'animals', title: 'Animals', hotkey: 'n' });
     // `08` § Registrations (the job producer and the panel arrive with T-M4-04 and T-M4-17).
     ctx.register.announcement('AnimalStarving', { severity: 'alert', stringKey: 'announce.animal_starving' });
+    ctx.register.announcement('PastureBrokenOut', { severity: 'note', stringKey: 'announce.pasture_broken_out' });
     ctx.register.announcement('PetAdopted', { severity: 'note', stringKey: 'announce.pet_adopted' });
     ctx.register.announcement('SpatOn', { severity: 'note', stringKey: 'announce.spat_on', oneOf: { field: 'first', values: [true] } });
     ctx.register.announcement('RoostFound', { severity: 'note', stringKey: 'announce.roost_found' });
@@ -429,6 +432,13 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
           if (squad !== undefined) return this.tileOf(squad.leaderId) >= 0 ? this.tileOf(squad.leaderId) : (squad.station ?? -1);
         }
         return -1;
+      },
+      brokeOut: (zoneId, animalId, ctx) => {
+        const calendar = this.readers.calendar;
+        const stamp = calendar.year * 4 + calendar.season;
+        if (this.brokeOutAnnounced.get(zoneId) === stamp) return;
+        this.brokeOutAnnounced.set(zoneId, stamp);
+        ctx.emit({ type: 'PastureBrokenOut', zoneId, species: this.entities.get(animalId, C.Creature)?.species ?? 0 });
       },
     };
   }
@@ -1290,6 +1300,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         const t = ctx.world.entities.get(id, C.Tame);
         if (t?.pastureId === zoneId) ctx.world.entities.add(id, C.Tame, { ...t, pastureId: 0 });
       }
+      this.brokeOutAnnounced.delete(zoneId);
       return;
     }
     if (event.type === 'BuildingCompleted') {
@@ -1679,6 +1690,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       announcedProducts: Array.from(this.announcedProducts).sort(),
       starvingSince: sortedPairs(this.starvingSince),
       starvingAnnounced: sortedPairs(this.starvingAnnounced),
+      ...(this.brokeOutAnnounced.size === 0 ? {} : { brokeOutAnnounced: sortedPairs(this.brokeOutAnnounced) }),
       lastTameThink: sortedPairs(this.lastTameThink),
       pendingTrain: Array.from(this.pendingTrain.entries())
         .sort((a, b) => a[0] - b[0])
@@ -1734,6 +1746,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     for (const [a, b] of state.starvingSince ?? []) this.starvingSince.set(a, b);
     this.starvingAnnounced.clear();
     for (const [a, b] of state.starvingAnnounced ?? []) this.starvingAnnounced.set(a, b);
+    this.brokeOutAnnounced.clear();
+    for (const [a, b] of state.brokeOutAnnounced ?? []) this.brokeOutAnnounced.set(a, b);
     this.lastTameThink.clear();
     for (const [a, b] of state.lastTameThink ?? []) this.lastTameThink.set(a, b);
     this.hives.deserialize(state);

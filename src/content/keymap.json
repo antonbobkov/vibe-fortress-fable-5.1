@@ -526,6 +526,11 @@
   },
   {
     "context": "zone_inspector",
+    "key": "[m]",
+    "action": "a pasture: move every tame grazer to it (confirm when it would feed fewer than it holds)"
+  },
+  {
+    "context": "zone_inspector",
     "key": "Space",
     "action": "toggle the checkbox (category tree, material classes)"
   },
@@ -992,7 +997,7 @@
   {
     "context": "animals_panel",
     "key": "[p]",
-    "action": "pasture the animal"
+    "action": "choose the row's pasture from a list"
   },
   {
     "context": "animals_panel",

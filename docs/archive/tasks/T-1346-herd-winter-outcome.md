@@ -1,5 +1,7 @@
 # T-1346 — The herd still starves in its first winter when nobody moves it; measure whether a cave pasture saves it
 
+**Closed:** 2026-12-17, in a838dfb38.
+
 **Source:** the T-1336 food probe (`test/perf/t1336_food_probe.test.ts`), left from T-1336 and T-1340 · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

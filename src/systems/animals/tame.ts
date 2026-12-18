@@ -8,6 +8,7 @@
  *          its pasture (or within 6 with none) and eats it; otherwise it wanders near the pasture;
  *          with no pasture it ambles about the wagon before the hall (T-675), and after it a grazer
  *          grazes about the wagon by day and a cat prowls the halls by day (T-683)
+ *          a hungry grazer whose pasture has nothing left for it breaks out, as if unassigned (T-1346)
  * hourly:  condition += CONDITION_PER_HOUR (×2 in a cold snap); 100 → AnimalStarving once per
  *          season; ANIMAL_STARVE_DAYS at 100 → CreatureDied { starvation }
  * daily:   pregnancies come due (AnimalBorn, juveniles); breeding rolls under the breeding cap;
@@ -148,6 +149,8 @@ export interface TameHost extends BrainHost {
   isColdSnap(): boolean;
   /** 19 § War animals: chain, squad or hearth entrance. */
   stationTile(animalId: EntityId, assignedTo: EntityId): TileIndex;
+  /** T-1346: this grazer is out of its bare pasture; `PastureBrokenOut` goes out once per pasture per season. */
+  brokeOut(zoneId: EntityId, animalId: EntityId, ctx: TickContext): void;
 }
 
 export function tameOf(host: BrainHost, id: EntityId): Tame | undefined {
@@ -304,15 +307,27 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
     }
   }
 
+  const grazer = host.facts.dietOf(species) === 'grazer';
+  // T-1346, *Breaking out*: once there is a grazing ground (the wagon, after the hall), a grazer whose pasture
+  // has no grass or grazing shrub left for it does as an unassigned grazer does once it is hungry, and keeps
+  // to that while it is out and the pasture still has nothing for it. Its assignment stays, so it goes back
+  // when the pasture regrows (or the player moves it). Before the hall it stays: out, it would eat the grass
+  // about the fence that the pasture regrows from.
+  const brokeOut = grazer && next.pastureId !== 0 &&
+    (next.condition > CONDITION_EAT_ABOVE || !host.pastureTiles(next.pastureId).includes(at)) &&
+    host.grazeGround() >= 0 && grassForTame(host, id, next, ctx.tick) < 0 && shrubForTame(host, id, next, ctx.tick) < 0;
+  if (brokeOut) host.brokeOut(next.pastureId, id, ctx);
+  // What it grazes by: its own Tame, or with no pasture while it is out.
+  const free: Tame = brokeOut ? { ...next, pastureId: 0 } : next;
+
   // T-683, *After the hall*: an unpastured grazer grazes about the wagon by day and comes in to the hall at
   // night, under an alert, or while a threat stands near the wagon; shut out of the hall, it stays out.
-  const grazer = host.facts.dietOf(species) === 'grazer';
-  const ground = grazer && next.pastureId === 0 ? host.grazeGround() : -1;
+  const ground = grazer && free.pastureId === 0 ? host.grazeGround() : -1;
   const comeIn = ground >= 0 && (host.calledIn() || threatNear(host, ground)) && !apart(host, id, at, host.standTile(id));
 
   // A hungry grazer eats (not while it comes in).
   if (grazer && !comeIn && next.condition > CONDITION_EAT_ABOVE) {
-    const inPasture = next.pastureId === 0 || host.pastureTiles(next.pastureId).includes(at);
+    const inPasture = free.pastureId === 0 || host.pastureTiles(free.pastureId).includes(at);
     if (inPasture && host.map.hasFlag(at, TileFlag.Grass) && !host.map.hasFlag(at, TileFlag.Snow) && host.claimGraze(at)) {
       next.condition = Math.max(0, next.condition - CONDITION_PER_GRASS);
       if (isDoorTile(host, at)) stepOffDoor(host, id, at, -1, ctx);
@@ -320,7 +335,7 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
       return next;
     }
     // `08` § Grazing shrubs: grass first; a grazable shrub only when no grass in reach is free for it.
-    if (inPasture && host.grazableShrub(at) && grassForTame(host, id, next, ctx.tick) < 0 && host.claimGraze(at)) {
+    if (inPasture && host.grazableShrub(at) && grassForTame(host, id, free, ctx.tick) < 0 && host.claimGraze(at)) {
       next.condition = Math.max(0, next.condition - CONDITION_PER_GRASS);
       movement?.stopWalking(id);
       return next;
@@ -328,13 +343,13 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
     // A grazer keeps walking to the tile it is walking to while that tile is still grass for it: chosen
     // again by straight distance on every think, it would turn back and forth around an obstacle.
     const walking = movement?.walkTarget(id) ?? -1;
-    const grass = walking >= 0 && grassStillFor(host, id, next, walking, ctx.tick) ? walking : grassForTame(host, id, next, ctx.tick);
+    const grass = walking >= 0 && grassStillFor(host, id, free, walking, ctx.tick) ? walking : grassForTame(host, id, free, ctx.tick);
     if (grass >= 0) {
       // A walk that comes back unreachable (a `no_pets` door in the way) is not tried again at once.
       if (movement?.walkTo(id, grass, 'wander', ctx) === 'unreachable') host.skipGraze(id, grass, ctx.tick + GRAZE_SKIP_TICKS);
       return next;
     }
-    const shrub = shrubForTame(host, id, next, ctx.tick);
+    const shrub = shrubForTame(host, id, free, ctx.tick);
     if (shrub >= 0) {
       if (movement?.walkTo(id, shrub, 'wander', ctx) === 'unreachable') host.skipGraze(id, shrub, ctx.tick + GRAZE_SKIP_TICKS);
       return next;
@@ -342,7 +357,7 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
   }
 
   // Otherwise it stays in its pasture, or near the hearth.
-  const tiles = next.pastureId === 0 ? [] : host.pastureTiles(next.pastureId);
+  const tiles = free.pastureId === 0 ? [] : host.pastureTiles(free.pastureId);
   if (tiles.length > 0) {
     if (!tiles.includes(at)) movement?.walkTo(id, tiles[host.rng.int(0, tiles.length - 1)] as TileIndex, 'wander', ctx);
     else if (isDoorTile(host, at)) stepOffDoor(host, id, at, -1, ctx);

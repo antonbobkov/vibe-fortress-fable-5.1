@@ -1,5 +1,7 @@
 # T-1344 — The three-year script's barrels and logs after a keep order counts empty containers
 
+**Closed:** 2026-12-17, in a838dfb38.
+
 **Source:** the paired sweep of the play-test 23 fixes (empty barrels counted, food kept from brewing) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

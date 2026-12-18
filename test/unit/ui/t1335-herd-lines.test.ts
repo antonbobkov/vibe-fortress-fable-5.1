@@ -188,7 +188,7 @@ describe('T-1340 after [p] the highlight stays on the animals just moved', () =>
     expect(before.findIndex((ids) => ids.includes(other[0]!))).toBe(0);
     f.animals.list.selected = before.findIndex((ids) => ids.includes(goats[0]!));
     expect(f.animals.list.selected).toBe(1);
-    f.key(press('p'));
+    f.key(press('p')); f.key(press('ArrowDown')); f.key(press('Enter'));
     expect(w.readers.of<import('@systems/animals').AnimalsReader>('08').pastureOf(goats[0]!)).toBe(first.id);
     const after = f.animals.groups(f.ctx);
     expect(after.findIndex((ids) => ids.includes(goats[0]!))).toBe(0);

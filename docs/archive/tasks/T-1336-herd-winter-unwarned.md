@@ -55,4 +55,4 @@ The food probe (`test/perf/t1336_food_probe.test.ts`, `three-years-p0-3`, temper
 | "Will rot soon" alerts / surplus rot notes | 271 / 0 | 1 / 43 |
 | Alerts / notes over three years | 1690 / 645 | 1502 / 769 |
 
-Flax stays at 5 in both runs because the script never sows flax. The herd now gets its warning, but with nobody acting on it, the whole herd dies in its first winter. Whether a cave pasture saves it is in [T-1346-herd-winter-outcome](../../work/T-1346-herd-winter-outcome.md).
+Flax stays at 5 in both runs because the script never sows flax. The herd now gets its warning, but with nobody acting on it, the whole herd dies in its first winter. Whether a cave pasture saves it is in [T-1346-herd-winter-outcome](T-1346-herd-winter-outcome.md).

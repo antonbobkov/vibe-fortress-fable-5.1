@@ -1099,9 +1099,8 @@ export const CARPENTER_ORDERS: readonly StandingOrder[] = [
   // T-691: buckets for the medics' cleaning and the patients' water, a log each, ahead of the barrels
   // (whose order is seldom met): `three-years-p2-1` at shift 0 had none when a wildfire burned its dwarves.
   { recipeId: 'make_bucket', threshold: 3 },
-  // A container's keep order counts only the empty ones (12 § Work orders): eight empties for the
-  // still and the piles. Twenty empties, the old count of every barrel, doubled the second year's
-  // barrels and ran the logs out on twice as many days.
+  // A container's keep order counts only the empty ones (12 § Work orders): eight empties to start;
+  // `checkEconomy` sets it each day to the barrels wanted in all less those that hold something.
   { recipeId: 'make_barrel', threshold: 8 },
 ];
 

@@ -1,5 +1,7 @@
 # T-1345 — The Animals panel's `[p]` cycles pastures; a list and a "move all here" would be quicker
 
+**Closed:** 2026-12-17, in a838dfb38.
+
 **Source:** play-test 24 (`reports/audits/2026-12-17-playtest-24.md`), left from T-1340 · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

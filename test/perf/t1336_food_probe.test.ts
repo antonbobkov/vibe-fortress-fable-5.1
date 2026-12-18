@@ -52,7 +52,7 @@ const OUT = process.env['PROBE_OUT'];
 const KEYS = ['announce.rot_soon', 'announce.rot_surplus', 'announce.miasma', 'announce.miasma_from', 'announce.miasma_surplus',
   'announce.stockpile_full', 'announce.animal_starving', 'announce.animal_starving.pasture', 'announce.animal_starving.spare',
   'announce.animal_starving.pasture_spare', 'announce.pasture_bare', 'announce.pasture_bare.spare', 'announce.herd_winter',
-  'announce.plot_needs_seeds', 'announce.food_order', 'announce.food_order_many'];
+  'announce.plot_needs_seeds', 'announce.food_order', 'announce.food_order_many', 'announce.pasture_broken_out'];
 
 interface SeasonRow {
   season: number; year: number; name: string;

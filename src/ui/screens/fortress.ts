@@ -57,7 +57,7 @@ import { blockedTiles, sealedBy } from '../seal-check';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
-import { drawPastureChoice, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
+import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
 import type { ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
@@ -3262,6 +3262,7 @@ export class FortressScreen implements Screen {
     if (this.animals.capEditor !== null) { this.animals.capEditor = null; return; }
     if (this.animals.name.focused) { this.animals.name.focused = false; return; }
     if (this.animals.trainChoice !== null) { this.animals.trainChoice = null; return; }
+    if (this.animals.pastureChoice.animalId !== 0) { this.animals.pastureChoice.close(); return; }
     // The Civilizations requests editor closes alone; the panel stays open.
     if (this.ui.panel === 'civilizations' && this.ui.sidebar && this.civilizations.choosingRequest) { this.civilizations.closeEditor(); return; }
     // The erase tool: its box first, then the tool.
@@ -3894,6 +3895,11 @@ export class FortressScreen implements Screen {
               this.zones.resizing = true;
               return true;
             }
+            // T-1345: `[m]` on a pasture moves every tame grazer to it.
+            if (letter === 'm' && !this.zones.active && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === 'pasture') {
+              moveAllGrazers(ctx, this.zones.selected);
+              return true;
+            }
             return false;
           }
           // The menu (T-680): `Enter` opens the zone `Tab` chose, else the zone at the map cursor; a letter chooses a kind to make.
@@ -4015,10 +4021,12 @@ export class FortressScreen implements Screen {
           }
           return false;
         }
-        if (k === '1' || k === '2') { this.animals.trainChoice = null; this.animals.follow = 0; this.animals.tab = k === '1' ? 0 : 1; this.animals.list.selected = 0; return true; }
+        // `[p]`'s pasture picker takes its arrows, `Enter`, `Backspace` and `Esc` first (T-1345).
+        if (this.animals.tab === 0 && this.animals.pastureKey(ctx, press, submit)) return true;
+        if (k === '1' || k === '2') { this.animals.trainChoice = null; this.animals.pastureChoice.close(); this.animals.follow = 0; this.animals.tab = k === '1' ? 0 : 1; this.animals.list.selected = 0; return true; }
         if (!press.shift && (up || down)) { this.animals.move(up ? -1 : 1, ctx); return true; }
         if (this.animals.tab === 0) {
-          if (letter === 'p') return submit(this.animals.pasture(ctx));
+          if (letter === 'p') { this.animals.startPasture(ctx); return true; }
           if (letter === 's') { this.animals.slaughterAsk(ctx); return true; }
           if (letter === 'c') { this.animals.startCap(ctx); return true; }
           if (letter === 'a') return submit(this.animals.assign(ctx));
