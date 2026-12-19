@@ -38,6 +38,25 @@ for c in typecheck lint content:check strings:check interface:check docs:check; 
   npm run -s $c > "$LOG.$c" 2>&1 && echo "$c ok" || { echo "$c FAILED"; tail -5 "$LOG.$c"; echo "GATE FAILED; not pushed"; exit 1; }
 done
 SHA=$(git rev-parse HEAD); GB="gate/$(git rev-parse --short HEAD)"
+# Reuse a green CI (Actions budget, 2026-12-19): skip ci.yml when HEAD differs from a commit that already
+# passed it (origin/master, or the head of a recent green ci.yml run, e.g. the agent's branch) only in
+# task and report files that no test reads beyond docs/backlog.md, which inventory.test.ts checks locally,
+# or in files ci.yml does not exercise (these orchestrator scripts, the Pages workflow).
+SAFE='^(reports/|docs/work/|docs/archive/|docs/process/|docs/backlog\.md$|docs/fun-features\.md$|scripts/orchestrator/|\.github/workflows/pages\.yml$)'
+git fetch -q origin master 2>/dev/null
+CANDS="$(git rev-parse origin/master) $(gh run list --workflow ci.yml -L 40 --json headSha,conclusion -q '.[] | select(.conclusion=="success") | .headSha' 2>/dev/null)"
+for c in $CANDS; do
+  git cat-file -e "$c^{commit}" 2>/dev/null || continue
+  CH=$(git diff --name-only "$c" HEAD)
+  if [ -z "$(printf '%s\n' "$CH" | grep -v '^$' | grep -vE "$SAFE")" ]; then
+    if printf '%s\n' "$CH" | grep -qx 'docs/backlog.md'; then
+      npx vitest run test/scenarios/inventory.test.ts > "$LOG.inventory" 2>&1 || { echo "inventory test FAILED"; tail -5 "$LOG.inventory"; echo "GATE FAILED; not pushed"; exit 1; }
+      echo "inventory test ok"
+    fi
+    echo "ci reused: green at ${c:0:9}, only task/report files differ"
+    git push -q origin HEAD:master && echo pushed; git log --oneline -1; exit 0
+  fi
+done
 git push -q -f origin "HEAD:refs/heads/$GB" 2>/dev/null || { echo "push of $GB failed"; exit 1; }
 OLDIDS=$(gh run list --workflow ci.yml --branch "$GB" -L 20 --json databaseId -q '.[].databaseId' 2>/dev/null | paste -sd'|')
 for i in 1 2 3 4 5; do gh workflow run ci.yml --ref "$GB" >/dev/null 2>&1 && break; sleep 10; done

@@ -8,6 +8,15 @@ name: Pages
 on:
   push:
     branches: [master]
+    # Docs, reports, tests and orchestrator scripts don't change the built game: skip the rebuild
+    # (Actions budget, 2026-12-19). The daily page is deployed by hand with workflow_dispatch.
+    paths-ignore:
+      - 'docs/**'
+      - 'reports/**'
+      - 'test/**'
+      - 'e2e/**'
+      - 'scripts/orchestrator/**'
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:
