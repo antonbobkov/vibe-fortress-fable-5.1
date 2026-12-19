@@ -114,12 +114,12 @@ const GAUGE_FIXED_ROWS = 4;
 
 /**
  * The minimap's width inside its frame, cells, at an interface scale `scale` (a cell's size on screen
- * over that of Interface size 1): `GUI_MINIMAP_COLS` at 1 and below; above, as many of the larger
- * cells as keep the picture the size it has at 1 (8 at 1.5, 6 at 2), so large text does not grow it
- * over the map (24 § The minimap and the level gauge).
+ * over that of Interface size 1): `GUI_MINIMAP_COLS` at 1; at any other, as many of its cells as keep
+ * the picture the size it has at 1 (8 at 1.5, 6 at 2, 14 at 0.875, 16 at 0.75), so large text does
+ * not grow it over the map and small text does not shrink it (24 § The minimap and the level gauge).
  */
 export function minimapCols(scale = 1): number {
-  return scale > 1 ? Math.max(1, Math.round(GUI_MINIMAP_COLS / scale)) : GUI_MINIMAP_COLS;
+  return scale === 1 ? GUI_MINIMAP_COLS : Math.max(1, Math.round(GUI_MINIMAP_COLS / scale));
 }
 
 /**

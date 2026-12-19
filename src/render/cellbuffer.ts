@@ -19,7 +19,7 @@ import {
   STATUS_ROWS,
   ZOOM_LEVELS,
 } from '@core/constants';
-import { AUTO_ZOOM_MIN_COLS, AUTO_ZOOM_MIN_ROWS, GRAPHICS_MIN_VIEW_COLS, GRAPHICS_MIN_VIEW_ROWS, LOG_ROWS } from './constants';
+import { AUTO_ZOOM_MIN_COLS, AUTO_ZOOM_MIN_ROWS, GRAPHICS_AUTO_MIN_COLS, GRAPHICS_FINE_ZOOM, GRAPHICS_MIN_VIEW_COLS, GRAPHICS_MIN_VIEW_ROWS, LOG_ROWS } from './constants';
 import type { Rgb } from './palette';
 
 /** One screen position. */
@@ -165,7 +165,7 @@ export function computeLayout(cols: number, rows: number, sidebarOpen: boolean, 
 
 /** What a canvas of a given pixel size can show at the zoom that fits. */
 export interface ViewportFit {
-  /** One of `ZOOM_LEVELS`. */
+  /** One of `ZOOM_LEVELS`, or `GRAPHICS_FINE_ZOOM` when it was asked for. */
   readonly zoom: number;
   /** `CELL_PX_ZOOM_1 × zoom`. */
   readonly cellPx: number;
@@ -193,15 +193,19 @@ export function autoZoom(widthPx: number, heightPx: number): number {
 }
 
 /**
- * `23` § Canvas and cells, the automatic zoom in graphics mode (the interface's scale): since T-1222
- * the glyph rule's, {@link autoZoom}: the largest level of 1 or more that leaves a grid of
- * `AUTO_ZOOM_MIN_COLS` x `AUTO_ZOOM_MIN_ROWS` cells or more, else 1. So a larger window shows more of
- * the map and a narrower share of panel: 1920 × 1080 draws 16 px cells (120 × 67, the sidebar 30% of
- * the width, not 45% at 24 px), 2560 × 1440 24 px ones. (T-1083 had grown the 1280 × 800 layout with
- * the window, the least grid at the largest level, which left most of a panel empty.)
+ * `23` § Canvas and cells, the automatic zoom in graphics mode (the interface's scale): the largest
+ * of `GRAPHICS_FINE_ZOOM` and the levels of 1 or more that leaves a grid of `GRAPHICS_AUTO_MIN_COLS`
+ * x `AUTO_ZOOM_MIN_ROWS` cells or more, else 1. 1920 × 1080 draws 14 px cells (137 × 77), 2560 ×
+ * 1440 16 px ones, 3840 × 2160 24 px ones; 1280 × 800 and 1600 × 900 keep 16 px. (T-1222 had taken
+ * glyph mode's rule, 16 px at 1920 × 1080; the owner found that too large, 2026-12-17.)
  */
 export function graphicsAutoZoom(widthPx: number, heightPx: number): number {
-  return autoZoom(widthPx, heightPx);
+  let best = 1;
+  for (const zoom of [GRAPHICS_FINE_ZOOM, ...ZOOM_LEVELS.filter((z) => z >= 1)]) {
+    const cellPx = cellPxFor(zoom);
+    if (Math.floor(widthPx / cellPx) >= GRAPHICS_AUTO_MIN_COLS && Math.floor(heightPx / cellPx) >= AUTO_ZOOM_MIN_ROWS) best = zoom;
+  }
+  return best;
 }
 
 export function cellPxFor(zoom: number): number {
@@ -240,8 +244,9 @@ export function leastCanvasPx(zoom: number, graphics: boolean): { width: number;
  * The test is over the canvas grid, not the map rectangle; see docs/04-implementation/ui-screens/fortress-screen.md § Layout.
  */
 export function computeViewport(widthPx: number, heightPx: number, requestedZoom: number, graphics = false): ViewportFit {
-  const levels = ZOOM_LEVELS;
-  let at = levels.indexOf(requestedZoom as (typeof ZOOM_LEVELS)[number]);
+  // `GRAPHICS_FINE_ZOOM` is asked for, never stepped to: it steps down to 0.75 as the levels do.
+  const levels: readonly number[] = requestedZoom === GRAPHICS_FINE_ZOOM ? [...ZOOM_LEVELS.filter((z) => z < GRAPHICS_FINE_ZOOM), GRAPHICS_FINE_ZOOM] : ZOOM_LEVELS;
+  let at = levels.indexOf(requestedZoom);
   if (at < 0) at = levels.indexOf(1);
   for (;;) {
     const zoom = levels[at] as number;

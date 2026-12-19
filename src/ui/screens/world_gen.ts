@@ -139,11 +139,14 @@ export class WorldGenScreen implements Screen, ScreenPictures {
   /**
    * A large screen (at least `FRONT_WIDE_COLS` by `FRONT_WIDE_ROWS` cells): the preview a square as
    * tall as the screen leaves, on the left, and the setup, the stage and figures and the two
-   * buttons in a column `FRONT_SIDE_COLS` wide on its right, the two centred together.
+   * buttons in a column `FRONT_SIDE_COLS` wide on its right, the two centred together. A preview
+   * with room for the chosen size is a whole number of cells a region, the most that fit.
    */
   private drawWide(surface: Surface): void {
     const s = this.strings;
-    const box = Math.max(10, Math.min(surface.rows - 4, surface.cols - FRONT_SIDE_COLS - 6));
+    const fit = Math.max(10, Math.min(surface.rows - 4, surface.cols - FRONT_SIDE_COLS - 6));
+    const chosen = WORLD_SIZES[this.sizeIndex]?.size ?? fit;
+    const box = fit >= chosen ? chosen * Math.floor(fit / chosen) : fit;
     const width = box + 2 + 4 + FRONT_SIDE_COLS;
     const ox = Math.max(0, Math.floor((surface.cols - width) / 2));
     const oy = Math.max(0, Math.floor((surface.rows - box - 2) / 2));

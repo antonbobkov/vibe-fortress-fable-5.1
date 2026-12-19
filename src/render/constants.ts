@@ -16,6 +16,15 @@ export const AUTO_ZOOM_MIN_COLS = 100;
 export const AUTO_ZOOM_MIN_ROWS = 56;
 
 /**
+ * Graphics mode's interface level between 0.75 and 1 (cells of 14 px, letters drawn at 1.75 times
+ * the font, 23 § Atlas): `Auto` takes it where it leaves `GRAPHICS_AUTO_MIN_COLS` columns, so a
+ * 1920 × 1080 screen holds 137 × 77 cells (owner, 2026-12-17: the interface was too large).
+ */
+export const GRAPHICS_FINE_ZOOM = 0.875;
+/** The columns graphics mode's `Auto` keeps at least (its rows are `AUTO_ZOOM_MIN_ROWS`). */
+export const GRAPHICS_AUTO_MIN_COLS = 128;
+
+/**
  * The least grid of graphics mode at an interface size of 1 or more (23 § Canvas and cells): a
  * size the window cannot fit at `MIN_VIEW_COLS` × `MIN_VIEW_ROWS` shows this many cells or more,
  * larger, before it steps down; 1280 × 800 holds it at 1.5 (53 × 33 cells of 24 px).

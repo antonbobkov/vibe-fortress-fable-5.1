@@ -19,7 +19,7 @@ interface Zoner { readonly lastCreatedZone: EntityId }
 
 async function fortress(width = 1920, height = 1080): Promise<Game> {
   const g = new Game({ canvas: new MockCanvas(), seed: 't1233-boxes', registry, createCanvas: mockCanvasFactory(), devicePixelRatio: 1, width, height });
-  g.changeSettings({ hints: false });
+  g.changeSettings({ hints: false, zoom: 1 }); // Interface size 1: the 120 × 67 grid of 16 px this was written for (graphics Auto is 14 px there since 2026-12-19).
   g.startDisplay('graphics');
   await g.start({ embark: 'default' });
   g.host.step(2);

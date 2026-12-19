@@ -52,8 +52,8 @@ function at(x: number, y: number): PointerAction {
 }
 
 describe('T-1148 the map boxes keep their size at large Interface sizes', () => {
-  it('the minimap is 12 cells at Interface size 1 and below, 8 at 1.5 and 6 at 2', () => {
-    expect([minimapCols(0.75), minimapCols(1), minimapCols(1.5), minimapCols(2)]).toEqual([GUI_MINIMAP_COLS, GUI_MINIMAP_COLS, 8, 6]);
+  it('the minimap is 12 cells at Interface size 1, 8 at 1.5 and 6 at 2; below 1 it keeps its size too (16 at 0.75)', () => {
+    expect([minimapCols(0.75), minimapCols(1), minimapCols(1.5), minimapCols(2)]).toEqual([16, GUI_MINIMAP_COLS, 8, 6]);
     const map = { col: 0, row: 0, cols: 53, rows: 31 };
     expect(minimapLayout(map, 96, 96, 1.5)?.picture.cols).toBe(8);
     // A map too small for 6 cells at scale 2 still gets none, as at any scale.
