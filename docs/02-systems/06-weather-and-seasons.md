@@ -66,20 +66,20 @@ The change keeps `stateEndsTick` and draws nothing, so the transition rows and t
 |---|---|
 | `clear` | none |
 | `overcast` | growth −10% for surface plants (07 reads `weather.growthModifier()`) |
-| `rain` | sets `wet` on outdoor tiles (per chunk, cleared after `WET_DURATION_HOURS` of no rain); sets `mud` on outdoor soil floors; dwarves outdoors get the `caught_in_rain` trigger once per hour outside (10 emits `DwarfOutdoorsIn { weather }`); fire spread reduced (05) |
+| `rain` | sets `wet` on outdoor tiles (per chunk, cleared after `WET_DURATION_HOURS` of no rain); sets `mud` on outdoor soil floors, but not on a soil that `drains` (sand, `materials.md` § Soil); dwarves outdoors get the `caught_in_rain` trigger once per hour outside (10 emits `DwarfOutdoorsIn { weather }`); fire spread reduced (05) |
 | `storm` | as rain; each hour `LIGHTNING_PER_HOUR_PERMILLE` chance of a strike at a random outdoor tile weighted toward trees and tall creatures: emit `LightningStrike { tile }` (05 ignites; 17 applies damage to a creature on the tile); caravans keep moving; outdoors thought is worse |
 | `snow` | lays `snow` on outdoor tiles per chunk each hour; movement cost on snow tiles ×`SNOW_MOVE_COST_PERCENT` (22); grazing blocked on snow (08); surface crops dormant |
 | `fog` | raid warning distance halved (18 reads `weather.visibilityModifier()`); hunters' effective range −2 (09) |
 | `heatwave` | thirst rises ×1.5 (10 reads `weather.thirstModifier()`); surface crops have `WILT_PERMILLE` per hour to lose one growth stage (07) |
 | `cold_snap` | outdoor water freezes (05 via temperature); outdoor thought `bitter_cold`; grazers lose condition faster (08) |
 
-Weather visits exposed tiles in ascending chunk index, then ascending tile index within each chunk. A chunk column groups the 16×16 map columns at every level. An exposed tile is outdoor, not `open`, and has no unfrozen liquid; sky tiles are excluded. Rain wets every exposed tile, and mud begins on exposed soil floors from the second consecutive rain or storm hour. Lightning weights a tree by `LIGHTNING_TREE_WEIGHT`, otherwise a tile with a creature of size class at least `WADE_LARGE_SIZE` by `LIGHTNING_TALL_WEIGHT`, otherwise by 1; the tree weight takes precedence over a creature on it.
+Weather visits exposed tiles in ascending chunk index, then ascending tile index within each chunk. A chunk column groups the 16×16 map columns at every level. An exposed tile is outdoor, not `open`, and has no unfrozen liquid; sky tiles are excluded. Rain wets every exposed tile, and mud begins on exposed soil floors, other than those that `drains`, from the second consecutive rain or storm hour. Lightning weights a tree by `LIGHTNING_TREE_WEIGHT`, otherwise a tile with a creature of size class at least `WADE_LARGE_SIZE` by `LIGHTNING_TALL_WEIGHT`, otherwise by 1; the tree weight takes precedence over a creature on it.
 
 ### Snow cover
 
 - While `snow`, each weather tick sets `snow` on all outdoor tiles in `SNOW_CHUNKS_PER_HOUR` randomly chosen uncovered chunk columns (so cover builds over a few hours), marking every chunk of each selected column that has an exposed tile until all such columns are covered.
 - Snow lying on the map when it is generated (03 stage 9) is snow cover: at start, every chunk with an exposed tile that has `snow` is a covered chunk.
-- Each weather tick, if `surfaceTempC > MELT_C`, clear `snow` in `SNOW_CHUNKS_PER_HOUR` randomly chosen covered chunk columns. Melting snow sets `mud` on soil floors.
+- Each weather tick, if `surfaceTempC > MELT_C`, clear `snow` in `SNOW_CHUNKS_PER_HOUR` randomly chosen covered chunk columns. Melting snow sets `mud` on soil floors, other than those that `drains`.
 - Emit `SnowCoverChanged { chunks[] }` for 05 (overrides) and 23 (redraw).
 
 ### Rivers and lakes

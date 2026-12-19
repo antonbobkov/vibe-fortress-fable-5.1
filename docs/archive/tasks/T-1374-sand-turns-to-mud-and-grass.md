@@ -1,5 +1,7 @@
 # T-1374 — Decide: the new sand doesn't last. One storm leaves the desert mud for good, and grass grows over the island's beach within a season
 
+**Closed:** 2026-12-18, in 742c6c638.
+
 **Source:** play-test 27 (`reports/audits/2026-12-19-playtest-27.md`, finding 5) · **Severity:** major for the look (it undoes T-1361 and T-1362 in play), none for play · **Size:** S · **Needs:** owner's pick · **Status:** open
 
 ## Why
@@ -41,3 +43,7 @@ Whichever is picked, the hover should name mud as it names grass.
 ## Decision
 
 2026-12-18, by the orchestrator: sand drains. Rain and snowmelt on sand leave no lasting mud (it dries within a day), and grass does not spread onto sand (beach or desert). Mud stays as it is on soil.
+
+## Progress
+
+- 2026-12-18 (branch `t-sand-herd`): done as decided, by a `drains` tag on sand (`materials.md` § Soil). Rain and snowmelt set no `mud` on a soil that drains (06; only the hours of `wet`), grass does not spread onto it (07's `bareSoil` keeps none, and drops any an older save holds); a flood still muds it (04). The hover names mud ("Sand floor, mud"). Shots (seed `deep-8980-1`, default embark, Spring with storms on days 10 and 20, noon of Spring 28): before, the desert's 8066 sand tiles all mud and 477 of the island's 4666 grass; after, none. Tests: `test/unit/weather/t1374-sand-drains.test.ts`. Pictures: `out/t-sand-herd-shots/{desert,island}-{before,after}-graphics.png` (1920 × 1080, zoom 2). Paired sweep 50413556533: pass, 0 of 80 timelines moved (the sweep's sites are inland fixtures). CI 50413553616 green.

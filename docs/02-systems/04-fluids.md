@@ -77,7 +77,7 @@ When rule 1 moves units into a tile `B` that has a solid bottom (a `floor`, `ram
 
 ### Mud
 
-When a step ends with water at level ≥ 1 on a tile whose kind is `floor` and whose material class is soil or stone, set `mud` through `terrain.setFlag`. Mud persists until a construction is placed on the tile (14 clears it) or the tile is dug. Mud is what lets farm plots be placed on rock.
+When a step ends with water at level ≥ 1 on a tile whose kind is `floor` and whose material class is soil or stone, set `mud` through `terrain.setFlag`. A soil that `drains` (sand) is no exception: rain leaves it no mud (06), standing water does. Mud persists until a construction is placed on the tile (14 clears it) or the tile is dug. Mud is what lets farm plots be placed on rock.
 
 ### Creatures and items in fluid
 

@@ -98,6 +98,8 @@ describe('T-M4-04 tame animals', () => {
     w.spawnTame('chicken', at(w, 12), { sex: 0 });
     const grass = Array.from({ length: 20 }, (_, n) => at(w, 8 + n % 5, 8 + Math.floor(n / 5)));
     for (const tile of grass) w.map.setFlag(tile, TileFlag.Grass, true);
+    // T-1371: with no hall a starving grazer leaves its grazed-out pasture, so the meadow about it keeps them fed.
+    for (let y = 2; y < 30; y += 1) for (let x = 2; x < 30; x += 1) w.map.setFlag(at(w, x, y), TileFlag.Grass, true);
     const pasture = w.zone('pasture', grass);
     for (const animalId of [cow, sheep]) expect(w.game.world.applyCommand({ type: 'AssignPasture', animalId, zoneId: pasture }).ok).toBe(true);
     w.step(29 * TICKS_PER_DAY);

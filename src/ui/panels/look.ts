@@ -95,6 +95,8 @@ export function tileSummary(readers: ReaderSet, strings: Strings, i: TileIndex):
   if (t.engraved) parts.push(strings.get('ui.look.engraved'));
   const cover = groundCover(readers, i, t.kind);
   if (cover !== null) parts.push(strings.get(`ui.look.${cover}`));
+  // Mud is named as what grows is, so a sand floor turned brown says why (24 § Inspection).
+  if (t.kind === TileKind.Floor && (readers.map.flagsAt(i) & TileFlag.Mud) !== 0) parts.push(strings.get('ui.look.mud'));
   return parts.join(', ');
 }
 

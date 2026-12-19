@@ -51,6 +51,8 @@ export interface WildHost {
   readonly season: number;
   /** Material class of a tile material (`soil`, `stone`, …). */
   classOf(material: number): string;
+  /** `07` § Grass: a soil tagged `drains` (sand), which grass does not spread onto. */
+  drains(material: number): boolean;
   /** The `cave_loam` material index, or -1. */
   readonly caveLoam: number;
   /** `biome.treeDensity` as a Fixed (0…1000), after the region traits. */
@@ -205,7 +207,7 @@ export function regrowGrass(host: WildHost, bareSoil: TileIndex[]): TileIndex[] 
     if (!map.validIndex(i) || map.kindAt(i) !== TileKind.Floor || map.hasFlag(i, TileFlag.Grass)) continue;
     const m = map.materialAt(i);
     const outdoor = map.hasFlag(i, TileFlag.Outdoor);
-    if (outdoor ? host.classOf(m) !== 'soil' : m !== host.caveLoam) continue;
+    if (outdoor ? host.classOf(m) !== 'soil' || host.drains(m) : m !== host.caveLoam) continue;
     if (map.hasFlag(i, TileFlag.Constructed) || host.isReserved(i)) continue;
     keep.push(i);
     if (map.hasFlag(i, TileFlag.Ash) || map.hasFlag(i, TileFlag.Snow)) continue;

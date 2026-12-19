@@ -1302,6 +1302,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.pasture.breeding_stopped': 'Breeding stopped: {n|grazer|grazers}; pastures feed {fed} at full grass',
   'ui.pasture.breeding_stopped_unborn': 'Breeding stopped: {n|grazer|grazers} and {unborn} unborn; pastures feed {fed} at full grass',
   'ui.zone.pasture.resting': 'Resting: its grazers graze outside until it has {mark} grass',
+  'ui.zone.pasture.resting_no_hall': 'Resting until it has {mark} grass: no hearth hall yet, so its grazers go out only when starving',
   'ui.pasture.breeding_none': 'Breeding stopped: no pasture feeds the grazers',
   'ui.zone.pasture.lasts': 'Grass for {days|day|days} at {n|grazer|grazers}',
   'ui.zone.pasture.lasts_winter': 'Grass for {days|day|days} at {n|grazer|grazers}; none regrows in winter',
@@ -2641,6 +2642,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.engraved': 'engraved',
   // 24 § Inspection: what grows on a floor, after the terrain.
   'ui.look.grass': 'grass',
+  'ui.look.mud': 'mud',
   'ui.look.flowers': 'flowers',
   'ui.look.moss': 'moss',
   'ui.look.designation': 'Designated: {kind}, priority {priority}',

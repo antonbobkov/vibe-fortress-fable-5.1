@@ -113,6 +113,8 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
   private fungusByTier: (readonly [number, number])[][] = [];
   private caveLoam = -1;
   private soilClasses: string[] = [];
+  /** By material index: a soil tagged `drains`, which grass does not spread onto. */
+  private drains: boolean[] = [];
 
   constructor(options: PlantsOptions = { spec: { biome: '', traits: [] } }) {
     super();
@@ -184,10 +186,13 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
    */
   private loadBiome(ctx: InitContext): void {
     const facts = this.facts;
-    const materials = ctx.registry.table<{ id: string; class: string }>('materials');
+    const materials = ctx.registry.table<{ id: string; class: string; tags?: readonly string[] }>('materials');
     this.caveLoam = materials.has('cave_loam') ? materials.index('cave_loam') : -1;
     this.soilClasses = [];
     for (let m = 1; m <= materials.size; m += 1) this.soilClasses[m] = materials.byIndex(m)?.class ?? '';
+    // `07` § Grass: grass does not spread onto a soil that `drains` (sand: `materials.md` § Soil).
+    this.drains = [];
+    for (let m = 1; m <= materials.size; m += 1) this.drains[m] = materials.byIndex(m)?.tags?.includes('drains') === true;
     const spec = this.options.spec;
     const biome = ctx.registry.table<BiomeRow>('biomes').byId(spec.biome);
     this.treeDensity = spec.traits.includes('glasslands') ? GLASSLANDS_TREE_DENSITY : (biome?.treeDensity ?? 0);
@@ -217,6 +222,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
       tick: ctx.tick,
       season: ctx.readers.calendar.season,
       classOf: (m) => this.soilClasses[m] ?? '',
+      drains: (m) => this.drains[m] === true,
       caveLoam: this.caveLoam,
       treeDensity: this.treeDensity,
       treeWeights: this.treeWeights,
@@ -266,7 +272,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
     if (map.hasFlag(tile, TileFlag.Constructed)) return;
     const m = map.materialAt(tile);
     const outdoor = map.hasFlag(tile, TileFlag.Outdoor);
-    if (outdoor ? this.soilClasses[m] !== 'soil' : m !== this.caveLoam) return;
+    if (outdoor ? this.soilClasses[m] !== 'soil' || this.drains[m] === true : m !== this.caveLoam) return;
     let lo = 0;
     let hi = this.bareSoil.length;
     while (lo < hi) {

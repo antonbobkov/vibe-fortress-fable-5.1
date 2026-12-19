@@ -1219,12 +1219,14 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   private restMemo: { tick: number; bare: ReadonlySet<TileIndex>; zones: Map<EntityId, PastureRest>; tiles: Map<EntityId, ReadonlySet<TileIndex>> } = { tick: -1, bare: new Set(), zones: new Map(), tiles: new Map() };
 
   /**
-   * `08` § Pastures and feeding, *Resting*: a grazer out of its pasture while the pasture rests (after
-   * the hall) passes over the pasture's grass, so it regrows.
+   * `08` § Pastures and feeding, *Resting*: a grazer out of its pasture while the pasture rests passes
+   * over the pasture's grass, so it regrows.
    */
   private leftToRest(animalId: EntityId, tile: TileIndex, tick: number): boolean {
     const zoneId = this.entities.get(animalId, C.Tame)?.pastureId ?? 0;
     if (zoneId === 0) return false;
+    // Before the hall a starving grazer is not held out (tame.ts, *Resting*).
+    if ((this.entities.get(animalId, C.Tame)?.condition ?? 0) >= CONDITION_MAX && this.tameHost.grazeGround() < 0) return false;
     const rest = this.pastureRest(zoneId, tick);
     if (!rest.resting) return false;
     let tiles = this.restMemo.tiles.get(zoneId);
@@ -1232,7 +1234,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       tiles = new Set(this.readers.has('14') ? (this.readers.of<BuildingsReader>('14').zone(zoneId)?.tiles ?? []) : []);
       this.restMemo.tiles.set(zoneId, tiles);
     }
-    return tiles.has(tile) && !tiles.has(this.tileOf(animalId)) && this.tameHost.grazeGround() >= 0;
+    return tiles.has(tile) && !tiles.has(this.tileOf(animalId));
   }
 
   /**

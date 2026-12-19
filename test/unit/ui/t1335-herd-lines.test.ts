@@ -16,6 +16,7 @@ import { computeLayout } from '@render/cellbuffer';
 import { AnnouncementLog } from '@ui/announcements';
 import { drawAnimalsPanel } from '@ui/panels/animals';
 import { drawZonesPanel } from '@ui/panels/zones';
+import type { BuildingsReader } from '@systems/buildings';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
@@ -152,6 +153,9 @@ describe('T-1335 the breeding cap says when the pastures feed no more', () => {
 describe('T-1355 a grazed-out pasture says it rests', () => {
   it('2 grass of 64 ground and two goats: "Resting: … until it has 32 grass"; regrown to 32, no line', () => {
     const { w, f } = setup('t1355-rest');
+    // T-1371: its grazers graze outside once there is a hearth hall.
+    w.build('hearth', w.index(40, 30, z), 'granite');
+    expect(w.readers.of<BuildingsReader>('14').hearthHallTiles().length).toBeGreaterThan(0);
     const meadow = pasture(w, 10, 10, 64, 16);
     herd(w, 'goat', 2, meadow.id);
     const bare = (w.game.world.scheduler.byId('07') as unknown as { bareSoil: TileIndex[] }).bareSoil;
@@ -163,6 +167,23 @@ describe('T-1355 a grazed-out pasture says it rests', () => {
     expect(fgOfText(s, at, 'Resting')).toBe(hexOf(theme.value));
     meadow.tiles.slice(2, 32).forEach((tile) => w.map.setFlag(tile, TileFlag.Grass, true));
     expect(zoneRows(f, meadow.id).rows.join(' ')).not.toContain('Resting');
+  });
+});
+
+describe('T-1371 before the hall, the resting line says its grazers go out only when starving', () => {
+  it('no hearth hall: "Resting until it has 32 grass: no hearth hall yet, …", never "graze outside"', () => {
+    const { w, f } = setup('t1371-rest');
+    expect(w.readers.of<BuildingsReader>('14').hearthHallTiles()).toEqual([]);
+    const meadow = pasture(w, 10, 10, 64, 16);
+    herd(w, 'goat', 2, meadow.id);
+    const bare = (w.game.world.scheduler.byId('07') as unknown as { bareSoil: TileIndex[] }).bareSoil;
+    meadow.tiles.forEach((tile, k) => { if (k >= 2) { w.map.setFlag(tile, TileFlag.Grass, false); bare.push(tile); } });
+    bare.sort((a, b) => a - b);
+    const { s, rows } = zoneRows(f, meadow.id);
+    const at = rows.findIndex((row) => row.startsWith('Resting'));
+    expect(rows.slice(at, at + 3).join(' ')).toBe('Resting until it has 32 grass: no hearth hall yet, so its grazers go out only when starving');
+    expect(fgOfText(s, at, 'Resting')).toBe(hexOf(theme.value));
+    expect(rows.join(' ')).not.toContain('graze outside');
   });
 });
 

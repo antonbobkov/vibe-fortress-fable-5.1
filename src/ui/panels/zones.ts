@@ -753,10 +753,12 @@ function drawZoneSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
           row += 1;
         }
       }
-      // 08 § Pastures and feeding, *Resting*: grazed out, its grazers stay out until its grass is back to the mark.
+      // 08 § Pastures and feeding, *Resting*: grazed out, its grazers stay out until its grass is back to the mark;
+      // with no hearth hall yet they go out only once starving (*Breaking out*).
       const rest = feed.grazers > 0 && ctx.readers.has('08') ? ctx.readers.of<AnimalsReader>('08').pastureRest(zone.id) : null;
       if (rest !== null && rest.resting) {
-        for (const line of wrapText(strings.get('ui.zone.pasture.resting', { mark: rest.mark }), rect.cols - 2, 2)) {
+        const hall = ctx.readers.has('14') && ctx.readers.of<BuildingsReader>('14').hearthHallTiles().length > 0;
+        for (const line of wrapText(strings.get(hall ? 'ui.zone.pasture.resting' : 'ui.zone.pasture.resting_no_hall', { mark: rest.mark }), rect.cols - 2, 3)) {
           if (row < bottom) label(s, rect.col + 1, row, line, { fg: t.value, width: rect.cols - 2 });
           row += 1;
         }
