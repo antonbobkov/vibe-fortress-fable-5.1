@@ -1,5 +1,7 @@
 # T-1257 — Decide: a planting job takes one seed, not the whole stack
 
+**Closed:** 2026-12-19, in 126ce7302.
+
 **Source:** T-1252 · **Size:** S · **Needs:** the owner's call · **Status:** open
 
 ## Why
@@ -15,3 +17,7 @@ T-1252 tried one seed per job (`data.inputUnits: true` on the `plant` job, so `f
 ## What to decide
 
 - Keep the bag (now) or take one seed per job. If one seed: a paired sweep (studies on and off) must show it costs nothing, the death on `defence_year` must be traced, and the two tests above get their expectations moved. T-1252's count already handles both (a job holding one seed counts as the work file says).
+
+## Decision
+
+2026-12-19, by the owner (decisions page): keep the bag. A planting job keeps taking the whole seed stack, sows one seed and leaves the rest for the next job, as logged in `docs/fun-features.md`. No change to the code.
