@@ -26,5 +26,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1382 | [The game pauses at the first death of a fight, not at every death](work/T-1382-death-pause-once-per-fight.md) | [owner](fun-features.md) | — | open |
 | T-1383 | [Snow falls only near freezing; rain above](work/T-1383-snow-only-near-freezing.md) | [owner](fun-features.md) | — | open |
 | T-1384 | [A lightning fire gets a short note with a jump to it](work/T-1384-lightning-fire-note.md) | [owner](fun-features.md) | — | open |
+| T-1385 | [An island map keeps at least one land edge; no sand landings](work/T-1385-island-keeps-a-land-edge.md) | [owner](fun-features.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
