@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 18</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 18 Dec</h1>
+<p class="sub">The new lands work. A desert colony now lives through a whole year with nobody lost, and the island has a real sea with a sandy shore, fish and a landing. Also today: herds that look after themselves, a hospital that says why someone died, and faster late-game sieges.</p>
+
+<h2>New today</h2>
+<ul>
+<li><b>The desert survives.</b> Wild fruit can be brewed, thirsty dwarves walk down to deep cavern water, and deaths say "died of thirst". The crop picker warns when it's too hot to grow. The desert is drawn as sand, and after rain it stays sand. The wetland has marsh pools ringed with reeds.</li>
+<li><b>Coasts and islands.</b> The sea fills the ocean sides of a coastal map, with a sandy shore, herring to fish and a landing for caravans. Grass no longer creeps over the beach. The default start now favours temperate land, not swamp.</li>
+<li><b>Herds look after themselves.</b> Animals breed only to the room their pasture has. A grazed-out pasture rests while the goats graze round the hall. Before there's a hall, starving animals still break out to eat. A test herd held at 4 for three years with none starved.</li>
+<li><b>Hospital.</b> A death says why it wasn't treated (no cloth, no medic), there's an alert when nobody can treat wounds, and dressings are bought first.</li>
+<li><b>Trade.</b> Crafts have their own quality price, so year-4 caravans trade 3–4× more. The forest people come every autumn. The stocks list folds by kind.</li>
+<li><b>Smaller things.</b> At 4× speed a siege slows the game, not the picture. The Jobs panel says when a dwarf took a nearer job. A raider who carries off a workshop's input makes that job let go. Stone beds.</li>
+<li><b>Play-test 27.</b> Three starts in graphics: the default site, the desert and the island. The desert and island worked. The default site had one trap: a brook cut the trade depot off, and nothing warned. That fix is next.</li>
+</ul>
+
+<h2>Clips</h2>
+<div class="grid">
+<figure><img src="marsh-clip.png" alt="Marsh pools by the wagon"><figcaption>Marsh pools and reeds by the arrival wagon.</figcaption></figure>
+<figure><img src="goats-clip.png" alt="Goats graze out a pasture and break out"><figcaption>Six goats graze their pasture bare, then graze round the hall while it regrows.</figcaption></figure>
+<figure><img src="island-before.png" alt="Island before"><figcaption>The island before: no sea.</figcaption></figure>
+<figure><img src="island-after.png" alt="Island after"><figcaption>The island now: sea, sandy shore and a landing.</figcaption></figure>
+<figure><img src="desert.png" alt="Desert drawn as sand"><figcaption>The desert, drawn as sand.</figcaption></figure>
+<figure><img src="desert-drains.png" alt="Desert after a rainy spring"><figcaption>After two spring storms the sand stays sand (it used to turn to mud).</figcaption></figure>
+<figure><img src="marsh.png" alt="Wetland marsh pools"><figcaption>The wetland with marsh pools.</figcaption></figure>
+<figure><img src="pasture-rest.png" alt="Resting pasture"><figcaption>A pasture resting while its grass regrows.</figcaption></figure>
+<figure><img src="dressing.png" alt="Death with no dressings"><figcaption>The hospital says why a wound went untreated.</figcaption></figure>
+<figure><img src="stocks.png" alt="Stocks folded by kind"><figcaption>Stocks fold by kind.</figcaption></figure>
+<figure><img src="jobs-nearer.png" alt="Jobs panel nearer reason"><figcaption>Jobs: "took a nearer job".</figcaption></figure>
+<figure><img src="crawlers.png" alt="Unreachable crawlers dimmed"><figcaption>Cave crawlers that can't reach you are dimmed.</figcaption></figure>
+<figure><img src="pasture-picker.png" alt="Pasture picker"><figcaption>Pick which animals go to which pasture.</figcaption></figure>
+</div>
+
+<h2>Waiting on you</h2>
+<ul>
+<li><span class="tag ask">pick</span>Interface size: A (16 px), B (14 px, recommended), C (12 px) or D (8 px letters in 12 px cells). Until then, setting Interface size to Auto fixes the big text.</li>
+</ul>
+
+<h2>Fun and odd</h2>
+<ul>
+<li><span class="tag keep">keep</span>Hungry goats break out of a bare pasture: "The goats broke out…"</li>
+<li><span class="tag keep">keep</span>Dwarves drink the sea. Salty, but it counts.</li>
+<li><span class="tag keep">keep</span>Herring off the island shore.</li>
+<li><span class="tag keep">keep</span>"Drank cactus. Cactus."</li>
+<li><span class="tag keep">keep</span>Camels among the pines.</li>
+<li><span class="tag keep">keep</span>Ten dogs, three goats: the dogs bred freely while the pasture capped the goats.</li>
+<li><span class="tag keep">keep</span>Seven dwarves in a ring round a new hearth, goats grazing round them.</li>
+<li><span class="tag keep">keep</span>A caravan walking in over a three-tile causeway through the sea.</li>
+<li><span class="tag keep">keep</span>A wolf killed a boar; then Bergthor killed the wolf and was knocked out.</li>
+<li><span class="tag keep">keep</span>A desert farm at 52 °C at noon, and −14 °C in a winter cold snap.</li>
+<li><span class="tag keep">keep</span>Starving dwarves taking "the day off".</li>
+<li><span class="tag fix">fixed</span>Sand turning to mud and beaches growing grass.</li>
+</ul>
+</main>
+</body>
+</html>
