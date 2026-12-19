@@ -134,6 +134,9 @@ describe('T-281 the Zoom setting', () => {
     screen.selected = 4;
     screen.key(press('ArrowRight'));
     expect(settings.zoom).toBe(0.75);
+    // 0.875 (14 px, graphics mode's Auto at 1920 × 1080) is a fixed level too.
+    screen.key(press('ArrowRight'));
+    expect(settings.zoom).toBe(0.875);
     screen.key(press('ArrowRight'));
     screen.key(press('ArrowRight'));
     screen.key(press('ArrowRight'));

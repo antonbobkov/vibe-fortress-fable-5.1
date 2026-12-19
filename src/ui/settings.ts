@@ -45,6 +45,12 @@ export interface UserSettings {
    * menu); '' before the first embark. Saved, not shown, and kept by Reset to defaults.
    */
   embarkPreset: string;
+  /**
+   * The one-time reset of a stored Interface size of 1.5 to `Auto` (2026-12-19) is done: settings
+   * stored before it have no such field, and a 1.5 read from them comes back as `Auto` once. Saved,
+   * not shown, and kept by Reset to defaults (`ui-keymap-and-screens.md` § Settings).
+   */
+  interfaceSizeReset: boolean;
 }
 
 /** A stored volume: a step of 0 to 100, or the default. */
@@ -61,7 +67,11 @@ export function readSettings(value: unknown): UserSettings {
     autoPauseAlert: bool('autoPauseAlert'),
     hints: bool('hints'),
     colorblind: bool('colorblind'),
-    zoom: SETTINGS_ZOOM_OPTIONS.includes(row['zoom'] as typeof SETTINGS_ZOOM_OPTIONS[number]) ? row['zoom'] as number | 'auto' : DEFAULT_USER_SETTINGS.zoom,
+    // Settings stored before the reset had no field for it: a fixed 1.5 there becomes Auto, once.
+    zoom: !SETTINGS_ZOOM_OPTIONS.includes(row['zoom'] as typeof SETTINGS_ZOOM_OPTIONS[number]) || (row['zoom'] === 1.5 && row['interfaceSizeReset'] !== true)
+      ? DEFAULT_USER_SETTINGS.zoom
+      : row['zoom'] as number | 'auto',
+    interfaceSizeReset: true,
     display: SETTINGS_DISPLAY_OPTIONS.includes(row['display'] as typeof SETTINGS_DISPLAY_OPTIONS[number]) ? row['display'] as UserSettings['display'] : DEFAULT_USER_SETTINGS.display,
     edgeScrolling: bool('edgeScrolling'),
     autosave: bool('autosave'),

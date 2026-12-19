@@ -32,7 +32,7 @@ async function fortress(seed: string): Promise<Game> {
   const g = new Game({ canvas: new MockCanvas(), seed, registry, createCanvas: mockCanvasFactory(),
     devicePixelRatio: 1, width: 1920, height: 1080, settingsStore: new SettingsStore(new MemoryStorage()) });
   g.enterLoaded(await g.host.load(blob));
-  g.changeSettings({ hints: false, graphicsZoom: 2 });
+  g.changeSettings({ hints: false, graphicsZoom: 2, zoom: 1 }); // Interface size 1: the 120 × 67 grid of 16 px this was written for (graphics Auto is 14 px there since 2026-12-19).
   g.startDisplay('graphics');
   g.render();
   expect(g.display).toBe('graphics');

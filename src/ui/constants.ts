@@ -201,7 +201,7 @@ export const NEED_BAR_CELLS = 4;
 export const SKILL_BAR_CELLS = 5;
 
 /** The values and defaults of ui-keymap-and-screens.md § Settings. */
-export const SETTINGS_ZOOM_OPTIONS = ['auto', 0.75, 1, 1.5, 2] as const;
+export const SETTINGS_ZOOM_OPTIONS = ['auto', 0.75, 0.875, 1, 1.5, 2] as const;
 /** How the game draws: the glyph grid or the graphical mode (23 § Graphical mode). */
 export const SETTINGS_DISPLAY_OPTIONS = ['glyphs', 'graphics'] as const;
 export const SETTINGS_SNAPSHOT_OPTIONS = [2, 4, 8] as const;
@@ -236,6 +236,7 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
   graphicsZoom: 'auto',
   minimap: true,
   embarkPreset: '',
+  interfaceSizeReset: true,
 });
 
 /** 24 § Tuning constants: the seed of the tutorial's world, generated at the standard size (`menus-and-world.md` § Tutorial). */

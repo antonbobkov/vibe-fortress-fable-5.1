@@ -119,6 +119,16 @@ export function glyphPlacement(cellPx: number): { scale: number; offset: number 
 }
 
 /**
+ * Whether a letter is drawn over its cell at the cell's own scale rather than at a whole one: a
+ * cell more than 1.5 times the font's design size but not a whole multiple of it (14 px, graphics
+ * mode's `GRAPHICS_FINE_ZOOM`), where the whole scale would leave the 8 px letter small in a wide
+ * blank cell. 12, 16, 24 and 32 px cells keep their whole scales.
+ */
+export function stretchedLetters(cellPx: number): boolean {
+  return cellPx % ATLAS_FONT_DESIGN_PX !== 0 && cellPx > 1.5 * ATLAS_FONT_DESIGN_PX;
+}
+
+/**
  * Where each design row of a glyph lies in its cell, top px and height. Laid out plainly, row `r`
  * at `offset + r × scale`, `scale` px tall. As lettering, at a scale of 2 or more, the rows of
  * `ATLAS_LETTER_SHORT_ROWS` (the row under the capitals' top and the descenders' row) are a pixel
@@ -142,7 +152,8 @@ export function letterRows(cellPx: number, lettering: boolean): { top: number; h
  * Lay out a sheet: RGBA pixels `chars.length × cellPx` wide and `cellPx` tall, every pixel the
  * color at full opacity or empty. A glyph that {@link fillsCell} covers its whole cell, each cell
  * pixel taking the design pixel under it; any other is drawn at {@link glyphPlacement}, its rows
- * as {@link letterRows} lays them out (as lettering when `lettering`).
+ * as {@link letterRows} lays them out (as lettering when `lettering`), or, in a cell of
+ * {@link stretchedLetters}, over the cell at its own scale.
  */
 export function layoutSheet(masks: readonly GlyphMask[], chars: readonly string[], cellPx: number, color: Rgb, lettering = false): Uint8ClampedArray {
   const design = ATLAS_FONT_DESIGN_PX;
@@ -153,6 +164,7 @@ export function layoutSheet(masks: readonly GlyphMask[], chars: readonly string[
   const b = blue(color);
   const { scale, offset } = glyphPlacement(cellPx);
   const rows = letterRows(cellPx, lettering);
+  const stretched = stretchedLetters(cellPx);
   const on = (x: number, y: number): void => {
     const at = (y * width + x) * 4;
     out[at] = r;
@@ -162,6 +174,18 @@ export function layoutSheet(masks: readonly GlyphMask[], chars: readonly string[
   };
   masks.forEach((mask, g) => {
     const left = g * cellPx;
+    if (stretched && !fillsCell(chars[g] ?? ' ')) {
+      // The letter over the cell's width and all of its height but a pixel above and below, each
+      // cell pixel taking the design pixel under it: a pixel of air between rows, as lettering has.
+      const tall = cellPx - 2;
+      for (let y = 0; y < tall; y += 1) {
+        const dy = Math.floor((y * design) / tall);
+        for (let x = 0; x < cellPx; x += 1) {
+          if (mask[dy * design + Math.floor((x * design) / cellPx)] === 1) on(left + x, y + 1);
+        }
+      }
+      return;
+    }
     if (fillsCell(chars[g] ?? ' ')) {
       for (let y = 0; y < cellPx; y += 1) {
         const dy = Math.floor((y * design) / cellPx);
