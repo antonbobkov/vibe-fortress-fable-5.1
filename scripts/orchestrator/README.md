@@ -1,11 +1,15 @@
 # Orchestrator tools
 
 Helpers the orchestrating session uses to dispatch task agents, merge their branches and gate master.
-They are not part of the game or its build. Run them from the main checkout's root, in Git Bash.
+They are not part of the game or its build. Run them from the main checkout's root, in bash (Linux).
+
+On a new checkout, add `node_modules` (no trailing slash) to `.git/info/exclude`. Agent worktrees link
+`node_modules` with a symlink, and `.gitignore`'s `node_modules/` matches only a folder, so without the exclude
+the link shows as an untracked file and `git add -A` would commit it.
 
 | File | What it does |
 |---|---|
-| [agent-brief.md](agent-brief.md) | The common brief every task agent reads: setup (worktree, node_modules junction), rules, gates, final commit format, report format, mock-up method. |
+| [agent-brief.md](agent-brief.md) | The common brief every task agent reads: setup (worktree, node_modules symlink), rules, gates, final commit format, report format, mock-up method. |
 | [mrg.sh](mrg.sh) | Merges one finished agent branch into the local master without committing: numbers `T-NEW` files, closes tasks, adds backlog rows, writes the merge message to the notes folder. |
 | [gate-gh.sh](gate-gh.sh) | The gate: runs the static checks locally, runs `ci.yml` on a throwaway `gate/<sha>` branch and pushes master only if it is green. It skips `ci.yml` when HEAD differs from a commit with a green run only in task, report and process files, these scripts or `pages.yml` (the Actions budget, [agent-workflow.md § Verifying](../../docs/process/agent-workflow.md#verifying)). Never edit it while it runs: bash reads the script as it goes. |
 | [fixnums.py](fixnums.py) | Rewrites `T-NEW-<slug>` references to numbered task ids (called by `mrg.sh`). |
@@ -26,6 +30,6 @@ git commit -q -F ../vibe-fortress-fable-5.1-notes/tmp/m-<branch>.txt
 bash scripts/orchestrator/gate-gh.sh 2>&1 | tail -3          # in the background; never commit while it runs
 ```
 
-After the gate prints `pushed`: unlink the worktree's `node_modules` junction
-(`cmd //c rmdir "<repo>\.claude\worktrees\<branch>\node_modules"`), `git worktree remove --force` it, check the
-main `node_modules` is intact, then in a separate command delete the branch locally and on origin.
+After the gate prints `pushed`: unlink the worktree's `node_modules` symlink
+(`test -L <wt>/node_modules && rm <wt>/node_modules`, no trailing slash), `git worktree remove --force` it, check the
+main `node_modules` is intact (`ls node_modules | wc -l` is 306), then in a separate command delete the branch locally and on origin.

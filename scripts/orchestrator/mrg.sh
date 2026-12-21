@@ -31,7 +31,7 @@ for p in "$@"; do
   git mv "$f" "$d/T-$n-$slug.md"
   sed -i "1s/^# T-NEW —/# T-$n —/" "$d/T-$n-$slug.md"
   grep -rl "T-NEW-$slug" docs reports | xargs -r sed -i "s/T-NEW-$slug/T-$n-$slug/g"
-  python "$HERE/fixnums.py" "$d/T-$n-$slug.md" | tail -1
+  python3 "$HERE/fixnums.py" "$d/T-$n-$slug.md" | tail -1
   case $d in docs/work) nums="$nums T-$n";; esac
   sedx="$sedx; s/^New rows: T-NEW \(.*T-$n-$slug\)/New rows: T-$n \1/"
 done
@@ -42,7 +42,7 @@ if [ -n "$nums" ] && [ -z "$src" ] && [ -n "$ids" ]; then
   [ -n "$a" ] && src="[src](archive/tasks/$(basename "$a"))"
 fi
 [ -n "$nums" ] && { [ -n "$src" ] || echo "WARNING: no source, rows not added for$nums"; }
-[ -n "$nums" ] && [ -n "$src" ] && python "$HERE/addrows.py" "$src" $nums | tail -1
+[ -n "$nums" ] && [ -n "$src" ] && python3 "$HERE/addrows.py" "$src" $nums | tail -1
 npm run -s docs:check | tail -1
 git add -A docs reports test src scripts
 msg=$(git log -1 --format=%B "origin/$br" | sed '1s/^/Merge /')

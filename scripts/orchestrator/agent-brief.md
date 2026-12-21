@@ -6,7 +6,7 @@ Fill in <BASE> (current master sha) and the "Agents working now" list before eac
 copy outside the repo if it names anything private.
 
 Setup
-- From the repo root: `git worktree add .claude/worktrees/<BR> -b <BR> origin/master` (fetch first; master is <BASE> or later), then junction node_modules: `cmd //c mklink /J "<REPO>\.claude\worktrees\<BR>\node_modules" "<REPO>\node_modules"` (Windows junction; <REPO> is the main checkout's path with backslashes). Work only in the worktree.
+- From the repo root: `git worktree add .claude/worktrees/<BR> -b <BR> origin/master` (fetch first; master is <BASE> or later), then link node_modules: `ln -s "<REPO>/node_modules" "<REPO>/.claude/worktrees/<BR>/node_modules"` (a symlink; <REPO> is the main checkout's absolute path). Never `rm -r` it or anything with a trailing slash on it: that deletes the main checkout's packages. Work only in the worktree.
 - Read docs/agent-workflow.md (or docs/process/), docs/process/testing-strategy.md, docs/01-architecture/graphical-mode.md.
 
 Rules

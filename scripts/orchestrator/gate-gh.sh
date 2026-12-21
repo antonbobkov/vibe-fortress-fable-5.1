@@ -24,7 +24,7 @@ for spec in "$@"; do
   echo "merged $ID"
 done
 for id in $UNBLOCK; do
-  python - "$id" <<'E'
+  python3 - "$id" <<'E'
 import io,re,sys
 p='docs/backlog.md';s=io.open(p,encoding='utf-8').read()
 s=re.sub(r'(\| %s \|.*\| )[^|]*\| blocked \([^)]*\) \|'%sys.argv[1], r'\1— | open |', s)
