@@ -29,3 +29,18 @@ The pasture's grass at the season ends is the same as T-1355 recorded (58 in Y1 
 - **Not the snow.** T-1383's change did not move this: master with it starves the same two sheep the same days. The snow in Y1 winter is a winter's (−3 °C days), which T-1383 keeps.
 - **A rule, not one timeline.** 08 § *Resting* judged in and out by the tile the grazer stood on, so any walk over the pasture's edge whose two ends are on different sides turned back at the edge: a pasture with gaps (non-grass or unwalkable tiles left out, a shape the player draws round trees), or a held-out grazer whose way to grass outside crosses the pasture. No second seed needed: the save shows the livelock, and a unit test builds it on the flat map.
 - **The fix**: in and out go by where the grazer is going: its walk's target while it walks, else its tile (`pastureSide` in tame.ts, used by the brain's `outside` and by 08's `leftToRest`). A held-out grazer walking across its resting pasture eats none of the pasture's grass on the way (it passes over it, as the rule meant). Chosen over a saved "held out" flag on `Tame` (a save-format change for the same effect) and over a margin about the pasture (it still turns back at a wider gap).
+
+## Results
+
+Probe (`t1336_food_probe`, three-years-p0-3; herd at each season's end; starved deaths over three years):
+
+| Run | Y1 | Y2 | Y3 | Starved |
+|---|---|---|---|---|
+| T-1355 50266254987 | 4 4 4 4 | 4 4 4 4 | 4 4 4 4 | 0 |
+| master 3b25c35af, 50423801658 | 4 4 4 4 | 2 2 2 4 | 4 4 4 4 | 2 (both sheep, Y2 spring) |
+| master 99ba9d0ca (T-1383's snow), 51019327129 | 4 4 4 4 | 2 2 4 4 | 4 4 4 4 | 2 (both sheep, day 126) |
+| this change, 51031061140 | 4 4 4 4 | 4 4 4 4 | 4 4 4 4 | 0 |
+
+With the change the herd spends Y2's spring out of its resting pasture (grazing about the wagon by day, in the hall at night, condition 24 to 50) while the pasture grows back from 12 grass on day 110 to 120 on day 128, as *Resting* meant. Both sheep live the three years. The pasture's season-end grass is no longer comparable with T-1355's (the timeline moves from Y1 summer on).
+
+The probe gained three switches for this work (left in, as tooling): `PROBE_TRACE=<from>-<to>` (a line a day: weather, the pasture's and the wagon's grass, each grazer), `PROBE_HOURS=<from>-<to>` (a line an hour: each grazer's tile, walk, and the pasture's rest mark) and `PROBE_SAVE=<day>` (a save to look at locally). The traces read only; the traced timeline equals the untraced one.
