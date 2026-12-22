@@ -1,7 +1,7 @@
 /**
  * T-1375 (play-test 27): the heat notes the right way round. The crop list marks a crop `too hot` on
  * any season's row whose mean on the plot is over the crop's maximum (a desert summer's turnip, read
- * in spring), and "hot: grows slowly" when only the season's midday peak is; the heat alert waits for
+ * in spring), and "hot at noon" when only the season's midday peak is; the heat alert waits for
  * a day whose mean was over the maximum, so a forest noon's hour over it says nothing.
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -56,12 +56,12 @@ describe('T-1375 the crop list reads each season\'s heat', () => {
     expect(option(0, 'turnip')?.detail).toBeUndefined();
   });
 
-  it('a forest summer (23°C, 29°C at noon) says turnip "hot: grows slowly", still a crop to choose', async () => {
+  it('a forest summer (23°C, 29°C at noon) says turnip "hot at noon", still a crop to choose', async () => {
     const { g } = await plot();
     const weather = g.host.readers.of<WeatherReader>('06');
     vi.spyOn(weather, 'seasonDayTempsC').mockImplementation((season) => (season === SUMMER ? [17, 29] : [8, 20]));
     const turnip = g.fortress.zones.farmOptions(g.fortress.ctx, SUMMER).find((o) => o.id === 'turnip');
-    expect(turnip).toMatchObject({ detail: 'hot: grows slowly', detailBad: true });
+    expect(turnip).toMatchObject({ detail: 'hot at noon', detailBad: true });
     expect(turnip?.dim).toBeUndefined();
     expect(turnip?.note).toMatch(/^\d+ days · food/);
     // Barley's 30°C maximum is over the noon peak: no word of heat.

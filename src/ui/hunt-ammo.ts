@@ -1,7 +1,7 @@
 /**
  * Where a hunter's ammunition lies when it has run out and can fetch none (09 § Hunting, § Registrations):
- * the units of its launcher's ammunition the fortress has loose on the ground (on no stockpile tile and
- * carried by nobody) and in stockpiles. The `no_ammo` alert says them, so a count in the stock bar
+ * the units of its launcher's ammunition the fortress has loose on the ground (on no stockpile tile, in no
+ * container, carried by nobody) and on stockpile tiles. The `no_ammo` alert says them, so a count in the stock bar
  * that the hunter cannot use is explained where it is felt. Presentation only.
  */
 import { C } from '@core/components';
@@ -13,7 +13,7 @@ import type { ItemsReader } from '@systems/items';
 export interface HuntAmmo {
   /** The ammunition's item id (`bolt`). */
   readonly ammo: string;
-  /** Units on the ground, on no stockpile tile, in no carried container. */
+  /** Units on the ground: on no stockpile tile, in no container, carried by nobody. */
   readonly loose: number;
   /** Units on stockpile tiles. */
   readonly stocked: number;
@@ -39,7 +39,8 @@ export function huntAmmo(readers: ReaderSet, registry: Registry, hunter: EntityI
     const tile = items.tileOf(item);
     if (tile < 0) continue;
     if (items.stockpileAt(tile) !== 0) stocked += row.count;
-    else loose += row.count;
+    // In a container off a stockpile (the wagon, a bin by the door) is neither loose nor stocked.
+    else if (container === 0) loose += row.count;
   }
   return { ammo, loose, stocked };
 }

@@ -950,7 +950,7 @@ export function farmUnfit(ctx: PanelContext, plot: FarmPlotFacts, plant: PlantRo
 /**
  * A crop that can grow on the plot in a season but not all day: the season's warmest hour on the
  * plot's warmest tile is over its maximum, though the day's mean is not, so it stands still at
- * midday and ripens later than its days say (`panels.md` § Zones, "hot: grows slowly"); else null.
+ * midday and ripens later than its days say (`panels.md` § Zones, "hot at noon"); else null.
  */
 export function farmWarm(ctx: PanelContext, plot: FarmPlotFacts, plant: PlantRow, season: number): string | null {
   const temps = plot.temps[season];
