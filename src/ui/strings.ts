@@ -3222,6 +3222,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.fish_pool_depleted': 'A fishing spot has been fished out.',
   'announce.hunt_kill': '{hunter} has brought down {prey}.',
   'announce.hunt_no_ammo': '{hunter} carries no ammunition for the hunt.',
+  'announce.hunt_no_ammo_loose': '{hunter} carries no ammunition for the hunt and can fetch none: {loose} loose on the ground, none in a stockpile.',
+  'announce.hunt_no_ammo_stocked': '{hunter} carries no ammunition for the hunt and can fetch none: {stocked} in stockpiles.',
+  'announce.hunt_no_ammo_both': '{hunter} carries no ammunition for the hunt and can fetch none: {loose} loose on the ground, {stocked} in stockpiles.',
   'announce.hunt_no_weapon': '{hunter} holds no ranged weapon for the hunt.',
   'announce.hunt_escaped': 'The {species} got away from {hunter}.',
   // 10 § Registrations: starving, title assigned, came of age, legendary.

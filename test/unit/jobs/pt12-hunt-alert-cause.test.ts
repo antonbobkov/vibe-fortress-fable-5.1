@@ -16,8 +16,10 @@ function hunt(seed: string, lose: 'bolts' | 'crossbow'): { w: TestWorld; hunter:
   const hunter = w.spawnDwarf({ at, skills: { hunting: 10, crossbow: 10 } });
   const weapon = w.spawnItem('crossbow', 'iron', at);
   const bolts = w.spawnItem('bolt', 'iron', at, 20);
-  // More bolts in the stockpile do not make the words wrong: the hunter carries none.
-  w.spawnItem('bolt', 'iron', w.index(10, 10, 32), 19);
+  // More bolts it cannot fetch (forbidden) do not make the words wrong: the hunter carries none.
+  // (Bolts it can fetch it fetches mid-hunt and hunts on, T-1379.)
+  const spare = w.spawnItem('bolt', 'iron', w.index(10, 10, 32), 19);
+  w.game.world.applyCommand({ type: 'ForbidItem', itemId: spare, on: true });
   w.game.world.entities.add(hunter, C.Equipment, { weapon, shield: 0, quiver: bolts,
     armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 },
     clothing: { body: 0, legs: 0, feet: 0, over: 0 } });

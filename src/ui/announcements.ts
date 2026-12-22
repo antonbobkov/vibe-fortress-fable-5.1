@@ -39,6 +39,7 @@ import type { PlantsReader } from '@systems/plants';
 import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
+import { huntAmmo } from './hunt-ammo';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import type { Strings } from './strings';
 
@@ -544,6 +545,19 @@ export class AnnouncementLog {
    * whose grass feeds fewer grazers than it holds, that pasture and its count ("The cow is starving:
    * Pasture #1 feeds 0 of 6 grazers."). Sets `{animal}` (and the pasture's placeholders) in `params`.
    */
+  /**
+   * 09 § Hunting: the `no_ammo` alert with where the launcher's ammunition lies, "… and can fetch none:
+   * 32 bolts loose on the ground, none in a stockpile."; null (the plain line) when the fortress has
+   * none of it but what others carry.
+   */
+  private huntAmmoKey(hunter: EntityId, readers: ReaderSet, params: Record<string, string | number>): string | null {
+    const where = huntAmmo(readers, this.registry, hunter);
+    if (where === null || where.loose + where.stocked === 0) return null;
+    params['loose'] = `${where.loose} ${itemName(this.registry, this.strings, where.ammo, where.loose)}`;
+    params['stocked'] = `${where.stocked} ${itemName(this.registry, this.strings, where.ammo, where.stocked)}`;
+    return where.stocked === 0 ? 'announce.hunt_no_ammo_loose' : where.loose === 0 ? 'announce.hunt_no_ammo_stocked' : 'announce.hunt_no_ammo_both';
+  }
+
   private animalStarvingKey(id: unknown, readers: ReaderSet, params: Record<string, string | number>): string {
     const creature = typeof id === 'number' ? readers.entities.get(id, C.Creature) : undefined;
     const row = creature === undefined ? undefined : this.registry.table<NamedRow>('creatures').byIndex(creature.species);
@@ -765,6 +779,8 @@ export class AnnouncementLog {
     // A breach that names no cavern or place keeps the plain line.
     if (event.type === 'CavernBreached' && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
     if (event.type === 'AnimalStarving') key = this.animalStarvingKey(creatureId, readers, params);
+    // 09 § Hunting: a hunter out of ammunition that can fetch none says where its launcher's lies.
+    if (event.type === 'HuntAbandoned' && fields['reason'] === 'no_ammo' && typeof fields['hunterId'] === 'number') key = this.huntAmmoKey(fields['hunterId'], readers, params) ?? key;
     // 03 § Blasting: a charge's lines name its tile; one with no tile keeps the plain line.
     if (BLAST_UNPLACED[event.type] !== undefined && params['x'] === undefined) key = BLAST_UNPLACED[event.type] as string;
     // 03 § Sealed vaults: a vault's lines name its tile; one with no tile keeps the plain line.
