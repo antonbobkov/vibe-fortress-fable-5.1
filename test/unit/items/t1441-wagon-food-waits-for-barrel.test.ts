@@ -68,6 +68,22 @@ describe('T-1441 the wagon\'s food waits for a barrel', () => {
     expect(drawn.late.rotten).toBe(0);
   }, 60_000);
 
+  it('any stockpile that takes food, an Everything one with no barrels wanted too, leaves the wagon\'s food in the wagon', () => {
+    const w = world('t1441-everything');
+    const { wagon, food } = wagonWithFood(w);
+    const tiles: number[] = [];
+    for (let y = 20; y < 23; y += 1) for (let x = 10; x < 16; x += 1) tiles.push(w.index(x, y, 32));
+    const sp = w.zone('stockpile', tiles);
+    w.submit({ type: 'SetStockpileFilter', zoneId: sp, filter: 'everything' });
+    const before = rotted(w, food, wagon).inWagon;
+    w.step(3 * TICKS_PER_DAY);
+    const items = w.readers.of<ItemsReader>('13');
+    const store = (w.game.world.scheduler.byId('13') as unknown as ItemsSystem).stockpiles;
+    // Eaten, maybe; never laid on the stockpile's tiles.
+    expect(food.some((id) => items.get(id) !== undefined && store.stockpileAt(items.tileOf(id)) === sp)).toBe(false);
+    expect(rotted(w, food, wagon).inWagon).toBeGreaterThan(before / 2);
+  }, 60_000);
+
   it('a barrel on the Food stockpile takes the wagon\'s food, where it keeps as well', () => {
     const w = world('t1441-barrel');
     const items = w.readers.of<ItemsReader>('13');
