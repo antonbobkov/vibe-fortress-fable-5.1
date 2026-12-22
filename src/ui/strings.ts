@@ -3068,6 +3068,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.mist_produced.cavern': "A waterfall's mist fills the cavern.",
   'announce.fire_started': 'A fire has started.',
   'announce.fire_out': 'The fire has burned out.',
+  // 05 § Fire: the lightning note, naming the zone or building nearest the fire.
+  'announce.lightning_fire': 'Lightning set a fire near {place}.',
+  'announce.lightning_fire_wilds': 'Lightning set a fire out in the wilds.',
   'announce.ice_melted.place.surface': 'the surface',
   'announce.ice_melted.place.halls': 'the halls',
   // 06 § Registrations: the storm and spring lines are the document's; the rest follow them (D-101).
@@ -3230,6 +3233,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.unknown_dwarf': 'a dwarf',
   'announce.dwarf_unconscious': '{dwarf} has lost consciousness.',
   'announce.dwarf_died': '{dwarf} has died.',
+  // 24 § Announcements and the log: a later death of a fight that paused at its first.
+  'announce.fallen_since_pause': '{death} Fallen since the pause: {n}.',
+  'announce.fallen_in_fight': '{death} Fallen in this fight: {n}.',
   'announce.pet_died': '{name} has died.',
   'announce.creature_died': '{name} has died.',
   'announce.summon_faded': '{name} fades.',

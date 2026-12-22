@@ -1479,3 +1479,35 @@ export function itemPlace(env: MessageEnv, tile: TileIndex): string {
   }
   return env.strings.get(map.isOutdoor(tile) ? 'ui.place.open' : 'ui.place.halls');
 }
+
+/**
+ * The zone or building nearest a tile, as a line names it after "near" (05 § Fire, the lightning
+ * note): its stockpile by name ("Stockpile #2 (Food)"), another zone ("Pasture #1") or a building
+ * ("Wagon #1"), searched in squares of growing size around the tile, out to `radius` tiles across,
+ * on the tile's level first, then a level above and below it. Null when none is so near.
+ */
+export function nearestPlace(env: MessageEnv, tile: TileIndex, radius: number): string | null {
+  const b = buildingsOf(env.readers);
+  const map = env.readers.map;
+  if (b === null || tile < 0 || tile >= map.w * map.h * map.d) return null;
+  const { x, y, z } = map.unpack(tile);
+  const named = (i: TileIndex): string | null => {
+    const zone = b.zoneAt(i);
+    if (zone !== 0) return b.zone(zone)?.type === 'stockpile' ? stockpileName(env, zone) : zoneName(env, zone);
+    const building = b.at(i);
+    return building === 0 ? null : buildingName(env, building) || null;
+  };
+  for (let r = 0; r <= radius; r += 1) {
+    for (const dz of [0, 1, -1]) {
+      for (let dy = -r; dy <= r; dy += 1) {
+        // The square's edge: a whole row at its top and bottom, its two ends between.
+        for (let dx = -r; dx <= r; dx += Math.abs(dy) === r || r === 0 ? 1 : 2 * r) {
+          if (!map.inBounds(x + dx, y + dy, z + dz)) continue;
+          const name = named(map.index(x + dx, y + dy, z + dz));
+          if (name !== null) return name;
+        }
+      }
+    }
+  }
+  return null;
+}

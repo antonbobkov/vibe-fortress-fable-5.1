@@ -29,6 +29,7 @@ import { GlyphMapView } from '@render/map-view-glyph';
 import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
 import { creatureNameOf, hasOwnName } from '../creature-name';
+import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
 import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, STATUS_HINT_SECONDS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
@@ -370,6 +371,8 @@ export class FortressScreen implements Screen {
   private cursorSeen: { x: number; y: number } | null = null;
   /** A danger line shown until any key dismisses it. */
   pinned: LogLine | null = null;
+  /** The fight the deaths belong to: its first pauses, the later ones count the fallen (24 § Announcements and the log). */
+  private readonly fights = new FightWatch();
   private flashUntil = 0;
   private message: { text: string; until: number; alert: boolean } | null = null;
   /** A refused station or patrol tile put its notice up; the pointer moving takes it down so the prompt returns. */
@@ -616,6 +619,7 @@ export class FortressScreen implements Screen {
       // 13 § Rot, 15 § Registrations and 17 § Player-facing behavior: once a day, the alert before
       // food rots, the alert of the unburied dead and the hospital's (24 § Announcements and the log).
       if (event.type === 'PatientAdmitted') this.ui.patientSeen = true;
+      if (event.type === 'HourPassed') this.fights.hour(readers, readers.calendar.tick, this.log.lastBlow);
       // 16 § Combat log: a blow opens or refreshes the fortress's engagement line, whatever the
       // combat log setting, which chooses only the blows the Combat tab lists.
       const fight = this.log.engage(event, readers, readers.calendar.tick);
@@ -647,6 +651,11 @@ export class FortressScreen implements Screen {
           this.flashUntil = this.host.now() + ALERT_FLASH_MS;
           if (this.settings.autoPauseAlert) this.host.setSpeed(0);
         }
+        // 24 § Announcements and the log: a later death of a fight that paused at its first is told, counted, without a pause.
+        if (done.severity === 'danger' && event.type === 'CreatureDied' && this.laterFightDeath(event, done.line)) {
+          this.flashUntil = this.host.now() + ALERT_FLASH_MS;
+          continue;
+        }
         if (done.severity === 'danger') {
           if (raidArrival(event as Readonly<Record<string, unknown>>)) this.banner.open(Number(event['partyId'] ?? 0), done.line);
           this.pinned = done.line;
@@ -658,6 +667,20 @@ export class FortressScreen implements Screen {
     // T-684: a line naming a stack that merged names the stack it joined.
     if (merges.size > 0) this.log.followMerges(merges);
     this.hints.onEvents(events, readers, this.hintsOn);
+  }
+
+  /**
+   * Whether a fortress dwarf's death is a later death of the open fight (`FightWatch`): its line then
+   * counts the fallen since the first, which paused. The first death of a fight, and a death outside
+   * one, return false and pause as every danger line does.
+   */
+  private laterFightDeath(event: GameEvent, line: LogLine): boolean {
+    const readers = this.host.readers;
+    const death = this.fights.death(event['cause'], readers, readers.calendar.tick, this.log.lastBlow);
+    if (death.kind !== 'later') return false;
+    if (this.settings.autoPauseDanger) this.log.countFallen(line, 'announce.fallen_since_pause', death.fallen);
+    else this.log.countFallen(line, 'announce.fallen_in_fight', death.fallen + 1);
+    return true;
   }
 
   /**
@@ -755,6 +778,7 @@ export class FortressScreen implements Screen {
     this.log.lines.length = 0;
     // A danger line pinned in the fortress before is not a line of this one: it would show twice.
     this.pinned = null;
+    this.fights.reset();
     this.banner.reset();
     this.orders.reset();
     this.ui.mark = null;
