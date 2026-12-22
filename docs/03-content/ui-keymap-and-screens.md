@@ -719,6 +719,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.died.bled_out.dressing_out_of_reach` | "{name} has bled to death: no medic could reach the cloth. Keep cloth in the hospital." |
 | `announce.died.bled_out.no_medic` | "{name} has bled to death: no one else had Medicine enabled to bandage the wound ([l] Labors)." |
 | `announce.died.bled_out.no_way` | "{name} has bled to death where no medic could reach." |
+| `announce.died.bled_out.dressing_held` | "{name} has bled to death: every bandage and cloth was held for other wounded. More cloth, or more dwarves with Medicine [l], tend more of them at once." |
 | `announce.died.starvation` | "{name} has starved to death." |
 | `announce.died.thirst` | "{name} has died of thirst." |
 | `announce.died.infection` | "{name} has died of an infection." |

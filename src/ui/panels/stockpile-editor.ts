@@ -3,10 +3,10 @@ import { PRIORITY_MIN, PRIORITY_MAX } from '@core/constants';
 import type { EntityId, Quality } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
-import { CATEGORY_TREE, STOCKPILE_MATERIAL_TAGS, STOCKPILE_PRESETS, defaultStockpile } from '@systems/items';
+import { CATEGORY_TREE, STOCKPILE_MATERIAL_TAGS, STOCKPILE_PRESETS, categoryUnder, defaultStockpile, presetFilter } from '@systems/items';
 import { STOCKPILE_QUALITY_MIN, STOCKPILE_QUALITY_MAX } from '../constants';
 import { acceleratorLabel } from '../keymap';
-import { capitalize, materialItemName, stockpilePreset, stockpilePresetName, zoneEditorMessage, zoneName } from '../messages';
+import { capitalize, materialItemName, stockpilePreset, stockpilePresetName, wrapText, zoneEditorMessage, zoneName } from '../messages';
 import type { Surface } from '../surface';
 import { powderPileNearFire } from '../powder-warning';
 import { buildTree, button, dropdown, dropdownKey, label, list, nodeState, numberField, openable, stateGlyph, tree, toggleNode, visibleRows, type DropdownState, type ListState, type TreeNode, type TreeState } from '../widgets';
@@ -17,6 +17,22 @@ export const PRESET_ORDER: readonly string[] = Object.keys(STOCKPILE_PRESETS).fi
 export const STOCKPILE_FIELDS = ['barrel', 'bag', 'bin', 'priority', 'minQuality', 'maxQuality'] as const;
 export type StockpileField = typeof STOCKPILE_FIELDS[number];
 type Focus = 'tree' | StockpileField;
+
+/**
+ * 24 § Zones (T-1441): a Food stockpile (its filter takes food, and only food and drink, so it wants a barrel a tile by
+ * default) with no barrel lying on it, in a fortress with no empty barrel to bring: food on it would lie loose and rot four
+ * times faster than in the wagon, which keeps the party's food until a barrel comes (13 § Stockpiles).
+ */
+export function foodWithoutBarrels(ctx: PanelContext, zoneId: EntityId, categories?: readonly string[]): boolean {
+  const r = items(ctx);
+  const sp = r?.stockpile(zoneId);
+  if (r === null || r === undefined || sp === undefined) return false;
+  const cats = categories ?? sp.filter.categories;
+  if (!cats.some((c) => categoryUnder(c, 'food')) || !cats.every((c) => categoryUnder(c, 'food') || categoryUnder(c, 'drink'))) return false;
+  if (r.countAvailable({ emptyContainer: 'barrel' }) > 0) return false;
+  const tiles = buildings(ctx)?.zone(zoneId)?.tiles ?? [];
+  return !tiles.some((t) => r.at(t).some((id) => r.containerRecord(id)?.classId === 'barrel'));
+}
 
 /** Reading an undelivered zone must neither mutate the world nor pretend it was deleted. */
 function stockpileForEditor(ctx: PanelContext, zoneId: EntityId) {
@@ -70,6 +86,9 @@ export class StockpileEditor {
   choosePreset(ctx: PanelContext, zoneId: EntityId, id: string): void {
     this.preset.open = false;
     ctx.submit({ type: 'SetStockpileFilter', zoneId, filter: id });
+    // T-1441: a Food stockpile drawn before there are barrels says what barrels are for (the preset's filter: while
+    // time runs the command takes effect next tick).
+    if (foodWithoutBarrels(ctx, zoneId, presetFilter(id)?.categories)) ctx.notice?.(ctx.strings.get('ui.stockpile.no_barrels'), true);
   }
 
   classes(ctx: PanelContext): string[] {
@@ -327,6 +346,10 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
   if (!editor.preset.open && sp.filter.categories.length === 0) label(s, col, row++, strings.get('ui.stockpile.empty'), { width, fg: s.theme.alert });
   // 03 § Blasting, the hazards: powder here would go off.
   if (!editor.preset.open && powderPileNearFire(ctx.readers, zoneId)) label(s, col, row++, strings.get('ui.stockpile.powder_near_fire'), { width, fg: s.theme.alert });
+  // T-1441: a Food stockpile with no barrel to be had.
+  if (!editor.preset.open && foodWithoutBarrels(ctx, zoneId)) {
+    for (const line of wrapText(strings.get('ui.stockpile.no_barrels'), width, 4)) label(s, col, row++, line, { width, fg: s.theme.alert });
+  }
   if (editor.preset.open) {
     label(s, col, rect.row + rect.rows - 1, strings.get('ui.stockpile.preset_help'), { width, fg: s.theme.dim });
     return;
