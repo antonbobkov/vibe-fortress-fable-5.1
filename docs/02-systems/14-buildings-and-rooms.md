@@ -88,7 +88,7 @@ Comfort light is the light dwarves live by, not the light crops grow by: the bui
 |---|---|---|
 | `wall` | `wall` tile, `constructed` | Blocks everything; support rule (03) |
 | `floor` | `floor` tile, `constructed` | Over `open`; needs support, or a planned floor beside it (a span, below) |
-| `paved_floor` | `floor` with `paved` material property | On existing floor; clears grass and mud; blocks regrowth; no room value |
+| `paved_floor` | `floor` with `paved` material property | On existing floor; clears grass and mud; blocks regrowth; no room value: a paved tile scores as the floor it covers (§ Rooms and quality), its smoothing and engraving kept, a rough one as a rough floor of the paving's stone (1) |
 | `ramp` | `ramp` | On a floor with a wall among its four same-level neighbours |
 | `stairs_up` / `stairs_down` / `stairs_updown` | as named | Up stairs on a floor; down and up/down stairs on a floor whose tile below is `open`, or on an `open` tile over a stair: a stairwell whose upper levels a blast opened (03 § Blasting) is built again over the stair it left, level by level. A stair on an open tile is built from beside it or standing on the stair under it (the producer's `extraStandTiles`), so a shaft blown open with nothing left beside it is built again from below. A stair is not built on open air held only from the side: it stands on the stair under it, or on a floor |
 | `fortification` | `fortification` | Blocks movement, passes projectiles and fluids; ranged units adjacent can shoot through |
@@ -183,7 +183,7 @@ A room zone synchronously creates a `Room` entity with tier 0 and score 0. Dirty
 For each zone of a room type:
 
 ```
-tileScore(tile) = constructedFloorValue(material) or (engraved ? 3 + engravingQuality : smoothed ? 3 : natural stone ? 1 : 0)
+tileScore(tile) = constructed and not paved ? constructedFloorValue(material) : (engraved ? 3 + engravingQuality : smoothed ? 3 : stone ? 1 : 0)
 wallScore = for each wall tile bordering the zone (8-neighborhood): engraved ? 2 + engravingQuality/2 : smoothed ? 2 : 0
 furnitureScore = Σ value(building.item) / 10 for buildings inside, poor quality counts 0; statues multiply the linked item contribution by 2. Without a positive-quality linked item, use numeric type.roomValue, else 0; plus Σ value(item) / 10 for each item a building inside holds (§ Building wants), poor quality counting 0
 sizeScore = min(tiles, ROOM_SIZE_CAP) × 1
@@ -309,7 +309,7 @@ Job producer `buildings` (`build`, `deconstruct`, `pull_lever`, `link_mechanism`
 | `WELL_DEPTH` | 10 | *unmeasured* |
 | `ROOM_SIZE_CAP` | 40 | Tiles that count toward size (*unmeasured*) |
 | `ENCLOSED_PERCENT` | 150 | Score multiplier for enclosed rooms (*unmeasured*) |
-| `BUILD_BASE_TICKS` | 100 | Default build time; types override (*unmeasured*) |
+| `BUILD_BASE_TICKS` | 100 | Default build time, for a type whose row gives none ("—": the wagon, which so takes 50 ticks to take down); types override (*unmeasured*) |
 | `LINK_WORK_TICKS` | 150 | Each of the two jobs of a link (*unmeasured*) |
 | `HEARTH_HALL_SIDE` | 5 | Side of the square around the hearth that is its stand-in hall and comfort light (*unmeasured*) |
 | `HEARTH_WARMTH_C` | 2 | °C added inside that square (05) (*unmeasured*) |

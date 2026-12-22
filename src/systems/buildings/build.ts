@@ -41,7 +41,7 @@ import type { ItemsReader } from '@systems/items';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
 import { nextNumber, numberUnnumbered } from './numbers';
 import { CONSTRUCTION_KIND, constructionFlags, fellsTrees, isClearablePlant, onRuleHolds, onRuleOf, standsAt, supported, treeRefuses, type OnRule } from './constructions';
-import { BRIDGE_MAX, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, HATCH_MODES, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
+import { BRIDGE_MAX, BUILD_BASE_TICKS, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, HATCH_MODES, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
 import { ALERT_LOCK_GRACE_TICKS, ALERT_OUTSIDE_CLEAR_TICKS } from '@systems/defense/constants';
 
 export interface BuildingRow {
@@ -52,7 +52,8 @@ export interface BuildingRow {
   readonly on: string;
   readonly inputs: readonly { readonly match: string; readonly count: number | 'tiles'; readonly material?: unknown }[];
   readonly labor: string;
-  readonly buildTicks: number;
+  /** Absent for a "—" in the content table: `BUILD_BASE_TICKS` (14 § Tuning constants). */
+  readonly buildTicks?: number;
   readonly tags: readonly string[];
   readonly roomValue: number | string;
   readonly passable: boolean | 'rules';
@@ -196,9 +197,10 @@ export function inputsOf(row: BuildingRow, ofBlocks: boolean): BuildingRow['inpu
   return row.inputs.map((input) => input.match === 'log' && typeof input.count === 'number' ? { match: 'stone_block', count: 2 * input.count } : input);
 }
 
-/** A building's `buildTicks`: of blocks, × `STONE_WORKSHOP_TICKS_PERCENT` / 100. */
+/** A building's `buildTicks` (`BUILD_BASE_TICKS` when its row sets none): of blocks, × `STONE_WORKSHOP_TICKS_PERCENT` / 100. */
 export function buildTicksOf(row: BuildingRow, ofBlocks: boolean): number {
-  return ofBlocks ? Math.floor(row.buildTicks * STONE_WORKSHOP_TICKS_PERCENT / 100) : row.buildTicks;
+  const ticks = row.buildTicks ?? BUILD_BASE_TICKS;
+  return ofBlocks ? Math.floor(ticks * STONE_WORKSHOP_TICKS_PERCENT / 100) : ticks;
 }
 
 /** Whether a placed building was placed of blocks in place of logs (`settings.ofBlocks`). */

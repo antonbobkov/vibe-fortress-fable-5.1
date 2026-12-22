@@ -10,7 +10,7 @@ Take the chosen region and the player's spending decisions and produce the start
 
 - **Budget**: marks available to spend. `EMBARK_BUDGET_BASE + EMBARK_BUDGET_PER_PERIL × region.peril`. Harder regions grant more, so the trade is more supplies now for more danger later.
 - **Party**: the seven dwarves. Each has a generated name, rolled attributes and personality, and player-assigned skills.
-- **Catalog**: the list of purchasable items and animals with prices (`embark-catalog.md`). Prices are the item value plus a fixed markup, and animal values.
+- **Catalog**: the list of purchasable items and animals with prices (`embark-catalog.md`). Prices are the value plus a fixed markup (`EMBARK_MARKUP_PERCENT`) for items and animals alike, with the exceptions the catalog names (seeds are not charged their bag; a war-trained animal costs double; brightleaf is priced by hand).
 - **Preset**: a named fill of skills and supplies that fits the base budget.
 - **Wagon**: a 3×3 building placed on arrival, containing the supplies, deconstructable for logs.
 
@@ -194,7 +194,7 @@ Nothing chosen here is irreversible in the fortress: skills grow, items are cons
 |---|---|---|
 | `EMBARK_AGE_MIN` / `EMBARK_AGE_MAX` | 18 / 65 | Years (*unmeasured*) |
 | `EMBARK_REROLL_COST` | 25 | Marks (*unmeasured*) |
-| `EMBARK_MARKUP_PERCENT` | 20 | Added to item value for catalog price (*unmeasured*) |
+| `EMBARK_MARKUP_PERCENT` | 20 | Added to an item's or animal's value for its catalog price (`embark-catalog.md`) (*unmeasured*) |
 | `ARRIVAL_SEARCH_RADIUS` | 20 | Tiles from the map's centre within which a clear wagon site is preferred to clearing trees (T-1191; *unmeasured*) |
 | `ARRIVAL_MAGMA_CLEARANCE` | 6 | Columns from a wagon site's centre that hold no magma (T-1191; *unmeasured*) |
 | `WAGON_LOGS` | 3 | Logs from deconstructing the wagon (*unmeasured*) |

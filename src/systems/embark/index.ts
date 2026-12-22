@@ -35,6 +35,7 @@ export * from './site';
 export * from './signatures';
 export * from './loadout';
 export * from './testing';
+export * from './price';
 
 /** `normal` play, or the testing start of `02` § Testing mode. */
 export type EmbarkMode = 'normal' | 'testing';
