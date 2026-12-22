@@ -19,3 +19,7 @@ Decide: practice bolts never break (the spec as written), or break at a lower ra
 ## Tests
 
 A unit test: 200 practice shots break the chosen share (0, or about 5% / 20%).
+
+## Decision
+
+The file's pick: a rate of its own, `TRAIN_BREAK_PERMILLE` = 50 (a quarter of combat's `AMMO_BREAK_PERMILLE`), in 16 § Training and its tuning table. Some wear keeps a fletcher busy; a squad of three now loses about a stack of 25 in a month of drill rather than eight days.

@@ -22,3 +22,7 @@ Decide whether sleep doubles the head weight (suggest no: sleep is not unconscio
 ## Tests
 
 Unit tests: head share of 2,000 blows on a sleeping and an unconscious defender (sleeping ≈ normal, unconscious ≈ doubled); a sleeping shield-bearer shot 200 times blocks none.
+
+## Decision
+
+The file's pick: sleep does not double the head weight (sleep is not unconsciousness); the +40 and no parry or block stay. Melee picks the part with the head doubled for the unconscious only; a missile is not blocked by a sleeper (nor, as before, by the unconscious or the fleeing). 16 § Melee resolution and § Ranged resolution say so.

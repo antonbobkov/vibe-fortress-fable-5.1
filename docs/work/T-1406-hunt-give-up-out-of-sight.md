@@ -19,3 +19,8 @@ Count the ticks the target is beyond the hunter's perception (16's `PERCEPTION_R
 ## Tests
 
 A unit test: a deer that flees 30 tiles away behind a wall: the hunt is abandoned (`HuntAbandoned`, `lost_target`) 300 ticks after it left sight, not before; one that comes back into sight at tick 200 resets the count.
+
+## Decision
+
+- The sight test is 16's: within `PERCEPTION_RADIUS` horizontally and two levels, and in 22's `lineOfSight`; a quarry with no position counts too. The count starts only once the hunter has seen its quarry ("flees out of perception"), so a hunter walking across the map to a deer it has not yet seen is not timed out. Seeing it again resets the count; at `HUNT_GIVE_UP_TICKS` the hunt ends with `HuntAbandoned { reason: lost_target }`.
+- The old `unreachable` give-up shared `lostTicks`, which was reset every tick the quarry had a position, so it could never fire. It now has its own count (`unreachableTicks`) against the same constant, reset when a walk succeeds.
