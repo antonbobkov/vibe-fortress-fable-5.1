@@ -94,7 +94,7 @@ export const DEEP_WELL_OPEN_FRACTION: Fixed = 700;
 export const ROOST_PERMILLE = 1;
 /** Cavern floors: "if st.chance(600): material = cave_loam". */
 export const CAVE_LOAM_PERMILLE = 600;
-/** Cavern lakes: "noise3(..., [10], [100]) < 18"; `deep_well` cavern 1: 60. */
+/** Cavern lakes: the share of a band's floor (percent, lowest `noise3(..., [10], [100])`) that may be sunk into lake; `deep_well` cavern 1: 60. */
 export const CAVERN_LAKE_PERCENT = 18;
 export const DEEP_WELL_LAKE_PERCENT = 60;
 /** Cavern magma pools (tiers 2 and 3): "st.chance(2)" per floor tile, radius 2–4. */

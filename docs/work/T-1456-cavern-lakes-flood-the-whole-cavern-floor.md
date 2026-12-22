@@ -44,6 +44,15 @@ While there: Amberreach's lines about the drowned crawlers and their miasma came
 
 2026-12-22, orchestrator (the owner is away and asked for my judgment): **A**, the file's pick: lakes are made already at rest, water only on a basin's lowest floor tiles, at 7/7, one level deep, with a generation test; the lake percentage is given its new meaning in 03. And the "while there": a death or a miasma on an undiscovered tile is not announced. A paired sweep.
 
+Calls made by the builder where the file left a gap (2026-12-22):
+
+- **The basin is carved, one level down.** Read literally (keep the noise-picked floor tiles whose neighbours on their level are lake or wall), A leaves almost no lake: a cavern's floor is one flat level (Cavern 1's floors are ~80% at z17), so an 18% patch on it always has dry floor beside it, and erosion to rest kept 0 to 25 tiles a cavern on four seeds. So each candidate is sunk one level instead, as a river lies below its banks: the floor tile becomes `open` and the rock under it a stone `floor`, the bed, holding 7/7. A candidate is sunk only when its bed and the bed's four neighbours are `wall` (judged on the rock as carved, before any is sunk), so every bed's neighbours on its level are bed or wall: at rest. The shore is the floor one level above the water, where 10 drinks and 09 fishes (`waterOfBank` looks down through open air).
+- **The lake percentage** is now the share of the band's floor that may become lake (the candidates), no longer a volume. On cavern one and two about 80-92% of the candidates sink (e.g. 928 beds beside 5,530 dry floors, fungal_depths, deepness 220; Deep Well's cavern one ~3,500 beds, still mostly lake).
+- **Cavern three** lies on the Sea of Fire (its floor z4 sits on the magma at z3): a bed there would touch magma (obsidian and steam when woken), so no candidate over magma sinks, and cavern three keeps lakes on its ledges only (10-90 tiles). The old cavern-three lakes touched the magma too.
+- **Magma pools take no lake bed** (they could overwrite lake floors before), so no magma meets lake water at generation.
+- **Lake beds are not in `cavernFloors`** (they hold water; fungus, shrubs, roosts and glasslands pools went to dry floors only in effect before too).
+- **Announcements:** a `CreatureDied` of a creature that is neither a fortress dwarf nor a pet on an undiscovered tile has no line; `MiasmaSpread` counts only its discovered tiles (no line when none, and hidden rot is never named "in the halls"). The same rule 04 already uses for obsidian and mist.
+
 ## Spec
 
 - `docs/02-systems/03-terrain-and-mining.md` (§ Local map generation, stage 6: cavern lakes).
