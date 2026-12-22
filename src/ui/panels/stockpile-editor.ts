@@ -3,17 +3,18 @@ import { PRIORITY_MIN, PRIORITY_MAX } from '@core/constants';
 import type { EntityId, Quality } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
-import { CATEGORY_TREE, STOCKPILE_MATERIAL_TAGS, STOCKPILE_PRESETS, defaultStockpile } from '@systems/items';
+import { CATEGORY_TREE, STOCKPILE_MATERIAL_TAGS, defaultStockpile } from '@systems/items';
 import { STOCKPILE_QUALITY_MIN, STOCKPILE_QUALITY_MAX } from '../constants';
 import { acceleratorLabel } from '../keymap';
-import { capitalize, materialItemName, stockpilePreset, stockpilePresetName, zoneEditorMessage, zoneName } from '../messages';
+import { capitalize, materialItemName, STOCKPILE_PRESET_ORDER, stockpilePreset, stockpilePresetName, zoneEditorMessage, zoneName } from '../messages';
 import type { Surface } from '../surface';
 import { powderPileNearFire } from '../powder-warning';
 import { buildTree, button, dropdown, dropdownKey, label, list, nodeState, numberField, openable, stateGlyph, tree, toggleNode, visibleRows, type DropdownState, type ListState, type TreeNode, type TreeState } from '../widgets';
 import { categoryIcon, drawIcon, itemIcon } from './building';
 import { accel, buildings, items, type PanelContext } from './context';
 
-export const PRESET_ORDER: readonly string[] = Object.keys(STOCKPILE_PRESETS).filter((id) => id !== 'hospital');
+/** The Preset list's order (13's presets but `hospital`), as the zones panel's `p` cycles it. */
+export { STOCKPILE_PRESET_ORDER as PRESET_ORDER };
 export const STOCKPILE_FIELDS = ['barrel', 'bag', 'bin', 'priority', 'minQuality', 'maxQuality'] as const;
 export type StockpileField = typeof STOCKPILE_FIELDS[number];
 type Focus = 'tree' | StockpileField;
@@ -51,12 +52,15 @@ export class StockpileEditor {
 
   reset(): void { this.cancel(); this.focus = 'tree'; }
 
+  /** The Preset list is open: a list whose letters jump, so it takes every letter (24 § Input model). */
+  takesLetters(): boolean { return this.preset.open; }
+
   private fail(ctx: PanelContext, reason: Parameters<typeof zoneEditorMessage>[1]): void {
     ctx.notice?.(zoneEditorMessage(ctx, reason));
   }
 
   presetOptions(ctx: PanelContext): { id: string; label: string }[] {
-    return PRESET_ORDER.map((id) => ({ id, label: ctx.strings.get(`ui.stockpile.preset.${id}`) }));
+    return STOCKPILE_PRESET_ORDER.map((id) => ({ id, label: ctx.strings.get(`ui.stockpile.preset.${id}`) }));
   }
 
   openPreset(ctx: PanelContext, zoneId: EntityId): void {
@@ -64,7 +68,7 @@ export class StockpileEditor {
     if (f === undefined) { this.fail(ctx, 'unavailable'); return; }
     this.materialsOpen = false;
     this.preset.open = true;
-    this.preset.highlighted = Math.max(0, PRESET_ORDER.indexOf(stockpilePreset(f) ?? ''));
+    this.preset.highlighted = Math.max(0, STOCKPILE_PRESET_ORDER.indexOf(stockpilePreset(f) ?? ''));
   }
 
   choosePreset(ctx: PanelContext, zoneId: EntityId, id: string): void {
@@ -204,10 +208,12 @@ export class StockpileEditor {
         if (result !== 'handled') this.choosePreset(ctx, zoneId, result);
         return true;
       }
-      if (letter !== '') {
+      // Every letter jumps while the list is open, with or without `Shift`: the list takes them all (24 § Input model).
+      const jump = /^[a-zA-Z]$/.test(k) ? k.toLowerCase() : '';
+      if (jump !== '') {
         for (let d = 1; d <= options.length; d += 1) {
           const at = (this.preset.highlighted + d) % options.length;
-          if (options[at]?.label.toLowerCase().startsWith(letter)) { this.preset.highlighted = at; break; }
+          if (options[at]?.label.toLowerCase().startsWith(jump)) { this.preset.highlighted = at; break; }
         }
         return true;
       }

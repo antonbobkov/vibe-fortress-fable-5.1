@@ -201,10 +201,18 @@ export function zoneName(env: Omit<MessageEnv, 'registry'>, zoneId: EntityId): s
   return `${name} #${zoneNumber(b, zoneId)}`;
 }
 
-/** The category/rot preset name used by both the editor and stockpile announcements. */
+/**
+ * The presets a stockpile's Preset list offers, in its order (`panels.md` § Zones): every preset of
+ * 13 but `hospital`, the supplies filter a hospital zone is made with, which the player never picks.
+ */
+export const STOCKPILE_PRESET_ORDER: readonly string[] = Object.keys(STOCKPILE_PRESETS).filter((id) => id !== 'hospital');
+
+/** The category/rot preset name used by both the editor and stockpile announcements: one of {@link STOCKPILE_PRESET_ORDER}. */
 export function stockpilePreset(filter: StockpileFilter): string | null {
   const have = [...filter.categories].sort();
-  for (const [name, preset] of Object.entries(STOCKPILE_PRESETS)) {
+  for (const name of STOCKPILE_PRESET_ORDER) {
+    const preset = (STOCKPILE_PRESETS as Readonly<Record<string, { readonly categories: readonly string[]; readonly allowRot: boolean } | undefined>>)[name];
+    if (preset === undefined) continue;
     const cats = [...preset.categories].sort();
     if (cats.length === have.length && cats.every((c, k) => have[k] === c) && preset.allowRot === filter.allowRot) return name;
   }
@@ -221,12 +229,15 @@ export function stockpilePresetName(strings: Strings, filter: StockpileFilter): 
   return strings.get(filter.categories.length === 0 ? 'ui.stockpile.nothing' : 'ui.stockpile.custom');
 }
 
-/** U-07 §4.4: identify a full stockpile by ordinal and the player's preset name. */
+/**
+ * U-07 §4.4: identify a full stockpile by ordinal and the player's preset name. A zone that keeps
+ * goods but is not a stockpile is named by its zone name alone: a compost heap's fixed filter and a
+ * hospital's supplies name no preset the player chose; the name says what it is ("Hospital #1").
+ */
 export function stockpileName(env: Omit<MessageEnv, 'registry'>, zoneId: EntityId): string {
   const name = zoneName(env, zoneId);
   const f = env.readers.has('13') ? env.readers.of<ItemsReader>('13').stockpile(zoneId)?.filter : undefined;
-  // 13 § The compost heap: a heap's fixed filter names no preset; its name says what it is.
-  if (f === undefined || buildingsOf(env.readers)?.zone(zoneId)?.type === 'compost') return name;
+  if (f === undefined || buildingsOf(env.readers)?.zone(zoneId)?.type !== 'stockpile') return name;
   return env.strings.get('ui.stockpile.name', { name, preset: stockpilePresetName(env.strings, f) });
 }
 
@@ -526,19 +537,25 @@ export function whimProgressText(strings: Strings, registry: Registry, whimId: s
 
 /**
  * Where a whim's item is made (`10` § The Thane's whim): the workshops of the recipes that make its
- * item type, of its material when it names one; '' for any item, or none or more than three.
+ * item type, of its material when it names one; '' for any item, or none or more than three. With
+ * `maker`, the skill the line names ({@link whimMaker}), only the workshops of its quality recipes,
+ * when it has any: the skill sentence and the workshop named are one answer.
  */
-export function whimWhereMade(registry: Registry, whimId: string, strings: Strings, readers?: ReaderSet): string {
+export function whimWhereMade(registry: Registry, whimId: string, strings: Strings, readers?: ReaderSet, maker?: string): string {
   const row = whimRow(registry, whimId);
   if (row === undefined || row.item === undefined || row.item === 'any') return '';
-  const recipes = registry.table<{ id: string; workshop: string; outputs: readonly { item: string; material?: { fixed?: string } }[] }>('recipes');
+  const recipes = registry.table<{ id: string; workshop: string; skill?: string; quality?: boolean; outputs: readonly { item: string; material?: { fixed?: string } }[] }>('recipes');
   const workshops = new Set<string>();
+  const byMaker = new Set<string>();
   for (const id of recipes.ids()) {
     const recipe = recipes.byId(id);
-    if (recipe?.outputs.some((o) => o.item === row.item && (row.material === undefined || o.material?.fixed === row.material)) === true) workshops.add(recipe.workshop);
+    if (recipe?.outputs.some((o) => o.item === row.item && (row.material === undefined || o.material?.fixed === row.material)) !== true) continue;
+    workshops.add(recipe.workshop);
+    if (recipe.quality === true && recipe.skill === maker) byMaker.add(recipe.workshop);
   }
   const buildings = registry.table<NamedRow>('buildings');
-  return workshopList(registry, buildings.ids().filter((id) => workshops.has(id)), strings, readers);
+  const chosen = byMaker.size > 0 ? byMaker : workshops;
+  return workshopList(registry, buildings.ids().filter((id) => chosen.has(id)), strings, readers);
 }
 
 /**
@@ -550,8 +567,22 @@ export function whimWhereMade(registry: Registry, whimId: string, strings: Strin
  * buildings table), with that level. '' for a row of no quality, of any item, or of no maker.
  */
 export function whimSkillText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
+  const skill = whimSkill(registry, whimId, readers);
+  if (skill === null) return '';
+  const skillRow = registry.table<{ id: string; name: string; profession?: string }>('skills').byId(skill.maker);
+  return strings.get('ui.units.whim_skill', { quality: capitalize(strings.get(`ui.item.quality.${skill.quality}`)), level: skill.level,
+    maker: (skillRow?.profession ?? skillRow?.name ?? skill.maker).toLowerCase(), best: skill.best });
+}
+
+/** The skill a whim of a quality names ({@link whimSkillText}), its id; null for a row of no quality, of any item, or of no maker. */
+export function whimMaker(registry: Registry, whimId: string, readers: ReaderSet): string | null {
+  return whimSkill(registry, whimId, readers)?.maker ?? null;
+}
+
+/** {@link whimSkillText}'s figures: the quality, the level that reaches it half the time, the maker skill and its best level. */
+function whimSkill(registry: Registry, whimId: string, readers: ReaderSet): { quality: number; level: number; maker: string; best: number } | null {
   const row = whimRow(registry, whimId);
-  if (row === undefined || row.quality === undefined || row.item === undefined || row.item === 'any') return '';
+  if (row === undefined || row.quality === undefined || row.item === undefined || row.item === 'any') return null;
   const quality = row.quality;
   const wanted = [row.item, ...(row.also === undefined ? [] : [row.also])];
   const recipes = registry.table<{ id: string; workshop: string; skill: string; quality: boolean; outputs: readonly { item: string; material?: { fixed?: string } }[] }>('recipes');
@@ -566,7 +597,7 @@ export function whimSkillText(registry: Registry, whimId: string, strings: Strin
   }
   const skills: string[] = [];
   for (const type of registry.table<NamedRow>('buildings').ids()) for (const skill of byWorkshop.get(type) ?? []) if (!skills.includes(skill)) skills.push(skill);
-  if (skills.length === 0) return '';
+  if (skills.length === 0) return null;
   const reaches = (at: number): number => {
     let n = 0;
     for (let d = 0; d < QUALITY_DRAWS; d += 1) if (qualityForRoll(at, d) >= quality) n += 1;
@@ -581,9 +612,7 @@ export function whimSkillText(registry: Registry, whimId: string, strings: Strin
     const top = (dwarves?.list() ?? []).reduce((m, id) => Math.max(m, dwarves?.skill(id, skill) ?? 0), 0);
     if (top > best) { best = top; maker = skill; }
   }
-  const skillRow = registry.table<{ id: string; name: string; profession?: string }>('skills').byId(maker);
-  return strings.get('ui.units.whim_skill', { quality: capitalize(strings.get(`ui.item.quality.${quality}`)), level,
-    maker: (skillRow?.profession ?? skillRow?.name ?? maker).toLowerCase(), best });
+  return { quality, level, maker, best };
 }
 
 /**
