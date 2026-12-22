@@ -1,0 +1,29 @@
+# T-1445 — The miasma note says "the hall grows more than it eats" before any farm has borne
+
+**Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 5) · **Severity:** minor (the same wrong advice T-1389 took out of the rot note) · **Size:** S · **Needs:** — · **Status:** open
+
+## Why
+
+T-1389 made the surplus rot note drop "farm less" in a fortress whose farms have never harvested (`announce.rot_surplus_unfarmed`). On the default start (`deep-327-1`) that worked: on Spring 19 and Summer 2, Year 1, the note read "…: cook it, or keep it in barrels on a Food stockpile."
+
+The miasma note beside it did not change. On Spring 21 and Summer 4, Year 1, before the first turnips were in (the first harvest came about Summer 6), the log said:
+
+> Rotten food spreads miasma: 3 rotten bramble berry in Stockpile #1 (Food). The hall grows more than it eats; a refuse stockpile outdoors, or a dump, takes the rot away.
+
+The same on the other two sites: Greenhollow (savanna) on Spring 22, Year 1 ("1 rotten nut in Stockpile #1 (Food). The hall grows more than it eats; …"), and Craggycrag (alpine, no soil and no farm at all until a cave plot) on Spring 28, Year 1 ("20 rotten turnip in Stockpile #1 (Food). The hall grows more than it eats; …"). The Craggycrag fort was starving two weeks later.
+
+The hall had not grown anything. The food was the party's provisions and the gatherers' berries. `announceMiasma` (`src/ui/announcements.ts`) uses `announce.miasma_surplus` whenever `foodSurplus(readers)` holds and does not read `ui.cropHarvested`.
+
+## What to do
+
+- Before the first harvest, drop the "grows more than it eats" clause: "Rotten food spreads miasma: 3 rotten bramble berry in Stockpile #1 (Food). A refuse stockpile outdoors, or a dump, takes the rot away." The same for `announce.miasma_surplus_full`.
+- Or say what is true then: "The stores hold more than the hall eats before it spoils".
+
+## Spec
+
+- `docs/02-systems/24-ui-and-input.md` (§ Announcements and the log: the miasma note).
+- `docs/02-systems/13-items-and-storage.md` (§ Rot, miasma).
+
+## Tests
+
+- A UI test: in a fortress with `cropHarvested` false and a food surplus, the miasma note has no "grows more than it eats".
