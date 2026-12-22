@@ -20,10 +20,10 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { C, ItemFlag } from '@core/components';
-import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
-import type { AnimalsReader } from '@systems/animals';
+import { movementClassOf, type AnimalsReader, type AnimalsSystem } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { TileFlag } from '@core/map3d';
@@ -50,6 +50,8 @@ const PASTURE = Number(process.env['PROBE_PASTURE'] ?? '300');
 const OUT = process.env['PROBE_OUT'];
 /** T-1380: `PROBE_TRACE=<from>-<to>` logs each day in that range (days from 0): the weather, the pasture's and the wagon's grass, and each grazer. */
 const TRACE = /^(\d+)-(\d+)$/.exec(process.env['PROBE_TRACE'] ?? '');
+/** T-1380: `PROBE_HOURS=<from>-<to>` logs each hour of those days: each grazer's tile, walk, condition, and what its think reads. */
+const HOURS = /^(\d+)-(\d+)$/.exec(process.env['PROBE_HOURS'] ?? '');
 
 /** The lines counted by key: the food and the herd's. */
 const KEYS = ['announce.rot_soon', 'announce.rot_surplus', 'announce.miasma', 'announce.miasma_from', 'announce.miasma_surplus',
@@ -174,7 +176,51 @@ describe('T-1336 probe: food and the herd by season', () => {
       });
       console.log(`[t1380] day ${day} ${weather.state()} ${weather.surfaceTempC().toFixed(1)}C hall ${hall() ? 1 : 0}; pasture grass ${grass} snowed ${snowed}; wagon r6 ${about(6)} r12 ${about(12)}; ${herd.join(' | ')}`);
     };
+    // T-1380: the hour's lines.
+    const sys = w.game.world.scheduler.byId('08') as AnimalsSystem;
+    let lastHour = -1;
+    const xyz = (t: number): string => t < 0 ? '-' : `${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)}`;
+    const traceHour = (): void => {
+      const host = sys.tameHost;
+      const map = w.map;
+      const ground = host.grazeGround();
+      const threats = ground < 0 ? [] : w.readers.spatial.inRadius(ground, 16, 'creature').filter((o) => {
+        const c = ent.get(o, C.Creature);
+        const p = ent.get(o, C.Position);
+        if (c === undefined || c.cagedIn || p === undefined || !map.hasFlag(w.index(p.x, p.y, p.z), TileFlag.Outdoor)) return false;
+        return c.faction.startsWith('hostile') || c.faction === 'deep' || (c.faction === 'wild' && animals.def(c.species)?.diet === 'carnivore');
+      }).map((o) => `${creatures.byIndex(ent.get(o, C.Creature)!.species)?.id ?? '?'}#${o}`);
+      const herd = animals.tameList().filter(grazer).map((id) => {
+        const c = ent.get(id, C.Creature)!;
+        const tame = ent.get(id, C.Tame);
+        const p = ent.get(id, C.Position);
+        if (p === undefined) return `#${id} nowhere`;
+        const at = w.index(p.x, p.y, p.z);
+        // The hall's first tile (not 08's stand tile, which this must not ask for: the probe reads, it does not touch 08's caches).
+        const home = buildings.hearthHallTiles()[0] ?? -1;
+        const cls = movementClassOf(host, id);
+        const la = w.readers.pathing.labelOf(at, cls);
+        const lh = home < 0 ? -1 : w.readers.pathing.labelOf(home, cls);
+        const target = host.movement?.walkTarget(id) ?? -1;
+        const flags = `${map.hasFlag(at, TileFlag.Outdoor) ? 'o' : 'i'}${buildings.doorAt(at) ? 'D' : ''}${plantsR.hasGrass(at) ? 'g' : ''}${map.hasFlag(at, TileFlag.Snow) ? 's' : ''}`;
+        const pid = tame?.pastureId ?? 0;
+        return `${creatures.byIndex(c.species)?.id ?? '?'}#${id} c${tame?.condition ?? '?'} @${xyz(at)} ${flags} ->${xyz(target)} home ${xyz(home)} L${la}/${lh}${pid !== pasture ? ` pid${pid}` : ''}`;
+      });
+      // The pasture's rest (08 § Resting): its grass under 32 a grazer assigned, at most half its ground.
+      const bare = new Set(plantsR.bareSoil());
+      let g = 0; let b = 0;
+      for (const t of tiles) { if (plantsR.hasGrass(t)) g += 1; else if (bare.has(t)) b += 1; }
+      const assigned = animals.tameList().filter((id) => ent.get(id, C.Tame)?.pastureId === pasture).length;
+      const mark = Math.min(32 * assigned, Math.floor((g + b) / 2));
+      console.log(`[t1380h] pasture ${g} mark ${mark}${g < mark ? ' resting' : ''};`);
+      console.log(`[t1380h] tick ${w.tick} d${Math.floor(w.tick / TICKS_PER_DAY)} h${Math.floor((w.tick % TICKS_PER_DAY) / TICKS_PER_HOUR)} alert ${w.game.world.fortress.alert} day ${w.readers.calendar.isDaylight ? 1 : 0} ground ${xyz(ground)} threats [${threats.join(',')}]; ${herd.join(' | ')}`);
+    };
     w.game.world.onEvents((batch: readonly GameEvent[]) => {
+      if (HOURS !== null) {
+        const hour = Math.floor(w.tick / TICKS_PER_HOUR);
+        const day = Math.floor(w.tick / TICKS_PER_DAY);
+        if (hour !== lastHour && day >= Number(HOURS[1]) && day <= Number(HOURS[2])) { lastHour = hour; traceHour(); }
+      }
       for (const e of batch) {
         const r = w.readers;
         if (e.type === 'DayPassed') {
