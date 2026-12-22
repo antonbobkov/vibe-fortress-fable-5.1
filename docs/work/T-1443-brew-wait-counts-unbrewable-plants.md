@@ -30,3 +30,7 @@ A new player reads "98 available" and cannot tell why the still is idle. Nothing
 ## Tests
 
 - A UI test: with 98 turnips and no brewable plant, the brew order's line says 0 brewable are available, and the food warning does not count the turnips.
+
+## Decision
+
+As the file asks. The order's waiting line counts the units the recipe takes (material property and the order's filter) and names the property: "Waiting for brewable plant (0 available; 98 plants not brewable)", the row's short status "waiting for brewable plant (0)". The still's idle note: "Still #1 is idle: no brewable plant (98 plants, none brewable)." The food warnings count only what an order's input takes ("will take 40 brewable plants of the 69 food"), and an order that can take none of the food in stock (a brew among turnips) is not named. The property words are UI strings (`ui.material_property.*`: brewable, ale or wine, magma-safe).

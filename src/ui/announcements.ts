@@ -28,8 +28,8 @@ import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { noDressingToBeHad } from './hospital';
-import type { WorkshopsReader } from '@systems/workshops';
-import { capitalize, enchantedName, itemName, itemPlural, listText, matchName, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
+import { capitalize, enchantedName, inputLack, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
@@ -406,6 +406,12 @@ export class AnnouncementLog {
     if ((event.type === 'WorkshopBlocked' || event.type === 'WorkOrderSkipped') && typeof e['workshopId'] === 'number') {
       out['workshop'] = buildingName({ readers, registry: this.registry }, e['workshopId']);
       out['input'] = typeof e['input'] === 'string' ? matchName(this.registry, e['input'], 1, this.strings) : this.strings.get('ui.workshop.input_unspecified');
+      // T-1443: an input the recipe takes only of some materials is named with the property, and with
+      // the units of the item that do not have it: "no brewable plant (98 plants, none brewable)".
+      if (event.type === 'WorkshopBlocked' && e['reason'] === 'missing_input' && typeof e['input'] === 'string') {
+        const named = propertyInputName({ readers, registry: this.registry, strings: this.strings }, e['workshopId'], e['input']);
+        if (named !== null) out['input'] = named;
+      }
     }
     // 12 § Studies: a study done names the workshop it opens, or its recipes, and where it was done;
     // a workshop brought names the workshop with its article.
@@ -1693,7 +1699,7 @@ export class AnnouncementLog {
    * for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day, as the food hint counts) and some standing order
    * turns food into something that is not ({@link foodOrders}: a brew), an alert says so and names the
    * first such order and its workshop: "Food is running low: 40 left, and the hall eats 49 a season.
-   * The brew drink order at Still #1 takes plants: [o] lower or remove it."; while the food itself is a
+   * The brew drink order at Still #1 takes brewable plants: [o] lower or remove it."; while the food itself is a
    * season's or more, it says what the orders will take: "The brew drink order at Still #1 will take
    * 40 of the 69 food, and the hall eats 49 a season: [o] lower or remove it." Its focus is the
    * order's workshop. A standing alert: it folds by day. Null when no alert is due.
@@ -1704,7 +1710,7 @@ export class AnnouncementLog {
     if (population <= 0) return null;
     const food = readers.of<ItemsReader>('13').countMatching({ edible: true });
     const need = Math.ceil((population * DAYS_PER_SEASON) / HINT_FOOD_DAYS_PER_ITEM);
-    const orders = foodOrders(readers);
+    const orders = foodOrders(readers, this.registry);
     const planned = orders.reduce((sum, order) => sum + order.planned, 0);
     if (food - planned >= need) return null;
     const first = orders[0];
@@ -1715,7 +1721,8 @@ export class AnnouncementLog {
       food, need, more: orders.length - 1, planned: Math.min(food, planned),
       recipe: name.charAt(0).toLowerCase() + name.slice(1),
       where: first.workshopId === 0 ? this.strings.get('announce.food_order.any_workshop') : buildingName(env, first.workshopId),
-      input: matchName(this.registry, first.input, 2, this.strings),
+      input: first.property === undefined ? matchName(this.registry, first.input, 2, this.strings)
+        : this.strings.get('ui.block.property_item', { property: propertyWord(this.strings, first.property), item: matchName(this.registry, first.input, 2, this.strings) }),
     };
     const key = food >= need ? (orders.length === 1 ? 'announce.food_order_plan' : 'announce.food_order_plan_many')
       : orders.length === 1 ? 'announce.food_order' : 'announce.food_order_many';
@@ -2109,14 +2116,14 @@ const SUBJECT_KEYS = ['id', 'creatureId', 'itemId', 'dwarfId', 'victimId', 'defe
  * workshop that is not suspended. `input` is the edible input's match; `planned` the food a `once`
  * order will still take (its input's count times what is left of it), 0 for a `maintain` order.
  */
-export function foodOrders(readers: ReaderSet): { workshopId: EntityId; recipe: { readonly name: string }; input: string; planned: number }[] {
+export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopId: EntityId; recipe: { readonly name: string }; input: string; property?: string; planned: number }[] {
   if (!readers.has('12') || !readers.has('13')) return [];
   const workshops = readers.of<WorkshopsReader>('12');
   const items = readers.of<ItemsReader>('13');
   // 12 § Food kept for eating: a `maintain` order takes none of the food kept for eating.
   const kept = workshops.keptFood();
   const food = items.countAvailable({ edible: true });
-  const out: { workshopId: EntityId; recipe: { readonly name: string }; input: string; planned: number }[] = [];
+  const out: { workshopId: EntityId; recipe: { readonly name: string }; input: string; property?: string; planned: number }[] = [];
   for (const { workshopId, order } of workshops.allOrders()) {
     if (order.mode === 'maintain' ? workshops.orderStock(order) >= order.threshold : order.remaining <= 0) continue;
     if (workshopId !== 0 && readers.entities.get(workshopId, C.Workshop)?.suspended === true) continue;
@@ -2125,9 +2132,36 @@ export function foodOrders(readers: ReaderSet): { workshopId: EntityId; recipe: 
     const input = at === undefined ? undefined : recipe?.inputs[at];
     if (recipe === undefined || input === undefined) continue;
     if (order.mode === 'maintain' && kept > 0 && food - input.count < kept) continue;
-    out.push({ workshopId, recipe, input: input.match, planned: order.mode === 'once' ? input.count * order.remaining : 0 });
+    // T-1443: only the food the recipe can take counts (a brew takes brewable plants, not turnips):
+    // an order that can take none of it now takes no food.
+    const usable = registry === undefined ? Infinity : items.countAvailable(recipeInputFilter(registry, input, order));
+    if (usable < input.count) continue;
+    out.push({ workshopId, recipe, input: input.match, ...(input.materialProperty === undefined ? {} : { property: input.materialProperty }),
+      planned: order.mode === 'once' ? Math.min(input.count * order.remaining, usable) : 0 });
   }
   return out;
+}
+
+/**
+ * T-1443: a workshop's missing input as its idle note names it when an order there takes the input
+ * only of some materials (brew: brewable plants): "brewable plant", and the units of the item it
+ * cannot take, "brewable plant (98 plants, none brewable)". Null for an input with no property.
+ */
+function propertyInputName(env: { readers: ReaderSet; registry: Registry; strings: Strings }, workshopId: EntityId, input: string): string | null {
+  if (!env.readers.has('12')) return null;
+  const workshops = env.readers.of<WorkshopsReader>('12');
+  for (const { workshopId: at, order } of workshops.allOrders()) {
+    if (at !== workshopId && at !== 0) continue;
+    const recipe = workshops.recipe(order.recipe);
+    if (recipe?.inputs.some((i) => i.match === input && i.materialProperty !== undefined) !== true) continue;
+    const lack = inputLack(env, recipe, `waiting for ${input}`, order);
+    if (lack?.property === undefined) continue;
+    const item = lackItemName(env, lack);
+    const other = (lack.plain ?? 0) - lack.have;
+    if (other <= 0) return item;
+    return env.strings.get('ui.workshop.input_property_none', { item, other, others: matchName(env.registry, input, other, env.strings), property: propertyWord(env.strings, lack.property) });
+  }
+  return null;
 }
 
 /** Where an entity is: a creature's tile, an item's (through its carrier or container), a building's first tile. */

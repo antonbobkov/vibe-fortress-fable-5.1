@@ -2219,6 +2219,13 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.reject.not_found.SetDesignationPriority': 'some of those tiles are no longer designated',
   // A workshop's waiting line (`12` § Operation 3: "waiting for <input>"; D-U4).
   'ui.block.waiting_for': 'Waiting for {item} ({n} available)',
+  // T-1443: an input the recipe takes only of some materials (brew: brewable plants).
+  'ui.block.waiting_for_property': 'Waiting for {item} ({n} available; {other} {others} not {property})',
+  'ui.block.property_item': '{property} {item}',
+  'ui.workshop.input_property_none': '{item} ({other} {others}, none {property})',
+  'ui.material_property.brewable': 'brewable',
+  'ui.material_property.ale_or_wine': 'ale or wine',
+  'ui.material_property.magma_safe': 'magma-safe',
   'ui.block.one_material': 'Waiting for {what} of one material ({list})',
   'ui.block.order_at': '{text} — order at {where}',
   'ui.block.advice': '{text} — {advice}',
