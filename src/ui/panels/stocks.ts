@@ -15,9 +15,10 @@ import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, categoryUnder } from '@systems/items';
 import type { Surface } from '../surface';
-import { buildTree, label, tree, type TreeNode, type TreeState } from '../widgets';
+import { buildTree, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
-import { buildingName } from '../messages';
+import { buildingName, zoneName } from '../messages';
+import { nextSowings, seedsHeld } from '../farm-seeds';
 import { categoryIcon, itemIcon, type IconCell } from './building';
 import { graphics, listIcons } from './gfx';
 import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, rotText, wrapHang } from '../messages';
@@ -105,6 +106,8 @@ export class StocksPanel {
   readonly depotChosen = new Set<EntityId>();
   /** The rot a pick of a category left behind, for the pick's count ("12 rotten left"). */
   readonly depotLeft = new Set<EntityId>();
+  /** The seeds a pick kept back for the farm plots' next sowing ("10 seeds kept for the farms"). */
+  readonly depotKept = new Set<EntityId>();
   private forest: TreeNode[] | null = null;
   private cache: { tick: number; totals: Map<string, NodeTotals>; types: Map<string, number[]>; itemIds: Map<number, EntityId[]>; rot: Map<string, NodeRot> } | null = null;
   private forestCache: { totals: object; query: string; forest: TreeNode[] } | null = null;
@@ -323,12 +326,14 @@ export class StocksPanel {
     this.depotSelection = depotId;
     this.depotChosen.clear();
     this.depotLeft.clear();
+    this.depotKept.clear();
   }
 
   cancelDepot(): void {
     this.depotSelection = 0;
     this.depotChosen.clear();
     this.depotLeft.clear();
+    this.depotKept.clear();
   }
 
   /** The stacks under the current tree row that may go to the depot, including a single expanded item row. */
@@ -378,12 +383,15 @@ export class StocksPanel {
   }
 
   toggleDepot(ctx: PanelContext): void {
-    const ids = this.depotChoices(ctx);
+    const choices = this.depotChoices(ctx);
     const left = this.depotEligible(ctx).filter((id) => this.depotSkips(ctx, id));
-    const add = ids.some((id) => !this.depotChosen.has(id)) || (ids.length === 0 && left.some((id) => !this.depotLeft.has(id)));
-    for (const id of ids) {
-      if (add) this.depotChosen.add(id);
+    const add = choices.some((id) => !this.depotChosen.has(id) && !this.depotKept.has(id)) || (choices.length === 0 && left.some((id) => !this.depotLeft.has(id)));
+    const kept = add ? this.seedsKept(ctx, choices) : new Set<EntityId>();
+    for (const id of choices) {
+      if (add && !kept.has(id)) this.depotChosen.add(id);
       else this.depotChosen.delete(id);
+      if (add && kept.has(id)) this.depotKept.add(id);
+      else this.depotKept.delete(id);
     }
     for (const id of left) {
       if (add) this.depotLeft.add(id);
@@ -391,15 +399,66 @@ export class StocksPanel {
     }
   }
 
+  /**
+   * `panels.md` § Depot: the seed stacks a pick of a row over the rows of like stacks (a category, or a
+   * type's row such as `seed`) keeps back for the farm plots, so the fortress keeps a seed for each tile
+   * of a species' next sowing (07 § Farm plots): whole stacks, ascending, until what stays reaches it.
+   * A row of like stacks or a stack's row names its seeds and takes them.
+   */
+  private seedsKept(ctx: PanelContext, choices: readonly EntityId[]): Set<EntityId> {
+    const kept = new Set<EntityId>();
+    const node = this.selectedNode(ctx);
+    const reader = items(ctx);
+    const table = ctx.registry.table<{ id: string }>('items');
+    if (node === null || reader === null || node.startsWith('item:') || node.startsWith(STACKS_ROW) || !table.has('seed')) return kept;
+    const seed = table.index('seed');
+    const sowings = nextSowings(ctx);
+    if (sowings.size === 0) return kept;
+    const units = (id: EntityId): number => reader.get(id)?.count ?? 0;
+    for (const [material, sowing] of sowings) {
+      const stacks = choices.filter((id) => { const rec = reader.get(id); return rec?.type === seed && rec.material === material; }).sort((a, b) => a - b);
+      if (stacks.length === 0) continue;
+      // What goes besides this pick: the seeds at the depot already and those picked before.
+      let going = reader.countMatching({ type: seed, materialId: material, requiredFlags: ItemFlag.AtDepot });
+      for (const id of this.depotChosen) if (!stacks.includes(id) && reader.get(id)?.type === seed && reader.get(id)?.material === material) going += units(id);
+      let stays = seedsHeld(ctx, material) - going - stacks.reduce((sum, id) => sum + units(id), 0);
+      for (const id of stacks) {
+        if (stays >= sowing.need) break;
+        kept.add(id);
+        stays += units(id);
+      }
+    }
+    return kept;
+  }
+
+  /** The seeds the pick keeps back, by species, for the status line after `[t]`: "Kept 10 turnip seeds for Farm plot #1." */
+  private keptNotes(ctx: PanelContext): string[] {
+    const reader = items(ctx);
+    if (reader === null || this.depotKept.size === 0) return [];
+    const sowings = nextSowings(ctx);
+    const byMaterial = new Map<number, number>();
+    for (const id of this.depotKept) {
+      const rec = reader.get(id);
+      if (rec !== undefined && !this.depotChosen.has(id)) byMaterial.set(rec.material, (byMaterial.get(rec.material) ?? 0) + rec.count);
+    }
+    return [...byMaterial.keys()].sort((a, b) => a - b).flatMap((material) => {
+      const sowing = sowings.get(material);
+      if (sowing === undefined) return [];
+      const params = { n: byMaterial.get(material) ?? 0, species: sowing.plant.name, plot: zoneName(ctx, sowing.plots[0] ?? 0), plots: sowing.plots.length };
+      return [ctx.strings.get(sowing.plots.length === 1 ? 'ui.stocks.depot_seeds_kept' : 'ui.stocks.depot_seeds_kept_plots', params)];
+    });
+  }
+
   /** The pick's count: the units chosen, and the units of rot its categories left behind and nothing chose. */
-  depotUnits(ctx: PanelContext): { n: number; left: number } {
+  depotUnits(ctx: PanelContext): { n: number; left: number; kept: number } {
     const reader = items(ctx);
     const units = (ids: Iterable<EntityId>): number => {
       let n = 0;
       for (const id of ids) n += reader?.get(id)?.count ?? 0;
       return n;
     };
-    return { n: units(this.depotChosen), left: units(Array.from(this.depotLeft).filter((id) => !this.depotChosen.has(id))) };
+    return { n: units(this.depotChosen), left: units(Array.from(this.depotLeft).filter((id) => !this.depotChosen.has(id))),
+      kept: units(Array.from(this.depotKept).filter((id) => !this.depotChosen.has(id))) };
   }
 
   confirmDepot(ctx: PanelContext): void {
@@ -407,7 +466,8 @@ export class StocksPanel {
       const n = this.depotUnits(ctx).n;
       ctx.submit({ type: 'MoveToDepot', depotId: this.depotSelection, itemIds: [...this.depotChosen] });
       // What went, by the depot's name (T-1318): "33 goods marked for Trade depot #1."
-      ctx.notice?.(ctx.strings.get('ui.stocks.depot_sent', { n, depot: buildingName(ctx, this.depotSelection) }));
+      // And the seeds it kept for the farm plots: "Kept 10 turnip seeds for Farm plot #1."
+      ctx.notice?.([ctx.strings.get('ui.stocks.depot_sent', { n, depot: buildingName(ctx, this.depotSelection) }), ...this.keptNotes(ctx)].join(' '));
     }
     this.cancelDepot();
     ctx.openPanel('depot');
@@ -670,7 +730,11 @@ export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx:
   }
   if (panel.depotSelection) {
     const pick = panel.depotUnits(ctx);
-    label(s, rect.col + 1, row, strings.get(pick.left > 0 ? 'ui.stocks.depot_pick_left' : 'ui.stocks.depot_pick', pick), { fg: t.key, width: rect.cols - 2 });
+    const pickKey = pick.kept > 0 ? (pick.left > 0 ? 'ui.stocks.depot_pick_left_kept' : 'ui.stocks.depot_pick_kept') : pick.left > 0 ? 'ui.stocks.depot_pick_left' : 'ui.stocks.depot_pick';
+    const pickText = strings.get(pickKey, pick);
+    label(s, rect.col + 1, row, pickText, { fg: t.key, width: rect.cols - 2 });
+    // A line cut by the panel's width (`… (12 see»`) is whole in its tooltip.
+    if (drawnCols(s, pickText) > rect.cols - 2) s.tooltip({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, pickText);
     s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => panel.confirmDepot(ctx));
     return;
   }
