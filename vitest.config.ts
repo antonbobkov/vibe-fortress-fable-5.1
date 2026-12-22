@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { aliases } from './vite.config';
+import { DurationSequencer } from './test/duration-sequencer';
 
 // T-1388: the unit tests of render/ and ui/ run under jsdom, the rest under Node. Vitest 4 removed
 // `environmentMatchGlobs`, so the two environments are two inline projects; each inherits the root's
@@ -34,6 +35,9 @@ export default defineConfig({
     // a slower machine; a test that can run longer sets its own.
     testTimeout: 300_000,
     hookTimeout: 300_000,
+    // T-1396: shard and order the files by their recorded durations, longest first, so `--shard`
+    // gives each of ci.yml's jobs an even share and the long files start at once (see the class).
+    sequence: { sequencer: DurationSequencer },
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'json-summary'],

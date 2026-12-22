@@ -22,3 +22,20 @@ What is known:
 ## What to do
 
 - Look at shard 3's time in the next few ci.yml runs after T-1388 merges. If it stays near 20 minutes, profile one shard-3 run (which files slowed, and whether memory is short with the three long files side by side on a 16 GB runner), and try a sequencer that starts the long files first (`sequence.sequencer` in `vitest.config.ts`, extending `BaseSequencer` from `vitest/node`) or a fifth shard.
+
+## Findings (2026-12-22)
+
+Per-file times from the unit logs of the six green Vitest 5 runs (51039574460, 51052388027, 51057766837, 51058638141, 51061987015, 51063363919). Shard 3 holds 1,627 to 2,547 s of test time against 811 to 1,531 s in the others: `m8` (321 to 497 s), `t184-paused-command-catalog` (241 to 343 s) and `inventory` (174 to 319 s) all hash into it. Replaying each run's own file times on three workers with Vitest 5's order (no results cache on a runner: project `jsdom` before `node`, then larger file first) puts shard 3 last in every run, 150 to 190 s under its real wall time (the replay leaves out each file's import and environment). Runner speed differs from job to job: the median file in a job ran at 0.68 to 1.49 × its median time over the six runs, every file of a job moving together, which is why shard 3 ranged from 13 to 21 minutes. No sign of memory pressure from the three long files side by side: in each run they were as slow, relative to their median, as shard 3's other files (`m8`/`t184`/`inventory` at 1.44/1.30/1.60 against 1.42 for the shard in 51039574460, 1.29/1.27/1.49 against 1.36 in 51063363919, 0.87 to 1.11 against 0.90 to 1.07 in the other four).
+
+The same replay with the files split by recorded time (longest first to the least-loaded shard) and ordered longest first within a shard: the four shards end within 10 % of each other, at 366 to 546 s of test time, against 684 to 1,052 s for shard 3 now.
+
+## Decision: shard and order by recorded duration, four shards
+
+`vitest.config.ts` sets `sequence.sequencer` to `test/duration-sequencer.ts` (extends `BaseSequencer`): `shard()` hands each file, longest first, to the shard with the least recorded time so far (ties to the lower shard, then by path, so all four jobs compute the same split); `sort()` runs the longest first regardless of project. Durations live in `test/unit-durations.json` (median of the six runs above, 1,285 files), rebuilt by `node scripts/unit-durations.mjs <run ids>` (tooling.md § CI). A file the table lacks counts as 2 s; each file also counts 1 s for its import. Why not the alternatives:
+- A fifth shard: the replay gains about 1.5 minutes over four balanced shards, for one more job against the 20-job cap shared by every agent and one more `npm ci`. Four balanced shards already end near the ideal (the suite's test time over twelve workers, about 7 to 9 minutes before overhead).
+- Splitting `m8.test.ts`: with balanced shards `m8` (about 6 minutes) is shorter than a shard's share, so it does not set the length; no test file changes.
+- Vitest's results cache (`node_modules/.vite`) on Actions: it would order by duration but not shard by it, and needs cache plumbing in ci.yml.
+
+## Decision: a stale table degrades gently
+
+New files count as short until the table is refreshed; a refresh is a one-command commit, needed only when a new long file lands or the shards drift apart. No CI check that the table is current: a missing entry costs balance, never correctness.
