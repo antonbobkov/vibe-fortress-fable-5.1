@@ -274,6 +274,39 @@ export function caravanUnreachable(env: MessageEnv, depotId: EntityId): string |
 }
 
 /**
+ * 20 § Movement step 6: whether a fortress dwarf can reach `tiles` (a depot's footprint), on one of
+ * them or beside it, by 22's walker labels (no path search). True when there is no dwarf standing
+ * anywhere or no pathing to ask.
+ */
+export function dwarvesReach(env: MessageEnv, tiles: readonly TileIndex[]): boolean {
+  const readers = env.readers;
+  if (!readers.has('pathing') || !readers.has('10') || tiles.length === 0) return true;
+  const map = readers.map;
+  const pathing = readers.pathing;
+  const labels = new Set<number>();
+  for (const id of readers.of<DwarvesReader>('10').list()) {
+    const p = readers.entities.get(id, C.Position);
+    const label = p === undefined ? 0 : pathing.labelOf(map.index(p.x, p.y, p.z), 'walker');
+    if (label !== 0) labels.add(label);
+  }
+  if (labels.size === 0) return true;
+  for (const tile of tiles) {
+    const { x: tx, y: ty, z: tz } = map.unpack(tile);
+    for (let dz = -1; dz <= 1; dz += 1) {
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (dz !== 0 && (dx !== 0 || dy !== 0)) continue;
+          const x = tx + dx; const y = ty + dy; const z = tz + dz;
+          if (!map.inBounds(x, y, z)) continue;
+          if (labels.has(pathing.labelOf(map.index(x, y, z), 'walker'))) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/**
  * The caravans that cannot reach `tiles` (a depot's footprint), by edge: "Hillfolk and Wildwood
  * caravans from the west edge", or '' when every caravan can (20 § Movement step 2).
  */

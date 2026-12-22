@@ -624,13 +624,24 @@ export class BuildingPanel {
 
   /**
    * Why a planned building waits ("waiting: 1 door — order at a carpenter's workshop"), or ''. Its
-   * build is not offered while trees stand on its site (14 § Placement): it says how many.
+   * build is not offered while trees stand on its site (14 § Placement): it says how many, and that
+   * no dwarf can reach them when every one's felling is blocked with no path.
    */
   waiting(ctx: PanelContext): string {
     const view = this.view(ctx);
     if (view !== undefined && view.state !== 'built' && view.state !== 'ruined') {
-      const trees = view.footprint.filter((t) => ctx.readers.map.kindAt(t) === TileKind.Tree).length;
-      if (trees > 0) return ctx.strings.get(trees === 1 ? 'ui.building.waits_trees.one' : 'ui.building.waits_trees.many', { n: trees });
+      const trees = view.footprint.filter((t) => ctx.readers.map.kindAt(t) === TileKind.Tree);
+      if (trees.length > 0) {
+        // When every felling it waits on is blocked for want of a path, that is the step to fix, not the trees.
+        const jobs = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11') : null;
+        const noPath = jobs !== null && trees.every((t) => {
+          const job = jobs.byKey(`chop:${t}`);
+          return job?.state === 'blocked' && job.blockedReason === 'unreachable';
+        });
+        const one = trees.length === 1;
+        const key = noPath ? (one ? 'ui.building.waits_trees.no_path.one' : 'ui.building.waits_trees.no_path.many') : one ? 'ui.building.waits_trees.one' : 'ui.building.waits_trees.many';
+        return ctx.strings.get(key, { n: trees.length });
+      }
     }
     if (!ctx.readers.has('11')) return '';
     const job = ctx.readers.of<JobsReader>('11').byKey(`build:${this.id}`);
