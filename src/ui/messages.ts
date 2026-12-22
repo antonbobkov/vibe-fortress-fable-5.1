@@ -1483,8 +1483,8 @@ export function itemPlace(env: MessageEnv, tile: TileIndex): string {
 /**
  * The zone or building nearest a tile, as a line names it after "near" (05 § Fire, the lightning
  * note): its stockpile by name ("Stockpile #2 (Food)"), another zone ("Pasture #1") or a building
- * ("Wagon #1"), searched in squares of growing size around the tile, out to `radius` tiles across,
- * on the tile's level first, then a level above and below it. Null when none is so near.
+ * ("Wagon #1"), searched in squares of growing size around the tile out to `radius` tiles, each
+ * square on the tile's level, then the level above, then the level below. Null when none is so near.
  */
 export function nearestPlace(env: MessageEnv, tile: TileIndex, radius: number): string | null {
   const b = buildingsOf(env.readers);
