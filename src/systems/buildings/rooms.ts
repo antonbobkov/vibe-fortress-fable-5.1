@@ -573,8 +573,9 @@ export class RoomStore {
   /** Unassigned built beds with no other sleeper or patient holding them. */
   freeBeds(forDwarf: EntityId = 0): EntityId[] {
     const b = this.host.buildings;
+    // The beds by their `sleep` tag, kept while no building is written, in `all()`'s order (T-1434).
     return b
-      .all()
+      .byTag('sleep')
       .filter((id) => {
         const bld = b.get(id) as Building;
         if (bld.state !== 'built' || !b.row(bld.type).tags.includes('sleep')) return false;

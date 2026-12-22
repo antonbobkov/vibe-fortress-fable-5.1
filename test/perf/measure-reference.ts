@@ -7,6 +7,7 @@ import type { JobBoard } from '@systems/jobs';
 import { ensureScriptedReference, REFERENCE_PATH } from './scripted-reference';
 import { ensureScriptedFurniture, FURNITURE_PATH } from './scripted-furniture';
 import { ensurePlayedReference, PLAYED_PATH } from './played-reference';
+import { probeMs } from './runner-probe';
 
 const TICKS = 2_000;
 /** `furniture` is the first 80-dwarf fixture (no workshop, farm, squad, depot or gate); `scripted` is the reference fortress (T-283). */
@@ -62,6 +63,21 @@ export async function measureReference(fixture: Fixture, worstTickPasses = 1) {
       producerMs[p.id] = (producerMs[p.id] ?? 0) + now() - start;
     };
   });
+  // T-1439: each system's event handlers count in its own figure, as its tick does; `core` is then what its row
+  // says (events, commands, calendar, spatial index). The scheduler's stats time the ticks alone.
+  const handlerMs: Record<string, number> = {};
+  const handles = world.scheduler.inOrder().map((system) => {
+    const handle = system.handle;
+    const own = Object.prototype.hasOwnProperty.call(system, 'handle');
+    system.handle = (event, ctx) => {
+      const start = now();
+      handle.call(system, event, ctx);
+      handlerMs[system.id] = (handlerMs[system.id] ?? 0) + now() - start;
+    };
+    return { system, handle, own };
+  });
+  // T-1440: the runner's speed, by fixed work timed in the same process before and after the ticks (the least).
+  const probeBefore = probeMs(now);
   world.scheduler.resetStats();
   const tickMs = new Array<number>(TICKS);
   const began = now();
@@ -72,10 +88,17 @@ export async function measureReference(fixture: Fixture, worstTickPasses = 1) {
   }
   const averageTickMs = (now() - began) / TICKS;
   const worstTickMs = Math.max(...tickMs);
+  const runnerProbeMs = Math.min(probeBefore, probeMs(now));
+  for (const { system, handle, own } of handles) {
+    if (own) system.handle = handle;
+    else delete (system as { handle?: unknown }).handle;
+  }
   world.connectivityPass = pass;
   board.producers.forEach((p, k) => { (p as { produce: typeof p.produce }).produce = produced[k] as typeof p.produce; });
   const producers = Object.fromEntries(Object.entries(producerMs).map(([id, ms]) => [id, ms / TICKS]));
-  const systems = Object.fromEntries(world.stats().systems.map((s) => [s.id, s.totalMs / TICKS]));
+  const ticks = Object.fromEntries(world.stats().systems.map((s) => [s.id, s.totalMs / TICKS]));
+  const handlers = Object.fromEntries(Object.entries(handlerMs).map(([id, ms]) => [id, ms / TICKS]));
+  const systems = Object.fromEntries(Object.entries(ticks).map(([id, ms]) => [id, ms + (handlers[id] ?? 0)]));
   const pathing = pathingMs / TICKS;
   const core = averageTickMs - pathing - Object.values(systems).reduce((a, b) => a + b, 0);
   const steady = await steadyTicks(load, tickMs, worstTickPasses, now);
@@ -83,8 +106,9 @@ export async function measureReference(fixture: Fixture, worstTickPasses = 1) {
   const steadyWorstTick = steady.indexOf(steadyWorstTickMs);
   console.log(`perf_reference: ${JSON.stringify({ fixture: fixture === 'played' ? PLAYED_PATH : fixture === 'furniture' ? FURNITURE_PATH : REFERENCE_PATH,
     population, animals, items, buildings, zones,
-    ticks: TICKS, averageTickMs, worstTickMs, worstTickPasses, steadyWorstTickMs, steadyWorstTick, pathingMs: pathing, coreMs: core, systems, producers })}`);
-  return { systems, pathing, core, averageTickMs, worstTickMs, steadyWorstTickMs, producers };
+    ticks: TICKS, averageTickMs, worstTickMs, worstTickPasses, steadyWorstTickMs, steadyWorstTick, pathingMs: pathing, coreMs: core, runnerProbeMs,
+    systems, handlers, producers })}`);
+  return { systems, handlers, pathing, core, averageTickMs, worstTickMs, steadyWorstTickMs, producers, runnerProbeMs };
 }
 
 /** Each tick's least time over `passes` runs of the same 2,000 ticks of a freshly loaded fixture. */

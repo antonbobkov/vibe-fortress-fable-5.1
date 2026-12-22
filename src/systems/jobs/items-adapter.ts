@@ -185,6 +185,7 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
     },
     reservableUnits: (filter) => reader.reservableUnits(filter),
     countOf: (itemId) => reader.get(itemId)?.count ?? 0,
+    ...(api.placeNotices === undefined ? {} : { placeNotices: () => api.placeNotices ?? 0 }),
     findTool: (tool, from, material) => {
       // A ranged tool is a launcher with its own ammunition; ammunition is never the tool.
       if (tool === 'ranged') return freeKit(0, from)?.launcher ?? 0;

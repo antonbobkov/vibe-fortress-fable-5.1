@@ -221,6 +221,8 @@ export interface CombatApi {
  * `Item[it].reservedBy = job.id`" of `algorithms/jobs-and-hauling.md` § Assignment.
  */
 export interface ItemsApi {
+  /** Counts the notices that place, lift, contain, make or destroy an item: no item has moved while it stands (T-1434). */
+  readonly placeNotices?: number;
   attachToCarrier(itemId: EntityId, carrierId: EntityId): void;
   dropAt(itemId: EntityId, tile: TileIndex): void;
   /** False when the container has no room. */

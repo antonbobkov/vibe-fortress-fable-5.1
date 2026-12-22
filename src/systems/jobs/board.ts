@@ -1680,10 +1680,13 @@ export class JobBoard implements JobsApi, JobSink {
       else {
         // T-1433: whether a free one is found depends on where the search starts only through its connectivity label
         // (it takes the first it accepts, and accepts by the label): while no item changes, the workers of one region
-        // that ask in a tick search once.
+        // that ask in a tick search once. T-1434: an item moves only by 13's placements (`placeNotices`), so a
+        // creature's step, which writes a `Position`, no longer sends every worker after it to search again; the
+        // buildings stand in for the passability of the items' tiles, as 13's own kept reach has them.
         const e = this.world.entities;
         const pathing = this.readers.pathing;
-        const region = `${e.revision(C.Item)}|${e.revision(C.Container)}|${e.revision(C.Position)}|${pathing.connectivityRevision()}|${pathing.labelOf(from, 'walker')}:${String(tool)}:${material ?? ''}`;
+        const moved = this.items.placeNotices === undefined ? `p${e.revision(C.Position)}` : `n${this.items.placeNotices()}|${e.revision(C.Building)}`;
+        const region = `${e.revision(C.Item)}|${e.revision(C.Container)}|${moved}|${pathing.connectivityRevision()}|${pathing.labelOf(from, 'walker')}:${String(tool)}:${material ?? ''}`;
         free = cache.byRegion.get(region);
         if (free === undefined) {
           free = this.items.findTool(tool, from, material) !== 0;
