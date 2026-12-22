@@ -51,10 +51,15 @@ export function treeLanding(registry: Registry, map: MapReader, span: readonly T
   return null;
 }
 
-/** Whether a tile is a built floor over open space (a bridge's floor): a floor with nothing solid under it. */
+/**
+ * Whether a tile is a built floor over open space (a bridge's floor): a floor over open air, or over
+ * water (a river's bed, its water in it). Ground is a floor over rock.
+ */
 function bridgeFloor(map: MapReader, t: TileIndex, x: number, y: number, z: number): boolean {
   if (map.kindAt(t) !== TileKind.Floor || z === 0) return false;
-  return map.kindAt(map.index(x, y, z - 1)) === TileKind.Open;
+  const below = map.index(x, y, z - 1);
+  const under = map.kindAt(below);
+  return under === TileKind.Open || (under === TileKind.Floor && map.fluidLevelAt(below) > 0);
 }
 
 /** The built bridges' tree landings, read once per connectivity revision. */

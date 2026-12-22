@@ -22,12 +22,15 @@ const z = FLAT_TEST_SURFACE_Z;
 const CHANNEL = [10, 11, 12, 13];
 const TREE_LINE = 'The floor ends at a willow on the far bank: fell it [d] [t] to cross.';
 
-function setup(seed: string) {
+/** A channel two levels deep, or (`brook`) one level deep and full of water, as the play-test's brook was. */
+function setup(seed: string, brook = false) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const terrain = w.game.world.services.terrain;
+  const rock = w.game.world.map.materialAt(w.index(0, 0, z - 2));
   for (const y of CHANNEL) for (let x = 0; x < w.map.w; x += 1) {
     terrain.setKind(w.index(x, y, z), TileKind.Open, 0);
-    terrain.setKind(w.index(x, y, z - 1), TileKind.Open, 0);
+    terrain.setKind(w.index(x, y, z - 1), brook ? TileKind.Floor : TileKind.Open, brook ? rock : 0);
+    if (brook) w.setFluid(w.index(x, y, z - 1), 7);
   }
   const host: FortressHost = {
     readers: w.readers, registry: w.game.registry, ui: defaultUiState(z), submit: (cmd) => w.submit(cmd),
@@ -89,8 +92,8 @@ describe('T-1392 a bridge floor that lands on a tree', () => {
     expect(screen.statusRow2()).not.toContain('willow');
   });
 
-  it('the Jobs panel names the bridge for a job past it, until the tree is felled', () => {
-    const { w, screen, tree } = setup('t1392-jobs');
+  it('the Jobs panel names the bridge over the brook for a job past it, until the tree is felled', () => {
+    const { w, screen, tree } = setup('t1392-jobs', true);
     const terrain = w.game.world.services.terrain;
     const granite = w.game.registry.table('materials').index('granite');
     // A bridge built across the channel, landing on a willow.
