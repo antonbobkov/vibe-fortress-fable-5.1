@@ -31,7 +31,6 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
   // 2c. the sea, on a coast (spec.seaEdges), stream 'terrain.coast'; nothing drawn without one
   for e in spec.seaEdges (n, e, s, w): salt = st2c.u32(); width(a) = SEA_BAND + round((noise(salt, a, 0, [SEA_BAND_PERIOD], [1]) - 0.5) * 2 * SEA_BAND_JITTER)
        seaTiles += every column whose distance in from e < width(its place along e)
-  for e in seaEdges that spec.civEdges or spec.arrivalEdge name: the SEA_LANDING_WIDTH columns across e at floor(len/3), from e to mid-map, leave seaTiles
   waterSurface = min of h over the dry tiles cardinally beside riverTiles, lakeTiles and seaTiles
   for q in riverTiles: h[q] = waterSurface - depth; for q in lakeTiles: h[q] = min(h[q], waterSurface - 2); waterTop[q] = waterSurface
   for dry q not river or lake, d = Chebyshev steps to seaTiles >= 1: h[q] = min(h[q], waterSurface + floor((d-1)/SEA_COAST_RUN)); d <= SEA_BEACH: shore (sand, bare)
