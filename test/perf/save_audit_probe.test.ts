@@ -15,7 +15,7 @@
  * The small test (`SAVE_AUDIT_SMALL=1`) runs the busy flat-test fortress of core_save_roundtrip for
  * a quick check of the tools.
  */
-import { mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { C } from '@core/components';
@@ -92,7 +92,19 @@ function summary(r: ShadowResult, objects: boolean): string {
   return lines.join('\n');
 }
 
+const SIZE_FILES = (process.env['SAVE_AUDIT_SIZE_FILES'] ?? '').split(',').filter((s) => s !== '');
+
 describe('save audit probe', () => {
+  it.skipIf(SIZE_FILES.length === 0)('the size and time of big saves (fixtures loaded, then saved and loaded again)', async () => {
+    for (const file of SIZE_FILES) {
+      const loaded = await loadGame(new Uint8Array(readFileSync(file)), { compress: compressor });
+      // Twice: the first save and load pay for the code's warm-up.
+      await measureSave(loaded.game, `${file} (cold)`);
+      const out = await measureSave(loaded.game, file);
+      expect(out['hashEqual']).toBe(true);
+    }
+  }, 600_000);
+
   it.skipIf(process.env['SAVE_AUDIT_SMALL'] !== '1')('the busy flat-test fortress: loads run beside it', () => {
     const w = new TestWorld({ seed: 'save-audit-small', world: 'flat-test', embark: 'default' });
     prepareBusyFortress(w);
