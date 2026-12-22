@@ -26,10 +26,10 @@ async function open(display: (typeof DISPLAYS)[number]): Promise<Game> {
   return game;
 }
 
-/** The stock line as shown, its wrapped rows joined: from "in stock: order one" to "buy one.". */
+/** The stock line as shown, its wrapped rows joined: from "No free" to "buy one.". */
 function stockLine(game: Game): { readonly text: string; readonly rows: number[] } {
   const lines = (game.uiSurface as Surface).lines();
-  const first = lines.findIndex((l) => l.includes('in stock: order one'));
+  const first = lines.findIndex((l) => l.includes('No free'));
   expect(first, 'the stock line shows').toBeGreaterThanOrEqual(0);
   const rows = [first];
   while (!(lines[rows[rows.length - 1] as number] as string).includes('buy one.')) rows.push((rows[rows.length - 1] as number) + 1);

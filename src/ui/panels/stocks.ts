@@ -595,7 +595,11 @@ export class StocksPanel {
       send();
       ctx.notice?.(ctx.strings.get(on ? 'ui.stocks.forbidden_note' : 'ui.stocks.allowed_note', { what, n: units }));
     } else if (!commands.some((c) => c['on'] === true)) send();
-    else confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_items' : 'c_dump_items', { what: this.selectedName(ctx) }, send);
+    else {
+      // The confirmation names the units the marks cover and the row's words: "Mark 119 units of plant for dumping?".
+      const n = commands.reduce((sum, c) => sum + (items(ctx)?.get(Number(c['itemId']))?.count ?? 0), 0);
+      confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_items' : 'c_dump_items', { what: this.selectedName(ctx), n }, send);
+    }
   }
 
   /** `f` / `d` / `m` on the selected node. */

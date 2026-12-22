@@ -74,7 +74,7 @@ Attributes use up to five cells, filled with `floor(value × barCells / ATTRIBUT
 
 Animals tab: rows `species · sex · price · [-] n [+]`, with a note line for species needing pasture or nest boxes. The `max` per entry disables `[+]` at the limit.
 
-Presets menu (`p`): Balanced, Farmstead, Miner's Guild, Warband, each with its total and a one-line description, the main skill of each of its dwarves (the highest; on a tie the one the preset names first), a skill shared by several counted once ("Balanced 1,480 ☼ Mining x2·Woodcutting·Masonry·Farming·Cooking·Medicine"). The screen opens with the last embark's preset applied (saved with the settings, kept by Reset to defaults and not shown in Settings): the preset chosen last, or the testing preset when that embark was in testing mode; before the first embark, or when that preset no longer exists, `balanced`. An embark from a loaded loadout in normal mode leaves the remembered preset as it was (T-672). The menu opens on the preset the loadout started from and is at most `EMBARK_PRESETS_WIDTH` cells wide (24 § Tuning constants). Choosing replaces skills and supplies after a confirm if anything was edited. Its last option, "Saved loadouts…" with the number saved, opens the saved loadouts panel.
+Presets menu (`p`): Balanced, Farmstead, Miner's Guild, Warband, each with its total and a one-line description, the main skill of each of its dwarves (the highest; on a tie the one the preset names first), a skill shared by several counted once ("Balanced 1,480 ☼ Mining x2·Woodcutting·Masonry·Farming·Cooking·Medicine"). The screen opens with the last embark's preset applied (saved with the settings, kept by Reset to defaults and not shown in Settings): the preset chosen last, or the testing preset when that embark was in testing mode; before the first embark, or when that preset no longer exists, `balanced`. An embark from a loaded loadout in normal mode leaves the remembered preset as it was (T-672). The menu opens on the preset the loadout started from and is at most `EMBARK_PRESETS_WIDTH` cells wide (24 § Tuning constants). Choosing replaces skills and supplies after a confirm if anything was edited. Its last option, "Saved loadouts" with the number saved, opens the saved loadouts panel. In glyph mode the open menu has a line round it (its field is the top edge, and its foot a row under the last option), so the dwarf card's text beside it never reads as part of an option.
 
 In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Screens outside the fortress) the screen keeps its cells, words, keys and clicks, and adds pictures in the blank cell after each row's `▶`: a party dwarf's portrait (one cell, from the looks its name gives it, so it looks the same once it has arrived), a skill's icon (`icon:skill/<skill>`), a supply line's item in its material's colour and an animal line's species (`item:<item>`, `creature:<species>`, each over its glyph in that colour, which shows when it has no picture yet), and an Items line's item. The Supplies and Animals tabs' lines are two rows tall, their picture two cells square after the `▶` and their name a blank past it, the price, the count's field and its total on the first row; a page holds half as many lines. The Items tab's lines keep one cell. A row inverted as the focused list's selection is on brass; the Supplies tab's groups are tabs, the one shown joined to the list; the tabs, buttons, bars and key caps are as everywhere; the saved loadouts panel is a stone panel titled by its title, its selected loadout on brass.
 
@@ -90,7 +90,7 @@ In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Scr
 
 ## Saved loadouts
 
-`l`, or the presets menu's last option, opens the saved loadouts panel over the body (`02` § Loadouts). It is modal: while it is open it takes every key, and a click outside it closes it.
+`l`, or the presets menu's last option, opens the saved loadouts panel over the body (`02` § Loadouts). `l` works on every tab, and while the presets menu is open (it closes the menu). It is modal: while it is open it takes every key, and a click outside it closes it.
 
 ```
 │  Saved loadouts                                                                         │
@@ -111,7 +111,7 @@ At 80 columns the header reduces tab and preset spacing so every caption and its
 
 ## Testing mode
 
-The bottom line is the switch: `[t] Testing mode: off` with "For trying features: no budget, any dwarves and items." in dim; on, `[t] Testing mode: ON` with "No budget or limits. The fortress is marked as testing." in the bad colour; both fit 80 columns whole, and the title reads "Embark at Greenhollow (testing)" in the same colour. The presets menu lists "Testing fortress" after the four normal presets, with "testing" for its total (02 § Testing mode).
+The bottom line is the switch: `[t] Testing mode: off` with "For trying features: no budget, any dwarves and items." in dim; on, `[t] Testing mode: ON` with "No budget or limits. The fortress is marked as testing." in the bad colour; both fit 80 columns whole, and the title reads "Embark at Greenhollow (testing)" in the same colour. The presets menu lists "Testing fortress" after the four normal presets, with "· no budget" where the others have their total (02 § Testing mode).
 
 In testing mode the footer reads "Budget unlimited (testing)   Spent 1,480" and names no unspent points; the Dwarves list shows each dwarf's points with no limit, scrolls, and keeps its last row above the keys line for `[a] add dwarf  [x] remove`; the skill list holds every skill, to 20, under "Skills (testing: up to 20)", and its keys line reads `[Tab] list  [+][-] level  [0] clear  [*] to every dwarf  [/] find skill`, where `*` gives every dwarf the selected dwarf's level of the selected skill. Supplies and Animals ignore `max` and temperature conditions; `+` and `-` step by 1 to 10, by 10 to 100 and by 100 beyond, to 999.
 
@@ -119,7 +119,7 @@ Items tab (`4`, testing mode only):
 
 ```
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
-│ /filter: [ __________Any item in any material. ←→ change, [a] add, [x] remove.          │
+│ /filter: [ __________ ] Any item, any material: ←→ change [a] add [x] remove.           │
 │ ─── New item ─────────────────────────────────────────────────────────────────────────── │
 │   Item       ◄ staff ►                                                                   │
 │   Material   ◄ steel ►                                                                   │

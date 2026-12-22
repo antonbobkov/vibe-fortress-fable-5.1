@@ -155,7 +155,7 @@ The keys of a rectangle dragged with no tool (§ Mouse); `Delete` is the Map con
 | `[t]` | chop trees |
 | `[g]` | gather plants |
 | `[h]` | harvest |
-| `[q]` | harvest ice |
+| `[q]` | cut ice |
 | `[S-b]` | ignite (set a fire) |
 | `[S-k]` | blast (again: one more keg, up to four) |
 | `[f]` | traffic (again: the next traffic mode) |
@@ -829,7 +829,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_cap` | the living dwarves of the fortress reach its population cap (21), hourly | "The fortress has reached its population cap: [p] raises it. The idle wait in the hearth hall. For more to do, put a squad on Train [m], dig down to the caverns and what the deep holds, or build a runeforge [b > Workshops] for runecraft." |
 | `hint_powder_fire` | a stockpile that takes blasting powder or kegs has a tile within 2 tiles of a fire (a burning tile, or a forge, furnace, kiln, kitchen, still, smokehouse or hearth), hourly | "Powder goes off near fire and heat. Keep its stockpile 3 tiles or more from forges, furnaces, kitchens, stills, the hearth, magma and burning ground; a powder keg goes up as a blast, and takes the kegs beside it." |
 | `hint_walk_beds` | the last `WALK_HINT_ERRANDS` sleeps of the fortress (`Slept`) were walked to over `WALK_HINT_TILES` tiles on average (10's `walked`); `{tiles}` is that average | "Dwarves walk {tiles} tiles to bed on average. Beds near the workshops save long walks." |
-| `hint_study` | Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under To work out, or counted by its last line | "A workshop the hall does not know is worked out at one it has. Under To work out, Enter orders a study's trials once its workshop stands. A dwarf with a workshop's craft at level 5 brings it outright." |
+| `hint_study` | Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under To work out, or counted by its last line | "A workshop the hall does not know is worked out at one it has. The list ends with them, headed To work out: Enter on one orders its trials once that workshop stands. A dwarf with a workshop's craft at level 5 brings it outright." |
 | `hint_study_done` | the fortress's first `StudyCompleted` (12 § Studies), after its line | "Trials go faster for a dwarf with more of the study's craft, and a dwarf with a workshop's craft at level 5 brings that workshop outright. A workshop's panel lists what can be worked out there." |
 | `hint_brought` | the fortress's first `WorkshopBrought` (12 § Studies), after its line | "A dwarf with a workshop's craft at level 5 brings that workshop: the hall can build it without working it out. Migrants bring theirs when they come, and a dwarf brings one on reaching level 5." |
 | `hint_butcher_unknown` | a fortress that studies does not know the butcher's shop, and a corpse of a butcherable species fresh enough to butcher lies on the map, hourly | "A kill lies unbutchered: the hall has not worked out the butcher's shop. It is worked out at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under To work out." |
@@ -915,8 +915,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_overwrite_loadout` | "A loadout named {loadout} is saved already. Replace it with this one?" | No |
 | `c_delete_loadout` | "Delete the loadout {loadout}? This cannot be undone." | No |
 | `c_leave_embark` | "Go back to the world map? The skills and supplies you have set here are lost." | No |
-| `c_melt_items` | "Mark {what} for melting? Melted items are gone; the smelter gives back part of their metal as bars." | No |
-| `c_dump_items` | "Mark {what} for dumping? Dwarves will carry every one of them to a dump zone." | No |
+| `c_melt_items` | "Mark {n\|unit\|units} of {what} for melting? Melted items are gone; the smelter gives back part of their metal as bars." | No |
+| `c_dump_items` | "Mark {n\|unit\|units} of {what} for dumping? Dwarves will carry every one of them to a dump zone." | No |
 | `c_dump_selection` | "Dump everything on these {n} tiles? Dwarves will carry it to a dump zone." | No |
 | `c_slaughter_animal` | "Slaughter {animal}? It will be butchered for meat, hide and bone." | No |
 | `c_suspend_workshop` | "Suspend {workshop}? Its current job stops and its orders wait until you resume it." | No |

@@ -27,9 +27,14 @@ export interface DropdownOption {
   readonly noteIcons?: readonly string[];
 }
 
-/** The rows an option takes in an open dropdown: two with a note. */
-function optionRows(option: DropdownOption): number {
-  return option.note === undefined ? 1 : 2;
+/** Whether an option's detail goes on a row of its own, two cells in: it does not fit after the label (a reason is never cut, 24 § Input model). */
+function detailUnder(option: DropdownOption, listWidth: number): boolean {
+  return option.detail !== undefined && 2 + Array.from(option.label).length + 1 + Array.from(option.detail).length > listWidth;
+}
+
+/** The rows an option takes in an open dropdown: one more for a note, and one more for a detail under its label. */
+function optionRows(option: DropdownOption, listWidth: number): number {
+  return 1 + (option.note === undefined ? 0 : 1) + (detailUnder(option, listWidth) ? 1 : 0);
 }
 
 export interface DropdownState {
@@ -60,7 +65,10 @@ export function dropdownKey(state: DropdownState, options: readonly DropdownOpti
   return null;
 }
 
-/** Draw the dropdown; returns the rows used (1 closed, 1 + the options' rows open). The open list may be wider than the field. */
+/**
+ * Draw the dropdown; returns the rows used (1 closed, 1 + the options' rows open, one more for a
+ * framed list's foot). The open list may be wider than the field.
+ */
 export function dropdown(
   s: Surface,
   col: number,
@@ -72,6 +80,7 @@ export function dropdown(
   onChoose: (id: string) => void,
   onToggle: () => void,
   listWidth: number = width,
+  framed = false,
 ): number {
   const t = s.theme;
   const inner = Math.max(1, width - 6);
@@ -86,24 +95,45 @@ export function dropdown(
   if (!state.open) return 1;
   // The open list lies over what the screen drew under it: none of that shows through; in graphics
   // mode it is framed and shadowed as a tooltip box is, so its end shows over a panel (24 › Marks).
-  const listRows = options.reduce((sum, option) => sum + optionRows(option), 0);
+  const listRows = options.reduce((sum, option) => sum + optionRows(option, listWidth), 0);
   s.mark({ kind: s.mode === 'graphics' ? 'tooltip' : 'cover', rect: { col, row: row + 1, cols: listWidth, rows: listRows } });
   let r = row + 1;
   options.forEach((option, index) => {
-    const rows = optionRows(option);
+    const rows = optionRows(option, listWidth);
+    const under = detailUnder(option, listWidth);
     s.fill({ col, row: r, cols: listWidth, rows }, t.panelBg);
     const mark = index === state.highlighted ? '▶ ' : '  ';
     s.mark({ kind: 'row', rect: { col, row: r, cols: listWidth, rows }, selected: index === state.highlighted, marked: false });
     const n = label(s, col, r, `${mark}${option.label}`, { bg: t.panelBg, width: listWidth, ...(option.dim === true ? { fg: t.dim } : {}) });
-    if (option.detail !== undefined) label(s, col + n + 1, r, option.detail, { fg: option.detailBad === true ? t.bad : t.dim, bg: t.panelBg, width: Math.max(1, listWidth - n - 1), keys: false });
+    if (option.detail !== undefined) {
+      const at = under ? { col: col + 2, row: r + 1 } : { col: col + n + 1, row: r };
+      label(s, at.col, at.row, option.detail, { fg: option.detailBad === true ? t.bad : t.dim, bg: t.panelBg, width: Math.max(1, listWidth - (at.col - col)), keys: false });
+    }
     if (option.note !== undefined) {
+      const noteRow = r + (under ? 2 : 1);
       const icons = s.mode === 'graphics' ? option.noteIcons ?? [] : [];
-      icons.forEach((sprite, k) => s.mark({ kind: 'icon', rect: { col: col + 2 + k, row: r + 1, cols: 1, rows: 1 }, sprite }));
+      icons.forEach((sprite, k) => s.mark({ kind: 'icon', rect: { col: col + 2 + k, row: noteRow, cols: 1, rows: 1 }, sprite }));
       const noteCol = col + 2 + (icons.length > 0 ? icons.length + 1 : 0);
-      label(s, noteCol, r + 1, option.note, { fg: option.noteDim === true ? t.dim : t.good, bg: t.panelBg, width: Math.max(1, listWidth - (noteCol - col)), keys: false });
+      label(s, noteCol, noteRow, option.note, { fg: option.noteDim === true ? t.dim : t.good, bg: t.panelBg, width: Math.max(1, listWidth - (noteCol - col)), keys: false });
     }
     s.hit({ col, row: r, cols: listWidth, rows }, () => onChoose(option.id));
     r += rows;
   });
+  // Glyph mode, `framed`: a line round the open list (its field is the top edge), so the screen's
+  // text beside it never reads as part of an option (the embark screen's presets over the dwarf card).
+  if (framed && s.mode !== 'graphics') {
+    const edge = (c: number, rr: number, glyph: string): void => {
+      if (c >= 0 && c < s.cols && rr >= 0 && rr < s.rows) s.put(c, rr, s.glyphs.index(glyph), t.border, t.panelBg);
+    };
+    for (let rr = row + 1; rr < row + 1 + listRows; rr += 1) {
+      edge(col - 1, rr, '│');
+      edge(col + listWidth, rr, '│');
+    }
+    const foot = row + 1 + listRows;
+    edge(col - 1, foot, '└');
+    for (let c = col; c < col + listWidth; c += 1) edge(c, foot, '─');
+    edge(col + listWidth, foot, '┘');
+    return 2 + listRows;
+  }
   return 1 + listRows;
 }

@@ -130,9 +130,9 @@ describe('T-622 the armed line, the stock counts and the dwarf inspector', () =>
     let end = now.row + 1;
     while (/^ {2,}\S/.test(lines[end] ?? '')) end += 1;
     expect(armed.row).toBe(end);
-    const stock = wrapped(lines, 'No spear');
-    expect(stock.text).toBe('No spear in stock: order one at a forge ([Esc] then [o]) or buy one.');
-    expect(fgOfText(s, stock.row, 'No spear')).toBe(hexOf(theme.alert));
+    const stock = wrapped(lines, 'No free spear');
+    expect(stock.text).toBe('No free spear: order one at a forge ([Esc] then [o]) or buy one.');
+    expect(fgOfText(s, stock.row, 'No free spear')).toBe(hexOf(theme.alert));
   });
 
   it('the weapon and armor lists count what is free in stock, and say which of it is a tool', () => {
@@ -155,7 +155,7 @@ describe('T-622 the armed line, the stock counts and the dwarf inspector', () =>
     const [a, b, c] = members as [EntityId, EntityId, EntityId];
     let lines = rows(drawMilitary());
     expect(wrapped(lines, 'Armed').text).toBe(`Armed 0 of 3 · unarmed: ${short(a)}, ${short(b)}, ${short(c)}`);
-    expect(lines.some((line) => line.startsWith('No spear'))).toBe(false);
+    expect(lines.some((line) => line.startsWith('No free spear'))).toBe(false);
     const spears = game.host.readers.entities.at(game.host.readers.map.index(
       game.host.readers.entities.get(a, C.Position)?.x ?? 0, game.host.readers.entities.get(a, C.Position)?.y ?? 0, game.host.readers.entities.get(a, C.Position)?.z ?? 0,
     )).filter((id) => game.host.readers.entities.get(id, C.Item)?.type === index('items', 'spear'));

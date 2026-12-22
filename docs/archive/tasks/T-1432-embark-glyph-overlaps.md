@@ -1,6 +1,8 @@
 # T-1432 — Embark in glyph mode: the Presets list shows the dwarf card through it; the Items hint writes over the filter
 
-**Source:** [UI sweep 2](../../reports/audits/2026-12-22-ui-sweep-2.md), finding G · **Severity:** minor (glyph mode only; graphics mode draws both right) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-22, in bfe023100.
+
+**Source:** [UI sweep 2](../../../reports/audits/2026-12-22-ui-sweep-2.md), finding G · **Severity:** minor (glyph mode only; graphics mode draws both right) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -25,3 +27,10 @@ To check while there: `l` pressed on the Dwarves tab right after closing Presets
 ## Tests
 
 - UI tests in glyph mode at 120 × 67: with Presets open, no cell left of the menu's frame on its rows shows card text; on the Items tab the filter field ends with `]` before the hint starts.
+
+## Decision
+
+- Presets menu (glyph mode): the open list gets a line round it (its field is the top edge, a foot row under the last option), as graphics mode frames it. The dwarf card's text beside it is not cleared, but it no longer reads as part of an option. The testing preset's detail reads `· no budget`; `Saved loadouts` lost its `…` (see T-1427).
+- Items tab: the hint moved after the filter field (`/filter: [ … ] Any item, any material: ←→ change [a] add [x] remove.`), shortened so it fits at 80 columns.
+- `l` (saved loadouts) works on every tab and while the presets menu is open (it closes the menu). The keys line of the Dwarves tab is unchanged: it would pass 80 columns with `[l]` added, and the presets option names it.
+- Spec: `ui-screens/embark.md`. Test: `test/unit/ui/t1432-embark-glyph-overlaps.test.ts`.
