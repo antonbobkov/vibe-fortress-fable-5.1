@@ -747,6 +747,8 @@ export class AnnouncementLog {
     // 08 § Death: a pet's death is an alert. The pet is gone when the line is drawn, so the event says whose it was.
     const petDeath = event.type === 'CreatureDied' && typeof fields['petOf'] === 'number' && fields['petOf'] !== 0;
     if (event.type === 'CreatureUnconscious' && (typeof creatureId !== 'number' || !readers.entities.has(creatureId, C.Brain))) return null;
+    // A creature that dies on a tile the player has not discovered (a cavern nobody has found) has no line.
+    if (event.type === 'CreatureDied' && !dwarfDeath && !petDeath && typeof fields['tile'] === 'number' && !discovered(readers, fields['tile'])) return null;
     if (spec.once === true) {
       if (this.seen.has(event.type)) return null;
       this.seen.add(event.type);
@@ -1541,10 +1543,14 @@ export class AnnouncementLog {
    * 13 § Rot, miasma: the line names what rots and where, from the rotting stacks on the event's
    * tiles (the largest, summed by material within its place): "Miasma spreads from 20 rotten turnip
    * in Stockpile #2 (Food)." The fortress's first such line adds where rotten food belongs; with no
-   * rotting item found there, the line is the plain "Miasma spreads.".
+   * rotting item found there, the line is the plain "Miasma spreads.". Only the event's discovered
+   * tiles count: with none, there is no line.
    */
   private announceMiasma(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
-    const tiles = Array.isArray(fields['tiles']) ? fields['tiles'] as TileIndex[] : [];
+    // Miasma spreading only over tiles the player has not discovered has no line, and the line names
+    // only rot on discovered tiles.
+    const tiles = (Array.isArray(fields['tiles']) ? fields['tiles'] as TileIndex[] : []).filter((t) => discovered(readers, t));
+    if (tiles.length === 0) return null;
     const source = miasmaSource({ readers, registry: this.registry, strings: this.strings }, tiles);
     let key = spec.stringKey;
     let text = this.strings.get(key);
@@ -2042,6 +2048,12 @@ function sulkPiece(event: GameEvent, readers: ReaderSet): { typeId: string; tile
   const view = readers.of<BuildingsReader>('14').get(id);
   const tile = view?.footprint[0];
   return view === undefined || tile === undefined ? null : { typeId: view.typeId, tile };
+}
+
+/** Whether the player has discovered the tile (03 § Discovery); a tile off the map is not. */
+function discovered(readers: ReaderSet, tile: TileIndex): boolean {
+  const map = readers.map;
+  return tile >= 0 && tile < map.w * map.h * map.d && (map.flagsAt(tile) & TileFlag.Discovered) !== 0;
 }
 
 export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | undefined {
