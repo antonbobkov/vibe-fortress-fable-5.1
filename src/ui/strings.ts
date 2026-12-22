@@ -1245,6 +1245,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.farm_why_season': 'not in {season}',
   'ui.zone.farm_why_cold': 'too cold',
   'ui.zone.farm_why_hot': 'too hot',
+  'ui.zone.farm_why_warm': 'hot: grows slowly',
   'ui.zone.farm_why_ash': 'needs ash',
   'ui.zone.farm_why_late': 'too late',
   'ui.zone.farm_seeds': '({n})',

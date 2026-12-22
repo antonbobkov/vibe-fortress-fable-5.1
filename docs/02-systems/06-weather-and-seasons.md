@@ -107,7 +107,7 @@ The cached surface temperature, growth modifier and daylight are recomputed each
 - `weather.isSnowCovered(i)` (reads the flag), `weather.isWet(i)`
 - `weather.forecast()` — the current state's remaining hours (shown to the player; no true forecast)
 - `weather.daylightHours()` — today's daylight window `[sunrise, sunset)` in hours, for the calendar panel
-- `weather.seasonDayTempsC()` — the season's day: `surfaceTempC` at the coldest and at the warmest hour of a clear day of the current season (`seasonBase + temperSpread`, −6 and +6, the day curve's least and most); 07's crop list judges a plot by it
+- `weather.seasonDayTempsC(season?)` — a season's day: `surfaceTempC` at the coldest and at the warmest hour of a clear day of the season, the current one when none is given (`seasonBase + temperSpread`, −6 and +6, the day curve's least and most; the curve averages 0, so the middle of the two is the day's mean); 07's crop list judges a plot by it, each season's row by its own season
 - `weather.snowCoveredChunks()` — the chunks with snow cover, ascending (23 redraws them)
 
 ### Commands

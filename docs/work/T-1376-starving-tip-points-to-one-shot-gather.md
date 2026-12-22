@@ -18,7 +18,7 @@ The tip names the one-shot tool. The standing tool, the one that fixes this for 
 
 ## What to do
 
-- In the starving tip, name the Gather zone: "… 204 ripe shrubs to gather: [z] [g] draws a Gather zone that picks them each time they fruit (or [d] [g] once)."
+- In the starving tip, name the Gather zone: "… 204 ripe shrubs to gather: [z] [g] draws a Gather zone that picks its shrubs each time they fruit (or [d] [g] once)."
 - Maybe: when a gather designation is used up and its shrubs fruit again, a note once: "The shrubs you gathered in Spring have fruited again: a Gather zone [z] [g] keeps picking them."
 
 ## Spec

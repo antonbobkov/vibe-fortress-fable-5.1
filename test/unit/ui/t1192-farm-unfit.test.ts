@@ -95,7 +95,9 @@ describe('T-1192 the crop list marks crops that cannot grow', () => {
         if (plant.kind !== 'crop' || !seasonAllows(plant, false, season) || plant.tags?.includes('ash') === true) continue;
         const late = !ripeningOutlook(plant, season, season === calendar.season ? calendar.dayOfSeason : 1).ripens;
         if (late) seen += 1;
-        expect(option.detail, `${option.id} in ${SEASONS[season]}`).toBe(late ? 'too late' : undefined);
+        // A crop the season's midday heat slows can still grow; its warning is not a reason (T-1375).
+        const detail = option.detail === 'hot: grows slowly' ? undefined : option.detail;
+        expect(detail, `${option.id} in ${SEASONS[season]}`).toBe(late ? 'too late' : undefined);
       }
     }
     // The list of some season holds a crop too late to sow (summer's strawberries, autumn's turnips).

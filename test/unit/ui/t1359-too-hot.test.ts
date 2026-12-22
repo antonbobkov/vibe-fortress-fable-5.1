@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '@app/game';
 import { loadContent } from '@content/loader';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
-import { TICKS_PER_HOUR } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { MaterialsSystem } from '@systems/materials';
 import type { PlantRow } from '@systems/plants';
@@ -64,10 +64,11 @@ describe('T-1359 an alert when the heat stops a plot\'s crops', () => {
     w.step(TICKS_PER_HOUR * 2);
     expect(log.lines.some((l) => l.key === 'announce.crop_heat')).toBe(false);
     w.forceTemperature(tiles[0] as number, 38);
-    w.step(TICKS_PER_HOUR * 3);
+    // T-1375: told at the turn of a day whose mean was over the maximum, not at the first hot hour.
+    w.step(TICKS_PER_DAY * 3);
     const told = log.lines.filter((l) => l.key === 'announce.crop_heat');
     expect(told).toHaveLength(1);
-    expect(told[0]?.text).toMatch(/^Farm plot #\d+: the heat has stopped the barley \(1 of 2 crops over 30°C\)\./);
+    expect(told[0]?.text).toMatch(/^Farm plot #\d+: the heat has stopped the barley \(1 of 2 crops over 30°C all day on average\)\./);
     expect(told[0]?.severity).toBe('alert');
     expect(told[0]?.focus).toBe(tiles[0]);
   });

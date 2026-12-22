@@ -411,7 +411,10 @@ export class ZoneTool {
         if (why !== null) return { id: p.id, label: p.name, detail: why, dim: true, detailBad: true };
         // Under it, dim, its days to ripen sown in this season here and what it is for: "20 days · food".
         const note = ctx.strings.get('ui.zone.farm_crop_detail', { days: cropDays(p, season, plot?.covered === true || kind !== 'surface'), use: cropUses(ctx.strings, p) });
-        return { id: p.id, label: this.seedsOf(ctx, p) === 0 ? ctx.strings.get('ui.zone.farm_no_seeds', { name: p.name }) : p.name, note, noteDim: true };
+        const label = this.seedsOf(ctx, p) === 0 ? ctx.strings.get('ui.zone.farm_no_seeds', { name: p.name }) : p.name;
+        // A crop the season's midday heat stops is chosen as any other, with the warning after its name.
+        const warm = plot === null ? null : farmWarm(ctx, plot, p, season);
+        return { id: p.id, label, note, noteDim: true, ...(warm === null ? {} : { detail: warm, detailBad: true }) };
       })];
   }
 
@@ -865,19 +868,26 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   return row;
 }
 
-/** What the crop list's reasons read of a farm plot: its kind and light, its temperature over a day of the season, whether it is all ash. */
+/**
+ * A farm plot's temperature over a clear day of one season, °C (05's `seasonTempRangeAt`, so the
+ * same at 4 am and at noon): its coldest tile at the coldest hour, its warmest tile at the warmest
+ * hour, and the day's mean on its coolest tile (the middle of that tile's range: 06's day curve
+ * averages zero).
+ */
+interface PlotSeasonTemps {
+  readonly minC: number;
+  readonly maxC: number;
+  readonly meanC: number;
+}
+
+/** What the crop list's reasons read of a farm plot: its kind and light, its temperature over a day of each season, whether it is all ash. */
 interface FarmPlotFacts {
   /** Every tile under a skylight: the plot keeps no seasons (07 § Under a skylight). */
   readonly covered: boolean;
   /** A surface plot not under glass: its crops must ripen before their seasons end. */
   readonly seasonal: boolean;
-  /**
-   * The plot's coldest tile at the season's coldest hour and its warmest tile at the warmest hour,
-   * °C (05's `seasonTempRangeAt`: a clear day of the current season, so the same at 4 am and at
-   * noon); null with no temperature reader.
-   */
-  readonly minC: number | null;
-  readonly maxC: number | null;
+  /** Spring … winter ({@link PlotSeasonTemps}); empty with no temperature reader or no tile. */
+  readonly temps: readonly PlotSeasonTemps[];
   /** Every tile is an ash tile (07 § Ash). */
   readonly allAsh: boolean;
 }
@@ -887,14 +897,20 @@ function farmPlotFacts(ctx: PanelContext, zone: ZoneView): FarmPlotFacts {
   const covered = allSkylit(map, zone.tiles);
   const plants = ctx.readers.of<PlantsReader>('07');
   const seasonal = plants.plotKind(zone.id) === 'surface' && !covered;
-  let minC: number | null = null;
-  let maxC: number | null = null;
-  if (ctx.readers.has('05')) {
+  const temps: PlotSeasonTemps[] = [];
+  if (ctx.readers.has('05') && zone.tiles.length > 0) {
     const materials = ctx.readers.of<MaterialsReader>('05');
-    for (const tile of zone.tiles) {
-      const [low, high] = materials.seasonTempRangeAt(tile);
-      minC = minC === null ? low : Math.min(minC, low);
-      maxC = maxC === null ? high : Math.max(maxC, high);
+    for (let season = 0; season < 4; season += 1) {
+      let minC = Infinity;
+      let maxC = -Infinity;
+      let meanC = Infinity;
+      for (const tile of zone.tiles) {
+        const [low, high] = materials.seasonTempRangeAt(tile, season);
+        minC = Math.min(minC, low);
+        maxC = Math.max(maxC, high);
+        meanC = Math.min(meanC, (low + high) / 2);
+      }
+      temps.push({ minC, maxC, meanC });
     }
   }
   const materials = ctx.registry.table<{ id: string }>('materials');
@@ -902,15 +918,17 @@ function farmPlotFacts(ctx: PanelContext, zone: ZoneView): FarmPlotFacts {
   // 07 § Ash: an ash tile has the `ash` flag or is a floor of ash soil, as `SetPlotCrop` reads it.
   const ashTile = (tile: TileIndex): boolean => (map.flagsAt(tile) & TileFlag.Ash) !== 0 || (ashSoil > 0 && map.kindAt(tile) === TileKind.Floor && map.materialAt(tile) === ashSoil);
   const allAsh = zone.tiles.length > 0 && zone.tiles.every(ashTile);
-  return { covered, seasonal, minC, maxC, allAsh };
+  return { covered, seasonal, temps, allAsh };
 }
 
 /**
  * Why a crop cannot grow on a farm plot in a season, short, for its crop list (`panels.md` § Zones),
  * or null when it can. The first that applies, by the rules the plants system grows by: not in the
- * season (`seasonAllows`; a cave crop or a plot all under glass keeps no seasons); too cold or too
- * hot (the current season's row only: no tile of the plot comes into the crop's range at any hour of
- * a clear day of the season, the test growth makes each hour; not the hour's reading); it needs ash
+ * season (`seasonAllows`; a cave crop or a plot all under glass keeps no seasons); too cold (the
+ * current season's row only: no tile of the plot comes up to the crop's minimum at any hour of a
+ * clear day of the season, the test growth makes each hour; not the hour's reading); too hot (on
+ * every row: the season's mean on the plot's coolest tile is over the crop's maximum, so it stands
+ * still most of each day); it needs ash
  * (a crop tagged `ash` on a plot not all ash, which `SetPlotCrop` refuses); too late (a surface crop
  * that cannot ripen before its seasons end, `ripeningOutlook`, sown today in the current season and
  * on the first day in the others).
@@ -921,11 +939,22 @@ export function farmUnfit(ctx: PanelContext, plot: FarmPlotFacts, plant: PlantRo
   if (!seasonAllows(plant, cave, season)) return strings.get('ui.zone.farm_why_season', { season: seasonName(strings, SEASON_NAMES[season] ?? '').toLowerCase() });
   const calendar = ctx.readers.calendar;
   const now = season === calendar.season;
-  if (now && plot.maxC !== null && plot.maxC < plant.minC) return strings.get('ui.zone.farm_why_cold');
-  if (now && plot.minC !== null && plot.minC > plant.maxC) return strings.get('ui.zone.farm_why_hot');
+  const temps = plot.temps[season];
+  if (now && temps !== undefined && temps.maxC < plant.minC) return strings.get('ui.zone.farm_why_cold');
+  if (temps !== undefined && temps.meanC > plant.maxC) return strings.get('ui.zone.farm_why_hot');
   if (plant.tags?.includes('ash') === true && !plot.allAsh) return strings.get('ui.zone.farm_why_ash');
   if (plot.seasonal && plant.kind === 'crop' && !ripeningOutlook(plant, season, now ? calendar.dayOfSeason : 1).ripens) return strings.get('ui.zone.farm_why_late');
   return null;
+}
+
+/**
+ * A crop that can grow on the plot in a season but not all day: the season's warmest hour on the
+ * plot's warmest tile is over its maximum, though the day's mean is not, so it stands still at
+ * midday and ripens later than its days say (`panels.md` § Zones, "hot: grows slowly"); else null.
+ */
+export function farmWarm(ctx: PanelContext, plot: FarmPlotFacts, plant: PlantRow, season: number): string | null {
+  const temps = plot.temps[season];
+  return temps !== undefined && temps.maxC > plant.maxC ? ctx.strings.get('ui.zone.farm_why_warm') : null;
 }
 
 /**

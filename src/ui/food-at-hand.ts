@@ -48,15 +48,21 @@ function fishableWater(readers: ReaderSet): 'river' | 'lake' | 'sea' | null {
   return readers.of<ForagingReader>('09').fishableWater();
 }
 
-/** Mature shrubs with an edible yield that no gather designation covers yet. 07, 09 § Gathering. */
+/**
+ * Mature shrubs with an edible yield that no gather designation covers yet and no Gather zone will
+ * (a zone marks its ripe shrubs at the turn of the day). 07, 09 § Gathering.
+ */
 function ripeShrubs(readers: ReaderSet, registry: Registry): number {
   if (!readers.has('07')) return 0;
   const plants = readers.of<PlantsReader>('07');
   const rows = registry.table<{ id: string; edible?: boolean }>('plants');
   const map = readers.map;
+  const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+  const zoned = new Set<number>();
+  for (const id of buildings?.zonesOfType('gather') ?? []) for (const tile of buildings?.zone(id)?.tiles ?? []) zoned.add(tile);
   let n = 0;
   for (let tile = 0, end = map.w * map.h * map.d; tile < end; tile += 1) {
-    if (map.kindAt(tile) !== TileKind.Shrub || map.designationAt(tile) === Designation.Gather || !plants.shrubReady(tile)) continue;
+    if (map.kindAt(tile) !== TileKind.Shrub || map.designationAt(tile) === Designation.Gather || zoned.has(tile) || !plants.shrubReady(tile)) continue;
     if (rows.byId(plants.speciesAt(tile))?.edible === true) n += 1;
   }
   return n;

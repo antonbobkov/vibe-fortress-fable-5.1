@@ -114,7 +114,7 @@ A craft job that burns a fuel tagged `smoky` (`peat_brick`, `dung_cake`: 12 § F
 ### Reader
 
 - `materials.temperatureAt(i)`
-- `materials.seasonTempRangeAt(i)` — the tile's temperature at the coldest and at the warmest hour of a clear day of the current season: `temperatureAt(i)` with 06's season day range (the least and the most of a clear day of the season, from 06's reader) in place of the hour's surface temperature (the hour's, with no 06), the same however the hour stands; a pinned tile's both ends are its pin
+- `materials.seasonTempRangeAt(i, season?)` — the tile's temperature at the coldest and at the warmest hour of a clear day of a season (the current one when none is given): `temperatureAt(i)` with 06's season day range (the least and the most of a clear day of the season, from 06's reader) in place of the hour's surface temperature (the hour's, with no 06), the same however the hour stands; a pinned tile's both ends are its pin
 - `materials.surfaceTempC()` — the surface temperature this system is using (06's, or its own fallback when 06 is absent)
 - `materials.isWarmSpring(i)` — the tile is a warm spring
 - `materials.isSmoky(i)` — the tile is within `SMOKE_RADIUS` of a smoky workshop on its level (§ Smoke); `materials.smokyTiles()` — every tile `isSmoky` holds for
