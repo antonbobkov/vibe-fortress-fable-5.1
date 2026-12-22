@@ -11,7 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1380 | [The food probe's two sheep starve in year-two spring](work/T-1380-food-probe-sheep-starve-y2-spring.md) | [src](archive/tasks/T-1371-herd-starves-in-pasture-before-hall.md) | — | open |
 | T-1389 | [The food the party brings rots within its first month, on every site](work/T-1389-embark-food-rots-in-first-month.md) | [play-test 28](../reports/audits/2026-12-22-playtest-28.md) | — | open |
 | T-1390 | [After a fight's first-death pause, a rout runs on unpaused until most of the fort is dead](work/T-1390-rout-after-first-death-pause.md) | [play-test 28](../reports/audits/2026-12-22-playtest-28.md) | — | blocked (owner's pick: asked 2026-12-22) |
 | T-1391 | [A caravan waiting at the edge for a depot leaves after three days with no warning and no deadline](work/T-1391-caravan-at-edge-leaves-unwarned.md) | [play-test 28](../reports/audits/2026-12-22-playtest-28.md) | — | open |

@@ -58,7 +58,7 @@ import {
 } from './constants';
 import { AnimalFacts } from './facts';
 import { chunkCentre, fightNoise, hearsNoise, isHeavySleeperId, packOf, strikeBack, tickAnimal, tileOf, wakeStruck, type BrainHost } from './brain';
-import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, stepOffDoor, thinkTame, type TameHost } from './tame';
+import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, pastureSide, stepOffDoor, thinkTame, type TameHost } from './tame';
 import { AnimalsProducer, productKey, slaughterKey, trainKey, type AnimalsProducerHost } from './producer';
 import { Hives } from './hives';
 import type { AnimalsReader } from './reader';
@@ -1234,7 +1234,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       tiles = new Set(this.readers.has('14') ? (this.readers.of<BuildingsReader>('14').zone(zoneId)?.tiles ?? []) : []);
       this.restMemo.tiles.set(zoneId, tiles);
     }
-    return tiles.has(tile) && !tiles.has(this.tileOf(animalId));
+    return tiles.has(tile) && !tiles.has(pastureSide(this.tameHost, animalId));
   }
 
   /**
