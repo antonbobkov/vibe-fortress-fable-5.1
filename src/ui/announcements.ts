@@ -22,14 +22,14 @@ import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS } from './constants';
+import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { noDressingToBeHad } from './hospital';
 import type { WorkshopsReader } from '@systems/workshops';
-import { capitalize, enchantedName, itemName, itemPlural, listText, matchName, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { capitalize, enchantedName, itemName, itemPlural, listText, matchName, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
@@ -145,6 +145,8 @@ interface DeathRecord {
   readonly name: string;
   readonly titles: string[];
   vacated?: LogLine;
+  /** The count of the fight's fallen its line carries ({@link AnnouncementLog.countFallen}). */
+  fallen?: { readonly key: string; readonly n: number };
 }
 
 /** A reason on the miserable line: a negative thought's text and its weight (its value, made positive). */
@@ -224,6 +226,8 @@ export class AnnouncementLog {
   private readonly monsterLines = new Map<number, { line: LogLine; counts: Map<number, number> }>();
   /** The fortress dwarves whose death lines came within the day, by id (`rememberDeath`; not saved). */
   private readonly deaths = new Map<number, DeathRecord>();
+  /** The tiles lightning struck lately and the tick of each, until their fire starts (`announceLightningFire`; not saved). */
+  private readonly strikes = new Map<TileIndex, number>();
   /** The standing alerts' templates as patterns (`templateOf`). */
   private readonly templates = new Map<string, RegExp>();
 
@@ -671,6 +675,12 @@ export class AnnouncementLog {
     if (event.type === 'AlertChanged') this.shutIn.reset();
     // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
     if (event.type === 'TileFrozen' || event.type === 'TileThawed') { this.history.waterFroze = true; return null; }
+    // 05 § Fire: a strike makes no line; the fire it starts, if it starts one, has the lightning note.
+    if (event.type === 'LightningStrike' && typeof fields['tile'] === 'number') { this.strikes.set(fields['tile'], tick); return null; }
+    if (event.type === 'FireStarted' && typeof fields['tile'] === 'number') {
+      const lightning = this.announceLightningFire(fields['tile'], readers, tick);
+      if (lightning !== null) return lightning;
+    }
     if (event.type === 'HourPassed') {
       const heat = this.announceHeat(readers, tick);
       return this.announceShutIn(readers, tick) ?? heat;
@@ -820,6 +830,41 @@ export class AnnouncementLog {
     return done;
   }
 
+  /**
+   * 05 § Fire, the lightning note: a `FireStarted` on a tile lightning struck within
+   * `LIGHTNING_FIRE_TICKS` is that strike's fire, and its line is a note that names the zone or
+   * building nearest it, its focus the burning tile: "Lightning set a fire near Pasture #1.", or with
+   * none within `LIGHTNING_PLACE_RADIUS` "Lightning set a fire out in the wilds.". A strike's fire is
+   * its one tile, so a strike has one note; the fire's spread makes none. A note merged into the
+   * day's identical line takes the newer fire's tile. Null for any other fire.
+   */
+  private announceLightningFire(tile: TileIndex, readers: ReaderSet, tick: number): Announced | null {
+    for (const [struck, at] of this.strikes) if (tick - at > LIGHTNING_FIRE_TICKS) this.strikes.delete(struck);
+    if (!this.strikes.delete(tile)) return null;
+    const place = nearestPlace({ readers, registry: this.registry, strings: this.strings }, tile, LIGHTNING_PLACE_RADIUS);
+    const said = place === null ? this.say('announce.lightning_fire_wilds') : this.say('announce.lightning_fire', { place });
+    const line = this.append('note', said.text, tick, tile, undefined, said.key);
+    // A second strike's note merged into the day's line goes to the newer fire.
+    line.focus = tile;
+    return this.done(line);
+  }
+
+  /**
+   * 24 § Announcements and the log: a later death of a fight that paused at its first says how many
+   * have fallen since (`announce.fallen_since_pause`; with the auto-pause off, how many have fallen in
+   * the fight, `announce.fallen_in_fight`): "Njal Ironvein has been killed by a goblin. Fallen since
+   * the pause: 2.". The line keeps its death's key; the titles its death vacates keep the count.
+   */
+  countFallen(line: LogLine, key: 'announce.fallen_since_pause' | 'announce.fallen_in_fight', n: number): void {
+    for (const record of this.deaths.values()) if (record.line === line) record.fallen = { key, n };
+    line.text = this.strings.get(key, { death: line.text, n });
+  }
+
+  /** The tick of the latest blow of the fortress's engagements ({@link engage}), or null before any (the fight watch reads it). */
+  get lastBlow(): number | null {
+    return this.engagement?.last ?? null;
+  }
+
   /** A fortress dwarf's death line, kept a day for the titles its death vacates (`announceTitlesVacated`). */
   private rememberDeath(id: number, line: LogLine, key: string, params: Record<string, string | number>, tick: number): void {
     for (const [dead, record] of this.deaths) if (tick - record.tick > TICKS_PER_DAY) this.deaths.delete(dead);
@@ -841,8 +886,8 @@ export class AnnouncementLog {
       : this.strings.get('announce.list_and', { list: words.slice(0, -1).join(', '), last: words[words.length - 1] as string });
     // "Thane and Broker" after the name; "the Thane and the Broker" after "was".
     const titled = this.strings.get('announce.titled_name', { name: record.name, titles: listed(record.titles) });
-    const death = this.strings.get(record.key, { ...record.params, name: titled, dwarf: titled });
-    record.line.text = capitalize(death);
+    const death = capitalize(this.strings.get(record.key, { ...record.params, name: titled, dwarf: titled }));
+    record.line.text = record.fallen === undefined ? death : this.strings.get(record.fallen.key, { death, n: record.fallen.n });
     const the = record.titles.map((t, k) => k === 0 ? t : this.strings.get('announce.the_title', { title: t }));
     const said = this.say(record.titles.length === 1 ? 'announce.title_vacated_died' : 'announce.title_vacated_died_many', { dwarf: record.name, titles: listed(the) });
     if (record.vacated !== undefined && this.lines.includes(record.vacated)) {

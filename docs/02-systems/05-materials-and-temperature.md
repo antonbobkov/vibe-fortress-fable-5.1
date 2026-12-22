@@ -136,13 +136,14 @@ None.
 
 ### Registrations
 
-Overlay `temperature` (a color ramp per tile, computed lazily for visible tiles only); inspector section `tile › temperature`; announcements for `FireStarted` (alert, "A fire has started."), `FireOut` (note) and `IceMelted` (note, `announce.ice_melted`).
+Overlay `temperature` (a color ramp per tile, computed lazily for visible tiles only); inspector section `tile › temperature`; announcements for `FireStarted` (alert, "A fire has started."; a fire a `LightningStrike` started is told by the lightning note instead, § Player-facing behavior), `FireOut` (note) and `IceMelted` (note, `announce.ice_melted`).
 
 ## Player-facing behavior
 
 - Fire renders as `^` or `‼` in yellow-red alternating each half second on burning tiles; ash as a dark gray floor.
 - The temperature overlay uses blue to red; the look cursor shows "−4 °C, freezing" in words.
 - Announcements: first fire of a burn event as an alert that centers the view; fire out as a note.
+- Lightning's fire is a note, not the alert: a `FireStarted` on a tile a `LightningStrike` named within `LIGHTNING_FIRE_TICKS` (24) before it is that strike's fire, and its line names the zone or building nearest the burning tile, its focus that tile, so the log's go-to jumps there: "Lightning set a fire near Pasture #1." (`announce.lightning_fire`). The place is the nearest tile with a zone (a stockpile by its name, "Stockpile #2 (Food)") or a building ("Carpenter's workshop #1"), searched in squares of growing size around the fire out to `LIGHTNING_PLACE_RADIUS` (24) tiles, on its level and the levels above and below; with none so near, "Lightning set a fire out in the wilds." (`announce.lightning_fire_wilds`). A strike lights its one tile, so each strike has one note, and the fire's spread adds none; identical notes on one day merge with a count as any line does, the merged line going to the newer fire. It does not flash or pause. A strike that lights nothing has no line; a fire out of sight burns as any fire does.
 
 ## Tuning constants
 
