@@ -53,9 +53,10 @@ Unit job wall times in seconds (shard 1 / 2 / 3 / 4, job start to end, `npm ci` 
 | 51061987015 (t-pt28-minor) | path hash | 622 | 457 | 831 | 429 | 831 |
 | 51063363919 (gate/91e61afe4) | path hash | 754 | 504 | 1,178 | 715 | 1,178 |
 | 51070413039 (t-1396-shards) | recorded duration | 568 | 521 | 602 | 503 | 602 |
+| 51074751564 (t-1396-shards, master 0f59f3605 merged) | recorded duration | 516 | 694 | 534 | 497 | 694 |
 
-The six runs before averaged 975 s (16 minutes) for the slowest job; the first run after, 602 s (10 minutes), with the four jobs within 100 s of each other and their test time 1,095 to 1,329 s each (2,430 s in shard 3 before). Same files and tests as master plus this task's 4: 1,283 files, 7,617 tests.
+The six runs before averaged 975 s (16 minutes) for the slowest job, never under 809 s; the two runs after, 602 and 694 s (10 and 11.5 minutes). Each shard now carries 1,095 to 1,534 s of test time (shard 3 carried 1,627 to 2,547 s before). The 694 s is runner speed, not the split: shard 2's files ran at 1.18 × their recorded median that run, the other three at 0.79 to 0.90 ×. The same files and tests run as before: 51070413039 had master 91e61afe4's 1,282 files and 7,613 tests plus this task's 1 file and 4 tests; 51074751564 adds the 3 files and 9 tests of T-1391 to T-1393 from master 0f59f3605, which the table does not hold yet and count as short.
 
 ## Progress
 
-- 2026-12-22: sequencer, table, refresh script, test (`test/unit/t1396-duration-sequencer.test.ts`), tooling.md § CI; local gates green; ci.yml 51070413039 green (e2e 64 passed). Second run on the final commit to confirm.
+- 2026-12-22: done. Sequencer, table, refresh script, test (`test/unit/t1396-duration-sequencer.test.ts`), tooling.md § CI; local gates green; ci.yml 51070413039 and 51074751564 green (e2e 64 passed each).
