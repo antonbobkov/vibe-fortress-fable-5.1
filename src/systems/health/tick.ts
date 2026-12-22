@@ -29,6 +29,7 @@ import type { TickContext } from '@core/system';
 import type { BodySlot, EntityId, TileIndex } from '@core/types';
 import { BODY_SLOTS } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
+import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items/reader';
 import type { JobsReader } from '@systems/jobs';
 import { createWound, exposed, severityFor, woundTreatmentNeeds, woundTypeFor } from './wounds';
@@ -134,6 +135,12 @@ function warnNoDressing(ctx: TickContext, id: EntityId, wounds: readonly Wound[]
   if (noDressingFor(ctx, id, wounds, patient.noDressingAlerted, 'stop_bleeding')) {
     entities.add(id, C.Patient, { ...patient, noDressingAlerted: ctx.tick });
     ctx.emit({ type: 'NoDressing', id });
+  } else {
+    const away = dressingAwayFor(ctx, id, wounds, patient.noDressingAlerted);
+    if (away !== null) {
+      entities.add(id, C.Patient, { ...patient, noDressingAlerted: ctx.tick });
+      ctx.emit({ type: 'NoDressing', id, reason: away });
+    }
   }
   const newest = newestUnclotted(wounds);
   if (newest < 0 || (patient.noMedicAlerted !== undefined && newest <= patient.noMedicAlerted) || !ctx.readers.has('11')) return;
@@ -152,12 +159,41 @@ function newestUnclotted(wounds: readonly Wound[]): number {
 }
 
 /** Why a dwarf that bled to death was not bandaged (17 § Death and corpses, T-1364). */
-export type Untreated = 'no_dressing' | 'no_medic' | 'no_way';
+export type Untreated = 'no_dressing' | 'dressing_shut_out' | 'dressing_out_of_reach' | 'no_medic' | 'no_way';
+
+/** Why a dressing the fortress has did not reach a bleeding dwarf: the locked doors, or no way at all. */
+export type DressingAway = 'dressing_shut_out' | 'dressing_out_of_reach';
+
+/**
+ * 17 § Player-facing behavior: the locks hold the fortress in now (19 § Hearth alert retreat): a
+ * `hearth` alert with some door locked, or a `watchful` one with a Lock on alert door still locked
+ * from the Hearth alert before it. Never under `calm`.
+ */
+function locksHold(ctx: TickContext): boolean {
+  if (!ctx.readers.has('14') || !ctx.readers.has('16')) return false;
+  const alert = ctx.readers.of<CombatReader>('16').alert();
+  if (alert === 'calm') return false;
+  const buildings = ctx.readers.of<BuildingsReader>('14');
+  return buildings.byTag('door').some((door) => buildings.mechanismState(door) === 'locked' &&
+    (alert === 'hearth' || buildings.get(door)?.mode === 'lock_on_alert'));
+}
+
+/**
+ * Why a bleeding dwarf's `stop_bleeding` waits for a dressing (blocked for a missing input): the
+ * fortress has none to be had (`no_dressing`), or has some but none its carer can reach, behind the
+ * locks (`dressing_shut_out`) or with no way to it at all (`dressing_out_of_reach`).
+ */
+export function dressingLack(ctx: TickContext): 'no_dressing' | DressingAway {
+  if (!ctx.readers.has('13')) return 'no_dressing';
+  const items = ctx.readers.of<ItemsReader>('13');
+  if (items.countAvailable(DRESSING_BANDAGE) + items.countAvailable(DRESSING_CLOTH) === 0) return 'no_dressing';
+  return locksHold(ctx) ? 'dressing_shut_out' : 'dressing_out_of_reach';
+}
 
 /**
  * 17 § Death and corpses: why a dwarf bleeding to death from a wound that bleeds until it is bandaged
- * was not bandaged: its `stop_bleeding` waited for a dressing (or none is to be had and no medic
- * carries one), no other dwarf has the medicine labor, or no medic could reach it. Undefined when none
+ * was not bandaged: its `stop_bleeding` waited for a dressing ({@link dressingLack}: none to be had, or
+ * none its carer could reach), or none is to be had and no medic carries one, no other dwarf has the medicine labor, or no medic could reach it. Undefined when none
  * of these holds (a medic on the way, a bleeding a medic was too slow for) and for a creature that is
  * no dwarf.
  */
@@ -166,7 +202,7 @@ export function untreatedReason(ctx: TickContext, id: EntityId, wounds: readonly
   const jobs = ctx.readers.of<JobsReader>('11');
   const job = jobs.byKey(`stop_bleeding:${id}`);
   const live = job !== undefined && job.state !== 'done' && job.state !== 'cancelled';
-  if (live && job.state === 'blocked' && job.blockedReason === 'missing_input') return 'no_dressing';
+  if (live && job.state === 'blocked' && job.blockedReason === 'missing_input') return dressingLack(ctx);
   // A job holding its dressing (reserved or brought) has one, whoever is to put it on.
   const holds = live && job.inputs.some((i) => i.reserved.length > 0 || i.delivered.length > 0);
   if ((!live || (job.workerId === 0 && !holds)) && ctx.readers.has('13')) {
@@ -205,6 +241,20 @@ function noDressingFor(ctx: TickContext, id: EntityId, wounds: readonly Wound[],
   if (ctx.readers.has('11') && (ctx.readers.of<JobsReader>('11').byKey(`${kind}:${id}`)?.workerId ?? 0) !== 0) return false;
   const items = ctx.readers.of<ItemsReader>('13');
   return items.countAvailable(DRESSING_BANDAGE) + items.countAvailable(DRESSING_CLOTH) === 0;
+}
+
+/**
+ * T-1373: the fortress has a dressing but the dwarf's `stop_bleeding` waits for one (blocked for a
+ * missing input: none its carer can reach), for a wound made after the last alert. Which it is, or null.
+ */
+function dressingAwayFor(ctx: TickContext, id: EntityId, wounds: readonly Wound[], alerted: number | undefined): DressingAway | null {
+  if (!ctx.readers.has('11') || !ctx.readers.has('13')) return null;
+  const newest = newestUnclotted(wounds);
+  if (newest < 0 || (alerted !== undefined && newest <= alerted)) return null;
+  const job = ctx.readers.of<JobsReader>('11').byKey(`stop_bleeding:${id}`);
+  if (job === undefined || job.state !== 'blocked' || job.blockedReason !== 'missing_input') return null;
+  const lack = dressingLack(ctx);
+  return lack === 'no_dressing' ? null : lack;
 }
 
 /** The dressings `stop_bleeding` takes (17 § Patients and hospitals, Bandages first). */
