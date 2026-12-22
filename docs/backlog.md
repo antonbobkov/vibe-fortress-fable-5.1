@@ -11,10 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1375 | [Heat notes are back to front: the picker is silent in a 36°C desert summer, while the alert cries at a forest's 29°C noon](work/T-1375-heat-notes-silent-in-desert-loud-in-forest.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
-| T-1376 | [Starving dwarves sit idle beside 204 ripe shrubs: the tip points to one-shot gathering, not the Gather zone](work/T-1376-starving-tip-points-to-one-shot-gather.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
-| T-1377 | ["146 goods wait: no stockpile" for a whole year, beside a stockpile that takes nothing](work/T-1377-goods-wait-line-hides-nothing-stockpile.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
-| T-1379 | ["Carries no ammunition for the hunt" while the top bar says Ammo 32: the bolts lie where they fell](work/T-1379-ammo-count-includes-lost-bolts.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1380 | [The food probe's two sheep starve in year-two spring](work/T-1380-food-probe-sheep-starve-y2-spring.md) | [src](archive/tasks/T-1371-herd-starves-in-pasture-before-hall.md) | — | open |
 | T-1389 | [The food the party brings rots within its first month, on every site](work/T-1389-embark-food-rots-in-first-month.md) | [play-test 28](../reports/audits/2026-12-22-playtest-28.md) | — | open |
 | T-1390 | [After a fight's first-death pause, a rout runs on unpaused until most of the fort is dead](work/T-1390-rout-after-first-death-pause.md) | [play-test 28](../reports/audits/2026-12-22-playtest-28.md) | — | blocked (owner's pick: asked 2026-12-22) |

@@ -481,7 +481,7 @@ export class WeatherSystem extends BaseSystem<WeatherStateV1> {
       forecast: () => Math.max(0, Math.ceil((this.stateEndsTick - (this.calendar?.tick ?? 0)) / TICKS_PER_HOUR)),
       snowCoveredChunks: () => Array.from(this.snowCovered).sort((a, b) => a - b),
       daylightHours: () => daylightWindow(this.seasonNow(), this.climate),
-      seasonDayTempsC: () => seasonDayTemps(this.seasonNow(), this.climate),
+      seasonDayTempsC: (season) => seasonDayTemps(season ?? this.seasonNow(), this.climate),
     };
   }
 

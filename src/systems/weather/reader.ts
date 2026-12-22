@@ -24,8 +24,8 @@ export interface WeatherReader {
   forecast(): number;
   /** Today's daylight window `[sunrise, sunset)` in hours (the calendar panel, `06` § Player-facing behavior). */
   daylightHours(): readonly [number, number];
-  /** The surface temperature at the coldest and the warmest hour of a clear day this season (07's crop list judges a plot by them). */
-  seasonDayTempsC(): readonly [number, number];
+  /** The surface temperature at the coldest and the warmest hour of a clear day of a season, this one when none is given (07's crop list judges a plot by them). */
+  seasonDayTempsC(season?: number): readonly [number, number];
   /** The chunks with snow cover, ascending (23 redraws them; debug). */
   snowCoveredChunks(): readonly ChunkIndex[];
 }

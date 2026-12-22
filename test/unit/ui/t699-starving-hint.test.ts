@@ -68,7 +68,7 @@ describe('T-699 hint_starving names the food at hand', () => {
     shrub(f.w, f.w.index(26, 20, z), 'wild_flax');
     f.w.map.setDesignation(f.w.index(20, 20, z), Designation.Gather, 4);
     f.hints.onEvents([starving(f.ids[0] as EntityId)], f.w.readers);
-    expect(f.hintLines()).toEqual(['☼ Dwarves are starving, and there is food at hand: 4 ripe shrubs to gather ([d] then [g]).']);
+    expect(f.hintLines()).toEqual(['☼ Dwarves are starving, and there is food at hand: 4 ripe shrubs to gather: a Gather zone ([z] then [g]) picks its shrubs each time they fruit, or [d] then [g] once.']);
   });
 
   it('says nothing to eat is at hand when there is none; a fishing zone already made is not advice', () => {
