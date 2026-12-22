@@ -3227,6 +3227,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.rot_surplus_unfarmed': '{n} food will rot within {days|day|days}. The stores hold {food} food, {eating} days\' eating: cook it, or keep it in barrels on a Food stockpile.',
   'announce.miasma_surplus': 'Rotten food spreads miasma: {what} in {place}. The hall grows more than it eats; a refuse stockpile outdoors, or a dump, takes the rot away.',
   'announce.miasma_surplus_full': 'Rotten food spreads miasma: {what} in {place}: refuse is full. The hall grows more than it eats; a larger refuse stockpile, or a dump, takes the rot away.',
+  // 13 § Rot: before the fortress's first harvest the hall has grown nothing; the note says only the cure.
+  'announce.miasma_surplus_unfarmed': 'Rotten food spreads miasma: {what} in {place}. A refuse stockpile outdoors, or a dump, takes the rot away.',
+  'announce.miasma_surplus_full_unfarmed': 'Rotten food spreads miasma: {what} in {place}: refuse is full. A larger refuse stockpile, or a dump, takes the rot away.',
   'announce.animal_spawned': '{a_species_cap} has arrived.',
   'announce.pet_adopted': '{pet} has adopted {dwarf}.',
   // 12 § Registrations: a created masterwork names its maker and item; missing magma is an alert.

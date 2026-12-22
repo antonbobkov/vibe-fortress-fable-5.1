@@ -200,10 +200,17 @@ export function zoneName(env: Omit<MessageEnv, 'registry'>, zoneId: EntityId): s
   return `${name} #${zoneNumber(b, zoneId)}`;
 }
 
-/** The category/rot preset name used by both the editor and stockpile announcements. */
+/**
+ * The presets a stockpile's Preset list offers, in its order (`panels.md` § Zones): every preset of
+ * 13 but `hospital`, the supplies filter a hospital zone is made with, which the player never picks.
+ */
+export const STOCKPILE_PRESET_ORDER: readonly string[] = Object.keys(STOCKPILE_PRESETS).filter((id) => id !== 'hospital');
+
+/** The category/rot preset name used by both the editor and stockpile announcements: one of {@link STOCKPILE_PRESET_ORDER}. */
 export function stockpilePreset(filter: StockpileFilter): string | null {
   const have = [...filter.categories].sort();
-  for (const [name, preset] of Object.entries(STOCKPILE_PRESETS)) {
+  for (const name of STOCKPILE_PRESET_ORDER) {
+    const preset = STOCKPILE_PRESETS[name as keyof typeof STOCKPILE_PRESETS];
     const cats = [...preset.categories].sort();
     if (cats.length === have.length && cats.every((c, k) => have[k] === c) && preset.allowRot === filter.allowRot) return name;
   }
@@ -220,12 +227,15 @@ export function stockpilePresetName(strings: Strings, filter: StockpileFilter): 
   return strings.get(filter.categories.length === 0 ? 'ui.stockpile.nothing' : 'ui.stockpile.custom');
 }
 
-/** U-07 §4.4: identify a full stockpile by ordinal and the player's preset name. */
+/**
+ * U-07 §4.4: identify a full stockpile by ordinal and the player's preset name. A zone that keeps
+ * goods but is not a stockpile is named by its zone name alone: a compost heap's fixed filter and a
+ * hospital's supplies name no preset the player chose; the name says what it is ("Hospital #1").
+ */
 export function stockpileName(env: Omit<MessageEnv, 'registry'>, zoneId: EntityId): string {
   const name = zoneName(env, zoneId);
   const f = env.readers.has('13') ? env.readers.of<ItemsReader>('13').stockpile(zoneId)?.filter : undefined;
-  // 13 § The compost heap: a heap's fixed filter names no preset; its name says what it is.
-  if (f === undefined || buildingsOf(env.readers)?.zone(zoneId)?.type === 'compost') return name;
+  if (f === undefined || buildingsOf(env.readers)?.zone(zoneId)?.type !== 'stockpile') return name;
   return env.strings.get('ui.stockpile.name', { name, preset: stockpilePresetName(env.strings, f) });
 }
 

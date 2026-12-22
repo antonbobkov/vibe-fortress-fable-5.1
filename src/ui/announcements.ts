@@ -236,7 +236,7 @@ export class AnnouncementLog {
     /** The game's strings, which every line is worded from. */
     readonly strings: Strings,
     private readonly registry: Registry,
-    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean; waterFroze?: boolean } = { workshopIdleNotes: [] },
+    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean } = { workshopIdleNotes: [] },
   ) {}
 
   /** Load the rows systems registered (`register.announcement`). */
@@ -1554,7 +1554,11 @@ export class AnnouncementLog {
       // Rot that no refuse stockpile has room for says so (13 § Hauling: `full`).
       const items = readers.of<ItemsReader>('13');
       const full = items.at(source.tile).some((id) => items.get(id)?.rotStage === 2 && items.haulState(id) === 'full');
-      const note = this.append('note', this.strings.get(full ? 'announce.miasma_surplus_full' : 'announce.miasma_surplus', { what: source.what, place: source.place }), tick, source.tile, spec.category, 'announce.miasma_surplus');
+      // Before a farm of the fortress has borne, the surplus is the party's provisions: the note does not say the hall grows more than it eats.
+      const unfarmed = this.history.cropHarvested === false;
+      const noteKey = full ? (unfarmed ? 'announce.miasma_surplus_full_unfarmed' : 'announce.miasma_surplus_full') : (unfarmed ? 'announce.miasma_surplus_unfarmed' : 'announce.miasma_surplus');
+      // Every wording is one note, keyed as the surplus note, so the once-a-day check holds across them.
+      const note = this.append('note', this.strings.get(noteKey, { what: source.what, place: source.place }), tick, source.tile, spec.category, 'announce.miasma_surplus');
       return { line: note, severity: 'note', focus: note.focus };
     }
     if (source !== null) {

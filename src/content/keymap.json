@@ -667,12 +667,12 @@
   {
     "context": "orders_panel",
     "key": "-",
-    "action": "the selected order's count −1 (Shift: −10)"
+    "action": "the selected order's count -1 (Shift: -10)"
   },
   {
     "context": "orders_panel",
     "key": "_",
-    "action": "the selected order's count −1 (Shift: −10)"
+    "action": "the selected order's count -1 (Shift: -10)"
   },
   {
     "context": "orders_panel",

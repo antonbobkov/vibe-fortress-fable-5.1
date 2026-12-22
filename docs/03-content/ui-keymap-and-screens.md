@@ -275,7 +275,7 @@ The Orders panel's keys, beside the accelerators it shows (`ui-screens/panels.md
 |---|---|
 | `[n]` | new order (opens "Add order") |
 | `+` `=` | the selected order's count +1 (`Shift`: +10) |
-| `-` `_` | the selected order's count −1 (`Shift`: −10) |
+| `-` `_` | the selected order's count -1 (`Shift`: -10) |
 | `[r]` | repeat the selected order, or the last finished one |
 | `[x]` `Delete` | remove the selected order (confirm) |
 | `[m]` | the order's mode |
