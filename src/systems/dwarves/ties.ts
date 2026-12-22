@@ -101,3 +101,16 @@ export function fadeTies(entities: EntityStore, dwarves: readonly EntityId[]): v
     }
   }
 }
+
+/**
+ * `10` § Relationships: a grudge fades `GRUDGE_DAYS` after the argument that made it (T-1411).
+ * At `DayPassed` every grudge whose `untilTick` has come is dropped.
+ */
+export function fadeGrudges(entities: EntityStore, dwarves: readonly EntityId[], tick: number): void {
+  for (const id of dwarves) {
+    const rel = entities.get(id, C.Relationships);
+    if (rel === undefined || rel.grudges.length === 0) continue;
+    const grudges = rel.grudges.filter((g) => g.untilTick > tick);
+    if (grudges.length !== rel.grudges.length) entities.add(id, C.Relationships, { ...rel, grudges });
+  }
+}

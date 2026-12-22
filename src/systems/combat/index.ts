@@ -54,7 +54,7 @@ import { TargetManager } from './targets';
 import { threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
-import { getBarracksForSquad, stepTraining } from './training';
+import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
 import { allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
@@ -820,7 +820,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     }
 
     if (cmd.type === 'CreateSquad') {
-      return createSquad(ctx.world.entities, cmd, this.alertState, ctx.tick);
+      return createSquad(ctx.world.entities, cmd, this.alertState, ctx.tick, wardenOf(ctx));
     }
     if (cmd.type === 'DisbandSquad') {
       return disbandSquad(ctx.world.entities, cmd);

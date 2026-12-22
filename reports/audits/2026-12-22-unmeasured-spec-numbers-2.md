@@ -64,19 +64,19 @@ Ranked by how much play they touch. Each has a work file.
 | 1 | Hostile kits | "A or B" weapons; archer's jerkin; wooden and bone arrows; tier 3 "mail 50% else jerkin" | each weapon rolled separately (25% unarmed at tiers 0–1; tiers 2–4 always the first weapon); no archer jerkin; arrows of the tier metal; no fallback | [hostile-gear-kit-export](../../docs/work/T-1399-hostile-gear-kit-export.md) |
 | 2 | A civilian at low blood | fights until a critical need or the timeout; the blood rule is for animals and hostiles | below 50% blood it drops its target every tick (`combat/index.ts`) | [civilians-drop-fight-at-half-blood](../../docs/work/T-1400-civilians-drop-fight-at-half-blood.md) |
 | 3 | Restless dead | `clamp(2, 8, 2 + renown / 12)`, in the battlefield band | `2 + renown × 6 / 100` (3 at renown 30, not 4); anywhere outdoors | [restless-dead-count-and-place](../../docs/work/T-1401-restless-dead-count-and-place.md) |
-| 4 | Talk relief | +`THANE_SOCIAL_BONUS` (20) with the Thane in the hall; more when Ecstatic; scaled by Charm; Unhappy idle at the hearth | flat 40 / 60, ×2 tipsy; none of the four | [talk-relief-modifiers](../../docs/work/T-1402-talk-relief-modifiers.md) |
-| 5 | Mist and warm springs | relieve joy (mist −30) | no handler; a test pins the joy a mist step leaves | [mist-relieves-no-joy](../../docs/work/T-1403-mist-relieves-no-joy.md) |
-| 6 | Fine meal | relieves joy −20 | only a meal of quality ≥ 4 (exceptional) | [fine-meal-joy-quality](../../docs/work/T-1404-fine-meal-joy-quality.md) |
-| 7 | Warden's bonus | +25% training; default squad leader | lost when the Warden is also the Thane (the title cache holds the first) | [warden-held-with-thane](../../docs/work/T-1405-warden-held-with-thane.md) |
+| 4 | Talk relief | +`THANE_SOCIAL_BONUS` (20) with the Thane in the hall; more when Ecstatic; scaled by Charm; Unhappy idle at the hearth | flat 40 / 60, ×2 tipsy; none of the four | [talk-relief-modifiers](../../docs/archive/tasks/T-1402-talk-relief-modifiers.md) |
+| 5 | Mist and warm springs | relieve joy (mist −30) | no handler; a test pins the joy a mist step leaves | [mist-relieves-no-joy](../../docs/archive/tasks/T-1403-mist-relieves-no-joy.md) |
+| 6 | Fine meal | relieves joy −20 | only a meal of quality ≥ 4 (exceptional) | [fine-meal-joy-quality](../../docs/archive/tasks/T-1404-fine-meal-joy-quality.md) |
+| 7 | Warden's bonus | +25% training; default squad leader | lost when the Warden is also the Thane (the title cache holds the first) | [warden-held-with-thane](../../docs/archive/tasks/T-1405-warden-held-with-thane.md) |
 | 8 | Hunt give-up | after `HUNT_GIVE_UP_TICKS` out of perception | only while the quarry has no position, a literal 300; a far deer is chased across the map | [hunt-give-up-out-of-sight](../../docs/work/T-1406-hunt-give-up-out-of-sight.md) |
 | 9 | Sleepers in a fight | head weight doubled for the unconscious; no block for those who cannot act | melee doubles the head for sleepers too; a sleeper blocks arrows | [sleeper-head-hits-and-blocks](../../docs/work/T-1407-sleeper-head-hits-and-blocks.md) |
 | 10 | Archery practice | ammunition drops and is hauled back | 20% of practice bolts destroyed | [archery-practice-breaks-ammo](../../docs/work/T-1408-archery-practice-breaks-ammo.md) |
 | 11 | Rot in bags | 0 for raw plants and seeds | 0 for all `food/plant/*`: flour never rots | [flour-in-bags-never-rots](../../docs/work/T-1409-flour-in-bags-never-rots.md) |
 | 12 | Peril-4 thieves | 1–2 | always 1 (a pair only under `twilight_pass`) | [peril4-thief-pairs](../../docs/work/T-1410-peril4-thief-pairs.md) |
-| 13 | Grudges | fade after `GRUDGE_DAYS` (28) | written for 2 days, never pruned | [grudges-never-fade](../../docs/work/T-1411-grudges-never-fade.md) |
+| 13 | Grudges | fade after `GRUDGE_DAYS` (28) | written for 2 days, never pruned | [grudges-never-fade](../../docs/archive/tasks/T-1411-grudges-never-fade.md) |
 | 14 | Embark prices | value × 1.2, rounded up | seeds below the rule (15 for 32, cheaper than their bag alone), splints half (10 for 20), four container rows rounded down | [embark-prices-off-markup-rule](../../docs/work/T-1412-embark-prices-off-markup-rule.md) |
 | 15 | Paved floor | no room value | scored by its material, over any smoothing or engraving | [paved-floor-room-value](../../docs/work/T-1413-paved-floor-room-value.md) |
-| 16 | Skill milestone | levels 5, 10, 15 and 20 (10, 15) | 5, 10, 15 (the thought table and `thoughts.ts`) | [skill-milestone-level-20](../../docs/work/T-1414-skill-milestone-level-20.md) |
+| 16 | Skill milestone | levels 5, 10, 15 and 20 (10, 15) | 5, 10, 15 (the thought table and `thoughts.ts`) | [skill-milestone-level-20](../../docs/archive/tasks/T-1414-skill-milestone-level-20.md) |
 | 17 | The wagon's take-down | default build time `BUILD_BASE_TICKS`, deconstruct half | build time 0: gone at once; the default is never read | [wagon-takedown-instant](../../docs/work/T-1415-wagon-takedown-instant.md) |
 | 18 | Constants that tune nothing | the row's constant | a dead copy, a literal or a content cell; a cavern respawn at 24, not 25 | [tuning-constants-that-tune-nothing](../../docs/work/T-1416-tuning-constants-that-tune-nothing.md) |
 | 19 | Spec text behind the code | 15 sentences in 03, 10, 14, 15, 17, 18 and the threat schedules | a misfire wounds at 35%, a raised bridge over a shaft drops, siege warriors are 70%, and others | [spec-numbers-behind-the-code](../../docs/work/T-1417-spec-numbers-behind-the-code.md) |
@@ -100,7 +100,7 @@ Besides the missing effects of the disagreements above (mist joy, the Thane, Ecs
 | Where | The rule | Work file |
 |---|---|---|
 | 10 § Movement | a heavy carried item halves speed (only corpses are weighed) | [spec-rules-with-no-code](../../docs/work/T-1418-spec-rules-with-no-code.md) |
-| 10 § Attributes | Strength scales carry speed, Willpower resists grief | [talk-relief-modifiers](../../docs/work/T-1402-talk-relief-modifiers.md) |
+| 10 § Attributes | Strength scales carry speed, Willpower resists grief | [talk-relief-modifiers](../../docs/archive/tasks/T-1402-talk-relief-modifiers.md) |
 | 10 § Children and aging | `came_of_age` for the family (+3) | [spec-rules-with-no-code](../../docs/work/T-1418-spec-rules-with-no-code.md) |
 | 17 § Permanent injuries | `badly_healed_torso` −10% max blood; `scarred_head` | as above |
 | 13 § Tuning constants | `CORPSE_ROT_DAYS` per species | as above |

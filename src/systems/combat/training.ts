@@ -6,7 +6,6 @@
 
 import { TICKS_PER_HOUR } from '@core/constants';
 import { C, type Squad } from '@core/components';
-import type { EntityStore } from '@core/entities';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import { BODY_SLOTS, type Alert, type BodySlot, type EntityId, type TileIndex } from '@core/types';
@@ -90,16 +89,25 @@ export function isOnStationShift(squad: Squad, memberId: EntityId, tick: number)
 }
 
 /**
- * Checks if a fortress has an appointed, alive Warden.
+ * The fortress's living Warden, or 0. `10` § Titles: a dwarf may hold several titles and the
+ * `Title` component caches only the first in title-table order, so a Thane who is also the Warden
+ * reads `thane` there; the holder record (10's `holder`) is asked first (T-1405).
  */
-export function hasWarden(entities: EntityStore): boolean {
-  for (const id of entities.with(C.Title)) {
-    if (entities.alive(id)) {
-      const title = entities.get(id, C.Title);
-      if (title?.title === 'warden') return true;
-    }
+export function wardenOf(ctx: TickContext): EntityId {
+  const entities = ctx.world.entities;
+  if (ctx.readers.has('10')) {
+    const id = ctx.readers.of<{ holder(title: 'warden'): EntityId }>('10').holder('warden');
+    return id !== 0 && entities.alive(id) ? id : 0;
   }
-  return false;
+  for (const id of entities.with(C.Title)) {
+    if (entities.alive(id) && entities.get(id, C.Title)?.title === 'warden') return id;
+  }
+  return 0;
+}
+
+/** Whether the fortress has an appointed, alive Warden. */
+export function hasWarden(ctx: TickContext): boolean {
+  return wardenOf(ctx) !== 0;
 }
 
 /**
@@ -128,7 +136,7 @@ export function stepTraining(
   // Training only happens in 'calm' alert (watchful and hearth force active duty)
   if (alert !== 'calm') return;
 
-  const wardenBonus = hasWarden(entities)
+  const wardenBonus = hasWarden(ctx)
     ? Math.floor((TRAIN_XP * (100 + WARDEN_TRAINING_BONUS_PERCENT)) / 100)
     : TRAIN_XP;
 
