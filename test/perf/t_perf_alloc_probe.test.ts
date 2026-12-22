@@ -197,12 +197,15 @@ describe.runIf(CASE.split(',').includes('profile'))('perf-alloc: a save profiled
     instrument(game, () => m);
     timedSteps(game, m, TICKS);
     emit(`perf_alloc: ${JSON.stringify({ kind: 'profile-timing', path, census: census(game), ...summary(m) })}`);
+    // The same ticks again on a fresh load, profiled (the timed pass's costs come in bursts on some ticks).
+    const again = (await loadGame(readFileSync(path), { now: () => performance.now() })).game;
+    again.step(200);
     const session = new Session();
     session.connect();
     await session.post('Profiler.enable');
     await session.post('Profiler.setSamplingInterval', { interval: 100 });
     await session.post('Profiler.start');
-    game.step(TICKS);
+    again.step(TICKS);
     const { profile } = (await session.post('Profiler.stop')) as { profile: Profile };
     session.disconnect();
     if (process.env['PROBE_PROFILE_OUT']) writeFileSync(process.env['PROBE_PROFILE_OUT'], JSON.stringify(profile));
