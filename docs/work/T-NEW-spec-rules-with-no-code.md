@@ -1,0 +1,29 @@
+# T-NEW — Spec rules with numbers that no code carries out
+
+**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § In the spec, not in the code · **Severity:** decide, minor · **Size:** M (each row is S) · **Status:** open
+
+## Why
+
+Each rule below is in the spec with a number or a threshold, and a grep of `src/` finds nothing that does it. The larger ones have files of their own ([mist joy](T-NEW-mist-relieves-no-joy.md), [grudges](T-NEW-grudges-never-fade.md), [talk relief](T-NEW-talk-relief-modifiers.md), [hunt give-up](T-NEW-hunt-give-up-out-of-sight.md), [the wagon's default time](T-NEW-wagon-takedown-instant.md)).
+
+| # | Where | The rule | What the code does |
+|---|---|---|---|
+| 1 | 10 § Movement | "a carried item heavier than `HEAVY_ITEM_DENSITY × size` halves speed" | only a carried corpse's weight is compared (`dwarves/index.ts`); items have no weight to compare |
+| 2 | 10 § Children and aging; `personality-and-thoughts.md` | the family gets `came_of_age` (+3, 72 h) | `thoughts.ts` returns no targets for it: there are no family links |
+| 3 | 17 § Permanent injuries and their effects | `badly_healed_torso`: −10% max blood | nothing reads it; an unsplinted torso or head fracture leaves a `badly_healed_*` mark that does nothing |
+| 4 | 17 § Permanent injuries and their effects | `scarred_head` after a serious head wound | never created |
+| 5 | 13 § Tuning constants | `CORPSE_ROT_DAYS` "Default; species may override" | `creatures.md` has no rot column; every corpse uses 14 days |
+| 6 | 13 § Events consumed | rot speed is sampled on `TemperatureTick` | items does not subscribe; a room that warms or cools mid-season keeps its rot speed until the item moves, the season turns, ice melts or its stockpile changes |
+| 7 | 03 § Blasting | "every burnable tile left in the shape and the ring of 1 around it … is lit" | a `face` misfire has no box, so only its own tile is looked at |
+
+## What to do
+
+For each, implement or drop the sentence. Suggestions: 1 drop the item clause (a dwarf carries one item, and weight classes are coarse) or give it a weight class rule; 2 drop until families exist; 3 implement (it is the one permanent torso injury) and 4 drop or make flavour; 5 drop "species may override"; 6 subscribe and resample the head bucket, as written; 7 give the face its 3×3 ring.
+
+## Spec
+
+- `docs/02-systems/03-terrain-and-mining.md`, `10-dwarves.md`, `13-items-and-storage.md`, `17-health-and-medicine.md`; `docs/03-content/personality-and-thoughts.md`.
+
+## Tests
+
+One unit test for each rule implemented (a fractured torso healed unsplinted lowers max blood by 10%; a perishable in a room heated above `ROT_HOT_C` mid-season rots at double speed from the next temperature tick; a face misfire beside a wooden door lights it).
