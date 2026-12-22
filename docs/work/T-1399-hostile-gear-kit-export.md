@@ -33,3 +33,13 @@ The only test ("equips hostile creatures" in `schedule.test.ts`) checks that a t
 
 - A content test: every word of every kit cell maps to an item, and the parsed kits match the table (choice groups, fallback, arrow material).
 - A unit test: 400 tier-1 warriors: each wields exactly one of short sword or mace, about half each; 400 tier-3 warriors: each has a mail shirt or a jerkin, never neither; a tier-2 archer's arrows are bone.
+
+## Decision
+
+- A kit cell is read as English: each comma-separated entry is one row; an entry with "or" is one row with `oneOf`, and the plain entries just before it that are not armour (no chance, no count) join the choice ("short sword, axe or mace"). The row rolls its chance as every row does (one draw), then draws its choice uniformly (`rng.int(0, n − 1)`, a second draw). A fixed kit (hexer, siege breakers) takes a row's first item with no draw; none has a choice today.
+- "X 50% else Y" is `fallback`: the roll for X fails, Y is taken (no extra draw).
+- "jerkin" is `leather_jerkin` (an alias in the exporter); "rusted" is a word of the poor quality tier 0 already has.
+- Arrows carry `material`: wooden → `oak` (the bow's wood, threat-schedules.md: "A bow, a club and a wand are of wood (oak)"), bone → `bone`, iron and steel → that metal.
+- The exporter throws on any kit word that names no item. The old fuzzy "ends with an item name" match is gone; every current word matches exactly.
+- Tier 0 ("club or rusted short sword") now always arms its bandit; before, a quarter came unarmed and a quarter carried both. The restless dead are untouched (their 30% rusted sword is their own rule).
+- Spec: threat-schedules.md § Hostile gear by tier gains a paragraph on how a kit is read (uniform draw, else, jerkin, arrow materials, the export fails on an unknown word). The table itself was right.

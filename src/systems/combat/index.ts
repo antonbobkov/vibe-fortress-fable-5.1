@@ -514,7 +514,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       if (bodyA !== undefined && bodyA.maxBlood > 0) {
         const soldier = entities.get(id, C.Soldier);
         const creature = entities.get(id, C.Creature);
-        if (creature && (!soldier || !soldier.onDuty) && creature.faction !== 'deep') {
+        // 16 § Fleeing and morale in combat: the blood rule is for animals and hostiles. A dwarf
+        // (a brain) that holds a target was cornered or caught, and fights on until 10 ends it (T-1400).
+        if (creature && (!soldier || !soldier.onDuty) && creature.faction !== 'deep' && !entities.has(id, C.Brain)) {
           const spTable = ctx.registry.table<{
             id: string;
             temper: string;

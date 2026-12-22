@@ -21,3 +21,9 @@ Skip the blood rule for dwarves (for creatures with `C.Dwarf`, or for the fortre
 ## Tests
 
 A unit test: a cornered civilian dwarf at 40% blood, a hostile adjacent: it keeps its target and strikes back; a wild animal of no flee value at 40% still flees.
+
+## Decision
+
+- The blood rule in the combat target loop now skips any creature with a `Brain` (a dwarf), as 16 already says; the same test the civilian-fight code uses at the line that keeps civilians from approaching. War animals and pets keep the rule (they are animals). A wounded civilian that can run is 10's business.
+- No spec change.
+- Test: `test/unit/combat/t1400-civilian-fights-below-half-blood.test.ts` uses 45% blood, not the work file's 40%: at 40% a dwarf is unconscious (`BLOOD_UNCONSCIOUS_PERCENT`), which would hide the bug. The second case checks a restless dead (no flee value of its own) at 45% still flees by `FLEE_BLOOD_PERCENT`.

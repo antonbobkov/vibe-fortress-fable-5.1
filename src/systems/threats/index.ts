@@ -563,7 +563,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.processArrivalsAndSpawns(ctx);
       const weather = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06') : undefined;
       const isDaylight = weather ? weather.isDaylight() : (ctx.readers.calendar.hour >= 6 && ctx.readers.calendar.hour < 18);
-      handleRestlessDeadHour(ctx, this.rng, this.renownVal, this.traits, this.wasDaylight, isDaylight);
+      handleRestlessDeadHour(ctx, this.rng, this.renownVal, this.traits, this.wasDaylight, isDaylight, this.spec?.arrivalEdge ?? 'n');
       this.wasDaylight = isDaylight;
     } else if (event.type === 'CavernBreached') {
       const tier = event['cavern'] as number;

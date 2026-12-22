@@ -6,11 +6,11 @@
       "warrior": [
         {
           "item": "club",
-          "chance": 500
-        },
-        {
-          "item": "short_sword",
-          "chance": 500
+          "chance": 1000,
+          "oneOf": [
+            "club",
+            "short_sword"
+          ]
         },
         {
           "item": "cap",
@@ -31,11 +31,11 @@
       "warrior": [
         {
           "item": "short_sword",
-          "chance": 500
-        },
-        {
-          "item": "mace",
-          "chance": 500
+          "chance": 1000,
+          "oneOf": [
+            "short_sword",
+            "mace"
+          ]
         },
         {
           "item": "cap",
@@ -58,7 +58,8 @@
         {
           "item": "arrow",
           "chance": 1000,
-          "count": 30
+          "count": 30,
+          "material": "oak"
         },
         {
           "item": "dagger",
@@ -66,6 +67,10 @@
         },
         {
           "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
           "chance": 1000
         }
       ],
@@ -140,15 +145,12 @@
       "warrior": [
         {
           "item": "short_sword",
-          "chance": 1000
-        },
-        {
-          "item": "axe",
-          "chance": 500
-        },
-        {
-          "item": "mace",
-          "chance": 500
+          "chance": 1000,
+          "oneOf": [
+            "short_sword",
+            "axe",
+            "mace"
+          ]
         },
         {
           "item": "cap",
@@ -175,7 +177,8 @@
         {
           "item": "arrow",
           "chance": 1000,
-          "count": 30
+          "count": 30,
+          "material": "bone"
         },
         {
           "item": "dagger",
@@ -183,6 +186,10 @@
         },
         {
           "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
           "chance": 1000
         }
       ],
@@ -261,15 +268,12 @@
       "warrior": [
         {
           "item": "axe",
-          "chance": 1000
-        },
-        {
-          "item": "mace",
-          "chance": 500
-        },
-        {
-          "item": "spear",
-          "chance": 500
+          "chance": 1000,
+          "oneOf": [
+            "axe",
+            "mace",
+            "spear"
+          ]
         },
         {
           "item": "helm",
@@ -277,7 +281,8 @@
         },
         {
           "item": "mail_shirt",
-          "chance": 500
+          "chance": 500,
+          "fallback": "leather_jerkin"
         },
         {
           "item": "shield",
@@ -296,7 +301,8 @@
         {
           "item": "arrow",
           "chance": 1000,
-          "count": 30
+          "count": 30,
+          "material": "iron"
         },
         {
           "item": "short_sword",
@@ -304,6 +310,10 @@
         },
         {
           "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
           "chance": 1000
         }
       ],
@@ -386,15 +396,12 @@
       "warrior": [
         {
           "item": "axe",
-          "chance": 1000
-        },
-        {
-          "item": "warhammer",
-          "chance": 500
-        },
-        {
-          "item": "spear",
-          "chance": 500
+          "chance": 1000,
+          "oneOf": [
+            "axe",
+            "warhammer",
+            "spear"
+          ]
         },
         {
           "item": "helm",
@@ -425,7 +432,8 @@
         {
           "item": "arrow",
           "chance": 1000,
-          "count": 30
+          "count": 30,
+          "material": "steel"
         },
         {
           "item": "short_sword",

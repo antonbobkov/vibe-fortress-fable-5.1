@@ -307,7 +307,7 @@ export function exportSiegeBreakers() {
 }
 
 /** Build a display-name -> item id map so the gear kits can name items in prose. */
-function itemNameMap(items) {
+export function itemNameMap(items) {
   const map = new Map();
   for (const item of items) {
     map.set(item.name.toLowerCase(), item.id);
@@ -316,52 +316,77 @@ function itemNameMap(items) {
   return map;
 }
 
-/** "short sword or mace (50/50), cap, leather jerkin, buckler 50%" -> kit entries. */
-function parseKit(cell, names) {
+/** Kit words that name an item by a shorter word than its name. */
+const KIT_ALIASES = new Map([['jerkin', 'leather_jerkin']]);
+/** Kit adjectives that name the material a row is made of (threat-schedules.md § Hostile gear by tier). */
+const KIT_MATERIALS = new Map([['wooden', 'oak'], ['bone', 'bone'], ['copper', 'copper'], ['bronze', 'bronze'], ['iron', 'iron'], ['steel', 'steel']]);
+
+function kitItem(phrase, names, cell) {
+  const words = phrase.toLowerCase().replace(/\brusted\b/g, ' ').trim();
+  const alias = KIT_ALIASES.get(words);
+  const item = alias ?? matchItem(words, names);
+  if (item === undefined) throw new Error(`threat-schedules.md § Hostile gear by tier: no item for "${phrase}" in "${cell}"`);
+  return item;
+}
+
+/**
+ * One kit cell -> kit rows (T-1399). Rows are comma separated. "A, B or C" (and "A or B (50/50)") is
+ * one row that draws one of them uniformly (`oneOf`); the bare rows before an "or" row that name no
+ * armour join its choice. "X 50% else Y" takes Y when the X roll fails (`fallback`). "30 bone arrows"
+ * gives the count and the material. Every word must name an item: an unknown one fails the export.
+ */
+export function parseKit(cell, names, items) {
   if (isBlank(cell)) return [];
+  const text = plain(cell);
+  const category = new Map(items.map((it) => [it.id, String(it.category ?? '')]));
   const out = [];
-  for (const chunk of plain(cell).split(',')) {
+  for (const chunk of text.split(',')) {
     const part = chunk.trim();
     if (part.length === 0) continue;
-    const split = /\((\d+)\/(\d+)\)/.exec(part);
     const pct = /(\d+)\s*%/.exec(part);
     const count = /^(\d+)\s+/.exec(part);
     const stone = /\(stone ([a-z_]+)\)/.exec(part);
-    const words = part
-      .replace(/\([^)]*\)/g, ' ')
-      .replace(/\d+\s*%/g, ' ')
-      .replace(/^\d+\s+/, '')
-      .split(/\s+or\s+|\s+else\s+/);
-    const alternatives = words
-      .map((w) => matchItem(w.trim(), names))
-      .filter((x) => x !== undefined);
-    const chance =
-      split !== null ? 500 : pct !== null ? Number(pct[1]) * 10 : 1000;
-    for (const item of alternatives) {
-      out.push(
-        compact({
-          item,
-          chance: alternatives.length > 1 && split === null && pct === null
-            ? Math.round(1000 / alternatives.length)
-            : chance,
-          count: count === null ? undefined : Number(count[1]),
-          stone: stone === null ? undefined : stone[1],
-        }),
-      );
+    const bare = part.replace(/\([^)]*\)/g, ' ').replace(/\d+\s*%/g, ' ').replace(/^\d+\s+/, '').trim();
+    const [main, fallback] = bare.split(/\s+else\s+/);
+    let phrase = main.trim();
+    let material;
+    const adjective = /^([a-z]+)\s+(.+)$/.exec(phrase);
+    if (adjective !== null && count !== null && KIT_MATERIALS.has(adjective[1])) {
+      material = KIT_MATERIALS.get(adjective[1]);
+      phrase = adjective[2];
     }
+    const alternatives = phrase.split(/\s+or\s+/).map((w) => kitItem(w.trim(), names, text));
+    const row = compact({
+      item: alternatives[0],
+      chance: pct !== null ? Number(pct[1]) * 10 : 1000,
+      count: count === null ? undefined : Number(count[1]),
+      stone: stone === null ? undefined : stone[1],
+      material,
+      fallback: fallback === undefined ? undefined : kitItem(fallback.trim(), names, text),
+    });
+    if (alternatives.length > 1) {
+      // "A, B or C": the plain rows just before, that are no armour, are the first choices.
+      const before = [];
+      while (out.length > 0) {
+        const prev = out[out.length - 1];
+        const keys = Object.keys(prev).sort().join(',');
+        if (keys !== 'chance,item' || prev.chance !== 1000 || category.get(prev.item).startsWith('armor')) break;
+        before.unshift(out.pop().item);
+      }
+      row.oneOf = [...before, ...alternatives];
+      row.item = row.oneOf[0];
+    }
+    out.push(row);
   }
   return out;
 }
 
 function matchItem(phrase, names) {
-  const cleaned = phrase.toLowerCase().replace(/\b(wooden|bone|iron|steel|rusted|30)\b/g, '').trim();
+  const cleaned = phrase.toLowerCase().trim();
   if (cleaned.length === 0) return undefined;
   if (names.has(cleaned)) return names.get(cleaned);
   const singular = cleaned.replace(/s$/, '');
   if (names.has(singular)) return names.get(singular);
-  for (const [name, iid] of names) {
-    if (cleaned.endsWith(name) || singular.endsWith(name)) return iid;
-  }
   return undefined;
 }
 
@@ -375,12 +400,12 @@ export function exportGearTiers(items) {
     // Tier 0 is "wood/rusted iron (poor)": no metal tier of its own.
     metal: METALS.includes(id(row.Metal) ?? '') ? id(row.Metal) : null,
     kits: {
-      warrior: parseKit(row['Warrior kit'], names),
-      archer: parseKit(row['Archer kit'], names),
-      captain: parseKit(row['Captain extra'], names),
-      hexer: parseKit(row['Hexer kit'], names),
-      hexerDread: parseKit(row['Dread hexer kit'], names),
-      picklock: parseKit(row['Picklock kit'], names),
+      warrior: parseKit(row['Warrior kit'], names, items),
+      archer: parseKit(row['Archer kit'], names, items),
+      captain: parseKit(row['Captain extra'], names, items),
+      hexer: parseKit(row['Hexer kit'], names, items),
+      hexerDread: parseKit(row['Dread hexer kit'], names, items),
+      picklock: parseKit(row['Picklock kit'], names, items),
     },
   }));
 }
