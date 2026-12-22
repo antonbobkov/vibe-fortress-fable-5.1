@@ -1,6 +1,6 @@
 # T-1456 — Cavern lakes are made as standing columns of water: once woken they spread over the whole cavern floor, too deep to walk
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 2) · **Severity:** major (the cavern a cavern-rich site is built around becomes a shallow sea; its farm, its gathering and the stair's foot drown) · **Size:** M · **Needs:** a decision · **Status:** open
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 2) · **Severity:** major (the cavern a cavern-rich site is built around becomes a shallow sea; its farm, its gathering and the stair's foot drown) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -39,6 +39,10 @@ Decide:
 My pick: **A**, with a generation test.
 
 While there: Amberreach's lines about the drowned crawlers and their miasma came from a cavern nobody had found (at z17 the map was all "Undiscovered", picture `savanna-cavern-undiscovered`), and "in the halls" placed them in the fort. A death or a miasma on an undiscovered tile should not be announced, or not as "in the halls".
+
+## Decision
+
+2026-12-22, orchestrator (the owner is away and asked for my judgment): **A**, the file's pick: lakes are made already at rest, water only on a basin's lowest floor tiles, at 7/7, one level deep, with a generation test; the lake percentage is given its new meaning in 03. And the "while there": a death or a miasma on an undiscovered tile is not announced. A paired sweep.
 
 ## Spec
 
