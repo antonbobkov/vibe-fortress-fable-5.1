@@ -1,6 +1,6 @@
 # T-NEW — In glyph mode a tomb is a flat grey block: its coffins and stones are drawn grey on grey
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 2) · **Severity:** minor (a whole zone's contents can't be seen; the player can't tell which coffins are built or full) · **Size:** S · **Status:** open
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 5) · **Severity:** minor (a whole zone's contents can't be seen; the player can't tell which coffins are built or full) · **Size:** S · **Status:** open
 
 ## Why
 

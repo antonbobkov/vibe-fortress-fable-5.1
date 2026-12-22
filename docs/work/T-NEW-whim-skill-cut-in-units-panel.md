@@ -23,6 +23,8 @@ Fine work comes half the time at»
 
 The two numbers (the skill level fine work needs, and the best carpenter's) are lost. On Autumn 1 the log said "The Thane wished for a fine table and chair in the dining hall, and did not get it." Play-test 28 saw the same cut in graphics mode ("Made at a carpenter's workshop, a forge (worked out at the mason's works»").
 
+T-1427 (UI sweep 2) lists other facts cut at the sidebar's width; this line is not among them, and the cut here is the row limit, not the width. On Stonetor the Thane's whim was the same fine table and chair (Winter, Year 1, and again Summer, Year 2, after a season with none, as T-1394 decided), cut at the same word (picture `units-whim-cut`).
+
 ## What to do
 
 Options:

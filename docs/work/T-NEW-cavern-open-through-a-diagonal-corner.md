@@ -1,6 +1,6 @@
 # T-NEW — A stair that touches a cavern only at a corner announces "What lives there can walk in", but nothing can
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 8) · **Severity:** minor (a false alarm with advice that cannot be followed, and a gather hint for plants out of reach) · **Size:** S · **Needs:** a decision · **Status:** open
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 6) · **Severity:** minor (a false alarm with advice that cannot be followed, and a gather hint for plants out of reach) · **Size:** S · **Needs:** a decision · **Status:** open
 
 ## Why
 

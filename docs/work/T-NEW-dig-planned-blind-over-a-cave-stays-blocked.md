@@ -1,6 +1,6 @@
 # T-NEW — Dig designations planned blind over what turns out to be a cave stay as "Dig x17: no path" for good
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 5) · **Severity:** minor (a standing blocked line in Jobs, with help that points the wrong way) · **Size:** S · **Status:** open
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 8) · **Severity:** minor (a standing blocked line in Jobs, with help that points the wrong way) · **Size:** S · **Status:** open
 
 ## Why
 

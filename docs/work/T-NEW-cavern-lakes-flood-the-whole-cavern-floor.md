@@ -18,6 +18,14 @@ Cavern 2 (z10, not yet breached) shows the cause, as generated:
 | z11 | 1,065 | 7,455 | 271 |
 | z10 (floor) | 1,307 | 9,149 | — |
 
+The third site showed it again without any breach. Amberreach (`deep-102-1` (36,6), savanna, Deep Well: "The first cavern is mostly a lake"): my stair stopped at z24, and the cavern's ceiling is z23. By Winter 8 its lake had come down anyway (I could not tell what woke it), and "A cave crawler has drowned. x4", "A giant cave spider has drowned." Then "Miasma spreads from 2 rotting cave crawler corpses in the halls." Water tiles, read on Spring 1 and on Winter 25:
+
+| Level | Spring 1 | Winter 25 |
+|---|---|---|
+| z19 | 3,652 | 1,343 (2,509 units) |
+| z18 | 3,603 | 6,100 |
+| z17 (floor) | 3,517 | 5,794 (40,522 units, all but full) |
+
 `carveTier` (`src/systems/terrain/generate/caverns.ts`) fills each lake floor tile with full water "up to one above the band's lowest open level", as 03 § Local map generation, stage 6, says. On the lowest floors that is a column three levels tall standing in open air, its sides held by nothing. The fluid sim leaves it until a dig wakes the body (04 § Waking a body); then the columns fall and spread. 18 % of the floors × 3 levels × 7 units comes to about 3.8 units over every floor tile: just under, and in the low parts over, the depth that blocks a dwarf. A cavern with `deep_well` (60 % lakes) would be worse.
 
 ## What to do
@@ -29,6 +37,8 @@ Decide:
 - **C. Cap the volume.** Keep the columns but fill only the floor level (no `lowestOpen + 1`), so the spread is at most 18 % × 7 ≈ 1.3 units a floor tile: wading water, not deep. Pro: one line. Con: lakes still spread into a film over the cavern; mist and mud everywhere.
 
 My pick: **A**, with a generation test.
+
+While there: Amberreach's lines about the drowned crawlers and their miasma came from a cavern nobody had found (at z17 the map was all "Undiscovered", picture `savanna-cavern-undiscovered`), and "in the halls" placed them in the fort. A death or a miasma on an undiscovered tile should not be announced, or not as "in the halls".
 
 ## Spec
 

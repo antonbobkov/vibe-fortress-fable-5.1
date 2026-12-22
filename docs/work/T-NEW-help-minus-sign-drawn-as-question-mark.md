@@ -1,6 +1,6 @@
 # T-NEW — Help draws the minus sign "−" as "?": "the selected order's count ?1 (Shift: ?10)"
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 6) · **Severity:** trivial (one help row reads wrong) · **Size:** S · **Status:** open
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 9) · **Severity:** trivial (one help row reads wrong) · **Size:** S · **Status:** open
 
 ## Why
 
