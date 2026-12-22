@@ -22,6 +22,7 @@ import { EmbarkScreen } from '@ui/screens/embark';
 import { linePicture } from '@ui/screens/embark_lists';
 import { WorldGenScreen } from '@ui/screens/world_gen';
 import { WorldMapScreen } from '@ui/screens/world_map';
+import { sortByWords } from '@ui/words-order';
 import { keymap, palette, registry, strings, surface } from '../ui/ui-fixture';
 import { fontMasks, RasterCanvas, rasterCanvasFactory } from '../ui/graphical/raster-canvas';
 import { glyphChars } from '@render/atlas';
@@ -160,8 +161,10 @@ describe('T-965 the screens in graphics mode', () => {
     const toggles = gfx.marks.filter((m) => m.kind === 'toggle');
     expect(toggles.length).toBeGreaterThanOrEqual(ids('biomes').length);
     const icons = gfx.marks.filter((m) => m.kind === 'icon').map((m) => (m.kind === 'icon' ? m.sprite : ''));
-    expect(icons.slice(0, ids('biomes').length)).toEqual(ids('biomes').map((b) => `world:${b}`));
-    const tundra = ids('biomes').indexOf('tundra');
+    // The biomes are listed A to Z by name (T-1429).
+    const biomes = sortByWords(ids('biomes').map((id) => registry.table<{ id: string; name: string }>('biomes').byId(id)!), (b) => b.name).map((b) => b.id);
+    expect(icons.slice(0, biomes.length)).toEqual(biomes.map((b) => `world:${b}`));
+    const tundra = biomes.indexOf('tundra');
     expect(toggles[tundra]).toMatchObject({ on: false });
     expect(toggles[0]).toMatchObject({ on: true });
 
@@ -170,7 +173,7 @@ describe('T-965 the screens in graphics mode', () => {
     legend.mode = 'graphics';
     screen.draw(legend);
     const pictures = legend.marks.filter((m) => m.kind === 'icon').map((m) => (m.kind === 'icon' ? m.sprite : ''));
-    expect(pictures).toEqual([...ids('biomes').map((b) => `world:${b}`), ...ids('civilizations').map((c) => `world:home/${c}`), 'world:river', 'world:ruin']);
+    expect(pictures).toEqual([...biomes.map((b) => `world:${b}`), ...ids('civilizations').map((c) => `world:home/${c}`), 'world:river', 'world:ruin']);
   });
 
   it("the world generation preview's regions are holes in graphics mode", () => {
