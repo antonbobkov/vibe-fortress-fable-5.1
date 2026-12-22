@@ -27,8 +27,13 @@ export default defineConfig({
       },
       { extends: true, test: { name: 'jsdom', include: JSDOM_TESTS, environment: 'jsdom' } },
     ],
-    testTimeout: 60_000,
-    hookTimeout: 60_000,
+    // T-1388: Vitest 2 checked a test's timeout only while the test awaited, so a synchronous test
+    // (most scenarios) never failed on time, however long it ran; Vitest 5 fails one that has overrun
+    // when it ends. Five minutes, the bound the long scenarios set for themselves, is far above every
+    // test that has no timeout of its own (at most 70.6 s on Actions, 2026-12-22) and leaves room for
+    // a slower machine; a test that can run longer sets its own.
+    testTimeout: 300_000,
+    hookTimeout: 300_000,
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'json-summary'],

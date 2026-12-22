@@ -34,7 +34,7 @@ interface Scenario {
   commands?: { tick: number; command: Command }[];
   run: number | ((w: TestWorld) => void);    // ticks, or a driver that steps and asserts
   expect?: (w: TestWorld) => void;           // assertions after run
-  timeoutMs?: number;                        // passed to vitest by the suite that runs the scenario; the default is the 60 s of vitest.config.ts
+  timeoutMs?: number;                        // passed to vitest by the suite that runs the scenario; the default is the 300 s of vitest.config.ts, which Vitest 5 also holds a synchronous test to
 }
 ```
 
