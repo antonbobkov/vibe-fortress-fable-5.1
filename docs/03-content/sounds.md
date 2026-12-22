@@ -68,6 +68,6 @@ A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a
 | `click` | a click | `ui:click` | 0 | 40 | 22 | 1800 | 1 | 60 | 12 | 0 | 0 | 0 | 0 | 4000 | 1 | 40 | 6 | 1 | 0 | 4 |
 | `toggle` | a switch | `ui:toggle` | 0 | 60 | 22 | 1200 | 1 2 | 100 | 25 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 | 50 | 3 |
 | `bird` | a bird | `ambient:birds` | 2500 | 400 | 25 | 3400 | 1 | 100 | 70 | -25 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 85 | 15 |
-| `cricket` | insects at night | `ambient:night` | 1500 | 300 | 12 | 4600 | 1 | 100 | 8 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 5 | 35 | 6 |
+| `cricket` | insects at night | `ambient:night` | 1500 | 300 | 12 | 3700 | 1 | 100 | 8 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 5 | 35 | 6 |
 | `drip` | a drip | `ambient:cave` | 3000 | 300 | 30 | 1400 | 1 | 100 | 35 | -70 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 20 |
 | `blurp` | magma blurps | `ambient:magma` | 4000 | 600 | 40 | 90 | 1 | 40 | 150 | -40 | 60 | 60 | 220 | 220 | 0.8 | 40 | 200 | 1 | 0 | 15 |

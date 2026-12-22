@@ -5,7 +5,8 @@
  * {@link SoundBoard} turns what the world does into sounds to play: the events of
  * `03-content/sounds.md` (a tree felled, a blow, a meal, a hauled load set down, a door, moving
  * water) and the dwarves working in view (a pick, an axe, a hammer, a workshop's tools), each placed
- * by where it happens against the view, and kept to a rate a busy fortress cannot drown.
+ * by where it happens against the view, and kept to a rate a busy fortress cannot drown; the
+ * moments heard anywhere, the workshops' own sounds and the interface's (`26-audio.md`).
  * {@link Sounds} puts it together with the synthesizer for the app. None of it reads or writes the
  * simulation beyond its events and readers, and none of it uses the simulation's random streams.
  */

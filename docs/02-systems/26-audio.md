@@ -47,17 +47,17 @@ A `work:craft@<building type>` row is the sound of a crafting job worked at a wo
 
 The ambience is a bed of layers that follows the place the fortress view shows, while a fortress runs, on its screen and on every screen over it. It plays nothing before a fortress, nor while the tab is hidden, Ambience is off, Mute all is on or a volume it needs is 0. It reads only the view and readers: the map, the calendar and 06's weather.
 
-- **The place.** The place is read every `AMBIENCE_PLACE_S`. The view is **outdoors** when its level is at or above the ground of the column at its centre (its highest tile that is not open, as § Music's deep rule reads it), and **under the mountain** otherwise. Under the mountain, the view is in a **cavern** when its level lies in a cavern band (`CAVERN_1_Z_MIN`–`CAVERN_1_Z_MAX`, and the second and third), and in the **halls** otherwise. **Magma** is the share of the tiles of the view's level and the level below, looked at every `AMBIENCE_SAMPLE_TILES` tiles across the columns in view, that hold magma, over `AMBIENCE_MAGMA_SHARE` (at most 1); a view at the Sea of Fire's top or below (`MAGMA_SEA_TOP_Z` + 1) hears at least `AMBIENCE_SEA_LEVEL` of it.
+- **The place.** The place is read every `AMBIENCE_PLACE_S`, from the tiles of the view's level looked at every `AMBIENCE_SAMPLE_TILES` tiles across the columns in view. **Outdoors** is the share of them that are open to the sky (03 `outdoor`), from 0 to 1, so a view of the surface's edge mixes the sky's layers with the mountain's; the rest is **under the mountain**, in a **cavern** when the view's level lies in a cavern band (`CAVERN_1_Z_MIN`–`CAVERN_1_Z_MAX`, and the second and third), and in the **halls** otherwise. **Magma** is the share of the tiles looked at that hold magma on the view's level or the level below, over `AMBIENCE_MAGMA_SHARE` (at most 1); a view at the Sea of Fire's top or below (`MAGMA_SEA_TOP_Z` + 1) hears at least `AMBIENCE_SEA_LEVEL` of it.
 - **The layers.** Each layer's level, from 0 to 1:
 
 | Layer | Kind | Level |
 |---|---|---|
-| `wind` | loop | Outdoors: by the weather (clear, overcast, heatwave 0.45; fog 0.25; rain 0.6; cold snap 0.6; snow 0.8; storm 1), and 0.15 more in winter, at most 1. Under the mountain: 0 |
-| `rain` | loop | Outdoors: rain 0.6, storm 1; otherwise 0 |
-| `birds` | cues | Outdoors by day: spring and summer 1, autumn 0.5, winter 0; times clear, overcast and heatwave 1, fog 0.5, cold snap 0.3, rain, storm and snow 0 |
-| `night` | cues | Outdoors by night: spring 0.6, summer 1, autumn 0.3, winter 0; rain, storm and snow 0 |
-| `cave` | loop and cues | Under the mountain: a cavern 1, the halls `AMBIENCE_HALLS_LEVEL`; outdoors 0 |
-| `magma` | loop and cues | The place's magma, anywhere |
+| `wind` | loop | Outdoors times the weather's (clear, overcast, heatwave 0.45; fog 0.25; rain 0.6; cold snap 0.6; snow 0.8; storm 1), 0.15 more in winter, at most 1 |
+| `rain` | loop | Outdoors times rain 0.6, storm 1, other weather 0 |
+| `birds` | cues | By day, outdoors times spring and summer 1, autumn 0.5, winter 0, times clear, overcast and heatwave 1, fog 0.5, cold snap 0.3, rain, storm and snow 0; by night 0 |
+| `night` | cues | By night, outdoors times spring 0.6, summer 1, autumn 0.3, winter 0; rain, storm and snow 0; by day 0 |
+| `cave` | loop and cues | Under the mountain's share times a cavern's 1 or the halls' `AMBIENCE_HALLS_LEVEL` |
+| `magma` | loop and cues | The place's magma |
 
 - **Loops.** Each loop is a few seconds of sound made in code once, when first wanted, from a fixed seed (`platform/ambience-synth.ts`): `wind`, noise through a slowly swept band with a slow swell; `rain`, a hiss of high noise with fine drops in it; `cave`, a low, hollow room tone; `magma`, a deep rumble that throbs slowly. Its end runs into its start, so it loops without a seam. A loop plays at its layer's level times `AMBIENCE_LOOP_GAIN`; when a level changes the loop moves to the new one over `AMBIENCE_FADE_S`, so a change of level, season, weather or place crossfades the bed; a loop at 0 stops once faded.
 - **Cues.** A row whose `Plays on` is `ambient:<layer>` is a cue of that layer: while the layer's level is above 0, it plays at a random time, the wait drawn from half to one and a half of its `Cadence` divided by the level, at its row's level times the layer's times a random share from `AMBIENCE_CUE_MIN` to 1, placed at random up to `AMBIENCE_CUE_PAN` to either side. The random draws are the presentation's own, not the simulation's. Cues come on the clock, not the game's ticks, so the bed is the same at any speed and while paused.
@@ -75,7 +75,7 @@ The sound rows' `event:`, `moment:` and `done:` triggers (`03-content/sounds.md`
 
 ### Readers
 
-`map` (the ground of a column, fluids), `calendar` (season, daylight), `06` (the weather), `10`, `11` and `14` for the work in view and the workshops.
+`map` (the `outdoor` flag, fluids), `calendar` (season, daylight), `06` (the weather), `10`, `11` and `14` for the work in view and the workshops.
 
 ### Commands emitted
 

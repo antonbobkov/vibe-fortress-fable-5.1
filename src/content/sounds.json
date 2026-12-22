@@ -1080,7 +1080,7 @@
     "cadenceMs": 1500,
     "gapMs": 300,
     "levelPercent": 12,
-    "toneHz": 4600,
+    "toneHz": 3700,
     "partials": [
       1
     ],
