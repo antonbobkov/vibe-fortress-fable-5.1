@@ -48,3 +48,7 @@ Builder's calls (t-food-whim, 2026-12-22, owner away):
 - A system test: an embark's food, left in the wagon for 28 days, keeps (A) or rots (C), as decided.
 - A UI test: in a fortress whose farms have never harvested, the surplus rot note does not say "farm less".
 - Paired sweep (A or B change the simulation): no timeline worse; first-year food deaths fall.
+
+## Progress
+
+- t-food-whim (2026-12-22): code, tests and spec edits done (commit 0d5980b2e and before). Paired sweep 51053258123 against 50994704603 running. Left: merge origin/master (Vitest 5, T-1388), local gates (render, ui, golden), one ci.yml run, the final commit with the sweep verdict.

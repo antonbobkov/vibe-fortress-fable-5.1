@@ -38,3 +38,7 @@ Builder's calls (t-food-whim, 2026-12-22, owner away):
 
 - A unit test: a whim not met last season is not drawn again when another row is possible; with only that row, none is drawn (A).
 - A UI test: the fine-furniture whim's unit line names the skill needed and the best the fort has (B).
+
+## Progress
+
+- t-food-whim (2026-12-22): code, tests and spec edits done (commit 0d5980b2e and before). Paired sweep 51053258123 against 50994704603 running. Left: merge origin/master (Vitest 5, T-1388), local gates (render, ui, golden), one ci.yml run, the final commit with the sweep verdict.
