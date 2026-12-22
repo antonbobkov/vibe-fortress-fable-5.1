@@ -13,7 +13,7 @@
  *
  * Run on GitHub: `gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1336_food_probe.test.ts
  * -f perf_env="PROBE_SEED=three-years-p0-3 PROBE_OUT=out/food.json"`. `PROBE_DAYS` shortens it for a local
- * look. Not part of `npm test`.
+ * look; `PROBE_TRACE=84-140` adds a line a day over those days (T-1380). Not part of `npm test`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -48,6 +48,8 @@ const YEARS = Number(process.env['PROBE_YEARS'] ?? '3');
 const DAYS = Number(process.env['PROBE_DAYS'] ?? String(YEARS * DAYS_PER_YEAR));
 const PASTURE = Number(process.env['PROBE_PASTURE'] ?? '300');
 const OUT = process.env['PROBE_OUT'];
+/** T-1380: `PROBE_TRACE=<from>-<to>` logs each day in that range (days from 0): the weather, the pasture's and the wagon's grass, and each grazer. */
+const TRACE = /^(\d+)-(\d+)$/.exec(process.env['PROBE_TRACE'] ?? '');
 
 /** The lines counted by key: the food and the herd's. */
 const KEYS = ['announce.rot_soon', 'announce.rot_surplus', 'announce.miasma', 'announce.miasma_from', 'announce.miasma_surplus',
@@ -141,11 +143,44 @@ describe('T-1336 probe: food and the herd by season', () => {
       const key = done.line.key ?? '';
       if (KEYS.includes(key)) row.byKey[key] = (row.byKey[key] ?? 0) + 1;
     };
+    // T-1380: the day's line.
+    const weather = w.readers.of<{ state(): string; surfaceTempC(): number }>('06');
+    const hall = (): boolean => buildings.hearthHallTiles().length > 0;
+    const traceDay = (day: number): void => {
+      const map = w.map;
+      let grass = 0; let snowed = 0;
+      for (const t of tiles) if (plantsR.hasGrass(t)) { grass += 1; if (map.hasFlag(t, TileFlag.Snow)) snowed += 1; }
+      // The grass about the wagon (radius 6 and 12), and how much of it lies under snow.
+      const about = (radius: number): string => {
+        let g = 0; let s = 0;
+        for (let y = wagon.y - radius; y <= wagon.y + radius; y += 1) {
+          for (let x = wagon.x - radius; x <= wagon.x + radius; x += 1) {
+            if (!map.inBounds(x, y, wagon.z)) continue;
+            const t = w.index(x, y, wagon.z);
+            if (!plantsR.hasGrass(t)) continue;
+            g += 1;
+            if (map.hasFlag(t, TileFlag.Snow)) s += 1;
+          }
+        }
+        return `${g}/${s}s`;
+      };
+      const herd = animals.tameList().filter(grazer).map((id) => {
+        const c = ent.get(id, C.Creature)!;
+        const tame = ent.get(id, C.Tame);
+        const p = ent.get(id, C.Position);
+        const d = p === undefined ? -1 : Math.max(Math.abs(p.x - wagon.x), Math.abs(p.y - wagon.y));
+        const where = p === undefined ? '?' : inPasture(id) ? 'P' : p.z !== wagon.z ? `z${p.z - wagon.z}` : 'out';
+        return `${creatures.byIndex(c.species)?.id ?? '?'}#${id}${c.sex === 0 ? 'f' : 'm'} c${tame?.condition ?? '?'} ${where} d${d}${(tame?.pastureId ?? 0) === pasture ? '' : ` pid${tame?.pastureId ?? 0}`}`;
+      });
+      console.log(`[t1380] day ${day} ${weather.state()} ${weather.surfaceTempC().toFixed(1)}C hall ${hall() ? 1 : 0}; pasture grass ${grass} snowed ${snowed}; wagon r6 ${about(6)} r12 ${about(12)}; ${herd.join(' | ')}`);
+    };
     w.game.world.onEvents((batch: readonly GameEvent[]) => {
       for (const e of batch) {
         const r = w.readers;
         if (e.type === 'DayPassed') {
           const t = r.calendar.tick;
+          const day = Math.floor(t / TICKS_PER_DAY);
+          if (TRACE !== null && day >= Number(TRACE[1]) && day <= Number(TRACE[2])) traceDay(day);
           minGrass = Math.min(minGrass, grassNow());
           wildDays += animals.wildList().filter(inPasture).length;
           for (const done of [log.rotAlert(r, t), log.foodOrderAlert(r, t), log.unburiedAlert(r, t), log.hospitalAlert(r, t, true),
@@ -159,6 +194,7 @@ describe('T-1336 probe: food and the herd by season', () => {
           if (['goat', 'sheep'].includes(creatures.byIndex(species)?.id ?? '')) {
             open().died += 1;
             if (e['cause'] === 'starvation') open().starvedDeaths += 1;
+            if (TRACE !== null) console.log(`[t1380] tick ${w.tick} day ${Math.floor(w.tick / TICKS_PER_DAY)}: ${creatures.byIndex(species)?.id ?? '?'}#${id} died (${String(e['cause'])})`);
           }
         }
         count(log.announce(e, r, r.calendar.tick));
