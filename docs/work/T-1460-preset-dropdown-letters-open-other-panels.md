@@ -43,3 +43,7 @@ The cause: `StockpileEditor.key` handles letters while the dropdown is open, but
 The other lists the file names: the crop picker and the order's material list do not jump by letter and do not say they do (their letters keep their panel meanings, as their help says); the labor manager is a screen of its own whose letters already jump. None changed.
 
 Spec: 24 § Input model (focused text fields and an open list that jumps), `ui-keymap-and-screens.md` (the zone inspector's preset dropdown keys), `panels.md` § Zones (the Preset dropdown). Test: `test/unit/ui/t1460-preset-list-takes-letters.test.ts`; `u03-hotkeys.test.ts`'s state "U-07 preset dropdown" now expects every letter to jump.
+
+## Progress
+
+Done on branch t-ui-minor (2026-12-22): code, spec, strings and test. Local gates green (lint, typecheck, content, strings, interface, docs; vitest test/unit/render, test/unit/ui, test/golden: 3414 passed). No CI of its own (light-testing week; the merge gate runs CI).

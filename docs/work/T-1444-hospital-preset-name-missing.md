@@ -36,3 +36,7 @@ The cause (code read): `announce.stockpile_full` names the zone with `stockpileN
 - The check that every preset the list offers has its `ui.stockpile.preset.<id>` name is a unit test, not a `strings:check` rule: `STOCKPILE_PRESETS` lives in TypeScript (`src/systems/items/stockpiles.ts`), not in a content table the check reads.
 
 Spec: 13 § Player-facing behavior (the full-stockpile note). Test: `test/unit/ui/t1444-hospital-full-name.test.ts`.
+
+## Progress
+
+Done on branch t-ui-minor (2026-12-22): code, spec, strings and test. Local gates green (lint, typecheck, content, strings, interface, docs; vitest test/unit/render, test/unit/ui, test/golden: 3414 passed). No CI of its own (light-testing week; the merge gate runs CI).

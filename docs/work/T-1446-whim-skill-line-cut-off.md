@@ -59,3 +59,7 @@ T-1427 (UI sweep 2) lists other facts cut at the sidebar's width; this line is n
 (Agent, owner away, 2026-12-22.) B: a whim of a quality names, of the workshops that make its item, only those whose quality recipes the skill the line names works (`whimMaker` and `whimWhereMade(…, maker)` in `src/ui/messages.ts`): "… not yet. Made at a carpenter's workshop. Fine work comes half the time at skill 7; your best carpenter has 5." With a mason the best: "Made at a mason's workshop. … your best mason has 6." When the maker has no quality recipe for the item itself (only for its second item) the full list stays. `WHIM_ROWS` stays 8: the line is seven rows at 1920 x 1080 in both modes (a 36-column sidebar in each), with the "worked out at" clause gone with the workshops not named. A was not needed with B and would have put the reason before the place.
 
 Spec: 24 § Panels (the units panel's Thane line), 10 § Player-facing behavior (the Thane line). Test: `test/unit/ui/t1446-whim-skill-uncut.test.ts` (the played fixture at 1920 x 1080, studying, in glyphs and graphics).
+
+## Progress
+
+Done on branch t-ui-minor (2026-12-22): code, spec, strings and test. Local gates green (lint, typecheck, content, strings, interface, docs; vitest test/unit/render, test/unit/ui, test/golden: 3414 passed). No CI of its own (light-testing week; the merge gate runs CI).
