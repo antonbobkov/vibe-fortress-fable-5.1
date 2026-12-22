@@ -46,8 +46,9 @@ The value is computed once per weather tick (every 50 ticks, one game hour) and 
 
 Each weather state has a duration rolled from its range in the content table (`4..36` hours by state). When it ends, the next state is drawn from the transition row `[season][temper][currentState]` from the content table. Constraints applied after the draw use the cached temperature of the previous hour, before computing the new hour’s temperature:
 
-- `snow` requires `surfaceTempC ≤ SNOW_C`; otherwise it becomes `rain`.
-- `rain` and `storm` with `surfaceTempC ≤ SNOW_C` become `snow`.
+- `snow` requires `surfaceTempC ≤ SNOW_C` on a *snow day*; otherwise it becomes `rain`.
+- `rain` and `storm` with `surfaceTempC ≤ SNOW_C` on a snow day become `snow`.
+- A snow day is one whose air under snow, over the whole day, is at or below `SNOW_DAY_C`: `seasonBase + temperSpread` plus snow's `weatherDelta` (the day curve averages 0). So the 0 °C small hours of a spring or autumn day that warms to 10 °C bring rain, not snow, while a winter cold enough for snow still has it.
 - `heatwave` only in summer at temper ≥ 2; `cold_snap` only in autumn and winter at temper ≥ 2.
 - `heatwave` only where the season's warmest hour under it reaches `HEATWAVE_MIN_C`: `weather.seasonDayTempsC()`'s warmest plus heatwave's `weatherDelta`. `cold_snap` only where the season's coldest hour under it is at most `COLD_SNAP_MAX_C`: the coldest plus cold snap's `weatherDelta`. So a tundra summer whose hottest heatwave hour would be 26 °C has no heatwave, and a tropical winter whose cold snap would bottom out at 2 °C has no cold snap: the words agree with the temperature. Like the season and temper rule, this removes the state's weight before the draw.
 - `thunderhead` doubles the probability mass of `storm` in every row and renormalizes.
@@ -55,10 +56,10 @@ Each weather state has a duration rolled from its range in the content table (`4
 
 Precipitation then follows the temperature every hour, for the whole of the state's duration. Each weather tick, after the hour's temperature is computed under the current state:
 
-- `snow` with `surfaceTempC > SNOW_C` becomes `rain`.
-- `rain` or `storm` with `surfaceTempC ≤ SNOW_C` becomes `snow`, if the hour's temperature under `snow` is at or below `SNOW_C` too; otherwise it keeps falling as it is. Snow's `weatherDelta` is warmer than rain's and storm's, so at the boundary a rain reads 0 °C, or a storm −1 or 0 °C, rather than turning to a snow that would read above `SNOW_C` and turn back: freezing rain.
+- `snow` with `surfaceTempC > SNOW_C`, or on a day that is not a snow day, becomes `rain`.
+- `rain` or `storm` with `surfaceTempC ≤ SNOW_C` on a snow day becomes `snow`, if the hour's temperature under `snow` is at or below `SNOW_C` too; otherwise it keeps falling as it is. Snow's `weatherDelta` is warmer than rain's and storm's, so at the boundary a rain reads 0 °C, or a storm −1 or 0 °C, rather than turning to a snow that would read above `SNOW_C` and turn back: freezing rain.
 
-The change keeps `stateEndsTick` and draws nothing, so the transition rows and the durations are unchanged; the temperature is recomputed under the new state, and `WeatherChanged { from, to }` is emitted as for a drawn change (announced when it turns to `snow`). So snow never falls, and never lays cover, above `SNOW_C`, and rain never falls more than a degree below it. A state forced for a test is held as it is.
+The change keeps `stateEndsTick` and draws nothing, so the transition rows and the durations are unchanged; the temperature is recomputed under the new state, and `WeatherChanged { from, to }` is emitted as for a drawn change (announced when it turns to `snow`). So snow never falls, and never lays cover, above `SNOW_C` or on a day whose air is above `SNOW_DAY_C`, and on a snow day rain never falls more than a degree below `SNOW_C`. A state forced for a test is held as it is.
 
 ### Effects of each state
 
@@ -136,7 +137,8 @@ Announcements: `WeatherChanged` to `storm`, `snow`, `heatwave`, `cold_snap` as n
 
 | Name | Value | Meaning |
 |---|---|---|
-| `SNOW_C` | 0 | At or below this, precipitation is snow |
+| `SNOW_C` | 0 | At or below this, precipitation is snow, on a snow day |
+| `SNOW_DAY_C` | 2 | A snow day's air under snow, over the whole day, is at or below this (*unmeasured*) |
 | `MELT_C` | 2 | Above this snow melts (*unmeasured*) |
 | `WET_DURATION_HOURS` | 6 | *unmeasured* |
 | `LIGHTNING_PER_HOUR_PERMILLE` | 250 | Per storm hour (*unmeasured*) |

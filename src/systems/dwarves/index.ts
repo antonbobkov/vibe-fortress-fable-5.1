@@ -34,7 +34,7 @@ import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
 import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
 import { SMOKEHOUSE_RECIPES, dwarvesNear } from '@systems/morale/thoughts';
-import { WHIMS_STREAM, whimFacts, whimMet, whimPossible, whimProgress, whimRows, type Whim } from './whims';
+import { WHIMS_STREAM, whimFacts, whimHad, whimMet, whimPossible, whimProgress, whimRows, type Whim } from './whims';
 import type { WhimView } from './reader';
 
 export { makeReader, type DwarvesReader, type WhimView } from './reader';
@@ -234,8 +234,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     }
     if (thane === 0) return;
     const facts = whimFacts(this.reader(), ctx.world.entities);
-    // A whim the fortress already meets at the draw is no wish: it is not drawn (10 § The Thane's whim).
-    const all = rows.filter((row) => whimPossible(ctx.readers, ctx.registry, row, facts, thane) && !whimMet(ctx.readers, ctx.registry, row, thane));
+    // A whim the fortress already has at the draw is no wish: it is not drawn (10 § The Thane's whim).
+    const all = rows.filter((row) => whimPossible(ctx.readers, ctx.registry, row, facts, thane) && !whimHad(ctx.readers, ctx.registry, row, thane, facts));
     const possible = all.length > 1 ? all.filter((row) => row.id !== previous) : all;
     if (possible.length === 0) return;
     const row = possible[ctx.world.rngFor(WHIMS_STREAM).int(0, possible.length - 1)] as (typeof possible)[number];
