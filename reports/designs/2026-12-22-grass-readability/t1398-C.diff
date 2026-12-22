@@ -1,0 +1,30 @@
+diff --git a/src/render/iso/layers/items.ts b/src/render/iso/layers/items.ts
+index 4b45b9b16..42eb737d4 100644
+--- a/src/render/iso/layers/items.ts
++++ b/src/render/iso/layers/items.ts
+@@ -586,8 +586,25 @@ function blitOf(ctx: LayerContext, l: ItemLayer): Blit {
+ }
+ 
+ /** One picture, at facing 0, lit as its tile; one on the animation clock at the frame's time. */
++/** Mock-up T-1398 C: a pale patch of trodden ground under a loose item outdoors: its colour, strength and how much wider than the picture. */
++const PATCH_COLOR: Rgb = 0xe0d6b0;
++const PATCH_ALPHA = 0.6;
++const PATCH_GROW = 8;
++
++/** Mock-up T-1398 C: a pale patch of trodden ground under a loose item outdoors, a flat oval at the foot of its picture. */
++function patch(ctx: LayerContext, tile: LayerTile, frame: FrameRef, x: number, y: number): void {
++  if (!ctx.readers.map.isOutdoor(tile.i) || ctx.scene.crop(tile.i) !== null || frame.cut.w === 0) return;
++  const w = Math.max(10, frame.cut.w + PATCH_GROW);
++  const h = Math.max(6, Math.round(w / 2));
++  const cx = Math.round(x - frame.anchor.x + frame.cut.x + frame.cut.w / 2);
++  const cy = Math.round(y - frame.anchor.y + frame.cut.y + frame.cut.h) - 2;
++  const c = tile.steps > 0 ? ctx.palette.dim(PATCH_COLOR, tile.steps) : PATCH_COLOR;
++  ctx.push({ kind: 'diamond', x: cx, y: cy, w, h, color: c, alpha: PATCH_ALPHA, fill: true });
++}
++
+ function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
+   const frame = b.frame ?? ctx.atlas.frame(b.s, b.anim, ctx.animMs, 0);
++  patch(ctx, tile, frame, tile.sx + b.dx, tile.sy + b.dy);
+   let c = b.color;
+   const warm = tile.light ?? 0;
+   if (tile.steps > 0 || warm > 0) c = ctx.palette.lit(c ?? WHITE, tile.steps, warm);
