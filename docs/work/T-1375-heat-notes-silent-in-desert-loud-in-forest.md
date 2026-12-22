@@ -43,4 +43,4 @@ A player in the forest sees a false alarm. A player in the desert gets no warnin
 
 ## Progress
 
-- 2026-12-22 (t-pt27-minor): done on the branch; CI run 51018948579 on the finished code. Screenshots in out/t-pt27-minor-shots/.
+- 2026-12-22 (t-pt27-minor): done on the branch; CI run 51022719521 on the finished code (merged with master bbda176b3; 51018948579 before the merge), e2e 64 passed; world hashes unchanged, so no sweep. Screenshots in out/t-pt27-minor-shots/.
