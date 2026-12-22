@@ -41,3 +41,12 @@ System 08 (animals) is the one this most holds over its 0.80 ms. On GitHub (run 
 ## Tests
 
 - A unit test that `byType` and `hearthHallTiles` give the same lists as the scan they replace, before and after a building is placed, built and removed, and a room zone is drawn and deleted.
+
+## Decision
+
+- **Kept by revision, not by create and remove hooks** (2026-12-22, t-1435-readers). Each kept answer is rebuilt when the entity store's revision of `Building`, `Room` or `Zone` moves, the way `byTag`, `withWants`, `roomOf` and `bedroomOf` are already kept. The revision moves on every write, create and destroy of the component, a save's load included, whoever makes it, so no path that adds or takes a building or zone (14's own, 13's holds, 18's breakers, a load) can leave an index stale. Writes are rare: on the furniture fixture and the Year-6 siege no `Building`, `Room` or `Zone` was written in 300 ticks, so each answer is found once and read from then on. A hook on create and remove would also need every other writer and the load to keep it, for no gain.
+- **`byType`** groups every building by its type's id in one pass (`BuildingStore.byType`), in `all()` order and every state, as the filter did. The reader's `wagon()` reads it too (the same first-in-slot-order answer).
+- **The hearth hall** (`RoomStore.hearthHall`): the first `hearth_hall` zone with its requirements met (its id and tiles), else the 5×5 around the built hearth, kept while the `Room`, `Zone` and `Building` revisions and the hearth's id stand. `hearthHallTier` reads the zone's room tier as before, and scores the 5×5 stand-in on each call as before (it reads terrain and items, which no revision here covers). `roomZones` is kept on the `Room` revision.
+- **`zonesAt`**: the meeting areas' ids by tile, kept on the `Zone` revision; a tile with none costs a map lookup.
+- **Fresh arrays still**: every answer is a copy (the reader's contract, and several callers keep or change what they get); a copy of a short list is far cheaper than the scan.
+- **08's `hearthSpot`** (step 4): not cached; see Progress for the measured 08 after 1 to 3.
