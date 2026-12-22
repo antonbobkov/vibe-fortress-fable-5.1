@@ -32,4 +32,4 @@ The scenario and the unit tests above; they pass once the four lost-state work f
 
 ## Progress
 
-Done on `t-save-fixes`.
+Done on `t-save-fixes`; ci.yml run 51140570934 green (`core_save_plays_on` in `m6.test.ts`, the unit tests in their shards; e2e 64 passed).
