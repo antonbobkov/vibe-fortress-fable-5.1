@@ -12,7 +12,7 @@ import type { TickContext, WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { CAVERN_BANDS, cavernAt } from '@systems/terrain/api';
-import { BLAST_WAKE_RADIUS } from '@systems/terrain/constants';
+import { BATTLEFIELD_BAND_MAX, BATTLEFIELD_BAND_MIN, BLAST_WAKE_RADIUS } from '@systems/terrain/constants';
 import type { TerrainReader } from '@systems/terrain/reader';
 import type { PathingReader } from '@core/readers';
 import type { BuildingsReader } from '@systems/buildings/reader';
@@ -677,6 +677,7 @@ export function handleRestlessDeadHour(
   traits: readonly string[],
   wasDaylight: boolean,
   isDaylight: boolean,
+  arrivalEdge: 'n' | 'e' | 's' | 'w' = 'n',
 ): void {
   if (!traits.includes('old_battlefield')) return;
 
@@ -685,7 +686,7 @@ export function handleRestlessDeadHour(
 
   // Dusk: was daylight, now night
   if (wasDaylight && !isDaylight) {
-    riseRestlessDead(ctx, rng, renown);
+    riseRestlessDead(ctx, rng, renown, arrivalEdge);
   }
   // Dawn: was night, now daylight
   else if (!wasDaylight && isDaylight) {
@@ -693,34 +694,47 @@ export function handleRestlessDeadHour(
   }
 }
 
+/** threat-schedules.md § Schedule by peril, Restless dead: `clamp(2, 8, 2 + renown / 12)` (T-1401). */
+export function restlessPerNight(renown: number): number {
+  return Math.min(RESTLESS_PER_NIGHT_MAX, Math.max(RESTLESS_PER_NIGHT_MIN, 2 + Math.floor(Math.max(0, renown) / 12)));
+}
+
+/**
+ * The battlefield band of 03's `old_battlefield` (regions-biomes-and-traits.md § Region traits): the
+ * dry outdoor surface floors `BATTLEFIELD_BAND_MIN`–`BATTLEFIELD_BAND_MAX` tiles inward from the
+ * arrival edge, in column order (T-1401).
+ */
+export function battlefieldBandTiles(map: Map3D, arrivalEdge: 'n' | 'e' | 's' | 'w'): TileIndex[] {
+  const tiles: TileIndex[] = [];
+  for (let y = 0; y < map.h; y++) {
+    for (let x = 0; x < map.w; x++) {
+      const d = arrivalEdge === 'n' ? y : arrivalEdge === 's' ? map.h - 1 - y : arrivalEdge === 'w' ? x : map.w - 1 - x;
+      if (d < BATTLEFIELD_BAND_MIN || d > BATTLEFIELD_BAND_MAX) continue;
+      const z = map.columnSurfaceZ(x, y);
+      if (z < 0) continue;
+      const i = map.index(x, y, z);
+      if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && map.hasFlag(i, TileFlag.Outdoor)) {
+        tiles.push(i);
+      }
+    }
+  }
+  return tiles;
+}
+
+/**
+ * 18 § Party composition: the restless dead rise from random battlefield-band tiles, `RESTLESS_PER_NIGHT`
+ * of them ({@link restlessPerNight}); with no free band tile that night, none rise.
+ */
 export function riseRestlessDead(
   ctx: TickContext,
   rng: RngStream,
   renown: number,
+  arrivalEdge: 'n' | 'e' | 's' | 'w' = 'n',
 ): void {
-  const count = Math.min(
-    RESTLESS_PER_NIGHT_MAX,
-    Math.max(RESTLESS_PER_NIGHT_MIN, Math.floor(2 + (renown / 100) * 6)),
-  );
+  const count = restlessPerNight(renown);
 
   const map = ctx.world.map;
-  const outdoorTiles: TileIndex[] = [];
-
-  for (let y = 0; y < map.h; y++) {
-    for (let x = 0; x < map.w; x++) {
-      const z = map.columnSurfaceZ(x, y);
-      if (z >= 0) {
-        const i = map.index(x, y, z);
-        if (
-          map.kindAt(i) === TileKind.Floor &&
-          map.fluidLevelAt(i) === 0 &&
-          map.hasFlag(i, TileFlag.Outdoor)
-        ) {
-          outdoorTiles.push(i);
-        }
-      }
-    }
-  }
+  const outdoorTiles = battlefieldBandTiles(map, arrivalEdge);
 
   if (outdoorTiles.length === 0) return;
 

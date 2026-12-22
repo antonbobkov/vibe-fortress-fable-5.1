@@ -61,9 +61,9 @@ Ranked by how much play they touch. Each has a work file.
 
 | # | What | Spec | Code | Work file |
 |---:|---|---|---|---|
-| 1 | Hostile kits | "A or B" weapons; archer's jerkin; wooden and bone arrows; tier 3 "mail 50% else jerkin" | each weapon rolled separately (25% unarmed at tiers 0–1; tiers 2–4 always the first weapon); no archer jerkin; arrows of the tier metal; no fallback | [hostile-gear-kit-export](../../docs/work/T-1399-hostile-gear-kit-export.md) |
-| 2 | A civilian at low blood | fights until a critical need or the timeout; the blood rule is for animals and hostiles | below 50% blood it drops its target every tick (`combat/index.ts`) | [civilians-drop-fight-at-half-blood](../../docs/work/T-1400-civilians-drop-fight-at-half-blood.md) |
-| 3 | Restless dead | `clamp(2, 8, 2 + renown / 12)`, in the battlefield band | `2 + renown × 6 / 100` (3 at renown 30, not 4); anywhere outdoors | [restless-dead-count-and-place](../../docs/work/T-1401-restless-dead-count-and-place.md) |
+| 1 | Hostile kits | "A or B" weapons; archer's jerkin; wooden and bone arrows; tier 3 "mail 50% else jerkin" | each weapon rolled separately (25% unarmed at tiers 0–1; tiers 2–4 always the first weapon); no archer jerkin; arrows of the tier metal; no fallback | [hostile-gear-kit-export](../../docs/archive/tasks/T-1399-hostile-gear-kit-export.md) |
+| 2 | A civilian at low blood | fights until a critical need or the timeout; the blood rule is for animals and hostiles | below 50% blood it drops its target every tick (`combat/index.ts`) | [civilians-drop-fight-at-half-blood](../../docs/archive/tasks/T-1400-civilians-drop-fight-at-half-blood.md) |
+| 3 | Restless dead | `clamp(2, 8, 2 + renown / 12)`, in the battlefield band | `2 + renown × 6 / 100` (3 at renown 30, not 4); anywhere outdoors | [restless-dead-count-and-place](../../docs/archive/tasks/T-1401-restless-dead-count-and-place.md) |
 | 4 | Talk relief | +`THANE_SOCIAL_BONUS` (20) with the Thane in the hall; more when Ecstatic; scaled by Charm; Unhappy idle at the hearth | flat 40 / 60, ×2 tipsy; none of the four | [talk-relief-modifiers](../../docs/archive/tasks/T-1402-talk-relief-modifiers.md) |
 | 5 | Mist and warm springs | relieve joy (mist −30) | no handler; a test pins the joy a mist step leaves | [mist-relieves-no-joy](../../docs/archive/tasks/T-1403-mist-relieves-no-joy.md) |
 | 6 | Fine meal | relieves joy −20 | only a meal of quality ≥ 4 (exceptional) | [fine-meal-joy-quality](../../docs/archive/tasks/T-1404-fine-meal-joy-quality.md) |

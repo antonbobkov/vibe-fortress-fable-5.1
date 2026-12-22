@@ -1,6 +1,8 @@
 # T-1451 — Load an autumn night on an old battlefield and the dead rise a second time
 
-**Source:** [Save and load audit](../../reports/audits/2026-12-22-save-load.md), finding 4 · **Severity:** major on `old_battlefield` maps (twice the restless dead after a night load; breaks the save round-trip contract) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-22, in 0b82bc83e.
+
+**Source:** [Save and load audit](../../../reports/audits/2026-12-22-save-load.md), finding 4 · **Severity:** major on `old_battlefield` maps (twice the restless dead after a night load; breaks the save round-trip contract) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -25,3 +27,12 @@ The `t-threat-numbers` branch (T-1401, the restless dead's count and place) is c
 
 - The reproduction above as a unit test: the same count of restless dead and the same hash two hours after a night load.
 - A dawn after a night load still lays them to rest (the same test, stepped to dawn).
+
+## Decision
+
+Done on `t-threat-numbers` with T-1401, at the orchestrator's request.
+
+- Saved, not derived: `ThreatsState.night?: true`, written while the last `HourPassed` was night, absent meaning day (the day a game starts with). Deriving it from 06 at load would also mend older saves, but it reads another system's state at load (save-format.md § Migration: a load never reads other systems' state); an older save loaded on an autumn night still raises its dead once more, as before.
+- Spec: 18 § State names `night`; schemas/system-state.md `ThreatsState` gains the field. save-format.md § Optional fields already covers a new optional state field; no line there names fields one by one.
+- Tests: `test/unit/threats/t1401-restless-count-and-band.test.ts` › T-1451: a night load, two hours on, has the unbroken game's restless dead and hash (4 against 2 without the fix), the dawn lays them to rest, one rising in all; an older save with no `night` loads as day. The audit's own repro (`SAVE_AUDIT_REPRO=1 … save_audit_situations.test.ts -t "old battlefield"`) passes.
+- The flat-test world hashes at tick 1000 (`deepholm|1000`, `emberhall|1000`, hour 20) moved: the hash covers the saved state, which now carries `night`. The simulation did not change; re-recorded in a `golden:` commit.
