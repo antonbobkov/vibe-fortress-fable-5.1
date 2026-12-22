@@ -82,8 +82,9 @@ describe('T-332 panels: stocked items and global material filter', () => {
     expect(rows[0]).toBe('Material filter');
     expect(rows[1]).toBe('any material');
     expect(rows[2]).toBe('any metal');
-    const named = rows.slice(3, 20);
-    expect(named).toHaveLength(17);
+    // Every metal A to Z, the later ones (pewter, zinc) among the others (T-1429).
+    const named = rows.slice(3, 22);
+    expect(named).toHaveLength(19);
     expect(named).toEqual([...named].sort((a, b) => a.localeCompare(b)));
     for (const material of ['bronze', 'copper', 'gold', 'iron', 'steel', 'tin']) expect(named).toContain(material);
     expect(rows[31]).toBe('[Enter] choose  [Esc] back');

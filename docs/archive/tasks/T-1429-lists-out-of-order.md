@@ -1,6 +1,8 @@
 # T-1429 — Lists that read A to Z, then add later rows at the end
 
-**Source:** [UI sweep 2](../../reports/audits/2026-12-22-ui-sweep-2.md), finding D · **Severity:** minor · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-22, in bfe023100.
+
+**Source:** [UI sweep 2](../../../reports/audits/2026-12-22-ui-sweep-2.md), finding D · **Severity:** minor · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -28,3 +30,7 @@ None of this breaks a spec line, since the specs say "content order" or say noth
 ## Tests
 
 - A unit test per list: the rows' display names, by group, are in sorted order (with `○` recipes last).
+
+## Decision
+
+Lists the player reads by name are sorted A to Z by the words shown, at draw time, so a row added by later content stands among the others: Build's lists in each category but Constructions (whose content order starts with the floor and keeps the three stairs together, and which `c` then `Enter` relies on to place a floor), a workshop's recipes inside each category (and each part of the study list), Add order's recipes inside each category (a filter's matches by rank first, then A to Z), the `[f]` material list (any, the classes, then each class's materials A to Z; a still's plants A to Z), and the world map's biome filter and legend. The content tables keep their order; Build's category icons keep the content order. One comparer (`src/ui/words-order.ts`, `localeCompare` in English, case and accents ignored) does it everywhere. Spec: `ui-screens/fortress-screen.md`, `ui-screens/panels.md`, `ui-screens/menus-and-world.md`. Test: `test/unit/ui/t1429-lists-in-order.test.ts`.

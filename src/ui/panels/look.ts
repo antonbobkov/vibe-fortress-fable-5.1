@@ -34,7 +34,7 @@ import { bodyPartNames, permanentText } from '@systems/health';
 import { DREAD_MAX_TARGETS, FIREBLOOM_DELAY_TICKS, FROSTBIND_SLOW_PERCENT, MAX_SUMMONS_PER_CASTER, METAL_RUNE_PENALTY_PERCENT, VIALS_PER_DAY } from '@systems/magic/constants';
 import { dwarfHelpsText, helpedThought, moodTierName, thoughtText, weighedThoughts } from './mood';
 import type { Surface } from '../surface';
-import { captionButtons, label, separator, wrapLabel } from '../widgets';
+import { captionButtons, cutKeepingBrackets, label, separator, wrapLabel } from '../widgets';
 import { HEALTH_PART_BAR_CELLS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
@@ -700,7 +700,10 @@ export function drawTileList(
         const nameCols = Math.max(1, width - Array.from(lead).length - (factCols > 0 ? factCols + 1 : 0));
         label(s, rect.col + 1, r, digit, { fg: t.key, keys: false });
         label(s, rect.col + 3, r, row.inner ? '' : row.glyph, { keys: false });
-        label(s, rect.col + 1 + Array.from(lead).length, r, row.name, { fg: row.inner && !can ? t.dim : t.text, width: nameCols, keys: false });
+        // An item's quality word is a fact: a name too long is cut before it (24 § Input model), the whole in its tooltip.
+        const name = cutKeepingBrackets(row.name, nameCols);
+        label(s, rect.col + 1 + Array.from(lead).length, r, name, { fg: row.inner && !can ? t.dim : t.text, width: nameCols, keys: false });
+        if (name !== row.name) s.tooltip({ col: rect.col + 1 + Array.from(lead).length, row: r, cols: nameCols, rows: 1 }, row.name);
         if (factCols > 0) label(s, rect.col + 1 + width - factCols, r, fact, { fg: t.dim, keys: false });
         if (can && open !== undefined) s.hit({ col: rect.col + 1, row: r, cols: width, rows: 1 }, () => open(target as LookTarget));
       });
@@ -866,7 +869,8 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
         // A skill whose recipes roll quality says what it makes (12 § Quality).
         const makes = qualitySkills(registry).has(k.sid) ? ` · ${skillMakesText(strings, k.level)}` : '';
         const text = `  ${skills.byId(k.sid)?.name ?? k.sid} ${k.level} (${dwarves.skillTier(id, k.sid)}) ${skillBar(readers, registry, id, k.sid)}${makes}`;
-        if (gfx === null) line(text);
+        // What it makes is a fact: a line too long wraps it under the skill (24 § Input model).
+        if (gfx === null) wrapped('  ', text.slice(2));
         else gfx.skill(pen, col, text, k.sid);
       }
     }

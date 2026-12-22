@@ -42,8 +42,9 @@ describe('T-1193 the stock bar', () => {
     const items = g.host.readers.of<ItemsReader>('13');
     const entries = stockEntries(g.host.readers, g.registry, strings);
     expect(entries.map((e) => e.key)).toEqual(['food', 'drink', 'wood', 'stone', 'bars', 'cloth', 'ammo']);
-    expect(entries.map((e) => e.word)).toEqual(['Food', 'Drink', 'Wood', 'Stone', 'Bars', 'Cloth', 'Ammo']);
-    const expected = HUD_STOCKS.map((entry) => items.countMatching(entry.edible === true ? { edible: true } : entry.drinkable === true ? { drinkable: true } : { category: entry.category as string }));
+    expect(entries.map((e) => e.word)).toEqual(['Food', 'Drink', 'Wood', 'Stone', 'Metal', 'Cloth', 'Ammo']);
+    const expected = HUD_STOCKS.map((entry) => items.countMatching(entry.edible === true ? { edible: true } : entry.drinkable === true ? { drinkable: true } : { category: entry.category as string })
+      - (entry.except === undefined ? 0 : items.countMatching({ category: entry.except })));
     expect(entries.map((e) => e.n)).toEqual(expected);
     // played-halls is a stocked fortress: food, drink, wood and stone in the hundreds.
     for (const k of [0, 1, 2, 3]) expect(entries[k]?.n ?? 0).toBeGreaterThan(50);

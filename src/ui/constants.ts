@@ -120,21 +120,23 @@ export interface HudStock {
   readonly drinkable?: true;
   /** Every type filed under this category path. */
   readonly category?: string;
+  /** But those filed under this one, which Stocks shows as a row of its own (soil loads under stone). */
+  readonly except?: string;
   /** The category whose picture (`item-cat:`, a top-level one, which every stock has) the entry shows in graphics mode. */
   readonly icon: string;
 }
 
 /**
  * The stock bar's entries, left to right: food and drink, whose running out kills; wood, the
- * first year's want for beds, barrels, charcoal and building; stone, for blocks, workshops and
- * walls; metal bars, for the arms and armour raids call for; cloth, without which no wound is
+ * first year's want for beds, barrels, charcoal and building; stone (raw stone, blocks, gems, as
+ * Stocks' stone row counts it, soil aside), for blocks, workshops and walls; metal bars, for the arms and armour raids call for; cloth, without which no wound is
  * dressed; ammunition, the marksdwarves' bolts and arrows and the slingers' stones.
  */
 export const HUD_STOCKS: readonly HudStock[] = [
   { key: 'food', edible: true, icon: 'food' },
   { key: 'drink', drinkable: true, icon: 'drink' },
   { key: 'wood', category: 'wood/log', icon: 'wood' },
-  { key: 'stone', category: 'stone/raw', icon: 'stone' },
+  { key: 'stone', category: 'stone', except: 'stone/soil', icon: 'stone' },
   { key: 'bars', category: 'bar/metal', icon: 'bar' },
   { key: 'cloth', category: 'textile/cloth', icon: 'textile' },
   { key: 'ammo', category: 'ammo', icon: 'ammo' },

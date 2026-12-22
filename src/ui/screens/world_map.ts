@@ -31,6 +31,7 @@ import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { bar, button, label, list, separator, type ListState } from '../widgets';
 import { chainText, listText, wrapHang, wrapText } from '../messages';
+import { sortByWords } from '../words-order';
 
 /** The season words of `ui.season.<word>`, spring … winter. */
 const SEASON_WORDS = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -174,7 +175,8 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     private readonly registry: Registry,
   ) {
     const biomes = registry.table<BiomeRow>('biomes');
-    this.biomes = biomes.ids().map((id) => biomes.byId(id) as BiomeRow);
+    // The filter's and the legend's biomes A to Z by the names they show.
+    this.biomes = sortByWords(biomes.ids().map((id) => biomes.byId(id) as BiomeRow), (b) => b.name);
     const names = (table: string): Map<string, string> => {
       const t = registry.table<NamedRow>(table);
       return new Map(t.ids().map((id) => [id, (t.byId(id) as NamedRow).name]));

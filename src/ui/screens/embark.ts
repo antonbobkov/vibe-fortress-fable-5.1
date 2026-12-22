@@ -821,7 +821,7 @@ export class EmbarkScreen implements Screen {
       dropdown(surface, Math.max(0, Math.min(presetsCol, cols - listWidth - 1)), tabRow + 1, 31, s.get('ui.embark.presets'), this.presetOptions(), this.presets, (id) => {
         this.presets.open = false;
         this.choosePreset(id);
-      }, () => this.togglePresets(), listWidth);
+      }, () => this.togglePresets(), listWidth, true);
     }
     if (this.pendingPreset !== null) {
       const text = s.get('ui.embark.replace', { preset: this.presetName(this.pendingPreset) });
@@ -1302,8 +1302,14 @@ export class EmbarkScreen implements Screen {
       const r = dropdownKey(this.presets, this.presetOptions(), press);
       if (r !== null && r !== 'handled') this.choosePreset(r);
       if (r !== null) return true;
-      if (this.keymap.resolve('embark', press)?.id === 'presets') {
+      const action = this.keymap.resolve('embark', press)?.id;
+      if (action === 'presets') {
         this.presets.open = false;
+        return true;
+      }
+      // `l` works with the menu open too: the menu's last option is the same panel.
+      if (action === 'loadouts' && this.loadouts !== null) {
+        this.openLoadouts();
         return true;
       }
       return false;

@@ -2,8 +2,8 @@
  * T-1255 (play-test 16, finding 3): with about 35 orders the Orders panel showed five at a time at
  * 1920 × 1080 in graphics mode: each order was a card three rows tall (its words, then its inputs'
  * pictures), the selected order's lines and the six standing orders took the panel's lower half,
- * and `PageDown` did nothing. Now each order is a card one row tall, its output's picture before its
- * words; the standing orders fold to their rule's line until it is clicked; and `PageUp` `PageDown`
+ * and `PageDown` did nothing. Now each order is a card one row tall (two when its row wraps), its
+ * output's picture before its words; the standing orders fold to their rule's line until it is clicked; and `PageUp` `PageDown`
  * move the selection by the orders in view less one, in both modes (`panels.md` § Orders).
  */
 // Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
@@ -67,29 +67,24 @@ function highlight(g: Game): Rect | undefined {
 }
 
 describe('T-1255 the Orders panel shows many orders at once in a big fortress', () => {
-  it('graphics mode at 1920 × 1080 with 35 orders: at least 12 in view, each one row tall', async () => {
+  it('graphics mode at 1920 × 1080 with 35 orders: at least 12 in view, each one row tall unless its row wraps', async () => {
     const g = await fortress('t1255-many');
     const rows = orderRows(g);
     // Before T-1255 a card was three rows and five or six orders were in view.
     expect(rows.length).toBeGreaterThanOrEqual(12);
     const cards = (g.uiSurface?.marks ?? []).filter((m) => m.kind === 'card' && m.rect.col >= (g.compositor.layout.sidebar as Rect).col);
     expect(cards.length).toBeGreaterThan(0);
-    expect(cards.every((m) => m.rect.rows === 1)).toBe(true);
-    expect(highlight(g)?.rows).toBe(1);
+    // A row too long wraps under itself (T-1427: its status and count are facts, never cut), so its card is two rows.
+    expect(cards.every((m) => m.rect.rows <= 2)).toBe(true);
+    expect(cards.some((m) => m.rect.rows === 1)).toBe(true);
+    expect(highlight(g)?.rows).toBeLessThanOrEqual(2);
     // Each order's output picture in its first cell, one cell square.
     const icons = (g.uiSurface?.marks ?? []).filter((m): m is Extract<UiMark, { kind: 'icon' }> => m.kind === 'icon' && rows.includes(m.rect.row));
     expect(icons.length).toBeGreaterThanOrEqual(rows.length);
     expect(icons.every((m) => m.rect.cols === 1 && m.rect.rows === 1)).toBe(true);
-    // An order whose row is cut (`»`), once selected, shows its whole row wrapped under itself.
+    // No order's row is cut (`»`).
     const lines = g.uiSurface?.lines() ?? [];
-    const cut = rows.findIndex((r) => (lines[r] ?? '').trimEnd().endsWith('»') || (lines[r] ?? '').includes('»│'));
-    expect(cut).toBeGreaterThan(0);
-    for (let k = 0; k < cut; k += 1) g.handleKey(press('↓'));
-    g.render();
-    const lit = highlight(g);
-    expect(lit?.rows).toBeGreaterThanOrEqual(2);
-    const whole = (g.uiSurface?.lines() ?? []).slice(lit?.row ?? 0, (lit?.row ?? 0) + (lit?.rows ?? 0)).join('');
-    expect(whole).not.toContain('»');
+    expect(rows.filter((r) => (lines[r] ?? '').trimEnd().endsWith('»') || (lines[r] ?? '').includes('»│'))).toEqual([]);
   });
 
   it('PageDown and PageUp move the selection by the orders in view less one, and the list scrolls with it', async () => {

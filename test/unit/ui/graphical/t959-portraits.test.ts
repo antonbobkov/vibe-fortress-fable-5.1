@@ -179,7 +179,7 @@ describe('T-959 the Units list in graphics mode', () => {
       const name = nameOf(ctx, (m as Extract<UiMark, { kind: 'portrait' }>).creature);
       const shown = words(gr[row] ?? '').split(' ');
       for (const w of words(gl[row] ?? '').split(' ')) if (!name.split(' ').includes(w) && !w.includes('»') && !w.endsWith('.')) expect(shown).toContain(w);
-      expect(shown.join(' ')).toMatch(new RegExp(`^(${name}|${name.charAt(0)}\. ${name.split(' ').slice(1).join(' ')}|${name.charAt(0)}\. \S*»|\S*»)`));
+      expect(shown.join(' ')).toMatch(new RegExp(`^(${name}|${name.charAt(0)}\\. ${name.split(' ').slice(1).join(' ')}|${name.charAt(0)}\\. \\S*»|\\S*»)`));
       // The icon's cell before the activity.
       const icon = icons.find((i) => i.rect.row === row);
       expect(icon !== undefined && icon.kind === 'icon' && icon.sprite.startsWith('icon:')).toBe(true);
