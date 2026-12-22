@@ -36,7 +36,7 @@ import type { MoraleReader } from '@systems/morale';
 import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
-import { whimKind, whimProgressText, whimSkillText, whimWhereMade, wrapText, zoneName } from '../messages';
+import { whimKind, whimMaker, whimProgressText, whimSkillText, whimWhereMade, wrapText, zoneName } from '../messages';
 import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
@@ -100,7 +100,9 @@ export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonl
   const progress = whimProgressText(s, ctx.registry, whim.id, whim.have, whim.count);
   const text = s.get(whim.met ? 'ui.units.whim_met' : 'ui.units.whim_unmet', { whim: whim.text, season: ctx.readers.calendar.seasonName, progress });
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'tier') return whimHallText(ctx, text);
-  const where = whim.met ? '' : whimWhereMade(ctx.registry, whim.id, ctx.strings, ctx.readers);
+  // A whim of a quality names, of the workshops that make its item, only those of the maker the skill sentence names.
+  const maker = whim.met ? null : whimMaker(ctx.registry, whim.id, ctx.readers);
+  const where = whim.met ? '' : whimWhereMade(ctx.registry, whim.id, ctx.strings, ctx.readers, maker ?? undefined);
   const made = where === '' ? text : s.get('ui.units.whim_where', { text, where });
   // A whim of a quality names the skill that makes it and the fortress's best (10 § The Thane's whim).
   const skill = whim.met ? '' : whimSkillText(ctx.registry, whim.id, ctx.strings, ctx.readers);

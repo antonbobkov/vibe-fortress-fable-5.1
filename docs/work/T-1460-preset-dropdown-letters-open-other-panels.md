@@ -35,3 +35,11 @@ The cause: `StockpileEditor.key` handles letters while the dropdown is open, but
 ## Tests
 
 - A UI test: with a stockpile's Preset list open, `d` highlights Drink and the zones panel stays open; `s` highlights Seeds, then Stone.
+
+## Decision
+
+(Agent, owner away, 2026-12-22.) An open list whose letters jump takes every letter: while a stockpile's Preset list is open, the fortress screen gives a letter (any case, `Shift` or not, no `Ctrl`/`Alt`/`Meta`) to the zones panel before the panel letters and D-253's own-letter routing (`ZonesTool.takesLetters`, `StockpileEditor.takesLetters`), and the editor jumps on it whatever the shift-only letters are. `Esc`, `Enter` and the arrows reach the list as before. No new `KeyContext`: the list's letters are not keymap rows, and a check beside the order picker's type-ahead (which works the same way) is smaller.
+
+The other lists the file names: the crop picker and the order's material list do not jump by letter and do not say they do (their letters keep their panel meanings, as their help says); the labor manager is a screen of its own whose letters already jump. None changed.
+
+Spec: 24 § Input model (focused text fields and an open list that jumps), `ui-keymap-and-screens.md` (the zone inspector's preset dropdown keys), `panels.md` § Zones (the Preset dropdown). Test: `test/unit/ui/t1460-preset-list-takes-letters.test.ts`; `u03-hotkeys.test.ts`'s state "U-07 preset dropdown" now expects every letter to jump.

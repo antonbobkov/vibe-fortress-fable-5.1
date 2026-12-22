@@ -189,6 +189,14 @@ describe('U-03 the open panel\'s letters first, then the panel letters (D-253)',
         const was = f.screen.ui.panel;
         // `k` is never a panel's own key: Look is one key from anywhere.
         if (key === 'k') expect(claimed(f, key), `k in ${state.name}`).toBe(false);
+        // T-1460: an open list whose letters jump (a stockpile's Preset list) takes every letter; the panel stays.
+        if (f.screen.zones.takesLetters(f.screen.ctx)) {
+          expect(f.screen.key(press(key)), `${key} in ${state.name}`).toBe(true);
+          expect(f.screen.ui.panel, `${key} in ${state.name}`).toBe(was);
+          expect(f.screen.zones.stockpile.preset.open, `${key} in ${state.name}`).toBe(true);
+          expect(f.sent, `${key} in ${state.name}`).toEqual([]);
+          continue;
+        }
         if (claimed(f, key)) {
           // The panel's own key acts there instead.
           expect(f.screen.key(press(key)), `${key} in ${state.name}`).toBe(true);

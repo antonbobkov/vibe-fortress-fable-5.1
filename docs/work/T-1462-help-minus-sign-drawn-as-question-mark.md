@@ -25,3 +25,9 @@ The first is smaller and catches the next one.
 ## Tests
 
 - A unit test: every character in `keymap.json`'s rows and in `strings.ts` is in `glyphChars(registry)`.
+
+## Decision
+
+(Agent, owner away, 2026-12-22.) The first option: the Orders row is written with the ASCII hyphen-minus ("the selected order's count -1 (Shift: -10)") in `ui-keymap-and-screens.md`, `src/content/keymap.json` (exported) and `keymap.ts`'s action map. A unit test checks that every character of the keymap's rows (keys and actions) and of both strings tables (`UI_STRINGS` and `strings.json`) has a glyph through the surface's glyph map, aliases included (`GLYPH_ALIASES` already draws `×`, `–`, `—`, `…`, `▸`, `▾` as their nearest glyphs); U+2212 was the only one without. The `delta` notes of `reputationEvents.json` are never shown (Civilizations prints the number, `reputationFigure`).
+
+Test: `test/unit/ui/t1462-text-has-glyphs.test.ts`.

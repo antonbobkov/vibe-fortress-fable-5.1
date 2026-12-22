@@ -53,3 +53,9 @@ Fine work comes half the time at»
 The two numbers (the skill level fine work needs, and the best carpenter's) are lost. On Autumn 1 the log said "The Thane wished for a fine table and chair in the dining hall, and did not get it." Play-test 28 saw the same cut in graphics mode ("Made at a carpenter's workshop, a forge (worked out at the mason's works»").
 
 T-1427 (UI sweep 2) lists other facts cut at the sidebar's width; this line is not among them, and the cut here is the row limit, not the width. On Stonetor the Thane's whim was the same fine table and chair (Winter, Year 1, and again Summer, Year 2, after a season with none, as T-1394 decided), cut at the same word (picture `units-whim-cut`).
+
+## Decision
+
+(Agent, owner away, 2026-12-22.) B: a whim of a quality names, of the workshops that make its item, only those whose quality recipes the skill the line names works (`whimMaker` and `whimWhereMade(…, maker)` in `src/ui/messages.ts`): "… not yet. Made at a carpenter's workshop. Fine work comes half the time at skill 7; your best carpenter has 5." With a mason the best: "Made at a mason's workshop. … your best mason has 6." When the maker has no quality recipe for the item itself (only for its second item) the full list stays. `WHIM_ROWS` stays 8: the line is seven rows at 1920 x 1080 in both modes (a 36-column sidebar in each), with the "worked out at" clause gone with the workshops not named. A was not needed with B and would have put the reason before the place.
+
+Spec: 24 § Panels (the units panel's Thane line), 10 § Player-facing behavior (the Thane line). Test: `test/unit/ui/t1446-whim-skill-uncut.test.ts` (the played fixture at 1920 x 1080, studying, in glyphs and graphics).

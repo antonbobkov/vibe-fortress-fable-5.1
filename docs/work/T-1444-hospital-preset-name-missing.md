@@ -26,3 +26,13 @@ The cause (code read): `announce.stockpile_full` names the zone with `stockpileN
 ## Tests
 
 - A UI test: a full hospital zone's `StockpileFull` line reads "Hospital #1 is full." with no string key in it.
+
+## Decision
+
+(Agent, owner away, 2026-12-22.) The first option, made general:
+
+- `stockpileName` names a zone that is not a `stockpile` by its zone name alone: "Hospital #1 is full.", as a compost heap already was. Look, the zones list and `itemPlace` already named only `stockpile` zones with a preset, so the full note was the one place a hospital's preset showed.
+- `stockpilePreset` matches only the presets the Preset list offers (`STOCKPILE_PRESET_ORDER` in `src/ui/messages.ts`, every preset but `hospital`; the editor's `PRESET_ORDER` is the same list). So a plain stockpile whose ticked categories happen to equal the hospital's supplies reads "Custom", not a raw key. No `ui.stockpile.preset.hospital` string: the player never picks that preset.
+- The check that every preset the list offers has its `ui.stockpile.preset.<id>` name is a unit test, not a `strings:check` rule: `STOCKPILE_PRESETS` lives in TypeScript (`src/systems/items/stockpiles.ts`), not in a content table the check reads.
+
+Spec: 13 § Player-facing behavior (the full-stockpile note). Test: `test/unit/ui/t1444-hospital-full-name.test.ts`.
