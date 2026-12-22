@@ -50,7 +50,8 @@ Calls made by the builder where the file left a gap (2026-12-22):
 - **The lake percentage** is now the share of the band's floor that may become lake (the candidates), no longer a volume. On cavern one and two about 80-92% of the candidates sink (e.g. 928 beds beside 5,530 dry floors, fungal_depths, deepness 220; Deep Well's cavern one ~3,500 beds, still mostly lake).
 - **Cavern three** lies on the Sea of Fire (its floor z4 sits on the magma at z3): a bed there would touch magma (obsidian and steam when woken), so no candidate over magma sinks, and cavern three keeps lakes on its ledges only (10-90 tiles). The old cavern-three lakes touched the magma too.
 - **Magma pools take no lake bed** (they could overwrite lake floors before), so no magma meets lake water at generation.
-- **Lake beds are not in `cavernFloors`** (they hold water; fungus, shrubs, roosts and glasslands pools went to dry floors only in effect before too).
+- **Lake beds are not in `cavernFloors`** (they hold water: fungus and shrubs skipped wet floors before too; a bat roost and a glasslands pool are no longer laid over a lake).
+- **The generation test runs 500 water steps, not a season:** a woken body at rest settles in `FLUID_SETTLE_STEPS` (8) steps and then costs nothing, and the old lakes changed thousands of tiles within those 500 steps; the test asks for no tile to change at all, stricter than "a few percent".
 - **Announcements:** a `CreatureDied` of a creature that is neither a fortress dwarf nor a pet on an undiscovered tile has no line; `MiasmaSpread` counts only its discovered tiles (no line when none, and hidden rot is never named "in the halls"). The same rule 04 already uses for obsidian and mist.
 
 ## Spec
@@ -62,3 +63,7 @@ Calls made by the builder where the file left a gap (2026-12-22):
 
 - A generation test: on several seeds with `fungal_depths` and with `deep_well`, run the water rules on each cavern band for a season after carving; the share of cavern-floor tiles at `FLUID_DEEP_LEVEL` or more must not grow by more than a few percent.
 - A paired sweep: cavern farming and gathering rise on cavern-rich sites.
+
+## Progress
+
+- 2026-12-22: code, spec (03 stage 6, 04 § Sources and sinks, 24 § deaths and miasma, the algorithm file), tests (`test/unit/terrain/t1456-cavern-lakes.test.ts`, `test/unit/ui/t1456-undiscovered-lines.test.ts`, both failing without the fix), world-hashes golden re-recorded (local map `test-1|603`), `t495-battlefield-channel` map hashes updated. Screenshots under `out/t-cavern-lakes-shots/` (play-test 30's site, `deep-102-1` (24,31)). Paired sweep 51148341554 against base 51094114535 started. Next: the sweep's verdict, then ci.yml on the final code, then the final commit.
