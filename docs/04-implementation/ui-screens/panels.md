@@ -694,7 +694,7 @@ The reputation log lists the civilization's changes newest first, as many as fit
 
 Under the request rows a dim line, at most three rows, says roughly what the chosen request costs (20 § Requests, `requestEstimate`): "anvil: about 270 ☼.", for a lot "bar: iron: about 90 ☼ for 5."; when that is more than the fortress can afford (`trade.affordable()`, its trade of the last year), it goes on "More than our 255 ☼ of trade this year: one lot comes." It is not drawn while the editor is open.
 
-Under the civilization's header, while its caravan is here and a trade request waits, the depot's waiting line (§ Depot) says who the trade waits for and why, wrapped over at most `DEPOT_WARNING_ROWS` rows.
+Under the civilization's header, while its caravan waits at the map's edge for a depot it can reach (20 § Movement step 2), a line says where and how long it waits: "Waiting at the north edge for a trade depot: leaves in 3 days." (`ui.civ.waiting`, wrapped as below). Otherwise, while its caravan is here and a trade request waits, the depot's waiting line (§ Depot) says who the trade waits for and why, wrapped over at most `DEPOT_WARNING_ROWS` rows.
 
 "Last brought" names the goods of the civilization's last caravan, each kind once by its name and with its count when it came more than once ("leather ×4, goat, dung ×3"); an animal is named by its species.
 

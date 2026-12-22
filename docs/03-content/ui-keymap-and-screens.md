@@ -644,7 +644,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.caravan_arrived` | "A caravan has arrived from the {civ}." |
 | `announce.caravan_departed` | "The {civ} caravan has departed." |
 | `announce.caravan_lost` | "The {civ} caravan has been lost." |
-| `announce.caravan_waiting` | "The {civ} caravan waits at the edge for a trade depot." |
+| `announce.caravan_waiting` | "The {civ} caravan waits at the edge for a trade depot: it leaves in {days\|day\|days}." |
 | `announce.caravan_unreachable` | "The {civ} caravan cannot reach {depot} from the {edge} edge: its pack animals need a way on foot, with no deep water or drop. Bridge the gap, or build a depot on their side." |
 | `announce.caravan_at_depot` | "The {civ} caravan is at {depot}: [c] or the depot to trade." |
 | `announce.trade_completed` | "A trade with the {civ} is complete." |
@@ -656,6 +656,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.the_title` | "the {title}" |
 | `announce.trade_missed` | "The {civ} caravan is leaving without trading. {why}" |
 | `announce.caravan_leaving` | "The {civ} caravan leaves tomorrow: [c] [t] to trade." |
+| `announce.caravan_leaving_waiting` | "The {civ} caravan leaves tomorrow: build a trade depot it can reach." |
 | `announce.depot_goods_returned` | "{count\|good\|goods} taken back from {depot}." |
 | `announce.immigrants_arrived` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}." |
 | `announce.immigration_skipped` | "No immigrants this season: {reason}." |

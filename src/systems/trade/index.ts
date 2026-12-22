@@ -76,7 +76,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     this.readerRef = {
       activeCaravan: () => this.active && ({
         civ: this.active.civ, state: this.active.state, depotId: this.active.depotId, tradeAsked: this.active.tradeAsked === true,
-        daysRemaining: Math.max(0, Math.ceil((this.active.stateSince + CARAVAN_STAY_DAYS * TICKS_PER_DAY - ctx.world.calendar.tick) / TICKS_PER_DAY)),
+        // A caravan waiting at the edge counts down its wait (§ Movement step 2), one at the depot its stay.
+        daysRemaining: Math.max(0, Math.ceil((this.active.stateSince + (this.active.state === 'waiting' ? DEPOT_WAIT_DAYS : CARAVAN_STAY_DAYS) * TICKS_PER_DAY - ctx.world.calendar.tick) / TICKS_PER_DAY)),
+        ...(this.active.state === 'waiting' ? { edge: ctx.world.entities.get(this.active.partyId, C.Party)?.edge ?? this.spec?.civEdges[this.active.civ] ?? 'n' } : {}),
       }),
       schedule: () => ({ hillfolk: 'summer', wildwood: 'autumn', mountainhome: 'spring' }),
       isBanned: (civ) => this.banned(civ, fortress.reputation[civ] ?? 0, yearOf(ctx.world.calendar.tick)),
@@ -157,6 +159,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('CaravanLost', { severity: 'alert', stringKey: 'announce.caravan_lost' });
     ctx.register.announcement('TradeCompleted', { severity: 'note', stringKey: 'announce.trade_completed' });
     ctx.register.announcement('TradeMissed', { severity: 'alert', stringKey: 'announce.trade_missed' });
+    ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_waiting', oneOf: { field: 'reason', values: ['waiting'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving' });
     ctx.register.announcement('DepotGoodsReturned', { severity: 'note', stringKey: 'announce.depot_goods_returned' });
     ctx.register.announcement('ReputationChanged', { severity: 'note', stringKey: 'announce.reputation_changed', atMost: { field: 'delta', value: 0 } });
@@ -630,8 +633,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       const edge = ctx.world.entities.get(a.partyId, C.Party)?.edge ?? this.spec?.civEdges[a.civ] ?? 'n';
       const gap = built === undefined ? null : wayGap(ctx.world.map, ctx.readers.pathing, [a.edgeTile], buildings.get(built)?.footprint ?? []);
       ctx.emit(built === undefined
-        ? { type: 'CaravanWaiting', civ: a.civ, partyId: a.partyId, reason: 'no_depot', edge }
-        : { type: 'CaravanWaiting', civ: a.civ, partyId: a.partyId, reason: 'unreachable', edge, depotId: built, ...(gap === null ? {} : { tile: gap.tile, depotSide: gap.depotSide }) });
+        ? { type: 'CaravanWaiting', civ: a.civ, partyId: a.partyId, reason: 'no_depot', edge, days: DEPOT_WAIT_DAYS }
+        : { type: 'CaravanWaiting', civ: a.civ, partyId: a.partyId, reason: 'unreachable', edge, days: DEPOT_WAIT_DAYS, depotId: built, ...(gap === null ? {} : { tile: gap.tile, depotSide: gap.depotSide }) });
     }
   }
 
@@ -720,6 +723,21 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (ctx.readers.of<JobsReader>('11').byKey(`trade:${a.depotId}`)) return;
     if (this.depotHoldsGoods(ctx, a.depotId)) return;
     ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId });
+  }
+
+  /**
+   * § Movement step 2: `CARAVAN_LEAVING_WARN_DAYS` before a caravan waiting at the edge gives up, it
+   * says it leaves tomorrow (`CaravanLeaving` with `reason: waiting`). Asked on each `DayPassed`
+   * while it waits: exactly one falls in the day before its wait ends, so it says so once a wait,
+   * with nothing to save.
+   */
+  private warnWaiting(ctx: TickContext): void {
+    const a = this.active;
+    if (a?.state !== 'waiting') return;
+    const waited = ctx.tick - a.stateSince;
+    const from = (DEPOT_WAIT_DAYS - CARAVAN_LEAVING_WARN_DAYS) * TICKS_PER_DAY;
+    if (waited < from || waited >= from + TICKS_PER_DAY || waited >= DEPOT_WAIT_DAYS * TICKS_PER_DAY) return;
+    ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId, reason: 'waiting' });
   }
 
   /** Whether the depot holds any of the fortress's goods, brought there for trade (`AtDepot`, not the merchants'). */
@@ -867,7 +885,10 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
 
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'DayPassed') {
-      if (this.active?.state === 'waiting') this.seekDepot(ctx);
+      if (this.active?.state === 'waiting') {
+        this.seekDepot(ctx);
+        this.warnWaiting(ctx);
+      }
       for (const civ of TRADE_CIVS) {
         const entry = this.scheduleState[civ];
         if (!entry || entry.nextArrivalTick > ctx.tick) continue;

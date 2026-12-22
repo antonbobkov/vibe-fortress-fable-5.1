@@ -28,3 +28,14 @@ On the cold site the same caravan waited at the edge on Summer 9 with no depot. 
 
 - An announcement test: a `CaravanWaiting` line names the days left; a waiting caravan one day from leaving raises `CaravanLeaving` once.
 - If the hold is done: a system test where a depot under construction keeps a waiting caravan, plus a paired sweep.
+
+## Decision
+
+- **No hold for a depot being built.** The two lines (the deadline on the waiting line, and "leaves tomorrow" the day before) are enough: on the cold site a depot placed at once was built in a day, and the play-test's lost caravan was lost to an unwarned clock, not to a short one. The hold would be a simulation change and need a sweep; it is left out, and 20 § Movement step 2 now says a planned depot does not hold the caravan.
+- **The warning is stateless.** `CaravanLeaving { reason: waiting }` is raised on the one `DayPassed` that falls in the last day of the wait (`DEPOT_WAIT_DAYS − CARAVAN_LEAVING_WARN_DAYS` days in), so nothing new is saved, the caravan's `leavingWarned` (its stay's flag) is untouched, and world hashes do not move. Its own string, `announce.caravan_leaving_waiting`, says "build a trade depot it can reach" for both reasons (no depot, or one it cannot reach).
+- **`CaravanWaiting` carries `days`** (`DEPOT_WAIT_DAYS`), and `announce.caravan_waiting` says "it leaves in 3 days". The `unreachable` line is left as it is: it is already the longest caravan line, the depot panel wraps it into `DEPOT_WARNING_ROWS` rows and more words would cut it there; the leaving alert and the Civilizations panel give its deadline.
+- **The Civilizations panel** puts the waiting line under the civilization's header, where the waiting trade request's line goes ("Waiting at the north edge for a trade depot: leaves in 3 days."), not in the schedule row, which has no room for it beside the reputation and season; the row keeps " here!". `trade.activeCaravan()` gives the wait's days left while the caravan waits, and its edge.
+
+## Progress
+
+- Done: trade (`warnWaiting`, `days`, reader), strings, Civilizations panel, spec 20 (§ Movement step 2, events, registrations, reader), `panels.md` § Civilizations, event catalog; test `test/unit/trade/t1391-caravan-waiting-deadline.test.ts`. Expectation changed: `test/unit/ui/t618-first-year.test.ts` (the waiting line now ends with the days).

@@ -990,6 +990,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.civ.name.gloam': 'Gloam',
   'ui.civ.row': '{name} rep {rep} {when}',
   'ui.civ.here': ' here!',
+  'ui.civ.waiting': 'Waiting at the {edge} edge for a trade depot: leaves in {days|day|days}.',
   'ui.civ.banned': ' banned',
   'ui.civ.last_brought': 'Last brought: {goods}',
   'ui.civ.nothing': 'none',
