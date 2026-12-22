@@ -29,4 +29,5 @@ No job lists a dead item at the end of any tick; the test fails without the chan
 - [x] Spec: 11 § Job steps and § Interfaces (the jobs API), 13 § Interfaces (`destroy`), module-interfaces.md.
 - [x] Test: `test/unit/jobs/t1369-dead-item-heard-at-once.test.ts` (fails without the fix: the melted stone stays delivered on its tick).
 - [x] World hashes and render goldens unchanged locally.
-- [ ] Paired sweep (with T-1367) and CI.
+- [x] Paired sweep 51021185690 (with T-1367, on 8221f4b96) against base 50994704603: **paired verdict pass**, 0 of 80 timelines moved, pooled 1222.25 living / 107.5 deaths on both, no invariant findings. The gap was real but the sweep never met it (no dispatch-destroyed job input fell on a day's last tick).
+- [x] CI 51029191132 green on the merged code (7600 unit tests, e2e 64 passed).

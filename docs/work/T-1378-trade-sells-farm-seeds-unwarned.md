@@ -39,4 +39,4 @@ The trade screen already marks what the fortress needs. Linen showed "the hospit
 - [x] Spec: 20 § The session (the screen), `ui-screens/trade-session.md` (Rules of the display), `ui-screens/panels.md` § Depot (the pick).
 - [x] Tests: `test/unit/ui/t1378-trade-farm-seeds.test.ts`, `test/unit/ui/t1378-depot-pick-keeps-seeds.test.ts`.
 - [x] Screenshots (1920 × 1080, graphics and glyphs): `out/t-jobs-trade-seeds-shots/t1378-*`.
-- [ ] Merge origin/master (T-1372's title change in the same file) and CI.
+- [x] Merged origin/master (dab131182, with T-1372's title change in the same file); CI 51029191132 green (7600 unit tests, e2e 64 passed). No sweep: UI only.

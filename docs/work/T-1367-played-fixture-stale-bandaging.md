@@ -24,4 +24,5 @@ Cancel on load rather than re-save the fixture: re-saving would move every golde
 - [x] Spec: 11 § The job record (the target_gone paragraph).
 - [x] Test: `test/unit/jobs/t1367-loaded-job-target-gone.test.ts` (fails without the fix).
 - [x] Render goldens and world hashes unchanged locally (the screens built on the fixture do not tick).
-- [ ] Paired sweep (with T-1369) and CI.
+- [x] Paired sweep 51021185690 (with T-1369): pass, 0 of 80 timelines moved (no sweep fortress loads an old save).
+- [x] CI 51029191132 green (7600 unit tests, e2e 64 passed).
