@@ -1,6 +1,6 @@
 # T-NEW — "Waiting for plant (98 available)" with Drink 0: the brew order counts plants that cannot be brewed
 
-**Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 2) · **Severity:** minor (the fort ran dry with the order saying the plants were there) · **Size:** S · **Needs:** — · **Status:** open
+**Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 3) · **Severity:** minor (the fort ran dry with the order saying the plants were there) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -23,7 +23,7 @@ A new player reads "98 available" and cannot tell why the still is idle. Nothing
 
 ## Spec
 
-- `docs/02-systems/12-workshops-and-jobs.md` (§ Operation: the waiting reason).
+- `docs/02-systems/12-workshops-and-professions.md` (§ Operation: the waiting reason).
 - `docs/04-implementation/ui-screens/panels.md` (§ Orders: the waiting line).
 - `docs/02-systems/24-ui-and-input.md` (§ Alerts: the food-kept warnings of a brew order).
 

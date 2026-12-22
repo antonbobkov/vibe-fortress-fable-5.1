@@ -1,6 +1,6 @@
-# T-NEW — "Bleeding and there is no bandage or cloth: buy them" with Cloth 5 on the top bar, while ten dwarves bleed out
+# T-NEW — In a fight, interrupted bandaging jobs hold every cloth for half a day, and the next dwarves bleed out under "no bandage or cloth: buy them"
 
-**Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 1) · **Severity:** major (most of a fort bled to death; the alert sent the player to the wrong cure) · **Size:** S–M · **Needs:** a decision · **Status:** open
+**Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 2) · **Severity:** major (most of a fort bled to death with cloth in the wagon; the alert sent the player to the wrong cure) · **Size:** S–M · **Needs:** a decision · **Status:** open
 
 ## Why
 
@@ -12,36 +12,46 @@ The default start (`deep-327-1`), Autumn 21–23, Year 1: two Hillfolk bandits a
 | 2 | Calm, the squad Active | 11 of 12 |
 | 3 | Calm, all 12 dwarves in two Active squads | 2 |
 
-In replays 1 and 2 most of the dead were not killed outright. They were wounded, "needs care", and bled to death hours later: Olav, Thorin, Sigurd, Dagr, Valdis and Ingrid within a day of each other. On Autumn 22 h10 the log said:
+In replays 1 and 2 most of the dead were not killed outright. They were wounded ("needs care") and bled to death hours later: Olav, Thorin, Sigurd, Dagr, Valdis and Ingrid within a day of each other. On Autumn 22 h10 the log said:
 
-> Olav Runebeard is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.
-> Vigga Wolftongue is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.
+> Dagr Goldhelm is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.
+> Ingrid Grimhand is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.
 
-The top bar said Cloth 4–5 all through. Stocks had 15–18 textile. The hospital was two tiles ("Hospital #1 … is full", see the hospital work file). Every dwarf had the medicine labor (labors at their defaults), but most were sheltering, fighting or wounded.
+The top bar said Cloth 5 all through. I paused at that line in a third run of replay 2 and read the state through the test hook:
 
-Code read: `dressingLack` (`src/systems/health/tick.ts`) says `no_dressing` when `countAvailable` of bandages and cloth is 0. Each `stop_bleeding` job reserves its dressing when it is made, before a carer takes it. With ten bleeding at once and a few carers, the first jobs hold all the cloth and wait for a carer, and every later bleeder gets "no bandage or cloth: buy them". The cloth is there; the carers are not. Play-test 28 saw the same line with Cloth 5 on Bonebrook (its T-1373 row).
+| Cloth | Where | Held by |
+|---|---|---|
+| 3 | in Wagon #1 | `stop_bleeding` jobs 1151, 1160, 1164: **open, no worker** |
+| 1 | on the ground | job 1146: **open, no worker** |
+| 1 | on the ground | job 1142: fetching, a carer on the way |
 
-A player who reads it orders cloth from a caravan that is not coming, while the real cure is more carers now: the Hearth alert keeps civilians away, and a squad member does not tend wounds.
+`countAvailable` of cloth and bandages was 0, and 11 dwarves had the Medicine labor. Job 1168, the newest bleeder's, was blocked `missing_input`.
+
+Code read: `JobBoard.interrupt` (`src/systems/jobs/board.ts`) sends a job back to `open` and keeps its undelivered inputs reserved for `RESERVE_KEEP_TICKS` (600 ticks, half a day), so the same worker can come back to them. In a fight carers are interrupted all the time (danger, the alert, their own wounds). So each interrupted bandaging job keeps its cloth for half a day with no one working it. A deep cut bleeds out in a few hours. Then `dressingLack` (`src/systems/health/tick.ts`) finds none available and the alert says "buy them from a caravan". The cloth is in the wagon, held by jobs nobody holds.
+
+Play-test 28 saw the same line with Cloth 5 on Bonebrook (its T-1373 row) and guessed this; this play shows it.
 
 ## What to do
 
 Decide:
 
-- **A. Say what is short.** When the dressings exist but are held by other bandaging jobs, the line says so: "Olav Runebeard is bleeding: the 5 cloth are held for 5 others, and no one is free to bandage. More dwarves with the Medicine labor [l] help." Keep "buy them" for a fortress with none at all.
-- **B. Reserve later.** A `stop_bleeding` job takes its dressing when a carer claims it, not when it is made. Then any free carer can use any cloth, and the "none" line is only true when there is none. This is a simulation change and needs a paired sweep.
+- **A. Let a bandage go.** A `stop_bleeding` (and `dress_burn`, `bandage_animal`) job that is interrupted releases its dressing at once, with no `RESERVE_KEEP_TICKS`: a bleeding wound can't wait for the same carer. Any free carer can then take the job, or another, with that cloth. A simulation change: a paired sweep.
+- **B. Say what is short.** When the dressings exist but are held by other bandaging jobs, the line says so: "Dagr Goldhelm is bleeding: the 5 cloth are held for 5 others whom no one is tending. More dwarves with the Medicine labor [l], or Calm [m] [1], free the carers." Keep "buy them" for a fortress with none at all.
 - **C. Both.**
 
-My suggestion is A now. B may change who lives in a fight, so it needs a sweep first.
+My suggestion is C: A saves the dwarves, and B is right for the case A leaves (more bleeders than cloth).
 
 ## Spec
 
+- `docs/02-systems/11-jobs-and-labor.md` (§ Interrupts: reservations kept for `RESERVE_KEEP_TICKS`).
 - `docs/02-systems/17-health-and-medicine.md` (§ Patients and hospitals, dressings; § Death and corpses, why a dwarf was not bandaged).
 - `docs/02-systems/24-ui-and-input.md` (§ Announcements: `announce.no_dressing`).
 
 ## Tests
 
-- A UI test: with 5 cloth reserved by 5 waiting `stop_bleeding` jobs and a sixth dwarf bleeding, the line names the held cloth and the carers, not "buy them".
-- If B: a system test where a free carer bandages a second bleeder with cloth reserved for a first whose carer has not come, and a paired sweep.
+- A system test: a `stop_bleeding` job interrupted mid-fetch releases its cloth at once; a second bleeder's job takes it the same tick (A).
+- A UI test: with every cloth held by open, unworked bandaging jobs, a new bleeder's line names the held cloth, not "buy them" (B).
+- A paired sweep for A.
 
 ## Noted with it
 

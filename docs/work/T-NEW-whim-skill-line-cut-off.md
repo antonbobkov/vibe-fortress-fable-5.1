@@ -1,6 +1,6 @@
 # T-NEW — The Thane's whim line is cut off before its skill words, the part T-1394 added
 
-**Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 5) · **Severity:** minor (the line that should explain why the whim is hard is hidden) · **Size:** S · **Needs:** — · **Status:** open
+**Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 6) · **Severity:** minor (the line that should explain why the whim is hard is hidden) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

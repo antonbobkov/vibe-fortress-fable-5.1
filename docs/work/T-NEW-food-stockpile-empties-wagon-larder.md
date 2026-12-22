@@ -1,0 +1,41 @@
+# T-NEW — The first Food stockpile takes the party's food out of the wagon, where it keeps, and lays it loose to rot
+
+**Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 1) · **Severity:** major (T-1389's fix is undone in the first week by the step every player takes; the first-year famine is back on two of three sites) · **Size:** S–M · **Needs:** a decision · **Status:** open
+
+## Why
+
+T-1389 made the embark wagon a larder: food in it rots at `ROT_CONTAINER_PERCENT`. But 13 § Stockpiles (T-676) also says "a new Food stockpile in a fortress with no barrel yet still takes the wagon's food", loose. So the moment a player draws the Food stockpile the game's own tip asks for ("Set up a stockpile [z]", Spring 1–2), the haulers carry the party's food out of the wagon, where it keeps four times as long, onto bare stockpile tiles, where it rots at full speed.
+
+What happened on the three sites (each drew a Food stockpile in the hall in the first fortnight, as the tip asks):
+
+| Site | Barrels | Where the food was (test hook, read only) | Food on the top bar |
+|---|---|---|---|
+| Greenhollow, savanna (`deep-327-1` (32,12)) | 3 ordered on Spring 8 for the still | Spring 18: 60 units loose on Stockpile #1 (20 of them already stale), 34 in two containers there, none left in the wagon | 114 (Spring 4) → 46 (Spring 28) → **0 (Summer 20)**; refuse 20 by Spring 28. "28 food will rot within 3 days; the largest stack is 20 dimcap in Stockpile #1 (Food)." |
+| Craggycrag, alpine (`deep-327-1` (45,25)); no soil, no trees, Wood 5 | none: no wood for them | Spring 22: 86 units loose on Stockpile #1, all of it stale, 5.5 days to rot; 22 in containers; none in the wagon. The hall was not frozen (−2°C outside) | 136 (Spring 7, with lichen gathered) → 108 (Spring 22) → **15 (Summer 1)** → 0, starving from Summer 15. "46 food will rot within 3 days; the largest stack is 20 turnip in Stockpile #1 (Food)." (Spring 26) |
+| Elderfen, the default start (`deep-327-1`) | 6 ordered on Spring 11 for the still | Spring 24: 54 units in barrels on Stockpile #1, 8 loose. The brew then waited: "A brew needs an empty barrel, and a barrel that holds food or seed is not empty." | 90 → 92 (Spring 19) → 144 (Autumn 21): no famine |
+
+So the default start kept its food only because I happened to order barrels for the still in the first fortnight, and the haulers filled them with food instead. On the savanna I ordered three barrels; most of the food lay loose all the same. By Summer 20 Food and Drink were both 0, four dwarves were "dying of thirst" and the rest were miserable.
+
+The first-week hint (`hint_rot`, Spring 11–12) says it right: "In the wagon, or in a barrel on a Food stockpile [z], food keeps four times as long; the carpenter makes barrels." But the player cannot tell that drawing the stockpile it names *without* barrels makes things worse than doing nothing.
+
+## What to do
+
+Decide:
+
+- **A. The wagon's food waits for a barrel.** Food lying in the embark wagon is not hauled to a stockpile slot where it would lie loose; it moves when a barrel on a Food stockpile has room for it (it still moves at once to a slot that keeps it as well, or when the wagon is taken down). A change to 13's slot search for items in the wagon; a paired sweep.
+- **B. Embark food comes in barrels.** The embark catalog packs its food lines into the wagon's barrels (as T-1389's option B said), so they are hauled whole and keep on any Food stockpile.
+- **C. Say it at the stockpile.** When a Food stockpile is drawn with no barrel in the fortress, the placement line says: "Food on a stockpile with no barrels rots four times faster than in the wagon: order barrels at the carpenter's first [o]." And the "will rot within 3 days" alert, when the food came out of the wagon, says so.
+
+My suggestion is A plus C's line. A keeps T-1389's promise ("the wagon is the party's larder until its goods are unloaded") without asking a new player to know the order of steps; C tells them why barrels matter.
+
+## Spec
+
+- `docs/02-systems/13-items-and-storage.md` (§ Stockpiles: the slot search and T-676's loose food; § Rot: the wagon).
+- `docs/02-systems/02-embark-and-loadout.md` (§ Arrival: the wagon's food).
+- `docs/02-systems/24-ui-and-input.md` (§ Zones: placement lines).
+
+## Tests
+
+- A system test: an embark's food in the wagon, a Food stockpile drawn on day 2 and no barrel: after 28 days the food has rotted no faster than if no stockpile were drawn (A).
+- A UI test: drawing a Food stockpile with no barrel in the fortress gives the barrel line (C).
+- A paired sweep for A.

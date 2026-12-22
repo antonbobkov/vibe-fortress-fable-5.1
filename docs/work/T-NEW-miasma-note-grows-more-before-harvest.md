@@ -1,6 +1,6 @@
 # T-NEW — The miasma note says "the hall grows more than it eats" before any farm has borne
 
-**Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 6) · **Severity:** minor (the same wrong advice T-1389 took out of the rot note) · **Size:** S · **Needs:** — · **Status:** open
+**Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 5) · **Severity:** minor (the same wrong advice T-1389 took out of the rot note) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -9,6 +9,8 @@ T-1389 made the surplus rot note drop "farm less" in a fortress whose farms have
 The miasma note beside it did not change. On Spring 21 and Summer 4, Year 1, before the first turnips were in (the first harvest came about Summer 6), the log said:
 
 > Rotten food spreads miasma: 3 rotten bramble berry in Stockpile #1 (Food). The hall grows more than it eats; a refuse stockpile outdoors, or a dump, takes the rot away.
+
+The same on the other two sites: Greenhollow (savanna) on Spring 22, Year 1 ("1 rotten nut in Stockpile #1 (Food). The hall grows more than it eats; …"), and Craggycrag (alpine, no soil and no farm at all until a cave plot) on Spring 28, Year 1 ("20 rotten turnip in Stockpile #1 (Food). The hall grows more than it eats; …"). The Craggycrag fort was starving two weeks later.
 
 The hall had not grown anything. The food was the party's provisions and the gatherers' berries. `announceMiasma` (`src/ui/announcements.ts`) uses `announce.miasma_surplus` whenever `foodSurplus(readers)` holds and does not read `ui.cropHarvested`.
 
