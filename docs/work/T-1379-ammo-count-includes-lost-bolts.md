@@ -29,3 +29,7 @@ The 32 bolts were loose on the ground where they had fallen: at the map edge (0,
 - **Fix: the hunter fetches more mid-hunt.** A hunter whose quiver runs dry with a launcher in hand fetches the nearest free stack of its ammunition it can reach (the claim's own search, up to `AMMO_FETCH`) inside the same job (`ammoToFetch`, state `fetching`) and hunts on; only with none to fetch is the hunt given up with `no_ammo`. No new haul rule.
 - **The alert says where they lie.** With none to fetch, the line counts the launcher's ammunition on the ground on no stockpile tile and carried by nobody, and that on stockpile tiles: "… carries no ammunition for the hunt and can fetch none: 32 bolts loose on the ground, none in a stockpile." (or "…: 12 bolts in stockpiles.", or both); the plain line when the fortress has none but what others carry.
 - **Maybe (the top bar's Ammo counts only stocked ammunition): not taken.** The bar counts every entry as 13's stock counts (units, whatever their flags); with hunters now collecting loose bolts, a loose bolt is usable ammunition again, and the alert explains the case where it is not.
+
+## Progress
+
+- 2026-12-22 (t-pt27-minor): done on the branch; CI run 51018948579 on the finished code. Screenshots in out/t-pt27-minor-shots/.

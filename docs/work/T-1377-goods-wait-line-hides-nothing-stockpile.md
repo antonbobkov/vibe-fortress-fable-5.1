@@ -34,3 +34,7 @@ The tutorial line and the help both say "a new stockpile takes nothing". It is e
 - While goods have no stockpile and a stockpile zone's filter takes no category, the goods-wait line names the first such (lowest id) after its reasons: "…; Stockpile #1 takes nothing: choose its Preset [z]" on the panel, "…; Stockpile #1 takes nothing" in the hover line; "Stockpile #1 and 2 others take nothing: choose their Presets [z]" with more. Only then: goods waiting for room or a hauler don't name it.
 - **Maybe (an alert a day after drawing): not taken.** The line now says it wherever goods wait for want of a stockpile, which is the case that costs; an alert adds a log line in every game where a stockpile is drawn ahead of its use.
 - **Or (open the preset picker on drawing): not taken.** It changes the zone-drawing flow, and the tutorial already teaches the preset.
+
+## Progress
+
+- 2026-12-22 (t-pt27-minor): done on the branch; CI run 51018948579 on the finished code. Screenshots in out/t-pt27-minor-shots/.

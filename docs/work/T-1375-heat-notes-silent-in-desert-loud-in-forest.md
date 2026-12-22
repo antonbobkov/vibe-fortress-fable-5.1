@@ -40,3 +40,7 @@ A player in the forest sees a false alarm. A player in the desert gets no warnin
 - **Mean and peak.** The day curve averages 0, so the season's mean on a tile is the middle of its clear-day range. `too hot` when the mean on the plot's *coolest* tile is over `maxC` (every tile stands still most of each day); "hot at noon" when the peak on its *warmest* tile is over `maxC` but that mean is not. The warning reads "hot at noon", not the work file's "hot: grows slowly": the longer words were cut off after a long crop name ("nettle (no seeds) hot:»") in the sidebar's list at 1920 × 1080. It is a warning, not a reason: the name stays bright, the days note stays, the detail is in red.
 - **Too cold stays on the current row only.** The finding is about heat; widening the cold reason to every row would change rows players read today without a play-test asking for it.
 - **The alert reads a whole day.** `HeatWatch` sums each growing crop's temperature hour by hour; at the turn of a day a crop read in all 24 hours whose mean was over `maxC` counts. A day held back all day is a day whose mean is over `maxC`, so the one test covers both of the work file's conditions. The line says so: "(19 of 19 crops over 30°C all day on average)". Not saved: after a load the first full day is read afresh.
+
+## Progress
+
+- 2026-12-22 (t-pt27-minor): done on the branch; CI run 51018948579 on the finished code. Screenshots in out/t-pt27-minor-shots/.
