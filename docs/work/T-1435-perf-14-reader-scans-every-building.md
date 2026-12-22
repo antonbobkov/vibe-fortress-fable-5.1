@@ -49,4 +49,21 @@ System 08 (animals) is the one this most holds over its 0.80 ms. On GitHub (run 
 - **The hearth hall** (`RoomStore.hearthHall`): the first `hearth_hall` zone with its requirements met (its id and tiles), else the 5×5 around the built hearth, kept while the `Room`, `Zone` and `Building` revisions and the hearth's id stand. `hearthHallTier` reads the zone's room tier as before, and scores the 5×5 stand-in on each call as before (it reads terrain and items, which no revision here covers). `roomZones` is kept on the `Room` revision.
 - **`zonesAt`**: the meeting areas' ids by tile, kept on the `Zone` revision; a tile with none costs a map lookup.
 - **Fresh arrays still**: every answer is a copy (the reader's contract, and several callers keep or change what they get); a copy of a short list is far cheaper than the scan.
-- **08's `hearthSpot`** (step 4): not cached; see Progress for the measured 08 after 1 to 3.
+- **08's `hearthSpot`** (step 4): not cached. After 1 to 3, 08 is under its 0.80 ms on every fortress but the Year-6 siege (1.07). A profile of the siege on GitHub (run 51135304903) puts 0.63 of 08's 1.16 ms in `nearestDwarf`'s radius query (`spatial.inRadius`), which is 16's threat-scan shape ([T-1436](T-1436-perf-16-combat-threat-scan-and-squads.md)) and outside this task; `hearthSpot` itself is 0.065 ms and `catsCorner` 0.29 ms (it ranks the hall's tiles by passability for each cat that thinks). Both read the pathfinder's passability, which no entity revision covers and the connectivity revision follows only at the tick's end, so a kept spot could answer differently for the rest of a tick in which a wall is dug or built: not worth a hash risk for 0.3 ms in a siege.
+
+## Progress
+
+Done on branch `t-1435-readers` (2026-12-22): `BuildingStore.byType`, `RoomStore.roomZones` and `RoomStore.hearthHall` (behind `hearthHallTiles` and `hearthHallTier`) and `ZoneStore.zonesAt` kept by revision; `test/unit/buildings/t1435-kept-readers.test.ts` (every answer against the scan it replaced, through placing, building and removing buildings and drawing, resizing and removing a hearth hall, a bedroom and a meeting area; and no building, room or zone list read while none is written, which fails on master); `performance-budget.md` 14's row.
+
+**Measured** on GitHub, run 51132993936 (AMD EPYC 7763, branch `t-1435-probe`, not for master: the audit's probe with `PROBE_AB=1`, which puts master's scanning readers back on the prototypes for the "before" passes; each fixture loaded, 200 ticks, then 2,000 timed, before and after interleaved, two passes each, mean). The world hash after the 2,200 ticks is the same before and after on all six. ms a tick, before → after:
+
+| Fixture | 08 | 10 | 11 | 15 | handlers | average tick |
+|---|---|---|---|---|---|---|
+| Played (20 dw.) | 0.005 → 0.004 | 0.349 → 0.342 | 0.124 → 0.102 | 0.010 → 0.009 | 0.092 → 0.080 | 0.858 → 0.789 |
+| Furniture (80 dw., 600 bld.) | 0.524 → 0.455 | 0.646 → 0.542 | 0.372 → 0.194 | 0.021 → 0.018 | 0.256 → 0.156 | 3.547 → 3.050 |
+| Reference fortress | 0.480 → 0.423 | 0.615 → 0.603 | 2.097 → 1.904 | 0.019 → 0.018 | 0.369 → 0.254 | 5.830 → 5.446 |
+| Siege (Y6) | 1.356 → 1.074 | 5.690 → 5.277 | 1.895 → 1.729 | 0.029 → 0.026 | 0.149 → 0.085 | 14.370 → 13.412 |
+| Year 3 p4-1, day 300 | 0.767 → 0.427 | 1.152 → 1.112 | 2.376 → 2.218 | 0.018 → 0.018 | 0.209 → 0.102 | 5.216 → 4.549 |
+| Year 3 p2-3, day 300 | 0.391 → 0.340 | 0.666 → 0.626 | 0.804 → 0.734 | 0.022 → 0.019 | 0.291 → 0.215 | 2.955 → 2.683 |
+
+"Handlers" is the systems' event handlers (counted in the suite's core: 10's `moved` reads `zonesAt`). The furniture fixture's 10 comes to 0.54 (0.50 allowed; T-1434 has the rest) and its core under 0.30. 08 is under 0.80 everywhere but the siege (see the Decision).
