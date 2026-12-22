@@ -42,3 +42,4 @@ T-1367 is a different cause of the same wrong line: a stale job holding the wago
 - Done: reasons, alert, Care line, death lines, spec edits (17 § Player-facing behavior and Events, 24 § Announcements Shut in, event catalog, ui-keymap-and-screens.md strings), test `test/unit/health/t1373-dressing-shut-out.test.ts` (the shut-out and out-of-reach cases fail without the fix; the no-cloth case is the control).
 - Screenshots (1920 × 1080): `out/t-trade-cloth-shots/03-alert-cloth-outside-locked-doors.png` (the alert, the cloth outside the locked door, Cloth 5 in the top bar), `04-death-line-cloth-outside.png` (the death line).
 - World hashes and goldens unchanged: no sweep (only alerts, the Care line and the death line's reason change; `noDressingAlerted` is set in one more case and gates only the alert).
+- CI run 51014383518 green on the merged head (e2e: 64 passed); closed.

@@ -42,3 +42,4 @@ The rule makes sense while a trade is going on. An open session with nothing in 
 - Expectations changed: `t332-panels-trade`, `t1311-trade-session-words`, `t623-caravan-depot` titles now end with "· Leaving in 3 days" (their mocked caravan stays 3 days); at t332's 80 columns the title is the compact one. Golden `iso/gui-trade` re-recorded (the title row).
 - Screenshots (1920 × 1080): `out/t-trade-cloth-shots/01-trade-title-3-days.png`, `02-trade-title-leaving-tomorrow.png`.
 - World hashes and `test/golden/render/` unchanged: no sweep (the rule changes only when an alert is raised).
+- CI run 51014383518 green on the merged head (e2e: 64 passed); closed.
