@@ -161,7 +161,8 @@ function isHostile(host: BrainHost, id: EntityId): boolean {
 }
 
 export function nearestDwarf(host: BrainHost, at: TileIndex, radius: number): EntityId {
-  const found = host.readers.spatial.inRadius(at, radius, 'creature').filter((other) => isDwarf(host, other));
+  // `visible` takes only the dwarves on `at`'s level: the level alone is read (T-1436).
+  const found = host.readers.spatial.onLevel(at, radius, 'creature').filter((other) => isDwarf(host, other));
   for (const id of found) if (visible(host, at, id)) return id;
   return 0;
 }

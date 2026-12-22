@@ -360,9 +360,14 @@ export function findUnattendedItemWithinRadius(pos: TileIndex, radius: number, c
     return it !== undefined && it.carriedBy === 0 && it.containerId === 0
       && (it.flags & 1) === 0 && entities.has(id, C.Position);
   }) ?? false;
-  const candidates = itemsReader && !excludesLooseItem
+  const ranked = itemsReader !== null && !excludesLooseItem;
+  const candidates = ranked
     ? itemsReader.bestUnattendedItems(pos, radius)
     : ctx.readers.spatial.inRadius(pos, radius, 'item');
+  // T-1437: the ranked candidates come by value, highest first, ties by entity slot, the order the choice below
+  // prefers within the stockpiled and within the loose. The first that passes in a stockpile is the choice;
+  // else the first that passes at all.
+  let firstLoose: EntityId = 0;
   for (const itId of candidates) {
     if (!entities.alive(itId)) continue;
     const it = entities.get(itId, C.Item);
@@ -383,6 +388,11 @@ export function findUnattendedItemWithinRadius(pos: TileIndex, radius: number, c
 
     const zId = buildingsReader ? buildingsReader.zoneAt(itTile) : 0;
     const inStockpile = zId !== 0 && buildingsReader?.zone(zId)?.type === 'stockpile';
+    if (ranked) {
+      if (inStockpile) return itId;
+      if (firstLoose === 0) firstLoose = itId;
+      continue;
+    }
     const value = itemsReader ? itemsReader.value(itId) : 0;
 
     if (bestItem === 0) {
@@ -408,7 +418,7 @@ export function findUnattendedItemWithinRadius(pos: TileIndex, radius: number, c
     }
   }
 
-  return bestItem;
+  return ranked ? firstLoose : bestItem;
 }
 
 export function banditPartyLootStockpile(P: Party, ctx: TickContext): void {

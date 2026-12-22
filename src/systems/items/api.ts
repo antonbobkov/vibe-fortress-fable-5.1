@@ -94,6 +94,12 @@ export class ItemCore implements ItemsApi {
   private readonly looseBandOrder = new Map<number, EntityId[]>();
   private looseOrder: EntityId[] | null = null;
   /**
+   * T-1437: `bestUnattendedItems(from, radius)`'s answers by `from × 1024 + radius`, kept while no tile's best
+   * loose item changes (cleared with `looseOrder`): a raiding party's members on the same few tiles ask the same
+   * square every tick. Derived, never saved.
+   */
+  private readonly looseSquares = new Map<number, readonly EntityId[]>();
+  /**
    * The presentation's render-dirty signal (13 § Interfaces › Reader, `items.renderChangesSince`):
    * a generation counted up by every change to what lies on a tile, and per chunk (`Map3D.chunkOf`)
    * the generation of its last change. Derived and presentation only: never saved, never read by a
@@ -129,6 +135,7 @@ export class ItemCore implements ItemsApi {
     this.looseBands.clear();
     this.looseBandOrder.clear();
     this.looseOrder = null;
+    this.looseSquares.clear();
   }
 
   /** Visits every item of the given types, in no particular order (a sum over them does not depend on it). */
@@ -205,6 +212,9 @@ export class ItemCore implements ItemsApi {
     this.looseDirty.clear();
     if (from !== undefined && radius !== undefined) {
       if (!this.map.validIndex(from) || radius < 0) return [];
+      const key = radius < 1024 ? from * 1024 + radius : -1;
+      const kept = key < 0 ? undefined : this.looseSquares.get(key);
+      if (kept !== undefined) return kept.slice();
       const x = this.map.xOf(from), y = this.map.yOf(from), z = this.map.zOf(from);
       const candidates: { id: EntityId; value: number }[] = [];
       for (let yy = Math.max(0, Math.ceil(y - radius)); yy <= Math.min(this.map.h - 1, y + radius); yy++) {
@@ -213,7 +223,12 @@ export class ItemCore implements ItemsApi {
           if (best !== undefined) candidates.push(best);
         }
       }
-      return candidates.sort((a, b) => b.value - a.value || entityIndex(a.id) - entityIndex(b.id)).map((best) => best.id);
+      const ids = candidates.sort((a, b) => b.value - a.value || entityIndex(a.id) - entityIndex(b.id)).map((best) => best.id);
+      if (key >= 0) {
+        if (this.looseSquares.size >= 4096) this.looseSquares.clear();
+        this.looseSquares.set(key, ids.slice());
+      }
+      return ids;
     }
     if (this.looseOrder === null) {
       this.looseOrder = [];
@@ -247,6 +262,7 @@ export class ItemCore implements ItemsApi {
       this.looseBandOrder.delete(best.value);
     }
     this.looseOrder = null;
+    this.looseSquares.clear();
   }
 
   private indexLoose(id: EntityId, before: number, beforeValue: number, after: number, value: number): void {

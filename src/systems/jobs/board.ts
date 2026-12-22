@@ -255,8 +255,16 @@ export class JobBoard implements JobsApi, JobSink {
   jobLabor(job: Job): number {
     const override = job.data['labor'];
     if (typeof override === 'string') return this.laborOf(override);
-    return this.laborOf(this.typeRow(job).labor);
+    let labor = this.typeLabors[job.type];
+    if (labor === undefined) {
+      labor = this.laborOf(this.typeRow(job).labor);
+      this.typeLabors[job.type] = labor;
+    }
+    return labor;
   }
+
+  /** Each job type's labor index, read once (`jobLabor` is asked per job per worker in the urgent check). */
+  private readonly typeLabors: number[] = [];
 
   skillIndexOf(id: string | null): number {
     return id === null ? 0 : (this.skillIndex.get(id) ?? 0);
@@ -1218,12 +1226,54 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** `jobs.hasUrgent(id, p)`: an open job of priority ≤ p the worker could take. */
   hasUrgent(workerId: EntityId, priority: number): boolean {
+    // T-1434: a civilian sheltering under the `hearth` alert is offered patient care and the work inside its
+    // shelter only (`shelteredFrom`). The alert, duty and no-shelter facts are the worker's, so they are read
+    // once here, and a job that lies nowhere near the shelter is passed over without `eligible`, which would
+    // turn it down at its first test. The shelter is asked at the first job that is not patient care, as
+    // `eligible` asks it, and every job that may pass still goes through `eligible`, in the same order.
+    const sheltering = this.sheltersWorker(workerId);
+    let inside: ((tile: TileIndex) => boolean) | null | undefined;
     for (const id of this.ids) {
       const job = this.jobs.get(id) as Job;
       if (job.state !== 'open') continue;
       const eff = effectivePriority(job.priority, this.laborPriorities[this.jobLabor(job)] ?? PRIORITY_DEFAULT);
       if (eff > priority) continue;
+      if (sheltering && !this.isPatientCare(job)) {
+        if (inside === undefined) inside = this.shelterInside(workerId);
+        if (inside === null || !this.mayBeWorkedInside(job, inside)) continue;
+      }
       if (this.eligible(job, workerId)) return true;
+    }
+    return false;
+  }
+
+  /** `shelteredFrom`'s facts of the worker alone: the `hearth` alert, the worker off duty and given a shelter. */
+  private sheltersWorker(workerId: EntityId): boolean {
+    if (!this.readers.has('16')) return false;
+    const combat = this.readers.of<{ alert(): string; onDuty(id: EntityId): boolean }>('16');
+    return combat.alert() === 'hearth' && !combat.onDuty(workerId) && !this.unsheltered(workerId);
+  }
+
+  /**
+   * False only when `isShelterWork` is false for a job that is not patient care, by its anchor alone: the
+   * lever of a `pull_lever` job, or the anchor of other work, is neither inside the shelter nor beside it.
+   */
+  private mayBeWorkedInside(job: Job, inside: (tile: TileIndex) => boolean): boolean {
+    const map = this.world.map;
+    const anchor = this.anchorTile(job);
+    if (!map.validIndex(anchor)) return false;
+    if (inside(anchor)) return true;
+    // The neighbours on the anchor's level: the four face ones for a lever, all eight for adjacent work.
+    const lever = this.typeId(job) === 'pull_lever';
+    if (!lever && job.workTile !== 'adjacent') return false;
+    const x = map.xOf(anchor);
+    const y = map.yOf(anchor);
+    const z = map.zOf(anchor);
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        if ((dx === 0 && dy === 0) || (lever && dx !== 0 && dy !== 0)) continue;
+        if (map.inBounds(x + dx, y + dy, z) && inside(map.index(x + dx, y + dy, z))) return true;
+      }
     }
     return false;
   }

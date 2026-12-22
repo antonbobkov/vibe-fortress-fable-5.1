@@ -337,8 +337,8 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     const buildings = ctx.readers.of<BuildingsReader>('14');
     const items = ctx.readers.of<ItemsReader>('13');
     const season = Math.floor(ctx.tick / (DAYS_PER_SEASON * TICKS_PER_DAY));
-    const statues = buildings.byType('statue').map((id) => ({ id, view: buildings.get(id) }))
-      .filter(({ view }) => view?.state === 'built' && (items.get(view.itemId)?.quality ?? 0) >= 2);
+    const statues = this.statuesByTile(ctx, buildings);
+    const beside: { order: number; id: EntityId; itemId: EntityId }[] = [];
     for (const [id, , to] of moves) {
       if (!ctx.world.entities.has(id, C.Brain) || !map.validIndex(to)) continue;
       const brain = ctx.world.entities.get(id, C.Brain);
@@ -347,9 +347,21 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
         if (def !== undefined) this.give(id, def, ctx);
         this.sunlightSeen.add(id);
       }
-      for (const { id: statue, view: b } of statues) {
-        if (b === undefined) continue;
-        if (map.zOf(to) !== map.zOf(b.origin) || Math.max(Math.abs(map.xOf(to) - map.xOf(b.origin)), Math.abs(map.yOf(to) - map.yOf(b.origin))) > 1) continue;
+      if (statues.size === 0) continue;
+      // The built statues whose origin is beside the tile or on it, in `byType`'s order; one of quality 2 or more is admired.
+      beside.length = 0;
+      const x = map.xOf(to);
+      const y = map.yOf(to);
+      const z = map.zOf(to);
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (!map.inBounds(x + dx, y + dy, z)) continue;
+          for (const statue of statues.get(map.index(x + dx, y + dy, z)) ?? []) beside.push(statue);
+        }
+      }
+      beside.sort((a, b) => a.order - b.order);
+      for (const { id: statue, itemId } of beside) {
+        if ((items.get(itemId)?.quality ?? 0) < 2) continue;
         const key = `${id}:${statue}:${season}`;
         if (this.statueSeen.has(key)) continue;
         const def = this.definitions.get('admired_statue');
@@ -357,6 +369,27 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
         this.statueSeen.add(key);
       }
     }
+  }
+
+  /**
+   * T-1439: the built statues by their origin tile, each with its place in `byType('statue')` and its item, kept
+   * while no `Building` is written (a statue's state, origin and item are its `Building`'s). Derived, never saved.
+   */
+  private statueIndex: { revision: number; byTile: Map<number, { order: number; id: EntityId; itemId: EntityId }[]> } | null = null;
+
+  private statuesByTile(ctx: TickContext, buildings: BuildingsReader): Map<number, { order: number; id: EntityId; itemId: EntityId }[]> {
+    const revision = ctx.world.entities.revision(C.Building);
+    if (this.statueIndex?.revision === revision) return this.statueIndex.byTile;
+    const byTile = new Map<number, { order: number; id: EntityId; itemId: EntityId }[]>();
+    buildings.byType('statue').forEach((id, order) => {
+      const view = buildings.get(id);
+      if (view?.state !== 'built') return;
+      const at = byTile.get(view.origin);
+      if (at === undefined) byTile.set(view.origin, [{ order, id, itemId: view.itemId }]);
+      else at.push({ order, id, itemId: view.itemId });
+    });
+    this.statueIndex = { revision, byTile };
+    return byTile;
   }
 
   override tick(ctx: TickContext): void {

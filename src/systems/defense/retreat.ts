@@ -7,6 +7,8 @@ import { isShelterBarrier } from '@systems/dwarves/shelter';
 import { RETREAT_SEARCH_LIMIT } from './constants';
 
 const NO_FIRE = (): boolean => false;
+/** A sort key of (distance, tile index) in one number: above every tile index of a map (2^30). */
+const TILE_KEY = 2 ** 30;
 
 /**
  * The tile a civilian shelters at (19 § Hearth alert retreat). `kept` is the tile it sheltered at
@@ -26,10 +28,17 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   const buildings = ctx.readers.of<BuildingsReader>('14');
   const path = ctx.readers.pathing;
   const distance = (a: TileIndex): number => Math.max(Math.abs(map.xOf(a) - pos.x), Math.abs(map.yOf(a) - pos.y)) + 6 * Math.abs(map.zOf(a) - pos.z);
-  const hall = buildings.hearthHallTiles().filter((tile) => !underFire(tile) && path.passable(tile, 'walker') && path.reachable(from, tile, 'walker') &&
-    ctx.readers.entities.at(tile).every((id) => id === dwarfId || !ctx.readers.entities.has(id, C.Creature)));
-  hall.sort((a, b) => distance(a) - distance(b) || a - b);
-  if (hall.length > 0) return hall[0] as TileIndex;
+  // The nearest hall tile (ties by index) that is out of the fire, reached, and held by no other creature:
+  // the tiles in that order, the first that passes (T-1434; the tests are the costly part).
+  const hall = buildings.hearthHallTiles();
+  const order = new Float64Array(hall.length);
+  for (let k = 0; k < hall.length; k += 1) order[k] = distance(hall[k] as TileIndex) * TILE_KEY + (hall[k] as TileIndex);
+  order.sort();
+  const other = (id: EntityId): boolean => id !== dwarfId && ctx.readers.entities.has(id, C.Creature);
+  for (const key of order) {
+    const tile = key % TILE_KEY;
+    if (!underFire(tile) && !ctx.readers.spatial.someAt(tile, other) && path.passable(tile, 'walker') && path.reachable(from, tile, 'walker')) return tile;
+  }
   if (kept >= 0 && map.validIndex(kept) && !underFire(kept) && path.passable(kept, 'walker') && !map.hasFlag(kept, TileFlag.Outdoor) &&
     !isShelterBarrier(buildings, kept) && path.reachable(from, kept, 'walker')) return kept;
   const visited = new Set<TileIndex>([from]);
