@@ -57,8 +57,8 @@ describe('T-618 announcements name things, not content ids', () => {
     expect(log.announce({ type: 'AnimalSpawned', id: 1, species: 'glow_beetle' } as GameEvent, w.readers, 1)?.line.text).toBe('A glow beetle has arrived.');
     expect(log.announce({ type: 'CaravanArrived', civ: 'hillfolk', merchants: [], guards: [], animals: [] } as GameEvent, w.readers, 2)?.line.text)
       .toBe('A caravan has arrived from the Hillfolk.');
-    expect(log.announce({ type: 'CaravanWaiting', civ: 'hillfolk' } as GameEvent, w.readers, 3)?.line.text)
-      .toBe('The Hillfolk caravan waits at the edge for a trade depot.');
+    expect(log.announce({ type: 'CaravanWaiting', civ: 'hillfolk', days: 3 } as GameEvent, w.readers, 3)?.line.text)
+      .toBe('The Hillfolk caravan waits at the edge for a trade depot: it leaves in 3 days.');
     expect(log.announce({ type: 'TradeCompleted', civ: 'mountainhome', givenValue: 1, receivedValue: 1 } as GameEvent, w.readers, 4)?.line.text)
       .toBe('A trade with the Mountainhome is complete.');
   });
