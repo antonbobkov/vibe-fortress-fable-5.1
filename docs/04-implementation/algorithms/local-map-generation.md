@@ -66,9 +66,10 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
     values = noise3(st, x, y, z, [14, 6], [70, 30]) for each interior tile
     open the floor(interior.length * frac) lowest-noise tiles, ties by position; kind=Open, material=0
     for x,y: for z in band ascending: if kind(z)==Open and kind(z-1)==Wall: kind(z-1) = Floor; if st.chance(600): material(z-1) = cave_loam (else the stone) ; flags |= Grass if cave_loam
-    lakes: select the lowest-noise 18% of floor tiles, ties by position, count rounded down
-      fill from the floor through lowestOpenZ+1, bounded by the band ceiling and fluid-passable kinds
-    magma pools (tier >= 2): for each dry floor tile: if st.chance(2): circle radius st.int(2,4) of magma level 7 (no source) at floor level (tile becomes Open with magma; floor below stays)
+    lakes: salt = st.nextU32(); candidates = the lowest-noise 18% of floor tiles (noise3(salt, x, y, z, [10], [100])), ties by position, count rounded down
+      sunk = candidates f whose bed b = f - z1 is Wall, whose b's four cardinal neighbours are Wall, and with no magma in b - z1 (all judged before any is sunk)
+      for f in sunk: kind(f) = Open, material 0, no Grass; kind(b) = Floor (its stone), water level 7  // at rest: one level deep, walled on its level
+    magma pools (tier >= 2): for each dry floor tile: if st.chance(2): circle radius st.int(2,4) of magma level 7 (no source) at floor level over the dry floors only (tile becomes Open with magma; floor below stays)
     if 'deep_well' and tier == 1: lake fraction 60% instead of 18%
   // 4b. bat roosts (03, after stage 6): their own stream; nothing is written to the map
   st = stream(S, 'terrain.roosts'); permille = ROOST_PERMILLE * (2 if 'fungal_depths' else 1)

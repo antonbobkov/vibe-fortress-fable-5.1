@@ -119,6 +119,8 @@ describe('T-144 wants without errands', () => {
     w.setNeed(a, 'hunger', 55);
     w.setNeed(b, 'hunger', 55);
     w.setNeed(a, 'social', 55);
+    // T-1402: a talk's relief scales by the partner's Charm; at 50 it is the plain 40.
+    for (const id of [a, b]) w.game.world.entities.add(id, C.Attributes, { ...w.game.world.entities.get(id, C.Attributes)!, cha: 50 });
     const trips: number[] = [];
     const watch = (): void => {
       for (const id of [a, b]) {

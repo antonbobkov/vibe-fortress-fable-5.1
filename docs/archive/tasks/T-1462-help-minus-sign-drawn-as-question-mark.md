@@ -1,5 +1,7 @@
 # T-1462 — Help draws the minus sign "−" as "?": "the selected order's count ?1 (Shift: ?10)"
 
+**Closed:** 2026-12-22, in 79e8021d4.
+
 **Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 9) · **Severity:** trivial (one help row reads wrong) · **Size:** S · **Status:** open
 
 ## Why
@@ -25,3 +27,13 @@ The first is smaller and catches the next one.
 ## Tests
 
 - A unit test: every character in `keymap.json`'s rows and in `strings.ts` is in `glyphChars(registry)`.
+
+## Decision
+
+(Agent, owner away, 2026-12-22.) The first option: the Orders row is written with the ASCII hyphen-minus ("the selected order's count -1 (Shift: -10)") in `ui-keymap-and-screens.md`, `src/content/keymap.json` (exported) and `keymap.ts`'s action map. A unit test checks that every character of the keymap's rows (keys and actions) and of both strings tables (`UI_STRINGS` and `strings.json`) has a glyph through the surface's glyph map, aliases included (`GLYPH_ALIASES` already draws `×`, `–`, `—`, `…`, `▸`, `▾` as their nearest glyphs); U+2212 was the only one without. The `delta` notes of `reputationEvents.json` are never shown (Civilizations prints the number, `reputationFigure`).
+
+Test: `test/unit/ui/t1462-text-has-glyphs.test.ts`.
+
+## Progress
+
+Done on branch t-ui-minor (2026-12-22): code, spec, strings and test. Local gates green (lint, typecheck, content, strings, interface, docs; vitest test/unit/render, test/unit/ui, test/golden: 3414 passed). No CI of its own (light-testing week; the merge gate runs CI).

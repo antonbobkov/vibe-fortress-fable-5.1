@@ -1,5 +1,7 @@
 # T-1441 — The first Food stockpile takes the party's food out of the wagon, where it keeps, and lays it loose to rot
 
+**Closed:** 2026-12-22, in 9c2df8deb.
+
 **Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 1) · **Severity:** major (T-1389's fix is undone in the first week by the step every player takes; the first-year famine is back on two of three sites) · **Size:** S–M · **Needs:** — · **Status:** open
 
 ## Why
@@ -32,6 +34,14 @@ My suggestion is A plus C's line. A keeps T-1389's promise ("the wagon is the pa
 
 2026-12-22, orchestrator (the owner is away and asked for my judgment): **A plus C's line**, as suggested. The wagon is the party's larder until a barrel can take its food (T-1389's promise), and a player who draws a Food stockpile before ordering barrels is told why barrels matter. A paired sweep for A.
 
+Calls made in the build (2026-12-22, t-food-cloth; the owner away):
+
+- **Which goods wait.** Every good that rots (`rotDays` > 0) lying in the embark wagon's own container, not only food: a hide in the wagon keeps there too, and leaves only for a bin on a stockpile. A barrel or bag in the wagon is hauled whole, with what it holds, as before (it keeps on any stockpile). Goods that do not rot (tools, cloth, drink in its barrels) are unloaded as before.
+- **Where it waits.** Where a stockpile that takes such a good has no container with room, the good waits in the wagon as for a wanted container (`needContainer`, hauling state `container`, so the wagon's panel says "wait for a barrel"), whether or not the stockpile wants barrels or one is on its way: an Everything stockpile, or a Food stockpile set to no barrels, never takes the wagon's food loose either. It is parked as a ground good waiting for its barrel is, and looked at again when a container could take it. Taken down, the wagon leaves its goods on the ground, where they are hauled as any (loose on a Food stockpile with no barrel).
+- **Play-test 30's two cases.** Both hold under A as built: any stockpile that takes food (an Everything one, which wants no barrels) leaves the wagon's food in the wagon (unit test `any stockpile that takes food …`), and a Food stockpile that wants 15 barrels but has none with room, the still having taken them, does too (the wait does not depend on a barrel being wanted or on its way; unit test `a Food stockpile drawn on day 2 …`).
+- **C's line.** Shown in the stockpile's editor under its preset, in the alert colour, wrapped, while a Food stockpile (its filter takes food, and only food and drink) has no barrel lying on it and the fortress has no empty barrel to be had; and on the status row when the preset that makes it so is chosen. Worded for A, on the status row: "Food on a stockpile with no barrels rots four times faster than in the wagon, so the wagon keeps its food until a barrel comes: order barrels at the carpenter's [o]."; in the editor, where five rows would push the category tree off the panel, the short form "No barrels: food here rots four times faster than in the wagon. Order barrels [o]." The default start's wagon brings two empty barrels, so there the line does not show until they are full or gone (they are its answer). The "will rot within 3 days" alert is left as it is (C's second part was not decided).
+- **Expectations moved by the timeline.** `t676-wagon-unloaded` now expects the wagon empty of all but its food, which stays in it or goes into a barrel; `t500-warband-hunt` and `t521-hunter-joins-squad` pick seeds a huntable animal still comes on (`pp-defence-9`, `pp-defence-1`), as their comments did before.
+
 ## Spec
 
 - `docs/02-systems/13-items-and-storage.md` (§ Stockpiles: the slot search and T-676's loose food; § Rot: the wagon).
@@ -44,9 +54,13 @@ My suggestion is A plus C's line. A keeps T-1389's promise ("the wagon is the pa
 - A UI test: drawing a Food stockpile with no barrel in the fortress gives the barrel line (C).
 - A paired sweep for A.
 
+## Progress
+
+2026-12-22, branch `t-food-cloth`: built (A plus C's line), spec edited (13, 02, panels.md), tests in `test/unit/items/t1441-wagon-food-waits-for-barrel.test.ts` and `test/unit/ui/t1441-food-stockpile-barrel-line.test.ts`; T-676's, T-681's, `t500`'s, `t521`'s and `pp_defence`'s expectations moved with the timeline (the commit lists why). The fortress script's door order (`three_years_fortress.ts`) is moved back to the mason's head when a study has gone ahead of it, not ordered again: on the new timeline `defence_year` piled up hundreds of door orders and never made the drawbridge's blocks. Sweep skipped (light-testing week); the merge gate runs CI.
+
 ## Also seen in play-test 30
 
-Play-test 30 ([report](../../reports/audits/2026-12-22-playtest-30.md), glyph mode) found the same thing on its own and filed it; its notes, folded in here at merge:
+Play-test 30 ([report](../../../reports/audits/2026-12-22-playtest-30.md), glyph mode) found the same thing on its own and filed it; its notes, folded in here at merge:
 
 T-1389 made the wagon a larder: food in the embark wagon rots at `ROT_CONTAINER_PERCENT`, as in a barrel on a stockpile. Its decision says "the haulers still take the food to a stockpile, barrel and all". But the embark food lines have no container: the turnips, dimcaps and meals lie loose in the wagon. So once any stockpile that takes food exists, the haulers carry them out loose, and from then on they rot at full speed.
 

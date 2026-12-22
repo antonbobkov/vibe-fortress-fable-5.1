@@ -2334,9 +2334,16 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
   const mason = state.placedIds['mason'] ?? 0;
   const orders = (): readonly { recipe: number }[] => w.game.world.entities.get(mason, C.Workshop)?.orders ?? [];
   const doorRecipe = w.game.registry.table('recipes').index('make_door_stone');
-  if (short > 0 && mason !== 0 && buildings.get(mason)?.state === 'built' && !orders().some((o, i) => o.recipe === doorRecipe && i === 0) &&
-    command(w, { type: 'AddWorkOrder', workshopId: mason, order: { recipeId: 'make_door_stone', mode: 'once', remaining: short, priority: KIT_FIRST } }).ok) {
-    command(w, { type: 'ReorderWorkOrder', workshopId: mason, from: orders().length - 1, to: 0 });
+  // T-1441: a door order a study has gone ahead of (12 § Studies, Ordering) is moved back to the head, not
+  // ordered again: adding one at every check piled up hundreds of door orders on `defence-year`, and its
+  // standing block order behind them never came round, so the drawbridge was never built.
+  const doorAt = orders().findIndex((o) => o.recipe === doorRecipe);
+  if (short > 0 && mason !== 0 && buildings.get(mason)?.state === 'built') {
+    if (doorAt > 0) command(w, { type: 'ReorderWorkOrder', workshopId: mason, from: doorAt, to: 0 });
+    else if (doorAt < 0 &&
+      command(w, { type: 'AddWorkOrder', workshopId: mason, order: { recipeId: 'make_door_stone', mode: 'once', remaining: short, priority: KIT_FIRST } }).ok) {
+      command(w, { type: 'ReorderWorkOrder', workshopId: mason, from: orders().length - 1, to: 0 });
+    }
   }
 }
 

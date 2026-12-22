@@ -17,9 +17,9 @@ import type { TickContext } from '@core/system';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { MoverOptions } from '@core/pathfinding';
 import { hourOf } from '@core/calendar';
-import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, IDLE_TICKS, LEISURE_MARK, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_HOURS } from './constants';
+import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_HOURS } from './constants';
 import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
-import { Activities } from './activities';
+import { Activities, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
 import { PRIORITY_MAX, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
@@ -788,7 +788,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
   if (n !== undefined && !urgent) {
     for (const want of ranked(n, false))
       if (!LEISURE.includes(want) && host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) return;
-    if (LEISURE.some((want) => n[want] >= LEISURE_MARK) && host.activities.startHallErrand(ctx, id, b, safeTarget)) return;
+    if (LEISURE.some((want) => n[want] >= leisureMark(ctx, id, want)) && host.activities.startHallErrand(ctx, id, b, safeTarget)) return;
   }
   const age = ctx.world.entities.get(id, C.Creature)?.ageTicks ?? ADULT_AGE_YEARS * TICKS_PER_YEAR;
   const child = age < ADULT_AGE_YEARS * TICKS_PER_YEAR;

@@ -575,7 +575,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.processArrivalsAndSpawns(ctx);
       const weather = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06') : undefined;
       const isDaylight = weather ? weather.isDaylight() : (ctx.readers.calendar.hour >= 6 && ctx.readers.calendar.hour < 18);
-      handleRestlessDeadHour(ctx, this.rng, this.renownVal, this.traits, this.wasDaylight, isDaylight);
+      handleRestlessDeadHour(ctx, this.rng, this.renownVal, this.traits, this.wasDaylight, isDaylight, this.spec?.arrivalEdge ?? 'n');
       this.wasDaylight = isDaylight;
     } else if (event.type === 'CavernBreached') {
       const tier = event['cavern'] as number;
@@ -790,6 +790,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       pendingArrivals: [...this.pendingArrivals],
       pendingSpawns: [...this.pendingSpawns],
       ...(this.deepState.nextHollowWaveTick > 0 ? { nextHollowWaveTick: this.deepState.nextHollowWaveTick } : {}),
+      ...(this.wasDaylight ? {} : { night: true as const }),
       ...(this.deepState.hollowWaveIndex > 0 ? { hollowWaveIndex: this.deepState.hollowWaveIndex } : {}),
       rng: this.rng.state(),
     };
@@ -804,6 +805,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
 
     this.deepState.nextHollowWaveTick = state.nextHollowWaveTick ?? 0;
     this.deepState.hollowWaveIndex = state.hollowWaveIndex ?? 0;
+    // T-1451: a load on an autumn night does not take the next night hour for a new dusk.
+    this.wasDaylight = state.night !== true;
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
 

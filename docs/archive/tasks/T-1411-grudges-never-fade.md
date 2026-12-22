@@ -1,6 +1,8 @@
 # T-1411 — Grudges never fade; the grudge written lasts "2 days", and `GRUDGE_DAYS` (28) is unused
 
-**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § Spec and code disagree · **Severity:** bug, minor · **Size:** S · **Status:** open
+**Closed:** 2026-12-22, in bd0cce1de.
+
+**Source:** [the spec numbers audit of 2026-12-22](../../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § Spec and code disagree · **Severity:** bug, minor · **Size:** S · **Status:** done
 
 ## Why
 
@@ -19,3 +21,7 @@ Write `untilTick: tick + GRUDGE_DAYS × TICKS_PER_DAY`, and drop expired grudges
 ## Tests
 
 A unit test: an argue makes a grudge on both sides; it is there 27 days later and gone after 28; a second argue on day 20 keeps it to day 48.
+
+## Decision
+
+(t-mood-numbers, 2026-12-22.) As the file says: a grudge is written to `tick + GRUDGE_DAYS × TICKS_PER_DAY` and dropped at the first `DayPassed` at or after it (`fadeGrudges`, `src/systems/dwarves/ties.ts`); another argument between the pair renews it. Old saves' 2-day grudges expire at the next day.

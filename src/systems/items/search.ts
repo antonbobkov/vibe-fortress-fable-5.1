@@ -27,7 +27,7 @@ import type { EntityReader, PathingReader, SpatialReader } from '@core/readers';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { ItemCore } from './api';
 import { FIND_RADII } from './constants';
-import { isAvailable } from './counts';
+import { UNRESERVABLE, isAvailable } from './counts';
 import { categoryUnder } from './facts';
 // Tiles of horizontal distance one z-level counts as: 11's `Z_DISTANCE_WEIGHT`, which the algorithm uses.
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
@@ -72,10 +72,22 @@ export interface SearchOptions {
   readonly allowedTile?: (tile: TileIndex) => boolean;
 }
 
+/**
+ * The filter keys `countAvailable` answers from the available units kept by type and material (T-1433): those that
+ * `candidateTypes` decides by type, the materials, and an empty container of the type's class.
+ */
+const KEPT_KEYS: ReadonlySet<string> = new Set(['type', 'types', 'category', 'tag', 'edible', 'drinkable', 'emptyContainer',
+  'materialId', 'materialIds', 'excludeMaterialIds', 'materialClass']);
+
+/** Whether a filter names a type-level term, so the items it matches are those of `candidateTypes`' types. */
+function byType(filter: ItemFilter): boolean {
+  return filter.type !== undefined || filter.types !== undefined || filter.category !== undefined || filter.tag !== undefined
+    || filter.edible !== undefined || filter.drinkable !== undefined || filter.emptyContainer !== undefined;
+}
+
 /** The walkers of a fortress: the labels know the terrain only, and the forbidden set and the like bind these. */
 const FORTRESS_MOVER = Object.freeze({ faction: 'fortress' });
 
-const UNRESERVABLE = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Installed;
 
 export interface SearchHost {
   readonly core: ItemCore;
@@ -225,7 +237,23 @@ export class ItemSearch {
 
   /** Filter content types once before visiting stock instances (not every spatial entity). */
   private candidateTypes(filter: ItemFilter): number[] {
-    const key = JSON.stringify([filter.type, filter.types, filter.category, filter.tag, filter.edible, filter.drinkable, filter.emptyContainer]);
+    // T-1433: the calls in a row for one filter with another material (12's one-material search asks each material of
+    // an input in turn) share the type terms, and are answered by the last list without building its key.
+    const last = this.lastTypes;
+    if (last !== null && last.type === filter.type && last.types === filter.types && last.typesLength === filter.types?.length
+      && last.category === filter.category && last.tag === filter.tag
+      && last.edible === filter.edible && last.drinkable === filter.drinkable && last.emptyContainer === filter.emptyContainer) return last.out;
+    const out = this.candidateTypesKept(filter);
+    this.lastTypes = { type: filter.type, types: filter.types, typesLength: filter.types?.length, category: filter.category, tag: filter.tag, edible: filter.edible,
+      drinkable: filter.drinkable, emptyContainer: filter.emptyContainer, out };
+    return out;
+  }
+
+  private lastTypes: { readonly [K in 'type' | 'types' | 'category' | 'tag' | 'edible' | 'drinkable' | 'emptyContainer']: ItemFilter[K] | undefined } & { readonly typesLength: number | undefined; readonly out: number[] } | null = null;
+
+  private candidateTypesKept(filter: ItemFilter): number[] {
+    // (A key of the type-level terms, written out: JSON of them cost 0.17 ms a tick in year three, T-1433.)
+    const key = `${filter.type}|${filter.types?.join(',')}|${filter.category}|${filter.tag}|${filter.edible}|${filter.drinkable}|${filter.emptyContainer}`;
     const cached = this.typeFilters.get(key);
     if (cached !== undefined) return cached;
     const facts = this.host.core.host.facts;
@@ -411,6 +439,10 @@ export class ItemSearch {
     const keys = Object.keys(filter).filter((k) => (filter as Record<string, unknown>)[k] !== undefined);
     if (keys.length === 1 && filter.type !== undefined) return core.counts.available(filter.type);
     if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return 0;
+    // T-1433: a filter of types, materials and an empty container reads the available units kept by type and material.
+    if (keys.every((k) => KEPT_KEYS.has(k) || (k === 'excludeIds' && (filter.excludeIds as readonly EntityId[]).length === 0)) && byType(filter)) {
+      return core.availableUnits.sum(this.candidateTypes(filter), filter.materialId, this.ofMaterial(filter), filter.emptyContainer !== undefined);
+    }
     let n = 0;
     const count = (id: EntityId): void => {
       const it = core.get(id);
@@ -427,6 +459,28 @@ export class ItemSearch {
       for (const id of this.host.entities.with(C.Item)) count(id);
     }
     return n;
+  }
+
+  /**
+   * `items.reservableUnits(filter)`: no fewer units than a `{ reservable: true }` search under the filter could find,
+   * from anywhere: the units of the items of the filter's types and materials that no flag keeps from such a search
+   * and that nobody carries (and that hold no creature, for an `unoccupied` filter), read from the kept counts without
+   * visiting an item. The
+   * filter's other terms (an empty container, a quality, the ids it excludes) only narrow the search further. Infinity
+   * for a filter that names an item or no type (T-1433: a blocked job's retry skips a search that cannot succeed).
+   */
+  reservableUnits(filter: ItemFilter): number {
+    if (filter.itemId !== undefined || !byType(filter)) return Number.POSITIVE_INFINITY;
+    return this.host.core.availableUnits.sumReservable(this.candidateTypes(filter), filter.materialId, this.ofMaterial(filter), filter.unoccupied === true);
+  }
+
+  /** Whether a material passes the filter's material terms. */
+  private ofMaterial(filter: ItemFilter): (m: number) => boolean {
+    const facts = this.host.core.host.facts;
+    const { materialId, materialIds, excludeMaterialIds, materialClass } = filter;
+    return (m) => (materialId === undefined || m === materialId) && (materialIds === undefined || materialIds.includes(m))
+      && (excludeMaterialIds === undefined || !excludeMaterialIds.includes(m))
+      && (materialClass === undefined || facts.materialClass(m) === materialClass);
   }
 
   /** Units of matching items of any state (the `no_tool` shim of D-070 asks whether any exist). */

@@ -77,7 +77,7 @@ The rows are read at the **schedule peril** ([18 § Schedule peril](../02-system
 
 ### Restless dead (`old_battlefield` only)
 
-Every autumn night at dusk: `count = clamp(2, 8, 2 + renown / 12)` rise from random battlefield-band tiles; they collapse at dawn. Any that reach a dwarf fight; they never loot or retreat.
+Every autumn night at dusk: `count = clamp(2, 8, 2 + renown / 12)` (renown / 12 rounded down: 2 at renown 0, 4 at 30, 8 from 72) rise from random battlefield-band tiles, the dry outdoor surface floors `BATTLEFIELD_BAND_MIN`–`BATTLEFIELD_BAND_MAX` (15–40) tiles in from the arrival edge where 03 lays the old battle's arms; with no such tile free that night, none rise. They collapse at dawn. Any that reach a dwarf fight; they never loot or retreat.
 
 ### Trait modifiers
 
@@ -141,6 +141,8 @@ The powder crew (T-826): a `gloam_blaster` and a porter (a `gloam_warrior` of ro
 | 2 | bronze | short sword, axe or mace, cap, leather jerkin, shield 50%, leggings | bow, 30 bone arrows, dagger, cap, jerkin | helm, mail shirt, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
 | 3 | iron | axe, mace or spear, helm 50%, mail shirt 50% else jerkin, shield 60%, leggings | bow, 30 iron arrows, short sword, cap, jerkin | helm, mail shirt, greaves, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
 | 4 | steel | axe, warhammer or spear, helm, mail shirt, shield 70%, greaves, gauntlets 50% | bow, 30 steel arrows, short sword, helm, mail shirt | helm, breastplate, greaves, gauntlets, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
+
+Each comma-separated entry of a kit is one roll on 18's stream, at its percentage or 100%. "A, B or C" and "A or B (50/50)" are one entry: one of them, drawn uniformly, so every warrior wields exactly one weapon. "X 50% else Y" takes Y when the roll for X fails. A "jerkin" is a leather jerkin. Arrows are of what their entry names: wooden arrows of the bow's wood, bone arrows of bone, iron and steel arrows of that metal. The export reads every word of a kit as an item and fails on one it cannot name.
 
 Quality: common; captains fine. A picklock ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers) takes its kit whole, with no roll, as a hexer does. Restless dead carry a rusted (poor) iron weapon with 30% chance. A bow, a club and a wand are of wood (oak); a cap, a jerkin, leggings, boots and a quiver of leather; the rest of the tier's metal. `(stone amethyst)` sets that stone in the item when it is made, as a runeforge sets a channel's: a hexer's wand is a wand of frost (Frostbind), a dread hexer's a wand of dread (Dread). A hexer whose entity id is a multiple of `DREAD_HEXER_EVERY` (18 § Tuning constants) takes the dread hexer kit, every other hexer the hexer kit. A hexer holds no other stone, and its kit is taken whole, with no roll.
 

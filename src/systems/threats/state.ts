@@ -53,6 +53,8 @@ export interface ThreatsStateV1 {
   pendingArrivals?: PendingArrivalState[];
   pendingSpawns?: PendingSpawnState[];
   nextHollowWaveTick?: number;
+  /** 18 § Party composition, restless dead: the last hour was night (dusk raises them, dawn ends them; T-1451). Omitted by day; absent: day. */
+  night?: true;
   hollowWaveIndex?: number;
   rng: RngState;
 }

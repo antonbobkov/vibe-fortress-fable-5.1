@@ -8,6 +8,7 @@ import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
+import { THOUGHT_LEVELS } from '@systems/dwarves/rules/skills';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
@@ -132,7 +133,8 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'sat_in_fine_room': return tier(event) >= 3;
     case 'new_hearth_hall_tier': return n(event, 'tier') > n(event, 'oldTier') && event['roomType'] === 'hearth_hall';
     case 'made_fine_item': return n(event, 'quality') >= 3;
-    case 'skill_milestone': return [5, 10, 15].includes(n(event, 'level'));
+    // `10` § Skills and experience: levels 5, 10, 15 and 20 (T-1414).
+    case 'skill_milestone': return THOUGHT_LEVELS.includes(n(event, 'level'));
     case 'finished_big_job': return n(event, 'batchSize') >= 50 && s(event, 'jobType') === 'dig';
     case 'caught_in_rain': return s(event, 'weather') === 'rain';
     case 'caught_in_storm': return s(event, 'weather') === 'storm';

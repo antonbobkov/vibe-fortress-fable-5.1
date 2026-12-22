@@ -3,20 +3,37 @@ import { PRIORITY_MIN, PRIORITY_MAX } from '@core/constants';
 import type { EntityId, Quality } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
-import { CATEGORY_TREE, STOCKPILE_MATERIAL_TAGS, STOCKPILE_PRESETS, defaultStockpile } from '@systems/items';
+import { CATEGORY_TREE, STOCKPILE_MATERIAL_TAGS, categoryUnder, defaultStockpile, presetFilter } from '@systems/items';
 import { STOCKPILE_QUALITY_MIN, STOCKPILE_QUALITY_MAX } from '../constants';
 import { acceleratorLabel } from '../keymap';
-import { capitalize, materialItemName, stockpilePreset, stockpilePresetName, zoneEditorMessage, zoneName } from '../messages';
+import { capitalize, materialItemName, STOCKPILE_PRESET_ORDER, stockpilePreset, stockpilePresetName, wrapText, zoneEditorMessage, zoneName } from '../messages';
 import type { Surface } from '../surface';
 import { powderPileNearFire } from '../powder-warning';
 import { buildTree, button, dropdown, dropdownKey, label, list, nodeState, numberField, openable, stateGlyph, tree, toggleNode, visibleRows, type DropdownState, type ListState, type TreeNode, type TreeState } from '../widgets';
 import { categoryIcon, drawIcon, itemIcon } from './building';
 import { accel, buildings, items, type PanelContext } from './context';
 
-export const PRESET_ORDER: readonly string[] = Object.keys(STOCKPILE_PRESETS).filter((id) => id !== 'hospital');
+/** The Preset list's order (13's presets but `hospital`), as the zones panel's `p` cycles it. */
+export { STOCKPILE_PRESET_ORDER as PRESET_ORDER };
 export const STOCKPILE_FIELDS = ['barrel', 'bag', 'bin', 'priority', 'minQuality', 'maxQuality'] as const;
 export type StockpileField = typeof STOCKPILE_FIELDS[number];
 type Focus = 'tree' | StockpileField;
+
+/**
+ * 24 § Zones (T-1441): a Food stockpile (its filter takes food, and only food and drink, so it wants a barrel a tile by
+ * default) with no barrel lying on it, in a fortress with no empty barrel to bring: food on it would lie loose and rot four
+ * times faster than in the wagon, which keeps the party's food until a barrel comes (13 § Stockpiles).
+ */
+export function foodWithoutBarrels(ctx: PanelContext, zoneId: EntityId, categories?: readonly string[]): boolean {
+  const r = items(ctx);
+  const sp = r?.stockpile(zoneId);
+  if (r === null || r === undefined || sp === undefined) return false;
+  const cats = categories ?? sp.filter.categories;
+  if (!cats.some((c) => categoryUnder(c, 'food')) || !cats.every((c) => categoryUnder(c, 'food') || categoryUnder(c, 'drink'))) return false;
+  if (r.countAvailable({ emptyContainer: 'barrel' }) > 0) return false;
+  const tiles = buildings(ctx)?.zone(zoneId)?.tiles ?? [];
+  return !tiles.some((t) => r.at(t).some((id) => r.containerRecord(id)?.classId === 'barrel'));
+}
 
 /** Reading an undelivered zone must neither mutate the world nor pretend it was deleted. */
 function stockpileForEditor(ctx: PanelContext, zoneId: EntityId) {
@@ -51,12 +68,15 @@ export class StockpileEditor {
 
   reset(): void { this.cancel(); this.focus = 'tree'; }
 
+  /** The Preset list is open: a list whose letters jump, so it takes every letter (24 § Input model). */
+  takesLetters(): boolean { return this.preset.open; }
+
   private fail(ctx: PanelContext, reason: Parameters<typeof zoneEditorMessage>[1]): void {
     ctx.notice?.(zoneEditorMessage(ctx, reason));
   }
 
   presetOptions(ctx: PanelContext): { id: string; label: string }[] {
-    return PRESET_ORDER.map((id) => ({ id, label: ctx.strings.get(`ui.stockpile.preset.${id}`) }));
+    return STOCKPILE_PRESET_ORDER.map((id) => ({ id, label: ctx.strings.get(`ui.stockpile.preset.${id}`) }));
   }
 
   openPreset(ctx: PanelContext, zoneId: EntityId): void {
@@ -64,12 +84,15 @@ export class StockpileEditor {
     if (f === undefined) { this.fail(ctx, 'unavailable'); return; }
     this.materialsOpen = false;
     this.preset.open = true;
-    this.preset.highlighted = Math.max(0, PRESET_ORDER.indexOf(stockpilePreset(f) ?? ''));
+    this.preset.highlighted = Math.max(0, STOCKPILE_PRESET_ORDER.indexOf(stockpilePreset(f) ?? ''));
   }
 
   choosePreset(ctx: PanelContext, zoneId: EntityId, id: string): void {
     this.preset.open = false;
     ctx.submit({ type: 'SetStockpileFilter', zoneId, filter: id });
+    // T-1441: a Food stockpile drawn before there are barrels says what barrels are for (the preset's filter: while
+    // time runs the command takes effect next tick).
+    if (foodWithoutBarrels(ctx, zoneId, presetFilter(id)?.categories)) ctx.notice?.(ctx.strings.get('ui.stockpile.no_barrels_notice'), true);
   }
 
   classes(ctx: PanelContext): string[] {
@@ -204,10 +227,12 @@ export class StockpileEditor {
         if (result !== 'handled') this.choosePreset(ctx, zoneId, result);
         return true;
       }
-      if (letter !== '') {
+      // Every letter jumps while the list is open, with or without `Shift`: the list takes them all (24 § Input model).
+      const jump = /^[a-zA-Z]$/.test(k) ? k.toLowerCase() : '';
+      if (jump !== '') {
         for (let d = 1; d <= options.length; d += 1) {
           const at = (this.preset.highlighted + d) % options.length;
-          if (options[at]?.label.toLowerCase().startsWith(letter)) { this.preset.highlighted = at; break; }
+          if (options[at]?.label.toLowerCase().startsWith(jump)) { this.preset.highlighted = at; break; }
         }
         return true;
       }
@@ -327,6 +352,10 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
   if (!editor.preset.open && sp.filter.categories.length === 0) label(s, col, row++, strings.get('ui.stockpile.empty'), { width, fg: s.theme.alert });
   // 03 § Blasting, the hazards: powder here would go off.
   if (!editor.preset.open && powderPileNearFire(ctx.readers, zoneId)) label(s, col, row++, strings.get('ui.stockpile.powder_near_fire'), { width, fg: s.theme.alert });
+  // T-1441: a Food stockpile with no barrel to be had.
+  if (!editor.preset.open && foodWithoutBarrels(ctx, zoneId)) {
+    for (const line of wrapText(strings.get('ui.stockpile.no_barrels'), width, 3)) label(s, col, row++, line, { width, fg: s.theme.alert });
+  }
   if (editor.preset.open) {
     label(s, col, rect.row + rect.rows - 1, strings.get('ui.stockpile.preset_help'), { width, fg: s.theme.dim });
     return;

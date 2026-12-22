@@ -18,6 +18,12 @@ export interface GearKitItem {
   count?: number;
   /** The stone set in the item after spawn (a hexer's wand): a material id. */
   stone?: string;
+  /** "A, B or C": when the row's roll passes, one of these, drawn uniformly (T-1399). `item` is the first. */
+  oneOf?: string[];
+  /** "X 50% else Y": the item taken when the row's roll fails (T-1399). */
+  fallback?: string;
+  /** The material the row names ("30 bone arrows"), over the tier's own (T-1399). */
+  material?: string;
 }
 
 export interface GearTierRow {
@@ -158,33 +164,46 @@ export function equipHostileCreature(
   const fixedKit = role === 'hexer' || role === 'picklock' || role === 'sapper' || role === 'driver' || role === 'rockgnaw' || role === 'blaster' || role === 'porter' ||
     role === 'engineer' || role === 'engine';
   for (const kitItem of kitItemsToRoll) {
-    if (!fixedKit && rng.int(1, 1000) > kitItem.chance) continue;
+    // threat-schedules.md § Hostile gear by tier: a row rolls its chance; "A, B or C" then draws one of
+    // them uniformly, and "X 50% else Y" takes Y when the roll fails (T-1399). A fixed kit takes
+    // each row's first item whole.
+    let itemId = kitItem.item;
+    if (!fixedKit) {
+      if (rng.int(1, 1000) > kitItem.chance) {
+        if (kitItem.fallback === undefined) continue;
+        itemId = kitItem.fallback;
+      } else if (kitItem.oneOf !== undefined && kitItem.oneOf.length > 1) {
+        itemId = kitItem.oneOf[rng.int(0, kitItem.oneOf.length - 1)] ?? kitItem.item;
+      }
+    }
 
-    const itemType = itemsTable.index(kitItem.item);
+    const itemType = itemsTable.index(itemId);
     if (itemType <= 0) continue;
 
     // Pick appropriate material
     let matIdx = metalMat;
-    const wDef = weaponsTable.byId(kitItem.item);
-    const aDef = armorTable.byId(kitItem.item);
+    const wDef = weaponsTable.byId(itemId);
+    const aDef = armorTable.byId(itemId);
     // 18 § Siege breakers (T-839): the ram's crew carry the ram, unarmoured, with no shield. The kit
     // is still rolled, so the draws are those of any warrior.
     if (role === 'ram' && aDef !== undefined) continue;
     // 18 § Siege breakers, ladders: a ladder's carriers have their hands full; no shield (the kit is still rolled).
     if (role === 'ladder' && aDef?.armorSlot === 'shield') continue;
 
-    if (kitItem.item === 'bow' || kitItem.item === 'club' || kitItem.item === 'wand') {
+    const named = kitItem.material === undefined ? 0 : materialsTable.index(kitItem.material);
+    if (named > 0) {
+      // "30 wooden arrows", "30 bone arrows": the row names its material.
+      matIdx = named;
+    } else if (itemId === 'bow' || itemId === 'club' || itemId === 'wand') {
       matIdx = woodMat;
     } else if (
-      kitItem.item === 'cap' ||
-      kitItem.item === 'leather_jerkin' ||
-      kitItem.item === 'leggings' ||
-      kitItem.item === 'leather_boots' ||
-      kitItem.item === 'quiver'
+      itemId === 'cap' ||
+      itemId === 'leather_jerkin' ||
+      itemId === 'leggings' ||
+      itemId === 'leather_boots' ||
+      itemId === 'quiver'
     ) {
       matIdx = leatherMat;
-    } else if (kitItem.item === 'arrow') {
-      matIdx = metalMat;
     }
 
     const count = kitItem.count ?? 1;
@@ -217,7 +236,7 @@ export function equipHostileCreature(
           equip.armor[aDef.armorSlot] = spawnedId;
         }
       }
-    } else if (kitItem.item === 'quiver') {
+    } else if (itemId === 'quiver') {
       equip.quiver = spawnedId;
     }
   }

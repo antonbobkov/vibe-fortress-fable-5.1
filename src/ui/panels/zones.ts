@@ -337,6 +337,12 @@ export class ZoneTool {
     ];
   }
 
+  /** The open zone's settings show a list whose letters jump (a stockpile's Preset list): it takes every letter. */
+  takesLetters(ctx: PanelContext): boolean {
+    if (this.active) return false;
+    return buildings(ctx)?.zone(this.selected)?.type === 'stockpile' && this.stockpile.takesLetters();
+  }
+
   /** Only presentation state changes until an existing setting command is submitted. */
   editorKey(ctx: PanelContext, key: KeyPress): boolean {
     if (this.active || key.ctrl || key.alt || key.meta) return false;

@@ -4,7 +4,7 @@
 
 ## Why
 
-Each rule below is in the spec with a number or a threshold, and a grep of `src/` finds nothing that does it. The larger ones have files of their own ([mist joy](T-1403-mist-relieves-no-joy.md), [grudges](T-1411-grudges-never-fade.md), [talk relief](T-1402-talk-relief-modifiers.md), [hunt give-up](T-1406-hunt-give-up-out-of-sight.md), [the wagon's default time](T-1415-wagon-takedown-instant.md)).
+Each rule below is in the spec with a number or a threshold, and a grep of `src/` finds nothing that does it. The larger ones have files of their own ([mist joy](../archive/tasks/T-1403-mist-relieves-no-joy.md), [grudges](../archive/tasks/T-1411-grudges-never-fade.md), [talk relief](../archive/tasks/T-1402-talk-relief-modifiers.md), [hunt give-up](T-1406-hunt-give-up-out-of-sight.md), [the wagon's default time](T-1415-wagon-takedown-instant.md)).
 
 | # | Where | The rule | What the code does |
 |---|---|---|---|

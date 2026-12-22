@@ -238,7 +238,7 @@ export class AnnouncementLog {
     /** The game's strings, which every line is worded from. */
     readonly strings: Strings,
     private readonly registry: Registry,
-    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean; waterFroze?: boolean } = { workshopIdleNotes: [] },
+    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean } = { workshopIdleNotes: [] },
   ) {}
 
   /** Load the rows systems registered (`register.announcement`). */
@@ -759,6 +759,8 @@ export class AnnouncementLog {
     // 18 § Siege breakers, the catapult: a machine has no death line; `EngineSmashed` tells it.
     if (event.type === 'CreatureDied' && typeof fields['species'] === 'number' &&
       this.registry.table<{ id: string; flags?: { construct?: boolean } }>('creatures').byIndex(fields['species'])?.flags?.construct === true) return null;
+    // A creature that dies on a tile the player has not discovered (a cavern nobody has found) has no line.
+    if (event.type === 'CreatureDied' && !dwarfDeath && !petDeath && typeof fields['tile'] === 'number' && !discovered(readers, fields['tile'])) return null;
     if (spec.once === true) {
       if (this.seen.has(event.type)) return null;
       this.seen.add(event.type);
@@ -819,6 +821,8 @@ export class AnnouncementLog {
     // 17 § Player-facing behavior (T-1373): cloth the fortress has, but behind the locks or out of every carer's reach.
     if (event.type === 'NoDressing' && fields['reason'] === 'dressing_shut_out') key = 'announce.dressing_shut_out';
     if (event.type === 'NoDressing' && fields['reason'] === 'dressing_out_of_reach') key = 'announce.dressing_out_of_reach';
+    // T-1442: cloth the fortress has, all of it held by other wounded's dressing jobs.
+    if (event.type === 'NoDressing' && (fields['reason'] === 'dressing_held' || fields['reason'] === 'dressing_promised')) key = `announce.${fields['reason']}`;
     // 07 § Registrations: a plot some of whose tiles are being planted is short of seeds, not without them.
     if (event.type === 'PlotNeedsSeeds' && Number(fields['planting'] ?? 0) > 0) key = 'announce.plot_short_of_seeds';
     if (event.type === 'TunnelBroke' && typeof params['place'] === 'string' && params['place'] !== '') key = 'announce.tunnel_broke_into';
@@ -1555,10 +1559,14 @@ export class AnnouncementLog {
    * 13 § Rot, miasma: the line names what rots and where, from the rotting stacks on the event's
    * tiles (the largest, summed by material within its place): "Miasma spreads from 20 rotten turnip
    * in Stockpile #2 (Food)." The fortress's first such line adds where rotten food belongs; with no
-   * rotting item found there, the line is the plain "Miasma spreads.".
+   * rotting item found there, the line is the plain "Miasma spreads.". Only the event's discovered
+   * tiles count: with none, there is no line.
    */
   private announceMiasma(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
-    const tiles = Array.isArray(fields['tiles']) ? fields['tiles'] as TileIndex[] : [];
+    // Miasma spreading only over tiles the player has not discovered has no line, and the line names
+    // only rot on discovered tiles.
+    const tiles = (Array.isArray(fields['tiles']) ? fields['tiles'] as TileIndex[] : []).filter((t) => discovered(readers, t));
+    if (tiles.length === 0) return null;
     const source = miasmaSource({ readers, registry: this.registry, strings: this.strings }, tiles);
     let key = spec.stringKey;
     let text = this.strings.get(key);
@@ -1570,7 +1578,11 @@ export class AnnouncementLog {
       // Rot that no refuse stockpile has room for says so (13 § Hauling: `full`).
       const items = readers.of<ItemsReader>('13');
       const full = items.at(source.tile).some((id) => items.get(id)?.rotStage === 2 && items.haulState(id) === 'full');
-      const note = this.append('note', this.strings.get(full ? 'announce.miasma_surplus_full' : 'announce.miasma_surplus', { what: source.what, place: source.place }), tick, source.tile, spec.category, 'announce.miasma_surplus');
+      // Before a farm of the fortress has borne, the surplus is the party's provisions: the note does not say the hall grows more than it eats.
+      const unfarmed = this.history.cropHarvested === false;
+      const noteKey = full ? (unfarmed ? 'announce.miasma_surplus_full_unfarmed' : 'announce.miasma_surplus_full') : (unfarmed ? 'announce.miasma_surplus_unfarmed' : 'announce.miasma_surplus');
+      // Every wording is one note, keyed as the surplus note, so the once-a-day check holds across them.
+      const note = this.append('note', this.strings.get(noteKey, { what: source.what, place: source.place }), tick, source.tile, spec.category, 'announce.miasma_surplus');
       return { line: note, severity: 'note', focus: note.focus };
     }
     if (source !== null) {
@@ -2052,6 +2064,12 @@ function sulkPiece(event: GameEvent, readers: ReaderSet): { typeId: string; tile
   const view = readers.of<BuildingsReader>('14').get(id);
   const tile = view?.footprint[0];
   return view === undefined || tile === undefined ? null : { typeId: view.typeId, tile };
+}
+
+/** Whether the player has discovered the tile (03 § Discovery); a tile off the map is not. */
+function discovered(readers: ReaderSet, tile: TileIndex): boolean {
+  const map = readers.map;
+  return tile >= 0 && tile < map.w * map.h * map.d && (map.flagsAt(tile) & TileFlag.Discovered) !== 0;
 }
 
 export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | undefined {

@@ -155,12 +155,18 @@ export class RoomStore {
     return id === 0 ? undefined : this.host.entities.get(id, C.Room);
   }
 
-  /** Every room's zone id, ascending. */
+  /** T-1435: every room's zone id, ascending, kept while no `Room` is written. Derived, never saved. */
+  private zonesOfRooms: { readonly rooms: number; readonly ids: readonly EntityId[] } | null = null;
+
+  /** Every room's zone id, ascending (a fresh array). */
   roomZones(): EntityId[] {
-    return this.host.entities
-      .with(C.Room)
-      .map((id) => (this.host.entities.get(id, C.Room) as Room).zoneId)
-      .sort((a, b) => a - b);
+    const e = this.host.entities;
+    const rooms = e.revision(C.Room);
+    if (this.zonesOfRooms === null || this.zonesOfRooms.rooms !== rooms) {
+      const ids = e.with(C.Room).map((id) => (e.get(id, C.Room) as Room).zoneId).sort((a, b) => a - b);
+      this.zonesOfRooms = { rooms, ids };
+    }
+    return this.zonesOfRooms.ids.slice();
   }
 
   tierOf(score: number): RoomTier {
@@ -420,35 +426,57 @@ export class RoomStore {
       && Math.abs(this.map.yOf(tile) - this.map.yOf(b.origin)) <= half;
   }
 
-  /** The hearth hall's tiles: the first hearth-hall zone with the hearth inside, else the 5×5 around the hearth. */
-  hearthHallTiles(): TileIndex[] {
-    for (const zoneId of this.roomZones()) {
-      if (this.host.zones.typeIdOf(zoneId) !== 'hearth_hall') continue;
-      if (this.room(zoneId)?.requirementsMet === true) return (this.host.zones.zone(zoneId) as Zone).tiles.slice();
-    }
+  /**
+   * T-1435: the hearth hall (its zone, or 0 for the 5×5 stand-in, and its tiles), kept while no `Room`,
+   * `Zone` or `Building` is written and the hearth is the same. Derived, never saved.
+   */
+  private hall: { readonly rooms: number; readonly zones: number; readonly buildings: number; readonly hearth: EntityId;
+    readonly zoneId: EntityId; readonly tiles: readonly TileIndex[] } | null = null;
+
+  /** The first hearth-hall zone with the hearth inside (0: none) and the hall's tiles, ascending. */
+  private hearthHall(): { readonly zoneId: EntityId; readonly tiles: readonly TileIndex[] } {
+    const e = this.host.entities;
+    const rooms = e.revision(C.Room);
+    const zones = e.revision(C.Zone);
+    const buildings = e.revision(C.Building);
     const hearth = this.host.buildings.hearthId;
-    const b = hearth === 0 ? undefined : this.host.buildings.get(hearth);
-    if (b === undefined || b.state !== 'built') return [];
-    const half = Math.floor(HEARTH_HALL_SIDE / 2);
-    const out: TileIndex[] = [];
-    for (let dy = -half; dy <= half; dy += 1) {
-      for (let dx = -half; dx <= half; dx += 1) {
-        const t = this.map.offset(b.origin, dx, dy, 0);
-        if (t >= 0) out.push(t);
+    const kept = this.hall;
+    if (kept !== null && kept.rooms === rooms && kept.zones === zones && kept.buildings === buildings && kept.hearth === hearth) return kept;
+    let zoneId: EntityId = 0;
+    let tiles: TileIndex[] = [];
+    for (const id of this.roomZones()) {
+      if (this.host.zones.typeIdOf(id) !== 'hearth_hall') continue;
+      if (this.room(id)?.requirementsMet === true) {
+        zoneId = id;
+        tiles = (this.host.zones.zone(id) as Zone).tiles.slice();
+        break;
       }
     }
-    return out.sort((a, c) => a - c);
+    const b = zoneId !== 0 || hearth === 0 ? undefined : this.host.buildings.get(hearth);
+    if (b !== undefined && b.state === 'built') {
+      const half = Math.floor(HEARTH_HALL_SIDE / 2);
+      for (let dy = -half; dy <= half; dy += 1) {
+        for (let dx = -half; dx <= half; dx += 1) {
+          const t = this.map.offset(b.origin, dx, dy, 0);
+          if (t >= 0) tiles.push(t);
+        }
+      }
+      tiles.sort((a, c) => a - c);
+    }
+    this.hall = { rooms, zones, buildings, hearth, zoneId, tiles };
+    return this.hall;
+  }
+
+  /** The hearth hall's tiles: the first hearth-hall zone with the hearth inside, else the 5×5 around the hearth (a fresh array). */
+  hearthHallTiles(): TileIndex[] {
+    return this.hearthHall().tiles.slice();
   }
 
   /** The hearth hall's tier (the fortress-wide baseline); 0 without a hearth. */
   hearthHallTier(): RoomTier {
-    for (const zoneId of this.roomZones()) {
-      if (this.host.zones.typeIdOf(zoneId) !== 'hearth_hall') continue;
-      const room = this.room(zoneId);
-      if (room?.requirementsMet === true) return room.tier;
-    }
-    const tiles = this.hearthHallTiles();
-    return tiles.length === 0 ? 0 : this.score(tiles, 'hearth_hall').tier;
+    const hall = this.hearthHall();
+    if (hall.zoneId !== 0) return (this.room(hall.zoneId) as Room).tier;
+    return hall.tiles.length === 0 ? 0 : this.score(hall.tiles, 'hearth_hall').tier;
   }
 
   // ---------- ownership ----------

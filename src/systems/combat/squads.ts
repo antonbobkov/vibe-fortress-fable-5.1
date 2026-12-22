@@ -78,7 +78,7 @@ export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: 
   }
 }
 
-export function createSquad(entities: EntityStore, cmd: Command, alert: Alert, tick: number): CommandResult {
+export function createSquad(entities: EntityStore, cmd: Command, alert: Alert, tick: number, warden: EntityId = 0): CommandResult {
   const name = cmd['name'];
   if (typeof name !== 'string' || name.trim().length === 0 || name.length > 32) {
     return reject('bad_name');
@@ -91,16 +91,8 @@ export function createSquad(entities: EntityStore, cmd: Command, alert: Alert, t
 
   let leaderId = typeof cmd['leaderId'] === 'number' ? cmd['leaderId'] : 0;
   if (leaderId === 0 && existingSquads.length === 0) {
-    // Default leader of the first squad is the Warden (if any)
-    for (const dwarfId of entities.with(C.Title)) {
-      if (entities.alive(dwarfId)) {
-        const title = entities.get(dwarfId, C.Title);
-        if (title?.title === 'warden') {
-          leaderId = dwarfId;
-          break;
-        }
-      }
-    }
+    // Default leader of the first squad is the Warden (if any), from 10's holder record (T-1405).
+    leaderId = warden;
   } else if (leaderId !== 0) {
     if (!entities.alive(leaderId)) return reject('not_found');
     const creature = entities.get(leaderId, C.Creature);

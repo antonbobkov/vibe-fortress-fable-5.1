@@ -669,6 +669,8 @@ export class WorkshopOperator {
 
   /** The filter narrowed to the first material (in table order) of which `count` units are available, or null when none has so many. */
   private oneMaterialOf(filter: ItemFilter, count: number): ItemFilter | null {
+    // Each material's filter matches a part of what the filter matches: with fewer units in all, none has enough (T-1433).
+    if (this.items.countAvailable(filter) < count) return null;
     const materials = this.ctx.registry.table<MaterialRow>('materials');
     for (const id of materials.ids()) {
       const materialId = materials.index(id);

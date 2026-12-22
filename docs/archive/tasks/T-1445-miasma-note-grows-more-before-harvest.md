@@ -1,5 +1,7 @@
 # T-1445 — The miasma note says "the hall grows more than it eats" before any farm has borne
 
+**Closed:** 2026-12-22, in 79e8021d4.
+
 **Source:** play-test 29 (`reports/audits/2026-12-22-playtest-29.md`, finding 5) · **Severity:** minor (the same wrong advice T-1389 took out of the rot note) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -27,3 +29,13 @@ The hall had not grown anything. The food was the party's provisions and the gat
 ## Tests
 
 - A UI test: in a fortress with `cropHarvested` false and a food surplus, the miasma note has no "grows more than it eats".
+
+## Decision
+
+(Agent, owner away, 2026-12-22.) The first option: before a farm of the fortress has borne (`UiState.cropHarvested`, the flag T-1389's rot note reads), the miasma surplus note drops the clause and gives the cure alone: `announce.miasma_surplus_unfarmed` "Rotten food spreads miasma: {what} in {place}. A refuse stockpile outdoors, or a dump, takes the rot away." and `announce.miasma_surplus_full_unfarmed` "…: refuse is full. A larger refuse stockpile, or a dump, takes the rot away." Both are one note with the surplus note (its key in the log stays `announce.miasma_surplus`), so the once-a-day rule holds across them. The second option ("the stores hold more than the hall eats before it spoils") was longer and says what the rot note beside it already says. The `AnnouncementLog` reads the flag from the UI state it is given (the fortress screen's); a log made without one keeps the old wording, as `rotAlert`'s default does.
+
+Spec: 24 § Announcements and the log (Miasma). Test: `test/unit/ui/t1445-miasma-before-harvest.test.ts`.
+
+## Progress
+
+Done on branch t-ui-minor (2026-12-22): code, spec, strings and test. Local gates green (lint, typecheck, content, strings, interface, docs; vitest test/unit/render, test/unit/ui, test/golden: 3414 passed). No CI of its own (light-testing week; the merge gate runs CI).

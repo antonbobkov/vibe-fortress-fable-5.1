@@ -119,7 +119,7 @@ describe('T-466 the captain holds the party together', () => {
   });
 
   it('a raid that loses its captain in a fight fights on, and goes home when the fight is over', () => {
-    const { w, partyId } = raid('t466-captain-in-fight');
+    const { w, partyId } = raid('t466-captain-in-fight-2');
     const party = () => w.game.world.entities.get(partyId, C.Party)!;
     const dwarf = w.spawnDwarf({ at: w.index(40, 14, Z) });
     w.until(() => party().state === 'engage', 1_000);

@@ -34,10 +34,10 @@ ms a tick (each system's `tick`, amortised over its cadence), GitHub. Ranges cov
 | 05 materials | 0.15 | 0.001 | 0.001–0.002 | 0.001 | 0.001 | 0.002 (0.004) | 0.004 (0.008) | 0.002 (0.006) | 99 % | — |
 | 06 weather | 0.02 | *0.010–0.017* | 0–0.001 | 0–0.001 | 0.002–0.005 | 0.002 (0.003) | 0.002 (0.002) | 0.003 (0.005) | 15 % | `rain` and `exposedColumns` over the surface columns, about 0.015 ms; too small to file |
 | 07 plants | 0.15 | 0.001–0.004 | 0–0.002 | 0.001–0.002 | 0.009–0.013 | 0.008 (0.010) | 0.009 (0.012) | 0.008 (0.011) | 97 % | — |
-| 08 animals | 0.80 | 0.003–0.007 | 0.50–0.55 | 0.47–0.48 | **1.27–1.32** | 0.52 (**0.86**) | 0.64 (**0.85**) | **0.84 (0.95)** | 31 % | 14's `byType`/`hearthHallTiles` per tame animal (`hearthSpot`), `nearestDwarf`'s radius query: [14 reader](../../docs/work/T-1435-perf-14-reader-scans-every-building.md) |
+| 08 animals | 0.80 | 0.003–0.007 | 0.50–0.55 | 0.47–0.48 | **1.27–1.32** | 0.52 (**0.86**) | 0.64 (**0.85**) | **0.84 (0.95)** | 31 % | 14's `byType`/`hearthHallTiles` per tame animal (`hearthSpot`), `nearestDwarf`'s radius query: [14 reader](../../docs/archive/tasks/T-1435-perf-14-reader-scans-every-building.md) |
 | 09 foraging | 0.05 | 0–0.001 | 0.001 | 0.001 | 0.001 | 0 | 0 | 0 | 98 % | — |
 | 10 dwarves | 0.50 | 0.31–0.39 | **0.62–0.69** | **0.61–0.62** | **5.29–5.34** | **0.60 (0.69)** | **1.08 (1.25)** | **1.55 (1.80)** | **−39 %** | Fixtures: many small per-dwarf costs (flight search, armour per step, hall tiles, fire check). Year 3: `hasWork`'s tool search. Siege: `hasUrgent` × `shelterInside` per dwarf per tick: [10](../../docs/work/T-1434-perf-10-dwarves-over-on-every-80-dwarf-fortress.md) |
-| 11 jobs | 0.60 | 0.10–0.17 | 0.37–0.47 | **1.95–1.97** | **1.68–1.74** | **1.38 (1.57)** | **1.70 (1.84)** | **2.01 (2.14)** | 22 % | `problem()` re-counts every order by walking items (T-1323's barrel count 1.17 ms), blocked jobs' input searches, `openProblem`: [11](../../docs/work/T-1433-perf-11-jobs-counts-every-tick.md) |
+| 11 jobs | 0.60 | 0.10–0.17 | 0.37–0.47 | **1.95–1.97** | **1.68–1.74** | **1.38 (1.57)** | **1.70 (1.84)** | **2.01 (2.14)** | 22 % | `problem()` re-counts every order by walking items (T-1323's barrel count 1.17 ms), blocked jobs' input searches, `openProblem`: [11](../../docs/archive/tasks/T-1433-perf-11-jobs-counts-every-tick.md) |
 | 12 workshops | 0.10 | 0–0.001 | 0–0.001 | 0 | 0 | 0 | 0 | 0 | 99 % | — |
 | 13 items | 0.30 | 0.03–0.05 | 0.04–0.05 | **0.32–0.34** | *0.27*–**0.31** | 0.13 (0.18) | 0.12 (0.15) | 0.15 (0.18) | 83 % | Hauling's tick, spread thin (`takeTurns` → `findSlot`, `bestFor`, `scanContainers`, `settle`); not filed, see § Not filed |
 | 14 buildings | 0.10 | 0.001 | 0.004–0.005 | 0.004–0.006 | 0.011–0.013 | 0.002 | 0.004 (0.006) | 0.006 (0.007) | 95 % | Its reader's costs are charged to 08, 10, 11 and 15 |
@@ -116,12 +116,12 @@ No measure.yml run between 11-17 and 12-09 ran the timing step. Several of the c
 
 One per system worth fixing, and one for the gate that let 10 through:
 
-- [`T-1433-perf-11-jobs-counts-every-tick.md`](../../docs/work/T-1433-perf-11-jobs-counts-every-tick.md): 11 at 2.3–3.6x on every fortress with workshops: T-1323's barrel count, `problem()`'s item walks, blocked jobs' input searches, `openProblem`.
+- [`T-1433-perf-11-jobs-counts-every-tick.md`](../../docs/archive/tasks/T-1433-perf-11-jobs-counts-every-tick.md): 11 at 2.3–3.6x on every fortress with workshops: T-1323's barrel count, `problem()`'s item walks, blocked jobs' input searches, `openProblem`.
 - [`T-1434-perf-10-dwarves-over-on-every-80-dwarf-fortress.md`](../../docs/work/T-1434-perf-10-dwarves-over-on-every-80-dwarf-fortress.md): 10 over on the furniture fixture (1.2–1.4x), in year 3 (up to 3.6x) and in a siege (10.6x).
 - [`T-1437-perf-18-threats-loot-search-and-snapshot.md`](../../docs/work/T-1437-perf-18-threats-loot-search-and-snapshot.md): 18 at its allocation on the furniture fixture, 12.7x in a siege.
 - [`T-1436-perf-16-combat-threat-scan-and-squads.md`](../../docs/work/T-1436-perf-16-combat-threat-scan-and-squads.md): 16 1.5x on the reference fortress, 2–3x in fights, 10x in a siege.
 - [`T-1438-perf-19-fire-line-per-shooter.md`](../../docs/work/T-1438-perf-19-fire-line-per-shooter.md): 19 4.3x in a siege.
-- [`T-1435-perf-14-reader-scans-every-building.md`](../../docs/work/T-1435-perf-14-reader-scans-every-building.md): 14's `byType`, `hearthHallTiles` and `zonesAt` read every building, room or zone per call, 0.3–1.2 ms a tick charged to 08, 10, 11 and 15 (08's main cause).
+- [`T-1435-perf-14-reader-scans-every-building.md`](../../docs/archive/tasks/T-1435-perf-14-reader-scans-every-building.md): 14's `byType`, `hearthHallTiles` and `zonesAt` read every building, room or zone per call, 0.3–1.2 ms a tick charged to 08, 10, 11 and 15 (08's main cause).
 - [`T-1439-perf-core-is-mostly-event-handlers.md`](../../docs/work/T-1439-perf-core-is-mostly-event-handlers.md): the suite's core is mostly systems' handlers. Count them to their systems, and cut 15's and 10's movement handlers.
 - [`T-1440-perf-allocations-gated-on-runner-speed.md`](../../docs/work/T-1440-perf-allocations-gated-on-runner-speed.md): the allocations are gated on the played fortress only, at raw milliseconds that move 1.4–1.9x with the runner. Normalise to the run, and run suite=timing on a schedule.
 
