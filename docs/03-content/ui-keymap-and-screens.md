@@ -76,7 +76,7 @@ Key notation: `Ctrl+S` and `Shift+Tab` are a key with modifiers; `arrows` are th
 | `Tab` | toggle sidebar |
 | `Ctrl+Z` | undo last designation batch |
 | `Ctrl+M` | music on / off |
-| `F8` | all sound on / off (mute) |
+| `Ctrl+Shift+M` | all sound on / off (mute) |
 | `F6` | glyphs / graphics display |
 | `F1` | skip the tutorial step |
 | `Shift+F1` | end the tutorial |
@@ -946,7 +946,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | Combat log verbosity | all / hits only / off | hits only |
 | Keybindings | table | defaults above |
 | Master volume | 0 to 100 in steps of 10: every sound's loudness, over the three below (`02-systems/26-audio.md` § The mix) | 80 |
-| Mute all | on / off: silences music, sounds and ambience at once (also the `F8` key) | off |
+| Mute all | on / off: silences music, sounds and ambience at once (also the `Ctrl+Shift+M` key) | off |
 | Music volume | 0 to 100 in steps of 10 | 50 |
 | Music | on / off (also the `Ctrl+M` key) | on |
 | Sound volume | 0 to 100 in steps of 10: the sound effects' loudness | 50 |
