@@ -212,7 +212,7 @@ describe('T-623 names', () => {
       screen.draw(s);
       return s.lines()[1]?.trim() ?? '';
     };
-    expect(title(0)).toBe('Trading with the Hillfolk · Broker: none (Torgeir Grimfoot trades, skill 0) · Reputation +0');
-    expect(title(dwarf)).toBe('Trading with the Hillfolk · Broker: Torgeir Grimfoot (Trading 0) · Reputation +0');
+    expect(title(0)).toBe('Trading with the Hillfolk · Broker: none (Torgeir Grimfoot trades, skill 0) · Reputation +0 · Leaving in 3 days');
+    expect(title(dwarf)).toBe('Trading with the Hillfolk · Broker: Torgeir Grimfoot (Trading 0) · Reputation +0 · Leaving in 3 days');
   });
 });

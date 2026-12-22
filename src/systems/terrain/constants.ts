@@ -64,8 +64,6 @@ export const SEA_COAST_RUN = 2;
 export const SEA_DEPTH = 3;
 /** Stage 2c: columns out from the shore per level the sea's bed falls (*unmeasured*). */
 export const SEA_SHELF = 2;
-/** Stage 2c: the width of a landing, the dry strip across the sea where arrivals from that edge step ashore (*unmeasured*). */
-export const SEA_LANDING_WIDTH = 3;
 /** Stage 9b, the boneyards: skeletons a desert, badlands, wetland or tundra map lays (*unmeasured*). */
 export const BONEYARD_MIN = 1;
 export const BONEYARD_MAX = 3;

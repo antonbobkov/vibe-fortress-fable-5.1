@@ -708,16 +708,27 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
 
   /**
    * § The session: a day before a stay ends, a caravan nothing was traded with (no trade, no gift, no
-   * session open, no trader on the way) says it leaves tomorrow, once a stay.
+   * trader on the way, none of the fortress's goods at the depot) says it leaves tomorrow, once a
+   * stay. An open session with an empty depot is no trade going on, and does not keep it quiet.
    */
   private warnLeaving(ctx: TickContext, a: ActiveCaravan): void {
     if (a.leavingWarned === true || ctx.tick - a.stateSince < (CARAVAN_STAY_DAYS - CARAVAN_LEAVING_WARN_DAYS) * TICKS_PER_DAY) return;
     a.leavingWarned = true;
     // A stay already over (a loaded clock) leaves without the warning.
     if (ctx.tick - a.stateSince >= CARAVAN_STAY_DAYS * TICKS_PER_DAY) return;
-    if (this.sessionState || a.boughtValue > 0 || a.soldValue > 0 || (a.giftedThisCaravan ?? 0) > 0) return;
+    if (a.boughtValue > 0 || a.soldValue > 0 || (a.giftedThisCaravan ?? 0) > 0) return;
     if (ctx.readers.of<JobsReader>('11').byKey(`trade:${a.depotId}`)) return;
+    if (this.depotHoldsGoods(ctx, a.depotId)) return;
     ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId });
+  }
+
+  /** Whether the depot holds any of the fortress's goods, brought there for trade (`AtDepot`, not the merchants'). */
+  private depotHoldsGoods(ctx: TickContext, depotId: EntityId): boolean {
+    const contents = ctx.world.entities.get(depotId, C.Container)?.contents ?? [];
+    return contents.some((id) => {
+      const flags = ctx.world.entities.get(id, C.Item)?.flags ?? 0;
+      return (flags & ItemFlag.AtDepot) !== 0 && (flags & ItemFlag.Merchant) === 0;
+    });
   }
 
   /**

@@ -1,7 +1,7 @@
 /**
- * The sea of a coast or an island: open water along every edge of the map whose neighbour on the
- * world map is ocean, a shore of sand above it, and a landing where those who come from that edge
- * step ashore. `03-terrain-and-mining.md` § Local map generation, stage 2c (with stage 2's water
+ * The sea of a coast or an island: open water along every sea edge of the map (`LocalMapSpec.seaEdges`:
+ * those whose neighbour on the world map is ocean, an island keeping one as land), and a shore of sand
+ * above it. Every arrival comes in over a land edge (02). `03-terrain-and-mining.md` § Local map generation, stage 2c (with stage 2's water
  * surface), stage 3 (the sand) and stage 9 (a bare shore).
  */
 import { FIXED_SCALE } from '@core/fixed';
@@ -15,7 +15,6 @@ import {
   SEA_BEACH,
   SEA_COAST_RUN,
   SEA_DEPTH,
-  SEA_LANDING_WIDTH,
   SEA_SHELF,
 } from '../constants';
 import { COL_LAKE, COL_RIVER, COL_SEA, COL_SINK, COL_SOURCE, stageStream, type LocalGen } from './common';
@@ -42,26 +41,11 @@ function alongOf(x: number, y: number, edge: Edge): number {
 }
 
 /**
- * The edges with a landing: the sea edges that some civilization comes from (`civEdges`) or that
- * the party arrives from, so every arrival has dry ground at its edge.
- */
-export function landingEdges(spec: Pick<LocalMapSpec, 'seaEdges' | 'civEdges' | 'arrivalEdge'>): Edge[] {
-  const from = new Set<Edge>([spec.arrivalEdge, ...Object.values(spec.civEdges)]);
-  return seaEdgesOfSpec(spec).filter((e) => from.has(e));
-}
-
-/** Where a landing crosses its edge: a third of the way along, clear of a river that meets the edge at its middle. */
-export function landingAt(w: number, h: number, edge: Edge): number {
-  return Math.floor((edge === 'n' || edge === 's' ? w : h) / 3);
-}
-
-/**
  * Stage 2c, before the water surface is found: the sea's columns, 1 where sea. Along each sea edge,
  * in `EDGE_ORDER`, a band whose width at each place along the edge is `SEA_BAND` plus up to
  * `SEA_BAND_JITTER` either way, from a field on the stage's stream (`terrain.coast`; one octave of
- * period `SEA_BAND_PERIOD`, its own salt per edge); a column in any band is sea. Then each landing
- * (`landingEdges`): the `SEA_LANDING_WIDTH` columns across its edge at `landingAt`, from the edge to
- * the middle of the map, stay land. Null when the map has no sea.
+ * period `SEA_BAND_PERIOD`, its own salt per edge); a column in any band is sea. Null when the map
+ * has no sea.
  */
 export function seaColumns(g: LocalGen): Uint8Array | null {
   const edges = seaEdgesOfSpec(g.spec);
@@ -80,17 +64,6 @@ export function seaColumns(g: LocalGen): Uint8Array | null {
     for (let y = 0; y < g.h; y += 1) {
       for (let x = 0; x < g.w; x += 1) {
         if (inwardOf(g.w, g.h, x, y, e) < (width[alongOf(x, y, e)] as number)) sea[y * g.w + x] = 1;
-      }
-    }
-  }
-  const half = Math.floor(SEA_LANDING_WIDTH / 2);
-  for (const e of landingEdges(g.spec)) {
-    const at = landingAt(g.w, g.h, e);
-    for (let y = 0; y < g.h; y += 1) {
-      for (let x = 0; x < g.w; x += 1) {
-        // Only across its own edge's band: the nearer half of the map to that edge.
-        if (Math.abs(alongOf(x, y, e) - at) > half || inwardOf(g.w, g.h, x, y, e) >= Math.floor((e === 'n' || e === 's' ? g.h : g.w) / 2)) continue;
-        sea[y * g.w + x] = 0;
       }
     }
   }

@@ -130,8 +130,13 @@ describe('T-M1-04 embark: LocalMapSpec', () => {
     }
     expect(spec.traits).toEqual(region.traits);
     expect(spec.soilDepth).toBe(registry.table<{ id: string; soilDepth: number }>('biomes').byId(region.biome)?.soilDepth);
-    expect(spec.civEdges).toEqual(region.nearestEdgeTo);
-    expect(spec.arrivalEdge).toBe(region.nearestEdgeTo.mountainhome);
+    // Each civilization's nearest edge, or the nearest land edge when the sea lies along it (T-1385).
+    const sea = spec.seaEdges ?? [];
+    for (const civ of Object.keys(region.nearestEdgeTo) as (keyof typeof region.nearestEdgeTo)[]) {
+      if (sea.includes(region.nearestEdgeTo[civ])) expect(sea).not.toContain(spec.civEdges[civ]);
+      else expect(spec.civEdges[civ]).toBe(region.nearestEdgeTo[civ]);
+    }
+    expect(spec.arrivalEdge).toBe(spec.civEdges.mountainhome);
     if (region.river !== null) {
       expect(spec.river).toEqual({ inflowEdges: region.river.inflow, outflowEdge: region.river.outflow, class: region.river.class });
     }

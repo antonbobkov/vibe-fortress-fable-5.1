@@ -158,7 +158,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
   private readonly materialNames: Map<string, string>;
   private readonly plantNames: Map<string, string>;
   private readonly creatureNames: Map<string, string>;
-  private siteCache: { regionId: number; summary: SiteSummary } | null = null;
+  private siteCache: { regionId: number; summary: SiteSummary; civEdges: LocalMapSpec['civEdges'] } | null = null;
   /** Graphics mode: what the map's holes show, as last drawn; null in glyph mode. */
   private picture: WorldPictureFrame | null = null;
   /** The first region panel line shown; the panel scrolls when its text is longer than it. */
@@ -349,10 +349,16 @@ export class WorldMapScreen implements Screen, ScreenPictures {
   site(): SiteSummary | null {
     const r = this.region();
     if (r === undefined || !this.embarkable(r)) return null;
+    return this.siteOf(r).summary;
+  }
+
+  /** The cached summary and arrival edges of a region that can be embarked on. */
+  private siteOf(r: RegionRecord): { summary: SiteSummary; civEdges: LocalMapSpec['civEdges'] } {
     if (this.siteCache?.regionId !== r.id) {
-      this.siteCache = { regionId: r.id, summary: siteSummary(localMapSpec(this.world, r.id, this.registry), this.registry) };
+      const spec = localMapSpec(this.world, r.id, this.registry);
+      this.siteCache = { regionId: r.id, summary: siteSummary(spec, this.registry), civEdges: spec.civEdges };
     }
-    return this.siteCache.summary;
+    return this.siteCache;
   }
 
   /** Names joined, at most `SITE_LIST_NAMES` of them and then "and N more". */
@@ -386,8 +392,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     }
     if (w.lake && (w.river === null || w.river.outflow !== null)) water.push(s.get('ui.site.lake'));
     if (w.marsh) water.push(s.get('ui.site.marsh'));
-    if (w.sea.length === 4) water.push(s.get('ui.site.sea_round'));
-    else if (w.sea.length > 0) water.push(s.get('ui.site.sea', { edges: listText(s, w.sea.map(edge), 'and') }));
+    if (w.sea.length > 0) water.push(s.get('ui.site.sea', { edges: listText(s, w.sea.map(edge), 'and') }));
     if ((w.river !== null || w.lake || w.marsh || w.sea.length > 0) && w.freezes) water.push(s.get('ui.site.freezes'));
     if (w.springs) water.push(s.get('ui.site.springs'));
 
@@ -487,11 +492,13 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     // A fortress that ended here, by its legend record: the site is remembered, not rebuilt (T-672).
     for (const ruin of this.host.ruins?.(r.id) ?? []) for (const t of wrapHang(s.get('ui.worldmap.ruins', ruin), width, 2)) text(t, 'dim');
     out.push({ text: '', fg: 'text' });
+    // Each civilization arrives over the spec's edge for it: its nearest edge, or the nearest land edge when that is sea (02).
+    const civEdges = this.siteOf(r).civEdges;
     for (const civ of CIVS as readonly Civ[]) {
       const params = {
         civ: capitalize(this.civNames.get(civ) ?? civ),
         n: r.civDistance[civ],
-        edge: s.get(`ui.edge_short.${r.nearestEdgeTo[civ]}`),
+        edge: s.get(`ui.edge_short.${civEdges[civ]}`),
       };
       // A civilization no land route reaches still sends its caravans and raiders in from that edge (18, 20).
       if (hasLandRoute(this.world.size, r.civDistance[civ])) text(s.get('ui.worldmap.civ', params));
