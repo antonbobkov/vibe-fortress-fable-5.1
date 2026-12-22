@@ -1,4 +1,4 @@
-import type { BuildingsReader } from '@systems/buildings';
+import { onRuleOf, type BuildingsReader } from '@systems/buildings';
 import type { TerrainReader } from '@systems/terrain';
 import type { MoraleReader } from '@systems/morale';
 import { LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
@@ -75,7 +75,8 @@ import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
 import { DebugPanel, drawDebugPanel, type DebugHost } from '../panels/debug';
 import type { Strings } from '../strings';
 import { rowText, type ScrollRegion, type Surface } from '../surface';
-import type { UiState } from '../ui-state';
+import { resetFortressState, type UiState } from '../ui-state';
+import { treeLanding } from '../bridge-landing';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
 import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, zoneName, zoneEditorMessage } from '../messages';
 
@@ -784,18 +785,9 @@ export class FortressScreen implements Screen {
     this.ui.mark = null;
   }
 
+  /** 24 § State: a new fortress, or a load with no `ui` section, starts its own UI state afresh. */
   resetHints(): void {
-    this.ui.hintsShown = [];
-    this.ui.hintPending = [];
-    this.ui.hintBareSince = [];
-    this.ui.hintUnreachableSince = [];
-    this.ui.hintWalks = { beds: [], food: [] };
-    this.ui.hintAlertTick = -1;
-    this.ui.workshopIdleNotes = [];
-    this.ui.wildlifeAlerted = false;
-    this.ui.miasmaAdvised = false;
-    this.ui.waterFroze = false;
-    this.ui.breaches = [];
+    resetFortressState(this.ui);
   }
 
   /** The tiles of the current selection, or an empty list. */
@@ -2966,6 +2958,9 @@ export class FortressScreen implements Screen {
           text = this.strings.get('ui.depot.placed_no_dwarf', { tool: this.build.name(ctx) });
           this.log.append('alert', text, ctx.readers.calendar.tick, ghost.tiles[0]);
         }
+        // 14 § Constructions, A span of floor: a floor over open space that ends at a tree says so; its words lead the status row.
+        const landing = this.bridgeTree(ghost.tiles);
+        if (landing !== null) text = landing;
         // 24 § Input model: a placement that will shut dwarves away from home says so, and does it all the same.
         const row = this.build.current(ctx);
         const sealed = row === undefined ? null : this.sealNotice(text, blockedTiles(row, ghost.tiles));
@@ -2977,6 +2972,23 @@ export class FortressScreen implements Screen {
       this.host.submit(cmd);
     } else this.notice(this.strings.get('ui.status.off_map'));
     return cmd;
+  }
+
+  /**
+   * 14 § Constructions, A span of floor: when the build tool's floor is placed over open space (a
+   * bridge) and the span ends at a grown tree, the words that say so ("The floor ends at a willow on
+   * the far bank: fell it [d] [t] to cross."), also an alert in the log at the tree; else null.
+   */
+  private bridgeTree(tiles: readonly TileIndex[]): string | null {
+    const ctx = this.ctx;
+    const row = this.build.current(ctx);
+    if (row === undefined || onRuleOf(row.id) !== 'floor_or_open_spanned') return null;
+    const map = ctx.readers.map;
+    const landing = treeLanding(ctx.registry, map, tiles.filter((t) => map.kindAt(t) === TileKind.Open));
+    if (landing === null) return null;
+    const text = this.strings.get('ui.build.bridge_tree', { tree: landing.name === '' ? this.strings.get('ui.kind.8') : landing.name });
+    this.log.append('alert', text, ctx.readers.calendar.tick, landing.tree);
+    return text;
   }
 
   /**
@@ -3003,6 +3015,8 @@ export class FortressScreen implements Screen {
     let text = plan.blocked === 0 ? s.get('ui.status.build_placed', { tool, n })
       : n === 0 ? s.get('ui.status.build_none', { tool, blocked: plan.blocked, rule })
       : s.get(plan.blocked === 1 ? 'ui.status.build_skipped_one' : 'ui.status.build_skipped', { tool, n, blocked: plan.blocked, rule });
+    const landing = this.bridgeTree(plan.ok);
+    if (landing !== null) text = `${landing} · ${text}`;
     const row = this.build.current(ctx);
     const sealed = row === undefined || n === 0 ? null : this.sealNotice(text, blockedTiles(row, plan.ok));
     if (sealed !== null) text = sealed;

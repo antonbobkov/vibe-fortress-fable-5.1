@@ -291,7 +291,10 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
   const civ = panel.civ();
   label(s, col, row++, `── ${civName(ctx, civ)} ──`, { fg: s.theme.key, width });
   // The caravan here: a waiting trade request says who it waits for and why, wrapped as the depot's warning.
-  const wait = active?.civ === civ ? civilizationsTradeWait(ctx) : null;
+  // 20 § Movement step 2: a caravan waiting at its edge for a depot says where, and when it gives up.
+  const edgeWait = active?.civ === civ && active.state === 'waiting' && active.edge !== undefined
+    ? ctx.strings.get('ui.civ.waiting', { edge: ctx.strings.get(`ui.edge.${active.edge}`), days: Math.max(1, active.daysRemaining) }) : null;
+  const wait = edgeWait ?? (active?.civ === civ ? civilizationsTradeWait(ctx) : null);
   if (wait !== null) {
     const lines = wrapHang(wait, width, 0);
     const shown = lines.slice(0, DEPOT_WARNING_ROWS);

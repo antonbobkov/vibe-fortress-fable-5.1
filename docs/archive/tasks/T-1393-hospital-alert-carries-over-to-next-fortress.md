@@ -1,5 +1,7 @@
 # T-1393 — "No hospital" nags a new fortress from Day 2 when an earlier fortress of the session had a patient
 
+**Closed:** 2026-12-22, in 5ac2b14a3.
+
 **Source:** play-test 28 (`reports/audits/2026-12-22-playtest-28.md`, finding 5) · **Severity:** minor (a false standing alert all game, shown on the legend's last words) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -24,3 +26,13 @@ The rule (24 § Announcements; `AnnouncementLog.hospitalAlert`) holds the alert 
 
 - A UI test: a fortress screen with `patientSeen` true, then `resetHints()` (a new embark), raises no "No hospital" on Day 2 with 7 dwarves and no patient. Fails today.
 - The same for `deepFound` if it is per fortress.
+
+## Decision
+
+- `deepFound` is per fortress: 24 § State saves it in the fortress's `ui` section, and a fortress that never saw deepsilver should not show the Deep gauge. It is cleared with the rest.
+- `resetHints()` now calls `resetFortressState(ui)` (`src/ui/ui-state.ts`), which copies every field from `defaultUiState()` except the view's (camera, z, zoom, panel, sidebar, overlays, cursor, mark), so a field added later is cleared without anyone remembering to. The view is left alone: the embark centres it right after.
+
+## Progress
+
+- Done: fix, test `test/unit/ui/t1393-new-fortress-ui-state.test.ts` (fails without the fix), spec 24 § State and 17's hospital alert sentence.
+- CI 51061987015 green (e2e: 64 passed). Local gates green after merging origin/master (Vitest 5): static checks, test/unit/ui, test/unit/render, test/golden (world hashes and render goldens unchanged, so no sweep). Screenshots: out/t-pt28-minor-shots/.
