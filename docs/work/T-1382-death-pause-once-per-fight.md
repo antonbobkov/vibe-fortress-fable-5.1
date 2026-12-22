@@ -23,3 +23,7 @@ Made by the implementing agent on 2026-12-21, the owner away (ambiguity protocol
 - **The count.** "The alert says how many have fallen since the pause" is read as each later death's own line, since the line that paused is usually dismissed before the later deaths come: "Njal Ironvein has been killed by a gloam warrior. Fallen since the pause: 2." The count includes the line's own death and not the one that paused. With `auto-pause on danger` off there is no pause to count from, so the line says "Fallen in this fight: 3." (the first counted). The line keeps its death's string key, so the legend still reads it as a death and never folds it; a later death of a title holder keeps the count when its titles are named.
 - **Not saved.** The fight is presentation state: a fortress loaded during a fight pauses at its next death once more, the conservative side.
 - **No simulation change.** The pause is a UI clock action; nothing under `src/systems` or `src/core` changed, so no sweep.
+
+## Progress
+
+- 2026-12-21: code, tests, spec edits and decisions done on branch `t-alerts-death-lightning` (8f7144f62); local gates and `test/unit/render`, `test/unit/ui`, `test/golden` green (569 files), no golden moved. CI run 51000326856 started on 8f7144f62. Next: read its result; if green, the final commit with the trailers; if red, fix, run the affected tests locally, then CI once more.
