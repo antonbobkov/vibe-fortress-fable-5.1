@@ -284,7 +284,7 @@ describe('T-640 why nobody has taken an open job', () => {
     const blocked = board.jobs.get(job('blocked', w.index(33, 31, z)))!;
     blocked.state = 'blocked';
     blocked.blockedReason = 'unreachable';
-    expect(jobWaitText(ctx, jobs.get(blocked.id))).toBe('No path: blocked by water, a locked door or undug rock.');
+    expect(jobWaitText(ctx, jobs.get(blocked.id))).toBe('No path: blocked by water, a locked door or undug rock. A Floor [b > Constructions] over water is a bridge.');
   });
 });
 
