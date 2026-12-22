@@ -1374,6 +1374,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stockpile.preset.corpses': 'Corpses',
   'ui.stockpile.preset.powder': 'Powder',
   'ui.stockpile.powder_near_fire': 'Powder is stored within 2 tiles of a fire.',
+  'ui.stockpile.no_barrels': 'No barrels: food here rots four times faster than in the wagon. Order barrels [o].',
+  'ui.stockpile.no_barrels_notice': 'Food on a stockpile with no barrels rots four times faster than in the wagon, so the wagon keeps its food until a barrel comes: order barrels at the carpenter\'s [o].',
   'ui.stockpile.preset.everything': 'Everything',
   'ui.stockpile.preset_help': '↑↓ select  letters jump  Esc back',
   'ui.stockpile.materials': 'Materials [{classes}]  Quality {min}–{max}',
@@ -3231,6 +3233,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.rot_surplus_unfarmed': '{n} food will rot within {days|day|days}. The stores hold {food} food, {eating} days\' eating: cook it, or keep it in barrels on a Food stockpile.',
   'announce.miasma_surplus': 'Rotten food spreads miasma: {what} in {place}. The hall grows more than it eats; a refuse stockpile outdoors, or a dump, takes the rot away.',
   'announce.miasma_surplus_full': 'Rotten food spreads miasma: {what} in {place}: refuse is full. The hall grows more than it eats; a larger refuse stockpile, or a dump, takes the rot away.',
+  // 13 § Rot: before the fortress's first harvest the hall has grown nothing; the note says only the cure.
+  'announce.miasma_surplus_unfarmed': 'Rotten food spreads miasma: {what} in {place}. A refuse stockpile outdoors, or a dump, takes the rot away.',
+  'announce.miasma_surplus_full_unfarmed': 'Rotten food spreads miasma: {what} in {place}: refuse is full. A larger refuse stockpile, or a dump, takes the rot away.',
   'announce.animal_spawned': '{a_species_cap} has arrived.',
   'announce.pet_adopted': '{pet} has adopted {dwarf}.',
   // 12 § Registrations: a created masterwork names its maker and item; missing magma is an alert.
@@ -3287,6 +3292,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 17 § Player-facing behavior: the fortress has cloth, but none its carers can reach.
   'announce.dressing_shut_out': '{dwarf} is bleeding and the cloth is outside the locked doors: [m] [1] opens them; keep cloth in the hospital.',
   'announce.dressing_out_of_reach': '{dwarf} is bleeding and no medic can reach the cloth: keep cloth in the hospital.',
+  'announce.dressing_held': '{dwarf} is bleeding and every bandage and cloth ({n}) is held for {others} other wounded, some of whom no one is tending: more dwarves with Medicine [l], or Calm [m] [1], free the carers.',
+  'announce.dressing_promised': '{dwarf} is bleeding and every bandage and cloth ({n}) is on its way to {others} other wounded: weave more cloth at a loom, or buy some from a caravan.',
   'announce.no_dressing.animal': '{animal} is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_dressing.animals': '{animals} are bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_dressing.animals_counted': '{n} animals are bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',

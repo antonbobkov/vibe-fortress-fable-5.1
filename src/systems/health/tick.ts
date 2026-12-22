@@ -137,7 +137,10 @@ function warnNoDressing(ctx: TickContext, id: EntityId, wounds: readonly Wound[]
   if (patient === undefined) return;
   if (noDressingFor(ctx, id, wounds, patient.noDressingAlerted, 'stop_bleeding')) {
     entities.add(id, C.Patient, { ...patient, noDressingAlerted: ctx.tick });
-    ctx.emit({ type: 'NoDressing', id });
+    // The fortress has dressings, but other wounded's dressing jobs hold every one: the line says so, not "buy them".
+    const held = heldDressings(ctx, id);
+    if (held === null) ctx.emit({ type: 'NoDressing', id });
+    else ctx.emit({ type: 'NoDressing', id, reason: held.untended ? 'dressing_held' : 'dressing_promised', n: held.units, others: held.others, bandages: held.bandages });
   } else {
     const away = dressingAwayFor(ctx, id, wounds, patient.noDressingAlerted);
     if (away !== null) {
@@ -162,7 +165,43 @@ function newestUnclotted(wounds: readonly Wound[]): number {
 }
 
 /** Why a dwarf that bled to death was not bandaged (17 § Death and corpses, T-1364). */
-export type Untreated = 'no_dressing' | 'dressing_shut_out' | 'dressing_out_of_reach' | 'no_medic' | 'no_way';
+export type Untreated = 'no_dressing' | 'dressing_held' | 'dressing_shut_out' | 'dressing_out_of_reach' | 'no_medic' | 'no_way';
+
+/** The treatments that take a dressing: a bandage, else a cloth (17 § Patients and hospitals, Bandages first). */
+export const DRESSING_TREATMENTS: readonly string[] = ['stop_bleeding', 'dress_burn', 'bandage_animal'];
+
+/**
+ * 17 § Player-facing behavior (T-1442): the bandages and cloth the dressing jobs of other creatures than `id` hold (reserved
+ * or brought, not yet put on), in units, for how many of them, whether bandages are among them, and whether some of those
+ * jobs have no worker; null when they hold none. Read only when none is to be had, on the alert's and the death's path.
+ */
+export function heldDressings(ctx: TickContext, id: EntityId): { units: number; others: number; bandages: boolean; untended: boolean } | null {
+  if (!ctx.readers.has('11') || !ctx.readers.has('13')) return null;
+  const jobs = ctx.readers.of<JobsReader>('11');
+  const items = ctx.readers.of<ItemsReader>('13');
+  let units = 0;
+  let others = 0;
+  let bandages = false;
+  let untended = false;
+  for (const job of jobs.list()) {
+    if (job.state === 'done' || job.state === 'cancelled' || job.data['patient'] === id) continue;
+    if (!DRESSING_TREATMENTS.includes(jobs.typeOf(job.id) ?? '')) continue;
+    let held = 0;
+    for (const input of job.inputs) {
+      for (const it of input.reserved) {
+        const cat = items.itemCategory(it);
+        if (!cat.startsWith(DRESSING_CLOTH.category) && !cat.startsWith(DRESSING_BANDAGE.category)) continue;
+        if (cat.startsWith(DRESSING_BANDAGE.category)) bandages = true;
+        held += items.get(it)?.count ?? 0;
+      }
+    }
+    if (held === 0) continue;
+    units += held;
+    others += 1;
+    if (job.workerId === 0) untended = true;
+  }
+  return others === 0 ? null : { units, others, bandages, untended };
+}
 
 /** Why a dressing the fortress has did not reach a bleeding dwarf: the locked doors, or no way at all. */
 export type DressingAway = 'dressing_shut_out' | 'dressing_out_of_reach';
@@ -205,12 +244,15 @@ export function untreatedReason(ctx: TickContext, id: EntityId, wounds: readonly
   const jobs = ctx.readers.of<JobsReader>('11');
   const job = jobs.byKey(`stop_bleeding:${id}`);
   const live = job !== undefined && job.state !== 'done' && job.state !== 'cancelled';
-  if (live && job.state === 'blocked' && job.blockedReason === 'missing_input') return dressingLack(ctx);
+  if (live && job.state === 'blocked' && job.blockedReason === 'missing_input') {
+    const lack = dressingLack(ctx);
+    return lack === 'no_dressing' && heldDressings(ctx, id) !== null ? 'dressing_held' : lack;
+  }
   // A job holding its dressing (reserved or brought) has one, whoever is to put it on.
   const holds = live && job.inputs.some((i) => i.reserved.length > 0 || i.delivered.length > 0);
   if ((!live || (job.workerId === 0 && !holds)) && ctx.readers.has('13')) {
     const items = ctx.readers.of<ItemsReader>('13');
-    if (items.countAvailable(DRESSING_BANDAGE) + items.countAvailable(DRESSING_CLOTH) === 0) return 'no_dressing';
+    if (items.countAvailable(DRESSING_BANDAGE) + items.countAvailable(DRESSING_CLOTH) === 0) return heldDressings(ctx, id) === null ? 'no_dressing' : 'dressing_held';
   }
   if (!jobs.workersWithLabor('medicine').some((m) => m !== id)) return 'no_medic';
   if (live && job.state === 'blocked' && job.blockedReason === 'unreachable') return 'no_way';

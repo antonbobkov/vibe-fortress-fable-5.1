@@ -228,6 +228,8 @@ export interface StockpileHost {
    * building that blocks walkers stands on it (a chest, a statue). A stockpile tile that is not offers no slot.
    */
   standable(i: TileIndex): boolean;
+  /** 14's `buildings.wagon()`: the embark wagon, or 0; absent: none. */
+  wagon?(): EntityId;
 }
 
 /** A map that counts the entries it loses or replaces and those it gains, so a reader can tell that it changed. */
@@ -875,6 +877,21 @@ export class StockpileStore {
   }
 
   /**
+   * 13 § Stockpiles, the wagon's larder: goods that rot, lying in the embark wagon (loose in its own container; a barrel
+   * there is hauled with what it holds), keep there as in a container on a stockpile (§ Rot), so they leave it only for a
+   * container on a stockpile with room. Where a stockpile that takes them has none, they wait in the wagon as for a wanted
+   * container (`{ needContainer }`), whether or not one is wanted or on its way; null for any other goods.
+   */
+  wagonWait(itemId: EntityId, cls: string): ContainerNeeded | null {
+    if (cls !== 'barrel' && cls !== 'bag' && cls !== 'bin') return null;
+    const it = this.core.get(itemId);
+    if (it === undefined || it.containerId === 0) return null;
+    const wagon = this.host.wagon?.() ?? 0;
+    if (wagon === 0 || it.containerId !== wagon || this.core.host.facts.row(it.type).rotDays <= 0) return null;
+    return { needContainer: cls };
+  }
+
+  /**
    * `findSlot(sp, it)` of the algorithm, with 13's wait when a wanted container is missing. A caller asking for several
    * items while nothing changes passes a `memo` of the same stockpile, and its container scans and empty tile are read once.
    */
@@ -898,6 +915,8 @@ export class StockpileStore {
       }
       const slot = this.slotInContainerScan(spId, itemId, cls, scan);
       if ((slot !== null && !this.waitsInVain(slot, scan)) || this.isHospital(spId) || !this.mayLieLoose(itemId)) return slot;
+      const wait = this.wagonWait(itemId, cls);
+      if (wait !== null) return wait;
     }
     const t = memo?.empty ?? this.emptyTile(spId);
     if (memo !== undefined) memo.empty = t;

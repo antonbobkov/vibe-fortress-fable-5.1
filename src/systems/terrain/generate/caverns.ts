@@ -83,13 +83,60 @@ export function magmaPool(g: LocalGen, center: TileIndex, radius: number): void 
     for (let x = cx - radius; x <= cx + radius; x += 1) {
       if (!map.inBounds(x, y, z) || (x - cx) * (x - cx) + (y - cy) * (y - cy) > radius * radius) continue;
       const i = map.index(x, y, z);
-      if (map.kindAt(i) !== TileKind.Floor) continue;
+      // A pool does not take a lake's bed, so no magma meets the lake's water.
+      if (map.kindAt(i) !== TileKind.Floor || map.fluidLevelAt(i) > 0) continue;
       map.kind[i] = TileKind.Open;
       map.flags[i] = (map.flags[i] as number) & ~TileFlag.Grass;
       map.fluid[i] = magma;
     }
   }
 }
+
+/**
+ * Cavern lakes (`03` § Local map generation, stage 6): the lowest-noise `percent` of the band's
+ * floors are the lake's candidates. A candidate is sunk one level when the rock under it and the
+ * rock cardinally beside that tile are all `wall`, and no magma lies under it: the floor becomes `open` and the tile under it a
+ * stone `floor`, the lake's bed, holding full water. Every bed's neighbours on its level are then
+ * bed or wall, and nothing stands above the water's level, so the lake is at rest as generated and
+ * stays as it is when a dig wakes it (04 § Waking a body). Returns the beds, ascending.
+ */
+export function sinkLakes(g: LocalGen, floors: readonly TileIndex[], tier: number, salt: number): TileIndex[] {
+  const map = g.map;
+  const lakeNoise = floors.map((i) => noise3(salt, map.xOf(i), map.yOf(i), map.zOf(i), [CAVERN_LAKE_PERIOD], [100]));
+  const percent = tier === 1 && hasTrait(g, 'deep_well') ? DEEP_WELL_LAKE_PERCENT : CAVERN_LAKE_PERCENT;
+  const candidates = lowestFraction(lakeNoise, percent * 10).map((k) => floors[k] as TileIndex);
+  // Decide every candidate on the rock as carved, before any is sunk: a bed's neighbour is a wall
+  // now, and stays a wall or becomes another bed.
+  const sunk = candidates.filter((f) => {
+    const z = map.zOf(f);
+    if (z < 1) return false;
+    const bed = map.index(map.xOf(f), map.yOf(f), z - 1);
+    if (map.kindAt(bed) !== TileKind.Wall) return false;
+    // Not over the Sea of Fire: water touching magma turns it to obsidian (04 § Water and magma contact).
+    const under = map.below(bed);
+    if (under >= 0 && map.fluidLevelAt(under) > 0 && map.fluidTypeAt(under) === FluidType.Magma) return false;
+    const x = map.xOf(bed);
+    const y = map.yOf(bed);
+    for (const [dx, dy] of CARDINAL) {
+      if (!map.inBounds(x + dx, y + dy, z - 1) || map.kindAt(map.index(x + dx, y + dy, z - 1)) !== TileKind.Wall) return false;
+    }
+    return true;
+  });
+  const water = Map3D.packFluid(FLUID_MAX_LEVEL, FluidType.Water);
+  const beds: TileIndex[] = [];
+  for (const f of sunk) {
+    map.kind[f] = TileKind.Open;
+    map.material[f] = 0;
+    map.flags[f] = (map.flags[f] as number) & ~TileFlag.Grass;
+    const bed = map.index(map.xOf(f), map.yOf(f), map.zOf(f) - 1);
+    map.kind[bed] = TileKind.Floor;
+    map.fluid[bed] = water;
+    beds.push(bed);
+  }
+  return beds.sort((a, b) => a - b);
+}
+
+const CARDINAL: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 function carveTier(g: LocalGen, tier: number, st: RngStream): void {
   const map = g.map;
@@ -117,13 +164,11 @@ function carveTier(g: LocalGen, tier: number, st: RngStream): void {
   // "the tile below [an] open tile … becomes floor"; 60% of floors are cave loam with grass.
   const loam = materialIndex(g, 'cave_loam');
   const floors: TileIndex[] = [];
-  let lowestOpen = zmax + 1;
   for (let y = 0; y < g.h; y += 1) {
     for (let x = 0; x < g.w; x += 1) {
       for (let z = zmin; z <= zmax; z += 1) {
         const i = map.index(x, y, z);
         if (map.kindAt(i) !== TileKind.Open) continue;
-        lowestOpen = Math.min(lowestOpen, z);
         const below = map.index(x, y, z - 1);
         if (map.kindAt(below) !== TileKind.Wall) continue;
         map.kind[below] = TileKind.Floor;
@@ -137,23 +182,7 @@ function carveTier(g: LocalGen, tier: number, st: RngStream): void {
   }
   floors.sort((a, b) => a - b);
 
-  // Lakes: the lowest-noise 18% of the floors (60% for deep_well's cavern one) hold water up to
-  // one above the band's lowest open level.
-  const lakeSalt = st.nextU32();
-  const lakeNoise = floors.map((i) => noise3(lakeSalt, map.xOf(i), map.yOf(i), map.zOf(i), [CAVERN_LAKE_PERIOD], [100]));
-  const percent = tier === 1 && hasTrait(g, 'deep_well') ? DEEP_WELL_LAKE_PERCENT : CAVERN_LAKE_PERCENT;
-  const water = Map3D.packFluid(FLUID_MAX_LEVEL, FluidType.Water);
-  for (const k of lowestFraction(lakeNoise, percent * 10)) {
-    const f = floors[k] as TileIndex;
-    const x = map.xOf(f);
-    const y = map.yOf(f);
-    for (let z = map.zOf(f); z <= lowestOpen + 1 && z <= zmax; z += 1) {
-      const i = map.index(x, y, z);
-      const kind = map.kindAt(i);
-      if (kind !== TileKind.Open && kind !== TileKind.Floor) break;
-      map.fluid[i] = water;
-    }
-  }
+  sinkLakes(g, floors, tier, st.nextU32());
 
   // Magma pools in caverns two and three.
   if (tier >= 2) {

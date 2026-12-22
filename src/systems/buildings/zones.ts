@@ -117,15 +117,32 @@ export class ZoneStore {
     return this.host.entities.with(C.Zone);
   }
 
+  /**
+   * T-1435: the meeting areas over each of their tiles, in `all()` order, kept while no `Zone` is
+   * written. Derived, never saved.
+   */
+  private meetings: { readonly revision: number; readonly at: Map<TileIndex, EntityId[]> } | null = null;
+
   /** The zones on a tile: the tile's zone and any meeting area over it. */
   zonesAt(i: TileIndex): EntityId[] {
+    const revision = this.host.entities.revision(C.Zone);
+    if (this.meetings === null || this.meetings.revision !== revision) {
+      const at = new Map<TileIndex, EntityId[]>();
+      for (const id of this.all()) {
+        if (this.typeIdOf(id) !== MEETING) continue;
+        for (const t of (this.zone(id) as Zone).tiles) {
+          const list = at.get(t);
+          if (list === undefined) at.set(t, [id]);
+          else list.push(id);
+        }
+      }
+      this.meetings = { revision, at };
+    }
     const out: EntityId[] = [];
     const main = this.zoneAt.get(i);
     if (main !== undefined) out.push(main);
-    for (const id of this.all()) {
-      if (id === main || this.typeIdOf(id) !== MEETING) continue;
-      if (binaryHas((this.zone(id) as Zone).tiles, i)) out.push(id);
-    }
+    const over = this.meetings.at.get(i);
+    if (over !== undefined) for (const id of over) if (id !== main) out.push(id);
     return out.sort((a, b) => a - b);
   }
 

@@ -17,7 +17,9 @@ import { cmd, comesByDeer, fortressDwarves, pathWorld, playUntil, surfaceZ, wago
 
 describe('T-521 a hunter who joins a squad and takes an axe puts the crossbow down', () => {
   it('the crossbow and bolts leave the soldier, and another dwarf hunts with them', () => {
-    const w = pathWorld('pp-defence', { preset: 'warband' }, { traits: [] });
+    // Since the wagon keeps its food until a barrel comes (T-1441), on 'pp-defence' the deer that comes by after the
+    // first hunt goes where no hunter can reach; 'pp-defence-1' … '-7' all play the test through.
+    const w = pathWorld('pp-defence-1', { preset: 'warband' }, { traits: [] });
     const ent = w.game.world.entities;
     const items = w.readers.of<ItemsReader>('13');
     const typeId = (id: EntityId): string => w.game.registry.table<{ id: string }>('items').byIndex(ent.get(id, C.Item)?.type ?? -1)?.id ?? '?';

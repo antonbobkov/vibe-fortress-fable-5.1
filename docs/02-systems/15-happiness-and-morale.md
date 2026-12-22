@@ -41,11 +41,11 @@ Before T-766 `lonely` was need pressure too, and in a busy first week with no he
 
 | Tier | Mood | Productivity | Other |
 |---|---|---|---|
-| Ecstatic | ≥ 85 | 115% | Talks relieve social need more; the dwarf hums (flavor line in the panel) |
+| Ecstatic | ≥ 85 | 115% | Talks relieve its social need `ECSTATIC_SOCIAL_BONUS` (10) more (10 § Social, comfort, joy); the dwarf hums (flavor line in the panel) |
 | Content | 65–84 | 105% | |
 | Fine | 40–64 | 100% | |
-| Unhappy | 20–39 | 90% | Slower; more likely to idle at the hearth |
-| Miserable | < 20 | 80% | Sulk counter runs |
+| Unhappy | 20–39 | 90% | Slower; idles at the hearth sooner: takes 10's hall errand when social, comfort or joy reaches its want threshold, not `LEISURE_MARK` |
+| Miserable | < 20 | 80% | Sulk counter runs; idles at the hearth sooner, as Unhappy |
 
 Productivity is read by 11 as the work rate multiplier and by 10 as `productivity(id)` together with 17's wound modifier. The tier bounds and the productivity factors are *unmeasured*.
 

@@ -1209,7 +1209,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
   gearTiers: list({
     tier: int,
     metal: nullable(ref('metals')),
-    kits: record(arr(obj({ item: itemRef, chance: int, count: opt(int), stone: opt(materialRef) }))),
+    kits: record(arr(obj({ item: itemRef, chance: int, count: opt(int), stone: opt(materialRef), oneOf: opt(arr(itemRef)), fallback: opt(itemRef), material: opt(materialRef) }))),
   }),
 
   cavernSpawns: list({

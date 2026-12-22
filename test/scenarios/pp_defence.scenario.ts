@@ -70,12 +70,14 @@ const scenario: Scenario = {
   // arrival in two seasons, and on 'pp-defence-3' a soldier kills a bear on day 14. T-1250's Warband (an
   // anvil and a second pick, leather caps for the iron helms, copper bolts, a dog for a war dog, plain food for
   // the meals) moves the timeline again: on 'pp-defence-3' no dangerous animal comes; seeds 4, 5, 6 and 8 meet
-  // the goal, 1, 2, 7 and 9 do not, and on 'pp-defence-8' a soldier kills a boar on day 9.
-  seed: 'pp-defence-8',
+  // the goal, 1, 2, 7 and 9 do not, and on 'pp-defence-8' a soldier kills a boar on day 9. T-1441 (the
+  // wagon keeps its food until a barrel can take it) moves it again: on 'pp-defence-8' no dangerous animal
+  // comes in two seasons; of seeds 1 to 12, 3, 4, 6 and 11 meet the goal.
+  seed: 'pp-defence-4',
   world: 'flat-test',
   timeoutMs: 300_000,
   run: () => {
-    const w = pathWorld('pp-defence-8', { preset: 'warband' }, { traits: [] });
+    const w = pathWorld('pp-defence-4', { preset: 'warband' }, { traits: [] });
     const { x: cx, y: cy } = wagon(w);
     const ent = w.game.world.entities;
     const items = w.readers.of<ItemsReader>('13');

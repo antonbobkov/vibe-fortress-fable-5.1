@@ -720,6 +720,9 @@ export class Hauling {
     // No container to fill and none on its way: the goods lie loose (T-676), from the tiles scanned once.
     const vain = slot !== null && cls !== 'none' && store.waitsInVain(slot, spc.containers.get(cls) as ContainerScan);
     if ((slot === null || vain) && cls !== 'none' && store.mayLieLoose(id)) {
+      // The wagon's food waits there for a container (13 § Stockpiles, the wagon's larder).
+      const wait = store.wagonWait(id, cls);
+      if (wait !== null) return wait;
       spc.tiles ??= store.scanTiles(sp);
       return store.slotInScan(spc.tiles, id);
     }
@@ -869,7 +872,8 @@ export class Hauling {
 
   private park(id: EntityId): void {
     const it = this.core.get(id);
-    if (it === undefined || it.containerId !== 0 || (it.flags & ItemFlag.Dump) !== 0 || this.core.container(id) !== undefined) return;
+    // An item in an item container is not parked; one in a building's (the wagon's food waiting for a barrel) is.
+    if (it === undefined || (it.containerId !== 0 && this.core.isItem(it.containerId)) || (it.flags & ItemFlag.Dump) !== 0 || this.core.container(id) !== undefined) return;
     const cls = this.core.host.facts.row(it.type).container;
     if (cls !== 'barrel' && cls !== 'bag' && cls !== 'bin') return;
     this.parked.set(id, { epoch: this.epoch(), cls, needs: this.core.needs(id, cls) });

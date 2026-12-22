@@ -132,7 +132,8 @@ export class AnimalsProducer implements JobProducer {
     const sink = sinkIn as JobSink;
     const buildings = this.host.buildings();
     if (buildings === null) return;
-    const farm = this.workshopTile(FARMERS_WORKSHOP);
+    // T-1433: a workshop's tile is looked up only when there is a job to place at it (14's `byType` reads every building).
+    const farm = this.host.ready.size === 0 ? -1 : this.workshopTile(FARMERS_WORKSHOP);
     if (farm >= 0) {
       for (const key of Array.from(this.host.ready.keys()).sort()) {
         const animalId = this.host.ready.get(key) as EntityId;
@@ -152,14 +153,15 @@ export class AnimalsProducer implements JobProducer {
         });
       }
     }
-    const butcher = this.workshopTile(BUTCHER_WORKSHOP);
-    if (butcher >= 0) for (const animalId of this.host.marked()) {
+    const marked = this.host.marked();
+    const butcher = marked.length === 0 ? -1 : this.workshopTile(BUTCHER_WORKSHOP);
+    if (butcher >= 0) for (const animalId of marked) {
       const key = slaughterKey(animalId);
       if (sink.exists(key)) continue;
       sink.create(key, { type: 'slaughter', target: { kind: 'entity', ref: animalId }, workTile: butcher,
         data: { animal: animalId, anchorTile: butcher } });
     }
-    const kennel = this.workshopTile(KENNEL_WORKSHOP);
+    const kennel = this.host.pendingTrain.size === 0 && this.host.pendingTame.size === 0 ? -1 : this.workshopTile(KENNEL_WORKSHOP);
     if (kennel >= 0) {
       for (const [animalId, kind] of Array.from(this.host.pendingTrain.entries()).sort((a, b) => a[0] - b[0])) {
         if (!this.host.alive(animalId)) {

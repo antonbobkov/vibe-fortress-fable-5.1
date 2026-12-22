@@ -3488,6 +3488,10 @@ export class FortressScreen implements Screen {
     }
     // The order picker is a text field too: letters are its type-ahead filter, digits its quantity.
     if (this.ui.panel === 'orders' && this.orders.picker.open && !this.orders.materialOpen && this.orders.key(this.ctx, press)) return true;
+    // An open list whose letters jump (a stockpile's Preset list) takes every letter before the panel
+    // letters, `Shift` or not; `Esc`, `Enter` and the arrows reach it as before (24 § Input model).
+    if (this.ui.sidebar && this.ui.panel === 'zones' && /^[a-zA-Z]$/.test(press.key) && !press.ctrl && !press.alt && !press.meta &&
+      this.zones.takesLetters(this.ctx) && this.zones.editorKey(this.ctx, press)) return true;
     return this.keyOwn(press, own) || dismissed;
   }
 

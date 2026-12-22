@@ -139,7 +139,8 @@ describe('T-119 retained systems 01-07 resolutions', () => {
       mist.mockRestore();
     }
     expect(emitted.filter((e) => e.type === 'SawMasterwork' && e['id'] === dwarf).map((e) => e['itemId'])).toEqual([object]);
-    expect(w.game.world.entities.get(dwarf, C.Needs)?.joy).toBe(35);
+    // T-1403: the mist relieves 30 and the masterwork 10 (45 − 30 − 10).
+    expect(w.game.world.entities.get(dwarf, C.Needs)?.joy).toBe(5);
     expect(system.serialize().sawMasterworks).toEqual([[dwarf, object]]);
     expect(before.lastMistTick).toBe(0);
     expect(w.game.world.entities.get(dwarf, C.Brain)?.lastMistTick).toBeGreaterThan(0);

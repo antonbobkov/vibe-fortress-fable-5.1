@@ -26,15 +26,13 @@ import {
   PAIN_UNCONSCIOUS,
 } from './constants';
 import { hospitalDressings } from './supplies';
-import { updatePatient } from './tick';
+import { DRESSING_TREATMENTS, updatePatient } from './tick';
 import { awaitsBandage, needsCleaning, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
 
 /** The cloth `stop_bleeding`, `dress_burn` and `bandage_animal` take when no bandage is to be had. */
 const CLOTH_FILTER = { category: 'textile/cloth' } as const;
 /** 17 § Patients and hospitals: the bandage those treatments take first, one a treatment as one cloth. */
 const BANDAGE_FILTER = { category: 'medical/bandage' } as const;
-/** The treatments that take a dressing: a bandage, else a cloth. */
-const DRESSING_TREATMENTS: readonly string[] = ['stop_bleeding', 'dress_burn', 'bandage_animal'];
 
 /** 17 § Patients and hospitals: the honey a medic takes in place of a bucket or a dressing, when they are not to be had. */
 const HONEY_FILTER = { category: 'food/honey' } as const;
@@ -397,7 +395,7 @@ export class HealthProducer implements JobProducer {
               workTile: 'adjacent',
               priority: 1,
               inputs: [{ filter: dressingFilter(bandage), count: 1 }],
-              data: { patient: patientId, inputUnits: true, excludeWorker: patientId, ...(bandage ? { bandage: true } : {}) },
+              data: { patient: patientId, inputUnits: true, excludeWorker: patientId, releaseOnInterrupt: true, ...(bandage ? { bandage: true } : {}) },
             });
             break;
           }
@@ -489,7 +487,7 @@ export class HealthProducer implements JobProducer {
               priority: lightDressing ? 4 : 3,
               inputs: [{ filter: honey ? { ...HONEY_FILTER } : dressingFilter(bandage), count: 1 }, ...(salve ? [{ filter: { ...SALVE_FILTER }, count: 1 }] : [])],
               data: {
-                patient: patientId, inputUnits: true, excludeWorker: patientId,
+                patient: patientId, inputUnits: true, excludeWorker: patientId, releaseOnInterrupt: true,
                 ...(honey ? { honey: true } : {}), ...(bandage ? { bandage: true } : {}), ...(lightDressing ? { light: true } : {}),
                 ...(salve ? { salve: true } : {}),
               },
@@ -587,7 +585,7 @@ export class HealthProducer implements JobProducer {
             workTile: 'adjacent',
             priority: 1,
             inputs: [{ filter: dressingFilter(bandage), count: 1 }],
-            data: { labor: 'animal_care', patient: animalId, inputUnits: true, ...(bandage ? { bandage: true } : {}) },
+            data: { labor: 'animal_care', patient: animalId, inputUnits: true, releaseOnInterrupt: true, ...(bandage ? { bandage: true } : {}) },
           });
         }
       } else if (sink.exists(key)) {

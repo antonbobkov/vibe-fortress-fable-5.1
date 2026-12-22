@@ -91,8 +91,18 @@ export const FRIENDS_MAX = 5;
 export const TALKS_MAX = 8;
 /** `10` § Relationships (T-1264): days between fades, when every closeness falls by one. */
 export const TALK_FADE_DAYS = 7;
+/** `10` § Relationships: days a grudge lasts after the argument that made it (T-1411). */
 export const GRUDGE_DAYS = 28;
+/** `10` § Titles: a talk in the hearth hall while the Thane stands there relieves this much more social need (T-1402). */
 export const THANE_SOCIAL_BONUS = 20;
+/** `15` § Tiers and effects: an Ecstatic dwarf's talk relieves this much more of its social need (T-1402). */
+export const ECSTATIC_SOCIAL_BONUS = 10;
+/** `10` § Needs, joy: relief of a step into mist (`DwarfFeltMist`, once per `MIST_THOUGHT_COOLDOWN`) (T-1403). */
+export const MIST_JOY = 30;
+/** `10` § Needs, joy: relief of a step beside a warm spring from outside its reach (`DwarfNearSpring`) (T-1403). */
+export const WARM_SPRING_JOY = 30;
+/** `10` § Needs, joy: relief of a fine meal (T-1404). */
+export const FINE_MEAL_JOY = 20;
 export const WARDEN_TRAINING_BONUS_PERCENT = 25;
 /** Items heavier than 3 × the carrier's size units halve speed. */
 export const HEAVY_ITEM_DENSITY = 3;

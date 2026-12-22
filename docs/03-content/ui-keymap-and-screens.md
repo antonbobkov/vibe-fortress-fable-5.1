@@ -222,7 +222,7 @@ The keys of a selected zone, shown in the menu's place, before the panel letters
 | `Space` | toggle the checkbox (category tree, material classes) | the checkbox |
 | `+` `=` `-` | adjust the focused value | minus or plus button |
 
-The list keys of § Panels work in the inspector: with a farm plot, `↑` `↓` highlight a season row (starting on the current season) and `Enter` opens its crop list (`↑` `↓` and `Enter` choose); in the preset dropdown `↑` `↓` and `Enter` highlight and apply a preset and a letter jumps to the next preset starting with it (`Shift` for a panel letter the inspector does not bind); in the tree `↑` `↓` select, `→` expands, `←` collapses or goes to the parent; in numeric settings `Tab`, `Shift+Tab` and `↑` `↓` choose barrels, bags, bins, priority, min quality or max quality and `←` `→` adjust; in material classes `↑` `↓` select and `Enter` toggles, Any switching all or none; in the owner picker `↑` `↓` and `Enter` choose Nobody or a dwarf; in the apprentice picker `↑` `↓` and `Enter` add or remove an adult dwarf, and the picker stays open. `Esc` in a chooser goes back, and applied settings remain applied; by mouse, choose another zone or panel.
+The list keys of § Panels work in the inspector: with a farm plot, `↑` `↓` highlight a season row (starting on the current season) and `Enter` opens its crop list (`↑` `↓` and `Enter` choose); in the preset dropdown `↑` `↓` and `Enter` highlight and apply a preset and a letter jumps to the next preset starting with it, every letter, a panel letter too, with `Shift` or without (the open list takes the letters before the panel letters); in the tree `↑` `↓` select, `→` expands, `←` collapses or goes to the parent; in numeric settings `Tab`, `Shift+Tab` and `↑` `↓` choose barrels, bags, bins, priority, min quality or max quality and `←` `→` adjust; in material classes `↑` `↓` select and `Enter` toggles, Any switching all or none; in the owner picker `↑` `↓` and `Enter` choose Nobody or a dwarf; in the apprentice picker `↑` `↓` and `Enter` add or remove an adult dwarf, and the picker stays open. `Esc` in a chooser goes back, and applied settings remain applied; by mouse, choose another zone or panel.
 
 Container counts are non-negative integers, priorities are 1–9 and quality bounds are 0–5 with minimum no greater than maximum. A refused adjustment reports its reason. In the selected stockpile editor, Space toggles a checkbox, +/- adjusts a numeric field and Tab chooses fields before their global pause, speed or sidebar actions. A panel letter the inspector does not bind keeps its panel action in every editor state. Zone removal continues to use the existing default-No confirmations in § Confirmations.
 
@@ -275,7 +275,7 @@ The Orders panel's keys, beside the accelerators it shows (`ui-screens/panels.md
 |---|---|
 | `[n]` | new order (opens "Add order") |
 | `+` `=` | the selected order's count +1 (`Shift`: +10) |
-| `-` `_` | the selected order's count −1 (`Shift`: −10) |
+| `-` `_` | the selected order's count -1 (`Shift`: -10) |
 | `[r]` | repeat the selected order, or the last finished one |
 | `[x]` `Delete` | remove the selected order (confirm) |
 | `[m]` | the order's mode |
@@ -720,6 +720,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.died.bled_out.dressing_out_of_reach` | "{name} has bled to death: no medic could reach the cloth. Keep cloth in the hospital." |
 | `announce.died.bled_out.no_medic` | "{name} has bled to death: no one else had Medicine enabled to bandage the wound ([l] Labors)." |
 | `announce.died.bled_out.no_way` | "{name} has bled to death where no medic could reach." |
+| `announce.died.bled_out.dressing_held` | "{name} has bled to death: every bandage and cloth was held for other wounded. More cloth, or more dwarves with Medicine [l], tend more of them at once." |
 | `announce.died.starvation` | "{name} has starved to death." |
 | `announce.died.thirst` | "{name} has died of thirst." |
 | `announce.died.infection` | "{name} has died of an infection." |

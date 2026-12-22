@@ -2,14 +2,14 @@
  * `algorithms/creature-brains.md` § startNeed. Plans are saved by 10. */
 import { C, type Brain, type Needs } from '@core/components';
 import { crowdTicks } from '@core/crowding';
-import { CHUNK_SIZE, FLUID_WADE_LEVEL, NEED_MAX, TICKS_PER_HOUR } from '@core/constants';
+import { ATTRIBUTE_BASELINE, CHUNK_SIZE, FLUID_WADE_LEVEL, NEED_MAX, TICKS_PER_HOUR } from '@core/constants';
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
-import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
+import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ActivityPlan } from './state';
 import { talkedTogether } from './ties';
@@ -52,8 +52,27 @@ function activityTargets(ctx: TickContext): ActivityTargets {
 /** 10 § Eating and drinking, Feasts: the feast's item type and its category leaf (13 § Category tree). */
 const FEAST = 'feast';
 const FEAST_CATEGORY = 'food/meal/feast';
+/** `15` § Tiers and effects: the Ecstatic tier (`morale/mood.ts` `tierOf`). */
+const ECSTATIC_TIER = 4;
+/** `10` § Needs, joy: the meals of these types are fine meals at any quality (T-1404). */
+const FINE_MEAL_CATEGORIES: readonly string[] = ['food/meal/fine', 'food/meal/lavish', FEAST_CATEGORY];
+/** `10` § Needs, joy: a meal of this quality (fine, `core/types`) or better is a fine meal (T-1404). */
+const FINE_MEAL_QUALITY = 2;
 
 const clamp = (n: number): number => Math.max(0, Math.min(NEED_MAX, n));
+
+/** `15` § Tiers and effects: the Unhappy tier; it and Miserable (below it) seek the hearth hall sooner. */
+const UNHAPPY_TIER = 1;
+
+/**
+ * The level of social, comfort or joy at which a dwarf takes a hall errand before work (`10` §
+ * Social, comfort, joy): `LEISURE_MARK`, or for an Unhappy or Miserable dwarf the need's own want
+ * threshold, so an unhappy dwarf idles at the hearth sooner (`15` § Tiers and effects, T-1402).
+ */
+export function leisureMark(ctx: TickContext, id: EntityId, need: NeedName): number {
+  const unhappy = ctx.readers.has('15') && ctx.readers.of<{ tier(id: EntityId): number }>('15').tier(id) <= UNHAPPY_TIER;
+  return unhappy ? WANT[need] : LEISURE_MARK;
+}
 
 function tile(ctx: TickContext, id: EntityId): TileIndex {
   return ctx.world.services.movement?.tileOf(id) ?? -1;
@@ -650,15 +669,41 @@ export class Activities {
   /** Both dwarves are relieved, their talk counts rise, and `Talked` is emitted. */
   private talked(ctx: TickContext, id: EntityId, partner: EntityId): void {
     const friends = (ctx.world.entities.get(id, C.Relationships)?.friends ?? []).includes(partner);
-    for (const who of [id, partner]) {
+    const thane = this.thaneHall(ctx, id, partner);
+    for (const [who, other] of [[id, partner], [partner, id]] as const) {
       const n = ctx.world.entities.get(who, C.Needs);
-      // `10` § Tipsy: a tipsy dwarf's talk relieves its social need twice over.
-      const relief = (friends ? 60 : 40) * (this.isTipsy(who, ctx.tick) ? 2 : 1);
-      if (n !== undefined) ctx.world.entities.add(who, C.Needs, { ...n, social: clamp(n.social - relief) });
+      if (n !== undefined) ctx.world.entities.add(who, C.Needs, { ...n, social: clamp(n.social - this.talkRelief(ctx, who, other, friends, thane)) });
     }
     // `10` § Relationships: closeness rises, and a close pair with room become friends (T-1264).
     talkedTogether(ctx.world.entities, id, partner);
     ctx.emit({ type: 'Talked', a: id, b: partner, friends });
+  }
+
+  /**
+   * The social need one talk relieves for `who`, talking with `other` (T-1402): 40, or 60 between
+   * friends (`10` § Social, comfort, joy); `THANE_SOCIAL_BONUS` more for a talk in the hearth hall
+   * while the Thane stands there (`10` § Titles); `ECSTATIC_SOCIAL_BONUS` more while `who` is
+   * Ecstatic (`15` § Tiers and effects); the sum scaled by the partner's Charm, × (150 + Charm) / 200,
+   * rounded down, so Charm 50 keeps it (`10` § Attributes); and twice that while `who` is tipsy
+   * (`10` § Tipsy).
+   */
+  talkRelief(ctx: TickContext, who: EntityId, other: EntityId, friends: boolean, thaneHall: boolean): number {
+    const ecstatic = ctx.readers.has('15') && ctx.readers.of<{ tier(id: EntityId): number }>('15').tier(who) === ECSTATIC_TIER;
+    const base = (friends ? 60 : 40) + (thaneHall ? THANE_SOCIAL_BONUS : 0) + (ecstatic ? ECSTATIC_SOCIAL_BONUS : 0);
+    const charm = ctx.world.entities.get(other, C.Attributes)?.cha ?? ATTRIBUTE_BASELINE;
+    return Math.floor(base * (150 + charm) / 200) * (this.isTipsy(who, ctx.tick) ? 2 : 1);
+  }
+
+  /**
+   * `10` § Titles (T-1402): whether a talk between `a` and `b` is in the hearth hall (either stands
+   * on a hearth-hall tile) while the living Thane stands on one.
+   */
+  private thaneHall(ctx: TickContext, a: EntityId, b: EntityId): boolean {
+    if (!ctx.readers.has('10')) return false;
+    const thane = ctx.readers.of<{ holder(title: 'thane'): EntityId }>('10').holder('thane');
+    if (thane === 0 || !ctx.world.entities.alive(thane)) return false;
+    const hall = activityTargets(ctx).hallSet;
+    return hall.has(tile(ctx, thane)) && (hall.has(tile(ctx, a)) || hall.has(tile(ctx, b)));
   }
 
   isBlocked(id: EntityId, need: NeedName, tick: number): boolean {
@@ -985,7 +1030,9 @@ export class Activities {
           ...(candlelit ? { candlelit: true } : {}), ...(feast ? { feast: true } : {}), ...(mug ? { mug: true } : {}),
           // 15 § Likes: the chair eaten at, whose table a dwarf may like.
           ...(p.atTable && b14 !== null && b14.at(at) !== 0 ? { seat: b14.at(at) } : {}), walked: p.walked ?? 0 });
-        if (meal && item.quality >= 4) change('joy', 20);
+        // `10` § Needs: a fine meal relieves joy: a meal of fine quality or better, or a fine or lavish
+        // meal or a feast's serving of any quality (T-1404).
+        if (meal && (item.quality >= FINE_MEAL_QUALITY || FINE_MEAL_CATEGORIES.includes(def?.category ?? ''))) change('joy', FINE_MEAL_JOY);
         if (p.atTable) {
           // A meal at a table is also a sit in that room.
           const relief = p.roomTier >= 2 ? 40 : activityTargets(ctx).hallSet.has(at) ? 20 : 0;
@@ -1037,7 +1084,7 @@ export class Activities {
       if (p.hall === true && !this.talks.has(id)) {
         // The sit could not relieve everything (nobody to talk to): do not come straight back.
         const after = ctx.world.entities.get(id, C.Needs);
-        if (after !== undefined && (after.social >= LEISURE_MARK || after.comfort >= LEISURE_MARK || after.joy >= LEISURE_MARK)) {
+        if (after !== undefined && (['social', 'comfort', 'joy'] as const).some((need) => after[need] >= leisureMark(ctx, id, need))) {
           this.hallRetryUntil.set(id, ctx.tick + LEISURE_RETRY_TICKS);
         }
       }
