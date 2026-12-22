@@ -2,7 +2,7 @@
  * `algorithms/creature-brains.md` § startNeed. Plans are saved by 10. */
 import { C, type Brain, type Needs } from '@core/components';
 import { crowdTicks } from '@core/crowding';
-import { FLUID_WADE_LEVEL, NEED_MAX, TICKS_PER_HOUR } from '@core/constants';
+import { CHUNK_SIZE, FLUID_WADE_LEVEL, NEED_MAX, TICKS_PER_HOUR } from '@core/constants';
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
@@ -345,7 +345,10 @@ const standsJudged = new TileMarks();
  * T-1395: `searched`, the levels up or down a search from the same tile, with the same `allowed`, has
  * already found no stand on this tick; they are not read again. A stand is reachable when it shares the
  * dwarf's walker label and is passable (`22` § Connectivity labels): the label, the cheaper test, is
- * read first, and a dwarf on a tile with no label reaches no stand at all.
+ * read first, and a dwarf on a tile with no label reaches no stand at all. A chunk none of whose
+ * components the dwarf reaches (`pathing.chunkReaches`) holds no stand it reaches: a level whose stands
+ * would all lie in such chunks is not read, nor the stands of a water tile in them (a lake it cannot
+ * get to).
  */
 export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileIndex) => boolean, levels: number = DRINK_SEARCH_LEVELS, searched = -1): TileIndex {
   const m = ctx.world.map;
@@ -365,6 +368,24 @@ export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileInd
   const UNDRINKABLE = FLUID_TYPE_BIT | FLUID_FROZEN_BIT;
   const x0 = Math.max(0, fx - DRINK_SEARCH_RADIUS);
   const x1 = Math.min(m.w - 1, fx + DRINK_SEARCH_RADIUS);
+  // Whether some tile of a chunk is reachable from `from`: 0 not yet asked, 1 yes, 2 no.
+  const chunkReach = new Uint8Array(m.chunkCount);
+  const reaches = (cx: number, cy: number, z: number): boolean => {
+    const c = m.chunkAt(cx, cy, z);
+    if (chunkReach[c] === 0) chunkReach[c] = pathing.chunkReaches(from, c, 'walker') ? 1 : 2;
+    return chunkReach[c] === 1;
+  };
+  // Whether a stand on these columns, rows and levels may be reachable.
+  const mayReach = (xa: number, xb: number, ya: number, yb: number, za: number, zb: number): boolean => {
+    for (let z = za; z <= Math.min(zb, m.d - 1); z += 1) {
+      for (let cy = Math.floor(Math.max(0, ya) / CHUNK_SIZE); cy <= Math.floor(Math.min(m.h - 1, yb) / CHUNK_SIZE); cy += 1) {
+        for (let cx = Math.floor(Math.max(0, xa) / CHUNK_SIZE); cx <= Math.floor(Math.min(m.w - 1, xb) / CHUNK_SIZE); cx += 1) {
+          if (reaches(cx, cy, z)) return true;
+        }
+      }
+    }
+    return false;
+  };
 
   let best = -1;
   let bestDistance = Number.POSITIVE_INFINITY;
@@ -383,6 +404,8 @@ export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileInd
     if (Math.abs(dz) <= searched) continue;
     const z = fz + dz;
     if (z < 0 || z >= m.d) continue;
+    // The stands of this level's water are on it and the level above, within a tile of the search's square.
+    if (!mayReach(x0 - 1, x1 + 1, fy - DRINK_SEARCH_RADIUS - 1, fy + DRINK_SEARCH_RADIUS + 1, z, z + 1)) continue;
 
     // T-1161: the rows nearest the dwarf first (dy = 0, -1, +1, ...), and of each row only the tiles the best found so
     // far leaves in reach; a farther row or tile could only be dropped by the pruning below.
@@ -414,6 +437,7 @@ export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileInd
         // The bank one level up reaches the water only through open air over it (as fishing's bank, 09).
         const over = z + 1 < m.d ? m.index(wx, wy, z + 1) : -1;
         const fromAbove = over >= 0 && m.kindAt(over) === TileKind.Open && m.fluidLevelAt(over) === 0;
+        if (!mayReach(wx - 1, wx + 1, wy - 1, wy + 1, z, fromAbove ? z + 1 : z)) continue;
         for (let sz = z, top = fromAbove ? z + 1 : z; sz <= top; sz += 1) {
           for (let sy = wy - 1; sy <= wy + 1; sy += 1) {
             if (sy < 0 || sy >= m.h) continue;

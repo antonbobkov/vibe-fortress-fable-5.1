@@ -1541,6 +1541,7 @@ export class PathingCore {
       nearestReachable: (from, target, cls, limit) =>
         this.connectivity.nearestReachable(from, target, cls, limit),
       labelOf: (i, cls) => this.connectivity.label(i, cls),
+      chunkReaches: (from, c, cls) => this.connectivity.chunkHasLabel(c, this.connectivity.label(from, cls), cls),
       passable: (i, cls, mover) => this.graph.passable(i, cls, mover),
       cornerBlocks: (i, cls, mover) => this.graph.cornerBlocksFor(i, cls, mover),
       cost: (i, cls, mover) => this.graph.cost(i, cls, mover),
@@ -1564,6 +1565,8 @@ export interface PathingCoreReader {
   reachable(from: TileIndex, to: TileIndex, cls: MovementClass): boolean;
   nearestReachable(from: TileIndex, target: TileIndex, cls: MovementClass, limit: number): TileIndex;
   labelOf(i: TileIndex, cls: MovementClass): number;
+  /** T-1395: whether some tile of chunk `c` may be `reachable` from `from`; when not, none is. */
+  chunkReaches(from: TileIndex, c: ChunkIndex, cls: MovementClass): boolean;
   passable(i: TileIndex, cls: MovementClass, mover?: MoverOptions): boolean;
   /** `22` § Edges: a diagonal step past the tile is refused (a solid kind, or a building that blocks the mover there). */
   cornerBlocks(i: TileIndex, cls: MovementClass, mover?: MoverOptions): boolean;
