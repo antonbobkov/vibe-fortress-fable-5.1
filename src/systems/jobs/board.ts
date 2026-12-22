@@ -1596,7 +1596,7 @@ export class JobBoard implements JobsApi, JobSink {
     return this.readers.has('10') ? this.readers.of<{ avoidedThreatTile?(id: EntityId): TileIndex }>('10').avoidedThreatTile?.(workerId) ?? -1 : -1;
   }
 
-  private freeToolCache = { tick: -1, found: new Map<string, boolean>() };
+  private freeToolCache = { tick: -1, found: new Map<string, boolean>(), byRegion: new Map<string, boolean>() };
 
   /**
    * `no_tool` is "no free pick, axe or ranged weapon" (11 § Blocking and retry): while no free tool
@@ -1617,12 +1617,26 @@ export class JobBoard implements JobsApi, JobSink {
     if (cache.tick !== this.now) {
       cache.tick = this.now;
       cache.found.clear();
+      cache.byRegion.clear();
     }
     const key = `${workerId}:${String(tool)}:${material ?? ''}`;
     let free = cache.found.get(key);
     if (free === undefined) {
       const from = this.workerTile(workerId);
-      free = from >= 0 && this.items.findTool(tool, from, material) !== 0;
+      if (from < 0) free = false;
+      else {
+        // T-1433: whether a free one is found depends on where the search starts only through its connectivity label
+        // (it takes the first it accepts, and accepts by the label): while no item changes, the workers of one region
+        // that ask in a tick search once.
+        const e = this.world.entities;
+        const pathing = this.readers.pathing;
+        const region = `${e.revision(C.Item)}|${e.revision(C.Container)}|${e.revision(C.Position)}|${pathing.connectivityRevision()}|${pathing.labelOf(from, 'walker')}:${String(tool)}:${material ?? ''}`;
+        free = cache.byRegion.get(region);
+        if (free === undefined) {
+          free = this.items.findTool(tool, from, material) !== 0;
+          cache.byRegion.set(region, free);
+        }
+      }
       cache.found.set(key, free);
     }
     return !free;
