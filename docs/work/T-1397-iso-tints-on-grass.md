@@ -1,6 +1,6 @@
 # T-1397 — On grass, the graphical map's zone tints and chop marks all but vanish; a pasture cannot be seen
 
-**Source:** graphics parity audit 2 (`reports/audits/2026-12-22-graphics-parity-2.md`, finding 1) · **Severity:** confuses · **Size:** M · **Needs:** mock-ups for the owner (a look change) · **Status:** open
+**Source:** graphics parity audit 2 (`reports/audits/2026-12-22-graphics-parity-2.md`, finding 1) · **Severity:** confuses · **Size:** M · **Needs:** mock-ups for the owner (a look change) · **Status:** open; mock-ups at [the grass readability page](../../reports/designs/2026-12-22-grass-readability.html) (2026-12-22; my pick B (the ground changes on grass, graphics zone colours) with C's axe over trees marked to chop; patches in its folder), waiting for the owner's pick
 
 ## Why
 

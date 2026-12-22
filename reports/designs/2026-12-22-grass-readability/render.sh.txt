@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# render.sh <label> [zones|items|glyphs|all]: the mock-up shots of the renderer as it stands in the worktree.
+set -u
+cd "$(dirname "$0")/../../.."
+S=/home/anton/code/vibe-games/vibe-fortress-fable-5.1/out/t-grass-mockups-shots
+L=$1; W=${2:-all}
+mkdir -p $S/$L
+shot() { local name=$1; shift; timeout 300 node scripts/screenshot.mjs "$@" --out $S/$L/$name.png >/dev/null 2>$S/$L/$name.err || echo "FAIL $name"; }
+G="--display graphics"
+jobs_zones=(
+ "zones-green-z2 $S/saves/green.deepholm $G --z 31 --at 34,29 --zoom 2 --size 1280x800"
+ "zones-green-z4 $S/saves/green.deepholm $G --z 31 --at 31,25 --zoom 4 --size 1280x800"
+ "zones-olive-z2 $S/saves/grass.deepholm $G --z 27 --at 29,70 --zoom 2 --size 1280x800"
+ "yard-z2 $S/saves/grass.deepholm $G --z 27 --at 60,85 --zoom 2 --size 1280x800"
+ "yard-z4 $S/saves/grass.deepholm $G --z 27 --at 58,84 --zoom 4 --size 1280x800"
+ "yard-night-z2 $S/saves/grass-night.deepholm $G --z 27 --at 60,85 --zoom 2 --size 1280x800"
+ "zones-stone-z2 $S/saves/stone.deepholm $G --z 25 --at 28,13 --zoom 2 --size 1280x800"
+ "zones-stone-z4 $S/saves/stone.deepholm $G --z 25 --at 25,10 --zoom 4 --size 1280x800"
+)
+jobs_items=(
+ "items-green-z2 $S/saves/green.deepholm $G --z 31 --at 9,13 --zoom 2 --size 960x600"
+ "items-green-z4 $S/saves/green.deepholm $G --z 31 --at 9,12 --zoom 4 --size 1280x800"
+ "items-olive-z2 $S/saves/grass.deepholm $G --z 27 --at 17,87 --zoom 2 --size 960x600"
+ "items-stone-z2 $S/saves/stone.deepholm $G --z 25 --at 32,26 --zoom 2 --size 960x600"
+)
+jobs_glyphs=(
+ "glyph-zones-green $S/saves/green.deepholm --z 31 --at 34,29 --size 40x20"
+ "glyph-zones-olive $S/saves/grass.deepholm --z 27 --at 29,70 --size 40x20"
+ "glyph-yard $S/saves/grass.deepholm --z 27 --at 60,85 --size 40x20"
+ "glyph-zones-stone $S/saves/stone.deepholm --z 25 --at 28,13 --size 40x20"
+ "glyph-items-green $S/saves/green.deepholm --z 31 --at 9,13 --size 24x12"
+ "glyph-items-olive $S/saves/grass.deepholm --z 27 --at 17,87 --size 24x12"
+ "glyph-items-stone $S/saves/stone.deepholm --z 25 --at 32,26 --size 24x12"
+)
+all=()
+case $W in
+ zones) all=("${jobs_zones[@]}");;
+ items) all=("${jobs_items[@]}");;
+ glyphs) all=("${jobs_glyphs[@]}");;
+ all) all=("${jobs_zones[@]}" "${jobs_items[@]}");;
+esac
+n=0
+for j in "${all[@]}"; do
+  shot $j &
+  n=$((n+1)); if (( n % 4 == 0 )); then wait; fi
+done
+wait
+ls $S/$L | grep -c png

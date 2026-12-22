@@ -1,0 +1,162 @@
+diff --git a/src/render/iso/layers/overlays.ts b/src/render/iso/layers/overlays.ts
+index 88da8c0ad..c3bf1d6fe 100644
+--- a/src/render/iso/layers/overlays.ts
++++ b/src/render/iso/layers/overlays.ts
+@@ -132,6 +132,17 @@ export function lifted(c: Rgb): Rgb {
+   return (Math.round(r * f) << 16) | (Math.round(g * f) << 8) | Math.round(b * f);
+ }
+ 
++/**
++ * Mock-up (T-1397): the graphical map's own zone colours, one hue each and bright enough to read on
++ * lit grass (the palette's zone tints are dark glyph backgrounds, and compost, dining hall and dump
++ * share one olive). Glyph mode keeps the palette's.
++ */
++export const ZONE_GFX: Readonly<Record<string, Rgb>> = {
++  pasture: 0x7ce05a, farm_plot: 0xd07a3a, gather: 0xd8d040, compost: 0x9a7040, dump: 0xb4ac80,
++  archery_range: 0x40c8a0, barracks: 0x8494b8, tomb: 0xd0d0d0, meeting_area: 0x9c84f0, sanctum: 0x40d0e0,
++  stockpile: 0x4c94f0, bedroom: 0xc864e0, dining_hall: 0xf0b840, hearth_hall: 0xf08030, hospital: 0xf06070, fishing: 0x3c6cf0,
++};
++
+ const colorsOf = new PaletteMemo<Colors>();
+ function colors(palette: Palette): Colors {
+   let c = colorsOf.get(palette);
+@@ -140,7 +151,7 @@ function colors(palette: Palette): Colors {
+   const designation = new Map<number, Rgb>();
+   for (const [kind, id] of Object.entries(DESIGNATION_TINTS)) designation.set(Number(kind), p(id as string));
+   const zone = new Map<string, Rgb>();
+-  for (const [type, id] of Object.entries(ZONE_TINTS)) zone.set(type, p(id));
++  for (const [type, id] of Object.entries(ZONE_TINTS)) zone.set(type, ZONE_GFX[type] ?? p(id));
+   c = {
+     designation,
+     zone,
+@@ -323,6 +334,30 @@ function lit(ctx: LayerContext, c: Rgb, steps: number): Rgb {
+   return steps > 0 ? ctx.palette.dim(c, steps) : c;
+ }
+ 
++/** Mock-up T-1397 B: the grey-brown of worn ground a tint on grass is laid over, and how strongly. */
++const GRASS_WORN: Rgb = 0x8c846e;
++const GRASS_WORN_ALPHA = 0.5;
++/** Mock-up T-1397 B: a tint over the worn ground, and the selected zone's. */
++const GRASS_TINT_ALPHA = 0.35;
++const GRASS_TINT_SELECTED_ALPHA = 0.55;
++
++/** Mock-up T-1397 B: the surface is a grassed floor (not a block's top, not a liquid). */
++function onGrass(ctx: LayerContext, s: Surface): boolean {
++  if (s.block || s.liquid) return false;
++  const map = ctx.readers.map;
++  const i = map.index(s.x, s.y, s.plane);
++  return (map.flagsAt(i) & TileFlag.Grass) !== 0;
++}
++
++/**
++ * Mock-up T-1397 B: on grass, the green taken out first (a wash of worn ground), then the tint, so a
++ * zone reads as a patch of its colour, not as a shift of the grass's.
++ */
++function groundWash(ctx: LayerContext, s: Surface, c: Rgb, alpha: number, steps: number): void {
++  fill(ctx, s, GRASS_WORN, GRASS_WORN_ALPHA, steps);
++  fill(ctx, s, c, alpha, steps);
++}
++
+ function fill(ctx: LayerContext, s: Surface, c: Rgb, alpha: number, steps: number): void {
+   ctx.push({ kind: 'diamond', x: s.sx, y: s.sy, w: ISO_TILE_W, h: ISO_TILE_H, color: lit(ctx, c, steps), alpha, fill: true });
+ }
+@@ -390,7 +425,9 @@ function draw(ctx: LayerContext, tile: LayerTile, s: Surface, ov: readonly Scene
+       }
+       case 'zone': {
+         const tint = c.zone.get(o.type);
+-        if (tint !== undefined) fill(ctx, s, tint, o.selected ? Math.min(1, ZONE_TINT_ALPHA * ZONE_SELECTED_ALPHA_FACTOR) : ZONE_TINT_ALPHA, steps);
++        if (tint === undefined) break;
++        if (onGrass(ctx, s)) groundWash(ctx, s, tint, o.selected ? GRASS_TINT_SELECTED_ALPHA : GRASS_TINT_ALPHA, steps);
++        else fill(ctx, s, tint, o.selected ? Math.min(1, ZONE_TINT_ALPHA * ZONE_SELECTED_ALPHA_FACTOR) : ZONE_TINT_ALPHA, steps);
+         break;
+       }
+       case 'squad': fill(ctx, s, o.role === 'station' ? c.station : c.patrol, ZONE_TINT_ALPHA, steps); break;
+@@ -398,7 +435,8 @@ function draw(ctx: LayerContext, tile: LayerTile, s: Surface, ov: readonly Scene
+       case 'light': fill(ctx, s, c.glow, ZONE_TINT_ALPHA, steps); break;
+       case 'temperature': {
+         const a = Math.max(0, Math.min(1, (o.celsius - TEMPERATURE_RAMP_COLD_C) / (TEMPERATURE_RAMP_HOT_C - TEMPERATURE_RAMP_COLD_C)));
+-        fill(ctx, s, blend(c.cold, c.hot, a), ZONE_TINT_ALPHA, steps);
++        if (onGrass(ctx, s)) groundWash(ctx, s, blend(c.cold, c.hot, a), GRASS_TINT_ALPHA, steps);
++        else fill(ctx, s, blend(c.cold, c.hot, a), ZONE_TINT_ALPHA, steps);
+         break;
+       }
+       case 'job': fill(ctx, s, o.role === 'target' ? c.jobTarget : c.jobPath, ZONE_TINT_ALPHA, steps); break;
+@@ -451,6 +489,33 @@ function draw(ctx: LayerContext, tile: LayerTile, s: Surface, ov: readonly Scene
+   }
+ }
+ 
++/** Mock-up T-1397 (the axe of C): the dark outline round a mark. */
++const MARK_OUTLINE_ALPHA = 0.75;
++
++/** Mock-up T-1397 (the axe of C): a 7 x 7 mark centred on world px `(cx, cy)`, in `c` with a dark outline. */
++export function drawMark(ctx: { push(op: import('../draw-list').DrawOp): void }, rows: readonly string[], cx: number, cy: number, c: Rgb): void {
++  const on = (col: number, row: number): boolean => rows[row]?.[col] === '#';
++  for (let row = -1; row <= 7; row += 1) {
++    for (let col = -1; col <= 7; col += 1) {
++      if (on(col, row)) continue;
++      let near = false;
++      for (let dy = -1; dy <= 1 && !near; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (on(col + dx, row + dy)) near = true;
++      if (!near) continue;
++      const x = cx - 3 + col;
++      const y = cy - 3 + row;
++      ctx.push({ kind: 'line', x0: x, y0: y, x1: x, y1: y, color: 0x000000, alpha: MARK_OUTLINE_ALPHA, dash: 0 });
++    }
++  }
++  for (let row = 0; row < 7; row += 1) {
++    for (let col = 0; col < 7; col += 1) {
++      if (!on(col, row)) continue;
++      const x = cx - 3 + col;
++      const y = cy - 3 + row;
++      ctx.push({ kind: 'line', x0: x, y0: y, x1: x, y1: y, color: c, alpha: 1, dash: 0 });
++    }
++  }
++}
++
+ /**
+  * 19 § Hearth alert retreat: a tile in a hostile shooter's line of fire, a faint `hostile` wash with a
+  * hatch of three strokes across it, along the tile's x axis, so the strip the archers see reads as
+diff --git a/src/render/iso/layers/plants.ts b/src/render/iso/layers/plants.ts
+index 93b284c5e..20edad785 100644
+--- a/src/render/iso/layers/plants.ts
++++ b/src/render/iso/layers/plants.ts
+@@ -41,7 +41,8 @@
+ 
+ import { C } from '@core/components';
+ import { TICKS_PER_DAY } from '@core/constants';
+-import { TileKind } from '@core/map3d';
++import { Designation, TileKind } from '@core/map3d';
++import { drawMark } from './overlays';
+ import type { TileIndex } from '@core/types';
+ import type { PlantsReader } from '@systems/plants';
+ import type { Rgb } from '../../palette';
+@@ -221,13 +222,29 @@ function plantAt(ctx: LayerContext, tile: LayerTile, i: TileIndex, x: number, y:
+   }
+   const shade = ctx.surface.plantShade(WHITE, variant);
+   if (kind === TileKind.Tree) {
+-    shaded(ctx, tile, key, treeAnim(season, treeShape(variant), snowed), shade, x, y, alpha, steps, light);
++    const anim = treeAnim(season, treeShape(variant), snowed);
++    shaded(ctx, tile, key, anim, shade, x, y, alpha, steps, light);
++    if (alpha === 1 && markedToChop(ctx, i)) {
++      // Mock-up T-1397 C: an axe over the crown of a tree marked to chop.
++      const frame = ctx.atlas.frame(ctx.atlas.resolve(key), anim, 0, 0);
++      const top = Math.round(y - frame.anchor.y + frame.cut.y);
++      drawMark(ctx, CHOP_MARK, Math.round(x), top - 5, steps > 0 ? ctx.palette.dim(CHOP_MARK_COLOR, steps) : CHOP_MARK_COLOR);
++    }
+     return;
+   }
+   const outdoor = map.isOutdoor(i);
+   shaded(ctx, tile, key, shrubAnim(outdoor ? season : NO_SEASON, shrubFruit(ctx, i), outdoor && snowed), shade, x, y, alpha, steps, light);
+ }
+ 
++/** Mock-up T-1397: the tile is marked to chop, and the designations overlay is on. */
++function markedToChop(ctx: LayerContext, i: TileIndex): boolean {
++  return ctx.scene.overlays(i).some((o) => o.kind === 'designation' && o.designation === Designation.Chop);
++}
++
++/** Mock-up T-1397 C: the axe over a tree marked to chop, and its colour. */
++const CHOP_MARK: readonly string[] = ['..##...', '.###...', '####...', '.#.#...', '...#...', '...#...', '...#...'];
++const CHOP_MARK_COLOR: Rgb = 0xf0f0e0;
++
+ /** A shrub has fruit to gather while it is mature; without 07 every shrub is. */
+ function shrubFruit(ctx: LayerContext, i: TileIndex): boolean {
+   const readers = ctx.readers;

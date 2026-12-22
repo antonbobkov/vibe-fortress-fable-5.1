@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grass readability: zone tints and loose items on grass (T-1397, T-1398)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1700px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 28px 0 6px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; max-width: 1100px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 1100px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; max-width: 1400px; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0; }
+  .quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 18px; }
+  .quad figure { margin: 0; }
+  .quad img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .quad figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  img.px { image-rendering: pixelated; }
+  .sw { display: inline-block; width: 28px; height: 14px; border-radius: 3px; border: 1px solid var(--rule); vertical-align: -2px; margin-right: 6px; }
+  @media (max-width: 900px) { .grid, .quad { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-22 · T-1397, T-1398</div>
+<h1>Grass readability: zone tints and loose items on grass</h1>
+<p class="lede">Graphics parity audit 2 found two things that read on worked stone but are lost on outdoor grass in graphics mode: the zone tints and chop marks (T-1397), and small, dark or green loose items at zoom 2 (T-1398). For each, Now and three options, every picture drawn by the game. I judged each option on readability first (on dark summer grass, on the played fortress's olive meadow, at night), then on what else it changes (stone floors above all), then on cost. My pick is marked on its card.</p>
+<p class="meta">How: master <code>228ff6f6b</code>. Every graphics picture is <code>scripts/screenshot.mjs --display graphics</code> at zoom 2 (<code>Auto</code> at 1920 × 1080) or zoom 4, 1280 × 800 px (items at zoom 2: 960 × 600), with each option's renderer patch applied in a local worktree; the glyph pictures are the same script in glyph mode. Every option is a patch in this folder (see the end), not on master. The saves are the committed fixtures with zones, chop marks and items added by game commands and 13's spawn (<a href="2026-12-22-grass-readability/scenes.mjs.txt"><code>scenes.mjs.txt</code></a>; <a href="2026-12-22-grass-readability/render.sh.txt"><code>render.sh.txt</code></a> runs the shots):</p>
+<ul class="meta">
+<li><b>Dark summer grass</b>: <code>siege-late-p4</code> at 13:00 in summer, its meadow on z31. A zone sampler: every zone kind but fishing as a 3 × 3 block, a tile of grass between, four to a row in this order: pasture, farm plot, gather, compost / dump, archery range, barracks, tomb / meeting area, sanctum, stockpile, bedroom / dining hall, hearth hall, hospital. A row runs from the top corner down to the right; the next row starts a block down-left. Every other tree marked to chop. The items of T-1398 on the meadow north of it.</li>
+<li><b>Olive meadow</b>: <code>played-fortress</code> (the played fortress) at 17:00 in spring, z27. The same sampler five to a row (pasture, farm plot, gather, compost, dump / archery range, barracks, tomb, meeting area, sanctum / stockpile, bedroom, dining hall, hearth hall, hospital); a yard by the wagon with an 8 × 6 pasture, two farm plots, a stockpile and a meeting area; every other tree marked to chop; the items. Night: the same at 23:00.</li>
+<li><b>Stone</b>: <code>played-halls</code>, a smoothed room cut into the rock of z25 beside the halls, the sampler packed four to a row (a farm plot is refused on stone, so its block is bare), and the items.</li>
+</ul>
+</div>
+
+<h2>Picks at a glance</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Finding</th><th>Pick</th><th>What it does</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>T-1397 · zone tints and chop marks vanish on grass</td><td><b>B, with C's axe</b></td><td>On grass, a zone's tile is first washed toward worn ground, then tinted at 0.35, so the whole zone reads as a patch of its colour; graphics mode gets its own zone colours, one hue each. A tree marked to chop carries a small axe over its crown.</td><td>S–M: the overlays layer (fill on grass, a colour table), one mark drawn over trees. Stone floors change only by the new colours.</td></tr>
+<tr><td>T-1398 · small, dark or green items are specks on grass</td><td><b>C</b></td><td>A loose item outdoors lies on a small pale patch of trodden ground, so a dark or green thing has a light ground under it.</td><td>S: one flat oval under each loose item outdoors in the items layer. Indoors unchanged.</td></tr>
+</tbody></table></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">1</span>T-1397 · Zone tints and chop marks on grass</h2>
+<div class="prose">
+<p>23 § Graphical mode fills a zone's tile with its palette tint lifted to a brightest channel of 192, at <code>ZONE_TINT_ALPHA</code> 0.25, with a dashed border. On light stone that is a clear wash. On grass a green, olive or grey veil over green grass barely moves it: a pasture shows only by its dashed border, five kinds are one olive, six one pale veil, and the chop mark (a 0.45 diamond in <code>des_chop</code>, a dark green) lies under the tree's crown, green on green.</p>
+<p><b>Common to all three options:</b> the graphical map gets its own zone colours, one hue each, bright enough for lit ground (glyph mode keeps the palette's, which are dark cell backgrounds). The palette's tints cannot be told apart in graphics whatever the drawing: compost, dining hall and dump are one olive; barracks, range, meeting area, stockpile and sanctum are near greys. So the stone pictures change in every option too: the same washes, each in its own colour.</p>
+</div>
+<div class="table-wrap" style="max-width:640px"><table>
+<thead><tr><th>Zone</th><th>Palette (glyph mode; now lifted in graphics)</th><th>Graphics, all options</th></tr></thead>
+<tbody><tr><td>pasture</td><td><span class="sw" style="background:#1E3F1E"></span><code>#1E3F1E</code></td><td><span class="sw" style="background:#7CE05A"></span><code>#7CE05A</code></td></tr><tr><td>farm plot</td><td><span class="sw" style="background:#3F2E1E"></span><code>#3F2E1E</code></td><td><span class="sw" style="background:#D07A3A"></span><code>#D07A3A</code></td></tr><tr><td>gather</td><td><span class="sw" style="background:#2E3A1E"></span><code>#2E3A1E</code></td><td><span class="sw" style="background:#D8D040"></span><code>#D8D040</code></td></tr><tr><td>compost</td><td><span class="sw" style="background:#33301A"></span><code>#33301A</code></td><td><span class="sw" style="background:#9A7040"></span><code>#9A7040</code></td></tr><tr><td>dump</td><td><span class="sw" style="background:#3A3A1E"></span><code>#3A3A1E</code></td><td><span class="sw" style="background:#B4AC80"></span><code>#B4AC80</code></td></tr><tr><td>archery range</td><td><span class="sw" style="background:#2A3830"></span><code>#2A3830</code></td><td><span class="sw" style="background:#40C8A0"></span><code>#40C8A0</code></td></tr><tr><td>barracks</td><td><span class="sw" style="background:#2A3038"></span><code>#2A3038</code></td><td><span class="sw" style="background:#8494B8"></span><code>#8494B8</code></td></tr><tr><td>tomb</td><td><span class="sw" style="background:#262626"></span><code>#262626</code></td><td><span class="sw" style="background:#D0D0D0"></span><code>#D0D0D0</code></td></tr><tr><td>meeting area</td><td><span class="sw" style="background:#2E2E3F"></span><code>#2E2E3F</code></td><td><span class="sw" style="background:#9C84F0"></span><code>#9C84F0</code></td></tr><tr><td>sanctum</td><td><span class="sw" style="background:#1E363A"></span><code>#1E363A</code></td><td><span class="sw" style="background:#40D0E0"></span><code>#40D0E0</code></td></tr><tr><td>stockpile</td><td><span class="sw" style="background:#23303F"></span><code>#23303F</code></td><td><span class="sw" style="background:#4C94F0"></span><code>#4C94F0</code></td></tr><tr><td>bedroom</td><td><span class="sw" style="background:#35203F"></span><code>#35203F</code></td><td><span class="sw" style="background:#C864E0"></span><code>#C864E0</code></td></tr><tr><td>dining hall</td><td><span class="sw" style="background:#3F3A1E"></span><code>#3F3A1E</code></td><td><span class="sw" style="background:#F0B840"></span><code>#F0B840</code></td></tr><tr><td>hearth hall</td><td><span class="sw" style="background:#3F2A12"></span><code>#3F2A12</code></td><td><span class="sw" style="background:#F08030"></span><code>#F08030</code></td></tr><tr><td>hospital</td><td><span class="sw" style="background:#3F2626"></span><code>#3F2626</code></td><td><span class="sw" style="background:#F06070"></span><code>#F06070</code></td></tr><tr><td>fishing</td><td><span class="sw" style="background:#1E2E3F"></span><code>#1E2E3F</code></td><td><span class="sw" style="background:#3C6CF0"></span><code>#3C6CF0</code></td></tr></tbody></table></div>
+
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">The tint, lifted, at 0.25 over the ground, and a dashed border one pixel wide; a chop mark is the designation diamond under the tree.</p>
+    <p class="cost">On dark grass nearly nothing shows; on the olive meadow the pasture and the pale kinds show a little; on stone it reads.</p>
+  </div>
+  <div class="card">
+    <div class="label">A · a bold border</div>
+    <p class="what">Each side of a zone on its edge is a solid band two pixels deep in the zone's colour (three when selected), with a dark rule one pixel further in; the fill as now. A tree marked to chop has the mark's outline drawn again over it in pale green: a ring round its foot that the crown cannot cover.</p>
+    <p class="cost">Cost: S. The inside of a zone is still plain grass: past the edge of a big pasture at zoom 4, nothing says you are in it. On stone every zone gets the band too, so a hall of packed zones is a grid of lines. The ring is part of its own tile, so in a dense wood the crowns of the trees in front cover it.</p>
+  </div>
+  <div class="card">
+    <div class="label">B · the ground changes</div>
+    <p class="what">On grass only, a zone's tile is first washed with worn ground (<code>#8C846E</code> at 0.5), then tinted at 0.35 (0.55 selected): a pasture reads as a lime patch, a farm plot as tilled brown before its crops come, each kind as its own colour. Off grass the fill is as now. The border as now. The temperature overlay is laid on grass the same way (not pictured). A tree marked to chop is drawn as a ghost (half strength), as a planned building is, so its mark shows through.</p>
+    <p class="cost">Cost: S–M. Stone changes only by the new colours. A zone on grass hides the grass's own variety under it (flowers dimmed). The ghost tree is the weakest chop mark of the three: on the olive meadow and at night it is easy to miss.</p>
+  </div>
+  <div class="card">
+    <div class="label">C · kind marks</div>
+    <p class="what">The fill and border as now (in the new colours), and a 7 × 7 mark of the zone's kind in its colour with a dark outline, flat on one tile in five (every 3 × 3 block has one): a hoof print for pasture, a sheaf for farm plot, a leaf for gather, a heap, a tip, a target, crossed swords, a cross, two people, a rune diamond, a crate, a bed, a cup, a flame, a plus, a fish. A tree marked to chop has a pale axe over its crown.</p>
+    <p class="cost">Cost: M: sixteen marks and the axe to draw (in <code>marks.ts</code>; the mock-up draws them pixel by pixel). Kinds are told apart by shape, not only by colour, which helps a colour-blind player, but the zone's extent on grass is as faint as now: the marks say what, not where it ends. Marks add clutter in a busy hall and sit under crops and furniture. The axe is never hidden: it stands above the crown.</p>
+  </div>
+</div>
+
+<h3>Dark summer grass, zoom 2: the sampler</h3>
+<p class="meta">Trees marked to chop at the lower left.</p>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1397-zones-green-z2-now.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-green-z2-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-green-z2-A.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-green-z2-A.webp" alt="A · bold border" loading="lazy"></a><figcaption>A · bold border</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-green-z2-B.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-green-z2-B.webp" alt="B · the ground changes" loading="lazy"></a><figcaption>B · the ground changes</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-green-z2-C.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-green-z2-C.webp" alt="C · kind marks" loading="lazy"></a><figcaption>C · kind marks</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-green-z2-B-axe.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-green-z2-B-axe.webp" alt="B with C&#x27;s axe (my pick)" loading="lazy"></a><figcaption>B with C's axe (my pick)</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/glyph-zones-green.webp"><img class="px" src="2026-12-22-grass-readability/glyph-zones-green.webp" alt="Glyph mode, for reference (the same in every option)" loading="lazy"></a><figcaption>Glyph mode, for reference (the same in every option)</figcaption></figure>
+</div>
+<h3>Dark summer grass, zoom 4</h3>
+<p class="meta">Pasture at the top, farm plot right, gather far right; dump, range, barracks below.</p>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1397-zones-green-z4-now.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-green-z4-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-green-z4-A.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-green-z4-A.webp" alt="A · bold border" loading="lazy"></a><figcaption>A · bold border</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-green-z4-B.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-green-z4-B.webp" alt="B · the ground changes" loading="lazy"></a><figcaption>B · the ground changes</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-green-z4-C.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-green-z4-C.webp" alt="C · kind marks" loading="lazy"></a><figcaption>C · kind marks</figcaption></figure>
+</div>
+<h3>Olive meadow (the played fortress), zoom 2: the sampler</h3>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1397-zones-olive-z2-now.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-olive-z2-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-olive-z2-A.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-olive-z2-A.webp" alt="A · bold border" loading="lazy"></a><figcaption>A · bold border</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-olive-z2-B.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-olive-z2-B.webp" alt="B · the ground changes" loading="lazy"></a><figcaption>B · the ground changes</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-olive-z2-C.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-olive-z2-C.webp" alt="C · kind marks" loading="lazy"></a><figcaption>C · kind marks</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/glyph-zones-olive.webp"><img class="px" src="2026-12-22-grass-readability/glyph-zones-olive.webp" alt="Glyph mode, for reference (the same in every option)" loading="lazy"></a><figcaption>Glyph mode, for reference (the same in every option)</figcaption></figure>
+</div>
+<h3>Olive meadow, zoom 2: the yard</h3>
+<p class="meta">The pasture (with three shrubs and a tree in it), two farm plots south-west of it, a stockpile and a meeting area; every other tree marked to chop.</p>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1397-yard-z2-now.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-z2-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-z2-A.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-z2-A.webp" alt="A · bold border" loading="lazy"></a><figcaption>A · bold border</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-z2-B.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-z2-B.webp" alt="B · the ground changes" loading="lazy"></a><figcaption>B · the ground changes</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-z2-C.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-z2-C.webp" alt="C · kind marks" loading="lazy"></a><figcaption>C · kind marks</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-z2-B-axe.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-z2-B-axe.webp" alt="B with C&#x27;s axe (my pick)" loading="lazy"></a><figcaption>B with C's axe (my pick)</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/glyph-yard.webp"><img class="px" src="2026-12-22-grass-readability/glyph-yard.webp" alt="Glyph mode, for reference (the same in every option)" loading="lazy"></a><figcaption>Glyph mode, for reference (the same in every option)</figcaption></figure>
+</div>
+<h3>Olive meadow, zoom 4: the yard</h3>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1397-yard-z4-now.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-z4-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-z4-A.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-z4-A.webp" alt="A · bold border" loading="lazy"></a><figcaption>A · bold border</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-z4-B.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-z4-B.webp" alt="B · the ground changes" loading="lazy"></a><figcaption>B · the ground changes</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-z4-C.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-z4-C.webp" alt="C · kind marks" loading="lazy"></a><figcaption>C · kind marks</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-z4-B-axe.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-z4-B-axe.webp" alt="B with C&#x27;s axe (my pick)" loading="lazy"></a><figcaption>B with C's axe (my pick)</figcaption></figure>
+</div>
+<h3>Olive meadow at night (23:00), zoom 2</h3>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1397-yard-night-z2-now.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-night-z2-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-night-z2-A.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-night-z2-A.webp" alt="A · bold border" loading="lazy"></a><figcaption>A · bold border</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-night-z2-B.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-night-z2-B.webp" alt="B · the ground changes" loading="lazy"></a><figcaption>B · the ground changes</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-yard-night-z2-C.webp"><img class="px" src="2026-12-22-grass-readability/t1397-yard-night-z2-C.webp" alt="C · kind marks" loading="lazy"></a><figcaption>C · kind marks</figcaption></figure>
+</div>
+<h3>Stone, zoom 2: what each option changes indoors</h3>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1397-zones-stone-z2-now.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-stone-z2-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-stone-z2-A.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-stone-z2-A.webp" alt="A · bold border" loading="lazy"></a><figcaption>A · bold border</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-stone-z2-B.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-stone-z2-B.webp" alt="B · the ground changes" loading="lazy"></a><figcaption>B · the ground changes</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-stone-z2-C.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-stone-z2-C.webp" alt="C · kind marks" loading="lazy"></a><figcaption>C · kind marks</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/glyph-zones-stone.webp"><img class="px" src="2026-12-22-grass-readability/glyph-zones-stone.webp" alt="Glyph mode, for reference (the same in every option)" loading="lazy"></a><figcaption>Glyph mode, for reference (the same in every option)</figcaption></figure>
+</div>
+<h3>Stone, zoom 4</h3>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1397-zones-stone-z4-now.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-stone-z4-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-stone-z4-A.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-stone-z4-A.webp" alt="A · bold border" loading="lazy"></a><figcaption>A · bold border</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-stone-z4-B.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-stone-z4-B.webp" alt="B · the ground changes" loading="lazy"></a><figcaption>B · the ground changes</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1397-zones-stone-z4-C.webp"><img class="px" src="2026-12-22-grass-readability/t1397-zones-stone-z4-C.webp" alt="C · kind marks" loading="lazy"></a><figcaption>C · kind marks</figcaption></figure>
+</div>
+<div class="callout"><p><b>Pick: B, with C's axe for the chop marks</b> (<code>t1397-B-with-C-axe.diff</code>). Readability: B is the only option where a zone's whole area reads on dark grass and on the olive meadow, at zoom 2 and 4 and at night, and where the kinds are told apart at a glance by colour; a pasture is a lime patch and a farm plot is brown ground, as in glyph mode. A's border marks the edge but leaves the inside as grass; C's marks name the kind but leave the extent as faint as now. For chop marks, B's own ghost tree is the weakest; C's axe stands above the crown, where nothing covers it, even in a wood. Fit: off grass nothing changes but the colours, so stone halls look as they do now, each zone in its own hue. Cost: the fill rule and a colour table in the overlays layer, and one mark drawn with the trees. If colour alone proves not enough (a colour-blind player, sixteen kinds), C's kind marks can be added on top later.</p></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">2</span>T-1398 · Small, dark or green loose items on grass</h2>
+<div class="prose">
+<p>Every item has its own art, and on stone they all read at zoom 2. On grass at zoom 2, green things (brightleaf, the calm and mending draughts, spider venom) are green on green, and small dark ones (ore, blasting powder, plant food, peat, the murky draught, raw meat, guano, a mug) are specks. The pictures have sixteen items four to a row, two tiles apart: brightleaf, calm draught, mending draught, spider venom / hematite ore, galena ore, blasting powder, plant food / peat brick, murky draught, raw meat, guano / a granite mug, an oak log, seed, cured meat (the log and the meat for comparison). A row runs from the top corner down to the right. Arrows and bolts are thin on purpose (T-1073) and were left out.</p>
+<p>All three options touch only loose items on an outdoor tile (none on a tile with a crop), so the stone pictures are unchanged in each: they are here to show it.</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">The item's picture on the ground; a dark item has a lit rim (T-1187).</p>
+    <p class="cost">The work file's option C, "leave as is", is this: zoom 4 reads and the Inspector finds them.</p>
+  </div>
+  <div class="card">
+    <div class="label">A · a dark outline</div>
+    <p class="what">The item's picture drawn black at 0.85 a pixel to each side under it: a one-pixel dark outline.</p>
+    <p class="cost">Cost: S. Crisp on the olive meadow; on dark grass a dark outline adds little, and a dark item stays dark on dark. A world pixel is two screen pixels at zoom 2 and four at zoom 4, where the outline is heavy. Every loose item outdoors gets it, stockpiles outdoors too (arrows could be left out).</p>
+  </div>
+  <div class="card">
+    <div class="label">B · a shadow</div>
+    <p class="what">A dark oval (black at 0.4) at the foot of the item's picture, four pixels wider than it, as creatures stand on theirs.</p>
+    <p class="cost">Cost: S. Barely shows on either grass, and a dark item on a dark shadow is lost further. Not one I would take.</p>
+  </div>
+  <div class="card pick">
+    <div class="label">C · a patch of trodden ground<span class="tag">pick</span></div>
+    <p class="what">A pale oval of trodden ground (<code>#E0D6B0</code> at 0.6) at the foot of the item's picture, eight pixels wider than it.</p>
+    <p class="cost">Cost: S. A pale item (a bandage, cloth, bone) on its pale patch loses a little edge; a spill of many things outdoors is many patches; on the olive meadow the patch is quieter than on dark grass. It reads a little like a marker, which is what it is for.</p>
+  </div>
+</div>
+
+<h3>Dark summer grass, zoom 2</h3>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1398-items-green-z2-now.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-green-z2-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-green-z2-A.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-green-z2-A.webp" alt="A · dark outline" loading="lazy"></a><figcaption>A · dark outline</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-green-z2-B.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-green-z2-B.webp" alt="B · shadow" loading="lazy"></a><figcaption>B · shadow</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-green-z2-C.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-green-z2-C.webp" alt="C · trodden ground" loading="lazy"></a><figcaption>C · trodden ground</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/glyph-items-green.webp"><img class="px" src="2026-12-22-grass-readability/glyph-items-green.webp" alt="Glyph mode, for reference (the same in every option)" loading="lazy"></a><figcaption>Glyph mode, for reference (the same in every option)</figcaption></figure>
+</div>
+<h3>Dark summer grass, zoom 4</h3>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1398-items-green-z4-now.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-green-z4-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-green-z4-A.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-green-z4-A.webp" alt="A · dark outline" loading="lazy"></a><figcaption>A · dark outline</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-green-z4-B.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-green-z4-B.webp" alt="B · shadow" loading="lazy"></a><figcaption>B · shadow</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-green-z4-C.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-green-z4-C.webp" alt="C · trodden ground" loading="lazy"></a><figcaption>C · trodden ground</figcaption></figure>
+</div>
+<h3>Olive meadow (the played fortress), zoom 2</h3>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1398-items-olive-z2-now.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-olive-z2-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-olive-z2-A.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-olive-z2-A.webp" alt="A · dark outline" loading="lazy"></a><figcaption>A · dark outline</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-olive-z2-B.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-olive-z2-B.webp" alt="B · shadow" loading="lazy"></a><figcaption>B · shadow</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-olive-z2-C.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-olive-z2-C.webp" alt="C · trodden ground" loading="lazy"></a><figcaption>C · trodden ground</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/glyph-items-olive.webp"><img class="px" src="2026-12-22-grass-readability/glyph-items-olive.webp" alt="Glyph mode, for reference (the same in every option)" loading="lazy"></a><figcaption>Glyph mode, for reference (the same in every option)</figcaption></figure>
+</div>
+<h3>Stone (indoors), zoom 2: unchanged in every option</h3>
+<div class="quad">
+<figure><a href="2026-12-22-grass-readability/t1398-items-stone-z2-now.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-stone-z2-now.webp" alt="Now" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-stone-z2-A.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-stone-z2-A.webp" alt="A · dark outline" loading="lazy"></a><figcaption>A · dark outline</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-stone-z2-B.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-stone-z2-B.webp" alt="B · shadow" loading="lazy"></a><figcaption>B · shadow</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/t1398-items-stone-z2-C.webp"><img class="px" src="2026-12-22-grass-readability/t1398-items-stone-z2-C.webp" alt="C · trodden ground" loading="lazy"></a><figcaption>C · trodden ground</figcaption></figure>
+<figure><a href="2026-12-22-grass-readability/glyph-items-stone.webp"><img class="px" src="2026-12-22-grass-readability/glyph-items-stone.webp" alt="Glyph mode, for reference (the same in every option)" loading="lazy"></a><figcaption>Glyph mode, for reference (the same in every option)</figcaption></figure>
+</div>
+<div class="callout"><p><b>Pick: C.</b> Readability: the point is to find a lost thing on the meadow at a glance, and the specks are worst on dark grass, where C gives every dark and green item a light ground and A's dark outline adds little; on the olive meadow both work, A more crisply. B's shadow barely shows. Fit: the patch is flat ground under the item, drawn only outdoors, so halls and stockpiles indoors are untouched. Cost: one flat oval per loose item outdoors. If you prefer the crisper pixel look on the olive meadow, A is the other good one.</p></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">3</span>The patches</h2>
+<div class="prose">
+<p>Each option is a patch against master <code>228ff6f6b</code> (<code>git apply</code> from the repository root). They are mock-up code: constants inline, no tests, no spec edits, no goldens re-recorded. The build of the picked one adds those (23 § Graphical mode step 8 and Items, the tuning constants, the unit tests the work files name, and the graphics goldens with zones or items on grass).</p>
+<ul>
+<li><a href="2026-12-22-grass-readability/t1397-A.diff"><code>t1397-A.diff</code></a>: the colours, the bold border, the chop ring.</li>
+<li><a href="2026-12-22-grass-readability/t1397-B.diff"><code>t1397-B.diff</code></a>: the colours, the worn-ground wash on grass (zones and temperature), the ghost tree.</li>
+<li><a href="2026-12-22-grass-readability/t1397-C.diff"><code>t1397-C.diff</code></a>: the colours, the kind marks, the axe.</li>
+<li><a href="2026-12-22-grass-readability/t1397-B-with-C-axe.diff"><code>t1397-B-with-C-axe.diff</code></a>: my pick, B's fill with C's axe for chop marks.</li>
+<li><a href="2026-12-22-grass-readability/t1398-A.diff"><code>t1398-A.diff</code></a>, <a href="2026-12-22-grass-readability/t1398-B.diff"><code>t1398-B.diff</code></a>, <a href="2026-12-22-grass-readability/t1398-C.diff"><code>t1398-C.diff</code></a> (my pick): the items layer.</li>
+</ul>
+<p class="meta">The T-1397 and T-1398 patches touch different files and apply together.</p>
+</div>
+</main>
+</body>
+</html>
