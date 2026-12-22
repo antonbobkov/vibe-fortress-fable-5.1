@@ -12,6 +12,7 @@ import type { GameEvent } from '@core/events';
 import { TileFlag } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import { computeLayout } from '@render/cellbuffer';
+import type { BuildingsSystem } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { AnnouncementLog } from '@ui/announcements';
 import { drawTileList } from '@ui/panels/look';
@@ -155,6 +156,8 @@ describe('T-621 an alert before food rots', () => {
 
   it('the Balanced loadout left unattended: the alert comes, once a day, before its first food rots', () => {
     const w = world('t621-balanced', 'default');
+    // T-1389: the wagon keeps food four times as long; taken down, it leaves the loadout on the ground.
+    (w.game.world.scheduler.byId('14') as BuildingsSystem).buildings.remove(w.game.arrival!.wagonId);
     const f = screenOf(w);
     let firstRot = -1;
     w.game.world.onEvents((batch) => {
