@@ -1,0 +1,31 @@
+# T-1421 — Pin the health numbers: 17's table, healing, infection, treatment and the environment's damage
+
+**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § In the code, no test pins it · **Severity:** tests · **Size:** M · **Status:** open
+
+## Why
+
+17's tuning table (28 rows) has no mirror test, and half its rows are named by no test at all. Pinned today: the wound thresholds (`LIGHT_MAX`, `SERIOUS_MAX`), `FRACTURE_PERCENT`, the bleed and pain tables, `HEAL_BASE_TICKS` (through `he_bandage`), the blood cut-offs (`he_bleed`), `INFECTION_PERMILLE`, `PRODUCTIVITY_FLOOR`, and the lost-leg and bedridden speeds. Not pinned:
+
+1. **Consciousness and blood**: `PAIN_UNCONSCIOUS` 80, `BLOOD_REGEN_PER_TICK` 1, `CLOT_TICKS` and the light-wound clotting rule (by name).
+2. **Healing**: `SUTURED_HEAL_PERCENT` 150, `UNTREATED_FRACTURE_PERCENT` 25 (`he_fracture` only needs the fracture to heal).
+3. **Infection**: `INFECTION_DEATH_PERMILLE` 50; `INFECTION_CURE_DAYS` 3 and its halving with salve by name only.
+4. **Treatment**: `TREAT_FAIL_PERMILLE` 200 and its `− skill × 10`; `TREAT_TICKS` 200, `BANDAGE_TICKS` 50, the `set_bone` ×1.5 and `diagnose` ÷2; `PAIN_DISCHARGE` 30; dressing halving burn pain; `DIAGNOSE_XP` 20.
+5. **The environment**: `DROWN_DAMAGE` 8, `STARVE_PERCENT` 8, `TEMPERATURE_INJURY_DAMAGE` 5, clothing halving the heat and cold chance, magma at 2× torso hp, lightning at 0.6× hp (a literal), `FALL_DAMAGE_PER_LEVEL_SQ` 6 (`he_fall` checks only a fracture and no lost limb).
+6. **Permanent effects**: the crutch's 75% speed.
+7. **Hospitals**: the feed and water threshold 60 (`producer.ts`), `HOSPITAL_BEDS_PER`, `HOSPITAL_ALERT_DWARVES`, `HOSPITAL_DEFAULT_SUPPLIES` (by name), `HOSPITAL_SUPPLY_MAX` 999.
+
+Also: the unconscious and death blood cut-offs floor `maxBlood × percent / 100` (the spec gives no rounding), and an infection rolls for a wound "older than one day" at exactly one day (`>=`).
+
+## What to do
+
+- Add 17 to the mirror tests (`HOSPITAL_DEFAULT_SUPPLIES` needs the "name n, …" cell parsed or a hand check).
+- Unit tests at literal values for 1–6: a dwarf at pain 79 and 80; blood regained over 100 ticks; a sutured and an untreated fracture's heal time against `HEAL_BASE_TICKS`; infection death over many rolls; treatment failure at skill 0 and 10; a 3-level fall's damage (54); drowning per tick; a crutch user's speed.
+- Write the rounding of the blood cut-offs and the `>=` of "older than one day" into 17.
+
+## Spec
+
+- `docs/02-systems/17-health-and-medicine.md` § Bleeding, pain, consciousness, § Infection, § Patients and hospitals, § Tuning constants.
+
+## Tests
+
+As above; none should change a world hash.
