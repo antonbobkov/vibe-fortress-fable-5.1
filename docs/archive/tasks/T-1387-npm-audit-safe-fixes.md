@@ -16,7 +16,7 @@
 
 ## Decision
 
-Take `npm audit fix` only (19 → 10 advisories, `package-lock.json` only, `package.json` untouched). The 10 left are all the Vitest 2 chain: Vitest 2.1.9 is the last 2.x and has no patched release, and it carries its own Vite 5, esbuild 0.21, vite-node, tinypool and, through `@vitest/coverage-v8`, test-exclude, glob and minimatch. Fixing them means Vitest 5 (three majors), which can change test-runner behaviour, config and coverage. That is a task of its own: [T-1388-vitest-5-upgrade](../../work/T-1388-vitest-5-upgrade.md). Their risk until then is low: they matter when the Vitest UI, its mocker or a dev server is exposed to a network, and the tests run only from the command line, locally and on Actions.
+Take `npm audit fix` only (19 → 10 advisories, `package-lock.json` only, `package.json` untouched). The 10 left are all the Vitest 2 chain: Vitest 2.1.9 is the last 2.x and has no patched release, and it carries its own Vite 5, esbuild 0.21, vite-node, tinypool and, through `@vitest/coverage-v8`, test-exclude, glob and minimatch. Fixing them means Vitest 5 (three majors), which can change test-runner behaviour, config and coverage. That is a task of its own: [T-1388-vitest-5-upgrade](T-1388-vitest-5-upgrade.md). Their risk until then is low: they matter when the Vitest UI, its mocker or a dev server is exposed to a network, and the tests run only from the command line, locally and on Actions.
 
 ## Progress
 
