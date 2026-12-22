@@ -226,7 +226,7 @@ function buildingWait(readers: ReaderSet, strings: Strings, i: TileIndex): strin
   const b = readers.of<BuildingsReader>('14');
   const id = b.at(i);
   if (id === 0) return '';
-  const text = goodsWaitText(strings, goodsWaiting(readers, id, b.get(id)?.itemId ?? 0), true);
+  const text = goodsWaitText(strings, goodsWaiting(readers, id, b.get(id)?.itemId ?? 0), true, readers);
   return text === '' ? '' : ` · ${text}`;
 }
 

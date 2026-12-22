@@ -29,3 +29,9 @@ The tip names the one-shot tool. The standing tool, the one that fixes this for 
 ## Tests
 
 - A UI test: the starving tip with ripe shrubs and no Gather zone names [z] [g].
+
+## Decision
+
+- The clause reads "4 ripe shrubs to gather: a Gather zone ([z] then [g]) picks its shrubs each time they fruit, or [d] then [g] once". "its shrubs", not "them", so one shrub reads right too.
+- Ripe shrubs inside a Gather zone are no longer counted: the zone designates them at the next `DayPassed`, so telling the player to draw one over them would be wrong.
+- **Maybe (a note when a spent designation's shrubs fruit again): not taken.** It needs a memory of which shrubs were gathered by hand and a new note; the tip now names the zone at the moment it matters (dwarves starving).

@@ -22,3 +22,10 @@ The 32 bolts were loose on the ground where they had fallen: at the map edge (0,
 ## Tests
 
 - A system test: a hunter whose bolts lie loose within reach collects them, or a haul job does, and the next hunt starts.
+
+## Decision
+
+- **What happened.** The claim already takes loose bolts (`findRangedKit` searches every free reachable stack, not only stockpiles), but spent bolts lie one to a stack, so each claim fetched one bolt; the hunter shot it, ran dry mid-hunt, gave the hunt up with the `no_ammo` alert, and claimed it again on the next retry: the alert "again and again". Hauling is not the gap: the Everything and Weapons and armor presets take `ammo`; the play-test's only stockpile took nothing (T-1377).
+- **Fix: the hunter fetches more mid-hunt.** A hunter whose quiver runs dry with a launcher in hand fetches the nearest free stack of its ammunition it can reach (the claim's own search, up to `AMMO_FETCH`) inside the same job (`ammoToFetch`, state `fetching`) and hunts on; only with none to fetch is the hunt given up with `no_ammo`. No new haul rule.
+- **The alert says where they lie.** With none to fetch, the line counts the launcher's ammunition on the ground on no stockpile tile and carried by nobody, and that on stockpile tiles: "… carries no ammunition for the hunt and can fetch none: 32 bolts loose on the ground, none in a stockpile." (or "…: 12 bolts in stockpiles.", or both); the plain line when the fortress has none but what others carry.
+- **Maybe (the top bar's Ammo counts only stocked ammunition): not taken.** The bar counts every entry as 13's stock counts (units, whatever their flags); with hunters now collecting loose bolts, a loose bolt is usable ammunition again, and the alert explains the case where it is not.

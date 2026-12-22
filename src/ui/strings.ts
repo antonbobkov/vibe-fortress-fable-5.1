@@ -2145,6 +2145,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.goods_wait.no_hauler_short': '{n} no hauler',
   'ui.goods_wait.unreachable_short': '{n} no path',
   'ui.goods_wait.hauling_short': '{n} hauling',
+  // T-1377: goods with no stockpile beside a stockpile that takes nothing name it.
+  'ui.goods_wait.with_idle': '{line}; {idle}',
+  'ui.goods_wait.idle': '{zone} takes nothing: choose its Preset [z]',
+  'ui.goods_wait.idle_short': '{zone} takes nothing',
+  'ui.goods_wait.idle_many': '{zone} and {n|other|others} take nothing: choose their Presets [z]',
+  'ui.goods_wait.idle_many_short': '{zone} and {n|other|others} take nothing',
   'ui.building.take_out': 'take out what it holds',
   'ui.building.take_out_help': 'Drop what it holds on its tile. Haulers bring the nearest again: forbid an item to keep it out.',
   'ui.building.take_out_none': '{building} holds nothing.',
