@@ -1,6 +1,6 @@
 # T-1394 — In a young fort the Thane wishes for the same fine table and chair every season
 
-**Source:** play-test 28 (`reports/audits/2026-12-22-playtest-28.md`, finding 6) · **Severity:** minor / decide (the whim becomes a standing grumble the player can't answer) · **Size:** S · **Needs:** a decision · **Status:** open
+**Source:** play-test 28 (`reports/audits/2026-12-22-playtest-28.md`, finding 6) · **Severity:** minor / decide (the whim becomes a standing grumble the player can't answer) · **Size:** S · **Needs:** a decision · **Status:** done (branch t-food-whim)
 
 ## Why
 
@@ -41,4 +41,4 @@ Builder's calls (t-food-whim, 2026-12-22, owner away):
 
 ## Progress
 
-- t-food-whim (2026-12-22): code, tests and spec edits done (commit 0d5980b2e and before). Paired sweep 51053258123 against 50994704603 running. Left: merge origin/master (Vitest 5, T-1388), local gates (render, ui, golden), one ci.yml run, the final commit with the sweep verdict.
+- t-food-whim (2026-12-22): done. Code, tests and spec edits on the branch; paired sweep 51053258123 against 50994704603: pass (deaths 107.5 → 94.25, -1.04 noises; living 1222.25 → 1258.75, +1.01 noises; no group at 1.5 noises; no food deaths in either sweep). ci.yml 51068532300 green, e2e 64 passed.
