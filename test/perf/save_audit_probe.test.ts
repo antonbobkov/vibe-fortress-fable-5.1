@@ -36,6 +36,33 @@ import {
 import { TestWorld } from '../scenarios/test-world';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
 import { groupDiffs, startShadow, type Shadow, type ShadowResult } from './save-audit/shadow';
+import { gameHeader, gameSections, loadGame, saveGame } from '@app/game-save';
+import { writeSave } from '@app/save-manager';
+import { compressor, noCompressor } from '@platform/compress';
+import type { HeadlessGame } from '@app/headless';
+
+/** 4: the size of a big save and the time to write and read it (`persistence.md` § Autosave: serialize under 1 s). */
+async function measureSave(game: HeadlessGame, label: string): Promise<Record<string, unknown>> {
+  const ms = (t: bigint): number => Math.round(Number(process.hrtime.bigint() - t) / 1e4) / 100;
+  let t = process.hrtime.bigint();
+  const sections = gameSections(game);
+  const serializeMs = ms(t);
+  t = process.hrtime.bigint();
+  const header = gameHeader(game, 'manual');
+  const compressed = await writeSave(header, sections, compressor);
+  const writeMs = ms(t);
+  const raw = await saveGame(game, { kind: 'manual', compress: noCompressor });
+  const bySection = sections.map((s) => ({ name: s.name, bytes: s.bytes.byteLength })).sort((a, b) => b.bytes - a.bytes);
+  t = process.hrtime.bigint();
+  const loaded = await loadGame(compressed, { registry: game.registry, compress: compressor });
+  const loadMs = ms(t);
+  const hashEqual = loaded.game.hash() === game.hash();
+  const entities = game.world.entities.allIds().length;
+  const out = { label, tick: game.tick, entities, compressed: compressor.available, compressedBytes: compressed.byteLength, rawBytes: raw.byteLength,
+    serializeMs, writeMs, loadMs, hashEqual, sections: bySection.slice(0, 12) };
+  console.log(`[save-audit] size ${JSON.stringify(out)}`);
+  return out;
+}
 
 const SEEDS = (process.env['SAVE_AUDIT_SEEDS'] ?? '').split(',').filter((s) => s !== '');
 const TICKS = Number(process.env['SAVE_AUDIT_TICKS'] ?? 2400);
@@ -80,7 +107,7 @@ describe('save audit probe', () => {
   }, 600_000);
 
   for (const seed of SEEDS) {
-    it(`three-years-${seed}: saved and loaded at many points`, () => {
+    it(`three-years-${seed}: saved and loaded at many points`, async () => {
       mkdirSync(OUT, { recursive: true });
       const file = `${OUT}/${seed}.jsonl`;
       writeFileSync(file, '');
@@ -171,6 +198,7 @@ describe('save audit probe', () => {
       if (open !== null && !open.done) open.stop();
       writeFileSync(`${OUT}/${seed}-objects.txt`, [...objectPaths.entries()].sort((x, y) => y[1].saves - x[1].saves)
         .map(([path, g]) => `${g.saves}/${results.length} ${path}  e.g. ${g.example}`).join('\n') + '\n');
+      writeFileSync(`${OUT}/${seed}-size.json`, JSON.stringify(await measureSave(w.game, seed), null, 2) + '\n');
       const diverged = results.filter((r) => r.divergedAt !== null || r.commandMismatch !== null);
       const kinds = [...countOfKind.entries()].map(([k, n]) => `${k}:${n}`).join(' ');
       console.log(`[save-audit] ${seed}: ${results.length} saves (${kinds}), ${diverged.length} diverged: ${diverged.map((r) => r.label).join(', ')}`);
