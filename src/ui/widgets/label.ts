@@ -284,6 +284,18 @@ export function wrapHang(text: string, width: number, indent: number): string[] 
   return lines;
 }
 
+/**
+ * A name with a fact in brackets at its end ("granite mechanism (common)") in at most `room` cells:
+ * the name is cut with `»` and the bracketed fact kept whole when the whole does not fit.
+ */
+export function cutKeepingBrackets(text: string, room: number): string {
+  const chars = Array.from(text);
+  if (chars.length <= room) return text;
+  const open = text.endsWith(')') ? Array.from(text.slice(0, text.lastIndexOf(' ('))).length : -1;
+  const tail = chars.length - open;
+  return open > 0 && room - tail >= 2 ? `${chars.slice(0, room - tail - 1).join('')}»${chars.slice(open).join('')}` : cutText(text, room);
+}
+
 /** A name in at most `room` cells: whole when it fits, else cut with `»` as its last cell. */
 export function cutText(text: string, room: number): string {
   const chars = Array.from(text);
@@ -324,6 +336,11 @@ function cutRows(lines: readonly string[], rows: number, cols: number): string[]
   return shown;
 }
 
+/** Whether two cell rects share a cell. */
+function overlaps(a: { col: number; row: number; cols: number; rows: number }, b: { col: number; row: number; cols: number; rows: number }): boolean {
+  return a.col < b.col + b.cols && b.col < a.col + a.cols && a.row < b.row + b.rows && b.row < a.row + a.rows;
+}
+
 /** Where a tooltip box of an open panel's cell stands: beside the panel, in the rows from `top` (24 § Rules, Hover). */
 export interface TooltipPanel {
   /** The open panel (the sidebar). */
@@ -341,7 +358,8 @@ export interface TooltipPanel {
  * bars). A box for a cell of the open panel (`panel`) stands beside the panel instead, against its
  * left edge over the map, from the hovered row down (from `panel.top` at the highest, so a box of the
  * panel's title row, its close button's, stands below-left of it), wrapped to the cells left of the
- * panel: it never covers a control of the panel (with no cells left of the panel, as above). Graphics mode writes no brackets: the box is a
+ * panel: it never covers a control of the panel (with no cells left of the panel, as above). Any other box that would meet
+ * the open panel keeps to the cells left of it, wrapped to them. Graphics mode writes no brackets: the box is a
  * `tooltip` mark, a framed panel.
  */
 export function drawTooltip(s: Surface, pointer: { col: number; row: number } | null, maxRows = s.rows, floor = s.rows, panel: TooltipPanel | null = null): void {
@@ -366,23 +384,32 @@ export function drawTooltip(s: Surface, pointer: { col: number; row: number } | 
     const row = Math.max(top, Math.min(pointer.row, end - rows));
     box = { col: p.col - width, row, cols: width, rows };
   } else {
-    const lines = length(tip.text) + 2 <= s.cols ? [tip.text] : wrapHang(tip.text, s.cols - 2, 0);
-    const above = Math.min(pointer.row, end);
-    const below = Math.max(0, end - pointer.row - 1);
-    let rows = Math.min(lines.length, Math.max(1, maxRows));
-    let boxRow: number;
-    if (rows <= above) boxRow = above - rows;
-    else if (rows <= below) boxRow = pointer.row + 1;
-    else {
-      // Neither side holds it: the side with more room, its last row cut with `»`.
-      rows = Math.max(above, below);
-      boxRow = above >= below ? 0 : pointer.row + 1;
-    }
-    if (rows <= 0) return;
-    shown = cutRows(lines, rows, s.cols);
-    const width = Math.min(s.cols, Math.max(...shown.map(length)) + 2);
-    const boxCol = Math.max(0, Math.min(s.cols - width, tip.rect.col));
-    box = { col: boxCol, row: boxRow, cols: width, rows };
+    const lay = (room: number): { box: { col: number; row: number; cols: number; rows: number }; shown: string[] } | null => {
+      const lines = length(tip.text) + 2 <= room ? [tip.text] : wrapHang(tip.text, room - 2, 0);
+      const above = Math.min(pointer.row, end);
+      const below = Math.max(0, end - pointer.row - 1);
+      let rows = Math.min(lines.length, Math.max(1, maxRows));
+      let boxRow: number;
+      if (rows <= above) boxRow = above - rows;
+      else if (rows <= below) boxRow = pointer.row + 1;
+      else {
+        // Neither side holds it: the side with more room, its last row cut with `»`.
+        rows = Math.max(above, below);
+        boxRow = above >= below ? 0 : pointer.row + 1;
+      }
+      if (rows <= 0) return null;
+      const cut = cutRows(lines, rows, room);
+      const width = Math.min(room, Math.max(...cut.map(length)) + 2);
+      const boxCol = Math.max(0, Math.min(room - width, tip.rect.col));
+      return { box: { col: boxCol, row: boxRow, cols: width, rows }, shown: cut };
+    };
+    let laid = lay(s.cols);
+    // A box that would meet the open panel keeps to the columns left of it, wrapped to them: it never
+    // covers a control of the panel (the key bar's box, whose rows the sidebar shares in glyph mode).
+    if (laid !== null && p !== undefined && p.col >= 3 && overlaps(laid.box, p)) laid = lay(p.col);
+    if (laid === null) return;
+    box = laid.box;
+    shown = laid.shown;
   }
   const { col: boxCol, row: boxRow, cols: width, rows } = box;
   const graphics = s.mode === 'graphics';

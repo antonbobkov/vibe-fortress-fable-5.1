@@ -73,19 +73,19 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     expect(rows[1]).toMatch(/^\[w\] Workshops +\[m\] Mechanisms/);
     expect(rows[2]).toMatch(/^\[t\] Traps +\[s\] Special/);
     expect(rows[3]).toMatch(/^─+ Workshops ─+$/);
-    // The 21 workshops of version 1 and the magma kiln (T-553), by name; the later rows follow.
+    // The workshops A to Z by name, the later ones among the others (T-1429).
     // A row whose inputs do not fit beside its name wraps them under it, indented (T-703): an entry is its rows joined.
     const listed: string[] = [];
     for (const row of rows.slice(4, 46)) {
       if (row.startsWith('  ')) listed[listed.length - 1] += ` ${row.trim()}`;
       else if (row !== '') listed.push(row);
     }
-    listed.splice(21);
-    expect(listed).toHaveLength(21);
+    expect(listed.length).toBeGreaterThanOrEqual(21);
     for (const row of listed) expect(row).toMatch(/\((\d+|no [a-z ]+)\)$/);
     const names = listed.map((row) => row.replace(/ {2,}.*$/, '').replace(/ 1 .*$/, ''));
     expect(names[0]).toMatch(/^Bowyer's workshop/);
-    expect(names[names.length - 1]).toMatch(/^Wood furnace/);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
+    expect(names.findIndex((n) => n.startsWith('Kiln'))).toBe(names.findIndex((n) => n.startsWith('Jeweler')) + 2);
     // The figure in brackets is how many of the building the stock allows, every input and every alternative
     // counted (T-717): five logs make two carpenter's workshops; an input with none in stock is named.
     expect(listed.find((row) => row.startsWith('Carpenter'))).toBe("Carpenter's workshop   2 logs (2)");

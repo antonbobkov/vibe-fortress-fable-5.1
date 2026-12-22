@@ -6,9 +6,9 @@ import type { ItemsReader } from '@systems/items';
 import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemName, qualityWord, tradeAskedLine, tradeBlocked, tradeWait, unreachableFrom, wrapHang } from '../messages';
 import { DEPOT_WARNING_ROWS } from '../constants';
 import type { Surface } from '../surface';
-import { label, type ListState, clampList } from '../widgets';
+import { clampList, cutText, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from './building';
-import { buildings, type PanelContext } from './context';
+import { buildings, marks, type PanelContext } from './context';
 
 /** One row of the depot's list: the stacks of one item type, material and quality, counted together. */
 export interface DepotRow {
@@ -168,8 +168,14 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
     const name = tier === '' ? plain : ctx.strings.get('ui.trade.with_quality', { name: plain, quality: tier });
     const row = top + index - panel.list.scroll;
     const mark = index === panel.list.selected ? '▶' : ' ';
-    const words = `${group.count} ${name}  ${Math.round(group.value)} ☼`;
     const icon = graphics && type !== undefined ? itemIcon(ctx.registry, type.id, group.material) : null;
+    // The value is a fact and stays whole; a name too long for what is left is cut, the whole in its tooltip.
+    const value = marks(group.value);
+    const goods = `${group.count} ${name}`;
+    const room = width - (icon === null ? 2 : 4);
+    const fits = Array.from(goods).length + 2 + Array.from(value).length <= room;
+    const words = `${fits ? goods : cutText(goods, room - 2 - Array.from(value).length)}  ${value}`;
+    if (!fits) s.tooltip({ col, row, cols: width, rows: 1 }, `${goods}  ${value}`);
     if (graphics) s.mark({ kind: 'row', rect: { col, row, cols: width, rows: 1 }, selected: index === panel.list.selected, marked: false });
     // Graphics mode (24 § Graphical interface › Graphical layouts): the goods' picture after the cursor's mark.
     if (icon === null) label(s, col, row, `${mark} ${words}`, { width });

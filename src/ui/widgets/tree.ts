@@ -181,7 +181,8 @@ export function tree(
     // Graphics mode: with `markChecked`, a row checked in whole or in part is ticked (the depot picker's picks).
     const ticked = handlers.markChecked === true && checked !== null && checked(n) !== 'none';
     s.mark({ kind: 'row', rect: { col: rect.col, row, cols: rect.cols, rows: 1 }, selected: index === state.selected, marked: ticked });
-    label(s, rect.col, row, head, { width: nameWidth, keys: false, ...(n.alert === true ? { fg: s.theme.alert } : {}) });
+    // A name keeps a blank cell before the box, so a cut name never runs into it.
+    label(s, rect.col, row, head, { width: checked !== null ? nameWidth - 1 : nameWidth, keys: false, ...(n.alert === true ? { fg: s.theme.alert } : {}) });
     let col = rect.col + nameWidth;
     if (checked !== null) {
       const box = `[${stateGlyph(checked(n))}]`;

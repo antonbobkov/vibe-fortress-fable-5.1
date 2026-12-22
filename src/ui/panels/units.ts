@@ -799,8 +799,8 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const names = rows.map((id) => nameOf(ctx, id));
   const markCols = (id: EntityId): number => (holders.has(id) ? 2 : 0);
   const longest = rows.reduce((most, id, k) => Math.max(most, Array.from(names[k] as string).length + markCols(id)), 0);
-  // The icon is drawn within the activity's own cells, so the names keep the room glyph mode gives them less the portrait's.
-  const nameCols = Math.max(NAME_COLS + lead, Math.min(longest + 2 + lead, listCols - MOOD_COLS - UNITS_ACTIVITY_MIN_COLS));
+  // The activity is a fact: it keeps `UNITS_ACTIVITY_MIN_COLS` after its icon, and the names give up the icon's cells.
+  const nameCols = Math.max(NAME_COLS + lead, Math.min(longest + 2 + lead, listCols - MOOD_COLS - UNITS_ACTIVITY_MIN_COLS - iconLead));
   table(
     s,
     area,
@@ -822,6 +822,8 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     (index) => panel.clickRow(ctx, index),
     (index) => panel.marks.has(rows[index] as EntityId),
   );
+  // An empty idle list says so, under the header, as Jobs and the Log do.
+  if (rows.length === 0 && panel.idleOnly) label(s, area.col, area.row + 1, strings.get('ui.units.no_idle'), { fg: t.dim, width: area.cols, keys: false });
   // The mood tier glyph after the name, in its tier's colour (inverted with the cursor's row).
   if (morale !== null) {
     for (let r = 0; r < height - 1 && panel.list.scroll + r < rows.length; r += 1) {
@@ -895,8 +897,9 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     [strings.get('ui.units.to_squad'), () => panel.openSquads(ctx)],
     [strings.get(panel.woundedFirst ? 'ui.units.hurt_on' : 'ui.units.hurt'), () => panel.toggleWounded()],
   ]);
-  actionRow(s, col, row + 6, width, [
-    [strings.get('ui.units.sleep', { hour: hour === null ? '--' : String(hour).padStart(2, '0') }), null],
+  // With no dwarf selected the row asks for one: the hour and its keys have nothing to act on.
+  actionRow(s, col, row + 6, width, hour === null ? [[strings.get('ui.units.sleep_none'), null]] : [
+    [strings.get('ui.units.sleep', { hour: String(hour).padStart(2, '0') }), null],
     [strings.get('ui.units.sleep_earlier'), () => { for (const c of panel.shiftSleep(ctx, -1)) ctx.submit(c); }],
     [strings.get('ui.units.sleep_later'), () => { for (const c of panel.shiftSleep(ctx, 1)) ctx.submit(c); }],
   ]);

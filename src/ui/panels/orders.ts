@@ -32,13 +32,15 @@ import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, 
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
-import { asWritten, captionButtons, cutText, label, list, numberField, separator, textField, type ListState } from '../widgets';
+import { asWritten, captionButtons, label, list, numberField, separator, textField, type ListState } from '../widgets';
+import { shortDwarfName } from './military';
 import { buildingIcon, creatureIcon, drawIcon, itemIcon, matchIcon, type IconCell } from './building';
-import { accel, confirmThen, type PanelContext } from './context';
+import { accel, confirmThen, figure, type PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
 import { TITLE_IDS } from '../constants';
 import { markPortrait } from '../graphical/portraits';
 import { graphics, listIcons, rowMark } from './gfx';
+import { sortByWords } from '../words-order';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { CombatReader } from '@systems/combat';
 
@@ -423,7 +425,7 @@ export class OrdersPanel {
       : rows.map((r, k) => ({ r, k, rank: this.rank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r));
     // Opened from a workshop, its locked recipes go toward the bottom, as the Workshop panel lists them.
     const can = this.picker.workshopId !== 0 ? (r: RecipeRow): boolean => this.makeable(ctx, r) : undefined;
-    const out: PickerRow[] = this.groupRecipes(ctx, ranked(this.candidates(ctx).filter(match)), this.recent, can);
+    const out: PickerRow[] = this.groupRecipes(ctx, ranked(sortByWords(this.candidates(ctx).filter(match), (r) => r.name)), this.recent, can);
     const studies = ranked(this.studyCandidates(ctx).filter(match));
     if (studies.length > 0) out.push({ heading: ctx.strings.get('ui.orders.picker.to_work_out') }, ...studies.map((recipe) => ({ recipe })));
     if (needle !== '' && this.reader(ctx)?.studying() === true) {
@@ -441,7 +443,7 @@ export class OrdersPanel {
    * Shared category headings and ordering for the picker and finished workshop. With `can` (the Workshop
    * panel's: what this workshop can make now), the locked recipes go toward the bottom: the categories with
    * a recipe it can make come first, then the others, each in the categories' order; within a category
-   * the recipes it can make come first, each part in the content order (`panels.md` § Workshop).
+   * the recipes it can make come first, each part in the order given (A to Z by name, `panels.md` § Workshop).
    */
   groupRecipes(ctx: PanelContext, all: readonly RecipeRow[], recentIds: readonly string[] = [], can?: (recipe: RecipeRow) => boolean): RecipeGroupRow[] {
     const out: RecipeGroupRow[] = [];
@@ -476,7 +478,8 @@ export class OrdersPanel {
   /** The Workshop panel's recipe list: its recipes grouped by category, the locked ones (`○`) toward the bottom. */
   workshopGroups(ctx: PanelContext, id: EntityId): RecipeGroupRow[] {
     const reader = this.reader(ctx);
-    const recipes = this.workshopRecipes(ctx, id);
+    // A to Z by name within each category (`panels.md` § Workshop).
+    const recipes = sortByWords(this.workshopRecipes(ctx, id), (r) => r.name);
     if (reader === null) return this.groupRecipes(ctx, recipes);
     const runnable = new Map(recipes.map((recipe) => [recipe.id, reader.isRunnable(recipe.id, id).runnable]));
     return this.groupRecipes(ctx, recipes, [], (recipe) => runnable.get(recipe.id) === true);
@@ -1287,8 +1290,8 @@ export class OrdersPanel {
     // `plants.md` § Brewing summary: the still takes a plant by the material it yields (a shrub's fruit too).
     if (brew) {
       const materials = ctx.registry.table<{ id: string; name: string }>('materials');
-      return [any, ...[...brewByMaterial(ctx.registry).keys()].filter((id) => materials.has(id))
-        .map((id) => ({ id, name: materials.byId(id)?.name ?? id }))];
+      return [any, ...sortByWords([...brewByMaterial(ctx.registry).keys()].filter((id) => materials.has(id))
+        .map((id) => ({ id, name: materials.byId(id)?.name ?? id })), (m) => m.name)];
     }
     const itemTypes = ctx.registry.table<{ id: string; materials: string[] | 'any' }>('items');
     const classes = new Set<string>();
@@ -1308,7 +1311,10 @@ export class OrdersPanel {
       if (item !== undefined && item.materials !== 'any') for (const materialClass of item.materials) classes.add(materialClass);
     }
     const materials = ctx.registry.table<{ id: string; name: string; class: string }>('materials').rows;
-    return [any, ...Array.from(classes).sort().map((id) => ({ id, name: ctx.strings.get('ui.orders.material_class', { class: id }) })), ...materials.filter((m) => classes.has(m.class)).map((m) => ({ id: m.id, name: m.name }))];
+    // The classes, then each class's materials A to Z by name (`panels.md` § Orders).
+    const sorted = Array.from(classes).sort();
+    const each = sorted.flatMap((c) => sortByWords(materials.filter((m) => m.class === c), (m) => m.name));
+    return [any, ...sorted.map((id) => ({ id, name: ctx.strings.get('ui.orders.material_class', { class: id }) })), ...each.map((m) => ({ id: m.id, name: m.name }))];
   }
   /** A material filter as the panel names it. */
   materialName(ctx: PanelContext, filter: WorkOrder['materialFilter'] | string, recipe?: RecipeRow): string {
@@ -1396,9 +1402,9 @@ export class OrdersPanel {
         const table = ctx.registry.table<{ id: string; containerClass?: string }>('items');
         if (table.byId(output)?.containerClass !== undefined && ctx.readers.has('13')) {
           const all = ctx.readers.of<ItemsReader>('13').countAvailable({ type: table.index(output) });
-          return { kind: 'stocked', short: s.get('ui.orders.status.stocked_empty', { n, all }), long: s.get('ui.orders.long.stocked_empty', { n, all, threshold: order.threshold }) };
+          return { kind: 'stocked', short: s.get('ui.orders.status.stocked_empty', { n: figure(n), all: figure(all) }), long: s.get('ui.orders.long.stocked_empty', { n: figure(n), all: figure(all), threshold: figure(order.threshold) }) };
         }
-        return { kind: 'stocked', short: s.get('ui.orders.status.stocked', { n }), long: s.get('ui.orders.long.stocked', { n, threshold: order.threshold }) };
+        return { kind: 'stocked', short: s.get('ui.orders.status.stocked', { n: figure(n) }), long: s.get('ui.orders.long.stocked', { n: figure(n), threshold: figure(order.threshold) }) };
       }
     }
     let reason: string | null = null;
@@ -1410,15 +1416,15 @@ export class OrdersPanel {
     const long = workshopBlockText(ctx, reason, recipe, order);
     const far = outOfReach(ctx, reason);
     if (far !== null) return { kind: 'out_of_reach', short: s.get('ui.orders.status.out_of_reach', { item: far.item }), long };
-    if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: clothInStock(ctx) }), long };
-    if (reason === FOOD_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.food_kept', { n: foodInStock(ctx) }), long };
+    if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: figure(clothInStock(ctx)) }), long };
+    if (reason === FOOD_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.food_kept', { n: figure(foodInStock(ctx)) }), long };
     const kept = materialKept(ctx, reason);
     if (kept !== null) return { kind: 'waiting', short: s.get('ui.orders.status.material_kept', kept), long };
     // What is short, by the order's own material filter: "needs 5 iron or steel bars, 3 in stock".
     const lack = inputLack(ctx, recipe, reason, order);
     if (lack !== null && (lack.have > 0 || lackHeld(lack))) return { kind: 'waiting', short: lackText(s, lack), long };
     const waiting = waitingFor(ctx, reason);
-    if (waiting !== null) return { kind: 'waiting', short: s.get('ui.orders.status.waiting', { item: lack?.item ?? waiting.item, n: lack?.have ?? waiting.n }), long };
+    if (waiting !== null) return { kind: 'waiting', short: s.get('ui.orders.status.waiting', { item: lack?.item ?? waiting.item, n: figure(lack?.have ?? waiting.n) }), long };
     if (reason === 'missing_input') return plain('fuel', long);
     if (reason === 'workshop_suspended') return plain('suspended', long);
     if (reason === 'no_magma') return plain('no_magma', long);
@@ -1754,10 +1760,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     /** The order of each grouped row (none for a heading). */
     const orderOf: (OrderRow | undefined)[] = [];
     let group = '';
-    let item = 0;
     for (const row of rows) {
-      const index = item;
-      item += 1;
       const heading = row.kind === 'done' ? strings.get('ui.orders.group.finished')
         : row.entry.workshopId === 0 ? strings.get('ui.orders.group.global') : buildingName(ctx, row.entry.workshopId);
       if (heading !== group) { grouped.push({ heading }); orderOf.push(undefined); }
@@ -1767,14 +1770,12 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       const recipe = gfx ? reader.recipe(row.kind === 'live' ? row.entry.order.recipe : row.done.recipeId) : undefined;
       if (recipe === undefined) grouped.push({ text, fg });
       else {
-        // Graphics mode: each order a card one row tall, its output's picture before its words, the
-        // selected order's whole row wrapped under itself (`orderLine`).
-        const memo = new Map<string, RecipeCard>();
+        // Graphics mode: each order a card one row tall, its output's picture before its words, a row
+        // too long wrapped under itself (`orderLine`).
+        const memo = new Map<number, RecipeCard>();
         const card = (cols: number): RecipeCard => {
-          const whole = panel.list.selected === index;
-          const key = `${cols}:${whole}`;
-          let found = memo.get(key);
-          if (found === undefined) { found = orderLine(ctx, panel, row, recipe, cols, whole); memo.set(key, found); }
+          let found = memo.get(cols);
+          if (found === undefined) { found = orderLine(ctx, panel, row, recipe, cols); memo.set(cols, found); }
           return found;
         };
         cards.set(grouped.length, card);
@@ -1782,8 +1783,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       }
       orderOf.push(row);
     }
-    // A row too long for the panel ("×1 Brew drink · waiting for plant (0)") wraps its status under itself
-    // (in graphics mode it is cut, the whole in its tooltip and the selected order's lines).
+    // A row too long for the panel ("×1 Brew drink · waiting for plant (0)") wraps its status under itself, in either mode.
     let shown = 0;
     wrappedList(s, { col, row: rect.row + 1, cols: width, rows: height }, grouped, panel.list, (i) => { panel.list.selected = i; },
       (k, cells, selected) => {
@@ -1946,16 +1946,21 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   if (panel.workerPick.open && panel.workerPick.workshopId === id) {
     label(s, col, rect.row + 1, strings.get('ui.workshop.pick.title'), { fg: t.dim, width, keys: false });
     const rows = panel.workerRows(ctx, id);
-    const list = { selected: panel.workerPick.selected, scroll: 0 };
+    const selected = panel.workerPick.selected;
     const listRect = { col, row: rect.row + 3, cols: width, rows: Math.max(1, rect.rows - 4) };
-    list.scroll = Math.max(0, Math.min(list.selected - listRect.rows + 1, rows.length - listRect.rows));
-    for (let r = 0; r < listRect.rows; r += 1) {
-      const index = list.scroll + r;
-      const row = rows[index];
-      if (row === undefined) break;
+    // Each row the dwarf's short name, then its skill and level and where else it is busy, wrapped
+    // under itself four cells in: the level is what the picker is for, and is never cut.
+    const lines = rows.map((row) => wrapHang(workerRowText(row.text), width - 4, 0));
+    let r = listRect.row;
+    for (let index = pickerScroll(lines.map((l) => l.length), selected, listRect.rows); index < rows.length; index += 1) {
+      const row = rows[index] as { dwarfId: EntityId; text: string };
+      const parts = lines[index] as string[];
+      if (r + parts.length > listRect.row + listRect.rows) break;
       const assigned = row.dwarfId === workshop.assignedWorker;
-      label(s, col, listRect.row + r, `${index === list.selected ? '▸ ' : '  '}${assigned ? '● ' : '○ '}${row.text}`, { fg: index === list.selected ? t.key : t.text, width, keys: false });
-      s.hit({ col, row: listRect.row + r, cols: width, rows: 1 }, () => panel.chooseWorker(ctx, id, index));
+      const fg = index === selected ? t.key : t.text;
+      parts.forEach((part, k) => label(s, col, r + k, k === 0 ? `${index === selected ? '▸ ' : '  '}${assigned ? '● ' : '○ '}${part}` : `    ${part}`, { fg, width, keys: false }));
+      s.hit({ col, row: r, cols: width, rows: parts.length }, () => panel.chooseWorker(ctx, id, index));
+      r += parts.length;
     }
     return;
   }
@@ -2304,17 +2309,18 @@ export function orderCard(ctx: PanelContext, panel: OrdersPanel, row: OrderRow, 
 
 /**
  * An order of the Orders list in graphics mode (`panels.md` § Orders): a card one row tall, its
- * output's picture in its first cell and its row's words two cells in, cut at the row's end, "≥10
- * Barrel · stocked (12)"; the whole row and its inputs by name in its tooltip. `whole` (the selected
- * order): its row wrapped under itself instead, as in glyph mode.
+ * output's picture in its first cell and its row's words two cells in, "≥10 Barrel · stocked (12)";
+ * a row too long wraps under itself as in glyph mode, so its card is two rows tall. Its inputs by
+ * name are in its tooltip.
  */
-export function orderLine(ctx: PanelContext, panel: OrdersPanel, row: OrderRow, recipe: RecipeRow, width: number, whole = false): RecipeCard {
+export function orderLine(ctx: PanelContext, panel: OrdersPanel, row: OrderRow, recipe: RecipeRow, width: number): RecipeCard {
   const card = orderCard(ctx, panel, row, recipe, width);
   const picture = card.icons[0];
   const text = keepCounts(panel.rowText(ctx, row));
   const pad = ' '.repeat(ICON_COLS);
   return {
-    lines: whole ? wrapHang(text, width - ICON_COLS, 2).map((line) => `${pad}${line}`) : [`${pad}${cutText(text, width - ICON_COLS)}`],
+    // A row is a fact (its status and count): one too long wraps under itself, so its card is two rows tall.
+    lines: wrapHang(text, width - ICON_COLS, 2).map((line) => `${pad}${line}`),
     icons: picture === undefined ? [] : [{ line: 0, at: 0, icon: picture.icon }],
     makeable: card.makeable,
     tooltip: card.tooltip,
@@ -2341,15 +2347,15 @@ export function orderTone(kind: OrderStatus['kind']): CardTone {
 function drawWorkerPortraits(s: Surface, rect: Rect, id: EntityId, workshop: Workshop, panel: OrdersPanel, ctx: PanelContext): void {
   const t = s.theme;
   const rows = panel.workerRows(ctx, id);
-  const per = 2;
-  const shown = Math.max(1, Math.floor(rect.rows / per));
   const selected = panel.workerPick.selected;
-  const scroll = Math.max(0, Math.min(selected - shown + 1, rows.length - shown));
-  for (let r = 0; r < shown; r += 1) {
-    const index = scroll + r;
-    const row = rows[index];
-    if (row === undefined) break;
-    const top = rect.row + r * per;
+  // The words under the name wrap under themselves, so a row is two lines tall or more.
+  const under = rows.map((row) => wrapHang(row.text.split(' · ').slice(1).join(' · '), rect.cols - 5, 0));
+  const heights = under.map((u) => Math.max(2, 1 + u.length));
+  let top = rect.row;
+  for (let index = pickerScroll(heights, selected, rect.rows); index < rows.length; index += 1) {
+    const row = rows[index] as { dwarfId: EntityId; text: string };
+    const per = heights[index] as number;
+    if (top + per > rect.row + rect.rows) break;
     const cells = { col: rect.col, row: top, cols: rect.cols, rows: per };
     const assigned = row.dwarfId === workshop.assignedWorker;
     s.mark({ kind: 'row', rect: cells, selected: index === selected, marked: assigned });
@@ -2359,12 +2365,27 @@ function drawWorkerPortraits(s: Surface, rect: Rect, id: EntityId, workshop: Wor
       const icon = creatureIcon(ctx.registry, creature.species);
       if (icon !== null) s.put(rect.col, top, s.glyphs.index(icon.glyph), s.color(icon.fg), t.black);
     }
-    const [name = '', ...rest] = row.text.split(' · ');
+    const [name = ''] = row.text.split(' · ');
     const from = rect.col + 3;
     label(s, from, top, `${assigned ? '● ' : '○ '}${name}`, { fg: index === selected ? t.key : t.text, width: rect.cols - 3, keys: false });
-    label(s, from + 2, top + 1, rest.join(' · '), { fg: t.dim, width: rect.cols - 5, keys: false });
+    (under[index] ?? []).forEach((part, k) => label(s, from + 2, top + 1 + k, part, { fg: t.dim, width: rect.cols - 5, keys: false }));
     s.hit(cells, () => panel.chooseWorker(ctx, id, index));
+    top += per;
   }
+}
+
+/** A worker picker row in glyph mode: the dwarf's short name ("Ulfhild G."), then its skill and where else it is busy. */
+function workerRowText(text: string): string {
+  const [name = '', ...rest] = text.split(' · ');
+  return rest.length === 0 ? name : [shortDwarfName(name), ...rest].join(' · ');
+}
+
+/** The first row a list of rows of these heights shows so the selected row is in view in `rows` lines. */
+function pickerScroll(heights: readonly number[], selected: number, rows: number): number {
+  let first = Math.max(0, Math.min(selected, heights.length - 1));
+  let used = heights[first] ?? 1;
+  while (first > 0 && used + (heights[first - 1] ?? 1) <= rows) { first -= 1; used += heights[first] ?? 1; }
+  return first;
 }
 
 /**
