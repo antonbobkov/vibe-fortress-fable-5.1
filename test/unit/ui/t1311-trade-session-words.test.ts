@@ -120,7 +120,7 @@ describe('T-1316 the verdict reads the marks', () => {
 describe('T-1313 the trade title shows reputation as a whole number', () => {
   it('reads "Reputation +2" for a standing of 1.528', () => {
     const f = session('hillfolk', () => [], () => [], 1.528);
-    expect(f.lines()[1]).toMatch(/Reputation \+2$/);
+    expect(f.lines()[1]).toMatch(/Reputation \+2 · Leaving in 3 days$/);
   });
 });
 

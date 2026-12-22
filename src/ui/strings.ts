@@ -899,6 +899,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.title_stats': 'Trading {skill} · Rep {reputation}',
   'ui.trade.title_stand_in': 'Trading with the {civ} · Broker: {broker} ({trader} trades, skill {skill}) · Reputation {reputation}',
   'ui.trade.title_left_stand_in': 'Trading with the {civ} · Broker: {broker} ({trader} trades)',
+  // 20 § Caravan stay: the title row says how long the caravan stays.
+  'ui.trade.title_leaving': '{text} · {leaving}',
+  'ui.trade.leaving_in': 'Leaving in {days|day|days}',
+  'ui.trade.leaving_tomorrow': 'Leaving tomorrow',
+  'ui.trade.leaving_today': 'Leaving today',
   'ui.trade.no_broker': 'none',
   'ui.trade.totals': 'We take {take} ☼ · We give {give} ☼ (their valuation) · They want at least {margin}% over: {required} ☼',
   'ui.trade.totals_short': 'We take {take} ☼ · We give {give} ☼ · +{margin}%: {required} ☼',
