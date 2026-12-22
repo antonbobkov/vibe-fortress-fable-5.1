@@ -24,4 +24,4 @@ Made by the implementing agent on 2026-12-21, the owner away (ambiguity protocol
 
 ## Progress
 
-- 2026-12-21: code, tests, spec edits and decisions done on branch `t-alerts-death-lightning` (8f7144f62); local gates and `test/unit/render`, `test/unit/ui`, `test/golden` green (569 files), no golden moved. CI run 51000326856 started on 8f7144f62. Next: read its result; if green, the final commit with the trailers; if red, fix, run the affected tests locally, then CI once more.
+- 2026-12-22: done. Code, tests, spec edits and decisions on branch `t-alerts-death-lightning`; CI run 51000326856 green on 8f7144f62 (e2e: 64 passed); no golden moved. Screenshots in out/t-alerts-death-lightning-shots/.
