@@ -108,6 +108,7 @@ interface ThreatsState { stateVersion: 1; schedule: [string, { nextTick: Tick; e
   renownParts?: { goods: number; trade: number; people: number } /* 18 § Renown: the smoothed parts; omitted before the first day, absent in older saves: the next day's parts start the mean */;
   trades?: [number, number][] /* 18 § Renown: [day, marks] of each trade of the last RENOWN_TRADE_DAYS, oldest first; omitted when none */;
   rockgnawYear?: number /* 18 § Siege breakers, the rockgnaw: the year a party was last named with one (at most one a year); omitted at 0, absent in older saves means none */;
+  night?: true /* 18 § Party composition, restless dead: the last hour seen was night, so the next night hour is no dusk; omitted by day, absent in older saves means day */;
   renownStep?: number /* 18 § Schedule peril: the perils renown lifts the schedule; omitted at 0, absent in older saves means 0; a load reads that peril's rows, then the saved ticks */;
   deepsilverTiles: TileIndex[]; cavernSpawnCounts: [Idx<SpeciesDef>, number][]; webs: [TileIndex, EntityId][]; namedCaptains: [string, EntityId][]; rng: RngState }
 

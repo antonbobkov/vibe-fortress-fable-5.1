@@ -53,3 +53,23 @@ describe('T-1401 the restless dead: their count and where they rise', () => {
     }
   });
 });
+
+describe('T-1451 a game saved on an autumn night does not raise the dead again on load', () => {
+  it('one rising a night across a save and load', async () => {
+    const { roundTrip } = await import('@app/game-save');
+    const spec = regionSpec('th-restless', { traits: ['old_battlefield'], temper: 2 } as Partial<RegionRecord>);
+    const w = new TestWorld({ seed: 'th-restless', world: 'local', spec, embark: 'none', startTick: 56 * TICKS_PER_DAY + 17 * TICKS_PER_HOUR });
+    w.spawnDwarf({ at: w.index(24, 24, FLAT_TEST_SURFACE_Z) });
+    w.step(3 * TICKS_PER_HOUR);
+    const restless = (): number => {
+      const ent = w.game.world.entities;
+      return ent.with(C.Hostile).filter((id) => ent.get(id, C.Hostile)?.role === 'restless').length;
+    };
+    const risen = restless();
+    expect(w.events('RestlessRose')).toHaveLength(1);
+    w.replaceGame(roundTrip(w.game).game);
+    w.step(3 * TICKS_PER_HOUR);
+    expect(w.events('RestlessRose').length, 'no second rising after the load').toBe(1);
+    expect(restless()).toBeLessThanOrEqual(risen);
+  });
+});
