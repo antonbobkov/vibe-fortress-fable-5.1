@@ -29,6 +29,7 @@ import {
   EmbarkSession,
   arrive,
   spawnApiDwarfSpawner,
+  coastOf,
   localMapSpec,
   type ArrivalOptions,
   type RuinPiece,
@@ -231,7 +232,9 @@ export function regionSpec(seed: string, region: Partial<RegionRecord> & { reado
   const biomeRow = registry.table<{ id: string; soilDepth: number }>('biomes').byId(biome);
   if (biomeRow === undefined) throw new RangeError(`regionSpec: unknown biome ${biome}`);
   const river = region.river ?? null;
-  const edges = region.nearestEdgeTo ?? FLAT_TEST_SPEC.civEdges;
+  // T-1362, T-1385: a test may give the edges that face the ocean; none otherwise. Arrivals come in over a land edge.
+  const coast = coastOf(region.seaEdges ?? [], region.nearestEdgeTo ?? FLAT_TEST_SPEC.civEdges);
+  const edges = coast.civEdges;
   return Object.freeze({
     seed: `${seed}|region`,
     regionId: region.id ?? 0,
@@ -255,8 +258,7 @@ export function regionSpec(seed: string, region: Partial<RegionRecord> & { reado
     arrivalEdge: edges.mountainhome,
     ...(region.tempC === undefined ? {} : { tempC: region.tempC }),
     ...(region.civDistance === undefined ? {} : { civDistance: Object.freeze({ ...region.civDistance }) }),
-    // T-1362: a test may give the edges that face the ocean; none otherwise.
-    ...(region.seaEdges === undefined || region.seaEdges.length === 0 ? {} : { seaEdges: Object.freeze([...region.seaEdges]) }),
+    ...(coast.seaEdges.length === 0 ? {} : { seaEdges: Object.freeze(coast.seaEdges) }),
   });
 }
 

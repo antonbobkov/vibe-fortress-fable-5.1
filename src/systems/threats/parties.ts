@@ -196,9 +196,13 @@ function pushHexers(members: PlannedMember[], kind: string, peril: number, year:
   }
 }
 
+/** The edges whose sea `findEdgeTiles` looks for. */
+const SEA_SCAN_EDGES: readonly Edge[] = ['n', 'e', 's', 'w'];
+
 /**
- * Finds walkable outdoor tiles along the given map edge, spaced by `spread`. Along a sea edge only
- * the dry ones count: arrivals from the sea step ashore at its landing (03 stage 2c), not on its bed.
+ * Finds walkable outdoor tiles along the given map edge, spaced by `spread`. On a map with the sea
+ * (along any edge, `seaAlongEdge`) only the dry ones count: arrivals come in over a land edge (02
+ * `civEdges`), never where the sea reaches round its corner, nor on its bed.
  */
 export function findEdgeTiles(
   map: Map3D,
@@ -210,31 +214,34 @@ export function findEdgeTiles(
   const candidates: TileIndex[] = [];
   const width = map.w;
   const height = map.h;
-  const accepts = seaAlongEdge(map, edge) ? (t: TileIndex): boolean => map.fluidLevelAt(t) === 0 && (given?.(t) ?? true) : given;
+  // Whether the map has the sea, asked only once a wet tile is met, so a map without one pays nothing.
+  let sea: boolean | null = null;
+  const wetSea = (t: TileIndex): boolean => map.fluidLevelAt(t) > 0 && (sea ??= SEA_SCAN_EDGES.some((e) => seaAlongEdge(map, e)));
+  const accepts = (t: TileIndex): boolean => !wetSea(t) && (given?.(t) ?? true);
 
   if (edge === 'n') {
     for (let x = 0; x < width; x += spread) {
       const z = map.columnSurfaceZ(x, 0);
       const t = map.index(x, 0, z);
-      if (map.kindAt(t) === TileKind.Floor && (accepts?.(t) ?? true)) candidates.push(t);
+      if (map.kindAt(t) === TileKind.Floor && accepts(t)) candidates.push(t);
     }
   } else if (edge === 's') {
     for (let x = 0; x < width; x += spread) {
       const z = map.columnSurfaceZ(x, height - 1);
       const t = map.index(x, height - 1, z);
-      if (map.kindAt(t) === TileKind.Floor && (accepts?.(t) ?? true)) candidates.push(t);
+      if (map.kindAt(t) === TileKind.Floor && accepts(t)) candidates.push(t);
     }
   } else if (edge === 'w') {
     for (let y = 0; y < height; y += spread) {
       const z = map.columnSurfaceZ(0, y);
       const t = map.index(0, y, z);
-      if (map.kindAt(t) === TileKind.Floor && (accepts?.(t) ?? true)) candidates.push(t);
+      if (map.kindAt(t) === TileKind.Floor && accepts(t)) candidates.push(t);
     }
   } else if (edge === 'e') {
     for (let y = 0; y < height; y += spread) {
       const z = map.columnSurfaceZ(width - 1, y);
       const t = map.index(width - 1, y, z);
-      if (map.kindAt(t) === TileKind.Floor && (accepts?.(t) ?? true)) candidates.push(t);
+      if (map.kindAt(t) === TileKind.Floor && accepts(t)) candidates.push(t);
     }
   }
 
@@ -245,14 +252,14 @@ export function findEdgeTiles(
       for (let x = 0; x < width; x++) {
         const z = map.columnSurfaceZ(x, y);
         const t = map.index(x, y, z);
-        if (map.kindAt(t) === TileKind.Floor && (accepts?.(t) ?? true)) candidates.push(t);
+        if (map.kindAt(t) === TileKind.Floor && accepts(t)) candidates.push(t);
       }
     } else {
       const x = edge === 'w' ? 0 : width - 1;
       for (let y = 0; y < height; y++) {
         const z = map.columnSurfaceZ(x, y);
         const t = map.index(x, y, z);
-        if (map.kindAt(t) === TileKind.Floor && (accepts?.(t) ?? true)) candidates.push(t);
+        if (map.kindAt(t) === TileKind.Floor && accepts(t)) candidates.push(t);
       }
     }
   }
@@ -260,7 +267,7 @@ export function findEdgeTiles(
   if (candidates.length === 0) {
     // Legacy callers keep their corner fallback; a constrained arrival may have no entry.
     const corner = map.index(0, 0, map.columnSurfaceZ(0, 0));
-    return accepts === undefined || accepts(corner) ? new Array(count).fill(corner) : [];
+    return accepts(corner) ? new Array(count).fill(corner) : [];
   }
 
   const result: TileIndex[] = [];

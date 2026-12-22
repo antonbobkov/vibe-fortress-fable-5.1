@@ -395,7 +395,6 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.site.lake': 'a lake',
   'ui.site.marsh': 'shallow marsh pools',
   'ui.site.sea': 'the sea to the {edges}, with a sandy shore',
-  'ui.site.sea_round': 'the sea on every side, with a sandy shore',
   'ui.site.springs': 'warm springs that never freeze',
   'ui.site.water_none': 'none on the surface',
   'ui.site.freezes': 'likely frozen in winter',

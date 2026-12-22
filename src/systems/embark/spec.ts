@@ -85,6 +85,9 @@ export function reliefOf(world: WorldMap, regionId: number): 0 | 1 | 2 | 3 {
 /** The edges in their fixed order: north, east, south, west. */
 const EDGES: readonly Edge[] = ['n', 'e', 's', 'w'];
 
+/** Each edge's outward step on the world map. */
+const EDGE_STEP: Readonly<Record<Edge, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+
 /**
  * The edges of a region's local map that face the ocean: an edge faces it when the region beside it
  * on the world map (north, east, south or west; none past the world's border) is of `SEA_BIOME`.
@@ -93,13 +96,49 @@ export function seaEdgesOf(world: WorldMap, regionId: number): Edge[] {
   const size = world.size;
   const x = regionId % size;
   const y = Math.floor(regionId / size);
-  const step: Readonly<Record<Edge, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
   return EDGES.filter((e) => {
-    const nx = x + step[e][0];
-    const ny = y + step[e][1];
+    const nx = x + EDGE_STEP[e][0];
+    const ny = y + EDGE_STEP[e][1];
     if (nx < 0 || ny < 0 || nx >= size || ny >= size) return false;
     return world.regions[ny * size + nx]?.biome === SEA_BIOME;
   });
+}
+
+/**
+ * The coast of a local map and the edges its arrivals come in over (02 § Local map specification;
+ * 03 stage 2c). `ocean` is the edges that face the ocean (`seaEdgesOf`); `nearest` each
+ * civilization's `nearestEdgeTo`; `toward` the step on the world map from the region to each
+ * civilization's home, when known.
+ *
+ * - When the ocean lies along every edge (an island), the edge the party arrives from
+ *   (`nearest.mountainhome`) stays land: the sea takes the other three.
+ * - A civilization whose nearest edge is sea comes in over the nearest land edge: of the edges beside
+ *   it, the one facing its home more (the next clockwise when both face it alike); the opposite edge
+ *   only when both beside it are sea. The party arrives over the mountainhome's edge.
+ */
+export function coastOf(
+  ocean: readonly Edge[],
+  nearest: Readonly<Record<Civ, Edge>>,
+  toward?: Readonly<Record<Civ, readonly [number, number]>>,
+): { seaEdges: Edge[]; civEdges: Record<Civ, Edge> } {
+  const seaEdges = ocean.length === EDGES.length ? EDGES.filter((e) => e !== nearest.mountainhome) : EDGES.filter((e) => ocean.includes(e));
+  const civEdges = {} as Record<Civ, Edge>;
+  for (const civ of Object.keys(nearest) as Civ[]) {
+    const from = nearest[civ];
+    if (!seaEdges.includes(from)) {
+      civEdges[civ] = from;
+      continue;
+    }
+    const at = EDGES.indexOf(from);
+    const [dx, dy] = toward?.[civ] ?? [0, 0];
+    // Clockwise from the nearest edge: the two beside it (clockwise first), then the opposite.
+    const order = [1, 3, 2].map((k) => EDGES[(at + k) % 4] as Edge).filter((e) => !seaEdges.includes(e));
+    const turns = (e: Edge): number => Math.min((EDGES.indexOf(e) - at + 4) % 4, (at - EDGES.indexOf(e) + 4) % 4);
+    const facing = (e: Edge): number => EDGE_STEP[e][0] * dx + EDGE_STEP[e][1] * dy;
+    order.sort((a, b) => turns(a) - turns(b) || facing(b) - facing(a));
+    civEdges[civ] = order[0] as Edge;
+  }
+  return { seaEdges, civEdges };
 }
 
 /** Build the spec of one region: `seed: hash(worldSeed, regionId)` and the region's fields. */
@@ -108,7 +147,14 @@ export function localMapSpec(world: WorldMap, regionId: number, registry: Regist
   if (r === undefined) throw new RangeError(`localMapSpec: no region ${regionId}`);
   const biome = registry.table<BiomeRow>('biomes').byId(r.biome);
   if (biome === undefined) throw new RangeError(`localMapSpec: unknown biome ${r.biome}`);
-  const sea = seaEdgesOf(world, regionId);
+  const x = regionId % world.size;
+  const y = Math.floor(regionId / world.size);
+  const toward = {} as Record<Civ, readonly [number, number]>;
+  for (const civ of Object.keys(world.civHomes) as Civ[]) {
+    const home = world.civHomes[civ];
+    toward[civ] = [(home % world.size) - x, Math.floor(home / world.size) - y];
+  }
+  const { seaEdges: sea, civEdges } = coastOf(seaEdgesOf(world, regionId), r.nearestEdgeTo, toward);
   return Object.freeze({
     seed: hash64(world.seed, regionId),
     regionId,
@@ -128,8 +174,8 @@ export function localMapSpec(world: WorldMap, regionId: number, registry: Regist
         ? null
         : Object.freeze({ inflowEdges: Object.freeze([...r.river.inflow]), outflowEdge: r.river.outflow, class: r.river.class }),
     lake: r.lake,
-    civEdges: Object.freeze({ ...r.nearestEdgeTo }),
-    arrivalEdge: r.nearestEdgeTo.mountainhome,
+    civEdges: Object.freeze(civEdges),
+    arrivalEdge: civEdges.mountainhome,
     tempC: r.tempC,
     civDistance: Object.freeze({ ...r.civDistance }),
     ...(sea.length === 0 ? {} : { seaEdges: Object.freeze(sea) }),

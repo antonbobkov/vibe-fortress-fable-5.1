@@ -19,7 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1378 | [Marking "seed" for trade sells every turnip seed the farm plot is set to sow, with no word](work/T-1378-trade-sells-farm-seeds-unwarned.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1379 | ["Carries no ammunition for the hunt" while the top bar says Ammo 32: the bolts lie where they fell](work/T-1379-ammo-count-includes-lost-bolts.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1380 | [The food probe's two sheep starve in year-two spring](work/T-1380-food-probe-sheep-starve-y2-spring.md) | [src](archive/tasks/T-1371-herd-starves-in-pasture-before-hall.md) | — | open |
-| T-1385 | [An island map keeps at least one land edge; no sand landings](work/T-1385-island-keeps-a-land-edge.md) | [owner](fun-features.md) | — | open |
 | T-1388 | [Upgrade Vitest 2 → 5 to clear the last npm audit advisories](work/T-1388-vitest-5-upgrade.md) | [src](archive/tasks/T-1387-npm-audit-safe-fixes.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

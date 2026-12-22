@@ -1,9 +1,9 @@
 /**
  * T-1362: a site beside the ocean had no sea on its local map. Now every edge whose neighbour on the
- * world map is ocean has the sea along it, with a sandy shore, and a landing across it where the
- * civilizations that come from that edge step ashore (03 § Local map generation, stage 2c); the sea
+ * world map is ocean has the sea along it, with a sandy shore (03 § Local map generation, stage 2c;
+ * an island keeps its arrival edge as land, T-1385, t1385-island-land-edge.test.ts); the sea
  * stays in its bed, holds herring (09 § Fishing), and the site summary names it (02 § Site summary).
- * Play-test 26's island Deephollow (region 1160 of seed deep-8980-1, ocean on every side) and
+ * Play-test 26's island Deephollow (region 1160 of seed deep-8980-1, ocean on every side, land to the east) and
  * Greenmoor (region 1249, a grassland with the ocean to its west).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -13,11 +13,9 @@ import type { Edge } from '@core/types';
 import { WorldMapCompositor } from '@render/world-map';
 import { localMapSpec, siteSummary, type LocalMapSpec } from '@systems/embark';
 import { floodBodies } from '@systems/foraging';
-import { SEA_BEACH, SEA_LANDING_WIDTH } from '@systems/terrain/constants';
+import { SEA_BEACH } from '@systems/terrain/constants';
 import { generateLocalMap } from '@systems/terrain/generate';
-import { landingAt } from '@systems/terrain/generate/coast';
 import { seaAlongEdge } from '@systems/terrain/shore';
-import { findEdgeTiles } from '@systems/threats/parties';
 import { generate } from '@systems/worldgen';
 import { WorldMapScreen } from '@ui/screens/world_map';
 import { keymap, palette, registry, strings } from '../ui/ui-fixture';
@@ -46,24 +44,13 @@ describe('T-1362 the sea along a coast', () => {
     coast = { spec: c, map: generateLocalMap(c, registry).map };
   });
 
-  it('Deephollow, an island: the sea on every side but at its landings, full and fed from the edge', () => {
+  it('Deephollow, an island: the sea along its sea edges, full and fed from the edge', () => {
     const { spec, map } = island;
     expect(world.regions[ISLAND]?.name).toBe('Deephollow');
-    expect(spec.seaEdges).toEqual(['n', 'e', 's', 'w']);
-    // Its civilizations come from the east and the south: a landing on each, none on the others.
-    expect(new Set(Object.values(spec.civEdges))).toEqual(new Set(['e', 's']));
-    const half = Math.floor(SEA_LANDING_WIDTH / 2);
-    for (const e of EDGES) {
-      const at = landingAt(map.w, map.h, e);
-      const landing = e === 'e' || e === 's';
+    for (const e of spec.seaEdges ?? []) {
       for (let k = 0; k < map.w; k += 1) {
         const { x, y } = edgeColumn(map, e, k);
         const i = surface(map, x, y);
-        if (landing && Math.abs(k - at) <= half) {
-          expect(map.fluidLevelAt(i), `${e} ${k}`).toBe(0);
-          expect(map.kindAt(i)).toBe(TileKind.Floor);
-          continue;
-        }
         expect(map.fluidLevelAt(i), `${e} ${k}`).toBe(7);
         expect(map.fluidTypeAt(i)).toBe(FluidType.Water);
         expect(map.fluidSourceAt(i)).toBe(true);
@@ -76,6 +63,7 @@ describe('T-1362 the sea along a coast', () => {
     const { map } = island;
     const sand = registry.table('materials').index('sand');
     let shore = 0;
+    let shoreSand = 0;
     for (let y = 1; y < map.h - 1; y += 1) {
       for (let x = 1; x < map.w - 1; x += 1) {
         if (wet(map, x, y)) continue;
@@ -90,11 +78,14 @@ describe('T-1362 the sea along a coast', () => {
         expect(water.length).toBeGreaterThan(0);
         for (let up = 0; up < 3; up += 1) expect(map.fluidLevelAt(map.index(x, y, z + up))).toBe(0);
         expect([TileKind.Floor, TileKind.Ramp]).toContain(map.kindAt(i));
-        expect(map.materialAt(i)).toBe(sand);
+        // Sand, but where a rock outcrop comes down to the water: an outcrop column has no soil (03 stage 3).
+        if (map.materialAt(i) !== sand) expect(registry.table<{ id: string; class: string }>('materials').byIndex(map.materialAt(i))?.class, `${x},${y}`).toBe('stone');
+        else shoreSand += 1;
         expect((map.flagsAt(i) & TileFlag.Grass) !== 0).toBe(false);
       }
     }
-    expect(shore).toBeGreaterThan(300);
+    expect(shore).toBeGreaterThan(200);
+    expect(shoreSand).toBeGreaterThan(shore * 0.9);
     // No tree, shrub or boulder on the shore (`SEA_BEACH` columns from the sea).
     let near = 0;
     for (let y = 0; y < map.h; y += 1) {
@@ -131,22 +122,9 @@ describe('T-1362 the sea along a coast', () => {
     for (const e of EDGES) expect(seaAlongEdge(map, e)).toBe(false);
   });
 
-  it('arrivals from a sea edge step ashore at its landing, never on the sea bed', () => {
-    const { map } = island;
-    for (const e of ['e', 's'] as const) {
-      const at = landingAt(map.w, map.h, e);
-      const tiles = findEdgeTiles(map, e, 6);
-      expect(tiles.length).toBe(6);
-      for (const t of tiles) {
-        expect(map.fluidLevelAt(t)).toBe(0);
-        expect(Math.abs((e === 'e' ? map.yOf(t) : map.xOf(t)) - at)).toBeLessThanOrEqual(Math.floor(SEA_LANDING_WIDTH / 2));
-      }
-    }
-  });
-
   it('the summary names the sea, and an island lacks no water', () => {
     const s = siteSummary(island.spec, registry);
-    expect(s.water.sea).toEqual(['n', 'e', 's', 'w']);
+    expect(s.water.sea).toEqual(island.spec.seaEdges);
     expect(s.lacks).not.toContain('water');
     expect(siteSummary(coast.spec, registry).water.sea).toEqual(['w']);
     const screen = new WorldMapScreen(world, { embark: () => {}, back: () => {} }, keymap, strings, new WorldMapCompositor(registry, palette), registry);
@@ -154,7 +132,7 @@ describe('T-1362 the sea along a coast', () => {
       screen.cursor = { x: region % world.size, y: Math.floor(region / world.size) };
       return screen.regionLines().join(' ').replace(/\s+/g, ' ');
     };
-    expect(lines(ISLAND)).toContain('the sea on every side, with a sandy shore');
+    expect(lines(ISLAND)).toContain('with a sandy shore');
     expect(lines(ISLAND)).not.toContain('No water on the surface');
     expect(lines(COAST)).toContain('the sea to the west, with a sandy shore');
   });
@@ -169,8 +147,7 @@ describe('T-1362 the sea in play', () => {
     for (let y = 0; y < map.h; y += 1) for (let x = 0; x < map.w; x += 1) if (!wet(map, x, y)) dry.push(y * map.w + x);
     w.step(2000);
     for (const c of dry) expect(wet(map, c % map.w, Math.floor(c / map.w)), `${c % map.w},${Math.floor(c / map.w)}`).toBe(false);
-    // Every body of water that reaches the map's edge is the sea's (its levels, and the parts the
-    // landings cut it into); a pond or a stream inland is not.
+    // Every body of water that reaches the map's edge is the sea's; a pond or a stream inland is not.
     const { bodies, bodyOfTile } = floodBodies(map, 1);
     for (let k = 0; k < map.w; k += 1) {
       for (const [x, y] of [[k, 0], [0, k], [k, map.h - 1], [map.w - 1, k]] as const) {
