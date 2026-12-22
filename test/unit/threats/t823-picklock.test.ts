@@ -86,9 +86,9 @@ describe('T-823 the picklock', () => {
     // With a raid whether or not the schedule brings sieges, unlike the ram's late raid.
     expect(breakersFor(r, 'raid', 4, springY2, 40, [], true)).toEqual(['picklock']);
     expect(breakersFor(r, 'raid', 4, springY2, 9, [], true)).toEqual([]);
-    expect(breakersFor(r, 'siege', 4, earliestTickFromRow({ year: 2, season: 2 }), 40, [], true)).toEqual(['ram', 'picklock']);
+    expect(breakersFor(r, 'siege', 4, earliestTickFromRow({ year: 2, season: 2 }), 40, [], true)).toEqual(['ram', 'picklock', 'ladder']);
     expect(breakersFor(r, 'raid', 2, earliestTickFromRow({ year: 3, season: 0 }), 40, [], false)).toEqual(['picklock']);
-    expect(breakersFor(r, 'raid', 2, earliestTickFromRow({ year: 4, season: 0 }), 40, [], false)).toEqual(['ram', 'picklock']);
+    expect(breakersFor(r, 'raid', 2, earliestTickFromRow({ year: 4, season: 0 }), 40, [], false)).toEqual(['ram', 'picklock', 'ladder']);
     expect(breakersFor(r, 'raid', 4, springY2, 40, ['serene_vale'], true)).toEqual([]);
   });
 

@@ -167,6 +167,8 @@ export interface Announced {
 
 /** 18 § Siege breakers, the powder crew (T-826): its lines, each naming its face. */
 const POWDER_EVENTS: readonly string[] = ['PowderPacking', 'PowderFuseLit', 'PowderBlown', 'PowderMisfired', 'PowderDrowned'];
+/** 18 § Siege breakers, ladders and the catapult: the lines that name the face, a built wall's unless they say. */
+const SIEGE_FACE_EVENTS: readonly string[] = ['LadderRaised', 'LadderClimbed', 'LadderPushed', 'EngineSet'];
 
 /** 18 § Siege breakers, the rockgnaw (T-825): its tunnel's lines, where the rock rings. */
 const TUNNEL_ROCK: Readonly<Record<string, string>> = {
@@ -369,6 +371,13 @@ export class AnnouncementLog {
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
       if (event.type === 'PowderMisfired') out['caught'] = String(e['caught'] ?? 0);
     }
+    // 18 § Siege breakers, ladders and the catapult: the face by its side of the hearth and its material.
+    if (SIEGE_FACE_EVENTS.includes(event.type)) {
+      const kind = e['kind'] === 'door' ? 'door' : 'wall';
+      out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
+        : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
+    }
+    if (event.type === 'EngineTaken') out['logs'] = String(e['logs'] ?? 0);
     // 18 § Siege breakers, the sapper (T-824): a tunnel by its side of the hearth, and the room it broke into.
     // T-825: the engraving a rockgnaw's driver defaced, by the room it faced, else its side.
     if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke' || event.type === 'EngravingDefaced') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
@@ -747,6 +756,9 @@ export class AnnouncementLog {
     // 08 § Death: a pet's death is an alert. The pet is gone when the line is drawn, so the event says whose it was.
     const petDeath = event.type === 'CreatureDied' && typeof fields['petOf'] === 'number' && fields['petOf'] !== 0;
     if (event.type === 'CreatureUnconscious' && (typeof creatureId !== 'number' || !readers.entities.has(creatureId, C.Brain))) return null;
+    // 18 § Siege breakers, the catapult: a machine has no death line; `EngineSmashed` tells it.
+    if (event.type === 'CreatureDied' && typeof fields['species'] === 'number' &&
+      this.registry.table<{ id: string; flags?: { construct?: boolean } }>('creatures').byIndex(fields['species'])?.flags?.construct === true) return null;
     if (spec.once === true) {
       if (this.seen.has(event.type)) return null;
       this.seen.add(event.type);
@@ -766,8 +778,12 @@ export class AnnouncementLog {
     }
     // 18 § Siege breakers: a door broken at a known tile says which, and the ram's says so.
     if (event.type === 'DoorBroken' && typeof fields['tile'] === 'number' && fields['tile'] >= 0) {
-      key = fields['by'] === 'ram' ? 'announce.door_broken_ram' : 'announce.door_broken_at';
+      key = fields['by'] === 'ram' ? 'announce.door_broken_ram' : fields['by'] === 'engine' ? 'announce.door_broken_engine' : 'announce.door_broken_at';
     }
+    // 18 § Siege breakers, ladders and the catapult: a catapult's stone, a ladder's fall, a catapult left.
+    if (event.type === 'WallBroken' && fields['by'] === 'engine') key = 'announce.wall_broken_engine';
+    if (event.type === 'LadderPushed') key = fields['broken'] === true ? 'announce.ladder_pushed_broken' : Number(fields['fell'] ?? 0) !== 0 ? 'announce.ladder_pushed_fell' : 'announce.ladder_pushed';
+    if (event.type === 'EngineTaken' && fields['cause'] === 'left') key = 'announce.engine_taken_left';
     // 18 § Siege breakers, the picklock (T-823): a dog's bark and the candle light put it to flight.
     if (event.type === 'LockPickHeard' && (fields['by'] === 'dog' || fields['by'] === 'light' || fields['by'] === 'soldier')) {
       key = fields['by'] === 'dog' ? 'announce.lock_pick_heard_dog' : fields['by'] === 'soldier' ? 'announce.lock_pick_heard_soldier' : 'announce.lock_pick_heard_light';

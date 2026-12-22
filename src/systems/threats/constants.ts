@@ -159,3 +159,32 @@ export const POWDER_ROCK_TILES = 1;
 export const POWDER_ROCK_TILES_GREAT = 2;
 /** 18 § Siege breakers, the powder crew: before this year a party that brings a rockgnaw brings no powder crew. */
 export const POWDER_WITH_ROCKGNAW_YEAR = 6;
+/** 18 § Siege breakers, ladders: the scaling ladders a raid's crews carry, and a siege's (two warriors to a ladder). */
+export const LADDERS_RAID = 1;
+export const LADDERS_SIEGE = 2;
+/** 18 § Siege breakers, ladders: ticks its two carriers take to raise a ladder at its wall's foot (an hour). */
+export const LADDER_RAISE_TICKS = 50;
+/** 18 § Siege breakers, ladders: ticks a raider takes to climb a ladder and come down on its far side (one at a time). */
+export const LADDER_CLIMB_TICKS = 20;
+/** 18 § Siege breakers, ladders: ticks a fortress dwarf at a ladder's head takes to push it down (half an hour). */
+export const LADDER_PUSH_TICKS = 25;
+/** 18 § Siege breakers, ladders: a ladder pushed down breaks one time in this many (by its party, its wall and the push; no draw). */
+export const LADDER_BREAK_ODDS = 2;
+/** 18 § Siege breakers, the catapult: ticks between its stones (three hours). */
+export const ENGINE_RELOAD_TICKS = 150;
+/** 18 § Siege breakers, the catapult: the strikes (14's, without a ram) a stone that hits does to its face. */
+export const ENGINE_SHOT_STRIKES = 600;
+/** 18 § Siege breakers, the catapult: one stone in this many misses its face (by the engine's id and the stone; no draw). */
+export const ENGINE_MISS_ODDS = 3;
+/** 18 § Siege breakers, the catapult: the farthest (Chebyshev, on the map) it throws, and the nearest it will stand to its face. */
+export const ENGINE_RANGE = 14;
+export const ENGINE_MIN_RANGE = 5;
+/** 18 § Siege breakers, the catapult: the most levels its firing tile lies above or below its face. */
+export const ENGINE_LEVELS = 2;
+/** 18 § Siege breakers, the catapult: its crew must stand this near it (Chebyshev, any level) for it to throw. */
+export const ENGINE_CREW_RADIUS = 2;
+/** 18 § Siege breakers, the catapult: only a siege of at least this many (a horde) brings one. */
+export const ENGINE_MIN_SIZE = 16;
+/** 18 § Siege breakers, the catapult: oak logs a catapult the fortress takes gives, and one smashed leaves. */
+export const ENGINE_TAKEN_LOGS = 6;
+export const ENGINE_WRECK_LOGS = 2;

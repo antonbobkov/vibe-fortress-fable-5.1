@@ -676,3 +676,5 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_thane |
 | confirmations | c_move_all_grazers |
 | materials | herring_meat |
+| bodyPlans | engine |
+| creatures | gloam_catapult |

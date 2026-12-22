@@ -143,5 +143,56 @@
       }
     ],
     "renown": 25
+  },
+  {
+    "role": "ladder",
+    "species": "gloam_warrior",
+    "members": 2,
+    "kinds": [
+      "raid",
+      "siege"
+    ],
+    "from": [
+      null,
+      {
+        "year": 5,
+        "season": 0
+      },
+      {
+        "year": 4,
+        "season": 0
+      },
+      {
+        "year": 3,
+        "season": 0
+      },
+      {
+        "year": 2,
+        "season": 2
+      }
+    ],
+    "renown": 10
+  },
+  {
+    "role": "engine",
+    "species": "gloam_catapult",
+    "members": 1,
+    "kinds": [
+      "siege"
+    ],
+    "from": [
+      null,
+      null,
+      null,
+      {
+        "year": 4,
+        "season": 0
+      },
+      {
+        "year": 3,
+        "season": 0
+      }
+    ],
+    "renown": 30
   }
 ]

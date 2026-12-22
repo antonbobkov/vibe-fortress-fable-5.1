@@ -95,7 +95,7 @@ function parseFlags(cell, sid) {
   );
   const war = letters.has('W');
   const hunting = letters.has('H');
-  // Words beside the letters: `summoned` and `turns` (§ Summons, 25-runecraft.md § Summons).
+  // Words beside the letters: `summoned` and `turns` (§ Summons, 25-runecraft.md § Summons), `construct`.
   const words = new Set(plain(cell).split(/[\s;,]+/));
   return {
     flags: compact({
@@ -109,6 +109,8 @@ function parseFlags(cell, sid) {
       tameable: letters.has('T') || sid === 'boar' ? true : undefined,
       trainable: war && hunting ? 'both' : war ? 'war' : hunting ? 'hunting' : 'none',
       glows: letters.has('G') ? true : undefined,
+      // A machine, not a body (18 § Siege breakers, the catapult): no blood, no pain, no corpse.
+      construct: words.has('construct') ? true : undefined,
     }),
     nocturnal: letters.has('N'),
   };

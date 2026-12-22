@@ -15,12 +15,13 @@ Every plan maps its parts onto the six slots `head, torso, left_arm, right_arm, 
 | `serpent` | hit 20, hp 0.6, see | hit 50, hp 1.0 | "left foreclaw" hit 10, hp 0.5, walk | "right foreclaw" hit 10, hp 0.5, walk | "tail" hit 5, hp 0.5 | "tail" hit 5, hp 0.5 | wyrms and lizards |
 | `fish` | hit 20, hp 0.5, see | hit 70, hp 1.0 | — 0 | — 0 | "tail" hit 5, hp 0.5, walk | "tail" hit 5, hp 0.5, walk | aquatic |
 | `amorphous` | "maw" hit 30, hp 0.8, see | hit 70, hp 1.0 | — 0 | — 0 | — 0 | — 0 | the Hollow Maw; nothing to lose but the whole |
+| `engine` | "throwing arm" hit 25, hp 0.6 | "frame" hit 45, hp 1.0 | — 0 | — 0 | "left wheels" hit 15, hp 0.5, walk | "right wheels" hit 15, hp 0.5, walk | the Gloam catapult; a machine: its arm or its frame smashed wrecks it |
 
 Parts with hit weight 0 are never hit. Head and torso destruction kill every plan.
 
 ## Column key
 
-`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth).
+`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). The word `construct` marks a machine, not a body (the Gloam catapult): it neither bleeds, nor feels pain, nor falls unconscious, so only its parts' hit points end it; it leaves no corpse (18 drops its wreck), and is never butchered, caged or named.
 
 Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters and the restless dead are `wild`; Hollow-born are `deep`; the Gloam and trollkin are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
@@ -134,6 +135,7 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 | `gloam_sapper` | gloam sapper | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
 | `gloam_driver` | gloam driver | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
 | `gloam_blaster` | gloam blaster | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
+| `gloam_catapult` | gloam catapult | engine | 200 | 0.045 | large | — | 6 | — | construct | — | `¥` | `hostile` |
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | club | `T` | `hostile` |
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | club or dagger, cap, jerkin | `B` | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N; collapses at dawn; not butcherable | rusted weapon 30% | `Z` | `undead_gray` |
@@ -149,6 +151,10 @@ The sapper (`gloam_sapper`, role `sapper`, T-824; 18 § Siege breakers) is a wea
 The driver (`gloam_driver`, role `driver`, T-825; 18 § Siege breakers) walks behind the rockgnaw in its tunnel and goads it on. It is a weak fighter (flee 60), and when it falls, is caged or runs, the rockgnaw slips its chain.
 
 The blaster (`gloam_blaster`, role `blaster`, T-826; 18 § Siege breakers) packs and wires the powder crew's charge against a door, a built wall, a raised drawbridge's span or thin rock, for a day, while its porter (an ordinary `gloam_warrior` of role `porter`) stands by with the keg. It is a weak fighter (flee 60), and a blow that hits it at work may set the charge off early.
+
+The catapult (`gloam_catapult`, role `engine`; 18 § Siege breakers, siege engines) is a machine a siege drags to the walls, not a creature: a `construct` on the `engine` plan. Two warriors of role `engineer` work it, and it throws a stone at a door, a built wall or a fortification every three hours from up to 14 tiles off. It cannot fight, never flees, and is slow (0.045, a tile in 22 ticks); soldiers smash it as they would strike any foe, its arm and its frame its weak points, and a catapult whose crew is gone is taken by the fortress for its timbers. Every number is *unmeasured*.
+
+The ladder crews (role `ladder`; 18 § Siege breakers, ladders) are ordinary `gloam_warrior`s, two to a scaling ladder, who carry no shield.
 
 ## Beasts of the Gloam (owned by 18)
 

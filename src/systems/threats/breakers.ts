@@ -219,6 +219,12 @@ export interface BreachFaces {
   readonly door?: (b: BuildingView) => boolean;
   readonly hatches?: boolean;
   readonly bridges?: boolean;
+  /**
+   * A stand the breaker can work this face from, besides being of the party's ground (a ladder's
+   * foot, with a landing over the wall; the catapult's sight of a face under the open sky); every
+   * standable tile when absent. A face with no such stand is passed through, not taken.
+   */
+  readonly standFor?: (face: TileIndex, stand: TileIndex) => boolean;
 }
 
 const RAM_FACES: BreachFaces = { walls: true };
@@ -335,7 +341,8 @@ export function planBreach(P: Party, crewPos: TileIndex, cls: MovementClass, fac
           // its stair stand square to it).
           const square = (t: TileIndex): number => (map.xOf(t) === map.xOf(cur) || map.yOf(t) === map.yOf(cur) ? 0 : 1);
           if (face.kind !== 'hatch') stands.sort((a, b) => square(a) - square(b) || a - b);
-          if (stands.length > 0) return { targetId: face.id, tile: cur, stands, kind: face.kind };
+          const kept = faces.standFor === undefined ? stands : stands.filter((t) => faces.standFor?.(cur, t) === true);
+          if (kept.length > 0) return { targetId: face.id, tile: cur, stands: kept, kind: face.kind };
         }
         // The ways a walker could take on: its edges (stairs and ramps among them), and the faces
         // beside it on its level; from a face (or the goal, which may stand on a building), every

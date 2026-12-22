@@ -99,10 +99,17 @@ export function killCreature(
     petOf: entities.get(id, C.Tame)?.petOf ?? 0,
     ageTicks: creature?.ageTicks,
     wornItems,
-    ...(options.noCorpse === true ? { noCorpse: true } : {}),
+    // 18 § Siege breakers, the catapult: a machine (`construct`) leaves its wreck, which 18 drops, and no corpse.
+    ...(options.noCorpse === true || isConstruct(ctx, creature?.species) ? { noCorpse: true } : {}),
     ...(options.untreated !== undefined ? { untreated: options.untreated } : {}),
   });
   return true;
+}
+
+/** A machine, not a body (`creatures.md` § Column key, `construct`: the Gloam catapult). */
+export function isConstruct(ctx: Pick<TickContext, 'registry'>, species: number | undefined): boolean {
+  if (species === undefined) return false;
+  return ctx.registry.table<{ id: string; flags?: { construct?: boolean } }>('creatures').byIndex(species)?.flags?.construct === true;
 }
 
 function findHospitalOrFreeBed(ctx: TickContext, patientId: EntityId): { hospitalZoneId: EntityId; bedId: EntityId; hospitalTier: number } {
@@ -494,6 +501,14 @@ export function tickHealth(
     }
 
     const allWounds = b.parts.flatMap((p) => p.wounds);
+    // A machine (`construct`, the Gloam catapult) neither bleeds, nor hurts, nor faints: only its parts' hit points end it.
+    if (isConstruct(ctx, entities.get(id, C.Creature)?.species)) {
+      for (const w of allWounds) {
+        w.bleed = 0;
+        w.pain = 0;
+        w.infected = false;
+      }
+    }
 
     // Sum unbandaged bleeding; a light wound stops bleeding by itself after CLOT_TICKS.
     let bleed = 0;

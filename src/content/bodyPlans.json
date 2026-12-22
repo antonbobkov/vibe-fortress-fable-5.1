@@ -144,6 +144,52 @@
     }
   },
   {
+    "id": "engine",
+    "name": "engine",
+    "parts": {
+      "head": {
+        "name": "throwing arm",
+        "hit": 25,
+        "hpFactor": 600,
+        "functions": []
+      },
+      "torso": {
+        "name": "frame",
+        "hit": 45,
+        "hpFactor": 1000,
+        "functions": []
+      },
+      "left_arm": {
+        "name": "left arm",
+        "hit": 0,
+        "hpFactor": 0,
+        "functions": []
+      },
+      "right_arm": {
+        "name": "right arm",
+        "hit": 0,
+        "hpFactor": 0,
+        "functions": []
+      },
+      "left_leg": {
+        "name": "left wheels",
+        "hit": 15,
+        "hpFactor": 500,
+        "functions": [
+          "walk"
+        ]
+      },
+      "right_leg": {
+        "name": "right wheels",
+        "hit": 15,
+        "hpFactor": 500,
+        "functions": [
+          "walk"
+        ]
+      }
+    }
+  },
+  {
     "id": "fish",
     "name": "fish",
     "parts": {

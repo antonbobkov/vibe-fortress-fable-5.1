@@ -105,6 +105,8 @@ Specialists that open, break or dig through what the fortress hides behind ([18]
 | `sapper` | `gloam_sapper` | 2 | raid, siege | — | year 6 spring | year 5 spring | year 4 spring | year 3 spring | 20 |
 | `rockgnaw` | `rockgnaw` | 1 | siege, late raid | — | year 7 spring | year 6 spring | year 5 spring | year 4 spring | 30 |
 | `powder` | `gloam_blaster` | 2 | raid, siege | — | year 6 spring | year 5 spring | year 4 spring | year 3 autumn | 25 |
+| `ladder` | `gloam_warrior` | 2 | raid, siege | — | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 10 |
+| `engine` | `gloam_catapult` | 1 | siege | — | — | — | year 4 spring | year 3 spring | 30 |
 
 Peril 0 has no column: a schedule peril of 0 brings no raid or siege for a breaker to come with. A plain peril-0 fortress meets breakers once renown steps it to peril 1, on peril 1's calendar (picklocks from year 4), and a `serene_vale` never does.
 

@@ -830,6 +830,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
       summoned: opt(bool),
       turns: opt(bool),
       glows: opt(bool),
+      construct: opt(bool),
     }),
     breeding: opt(
       obj({ gestationDays: int, litter: tupleOf(2, int), growDays: int, hatch: opt(bool) }),

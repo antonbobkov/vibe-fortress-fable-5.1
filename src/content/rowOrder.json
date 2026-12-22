@@ -2670,5 +2670,13 @@
   {
     "table": "materials",
     "id": "herring_meat"
+  },
+  {
+    "table": "bodyPlans",
+    "id": "engine"
+  },
+  {
+    "table": "creatures",
+    "id": "gloam_catapult"
   }
 ]
