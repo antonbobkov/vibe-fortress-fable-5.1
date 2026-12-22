@@ -26,3 +26,7 @@ The box stays until the pointer moves. A player who clicks `[≡] more` and then
 ## Tests
 
 - A UI test in glyph mode at 120 × 67: hover the `[≡] more` cell, open Civilizations, and check that the sidebar's last row still reads `[d] depot  [t] trade now` and that the box's cells all lie left of the sidebar.
+
+## Decision
+
+A tooltip box for a cell outside an open panel (the key bar, the status row, the log strip) that would meet the panel keeps to the columns left of the panel, wrapped to them, and so never covers the panel's foot. Glyph mode shares the map view's last row with the sidebar, so the box from `[≡] more` now stands left of the panel and the panel's last row (`[d] depot`) stays readable. A box that already clears the panel is unchanged. Spec: 24 § Input model (Hover). Test: `test/unit/ui/t1426-keybar-tooltip.test.ts`.

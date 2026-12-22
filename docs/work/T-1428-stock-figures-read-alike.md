@@ -33,3 +33,13 @@ Pick one per row. My suggestion is first in each.
 
 - UI test on the played fixture: the stock bar's entries and Stocks' rows use one separator rule; each bar entry's word matches what it counts.
 - Units › All's wild count equals Animals › Wild's tab count on the same tick, or the labels say what each counts.
+
+## Decision
+
+The owner was away, so I picked:
+
+- **Bar words.** The bar's Stone now counts what Stocks' stone row counts (raw stone, blocks, gems; soil loads are their own row), so `Stone 144` on the bar is `stone 144` in Stocks. The metal entry is called `Metal` (metal bars only); Stocks' `bar` row also counts charcoal and coal, so the word differs on purpose. Its tooltip says "(not charcoal or coal)". `Raw stone` and `Metal bars` did not fit: with commas the mature fortress's bar would run past the glyph map view and drop Cloth and Ammo. Ammo keeps its word: the bar, like 13's counts, leaves out foreign loot not yet recovered, which Stocks lists with its usable line ("Usable 0 of 58: 58 not recovered"). The ammo tooltip says so.
+- **Separators.** A count of 1,000 or more has commas wherever a panel or bar shows it: the stock bar, Orders' statuses and lacks (`stocked (4,648)`), the depot's values. The rule is in 24 § Input model, with "one stock is one number: a word that counts a part says which part".
+- **Military.** "No free spear: order one …" (was "No spear in stock"): the weapons held, owned or forbidden, and loot, are in Stocks' weapon row but not free.
+- **Wild count.** Animals › Wild lists and counts only the wild animals the map draws (on a discovered tile), as Units › All does, so halls reads `Wild (11)` and `11 wild`.
+- Spec: 24 § Fortress screen layout, § Input model, `HUD_STOCKS`; `ui-screens/panels.md` § Orders, § Military, § Animals; `ui-screens/fortress-screen.md` wireframe. Test: `test/unit/ui/t1428-stock-figures.test.ts`.

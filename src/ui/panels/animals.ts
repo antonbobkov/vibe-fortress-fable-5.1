@@ -18,6 +18,7 @@ import { breedingStoppedText, overGrazed, pastureFeed, pasturesFeed } from '../p
 import { hasOwnName } from '../creature-name';
 import { creatureIcon } from './building';
 import { cellIcon, graphics, listIcons, rowMark } from './gfx';
+import { creatureShown } from './look';
 import { drawPastureChoice, PastureChoice, pastureOptions } from './look-pasture';
 
 /**
@@ -117,14 +118,15 @@ export class AnimalsPanel {
    * The list's rows, each the animals it stands for (`panels.md` § Animals). Tame: unnamed animals
    * of one species, pasture, hunger, training, owner, slaughter mark and wounds are one row ("cow ×6"); a
    * named animal is a row of its own; by species, then the groups before the named, then pasture,
-   * the best fed first. Wild: one row per species, in the order they were first seen.
+   * the best fed first. Wild: one row per species, in the order they were first seen, of the wild
+   * animals the map draws (on a discovered tile), as Units › All counts them.
    */
   groups(ctx: PanelContext): EntityId[][] {
     const r = this.reader(ctx);
     if (r === null) return [];
     if (this.tab === 1) {
       const seen = new Set<number>();
-      return r.wildList().filter((id) => {
+      return shownWild(ctx, r).filter((id) => {
         const species = ctx.readers.entities.get(id, C.Creature)?.species ?? 0;
         if (seen.has(species)) return false;
         seen.add(species);
@@ -400,10 +402,15 @@ function zoneNumberOf(ctx: PanelContext, id: EntityId): number {
   return b === null ? 0 : zoneNumber(b, id);
 }
 
+/** The wild animals the map draws: one on a tile not yet discovered is neither listed nor counted (Units › All's rule). */
+function shownWild(ctx: PanelContext, r: AnimalsReader): EntityId[] {
+  return r.wildList().filter((id) => creatureShown(ctx.readers, id));
+}
+
 export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ctx: PanelContext): void {
   const r = panel.reader(ctx); if (r === null) return;
   const col = rect.col + 1; const width = rect.cols - 2;
-  captionButtons(s, col, rect.row, ctx.strings.get('ui.animals.tabs', { tame: r.tameList().length, wild: r.wildList().length }), [ownKeyRun(ctx, '1'), ownKeyRun(ctx, '2')], { fg: s.theme.key, width });
+  captionButtons(s, col, rect.row, ctx.strings.get('ui.animals.tabs', { tame: r.tameList().length, wild: shownWild(ctx, r).length }), [ownKeyRun(ctx, '1'), ownKeyRun(ctx, '2')], { fg: s.theme.key, width });
   const groups = panel.groups(ctx);
   const str = ctx.strings;
   const pastureText = (id: EntityId): string => (r.pastureOf(id) === 0 ? '—' : `#${zoneNumberOf(ctx, r.pastureOf(id))}`);
@@ -420,8 +427,8 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   const height = Math.max(2, rect.rows - below - detail.length);
   table(s, { col, row: rect.row + 1, cols: width, rows: height },
     panel.tab === 0
-      ? [{ title: str.get('ui.animals.col.animal'), width: ANIMAL_COLS, mark: true }, { title: str.get('ui.animals.col.pasture'), width: PASTURE_COLS }, { title: str.get('ui.animals.col.fed'), width: FED_LEVELS + 1 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
-      : [{ title: str.get('ui.animals.col.species'), width: WILD_SPECIES_COLS, mark: true }, { title: str.get('ui.animals.col.hunt'), width: WILD_HUNT_COLS },
+      ? [{ title: str.get('ui.animals.col.animal'), width: ANIMAL_COLS, mark: true, keepLast: true }, { title: str.get('ui.animals.col.pasture'), width: PASTURE_COLS }, { title: str.get('ui.animals.col.fed'), width: FED_LEVELS + 1 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
+      : [{ title: str.get('ui.animals.col.species'), width: WILD_SPECIES_COLS, mark: true, keepLast: true }, { title: str.get('ui.animals.col.hunt'), width: WILD_HUNT_COLS },
         { title: str.get('ui.animals.col.where'), width: WILD_WHERE_COLS }, { title: str.get('ui.animals.col.state'), width: 8 }],
     groups.map((ids) => {
       const id = ids[0] as EntityId;
@@ -430,7 +437,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       const def = r.def(creature?.species ?? 0);
       const species = def?.name ?? '?';
       if (tame === undefined) {
-        const count = r.bySpecies(creature?.species ?? 0, true).length;
+        const count = r.bySpecies(creature?.species ?? 0, true).filter((other) => creatureShown(ctx.readers, other)).length;
         const hunt = ctx.readers.has('09') && ctx.readers.of<ForagingReader>('09').isHuntable(creature?.species ?? 0);
         return [`${species} ×${count}`, str.get(hunt ? 'ui.animals.hunt_on' : 'ui.animals.hunt_off'), wildWhere(ctx, id), wildDoing(ctx, r, id)];
       }

@@ -799,8 +799,8 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const names = rows.map((id) => nameOf(ctx, id));
   const markCols = (id: EntityId): number => (holders.has(id) ? 2 : 0);
   const longest = rows.reduce((most, id, k) => Math.max(most, Array.from(names[k] as string).length + markCols(id)), 0);
-  // The icon is drawn within the activity's own cells, so the names keep the room glyph mode gives them less the portrait's.
-  const nameCols = Math.max(NAME_COLS + lead, Math.min(longest + 2 + lead, listCols - MOOD_COLS - UNITS_ACTIVITY_MIN_COLS));
+  // The activity is a fact: it keeps `UNITS_ACTIVITY_MIN_COLS` after its icon, and the names give up the icon's cells.
+  const nameCols = Math.max(NAME_COLS + lead, Math.min(longest + 2 + lead, listCols - MOOD_COLS - UNITS_ACTIVITY_MIN_COLS - iconLead));
   table(
     s,
     area,

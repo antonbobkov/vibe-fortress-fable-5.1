@@ -3,7 +3,7 @@
  * all times ("Armed 3 of 3 (3 wooden)"). It is in the alert colour only when no real weapon is free
  * for the members holding wood, for then they could not take one up in a fight (16 § Training), and
  * the stock line under it then says what to order. The stock line leaves out free training weapons:
- * a spare wooden sword does not hide "No sword in stock".
+ * a spare wooden sword does not hide "No free sword".
  *
  * The fortress: seed `t654-wood`, the default embark (its axe and picks are tools that the workers
  * lacking them claim first, its crossbow a launcher), a squad of three on Train preferring swords,
@@ -102,9 +102,9 @@ describe('T-654 the armed line counts wooden weapons', () => {
     expect(armed.text).toBe('Armed 3 of 3 (3 wooden)');
     expect(fgOfText(s, armed.row, 'Armed')).toBe(hexOf(theme.alert));
     // The spare wooden sword in stock does not count: there is no sword to fight with.
-    const stock = wrapped(lines, 'No sword');
-    expect(stock.text).toBe("No sword in stock: order one at a craftsdwarf's workshop or a forge ([Esc] then [o]) or buy one.");
-    expect(fgOfText(s, stock.row, 'No sword')).toBe(hexOf(theme.alert));
+    const stock = wrapped(lines, 'No free sword');
+    expect(stock.text).toBe("No free sword: order one at a craftsdwarf's workshop or a forge ([Esc] then [o]) or buy one.");
+    expect(fgOfText(s, stock.row, 'No free sword')).toBe(hexOf(theme.alert));
   });
 
   it('with an iron spear free, the line keeps the count in the normal colour and the stock line goes', () => {
@@ -114,6 +114,6 @@ describe('T-654 the armed line counts wooden weapons', () => {
     const armed = wrapped(lines, 'Armed');
     expect(armed.text).toBe('Armed 3 of 3 (3 wooden)');
     expect(fgOfText(s, armed.row, 'Armed')).toBe(hexOf(theme.text));
-    expect(lines.some((line) => line.startsWith('No sword'))).toBe(false);
+    expect(lines.some((line) => line.startsWith('No free sword'))).toBe(false);
   });
 });

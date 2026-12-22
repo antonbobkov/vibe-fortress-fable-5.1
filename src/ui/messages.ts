@@ -44,6 +44,7 @@ import type { MagicReader } from '@systems/magic';
 import { withSuffix } from '@content/generate';
 import type { Strings } from './strings';
 import type { Binding } from './keymap';
+import { figure } from './panels/context';
 import { actionText, contextTitle } from './panels/help';
 import { HINT_FOOD_DAYS_PER_ITEM } from './constants';
 import { bridgeBlocking } from './bridge-landing';
@@ -1252,7 +1253,7 @@ export function lackText(strings: Strings, lack: InputLack): string {
     return lack.reservedAt === '' ? strings.get('ui.orders.lack.reserved', { what: lack.units(lack.reserved) })
       : strings.get('ui.orders.lack.reserved_at', { what: lack.units(lack.reserved), where: lack.reservedAt });
   }
-  if (lack.have > 0) return strings.get('ui.orders.lack.short', { what: lack.units(lack.need), n: lack.have });
+  if (lack.have > 0) return strings.get('ui.orders.lack.short', { what: lack.units(lack.need), n: figure(lack.have) });
   return strings.get(lack.melt === true ? 'ui.orders.lack.none_melt' : 'ui.orders.lack.none', { item: lack.item });
 }
 

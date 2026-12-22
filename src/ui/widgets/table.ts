@@ -15,6 +15,16 @@ export interface Column {
   readonly align?: 'left' | 'right';
   /** A cell that does not fit ends with `»` (its tooltip has the whole text); `false` clips it bare. */
   readonly mark?: boolean;
+  /** The cell's last word is a fact (a count, `×9`): a cut falls in the words before it, which end with `»`, and it stays whole. */
+  readonly keepLast?: boolean;
+}
+
+/** A cell in `room` cells, cut with `»`; with `keepLast`, its last word kept whole after the cut. */
+function cutCell(chars: readonly string[], room: number, keepLast: boolean): string {
+  const space = keepLast ? chars.lastIndexOf(' ') : -1;
+  const tail = chars.length - space;
+  if (space > 0 && room - tail >= 2) return `${chars.slice(0, room - tail - 1).join('')}»${chars.slice(space).join('')}`;
+  return `${chars.slice(0, room - 1).join('')}»`;
 }
 
 /** One row's cells laid out in the columns (padded or clipped). */
@@ -26,7 +36,7 @@ export function tableRow(columns: readonly Column[], cells: readonly string[], t
     // A column keeps one blank before the next.
     const room = last ? width : Math.max(0, width - 1);
     const chars = Array.from(cells[k] ?? '');
-    const text = c.mark !== false && chars.length > room && room > 0 ? `${chars.slice(0, room - 1).join('')}»` : chars.slice(0, room).join('');
+    const text = c.mark !== false && chars.length > room && room > 0 ? cutCell(chars, room, c.keepLast === true) : chars.slice(0, room).join('');
     const pad = ' '.repeat(Math.max(0, width - Array.from(text).length));
     out += c.align === 'right' ? pad + text : text + pad;
   });

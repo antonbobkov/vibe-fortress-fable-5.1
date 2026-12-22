@@ -10,7 +10,7 @@ import { itemName, reputationFigure, tradeWait, wrapHang } from '../messages';
 import { DEPOT_WARNING_ROWS } from '../constants';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { captionButtons, label, type CaptionRun } from '../widgets';
+import { captionButtons, label, wrapLabel, type CaptionRun } from '../widgets';
 import { accel, buildings, ownKeyRun, type PanelContext } from './context';
 import { drawPanelFilter, PanelFilter } from './filter';
 import { creatureIcon, itemIcon } from './building';
@@ -302,7 +302,8 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     if (lines.length > shown.length) s.tooltip({ col, row, cols: width, rows: shown.length }, wait);
     row += shown.length;
   }
-  label(s, col, row++, ctx.strings.get('ui.civ.last_brought', { goods: lastBroughtText(ctx.registry, ctx.strings, trade.lastBrought(civ)) || ctx.strings.get('ui.civ.nothing') }), { width });
+  // The goods are facts: they wrap under the line, two cells in, at most three rows (24 § Input model).
+  row += wrapLabel(s, col, row, ctx.strings.get('ui.civ.last_brought', { goods: lastBroughtText(ctx.registry, ctx.strings, trade.lastBrought(civ)) || ctx.strings.get('ui.civ.nothing') }), { width, indent: 2, maxRows: 3 });
   const requestsWidth = label(s, col, row++, ctx.strings.get('ui.civ.requests'), { fg: s.theme.key, width });
   s.hit({ col, row: row - 1, cols: requestsWidth, rows: 1 }, () => panel.openEditor());
   // One row per item and material, its priority as a word at the right ("seed: dimcap      high").

@@ -340,7 +340,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
         : ctx.strings.get('ui.threats.cavern_breached_at', { n: c, x: at.x, y: at.y, z: at.z }), { width });
       row += 1;
       if (row >= rect.row + rect.rows) break;
-      label(s, col + 3, row, cavernMonstersText(ctx, threats, c), { width: width - 3 });
+      // A fact: it wraps under itself rather than being cut (24 § Input model).
+      row += wrapLabel(s, col + 3, row, cavernMonstersText(ctx, threats, c), { width: width - 3, maxRows: rect.row + rect.rows - row }) - 1;
     } else {
       label(s, col, row, ctx.strings.get('ui.threats.cavern_sealed', { n: c }), { fg: t.dim, width });
     }

@@ -98,6 +98,11 @@ export function marks(n: number): string {
 
 /** A sum of marks without its sign, for a template that places the sign itself: `4,100`. */
 export function markFigure(n: number): string {
+  return figure(n);
+}
+
+/** A count as the panels write it (24 § Input model): whole, a comma between each three figures (`8,648`). */
+export function figure(n: number): string {
   return Math.round(n).toLocaleString('en-US');
 }
 

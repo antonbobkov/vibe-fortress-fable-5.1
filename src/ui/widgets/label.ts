@@ -284,6 +284,18 @@ export function wrapHang(text: string, width: number, indent: number): string[] 
   return lines;
 }
 
+/**
+ * A name with a fact in brackets at its end ("granite mechanism (common)") in at most `room` cells:
+ * the name is cut with `»` and the bracketed fact kept whole when the whole does not fit.
+ */
+export function cutKeepingBrackets(text: string, room: number): string {
+  const chars = Array.from(text);
+  if (chars.length <= room) return text;
+  const open = text.endsWith(')') ? Array.from(text.slice(0, text.lastIndexOf(' ('))).length : -1;
+  const tail = chars.length - open;
+  return open > 0 && room - tail >= 2 ? `${chars.slice(0, room - tail - 1).join('')}»${chars.slice(open).join('')}` : cutText(text, room);
+}
+
 /** A name in at most `room` cells: whole when it fits, else cut with `»` as its last cell. */
 export function cutText(text: string, room: number): string {
   const chars = Array.from(text);
