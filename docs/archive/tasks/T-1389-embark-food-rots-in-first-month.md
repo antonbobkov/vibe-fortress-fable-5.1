@@ -1,6 +1,8 @@
 # T-1389 — The food the party brings rots within its first month, on every site
 
-**Source:** play-test 28 (`reports/audits/2026-12-22-playtest-28.md`, finding 1) · **Severity:** major (the first-year famine on all three sites starts here) · **Size:** S–M · **Needs:** a decision (A, B or C below) · **Status:** open
+**Closed:** 2026-12-22, in addc83624.
+
+**Source:** play-test 28 (`reports/audits/2026-12-22-playtest-28.md`, finding 1) · **Severity:** major (the first-year famine on all three sites starts here) · **Size:** S–M · **Needs:** a decision (A, B or C below) · **Status:** done (branch t-food-whim)
 
 ## Why
 
@@ -32,6 +34,11 @@ The owner's pick. My suggestion is A plus C's wording fix. A new player should n
 
 The orchestrator, 2026-12-22 (owner away, play-test finding): **A plus C's wording.** The wagon keeps food at `ROT_CONTAINER_PERCENT` until it is unloaded or taken down, and the first-week hint says plainly how long food lasts and that a Food stockpile with barrels keeps it. In a fortress whose farms have never harvested, the surplus-rot note does not say "farm less". Paired sweep required.
 
+Builder's calls (t-food-whim, 2026-12-22, owner away):
+- **What "in the wagon" is.** An item whose holder chain (loose in the wagon, or in a barrel or bag there) ends at 14's `buildings.wagon()`. A merchant's wagon and the trade depot also carry a container of class `wagon`; they are not the embark wagon and keep full speed. The embark catalog's food lines have no container (the turnips, meals and meat lie loose in the wagon), so the rule covers loose goods in the wagon too, not only barrels. Taken down, the wagon drops its goods on the ground (they rot at full speed again); a good lifted out rots as anywhere else.
+- **The first-week hint is `hint_rot`** (the first food item of the fortress turns stale: the raw fish goes stale on day 2 loose, day 8 in the wagon). Its trigger is kept; its text now says how long food keeps loose, that the wagon and a barrel on a Food stockpile keep it four times as long, and where barrels come from. C's sentence "the food in the wagon rots in about three weeks" is untrue under A, so it is not used.
+- **"Never harvested"** is UI state, `UiState.cropHarvested`, set by 07's `CropHarvested` (saved with the fortress, cleared on a new embark like `waterFroze`; an older save reads false until the next harvest). Before it, the surplus note reads "…: cook it, or keep it in barrels on a Food stockpile." (`announce.rot_surplus_unfarmed`), one note with the farm-less wording under the same once-a-week rule. A fortress that never farms never hears "farm less", which is the right advice for it too.
+
 ## Spec
 
 - `docs/02-systems/13-items-and-storage.md` (§ Rot: speeds; § Containers; the "Before food rots" alert).
@@ -43,3 +50,7 @@ The orchestrator, 2026-12-22 (owner away, play-test finding): **A plus C's wordi
 - A system test: an embark's food, left in the wagon for 28 days, keeps (A) or rots (C), as decided.
 - A UI test: in a fortress whose farms have never harvested, the surplus rot note does not say "farm less".
 - Paired sweep (A or B change the simulation): no timeline worse; first-year food deaths fall.
+
+## Progress
+
+- t-food-whim (2026-12-22): done. Code, tests and spec edits on the branch; paired sweep 51053258123 against 50994704603: pass (deaths 107.5 → 94.25, -1.04 noises; living 1222.25 → 1258.75, +1.01 noises; no group at 1.5 noises; no food deaths in either sweep). ci.yml 51077040495 green on the merged head, e2e 64 passed.

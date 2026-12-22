@@ -36,7 +36,7 @@ import type { MoraleReader } from '@systems/morale';
 import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
-import { whimKind, whimProgressText, whimWhereMade, wrapText, zoneName } from '../messages';
+import { whimKind, whimProgressText, whimSkillText, whimWhereMade, wrapText, zoneName } from '../messages';
 import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
@@ -88,7 +88,7 @@ export const ACTIVITY_ICON_GLYPH = '∙';
 const ACTION_ROWS = 6;
 
 /** Rows the Thane line may wrap to. */
-const WHIM_ROWS = 6;
+const WHIM_ROWS = 8;
 
 /**
  * 24 § Panels, the units panel's Thane line (10 § The Thane's whim): what the Thane wishes for, by
@@ -101,7 +101,10 @@ export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonl
   const text = s.get(whim.met ? 'ui.units.whim_met' : 'ui.units.whim_unmet', { whim: whim.text, season: ctx.readers.calendar.seasonName, progress });
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'tier') return whimHallText(ctx, text);
   const where = whim.met ? '' : whimWhereMade(ctx.registry, whim.id, ctx.strings, ctx.readers);
-  return where === '' ? text : s.get('ui.units.whim_where', { text, where });
+  const made = where === '' ? text : s.get('ui.units.whim_where', { text, where });
+  // A whim of a quality names the skill that makes it and the fortress's best (10 § The Thane's whim).
+  const skill = whim.met ? '' : whimSkillText(ctx.registry, whim.id, ctx.strings, ctx.readers);
+  return skill === '' ? made : s.get('ui.units.whim_with_skill', { text: made, skill });
 }
 
 /**

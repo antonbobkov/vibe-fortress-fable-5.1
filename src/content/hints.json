@@ -252,7 +252,7 @@
   {
     "id": "hint_rot",
     "trigger": "the first food item of the fortress turns stale",
-    "text": "Food rots: meals and raw food keep two or three weeks. Barrels in a food stockpile slow it four times; smoked or salted meat keeps. Cook, farm and fish for more."
+    "text": "Food rots: loose, meals and raw food keep two or three weeks, raw meat and fish a few days. In the wagon, or in a barrel on a Food stockpile [z], food keeps four times as long; the carpenter makes barrels. Smoked or salted meat keeps."
   },
   {
     "id": "hint_breach",

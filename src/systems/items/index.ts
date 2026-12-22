@@ -207,7 +207,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       pathing: () => (readers.has('pathing') ? readers.pathing : null),
       stockpileAt: (i) => store.stockpileAt(i),
     });
-    this.rotRef = new RotQueue(core, store, (tile) => readers.of<MaterialsReader>('05').temperatureAt(tile));
+    this.rotRef = new RotQueue(core, store, (tile) => readers.of<MaterialsReader>('05').temperatureAt(tile),
+      () => (readers.has('14') ? readers.of<{ wagon(): EntityId }>('14').wagon() : 0));
     this.powderRef = new PowderHazards(core);
     this.readerRef = makeReader(core, readers.entities, this.search, store, () => this.hauling.wants.length,
       (tile) => this.rotRef?.miasma.has(tile) ?? false,

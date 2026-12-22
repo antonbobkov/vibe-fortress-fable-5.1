@@ -819,7 +819,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_hive` | a built hive with too few flowers in reach | "Bees need flowers: three within six tiles of the hive. Look for a meadow." |
 | `hint_skylight` | first glass floor built over open space | "A glass floor is a skylight: crops below grow in every season, as warm as the rock around them." |
 | `hint_spider_ranch` | first caged spider placed in a cage building | "The spider does not need feeding. Nobody has asked it." |
-| `hint_rot` | the first food item of the fortress turns stale | "Food rots: meals and raw food keep two or three weeks. Barrels in a food stockpile slow it four times; smoked or salted meat keeps. Cook, farm and fish for more." |
+| `hint_rot` | the first food item of the fortress turns stale | "Food rots: loose, meals and raw food keep two or three weeks, raw meat and fish a few days. In the wagon, or in a barrel on a Food stockpile [z], food keeps four times as long; the carpenter makes barrels. Smoked or salted meat keeps." |
 | `hint_breach` | first cavern breach | "A cavern lies open to the fortress, and what lives there can walk in. Wall the opening off [b > Constructions] or hang a door in it set to Lock on alert." |
 | `hint_panel_letters` | a panel's own letter acts where that letter also opens a panel (§ Panels) | "Inside a panel its own letters come first. Esc, then a letter, opens another panel." |
 | `hint_paused` | the first designation, zone, building or work order made while the fortress is paused and has not run since it was entered (embarked or loaded); not while the tutorial runs | "Time is paused, so nothing happens yet. [Space] runs the fortress, [+] and [-] change the speed." |

@@ -196,7 +196,7 @@ describe('T-816 no wish twice running', () => {
     w.step(10);
     expect(w.events('WhimSet')).toEqual([expect.objectContaining({ whimId: 'whim_hall_tier' })]);
 
-    // With one row possible, it is drawn again.
+    // T-1394: with one row possible, a whim not met is not drawn again: no whim this season.
     const one = world('t806-again', SEASON - 5);
     const t1 = dwarf(one, 12);
     thaneOf(one, t1);
@@ -204,6 +204,7 @@ describe('T-816 no wish twice running', () => {
     expect(possible(one, t1)).toEqual(['whim_hall_tier']);
     one.dwarves.whim = { id: 'whim_hall_tier', setTick: 0, target: 5 };
     one.step(10);
-    expect(one.events('WhimSet')).toEqual([expect.objectContaining({ whimId: 'whim_hall_tier' })]);
+    expect(one.events('WhimJudged')).toEqual([expect.objectContaining({ whimId: 'whim_hall_tier', met: false })]);
+    expect(one.events('WhimSet')).toEqual([]);
   });
 });

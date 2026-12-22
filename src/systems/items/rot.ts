@@ -29,7 +29,22 @@ export class RotQueue {
   }
 
   constructor(private readonly core: ItemCore, private readonly store: StockpileStore,
-    private readonly temperature: (tile: TileIndex) => number) {}
+    private readonly temperature: (tile: TileIndex) => number,
+    /** 14's `buildings.wagon()`: the embark wagon, or 0. */
+    private readonly wagon: () => EntityId = () => 0) {}
+
+  /**
+   * 13 § Rot: an item held in the embark wagon, loose or in a container there, keeps as in a
+   * container in a stockpile, until it is unloaded or the wagon is taken down.
+   */
+  private inWagon(holder: EntityId): boolean {
+    for (let depth = 0; depth < 8 && holder !== 0; depth += 1) {
+      const it = this.core.get(holder);
+      if (it === undefined) return this.core.container(holder)?.classId === 'wagon' && holder === this.wagon();
+      holder = it.containerId;
+    }
+    return false;
+  }
 
   /** The rot days of an item: `ICE_MELT_DAYS` for one of material class `ice` (13 § Rot, ice melts), else its type's. */
   private days(type: number, id: EntityId): number {
@@ -57,7 +72,7 @@ export class RotQueue {
     if (it.containerId !== 0) {
       const container = this.core.container(it.containerId);
       if (container?.classId === 'bag' && this.core.host.facts.row(type).category.startsWith('food/plant/')) return 0;
-      if (this.store.stockpileAt(tile) !== 0) speed = ROT_CONTAINER_PERCENT / 100;
+      if (this.store.stockpileAt(tile) !== 0 || this.inWagon(it.containerId)) speed = ROT_CONTAINER_PERCENT / 100;
     }
     const temp = this.temperature(tile);
     if (temp < FREEZE_C) return 0;

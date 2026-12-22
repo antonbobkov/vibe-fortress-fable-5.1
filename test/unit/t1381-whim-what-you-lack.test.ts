@@ -65,10 +65,15 @@ describe('T-1381 the Thane\'s whim asks for what the fortress lacks', () => {
   it('9 of 10 lying in the fortress: the whim is drawn, and its line counts the cheese in stock as before', () => {
     const { w, stack } = hall('t1381-short', 4, 5);
     w.items.setFlag(stack, ItemFlag.Forbidden, true);
-    const once = drawn(w);
-    expect(once.length).toBeGreaterThan(0);
-    expect(new Set(once)).toEqual(new Set(['whim_cheese']));
+    w.game.world.emit({ type: 'SeasonChanged', season: 0 });
+    w.step(1);
     expect(w.readers.of<DwarvesReader>('10').whim()).toMatchObject({ id: 'whim_cheese', have: 4, count: 10, met: false });
+    // T-1394: not met, it is not wished the season after, then it is again: every other season.
+    const judged = (): boolean[] => w.events('WhimJudged').map((e) => e['met'] === true);
+    expect(drawn(w)).toEqual(['whim_cheese', 'whim_cheese']);
+    expect(judged()).toEqual([false, false]);
+    w.step(1);
+    expect(w.events('WhimSet')).toHaveLength(3);
   });
 
   it('a dwarf\'s own cheese is not the fortress\'s: 4 in stock and 6 owned, the whim is drawn', () => {

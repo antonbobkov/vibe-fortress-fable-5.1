@@ -202,7 +202,7 @@
   "hint.hint_rack": "A rack dries what it holds. Outdoors it dries twice as fast in clear weather, and not at all in rain.",
   "hint.hint_rockgnaw": "A rockgnaw gnaws through rock, but never through anything built. Its driver walks behind it: kill the driver and the beast turns on the Gloam. Post a squad and an archer at the tunnel's mouth on the map, and keep a second line locked inside.",
   "hint.hint_room": "A room needs walls or doors around it, a bed, and smooth stone to be worth sleeping in.",
-  "hint.hint_rot": "Food rots: meals and raw food keep two or three weeks. Barrels in a food stockpile slow it four times; smoked or salted meat keeps. Cook, farm and fish for more.",
+  "hint.hint_rot": "Food rots: loose, meals and raw food keep two or three weeks, raw meat and fish a few days. In the wagon, or in a barrel on a Food stockpile [z], food keeps four times as long; the carpenter makes barrels. Smoked or salted meat keeps.",
   "hint.hint_rune_metal": "Iron drinks the rune: a runecaster in mail recovers slowly.",
   "hint.hint_runeforge": "The runeforge burns vials, not coal.",
   "hint.hint_sanctum": "Build the sanctum in stone.",
