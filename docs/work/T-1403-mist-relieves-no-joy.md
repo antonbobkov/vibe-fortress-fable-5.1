@@ -1,6 +1,6 @@
 # T-1403 — Mist and warm springs relieve no joy, and a test pins the joy a mist step leaves
 
-**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § Spec and code disagree · **Severity:** bug, minor (waterfall gardens and springs do half of what the spec says) · **Size:** S · **Status:** open
+**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § Spec and code disagree · **Severity:** bug, minor (waterfall gardens and springs do half of what the spec says) · **Size:** S · **Status:** done
 
 ## Why
 
@@ -23,3 +23,7 @@ On `DwarfFeltMist`, relieve joy by 30 (the mist cooldown already limits how ofte
 ## Tests
 
 A unit test: a dwarf at joy 50 steps into mist: joy 20; steps beside a warm spring: joy lowered by the chosen amount; a second mist step inside the cooldown changes nothing.
+
+## Decision
+
+(t-mood-numbers, 2026-12-22.) Mist relieves 30 on each `DwarfFeltMist` (once per `MIST_THOUGHT_COOLDOWN`). A warm spring relieves 30 on each `DwarfNearSpring`, which fires only on a step into a spring's reach from outside it: no cooldown of its own, so a dwarf whose path to the river passes a `gemsprings` pool gets its joy there. That is a perk of a rare map trait; no new saved state. Both are applied by 10's movement handler, where the masterwork relief already is (`MIST_JOY`, `WARM_SPRING_JOY`). The t119 misty-masterwork expectation is now 45 → 5.

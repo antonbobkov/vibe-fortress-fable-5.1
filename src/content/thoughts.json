@@ -1424,7 +1424,7 @@
     "group": "pride",
     "trigger": {
       "event": "SkillLevelUp",
-      "target": "levels 5, 10, 15"
+      "target": "levels 5, 10, 15, 20"
     },
     "announce": false
   },

@@ -1,6 +1,6 @@
 # T-1405 — A Warden who is also the Thane gives no training bonus and leads no squad by default
 
-**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § Spec and code disagree · **Severity:** bug, minor · **Size:** S · **Status:** open
+**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § Spec and code disagree · **Severity:** bug, minor · **Size:** S · **Status:** done
 
 ## Why
 
@@ -21,3 +21,7 @@ Ask the dwarves reader (`titles(id)` or a holder lookup for `warden`) in both pl
 ## Tests
 
 A unit test: a dwarf holding Thane and Warden: a sparring session grants 67 xp; a new squad's leader is that dwarf.
+
+## Decision
+
+(t-mood-numbers, 2026-12-22.) As the file says: `wardenOf(ctx)` (`src/systems/combat/training.ts`) asks 10's `holder('warden')` and falls back to the cache only without 10's reader; the training bonus and the first squad's default leader use it. 10 § Titles now says both ask the holder record.

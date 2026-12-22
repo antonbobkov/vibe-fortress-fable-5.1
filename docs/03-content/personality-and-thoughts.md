@@ -164,7 +164,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `made_masterwork` | "I made a masterwork." | +15 | 168 | linear | 1 | craft | `MasterworkCreated` crafter |
 | `made_fine_item` | "Made something fine." | +3 | 24 | linear | 1 | craft | `ItemCrafted` quality ≥ superior |
 | `worked_out_craft` | "I worked out something new for the hall." | +5 | 72 | linear | 1 | pride | `StudyCompleted` the dwarf of its last trial (12 § Studies) |
-| `skill_milestone` | "Getting better at my craft." | +4 | 48 | linear | 1 | pride | `SkillLevelUp` levels 5, 10, 15 |
+| `skill_milestone` | "Getting better at my craft." | +4 | 48 | linear | 1 | pride | `SkillLevelUp` levels 5, 10, 15, 20 |
 | `legendary` | "I have mastered my craft." | +12 | 336 | linear | 1 | pride | `LegendaryReached` |
 | `finished_big_job` | "We finished a great digging." | +3 | 48 | linear | 1 | pride | a dig designation batch of 50+ tiles completes (all miners) |
 | `harvest_in` | "The harvest is in." | +3 | 48 | linear | 1 | pride | `CropHarvested` (the farmer, once per day) |

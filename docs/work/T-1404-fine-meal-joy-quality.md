@@ -1,6 +1,6 @@
 # T-1404 — Only an exceptional or masterwork meal relieves joy, not a fine meal
 
-**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § Spec and code disagree · **Severity:** bug, minor · **Size:** S · **Status:** open
+**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § Spec and code disagree · **Severity:** bug, minor · **Size:** S · **Status:** done
 
 ## Why
 
@@ -19,3 +19,7 @@ Decide the reading and write it in the joy row: suggest "a meal of `fine` qualit
 ## Tests
 
 A unit test: a dwarf eats an easy meal of common quality (no joy change), a `fine_meal` of common quality (−20 by the type reading), an easy meal of fine quality (−20 by the quality reading).
+
+## Decision
+
+(t-mood-numbers, 2026-12-22.) The suggested reading, widened to the feast: a fine meal is a meal of `fine` quality (2) or better, or a `fine_meal`, `lavish_meal` or `feast` serving of any quality. Written in 10's joy row and § Social, comfort, joy (`FINE_MEAL_JOY` = 20).

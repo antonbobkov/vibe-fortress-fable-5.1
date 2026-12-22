@@ -26,8 +26,8 @@ import type { WeatherReader } from '@systems/weather';
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, type NeedName } from './needs';
-import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, SLEEP_NEED_MIN, STARVE_DAYS, HEAVY_ITEM_DENSITY, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
-import { fadeTies } from './ties';
+import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, HEAVY_ITEM_DENSITY, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
+import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand } from './activities';
 import { wagonOutOfCold } from './shelter';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
@@ -373,6 +373,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   private daily(ctx: TickContext): void {
     // `10` § Relationships: every `TALK_FADE_DAYS` days each closeness falls by one (T-1264).
     if (Math.floor(ctx.tick / TICKS_PER_DAY) % TALK_FADE_DAYS === 0) fadeTies(ctx.world.entities, this.reader().list());
+    // `10` § Relationships: grudges fade after `GRUDGE_DAYS` (T-1411).
+    fadeGrudges(ctx.world.entities, this.reader().list(), ctx.tick);
     for (const id of this.reader().list()) {
       const brain = ctx.world.entities.get(id, C.Brain);
       const pos = ctx.world.entities.get(id, C.Position);
@@ -621,7 +623,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         for (const [a, b] of [[id, event['partnerId']] as [EntityId, EntityId], [event['partnerId'], id] as [EntityId, EntityId]]) {
           const rel = ctx.world.entities.get(a, C.Relationships);
           if (rel !== undefined) ctx.world.entities.add(a, C.Relationships, { ...rel,
-            grudges: [...rel.grudges.filter((g) => g.id !== b), { id: b, untilTick: ctx.tick + 2 * TICKS_PER_DAY }] });
+            grudges: [...rel.grudges.filter((g) => g.id !== b), { id: b, untilTick: ctx.tick + GRUDGE_DAYS * TICKS_PER_DAY }] });
         }
       }
       if (event['kind'] === 'weep' && typeof event['targetTile'] === 'number') {
@@ -771,7 +773,13 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       if (to < 0 || !entities.alive(id)) continue;
       const brain = entities.get(id, C.Brain);
       if (brain === undefined) continue;
-      const next = movementEffects(id, from, to, ctx.tick, brain, facts, (e) => ctx.emit(e));
+      const next = movementEffects(id, from, to, ctx.tick, brain, facts, (e) => {
+        ctx.emit(e);
+        // `10` § Needs, joy: a step into mist and a step beside a warm spring relieve joy (T-1403).
+        const relief = e.type === 'DwarfFeltMist' ? MIST_JOY : e.type === 'DwarfNearSpring' ? WARM_SPRING_JOY : 0;
+        const needs = relief > 0 ? entities.get(id, C.Needs) : undefined;
+        if (needs !== undefined) entities.add(id, C.Needs, { ...needs, joy: Math.max(0, needs.joy - relief) });
+      });
       if (next !== brain) entities.add(id, C.Brain, next);
       // `10` § Movement: stepping into the `starfall` crater from outside it; the first of the
       // fortress is a note (15's `saw_the_star` keeps itself from repeating while it lasts).

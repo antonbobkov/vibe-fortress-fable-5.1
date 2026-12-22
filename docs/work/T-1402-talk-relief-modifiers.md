@@ -1,6 +1,6 @@
 # T-1402 — Talk relief has no Thane bonus, no Ecstatic bonus and no Charm; Unhappy dwarves do not idle at the hearth
 
-**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § Spec and code disagree · **Severity:** bug, minor (four promised effects missing) · **Size:** M · **Status:** open
+**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § Spec and code disagree · **Severity:** bug, minor (four promised effects missing) · **Size:** M · **Status:** done
 
 ## Why
 
@@ -32,3 +32,20 @@ Each changes the need cycle a little: run the sweep against the base the orchest
 ## Tests
 
 Unit tests of a talk's relief: plain 40, friends 60, tipsy ×2, in the hall with the Thane +20, Ecstatic + the chosen bonus, and at Charm 25 and 75 by the chosen scaling.
+
+## Decision
+
+(t-mood-numbers, 2026-12-22; the owner away, my call.)
+
+- **Thane:** a talk in which either dwarf stands on a hearth-hall tile while the living Thane stands on one relieves `THANE_SOCIAL_BONUS` (20) more, for both. The Thane may be one of the talkers.
+- **Ecstatic:** `ECSTATIC_SOCIAL_BONUS` = 10 more for an Ecstatic dwarf's own relief (its partner's is unchanged); a tuning row in 10.
+- **Charm:** the sum is scaled by the *partner's* Charm, × (150 + Charm) / 200 rounded down (the suggested `(75 + cha / 2) / 100`), so Charm 50 keeps today's figures and a charming dwarf is good company: 35 at Charm 25, 45 at 75, 50 at 100. Order: (base + Thane + Ecstatic) × Charm, then × 2 while tipsy.
+- **Unhappy:** kept, made concrete: an Unhappy or Miserable dwarf takes the hall errand (one sit in the hearth hall before work) when social, comfort or joy reaches its *want threshold* (50 / 55 / 60) instead of `LEISURE_MARK` (75); the errand's no-repeat check uses the same mark. Miserable gets it too, since it is the worse tier. It costs some work time and helps the mood climb back.
+- **Strength's carry speed, Willpower's grief, Charm's trade:** left in the spec and filed as [T-NEW attribute uses unread](T-NEW-attribute-uses-unread.md): each is its own small mechanic with a balance cost, not part of the talk.
+
+## Progress
+
+Branch t-mood-numbers carries T-1402, T-1403, T-1404, T-1405, T-1411 and T-1414 together (one paired sweep for all six).
+
+- [x] Code, spec (10, 15, personality-and-thoughts), tests; world-hashes re-recorded (flat-test at 5000 ticks moves: talk relief now scales by Charm, and the other reliefs).
+- [ ] measure.yml sweep paired with base 51094114535; ci.yml on the finished code; final commit.
