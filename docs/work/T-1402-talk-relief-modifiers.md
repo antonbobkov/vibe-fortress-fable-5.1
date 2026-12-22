@@ -48,4 +48,5 @@ Unit tests of a talk's relief: plain 40, friends 60, tipsy ×2, in the hall with
 Branch t-mood-numbers carries T-1402, T-1403, T-1404, T-1405, T-1411 and T-1414 together (one paired sweep for all six).
 
 - [x] Code, spec (10, 15, personality-and-thoughts), tests; world-hashes re-recorded (flat-test at 5000 ticks moves: talk relief now scales by Charm, and the other reliefs).
-- [ ] measure.yml sweep paired with base 51094114535; ci.yml on the finished code; final commit.
+- [x] measure.yml sweep 51115488982 paired with base 51094114535 (master 0857754a4): **pass**. Deaths 95.75 → 110.75, +15 (+0.93 noises); living 1254.25 → 1205.5, −48.75 (−1.34 noises); deaths rose in 28 seed-shifts and fell in 22 (+0.85 noises). Nothing at 1.5 noises. Mood flat: mean of the three-year average mood 63.4 → 63.0 (−0.4, se 0.7), lowest mood 42.7 → 41.4 (−1.4, se 1.5); breakdowns (sulks) 1 → 0 over the 80 timelines; dwarves Unhappy or Miserable at the end 0.44 → 0.93 a timeline (se 0.42).
+- [x] CI 51125059314 on the first push failed on two pins the new timeline moved (t848's hash without likes; trade-session's broker on its way to bed); both fixed. ci.yml 51144198327 on the finished code (b90ff43d0, master 49c956449 merged): green, e2e 64 passed.
