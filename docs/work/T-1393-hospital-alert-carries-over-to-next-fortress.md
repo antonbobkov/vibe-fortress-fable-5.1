@@ -24,3 +24,12 @@ The rule (24 § Announcements; `AnnouncementLog.hospitalAlert`) holds the alert 
 
 - A UI test: a fortress screen with `patientSeen` true, then `resetHints()` (a new embark), raises no "No hospital" on Day 2 with 7 dwarves and no patient. Fails today.
 - The same for `deepFound` if it is per fortress.
+
+## Decision
+
+- `deepFound` is per fortress: 24 § State saves it in the fortress's `ui` section, and a fortress that never saw deepsilver should not show the Deep gauge. It is cleared with the rest.
+- `resetHints()` now calls `resetFortressState(ui)` (`src/ui/ui-state.ts`), which copies every field from `defaultUiState()` except the view's (camera, z, zoom, panel, sidebar, overlays, cursor, mark), so a field added later is cleared without anyone remembering to. The view is left alone: the embark centres it right after.
+
+## Progress
+
+- Done: fix, test `test/unit/ui/t1393-new-fortress-ui-state.test.ts` (fails without the fix), spec 24 § State and 17's hospital alert sentence.

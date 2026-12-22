@@ -75,7 +75,7 @@ import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
 import { DebugPanel, drawDebugPanel, type DebugHost } from '../panels/debug';
 import type { Strings } from '../strings';
 import { rowText, type ScrollRegion, type Surface } from '../surface';
-import type { UiState } from '../ui-state';
+import { resetFortressState, type UiState } from '../ui-state';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
 import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, zoneName, zoneEditorMessage } from '../messages';
 
@@ -784,18 +784,9 @@ export class FortressScreen implements Screen {
     this.ui.mark = null;
   }
 
+  /** 24 § State: a new fortress, or a load with no `ui` section, starts its own UI state afresh. */
   resetHints(): void {
-    this.ui.hintsShown = [];
-    this.ui.hintPending = [];
-    this.ui.hintBareSince = [];
-    this.ui.hintUnreachableSince = [];
-    this.ui.hintWalks = { beds: [], food: [] };
-    this.ui.hintAlertTick = -1;
-    this.ui.workshopIdleNotes = [];
-    this.ui.wildlifeAlerted = false;
-    this.ui.miasmaAdvised = false;
-    this.ui.waterFroze = false;
-    this.ui.breaches = [];
+    resetFortressState(this.ui);
   }
 
   /** The tiles of the current selection, or an empty list. */
