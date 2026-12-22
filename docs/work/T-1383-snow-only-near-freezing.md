@@ -31,4 +31,4 @@ Snow fell at 10 °C on Autumn 3. The weather drew `snow` without looking at the 
 
 ## Progress
 
-- 2026-12-21: code, spec and tests done on `t-sim-whim-snow` (one change with T-1381 and T-1383). Local gates green; goldens unchanged. Running: paired sweep `measure.yml` 50994704603 (base 50413556533) and `ci.yml` 51001308910 on 76517e9f1. Next: read the sweep verdict (`npm run sweep:compare -- 50413556533 50994704603`), then the final commit "T-1381, T-1383: …" with the verdict and CI id in `Gates:`.
+- 2026-12-22: done on `t-sim-whim-snow`, closed with T-1381 and T-1383 in one change. CI `ci.yml` 51001308910 green on 76517e9f1 (e2e: 64 passed). Paired sweep `measure.yml` 50994704603 against base 50413556533: **pass**, pooled deaths 110.25 → 107.5 (−2.75, −1.27 noises), living 1219.75 → 1222.25 (+2.5); every shift and peril group equal or better. One seed-shift rose: three-years-p2-3 at shift 50, 4 → 6 deaths (all bled out to a raid of 20 and a siege of 32, which came 5 days earlier in the re-rolled timeline: 15 raids against 14, 10 migrant waves against 9) with 80 living against 79; the same seed fell 15 → 7 at shift 0.
