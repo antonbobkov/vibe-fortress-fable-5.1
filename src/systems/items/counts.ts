@@ -141,8 +141,9 @@ export class AvailableUnits {
   private readonly units = new Map<number, Map<number, number>>();
   private readonly empty = new Map<number, Map<number, number>>();
   /**
-   * The units of every item a reservable search may take by its flags (none of `UNRESERVABLE`; an unrecovered foreign
-   * item too), and of those the units holding no creature: what bounds a search's find from above (`reservableUnits`).
+   * The units of every item a reservable search may take by its flags and holder (none of `UNRESERVABLE`, not carried;
+   * an unrecovered foreign item too), and of those the units holding no creature: what bounds a search's find from
+   * above (`reservableUnits`).
    */
   private readonly reservable = new Map<number, Map<number, number>>();
   private readonly reservableUnoccupied = new Map<number, Map<number, number>>();

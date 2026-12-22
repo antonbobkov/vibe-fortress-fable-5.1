@@ -914,15 +914,10 @@ export class JobBoard implements JobsApi, JobSink {
   private inputFound(job: Job, input: JobInput, from: TileIndex): boolean {
     const units = job.data['inputUnits'] === true && input.wholeItem !== true;
     const count = (id: EntityId): number => (units ? (this.items.countOf?.(id) ?? 1) : 1);
-    const needed =
-      input.count -
-      input.delivered.reduce((sum, id) => sum + count(id), 0) -
-      input.reserved.filter((id) => !input.delivered.includes(id)).reduce((sum, id) => sum + count(id), 0);
+    const needed = this.inputNeeded(job, input);
     if (needed <= 0) return true;
     if (from < 0) return false;
-    // T-1433: no search finds more units than the kept counts hold of the input's types and materials that no flag
-    // keeps from it (each item found counts one unit or more): when they hold fewer, the search is not made.
-    if ((this.items.reservableUnits?.(input.filter) ?? Number.POSITIVE_INFINITY) < needed) return false;
+    if (this.inputUnbounded(job, input)) return false;
     const filter = { ...input.filter, excludeIds: [...input.reserved, ...input.delivered] };
     // T-1433: whether the search finds the units depends on where it starts only through the label and the pocket (it
     // takes every item it accepts before it fails, and accepts by those): within a retry pass, which moves nothing, the
@@ -939,6 +934,25 @@ export class JobBoard implements JobsApi, JobSink {
     const ok = found.reduce((sum, id) => sum + count(id), 0) >= needed;
     this.foundMemo?.set(key, ok);
     return ok;
+  }
+
+  /** The units (or items) of an input a job still needs: its count less what is delivered and what is reserved. */
+  private inputNeeded(job: Job, input: JobInput): number {
+    const units = job.data['inputUnits'] === true && input.wholeItem !== true;
+    const count = (id: EntityId): number => (units ? (this.items.countOf?.(id) ?? 1) : 1);
+    return input.count -
+      input.delivered.reduce((sum, id) => sum + count(id), 0) -
+      input.reserved.filter((id) => !input.delivered.includes(id)).reduce((sum, id) => sum + count(id), 0);
+  }
+
+  /**
+   * T-1433: an input still needed of which the kept counts hold fewer units of its types and materials, uncarried and
+   * free of every flag that keeps an item from a search, than it needs: no search finds it (each item found counts one
+   * unit or more), so {@link inputFound} does not search.
+   */
+  private inputUnbounded(job: Job, input: JobInput): boolean {
+    const needed = this.inputNeeded(job, input);
+    return needed > 0 && (this.items.reservableUnits?.(input.filter) ?? Number.POSITIVE_INFINITY) < needed;
   }
 
   /**
@@ -968,6 +982,8 @@ export class JobBoard implements JobsApi, JobSink {
 
     if (job.blockedReason === 'missing_input') {
       this.revalidateDelivered(job);
+      // Every input must be found: one the counts already rule out answers before another is searched for (T-1433).
+      if (job.inputs.some((input) => this.inputUnbounded(job, input))) return false;
       return job.inputs.every((input) => this.inputFound(job, input, from));
     }
 

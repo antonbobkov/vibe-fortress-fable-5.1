@@ -139,7 +139,7 @@ describe('T-M2-01 property: item accounting', () => {
         const reservable = new Map<string, [number, number, number, number]>();
         for (const i of alive()) {
           const it = game.world.entities.get(i, C.Item);
-          if (it === undefined || (it.flags & UNRESERVABLE) !== 0) continue;
+          if (it === undefined || (it.flags & UNRESERVABLE) !== 0 || it.carriedBy !== 0) continue;
           const row = reservable.get(`${it.type}|${it.material}`) ?? [it.type, it.material, 0, 0];
           row[2] += it.count;
           if ((it.occupantId ?? 0) === 0) row[3] += it.count;

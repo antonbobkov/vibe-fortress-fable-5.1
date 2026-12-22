@@ -189,6 +189,8 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
       // A ranged tool is a launcher with its own ammunition; ammunition is never the tool.
       if (tool === 'ranged') return freeKit(0, from)?.launcher ?? 0;
       const filter = material === undefined ? toolFilter(tool) : { ...toolFilter(tool), materialId: material };
+      // T-1433: with every such tool carried, forbidden or reserved, no search finds one.
+      if (reader.reservableUnits(filter) < 1) return 0;
       return reader.findItem(filter, from, 'walker', { reservable: true });
     },
     findRangedKit: (workerId, from) => {

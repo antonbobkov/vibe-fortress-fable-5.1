@@ -549,7 +549,7 @@ export class ItemCore implements ItemsApi {
       else this.occupied.delete(id);
     }
     this.setPortable(id, sign > 0 ? it : null);
-    if ((it.flags & UNRESERVABLE) === 0) this.availableUnits.addReservable(it.type, it.material, it.count, (it.occupantId ?? 0) === 0, sign);
+    if ((it.flags & UNRESERVABLE) === 0 && it.carriedBy === 0) this.availableUnits.addReservable(it.type, it.material, it.count, (it.occupantId ?? 0) === 0, sign);
     if (!this.counted(it)) return;
     this.counts.add(this.contribution(it), sign);
     if (isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy)) this.availableUnits.add(it.type, it.material, it.count, this.emptyOwn(id, it), sign);
@@ -1119,7 +1119,7 @@ export class ItemCore implements ItemsApi {
       const item = this.item(id);
       if ((item.flags & ItemFlag.Melt) !== 0) this.meltMarked += 1;
       if ((item.occupantId ?? 0) !== 0) this.occupied.add(id);
-      if ((item.flags & UNRESERVABLE) === 0) this.availableUnits.addReservable(item.type, item.material, item.count, (item.occupantId ?? 0) === 0, 1);
+      if ((item.flags & UNRESERVABLE) === 0 && item.carriedBy === 0) this.availableUnits.addReservable(item.type, item.material, item.count, (item.occupantId ?? 0) === 0, 1);
       if (this.counted(item)) {
         this.counts.add(this.contribution(item), 1);
         if (isAvailable(item.flags, item.occupantId ?? 0, item.carriedBy)) this.availableUnits.add(item.type, item.material, item.count, this.emptyOwn(id, item), 1);

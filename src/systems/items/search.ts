@@ -237,6 +237,21 @@ export class ItemSearch {
 
   /** Filter content types once before visiting stock instances (not every spatial entity). */
   private candidateTypes(filter: ItemFilter): number[] {
+    // T-1433: the calls in a row for one filter with another material (12's one-material search asks each material of
+    // an input in turn) share the type terms, and are answered by the last list without building its key.
+    const last = this.lastTypes;
+    if (last !== null && last.type === filter.type && last.types === filter.types && last.typesLength === filter.types?.length
+      && last.category === filter.category && last.tag === filter.tag
+      && last.edible === filter.edible && last.drinkable === filter.drinkable && last.emptyContainer === filter.emptyContainer) return last.out;
+    const out = this.candidateTypesKept(filter);
+    this.lastTypes = { type: filter.type, types: filter.types, typesLength: filter.types?.length, category: filter.category, tag: filter.tag, edible: filter.edible,
+      drinkable: filter.drinkable, emptyContainer: filter.emptyContainer, out };
+    return out;
+  }
+
+  private lastTypes: { readonly [K in 'type' | 'types' | 'category' | 'tag' | 'edible' | 'drinkable' | 'emptyContainer']: ItemFilter[K] | undefined } & { readonly typesLength: number | undefined; readonly out: number[] } | null = null;
+
+  private candidateTypesKept(filter: ItemFilter): number[] {
     // (A key of the type-level terms, written out: JSON of them cost 0.17 ms a tick in year three, T-1433.)
     const key = `${filter.type}|${filter.types?.join(',')}|${filter.category}|${filter.tag}|${filter.edible}|${filter.drinkable}|${filter.emptyContainer}`;
     const cached = this.typeFilters.get(key);
@@ -449,7 +464,8 @@ export class ItemSearch {
   /**
    * `items.reservableUnits(filter)`: no fewer units than a `{ reservable: true }` search under the filter could find,
    * from anywhere: the units of the items of the filter's types and materials that no flag keeps from such a search
-   * (and that hold no creature, for an `unoccupied` filter), read from the kept counts without visiting an item. The
+   * and that nobody carries (and that hold no creature, for an `unoccupied` filter), read from the kept counts without
+   * visiting an item. The
    * filter's other terms (an empty container, a quality, the ids it excludes) only narrow the search further. Infinity
    * for a filter that names an item or no type (T-1433: a blocked job's retry skips a search that cannot succeed).
    */
