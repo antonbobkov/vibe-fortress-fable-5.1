@@ -81,6 +81,7 @@ On the siege save the cost is spread over many `{ type, materialId }` filters: 2
 
 ## Progress
 
-- 2026-12-22, branch `t-1433-jobs-perf` (from master 948232b01): code done and pushed. Local gates and the touched systems' unit tests pass. World hashes are identical to master's (five saves, 2,000 ticks each).
-- Running: the paired sweep against base 51094114535 (run 51130518835), and the probe on the scratch branch `t-1433-probe` (the audit's probe file on this code, not for master; run 51130587987, `PROBE_CASE=fixtures,years`), compared with the audit's run 51097649227.
-- Next: read both runs, write the figures below and in `performance-budget.md`'s row 11, run `ci.yml` once, then the final commit. Delete the remote `t-1433-probe` once its figures are recorded.
+- 2026-12-22, branch `t-1433-jobs-perf` (from master 948232b01, master merged at 88f95bd7f, which brought no src change): code done and pushed. Local gates pass (`test/unit/render`, `test/unit/ui`, `test/golden`: 576 files, goldens unchanged), as do the touched systems' unit tests. World hashes match master's on five saves, 2,000 ticks each.
+- First probe (run 51132009731, code 8fa68cec0) gave the figures behind the last round of cuts (§ Decision, the rest of 11's own tick).
+- Running on the final code ae6710f0c: the paired sweep against base 51094114535 (run 51147032530); the probe on scratch branch `t-1433-probe-2` (the audit's probe file, not for master; run 51147038041, `PROBE_CASE=fixtures,years`); and `ci.yml` on 88f95bd7f (run 51147678725).
+- Next: write the probe's figures and the sweep's verdict below and in `performance-budget.md`'s row 11. Then the final commit, docs only. Delete the remote scratch branches `t-1433-probe` and `t-1433-probe-2` once their figures are recorded.
