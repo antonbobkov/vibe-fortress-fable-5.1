@@ -44,3 +44,7 @@ Made by the builder (the owner away, 2026-12-21), each where the work file left 
 - **The built depot's panel** is not changed: a built depot was reached by its builder, and its panel keeps the caravans' warning.
 - **Spec 03 not edited.** It is t-1385-island's this round (map generation, the sea), and nothing in it became untrue; the rule that a floor over water is the bridge went into 14 § Constructions, A span of floor.
 - **The "Maybe" (the start cursor, the site summary) is skipped.** The start cursor and the caravans' edge choice are t-1385-island's this round, and either change is more than S: it needs the site's water and the arrival sides compared. With the warning at placement, the player is told at the moment it matters.
+
+## Progress
+
+- 2026-12-21: code, strings, spec edits (20 § Movement step 6, 14 § A span of floor, panels.md § Jobs and § Building) and `test/unit/ui/t1370-depot-no-dwarf.test.ts` done; affected tests and the static checks pass locally. Screenshots at 1920 × 1080 on `deep-327-1` in `out/t-1370-depot-shots/` (not committed). CI `50998345640` started on the finished code; next: its result into the closing commit's `Gates:`.
