@@ -1124,35 +1124,35 @@ function maw(p: Pose): Model {
  */
 function catapult(p: Pose): Model {
   const m = new Model();
-  const wood = 0.62;
   const roll = p.walk >= 0 ? p.frame * 0.5 : 0;
-  // The frame: two long beams and the cross-pieces, on four wheels.
+  // The frame: two long beams and the cross-pieces, on four dark wheels with pale spokes.
   const H = 3.4;
   for (const side of [-1, 1]) {
-    m.limb([[-9, side * 4, H], [9, side * 4, H]], 1.1, { tone: wood });
+    m.limb([[-9, side * 4, H], [9, side * 4, H]], 1.1, { tone: 0.7 });
     for (const f of [-6.5, 6.5]) {
       const spin = roll + (f > 0 ? 0.3 : 0);
-      m.ell([f, side * 4.9, 2.4], [2.4, 0.7, 2.4], { tone: wood * 0.85 });
+      m.ell([f, side * 4.9, 2.4], [2.4, 0.7, 2.4], { tone: 0.38 });
       m.limb([[f - Math.cos(spin) * 2, side * 5.4, 2.4 - Math.sin(spin) * 2], [f + Math.cos(spin) * 2, side * 5.4, 2.4 + Math.sin(spin) * 2]], 0.5, { tone: 1 });
     }
   }
-  for (const f of [-8, 0, 8]) m.limb([[f, -4, H], [f, 4, H]], 1, { tone: wood * 0.9 });
-  // The uprights and the crossbar the arm strikes.
-  for (const side of [-1, 1]) m.limb([[1, side * 3.6, H], [1, side * 3.2, H + 7]], 1, { tone: wood });
-  m.limb([[1, -3.6, H + 7], [1, 3.6, H + 7]], 1, { tone: wood * 1.05 });
-  // The arm: resting back, swung up in the blow, wound part-way in the wind-up and the recovery.
+  for (const f of [-8, 8]) m.limb([[f, -4, H], [f, 4, H]], 1, { tone: 0.62 });
+  // The uprights and the crossbar the arm strikes, the tallest part.
+  for (const side of [-1, 1]) m.limb([[2, side * 3.6, H], [2, side * 3.2, H + 8]], 1, { tone: 0.85 });
+  m.limb([[2, -3.6, H + 8], [2, 3.6, H + 8]], 1.1, { tone: 0.95 });
+  // The arm, from its pivot low on the frame: wound back with its cup over the rear in rest, swung up
+  // against the crossbar in the blow, part-way in the wind-up and the recovery.
   const st = p.strike;
-  const angle = st === 1 ? 1.35 : st === 0 ? 0.15 : st === 2 ? 0.7 : p.idle === 1 ? 0.22 : 0.18;
-  const pivot: V3 = [-1, 0, H + 1.2];
-  const len = 11;
-  const tip: V3 = [pivot[0] - Math.cos(angle) * len * 0.9 + (st === 1 ? 0 : 0), 0, pivot[2] + Math.sin(angle) * len];
-  const butt: V3 = [pivot[0] + Math.cos(angle) * 3, 0, pivot[2] - Math.sin(angle) * 3];
-  m.limb([butt, tip], 0.95, { tone: wood * 1.1 });
+  const angle = st === 1 ? 1.45 : st === 2 ? 0.9 : st === 0 ? 0.3 : p.idle === 1 ? 0.42 : 0.38;
+  const pivot: V3 = [1, 0, H + 1];
+  const len = 12;
+  const tip: V3 = [pivot[0] - Math.cos(angle) * len, 0, pivot[2] + Math.sin(angle) * len];
+  const butt: V3 = [pivot[0] + Math.cos(angle) * 2.5, 0, pivot[2] - Math.sin(angle) * 2.5];
+  m.limb([butt, tip], 1, { tone: 1 });
   // The sling cup, with a stone in it until the throw.
-  m.ell(tip, [1.6, 1.6, 0.9], { tone: wood * 0.8 });
-  if (st !== 1 && st !== 2) m.ball([tip[0], 0, tip[2] + 1], 1.2, { tone: 0.95 });
+  m.ell(tip, [1.7, 1.7, 1], { tone: 0.55 });
+  if (st !== 1 && st !== 2) m.ball([tip[0], 0, tip[2] + 1.1], 1.25, { tone: 1, glow: true });
   // The counterweight box at the butt.
-  m.ell(butt, [1.8, 2, 1.6], { tone: 0.5 });
+  m.ell(butt, [1.8, 2.2, 1.6], { tone: 0.45 });
   if (p.hurt) m.turn(rollM(0.12), [0, 0, 0]);
   if (p.lying) m.lieOver(Math.PI / 2, 2);
   else m.ground();
@@ -1181,7 +1181,7 @@ export const OTHER_CREATURES: readonly OtherCreature[] = [
   { id: 'ember_newt', plan: 'serpent', size: 8, build: (p) => serpent(EMBER_NEWT, p), scale: 1.25 },
   { id: 'giant_cave_spider', plan: 'crawler', size: 70, build: spider },
   { id: 'giant_lizard', plan: 'serpent', size: 70, build: (p) => serpent(GIANT_LIZARD, p) },
-  { id: 'gloam_catapult', plan: 'engine', size: 200, build: catapult },
+  { id: 'gloam_catapult', plan: 'engine', size: 200, build: catapult, scale: 1.3 },
   { id: 'glow_beetle', plan: 'crawler', size: 5, build: beetle, scale: 1.4 },
   { id: 'hollow_crawler', plan: 'crawler', size: 55, build: hollowCrawler },
   { id: 'hollow_maw', plan: 'amorphous', size: 250, build: maw },
