@@ -76,7 +76,7 @@ import type { Strings } from '../strings';
 import { rowText, type ScrollRegion, type Surface } from '../surface';
 import type { UiState } from '../ui-state';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
-import { blockedText, buildingName, commandFocus, pluralName, rejectionText, speciesPlural, unreachableFrom, zoneName, zoneEditorMessage } from '../messages';
+import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, zoneName, zoneEditorMessage } from '../messages';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
 const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
@@ -2931,9 +2931,15 @@ export class FortressScreen implements Screen {
         const stock = this.stockText(0);
         let text = this.strings.get('ui.status.build_placed_one', { tool: this.build.name(ctx) });
         // 20 § Movement step 6: a depot placed where a caravan cannot come from its edge says so, in the log too.
-        const who = this.build.current(ctx)?.tags.includes('depot') === true ? unreachableFrom(ctx, ghost.tiles) : '';
+        const depot = this.build.current(ctx)?.tags.includes('depot') === true;
+        const who = depot ? unreachableFrom(ctx, ghost.tiles) : '';
         if (who !== '') {
           text = this.strings.get('ui.depot.placed_unreachable', { tool: this.build.name(ctx), who });
+          this.log.append('alert', text, ctx.readers.calendar.tick, ghost.tiles[0]);
+        }
+        // And one no dwarf can reach, where nothing is built or traded until a way is made; its words lead the status row.
+        if (depot && !dwarvesReach(ctx, ghost.tiles)) {
+          text = this.strings.get('ui.depot.placed_no_dwarf', { tool: this.build.name(ctx) });
           this.log.append('alert', text, ctx.readers.calendar.tick, ghost.tiles[0]);
         }
         // 24 § Input model: a placement that will shut dwarves away from home says so, and does it all the same.

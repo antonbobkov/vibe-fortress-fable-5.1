@@ -13,7 +13,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-1367 | [The played fixture keeps a bandaging for a dwarf long gone, holding the wagon's cloth](work/T-1367-played-fixture-stale-bandaging.md) | [src](archive/tasks/T-1364-wolf-pack-hospital-bleeds.md) | — | open |
 | T-1369 | [Jobs hear of an item destroyed in the dispatch a tick late](work/T-1369-dead-item-heard-a-tick-late.md) | [src](archive/tasks/T-1366-craft-job-holds-dead-item.md) | — | open |
-| T-1370 | [A depot across the brook is placed with no word that no dwarf can reach it; its panel blames the trees](work/T-1370-depot-across-brook-no-dwarf-can-reach.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1372 | [An open trade session with an empty depot hides "the caravan leaves tomorrow", and the trade screen never says how long they stay](work/T-1372-open-trade-session-hides-caravan-leaving.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1373 | ["Bled to death: there was no bandage or cloth", with 5 cloth just outside the locked door](work/T-1373-bled-to-death-no-cloth-though-cloth-outside-door.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1375 | [Heat notes are back to front: the picker is silent in a 36°C desert summer, while the alert cries at a forest's 29°C noon](work/T-1375-heat-notes-silent-in-desert-loud-in-forest.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
