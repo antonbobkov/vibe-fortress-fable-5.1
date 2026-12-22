@@ -121,7 +121,7 @@ describe('T-792 a category picked for the depot leaves the rot behind', () => {
     f.select('food');
     f.screen.stocks.toggleDepot(f.screen.ctx);
     expect([...f.screen.stocks.depotChosen]).toEqual([f.meal]);
-    expect(f.screen.stocks.depotUnits(f.screen.ctx)).toEqual({ n: 10, left: 6 });
+    expect(f.screen.stocks.depotUnits(f.screen.ctx)).toEqual({ n: 10, left: 6, kept: 0 });
     f.select('refuse');
     f.screen.stocks.toggleDepot(f.screen.ctx);
     expect(f.screen.stocks.depotChosen.has(f.rotten)).toBe(true);
