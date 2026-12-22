@@ -20,3 +20,7 @@ The Thane's whim is often met the moment it is drawn ("33 of 1 in stock"), and e
 - At the draw, a `stock` row counts its units *lying in the fortress*: in stock, plus forbidden, reserved by a job or at the trade depot. Not counted: units carried (a hauler's load, worn gear, so a squad in superior mail still gets "something superior"), a dwarf's own, installed furniture, a merchant's or foreign goods. Room, tier and engraved rows keep their judgement's count.
 - The judgement, the reward (`thane_pleased` for all, `thane_grumbled` for the Thane) and the lines are unchanged; the WhimSet line still counts what is in stock as the judgement does.
 - Spec: 10 § The Thane's whim, the draw. Test: `test/unit/t1381-whim-what-you-lack.test.ts` (fails without the fix: the forbidden and reserved cases draw the whim).
+
+## Progress
+
+- 2026-12-21: code, spec and tests done on `t-sim-whim-snow` (one change with T-1381 and T-1383). Local gates green; goldens unchanged. Running: paired sweep `measure.yml` 50994704603 (base 50413556533) and `ci.yml` 51001308910 on 76517e9f1. Next: read the sweep verdict (`npm run sweep:compare -- 50413556533 50994704603`), then the final commit "T-1381, T-1383: …" with the verdict and CI id in `Gates:`.

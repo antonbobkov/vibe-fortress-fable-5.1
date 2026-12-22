@@ -28,3 +28,7 @@ Snow fell at 10 °C on Autumn 3. The weather drew `snow` without looking at the 
 
   No snow above the threshold anywhere; a cold winter still snows (the temperate winter at every hour of a snowy spell). The taiga (0 °C) keeps a few spring and autumn night snows: its shoulder seasons are snow days (2 °C under snow over the day).
 - Spec: 06 § Weather transitions and § Tuning constants (`SNOW_DAY_C`, *unmeasured*), `algorithms/environment.md` § Weather tick. Test: `test/unit/weather/t1383-snow-near-freezing.test.ts` (fails without the fix).
+
+## Progress
+
+- 2026-12-21: code, spec and tests done on `t-sim-whim-snow` (one change with T-1381 and T-1383). Local gates green; goldens unchanged. Running: paired sweep `measure.yml` 50994704603 (base 50413556533) and `ci.yml` 51001308910 on 76517e9f1. Next: read the sweep verdict (`npm run sweep:compare -- 50413556533 50994704603`), then the final commit "T-1381, T-1383: …" with the verdict and CI id in `Gates:`.
