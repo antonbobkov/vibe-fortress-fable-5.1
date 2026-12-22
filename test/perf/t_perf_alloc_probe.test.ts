@@ -16,6 +16,7 @@
  */
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
+import { cpus } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { loadGame, saveGame } from '@app/game-save';
 import type { HeadlessGame } from '@app/headless';
@@ -39,9 +40,11 @@ const FIXTURE_PATHS: Record<string, string> = {
 };
 
 /** Each result printed and appended to out/perf-alloc/results.jsonl (Vitest may hold back a passing test's output). */
+let cpuNoted = false;
 function emit(line: string): void {
   console.log(line);
   mkdirSync(OUT, { recursive: true });
+  if (!cpuNoted) { cpuNoted = true; appendFileSync(`${OUT}/results.${CASE.replace(/,/g, '-')}.txt`, `cpu: ${cpus()[0]?.model ?? '?'} x${cpus().length}\n`); }
   appendFileSync(`${OUT}/results.${CASE.replace(/,/g, '-')}.txt`, `${line}\n`);
 }
 
