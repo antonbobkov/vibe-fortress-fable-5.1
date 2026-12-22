@@ -26,4 +26,4 @@ Made by the implementing agent on 2026-12-21, the owner away (ambiguity protocol
 
 ## Progress
 
-- 2026-12-22: done. Code, tests, spec edits and decisions on branch `t-alerts-death-lightning`; CI run 51000326856 green on 8f7144f62 (e2e: 64 passed); no golden moved. Screenshots in out/t-alerts-death-lightning-shots/.
+- 2026-12-22: done. Code, tests, spec edits and decisions on branch `t-alerts-death-lightning`; CI run 51000326856 green on 8f7144f62, and 51007337348 green after merging master (4567c629a; e2e: 64 passed); no golden moved. Screenshots in out/t-alerts-death-lightning-shots/.
