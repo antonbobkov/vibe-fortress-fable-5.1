@@ -337,7 +337,7 @@ export function thinkFlier(host: BrainHost, ctx: TickContext, id: EntityId, w: W
       host.setTarget(id, quarry);
       if (next.swooped !== true && host.entities.get(quarry, C.Creature)?.faction === 'fortress') {
         next.swooped = true;
-        ctx.emit({ type: 'FlierSwooped', id, targetId: quarry, species: host.facts.idOf(species) });
+        ctx.emit({ type: 'FlierSwooped', id, dwarfId: quarry, species: host.facts.idOf(species) });
       }
       return next;
     }

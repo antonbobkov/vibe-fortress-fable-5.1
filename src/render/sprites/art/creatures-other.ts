@@ -2,7 +2,7 @@
  * The art of the creatures that are neither humanoid nor quadruped (23 § Graphical mode ›
  * Creatures, The sprite atlas): the crawlers (cave crab, cave crawler, giant cave spider, glow
  * beetle, hollow crawler, wisp), the serpents (crocodile, ember newt, giant lizard, magma wyrm), the
- * chicken, the blind fish and the Hollow Maw.
+ * chicken, the fliers (cave bat, blood bat, crag eagle; 08 § Fliers), the blind fish and the Hollow Maw.
  *
  * These bodies are wide and low, seen from the steep camera mostly from above, so they are not
  * drawn as flat profiles: each frame is a small model of lit ellipsoids and limbs in the creature's
@@ -864,6 +864,88 @@ function chicken(p: Pose): Model {
   return m;
 }
 
+/** A bat's look: the cave bat's, or the blood bat's longer fangs and ragged wings. */
+interface BatLook {
+  readonly fangs: boolean;
+  readonly ears: number;
+}
+
+const CAVE_BAT: BatLook = { fangs: false, ears: 0.8 };
+const BLOOD_BAT: BatLook = { fangs: true, ears: 1.05 };
+
+/**
+ * A bat (08 § Fliers): a furred body and big ears between two webbed wings, flying well above the
+ * floor, its shadow small under it; the wings beat through the walk and the idle, and fold round it
+ * asleep, hanging as at its roost.
+ */
+function bat(look: BatLook, p: Pose): Model {
+  const m = new Model();
+  const st = p.strike;
+  const H = p.lying ? 1.2 : p.asleep ? 4 : 3.4 + (p.idle === 1 ? 0.5 : 0) + bob(p, 0.6) - (st === 1 ? 0.8 : 0);
+  // The beat: up (1) to down (−1).
+  const beat = p.lying ? 0 : p.walk >= 0 ? Math.cos(2 * Math.PI * p.walk + 0.7) : p.idle === 1 ? -0.5 : st === 0 ? 1 : st === 1 ? -0.8 : p.hurt ? 0.8 : 0.4;
+  const lunge = st === 1 ? 1.2 : 0;
+  m.ell([lunge, 0, H], [1.7, 1.2, 1.3], { pitch: 0.15, tone: 0.85 });
+  const head: V3 = [1.7 + lunge, 0, H + 0.5];
+  m.ball(head, 1.05, { tone: 1 });
+  for (const s of [1, -1]) {
+    m.ell(add(head, [-0.1, s * 0.55, 1.1 * look.ears]), [0.35, 0.3, 0.8 * look.ears], { roll: -s * 0.35, tone: 0.8 });
+    const shut = p.asleep || p.lying || p.hurt;
+    m.ell(add(head, [0.8, s * 0.45, 0.2]), shut ? [0.2, 0.25, 0.1] : [0.22, 0.22, 0.22], { glow: true, tone: shut ? 0.2 : 1 });
+  }
+  if (look.fangs && !p.asleep) for (const s of [1, -1]) m.ell(add(head, [0.85, s * 0.25, -0.7]), [0.15, 0.15, 0.35], { glow: true, tone: 1 });
+  if (p.asleep) {
+    // Wrapped in its wings.
+    for (const s of [1, -1]) m.ell([0.1, s * 0.95, H - 0.2], [1.6, 0.45, 1.7], { pitch: 0.2, tone: 0.65 });
+    return m;
+  }
+  for (const s of [1, -1]) {
+    const lift = beat * 1.1;
+    m.ell([-0.1 + lunge * 0.6, s * 2.6, H + lift * 0.5], [1.7, 1.9, 0.25], { roll: -s * beat * 0.6, tone: 0.72 });
+    m.ell([-0.5 + lunge * 0.4, s * 4.8, H + lift * 1.3], [1.3, 1.5, 0.2], { roll: -s * beat * 0.9, yaw: s * 0.2, tone: 0.66 });
+    // The finger bones along the wing's leading edge.
+    m.limb([[0.3 + lunge, s * 1, H + 0.3], [0.4 + lunge * 0.6, s * 3, H + lift * 0.6 + 0.2], [-0.2 + lunge * 0.4, s * 6, H + lift * 1.5]], 0.5, { tone: 0.5 });
+  }
+  return m;
+}
+
+/**
+ * The crag eagle (08 § Fliers): a broad-winged bird of prey gliding high, its hooked beak and pale
+ * head forward; it beats its wings through the walk, stoops with its talons down in the attack, and
+ * sleeps perched with its wings folded.
+ */
+function eagle(p: Pose): Model {
+  const m = new Model();
+  const st = p.strike;
+  const perched = p.asleep || p.lying;
+  const H = p.lying ? 1.6 : p.asleep ? 3 : 4.4 + (p.idle === 1 ? 0.4 : 0) - (st === 1 ? 1.4 : st === 2 ? 0.6 : 0);
+  const dive = st === 1 ? 0.5 : st === 0 ? -0.25 : 0;
+  m.ell([0, 0, H], [3.1, 1.6, 1.5], { pitch: dive, tone: 0.85 });
+  // The tail fan.
+  m.ell([-3.3, 0, H + 0.2 + dive * 1.5], [1.6, 1.3, 0.3], { pitch: -dive, tone: 0.75 });
+  const head: V3 = [3.1, 0, H + 0.9 - dive * 2];
+  m.ball(head, 1.25, { tone: 1 });
+  m.ell(add(head, [1.2, 0, -0.35]), [0.75, 0.4, 0.45], { pitch: -0.6, tone: 0.55 });
+  m.ball(add(head, [0.55, 0.85, 0.35]), 0.25, { glow: true, tone: p.asleep || p.hurt ? 0.2 : 0.1 });
+  if (perched) {
+    for (const s of [1, -1]) m.ell([-0.4, s * 1.4, H + 0.2], [3, 0.55, 1.2], { pitch: 0.2, tone: 0.7 });
+    if (!p.lying) for (const s of [1, -1]) m.limb([[0.3, s * 0.7, H - 1.2], [0.5, s * 0.8, 0]], 0.5, { tone: 0.45 });
+    if (p.lying) m.lieOver(Math.PI / 2, H);
+    return m;
+  }
+  const beat = p.walk >= 0 ? Math.cos(2 * Math.PI * p.walk + 0.7) : p.idle === 1 ? 0.15 : st === 0 ? 1 : st === 1 ? 0.9 : p.hurt ? 0.8 : 0;
+  for (const s of [1, -1]) {
+    const lift = beat * 1.1;
+    m.ell([0.2, s * 3.2, H + lift * 0.4], [2, 2.4, 0.3], { roll: -s * beat * 0.4, tone: 0.78 });
+    m.ell([-0.3, s * 6.3, H + lift * 1.2], [1.6, 2, 0.25], { roll: -s * beat * 0.7, yaw: s * 0.15, tone: 0.72 });
+    // The primaries: dark fingers at the tip.
+    for (const k of [0, 1, 2]) m.limb([[-0.6 + k * 0.6, s * 7.6, H + lift * 1.6], [-1.2 + k * 0.9, s * 8.9, H + lift * 1.9]], 0.5, { tone: 0.4 });
+  }
+  // The talons: tucked in flight, thrust forward and down in the stoop.
+  if (st >= 0) for (const s of [1, -1]) m.limb([[0.8, s * 0.6, H - 1], [2.4, s * 0.7, H - 2.6]], 0.5, { tone: 0.45 });
+  return m;
+}
+
 /** The blind fish: a pale fish with no eyes, swimming above the floor. */
 function fish(p: Pose): Model {
   const m = new Model();
@@ -1120,19 +1202,22 @@ function maw(p: Pose): Model {
 /** One species of this batch: its row's `size` (the size class must stay the row's) and its build. */
 export interface OtherCreature {
   readonly id: string;
-  readonly plan: 'crawler' | 'serpent' | 'bird' | 'fish' | 'amorphous';
+  readonly plan: 'crawler' | 'serpent' | 'bird' | 'fish' | 'amorphous' | 'winged';
   readonly size: number;
   readonly build: Build;
   /** Drawn larger than life, so a small body keeps enough pixels to read. */
   readonly scale?: number;
 }
 
-/** The 13 species of `creatures.json` whose plan is neither humanoid nor quadruped, alphabetical. */
+/** The 16 species of `creatures.json` whose plan is neither humanoid nor quadruped, alphabetical. */
 export const OTHER_CREATURES: readonly OtherCreature[] = [
   { id: 'blind_fish', plan: 'fish', size: 3, build: fish, scale: 1.35 },
+  { id: 'blood_bat', plan: 'winged', size: 10, build: (p) => bat(BLOOD_BAT, p), scale: 1.25 },
+  { id: 'cave_bat', plan: 'winged', size: 3, build: (p) => bat(CAVE_BAT, p), scale: 1.25 },
   { id: 'cave_crab', plan: 'crawler', size: 12, build: crab, scale: 1.1 },
   { id: 'cave_crawler', plan: 'crawler', size: 45, build: caveCrawler },
   { id: 'chicken', plan: 'bird', size: 4, build: chicken, scale: 1.35 },
+  { id: 'crag_eagle', plan: 'winged', size: 25, build: eagle, scale: 1.3 },
   { id: 'crocodile', plan: 'serpent', size: 120, build: (p) => serpent(CROCODILE, p) },
   { id: 'ember_newt', plan: 'serpent', size: 8, build: (p) => serpent(EMBER_NEWT, p), scale: 1.25 },
   { id: 'giant_cave_spider', plan: 'crawler', size: 70, build: spider },

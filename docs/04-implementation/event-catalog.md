@@ -218,7 +218,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SummonFaded` | `id` | 25 | 17 |
 | `WispAppeared` | `id, tile` | 25 (a called wisp; a loose wisp) | 15 |
 | `PutToFlight` | `id, sourceId` | 25 (a Dread or a fearsome blow adds a `flee` effect) | 15 |
-| `FlierSwooped` | `id, targetId, species` | 08 (a flier's first dive at a fortress creature, once a flier; § Fliers) | ui |
+| `FlierSwooped` | `id, dwarfId, species` | 08 (a flier's first dive at a fortress creature, once a flier, `dwarfId` the creature; § Fliers) | ui |
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

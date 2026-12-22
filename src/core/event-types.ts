@@ -497,7 +497,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   SummonFaded: "id",
   WispAppeared: "id, tile",
   PutToFlight: "id, sourceId",
-  FlierSwooped: "id, targetId, species",
+  FlierSwooped: "id, dwarfId, species",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

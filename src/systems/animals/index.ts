@@ -270,6 +270,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('PetAdopted', { severity: 'note', stringKey: 'announce.pet_adopted' });
     ctx.register.announcement('SpatOn', { severity: 'note', stringKey: 'announce.spat_on', oneOf: { field: 'first', values: [true] } });
     ctx.register.announcement('RoostFound', { severity: 'note', stringKey: 'announce.roost_found' });
+    ctx.register.announcement('FlierSwooped', { severity: 'alert', stringKey: 'announce.flier_swooped', category: 'combat' });
     // `08` § Player-facing behavior: "A pack of wolves has arrived from the north" (note) (T-M7-10).
     // A dangerous surface species is an alert (08 § Player-facing behavior); the first row that matches wins.
     const dangerous: string[] = [];
@@ -1577,15 +1578,13 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
           // T-535: an animal struck (hit) in its sleep wakes; T-540: a miss, parry or block on
           // it is the loudest noise short of a hit and wakes it the same way on a roll; T-538: an
           // aggressive animal struck awake strikes back (08 § Wild behavior, `sleep` and *Struck*).
-          const next = wild.state === 'sleep'
-            ? (event['outcome'] === 'hit' || hearsNoise(this.brain, wild, NOISE_MISS_PERMILLE, 0)
-              ? wakeStruck(this.brain, ctx, target, wild, attacker) : wild)
-            : strikeBack(this.brain, ctx, target, wild, attacker);
+          const woke = wild.state !== 'sleep' || event['outcome'] === 'hit' || hearsNoise(this.brain, wild, NOISE_MISS_PERMILLE, 0);
           // 08 § Fliers: a flier struck flees or dives at the striker in place of the walkers' rules.
           const flier = isFlier(this.brain, target);
-          const answer = flier && wild.state !== 'sleep' ? flierStruck(this.brain, ctx, target, wild, attacker)
-            : flier && next !== wild ? flierStruck(this.brain, ctx, target, wild, attacker) : next;
-          if (answer !== wild) ctx.world.entities.add(target, C.Wild, answer);
+          const next = !woke ? wild
+            : flier ? flierStruck(this.brain, ctx, target, wild, attacker)
+              : wild.state === 'sleep' ? wakeStruck(this.brain, ctx, target, wild, attacker) : strikeBack(this.brain, ctx, target, wild, attacker);
+          if (next !== wild) ctx.world.entities.add(target, C.Wild, next);
           if (flier) dropIfDown(this.brain, ctx, target);
         }
         // 08 § Fliers: a dive ends at its first blow that lands.

@@ -60,7 +60,7 @@ interface PlantsState { stateVersion: 1; cropAtTile: [TileIndex, EntityId][]; pl
 interface AnimalsState { stateVersion: 1; breedingCaps: [Idx<SpeciesDef>, number][]; speciesCounts: [Idx<SpeciesDef>, { wild: number; tame: number }][];
   nestBoxes: EntityId[]; caged: [EntityId /* cage item */, EntityId /* creature, kept as a dormant entity */][]; initializedCaverns?: number[]; lastDangerousTick?: Tick /* T-545 */;
   spatOnDay?: number /* the day of the last camel spit's note; omitted while none */; brokeOutAnnounced?: [EntityId /* pasture zone */, number /* year × 4 + season */][] /* 08 § Pastures and feeding, Breaking out; omitted when none */;
-  roosts?: TileIndex[] /* 08 § Bat roosts: the drop tiles, in generation order; omitted on a map without one */; roostFound?: true /* the first roost announced; omitted while not */;
+  roosts?: TileIndex[] /* 08 § Bat roosts: the drop tiles, in generation order; omitted on a map without one */; roostFound?: true /* the first roost announced; omitted while not */; colonized?: number[] /* 08 § Fliers: roosts (by index, ascending) whose colony has come; omitted while none */;
   hives?: EntityId[] /* built hives, ascending; omitted when none */; combs?: [EntityId /* comb item */, EntityId /* its hive */][] /* omitted when none */;
   dailyDue: boolean; hourlyDue: boolean; seasonDue: boolean /* a DayPassed, HourPassed or SeasonChanged came: 08's next tick runs that work */;
   provoked: [EntityId, EntityId][] /* who attacked whom: a neutral animal fears only its attacker (08 § Wild behavior) */;

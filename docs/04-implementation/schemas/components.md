@@ -17,7 +17,7 @@ type Season = 0 | 1 | 2 | 3;         // spring, summer, autumn, winter
 type Edge = 'n' | 'e' | 's' | 'w';
 type Civ = 'mountainhome' | 'hillfolk' | 'wildwood' | 'gloam';
 type Faction = 'fortress' | 'wild' | 'deep' | `hostile:${Civ}` | `trader:${Civ}`;
-type MovementClass = 'walker' | 'small' | 'large' | 'aquatic' | 'amphibious';
+type MovementClass = 'walker' | 'small' | 'large' | 'aquatic' | 'amphibious' | 'flier'; // flier: 22 § Flight
 type BodySlot = 'head' | 'torso' | 'left_arm' | 'right_arm' | 'left_leg' | 'right_leg';
 type DamageType = 'edge' | 'blunt' | 'pierce';
 type WoundType = 'cut' | 'puncture' | 'bruise' | 'fracture' | 'burn' | 'frost' | 'wasting';
@@ -165,7 +165,7 @@ interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'
                  pregnantUntil: Tick; lastProductTick: Record<string, Tick>; juvenileUntil: Tick; slaughter: boolean;
                  petOf: EntityId; noBreed: boolean;
                  noDressingAlerted?: Tick /* the tick of its `NoDressing` alert (17, T-723); absent: none raised */ }
-interface Wild { state: string; homeChunk: ChunkIndex; stateUntil: Tick; hungry: boolean; lastThinkTick: Tick; arrivedTick: Tick; defendFrom?: TileIndex; unseenSince?: Tick; pendingMeal?: EntityId; mealId?: EntityId; heavySleeper?: true } // unseenSince: first observed perception loss; pendingMeal: dead creature awaiting CorpseCreated; mealId: corpse being approached/eaten, stateUntil 0 while approaching, then the eating deadline; heavySleeper: wakes from noise far less often (08 § Wild behavior, `sleep`, T-540); omitted fields in older saves mean no grace or meal, and a light sleeper
+interface Wild { state: string; homeChunk: ChunkIndex; stateUntil: Tick; hungry: boolean; lastThinkTick: Tick; arrivedTick: Tick; defendFrom?: TileIndex; unseenSince?: Tick; pendingMeal?: EntityId; mealId?: EntityId; heavySleeper?: true; roost?: TileIndex; swoopUntil?: Tick; restUntil?: Tick; swoops?: number; swooped?: true /* 08 § Fliers */ } // unseenSince: first observed perception loss; pendingMeal: dead creature awaiting CorpseCreated; mealId: corpse being approached/eaten, stateUntil 0 while approaching, then the eating deadline; heavySleeper: wakes from noise far less often (08 § Wild behavior, `sleep`, T-540); omitted fields in older saves mean no grace or meal, and a light sleeper
 interface Projectile { itemId: EntityId; from: TileIndex; to: TileIndex; progress: Fixed; shooterId: EntityId;
                        targetId: EntityId; hitRoll: number; damage: number; damageType: DamageType; line: TileIndex[];
                        spell?: Idx<SpellDef> /* a bolt's spell (25); absent: a missile */;
