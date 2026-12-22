@@ -1382,7 +1382,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.units.whim_unmet': 'The Thane wishes for {whim} by the end of {season}: {progress}, not yet.',
   'ui.units.whim_where': '{text} Made at {where}.',
   // 10 § The Thane's whim: a whim of a quality says what skill makes it and the fortress's best.
-  'ui.units.whim_skill': '{quality} work takes skill: {makers} of skill {level} makes it half the time; your best has {best}.',
+  'ui.units.whim_skill': '{quality} work comes half the time at skill {level}; your best {maker} has {best}.',
   'ui.units.whim_with_skill': '{text} {skill}',
   'ui.units.whim_hall': '{text} {hall}: {raise}. Zones [z].',
   'ui.units.whim_hall_none': '{text} Zone a hearth hall round the hearth to raise it: Zones [z].',

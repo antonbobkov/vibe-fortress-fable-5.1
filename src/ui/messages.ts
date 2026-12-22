@@ -540,13 +540,12 @@ export function whimWhereMade(registry: Registry, whimId: string, strings: Strin
 }
 
 /**
- * The skill a whim of a quality takes (`10` § The Thane's whim, the line): "Fine work takes skill: a
- * carpenter, metalcrafter or mason of skill 7 makes it half the time; your best has 5." The makers
- * are the professions of the quality recipes that make its item (and its second item), of its
- * material when it names one, in the buildings table's order of their workshops; the level is the
- * lowest whose roll (12 § Quality) reaches the quality on at least half its draws; the best is the
- * highest of those skills among the fortress's dwarves. '' for a row of no quality, of any item, or
- * of no maker.
+ * The skill a whim of a quality takes (`10` § The Thane's whim, the line): "Fine work comes half the
+ * time at skill 7; your best carpenter has 5." The level is the lowest whose roll (12 § Quality)
+ * reaches the quality on at least half its draws; the maker is the profession, among those of the
+ * quality recipes that make its item (and its second item) of its material when it names one, whose
+ * skill the fortress's best dwarf has highest (ties: the first by its workshop's place in the
+ * buildings table), with that level. '' for a row of no quality, of any item, or of no maker.
  */
 export function whimSkillText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
   const row = whimRow(registry, whimId);
@@ -566,8 +565,6 @@ export function whimSkillText(registry: Registry, whimId: string, strings: Strin
   const skills: string[] = [];
   for (const type of registry.table<NamedRow>('buildings').ids()) for (const skill of byWorkshop.get(type) ?? []) if (!skills.includes(skill)) skills.push(skill);
   if (skills.length === 0) return '';
-  const skillRows = registry.table<{ id: string; name: string; profession?: string }>('skills');
-  const makers = skills.map((skill) => (skillRows.byId(skill)?.profession ?? skillRows.byId(skill)?.name ?? skill).toLowerCase());
   const reaches = (at: number): number => {
     let n = 0;
     for (let d = 0; d < QUALITY_DRAWS; d += 1) if (qualityForRoll(at, d) >= quality) n += 1;
@@ -576,12 +573,15 @@ export function whimSkillText(registry: Registry, whimId: string, strings: Strin
   let level = 0;
   while (level < SKILL_MAX_LEVEL && reaches(level) * 2 < QUALITY_DRAWS) level += 1;
   const dwarves = readers.has('10') ? readers.of<Pick<DwarvesReader, 'list' | 'skill'>>('10') : null;
-  let best = 0;
-  for (const id of dwarves?.list() ?? []) for (const skill of skills) best = Math.max(best, dwarves?.skill(id, skill) ?? 0);
-  // "a carpenter, metalcrafter or mason": the article of the first maker before the whole list.
-  const first = makers[0] as string;
-  const named = withArticle(strings, first).replace(first, listText(strings, makers, 'or'));
-  return strings.get('ui.units.whim_skill', { quality: capitalize(strings.get(`ui.item.quality.${quality}`)), makers: named, level, best });
+  let maker = skills[0] as string;
+  let best = -1;
+  for (const skill of skills) {
+    const top = (dwarves?.list() ?? []).reduce((m, id) => Math.max(m, dwarves?.skill(id, skill) ?? 0), 0);
+    if (top > best) { best = top; maker = skill; }
+  }
+  const skillRow = registry.table<{ id: string; name: string; profession?: string }>('skills').byId(maker);
+  return strings.get('ui.units.whim_skill', { quality: capitalize(strings.get(`ui.item.quality.${quality}`)), level,
+    maker: (skillRow?.profession ?? skillRow?.name ?? maker).toLowerCase(), best });
 }
 
 /**

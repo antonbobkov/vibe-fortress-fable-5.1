@@ -64,7 +64,7 @@ describe('T-1394 the fine-work whim names the skill', () => {
       focusOn: () => {}, look: () => {}, openPanel: () => {}, shiftClick: () => false } as PanelContext;
   }
 
-  it('a fine table and chair: the makers, the skill that makes fine work half the time, and the fortress\'s best', () => {
+  it('a fine table and chair: the skill that makes fine work half the time, and the fortress\'s best maker', () => {
     const { w } = world('t1394-line', { carpentry: 5 });
     w.spawnDwarf({ at: w.index(13, 16, Z), skills: { masonry: 3 } });
     w.dwarves.whim = { id: 'whim_fine_furniture', setTick: SEASON };
@@ -72,7 +72,7 @@ describe('T-1394 the fine-work whim names the skill', () => {
     expect(view).toMatchObject({ id: 'whim_fine_furniture', met: false });
     const line = whimLine(ctxOf(w), view!);
     expect(line).toMatch(/^The Thane wishes for a fine table and chair in the dining hall by the end of \w+: .*, not yet\. Made at .*\. /);
-    expect(line).toMatch(/ Fine work takes skill: a carpenter, metalcrafter or mason of skill 7 makes it half the time; your best has 5\.$/);
+    expect(line).toMatch(/ Fine work comes half the time at skill 7; your best carpenter has 5\.$/);
   });
 
   it('a whim of no quality says nothing of skill', () => {

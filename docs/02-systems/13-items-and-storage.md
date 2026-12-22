@@ -149,7 +149,7 @@ Types with `rotDays > 0` (raw meat, raw fish, raw plants, meals, eggs, cheese, m
 | rotting | 100% | inedible; the item is refuse; indoors it emits miasma |
 | gone | 150% | destroyed; a corpse becomes a `skeleton` item (bones for animals, a dwarven skeleton for dwarves, still burial-eligible) |
 
-Rot speed: full speed on the ground and in a workshop; `ROT_CONTAINER_PERCENT` when the item is inside a container that is inside a stockpile; `0` for raw plants and seeds in bags (they are dry goods: `rotDays` 0 for seeds anyway); double speed on a tile with temperature above `ROT_HOT_C`; halved below `ROT_COLD_C`; stopped below `FREEZE_C` (a frozen larder is a legitimate design). The stage fractions and the speed factors are *unmeasured*.
+Rot speed: full speed on the ground and in a workshop; `ROT_CONTAINER_PERCENT` when the item is inside a container that is inside a stockpile, and when it is in the embark wagon (14's `buildings.wagon()`), loose in its container or in a barrel or bag there: the wagon is the party's larder until its goods are unloaded or it is taken down, and a good lifted out of it, or left on the ground when it is taken down, rots as anywhere else (a merchant's wagon and the trade depot are not the embark wagon); `0` for raw plants and seeds in bags (they are dry goods: `rotDays` 0 for seeds anyway); double speed on a tile with temperature above `ROT_HOT_C`; halved below `ROT_COLD_C`; stopped below `FREEZE_C` (a frozen larder is a legitimate design). The stage fractions and the speed factors are *unmeasured*.
 
 An item of material class `ice` (a `stone_block` of `ice`, cut by `harvest_ice`, 03 § Ice harvesting) melts: it rots on the rot queue with `ICE_MELT_DAYS` in place of its type's `rotDays`, with every speed factor above (stopped below `FREEZE_C`, so it keeps outdoors in winter and in an ice larder), and at 100% it is destroyed (`ItemDestroyed { reason: 'melted' }`) with no stale or rotting stage and no miasma. Ice blocks are cut in winter and used in winter. The rot speeds are read again at each season's change and on `IceMelted` (05: a larder's ice walls gone).
 
@@ -281,7 +281,7 @@ Job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`); pane
 | `HAUL_TURN_TICKS` | 1200 | Ticks (a day) an open haul to a stockpile waits untaken before it gives its slot to the next good waiting for room (§ Stockpiles; *unmeasured*) |
 | `NO_HOME_RETURNS_PER_TICK` | 1000 | Items of `noHome` returned to the wants set an items tick when it is re-examined (§ The "wants hauling" set; a look at each costs 2 to 4 µs, so the reference fortress's 24,500 goods without a home take 25 items ticks, each within performance-budget.md's worst tick) |
 | `ASIDE_RADIUS` | 12 | Tiles from an item on a stockpile that does not take it within which a tile out of the way is looked for (*unmeasured*) |
-| `ROT_CONTAINER_PERCENT` | 25 | Rot speed inside a container in a stockpile (*unmeasured*) |
+| `ROT_CONTAINER_PERCENT` | 25 | Rot speed inside a container in a stockpile, and in the embark wagon (*unmeasured*) |
 | `ROT_HOT_C` / `ROT_COLD_C` | 30 / 5 | *unmeasured* |
 | `ICE_MELT_DAYS` | 7 | Days an item of `ice` takes to melt at full speed, on the rot queue (*unmeasured*) |
 | `MIASMA_DURATION` | 300 | Ticks (*unmeasured*) |

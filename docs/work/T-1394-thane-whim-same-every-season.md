@@ -24,6 +24,11 @@ My suggestion is C. A whim the fort cannot meet for six seasons is noise, and it
 
 The orchestrator, 2026-12-22 (owner away, play-test finding): **C, both.** A whim not met last season is not drawn again the next if another row is possible (none if none is), and the fine-work whim's line names the skill needed and the best the fort has.
 
+Builder's calls (t-food-whim, 2026-12-22, owner away):
+- **The draw.** Only a whim judged *not met* is barred from the next season's draw outright (none drawn when it is the only row possible); the season after, with no whim just judged, it may be drawn again, so a lone unmeetable row is wished every other season. A whim judged met keeps the old rule (not drawn twice running while another row is possible; drawn again when it is the only one, since the fortress has lost it).
+- **"The skill needed"** is the lowest level whose roll reaches the quality on at least half its draws (fine: skill 7; superior: 11), not the lowest level that can roll it at all (fine: 3). The draw already needs a dwarf who could roll it, so "the lowest that can" would always read as reached and say nothing; the play-test's carpenter and mason had skill 5, a 1-in-4 chance of fine. The line: "Fine work comes half the time at skill 7; your best carpenter has 5." The maker named is the one, among the professions of every quality recipe that makes the item or its second item (carpenter, metalcrafter, mason for the table and chair), whose skill the fortress's best dwarf has highest (ties: the first by its workshop's place in the buildings table). A longer line naming every maker ("a carpenter, metalcrafter or mason of skill 7 …") did not fit the glyph sidebar at 1920x1080 in eight rows after "Made at …", so it names the one the fortress is best at.
+- **Which rows.** Every row with a quality that names its item (today only `whim_fine_furniture`). `whim_superior` and `whim_masterwork` (any item) do not: any quality recipe answers them, so no one skill does. The Thane line may now wrap to eight rows (was six).
+
 ## Spec
 
 - `docs/03-content/personality-and-thoughts.md` (§ Whims: the rows, the draw).
