@@ -41,4 +41,4 @@ Builder's calls (t-food-whim, 2026-12-22, owner away):
 
 ## Progress
 
-- t-food-whim (2026-12-22): done. Code, tests and spec edits on the branch; paired sweep 51053258123 against 50994704603: pass (deaths 107.5 → 94.25, -1.04 noises; living 1222.25 → 1258.75, +1.01 noises; no group at 1.5 noises; no food deaths in either sweep). ci.yml 51068532300 green, e2e 64 passed.
+- t-food-whim (2026-12-22): done. Code, tests and spec edits on the branch; paired sweep 51053258123 against 50994704603: pass (deaths 107.5 → 94.25, -1.04 noises; living 1222.25 → 1258.75, +1.01 noises; no group at 1.5 noises; no food deaths in either sweep). ci.yml 51077040495 green on the merged head, e2e 64 passed.
