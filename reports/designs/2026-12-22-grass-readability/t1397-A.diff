@@ -1,0 +1,106 @@
+diff --git a/src/render/iso/layers/overlays.ts b/src/render/iso/layers/overlays.ts
+index 88da8c0ad..2dee96fd9 100644
+--- a/src/render/iso/layers/overlays.ts
++++ b/src/render/iso/layers/overlays.ts
+@@ -132,6 +132,17 @@ export function lifted(c: Rgb): Rgb {
+   return (Math.round(r * f) << 16) | (Math.round(g * f) << 8) | Math.round(b * f);
+ }
+ 
++/**
++ * Mock-up (T-1397): the graphical map's own zone colours, one hue each and bright enough to read on
++ * lit grass (the palette's zone tints are dark glyph backgrounds, and compost, dining hall and dump
++ * share one olive). Glyph mode keeps the palette's.
++ */
++export const ZONE_GFX: Readonly<Record<string, Rgb>> = {
++  pasture: 0x7ce05a, farm_plot: 0xd07a3a, gather: 0xd8d040, compost: 0x9a7040, dump: 0xb4ac80,
++  archery_range: 0x40c8a0, barracks: 0x8494b8, tomb: 0xd0d0d0, meeting_area: 0x9c84f0, sanctum: 0x40d0e0,
++  stockpile: 0x4c94f0, bedroom: 0xc864e0, dining_hall: 0xf0b840, hearth_hall: 0xf08030, hospital: 0xf06070, fishing: 0x3c6cf0,
++};
++
+ const colorsOf = new PaletteMemo<Colors>();
+ function colors(palette: Palette): Colors {
+   let c = colorsOf.get(palette);
+@@ -140,7 +151,7 @@ function colors(palette: Palette): Colors {
+   const designation = new Map<number, Rgb>();
+   for (const [kind, id] of Object.entries(DESIGNATION_TINTS)) designation.set(Number(kind), p(id as string));
+   const zone = new Map<string, Rgb>();
+-  for (const [type, id] of Object.entries(ZONE_TINTS)) zone.set(type, p(id));
++  for (const [type, id] of Object.entries(ZONE_TINTS)) zone.set(type, ZONE_GFX[type] ?? p(id));
+   c = {
+     designation,
+     zone,
+@@ -356,8 +367,31 @@ function zoneEdge(ctx: LayerContext, s: Surface, zone: EntityId, c: Rgb, alpha:
+     const nx = s.x + dx;
+     const ny = s.y + dy;
+     if (buildings !== null && map.inBounds(nx, ny, ctx.viewZ) && buildings.zoneAt(map.index(nx, ny, ctx.viewZ)) === zone) continue;
+-    edge(ctx, s, s.x + ax, s.y + ay, s.x + bx, s.y + by, c, alpha, dash);
++    boldEdge(ctx, s, s.x + ax, s.y + ay, s.x + bx, s.y + by, c, dash === 0 ? 3 : 2);
+   }
++  void alpha;
++}
++
++/** Mock-up T-1397 A: the dark rule inside a zone's border. */
++const ZONE_RULE_ALPHA = 0.6;
++
++/**
++ * Mock-up T-1397 A: a zone's side as a solid band `width` px deep in its colour, with a dark rule
++ * a pixel further in, so it reads on bright and dark ground alike.
++ */
++function boldEdge(ctx: LayerContext, s: Surface, fx0: number, fy0: number, fx1: number, fy1: number, c: Rgb, width: number): void {
++  const mx = s.x + 0.5;
++  const my = s.y + 0.5;
++  const a = ctx.projection.project(mx + (fx0 - mx) * EDGE_SHRINK, my + (fy0 - my) * EDGE_SHRINK, s.plane);
++  const b = ctx.projection.project(mx + (fx1 - mx) * EDGE_SHRINK, my + (fy1 - my) * EDGE_SHRINK, s.plane);
++  const y0 = Math.round(a.sy - s.lift);
++  const y1 = Math.round(b.sy - s.lift);
++  const inward = (y0 + y1) / 2 < s.sy ? 1 : -1;
++  const x0 = Math.round(a.sx);
++  const x1 = Math.round(b.sx);
++  for (let k = 0; k < width; k += 1) ctx.push({ kind: 'line', x0, y0: y0 + k * inward, x1, y1: y1 + k * inward, color: c, alpha: 1, dash: 0 });
++  const r = y0 + width * inward;
++  ctx.push({ kind: 'line', x0, y0: r, x1, y1: y1 + width * inward, color: 0x000000, alpha: ZONE_RULE_ALPHA, dash: 0 });
+ }
+ 
+ /** The blink of 23 § Animation on the fast clock's odd phase; phase 0 and Reduced motion are steady. */
+diff --git a/src/render/iso/layers/plants.ts b/src/render/iso/layers/plants.ts
+index 93b284c5e..65b952be4 100644
+--- a/src/render/iso/layers/plants.ts
++++ b/src/render/iso/layers/plants.ts
+@@ -41,7 +41,8 @@
+ 
+ import { C } from '@core/components';
+ import { TICKS_PER_DAY } from '@core/constants';
+-import { TileKind } from '@core/map3d';
++import { Designation, TileKind } from '@core/map3d';
++import { ISO_TILE_H, ISO_TILE_W } from '../../constants';
+ import type { TileIndex } from '@core/types';
+ import type { PlantsReader } from '@systems/plants';
+ import type { Rgb } from '../../palette';
+@@ -222,12 +223,27 @@ function plantAt(ctx: LayerContext, tile: LayerTile, i: TileIndex, x: number, y:
+   const shade = ctx.surface.plantShade(WHITE, variant);
+   if (kind === TileKind.Tree) {
+     shaded(ctx, tile, key, treeAnim(season, treeShape(variant), snowed), shade, x, y, alpha, steps, light);
++    if (alpha === 1 && markedToChop(ctx, i)) chopRing(ctx, x, y, steps);
+     return;
+   }
+   const outdoor = map.isOutdoor(i);
+   shaded(ctx, tile, key, shrubAnim(outdoor ? season : NO_SEASON, shrubFruit(ctx, i), outdoor && snowed), shade, x, y, alpha, steps, light);
+ }
+ 
++/** Mock-up T-1397: the tile is marked to chop, and the designations overlay is on. */
++function markedToChop(ctx: LayerContext, i: TileIndex): boolean {
++  return ctx.scene.overlays(i).some((o) => o.kind === 'designation' && o.designation === Designation.Chop);
++}
++
++/** Mock-up T-1397 A: the chop mark's outline, pale, drawn again over the tree: a ring round its foot that the crown cannot hide. */
++const CHOP_RING: Rgb = 0xc8ffb4;
++
++function chopRing(ctx: LayerContext, x: number, y: number, steps: number): void {
++  const c = steps > 0 ? ctx.palette.dim(CHOP_RING, steps) : CHOP_RING;
++  for (const d of [4, 6]) ctx.push({ kind: 'diamond', x, y, w: ISO_TILE_W - d, h: ISO_TILE_H - d, color: c, alpha: 1, fill: false });
++  ctx.push({ kind: 'diamond', x, y, w: ISO_TILE_W - 8, h: ISO_TILE_H - 8, color: 0x000000, alpha: 0.6, fill: false });
++}
++
+ /** A shrub has fruit to gather while it is mature; without 07 every shrub is. */
+ function shrubFruit(ctx: LayerContext, i: TileIndex): boolean {
+   const readers = ctx.readers;
