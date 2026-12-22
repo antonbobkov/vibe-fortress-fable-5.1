@@ -32,6 +32,7 @@ import { studyName, trialText, wrappedList, type GroupRow } from './orders';
 import { buildingIcon, drawIcon } from './building';
 import { graphics, rowMark } from './gfx';
 import { dwarvesOf } from './units';
+import { sortByWords } from '../words-order';
 
 /** Graphics mode: the side of a category's and a building's picture, in cells, its words past it (24 › Marks, Icon). */
 const BUILD_PICTURE = 2;
@@ -310,7 +311,10 @@ export class BuildTool {
   rows(ctx: PanelContext): BuildingRow[] {
     const b = buildings(ctx);
     if (b === null || this.category === null) return [];
-    return b.types().filter((r) => r.category === this.category && listed(r, ctx));
+    // A to Z by name within the group (`fortress-screen.md` § Build tool), but Constructions, whose
+    // content order starts with the floor and keeps the stairs together.
+    const rows = b.types().filter((r) => r.category === this.category && listed(r, ctx));
+    return this.category === 'construction' ? rows : sortByWords(rows, (r) => r.name);
   }
 
   current(ctx: PanelContext): BuildingRow | undefined {
