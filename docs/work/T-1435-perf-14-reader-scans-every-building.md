@@ -67,3 +67,5 @@ Done on branch `t-1435-readers` (2026-12-22): `BuildingStore.byType`, `RoomStore
 | Year 3 p2-3, day 300 | 0.391 → 0.340 | 0.666 → 0.626 | 0.804 → 0.734 | 0.022 → 0.019 | 0.291 → 0.215 | 2.955 → 2.683 |
 
 "Handlers" is the systems' event handlers (counted in the suite's core: 10's `moved` reads `zonesAt`). The furniture fixture's 10 comes to 0.54 (0.50 allowed; T-1434 has the rest) and its core under 0.30. 08 is under 0.80 everywhere but the siege (see the Decision).
+
+**Answers unchanged:** the paired sweep, run 51136919532 against base 51094114535 (master 0857754a4): 0 of 80 timelines moved, verdict pass. The A/B run's world hashes are the same before and after on all six fixtures, and every golden passes locally and in CI (ci.yml 51138008803, green, e2e 64 passed). A siege profile after the change is run 51135304903.
