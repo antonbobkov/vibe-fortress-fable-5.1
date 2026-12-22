@@ -52,6 +52,10 @@ Calls made in the build (2026-12-22, t-food-cloth; the owner away):
 - A UI test: drawing a Food stockpile with no barrel in the fortress gives the barrel line (C).
 - A paired sweep for A.
 
+## Progress
+
+2026-12-22, branch `t-food-cloth`: built (A plus C's line), spec edited (13, 02, panels.md), tests in `test/unit/items/t1441-wagon-food-waits-for-barrel.test.ts` and `test/unit/ui/t1441-food-stockpile-barrel-line.test.ts`; T-676's, T-681's, `t500`'s, `t521`'s and `pp_defence`'s expectations moved with the timeline (the commit lists why). The fortress script's door order (`three_years_fortress.ts`) is moved back to the mason's head when a study has gone ahead of it, not ordered again: on the new timeline `defence_year` piled up hundreds of door orders and never made the drawbridge's blocks. Sweep skipped (light-testing week); the merge gate runs CI.
+
 ## Also seen in play-test 30
 
 Play-test 30 ([report](../../reports/audits/2026-12-22-playtest-30.md), glyph mode) found the same thing on its own and filed it; its notes, folded in here at merge:
