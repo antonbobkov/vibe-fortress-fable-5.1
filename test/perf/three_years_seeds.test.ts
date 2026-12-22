@@ -135,8 +135,10 @@ export interface ThreeYearsSeedResult {
   readonly studies?: StudyFigures;
 }
 
-export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHIFT): ThreeYearsSeedResult {
+/** `observe`: a read-only look at the world as it is made (a trace of a seed, T-1399); it must not change it. */
+export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHIFT, observe?: (w: ReturnType<typeof threeYearsWorld>) => void): ThreeYearsSeedResult {
   const w = threeYearsWorld(seed, peril);
+  observe?.(w);
   // T-1229: from the arrival, so the party's brought workshops are seen.
   const studyWatch = new StudyWatch(w);
   // Kept (T-334): the T-176 invariants hold in every state of the game, whatever the order of jobs.
