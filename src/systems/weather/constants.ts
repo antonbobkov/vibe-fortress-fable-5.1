@@ -8,6 +8,8 @@ import { SNOW_MOVE_COST_PERCENT as PATH_SNOW_MOVE_COST_PERCENT } from '@core/pat
 
 /** At or below this, precipitation is snow. */
 export const SNOW_C = 0;
+/** Snow falls only on a day whose air under snow, over the whole day, is at or below this. */
+export const SNOW_DAY_C = 2;
 /** Above this snow melts. */
 export const MELT_C = 2;
 export const WET_DURATION_HOURS = 6;

@@ -19,6 +19,7 @@ import {
   OVERCAST_GROWTH_PERCENT,
   SEASON_GROWTH_PERCENT,
   SNOW_C,
+  SNOW_DAY_C,
   TEMPER_SPREAD_PER_TEMPER,
   THUNDERHEAD_STORM_FACTOR,
   TRANSITION_WEIGHT_SCALE,
@@ -157,27 +158,46 @@ export function transitionWeights(row: Readonly<Record<string, number>>, season:
 }
 
 /**
- * The constraints applied after the draw: `snow` above `SNOW_C` becomes `rain`; `rain` and `storm`
- * at or below it become `snow`. `surfaceC` is the surface temperature at the time of the draw.
+ * The day's air under snow: the season's base and temper spread with snow's `weatherDelta` (the day
+ * curve averages 0 over the day).
  */
-export function constrain(next: WeatherStateId, surfaceC: number): WeatherStateId {
-  if (next === 'snow') return surfaceC <= SNOW_C ? 'snow' : 'rain';
-  if (next === 'rain' || next === 'storm') return surfaceC <= SNOW_C ? 'snow' : next;
+export function snowDayTemp(season: number, climate: Climate): number {
+  return seasonBase(season, climate) + WEATHER_DELTA_C.snow + temperSpread(season, climate);
+}
+
+/**
+ * A day cold enough to snow: its air under snow is at or below `SNOW_DAY_C`. On a warmer day the
+ * night's coldest hours bring rain, not snow: no "Snow begins to fall" at 0 °C before a 10 °C noon.
+ */
+export function snowDay(season: number, climate: Climate): boolean {
+  return snowDayTemp(season, climate) <= SNOW_DAY_C;
+}
+
+/**
+ * The constraints applied after the draw: `snow` above `SNOW_C`, or on a day too warm to snow
+ * (`coldDay` false), becomes `rain`; `rain` and `storm` at or below it on a cold day become `snow`.
+ * `surfaceC` is the surface temperature at the time of the draw.
+ */
+export function constrain(next: WeatherStateId, surfaceC: number, coldDay = true): WeatherStateId {
+  const snows = coldDay && surfaceC <= SNOW_C;
+  if (next === 'snow') return snows ? 'snow' : 'rain';
+  if (next === 'rain' || next === 'storm') return snows ? 'snow' : next;
   return next;
 }
 
 /**
  * `06` § Weather transitions, the hourly rule: precipitation follows the hour's temperature.
- * `surfaceC` is this hour's surface temperature under `state`. `snow` above `SNOW_C` becomes
- * `rain`; `rain` or `storm` at or below it becomes `snow` when the hour under `snow` (whose
- * `weatherDelta` is warmer) is at or below it too, else it stays: rain at 0 °C, a storm at −1 or
- * 0 °C (freezing rain). So a state never flips back the same hour.
+ * `surfaceC` is this hour's surface temperature under `state`. `snow` above `SNOW_C`, or on a day
+ * too warm to snow (`coldDay` false), becomes `rain`; `rain` or `storm` at or below it on a cold day
+ * becomes `snow` when the hour under `snow` (whose `weatherDelta` is warmer) is at or below it too,
+ * else it stays: rain at 0 °C, a storm at −1 or 0 °C (freezing rain). So a state never flips back
+ * the same hour.
  */
-export function followTemperature(state: WeatherStateId, surfaceC: number): WeatherStateId {
-  if (state === 'snow') return surfaceC <= SNOW_C ? 'snow' : 'rain';
+export function followTemperature(state: WeatherStateId, surfaceC: number, coldDay = true): WeatherStateId {
+  if (state === 'snow') return coldDay && surfaceC <= SNOW_C ? 'snow' : 'rain';
   if (state === 'rain' || state === 'storm') {
     const asSnow = surfaceC - WEATHER_DELTA_C[state] + WEATHER_DELTA_C.snow;
-    return surfaceC <= SNOW_C && asSnow <= SNOW_C ? 'snow' : state;
+    return coldDay && surfaceC <= SNOW_C && asSnow <= SNOW_C ? 'snow' : state;
   }
   return state;
 }

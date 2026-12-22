@@ -899,6 +899,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.title_stats': 'Trading {skill} · Rep {reputation}',
   'ui.trade.title_stand_in': 'Trading with the {civ} · Broker: {broker} ({trader} trades, skill {skill}) · Reputation {reputation}',
   'ui.trade.title_left_stand_in': 'Trading with the {civ} · Broker: {broker} ({trader} trades)',
+  // 20 § Caravan stay: the title row says how long the caravan stays.
+  'ui.trade.title_leaving': '{text} · {leaving}',
+  'ui.trade.leaving_in': 'Leaving in {days|day|days}',
+  'ui.trade.leaving_tomorrow': 'Leaving tomorrow',
+  'ui.trade.leaving_today': 'Leaving today',
   'ui.trade.no_broker': 'none',
   'ui.trade.totals': 'We take {take} ☼ · We give {give} ☼ (their valuation) · They want at least {margin}% over: {required} ☼',
   'ui.trade.totals_short': 'We take {take} ☼ · We give {give} ☼ · +{margin}%: {required} ☼',
@@ -2984,6 +2989,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.care.needs': 'Care: needs {item} ({n} in stock).',
   'ui.look.care.no_dressing': 'Care: bleeding, and no bandage or cloth to bandage it. Buy them from a caravan, or weave cloth at a loom.',
   'ui.look.care.no_way': 'Care: bleeding, and no medic can reach it to bandage it.',
+  'ui.look.care.dressing_shut_out': 'Care: bleeding, and the cloth is outside the locked doors. [m] [1] opens them.',
+  'ui.look.care.dressing_out_of_reach': 'Care: bleeding, and no medic can reach the cloth to bandage it.',
   'ui.look.care.no_animal_care': 'Care: no one has Animal care enabled ([l] Labors).',
   'ui.look.care.bandage_waiting': 'Care: waiting to be bandaged.',
   'ui.look.care.waiting': 'Care: waiting for a medic.',
@@ -3257,6 +3264,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.no_dressing': '{dwarf} is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_medic': '{dwarf} is bleeding and no one else has Medicine enabled to bandage it: turn it on in [l] Labors.',
   // T-723: the day's line of fortress animals bleeding with nothing to bandage them.
+  // 17 § Player-facing behavior: the fortress has cloth, but none its carers can reach.
+  'announce.dressing_shut_out': '{dwarf} is bleeding and the cloth is outside the locked doors: [m] [1] opens them; keep cloth in the hospital.',
+  'announce.dressing_out_of_reach': '{dwarf} is bleeding and no medic can reach the cloth: keep cloth in the hospital.',
   'announce.no_dressing.animal': '{animal} is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_dressing.animals': '{animals} are bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_dressing.animals_counted': '{n} animals are bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',

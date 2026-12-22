@@ -19,6 +19,8 @@ import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, fi
 import type { Strings } from '../strings';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
+import { noDressingToBeHad } from '../hospital';
+import { locksHold } from '../shut-in';
 import type { MoraleReader } from '@systems/morale';
 import type { BuildingsReader } from '@systems/buildings';
 import type { FluidsReader } from '@systems/fluids';
@@ -270,8 +272,13 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
       return say('ui.look.care.under_fire', {}, true);
     }
     // Its bandaging waits for a dressing the fortress does not have: the one fact that kills by itself.
+    // T-1373: one the fortress has but no carer can reach says where it is, behind the locks or out of reach.
     const bandaging = readers.of<JobsReader>('11').byKey(`stop_bleeding:${id}`);
-    if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'missing_input') return say('ui.look.care.no_dressing', {}, true);
+    if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'missing_input') {
+      const away = noDressingToBeHad({ readers, registry }) ? 'ui.look.care.no_dressing'
+        : locksHold(readers) ? 'ui.look.care.dressing_shut_out' : 'ui.look.care.dressing_out_of_reach';
+      return say(away, {}, true);
+    }
     // T-1364: its bandaging waits for a medic who cannot get to it (a locked door, a cut-off hall).
     if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'unreachable' &&
         readers.of<JobsReader>('11').workersWithLabor('medicine').some((m) => m !== id)) return say('ui.look.care.no_way', {}, true);
