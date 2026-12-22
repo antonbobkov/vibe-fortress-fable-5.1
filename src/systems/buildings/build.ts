@@ -312,23 +312,6 @@ export class BuildingStore {
   /** The buildings of each tag asked for, ascending; kept while no `Building` is written. Derived, never saved. */
   private tagged: { readonly revision: number; readonly byTag: Map<string, readonly EntityId[]> } | null = null;
 
-  /**
-   * The buildings of a type (its content id), ascending id: kept while no `Building` is written, as {@link byTag} is
-   * (T-1433: 08's and the foragers' producers asked it of 600 buildings several times a tick).
-   */
-  byType(type: string): EntityId[] {
-    const revision = this.host.entities.revision(C.Building);
-    if (this.typed === null || this.typed.revision !== revision) this.typed = { revision, byType: new Map() };
-    let ids = this.typed.byType.get(type);
-    if (ids === undefined) {
-      ids = this.all().filter((id) => this.typeIdOf(id) === type);
-      this.typed.byType.set(type, ids);
-    }
-    return ids.slice();
-  }
-
-  private typed: { readonly revision: number; readonly byType: Map<string, readonly EntityId[]> } | null = null;
-
   /** The buildings whose type has the tag, ascending (a fresh array). */
   byTag(tag: string): EntityId[] {
     const revision = this.host.entities.revision(C.Building);

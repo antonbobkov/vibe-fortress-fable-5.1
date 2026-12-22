@@ -212,7 +212,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
         typeId: buildings.typeIdOf(id),
       };
     },
-    byType: (type) => buildings.byType(type),
+    byType: (type) => buildings.all().filter((id) => buildings.typeIdOf(id) === type),
     byTag: (tag) => buildings.byTag(tag),
     blocksMovementAt: (i, cls, faction, mover) => buildings.blocksMovementAt(i, cls, faction, mover),
     blocksFluidAt: (i) => buildings.blocksFluidAt(i),
