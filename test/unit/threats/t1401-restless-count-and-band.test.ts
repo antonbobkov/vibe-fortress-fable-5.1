@@ -55,21 +55,45 @@ describe('T-1401 the restless dead: their count and where they rise', () => {
 });
 
 describe('T-1451 a game saved on an autumn night does not raise the dead again on load', () => {
-  it('one rising a night across a save and load', async () => {
-    const { roundTrip } = await import('@app/game-save');
-    const spec = regionSpec('th-restless', { traits: ['old_battlefield'], temper: 2 } as Partial<RegionRecord>);
-    const w = new TestWorld({ seed: 'th-restless', world: 'local', spec, embark: 'none', startTick: 56 * TICKS_PER_DAY + 17 * TICKS_PER_HOUR });
+  const night = (seed: string): TestWorld => {
+    const spec = regionSpec(seed, { traits: ['old_battlefield'], temper: 2 } as Partial<RegionRecord>);
+    const w = new TestWorld({ seed, world: 'local', spec, embark: 'none', startTick: 56 * TICKS_PER_DAY + 17 * TICKS_PER_HOUR });
     w.spawnDwarf({ at: w.index(24, 24, FLAT_TEST_SURFACE_Z) });
     w.step(3 * TICKS_PER_HOUR);
-    const restless = (): number => {
-      const ent = w.game.world.entities;
-      return ent.with(C.Hostile).filter((id) => ent.get(id, C.Hostile)?.role === 'restless').length;
-    };
-    const risen = restless();
+    return w;
+  };
+  const restless = (g: TestWorld['game']): number => {
+    const ent = g.world.entities;
+    return ent.with(C.Hostile).filter((id) => ent.get(id, C.Hostile)?.role === 'restless').length;
+  };
+
+  it('one rising a night across a save and load, the same world as the unbroken game, and the dawn still lays them to rest', async () => {
+    const { roundTrip } = await import('@app/game-save');
+    const w = night('th-restless');
     expect(w.events('RestlessRose')).toHaveLength(1);
-    w.replaceGame(roundTrip(w.game).game);
-    w.step(3 * TICKS_PER_HOUR);
-    expect(w.events('RestlessRose').length, 'no second rising after the load').toBe(1);
-    expect(restless()).toBeLessThanOrEqual(risen);
+    expect((w.game.world.scheduler.byId('18') as unknown as { serialize(): { night?: true } }).serialize().night).toBe(true);
+    const loaded = roundTrip(w.game).game;
+    w.step(2 * TICKS_PER_HOUR);
+    loaded.step(2 * TICKS_PER_HOUR);
+    expect(restless(loaded), 'no second rising after the load').toBe(restless(w.game));
+    expect(loaded.hash()).toBe(w.hash());
+    w.replaceGame(loaded);
+    w.until(() => restless(w.game) === 0, 14 * TICKS_PER_HOUR);
+    expect(restless(w.game), 'the dawn lays them to rest').toBe(0);
+    expect(w.events('RestlessRose'), 'one rising in all').toHaveLength(1);
+  });
+
+  it('an older save with no night field loads as day', async () => {
+    const { gameSections, gameHeader, inMemorySave, restoreGame } = await import('@app/game-save');
+    const { SAVE_FORMAT_VERSION, jsonSection, readJsonSection } = await import('@app/save-manager');
+    const w = night('th-restless-old');
+    const sections = gameSections(w.game);
+    const at = sections.findIndex((x) => x.name === 'systems');
+    const systems = readJsonSection(sections[at]!) as Record<string, { state: { night?: true } }>;
+    expect(systems['18']!.state.night).toBe(true);
+    delete systems['18']!.state.night;
+    sections[at] = jsonSection('systems', systems);
+    const loaded = restoreGame(inMemorySave({ ...gameHeader(w.game, 'manual'), formatVersion: SAVE_FORMAT_VERSION, compressed: false }, sections)).game;
+    expect((loaded.world.scheduler.byId('18') as unknown as { serialize(): { night?: true } }).serialize().night).toBeUndefined();
   });
 });
