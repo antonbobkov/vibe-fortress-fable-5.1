@@ -462,7 +462,7 @@ export class Compositor {
     const marks = scene.overlays(i);
     cell = this.overlays(cell, marks, false, creature);
     if (!sky) cell = this.lighting(cell, i);
-    if (!creature && marks.length > 0) cell = this.tunnelOver(cell, marks);
+    if (!creature && marks.length > 0) cell = this.ladderOver(this.tunnelOver(cell, marks), marks);
     // A firebloom's 3×3 shows in `ember_orange` for the frame it blooms in, over light and dark alike.
     return scene.bloom(i) ? { ...cell, bg: this.emberOrange } : cell;
   }
@@ -730,6 +730,17 @@ export class Compositor {
     return { glyph: GLYPH_PEBBLE, fg: last.dug ? this.combatColors.hostile : blend(this.combatColors.hostile, cell.bg, 0.5), bg: cell.bg };
   }
 
+  /**
+   * 23 § Compositor (18 § Siege breakers, ladders): a scaling ladder raised against a wall draws `╫`
+   * in `hostile` over the wall; one pushed down lies at its foot, `═` in `hostile` blended toward the ground.
+   */
+  private ladderOver(cell: Cell, marks: readonly SceneOverlay[]): Cell {
+    const ladder = marks.find((o) => o.kind === 'ladder');
+    if (ladder === undefined || ladder.kind !== 'ladder') return cell;
+    const hostile = this.combatColors.hostile;
+    return ladder.up ? { glyph: this.glyphOf('╫'), fg: hostile, bg: cell.bg } : { glyph: this.glyphOf('═'), fg: blend(hostile, cell.bg, 0.35), bg: cell.bg };
+  }
+
   /** An item packed as a charge draws its items row's glyph in its row's colour (a powder keg `δ` in `charcoal_gray`). */
   private packedLook(item: string): { glyph: number; fg: Rgb } {
     let look = this.packedLooks.get(item);
@@ -779,7 +790,8 @@ export class Compositor {
         case 'chunk_edge': c = this.debug.chunkCell(c); break;
         // 19 § Hearth alert retreat: a tile a hostile shooter can shoot into, on a dim red ground.
         case 'fire_line': c = { ...c, bg: blend(c.bg, this.combatColors.hostile, FIRE_LINE_TINT_ALPHA) }; break;
-        case 'tunnel': break;
+        case 'tunnel':
+        case 'ladder': break;
       }
     }
     return c;

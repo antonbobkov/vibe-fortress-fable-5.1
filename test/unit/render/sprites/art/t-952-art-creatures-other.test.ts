@@ -42,7 +42,7 @@ const bytes = (r: Raster): string => Buffer.from(r.data).toString('base64');
 describe('T-952 the art of the crawlers, serpents, the bird, the fish and the Hollow Maw', () => {
   it('has a build for every creature row that is neither humanoid nor quadruped, in its row\'s size class', () => {
     expect(OTHER_CREATURES.map((c) => c.id).sort()).toEqual(others.map((r) => r.id).sort());
-    expect(OTHER_CREATURES).toHaveLength(13);
+    expect(OTHER_CREATURES).toHaveLength(14);
     for (const c of OTHER_CREATURES) {
       const row = creatures.byId(c.id) as CreatureRow;
       expect(c.plan, c.id).toBe(row.plan);

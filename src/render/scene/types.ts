@@ -267,7 +267,16 @@ export type SceneOverlay =
   | { readonly kind: 'path' }
   | { readonly kind: 'chunk_edge' }
   | { readonly kind: 'fire_line' }
-  | { readonly kind: 'tunnel'; readonly dug: boolean };
+  | { readonly kind: 'tunnel'; readonly dug: boolean }
+  /** 18 § Siege breakers, ladders: a scaling ladder raised against this wall (`up`), or lying at its foot pushed down. */
+  | { readonly kind: 'ladder'; readonly up: boolean };
+
+/** 18 § Siege breakers, ladders: a ladder the scene shows, raised against `wall` from `foot`, or lying at `foot`. */
+export interface SceneLadder {
+  readonly foot: TileIndex;
+  readonly wall: TileIndex;
+  readonly up: boolean;
+}
 
 /** Step 9: the dimming steps of a tile, night (two under a storm) and fog, outdoors only. */
 export interface SceneLighting {

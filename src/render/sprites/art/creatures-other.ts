@@ -2,7 +2,7 @@
  * The art of the creatures that are neither humanoid nor quadruped (23 § Graphical mode ›
  * Creatures, The sprite atlas): the crawlers (cave crab, cave crawler, giant cave spider, glow
  * beetle, hollow crawler, wisp), the serpents (crocodile, ember newt, giant lizard, magma wyrm), the
- * chicken, the blind fish and the Hollow Maw.
+ * chicken, the blind fish, the Hollow Maw, and the Gloam catapult (a machine on the `engine` plan).
  *
  * These bodies are wide and low, seen from the steep camera mostly from above, so they are not
  * drawn as flat profiles: each frame is a small model of lit ellipsoids and limbs in the creature's
@@ -1115,19 +1115,63 @@ function maw(p: Pose): Model {
   return m;
 }
 
+/**
+ * The Gloam catapult (18 § Siege breakers, the catapult): a machine, not a body. A low timber frame
+ * on four wheels, two uprights with a crossbar, and a throwing arm with a sling cup that rests back
+ * over the frame, swings up in the throw (the attack's blow) and is wound down again; the wheels turn
+ * as it rolls. Wrecked (lying) it is the frame tipped, the arm across it. Its timbers take the
+ * species' colour, its iron fittings white.
+ */
+function catapult(p: Pose): Model {
+  const m = new Model();
+  const wood = 0.62;
+  const roll = p.walk >= 0 ? p.frame * 0.5 : 0;
+  // The frame: two long beams and the cross-pieces, on four wheels.
+  const H = 3.4;
+  for (const side of [-1, 1]) {
+    m.limb([[-9, side * 4, H], [9, side * 4, H]], 1.1, { tone: wood });
+    for (const f of [-6.5, 6.5]) {
+      const spin = roll + (f > 0 ? 0.3 : 0);
+      m.ell([f, side * 4.9, 2.4], [2.4, 0.7, 2.4], { tone: wood * 0.85 });
+      m.limb([[f - Math.cos(spin) * 2, side * 5.4, 2.4 - Math.sin(spin) * 2], [f + Math.cos(spin) * 2, side * 5.4, 2.4 + Math.sin(spin) * 2]], 0.5, { tone: 1 });
+    }
+  }
+  for (const f of [-8, 0, 8]) m.limb([[f, -4, H], [f, 4, H]], 1, { tone: wood * 0.9 });
+  // The uprights and the crossbar the arm strikes.
+  for (const side of [-1, 1]) m.limb([[1, side * 3.6, H], [1, side * 3.2, H + 7]], 1, { tone: wood });
+  m.limb([[1, -3.6, H + 7], [1, 3.6, H + 7]], 1, { tone: wood * 1.05 });
+  // The arm: resting back, swung up in the blow, wound part-way in the wind-up and the recovery.
+  const st = p.strike;
+  const angle = st === 1 ? 1.35 : st === 0 ? 0.15 : st === 2 ? 0.7 : p.idle === 1 ? 0.22 : 0.18;
+  const pivot: V3 = [-1, 0, H + 1.2];
+  const len = 11;
+  const tip: V3 = [pivot[0] - Math.cos(angle) * len * 0.9 + (st === 1 ? 0 : 0), 0, pivot[2] + Math.sin(angle) * len];
+  const butt: V3 = [pivot[0] + Math.cos(angle) * 3, 0, pivot[2] - Math.sin(angle) * 3];
+  m.limb([butt, tip], 0.95, { tone: wood * 1.1 });
+  // The sling cup, with a stone in it until the throw.
+  m.ell(tip, [1.6, 1.6, 0.9], { tone: wood * 0.8 });
+  if (st !== 1 && st !== 2) m.ball([tip[0], 0, tip[2] + 1], 1.2, { tone: 0.95 });
+  // The counterweight box at the butt.
+  m.ell(butt, [1.8, 2, 1.6], { tone: 0.5 });
+  if (p.hurt) m.turn(rollM(0.12), [0, 0, 0]);
+  if (p.lying) m.lieOver(Math.PI / 2, 2);
+  else m.ground();
+  return m;
+}
+
 // ---------- the table ----------
 
 /** One species of this batch: its row's `size` (the size class must stay the row's) and its build. */
 export interface OtherCreature {
   readonly id: string;
-  readonly plan: 'crawler' | 'serpent' | 'bird' | 'fish' | 'amorphous';
+  readonly plan: 'crawler' | 'serpent' | 'bird' | 'fish' | 'amorphous' | 'engine';
   readonly size: number;
   readonly build: Build;
   /** Drawn larger than life, so a small body keeps enough pixels to read. */
   readonly scale?: number;
 }
 
-/** The 13 species of `creatures.json` whose plan is neither humanoid nor quadruped, alphabetical. */
+/** The 14 species of `creatures.json` whose plan is neither humanoid nor quadruped, alphabetical. */
 export const OTHER_CREATURES: readonly OtherCreature[] = [
   { id: 'blind_fish', plan: 'fish', size: 3, build: fish, scale: 1.35 },
   { id: 'cave_crab', plan: 'crawler', size: 12, build: crab, scale: 1.1 },
@@ -1137,6 +1181,7 @@ export const OTHER_CREATURES: readonly OtherCreature[] = [
   { id: 'ember_newt', plan: 'serpent', size: 8, build: (p) => serpent(EMBER_NEWT, p), scale: 1.25 },
   { id: 'giant_cave_spider', plan: 'crawler', size: 70, build: spider },
   { id: 'giant_lizard', plan: 'serpent', size: 70, build: (p) => serpent(GIANT_LIZARD, p) },
+  { id: 'gloam_catapult', plan: 'engine', size: 200, build: catapult },
   { id: 'glow_beetle', plan: 'crawler', size: 5, build: beetle, scale: 1.4 },
   { id: 'hollow_crawler', plan: 'crawler', size: 55, build: hollowCrawler },
   { id: 'hollow_maw', plan: 'amorphous', size: 250, build: maw },

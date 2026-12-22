@@ -1,8 +1,9 @@
 /**
  * The effects layer of the graphical map (23 § Graphical mode › Projectiles and effects), in the
  * moving pass: missiles and flying spells along their flight, spells' casts and impacts, melee
- * blows' swing arcs, hit flashes, blood sprays and the stains they leave, blasts, and the splinters
- * and heap of a piece of furniture smashed in a sulk (`wrecks.ts`).
+ * blows' swing arcs, hit flashes, blood sprays and the stains they leave, blasts, the splinters
+ * and heap of a piece of furniture smashed in a sulk (`wrecks.ts`), and a siege's scaling ladders
+ * (`ladders.ts`).
  *
  * - **Readers first.** What the readers show, this layer reads, as the creatures layer does: a
  *   projectile is an entity with `Projectile`; a blow is a new 16 `lastEngagementTick`; a hit is a
@@ -50,6 +51,7 @@ import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 import { facingOf, noteWardGlance, shownCreatures, TILE_SLOTS } from './creatures';
 import { drawSplinters, drawWreck, wreckTiles } from './wrecks';
+import { drawLadder, ladderTiles } from './ladders';
 
 /** A simulation tick at normal speed, ms: what a missile's slide from one place to the next takes. */
 const TICK_MS = 1000 / SIM_TICKS_PER_SECOND;
@@ -280,7 +282,7 @@ function startFrame(st: LayerState, ctx: LayerContext): void {
 export function effectTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
   const st = stateOf(ctx.scene);
   startFrame(st, ctx);
-  return new Set([...st.shotsAt.keys(), ...st.flightsAt.keys(), ...st.stains.keys(), ...wreckTiles(ctx)]);
+  return new Set([...st.shotsAt.keys(), ...st.flightsAt.keys(), ...st.stains.keys(), ...wreckTiles(ctx), ...ladderTiles(ctx)]);
 }
 
 /** The layer's clock: the presentation clock, or with Reduced motion the simulation's. */
@@ -731,6 +733,8 @@ export function drawEffects(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
     }
   }
   drawSplinters(ctx, tile);
+  // 18 § Siege breakers, ladders: a scaling ladder at its foot (`ladders.ts`).
+  if ((tile.mask & CUT_BLOCK) === 0) drawLadder(ctx, tile);
 }
 
 /**
