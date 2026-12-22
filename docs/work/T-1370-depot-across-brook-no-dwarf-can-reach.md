@@ -47,4 +47,4 @@ Made by the builder (the owner away, 2026-12-21), each where the work file left 
 
 ## Progress
 
-- 2026-12-21: code, strings, spec edits (20 § Movement step 6, 14 § A span of floor, panels.md § Jobs and § Building) and `test/unit/ui/t1370-depot-no-dwarf.test.ts` done; affected tests and the static checks pass locally. Screenshots at 1920 × 1080 on `deep-327-1` in `out/t-1370-depot-shots/` (not committed). CI `50998345640` started on the finished code; next: its result into the closing commit's `Gates:`.
+- 2026-12-21: code, strings, spec edits (20 § Movement step 6, 14 § A span of floor, panels.md § Jobs and § Building) and `test/unit/ui/t1370-depot-no-dwarf.test.ts` done; affected tests and the static checks pass locally. Screenshots at 1920 × 1080 on `deep-327-1` in `out/t-1370-depot-shots/` (not committed). CI `50998345640` green on the finished code (e2e: 64 passed). Done; closed by the last commit.
