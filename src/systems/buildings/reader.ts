@@ -212,7 +212,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
         typeId: buildings.typeIdOf(id),
       };
     },
-    byType: (type) => buildings.all().filter((id) => buildings.typeIdOf(id) === type),
+    byType: (type) => buildings.byType(type),
     byTag: (tag) => buildings.byTag(tag),
     blocksMovementAt: (i, cls, faction, mover) => buildings.blocksMovementAt(i, cls, faction, mover),
     blocksFluidAt: (i) => buildings.blocksFluidAt(i),
@@ -245,7 +245,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     tombFull: (zoneId) => tombs?.full(zoneId) ?? false,
     cageOccupant: (id) => (buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0,
     holderTile: (id) => buildings.holderTile(id),
-    wagon: () => buildings.all().find((id) => buildings.typeIdOf(id) === 'wagon') ?? 0,
+    wagon: () => buildings.byType('wagon')[0] ?? 0,
     ghost: (typeId, origin, orientation, width, height, planned, material) => buildings.ghost(typeId, origin, orientation, width, height, planned, material),
     types: () => buildings.rowsList(),
     inputTypes: (match) => buildings.typesOf(match),
