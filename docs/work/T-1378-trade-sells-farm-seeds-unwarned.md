@@ -24,3 +24,19 @@ The trade screen already marks what the fortress needs. Linen showed "the hospit
 ## Tests
 
 - A UI test: with a plot set to turnip, the trade screen marks turnip seeds; an offer of all of them shows the "leaves 0" line.
+
+## Decision
+
+- **The mark** is on our side only: a seed of ours (loose or in a bag) whose species a farm plot is set to sow in any of its four seasons reads "a farm sows it" beside its quantity, marked or not, as "they dislike wood" does (which comes first, as it does over the merchant side's marks). The merchants' seeds get no mark: buying seeds a plot sows is never the danger, and "the hospital wants" stays the merchant side's only want.
+- **The next sowing** of a species is the first season, counting from the current one, in which some plot is set to it and has a tile left to sow: one seed for each of those plots' tiles, and in the current season only for each tile with no crop yet (a plot sown already this season needs nothing more now). All four seasons are "coming" in a year's round; a species whose plots are all sown this season and set to it in no other season has no next sowing and draws no line.
+- **The seeds left** are the fortress's own of that species, wherever they lie (13's count of every flag but the merchants' and foreign: in stock, reserved, at the depot, forbidden), less ours marked and plus theirs marked: an offer that buys back what it sells is not warned.
+- **The line** goes under the merchant's line, in the alert colour, and the keys line drops one row while it shows (the screen has the rows at 1920 × 1080); several species are one sentence each on that line, cut with a tooltip if too long. A plot is named ("Farm plot #1 sows 10 in Spring."), several are counted ("2 farm plots sow 18 in Spring.").
+- **Stocks' [t] — done, not left as a maybe.** The play-tester's mistake began there, and seeds hauled to the depot are lost to the plots even unsold (an item at the depot is not available). A pick of a row over the rows of like stacks (a category, or a type's row such as the folded `seed` row) keeps back whole seed stacks of each sown species, in ascending id, until what stays in the fortress (not at the depot nor marked) reaches the species' next sowing as above; a row of like stacks (`turnip`) or a stack's row names its seeds and takes them all, as it takes stale food. Whole stacks, because `MoveToDepot` moves whole items: a pick may keep a few more than the sowing needs. The selection line counts them ("[t] move 8 (12 seeds kept)"), and the status line after `[t]` names them ("Kept 12 turnip seeds for Farm plot #1."). Not a simulation change: the pick is the panel's, and `MoveToDepot` is unchanged.
+
+## Progress
+
+- [x] `src/ui/farm-seeds.ts` (next sowings, seeds in an item, shortfalls), the trade screen's mark and line, Stocks' pick.
+- [x] Spec: 20 § The session (the screen), `ui-screens/trade-session.md` (Rules of the display), `ui-screens/panels.md` § Depot (the pick).
+- [x] Tests: `test/unit/ui/t1378-trade-farm-seeds.test.ts`, `test/unit/ui/t1378-depot-pick-keeps-seeds.test.ts`.
+- [x] Screenshots (1920 × 1080, graphics and glyphs): `out/t-jobs-trade-seeds-shots/t1378-*`.
+- [ ] Merge origin/master (T-1372's title change in the same file) and CI.

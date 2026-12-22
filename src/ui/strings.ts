@@ -959,6 +959,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.packed': '{container} of {contents}',
   'ui.trade.hospital_wants': 'the hospital wants',
   'ui.trade.scarce_hospital': 'scarce here · the hospital wants',
+  // 20 § The session: seeds of ours a farm plot is set to sow, and an offer that leaves too few for its next sowing.
+  'ui.trade.farm_sows': 'a farm sows it',
+  'ui.trade.seeds_short': 'Leaves {left} {species} {left|!seed|!seeds}: {plot} sows {need} in {season}.',
+  'ui.trade.seeds_short_plots': 'Leaves {left} {species} {left|!seed|!seeds}: {n} farm plots sow {need} in {season}.',
   'ui.trade.more_on_way': '{n} more on the way',
   'ui.trade.not_traded': 'The {civ} do not trade in that.',
   'ui.civ.rep_reason.trade': 'trade',
@@ -1449,6 +1453,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.depot_pick': '[Space] pick  [t] move {n}  [Esc]',
   'ui.stocks.depot_sent': '{n|good|goods} marked for {depot}.',
   'ui.stocks.depot_pick_left': '[Space] pick  [t] move {n} ({left} rotten left)  [Esc]',
+  // 07 § Farm plots: a category's pick keeps the seeds of the farm plots' next sowing.
+  'ui.stocks.depot_pick_kept': '[Space] pick  [t] move {n} ({kept} {kept|!seed|!seeds} kept)  [Esc]',
+  'ui.stocks.depot_pick_left_kept': '[Space] pick  [t] move {n} ({left} rotten left, {kept} {kept|!seed|!seeds} kept)  [Esc]',
+  'ui.stocks.depot_seeds_kept': 'Kept {n} {species} {n|!seed|!seeds} for {plot}.',
+  'ui.stocks.depot_seeds_kept_plots': 'Kept {n} {species} {n|!seed|!seeds} for {plots} farm plots.',
   'ui.stocks.nothing_selected': 'Nothing is selected in the stocks list.',
   'ui.stocks.forbidden_note': '{what} forbidden: {n|unit|units}. [f] again allows them.',
   'ui.stocks.allowed_note': '{what} allowed again: {n|unit|units}.',
