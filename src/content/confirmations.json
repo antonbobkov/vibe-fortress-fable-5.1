@@ -101,12 +101,12 @@
   },
   {
     "id": "c_melt_items",
-    "text": "Mark {what} for melting? Melted items are gone; the smelter gives back part of their metal as bars.",
+    "text": "Mark {n|unit|units} of {what} for melting? Melted items are gone; the smelter gives back part of their metal as bars.",
     "default": "no"
   },
   {
     "id": "c_dump_items",
-    "text": "Mark {what} for dumping? Dwarves will carry every one of them to a dump zone.",
+    "text": "Mark {n|unit|units} of {what} for dumping? Dwarves will carry every one of them to a dump zone.",
     "default": "no"
   },
   {

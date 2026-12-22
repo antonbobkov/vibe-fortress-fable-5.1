@@ -297,7 +297,7 @@
   {
     "id": "hint_study",
     "trigger": "Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under To work out, or counted by its last line",
-    "text": "A workshop the hall does not know is worked out at one it has. Under To work out, Enter orders a study's trials once its workshop stands. A dwarf with a workshop's craft at level 5 brings it outright."
+    "text": "A workshop the hall does not know is worked out at one it has. The list ends with them, headed To work out: Enter on one orders its trials once that workshop stands. A dwarf with a workshop's craft at level 5 brings it outright."
   },
   {
     "id": "hint_study_done",

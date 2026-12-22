@@ -1459,12 +1459,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.dump': '[S-d] dump',
   'ui.stocks.melt': '[S-m] melt',
   'ui.stocks.to_depot': '[t] to depot',
-  'ui.stocks.depot_pick': '[Space] pick  [t] move {n}  [Esc]',
+  'ui.stocks.depot_pick': '[Space] pick  [t] move {n}  [Esc] back',
   'ui.stocks.depot_sent': '{n|good|goods} marked for {depot}.',
-  'ui.stocks.depot_pick_left': '[Space] pick  [t] move {n} ({left} rotten left)  [Esc]',
+  'ui.stocks.depot_pick_left': '[Space] pick  [t] move {n} ({left} rotten left)  [Esc] back',
   // 07 § Farm plots: a category's pick keeps the seeds of the farm plots' next sowing.
-  'ui.stocks.depot_pick_kept': '[Space] pick  [t] move {n} ({kept} {kept|!seed|!seeds} kept)  [Esc]',
-  'ui.stocks.depot_pick_left_kept': '[Space] pick  [t] move {n} ({left} rotten left, {kept} {kept|!seed|!seeds} kept)  [Esc]',
+  'ui.stocks.depot_pick_kept': '[Space] pick  [t] move {n} ({kept} {kept|!seed|!seeds} kept)  [Esc] back',
+  'ui.stocks.depot_pick_left_kept': '[Space] pick  [t] move {n} ({left} rotten left, {kept} {kept|!seed|!seeds} kept)  [Esc] back',
   'ui.stocks.depot_seeds_kept': 'Kept {n} {species} {n|!seed|!seeds} for {plot}.',
   'ui.stocks.depot_seeds_kept_plots': 'Kept {n} {species} {n|!seed|!seeds} for {plots} farm plots.',
   'ui.stocks.nothing_selected': 'Nothing is selected in the stocks list.',
@@ -2275,7 +2275,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.labor_manager.key.priority_down': 'priority down',
   'ui.labor_manager.key.priority_up': 'priority up',
   'ui.labor_manager.key.templates': 'templates',
-  'ui.labor_manager.templates_title': 'Apply a template to {n} dwarves',
+  'ui.labor_manager.templates_title': 'Apply a template to {n|dwarf|dwarves}',
   'ui.labor_manager.template.miner': 'Miner',
   'ui.labor_manager.template.hauler': 'Hauler only',
   'ui.labor_manager.template.farmer': 'Farmer',
@@ -3365,7 +3365,13 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.monster_emerged': 'The rock cracks at ({x},{y},z{z}): {monsters} comes up.',
   'announce.monster_emerged_many': 'The rock cracks at ({x},{y},z{z}): {monsters} come up.',
   'announce.restless_rose': 'The restless dead rise.',
-  'announce.peril_rose': 'Word of the fortress\'s riches has spread. The Gloam will come as they do at peril {peril}: more often, and more of them.',
+  'announce.peril_rose': 'Word of the fortress\'s riches has spread. The Gloam will come as they do at peril {peril}: more often, and more of them.',  // UI sweep 2 (2026-12-22): wording, cut facts and stock figures.
+  'ui.orders.lack.none_melt': 'no {item} ([S-m] in Stocks)',
+  'ui.orders.input.any_item': 'item',
+  'ui.orders.input.any_items': 'items',
+  'ui.orders.input.to_melt': '{what} marked to melt',
+  'ui.units.no_idle': 'No idle dwarves.',
+  'ui.units.sleep_none': 'sleep: pick a dwarf',
 });
 
 /** A `StringKey`'s text with `{placeholders}` filled; the key itself when no row has it. */

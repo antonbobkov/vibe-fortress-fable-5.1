@@ -822,6 +822,8 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     (index) => panel.clickRow(ctx, index),
     (index) => panel.marks.has(rows[index] as EntityId),
   );
+  // An empty idle list says so, under the header, as Jobs and the Log do.
+  if (rows.length === 0 && panel.idleOnly) label(s, area.col, area.row + 1, strings.get('ui.units.no_idle'), { fg: t.dim, width: area.cols, keys: false });
   // The mood tier glyph after the name, in its tier's colour (inverted with the cursor's row).
   if (morale !== null) {
     for (let r = 0; r < height - 1 && panel.list.scroll + r < rows.length; r += 1) {
@@ -895,8 +897,9 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     [strings.get('ui.units.to_squad'), () => panel.openSquads(ctx)],
     [strings.get(panel.woundedFirst ? 'ui.units.hurt_on' : 'ui.units.hurt'), () => panel.toggleWounded()],
   ]);
-  actionRow(s, col, row + 6, width, [
-    [strings.get('ui.units.sleep', { hour: hour === null ? '--' : String(hour).padStart(2, '0') }), null],
+  // With no dwarf selected the row asks for one: the hour and its keys have nothing to act on.
+  actionRow(s, col, row + 6, width, hour === null ? [[strings.get('ui.units.sleep_none'), null]] : [
+    [strings.get('ui.units.sleep', { hour: String(hour).padStart(2, '0') }), null],
     [strings.get('ui.units.sleep_earlier'), () => { for (const c of panel.shiftSleep(ctx, -1)) ctx.submit(c); }],
     [strings.get('ui.units.sleep_later'), () => { for (const c of panel.shiftSleep(ctx, 1)) ctx.submit(c); }],
   ]);
