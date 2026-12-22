@@ -27,6 +27,7 @@ import { movementClassOf, type AnimalsReader, type AnimalsSystem } from '@system
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { TileFlag } from '@core/map3d';
+import { saveGame } from '@app/game-save';
 import { AnnouncementLog, type Announced } from '@ui/announcements';
 import { Strings } from '@ui/strings';
 import {
@@ -52,6 +53,8 @@ const OUT = process.env['PROBE_OUT'];
 const TRACE = /^(\d+)-(\d+)$/.exec(process.env['PROBE_TRACE'] ?? '');
 /** T-1380: `PROBE_HOURS=<from>-<to>` logs each hour of those days: each grazer's tile, walk, condition, and what its think reads. */
 const HOURS = /^(\d+)-(\d+)$/.exec(process.env['PROBE_HOURS'] ?? '');
+/** T-1380: `PROBE_SAVE=<day>` saves the game where the loop first passes that day, to `out/probe-day<day>.deepholm`, to look at locally. */
+const SAVE_DAY = process.env['PROBE_SAVE'] === undefined ? -1 : Number(process.env['PROBE_SAVE']);
 
 /** The lines counted by key: the food and the herd's. */
 const KEYS = ['announce.rot_soon', 'announce.rot_surplus', 'announce.miasma', 'announce.miasma_from', 'announce.miasma_surplus',
@@ -75,7 +78,7 @@ type DailyLog = AnnouncementLog & {
 };
 
 describe('T-1336 probe: food and the herd by season', () => {
-  it(`${SEED} at peril ${PERIL} on ${BIOME}, ${DAYS} days, a pasture of ${PASTURE}`, () => {
+  it(`${SEED} at peril ${PERIL} on ${BIOME}, ${DAYS} days, a pasture of ${PASTURE}`, async () => {
     const w = threeYearsWorld(SEED, PERIL, undefined, THREE_YEARS_RELIEF, threeYearsStudies(), BIOME);
     const registry = w.game.registry;
     const items = w.readers.of<ItemsReader>('13');
@@ -281,10 +284,18 @@ describe('T-1336 probe: food and the herd by season', () => {
     const end = DAYS * TICKS_PER_DAY;
     const bootstrap = 20 * TICKS_PER_DAY;
     let closed = 0;
+    let saved = false;
     while (w.tick < end) {
       const seasonEnd = (closed + 1) * DAYS_PER_SEASON * TICKS_PER_DAY;
       playThreeYears(w, state, Math.min(w.tick < bootstrap ? 100 : 300, end - w.tick, Math.max(1, seasonEnd - w.tick - 1)));
       if (w.tick >= seasonEnd - 1) { close(open()); closed += 1; }
+      if (!saved && SAVE_DAY >= 0 && w.tick >= SAVE_DAY * TICKS_PER_DAY) {
+        const file = `out/probe-day${SAVE_DAY}.deepholm`;
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, await saveGame(w.game, { kind: 'manual' }));
+        console.log(`[t1380] saved at tick ${w.tick} to ${file}; pasture zone ${pasture}, wagon ${wagon.x},${wagon.y},${wagon.z}`);
+        saved = true;
+      }
       checkFortressWorkOrders(w, state);
       checkFortressRooms(w, state);
       checkFortressCaveFarm(w, state);
