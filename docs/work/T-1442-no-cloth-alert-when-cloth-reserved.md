@@ -45,6 +45,13 @@ My suggestion is C: A saves the dwarves, and B is right for the case A leaves (m
 
 2026-12-22, orchestrator (the owner is away and asked for my judgment): **C, both**, as suggested. An interrupted dressing job lets its cloth go at once (a bleeding wound cannot wait half a day for the same carer), and the alert names held cloth rather than "buy them" when cloth exists. A paired sweep for A.
 
+Calls made in the build (2026-12-22, t-food-cloth; the owner away):
+
+- **How a job is marked.** The health producer marks `stop_bleeding`, `dress_burn` and `bandage_animal` with `data.releaseOnInterrupt`; 11's `interrupt` releases such a job's undelivered inputs at once (its salve and honey too), as a lapse of `RESERVE_KEEP_TICKS` does. A job of an older save made before the mark keeps the old half day once; the next one made carries it.
+- **Two lines, not one.** With A, an open dressing job holding cloth with no one tending it is rare, and the common case left is more bleeders than cloth, each held by a carer on the way. So `NoDressing` carries `reason` `dressing_held` when some holding job has no worker (B's line, worded "every bandage and cloth (5) is held for 5 other wounded, some of whom no one is tending: more dwarves with Medicine [l], or Calm [m] [1], free the carers.") and `dressing_promised` when every holding job has its carer ("… is on its way to 1 other wounded: weave more cloth at a loom, or buy some from a caravan."), with `n` and `others`. "Buy them" stays for a fortress with none at all.
+- **The death line.** A dwarf that bleeds to death while others' dressing jobs hold the cloth dies `untreated: dressing_held`: "… has bled to death: every bandage and cloth was held for other wounded. More cloth, or more dwarves with Medicine [l], tend more of them at once."
+- **Left as it was.** The animals' bleeding line, and the patient's Care line in Look (src/ui/panels/look.ts, which says "no bandage or cloth … buy them" when none is to be had), keep their words: T-NEW-care-line-held-cloth.
+
 ## Spec
 
 - `docs/02-systems/11-jobs-and-labor.md` (§ Interrupts: reservations kept for `RESERVE_KEEP_TICKS`).

@@ -32,6 +32,13 @@ My suggestion is A plus C's line. A keeps T-1389's promise ("the wagon is the pa
 
 2026-12-22, orchestrator (the owner is away and asked for my judgment): **A plus C's line**, as suggested. The wagon is the party's larder until a barrel can take its food (T-1389's promise), and a player who draws a Food stockpile before ordering barrels is told why barrels matter. A paired sweep for A.
 
+Calls made in the build (2026-12-22, t-food-cloth; the owner away):
+
+- **Which goods wait.** Every good that rots (`rotDays` > 0) lying in the embark wagon's own container, not only food: a hide in the wagon keeps there too, and leaves only for a bin on a stockpile. A barrel or bag in the wagon is hauled whole, with what it holds, as before (it keeps on any stockpile). Goods that do not rot (tools, cloth, drink in its barrels) are unloaded as before.
+- **Where it waits.** Where a stockpile that takes such a good has no container with room, the good waits in the wagon as for a wanted container (`needContainer`, hauling state `container`, so the wagon's panel says "wait for a barrel"), whether or not the stockpile wants barrels or one is on its way: an Everything stockpile, or a Food stockpile set to no barrels, never takes the wagon's food loose either. It is parked as a ground good waiting for its barrel is, and looked at again when a container could take it. Taken down, the wagon leaves its goods on the ground, where they are hauled as any (loose on a Food stockpile with no barrel).
+- **C's line.** Shown in the stockpile's editor under its preset, in the alert colour, wrapped, while a Food stockpile (its filter takes food, and only food and drink) has no barrel lying on it and the fortress has no empty barrel to be had; and on the status row when the preset that makes it so is chosen. Worded for A: "Food on a stockpile with no barrels rots four times faster than in the wagon, so the wagon keeps its food until a barrel comes: order barrels at the carpenter's [o]." The "will rot within 3 days" alert is left as it is (C's second part was not decided).
+- **Expectations moved by the timeline.** `t676-wagon-unloaded` now expects the wagon empty of all but its food, which stays in it or goes into a barrel; `t500-warband-hunt` and `t521-hunter-joins-squad` pick seeds a huntable animal still comes on (`pp-defence-9`, `pp-defence-1`), as their comments did before.
+
 ## Spec
 
 - `docs/02-systems/13-items-and-storage.md` (§ Stockpiles: the slot search and T-676's loose food; § Rot: the wagon).
