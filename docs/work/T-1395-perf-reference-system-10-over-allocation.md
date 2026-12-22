@@ -1,6 +1,6 @@
 # T-1395 — perf_reference: system 10 is over its 0.5 ms allocation on the played fortress
 
-**Source:** T-1388's bench check, 2026-12-22 · **Size:** S · **Needs:** — · **Status:** open
+**Source:** T-1388's bench check, 2026-12-22 · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why
 
@@ -49,4 +49,5 @@ The cost was not real work (the searches choose nothing on the lake they cannot 
 
 - [x] Profile, find the cause (T-1357's wide water search) and the speed-ups; world hashes unchanged locally.
 - [x] Tests: test/unit/dwarves/t1395-need-search-cost.test.ts.
-- [ ] measure.yml suite=timing on the branch; ci.yml on the finished code.
+- [x] measure.yml suite=timing on the branch (run 51067343947, c684058d8): every check passes. System 10 on the played fortress 0.264 ms (master's runs 51027786457 and 51027859931: 0.836 and 0.700 ms); on the 80-dwarf furniture fixture 0.497–0.499 ms (0.85–0.96 before). The workflow's timing suite measures one ref a run, so the "before" figures are those two runs on master.
+- [x] ci.yml on the finished code (see the final commit).
