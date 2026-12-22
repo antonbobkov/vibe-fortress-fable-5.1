@@ -36,7 +36,7 @@ import type { MaterialsReader } from '@systems/materials';
 import { NEAR_SURFACE_DEPTH } from '@systems/materials/constants';
 import { ATTUNE_SESSIONS_PER_DAY, SANCTUM_APPRENTICES } from '@systems/magic/constants';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { CROP_STAGE_MAX, FERTILIZER_YIELD_BONUS, SEED_EXTRA_PERMILLE } from '@systems/plants/constants';
+import { CROP_DROWN_LEVEL, CROP_STAGE_MAX, FERTILIZER_YIELD_BONUS, SEED_EXTRA_PERMILLE } from '@systems/plants/constants';
 import { SEASON_GROWTH_PERCENT } from '@systems/weather/constants';
 import { button, dropdown, dropdownKey, type DropdownOption, type DropdownState } from '../widgets';
 import type { KeyPress } from '@platform/input';
@@ -837,7 +837,19 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   const cropIds = plants.crops().filter((id) => plants.cropInfo(id)?.plotZoneId === zone.id);
   const ready = cropIds.filter((id) => (plants.cropInfo(id)?.stage ?? 0) === 3).length;
   if (row < rect.row + rect.rows) {
-    const crops = ctx.strings.get('ui.zone.farm_crops', { growing: cropIds.length - ready, ripe: ready, empty: Math.max(0, zone.tiles.length - cropIds.length) });
+    // `07` § Farm plots: a tile without a crop that cannot be sown is counted apart, with why.
+    const cropTiles = new Set(cropIds.map((id) => plants.cropInfo(id)?.tile ?? -1));
+    const blocked = { water: 0, built: 0, soil: 0 };
+    for (const tile of zone.tiles) {
+      if (cropTiles.has(tile)) continue;
+      const why = plants.unplantableReason(tile);
+      if (why !== null) blocked[why] += 1;
+    }
+    const unplantable = blocked.water + blocked.built + blocked.soil;
+    const crops = ctx.strings.get('ui.zone.farm_crops', { growing: cropIds.length - ready, ripe: ready, empty: Math.max(0, zone.tiles.length - cropIds.length - unplantable) })
+      + (blocked.water > 0 ? ctx.strings.get('ui.zone.farm_unplantable_water', { n: blocked.water, depth: CROP_DROWN_LEVEL }) : '')
+      + (blocked.built > 0 ? ctx.strings.get('ui.zone.farm_unplantable_built', { n: blocked.built }) : '')
+      + (blocked.soil > 0 ? ctx.strings.get('ui.zone.farm_unplantable_soil', { n: blocked.soil }) : '');
     row += wrapLabel(s, rect.col + 1, row, crops, { width: rect.cols - 2, indent: 2, maxRows: Math.max(1, rect.row + rect.rows - row) });
   } else row += 1;
   // When the plot's main crop ripens: "10 barley growing, ripe about Summer 6".

@@ -434,7 +434,7 @@ export class AnnouncementLog {
     }
     // 18 § Player-facing behavior: a breach names its place ("Cavern 2 is open at (2,14,z13)."), as
     // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4).").
-    if ((event.type === 'CavernBreached' || event.type === 'VeinFound') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'VeinFound') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       const at = readers.map.unpack(e['tile']);
       out['x'] = at.x;
       out['y'] = at.y;
@@ -787,7 +787,7 @@ export class AnnouncementLog {
     if (killTold) this.killsTold.add(creatureId);
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
     // A breach that names no cavern or place keeps the plain line.
-    if (event.type === 'CavernBreached' && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
     if (event.type === 'AnimalStarving') key = this.animalStarvingKey(creatureId, readers, params);
     // 09 § Hunting: a hunter out of ammunition that can fetch none says where its launcher's lies.
     if (event.type === 'HuntAbandoned' && fields['reason'] === 'no_ammo' && typeof fields['hunterId'] === 'number') key = this.huntAmmoKey(fields['hunterId'], readers, params) ?? key;

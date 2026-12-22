@@ -25,3 +25,7 @@ Air can't be dug, so these jobs can never be done, and the help talks of water a
 ## Tests
 
 - A system test: designate dig over undiscovered tiles that the generator made open (a cavern pocket); dig into the pocket; after discovery, those tiles hold no designation and no job.
+
+## Decision
+
+(2026-12-22, build agent, owner away.) As the file says: 03 checks a designation against its precondition when its tile is discovered (any way: a dig's 26 neighbours, a breach's flood, a dwarf walking by), as it already did when a tile changes kind, and clears it silently if it fails; 03's producer cancels the job at its next scan. The optional line ("17 planned digs fell in a cave and were cleared") is left out: the cleared marks are visible on the map, and the change stays out of the pathfinder.

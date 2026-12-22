@@ -633,7 +633,7 @@ export class FortressScreen implements Screen {
       for (const done of fight === null ? lines : [fight]) {
         if (done === null) continue;
         // 03 § Caverns: a breach marks its tile on the map, and the threats panel says where it is.
-        if (event.type === 'CavernBreached' && typeof event['tile'] === 'number') {
+        if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && typeof event['tile'] === 'number') {
           const cavern = Number(event['cavern']);
           const breaches: [number, number][] = [...this.ui.breaches.filter(([c]) => c !== cavern), [cavern, event['tile']]];
           this.ui.breaches = breaches.sort((a, b) => a[0] - b[0]);

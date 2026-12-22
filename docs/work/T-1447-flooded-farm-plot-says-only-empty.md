@@ -29,3 +29,7 @@ The panel counts empty tiles (`ui.zone.farm_crops` in `src/ui/panels/zones.ts`) 
 ## Tests
 
 - A UI test: a farm plot with every tile at water level 4 shows "9 under water" and not "9 empty".
+
+## Decision
+
+(2026-12-22, build agent, owner away.) The panel line only: "0 growing · 0 ripe · 0 empty · 9 under water (a crop drowns at depth 4)", with "· N built over" and "· N no longer soil" the same way, each only when there are some. 07's reader gives the reason (`plants.unplantableReason(i)`, the producer's own test). The optional once-per-plot alert is left out: it is a new simulation event and save flag for a case the panel now explains; it can be a row of its own if play-tests still miss it. The lake's spread (04) is not looked at here.

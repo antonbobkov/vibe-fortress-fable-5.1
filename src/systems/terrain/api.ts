@@ -113,6 +113,13 @@ export class TerrainCore implements TerrainApi {
   readonly engravings = new Map<TileIndex, { quality: number; engraverId: EntityId; motif: number }>();
   readonly forbidden: number[] = [];
   readonly cavernBreached: [boolean, boolean, boolean] = [false, false, false];
+  /**
+   * `03` § Discovery: each breached cavern no walker can enter yet, `[cavern, fortress tile, cavern
+   * floor tile]`, watched until the two share a walker label (`CavernOpened`).
+   */
+  readonly cavernWatch: [number, TileIndex, TileIndex][] = [];
+  /** Whether a walker steps from one tile to the other now (22's `edges`); installed by the system. */
+  walkerStep: ((from: TileIndex, to: TileIndex) => boolean) | null = null;
   readonly veinsFound: number[] = [];
   /** `03` § State: the first tile of class `bone` has been dug (`FossilFound` is emitted once). */
   fossilFound = false;
@@ -469,6 +476,9 @@ export class TerrainCore implements TerrainApi {
     if (this.map.hasFlag(i, TileFlag.Discovered)) return;
     this.map.setFlag(i, TileFlag.Discovered, true);
     this.discovered.push(i);
+    // `03` § Tile transitions: a designation planned blind on a tile that turns out not to match
+    // its precondition (a dig over a cave's open air) is cleared silently when the tile is seen.
+    if (this.map.designationAt(i) !== Designation.None) this.revalidateDesignation(i);
   }
 
   /**
@@ -489,11 +499,37 @@ export class TerrainCore implements TerrainApi {
       // `03` § Sealed vaults: opening a vault's chamber breaches no cavern.
       if (this.vaults.length > 0 && this.vaultAt(n) >= 0) continue;
       this.cavernBreached[cavern - 1] = true;
-      this.host.emit({ type: 'CavernBreached', cavern, tile: n });
+      // Whether a walker can cross between the dug tile and the cavern now: a stair that meets the
+      // cavern only at a corner past rock lets nothing in. One that cannot is watched until it can.
+      const open = this.walksInto(i, cavern);
+      if (!open) this.cavernWatch.push([cavern, i, this.landingTile(n)]);
+      this.host.emit({ type: 'CavernBreached', cavern, tile: n, open });
       this.discoverCavern(n, cavern);
       return cavern;
     }
     return 0;
+  }
+
+  /**
+   * Whether a walker steps between the dug tile and one of its 26 neighbours that is the cavern's
+   * (in its band, not rock, not yet discovered), either way. With no pathing, yes.
+   */
+  private walksInto(i: TileIndex, cavern: number): boolean {
+    const step = this.walkerStep;
+    if (step === null) return true;
+    const map = this.map;
+    const ns = map.neighbors26(i);
+    for (let k = 0; k < ns.length; k += 1) {
+      const n = ns[k] as TileIndex;
+      if (cavernAt(map.zOf(n)) !== cavern || map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n))) continue;
+      if (step(i, n) || step(n, i)) return true;
+    }
+    return false;
+  }
+
+  /** Whether a breached cavern can be walked into (no longer watched, § Discovery). */
+  cavernOpen(cavern: number): boolean {
+    return this.cavernBreached[cavern - 1] === true && !this.cavernWatch.some(([c]) => c === cavern);
   }
 
   /** "the entire connected open region of the cavern reachable from the breach tile within the cavern band (flood fill bounded to the band), plus one tile of rock around it". */

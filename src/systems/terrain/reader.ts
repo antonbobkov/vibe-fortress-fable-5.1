@@ -44,6 +44,8 @@ export interface TerrainReader {
   isSupported(i: TileIndex): boolean;
   /** `n` is 1, 2 or 3. */
   cavernBreached(n: number): boolean;
+  /** A breached cavern a walker can enter: seen beside a dig past rock it is breached and not yet open (§ Discovery). */
+  cavernOpen(n: number): boolean;
   /** A tile of rock has been mined in this fortress (`03` § State `rockDug`). */
   rockDug(): boolean;
   materialClassAt(i: TileIndex): MaterialClass;
@@ -139,6 +141,7 @@ export function makeReader(
     surfaceZ: (x, y) => map.columnSurfaceZ(x, y),
     isSupported: (i) => core.isSupported(i),
     cavernBreached: (n) => core.cavernBreached[n - 1] === true,
+    cavernOpen: (n) => core.cavernOpen(n),
     rockDug: () => core.rockDug,
     materialClassAt,
     spec,

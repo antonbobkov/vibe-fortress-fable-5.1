@@ -6,6 +6,7 @@
 import type { EntityId, TileIndex } from '@core/types';
 import type { PlantRow } from './facts';
 import type { PlotKind } from './plots';
+import type { UnplantableReason } from './producer';
 
 export interface CropInfo {
   /** The species' content id. */
@@ -38,6 +39,8 @@ export interface PlantsReader {
   plotFertilize(zoneId: EntityId): boolean;
   /** Farm plot zones, ascending id. */
   plots(): EntityId[];
+  /** Why a plot tile is not plantable (`water` at a crop's drowning depth, `built` over, no longer `soil` a plot holds), or null when it is. */
+  unplantableReason(i: TileIndex): UnplantableReason | null;
   /** The species content id of a tree, sapling or shrub tile, or ''. */
   speciesAt(i: TileIndex): string;
   /** A mature (not regrowing) shrub tile. */
