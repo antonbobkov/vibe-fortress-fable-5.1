@@ -42,6 +42,8 @@ export interface SpeciesRow {
   /** `creatures.md` § Butcher parts: what the corpse gives besides meat, hide, bone, fat, skull and shell. */
   readonly butcherParts?: readonly { readonly item: string; readonly material: string; readonly count: number }[];
   /** `creatures.md` § Wild herds: a domestic species that also lives wild, in herds on their own stream. */
+  /** `creatures.md` § Roost colonies: the bat roosts' colonies the species is of (08 § Bat roosts). */
+  readonly roost?: readonly { readonly cavern: number; readonly count: readonly [number, number]; readonly perPeril?: number }[];
   readonly herd?: { readonly biomes: readonly { readonly biome: string; readonly weight: number }[]; readonly group: readonly [number, number]; readonly season?: readonly number[] };
   readonly value: number;
   readonly naturalArmor: number;

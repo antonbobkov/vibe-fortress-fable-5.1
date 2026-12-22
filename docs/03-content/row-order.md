@@ -676,3 +676,11 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_thane |
 | confirmations | c_move_all_grazers |
 | materials | herring_meat |
+| bodyPlans | winged |
+| creatures | cave_bat |
+| creatures | blood_bat |
+| creatures | crag_eagle |
+| materials | crag_eagle_meat |
+| palette | bat_brown |
+| palette | blood_red |
+| palette | eagle_brown |

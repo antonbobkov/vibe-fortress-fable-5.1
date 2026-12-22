@@ -2670,5 +2670,37 @@
   {
     "table": "materials",
     "id": "herring_meat"
+  },
+  {
+    "table": "bodyPlans",
+    "id": "winged"
+  },
+  {
+    "table": "creatures",
+    "id": "cave_bat"
+  },
+  {
+    "table": "creatures",
+    "id": "blood_bat"
+  },
+  {
+    "table": "creatures",
+    "id": "crag_eagle"
+  },
+  {
+    "table": "materials",
+    "id": "crag_eagle_meat"
+  },
+  {
+    "table": "palette",
+    "id": "bat_brown"
+  },
+  {
+    "table": "palette",
+    "id": "blood_red"
+  },
+  {
+    "table": "palette",
+    "id": "eagle_brown"
   }
 ]

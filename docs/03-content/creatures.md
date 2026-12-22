@@ -15,6 +15,7 @@ Every plan maps its parts onto the six slots `head, torso, left_arm, right_arm, 
 | `serpent` | hit 20, hp 0.6, see | hit 50, hp 1.0 | "left foreclaw" hit 10, hp 0.5, walk | "right foreclaw" hit 10, hp 0.5, walk | "tail" hit 5, hp 0.5 | "tail" hit 5, hp 0.5 | wyrms and lizards |
 | `fish` | hit 20, hp 0.5, see | hit 70, hp 1.0 | — 0 | — 0 | "tail" hit 5, hp 0.5, walk | "tail" hit 5, hp 0.5, walk | aquatic |
 | `amorphous` | "maw" hit 30, hp 0.8, see | hit 70, hp 1.0 | — 0 | — 0 | — 0 | — 0 | the Hollow Maw; nothing to lose but the whole |
+| `winged` | hit 12, hp 0.5, see | hit 40, hp 1.0 | "left wing" hit 15, hp 0.4, walk | "right wing" hit 15, hp 0.4, walk | "left talon" hit 9, hp 0.3 | "right talon" hit 9, hp 0.3 | the fliers: bats and the crag eagle; the wings carry it, so a lost wing halves its speed and two leave it where it is |
 
 Parts with hit weight 0 are never hit. Head and torso destruction kill every plan.
 
@@ -101,6 +102,26 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 | `cave_ox` | cave ox | quadruped | 100 | 0.12 | grazer | neutral | walker | 5 | 9 | 70 | gore pierce 14 size 7 | 1 | 55 | 2–4 | 2 (25, cap 6) | B T | `O` | `ox_gray` |
 | `mole_hound` | mole hound | quadruped | 30 | 0.18 | omnivore | territorial | walker | 2 | 5 | 40 | bite edge 10 size 3 | 1 | 45 | 1–3 | 2 (25, cap 6) | B T W | `h` | `hound_umber` |
 | `ember_newt` | ember newt | serpent | 8 | 0.135 | none | timid | walker | 1 | 0 | 40 | — | 0 | 80 | 1–3 | 3 (30, cap 8) | M; lives within 5 of magma; sold to the Mountainhome | `n` | `ember_orange` |
+
+## Fliers (owned by 08)
+
+The creatures of the `flier` movement class ([22](../02-systems/22-pathfinding-and-spatial.md) § Flight): they fly through open air over chasms, water and the tops of walls, and are stopped by rock, doors and roofs. Wild, as the other animals; 08 drives them by its fliers' rules ([08](../02-systems/08-animals-and-domestication.md) § Fliers). The cave bat and the blood bat live in the bat roosts' colonies (§ Roost colonies below) and so have no biomes and no cavern weight; the crag eagle comes to the surface by the ordinary wild spawning, a dangerous species, its group and cap growing with the schedule peril (08 § Fliers). Every number is *unmeasured*.
+
+| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | biomes (weight) | season | flags | glyph | fg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `cave_bat` | cave bat | winged | 3 | 0.27 | none | timid | flier | 0 | 0 | 2 | bite pierce 1 size 1 | 0 | 90 | 1 | — | all | N | `v` | `bat_brown` |
+| `blood_bat` | blood bat | winged | 10 | 0.24 | carnivore | aggressive | flier | 0 | 0 | 0 | bite edge 5 size 2 (venom: pain +10 for 200 ticks) | 0 | 50 | 1 | — | all | N | `v` | `blood_red` |
+| `crag_eagle` | crag eagle | winged | 25 | 0.27 | carnivore | aggressive | flier | 1 | 0 | 30 | talons edge 9 size 3; beak pierce 7 size 2 | 0 | 50 | 1 | mountain 10, alpine 10, temperate_hills 6, cold_steppe 5, tundra 5, badlands 5 | spring–autumn | B | `e` | `eagle_brown` |
+
+### Roost colonies
+
+The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestication.md) § Bat roosts): a roost's colony is laid when its drop tile is first discovered, each row of the roost's cavern in this order, `count` drawn on the animals' stream, plus one for every `perPeril` steps of the schedule peril ([18](../02-systems/18-threats-monsters-and-raids.md) § Schedule peril; `—` adds none). Every number is *unmeasured*.
+
+| cavern | species | count | perPeril |
+|---|---|---|---|
+| 1 | `cave_bat` | 3–6 | — |
+| 2 | `cave_bat` | 2–4 | — |
+| 2 | `blood_bat` | 0–1 | 2 |
 
 ## Cavern monsters (owned by 18)
 
@@ -197,6 +218,7 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `chicken` | `feather` | `feather` | 2 |
 | `cave_crawler` | `shell_piece` | `chitin` | 2 |
 | `rockgnaw` | `tusk` | `ivory` | 2 |
+| `crag_eagle` | `feather` | `feather` | 4 |
 
 ## Cold tolerance
 

@@ -40,6 +40,7 @@ import {
   SPAWN_MIN_DISTANCE,
   SPAWN_PERMILLE,
   WILD_LIFETIME_DAYS,
+  FLIER_PERIL_STEP,
 } from './constants';
 import type { AnimalFacts } from './facts';
 
@@ -64,6 +65,8 @@ export interface SpawnHost {
   cavernTiles(tier: number): readonly TileIndex[];
   /** Create the creature through the spawn API; returns its id. */
   spawn(species: number, at: TileIndex): EntityId;
+  /** 18's schedule peril (0 without 18): a dangerous flier's group and cap grow with it (08 § Fliers). */
+  peril?(): number;
   /** T-545: the tick the last dangerous surface group arrived, -1 for none; `dailySpawn` sets it. */
   lastDangerousTick: number;
 }
@@ -100,7 +103,14 @@ export function surfaceCap(host: SpawnHost, species: number, weight: number): nu
     cap = scale(cap, SERENE_VALE_HERBIVORE_FACTOR_PERCENT);
   }
   if (host.traits.includes('frostmarrow') && id === FROSTMARROW_SNOW_LEOPARD && cap > 0) cap += FROSTMARROW_SNOW_LEOPARD_CAP_BONUS;
+  if (cap > 0) cap += perilFliers(host, species);
   return cap;
+}
+
+/** `08` § Fliers: one more dangerous flier for each `FLIER_PERIL_STEP` steps of the schedule peril, in a group and in the cap. */
+export function perilFliers(host: Pick<SpawnHost, 'facts'> & { peril?(): number }, species: number): number {
+  if (host.facts.row(species)?.movementClass !== 'flier' || !host.facts.isDangerous(species)) return 0;
+  return Math.floor((host.peril?.() ?? 0) / FLIER_PERIL_STEP);
 }
 
 /**
@@ -129,7 +139,7 @@ export function groupSize(host: SpawnHost, species: number): number {
   const [lo, hi] = frostYak ? FROSTMARROW_YAK_GROUP : row?.group ?? [1, 1];
   const n = host.rng.int(lo, hi);
   const doubled = host.traits.includes('beastwood') && BEASTWOOD_SPECIES.includes(host.facts.idOf(species));
-  return doubled ? n * BEASTWOOD_SPECIES_FACTOR_PERCENT / 100 : n;
+  return (doubled ? n * BEASTWOOD_SPECIES_FACTOR_PERCENT / 100 : n) + perilFliers(host, species);
 }
 
 /** Chebyshev distance on the x/y plane. */
@@ -314,6 +324,7 @@ export function leavers(host: SpawnHost, season: number, tick: number, wild: rea
   for (const id of wild) {
     const info = entities.get(id);
     if (info === undefined) continue;
+    if (host.facts.row(info.species)?.roost !== undefined) continue;
     if (tick - info.arrivedTick > lifetime) {
       out.push(id);
       continue;

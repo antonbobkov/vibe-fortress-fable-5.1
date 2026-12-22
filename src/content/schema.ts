@@ -796,7 +796,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     speed: fixed,
     diet: enumOf(['grazer', 'carnivore', 'omnivore', 'none']),
     temper: enumOf(['timid', 'neutral', 'territorial', 'aggressive']),
-    movementClass: enumOf(['walker', 'small', 'large', 'aquatic', 'amphibious']),
+    movementClass: enumOf(['walker', 'small', 'large', 'aquatic', 'amphibious', 'flier']),
     nocturnal: bool,
     products: opt(arr(obj({ kind: enumOf(['milk', 'wool', 'eggs']), intervalDays: int }))),
     meatValue: int,
@@ -840,6 +840,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     remains: opt(arr(obj({ item: itemRef, count: int }), 1)),
     butcherParts: opt(arr(obj({ item: itemRef, material: materialRef, count: int }), 1)),
     herd: opt(obj({ biomes: arr(obj({ biome: biomeRef, weight: int }), 1), group: tupleOf(2, int), season: opt(arr(int)) })),
+    /** `creatures.md` § Roost colonies: the bat roosts' colonies this species is of (08 § Bat roosts). */
+    roost: opt(arr(obj({ cavern: int, count: tupleOf(2, int), perPeril: opt(int) }), 1)),
     coldC: opt(int),
   }),
 

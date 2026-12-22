@@ -269,7 +269,8 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | `honey_amber` | #D49A2A |  |  | `wax_yellow` | #E8D27A |  |
 | `soap_white` | #EEF0F2 |  |  | `reindeer_brown` | #8A6A4A |  |
 | `camel_tan` | #C8A472 |  |  | `brimstone_yellow` | #C9B02A |  |
-| `ward_violet` | #7A5AA8 |  |  |  |  |  |
+| `ward_violet` | #7A5AA8 |  |  | `bat_brown` | #7A6450 |  |
+| `blood_red` | #B0303A |  |  | `eagle_brown` | #8A6238 |  |
 
 ## Glyphs by thing
 

@@ -99,6 +99,10 @@ const WADE_COST_MULTIPLIER = PC.WADE_COST_MULTIPLIER;
 const WADE_LARGE_SIZE = PC.WADE_LARGE_SIZE;
 const WEB_COST_MULTIPLIER = PC.WEB_COST_MULTIPLIER;
 const Z_HEURISTIC_COST = PC.Z_HEURISTIC_COST;
+const FLIGHT_CLIMB_EXTRA = PC.FLIGHT_CLIMB_EXTRA;
+const FLIGHT_NODE_LIMIT = PC.FLIGHT_NODE_LIMIT;
+const SKY_SIGHT_LEVELS = PC.SKY_SIGHT_LEVELS;
+const FLIER: MovementClass = 'flier';
 const K_BOULDER = TileKind.Boulder;
 const K_FORTIFICATION = TileKind.Fortification;
 const K_OPEN = TileKind.Open;
@@ -237,10 +241,11 @@ export class TileGraph implements ConnectivityGraph {
       kind === K_WALL ||
       kind === K_TREE ||
       kind === K_BOULDER ||
-      kind === K_OPEN
+      (kind === K_OPEN && cls !== FLIER)
     ) {
       return false;
     }
+    // 22 § Flight: a flier is in open air too, but never in rock, a trunk or a boulder, nor a fortification's slit.
     if (kind === K_FORTIFICATION && cls !== 'small') return false;
     if (this.hooks.blocksMovementAt(i, cls, mover.faction, mover)) return false;
     // `22` § Passability lists `burning` and the forbidden set as blocking "all"; they are checked
@@ -268,6 +273,8 @@ export class TileGraph implements ConnectivityGraph {
   cost(i: TileIndex, cls: MovementClass, mover: MoverOptions = NO_MOVER): number {
     const map = this.map;
     let c = STEP_COST;
+    // 22 § Flight, the aerial costs: water, snow and a restricted tile are nothing to a flier; a web still holds it.
+    if (cls === FLIER) return map.hasFlag(i, F_WEB) ? c * WEB_COST_MULTIPLIER : c;
     const level = map.fluidFrozenAt(i) ? 0 : map.fluidLevelAt(i);
     if (level >= 1 && level <= WADE_LEVEL && cls !== 'aquatic') c *= WADE_COST_MULTIPLIER;
     if (map.hasFlag(i, F_SNOW)) c = Math.trunc((c * SNOW_MOVE_COST_PERCENT) / 100);
@@ -398,6 +405,20 @@ export class TileGraph implements ConnectivityGraph {
     if (!map.validIndex(i)) return 0;
     let edges = 0;
     const kind = map.kindAt(i);
+    // 22 § Flight: a flier rises into the open air above any tile and sinks out of an open one, unless a locked
+    // hatch shuts the hole; a floor above is a roof. Stairs and ramps serve it as they serve a walker.
+    if (cls === FLIER) {
+      const up = map.above(i);
+      if (up >= 0 && map.kindAt(up) === K_OPEN && !this.hooks.lockedHatchAt(up) && this.passable(up, cls, mover)) {
+        fn(up, withCost ? this.cost(up, cls, mover) + FLIGHT_CLIMB_EXTRA : 0);
+        edges += 1;
+      }
+      const down = kind === K_OPEN ? map.below(i) : -1;
+      if (down >= 0 && !this.hooks.lockedHatchAt(i) && this.passable(down, cls, mover)) {
+        fn(down, withCost ? this.cost(down, cls, mover) : 0);
+        edges += 1;
+      }
+    }
     // Stairs. `large` creatures cannot use them; ramps are their only vertical route.
     if (cls !== 'large' && (kind === K_STAIRS_UP || kind === K_STAIRS_UPDOWN)) {
       const up = map.above(i);
@@ -590,11 +611,20 @@ export class TileGraph implements ConnectivityGraph {
     return this.line(a, b, false);
   }
 
+  /** `22` § Line of sight, the sky: a line between levels, up to a flier in the open air (`skyFoot`). */
+  private skyLine(a: TileIndex, b: TileIndex, throughGlass: boolean): boolean {
+    const map = this.map;
+    const foot = skyFoot(map, a, b);
+    if (foot < 0) return false;
+    const high = map.zOf(a) > map.zOf(b) ? a : b;
+    return foot === high || this.line(foot, high, throughGlass);
+  }
+
   private line(a: TileIndex, b: TileIndex, throughGlass: boolean): boolean {
     const map = this.map;
     if (!map.validIndex(a) || !map.validIndex(b)) return false;
     const z = map.zOf(a);
-    if (map.zOf(b) !== z) return false;
+    if (map.zOf(b) !== z) return this.skyLine(a, b, throughGlass);
     if (a === b) return true;
     let x = map.xOf(a);
     let y = map.yOf(a);
@@ -629,6 +659,28 @@ export class TileGraph implements ConnectivityGraph {
       }
     }
   }
+}
+
+/**
+ * `22` § Line of sight, the sky: the tile `SKY_SIGHT_LEVELS` or fewer levels straight above `low` on the higher
+ * one's level, when the higher tile is open air and every tile above `low` up to that level is open (nothing roofs
+ * it), else -1. From there the line runs on the higher level: a dwarf under the open sky sees a flier above it,
+ * and a shooter shoots it.
+ */
+export function skyFoot(map: Map3D, a: TileIndex, b: TileIndex): TileIndex {
+  const za = map.zOf(a);
+  const zb = map.zOf(b);
+  if (za === zb || Math.abs(za - zb) > SKY_SIGHT_LEVELS) return -1;
+  const low = za < zb ? a : b;
+  const high = za < zb ? b : a;
+  if (map.kindAt(high) !== K_OPEN) return -1;
+  let cur = low;
+  const top = map.zOf(high);
+  while (map.zOf(cur) < top) {
+    cur = map.above(cur);
+    if (cur < 0 || map.kindAt(cur) !== K_OPEN) return -1;
+  }
+  return cur;
 }
 
 function chebyshevBetween(map: Map3D, a: TileIndex, b: TileIndex): number {
@@ -1090,7 +1142,8 @@ export class Pathfinder {
       this.succeed(r, []);
       return false;
     }
-    if (r.opts.nearest !== true && this.labels !== null) {
+    // 22 § Flight: a flier has no labels; its bounded search alone decides.
+    if (r.opts.nearest !== true && this.labels !== null && r.cls !== FLIER) {
       if (!this.labels.reachable(r.from, r.to, r.cls)) {
         this.fail(r, 'unreachable');
         return false;
@@ -1172,7 +1225,7 @@ export class Pathfinder {
       scratch.close(cur);
       r.expanded += 1;
       used += 1;
-      if (r.expanded >= PATH_NODE_LIMIT) {
+      if (r.expanded >= (r.cls === FLIER ? FLIGHT_NODE_LIMIT : PATH_NODE_LIMIT)) {
         if (r.opts.nearest === true) this.succeed(r, this.reconstruct(r, r.bestNode));
         else this.fail(r, 'too_far');
         return used;
