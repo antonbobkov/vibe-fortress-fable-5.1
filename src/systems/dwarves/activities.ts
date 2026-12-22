@@ -2,7 +2,7 @@
  * `algorithms/creature-brains.md` § startNeed. Plans are saved by 10. */
 import { C, type Brain, type Needs } from '@core/components';
 import { crowdTicks } from '@core/crowding';
-import { FLUID_WADE_LEVEL, NEED_MAX, TICKS_PER_HOUR } from '@core/constants';
+import { CHUNK_SIZE, FLUID_WADE_LEVEL, NEED_MAX, TICKS_PER_HOUR } from '@core/constants';
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
@@ -13,6 +13,7 @@ import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_LEVELS, DRINK_
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ActivityPlan } from './state';
 import { talkedTogether } from './ties';
+import { TileMarks } from './tile-marks';
 import type { EntityStore } from '@core/entities';
 
 interface SeatTarget { tile: TileIndex; tier: number }
@@ -110,8 +111,20 @@ export function nearestByPath(ctx: Pick<TickContext, 'world' | 'readers'>, id: E
   const wanted = new Map<TileIndex, number>();
   for (let k = choices.length - 1; k >= 0; k -= 1) if ((choices[k] as TileIndex) >= 0) wanted.set(choices[k] as TileIndex, k);
   const mover = { faction: ctx.world.entities.get(id, C.Creature)?.faction };
-  const seen = new Set<TileIndex>([from]);
+  // T-1395: the steps of `pathing.edges`, in its order, with each tile's answers asked once a search.
+  const steps = ctx.readers.pathing.searchEdges('walker', mover);
+  const seen = pathSeen;
+  seen.clear(ctx.world.map.tileCount);
+  seen.add(from);
   let frontier: TileIndex[] = [from];
+  let next: TileIndex[] = [];
+  let full = false;
+  const visit = (to: TileIndex): void => {
+    if (full || seen.has(to)) return;
+    if (seen.size >= NEED_PATH_NODE_LIMIT) { full = true; return; }
+    seen.add(to);
+    next.push(to);
+  };
   while (frontier.length > 0) {
     let best = -1;
     for (const at of frontier) {
@@ -119,19 +132,18 @@ export function nearestByPath(ctx: Pick<TickContext, 'world' | 'readers'>, id: E
       if (k !== undefined && (best < 0 || k < best)) best = k;
     }
     if (best >= 0) return best;
-    const next: TileIndex[] = [];
+    next = [];
     for (const at of frontier) {
-      for (const [to] of ctx.readers.pathing.edges(at, 'walker', mover)) {
-        if (seen.has(to)) continue;
-        if (seen.size >= NEED_PATH_NODE_LIMIT) return 0;
-        seen.add(to);
-        next.push(to);
-      }
+      steps(at, visit);
+      if (full) return 0;
     }
     frontier = next;
   }
   return 0;
 }
+
+/** {@link nearestByPath}'s tiles seen. */
+const pathSeen = new TileMarks();
 
 /**
  * `10` § Behavior selection, step 9, and § Social, comfort, joy: where a dwarf stands in the hearth hall
@@ -318,6 +330,9 @@ function bed(ctx: TickContext, id: EntityId, from: TileIndex, wagon: TileIndex, 
   return plan('rest', floor >= 0 ? floor : from);
 }
 
+/** {@link water}'s stand tiles judged. */
+const standsJudged = new TileMarks();
+
 /**
  * The nearest stand tile beside drinkable water (10 § Eating and drinking): the least
  * (horizontal Chebyshev distance + vertical distance × `Z_DISTANCE_WEIGHT`, stand tile index)
@@ -326,19 +341,51 @@ function bed(ctx: TickContext, id: EntityId, from: TileIndex, wagon: TileIndex, 
  * directly, so a search with no water in reach costs one pass over the bytes (T-416); the
  * pruning only drops tiles strictly farther than the best found, so the choice is the same in any
  * scan order. Exported for its unit test.
+ *
+ * T-1395: `searched`, the levels up or down a search from the same tile, with the same `allowed`, has
+ * already found no stand on this tick; they are not read again. A stand is reachable when it shares the
+ * dwarf's walker label and is passable (`22` § Connectivity labels): the label, the cheaper test, is
+ * read first, and a dwarf on a tile with no label reaches no stand at all. A chunk none of whose
+ * components the dwarf reaches (`pathing.chunkReaches`) holds no stand it reaches: a level whose stands
+ * would all lie in such chunks is not read, nor the stands of a water tile in them (a lake it cannot
+ * get to).
  */
-export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileIndex) => boolean, levels: number = DRINK_SEARCH_LEVELS): TileIndex {
+export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileIndex) => boolean, levels: number = DRINK_SEARCH_LEVELS, searched = -1): TileIndex {
   const m = ctx.world.map;
   if (!m.validIndex(from)) return -1;
+  const pathing = ctx.readers.pathing;
+  if (!pathing.reachable(from, from, 'walker')) return -1;
+  // T-1395: a stand's verdict and distance are its own, whichever water tile it is beside, so each
+  // stand is judged once a search (a lake's tile is beside up to sixteen).
+  const judged = standsJudged;
+  judged.clear(m.tileCount);
   const fx = m.xOf(from);
   const fy = m.yOf(from);
   const fz = m.zOf(from);
   const fluid = m.fluid;
-  // Four fluid bytes at a time: a zero word is four tiles with no fluid at all.
+  // Four fluid bytes at a time: a word with no drinkable byte is four tiles passed over at once.
   const words = (fluid.byteOffset & 3) === 0 ? new Uint32Array(fluid.buffer, fluid.byteOffset, fluid.length >>> 2) : null;
   const UNDRINKABLE = FLUID_TYPE_BIT | FLUID_FROZEN_BIT;
   const x0 = Math.max(0, fx - DRINK_SEARCH_RADIUS);
   const x1 = Math.min(m.w - 1, fx + DRINK_SEARCH_RADIUS);
+  // Whether some tile of a chunk is reachable from `from`: 0 not yet asked, 1 yes, 2 no.
+  const chunkReach = new Uint8Array(m.chunkCount);
+  const reaches = (cx: number, cy: number, z: number): boolean => {
+    const c = m.chunkAt(cx, cy, z);
+    if (chunkReach[c] === 0) chunkReach[c] = pathing.chunkReaches(from, c, 'walker') ? 1 : 2;
+    return chunkReach[c] === 1;
+  };
+  // Whether a stand on these columns, rows and levels may be reachable.
+  const mayReach = (xa: number, xb: number, ya: number, yb: number, za: number, zb: number): boolean => {
+    for (let z = za; z <= Math.min(zb, m.d - 1); z += 1) {
+      for (let cy = Math.floor(Math.max(0, ya) / CHUNK_SIZE); cy <= Math.floor(Math.min(m.h - 1, yb) / CHUNK_SIZE); cy += 1) {
+        for (let cx = Math.floor(Math.max(0, xa) / CHUNK_SIZE); cx <= Math.floor(Math.min(m.w - 1, xb) / CHUNK_SIZE); cx += 1) {
+          if (reaches(cx, cy, z)) return true;
+        }
+      }
+    }
+    return false;
+  };
 
   let best = -1;
   let bestDistance = Number.POSITIVE_INFINITY;
@@ -354,8 +401,11 @@ export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileInd
     // tile may be one level nearer the dwarf than the water itself.
     const near = dz < 0 ? Math.abs(dz) - 1 : Math.abs(dz);
     if ((Math.abs(dz) - 1) * Z_DISTANCE_WEIGHT > bestDistance) break;
+    if (Math.abs(dz) <= searched) continue;
     const z = fz + dz;
     if (z < 0 || z >= m.d) continue;
+    // The stands of this level's water are on it and the level above, within a tile of the search's square.
+    if (!mayReach(x0 - 1, x1 + 1, fy - DRINK_SEARCH_RADIUS - 1, fy + DRINK_SEARCH_RADIUS + 1, z, z + 1)) continue;
 
     // T-1161: the rows nearest the dwarf first (dy = 0, -1, +1, ...), and of each row only the tiles the best found so
     // far leaves in reach; a farther row or tile could only be dropped by the pruning below.
@@ -370,7 +420,12 @@ export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileInd
       const hi = reach < DRINK_SEARCH_RADIUS ? Math.min(x1, fx + reach) : x1;
       for (let wx = lo; wx <= hi; wx += 1) {
         const at = row + wx;
-        if (words !== null && (at & 3) === 0 && wx + 3 <= hi && words[at >>> 2] === 0) { wx += 3; continue; }
+        if (words !== null && (at & 3) === 0 && wx + 3 <= hi) {
+          // T-1395: four tiles none of which holds drinkable water (no level, or magma, or ice), in one test: a
+          // byte's bit 0 after the shifts is whether it has a level, and whether it is magma or frozen.
+          const word = words[at >>> 2] as number;
+          if (((word | (word >>> 1) | (word >>> 2)) & ~((word >>> 3) | (word >>> 6)) & 0x01010101) === 0) { wx += 3; continue; }
+        }
         const f = fluid[at] as number;
         // Drinkable: level at least 1, water (not magma), not frozen.
         if ((f & FLUID_LEVEL_MASK) === 0 || (f & UNDRINKABLE) !== 0) continue;
@@ -382,7 +437,8 @@ export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileInd
         // The bank one level up reaches the water only through open air over it (as fishing's bank, 09).
         const over = z + 1 < m.d ? m.index(wx, wy, z + 1) : -1;
         const fromAbove = over >= 0 && m.kindAt(over) === TileKind.Open && m.fluidLevelAt(over) === 0;
-        for (const sz of fromAbove ? [z, z + 1] : [z]) {
+        if (!mayReach(wx - 1, wx + 1, wy - 1, wy + 1, z, fromAbove ? z + 1 : z)) continue;
+        for (let sz = z, top = fromAbove ? z + 1 : z; sz <= top; sz += 1) {
           for (let sy = wy - 1; sy <= wy + 1; sy += 1) {
             if (sy < 0 || sy >= m.h) continue;
             for (let sx = wx - 1; sx <= wx + 1; sx += 1) {
@@ -391,8 +447,10 @@ export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileInd
               const sTile = m.index(sx, sy, sz);
               const d = Math.max(Math.abs(sx - fx), Math.abs(sy - fy)) + Math.abs(sz - fz) * Z_DISTANCE_WEIGHT;
               if (d > bestDistance || (d === bestDistance && best >= 0 && sTile >= best)) continue;
+              if (!judged.add(sTile)) continue;
               // A dwarf does not stay in water it would leave (§ Behavior selection, step 1).
-              if (m.fluidLevelAt(sTile) >= FLUID_WADE_LEVEL || !reachable(ctx, from, sTile) || !allowed(sTile)) continue;
+              if (m.fluidLevelAt(sTile) >= FLUID_WADE_LEVEL || !pathing.reachable(from, sTile, 'walker') ||
+                !pathing.passable(sTile, 'walker') || !allowed(sTile)) continue;
               if (d < bestDistance || (d === bestDistance && (best < 0 || sTile < best))) {
                 best = sTile;
                 bestDistance = d;
@@ -719,8 +777,8 @@ export class Activities {
     const any = stocked === null ? null : placed(find({ drinkable: true }, searchOptions));
     if (any !== null) return any;
     // 10 § Eating and drinking: with no drink in the near search, any water the dwarf can reach, however deep
-    // (a cavern lake under a dry site), before a plant.
-    const deep = water(ctx, from, allowed, ctx.world.map.d);
+    // (a cavern lake under a dry site), before a plant. The near search's levels held none (T-1395).
+    const deep = water(ctx, from, allowed, ctx.world.map.d, DRINK_SEARCH_LEVELS);
     if (deep >= 0) return { item: 0, target: deep };
     if (stocked === null) return null;
     // 10 § Eating and drinking: after every drink source, a plant whose material is `drinkable` (a cactus).

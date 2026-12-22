@@ -415,20 +415,25 @@ function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, se
   let fallback = -1;
   const pursuer = sealed ? moverOf(ctx, threatId) : null;
   const behindBarrier = new Set<TileIndex>();
+  // T-1395: the steps of `pathing.edges`, in its order, with each tile's answers asked once a search.
+  const steps = ctx.readers.pathing.searchEdges('walker', mover);
+  let next: TileIndex[] = [];
+  let barrier = false;
+  const visit = (to: TileIndex): void => {
+    if (seen.has(to) || occupied(to)) return;
+    seen.add(to);
+    if (barrier) behindBarrier.add(to);
+    next.push(to);
+  };
   while (frontier.length > 0 && visited < CIVILIAN_FLEE_NODE_LIMIT) {
-    const next: TileIndex[] = [];
+    next = [];
     for (const tile of frontier) {
       if (visited >= CIVILIAN_FLEE_NODE_LIMIT) break;
       visited += 1;
       if (pursuer !== null) {
         if (behindBarrier.has(tile)) return tile;
-        const barrier = tile !== from && !ctx.readers.pathing.passable(tile, pursuer.cls, pursuer.mover);
-        for (const [to] of ctx.readers.pathing.edges(tile, 'walker', mover)) {
-          if (seen.has(to) || occupied(to)) continue;
-          seen.add(to);
-          if (barrier) behindBarrier.add(to);
-          next.push(to);
-        }
+        barrier = tile !== from && !ctx.readers.pathing.passable(tile, pursuer.cls, pursuer.mover);
+        steps(tile, visit);
         continue;
       }
       if (hall.has(tile)) return tile;
@@ -436,11 +441,7 @@ function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, se
         fallback = tile;
         if (hall.size === 0) return tile;
       }
-      for (const [to] of ctx.readers.pathing.edges(tile, 'walker', mover)) {
-        if (seen.has(to) || occupied(to)) continue;
-        seen.add(to);
-        next.push(to);
-      }
+      steps(tile, visit);
     }
     frontier = next.sort((a, b) => a - b);
   }

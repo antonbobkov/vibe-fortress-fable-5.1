@@ -1494,6 +1494,9 @@ export class PathingCore {
   readonly graph: TileGraph;
   readonly connectivity: Connectivity;
   readonly pathfinder: Pathfinder;
+  /** `searchEdges`' memo and the search that holds it; derived scratch, never saved. */
+  private searchMemo: EdgeMemo | undefined;
+  private searchOwner: object | undefined;
 
   /**
    * `labels: false` leaves the first full labelling to the caller: a loaded game labels its map
@@ -1512,6 +1515,24 @@ export class PathingCore {
     if (rebuilt > 0) this.pathfinder.invalidateChunks(this.connectivity.lastRebuilt());
   }
 
+  /**
+   * `pathing.searchEdges` (T-1395): `forEachEdgeMemo` for one search over a memo of the core's own. A search begun
+   * after it takes the memo; this one, asked again, begins it afresh, so each answers only from its own class and mover.
+   */
+  private searchEdges(cls: MovementClass, mover: MoverOptions): (i: TileIndex, fn: (to: TileIndex) => void) => void {
+    const memo = (this.searchMemo ??= new EdgeMemo(this.graph.map.tileCount));
+    const search = {};
+    this.searchOwner = search;
+    memo.begin();
+    return (i, fn) => {
+      if (this.searchOwner !== search) {
+        this.searchOwner = search;
+        memo.begin();
+      }
+      this.graph.forEachEdgeMemo(i, cls, fn, mover, memo);
+    };
+  }
+
   /** `readers.pathing` of `22` § Interfaces. */
   reader(): PathingCoreReader {
     return {
@@ -1520,10 +1541,12 @@ export class PathingCore {
       nearestReachable: (from, target, cls, limit) =>
         this.connectivity.nearestReachable(from, target, cls, limit),
       labelOf: (i, cls) => this.connectivity.label(i, cls),
+      chunkReaches: (from, c, cls) => this.connectivity.chunkHasLabel(c, this.connectivity.label(from, cls), cls),
       passable: (i, cls, mover) => this.graph.passable(i, cls, mover),
       cornerBlocks: (i, cls, mover) => this.graph.cornerBlocksFor(i, cls, mover),
       cost: (i, cls, mover) => this.graph.cost(i, cls, mover),
       edges: (i, cls, mover) => this.graph.edges(i, cls, mover),
+      searchEdges: (cls, mover) => this.searchEdges(cls, mover ?? NO_MOVER),
       lineOfSight: (a, b) => this.graph.lineOfSight(a, b),
       lineOfFire: (a, b) => this.graph.lineOfFire(a, b),
       requestPath: (entity, from, to, cls, urgency, opts, mover) =>
@@ -1542,12 +1565,20 @@ export interface PathingCoreReader {
   reachable(from: TileIndex, to: TileIndex, cls: MovementClass): boolean;
   nearestReachable(from: TileIndex, target: TileIndex, cls: MovementClass, limit: number): TileIndex;
   labelOf(i: TileIndex, cls: MovementClass): number;
+  /** T-1395: whether some tile of chunk `c` may be `reachable` from `from`; when not, none is. */
+  chunkReaches(from: TileIndex, c: ChunkIndex, cls: MovementClass): boolean;
   passable(i: TileIndex, cls: MovementClass, mover?: MoverOptions): boolean;
   /** `22` § Edges: a diagonal step past the tile is refused (a solid kind, or a building that blocks the mover there). */
   cornerBlocks(i: TileIndex, cls: MovementClass, mover?: MoverOptions): boolean;
   cost(i: TileIndex, cls: MovementClass, mover?: MoverOptions): number;
   /** A fresh copy of legal next steps, including stairs and ramps. */
   edges(i: TileIndex, cls: MovementClass, mover?: MoverOptions): [TileIndex, number][];
+  /**
+   * T-1395: for one breadth-first search, a function telling `fn` the far tile of each of `edges`' steps from a
+   * tile, in the same order, without a copy; it keeps what it learns of each tile, so it serves one search while
+   * nothing the graph reads changes (within one system's turn), and is not kept.
+   */
+  searchEdges(cls: MovementClass, mover?: MoverOptions): (i: TileIndex, fn: (to: TileIndex) => void) => void;
   /** Sight: a constructed glass wall does not block it. */
   lineOfSight(a: TileIndex, b: TileIndex): boolean;
   /** Fire: the sight line with glass walls blocking (`22` § Line of sight). */

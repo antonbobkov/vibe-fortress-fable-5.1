@@ -667,6 +667,19 @@ export class Connectivity {
     return out;
   }
 
+  /**
+   * T-1395: whether one of chunk `c`'s components carries the global label `label`. Every tile's label is its
+   * component's, so a tile of a chunk without it never has it.
+   */
+  chunkHasLabel(c: ChunkIndex, label: number, cls: MovementClass): boolean {
+    if (label === 0) return false;
+    const state = this.stateOf(cls);
+    const offset = state.offsets[c] as number;
+    const count = state.counts[c] as number;
+    for (let k = 0; k < count; k += 1) if (state.globals[offset + k] === label) return true;
+    return false;
+  }
+
   /** Number of local components in a chunk, for tests and the debug overlay. */
   componentCount(c: ChunkIndex, cls: MovementClass): number {
     return this.stateOf(cls).counts[c] as number;
