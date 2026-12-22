@@ -1127,6 +1127,9 @@ export class JobBoard implements JobsApi, JobSink {
     this.invalidateWorkAvailability();
     job.data['reserveUntil'] = this.now + RESERVE_KEEP_TICKS;
     delete job.data['standTile'];
+    // 11 § Job steps, interruptions: a dressing job (17's `releaseOnInterrupt`) lets its undelivered inputs go at once,
+    // for any free carer to take: a bleeding wound cannot wait `RESERVE_KEEP_TICKS` for the same one.
+    if (job.data['releaseOnInterrupt'] === true) this.releaseReservations(job, true);
   }
 
   /**

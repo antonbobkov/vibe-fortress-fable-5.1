@@ -179,6 +179,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         if (kind === TileKind.Wall || kind === TileKind.Tree || kind === TileKind.Boulder || kind === TileKind.Open || kind === TileKind.Fortification) return false;
         return !readers.has('14') || !readers.of<{ blocksMovementAt(i: TileIndex, cls: 'walker'): boolean }>('14').blocksMovementAt(i, 'walker');
       },
+      wagon: () => (readers.has('14') ? readers.of<{ wagon(): EntityId }>('14').wagon() : 0),
     });
     this.storeRef = store;
     const classes = new Set<string>();

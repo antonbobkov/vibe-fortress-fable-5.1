@@ -803,6 +803,8 @@ export class AnnouncementLog {
     // 17 § Player-facing behavior (T-1373): cloth the fortress has, but behind the locks or out of every carer's reach.
     if (event.type === 'NoDressing' && fields['reason'] === 'dressing_shut_out') key = 'announce.dressing_shut_out';
     if (event.type === 'NoDressing' && fields['reason'] === 'dressing_out_of_reach') key = 'announce.dressing_out_of_reach';
+    // T-1442: cloth the fortress has, all of it held by other wounded's dressing jobs.
+    if (event.type === 'NoDressing' && (fields['reason'] === 'dressing_held' || fields['reason'] === 'dressing_promised')) key = `announce.${fields['reason']}`;
     // 07 § Registrations: a plot some of whose tiles are being planted is short of seeds, not without them.
     if (event.type === 'PlotNeedsSeeds' && Number(fields['planting'] ?? 0) > 0) key = 'announce.plot_short_of_seeds';
     if (event.type === 'TunnelBroke' && typeof params['place'] === 'string' && params['place'] !== '') key = 'announce.tunnel_broke_into';

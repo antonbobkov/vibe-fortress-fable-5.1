@@ -1,8 +1,8 @@
 /**
  * T-681: the wagon's panel and the hover line over it say why goods still wait in it (24 § Building
  * panel, 13 § The "wants hauling" set): with only a Food stockpile placed, the wagon's tools and drink
- * have no stockpile that takes them, and the line goes once an Everything stockpile with room has
- * taken them.
+ * have no stockpile that takes them, and once an Everything stockpile with room has taken them the line
+ * names only the food, which waits in the wagon for a barrel (T-1441).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -51,7 +51,7 @@ function rectTiles(w: TestWorld, x0: number, y0: number, width: number, height: 
 }
 
 describe('T-681 the wagon says why its goods stay', () => {
-  it('names the goods no stockpile takes, on the panel and the hover line, and the line goes once an Everything stockpile takes them', () => {
+  it('names the goods no stockpile takes, on the panel and the hover line, and once an Everything stockpile takes them only the food waits, for a barrel', () => {
     const w = new TestWorld({ seed: 't681', world: 'flat-test', embark: 'default', surfaceWildlife: 'none' });
     const b = w.readers.of<BuildingsReader>('14');
     const items = w.readers.of<ItemsReader>('13');
@@ -81,9 +81,12 @@ describe('T-681 the wagon says why its goods stay', () => {
     expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: everything, filter: 'everything' } as never).ok).toBe(true);
     w.step(30);
     expect(waitLine() ?? '').not.toContain('no stockpile');
-    w.until(() => items.inContainer(wagon).length === 0, 3 * TICKS_PER_DAY);
-    expect(items.inContainer(wagon)).toEqual([]);
-    expect(waitLine()).toBeUndefined();
-    expect(tileContents(w.readers, w.game.registry, strings, centre)).not.toContain('goods wait');
+    // All but the food goes: the wagon keeps the food until a barrel on a stockpile has room for it (T-1441), and says so.
+    const rots = (id: EntityId): boolean => (items.def(items.get(id)?.type ?? 0)?.rotDays ?? 0) > 0;
+    w.until(() => items.inContainer(wagon).every(rots), 3 * TICKS_PER_DAY);
+    expect(items.inContainer(wagon).filter((id) => !rots(id))).toEqual([]);
+    expect(items.inContainer(wagon).length).toBeGreaterThan(0);
+    expect(waitLine() ?? '').toMatch(/^\d+ goods? waits?: \d+ waits? for a barrel, bag or bin$/);
+    expect(tileContents(w.readers, w.game.registry, strings, centre)).toMatch(/ · \d+ goods? waits?: \d+ no container$/);
   }, 60_000);
 });
