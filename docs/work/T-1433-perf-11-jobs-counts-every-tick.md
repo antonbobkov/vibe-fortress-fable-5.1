@@ -77,3 +77,9 @@ On the siege save the cost is spread over many `{ type, materialId }` filters: 2
 - **`byType` (what-to-do 4).** 14's `byType` is kept per `Building` revision, as `byTag` already was.
 - **Left alone:** `dropStrandedTools` (0.03–0.10 ms a tick locally) and the health and foraging producers. They are small next to the allocation once the rest is gone.
 - **Nothing a job decides changes.** The world hash every 250 ticks over 2,000 is identical before and after on the played fortress, the reference fortress, the year-6 siege and the year-3 saves of p4-1 (day 300) and p2-3 (day 336). Base master 948232b01, checked locally. The paired sweep confirms it on 80 timelines (below).
+
+## Progress
+
+- 2026-12-22, branch `t-1433-jobs-perf` (from master 948232b01): code done and pushed. Local gates and the touched systems' unit tests pass. World hashes are identical to master's (five saves, 2,000 ticks each).
+- Running: the paired sweep against base 51094114535 (run 51130518835), and the probe on the scratch branch `t-1433-probe` (the audit's probe file on this code, not for master; run 51130587987, `PROBE_CASE=fixtures,years`), compared with the audit's run 51097649227.
+- Next: read both runs, write the figures below and in `performance-budget.md`'s row 11, run `ci.yml` once, then the final commit. Delete the remote `t-1433-probe` once its figures are recorded.
