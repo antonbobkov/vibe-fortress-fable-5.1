@@ -6,6 +6,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { WORLD_SIZE_SMALL } from '@core/constants';
 import { WorldMapCompositor } from '@render/world-map';
+import { localMapSpec } from '@systems/embark';
 import { CIVS, generate, hasLandRoute } from '@systems/worldgen';
 import { unreachableDistance } from '@systems/worldgen/stages/civilizations';
 import { WorldMapScreen } from '@ui/screens/world_map';
@@ -42,7 +43,8 @@ describe('T-444 a civilization with no land route', () => {
     expect(flat).not.toContain(String(unreachable));
     let noRoute = 0;
     for (const civ of CIVS) {
-      const edge = region!.nearestEdgeTo[civ].toUpperCase();
+      // The edge it arrives over: its nearest, or the nearest land edge when that is sea (T-1385).
+      const edge = localMapSpec(world, region!.id, registry).civEdges[civ].toUpperCase();
       if (region!.civDistance[civ] === unreachable) {
         noRoute += 1;
         expect(flat).toContain(`${civName(civ)}: no land route; arrives from the ${edge} edge`);
