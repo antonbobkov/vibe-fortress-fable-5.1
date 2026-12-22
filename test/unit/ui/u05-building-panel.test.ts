@@ -220,7 +220,7 @@ describe('U-05 the building panel (M4)', () => {
     open(f, lever);
     expect(panel(f).text).toContain('Lever #1');
     expect(panel(f).text).toContain('Lever: off');
-    expect(panel(f).text).toContain('[i] link to');
+    expect(panel(f).text).toMatch(/\[i\] link(?! to)/);
     // Nothing to link to yet.
     f.screen.key(press('i'));
     expect(f.screen.building.linking).toBe(false);
@@ -322,7 +322,7 @@ describe('U-05 the building panel (M4)', () => {
     expect(drawn.text).toContain('Pressure plate #1');
     expect(drawn.text).toContain('• Enemies and wild creatures');
     expect(drawn.text).toContain('smallest size 0');
-    expect(drawn.text).toContain('[i] link to');
+    expect(drawn.text).toMatch(/\[i\] link(?! to)/);
     enterOn(f, 'trigger:anyone');
     expect(f.sent).toEqual([{ type: 'SetPlateTrigger', plateId: plate, trigger: { kind: 'creatures', minSize: 0, includeFortress: true } }]);
     f.w.step(1);

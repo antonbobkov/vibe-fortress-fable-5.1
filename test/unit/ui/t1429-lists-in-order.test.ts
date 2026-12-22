@@ -38,10 +38,12 @@ function sorted(names: readonly string[]): string[] {
 }
 
 describe('T-1429 lists in the order of their words', () => {
-  it('Build: each group\'s buildings A to Z, the kiln among the others', async () => {
+  it('Build: each group\'s buildings A to Z, the kiln among the others; Constructions keep the floor first', async () => {
     const g = await halls();
     g.handleKey(press('b'));
-    for (const key of ['c', 'f', 'w', 'm', 't', 's']) {
+    g.fortress.build.choose('c');
+    expect(g.fortress.build.rows(g.fortress.ctx)[0]?.name.toLowerCase()).toBe('floor');
+    for (const key of ['f', 'w', 'm', 't', 's']) {
       g.fortress.build.choose(key);
       const names = g.fortress.build.rows(g.fortress.ctx).map((r) => r.name);
       expect(names.length, key).toBeGreaterThan(0);

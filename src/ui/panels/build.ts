@@ -311,8 +311,10 @@ export class BuildTool {
   rows(ctx: PanelContext): BuildingRow[] {
     const b = buildings(ctx);
     if (b === null || this.category === null) return [];
-    // A to Z by name within the group (`fortress-screen.md` § Build tool).
-    return sortByWords(b.types().filter((r) => r.category === this.category && listed(r, ctx)), (r) => r.name);
+    // A to Z by name within the group (`fortress-screen.md` § Build tool), but Constructions, whose
+    // content order starts with the floor and keeps the stairs together.
+    const rows = b.types().filter((r) => r.category === this.category && listed(r, ctx));
+    return this.category === 'construction' ? rows : sortByWords(rows, (r) => r.name);
   }
 
   current(ctx: PanelContext): BuildingRow | undefined {
