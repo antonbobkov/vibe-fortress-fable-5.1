@@ -96,6 +96,8 @@ export interface ShadowOptions {
   /** Walk the objects of both games after the load and after one tick (default true). */
   readonly objects?: boolean;
   readonly onDone?: (result: ShadowResult) => void;
+  /** Called with the loaded game before it runs (to listen to its events). */
+  readonly onStart?: (b: HeadlessGame) => void;
 }
 
 export interface Shadow {
@@ -113,6 +115,7 @@ export function startShadow(a: HeadlessGame, options: ShadowOptions): Shadow {
   const b = roundTrip(a).game;
   const roundTripMs = Number(process.hrtime.bigint() - t0) / 1e6;
   const loadHashDiffers = b.hash() !== a.hash();
+  options.onStart?.(b);
   const objects = options.objects ?? true;
   const unrestored = objects ? objectDiff(a, b) : [];
   let unrestoredAfterTick: GraphDiff[] = [];

@@ -1,6 +1,6 @@
 # T-NEW — Load an autumn night on an old battlefield and the dead rise a second time
 
-**Source:** [Save and load audit](../../reports/audits/2026-12-22-save-load.md), finding 3 · **Severity:** major on `old_battlefield` maps (twice the restless dead after a night load; breaks the save round-trip contract) · **Size:** S · **Needs:** — · **Status:** open
+**Source:** [Save and load audit](../../reports/audits/2026-12-22-save-load.md), finding 4 · **Severity:** major on `old_battlefield` maps (twice the restless dead after a night load; breaks the save round-trip contract) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

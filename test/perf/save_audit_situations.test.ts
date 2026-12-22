@@ -9,11 +9,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
-import { FLAT_TEST_SPEC, type HeadlessGame } from '@app/headless';
+import { FLAT_TEST_SPEC, FLAT_TEST_SURFACE_Z, type HeadlessGame } from '@app/headless';
 import { C } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { EntityId } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat/reader';
 import { TestWorld } from '../scenarios/test-world';
 import { startShadow, type ShadowResult } from './save-audit/shadow';
@@ -129,6 +130,35 @@ describe('save audit: reproductions (fail until fixed)', () => {
     const weapon = (g: HeadlessGame): EntityId => g.world.entities.get(soldier, C.Equipment)?.weapon ?? 0;
     console.log(`[save-audit] reequip: soldier's weapon ${weapon(w.game)}`);
     expect(r.divergedAt).toBeNull();
+  });
+
+  it.skipIf(!REPRO)('combat: a sparring pair keeps its session clock across a load', () => {
+    const w = new TestWorld({ seed: 'save-audit-spar', world: 'flat-test', embark: 'none' });
+    const tiles = [0, 1].map((k) => w.index(10 + k, 10, FLAT_TEST_SURFACE_Z));
+    expect(w.game.world.applyCommand({ type: 'CreateZone', zoneType: 'barracks', tiles }).ok).toBe(true);
+    const zoneId = w.readers.of<BuildingsReader>('14').zonesOfType('barracks')[0] as number;
+    const members = tiles.map((t) => w.spawnDwarf({ at: t }));
+    expect(w.game.world.applyCommand({ type: 'CreateSquad', name: 'Audit' }).ok).toBe(true);
+    const squadId = w.readers.of<CombatReader>('16').squads()[0]!.id;
+    expect(w.game.world.applyCommand({ type: 'SetSquadMembers', squadId, members }).ok).toBe(true);
+    expect(w.game.world.applyCommand({ type: 'SetZoneSetting', zoneId, key: 'squad', value: squadId }).ok).toBe(true);
+    expect(w.game.world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'train' }).ok).toBe(true);
+    const sessions = (g: HeadlessGame): number[] => {
+      const at: number[] = [];
+      g.world.onEvents((batch) => { for (const e of batch) if (e.type === 'TrainingSession') at.push(g.tick); });
+      return at;
+    };
+    const a = sessions(w.game);
+    w.until(() => a.length > 0, TICKS_PER_DAY);
+    // Saved 10 ticks into a session of SPAR_TICKS (300): the next one is due 290 ticks on.
+    w.step(10);
+    const b = roundTrip(w.game).game;
+    const loaded = sessions(b);
+    a.length = 0;
+    w.step(400);
+    b.step(400);
+    console.log(`[save-audit] sparring sessions after the save: unbroken ${a.join(',')}, loaded ${loaded.join(',')}`);
+    expect(loaded).toEqual(a);
   });
 
   it.skipIf(!REPRO)('threats: an autumn night on an old battlefield raises its dead once, also across a load', () => {

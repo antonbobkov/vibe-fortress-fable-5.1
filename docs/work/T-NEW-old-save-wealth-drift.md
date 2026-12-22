@@ -1,6 +1,6 @@
 # T-NEW — A save from before a value change keeps its old wealth for good
 
-**Source:** [Save and load audit](../../reports/audits/2026-12-22-save-load.md), finding 4 · **Severity:** minor (a few dozen marks off in a fortress of thousands; it reaches the wealth bar of immigration, renown's goods and the legend) · **Size:** S · **Needs:** — · **Status:** open
+**Source:** [Save and load audit](../../reports/audits/2026-12-22-save-load.md), finding 5 · **Severity:** minor (a few dozen marks off in a fortress of thousands; it reaches the wealth bar of immigration, renown's goods and the legend) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

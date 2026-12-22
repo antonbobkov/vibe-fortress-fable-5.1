@@ -1,6 +1,6 @@
 # T-NEW — `schemas/system-state.md` is behind the saved state
 
-**Source:** [Save and load audit](../../reports/audits/2026-12-22-save-load.md), finding 5 · **Severity:** minor (documentation; every field below is saved, loaded and given a default, the schema just does not say so) · **Size:** S · **Needs:** — · **Status:** open
+**Source:** [Save and load audit](../../reports/audits/2026-12-22-save-load.md), finding 6 · **Severity:** minor (documentation; every field below is saved, loaded and given a default, the schema just does not say so) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
