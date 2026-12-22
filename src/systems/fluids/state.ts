@@ -39,6 +39,12 @@ export interface FluidsStateV1 {
   freezePending: boolean;
   /** Superset: non-zero equalize counts per tile, ascending (Decision F-03e). */
   equalizeCounts?: [TileIndex, number][];
+  /**
+   * The chunks touched since 04's last `FluidsChanged` (a `TilesChanged` or a building's change that
+   * came after its tick), ascending, which its next tick reports (T-1449); absent when none, and in
+   * older saves.
+   */
+  touched?: number[];
 }
 
 /** Keeps a sorted array of numbers sorted; true when the value was added. */

@@ -17,4 +17,14 @@ export interface CombatStateV1 {
   harmless?: ([EntityId, EntityId, Tick] | [EntityId, EntityId, Tick, Tick])[];
   unreachableSince?: [EntityId, Tick][];
   threatThrottles?: [EntityId, Tick][];
+  /**
+   * § Training: each member whose next session is still to come, and the tick it may start, by id
+   * (T-1448); absent when none, and in older saves (every member may start one at once).
+   */
+  sessionEnds?: [EntityId, Tick][];
+  /**
+   * § Equipment: the day refresh comes on each `DayPassed` whose day index plus this is a multiple of
+   * `REEQUIP_CHECK_DAYS` (T-1448); absent at 0, and in older saves (the refresh days follow the calendar).
+   */
+  reequipPhase?: number;
 }

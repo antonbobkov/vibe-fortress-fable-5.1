@@ -1,6 +1,8 @@
 # T-1449 — A load loses the FluidsChanged that 04 owed the next tick
 
-**Source:** [Save and load audit](../../reports/audits/2026-12-22-save-load.md), finding 1 · **Severity:** major (breaks the save round-trip contract; a loaded game can take another course) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-22, in 31c362996.
+
+**Source:** [Save and load audit](../../../reports/audits/2026-12-22-save-load.md), finding 1 · **Severity:** major (breaks the save round-trip contract; a loaded game can take another course) · **Size:** S · **Needs:** — · **Status:** done (branch t-save-fixes)
 
 ## Why
 
@@ -29,3 +31,13 @@ In the long game: `SAVE_AUDIT_TRACE_SEED=p0-3 SAVE_AUDIT_TRACE_AT=3168,139220 np
 
 - The reproduction above as a unit test (`describe('T-… …')`): event lists equal for 20 ticks after a load taken with chunks pending, and equal world hashes.
 - An old-save case: a save without the field loads with no chunks pending.
+
+## Decision
+
+- Saved as `FluidsState.touched?: ChunkIndex[]` (ascending, omitted when empty; absent means none), restored in `deserialize` through `FluidSim.restoreTouchedChunks`; `pendingTouchedChunks` reads the set without clearing it. No flush at save time, which would change the unbroken game.
+- `stepTouched` and `budget` need no saving, as the work file found (reset or refilled at each step's start).
+- World hashes: the set is non-empty between ticks only after a dig or a building change that came after 04's tick, so a game hashes differently only at such a moment, and only because the hash now covers it. No golden moved (`world-hashes`, render and iso goldens byte-identical).
+
+## Progress
+
+Done on `t-save-fixes`: `src/systems/fluids/index.ts`, `step.ts`, `state.ts`; test `test/unit/fluids/t1449-save-touched-chunks.test.ts` (the event lists and hashes of 20 ticks after a load taken with chunks waiting, the saved set, an older save), and the CI scenario `core_save_plays_on`'s second save point (a lost `FluidsChanged` parts 11's retry ticks there). Spec: 04 § State, `save-format.md` § Optional fields, `schemas/system-state.md` `FluidsState`.

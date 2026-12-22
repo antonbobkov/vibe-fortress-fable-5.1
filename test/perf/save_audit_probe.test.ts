@@ -1,6 +1,6 @@
 /**
  * Save audit probe (2026-12-22, reports/audits/2026-12-22-save-load.md): three-year seeds saved and
- * loaded at many points, each load run beside the unbroken game (`save-audit/shadow.ts`).
+ * loaded at many points, each load run beside the unbroken game (`test/scenarios/save-shadow.ts`).
  *
  * Every SAVE_AUDIT_GRID_DAYS days, and at the first moments of each situation the audit asks about
  * (the wagon still being unloaded, a party of raiders or a siege on the map, a charge's fuse lit, a
@@ -35,7 +35,7 @@ import {
 } from '../scenarios/three_years_fortress';
 import { TestWorld } from '../scenarios/test-world';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
-import { groupDiffs, startShadow, type Shadow, type ShadowResult } from './save-audit/shadow';
+import { groupDiffs, startShadow, type Shadow, type ShadowResult } from '../scenarios/save-shadow';
 import { gameHeader, gameSections, loadGame, saveGame } from '@app/game-save';
 import { writeSave } from '@app/save-manager';
 import { compressor, noCompressor } from '@platform/compress';

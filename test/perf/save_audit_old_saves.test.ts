@@ -19,7 +19,7 @@ import { readSave, readJsonSection } from '@app/save-manager';
 import { compressor } from '@platform/compress';
 import { C } from '@core/components';
 import { checkInvariants } from '../scenarios/invariants';
-import { startShadow, type ShadowResult, groupDiffs } from './save-audit/shadow';
+import { startShadow, type ShadowResult, groupDiffs } from '../scenarios/save-shadow';
 
 const DIR = process.env['SAVE_AUDIT_OLD_DIR'] ?? '';
 const TICKS = Number(process.env['SAVE_AUDIT_OLD_TICKS'] ?? 12_000);

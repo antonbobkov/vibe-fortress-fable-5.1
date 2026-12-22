@@ -114,7 +114,7 @@ Every change under `src/` is reviewed before it is merged, by someone other than
 
 - **the seams**: where the change meets another system's state (jobs, items and reservations, buildings, health, animals), and whether the other side still holds;
 - **cleanup**: every reservation, claim, job or flag the change creates is released on every path, including death, cancel, interrupt and save/load;
-- **save/load**: new state is saved, loaded and given a default for older saves;
+- **save/load**: new state is saved, loaded and given a default for older saves; state kept between ticks (a buffer for the next tick, a clock, a map rebuilt at load) has a test that a load plays on as the unbroken game (`testing-strategy.md` § A load plays on);
 - **each `Expectations changed:` line**: the old assertion really was the behaviour the task changes, and nothing else was loosened;
 - **each moved golden**: the diff of the golden is read, and it shows what the task says it shows.
 

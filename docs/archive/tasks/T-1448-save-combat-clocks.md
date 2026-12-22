@@ -1,6 +1,8 @@
 # T-1448 — Combat loses two clocks at a load: the sparring sessions and the three-day re-equip
 
-**Source:** [Save and load audit](../../reports/audits/2026-12-22-save-load.md), finding 2 · **Severity:** major (breaks the save round-trip contract in every fortress with a squad at drill; the most common divergence the audit found) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-22, in 31c362996.
+
+**Source:** [Save and load audit](../../../reports/audits/2026-12-22-save-load.md), finding 2 · **Severity:** major (breaks the save round-trip contract in every fortress with a squad at drill; the most common divergence the audit found) · **Size:** S · **Needs:** — · **Status:** done (branch t-save-fixes)
 
 ## Why
 
@@ -32,3 +34,13 @@ Both tests assert the contract and fail today (`test/perf/save_audit_situations.
 ## Tests
 
 - The two reproductions above as unit tests: the same session ticks for 400 ticks after a load mid-session; no divergence over three days after a load on day 2, the soldier armed on the same tick in both.
+
+## Decision
+
+- **Sessions:** saved as `CombatState.sessionEnds` (by id, omitted when empty) as the work file says, and only the ends still to come: `serialize` drops an end at or before the calendar's tick, which the next tick reads as none (§ Training starts a session when the tick has reached the end). The unbroken game and its load therefore serialize alike although the unbroken map keeps old entries. A dead member's entry is dropped on `CreatureDied`; a departed one's ages out the same way.
+- **Re-equip days: a phase, not the count.** The counter is replaced by `reequipPhase`, set at init from the day the game begins on (`(REEQUIP_CHECK_DAYS - dayIndex mod REEQUIP_CHECK_DAYS) mod REEQUIP_CHECK_DAYS`), and the refresh runs on each `DayPassed` whose day index plus the phase is a multiple of `REEQUIP_CHECK_DAYS`. That is the same day as the old counter's in every game (the count of `DayPassed` since the start is the day index less the start's), so nothing moves in an unbroken game, and the phase is 0 for every game begun on day 0, where it is omitted. Saving the raw count (`reequipDays`) would have put a non-zero field into every world hash after day 1 and moved the goldens; the phase leaves every world hash and golden as it was.
+- **Older saves:** no `sessionEnds` means none waiting (each drilling member may start a session at the next tick, as every load did before); no `reequipPhase` means 0 (the refresh days follow the calendar). Their days were lost at their load anyway; no migration is needed.
+
+## Progress
+
+Done on `t-save-fixes`: `src/systems/combat/index.ts`, `state.ts`; tests `test/unit/combat/t1448-save-combat-clocks.test.ts` (sparring pair across a load, saved entries, re-equip beside the unbroken game for three days, phase from a game begun on day 1, an older save), and the CI scenario `core_save_plays_on` (T-1455). Spec: 16 § State, `save-format.md` § Optional fields, `schemas/system-state.md` `CombatState`.

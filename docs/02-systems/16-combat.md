@@ -195,6 +195,8 @@ The alert is the fortress's **engagement line**, one at a time. A blow between a
 - `Soldier` components (`squadId, onDuty, stance, targetId, cooldownUntil, lastShiftTick`), `Squad` entities, `Equipment` components (all creatures that can carry: dwarves, hostiles, traders), `Projectile` entities, `alert`, `engagements: Map<EntityId, lastAttackTick>` (`combat.lastEngagementTick`), `targets: Map<EntityId, EntityId>` for non-dwarf creatures (animals and hostiles set targets through `combat.setTarget`).
 - `threatThrottles: Map<EntityId, Tick>` records each fortress creature's last threat notification.
 - `harmless: Map<EntityId, { target, since }>`: for each creature holding a target, that target and the tick its fight last did harm or began (§ Targeting); a creature with a new target, or one missing after an older save, starts at the current tick.
+- `sessionEnds: Map<EntityId, Tick>`: for each member who has drilled, the tick from which its next § Training session may start; saved are those still to come (an end at or before the next tick reads as none), by id (T-1448).
+- `reequipPhase` (0 to `REEQUIP_CHECK_DAYS - 1`): § Equipment's day refresh comes on the `DayPassed` of each day whose index plus the phase is a multiple of `REEQUIP_CHECK_DAYS`, which is every `REEQUIP_CHECK_DAYS`-th day of the game (the phase is set from the day the game begins on; 0 for a game begun on day 0). Saved, so that a load refreshes on the same days (T-1448); an older save without it takes 0.
 - Rng stream.
 
 ## Interfaces

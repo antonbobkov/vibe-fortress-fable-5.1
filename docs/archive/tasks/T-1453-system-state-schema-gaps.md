@@ -1,6 +1,8 @@
 # T-1453 — `schemas/system-state.md` is behind the saved state
 
-**Source:** [Save and load audit](../../reports/audits/2026-12-22-save-load.md), finding 6 · **Severity:** minor (documentation; every field below is saved, loaded and given a default, the schema just does not say so) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-22, in 31c362996.
+
+**Source:** [Save and load audit](../../../reports/audits/2026-12-22-save-load.md), finding 6 · **Severity:** minor (documentation; every field below is saved, loaded and given a default, the schema just does not say so) · **Size:** S · **Needs:** — · **Status:** done (branch t-save-fixes)
 
 ## Why
 
@@ -31,3 +33,14 @@ Bring `schemas/system-state.md` (and the three `Party` fields of `components.md`
 ## Tests
 
 None (documentation). The six static checks pass.
+
+## Decision
+
+- Every field the comparison found is now in `schemas/system-state.md` with its type, what absent means and its section: `LegendState` (new), the nine new fields, `UiState`'s `hintsShown`, `hintPending`, `hintBareSince`, and the older ones of 03, 07, 08, 11, 12, 13, 14, 15, 16, 18, 19, 20 and 21. The same script (each `<System>StateV1`'s top-level fields against the schema's interface) now finds no difference; `StudiesStateV1` is the schema's inline `WorkshopsState.studies`.
+- Nested fields found on the way: 03's `charges` (`item`, `count`, `rune`) and a vault's `guardian`; 20's `activeCaravan` (an object in the code, an id in the schema), `requests` (item ids as strings) and `session.give`/`take` (`{ itemId, count }`) now read as the code saves them.
+- Removed: `TradeState.depotItems` and `merchantItems` (the depot's and merchants' goods are the items flagged in 13, not saved by 20), `CombatState.nextSquadName` (a squad's name comes with `CreateSquad`) and `CombatState.rng` (16's stream is in the `rng` section). `CombatState` keeps the code's field name `version`, noted beside it; renaming the field in the code would change saves for nothing.
+- `components.md` `Party`: `captainLost`, `loiterHold` and `lineLoiter` as asked, and the other fields the code saves that it lacked (`outcome`, `despawnedCount`, `morale`, `goalUnreachable`, `walkUnreachable`, `breakers`, `breach`, `loiterResume`, `firstLoiter`); `BreachPlan` is described in a comment pointing to the code rather than copied field by field (it has some thirty role-specific fields). The id-field table that `scripts/parse-id-fields.mjs` builds from the file is unchanged (none of the added fields names a content id).
+
+## Progress
+
+Done on `t-save-fixes` (documentation only).
