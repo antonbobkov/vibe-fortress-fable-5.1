@@ -32,4 +32,4 @@ bash scripts/orchestrator/gate-gh.sh 2>&1 | tail -3          # in the background
 
 After the gate prints `pushed`: unlink the worktree's `node_modules` symlink
 (`test -L <wt>/node_modules && rm <wt>/node_modules`, no trailing slash), `git worktree remove --force` it, check the
-main `node_modules` is intact (`ls node_modules | wc -l` is 306), then in a separate command delete the branch locally and on origin.
+main `node_modules` is intact (`ls node_modules | wc -l` is 260 since T-1388; count again after any dependency change), then in a separate command delete the branch locally and on origin.

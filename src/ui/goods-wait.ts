@@ -9,13 +9,17 @@
  * - `unreachable`: their haul is blocked for want of a path;
  * - `hauling`: their haul is open, taken or about to be made.
  *
- * Goods count in units, as the panel's `Holds` lines do (a barrel counts the drink in it). Presentation only.
+ * Goods count in units, as the panel's `Holds` lines do (a barrel counts the drink in it). When some have no stockpile and a
+ * stockpile takes nothing (a new one, its preset not yet chosen, 13 § Stockpiles), the line names it after the reasons, so
+ * "no stockpile" does not read as "you have none". Presentation only.
  */
 
 import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings';
 import { CATEGORY_TREE, type HaulState, type ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
+import { zoneName } from './messages';
 import type { Strings } from './strings';
 
 export type GoodsWaitReason = 'no_stockpile' | 'full' | 'container' | 'no_hauler' | 'unreachable' | 'hauling';
@@ -29,6 +33,17 @@ export interface GoodsWait {
   /** The top categories of the goods no stockpile accepts, in the stocks tree's order. */
   readonly categories: readonly string[];
   readonly total: number;
+  /** With goods that no stockpile takes: the stockpiles that take nothing, ascending id; else empty. */
+  readonly idle: readonly EntityId[];
+}
+
+/** The stockpile zones whose filter takes no category (13 § Stockpiles: a new stockpile accepts nothing), ascending id. */
+export function idleStockpiles(readers: ReaderSet): EntityId[] {
+  if (!readers.has('13') || !readers.has('14')) return [];
+  const items = readers.of<ItemsReader>('13');
+  return readers.of<BuildingsReader>('14').zonesOfType('stockpile')
+    .filter((id) => (items.stockpile(id)?.filter.categories.length ?? 0) === 0)
+    .sort((a, b) => a - b);
 }
 
 /** The goods a building holds (its own container, and the item it is built from when that holds some), by reason. */
@@ -80,14 +95,17 @@ export function goodsWaiting(readers: ReaderSet, building: EntityId, itemId = 0)
     const k = CATEGORY_TREE.indexOf(c);
     return k < 0 ? CATEGORY_TREE.length : k;
   };
-  return { counts, total, categories: [...categories].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0)) };
+  const idle = (counts.get('no_stockpile') ?? 0) > 0 ? idleStockpiles(readers) : [];
+  return { counts, total, categories: [...categories].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0)), idle };
 }
 
 /**
  * "12 goods wait: 8 have no stockpile that takes them (drink, tools), 4 wait for room" for the panel, or the short
- * form for the hover line ("12 goods wait: 8 no stockpile, 4 no room"); '' when nothing waits.
+ * form for the hover line ("12 goods wait: 8 no stockpile, 4 no room"); '' when nothing waits. A stockpile that takes
+ * nothing is named after them: "…; Stockpile #1 takes nothing: choose its Preset [z]" ("…; Stockpile #1 takes
+ * nothing" in the short form), with how many more when there are several.
  */
-export function goodsWaitText(strings: Strings, wait: GoodsWait | null, short: boolean): string {
+export function goodsWaitText(strings: Strings, wait: GoodsWait | null, short: boolean, readers: ReaderSet | null = null): string {
   if (wait === null) return '';
   const parts: string[] = [];
   for (const reason of GOODS_WAIT_REASONS) {
@@ -96,5 +114,12 @@ export function goodsWaitText(strings: Strings, wait: GoodsWait | null, short: b
     const key = `ui.goods_wait.${reason}${short ? '_short' : ''}`;
     parts.push(strings.get(key, { n, categories: wait.categories.join(', ') }));
   }
-  return strings.get('ui.goods_wait.line', { n: wait.total, reasons: parts.join(', ') });
+  const line = strings.get('ui.goods_wait.line', { n: wait.total, reasons: parts.join(', ') });
+  const first = wait.idle[0];
+  if (first === undefined || readers === null) return line;
+  const zone = zoneName({ readers, strings }, first);
+  const more = wait.idle.length - 1;
+  const idle = more === 0 ? strings.get(short ? 'ui.goods_wait.idle_short' : 'ui.goods_wait.idle', { zone })
+    : strings.get(short ? 'ui.goods_wait.idle_many_short' : 'ui.goods_wait.idle_many', { zone, n: more });
+  return strings.get('ui.goods_wait.with_idle', { line, idle });
 }

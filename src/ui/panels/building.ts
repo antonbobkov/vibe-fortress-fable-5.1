@@ -852,7 +852,7 @@ export class BuildingPanel {
     const wait = goodsWaiting(ctx.readers, this.id, view.itemId);
     if (wait !== null) {
       const urgent = ['no_stockpile', 'full', 'no_hauler', 'unreachable'].some((r) => (wait.counts.get(r as GoodsWaitReason) ?? 0) > 0);
-      out.push({ id: 'wait', text: goodsWaitText(s, wait, false), tone: urgent ? 'alert' : 'dim', help: s.get('ui.building.wait_help') });
+      out.push({ id: 'wait', text: goodsWaitText(s, wait, false, ctx.readers), tone: urgent ? 'alert' : 'dim', help: s.get('ui.building.wait_help') });
     }
     const where = it.tileOf([...held][0] ?? 0);
     const tile = where >= 0 ? where : view.origin;

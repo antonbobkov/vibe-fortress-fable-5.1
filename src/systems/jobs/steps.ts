@@ -16,7 +16,7 @@ import { crowdEffort } from '@core/crowding';
 import type { TickContext } from '@core/system';
 import type { BuildingsReader } from '@systems/buildings';
 import { grantXp } from '@systems/dwarves';
-import { BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS } from '@systems/foraging/constants';
+import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS } from '@systems/foraging/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import { effortPerTick, effortRequired, estDistance, progressOf } from './assign';
 import type { JobBoard } from './board';
@@ -361,8 +361,19 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
 
   // Case 2: Target is alive
   if (!board.items.hasTool(workerId, 'ranged')) {
+    const held = board.items.heldTool?.(workerId, 'ranged') ?? 0;
+    // `09` § Hunting: a hunter whose quiver runs dry fetches more of its launcher's ammunition within
+    // reach, loose or stocked (its own spent bolts among them), as it did before the hunt, and hunts on.
+    const kit = held === 0 ? null : board.items.findRangedKit?.(workerId, board.workerTile(workerId)) ?? null;
+    if (kit !== null && kit.launcher === 0 && kit.ammo !== 0) {
+      const ammo = board.items.limitStack?.(kit.ammo, AMMO_FETCH) ?? kit.ammo;
+      board.items.reserve(ammo, job.id);
+      job.data['ammoToFetch'] = ammo;
+      job.state = 'fetching';
+      return;
+    }
     // `09` § Hunting: the reason is what the hunter lacks, its launcher or ammunition for the launcher it holds.
-    const reason = (board.items.heldTool?.(workerId, 'ranged') ?? 0) === 0 ? 'no_weapon' : 'no_ammo';
+    const reason = held === 0 ? 'no_weapon' : 'no_ammo';
     ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason });
     board.unclaim(job, 'no_tool');
     return;

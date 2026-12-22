@@ -644,7 +644,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.caravan_arrived` | "A caravan has arrived from the {civ}." |
 | `announce.caravan_departed` | "The {civ} caravan has departed." |
 | `announce.caravan_lost` | "The {civ} caravan has been lost." |
-| `announce.caravan_waiting` | "The {civ} caravan waits at the edge for a trade depot." |
+| `announce.caravan_waiting` | "The {civ} caravan waits at the edge for a trade depot: it leaves in {days\|day\|days}." |
 | `announce.caravan_unreachable` | "The {civ} caravan cannot reach {depot} from the {edge} edge: its pack animals need a way on foot, with no deep water or drop. Bridge the gap, or build a depot on their side." |
 | `announce.caravan_at_depot` | "The {civ} caravan is at {depot}: [c] or the depot to trade." |
 | `announce.trade_completed` | "A trade with the {civ} is complete." |
@@ -656,6 +656,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.the_title` | "the {title}" |
 | `announce.trade_missed` | "The {civ} caravan is leaving without trading. {why}" |
 | `announce.caravan_leaving` | "The {civ} caravan leaves tomorrow: [c] [t] to trade." |
+| `announce.caravan_leaving_waiting` | "The {civ} caravan leaves tomorrow: build a trade depot it can reach." |
 | `announce.depot_goods_returned` | "{count\|good\|goods} taken back from {depot}." |
 | `announce.immigrants_arrived` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}." |
 | `announce.immigration_skipped` | "No immigrants this season: {reason}." |
@@ -700,14 +701,14 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thirsting_shut_in` | "{dwarf} is dying of thirst, shut in at ({x},{y},z{z}) with no way to drink." |
 | `announce.shut_in.thirst` | "The drink is outside the locked doors: {n\|dwarf is\|dwarves are} thirsty. [m] [1] opens them; drink kept inside the hall, or a well, keeps them drinking." |
 | `announce.shut_in.hunger` | "The food is outside the locked doors: {n\|dwarf is\|dwarves are} hungry. [m] [1] opens them; food kept inside the hall keeps them eating." |
-| `announce.crop_heat` | "{zone}: the heat has stopped the {name} ({n} of {m} crops over {max}°C). It grows again when the heat breaks; rock 3 levels below the surface stays mild all year." |
+| `announce.crop_heat` | "{zone}: the heat has stopped the {name} ({n} of {m} crops over {max}°C all day on average). It grows again when the heat breaks; rock 3 levels below the surface stays mild all year." |
 | `ui.starving_hint.slaughter` | "{animals} to slaughter ([n] then [S-s])" |
 | `ui.starving_hint.slaughter_shop` | "{animals} to slaughter ([n] then [S-s]) at a butcher's shop [b > Workshops]" |
 | `ui.starving_hint.fish` | "a {water} to fish (a fishing zone, [z] then [i])" |
 | `ui.starving_hint.river` | "river" |
 | `ui.starving_hint.lake` | "lake" |
 | `ui.starving_hint.sea` | "sea" |
-| `ui.starving_hint.gather` | "{n\|ripe shrub\|ripe shrubs} to gather ([d] then [g])" |
+| `ui.starving_hint.gather` | "{n\|ripe shrub\|ripe shrubs} to gather: a Gather zone ([z] then [g]) picks its shrubs each time they fruit, or [d] then [g] once" |
 | `ui.starving_hint.caravan_depot` | "the {civ} caravan sells food: build a trade depot [b > Special]" |
 | `ui.starving_hint.caravan_trade` | "the {civ} caravan sells food: trade at the depot [c]" |
 | `ui.starving_hint.shut_in` | "Food is in the stockpiles, but {n\|dwarf cannot\|dwarves cannot} reach it: [u] lists them." |
@@ -838,7 +839,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 
 1. **Animals to slaughter**: the living tame animals of a butcherable species with meat that a slaughter mark would take (not marked already, not war- or hunting-trained, not assigned to a dwarf; 08 § Slaughter), counted by species in name order ("2 cows, 2 goats and 4 chickens"); `slaughter_shop` in place of `slaughter` while no butcher's shop is built.
 2. **Water to fish**: no fishing zone exists, and a body of open water (09 § Fishing's bodies, not a cavern's) of at least `MIN_FISHING_TILES` tiles has a bank a fishing zone could take; the largest names its kind, `river` or `lake`.
-3. **Shrubs to gather**: the mature shrubs with an edible yield (`plants.md`) that no gather designation covers.
+3. **Shrubs to gather**: the mature shrubs with an edible yield (`plants.md`) that no gather designation covers and no Gather zone holds (the zone marks them at the next `DayPassed`, 09 § Gathering). The clause names the Gather zone first, the standing tool that picks the shrubs each time they fruit, and the one-shot designation after it.
 4. **A caravan**: a caravan on the map, not packing or leaving, whose merchant goods hold an edible item; `caravan_depot` while no trade depot exists, else `caravan_trade`.
 
 With none of them the hint is `ui.starving_hint.none`. Reach comes first: while the fortress stores food (13's `countAvailable` of edible items) and some dwarf starving now (hunger at `NEED_MAX`) can reach none of it (no edible item on its walker label, 22), the hint is `ui.starving_hint.shut_in` with the count of such dwarves instead ("Food is in the stockpiles, but 1 dwarf cannot reach it: [u] lists them."), and lists nothing to slaughter, fish or gather. Its keys follow the live bindings as every hint's do.

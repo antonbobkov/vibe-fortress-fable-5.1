@@ -84,6 +84,24 @@ export function defaultUiState(z: number): UiState {
     hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, hintAlertTick: -1, workshopIdleNotes: [], wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, waterFroze: false, cropHarvested: false, breaches: [], cursor: null, mark: null };
 }
 
+/**
+ * The fields that are the view, not the fortress: the camera, level, zoom, open panel, sidebar,
+ * overlays, cursor and mark. Every other field belongs to one fortress.
+ */
+const VIEW_FIELDS: ReadonlySet<keyof UiState> = new Set<keyof UiState>(['camX', 'camY', 'z', 'zoom', 'panel', 'sidebar', 'overlays', 'cursor', 'mark']);
+
+/**
+ * A new fortress, or a load with no `ui` section, keeps nothing of the fortress before it (24 § State):
+ * every field but the view's is set as `defaultUiState` sets it, so a field added later is cleared too.
+ */
+export function resetFortressState(ui: UiState): void {
+  const fresh = defaultUiState(ui.z);
+  const target = ui as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(fresh)) {
+    if (!VIEW_FIELDS.has(key as keyof UiState)) target[key] = value;
+  }
+}
+
 /** The saved form: the state's persistent fields and the last `LOG_SAVED_LINES` log lines. */
 export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
   const tail = log.slice(Math.max(0, log.length - LOG_SAVED_LINES));

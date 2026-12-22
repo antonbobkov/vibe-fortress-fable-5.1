@@ -46,6 +46,7 @@ import type { Strings } from './strings';
 import type { Binding } from './keymap';
 import { actionText, contextTitle } from './panels/help';
 import { HINT_FOOD_DAYS_PER_ITEM } from './constants';
+import { bridgeBlocking } from './bridge-landing';
 
 /** Parts in a line: "a, b and c" (`ui.list.and`) or "a, b or c" (`ui.list.or`); one part alone, '' for none. */
 export function listText(strings: Strings, parts: readonly string[], conjunction: 'and' | 'or'): string {
@@ -983,6 +984,21 @@ export interface BlockedJob {
   readonly inputs: readonly { readonly filter: object; readonly count: number; readonly reserved?: readonly number[]; readonly delivered: readonly number[] }[];
   /** The job's data: a `threatened` job's hostile and its tile (`threatHostile`, `threatTile`). */
   readonly data?: Readonly<Record<string, unknown>>;
+  /** What the job works on (11's `target`): where it lies, for the no-path help's bridge. */
+  readonly target?: { readonly kind: string; readonly ref: number };
+}
+
+/** Where a job lies: its tile, its building's origin or its creature's or item's place; -1 when not known. */
+function jobPlace(env: MessageEnv, job: BlockedJob): TileIndex {
+  const target = job.target;
+  if (target === undefined) return -1;
+  if (target.kind === 'tile') return target.ref;
+  if (target.kind === 'building') return buildingsOf(env.readers)?.get(target.ref)?.origin ?? -1;
+  if (target.kind === 'entity') {
+    const p = env.readers.entities.get(target.ref, C.Position);
+    return p === undefined ? -1 : env.readers.map.index(p.x, p.y, p.z);
+  }
+  return -1;
 }
 
 /**
@@ -1075,6 +1091,18 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
     return { short, long: labor === undefined ? s.get('ui.jobs.reason_long.no_worker_any') : s.get('ui.jobs.reason_long.no_worker', { labor }) };
   }
   const short = s.has(`ui.jobs.reason.${reason}`) ? s.get(`ui.jobs.reason.${reason}`) : s.get('ui.jobs.reason.other');
+  if (reason === 'unreachable') {
+    // 14 § Constructions, A span of floor: a job past a bridge that lands on a tree names the bridge.
+    return {
+      short,
+      get long(): string {
+        const landing = bridgeBlocking(env.registry, env.readers, jobPlace(env, job));
+        if (landing === null) return s.get('ui.jobs.reason_long.unreachable');
+        const { x, y } = env.readers.map.unpack(landing.floor);
+        return s.get('ui.jobs.reason_long.unreachable_tree', { x, y, tree: landing.name === '' ? s.get('ui.kind.8') : landing.name });
+      },
+    };
+  }
   const long = s.has(`ui.jobs.reason_long.${reason}`) ? s.get(`ui.jobs.reason_long.${reason}`) : short;
   return { short, long };
 }

@@ -25,7 +25,7 @@ Gates
 Final commit
 - Title "<ids>: <short summary>" (drop any left open); short body; trailers: Spec edits, Tests, Expectations changed (one "- file: why" line each, or none), golden, Gates (CI run id and "e2e: N passed"), Closes: <ids>, one "New rows: T-NEW <Title> (docs/work/T-NEW-<slug>.md)" line per new file, Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>.
 
-Report back (short): branch head, closed/open, CI run id, goldens changed, T-NEW files, screenshot paths of the visible changes (put screenshots under <REPO>\out\<BR>-shots\).
+Report back (short): branch head, closed/open, CI run id, goldens changed, T-NEW files, screenshot paths of the visible changes (put screenshots under <REPO>/out/<BR>-shots/).
 
 Agents working now (branch: owns):
 - <branch>: <tasks> (<files or areas it owns>)

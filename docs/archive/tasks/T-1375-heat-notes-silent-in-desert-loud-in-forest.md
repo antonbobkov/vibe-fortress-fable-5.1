@@ -1,5 +1,7 @@
 # T-1375 — Heat notes are back to front: the picker is silent in a 36°C desert summer, while the alert cries at a forest's 29°C noon
 
+**Closed:** 2026-12-22, in 24f4a8f01.
+
 **Source:** play-test 27 (`reports/audits/2026-12-19-playtest-27.md`, finding 6) · **Severity:** minor (it misleads both ways, but the farm panel note is right) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -33,3 +35,14 @@ A player in the forest sees a false alarm. A player in the desert gets no warnin
 
 - A UI test: in a site with summer 36°C, the Summer row of the picker marks turnip `too hot` while it is still Spring.
 - A UI test: a temperate plot over `maxC` for one hour at noon raises no alert; over it for a full day raises one.
+
+## Decision
+
+- **The season's figures come from 06.** `weather.seasonDayTempsC(season?)` and `materials.seasonTempRangeAt(i, season?)` take an optional season (the current one by default), so the picker reads each row's own season through the same path the current row always used. This is the "world-map climate line plus the plot's depth offset": the clear-day range is `seasonBase + temperSpread ± 6`, and 05 adds the depth blend and the hearth. A two-line touch in `src/systems/weather` (owned this round by t-sim-whim-snow); no weather behaviour changes.
+- **Mean and peak.** The day curve averages 0, so the season's mean on a tile is the middle of its clear-day range. `too hot` when the mean on the plot's *coolest* tile is over `maxC` (every tile stands still most of each day); "hot at noon" when the peak on its *warmest* tile is over `maxC` but that mean is not. The warning reads "hot at noon", not the work file's "hot: grows slowly": the longer words were cut off after a long crop name ("nettle (no seeds) hot:»") in the sidebar's list at 1920 × 1080. It is a warning, not a reason: the name stays bright, the days note stays, the detail is in red.
+- **Too cold stays on the current row only.** The finding is about heat; widening the cold reason to every row would change rows players read today without a play-test asking for it.
+- **The alert reads a whole day.** `HeatWatch` sums each growing crop's temperature hour by hour; at the turn of a day a crop read in all 24 hours whose mean was over `maxC` counts. A day held back all day is a day whose mean is over `maxC`, so the one test covers both of the work file's conditions. The line says so: "(19 of 19 crops over 30°C all day on average)". Not saved: after a load the first full day is read afresh.
+
+## Progress
+
+- 2026-12-22 (t-pt27-minor): done on the branch; CI run 51022719521 on the finished code (merged with master bbda176b3; 51018948579 before the merge), e2e 64 passed; world hashes unchanged, so no sweep. Screenshots in out/t-pt27-minor-shots/.
