@@ -24,3 +24,7 @@ A unit test: a deer that flees 30 tiles away behind a wall: the hunt is abandone
 
 - The sight test is 16's: within `PERCEPTION_RADIUS` horizontally and two levels, and in 22's `lineOfSight`; a quarry with no position counts too. The count starts only once the hunter has seen its quarry ("flees out of perception"), so a hunter walking across the map to a deer it has not yet seen is not timed out. Seeing it again resets the count; at `HUNT_GIVE_UP_TICKS` the hunt ends with `HuntAbandoned { reason: lost_target }`.
 - The old `unreachable` give-up shared `lostTicks`, which was reset every tick the quarry had a position, so it could never fire. It now has its own count (`unreachableTicks`) against the same constant, reset when a walk succeeds.
+
+## Progress
+
+2026-12-22: done on branch t-rules-1222a (code, spec, one unit test); local lint, typecheck, docs, strings, interface checks and the area tests pass; CI left to the merge gate (light-testing week).

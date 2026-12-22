@@ -23,3 +23,7 @@ A unit test of rot speed in a bag on a stockpile: a seed and a raw plant 0, flou
 ## Decision
 
 The file's pick: flour is a dry good. The code already stops rot for any `food/plant/*` good in a bag (raw plants and flour, the only `food/plant/processed` row); 13 § Rot now says "raw plants, flour and seeds in bags". No behaviour change.
+
+## Progress
+
+2026-12-22: done on branch t-rules-1222a (code, spec, one unit test); local lint, typecheck, docs, strings, interface checks and the area tests pass; CI left to the merge gate (light-testing week).
