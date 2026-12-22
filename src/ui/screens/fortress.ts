@@ -619,13 +619,14 @@ export class FortressScreen implements Screen {
       // 13 § Rot, 15 § Registrations and 17 § Player-facing behavior: once a day, the alert before
       // food rots, the alert of the unburied dead and the hospital's (24 § Announcements and the log).
       if (event.type === 'PatientAdmitted') this.ui.patientSeen = true;
+      if (event.type === 'CropHarvested') this.ui.cropHarvested = true;
       if (event.type === 'HourPassed') this.fights.hour(readers, readers.calendar.tick, this.log.lastBlow);
       // 16 § Combat log: a blow opens or refreshes the fortress's engagement line, whatever the
       // combat log setting, which chooses only the blows the Combat tab lists.
       const fight = this.log.engage(event, readers, readers.calendar.tick);
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
-        : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick), this.log.foodOrderAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
+        : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
           this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -795,6 +796,7 @@ export class FortressScreen implements Screen {
     this.ui.wildlifeAlerted = false;
     this.ui.miasmaAdvised = false;
     this.ui.waterFroze = false;
+    this.ui.cropHarvested = false;
     this.ui.breaches = [];
   }
 

@@ -1558,9 +1558,10 @@ export class AnnouncementLog {
    * units that will rot within `ROT_ALERT_DAYS` at the speed they rot now would feed the fortress
    * for a day (a unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves), an alert names the units, the
    * largest such stack and its place, and focuses that stack's tile. Merchants' goods are not the
-   * fortress's. Returns what it appended, or null when no alert is due.
+   * fortress's. Returns what it appended, or null when no alert is due. `harvested`: a farm of the
+   * fortress has borne (07's `CropHarvested`); before that the surplus note does not say to farm less.
    */
-  rotAlert(readers: ReaderSet, tick: number): Announced | null {
+  rotAlert(readers: ReaderSet, tick: number, harvested = true): Announced | null {
     if (!readers.has('13') || !readers.has('10')) return null;
     const items = readers.of<ItemsReader>('13');
     const population = readers.of<{ population(): number }>('10').population();
@@ -1586,7 +1587,9 @@ export class AnnouncementLog {
       const since = this.lastOf('announce.rot_surplus');
       if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
       const days = Math.floor((food * HINT_FOOD_DAYS_PER_ITEM) / population);
-      const note = this.append('note', this.strings.get('announce.rot_surplus', { n, days: ROT_ALERT_DAYS, food, eating: days }), tick, tile >= 0 ? tile : undefined, undefined, 'announce.rot_surplus');
+      const key = harvested ? 'announce.rot_surplus' : 'announce.rot_surplus_unfarmed';
+      // Both wordings are one note, keyed as the surplus note, so either keeps the other back.
+      const note = this.append('note', this.strings.get(key, { n, days: ROT_ALERT_DAYS, food, eating: days }), tick, tile >= 0 ? tile : undefined, undefined, 'announce.rot_surplus');
       note.subject = largest.id;
       return { line: note, severity: 'note', focus: note.focus };
     }

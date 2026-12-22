@@ -1381,6 +1381,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.units.whim_met': 'The Thane wishes for {whim} by the end of {season}: {progress}, met.',
   'ui.units.whim_unmet': 'The Thane wishes for {whim} by the end of {season}: {progress}, not yet.',
   'ui.units.whim_where': '{text} Made at {where}.',
+  // 10 § The Thane's whim: a whim of a quality says what skill makes it and the fortress's best.
+  'ui.units.whim_skill': '{quality} work takes skill: {makers} of skill {level} makes it half the time; your best has {best}.',
+  'ui.units.whim_with_skill': '{text} {skill}',
   'ui.units.whim_hall': '{text} {hall}: {raise}. Zones [z].',
   'ui.units.whim_hall_none': '{text} Zone a hearth hall round the hearth to raise it: Zones [z].',
   'ui.whim.in_stock': '{n} of {goal} in stock',
@@ -3210,6 +3213,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.pasture_bare.spare': '{pasture} will be bare in {days|day|days}: {n|grazer|grazers}, {grass} grass. {spare} has {spareGrass} grass: [n] [p].',
   'announce.herd_winter': 'Winter in {days|day|days}: snow covers the grass and none regrows until spring. Your {n|grazer|grazers} need a cave-moss pasture underground, or butcher some ([n] [S-s]).',
   'announce.rot_surplus': '{n} food will rot within {days|day|days}. The stores hold {food} food, {eating} days\' eating: farm less, or cook it and keep it in barrels.',
+  // 13 § Rot: before the fortress's first harvest the surplus is the party's provisions, not the farms' doing.
+  'announce.rot_surplus_unfarmed': '{n} food will rot within {days|day|days}. The stores hold {food} food, {eating} days\' eating: cook it, or keep it in barrels on a Food stockpile.',
   'announce.miasma_surplus': 'Rotten food spreads miasma: {what} in {place}. The hall grows more than it eats; a refuse stockpile outdoors, or a dump, takes the rot away.',
   'announce.miasma_surplus_full': 'Rotten food spreads miasma: {what} in {place}: refuse is full. The hall grows more than it eats; a larger refuse stockpile, or a dump, takes the rot away.',
   'announce.animal_spawned': '{a_species_cap} has arrived.',
