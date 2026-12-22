@@ -1,4 +1,4 @@
-# T-NEW — A Food stockpile drawn on Day 1 empties the wagon, and the party's food rots as before T-1389
+# T-NEW — A stockpile that takes food empties the wagon, and the party's food rots as before T-1389
 
 **Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 1); follows T-1389 · **Severity:** major (the first-year food is lost on the usual opening, which T-1389 was meant to stop) · **Size:** S–M · **Needs:** a decision (A, B or C below) · **Status:** open
 
@@ -18,7 +18,11 @@ Play-test 30, Silentreach (seed `deep-102-1`, region (9,33), taiga, peril 4), gl
 | Summer 1 | | "39 food will rot within 3 days; the largest stack is 20 turnip in Stockpile #1 (Everything)." |
 | Summer 7 | 36 | refuse 43 in Stocks |
 
-Only a caravan on Summer 7 (cheese and ale for the battlefield's old weapons) saved the year. Play-test 28's three sites lost the same food the same way; T-1389 helps only a player who makes no food stockpile in the first weeks.
+Only a caravan on Summer 7 (cheese and ale for the battlefield's old weapons) saved the year.
+
+The second site did it "right" and lost it the same way. Stonetor (`deep-102-1` (24,31), alpine): my first stockpile took no food; I ordered 4 barrels on Spring 8 and drew a Food stockpile in the hall on Spring 15, whose preset sets "Barrels wanted 15". But the still took the new barrels for its brews, and the stockpile held one. The haulers emptied the wagon anyway: on Summer 6 the food stockpile held 55 loose plant food in four stacks, all at rot stage 1 ("55 rot within 3 days" in Stocks, of 61 food), and one barrel with one item in it.
+
+Play-test 28's three sites lost the same food the same way. T-1389 helps only a player who makes no food stockpile in the first weeks.
 
 ## What to do
 
@@ -32,7 +36,7 @@ My pick: **A**. It keeps T-1389's promise with the least new rule, and the hint 
 
 ## Spec
 
-- `docs/02-systems/13-items-and-storage.md` (§ Rot; § Containers; hauling out of the wagon).
+- `docs/02-systems/13-items-and-storage.md` (§ Rot; § Containers in play; § The "wants hauling" set).
 - `docs/02-systems/02-embark-and-loadout.md` (§ Arrival, step 4: what the wagon holds).
 - `docs/02-systems/11-jobs-and-labor.md` (hauling rules), if A.
 
