@@ -15,3 +15,16 @@ T-1362 lays the sea along every map edge whose world-map neighbour is ocean. On 
 - Coasts with one or two sea edges keep working as now.
 - Show the island (Deephollow, deep-8980-1) before and after, in graphics at 1920×1080. Show a caravan arriving over the land edge.
 - Paired sweep: no timeline moves for the worse; the coastal standard seeds still embark.
+
+## Decision
+
+- **Where the rule lives: the local map spec, not world generation.** `localMapSpec` (02 § Local map specification) now derives `seaEdges` and `civEdges` together (`coastOf` in `src/systems/embark/spec.ts`); stage 2c, the trade, threat and immigration systems and the world map panel all read the spec, so they agree. `RegionRecord.nearestEdgeTo` keeps meaning "the edge toward the home"; world hashes do not move. A saved game keeps the spec (and map) it was made with.
+- **Which edge an island keeps:** the edge the starting party arrives from (`nearestEdgeTo.mountainhome`), the first preference the work file names. It is deterministic from the world seed, and the home lies over land, so it also usually faces land. Deephollow keeps its east edge.
+- **The nearest land edge** for a civilization whose nearest edge is sea: one of the two edges beside it, the one facing the civilization's home more on the world map (dot product of the region's step to the home with the edge's outward step), the next clockwise on a tie; the opposite edge only when both beside it are sea. A test spec without a world (`regionSpec`) has no home step and takes the clockwise one.
+- **Arrival tiles keep off the sea on any edge.** With the landings gone, the land edge's ends lie where the sea bands of the edges beside it reach round the corner (Deephollow's east edge at y 0–9 and 86–95). `findEdgeTiles` (18) now skips a tile under water on any edge of a map with the sea (it asks whether the map has sea only once it meets a wet tile, so a map without sea is unchanged and pays nothing). Before, this was only on an edge the sea lay along; a coast's arrivals on its other edges could step in at the corner's water.
+- **The site summary**: the island now reads "the sea to the north, south and west, with a sandy shore"; the "on every side" string is gone (`ui.site.sea_round`).
+- **Not changed:** a ruin composed from a fortress made before this change on an island regenerates the site without its landings, so the landing's columns would count as changed tiles. Such a save is rare (an island fortress from the days since T-1362) and the ruin is cosmetic; no special case.
+
+## Progress
+
+- 2026-12-21 (branch `t-1385-island`): implemented. `coastOf` in the spec; landings and `SEA_LANDING_WIDTH` removed from stage 2c; `findEdgeTiles` keeps arrivals off the sea on every edge of a coastal map; world map panel shows the spec's arrival edges. Spec 01, 02, 03 (stage 2c, constants), 18, 20, 21, menus-and-world, algorithms/local-map-generation, schemas/system-state. Tests: `test/unit/terrain/t1385-island-land-edge.test.ts`; T-1362's test and `embark.test.ts` updated. Shots: `out/t-1385-island-shots/` (island east edge and south shore, before and after; a Hillfolk caravan arriving, before on the landing, after over the land edge; all 1920 × 1080 graphics).
