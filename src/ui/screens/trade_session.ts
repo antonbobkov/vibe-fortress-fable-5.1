@@ -12,8 +12,9 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
-import { materialItemName, qualityWord, reputationFigure, speciesPlural, withArticle } from '../messages';
+import { materialItemName, qualityWord, reputationFigure, speciesPlural, withArticle, zoneName } from '../messages';
 import { hospitalWantsItem } from '../hospital';
+import { nextSowings, seedShortfalls, seedsIn, type SeedShortfall } from '../farm-seeds';
 import { captionButtons, clampList, drawnCols, keyCells, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from '../panels/building';
 import { cellPortrait, graphics, rowMark } from '../panels/gfx';
@@ -65,6 +66,9 @@ interface GoodsRow extends GoodsMember { name: string; type: number; material: n
 function goodsKey(rec: Pick<Item, 'type' | 'material' | 'quality' | 'rotStage' | 'wear' | 'enchant' | 'age'>, species = -1): string {
   return `${rec.type}:${rec.material}:${rec.quality}:${rec.rotStage}:${rec.wear}:${rec.enchant?.id ?? ''}.${rec.enchant?.tier ?? ''}:${rec.age ?? 0}:${species}`;
 }
+
+/** The seasons' string ids, 0 spring … 3 winter (`ui.season.<id>`). */
+const SEASON_IDS = ['spring', 'summer', 'autumn', 'winter'] as const;
 
 /** The quality a row names: every tier of a quality-bearing good but the plain one, as Stocks names them. */
 const PLAIN_QUALITY = 1;
@@ -333,6 +337,7 @@ export class TradeSessionScreen implements Screen {
     if (graphics(surface)) this.drawFaces(surface, right, width, traderId);
     // Goods still being carried to the depot: a line under our column, which keeps a row for it.
     const hauls = trade.depotHauls(trade.session()?.depotId ?? 0);
+    const sowings = nextSowings(this.host);
     const sides = ['merchant', 'fortress'] as const;
     for (const side of sides) {
       const rows = this.goods(side);
@@ -373,7 +378,9 @@ export class TradeSessionScreen implements Screen {
         const oil = side === 'merchant' && this.host.registry.table<{ id: string; tags?: readonly string[] }>('items').byIndex(row.type)?.tags?.includes('oil') === true;
         // 20 § The session: a good of ours they take offence at (wood to the Wildwood) says so before it is marked (T-1311).
         const disliked = side === 'fortress' && row.members.some((member) => trade.dislikes(civ, member.id));
-        const mark = oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
+        // 20 § The session: seeds of ours that a farm plot is set to sow.
+        const sown = side === 'fortress' && !disliked && row.members.some((member) => [...seedsIn(this.host, member.id).keys()].some((m) => sowings.has(m)));
+        const mark = oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
         const scarceCol = col + words + drawn + 2;
         if (mark !== null && scarceCol < col + width - 1) {
           label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
@@ -406,6 +413,14 @@ export class TradeSessionScreen implements Screen {
       const text = wooden ? `${this.strings.get('ui.trade.verdict.wooden')} ${verdict.text}` : verdict.text;
       surface.text(2, footer + 1, text, wooden || verdict.tone === 'bad' ? t.bad : verdict.tone === 'dim' ? t.dim : t.good);
     }
+    // 20 § The session: under the offer, the seeds it would leave short of a farm plot's next sowing; the keys go a row down.
+    const seeds = this.seedLine();
+    if (seeds !== null) {
+      const fits = drawnCols(surface, seeds) <= available;
+      label(surface, 2, footer + 2, seeds, { fg: t.alert, width: available });
+      if (!fits) surface.tooltip({ col: 2, row: footer + 2, cols: available, rows: 1 }, seeds);
+    }
+    const keysRow = footer + (seeds === null ? 2 : 3);
     // The keys line: a click on a key or its word does what the key does; in graphics mode each key is a cap (glyph mode keeps its dim line).
     const keysText = this.strings.get('ui.trade.keys');
     const keysOptions = { fg: t.dim, keys: graphics(surface), relabel: ['trade_session', 'panel'] as KeyContext[] };
@@ -429,7 +444,29 @@ export class TradeSessionScreen implements Screen {
         else lines.push(entry);
       }
     }
-    lines.forEach((line, k) => captionButtons(surface, 2, footer + 2 + k, line, keyCells(surface, line, keysOptions).map((c) => byKey[c.key] ?? null), keysOptions));
+    lines.forEach((line, k) => captionButtons(surface, 2, keysRow + k, line, keyCells(surface, line, keysOptions).map((c) => byKey[c.key] ?? null), keysOptions));
+  }
+
+  /** The seeds the marked offer would leave short of their next sowing (20 § The session). */
+  seedShortfalls(): SeedShortfall[] {
+    return seedShortfalls(this.host, this.give, this.take);
+  }
+
+  /**
+   * The line under the offer while it would leave a species' seeds short of a farm plot's next sowing:
+   * "Leaves 0 turnip seeds: Farm plot #1 sows 10 in Spring." Null when it leaves enough.
+   */
+  seedLine(): string | null {
+    const short = this.seedShortfalls();
+    if (short.length === 0) return null;
+    return short.map(({ sowing, left }) => {
+      const params = {
+        left, species: sowing.plant.name, need: sowing.need, n: sowing.plots.length,
+        plot: zoneName({ readers: this.host.readers, strings: this.strings }, sowing.plots[0] ?? 0),
+        season: this.strings.get(`ui.season.${SEASON_IDS[sowing.season] ?? 'spring'}`),
+      };
+      return this.strings.get(sowing.plots.length === 1 ? 'ui.trade.seeds_short' : 'ui.trade.seeds_short_plots', params);
+    }).join('  ');
   }
 
   /**

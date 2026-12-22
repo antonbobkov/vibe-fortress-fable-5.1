@@ -121,6 +121,8 @@ export interface JobsApi {
   workerDied?(workerId: EntityId, deathTile?: TileIndex): void;
   /** A creature not of the fortress carried the item off (18's loot): every job lets it go as an input and its reservation is released. */
   itemTaken?(itemId: EntityId): void;
+  /** 13 destroyed the item (`items.destroy`): every job lets it go as an input at once, not at the next dispatch of `ItemDestroyed`. */
+  itemDestroyed?(itemId: EntityId): void;
   /** `SetBuildingPriority` and friends: a job's priority (11's sink). */
   setPriority?(jobId: number, priority: number): void;
   /** A dwarf's labor, as `SetLabor` sets it (25 turns `attunement` on for an apprentice); false when refused. */

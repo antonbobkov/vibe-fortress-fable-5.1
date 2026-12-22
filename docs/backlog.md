@@ -11,12 +11,9 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1367 | [The played fixture keeps a bandaging for a dwarf long gone, holding the wagon's cloth](work/T-1367-played-fixture-stale-bandaging.md) | [src](archive/tasks/T-1364-wolf-pack-hospital-bleeds.md) | — | open |
-| T-1369 | [Jobs hear of an item destroyed in the dispatch a tick late](work/T-1369-dead-item-heard-a-tick-late.md) | [src](archive/tasks/T-1366-craft-job-holds-dead-item.md) | — | open |
 | T-1375 | [Heat notes are back to front: the picker is silent in a 36°C desert summer, while the alert cries at a forest's 29°C noon](work/T-1375-heat-notes-silent-in-desert-loud-in-forest.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1376 | [Starving dwarves sit idle beside 204 ripe shrubs: the tip points to one-shot gathering, not the Gather zone](work/T-1376-starving-tip-points-to-one-shot-gather.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1377 | ["146 goods wait: no stockpile" for a whole year, beside a stockpile that takes nothing](work/T-1377-goods-wait-line-hides-nothing-stockpile.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
-| T-1378 | [Marking "seed" for trade sells every turnip seed the farm plot is set to sow, with no word](work/T-1378-trade-sells-farm-seeds-unwarned.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1379 | ["Carries no ammunition for the hunt" while the top bar says Ammo 32: the bolts lie where they fell](work/T-1379-ammo-count-includes-lost-bolts.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1380 | [The food probe's two sheep starve in year-two spring](work/T-1380-food-probe-sheep-starve-y2-spring.md) | [src](archive/tasks/T-1371-herd-starves-in-pasture-before-hall.md) | — | open |
 | T-1388 | [Upgrade Vitest 2 → 5 to clear the last npm audit advisories](work/T-1388-vitest-5-upgrade.md) | [src](archive/tasks/T-1387-npm-audit-safe-fixes.md) | — | open |
