@@ -6,6 +6,7 @@ import { C, ItemFlag } from '@core/components';
 import type { EntityId } from '@core/types';
 import { TestWorld } from '../scenarios/test-world';
 import { ItemsSystem, type ItemsReader } from '@systems/items';
+import { UNRESERVABLE, isAvailable } from '@systems/items/counts';
 
 /**
  * `testing-strategy.md` § Property tests, "item accounting": random craft/haul/destroy streams;
@@ -19,6 +20,7 @@ const TYPES: readonly [string, string][] = [
   ['stone_block', 'granite'],
   ['bin', 'oak'],
   ['barrel', 'pine'],
+  ['pot', 'granite'],
   ['drink', 'ale'],
   ['table', 'granite'],
   ['breastplate', 'steel'],
@@ -43,7 +45,7 @@ const opArb: fc.Arbitrary<Op> = fc.oneof(
   fc.record({ k: fc.constant('merge' as const), a: fc.nat(), b: fc.nat() }),
   fc.record({ k: fc.constant('destroy' as const), pick: fc.nat() }),
   fc.record({ k: fc.constant('consume' as const), pick: fc.nat(), n: fc.integer({ min: 1, max: 30 }) }),
-  fc.record({ k: fc.constant('flag' as const), pick: fc.nat(), flag: fc.constantFrom(ItemFlag.Forbidden, ItemFlag.Reserved, ItemFlag.Dump), on: fc.boolean() }),
+  fc.record({ k: fc.constant('flag' as const), pick: fc.nat(), flag: fc.constantFrom(ItemFlag.Forbidden, ItemFlag.Reserved, ItemFlag.Dump, ItemFlag.Foreign, ItemFlag.Merchant), on: fc.boolean() }),
   fc.record({ k: fc.constant('owner' as const), pick: fc.nat(), on: fc.boolean() }),
   fc.record({ k: fc.constant('put' as const), pick: fc.nat(), into: fc.nat() }),
   fc.record({ k: fc.constant('out' as const), pick: fc.nat() }),
@@ -120,6 +122,42 @@ describe('T-M2-01 property: item accounting', () => {
         for (const c of game.world.entities.with(C.Container)) {
           const named = alive().filter((i) => game.world.entities.get(i, C.Item)?.containerId === c);
           expect(reader.inContainer(c)).toEqual(named);
+        }
+        // T-1433: the available units kept by type and material, and the empty containers among them, equal a recount;
+        // and `countAvailable` answers from them as its walk of the items does (an `excludeIds` that names no item walks).
+        const units = new Map<string, [number, number, number, number]>();
+        for (const i of alive()) {
+          const it = game.world.entities.get(i, C.Item);
+          if (it === undefined || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0 || !isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy)) continue;
+          const row = units.get(`${it.type}|${it.material}`) ?? [it.type, it.material, 0, 0];
+          const c = game.world.entities.get(i, C.Container);
+          row[2] += it.count;
+          if (c !== undefined && c.contents.length === 0 && c.classId === core.host.facts.containerClassOf(it.type)) row[3] += it.count;
+          units.set(`${it.type}|${it.material}`, row);
+        }
+        expect(core.availableUnits.rows()).toEqual([...units.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]));
+        const reservable = new Map<string, [number, number, number, number]>();
+        for (const i of alive()) {
+          const it = game.world.entities.get(i, C.Item);
+          if (it === undefined || (it.flags & UNRESERVABLE) !== 0) continue;
+          const row = reservable.get(`${it.type}|${it.material}`) ?? [it.type, it.material, 0, 0];
+          row[2] += it.count;
+          if ((it.occupantId ?? 0) === 0) row[3] += it.count;
+          reservable.set(`${it.type}|${it.material}`, row);
+        }
+        expect(core.availableUnits.reservableRows()).toEqual([...reservable.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]));
+        const items = registry.table('items');
+        const materials = registry.table('materials');
+        for (const filter of [
+          { type: items.index('barrel'), emptyContainer: 'barrel' },
+          { emptyContainer: 'barrel' },
+          { emptyContainer: 'bin' },
+          { type: items.index('stone_block'), materialId: materials.index('granite') },
+          { types: [items.index('log'), items.index('bin'), items.index('barrel')], materialClass: 'wood' },
+          { category: 'container', excludeMaterialIds: [materials.index('pine')] },
+          { type: items.index('bolt'), materialIds: [materials.index('copper'), materials.index('steel')], excludeIds: [] },
+        ]) {
+          expect(reader.countAvailable(filter)).toBe(reader.countAvailable({ ...filter, excludeIds: [0 as EntityId] }));
         }
       }),
       { numRuns: 40 },

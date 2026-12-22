@@ -183,6 +183,7 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
       }
       return out;
     },
+    reservableUnits: (filter) => reader.reservableUnits(filter),
     countOf: (itemId) => reader.get(itemId)?.count ?? 0,
     findTool: (tool, from, material) => {
       // A ranged tool is a launcher with its own ammunition; ammunition is never the tool.

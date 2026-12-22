@@ -24,6 +24,9 @@ export interface Contribution {
   readonly available: boolean;
 }
 
+/** The flags that keep an item from a `{ reservable: true }` search (13 § Searching). */
+export const UNRESERVABLE = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Installed;
+
 const UNAVAILABLE = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.AtDepot | ItemFlag.Merchant;
 
 /**
@@ -122,4 +125,105 @@ export class StockCounts {
     this.counts.clear();
     this.dirty.length = 0;
   }
+}
+
+/**
+ * T-1433: the available units (the stock counts' `available`: counted, not forbidden, reserved, owned, carried,
+ * installed, at the depot, nor an occupied cage) by type and material, and of those the units that are empty containers
+ * of their type's own class. `countAvailable` answers a filter of types, materials and an empty container from these
+ * without visiting the items: a `maintain` order for barrels asked of 3,000 barrels every tick. Beside them, the units
+ * a reservable search may take by their flags, which bound what a search finds (a blocked job's retry asks whether
+ * any cage could be found at all before it searches the map for one). Kept by the same
+ * accounting as the stock counts (each item's old contribution out, its new one in) and by every write of an item
+ * container's contents; derived, never saved, rebuilt after load.
+ */
+export class AvailableUnits {
+  private readonly units = new Map<number, Map<number, number>>();
+  private readonly empty = new Map<number, Map<number, number>>();
+  /**
+   * The units of every item a reservable search may take by its flags (none of `UNRESERVABLE`; an unrecovered foreign
+   * item too), and of those the units holding no creature: what bounds a search's find from above (`reservableUnits`).
+   */
+  private readonly reservable = new Map<number, Map<number, number>>();
+  private readonly reservableUnoccupied = new Map<number, Map<number, number>>();
+
+  /** An available item's units in (`sign` 1) or out (-1); `empty` when it is an empty container of its type's class. */
+  add(type: number, material: number, units: number, empty: boolean, sign: 1 | -1): void {
+    bump(this.units, type, material, units * sign);
+    if (empty) bump(this.empty, type, material, units * sign);
+  }
+
+  /** An available container's units into (`sign` 1) or out of (-1) the empty ones, its contents changed. */
+  addEmpty(type: number, material: number, units: number, sign: 1 | -1): void {
+    bump(this.empty, type, material, units * sign);
+  }
+
+  /** An item's units in (`sign` 1) or out (-1) of the reservable ones; `unoccupied` when it holds no creature. */
+  addReservable(type: number, material: number, units: number, unoccupied: boolean, sign: 1 | -1): void {
+    bump(this.reservable, type, material, units * sign);
+    if (unoccupied) bump(this.reservableUnoccupied, type, material, units * sign);
+  }
+
+  /**
+   * The units of the types whose material passes `material` (of `only` alone, when it is given), or only those that
+   * are empty containers.
+   */
+  sum(types: readonly number[], only: number | undefined, material: (m: number) => boolean, emptyOnly: boolean): number {
+    return total(emptyOnly ? this.empty : this.units, types, only, material);
+  }
+
+  /** The reservable units of the types whose material passes `material` (of `only` alone), or only those that hold no creature. */
+  sumReservable(types: readonly number[], only: number | undefined, material: (m: number) => boolean, unoccupiedOnly: boolean): number {
+    return total(unoccupiedOnly ? this.reservableUnoccupied : this.reservable, types, only, material);
+  }
+
+  /** `[type, material, units, unoccupied units]` rows of the reservable units, ascending, for the recount property. */
+  reservableRows(): [number, number, number, number][] {
+    return pairRows(this.reservable, this.reservableUnoccupied);
+  }
+
+  /** `[type, material, units, empty units]` rows, ascending, for the recount property. */
+  rows(): [number, number, number, number][] {
+    return pairRows(this.units, this.empty);
+  }
+
+  clear(): void {
+    this.units.clear();
+    this.empty.clear();
+    this.reservable.clear();
+    this.reservableUnoccupied.clear();
+  }
+}
+
+function total(of: Map<number, Map<number, number>>, types: readonly number[], only: number | undefined, material: (m: number) => boolean): number {
+  if (only !== undefined && !material(only)) return 0;
+  let n = 0;
+  for (const type of types) {
+    const byMaterial = of.get(type);
+    if (byMaterial === undefined) continue;
+    if (only !== undefined) n += byMaterial.get(only) ?? 0;
+    else for (const [m, units] of byMaterial) if (material(m)) n += units;
+  }
+  return n;
+}
+
+function pairRows(all: Map<number, Map<number, number>>, part: Map<number, Map<number, number>>): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [];
+  for (const [type, byMaterial] of all) for (const [m, units] of byMaterial) out.push([type, m, units, part.get(type)?.get(m) ?? 0]);
+  for (const [type, byMaterial] of part) for (const [m, units] of byMaterial) if (all.get(type)?.get(m) === undefined) out.push([type, m, 0, units]);
+  return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+}
+
+function bump(of: Map<number, Map<number, number>>, type: number, material: number, n: number): void {
+  if (n === 0) return;
+  let byMaterial = of.get(type);
+  if (byMaterial === undefined) {
+    byMaterial = new Map();
+    of.set(type, byMaterial);
+  }
+  const next = (byMaterial.get(material) ?? 0) + n;
+  if (next === 0) {
+    byMaterial.delete(material);
+    if (byMaterial.size === 0) of.delete(type);
+  } else byMaterial.set(material, next);
 }

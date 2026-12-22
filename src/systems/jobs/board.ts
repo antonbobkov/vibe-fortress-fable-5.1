@@ -31,7 +31,7 @@ import {
   STAND_POCKET_TILES,
 } from './constants';
 import { NO_ITEMS, type ItemSource, type JobSink, type JobSpec } from './producers';
-import type { Job, JobInput, JobsStateV1, Tool } from './state';
+import type { ItemFilter, Job, JobInput, JobsStateV1, Tool } from './state';
 import { stepWorker } from './steps';
 import { IRON_TOOL_PERMILLE, PACED_TOOLS, toolPermilleOf } from './tool-pace';
 import { applySetLabor } from './commands';
@@ -137,6 +137,10 @@ export class JobBoard implements JobsApi, JobSink {
    * kit search over every worker runs once a pass instead of once a job.
    */
   private toolOnHandMemo: Map<Tool, boolean> | null = null;
+  /** During one `retryBlocked` pass, {@link inputFound}'s answers by {@link foundKey} (T-1433). */
+  private foundMemo: Map<string, boolean> | null = null;
+  /** During one `retryBlocked` pass, {@link laborSeats} by labor (T-1433). */
+  private seatsMemo: Map<number, ReadonlyMap<number, ReadonlySet<number>> | null> | null = null;
   /** T-530: the small pockets forbidden tiles close, per connectivity revision ({@link pocketOf}). */
   private pockets = { revision: -1, of: new Map<TileIndex, number>(), closed: false };
   readonly producers: JobProducer[] = [];
@@ -698,10 +702,44 @@ export class JobBoard implements JobsApi, JobSink {
   openProblem(job: Job): string | null {
     const labor = this.jobLabor(job);
     if (labor === 0) return null;
-    const workers = this.workers().filter((w) => this.laborEnabled(w, labor));
-    if (workers.length === 0) return 'no_worker';
-    for (const w of workers) if (this.reachableStands(job, w).length > 0) return null;
-    return 'unreachable';
+    const seats = this.laborSeats(labor);
+    if (seats === null) return 'no_worker';
+    // Some worker with the labor reaches a stand tile (`reachableStands` non-empty): a stand tile in its label and pocket.
+    return this.standTiles(job).some((t) => this.seated(seats, t)) ? null : 'unreachable';
+  }
+
+  /**
+   * T-1433: where the living workers who have the labor stand (every worker for labor 0), as label to the pockets
+   * of the forbidden set they stand in, those with no tile left out; null when no worker has the labor. A stand tile
+   * is reached by one of them (`joined`) when its label and pocket are among these. Kept for one `retryBlocked` pass,
+   * in which nothing moves a worker or changes a labor: twenty retried jobs of one labor ask the workers once.
+   */
+  private laborSeats(labor: number): ReadonlyMap<number, ReadonlySet<number>> | null {
+    const kept = this.seatsMemo?.get(labor);
+    if (kept !== undefined) return kept;
+    let any = false;
+    const seats = new Map<number, Set<number>>();
+    for (const w of this.workers()) {
+      if (labor !== 0 && !this.laborEnabled(w, labor)) continue;
+      any = true;
+      const at = this.workerTile(w);
+      if (at < 0) continue;
+      const label = this.readers.pathing.labelOf(at, 'walker');
+      let pockets = seats.get(label);
+      if (pockets === undefined) {
+        pockets = new Set();
+        seats.set(label, pockets);
+      }
+      pockets.add(this.pocketOf(at));
+    }
+    const out = any ? seats : null;
+    this.seatsMemo?.set(labor, out);
+    return out;
+  }
+
+  /** Whether a tile shares the label and pocket of one of `laborSeats`'s workers. */
+  private seated(seats: ReadonlyMap<number, ReadonlySet<number>>, t: TileIndex): boolean {
+    return seats.get(this.readers.pathing.labelOf(t, 'walker'))?.has(this.pocketOf(t)) === true;
   }
 
   private noteBlocked(id: number, reason: string): void {
@@ -791,10 +829,14 @@ export class JobBoard implements JobsApi, JobSink {
     });
     if (due.length === 0) return;
     this.toolOnHandMemo = new Map();
+    this.seatsMemo = new Map();
+    this.foundMemo = new Map();
     try {
       this.retryDue(due);
     } finally {
       this.toolOnHandMemo = null;
+      this.seatsMemo = null;
+      this.foundMemo = null;
     }
   }
 
@@ -864,14 +906,8 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** The first of `stands` joined to a worker who has the job's labor (any worker when its labor is 0), or undefined. */
   private reachedStand(job: Job, stands: readonly TileIndex[]): TileIndex | undefined {
-    const labor = this.jobLabor(job);
-    const seats: Array<[TileIndex, number]> = [];
-    for (const w of this.workers()) {
-      if (labor !== 0 && !this.laborEnabled(w, labor)) continue;
-      const at = this.workerTile(w);
-      if (at >= 0) seats.push([at, this.readers.pathing.labelOf(at, 'walker')]);
-    }
-    return stands.find((t) => seats.some(([at, label]) => this.joined(at, label, t)));
+    const seats = this.laborSeats(this.jobLabor(job));
+    return seats === null ? undefined : stands.find((t) => this.seated(seats, t));
   }
 
   /** Whether the units an input still needs are found from `from`, as a blocked job's retry searches (labels only, nothing reserved). */
@@ -884,14 +920,35 @@ export class JobBoard implements JobsApi, JobSink {
       input.reserved.filter((id) => !input.delivered.includes(id)).reduce((sum, id) => sum + count(id), 0);
     if (needed <= 0) return true;
     if (from < 0) return false;
+    // T-1433: no search finds more units than the kept counts hold of the input's types and materials that no flag
+    // keeps from it (each item found counts one unit or more): when they hold fewer, the search is not made.
+    if ((this.items.reservableUnits?.(input.filter) ?? Number.POSITIVE_INFINITY) < needed) return false;
     const filter = { ...input.filter, excludeIds: [...input.reserved, ...input.delivered] };
+    // T-1433: whether the search finds the units depends on where it starts only through the label and the pocket (it
+    // takes every item it accepts before it fails, and accepts by those): within a retry pass, which moves nothing, the
+    // retries of one input from one region search once.
+    const key = this.foundMemo === null ? '' : this.foundKey(filter, needed, units, from);
+    const known = this.foundMemo?.get(key);
+    if (known !== undefined) return known;
     // An item a worker reaches only through forbidden tiles is not found, as the claim's search does not find it.
     const allowed = this.searchAllowed(from, null) ?? undefined;
     const found =
       units && this.items.findUnits !== undefined
         ? this.items.findUnits(filter, needed, from, false, allowed)
         : this.items.findItems(filter, needed, from, allowed);
-    return found.reduce((sum, id) => sum + count(id), 0) >= needed;
+    const ok = found.reduce((sum, id) => sum + count(id), 0) >= needed;
+    this.foundMemo?.set(key, ok);
+    return ok;
+  }
+
+  /**
+   * {@link inputFound}'s memo key: the filter, the units, and the label and pocket the search starts in; and the item
+   * revisions, so that a reservation a retry makes (`revalidateDelivered`) is not looked past.
+   */
+  private foundKey(filter: ItemFilter, needed: number, units: boolean, from: TileIndex): string {
+    const e = this.world.entities;
+    const pocket = this.searchAllowed(from, null) === null ? -1 : this.pocketOf(from);
+    return `${e.revision(C.Item)}|${e.revision(C.Container)}|${e.revision(C.Position)}|${this.readers.pathing.labelOf(from, 'walker')}|${pocket}|${units ? 1 : 0}|${needed}|${JSON.stringify(filter)}`;
   }
 
   /**

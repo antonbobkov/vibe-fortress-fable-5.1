@@ -16,7 +16,7 @@ import { entityIndex, type EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import type { ItemsApi, SpatialWriter } from '@core/system';
 import type { EntityId, Idx, Quality, Tick, TileIndex } from '@core/types';
-import { StockCounts, isAvailable, type Contribution } from './counts';
+import { AvailableUnits, StockCounts, UNRESERVABLE, isAvailable, type Contribution } from './counts';
 import type { ItemFacts } from './facts';
 import { CONTAINED_MEMO_KEPT } from './constants';
 import { isCraftCategory, itemValue, portableValue, weightUnits } from './value';
@@ -74,6 +74,8 @@ export function withOne(contents: EntityId[], id: EntityId): void {
 export class ItemCore implements ItemsApi {
   readonly host: ItemHost;
   readonly counts = new StockCounts();
+  /** T-1433: the available units by type and material, and the empty containers among them (`countAvailable`). */
+  readonly availableUnits = new AvailableUnits();
   /** Fortress wealth from items (13 § Value), plus the building values 14 reports. */
   wealth = 0;
   /** Building contributions (`BuildingCompleted` / `BuildingRemoved`, 14 § Value). */
@@ -547,9 +549,28 @@ export class ItemCore implements ItemsApi {
       else this.occupied.delete(id);
     }
     this.setPortable(id, sign > 0 ? it : null);
+    if ((it.flags & UNRESERVABLE) === 0) this.availableUnits.addReservable(it.type, it.material, it.count, (it.occupantId ?? 0) === 0, sign);
     if (!this.counted(it)) return;
     this.counts.add(this.contribution(it), sign);
+    if (isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy)) this.availableUnits.add(it.type, it.material, it.count, this.emptyOwn(id, it), sign);
     this.wealth += sign * this.valueOf(it);
+  }
+
+  /** Whether an item is an empty container of its type's own class (an empty-container filter of that class matches it). */
+  private emptyOwn(id: EntityId, it: Item): boolean {
+    const cls = this.host.facts.containerClassOf(it.type);
+    if (cls === '') return false;
+    const c = this.container(id);
+    return c !== undefined && c.classId === cls && c.contents.length === 0;
+  }
+
+  /** Writes a holder's `Container` (its contents changed), keeping the available empty containers exact (T-1433). */
+  private writeContainer(holder: EntityId, next: Container): void {
+    const it = this.get(holder);
+    const kept = it !== undefined && this.counted(it) && isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy);
+    if (kept && this.emptyOwn(holder, it)) this.availableUnits.addEmpty(it.type, it.material, it.count, -1);
+    this.entities.add(holder, C.Container, next);
+    if (kept && this.emptyOwn(holder, it)) this.availableUnits.addEmpty(it.type, it.material, it.count, 1);
   }
 
   /** Rewrite an item's record, keeping the counts and the wealth exact. */
@@ -628,7 +649,7 @@ export class ItemCore implements ItemsApi {
     if (it.containerId !== 0) {
       const c = this.container(it.containerId);
       if (c !== undefined) {
-        this.entities.add(it.containerId, C.Container, { ...c, contents: c.contents.filter((x) => x !== id) });
+        this.writeContainer(it.containerId, { ...c, contents: c.contents.filter((x) => x !== id) });
         this.markDrawn(it.containerId, this.get(it.containerId));
       }
     }
@@ -694,7 +715,7 @@ export class ItemCore implements ItemsApi {
     this.entities.add(id, C.Item, it);
     this.account(id, it, 1);
     if (cls !== '') {
-      this.entities.add(id, C.Container, { contents: [], capacity: facts.capacityOf(type), classId: cls as Container['classId'] });
+      this.writeContainer(id, { contents: [], capacity: facts.capacityOf(type), classId: cls as Container['classId'] });
     }
     if (typeof at === 'number') {
       this.place(id, at);
@@ -702,7 +723,7 @@ export class ItemCore implements ItemsApi {
       const fresh = this.container(into) as Container;
       const contents = fresh.contents.slice();
       withOne(contents, id);
-      this.entities.add(into, C.Container, { ...fresh, contents });
+      this.writeContainer(into, { ...fresh, contents });
       this.markDrawn(into, this.get(into));
       this.markDrawn(id, it);
     } else if (!this.putInto(id, at.containerId, false)) {
@@ -793,7 +814,7 @@ export class ItemCore implements ItemsApi {
     const fresh = this.container(containerId) as Container;
     const contents = fresh.contents.slice();
     withOne(contents, itemId);
-    this.entities.add(containerId, C.Container, { ...fresh, contents });
+    this.writeContainer(containerId, { ...fresh, contents });
     this.markDrawn(containerId, this.get(containerId));
     this.mutate(itemId, { containerId });
     if (notify) this.notify(itemId, 'contained');
@@ -828,7 +849,7 @@ export class ItemCore implements ItemsApi {
       const c = this.container(it.containerId) as Container;
       const contents = c.contents.slice();
       withOne(contents, id);
-      this.entities.add(it.containerId, C.Container, { ...c, contents });
+      this.writeContainer(it.containerId, { ...c, contents });
       this.markDrawn(it.containerId, this.get(it.containerId));
       this.mutate(id, { containerId: it.containerId });
       this.notify(id, 'contained');
@@ -1090,6 +1111,7 @@ export class ItemCore implements ItemsApi {
   /** Rebuild all stock dimensions from restored items; preserve the saved dirty queue in the caller. */
   rebuildStockCounts(): void {
     this.counts.clear();
+    this.availableUnits.clear();
     this.meltMarked = 0;
     this.occupied.clear();
     this.portableKind.fill(PORTABLE_NONE);
@@ -1097,7 +1119,11 @@ export class ItemCore implements ItemsApi {
       const item = this.item(id);
       if ((item.flags & ItemFlag.Melt) !== 0) this.meltMarked += 1;
       if ((item.occupantId ?? 0) !== 0) this.occupied.add(id);
-      if (this.counted(item)) this.counts.add(this.contribution(item), 1);
+      if ((item.flags & UNRESERVABLE) === 0) this.availableUnits.addReservable(item.type, item.material, item.count, (item.occupantId ?? 0) === 0, 1);
+      if (this.counted(item)) {
+        this.counts.add(this.contribution(item), 1);
+        if (isAvailable(item.flags, item.occupantId ?? 0, item.carriedBy)) this.availableUnits.add(item.type, item.material, item.count, this.emptyOwn(id, item), 1);
+      }
       this.setPortable(id, item);
     }
   }
