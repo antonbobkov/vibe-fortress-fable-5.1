@@ -923,6 +923,17 @@ export class FluidSim {
     this.expireMist();
   }
 
+  /** The chunks touched since the last `takeTouchedChunks`, ascending, kept (for the save, T-1449). */
+  pendingTouchedChunks(): number[] {
+    return Array.from(this.touchedChunks).sort((a, b) => a - b);
+  }
+
+  /** Restore the chunks waiting for the next `FluidsChanged` (a load, T-1449). */
+  restoreTouchedChunks(chunks: readonly number[]): void {
+    this.touchedChunks.clear();
+    for (const c of chunks) this.touchedChunks.add(c);
+  }
+
   /** The chunks touched since the last call, ascending, and forget them. */
   takeTouchedChunks(): number[] {
     const out = Array.from(this.touchedChunks).sort((a, b) => a - b);

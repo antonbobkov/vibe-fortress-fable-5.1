@@ -2,6 +2,7 @@
  * Combat system: `02-systems/16-combat.md`.
  */
 
+import { dayIndexOf } from '@core/calendar';
 import { C } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
@@ -124,8 +125,18 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   private readonly patrolIndices = new Map<EntityId, number>();
   /** This tick's posts of `hold` soldiers that hold a target (§ Squads); rebuilt by every squad step, not saved. */
   private readonly holdPosts = new Map<EntityId, TileIndex>();
+  /**
+   * § Training: the tick from which each member may start its next session. Saved (T-1448): the
+   * entries still to come, which are all that a later tick can tell from an absent one.
+   */
   private readonly sessionEnds = new Map<EntityId, number>();
-  private daysCount = 0;
+  /**
+   * § Equipment: the day refresh runs on the `DayPassed` of each day whose index plus this phase is a
+   * multiple of `REEQUIP_CHECK_DAYS`; that is every `REEQUIP_CHECK_DAYS`-th day since the game began
+   * (the phase is set from the first tick at init). Saved (T-1448), omitted at 0, which is every game
+   * begun on a day whose index is a multiple of `REEQUIP_CHECK_DAYS` (day 0).
+   */
+  private reequipPhase = 0;
   /** Event dispatch sees all items created by the previous tick before any ItemCreated handler. */
   private lastItemReequipTick = -1;
 
@@ -149,6 +160,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     });
     this.world = ctx.world;
     this.initCtx = ctx;
+    this.reequipPhase = (REEQUIP_CHECK_DAYS - (dayIndexOf(ctx.world.calendar.tick) % REEQUIP_CHECK_DAYS)) % REEQUIP_CHECK_DAYS;
     ctx.world.services.combat = this;
     this.rngRef = ctx.rng;
     this.targetManager = new TargetManager(ctx.world.entities);
@@ -739,6 +751,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       const id = event['id'] as EntityId;
       const killer = (event['killer'] ?? event['killerId'] ?? 0) as EntityId;
       this.threatThrottles.delete(id);
+      this.sessionEnds.delete(id);
       this.targets.onCreatureDied(id);
       // § Squads: a dead member leaves its squad at once, not at the squads' next step.
       for (const squadId of ctx.world.entities.with(C.Squad)) {
@@ -776,8 +789,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     }
 
     if (event.type === 'DayPassed') {
-      this.daysCount += 1;
-      if (this.daysCount % REEQUIP_CHECK_DAYS === 0) {
+      if ((dayIndexOf(ctx.tick) + this.reequipPhase) % REEQUIP_CHECK_DAYS === 0) {
         reequipAllSquads(ctx);
       }
       return;
@@ -861,8 +873,14 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   }
 
   override serialize(): CombatStateV1 {
+    // T-1448: a session end at or before the next tick reads as none (§ Training starts a session
+    // when the tick has reached it), so only those still to come are saved.
+    const now = this.world?.calendar.tick ?? 0;
+    const sessionEnds = Array.from(this.sessionEnds).filter(([, end]) => end > now).sort((a, b) => a[0] - b[0]);
     return {
       version: 1,
+      ...(sessionEnds.length > 0 ? { sessionEnds } : {}),
+      ...(this.reequipPhase !== 0 ? { reequipPhase: this.reequipPhase } : {}),
       ...(this.threatThrottles.size > 0 ? { threatThrottles: Array.from(this.threatThrottles).sort((a, b) => a[0] - b[0]) } : {}),
       alert: this.alertState,
       targets: this.targetManager ? Array.from(this.targetManager.targets.entries()) : [],
@@ -880,6 +898,10 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     for (const [id, tick] of state.threatThrottles ?? []) this.threatThrottles.set(id, tick);
     this.alertState = state.alert ?? 'calm';
     if (this.world) this.world.fortress.alert = this.alertState;
+    // T-1448: absent in an older save, no session waits and the refresh days follow the calendar.
+    this.sessionEnds.clear();
+    for (const [id, end] of state.sessionEnds ?? []) this.sessionEnds.set(id, end);
+    this.reequipPhase = state.reequipPhase ?? 0;
     if (this.targetManager !== null) {
       this.targetManager.targets.clear();
       for (const [k, v] of state.targets ?? []) this.targetManager.targets.set(k, v);

@@ -1,5 +1,5 @@
 /**
- * Save audit (2026-12-22): a loaded game run beside the unbroken one.
+ * A loaded game run beside the unbroken one (the save audit of 2026-12-22; a CI test since T-1455).
  *
  * `startShadow(a)` saves and loads `a` in memory (`roundTrip`, the same sections and restore as a
  * file) and hooks `a`'s world so that each tick `a` steps, the load steps too, and each command the
@@ -198,4 +198,26 @@ export function groupDiffs(diffs: readonly GraphDiff[]): { path: string; count: 
     else g.count += 1;
   }
   return [...groups.values()];
+}
+
+/**
+ * Run a load of `game` beside it for `options.ticks` ticks, stepping the unbroken game with `step`
+ * (a `TestWorld`'s, so that its event capture runs), and return the result (T-1455). The object walk
+ * is off unless asked for.
+ */
+export function runBeside(game: HeadlessGame, step: () => void, options: ShadowOptions): ShadowResult {
+  let result: ShadowResult | null = null;
+  const shadow = startShadow(game, { objects: false, ...options, onDone: (r) => { result = r; options.onDone?.(r); } });
+  while (!shadow.done) step();
+  if (result === null) throw new Error(`${options.label}: the shadow gave no result`);
+  return result;
+}
+
+/** One line for a test's log: where the load parted from the unbroken game, and what differed. */
+export function describeShadow(r: ShadowResult): string {
+  const head = `${r.label} saved@${r.savedAt} ran ${r.ticks}`;
+  if (r.divergedAt === null && r.commandMismatch === null) return `${head}: equal`;
+  const parted = r.divergedAt === null ? '' : ` parted at ${r.divergedAt}${r.loadHashDiffers ? ' (at the load)' : ''}`;
+  const cmd = r.commandMismatch === null ? '' : ` command ${r.commandMismatch}`;
+  return `${head}:${parted}${cmd}\n${r.diff.map((d) => `    ${d.path}: ${d.what}`).join('\n')}`;
 }

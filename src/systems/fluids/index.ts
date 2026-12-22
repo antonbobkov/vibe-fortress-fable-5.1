@@ -179,6 +179,7 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       const count = sim.eqCount[i] as number;
       if (count > 0) equalizeCounts.push([i, count]);
     }
+    const touched = sim.pendingTouchedChunks();
     return {
       stateVersion: 1,
       active,
@@ -206,6 +207,7 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       rng: (this.rng as RngStream).state(),
       freezePending: this.freezer.pending,
       ...(equalizeCounts.length > 0 ? { equalizeCounts } : {}),
+      ...(touched.length > 0 ? { touched } : {}),
     };
   }
 
@@ -261,6 +263,8 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
     sim.mist.clear();
     for (const [t, until] of state.mistTiles) sim.mist.set(t, until);
     sim.now = state.mistNow ?? 0;
+    // T-1449: the chunks touched after 04's last tick, for its next `FluidsChanged`; none in an older save.
+    sim.restoreTouchedChunks(state.touched ?? []);
     this.rng?.setState(state.rng);
   }
 }

@@ -20,7 +20,7 @@ import {
   setupThreeYearsFortress,
   threeYearsWorld,
 } from '../scenarios/three_years_fortress';
-import { startShadow, type Shadow } from './save-audit/shadow';
+import { startShadow, type Shadow } from '../scenarios/save-shadow';
 
 const SEED = process.env['SAVE_AUDIT_TRACE_SEED'] ?? 'p0-3';
 const AT = (process.env['SAVE_AUDIT_TRACE_AT'] ?? '').split(',').filter((s) => s !== '').map(Number);
