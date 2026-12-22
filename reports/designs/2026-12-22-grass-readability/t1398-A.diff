@@ -1,0 +1,23 @@
+diff --git a/src/render/iso/layers/items.ts b/src/render/iso/layers/items.ts
+index 4b45b9b16..0ea2b270b 100644
+--- a/src/render/iso/layers/items.ts
++++ b/src/render/iso/layers/items.ts
+@@ -586,8 +586,18 @@ function blitOf(ctx: LayerContext, l: ItemLayer): Blit {
+ }
+ 
+ /** One picture, at facing 0, lit as its tile; one on the animation clock at the frame's time. */
++/** Mock-up T-1398 A: how dark a loose item's outline is outdoors. */
++const OUTLINE_ALPHA = 0.85;
++
++/** Mock-up T-1398 A: a dark one-pixel outline round a loose item outdoors, its picture drawn black a pixel to each side under it. */
++function outline(ctx: LayerContext, tile: LayerTile, frame: FrameRef, x: number, y: number): void {
++  if (!ctx.readers.map.isOutdoor(tile.i) || ctx.scene.crop(tile.i) !== null) return;
++  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) ctx.push({ kind: 'sprite', frame, x: x + dx, y: y + dy, tint: 0x000000, alpha: OUTLINE_ALPHA });
++}
++
+ function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
+   const frame = b.frame ?? ctx.atlas.frame(b.s, b.anim, ctx.animMs, 0);
++  outline(ctx, tile, frame, tile.sx + b.dx, tile.sy + b.dy);
+   let c = b.color;
+   const warm = tile.light ?? 0;
+   if (tile.steps > 0 || warm > 0) c = ctx.palette.lit(c ?? WHITE, tile.steps, warm);
