@@ -8,7 +8,7 @@ import type { ReaderSetLike } from '@core/system';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader } from '@systems/items';
-import { C, ItemFlag, type WorkOrder } from '@core/components';
+import { C, ItemFlag, type Item, type WorkOrder } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { DwarvesReader } from './reader';
 import { recipeInputFilter, type RecipeRow as OperateRecipe } from '@systems/workshops/operate';
@@ -52,7 +52,7 @@ export interface Whim {
   readonly target?: number;
 }
 
-interface ItemRow { readonly id: string; readonly tags?: readonly string[] }
+interface ItemRow { readonly id: string; readonly tags?: readonly string[]; readonly quality?: boolean }
 type RecipeInput = OperateRecipe['inputs'][number];
 /** A recipe row as the draw reads it: 12's, with its outputs' material rule read as one shape. */
 interface RecipeRow {
@@ -175,9 +175,17 @@ export interface WhimFacts {
   bestSkill(skillId: string): number;
   /** Units of an item type stuffed with a material (`Item.stuffing`) in stock (available). */
   stuffedInStock(type: number, material: number): number;
+  /**
+   * Units that answer `match` lying in the fortress: in stock (available) or held there for the
+   * moment (forbidden, reserved by a job, at the trade depot); not carried, owned, installed, a
+   * merchant's or foreign.
+   */
+  lyingInStock(match: (it: Item) => boolean): number;
 }
 
 const HELD = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed;
+/** Not the fortress's to count as lying in its stock: a dwarf's own, installed, a merchant's or foreign. */
+const NOT_LYING = ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed;
 
 /** The draw's facts from the dwarves' reader and the entities. */
 export function whimFacts(dwarves: Pick<DwarvesReader, 'list' | 'skill'>, entities: Pick<EntityStore, 'with' | 'get'>): WhimFacts {
@@ -192,7 +200,34 @@ export function whimFacts(dwarves: Pick<DwarvesReader, 'list' | 'skill'>, entiti
       }
       return n;
     },
+    lyingInStock: (match) => {
+      let n = 0;
+      for (const id of entities.with(C.Item)) {
+        const it = entities.get(id, C.Item);
+        if (it === undefined || it.carriedBy !== 0 || (it.flags & NOT_LYING) !== 0 || !match(it)) continue;
+        n += it.count;
+      }
+      return n;
+    },
   };
+}
+
+/**
+ * `10` § The Thane's whim, the draw: the fortress already has what a row asks, so it is no wish. A
+ * `stock` row counts its units lying in the fortress (`WhimFacts.lyingInStock`): those in stock as
+ * the judgement counts them, and those held there for the moment, forbidden, reserved by a job or at
+ * the trade depot, which are the fortress's all the same. Any other row has it as its judgement says.
+ */
+export function whimHad(readers: ReaderSetLike, registry: Registry, row: WhimRow, thaneId: EntityId, facts: WhimFacts): boolean {
+  if (whimMet(readers, registry, row, thaneId)) return true;
+  if (row.kind !== 'stock') return false;
+  const filter = stockFilter(registry, row);
+  if (filter === null) return false;
+  const items = registry.table<ItemRow>('items');
+  const have = facts.lyingInStock((it) => (filter.type === undefined || it.type === filter.type)
+    && (filter.materialId === undefined || it.material === filter.materialId)
+    && (filter.minQuality === undefined || (items.byIndex(it.type)?.quality === true && it.quality >= filter.minQuality)));
+  return have >= row.count;
 }
 
 /** An order for nothing in particular: a recipe input's filter with no material chosen. */

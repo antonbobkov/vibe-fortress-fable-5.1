@@ -237,7 +237,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The Thane against the wolf | Play-test 19: the Thane, a Broker, beat a wolf alone at 78% blood | Combat; titles | Keep |
 | A good cry | Play-test 19: the cook locked in her bedroom "Had a good cry." | Moods | Keep |
 | Hunger, then an ambush | Play-test 19: a starvation death followed in the same hour by an ambush; spirit fell to 44.8 and held | Moods; threats | Keep |
-| Whims already met | The Thane's whim is often met when drawn ("33 of 1 in stock"), and 61 dwarves get +4 for it | Titles; moods | Fix ([T-1381](work/T-1381-thane-whim-asks-what-you-lack.md); owner, 2026-12-19) |
+| Whims already met | The Thane's whim is often met when drawn ("33 of 1 in stock"), and 61 dwarves get +4 for it | Titles; moods | Fix ([T-1381](archive/tasks/T-1381-thane-whim-asks-what-you-lack.md); owner, 2026-12-19) |
 | The crowd at the hearth | About 50 idle dwarves pack around the hearth at the population cap | Idle; hearth | Keep |
 | The three complaints | "The stench is unbearable. I am hungry. I have nothing to do." | Moods | Keep |
 | Seven laid to rest | Seven dead buried in one day; 35 dwarves "Laid a friend to rest." | Burial; grief | Keep |
@@ -273,7 +273,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Turnips into drink | A brew order turns the embark's turnips into drink while dwarves starve | Orders (T-1323) | Fix with T-1323 |
 | Pallets from the bandages | Pallets take the linen kept for wounds; three dwarves then bleed to death | Building (T-1324) | Fix with T-1324 |
 | Unarmed Baldr | Unarmed Baldr ("Axe 3") charges a boar on a kill order and dies | Military (T-1326) | Fix with T-1326 |
-| Snow at 10 °C | Snow falls at 10 °C on Autumn 3 | Weather | Fix ([T-1383](work/T-1383-snow-only-near-freezing.md); owner, 2026-12-19) |
+| Snow at 10 °C | Snow falls at 10 °C on Autumn 3 | Weather | Fix ([T-1383](archive/tasks/T-1383-snow-only-near-freezing.md); owner, 2026-12-19) |
 | Unseen fires | Five lightning fires in one summer, each burning out unseen | Weather; fire | Fix ([T-1384](archive/tasks/T-1384-lightning-fire-note.md); owner, 2026-12-19) |
 | Ten cheese by autumn | Play-test 24: the Thane wishes for 10 cheese by autumn (8 in stock, the order kept at 5) while 4 dead wait for burial | Titles | Keep |
 | The dog pack | The dogs bred from 2 to 12 and fought the Hillfolk bandits beside the squad | Pets; raids | Keep |

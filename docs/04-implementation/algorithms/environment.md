@@ -55,7 +55,7 @@ burnableTile(T): constructed wood anywhere, or outdoor natural tree/sapling/shru
 onHour():
   if tick >= stateEndsTick: transition()
   surfaceTempCached = seasonBase() + dayCurve[hour] + tempDelta[state] + temperSpread()
-  if not forced: follow = precipitation by temperature (06 § Weather transitions: snow > SNOW_C → rain; rain/storm ≤ SNOW_C → snow when the hour under snow is ≤ SNOW_C too); if follow != state: state = follow (stateEndsTick kept); recompute surfaceTempCached
+  if not forced: follow = precipitation by temperature (06 § Weather transitions: snow > SNOW_C or not a snow day → rain; rain/storm ≤ SNOW_C on a snow day → snow when the hour under snow is ≤ SNOW_C too; a snow day: seasonBase + temperSpread + weatherDelta.snow ≤ SNOW_DAY_C); if follow != state: state = follow (stateEndsTick kept); recompute surfaceTempCached
   if state != state at the start of the hour: emit WeatherChanged{from, to}
   growthModifierCached = seasonGrowth[season] * stateGrowth[state] / 100 (stateGrowth: overcast 90, else 100)
   isDaylight = hour in daylight window for (season, temper)
@@ -66,7 +66,7 @@ onHour():
   clear Wet on chunks with wetChunks[c] + WET_DURATION_HOURS*TICKS_PER_HOUR < tick
 transition():
   row = transitions[season][state]; weights = copy; apply temper scaling (storm, fog, heatwave, cold_snap × (1 + temper*0.5); clear × (1 - temper*0.1)); trait rules; disallow heatwave/cold_snap per season and temper, and heatwave unless seasonDayTemps max + 10 ≥ HEATWAVE_MIN_C, cold_snap unless seasonDayTemps min − 12 ≤ COLD_SNAP_MAX_C
-  next = rng.weighted(weights); constraints: snow ↔ rain by SNOW_C using previous hour’s cached surface temperature
+  next = rng.weighted(weights); constraints: snow ↔ rain by SNOW_C and the snow day (SNOW_DAY_C) using previous hour’s cached surface temperature
   state = next; stateEndsTick = tick + rng.int(minHours, maxHours) * TICKS_PER_HOUR   // onHour emits WeatherChanged
 ```
 

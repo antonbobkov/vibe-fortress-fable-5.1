@@ -27,7 +27,7 @@ const at = (c: Partial<Climate>): Climate => ({ ...grassland, ...c });
 describe('T-M3-06 weather: tuning constants and tables', () => {
   it('every row of 06 § Tuning constants is in src/systems/weather/constants.ts', () => {
     const rows = tuningConstants('02-systems/06-weather-and-seasons.md');
-    expect(rows.length).toBe(9);
+    expect(rows.length).toBe(10);
     const values = K as unknown as Record<string, number>;
     for (const row of rows) expect([row.name, values[row.name]]).toEqual([row.name, row.value]);
   });

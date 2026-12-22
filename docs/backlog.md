@@ -21,8 +21,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1378 | [Marking "seed" for trade sells every turnip seed the farm plot is set to sow, with no word](work/T-1378-trade-sells-farm-seeds-unwarned.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1379 | ["Carries no ammunition for the hunt" while the top bar says Ammo 32: the bolts lie where they fell](work/T-1379-ammo-count-includes-lost-bolts.md) | [play-test 27](../reports/audits/2026-12-19-playtest-27.md) | — | open |
 | T-1380 | [The food probe's two sheep starve in year-two spring](work/T-1380-food-probe-sheep-starve-y2-spring.md) | [src](archive/tasks/T-1371-herd-starves-in-pasture-before-hall.md) | — | open |
-| T-1381 | [The Thane's whim asks for what the fort is short of](work/T-1381-thane-whim-asks-what-you-lack.md) | [owner](fun-features.md) | — | open |
-| T-1383 | [Snow falls only near freezing; rain above](work/T-1383-snow-only-near-freezing.md) | [owner](fun-features.md) | — | open |
 | T-1385 | [An island map keeps at least one land edge; no sand landings](work/T-1385-island-keeps-a-land-edge.md) | [owner](fun-features.md) | — | open |
 | T-1388 | [Upgrade Vitest 2 → 5 to clear the last npm audit advisories](work/T-1388-vitest-5-upgrade.md) | [src](archive/tasks/T-1387-npm-audit-safe-fixes.md) | — | open |
 
