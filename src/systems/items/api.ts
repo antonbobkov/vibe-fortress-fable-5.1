@@ -33,6 +33,8 @@ export interface ItemHost {
   tick(): number;
   /** The tile of a holder that is not an item (the wagon: a building's container; D-074), or -1. */
   holderTile?(id: EntityId): TileIndex;
+  /** An item was destroyed: 11 lets it go from every job at once (`jobs.itemDestroyed`), in whatever phase of the tick. */
+  destroyed?(id: EntityId): void;
 }
 
 /** What happened to an item, for the listeners that keep derived sets (the wants-hauling set). */
@@ -896,7 +898,8 @@ export class ItemCore implements ItemsApi {
   }
 
   /**
-   * `items.destroy(itemId, reason)`: `ItemDestroyed { id, type, reason, crafterId }`. A container's
+   * `items.destroy(itemId, reason)`: `ItemDestroyed { id, type, reason, crafterId }`, and 11 lets the item go
+   * from its jobs in the same call, so an item destroyed in the dispatch is in no job's lists at the tick's end. A container's
    * contents are left where it was, and a corpse drops its worn kit on its tile; when it is on no tile
    * (it left the map with its holder), they are destroyed with it, with the same reason.
    */
@@ -941,6 +944,7 @@ export class ItemCore implements ItemsApi {
     this.entities.destroy(itemId);
     this.host.emit({ type: 'ItemDestroyed', id: itemId, itemType: this.host.facts.row(last.type).id, reason, crafterId: last.crafterId, quality: last.quality });
     this.notify(itemId, 'destroyed');
+    this.host.destroyed?.(itemId);
   }
 
   /** `items.setFlag(itemId, flag, on)`. */

@@ -13,3 +13,20 @@ Decide how a job lets go of an item destroyed in the dispatch in the same tick: 
 ## Done
 
 No job lists a dead item at the end of any tick; the test fails without the change.
+
+## Decision
+
+11 handles the destruction at once, called by 13: `items.destroy` calls `jobs.itemDestroyed(itemId)` (a new optional `JobsApi` method, wired through 13's `ItemHost.destroyed`) after it emits `ItemDestroyed`. Every job that lists the id lets it go in that call, as the `ItemDestroyed` handler does, and is marked `inputsInvalidated`; whatever phase of the tick the destruction falls in, no job lists the dead id at the tick's end. Chosen over "the board's steps pass over dead ids" because that leaves the dead id in the lists until the next step, which the end-of-tick invariant check still finds, and over a sweep at 11's tick for the same reason.
+
+- **The exception:** a job in state `completing` keeps its lists in that call. Its producer consumes its inputs and may read them afterwards (07's planting reads whether a fertilizer was delivered after consuming it), and the job leaves the board in the same step. The board's target-gone listener makes the same exception for a completing job.
+- **`ItemDestroyed` stays** as it was: at its dispatch it removes any id still listed (a destruction that bypasses 13's API, in tests) and wakes the jobs blocked `missing_input`. The synchronous call does not trigger the wake, so a blocked job retries on the same tick as before.
+- **Merges** are not changed: `items.merge` is called only from 13's hauling, at a haul's end in the system phase, so its `ItemMerged` is heard in the same tick's dispatch.
+- **Checked:** with the dead id still listed, `revalidateDelivered` does not reserve it again (`reservedFor` of a dead item is -1, so it is spliced out and the job refetches); the gap was the end-of-tick invariant and the steps of the next system phase.
+
+## Progress
+
+- [x] Fix: `JobBoard.itemDestroyed`, `ItemHost.destroyed`, `JobsApi.itemDestroyed`.
+- [x] Spec: 11 § Job steps and § Interfaces (the jobs API), 13 § Interfaces (`destroy`), module-interfaces.md.
+- [x] Test: `test/unit/jobs/t1369-dead-item-heard-at-once.test.ts` (fails without the fix: the melted stone stays delivered on its tick).
+- [x] World hashes and render goldens unchanged locally.
+- [ ] Paired sweep (with T-1367) and CI.

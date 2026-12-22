@@ -113,6 +113,12 @@ export class JobBoard implements JobsApi, JobSink {
   private readonly triggered = new Map<string, { readonly now: number; readonly writes: number }>();
   private readonly byKeyMap = new Map<string, number>();
   private readonly byEntityTarget = new Map<EntityId, Set<number>>();
+  /**
+   * Jobs a loaded save holds whose entity, building or zone target is gone (a save made before a
+   * target's destruction cancelled its jobs): the board's first tick cancels them `target_gone`.
+   * Derived on load, never saved; today's saves have none.
+   */
+  private readonly goneOnLoad: number[] = [];
   private readonly unsubscribeDestroyed: () => void;
   private readonly unsubscribeBeforeDestroyed: () => void;
   nextJobId = 1;
@@ -1669,6 +1675,26 @@ export class JobBoard implements JobsApi, JobSink {
     if (held) this.trigger('missing_input');
   }
 
+  /**
+   * `jobs.itemDestroyed(itemId)` (§ Job steps): 13 destroyed the item. Every job that lists it lets it go
+   * in this call, as `ItemDestroyed` does at its dispatch, so an item destroyed while a system handles an
+   * event (13 melts an item, or destroys escaped loot) is in no job's lists at the end of the tick, though
+   * its `ItemDestroyed` waits for the next dispatch. A job whose own completion consumes the item keeps
+   * its lists until it is finished: its producer may read them after consuming.
+   */
+  itemDestroyed(itemId: EntityId): void {
+    for (const id of this.ids) {
+      const job = this.jobs.get(id);
+      if (job === undefined || job.state === 'completing') continue;
+      for (const input of job.inputs) {
+        if (!input.reserved.includes(itemId) && !input.delivered.includes(itemId)) continue;
+        input.reserved = input.reserved.filter((it) => it !== itemId);
+        input.delivered = input.delivered.filter((it) => it !== itemId);
+        job.data['inputsInvalidated'] = true;
+      }
+    }
+  }
+
   /** Called before worker removal; the later death event repeats this idempotently. */
   workerDied(workerId: EntityId, deathTile = this.workerTile(workerId)): void {
     const worker = this.world.entities.get(workerId, C.Worker);
@@ -1779,6 +1805,10 @@ export class JobBoard implements JobsApi, JobSink {
     this.withContext(
       (e) => ctx.emit(e),
       () => {
+        // § Cancellation: a loaded job whose target is gone goes before anything is produced or assigned.
+        if (this.goneOnLoad.length > 0) {
+          for (const id of this.goneOnLoad.splice(0).sort((a, b) => a - b)) this.cancel(id, 'target_gone');
+        }
         for (const producer of this.producers) producer.produce(ctx, this);
         this.lapseReservations();
         this.releaseAbsentHolders();
@@ -1820,6 +1850,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.triggered.clear();
     this.ids.length = 0;
     this.mayCall.length = 0;
+    this.goneOnLoad.length = 0;
     for (const j of state.jobs) {
       const job = structuredCopy(j);
       this.jobs.set(job.id, job);
@@ -1827,6 +1858,8 @@ export class JobBoard implements JobsApi, JobSink {
       this.indexTarget(job);
       this.ids.push(job.id);
       if (this.mayCallOf(job)) this.mayCall.push(job.id);
+      if ((job.target.kind === 'entity' || job.target.kind === 'building' || job.target.kind === 'zone') &&
+        !this.world.entities.alive(job.target.ref)) this.goneOnLoad.push(job.id);
       this.byKeyMap.set(job.key, job.id);
     }
     this.ids.sort((a, b) => a - b);
