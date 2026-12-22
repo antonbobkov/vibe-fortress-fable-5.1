@@ -416,5 +416,740 @@
     "hits": 2,
     "hitGapMs": 280,
     "varyPercent": 10
+  },
+  {
+    "id": "dug",
+    "name": "rock falls free",
+    "plays": [
+      "done:dig",
+      "done:channel"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 200,
+    "levelPercent": 40,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 100,
+    "thudPercent": 50,
+    "thudDecayMs": 60,
+    "noiseHz": 900,
+    "noiseQ": 0.7,
+    "noisePercent": 60,
+    "noiseDecayMs": 90,
+    "hits": 3,
+    "hitGapMs": 45,
+    "varyPercent": 12
+  },
+  {
+    "id": "vein",
+    "name": "a vein found",
+    "plays": [
+      "event:VeinFound"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 2000,
+    "levelPercent": 35,
+    "toneHz": 2093,
+    "partials": [
+      1,
+      2,
+      3
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 220,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 3,
+    "hitGapMs": 90,
+    "varyPercent": 3
+  },
+  {
+    "id": "built",
+    "name": "a building finished",
+    "plays": [
+      "event:BuildingCompleted"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 300,
+    "levelPercent": 40,
+    "toneHz": 784,
+    "partials": [
+      1,
+      2
+    ],
+    "tonePercent": 70,
+    "toneDecayMs": 200,
+    "glidePercent": 0,
+    "thudHz": 140,
+    "thudPercent": 40,
+    "thudDecayMs": 40,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 2,
+    "hitGapMs": 110,
+    "varyPercent": 4
+  },
+  {
+    "id": "death",
+    "name": "a creature falls",
+    "plays": [
+      "event:CreatureDied"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 150,
+    "levelPercent": 55,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 90,
+    "thudPercent": 70,
+    "thudDecayMs": 140,
+    "noiseHz": 700,
+    "noiseQ": 0.8,
+    "noisePercent": 45,
+    "noiseDecayMs": 90,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 10
+  },
+  {
+    "id": "call",
+    "name": "an animal calls",
+    "plays": [
+      "event:AnimalSpawned",
+      "event:AnimalBorn"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 3000,
+    "levelPercent": 30,
+    "toneHz": 900,
+    "partials": [
+      1,
+      2
+    ],
+    "tonePercent": 70,
+    "toneDecayMs": 120,
+    "glidePercent": -30,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 2,
+    "hitGapMs": 160,
+    "varyPercent": 25
+  },
+  {
+    "id": "cry",
+    "name": "a hostile's cry",
+    "plays": [
+      "event:HostileSpawned"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 2500,
+    "levelPercent": 45,
+    "toneHz": 330,
+    "partials": [
+      1,
+      2,
+      3
+    ],
+    "tonePercent": 60,
+    "toneDecayMs": 300,
+    "glidePercent": 25,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 800,
+    "noiseQ": 0.7,
+    "noisePercent": 30,
+    "noiseDecayMs": 250,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 12
+  },
+  {
+    "id": "anvil",
+    "name": "hammer on an anvil",
+    "plays": [
+      "work:craft@forge",
+      "work:craft@magma_forge",
+      "work:craft@runeforge"
+    ],
+    "cadenceMs": 1000,
+    "gapMs": 60,
+    "levelPercent": 50,
+    "toneHz": 1650,
+    "partials": [
+      1,
+      2.76,
+      5.4
+    ],
+    "tonePercent": 70,
+    "toneDecayMs": 220,
+    "glidePercent": 0,
+    "thudHz": 180,
+    "thudPercent": 30,
+    "thudDecayMs": 25,
+    "noiseHz": 3000,
+    "noiseQ": 1,
+    "noisePercent": 20,
+    "noiseDecayMs": 12,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 5
+  },
+  {
+    "id": "furnace",
+    "name": "a furnace's roar",
+    "plays": [
+      "work:craft@smelter",
+      "work:craft@magma_smelter",
+      "work:craft@wood_furnace",
+      "work:craft@kiln",
+      "work:craft@magma_kiln"
+    ],
+    "cadenceMs": 1800,
+    "gapMs": 60,
+    "levelPercent": 35,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 80,
+    "thudPercent": 30,
+    "thudDecayMs": 300,
+    "noiseHz": 260,
+    "noiseQ": 0.5,
+    "noisePercent": 80,
+    "noiseDecayMs": 380,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 12
+  },
+  {
+    "id": "saw",
+    "name": "a saw in wood",
+    "plays": [
+      "work:craft@carpenter",
+      "work:craft@bowyer"
+    ],
+    "cadenceMs": 1300,
+    "gapMs": 60,
+    "levelPercent": 35,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 2200,
+    "noiseQ": 2,
+    "noisePercent": 100,
+    "noiseDecayMs": 60,
+    "hits": 3,
+    "hitGapMs": 120,
+    "varyPercent": 10
+  },
+  {
+    "id": "chisel",
+    "name": "a chisel on stone",
+    "plays": [
+      "work:craft@mason",
+      "work:craft@jeweler",
+      "work:craft@mechanic"
+    ],
+    "cadenceMs": 950,
+    "gapMs": 60,
+    "levelPercent": 35,
+    "toneHz": 4200,
+    "partials": [
+      1,
+      1.7
+    ],
+    "tonePercent": 50,
+    "toneDecayMs": 30,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 6000,
+    "noiseQ": 1.2,
+    "noisePercent": 50,
+    "noiseDecayMs": 12,
+    "hits": 2,
+    "hitGapMs": 90,
+    "varyPercent": 10
+  },
+  {
+    "id": "bubble",
+    "name": "a pot bubbling",
+    "plays": [
+      "work:craft@still",
+      "work:craft@kitchen",
+      "work:craft@alchemist"
+    ],
+    "cadenceMs": 1400,
+    "gapMs": 60,
+    "levelPercent": 25,
+    "toneHz": 400,
+    "partials": [
+      1
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 40,
+    "glidePercent": -80,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 3,
+    "hitGapMs": 70,
+    "varyPercent": 20
+  },
+  {
+    "id": "loom",
+    "name": "a loom's clack",
+    "plays": [
+      "work:craft@loom",
+      "work:craft@clothier"
+    ],
+    "cadenceMs": 1300,
+    "gapMs": 60,
+    "levelPercent": 30,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 260,
+    "thudPercent": 60,
+    "thudDecayMs": 25,
+    "noiseHz": 3000,
+    "noiseQ": 1.5,
+    "noisePercent": 40,
+    "noiseDecayMs": 15,
+    "hits": 2,
+    "hitGapMs": 200,
+    "varyPercent": 8
+  },
+  {
+    "id": "alarm",
+    "name": "the alarm bell",
+    "plays": [
+      "moment:AlertChanged.to=hearth"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 4000,
+    "levelPercent": 60,
+    "toneHz": 880,
+    "partials": [
+      1,
+      2.76,
+      5.4
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 600,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 3,
+    "hitGapMs": 300,
+    "varyPercent": 0
+  },
+  {
+    "id": "war_horn",
+    "name": "a war horn",
+    "plays": [
+      "moment:RaidArrived",
+      "moment:AmbushSprung"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 6000,
+    "levelPercent": 60,
+    "toneHz": 147,
+    "partials": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 900,
+    "glidePercent": -4,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 600,
+    "noiseQ": 1,
+    "noisePercent": 15,
+    "noiseDecayMs": 500,
+    "hits": 2,
+    "hitGapMs": 520,
+    "varyPercent": 0
+  },
+  {
+    "id": "distant_horn",
+    "name": "a horn far off",
+    "plays": [
+      "moment:ThreatWarning"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 6000,
+    "levelPercent": 35,
+    "toneHz": 196,
+    "partials": [
+      1,
+      2,
+      3
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 800,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 0
+  },
+  {
+    "id": "roar",
+    "name": "a monster's roar",
+    "plays": [
+      "moment:MonsterEmerged",
+      "moment:DeepStirred"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 5000,
+    "levelPercent": 60,
+    "toneHz": 110,
+    "partials": [
+      1,
+      2,
+      3
+    ],
+    "tonePercent": 50,
+    "toneDecayMs": 450,
+    "glidePercent": 35,
+    "thudHz": 70,
+    "thudPercent": 50,
+    "thudDecayMs": 500,
+    "noiseHz": 420,
+    "noiseQ": 0.6,
+    "noisePercent": 60,
+    "noiseDecayMs": 450,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 8
+  },
+  {
+    "id": "toll",
+    "name": "a dwarf lost",
+    "plays": [
+      "moment:CreatureDied.species=dwarf"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 3000,
+    "levelPercent": 55,
+    "toneHz": 196,
+    "partials": [
+      1,
+      2.4,
+      3.9,
+      5.2
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 1400,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 2,
+    "hitGapMs": 900,
+    "varyPercent": 0
+  },
+  {
+    "id": "caravan",
+    "name": "a caravan's bells",
+    "plays": [
+      "moment:CaravanArrived"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 8000,
+    "levelPercent": 40,
+    "toneHz": 1319,
+    "partials": [
+      1,
+      2
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 250,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 4,
+    "hitGapMs": 140,
+    "varyPercent": 4
+  },
+  {
+    "id": "migrants",
+    "name": "migrants at the gate",
+    "plays": [
+      "moment:ImmigrantsArrived"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 8000,
+    "levelPercent": 45,
+    "toneHz": 659,
+    "partials": [
+      1,
+      2,
+      3
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 500,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 3,
+    "hitGapMs": 180,
+    "varyPercent": 0
+  },
+  {
+    "id": "sulk",
+    "name": "a mood breaks",
+    "plays": [
+      "moment:SulkHappened"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 5000,
+    "levelPercent": 45,
+    "toneHz": 165,
+    "partials": [
+      1,
+      2
+    ],
+    "tonePercent": 60,
+    "toneDecayMs": 250,
+    "glidePercent": 40,
+    "thudHz": 110,
+    "thudPercent": 60,
+    "thudDecayMs": 80,
+    "noiseHz": 500,
+    "noiseQ": 0.8,
+    "noisePercent": 35,
+    "noiseDecayMs": 60,
+    "hits": 2,
+    "hitGapMs": 220,
+    "varyPercent": 8
+  },
+  {
+    "id": "click",
+    "name": "a click",
+    "plays": [
+      "ui:click"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 40,
+    "levelPercent": 22,
+    "toneHz": 1800,
+    "partials": [
+      1
+    ],
+    "tonePercent": 60,
+    "toneDecayMs": 12,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 4000,
+    "noiseQ": 1,
+    "noisePercent": 40,
+    "noiseDecayMs": 6,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 4
+  },
+  {
+    "id": "toggle",
+    "name": "a switch",
+    "plays": [
+      "ui:toggle"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 60,
+    "levelPercent": 22,
+    "toneHz": 1200,
+    "partials": [
+      1,
+      2
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 25,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 2,
+    "hitGapMs": 50,
+    "varyPercent": 3
+  },
+  {
+    "id": "bird",
+    "name": "a bird",
+    "plays": [
+      "ambient:birds"
+    ],
+    "cadenceMs": 2500,
+    "gapMs": 400,
+    "levelPercent": 25,
+    "toneHz": 3400,
+    "partials": [
+      1
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 70,
+    "glidePercent": -25,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 3,
+    "hitGapMs": 85,
+    "varyPercent": 15
+  },
+  {
+    "id": "cricket",
+    "name": "insects at night",
+    "plays": [
+      "ambient:night"
+    ],
+    "cadenceMs": 1500,
+    "gapMs": 300,
+    "levelPercent": 12,
+    "toneHz": 4600,
+    "partials": [
+      1
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 8,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 5,
+    "hitGapMs": 35,
+    "varyPercent": 6
+  },
+  {
+    "id": "drip",
+    "name": "a drip",
+    "plays": [
+      "ambient:cave"
+    ],
+    "cadenceMs": 3000,
+    "gapMs": 300,
+    "levelPercent": 30,
+    "toneHz": 1400,
+    "partials": [
+      1
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 35,
+    "glidePercent": -70,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 20
+  },
+  {
+    "id": "blurp",
+    "name": "magma blurps",
+    "plays": [
+      "ambient:magma"
+    ],
+    "cadenceMs": 4000,
+    "gapMs": 600,
+    "levelPercent": 40,
+    "toneHz": 90,
+    "partials": [
+      1
+    ],
+    "tonePercent": 40,
+    "toneDecayMs": 150,
+    "glidePercent": -40,
+    "thudHz": 60,
+    "thudPercent": 60,
+    "thudDecayMs": 220,
+    "noiseHz": 220,
+    "noiseQ": 0.8,
+    "noisePercent": 40,
+    "noiseDecayMs": 200,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 15
   }
 ]

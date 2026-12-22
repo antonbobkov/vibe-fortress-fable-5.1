@@ -68,7 +68,6 @@ These are deliberately excluded. Where a hook is cheap it is noted so that later
 | Wind, humidity, erosion | No visible gameplay | None |
 | Diseases beyond wound infection | Scope | Health has a `condition` list that infection uses |
 | Trade beyond the depot (embassies, tribute) | Scope | Reputation exists |
-| Audio | Scope; can be added as a presentation-layer listener on events | Event bus |
 | Mod loading from external files | Scope | All content is already in data tables; a loader is the only missing piece |
 | Localization | Scope | All player-facing strings live in content tables and UI string tables |
 | Mobile and touch controls | PC target | UI actions are input-agnostic |
@@ -78,7 +77,7 @@ These are deliberately excluded. Where a hook is cheap it is noted so that later
 Ordered by expected value. Each names the seam it plugs into.
 
 1. **Simulation in a Web Worker** — implement `SimulationHost` over a worker; presentation already reads snapshots.
-2. **Audio** — a presentation-layer subscriber to the event bus.
+2. **Audio** — built (2026-12-22): a presentation-layer subscriber to the event bus, [`../02-systems/26-audio.md`](../02-systems/26-audio.md) with 24 § Music and § Sound effects.
 3. **Mods** — a loader that merges external tables into the registry before `init`.
 4. **Nobles and demands** — a morale extension using positions and thoughts.
 5. **Flying creatures** — enable the `fly` movement bit and add an aerial cost table to pathfinding.

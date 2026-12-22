@@ -1,0 +1,228 @@
+/**
+ * The ambience of `02-systems/26-audio.md` § Ambience: a quiet bed that follows the place the
+ * fortress view shows, a presentation listener like the music and the sounds.
+ *
+ * {@link placeOfView} reads the place from the map, the calendar and the weather;
+ * {@link ambienceLevels} turns it into a level for each layer; {@link Ambience} brings the loops to
+ * those levels (a crossfade) and scatters each layer's cues at random. None of it reads or writes
+ * the simulation beyond its readers, and none of it uses the simulation's random streams.
+ */
+
+import type { ReaderSet } from '@core/readers';
+import type { Registry } from '@core/registry';
+import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, MAGMA_SEA_TOP_Z } from '@core/constants';
+import { FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag } from '@core/map3d';
+import { SOUND_TRIGGER, type SoundDef } from '@content/schema';
+import type { AmbienceOut } from '@platform/audio';
+import { renderLoop, type AmbienceLoop } from '@platform/ambience-synth';
+import { renderSound } from '@platform/sound-synth';
+import type { TilePoint } from '@render/map-view';
+import type { WeatherReader } from '@systems/weather/reader';
+import {
+  AMBIENCE_CUE_MIN,
+  AMBIENCE_CUE_PAN,
+  AMBIENCE_FADE_S,
+  AMBIENCE_HALLS_LEVEL,
+  AMBIENCE_LOOP_GAIN,
+  AMBIENCE_LOOP_S,
+  AMBIENCE_MAGMA_SHARE,
+  AMBIENCE_MASTER_GAIN,
+  AMBIENCE_PLACE_S,
+  AMBIENCE_SAMPLE_TILES,
+  AMBIENCE_SEA_LEVEL,
+  SOUND_MAX_S,
+} from './constants';
+
+/** The layers of the bed (26 § Ambience). */
+export type AmbienceLayer = 'wind' | 'rain' | 'birds' | 'night' | 'cave' | 'magma';
+
+export const AMBIENCE_LAYERS: readonly AmbienceLayer[] = ['wind', 'rain', 'birds', 'night', 'cave', 'magma'];
+
+/** The layers with a loop, and its name. */
+const LOOP_OF: Readonly<Partial<Record<AmbienceLayer, AmbienceLoop>>> = { wind: 'wind', rain: 'rain', cave: 'cave', magma: 'magma' };
+
+/** Where the view is, for the bed. */
+export interface AmbiencePlace {
+  /** The share of the view's level, looked at, that is open to the sky (03 `outdoor`), 0 to 1. */
+  readonly outdoors: number;
+  /** The view's level lies in a cavern's band. */
+  readonly cavern: boolean;
+  /** How much magma is in view, 0 to 1. */
+  readonly magma: number;
+  /** 0 spring, 1 summer, 2 autumn, 3 winter. */
+  readonly season: number;
+  readonly daylight: boolean;
+  /** 06's weather state id. */
+  readonly weather: string;
+}
+
+/** Every layer silent. */
+export const SILENT: Readonly<Record<AmbienceLayer, number>> = Object.freeze({ wind: 0, rain: 0, birds: 0, night: 0, cave: 0, magma: 0 });
+
+const WIND_BY_WEATHER: Readonly<Record<string, number>> = { clear: 0.45, overcast: 0.45, heatwave: 0.45, fog: 0.25, rain: 0.6, cold_snap: 0.6, snow: 0.8, storm: 1 };
+const RAIN_BY_WEATHER: Readonly<Record<string, number>> = { rain: 0.6, storm: 1 };
+const BIRDS_BY_SEASON = [1, 1, 0.5, 0] as const;
+const BIRDS_BY_WEATHER: Readonly<Record<string, number>> = { fog: 0.5, cold_snap: 0.3, rain: 0, storm: 0, snow: 0 };
+const NIGHT_BY_SEASON = [0.6, 1, 0.3, 0] as const;
+const WET = new Set(['rain', 'storm', 'snow']);
+
+/** The level of each layer at a place, 0 to 1 (26 § Ambience, the layer table). */
+export function ambienceLevels(place: AmbiencePlace): Record<AmbienceLayer, number> {
+  const out = Math.max(0, Math.min(1, place.outdoors));
+  const season = Math.max(0, Math.min(3, Math.floor(place.season)));
+  const wind = Math.min(1, (WIND_BY_WEATHER[place.weather] ?? 0.45) + (season === 3 ? 0.15 : 0));
+  return {
+    wind: out * wind,
+    rain: out * (RAIN_BY_WEATHER[place.weather] ?? 0),
+    birds: place.daylight ? out * (BIRDS_BY_SEASON[season] ?? 0) * (BIRDS_BY_WEATHER[place.weather] ?? 1) : 0,
+    night: place.daylight ? 0 : out * (NIGHT_BY_SEASON[season] ?? 0) * (WET.has(place.weather) ? 0 : 1),
+    cave: (1 - out) * (place.cavern ? 1 : AMBIENCE_HALLS_LEVEL),
+    magma: Math.max(0, Math.min(1, place.magma)),
+  };
+}
+
+/** Whether level `z` lies in a cavern's band. */
+function inCavern(z: number): boolean {
+  return (z >= CAVERN_1_Z_MIN && z <= CAVERN_1_Z_MAX) || (z >= CAVERN_2_Z_MIN && z <= CAVERN_2_Z_MAX) || (z >= CAVERN_3_Z_MIN && z <= CAVERN_3_Z_MAX);
+}
+
+/**
+ * The place of a view (26 § Ambience › The place): the share of its level open to the sky and the
+ * magma of its level and the one below, looked at every `AMBIENCE_SAMPLE_TILES` tiles across the
+ * columns in view; whether the level is a cavern's; the season, daylight and the weather.
+ */
+export function placeOfView(readers: ReaderSet, centre: TilePoint, box: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }): AmbiencePlace {
+  const map = readers.map;
+  const x0 = Math.max(0, box.x0);
+  const y0 = Math.max(0, box.y0);
+  const x1 = Math.min(map.w - 1, box.x1);
+  const y1 = Math.min(map.h - 1, box.y1);
+  let looked = 0;
+  let open = 0;
+  let magma = 0;
+  for (let y = y0; y <= y1; y += AMBIENCE_SAMPLE_TILES) {
+    for (let x = x0; x <= x1; x += AMBIENCE_SAMPLE_TILES) {
+      looked += 1;
+      if (centre.z >= 0 && centre.z < map.d && (map.flagsAt(map.index(x, y, centre.z)) & TileFlag.Outdoor) !== 0) open += 1;
+      for (const z of [centre.z, centre.z - 1]) {
+        if (z < 0 || z >= map.d) continue;
+        const fluid = map.fluidAt(map.index(x, y, z));
+        if ((fluid & FLUID_LEVEL_MASK) !== 0 && (fluid & FLUID_TYPE_BIT) !== 0) {
+          magma += 1;
+          break;
+        }
+      }
+    }
+  }
+  const share = looked === 0 ? 0 : magma / looked;
+  let heat = Math.min(1, share / AMBIENCE_MAGMA_SHARE);
+  if (centre.z <= MAGMA_SEA_TOP_Z + 1) heat = Math.max(heat, AMBIENCE_SEA_LEVEL);
+  const weather = readers.has('06') ? readers.of<WeatherReader>('06').state() : 'clear';
+  return {
+    outdoors: looked === 0 ? 0 : open / looked,
+    cavern: inCavern(centre.z),
+    magma: heat,
+    season: readers.calendar.season,
+    daylight: readers.calendar.isDaylight,
+    weather,
+  };
+}
+
+/** The loudness of the ambience at a volume of 0 to 100: a square law, as the music's. */
+export function ambienceGain(volume: number): number {
+  const share = Math.max(0, Math.min(100, volume)) / 100;
+  return AMBIENCE_MASTER_GAIN * share * share;
+}
+
+/** The settings the ambience follows. */
+export interface AmbienceSettings {
+  readonly ambience: boolean;
+  readonly ambienceVolume: number;
+}
+
+/** A cue row and its layer. */
+interface AmbientCue {
+  readonly def: SoundDef;
+  readonly layer: AmbienceLayer;
+}
+
+/**
+ * The ambience for the app: each frame it brings the loops to the levels of the place in view and
+ * plays the cues that are due. Without an output (headless, the tests, an e2e build, or before the
+ * first key press or click) it does nothing.
+ */
+export class Ambience {
+  private readonly cues: AmbientCue[] = [];
+  private output: (() => AmbienceOut | null) | null = null;
+  private hidden = false;
+  /** The layers' levels now. */
+  levels: Readonly<Record<AmbienceLayer, number>> = SILENT;
+  private lastPlace = -Infinity;
+  /** When each cue next plays, seconds; none while its layer is silent. */
+  private readonly next = new Map<string, number>();
+
+  constructor(registry: Registry, private readonly random: () => number) {
+    const table = registry.table<SoundDef>('sounds');
+    for (const id of table.ids()) {
+      const def = table.byId(id) as SoundDef;
+      for (const entry of def.plays) {
+        const m = SOUND_TRIGGER.exec(entry);
+        if (m?.[8] === 'ambient' && (AMBIENCE_LAYERS as readonly string[]).includes(m[9] ?? '')) this.cues.push({ def, layer: m[9] as AmbienceLayer });
+      }
+    }
+  }
+
+  /** Give the ambience somewhere to play: the audio gate's synthesizer. */
+  attach(output: () => AmbienceOut | null): void {
+    this.output = output;
+  }
+
+  /** The document was hidden or shown: while it is hidden the bed fades out. */
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden;
+    this.lastPlace = -Infinity;
+  }
+
+  /**
+   * Once a frame: `place` gives the place of the fortress view, or null when no fortress runs. It is
+   * asked every `AMBIENCE_PLACE_S`, and only while the ambience can play.
+   */
+  update(place: () => AmbiencePlace | null, settings: AmbienceSettings): void {
+    const synth = this.output?.() ?? null;
+    if (synth === null) return;
+    const on = settings.ambience && settings.ambienceVolume > 0;
+    synth.setAmbienceAudible(on);
+    synth.setAmbienceVolume(on ? ambienceGain(settings.ambienceVolume) : 0);
+    const now = synth.now;
+    if (!on || this.hidden) {
+      this.levels = SILENT;
+      this.lastPlace = -Infinity;
+    } else if (now - this.lastPlace >= AMBIENCE_PLACE_S) {
+      this.lastPlace = now;
+      const where = place();
+      this.levels = where === null ? SILENT : ambienceLevels(where);
+    }
+    for (const layer of AMBIENCE_LAYERS) {
+      const loop = LOOP_OF[layer];
+      if (loop === undefined) continue;
+      synth.setLoop(loop, (rate) => renderLoop(loop, rate, AMBIENCE_LOOP_S), this.levels[layer] * AMBIENCE_LOOP_GAIN, AMBIENCE_FADE_S);
+    }
+    for (const { def, layer } of this.cues) {
+      const level = this.levels[layer];
+      if (level <= 0) {
+        this.next.delete(def.id);
+        continue;
+      }
+      const due = this.next.get(def.id);
+      if (due !== undefined && now < due) continue;
+      if (due !== undefined) {
+        const gain = level * (AMBIENCE_CUE_MIN + (1 - AMBIENCE_CUE_MIN) * this.random());
+        const pan = (2 * this.random() - 1) * AMBIENCE_CUE_PAN;
+        const rate = 1 + (def.varyPercent / 100) * (2 * this.random() - 1);
+        synth.playAmbient(def.id, (sampleRate) => renderSound(def, sampleRate, SOUND_MAX_S), gain, pan, rate);
+      }
+      // The wait: half to one and a half of the cadence, longer as the layer is quieter.
+      this.next.set(def.id, now + ((def.cadenceMs / 1000) * (0.5 + this.random())) / level);
+    }
+  }
+}

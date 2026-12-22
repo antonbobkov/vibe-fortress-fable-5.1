@@ -241,6 +241,10 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
   musicVolume: 50,
   sounds: true,
   soundVolume: 50,
+  masterVolume: 80,
+  mute: false,
+  ambience: true,
+  ambienceVolume: 50,
   intro: 'first time',
   introSeen: false,
   tutorialOffered: false,
@@ -336,6 +340,37 @@ export const SOUND_GAME_GAPS: readonly string[] = ['eat', 'drink', 'door', 'haul
 export const SOUND_BURST = 4;
 /** 24 § Sound effects: at most this many events wait for the next frame's sounds; later ones are let go. */
 export const SOUND_QUEUE_MAX = 512;
+
+/** 26 § Ducking: the sounds that duck the music, the world and the ambience. */
+export const AUDIO_DUCK_SOUNDS: readonly string[] = ['alarm', 'war_horn', 'roar', 'toll'];
+/** 26 § Ducking: the share of their loudness the ducked buses keep. */
+export const AUDIO_DUCK_GAIN = 0.4;
+/** 26 § Ducking: seconds the duck holds after a ducking sound starts. */
+export const AUDIO_DUCK_HOLD_S = 2.5;
+/** 26 § Ducking: seconds the ducked buses take to come back. */
+export const AUDIO_DUCK_RELEASE_S = 1.5;
+/** 26 § Ambience: the loudness of the ambience at volume 100. */
+export const AMBIENCE_MASTER_GAIN = 0.5;
+/** 26 § Ambience: a loop's loudness at its layer's level 1. */
+export const AMBIENCE_LOOP_GAIN = 0.6;
+/** 26 § Ambience: how often the view's place is read, seconds. */
+export const AMBIENCE_PLACE_S = 0.5;
+/** 26 § Ambience: seconds a loop takes to reach a new level (the crossfade). */
+export const AMBIENCE_FADE_S = 3;
+/** 26 § Ambience: the length of a loop, seconds. */
+export const AMBIENCE_LOOP_S = 8;
+/** 26 § Ambience: the stride of the tiles looked at for magma. */
+export const AMBIENCE_SAMPLE_TILES = 4;
+/** 26 § Ambience: the share of the tiles looked at that holds magma for the full rumble. */
+export const AMBIENCE_MAGMA_SHARE = 0.05;
+/** 26 § Ambience: the least magma level at the Sea of Fire. */
+export const AMBIENCE_SEA_LEVEL = 0.6;
+/** 26 § Ambience: the cave layer's level in the dug halls, out of a cavern. */
+export const AMBIENCE_HALLS_LEVEL = 0.35;
+/** 26 § Ambience: the least random share of a cue's loudness. */
+export const AMBIENCE_CUE_MIN = 0.4;
+/** 26 § Ambience: the farthest to the side a cue is placed. */
+export const AMBIENCE_CUE_PAN = 0.7;
 
 /** `command-catalog.md` `AddWorkOrder`: "count 1–999 or maintain threshold 1–999" (the picker's bounds, D-U5). */
 export const ORDER_COUNT_MIN = 1;

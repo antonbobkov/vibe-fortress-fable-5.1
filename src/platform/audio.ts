@@ -76,6 +76,40 @@ export interface SoundOut {
 }
 
 /**
+ * The cue bus of 26 § Moments and § Interface sounds: samples played in the middle, at the sound
+ * effects' volume, beside the world's sounds but not ducked with them.
+ */
+export interface CueOut {
+  /** Play the sample `id` now on the cue bus, `render` making it the first time. */
+  playCue(id: string, render: (sampleRate: number) => Float32Array, gain: number, rate: number): void;
+}
+
+/** The mix of 26 § The mix: the master volume over every bus, and the duck under an alarm. */
+export interface MixOut {
+  /** The master gain, from 0, over every bus. */
+  setMasterVolume(gain: number): void;
+  /** Bring the music, the world and the ambience down to `gain` now, for `holdS`, back over `releaseS`. */
+  duck(gain: number, holdS: number, releaseS: number): void;
+}
+
+/** The ambience's output (26 § Ambience): its loops and its cues, on a bus of their own. */
+export interface AmbienceOut {
+  /** The audio clock, in seconds. */
+  readonly now: number;
+  /** The ambience's gain, from 0. */
+  setAmbienceVolume(gain: number): void;
+  /** Whether the ambience is wanted at all; the context is suspended only while nothing is. */
+  setAmbienceAudible(audible: boolean): void;
+  /**
+   * Bring the loop `id` to `gain` over `fadeS`: `render` makes it the first time it sounds; a loop
+   * brought to 0 stops once faded.
+   */
+  setLoop(id: string, render: (sampleRate: number) => Float32Array, gain: number, fadeS: number): void;
+  /** Play the sample `id` now on the ambience's bus, at `gain`, placed at `pan` and played at `rate`. */
+  playAmbient(id: string, render: (sampleRate: number) => Float32Array, gain: number, pan: number, rate: number): void;
+}
+
+/**
  * Resume an audio context in any state but `running` and `closed`: a browser leaves one `suspended`
  * until a gesture, and Safari leaves one `interrupted` after a call. A refused resume is ignored;
  * the next gesture tries again.
@@ -103,7 +137,13 @@ function noise(seed: number): () => number {
  * The synthesizer over a Web Audio context: a master gain, a cave reverb, and a bus per piece for
  * the music; a gain of its own and the rendered samples for the sound effects.
  */
-export class WebAudioSynth implements SynthOut, SoundOut {
+export class WebAudioSynth implements SynthOut, SoundOut, CueOut, MixOut, AmbienceOut {
+  /** The master volume, over every bus (26 § The mix). */
+  private readonly out: GainNode;
+  /** The duck: the music, the world and the ambience pass through it, the cues do not. */
+  private readonly ducked: GainNode;
+  private masterVolume = -1;
+  /** The music's bus. */
   private readonly master: GainNode;
   private readonly reverb: ConvolverNode;
   private volume = -1;
@@ -113,12 +153,26 @@ export class WebAudioSynth implements SynthOut, SoundOut {
   private soundVolume = 0;
   private soundAudible = false;
   private readonly samples = new Map<string, AudioBuffer>();
+  /** The cues' bus, made with the first cue; at the sound effects' volume. */
+  private cues: GainNode | null = null;
+  /** The ambience's bus, made with its first loop or cue. */
+  private amb: GainNode | null = null;
+  private ambienceVolume = 0;
+  private ambienceAudible = false;
+  /** The loops playing: their source, their gain and when a loop brought to 0 stops. */
+  private readonly loops = new Map<string, { source: AudioBufferSourceNode; gain: GainNode; target: number; stop: ReturnType<typeof setTimeout> | null }>();
   private suspendTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly ctx: AudioContext, reverbSeconds: number, private readonly suspendDelaySeconds = 0) {
+    this.out = ctx.createGain();
+    this.out.gain.value = 1;
+    this.out.connect(ctx.destination);
+    this.ducked = ctx.createGain();
+    this.ducked.gain.value = 1;
+    this.ducked.connect(this.out);
     this.master = ctx.createGain();
     this.master.gain.value = 0;
-    this.master.connect(ctx.destination);
+    this.master.connect(this.ducked);
     this.reverb = ctx.createConvolver();
     const length = Math.max(1, Math.floor(ctx.sampleRate * reverbSeconds));
     const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
@@ -141,9 +195,30 @@ export class WebAudioSynth implements SynthOut, SoundOut {
     this.master.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.05);
   }
 
-  /** Whether the music or the sound effects want the context running. */
+  /** Whether the music, the sound effects or the ambience want the context running. */
   private get wanted(): boolean {
-    return this.audible || this.soundAudible;
+    return this.audible || this.soundAudible || this.ambienceAudible;
+  }
+
+  setAmbienceAudible(audible: boolean): void {
+    if (audible === this.ambienceAudible) return;
+    const was = this.wanted;
+    this.ambienceAudible = audible;
+    this.settle(was);
+  }
+
+  setMasterVolume(gain: number): void {
+    if (gain === this.masterVolume) return;
+    this.masterVolume = gain;
+    this.out.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.05);
+  }
+
+  duck(gain: number, holdS: number, releaseS: number): void {
+    const now = this.ctx.currentTime;
+    const param = this.ducked.gain;
+    param.cancelScheduledValues?.(now);
+    param.setTargetAtTime(gain, now, 0.03);
+    param.setTargetAtTime(1, now + holdS, Math.max(0.01, releaseS / 3));
   }
 
   setAudible(audible: boolean): void {
@@ -183,15 +258,26 @@ export class WebAudioSynth implements SynthOut, SoundOut {
     if (gain === this.soundVolume) return;
     this.soundVolume = gain;
     this.sfx?.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.05);
+    this.cues?.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.05);
   }
 
-  playSound(id: string, render: (sampleRate: number) => Float32Array, gain: number, pan: number, rate: number): void {
+  setAmbienceVolume(gain: number): void {
+    if (gain === this.ambienceVolume) return;
+    this.ambienceVolume = gain;
+    this.amb?.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.05);
+  }
+
+  /** A bus at `gain` into `into`, made once. */
+  private bus(gain: number, into: AudioNode): GainNode {
+    const bus = this.ctx.createGain();
+    bus.gain.value = gain;
+    bus.connect(into);
+    return bus;
+  }
+
+  /** The sample `id`, rendered the first time it is asked for. */
+  private sample(id: string, render: (sampleRate: number) => Float32Array): AudioBuffer {
     const ctx = this.ctx;
-    if (this.sfx === null) {
-      this.sfx = ctx.createGain();
-      this.sfx.gain.value = this.soundVolume;
-      this.sfx.connect(ctx.destination);
-    }
     let buffer = this.samples.get(id);
     if (buffer === undefined) {
       const data = render(ctx.sampleRate);
@@ -199,6 +285,67 @@ export class WebAudioSynth implements SynthOut, SoundOut {
       buffer.getChannelData(0).set(data);
       this.samples.set(id, buffer);
     }
+    return buffer;
+  }
+
+  playSound(id: string, render: (sampleRate: number) => Float32Array, gain: number, pan: number, rate: number): void {
+    this.sfx ??= this.bus(this.soundVolume, this.ducked);
+    this.playOn(this.sfx, id, render, gain, pan, rate);
+  }
+
+  playCue(id: string, render: (sampleRate: number) => Float32Array, gain: number, rate: number): void {
+    this.cues ??= this.bus(this.soundVolume, this.out);
+    this.playOn(this.cues, id, render, gain, 0, rate);
+  }
+
+  playAmbient(id: string, render: (sampleRate: number) => Float32Array, gain: number, pan: number, rate: number): void {
+    this.amb ??= this.bus(this.ambienceVolume, this.ducked);
+    this.playOn(this.amb, id, render, gain, pan, rate);
+  }
+
+  setLoop(id: string, render: (sampleRate: number) => Float32Array, gain: number, fadeS: number): void {
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const tau = Math.max(0.01, fadeS / 3);
+    let loop = this.loops.get(id);
+    if (loop === undefined) {
+      if (gain <= 0) return;
+      this.amb ??= this.bus(this.ambienceVolume, this.ducked);
+      const source = ctx.createBufferSource();
+      source.buffer = this.sample(`loop:${id}`, render);
+      source.loop = true;
+      const level = ctx.createGain();
+      level.gain.value = 0;
+      source.connect(level);
+      level.connect(this.amb);
+      source.start(now);
+      loop = { source, gain: level, target: 0, stop: null };
+      this.loops.set(id, loop);
+    }
+    if (gain === loop.target) return;
+    loop.target = gain;
+    loop.gain.gain.setTargetAtTime(gain, now, tau);
+    if (loop.stop !== null) {
+      clearTimeout(loop.stop);
+      loop.stop = null;
+    }
+    if (gain <= 0) {
+      const ending = loop;
+      // Silent once faded: the loop stops and is made again if wanted later.
+      ending.stop = setTimeout(() => {
+        if (this.loops.get(id) !== ending || ending.target > 0) return;
+        this.loops.delete(id);
+        try { ending.source.stop(); } catch { /* already stopped */ }
+        ending.source.disconnect();
+        ending.gain.disconnect();
+      }, fadeS * 2000);
+    }
+  }
+
+  /** Play a sample now on `bus`. */
+  private playOn(bus: GainNode, id: string, render: (sampleRate: number) => Float32Array, gain: number, pan: number, rate: number): void {
+    const ctx = this.ctx;
+    const buffer = this.sample(id, render);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = rate;
@@ -210,8 +357,8 @@ export class WebAudioSynth implements SynthOut, SoundOut {
     if (panner !== null) {
       panner.pan.value = Math.max(-1, Math.min(1, pan));
       level.connect(panner);
-      panner.connect(this.sfx);
-    } else level.connect(this.sfx);
+      panner.connect(bus);
+    } else level.connect(bus);
     source.onended = () => {
       source.disconnect();
       level.disconnect();

@@ -1,6 +1,6 @@
 # Sounds
 
-**Owner:** content (`sounds`) · **Depends on:** [`../02-systems/24-ui-and-input.md`](../02-systems/24-ui-and-input.md) § Sound effects, [`music.md`](music.md)
+**Owner:** content (`sounds`) · **Depends on:** [`../02-systems/24-ui-and-input.md`](../02-systems/24-ui-and-input.md) § Sound effects, [`music.md`](music.md), [`../02-systems/26-audio.md`](../02-systems/26-audio.md)
 
 The sound effects are synthesized, as the music is: each row below is a recipe that the game renders into a short sample once, when sound first plays, and plays from then on at the loudness and the place § Sound effects gives it. There are no audio files. Every recipe was made for Deepholm. `npm run sounds:render -- <out-dir> [sound-id ...]` renders them to WAV files with the same code, to listen to them offline.
 
@@ -20,7 +20,11 @@ A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a
 - `done:<job type>`: a job of that type completed (`JobCompleted`), where its worker stands;
 - `event:<event type>`, or `event:<event type>.<field>=<value>` for those of that event whose field has that value: the event, at its `tile`, or where its creature stands (the `defenderId`, the `crafterId`, the `workerId` or the `id`, the first the event has);
 - `door`: a creature stepping into a doorway;
-- `water`, `magma`: that fluid moving (`FluidsChanged`) on a tile of the chunk.
+- `water`, `magma`: that fluid moving (`FluidsChanged`) on a tile of the chunk;
+- `work:craft@<building type>`: a dwarf working a `craft` job at a workshop of that type, in place of the plain `work:craft` row (26 § Workshop sounds);
+- `moment:<event type>`, or `moment:<event type>.<field>=<value>`: the event wherever it happens, heard in the middle at full level while a fortress runs (26 § Moments); a `species` value is the creature row's id;
+- `ui:click`, `ui:toggle`: the interface's click and switch (26 § Interface sounds);
+- `ambient:<layer>`: a cue of an ambience layer (`birds`, `night`, `cave`, `magma`), played at random while the layer sounds, its `Cadence` the mean wait at the layer's full level (26 § Ambience).
 
 `Gap` is the least time between two plays of the sound anywhere; a sound asked for sooner is not played. The routine sounds (`eat`, `drink`, `door`, `haul_drop`, 24 `SOUND_GAME_GAPS`) count it in game time, so at 4× it lasts four times as long on the clock; the others count it in wall-clock time.
 
@@ -41,3 +45,29 @@ A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a
 | `miss` | a blow misses | `event:AttackResolved.outcome=miss` | 0 | 80 | 30 | 0 | — | 0 | 0 | 0 | 0 | 0 | 0 | 1300 | 0.6 | 100 | 110 | 1 | 0 | 15 |
 | `eat` | a dwarf eats | `event:MealEaten` | 0 | 400 | 30 | 0 | — | 0 | 0 | 0 | 0 | 0 | 0 | 2600 | 1.6 | 100 | 25 | 3 | 150 | 12 |
 | `drink` | a dwarf drinks | `event:DrankWater` `event:DrankAlcohol` `event:DrankFromPlant` | 0 | 400 | 30 | 340 | 1 | 100 | 60 | -50 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 | 280 | 10 |
+| `dug` | rock falls free | `done:dig` `done:channel` | 0 | 200 | 40 | 0 | — | 0 | 0 | 0 | 100 | 50 | 60 | 900 | 0.7 | 60 | 90 | 3 | 45 | 12 |
+| `vein` | a vein found | `event:VeinFound` | 0 | 2000 | 35 | 2093 | 1 2 3 | 100 | 220 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 90 | 3 |
+| `built` | a building finished | `event:BuildingCompleted` | 0 | 300 | 40 | 784 | 1 2 | 70 | 200 | 0 | 140 | 40 | 40 | 0 | 1 | 0 | 0 | 2 | 110 | 4 |
+| `death` | a creature falls | `event:CreatureDied` | 0 | 150 | 55 | 0 | — | 0 | 0 | 0 | 90 | 70 | 140 | 700 | 0.8 | 45 | 90 | 1 | 0 | 10 |
+| `call` | an animal calls | `event:AnimalSpawned` `event:AnimalBorn` | 0 | 3000 | 30 | 900 | 1 2 | 70 | 120 | -30 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 | 160 | 25 |
+| `cry` | a hostile's cry | `event:HostileSpawned` | 0 | 2500 | 45 | 330 | 1 2 3 | 60 | 300 | 25 | 0 | 0 | 0 | 800 | 0.7 | 30 | 250 | 1 | 0 | 12 |
+| `anvil` | hammer on an anvil | `work:craft@forge` `work:craft@magma_forge` `work:craft@runeforge` | 1000 | 60 | 50 | 1650 | 1 2.76 5.4 | 70 | 220 | 0 | 180 | 30 | 25 | 3000 | 1 | 20 | 12 | 1 | 0 | 5 |
+| `furnace` | a furnace's roar | `work:craft@smelter` `work:craft@magma_smelter` `work:craft@wood_furnace` `work:craft@kiln` `work:craft@magma_kiln` | 1800 | 60 | 35 | 0 | — | 0 | 0 | 0 | 80 | 30 | 300 | 260 | 0.5 | 80 | 380 | 1 | 0 | 12 |
+| `saw` | a saw in wood | `work:craft@carpenter` `work:craft@bowyer` | 1300 | 60 | 35 | 0 | — | 0 | 0 | 0 | 0 | 0 | 0 | 2200 | 2 | 100 | 60 | 3 | 120 | 10 |
+| `chisel` | a chisel on stone | `work:craft@mason` `work:craft@jeweler` `work:craft@mechanic` | 950 | 60 | 35 | 4200 | 1 1.7 | 50 | 30 | 0 | 0 | 0 | 0 | 6000 | 1.2 | 50 | 12 | 2 | 90 | 10 |
+| `bubble` | a pot bubbling | `work:craft@still` `work:craft@kitchen` `work:craft@alchemist` | 1400 | 60 | 25 | 400 | 1 | 100 | 40 | -80 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 70 | 20 |
+| `loom` | a loom's clack | `work:craft@loom` `work:craft@clothier` | 1300 | 60 | 30 | 0 | — | 0 | 0 | 0 | 260 | 60 | 25 | 3000 | 1.5 | 40 | 15 | 2 | 200 | 8 |
+| `alarm` | the alarm bell | `moment:AlertChanged.to=hearth` | 0 | 4000 | 60 | 880 | 1 2.76 5.4 | 100 | 600 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 300 | 0 |
+| `war_horn` | a war horn | `moment:RaidArrived` `moment:AmbushSprung` | 0 | 6000 | 60 | 147 | 1 2 3 4 5 | 100 | 900 | -4 | 0 | 0 | 0 | 600 | 1 | 15 | 500 | 2 | 520 | 0 |
+| `distant_horn` | a horn far off | `moment:ThreatWarning` | 0 | 6000 | 35 | 196 | 1 2 3 | 100 | 800 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
+| `roar` | a monster's roar | `moment:MonsterEmerged` `moment:DeepStirred` | 0 | 5000 | 60 | 110 | 1 2 3 | 50 | 450 | 35 | 70 | 50 | 500 | 420 | 0.6 | 60 | 450 | 1 | 0 | 8 |
+| `toll` | a dwarf lost | `moment:CreatureDied.species=dwarf` | 0 | 3000 | 55 | 196 | 1 2.4 3.9 5.2 | 100 | 1400 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 | 900 | 0 |
+| `caravan` | a caravan's bells | `moment:CaravanArrived` | 0 | 8000 | 40 | 1319 | 1 2 | 100 | 250 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 4 | 140 | 4 |
+| `migrants` | migrants at the gate | `moment:ImmigrantsArrived` | 0 | 8000 | 45 | 659 | 1 2 3 | 100 | 500 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 180 | 0 |
+| `sulk` | a mood breaks | `moment:SulkHappened` | 0 | 5000 | 45 | 165 | 1 2 | 60 | 250 | 40 | 110 | 60 | 80 | 500 | 0.8 | 35 | 60 | 2 | 220 | 8 |
+| `click` | a click | `ui:click` | 0 | 40 | 22 | 1800 | 1 | 60 | 12 | 0 | 0 | 0 | 0 | 4000 | 1 | 40 | 6 | 1 | 0 | 4 |
+| `toggle` | a switch | `ui:toggle` | 0 | 60 | 22 | 1200 | 1 2 | 100 | 25 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 | 50 | 3 |
+| `bird` | a bird | `ambient:birds` | 2500 | 400 | 25 | 3400 | 1 | 100 | 70 | -25 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 85 | 15 |
+| `cricket` | insects at night | `ambient:night` | 1500 | 300 | 12 | 4600 | 1 | 100 | 8 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 5 | 35 | 6 |
+| `drip` | a drip | `ambient:cave` | 3000 | 300 | 30 | 1400 | 1 | 100 | 35 | -70 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 20 |
+| `blurp` | magma blurps | `ambient:magma` | 4000 | 600 | 40 | 90 | 1 | 40 | 150 | -40 | 60 | 60 | 220 | 220 | 0.8 | 40 | 200 | 1 | 0 | 15 |
