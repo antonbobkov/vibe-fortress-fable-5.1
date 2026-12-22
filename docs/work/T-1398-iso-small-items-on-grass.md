@@ -1,6 +1,6 @@
 # T-1398 — Small, dark or green loose items are specks on grass at the default zoom
 
-**Source:** graphics parity audit 2 (`reports/audits/2026-12-22-graphics-parity-2.md`, finding 2) · **Severity:** polish · **Size:** S · **Needs:** mock-ups for the owner (a look change) · **Status:** open
+**Source:** graphics parity audit 2 (`reports/audits/2026-12-22-graphics-parity-2.md`, finding 2) · **Severity:** polish · **Size:** S · **Needs:** mock-ups for the owner (a look change) · **Status:** open; mock-ups at [the grass readability page](../../reports/designs/2026-12-22-grass-readability.html) (2026-12-22; my pick C (a pale patch of trodden ground under a loose item outdoors); patches in its folder), waiting for the owner's pick
 
 ## Why
 
