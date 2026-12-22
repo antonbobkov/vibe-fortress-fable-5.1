@@ -1,6 +1,6 @@
 # T-1380 — The food probe loses its two sheep in Year 2's spring again, on master
 
-**Source:** T-1371's food-probe check (branch `t-sand-herd`): `t1336_food_probe` on `three-years-p0-3`, master 3b25c35af (run 50423801658) and the branch (run 50413560259), byte-identical · **Size:** S to M · **Needs:** — · **Status:** open
+**Source:** T-1371's food-probe check (branch `t-sand-herd`): `t1336_food_probe` on `three-years-p0-3`, master 3b25c35af (run 50423801658) and the branch (run 50413560259), byte-identical · **Size:** S to M · **Needs:** — · **Status:** done
 
 ## Why
 
@@ -23,6 +23,8 @@ The pasture's grass at the season ends is the same as T-1355 recorded (58 in Y1 
 - 2026-12-22, master 99ba9d0ca (with T-1383's snow only near freezing): the probe still loses both sheep in Y2 spring, the same way. Run 51019327129 (the probe with a day trace, `PROBE_TRACE=60-140`): herd 4 4 4 4 | 2 2 4 4 | 4 4 4 4, starved 2 (both sheep, day 126). Run 51023495985 (with an hour trace over days 111 to 120, `PROBE_HOURS`) keeps the same timeline; run 51027520128 saved the game at day 114 (`PROBE_SAVE`) and the save was watched locally tick by tick.
 - The trace: Y1 winter was fed (the herd broke out of its snowed pasture, grazed about the wagon by day and slept in the hall, condition 20 to 70). On spring's first day (day 112) the snow melted; the pasture had 58 grass of 300 against its rest mark of 128, so it *rested*. From day 113 the male goat and both sheep stood at 21,7 and 21,8 (17 tiles north of the wagon) day and night, condition 100 from day 115, with 60 to 90 grass in the pasture and 50 to 80 about the wagon; the sheep died on day 126 (10 days at 100). The goats got loose on day 127 and lived.
 - Why they stood there: a corridor three tiles wide through the forest, where the probe's pasture (grass tiles only, nearest the wagon first) is ragged: 21,7 is pasture, 21,8 is not. On 21,7 a sheep was *in* its resting pasture, so it set off for the pasture's grass (10,19, south-west); one step on, on 21,8, it was *out*, so it was held out and set off for the grass outside (21,4, north); one step on it was in again. Each think replaced the walk (each a new path request), and the walk never got past the edge. The same at night (in: the pasture's grass; out: come in to the hall).
+
+- 2026-12-22: done on `t-1380-sheep`. CI `ci.yml` 51036952723 green on 1022b5bd0 and, after merging master's Vitest 5 (T-1388), 51058638141 green on e84696f2b (e2e: 64 passed). Paired sweep `measure.yml` 51034079481 (b1aea17ab) against base 50994704603: **pass**, 0 of 80 timelines moved (the script's fortresses keep no grazers in a pasture, as at T-1355). Goldens unchanged.
 
 ## Decision
 
