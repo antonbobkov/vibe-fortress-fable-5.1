@@ -32,3 +32,15 @@ The placement check tests the caravan's side (`ui.depot.placed_unreachable`) but
 
 - A UI test: placing a depot on a bank no citizen can reach shows the warning; a reachable bank does not.
 - A UI test: a building whose site-clearing jobs are all `no_path` says so in its panel.
+
+## Decision
+
+Made by the builder (the owner away, 2026-12-21), each where the work file left a gap:
+
+- **Who "can reach" the depot.** A fortress dwarf (10's living dwarves) can reach the site when one of its tiles, or a tile beside one (the 8 around it on its level, and the tiles straight above and below), has the walker label of a tile a dwarf stands on (22's labels, no path search), as the Jobs panel's "no free one can reach it" asks. With no dwarf standing anywhere, or no pathing, nothing is said. Only the depot is checked: the work file names it, and other buildings already say why they wait.
+- **Both sides unreachable.** Both alerts go to the log; the status row shows the dwarves' warning, since nothing is built or traded until a dwarf can get there.
+- **Key words.** The bridge sentence reads "A Floor over water is a bridge: [b] Constructions." rather than "A Floor [b c] …": `[b c]` names no key the game has (Constructions is `[c]` only inside Build), and a lone `[b]` draws as a key cap in graphics mode, where `[b > Constructions]` wrapped across rows at sidebar width.
+- **The panel line.** It keeps "on its site" ("Waiting for 4 trees on its site to be felled: no dwarf can reach them"), so it reads as the existing line plus its reason. It is said only when the `chop` job of every tree on the site is blocked `unreachable` (the Jobs panel's "no path"); an open chop job nobody has taken is not counted.
+- **The built depot's panel** is not changed: a built depot was reached by its builder, and its panel keeps the caravans' warning.
+- **Spec 03 not edited.** It is t-1385-island's this round (map generation, the sea), and nothing in it became untrue; the rule that a floor over water is the bridge went into 14 § Constructions, A span of floor.
+- **The "Maybe" (the start cursor, the site summary) is skipped.** The start cursor and the caravans' edge choice are t-1385-island's this round, and either change is more than S: it needs the site's water and the arrival sides compared. With the warning at placement, the player is told at the moment it matters.

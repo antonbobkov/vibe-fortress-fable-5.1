@@ -1588,7 +1588,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.reason_long.threatened': 'Threatened: {what}. Nobody works here until it is gone.',
   'ui.jobs.reason_long.threatened_any': 'Threatened: nobody works here until the danger is gone.',
   'ui.jobs.threat_at': '{creature} at ({x},{y},z{z})',
-  'ui.jobs.reason_long.unreachable': 'No path: blocked by water, a locked door or undug rock. A Floor [b > Constructions] over water is a bridge.',
+  'ui.jobs.reason_long.unreachable': 'No path: blocked by water, a locked door or undug rock. A Floor over water is a bridge: [b] Constructions.',
   'ui.jobs.reason_long.no_tool': 'Waiting for {tool}: none is free.',
   'ui.jobs.reason_long.ward_pick': 'The pick rings off the wardstone. Only a deepsilver pick cuts it, and none is free.',
   'ui.jobs.reason_long.no_worker': 'No one has {labor} enabled: [l] labors.',
