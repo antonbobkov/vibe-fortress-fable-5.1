@@ -168,7 +168,7 @@ describe('T-531 loadouts: the embark screen', () => {
     expect(text(h.s)).not.toContain('Saved loadouts');
     h.s.key(press('p'));
     const options = h.s.presetOptions();
-    expect(options[options.length - 1]).toMatchObject({ id: LOADOUTS_OPTION, label: 'Saved loadouts…', detail: '0 saved' });
+    expect(options[options.length - 1]).toMatchObject({ id: LOADOUTS_OPTION, label: 'Saved loadouts', detail: '0 saved' });
     h.s.choosePreset(LOADOUTS_OPTION);
     expect(h.s.presets.open).toBe(false);
     expect(h.s.loadouts?.open).toBe(true);

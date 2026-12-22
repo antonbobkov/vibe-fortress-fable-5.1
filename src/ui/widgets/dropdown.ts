@@ -60,7 +60,10 @@ export function dropdownKey(state: DropdownState, options: readonly DropdownOpti
   return null;
 }
 
-/** Draw the dropdown; returns the rows used (1 closed, 1 + the options' rows open). The open list may be wider than the field. */
+/**
+ * Draw the dropdown; returns the rows used (1 closed, 1 + the options' rows open, one more for a
+ * framed list's foot). The open list may be wider than the field.
+ */
 export function dropdown(
   s: Surface,
   col: number,
@@ -72,6 +75,7 @@ export function dropdown(
   onChoose: (id: string) => void,
   onToggle: () => void,
   listWidth: number = width,
+  framed = false,
 ): number {
   const t = s.theme;
   const inner = Math.max(1, width - 6);
@@ -105,5 +109,21 @@ export function dropdown(
     s.hit({ col, row: r, cols: listWidth, rows }, () => onChoose(option.id));
     r += rows;
   });
+  // Glyph mode, `framed`: a line round the open list (its field is the top edge), so the screen's
+  // text beside it never reads as part of an option (the embark screen's presets over the dwarf card).
+  if (framed && s.mode !== 'graphics') {
+    const edge = (c: number, rr: number, glyph: string): void => {
+      if (c >= 0 && c < s.cols && rr >= 0 && rr < s.rows) s.put(c, rr, s.glyphs.index(glyph), t.border, t.panelBg);
+    };
+    for (let rr = row + 1; rr < row + 1 + listRows; rr += 1) {
+      edge(col - 1, rr, '│');
+      edge(col + listWidth, rr, '│');
+    }
+    const foot = row + 1 + listRows;
+    edge(col - 1, foot, '└');
+    for (let c = col; c < col + listWidth; c += 1) edge(c, foot, '─');
+    edge(col + listWidth, foot, '┘');
+    return 2 + listRows;
+  }
   return 1 + listRows;
 }

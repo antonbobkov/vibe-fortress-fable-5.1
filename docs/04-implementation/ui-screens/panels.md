@@ -128,7 +128,7 @@ A room inspector shows current tier and score parts, its enclosure count, named 
 │ Not enclosed: 3 open border tiles │
 │ Needs a bed                       │
 │ Owner: nobody                     │
-│ [o] owner…                      │
+│ [o] owner                       │
 │ [x] remove zone  [e] resize      │
 ```
 
@@ -150,7 +150,7 @@ A sanctum's inspector is 25's sanctum panel: the room lines, then the glowcap, t
 │   1 sessions left today; mishaps  │
 │   one session in 19               │
 │ Last mishap: singed (Urist), today │
-│ [o] apprentices…                │
+│ [o] apprentices                 │
 │ [x] remove zone  [e] resize      │
 ```
 
@@ -425,16 +425,16 @@ The panel is a list: `↑` `↓` move the cursor over the lines that act, `Enter
 - **Trap**: `Trap: armed` (or spent, jammed) and the modes Enemies only / Everyone (`SetTrapMode`).
 - **Lever**: `Lever: off`, `[y] pull` (`PullLever`), then the links.
 - **Pressure plate**: `Plate: not pressed`, the trigger as a list (Enemies and wild creatures / Any creature, dwarves too / Water / Magma) and `← → smallest size 0 (a dwarf is 60)` or `← → depth 1 of 7 or more`; `←` `→` or a click on an arrow change the number (`SetPlateTrigger`). Then the links.
-- **Links** (lever, plate): `── Linked to (2)`, a line per target with its state (`→ Drawbridge #1: lowered`; `Enter` centres the map on it), a dim line per link a mechanic has still to make (`… Door #2: waiting: 1 mechanism`), `[i] link to…` and `[r] unlink` (the target under the cursor, or the only one: `UnlinkMechanism`). A linked target's own panel lists what works it (`← Lever #1`).
+- **Links** (lever, plate): `── Linked to (2)`, a line per target with its state (`→ Drawbridge #1: lowered`; `Enter` centres the map on it), a dim line per link a mechanic has still to make (`… Door #2: waiting: 1 mechanism`), `[i] link` and `[r] unlink` (the target under the cursor, or the only one: `UnlinkMechanism`). A linked target's own panel lists what works it (`← Lever #1`).
 - **Cage**: `Holds a wolf` or `Empty`; `[r] release` (`ReleaseCage`, after `c_release_cage`) and `[g] tame` (`TameCaged`).
-- **Bed** (any building tagged `sleep`: a bed, a stone bed, a pallet): `Owner: Urist (Bedroom #2)`, and `[w] owner…`, which assigns the bedroom zone the bed stands in (`AssignRoom`). A bed in no bedroom says so and how to make one. Then, for a wooden bed, `Made up: linen bedding, feather pillow` or `Not made up` with `Wants: bedding, pillow` for what it lacks (a featherbed's pieces are named after their feathers, the rest after their cloth), and for every bed `Rests at 110%` (14 § Beds).
+- **Bed** (any building tagged `sleep`: a bed, a stone bed, a pallet): `Owner: Urist (Bedroom #2)`, and `[w] owner`, which assigns the bedroom zone the bed stands in (`AssignRoom`). A bed in no bedroom says so and how to make one. Then, for a wooden bed, `Made up: linen bedding, feather pillow` or `Not made up` with `Wants: bedding, pillow` for what it lacks (a featherbed's pieces are named after their feathers, the rest after their cloth), and for every bed `Rests at 110%` (14 § Beds).
 - **A `container` building** (the wagon, a chest): `Holds:`, then one line per top category of the stocks tree, in its order, with the units it holds there by item type, counting what lies inside the barrels and bags it holds and those containers too: `food 60: easy meal ×10, plant ×40, raw meat ×10`, `container 16: barrel ×5, bag ×9, bucket ×2`; a category whose one type has the category's name reads `drink 60`. A line wraps over as many rows as it needs, the list scrolling, and breaks only between entries, never inside one (`splint ×4`). With nothing in it, `Holds nothing`. While it holds anything, `[v] see the items` opens Look's tile list on the tile where they lie (the wagon's centre), the goods under the building's row, each stack opening its item view with its digit. While goods in it want hauling, a line before it says why they wait, in units by reason (T-681): `{n} goods wait:` then, in this order and only those that apply, `{n} have no stockpile that takes them ({categories})`, `{n} wait for room in a stockpile`, `{n} wait for a barrel, bag or bin`, `{n} wait for a hauler: nobody has Hauling on`, `{n} out of reach`, `{n} are being hauled`; in the alert tone when goods have no stockpile, wait for room, for a hauler or are out of reach. A container that has no home and whose goods go by their stack (drink to a stockpile's barrels) counts by its goods' state. When some have no stockpile and a stockpile takes nothing (no category: a new one whose preset was never chosen, 13 § Stockpiles), the line names the first such by number after the reasons, `; Stockpile #1 takes nothing: choose its Preset [z]`, or with others `; Stockpile #1 and 2 others take nothing: choose their Presets [z]`, so "no stockpile" does not read as "you have none". The hover line over the building's tiles ends with the short form: `· {n} goods wait: {n} no stockpile, {n} no room, {n} no container, {n} no hauler, {n} no path, {n} hauling`, and `; Stockpile #1 takes nothing` (`; Stockpile #1 and 2 others take nothing`) after it the same way.
 - **A building with wants** (14 § Building wants): `Holds: …` or `Holds nothing yet`, and `Wants: …` for what it lacks. While it holds anything, `[h] take out what it holds` (`ReleaseHeld`): it drops on the tile, and haulers bring the nearest again unless it is forbidden.
 - **Lamp** (a built statue of glowstone, 14 § Special buildings): `Glowstone lamp: lights its 3 × 3 for glowcap.`
-- **Coffin**: `Kept for anyone` / `Kept for Urist` / `Holds a body`, and `[w] keep for…` (`AssignCoffin`).
+- **Coffin**: `Kept for anyone` / `Kept for Urist` / `Holds a body`, and `[w] keep for` (`AssignCoffin`).
 - Every built building: `Look at the tile` and `[x] take apart` (after `c_deconstruct_building`).
 
-`[i] link to…` replaces the list with the buildings that can be linked, and the status bar reads `Link Lever #1: click a door, hatch, floodgate, drawbridge, spike trap, blast trap or cage · [Esc] cancel`:
+`[i] link` replaces the list with the buildings that can be linked, and the status bar reads `Link Lever #1: click a door, hatch, floodgate, drawbridge, spike trap, blast trap or cage · [Esc] cancel`:
 
 ```
 │ Link Lever #1 to:                   │
