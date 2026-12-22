@@ -16,7 +16,7 @@ import { crowdEffort } from '@core/crowding';
 import type { TickContext } from '@core/system';
 import type { BuildingsReader } from '@systems/buildings';
 import { grantXp } from '@systems/dwarves';
-import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS } from '@systems/foraging/constants';
+import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS, HUNT_GIVE_UP_TICKS } from '@systems/foraging/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import { effortPerTick, effortRequired, estDistance, progressOf } from './assign';
 import type { JobBoard } from './board';
@@ -395,7 +395,7 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
   if (posT === undefined) {
     const lostTicks = (typeof job.data['lostTicks'] === 'number' ? (job.data['lostTicks'] as number) : 0) + 1;
     job.data['lostTicks'] = lostTicks;
-    if (lostTicks >= 300) {
+    if (lostTicks >= HUNT_GIVE_UP_TICKS) {
       ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'lost_target' });
       board.unclaim(job, 'unreachable');
     }
@@ -440,7 +440,7 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
     if (movement === null || movement.walkTo(workerId, targetTile, 'job', ctx) === 'unreachable') {
       const lostTicks = (typeof job.data['lostTicks'] === 'number' ? (job.data['lostTicks'] as number) : 0) + 1;
       job.data['lostTicks'] = lostTicks;
-      if (lostTicks >= 300) {
+      if (lostTicks >= HUNT_GIVE_UP_TICKS) {
         ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'unreachable' });
         board.unclaim(job, 'unreachable');
       }

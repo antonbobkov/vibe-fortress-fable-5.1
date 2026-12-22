@@ -58,6 +58,7 @@ import { getBarracksForSquad, stepTraining } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
 import { allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
+import { FLEE_TICKS, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import { stepFled } from './fled';
 
 export type { CombatReader, SquadWithId } from './reader';
@@ -543,7 +544,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
               entities.add(id, C.Wild, {
                 ...wild,
                 state: 'flee',
-                stateUntil: ctx.tick + 200,
+                stateUntil: ctx.tick + FLEE_TICKS,
               });
             }
             continue;
@@ -663,8 +664,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           }
 
           if (isChained && chainTile >= 0) {
-            // Drop target if hostile moves beyond 8 tiles (WAR_ANIMAL_RADIUS) or different z
-            if (Math.max(Math.abs(xT - map.xOf(chainTile)), Math.abs(yT - map.yOf(chainTile))) > 8 || zT !== map.zOf(chainTile)) {
+            // Drop target if hostile moves beyond WAR_ANIMAL_RADIUS (08) or different z
+            if (Math.max(Math.abs(xT - map.xOf(chainTile)), Math.abs(yT - map.yOf(chainTile))) > WAR_ANIMAL_RADIUS || zT !== map.zOf(chainTile)) {
               this.targets.clearTarget(id);
               continue;
             }

@@ -5,7 +5,8 @@
 export const HEALTH_CADENCE = 5;
 export const HEALTH_PHASE = 2;
 
-export const BLOOD_PER_SIZE = 10;
+/** 17's row; the body is made in core (`bodyFor`), which holds the value (T-1416). */
+export { BLOOD_PER_SIZE } from '@core/spawn';
 export const LIGHT_MAX = 0.2;
 export const SERIOUS_MAX = 0.5;
 export const HEAL_BASE_TICKS = 6000;
@@ -32,7 +33,6 @@ export const BANDAGE_TICKS = 50;
 export const TREAT_FAIL_PERMILLE = 200;
 export const DIAGNOSE_XP = 20;
 export const PAIN_DISCHARGE = 30;
-export const FRACTURE_PERCENT = 30;
 
 export const HOSPITAL_SUPPLY_MAX = 999;
 /** 17 § Player-facing behavior: a hospital bed for this many living dwarves; fewer, and the Beds line is in the alert colour. */

@@ -75,5 +75,5 @@ export const WEB_COST_MULTIPLIER = 3;
 /** `22` § Path cache: node limit of the splice search from the requester to the cached path. */
 export const PATH_CACHE_SPLICE_NODE_LIMIT = 512;
 
-/** `04-fluids.md` fluid levels run 0..7; level 7 is the level a wading giant finally drowns at. */
-export const FLUID_MAX_LEVEL = 7;
+/** `04-fluids.md` fluid levels run 0..7; level 7 is the level a wading giant finally drowns at (the one constant, T-1416). */
+export { FLUID_MAX_LEVEL } from './constants';

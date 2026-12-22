@@ -8,7 +8,8 @@ import type { ReaderSetLike } from '@core/system';
 import type { EntityId, Fixed, Severity, Tick, TileIndex, WoundType } from '@core/types';
 import type { JobsReader } from '@systems/jobs';
 import { RESERVE_KEEP_TICKS } from '@systems/jobs/constants';
-import { FRACTURE_PERCENT, HEAL_BASE_TICKS, LIGHT_MAX, PAIN_DISCHARGE, SERIOUS_MAX } from './constants';
+import { FRACTURE_PERCENT } from '@systems/combat/constants';
+import { HEAL_BASE_TICKS, LIGHT_MAX, PAIN_DISCHARGE, SERIOUS_MAX } from './constants';
 
 /**
  * A cut, puncture or serious or grievous burn left uncovered: not cleaned, sutured or bandaged; it can

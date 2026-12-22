@@ -37,3 +37,12 @@ None of this changes a value except the respawn distance.
 ## Tests
 
 A unit test: no cavern monster respawns closer than 25 tiles (Chebyshev, levels counted) to a dwarf, and one can at 25. A check (in `system-constants.ts` or lint) that a tuning row's name is exported by exactly one constants file (today `DRINK_TICKS` is two constants: 10's errand, 40, and 25's vial, 30; rename the vial's first).
+
+## Decision
+
+- Cavern respawn reads `SPAWN_MIN_DISTANCE` (`farFromDwarves` in `threats/caverns.ts`): 25, the one value that changes.
+- One value per row: `HOSTILE_SKILL_PER_TIER` and `FRACTURE_PERCENT` are combat's (16), their threats and health copies gone; `FLEE_BLOOD_PERCENT` is combat's and 08 re-exports it; `THREAT_RADIUS` is the dwarves' (10) and combat re-exports it; `BLOOD_PER_SIZE` lives in `core/spawn.ts`, where the body is made (core may not import a system), and health re-exports it; core's path constants re-export `FLUID_MAX_LEVEL`.
+- `WARNING_DAYS` is the lead the game uses: a schedule row's `warningDays` says only whether its kind is warned (raids and sieges).
+- `NEED_WEIGHT` is dropped: the standing need thoughts' rows in `personality-and-thoughts.md` ("−(hunger − 50) / 5, min −10") are the weights, and `standing.ts` now reads them from the thought table instead of copying them.
+- Literals replaced: `FLEE_TICKS`, `WAR_ANIMAL_RADIUS`, `FLUID_DEEP_LEVEL` in combat, `HUNT_GIVE_UP_TICKS` in the hunt step; `link_mechanism`'s jobs.md time reads `LINK_WORK_TICKS`.
+- The vial's `DRINK_TICKS` is renamed `VIAL_DRINK_TICKS` (25), and a test fails when a tuning row's name is given a value by two constants files.

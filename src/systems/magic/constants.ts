@@ -37,7 +37,7 @@ export const VIALS_PER_DAY = 3;
 /** A desperate fourth vial gives this share of `VIAL_RUNE`, in percent, and the thought `rune_sick`. */
 export const SICK_VIAL_PERCENT = 50;
 /** A drink holds the caster's next attack this long. */
-export const DRINK_TICKS = 30;
+export const VIAL_DRINK_TICKS = 30;
 /** Ticks between a Firebloom's cast and its bloom. */
 export const FIREBLOOM_DELAY_TICKS = 20;
 /** Creatures one Dread sends running at most. */
