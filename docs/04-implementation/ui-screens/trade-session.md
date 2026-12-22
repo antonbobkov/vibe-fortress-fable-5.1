@@ -6,7 +6,7 @@ Modal over the fortress screen; the simulation is paused while it is shown. `Esc
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Trading with the Hillfolk · Broker: Solveig Deephand (Trading 4) · Reputation +4           │
+│ Trading with the Hillfolk · Broker: Solveig Deep»   Trading 4 · Rep +4 · Leaving in 3 days │
 ├─────────────────────────────────────────────┬──────────────────────────────────────────────┤
 │ Their goods                          price  │ Our goods at the depot                  value│
 │ ▶ 10 easy meals                     144 ☼   │   30 stone figurines (fine)             270 ☼│
@@ -31,6 +31,7 @@ Rules of the display:
 
 - The keys line is a row of buttons: a click on a key or the word after it does what the key does (`[Enter] Offer`, `[x] Done`, `[Esc] Hide` and the rest), so a trade can be made with the mouse alone; in graphics mode each key is drawn as a key cap.
 - The title names the Broker, the dwarf who holds the title, and the trading skill of the dwarf who trades. When someone else trades (no dwarf holds the title, or the Broker's `trading` labor is off), it names both: "Broker: none (Torgeir Grimfoot trades, skill 0)"; the compact title says "Broker: none (Torgeir Grimfoot trades)" and keeps the skill and reputation at the right.
+- The title ends with how long the caravan stays at the depot (20 § Movement step 4, its stay's whole days left, rounded up): "· Leaving in 3 days", and on the last day "· Leaving tomorrow" in the alert colour, the day `CaravanLeaving` warns of ("· Leaving today" if the stay ends within the tick). A compact title keeps it at the right, after the skill and reputation. A caravan not at the depot (on its way, packing) shows no stay.
 - Goods are named as the stocks name them, with the plural of `items.md` § Plurals: "40 dung", "50 flour", "70 salt"; a quality-bearing good names its quality past the plain tier, as Stocks does, and goods of two qualities are two rows: "30 stone figurines (fine)", "6 andesite amulets (superior)".
 - A caged animal is named by the cage and the animal in it: "1 pine cage of a sheep", "2 pine cages of goats"; cages are one row only when they hold the same kind of animal.
 - A packed good (20 § Party) is one row named by its container and what it holds: "1 pine barrel of 20 ale", "2 pine bags of 10 barley seeds". Containers are one row only when they hold the same goods (type, material, state and count).

@@ -1,7 +1,7 @@
 /**
  * The sea of a coast on the map as it stands (`03-terrain-and-mining.md` § Local map generation,
- * stage 2c): which edges it lies along, for the arrivals that step ashore at a landing (18, 20, 21)
- * and for the fish of its water (09).
+ * stage 2c): which edges it lies along, for the arrivals that keep off its water (18, 20, 21) and
+ * for the fish of its water (09).
  */
 import type { Map3D } from '@core/map3d';
 import type { Edge, TileIndex } from '@core/types';

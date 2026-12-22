@@ -106,7 +106,7 @@ describe('T-332 panels: civilizations, trade depot and trade session', () => {
 
   it('the trade session names the civilization, broker and reputation, lists both sides with prices and chosen quantities, and totals the offer', () => {
     const rows = render('trade_session');
-    expect(rows[1]).toMatch(/Trading with the Hillfolk · Broker: a trader \(Trading 0\) · Reputation \+4$/);
+    expect(rows[1]).toMatch(/Trading with the Hillfolk · Broker: .* Trading 0 · Rep \+4 · Leaving in 3 days$/);
     expect(rows[3]).toMatch(/Their goods +price +Our goods at the depot +their value$/);
     // The merchant's side is on the left and ours on the right, with the cursor on the first row.
     expect(rows[4]).toMatch(/► 5 wool cloth +120 +10 easy meals +80$/);

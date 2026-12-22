@@ -94,6 +94,19 @@ export class TradeSessionScreen implements Screen {
   }
 
   private trade(): TradeReader { return this.host.readers.of<TradeReader>('20'); }
+
+  /**
+   * The caravan's stay at the depot, as the title says it: "Leaving in 3 days", "Leaving tomorrow"
+   * (urgent: the day `CaravanLeaving` warns of), "Leaving today". Null while it is not at the depot.
+   */
+  private leaving(): { text: string; urgent: boolean } | null {
+    const caravan = this.trade().activeCaravan();
+    if (caravan === null || caravan.state !== 'atDepot') return null;
+    const days = caravan.daysRemaining;
+    if (days <= 0) return { text: this.strings.get('ui.trade.leaving_today'), urgent: true };
+    if (days === 1) return { text: this.strings.get('ui.trade.leaving_tomorrow'), urgent: true };
+    return { text: this.strings.get('ui.trade.leaving_in', { days }), urgent: false };
+  }
   private items(): ItemsReader { return this.host.readers.of<ItemsReader>('13'); }
   private civ(): Civ { return this.trade().activeCaravan()?.civ ?? 'hillfolk'; }
 
@@ -287,16 +300,25 @@ export class TradeSessionScreen implements Screen {
       : holder !== 0 ? this.host.readers.entities.get(holder, C.Creature)?.name ?? this.strings.get('ui.trade.no_broker') : this.strings.get('ui.trade.no_broker');
     const reputation = reputationFigure(trade.reputation(civ));
     const params = { civ: this.strings.get(`ui.civ.name.${civ}`), broker, trader, skill, reputation };
-    const title = this.strings.get(standIn ? 'ui.trade.title_stand_in' : 'ui.trade.title', params);
+    // 20 § Caravan stay: the days the caravan stays at the depot close the title (and the compact stats),
+    // in the alert colour on its last day.
+    const leaving = this.leaving();
+    const withLeaving = (text: string): string => leaving === null ? text : this.strings.get('ui.trade.title_leaving', { text, leaving: leaving.text });
+    const title = withLeaving(this.strings.get(standIn ? 'ui.trade.title_stand_in' : 'ui.trade.title', params));
     const available = surface.cols - 4;
-    if (Array.from(title).length <= available) label(surface, 2, 1, title, { fg: t.key, width: available });
-    else {
-      const stats = this.strings.get('ui.trade.title_stats', params);
+    let end: number;
+    if (Array.from(title).length <= available) {
+      label(surface, 2, 1, title, { fg: t.key, width: available });
+      end = 2 + Array.from(title).length;
+    } else {
+      const stats = withLeaving(this.strings.get('ui.trade.title_stats', params));
       const statsCol = surface.cols - 2 - Array.from(stats).length;
       label(surface, 2, 1, this.strings.get(standIn ? 'ui.trade.title_left_stand_in' : 'ui.trade.title_left', params), { fg: t.key, width: statsCol - 3 });
       label(surface, statsCol, 1, stats, { fg: t.key });
       surface.tooltip({ col: 2, row: 1, cols: available, rows: 1 }, title);
+      end = statsCol + Array.from(stats).length;
     }
+    if (leaving !== null && leaving.urgent) label(surface, end - Array.from(leaving.text).length, 1, leaving.text, { fg: t.alert });
     const heading = (col: number, titleKey: string, valueKey: string, shortKey?: string): void => {
       const name = this.strings.get(titleKey), fullValue = this.strings.get(valueKey);
       const short = shortKey !== undefined && Array.from(name).length + 1 + Array.from(fullValue).length > width;
