@@ -88,7 +88,7 @@ export class StockpileEditor {
     ctx.submit({ type: 'SetStockpileFilter', zoneId, filter: id });
     // T-1441: a Food stockpile drawn before there are barrels says what barrels are for (the preset's filter: while
     // time runs the command takes effect next tick).
-    if (foodWithoutBarrels(ctx, zoneId, presetFilter(id)?.categories)) ctx.notice?.(ctx.strings.get('ui.stockpile.no_barrels'), true);
+    if (foodWithoutBarrels(ctx, zoneId, presetFilter(id)?.categories)) ctx.notice?.(ctx.strings.get('ui.stockpile.no_barrels_notice'), true);
   }
 
   classes(ctx: PanelContext): string[] {
@@ -348,7 +348,7 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
   if (!editor.preset.open && powderPileNearFire(ctx.readers, zoneId)) label(s, col, row++, strings.get('ui.stockpile.powder_near_fire'), { width, fg: s.theme.alert });
   // T-1441: a Food stockpile with no barrel to be had.
   if (!editor.preset.open && foodWithoutBarrels(ctx, zoneId)) {
-    for (const line of wrapText(strings.get('ui.stockpile.no_barrels'), width, 4)) label(s, col, row++, line, { width, fg: s.theme.alert });
+    for (const line of wrapText(strings.get('ui.stockpile.no_barrels'), width, 3)) label(s, col, row++, line, { width, fg: s.theme.alert });
   }
   if (editor.preset.open) {
     label(s, col, rect.row + rect.rows - 1, strings.get('ui.stockpile.preset_help'), { width, fg: s.theme.dim });

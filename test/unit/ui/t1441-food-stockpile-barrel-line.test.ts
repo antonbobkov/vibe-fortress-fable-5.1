@@ -24,8 +24,8 @@ function panel(f: Awaited<ReturnType<typeof fixture>>): string {
   return s.lines().join(' ').replace(/\s+/g, ' ');
 }
 
-const LINE = strings.get('ui.stockpile.no_barrels');
-const START = LINE.slice(0, 30);
+const LINE = strings.get('ui.stockpile.no_barrels_notice');
+const START = strings.get('ui.stockpile.no_barrels').slice(0, 30);
 
 describe('T-1441 a Food stockpile drawn before there are barrels says what barrels are for', () => {
   it('choosing the Food preset with no barrel in the fortress gives the barrel line, and the editor keeps it', async () => {
