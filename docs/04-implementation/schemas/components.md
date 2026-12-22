@@ -145,7 +145,15 @@ type SquadOrder = { kind: 'kill'; targetId: EntityId } | { kind: 'station'; tile
                 | { kind: 'patrol'; tiles: TileIndex[] } | { kind: 'follow'; dwarfId: EntityId };
 interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush'|'raid'|'siege'|'restless'|'caravan';
                   members: EntityId[]; leaderId: EntityId; state: string; goalTile: TileIndex; goalEntity: EntityId;
-                  arrivedTick: Tick; stateSince: Tick; loot: EntityId[]; edge: Edge; size: number; escapedLootCount?: number; captainIds?: EntityId[]; animalCarriers?: Record<EntityId, EntityId>; goalIdleSince?: Tick; ambushSprung?: boolean; blowSince?: Tick; foughtSince?: Tick; stalled?: boolean }
+                  arrivedTick: Tick; stateSince: Tick; loot: EntityId[]; edge: Edge; size: number; outcome?: string; despawnedCount?: number; escapedLootCount?: number; captainIds?: EntityId[];
+                  morale?: number /* 18 § Morale, 0 to 100; absent: the purpose's starting morale */; captainLost?: boolean /* the last captain's loss has been taken from morale (once); absent: not yet */;
+                  animalCarriers?: Record<EntityId, EntityId>; goalUnreachable?: boolean; walkUnreachable?: boolean; goalIdleSince?: Tick; ambushSprung?: boolean; blowSince?: Tick; foughtSince?: Tick; stalled?: boolean;
+                  breakers?: string[]; breach?: Record<string, BreachPlan> /* 18 § Siege breakers: the roles it came with and each role's plan; absent: none */;
+                  loiterHold?: { since: Tick; ticks: number } /* 18 § Siege breakers: breaker work held the loiter begun at since for ticks; absent: none */; loiterResume?: { since: Tick; hold: number } /* the picklock's clock a next loiter goes on with; absent: none */;
+                  firstLoiter?: { since: Tick; hold: number } /* 18 § Party AI, Loiter: its first loiter; absent: none yet */;
+                  lineLoiter?: { since: Tick; hold: number; goal: TileIndex } /* 18 § Party AI, Loiter: its last loiter at a goal out of reach, and its loiter tile; absent: none yet */ }
+// BreachPlan (18 § Siege breakers): one breaker role's face (its target and tile, the tiles its crew stands on, its kind: door, wall, hatch, tunnel, rock or bridge), when it was planned and whether it was worked, and each role's own progress (a picklock's, a digger's route, the rockgnaw's, a powder crew's charge); its fields are in src/core/components.ts, each optional one absent meaning none
+                  done?: number; heard?: boolean; wrong?: boolean; route?: TileIndex[]; step?: number }   // 18 § Siege breakers: one breaker role's face, its stands and its work; route and step a digger's tunnel
 interface Hostile { partyId: EntityId; role: string; behaviorState: string; stealthed: boolean; spotted: boolean;
                     breakingDoorId: EntityId; breakingSince: Tick;
                     retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };

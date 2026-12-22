@@ -10,6 +10,7 @@ Every test is a headless scenario: `{ seed, region | 'flat-test', embark | 'defa
 |---|---|---|
 | `core_determinism` | run 10,000 ticks twice from the same seed and command log | identical world hashes at ticks 1,000, 5,000, 10,000 |
 | `core_save_roundtrip` | run 5,000 ticks, save, load, run 5,000 more; compare to an uninterrupted 10,000 | identical hash |
+| `core_save_plays_on` | a busy `flat-test` fortress (default embark, a squad of three at drill, a tunnel being dug, water let into a dug room), saved with the water spreading, with a dug tile's chunk waiting for 04's next tick, in the middle of a sparring session and on a `DayPassed` tick; each load run beside the unbroken game for a day | equal hashes every tick for 20 ticks, then every 100 |
 | `core_command_rejection` | submit `Designate` out of bounds | `CommandRejected { out_of_bounds }`, no state change |
 | `core_event_order` | two systems emit in the same tick | dispatched in emission order; handlers run in system order |
 | `core_calendar` | run `TICKS_PER_YEAR` ticks | `YearPassed { 2 }` once; 4 `SeasonChanged`; 112 `DayPassed` |

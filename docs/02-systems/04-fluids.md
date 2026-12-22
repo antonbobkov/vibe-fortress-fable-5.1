@@ -111,6 +111,7 @@ When a step ends with water at level ≥ 1 on a tile whose kind is `floor` and w
 - `outdoorWaterTiles: SortedSet<TileIndex>`; `frozenOriginalKind: Map<TileIndex, kind>`, `frozenOriginalMaterial` and `frozenIceKind`; `freezePending`.
 - `mistTiles: Map<TileIndex, expiresTick>` and `mistNow` (last fluids-step tick).
 - `equalizeCounts`: equalizing moves made by each tile since its level was last written by another rule (non-zero entries only).
+- `touched`: the chunks touched since the last `FluidsChanged` (a `TilesChanged` or a building's change that reached 04 after its own tick), ascending, which its next tick reports; saved so that a load sends that `FluidsChanged` too (T-1449).
 - The rng stream state.
 
 ## Interfaces

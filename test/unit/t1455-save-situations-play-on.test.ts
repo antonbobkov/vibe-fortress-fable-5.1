@@ -4,7 +4,7 @@
  * for two days (`save-shadow.ts`): the world hashes equal every tick for 20 ticks and every 100
  * after. A system that keeps state between ticks outside its `serialize()` (a buffer for the next
  * tick, a clock, a map rebuilt at load) parts the two games, as T-1448 and T-1449 did
- * (`process/testing-strategy.md` § Save round trip).
+ * (`process/testing-strategy.md` § A load plays on).
  */
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_DAY } from '@core/constants';
