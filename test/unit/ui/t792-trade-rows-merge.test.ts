@@ -125,7 +125,7 @@ describe('T-792 a category picked for the depot leaves the rot behind', () => {
     f.select('refuse');
     f.screen.stocks.toggleDepot(f.screen.ctx);
     expect(f.screen.stocks.depotChosen.has(f.rotten)).toBe(true);
-    expect(strings.get('ui.stocks.depot_pick_left', { n: 10, left: 6 })).toBe('[Space] pick  [t] move 10 (6 rotten left)  [Esc]');
+    expect(strings.get('ui.stocks.depot_pick_left', { n: 10, left: 6 })).toBe('[Space] pick  [t] move 10 (6 rotten left)  [Esc] back');
   });
 
   it('a type\'s row names its goods: the meal type takes the stale stack too', () => {

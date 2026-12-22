@@ -3,8 +3,9 @@
  * the fortress's key stocks, `HUD_STOCKS` in order: food, drink, wood, stone, metal bars, cloth and
  * ammunition, each a count after its word (glyph mode) or after its picture and word (graphics
  * mode), and the Stocks key at its right end. The bar is a button: a click on it opens Stocks.
- * The counts are 13's stock counts (units, whatever their flags), summed over the stocked types the
- * entry takes in, read each frame from the stocked types alone.
+ * The counts are 13's stock counts (units, whatever their flags, unrecovered loot aside), summed
+ * over the stocked types the entry takes in, read each frame from the stocked types alone, and
+ * written as the panels write counts (`8,648`).
  */
 
 import type { ReaderSet } from '@core/readers';
@@ -13,6 +14,7 @@ import type { Rect } from '@render/cellbuffer';
 import { categoryUnder, type ItemsReader } from '@systems/items';
 import { HUD_STOCKS, type HudStock } from './constants';
 import { categoryIcon, type IconCell } from './panels/building';
+import { figure } from './panels/context';
 import { cellIcon } from './panels/gfx';
 import type { Strings } from './strings';
 import type { Surface } from './surface';
@@ -30,7 +32,7 @@ export interface StockEntry {
 function takes(entry: HudStock, row: { readonly edible?: boolean; readonly drinkable?: boolean } | undefined, category: string): boolean {
   if (entry.edible === true) return row?.edible === true;
   if (entry.drinkable === true) return row?.drinkable === true;
-  return entry.category !== undefined && categoryUnder(category, entry.category);
+  return entry.category !== undefined && categoryUnder(category, entry.category) && (entry.except === undefined || !categoryUnder(category, entry.except));
 }
 
 /** The bar's entries with their counts now; none without the items reader. */
@@ -80,7 +82,7 @@ function formsOf(s: Surface): readonly Form[] {
 function entryCols(s: Surface, entry: StockEntry, form: Form): number {
   const picture = s.mode !== 'graphics' ? 0 : form === 'spaced' ? 2 : 1;
   const word = form === 'pictures' ? 0 : Array.from(entry.word).length + 1;
-  return picture + word + String(entry.n).length;
+  return picture + word + figure(entry.n).length;
 }
 
 /**
@@ -116,8 +118,8 @@ export function drawStockBar(s: Surface, map: Rect, entries: readonly StockEntry
       col += form === 'spaced' ? 2 : 1;
     }
     if (form !== 'pictures') col += label(s, col, bar.row, `${entry.word} `, { fg: t.dim, bg: t.panelBg, keys: false });
-    col += label(s, col, bar.row, String(entry.n), { fg: t.value, bg: t.panelBg, keys: false });
-    s.tooltip({ col: from, row: bar.row, cols: width, rows: 1 }, strings.get(`ui.stock_bar.tip.${entry.key}`, { n: entry.n }));
+    col += label(s, col, bar.row, figure(entry.n), { fg: t.value, bg: t.panelBg, keys: false });
+    s.tooltip({ col: from, row: bar.row, cols: width, rows: 1 }, strings.get(`ui.stock_bar.tip.${entry.key}`, { n: figure(entry.n) }));
     col += GAP;
   }
   label(s, keyAt, bar.row, key, { bg: t.panelBg });

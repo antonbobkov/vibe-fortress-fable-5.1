@@ -247,8 +247,9 @@ export class TestingDraft {
     const needle = ctx.filter.value;
     let row = top;
     label(surface, 1, row, s.get('ui.embark.filter'));
-    textField(surface, 10, row, 10, ctx.filter, () => ctx.focusFilter());
-    label(surface, 22, row, s.get('ui.embark.items_note'), { fg: t.dim, width: Math.max(0, cols - 23) });
+    // The note starts one cell after the field's closing bracket.
+    const noteCol = 10 + textField(surface, 10, row, 10, ctx.filter, () => ctx.focusFilter()) + 1;
+    label(surface, noteCol, row, s.get('ui.embark.items_note'), { fg: t.dim, width: Math.max(0, cols - noteCol - 1) });
     row += 1;
     separator(surface, 0, row, cols, s.get('ui.embark.new_item'));
     row += 1;

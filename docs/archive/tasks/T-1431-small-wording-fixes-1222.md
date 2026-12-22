@@ -1,6 +1,8 @@
 # T-1431 — Small wording fixes from UI sweep 2 (plurals, a category id in a sentence, bare keys)
 
-**Source:** [UI sweep 2](../../reports/audits/2026-12-22-ui-sweep-2.md), finding F · **Severity:** minor · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-22, in bfe023100.
+
+**Source:** [UI sweep 2](../../../reports/audits/2026-12-22-ui-sweep-2.md), finding F · **Severity:** minor · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -29,3 +31,15 @@ Fix each string as above. Put the words in the spec where it quotes them: `panel
 
 - Strings tests: the templates title with n = 1 and 2; the dump confirm names a count and plural noun; no `ui.stocks.depot_pick*` string ends in a bare key.
 - UI test: Units with the idle filter on and no idle dwarf shows the empty line.
+
+## Decision
+
+- Labor templates: "Apply a template to {n} dwarves" with the plural.
+- Stocks' dump and melt confirmations name the units the marks cover and the row: "Mark 119 units of plant for dumping?".
+- Stocks' depot pick lines end with `[Esc] back`.
+- The ice key reads "cut ice" in the keymap, as the designation is named.
+- The study hint says the list ends with the studies, headed To work out.
+- The testing preset's detail reads `· no budget`.
+- A melt input of any item of a class reads "metal item marked to melt", and with none marked says where to mark it ("no metal item marked to melt ([S-m] in Stocks)").
+- Units: with the Idle filter and no idle dwarf the list says "No idle dwarves."; with no dwarf selected the sleep row reads `sleep: pick a dwarf`, with no keys.
+- Spec: `ui-keymap-and-screens.md` (confirmations, keymap, hint), `ui-screens/panels.md`, `ui-screens/fortress-screen.md`, `ui-screens/embark.md`. Test: `test/unit/ui/t1431-small-wording.test.ts`.

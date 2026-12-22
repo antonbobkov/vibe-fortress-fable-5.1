@@ -44,6 +44,7 @@ import type { MagicReader } from '@systems/magic';
 import { withSuffix } from '@content/generate';
 import type { Strings } from './strings';
 import type { Binding } from './keymap';
+import { figure } from './panels/context';
 import { actionText, contextTitle } from './panels/help';
 import { HINT_FOOD_DAYS_PER_ITEM } from './constants';
 import { bridgeBlocking } from './bridge-landing';
@@ -1145,11 +1146,19 @@ export interface InputLack {
    * in stock with its units, most first ("1 nettle", "1 wool"); absent for any other lack.
    */
   readonly mixed?: readonly string[];
+  /** An input of items marked to melt: with none, the lack names where they are marked. */
+  readonly melt?: boolean;
 }
 
 /** A recipe input's name with the materials its filter takes: "iron or steel bar", "glowstone rough gem", "metal bars". */
-function inputName(env: MessageEnv, match: string, filter: ItemFilter, n: number): string {
+function inputName(env: MessageEnv, match: string, filter: ItemFilter, n: number, flagged?: string): string {
   const s = env.strings;
+  // Any item of a class, as the melt recipe takes it: "metal item marked to melt", never "metal any".
+  if (match === 'any') {
+    const any = s.get(n === 1 ? 'ui.orders.input.any_item' : 'ui.orders.input.any_items');
+    const named = filter.materialClass === undefined ? any : `${materialClassWord(s, filter.materialClass)} ${any}`;
+    return flagged === 'melt' ? s.get('ui.orders.input.to_melt', { what: named }) : named;
+  }
   const materials = env.registry.table<NamedRow>('materials');
   const items = env.registry.table<NamedRow & { readonly category?: string }>('items');
   const ids = filter.materialIds ?? (filter.materialId === undefined ? undefined : [filter.materialId]);
@@ -1181,12 +1190,12 @@ export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: strin
   const { materialProperty: _property, ...plainInput } = input;
   const named = recipeInputFilter(env.registry, input.material === 'flux' ? { ...plainInput, material: 'any' } : plainInput, bound);
   const have = items.countAvailable(filter);
-  const units = (n: number): string => `${n} ${inputName(env, input.match, named, n)}`;
+  const units = (n: number): string => `${n} ${inputName(env, input.match, named, n, input.flagged)}`;
   // Enough in stock of a same-material input but too few of each material: the materials there are.
   if (have >= input.count && input.sameMaterial === true) {
     const mixed = materialsInStock(env, items, filter, input.match);
     if (mixed.length === 0 || (mixed[0] as { n: number }).n >= input.count) return null;
-    return { item: inputName(env, input.match, named, 1), need: input.count, have, depot: 0, reserved: 0, reservedAt: '', units,
+    return { item: inputName(env, input.match, named, 1, input.flagged), need: input.count, have, depot: 0, reserved: 0, reservedAt: '', units,
       mixed: mixed.map((m) => `${m.n} ${m.name}`) };
   }
   // Enough in stock: the wait is another (distinct items), told as before.
@@ -1205,7 +1214,7 @@ export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: strin
       break;
     }
   }
-  return { item: inputName(env, input.match, named, 1), need: input.count, have, depot, reserved, reservedAt, units };
+  return { item: inputName(env, input.match, named, 1, input.flagged), need: input.count, have, depot, reserved, reservedAt, units, ...(input.flagged === 'melt' ? { melt: true } : {}) };
 }
 
 /**
@@ -1244,8 +1253,8 @@ export function lackText(strings: Strings, lack: InputLack): string {
     return lack.reservedAt === '' ? strings.get('ui.orders.lack.reserved', { what: lack.units(lack.reserved) })
       : strings.get('ui.orders.lack.reserved_at', { what: lack.units(lack.reserved), where: lack.reservedAt });
   }
-  if (lack.have > 0) return strings.get('ui.orders.lack.short', { what: lack.units(lack.need), n: lack.have });
-  return strings.get('ui.orders.lack.none', { item: lack.item });
+  if (lack.have > 0) return strings.get('ui.orders.lack.short', { what: lack.units(lack.need), n: figure(lack.have) });
+  return strings.get(lack.melt === true ? 'ui.orders.lack.none_melt' : 'ui.orders.lack.none', { item: lack.item });
 }
 
 /** Whether a lack's units exist but cannot be used (at the depot, reserved): then no step back is named. */

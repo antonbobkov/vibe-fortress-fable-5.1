@@ -61,7 +61,8 @@ describe('T-804 the workshop\'s worker is chosen by skill', () => {
     drawWorkshopPanel(s, { col: 0, row: 0, cols: 48, rows: 20 }, crafts, orders, ctx);
     const lines = s.lines().join('\n');
     expect(lines).toContain('► • Anyone');
-    expect(lines).toContain('○ Runa Stormhold · Crafting 8 · Thane');
+    // The row names the dwarf short, so the level is never cut (T-1427).
+    expect(lines).toContain('○ Runa S. · Crafting 8 · Thane');
     orders.workshopKey(ctx, crafts, press('↓'), () => {});
     orders.workshopKey(ctx, crafts, press('Enter'), () => {});
     expect(orders.workerPick.open).toBe(false);

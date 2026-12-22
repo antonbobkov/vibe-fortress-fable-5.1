@@ -1,6 +1,8 @@
 # T-1427 — Facts cut with `»` at the sidebar's width (reasons, values, counts)
 
-**Source:** [UI sweep 2](../../reports/audits/2026-12-22-ui-sweep-2.md), finding B · **Severity:** minor (each one loses a word or a number; together they make the panels look unfinished) · **Size:** M · **Needs:** — · **Status:** open
+**Closed:** 2026-12-22, in bfe023100.
+
+**Source:** [UI sweep 2](../../../reports/audits/2026-12-22-ui-sweep-2.md), finding B · **Severity:** minor (each one loses a word or a number; together they make the panels look unfinished) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -40,3 +42,13 @@ Related, in both modes (graphics draws the same glyph set's text): captions that
 
 - UI tests in both modes at 1920 × 1080 on the played fixtures: none of the rows above ends in `»`, and each line's fact (count, value, reason, level) is on screen.
 - Both modes: `[w] owner…` draws without `»`.
+
+## Decision
+
+- Captions that open a picker drop their `…` (`[w] owner`, `[i] link`, `[o] apprentices`, `[w] keep for`, "Saved loadouts"): the glyph set has no `…` and draws it as `»`. Worded in 24 § Input model.
+- A row whose name and fact share a line cuts the name before the fact: Animals' rows keep their count (`glow be» ×6`, a table column's `keepLast`), Look's tile list keeps the quality word (`1 granite mechan» (common)`), the depot keeps the value (in graphics mode the picture's cells come out of the name). A name before a box keeps a blank cell before it (Stocks' depot pick, and every tree with boxes).
+- Facts wrap under themselves: Threats' cavern line, Civilizations' Last brought (up to three rows), a dwarf's skill line in Look and Mood (glyph mode), a dropdown option's reason (on a row of its own under the name: the crop picker), the worker picker's rows (short name, skill and level, busy; in graphics mode the line under the name wraps too).
+- Orders in graphics mode: a row too long wraps under itself, so that card is two rows tall (T-1255 kept every card one row and cut the rest; the status and its count are facts, so the cut goes). The Orders detail for a container's keep order is shorter so it fits its two lines: "Stocked: 3,090 of 3,168 in stock empty, kept at 20 or more empty."
+- The worker picker's caption is "Worker: ↑↓ · Enter set · Esc back".
+- Units in graphics mode: the activity keeps its ten cells after its icon; the names give up the icon's two.
+- Spec: 24 § Input model; `ui-screens/panels.md` § Orders, § Workshop, § Animals. Test: `test/unit/ui/t1427-facts-not-cut.test.ts`.
