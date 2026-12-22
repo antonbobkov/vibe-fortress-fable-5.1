@@ -39,3 +39,23 @@ The same replay with the files split by recorded time (longest first to the leas
 ## Decision: a stale table degrades gently
 
 New files count as short until the table is refreshed; a refresh is a one-command commit, needed only when a new long file lands or the shards drift apart. No CI check that the table is current: a missing entry costs balance, never correctness.
+
+## Results
+
+Unit job wall times in seconds (shard 1 / 2 / 3 / 4, job start to end, `npm ci` included), and the slowest:
+
+| Run | Sharding | Shard 1 | Shard 2 | Shard 3 | Shard 4 | Slowest |
+|---|---|---|---|---|---|---|
+| 51039574460 (t-1388-vitest5) | path hash | 662 | 496 | 1,254 | 442 | 1,254 |
+| 51052388027 (gate/adb652dc2) | path hash | 435 | 559 | 840 | 549 | 840 |
+| 51058638141 (t-1380-sheep) | path hash | 483 | 464 | 938 | 718 | 938 |
+| 51057766837 (gate/b19bb8dc5) | path hash | 763 | 645 | 809 | 428 | 809 |
+| 51061987015 (t-pt28-minor) | path hash | 622 | 457 | 831 | 429 | 831 |
+| 51063363919 (gate/91e61afe4) | path hash | 754 | 504 | 1,178 | 715 | 1,178 |
+| 51070413039 (t-1396-shards) | recorded duration | 568 | 521 | 602 | 503 | 602 |
+
+The six runs before averaged 975 s (16 minutes) for the slowest job; the first run after, 602 s (10 minutes), with the four jobs within 100 s of each other and their test time 1,095 to 1,329 s each (2,430 s in shard 3 before). Same files and tests as master plus this task's 4: 1,283 files, 7,617 tests.
+
+## Progress
+
+- 2026-12-22: sequencer, table, refresh script, test (`test/unit/t1396-duration-sequencer.test.ts`), tooling.md § CI; local gates green; ci.yml 51070413039 green (e2e 64 passed). Second run on the final commit to confirm.
