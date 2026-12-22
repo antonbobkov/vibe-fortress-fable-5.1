@@ -241,6 +241,18 @@ function grassStillFor(host: TameHost, id: EntityId, t: Tame, tile: TileIndex, t
   return t.pastureId !== 0 || Math.max(Math.abs(map.xOf(tile) - map.xOf(at)), Math.abs(map.yOf(tile) - map.yOf(at))) <= GRAZE_SEARCH_RADIUS;
 }
 
+/**
+ * T-1380, *Resting*: the tile that says which side of its pasture a grazer is on: where its walk goes
+ * while it walks, else where it stands. A grazer walking to its pasture's grass across a tile the pasture
+ * leaves out is still in, and one walking across the pasture to grass outside is still out; judged by
+ * the tile it stands on, each step over the pasture's edge turned it back, and a herd starved at the edge.
+ */
+export function pastureSide(host: BrainHost, id: EntityId): TileIndex {
+  const at = tileOf(host, id);
+  const walking = host.movement?.walkTarget(id) ?? -1;
+  return walking >= 0 && walking !== at ? walking : at;
+}
+
 /** One think of a tame animal. */
 export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tame): Tame {
   const next: Tame = { ...t, lastProductTick: { ...t.lastProductTick } };
@@ -323,7 +335,8 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
   // held out before the hall, where no grazing ground promises grass outside: it eats what the pasture regrows.
   const hasGround = host.grazeGround() >= 0;
   const starving = next.condition >= CONDITION_MAX;
-  const outside = grazer && next.pastureId !== 0 && !host.pastureTiles(next.pastureId).includes(at);
+  // Out or in by where it is going (T-1380, `pastureSide`), so a walk over the pasture's edge is not turned back.
+  const outside = grazer && next.pastureId !== 0 && !host.pastureTiles(next.pastureId).includes(pastureSide(host, id));
   const resting = outside && (hasGround || !starving) && host.pastureResting(next.pastureId, ctx.tick);
   const leaves = starving || (next.condition > CONDITION_EAT_ABOVE && hasGround);
   const brokeOut = !resting && grazer && next.pastureId !== 0 && (leaves || outside) &&
@@ -339,7 +352,8 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
 
   // A hungry grazer eats (not while it comes in).
   if (grazer && !comeIn && next.condition > CONDITION_EAT_ABOVE) {
-    const inPasture = free.pastureId === 0 || host.pastureTiles(free.pastureId).includes(at);
+    // One held out of its resting pasture passes over the pasture's grass it walks across (T-1380).
+    const inPasture = resting ? !host.pastureTiles(next.pastureId).includes(at) : free.pastureId === 0 || host.pastureTiles(free.pastureId).includes(at);
     if (inPasture && host.map.hasFlag(at, TileFlag.Grass) && !host.map.hasFlag(at, TileFlag.Snow) && host.claimGraze(at)) {
       next.condition = Math.max(0, next.condition - CONDITION_PER_GRASS);
       if (isDoorTile(host, at)) stepOffDoor(host, id, at, -1, ctx);
