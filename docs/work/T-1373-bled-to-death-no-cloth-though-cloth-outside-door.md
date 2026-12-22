@@ -27,3 +27,16 @@ T-1367 is a different cause of the same wrong line: a stale job holding the wago
 ## Tests
 
 - A system test: a bleeding dwarf behind a locked door, with cloth outside it, gets the shut-out reason; with no cloth anywhere, `no_dressing`.
+
+## Decision
+
+- **Three reasons, not two.** "Some cloth, but none a carer can reach" is told apart by the locks: `dressing_shut_out` while the locks hold the fortress in (the rule the shut-in lines use: a `hearth` alert with some door locked, or a `watchful` alert with a Lock on alert door still locked), with the work file's words; `dressing_out_of_reach` otherwise (cloth walled off, across water), whose words name no locked doors: "… is bleeding and no medic can reach the cloth: keep cloth in the hospital." and "… has bled to death: no medic could reach the cloth. Keep cloth in the hospital." Saying "outside the locked doors" with no door locked would be the same kind of wrong line the task fixes.
+- **How "none a carer can reach" is known.** The `stop_bleeding` job blocked for a missing input (11's input search from where the carer works, inside the shelter under an alert) while 13's `countAvailable` finds bandages or cloth.
+- **The alert.** `NoDressing` gains an optional `reason` (`dressing_shut_out` or `dressing_out_of_reach`) for these, raised once a wound in the same `noDressingAlerted`; the log picks `announce.dressing_shut_out` or `announce.dressing_out_of_reach` by it. Dwarves only: a tame animal's bleeding line is unchanged.
+- **The Look Care line** said the same wrong thing ("no bandage or cloth … buy them"); it now says "Care: bleeding, and the cloth is outside the locked doors. [m] [1] opens them." or "…no medic can reach the cloth to bandage it.".
+- **The hospital panel's "(N outside the hall)" is not added.** The death line, the alert and the Care line already say where the cloth is; a count needs a reachability search per hospital each draw for little more.
+- **The death line** ends with "Keep cloth in the hospital." in both new forms, as the no-dressing line ends with what to do.
+
+## Progress
+
+- Done: reasons, alert, Care line, death lines, spec edits (17 § Player-facing behavior and Events, 24 § Announcements Shut in, event catalog, ui-keymap-and-screens.md strings), test `test/unit/health/t1373-dressing-shut-out.test.ts` (the shut-out and out-of-reach cases fail without the fix; the no-cloth case is the control).

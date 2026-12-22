@@ -29,3 +29,13 @@ The rule makes sense while a trade is going on. An open session with nothing in 
 
 - A system test: with a session open, an empty depot and no trade jobs, CaravanLeaving is raised the day before the caravan leaves.
 - A UI test: the trade screen's title shows the days left.
+
+## Decision
+
+- **"Goods marked for trade" means goods at the depot.** The warning is kept back by a trade job still waiting, or by any of the fortress's goods in the depot (`AtDepot`, not the merchants'). Goods still on their way (a `depot:` haul waiting) do not keep it back: the caravan leaving tomorrow is news the player marking goods still needs.
+- **The title row's words.** "· Leaving in 3 days", "· Leaving tomorrow" on the last day (the day `CaravanLeaving` warns of; the stay's whole days left, rounded up, as the trade reader's `daysRemaining` already counts them), "· Leaving today" if the stay ends within the tick; the last-day words are in the alert colour. Only while the caravan is at the depot. The compact title keeps them at the right with the skill and reputation, so at 1280 × 800 the Broker's name is clipped in the graphics golden `iso/gui-trade` (its tooltip keeps the whole title); the owner's screen is 1920 × 1080, where the whole title fits.
+- **Spec home.** The trade screen's rules live in `docs/04-implementation/ui-screens/trade-session.md` (not `panels.md` § Trade, which does not exist): the title rule and the wireframe's title row are edited there.
+
+## Progress
+
+- Done: rule, title row, spec edits (20 § The session, trade-session.md), tests (`test/unit/trade/t1372-open-session-caravan-leaving.test.ts` fails without the fix; `test/unit/ui/t1372-trade-title-days-left.test.ts`).
