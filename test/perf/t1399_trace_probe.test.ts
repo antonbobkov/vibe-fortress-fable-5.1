@@ -38,13 +38,15 @@ describe('T-1399 trace: the largest movers of the paired sweep', () => {
           const species = (id: number): string => reg.table<{ id: string }>('creatures').byIndex(ent.get(id, C.Creature)?.species ?? -1)?.id ?? '?';
           const typeOf = (item: number): string => (item === 0 ? 'none' : items.byIndex(ent.get(item, C.Item)?.type ?? -1)?.id ?? '?');
           const day = (): number => Math.floor(w.tick / TICKS_PER_DAY) + 1;
+          const dwarfSpecies = reg.table('creatures').index('dwarf');
           const lowFight = new Map<number, number>();
           const lastSeen = new Map<number, { behavior: string; activity: string; onDuty: boolean; target: number; bloodPct: number }>();
           const kitSeen = new Set<number>();
           let sampled = -1;
           w.game.world.onEvents((events) => {
             for (const e of events) {
-              if (e.type !== 'CreatureDied' || species(e['id'] as number) !== 'dwarf') continue;
+              // The dead are gone from the store by now: the event names the species (as the sweep counts them).
+              if (e.type !== 'CreatureDied' || e['species'] !== dwarfSpecies) continue;
               deathDays[day()] = (deathDays[day()] ?? 0) + 1;
               if (day() < run.from) continue;
               const id = e['id'] as number;
