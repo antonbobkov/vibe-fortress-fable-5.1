@@ -183,11 +183,14 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
       }
       return out;
     },
+    reservableUnits: (filter) => reader.reservableUnits(filter),
     countOf: (itemId) => reader.get(itemId)?.count ?? 0,
     findTool: (tool, from, material) => {
       // A ranged tool is a launcher with its own ammunition; ammunition is never the tool.
       if (tool === 'ranged') return freeKit(0, from)?.launcher ?? 0;
       const filter = material === undefined ? toolFilter(tool) : { ...toolFilter(tool), materialId: material };
+      // T-1433: with every such tool carried, forbidden or reserved, no search finds one.
+      if (reader.reservableUnits(filter) < 1) return 0;
       return reader.findItem(filter, from, 'walker', { reservable: true });
     },
     findRangedKit: (workerId, from) => {
@@ -243,6 +246,22 @@ function dropTool(board: JobBoard, ctx: TickContext, workerId: EntityId, itemId:
   ctx.emit({ type: 'ToolDropped', itemId });
 }
 
+/** The item types of the `tool/pick` and `tool/axe` categories, ascending; by registry. */
+const PICK_AXE_TYPES = new WeakMap<object, readonly number[]>();
+function pickAxeTypes(registry: TickContext['registry'], items: ItemsReader): readonly number[] {
+  let types = PICK_AXE_TYPES.get(registry);
+  if (types === undefined) {
+    const out: number[] = [];
+    for (let t = 1; t <= registry.table('items').size; t += 1) {
+      const category = items.categoryOf(t);
+      if (category === 'tool/pick' || category === 'tool/axe') out.push(t);
+    }
+    types = out;
+    PICK_AXE_TYPES.set(registry, types);
+  }
+  return types;
+}
+
 function isPickOrAxe(items: ItemsReader, itemId: EntityId): boolean {
   const item = items.get(itemId);
   if (item === undefined) return false;
@@ -293,7 +312,16 @@ export function dropHeldToolBeforeEquip(board: JobBoard, ctx: TickContext, worke
 export function dropStrandedTools(board: JobBoard, ctx: TickContext): void {
   if (ctx.world.services.items === null || !ctx.readers.has('13')) return;
   const items = ctx.readers.of<ItemsReader>('13');
+  // T-1433: only a worker who carries a pick or axe can carry one it does not hold; the carriers are read from the picks
+  // and axes, not from every worker's carried items each tick.
+  const holders = new Set<EntityId>();
+  for (const itemId of items.ofTypes(pickAxeTypes(ctx.registry, items))) {
+    const carrier = items.get(itemId)?.carriedBy ?? 0;
+    if (carrier !== 0) holders.add(carrier);
+  }
+  if (holders.size === 0) return;
   for (const id of board.workers()) {
+    if (!holders.has(id)) continue;
     const carried = items.carriedItems(id);
     if (carried.length === 0) continue;
     const worker = board.workerOf(id);

@@ -44,6 +44,8 @@ export interface ItemSource {
   findItems(filter: ItemFilter, n: number, from: TileIndex, allowed?: (tile: TileIndex) => boolean): EntityId[];
   /** Craft inputs count units even when several units share a stack. */
   findUnits?(filter: ItemFilter, n: number, from: TileIndex, split?: boolean, allowed?: (tile: TileIndex) => boolean): EntityId[];
+  /** No fewer units than `findItems` or `findUnits` could find under the filter from anywhere (13 `reservableUnits`); Infinity when unknown. */
+  reservableUnits?(filter: ItemFilter): number;
   /** Current units in an item id; used by jobs whose input count denotes units. */
   countOf?(itemId: EntityId): number;
   /** A free tool of the kind (`tag: pick`, `axe`, …) near `from`, of that material when one is given (03's wardstone: a deepsilver pick), or 0. */
