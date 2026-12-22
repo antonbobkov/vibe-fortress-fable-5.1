@@ -33,3 +33,4 @@ The rule (24 § Announcements; `AnnouncementLog.hospitalAlert`) holds the alert 
 ## Progress
 
 - Done: fix, test `test/unit/ui/t1393-new-fortress-ui-state.test.ts` (fails without the fix), spec 24 § State and 17's hospital alert sentence.
+- CI 51061987015 green (e2e: 64 passed). Local gates green after merging origin/master (Vitest 5): static checks, test/unit/ui, test/unit/render, test/golden (world hashes and render goldens unchanged, so no sweep). Screenshots: out/t-pt28-minor-shots/.

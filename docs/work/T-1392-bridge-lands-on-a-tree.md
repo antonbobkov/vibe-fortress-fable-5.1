@@ -37,3 +37,4 @@ Play-test 27 needed the same fix ("plus felling the tree on the far bank that st
 ## Progress
 
 - Done: `src/ui/bridge-landing.ts`, the placement line (`FortressScreen.place`, `placeMany`), the Jobs help (`jobBlockText`), spec 14 (A span of floor), `fortress-screen.md` § Build tool, `panels.md` § Jobs; test `test/unit/ui/t1392-bridge-lands-on-tree.test.ts`.
+- CI 51061987015 green (e2e: 64 passed). Local gates green after merging origin/master (Vitest 5): static checks, test/unit/ui, test/unit/render, test/golden (world hashes and render goldens unchanged, so no sweep). Screenshots: out/t-pt28-minor-shots/.

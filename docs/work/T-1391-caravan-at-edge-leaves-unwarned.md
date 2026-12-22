@@ -39,3 +39,4 @@ On the cold site the same caravan waited at the edge on Summer 9 with no depot. 
 ## Progress
 
 - Done: trade (`warnWaiting`, `days`, reader), strings, Civilizations panel, spec 20 (§ Movement step 2, events, registrations, reader), `panels.md` § Civilizations, event catalog; test `test/unit/trade/t1391-caravan-waiting-deadline.test.ts`. Expectation changed: `test/unit/ui/t618-first-year.test.ts` (the waiting line now ends with the days).
+- CI 51061987015 green (e2e: 64 passed). Local gates green after merging origin/master (Vitest 5): static checks, test/unit/ui, test/unit/render, test/golden (world hashes and render goldens unchanged, so no sweep). Screenshots: out/t-pt28-minor-shots/.
