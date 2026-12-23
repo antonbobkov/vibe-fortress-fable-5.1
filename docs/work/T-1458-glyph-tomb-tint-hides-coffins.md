@@ -1,6 +1,8 @@
 # T-1458 — In glyph mode a tomb is a flat grey block: its coffins and stones are drawn grey on grey
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 5) · **Severity:** minor (a whole zone's contents can't be seen; the player can't tell which coffins are built or full) · **Size:** S · **Status:** open
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 5) · **Severity:** minor (a whole zone's contents can't be seen; the player can't tell which coffins are built or full) · **Size:** S · **Status:** open; waiting for the owner's pick
+
+Mock-ups: [the glyph wolves and tombs page](../../reports/designs/2026-12-22-glyph-wolves-and-tombs.html) (2026-12-22; my pick C: `zone_tomb` a violet `#2A2638` lifted only to a dark ground, luminance 0.05, so grey stone coffins read light on it; option A alone keeps the same brightness as the coffins; patches in its folder)
 
 ## Why
 

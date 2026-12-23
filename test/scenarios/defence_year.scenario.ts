@@ -31,6 +31,11 @@ const scenario: Scenario = {
     // T-522: dwarves burned by a lightning strike (a burn within a tick of a strike), a death of the weather.
     let strikeTick = -1;
     const struck = new Set<number>();
+    // The fortress's own drawbridge crushing a dwarf on it as it rises (14 § Drawbridges: a blow with no
+    // attacker on the tick of the raise): the script's lever, not the fortress failing. On T-1399's
+    // timeline a smith walked onto it during the trial raise and the blow took her head.
+    const blowsNoAttacker = new Map<number, number>();
+    const crushed = new Set<number>();
     const hearthEpisodes: { locked: boolean }[] = [];
     let wasHearth = false;
     // T-733: a soldier at drill seen holding a role the economy chooses, at a look (an immigrant: the
@@ -43,6 +48,10 @@ const scenario: Scenario = {
             if (e.type === 'LightningStrike') strikeTick = tw.tick;
             else if (e.type === 'WoundInflicted' && e['woundType'] === 'burn' && strikeTick >= 0 && tw.tick - strikeTick <= 1) struck.add(e['id'] as number);
             if (e.type === 'DamageDealt') lastBlow.set(e['defenderId'] as number, tw.tick);
+            if (e.type === 'DamageDealt' && Number(e['attackerId'] ?? 0) === 0) blowsNoAttacker.set(e['defenderId'] as number, tw.tick);
+            if (e.type === 'BuildingStateChanged' && e['state'] === 'raised' && tw.readers.of<BuildingsReader>('14').byType('drawbridge').includes(e['id'] as number)) {
+              for (const [id, at] of blowsNoAttacker) if (at === tw.tick) crushed.add(id);
+            }
             else if (e.type === 'CreatureDied') {
               diedAt.set(e['id'] as number, tw.tick);
               if (soldiers.has(e['id'] as number)) fallenSoldiers.add(e['id'] as number);
@@ -84,11 +93,11 @@ const scenario: Scenario = {
     const dwarfDeaths = w.events('CreatureDied').filter((e) => e['species'] === dwarf).map((e) => {
       const id = e['id'] as number;
       return { id, name: String(e['name']), cause: String(e['cause']), killer: Number(e['killerId'] ?? 0),
-        afterBlow: (diedAt.get(id) ?? 0) - (lastBlow.get(id) ?? -Infinity), lightning: struck.has(id) };
+        afterBlow: (diedAt.get(id) ?? 0) - (lastBlow.get(id) ?? -Infinity), lightning: struck.has(id), bridge: crushed.has(id) };
     });
     const inFight = (d: (typeof dwarfDeaths)[number]): boolean => d.killer !== 0 &&
       (d.cause === 'killed' || (d.cause === 'bled_out' && d.afterBlow <= TICKS_PER_DAY));
-    const deaths = dwarfDeaths.map((d) => `${d.name}: ${d.cause}${inFight(d) ? ' (fight)' : d.lightning ? ' (lightning)' : ''}`);
+    const deaths = dwarfDeaths.map((d) => `${d.name}: ${d.cause}${inFight(d) ? ' (fight)' : d.lightning ? ' (lightning)' : d.bridge ? ' (the drawbridge)' : ''}`);
     const outcomes = w.events('RaidEnded').map((e) => String(e['outcome']));
     const jobsDone = (type: string): number => w.events('JobCompleted').filter((e) => e['jobType'] === type).length;
     console.log(`defence_year: ${JSON.stringify({ day, deaths, outcomes, soldierKills, hearthEpisodes: hearthEpisodes.length,
@@ -159,7 +168,8 @@ const scenario: Scenario = {
     // No command of the script was refused, and no dwarf died but in a fight.
     expect([...scriptRecord(w).rejected]).toEqual([]);
     // T-522: a dwarf a lightning strike burns outdoors in a storm is the weather's, printed like a fight's.
-    expect(dwarfDeaths.filter((d) => !inFight(d) && !d.lightning), 'no dwarf died but in a fight or by lightning').toEqual([]);
+    // A dwarf the fortress's own drawbridge crushed as it rose is the script's lever, printed too.
+    expect(dwarfDeaths.filter((d) => !inFight(d) && !d.lightning && !d.bridge), 'no dwarf died but in a fight, by lightning or under the drawbridge').toEqual([]);
   },
 };
 
