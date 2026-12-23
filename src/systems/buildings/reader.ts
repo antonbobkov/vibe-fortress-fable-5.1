@@ -12,6 +12,7 @@ import type { DryingRow, HolderWantView, RackItemView, RackStore } from './racks
 import { TALLOW, type CandleStore, type StandView } from './candles';
 import type { RoomStore, RoomScore, RoomDiagnostics } from './rooms';
 import type { ZoneStore } from './zones';
+import type { BurialStore, RemainsOrder, StrangerHeld } from './burial';
 import type { TombKeeper, TombShortfall } from './tombs';
 
 export interface BuildingView extends Building {
@@ -74,6 +75,12 @@ export interface BuildingsReader {
   freeCoffins(): EntityId[];
   /** A dead dwarf with no intact body can be named on a memorial slab. */
   memorialEligible(id: EntityId): boolean;
+  /** 14 § Burial, Remains: an item a dwarf can be ordered to bury (`BuryRemains`). */
+  isRemains(itemId: EntityId): boolean;
+  /** How far the order to bury remains has come: no free coffin yet, a coffin found, a dwarf at it; null with no order. */
+  remainsOrdered(itemId: EntityId): RemainsOrder | null;
+  /** The stranger a coffin holds, or null (an empty coffin, a dwarf's). */
+  strangerIn(coffinId: EntityId): StrangerHeld | null;
   /**
    * 14 § Burial, Coffins ready: a tomb's coffins ready (built with no body and kept for anyone, or
    * placed and on their way) and the count it keeps (its `coffins ready`, or `TOMB_COFFINS_READY`).
@@ -176,7 +183,7 @@ export interface BuildingsReader {
 const CARDINALS: readonly (readonly [number, number])[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: RoomStore,
-  memorialEligible: (id: EntityId) => boolean = () => false,
+  burial: Pick<BurialStore, 'eligible' | 'isRemains' | 'remainsOrdered'> | null = null,
   /** The items on their way to a building that holds items (13's hauls to it). */
   coming: (id: EntityId) => readonly EntityId[] = () => [],
   racks: RackStore | null = null,
@@ -239,7 +246,10 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     wells: () => buildings.all().filter((id) => (buildings.get(id) as Building).state === 'built' && buildings.row((buildings.get(id) as Building).type).tags.includes('well')),
     wellWorking: (id) => buildings.wellWorking(id),
     freeCoffins: () => buildings.coffins.filter((id) => ((buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0) === 0),
-    memorialEligible,
+    memorialEligible: (id) => burial?.eligible(id) ?? false,
+    isRemains: (id) => burial?.isRemains(id) ?? false,
+    remainsOrdered: (id) => burial?.remainsOrdered(id) ?? null,
+    strangerIn: (id) => (buildings.get(id)?.settings['holds'] as StrangerHeld | undefined) ?? null,
     tombCoffins: (zoneId) => ({ ready: tombs?.ready(zoneId) ?? 0, wanted: tombs?.wanted(zoneId) ?? 0 }),
     tombShortfalls: () => tombs?.shortfalls() ?? [],
     tombFull: (zoneId) => tombs?.full(zoneId) ?? false,

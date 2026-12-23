@@ -2347,7 +2347,10 @@
     "materials": "any",
     "glyph": "☻",
     "fg": "bone_white",
-    "quality": false
+    "quality": false,
+    "tags": [
+      "named_remains"
+    ]
   },
   {
     "id": "sling",

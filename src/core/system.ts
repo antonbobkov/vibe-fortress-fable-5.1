@@ -239,6 +239,8 @@ export interface ItemsApi {
   setEnchant?(itemId: EntityId, enchant: ItemEnchant): void;
   /** 12 records a `stuffed` item's stuffing (`12` § Operation); the value and wealth follow. */
   setStuffing?(itemId: EntityId, material: number): void;
+  /** A name of its own (`Item.name`): a relic's (`03` § Sealed vaults), or the dead one's on remains (`14` § Burial). */
+  setName?(itemId: EntityId, name: string): void;
   destroy(itemId: EntityId, reason: string): void;
   setFlag(itemId: EntityId, flag: number, on: boolean): void;
   setOwner(itemId: EntityId, dwarfId: EntityId): void;

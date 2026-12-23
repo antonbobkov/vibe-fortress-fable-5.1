@@ -1,9 +1,9 @@
-/** Coffin reservations, corpse hauling, and named memorials (14 § Burial; 15 § Grief). */
-import { C, type Building } from '@core/components';
+/** Coffin reservations, corpse hauling, named memorials and strangers' remains (14 § Burial; 15 § Grief). */
+import { C, ItemFlag, type Building } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import type { TickContext } from '@core/system';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { Job } from '@systems/jobs';
 import type { BuildingStore } from './build';
 import type { RoomStore } from './rooms';
@@ -16,9 +16,32 @@ export interface DeadDwarf {
   buried: boolean;
 }
 
+/** 14 § Burial, Remains: an item type whose items are remains, and one whose items are remains once they carry a name. */
+const REMAINS_TAG = 'remains';
+const NAMED_REMAINS_TAG = 'named_remains';
+
+/** A coffin's `holds` setting (14 § Burial, Remains): the stranger in it, its item type's id and its name when it had one. */
+export interface StrangerHeld {
+  readonly kind: string;
+  readonly name?: string;
+}
+
+/** How far an order to bury remains has come: no free coffin for it yet, a coffin found, or a dwarf at the job. */
+export type RemainsOrder = 'waiting' | 'ready' | 'begun';
+
+interface JobsView {
+  byKey(key: string): Readonly<Job> | undefined;
+}
+
+const buryKey = (itemId: EntityId): string => `bury:${itemId}`;
+
 export class BurialStore {
   readonly dead = new Map<EntityId, DeadDwarf>();
   readonly assignments = new Map<EntityId, EntityId>();
+  /** The remains ordered buried (`BuryRemains`), in the order given; an entry leaves when it is buried, withdrawn or gone. */
+  readonly remains: EntityId[] = [];
+  /** 11's jobs, null in a world without them. */
+  jobs: () => JobsView | null = () => null;
 
   constructor(private readonly buildings: BuildingStore, private readonly rooms: RoomStore,
     private readonly zones: ZoneStore) {}
@@ -44,6 +67,7 @@ export class BurialStore {
         if (dead.corpseId === itemId) dead.corpseId = 0;
       }
       this.assignments.delete(itemId);
+      this.dropOrder(itemId);
     } else if (event.type === 'BuildingCompleted') {
       const id = event['id'] as EntityId;
       const b = this.buildings.get(id);
@@ -70,12 +94,113 @@ export class BurialStore {
     return OK;
   }
 
+  /** `buildings.isRemains(itemId)`: an item a dwarf can be ordered to bury, by its type's tag (and its name). */
+  isRemains(itemId: EntityId): boolean {
+    const item = this.buildings.host.entities.get(itemId, C.Item);
+    if (item === undefined) return false;
+    const tags = this.buildings.host.registry.table<{ id: string; tags?: readonly string[] }>('items').byIndex(item.type)?.tags;
+    return tags !== undefined && (tags.includes(REMAINS_TAG) || (item.name !== undefined && tags.includes(NAMED_REMAINS_TAG)));
+  }
+
+  /** `buildings.remainsOrdered(itemId)`: how far the order to bury it has come, or null with none. */
+  remainsOrdered(itemId: EntityId): RemainsOrder | null {
+    if (!this.remains.includes(itemId)) return null;
+    if (!this.assignments.has(itemId)) return 'waiting';
+    return this.begun(itemId) ? 'begun' : 'ready';
+  }
+
+  /** A dwarf has taken the bury job: it is no longer waiting for one, nor blocked. */
+  private begun(itemId: EntityId): boolean {
+    const state = this.jobs()?.byKey(buryKey(itemId))?.state;
+    return state !== undefined && state !== 'open' && state !== 'blocked';
+  }
+
+  private dropOrder(itemId: EntityId): void {
+    const at = this.remains.indexOf(itemId);
+    if (at >= 0) this.remains.splice(at, 1);
+  }
+
+  /** `BuryRemains { itemId, cancel? }`: order a stranger's remains buried, or withdraw an order no dwarf has begun. */
+  order(cmd: Command, ctx: TickContext): CommandResult {
+    const itemId = cmd['itemId'];
+    const item = typeof itemId === 'number' ? ctx.world.entities.get(itemId, C.Item) : undefined;
+    if (typeof itemId !== 'number' || item === undefined) return reject('not_found');
+    if (cmd['cancel'] === true) {
+      if (!this.remains.includes(itemId)) return reject('precondition_failed');
+      if (this.begun(itemId)) return reject('has_progress');
+      this.dropOrder(itemId);
+      this.release(itemId, ctx);
+      return OK;
+    }
+    if (!this.isRemains(itemId)) return reject('precondition_failed');
+    if ((item.flags & ItemFlag.Merchant) !== 0) return reject('not_found');
+    if (!this.remains.includes(itemId)) this.remains.push(itemId);
+    return OK;
+  }
+
+  /** The bury job of remains goes, and its coffin is free again. */
+  private release(itemId: EntityId, ctx: TickContext): void {
+    const job = this.jobs()?.byKey(buryKey(itemId));
+    if (job !== undefined) ctx.jobs.cancel(job.id, 'target_invalid');
+    this.assignments.delete(itemId);
+  }
+
+  /** The built coffins with no body that `takes` accepts and no burial has taken, ascending. */
+  private freeCoffins(taken: ReadonlySet<EntityId>, takes: (owner: EntityId) => boolean): EntityId[] {
+    return this.buildings.coffins.filter((id) => {
+      const b = this.buildings.get(id);
+      return b?.state === 'built' && (b.settings['occupantId'] as number | undefined ?? 0) === 0 && takes(b.ownerId) && !taken.has(id);
+    });
+  }
+
+  /**
+   * The coffin that a dwarf's body takes from a stranger's order no dwarf has begun, the latest order first, or 0:
+   * a dwarf's burial always comes first.
+   */
+  private fromStranger(ctx: TickContext): EntityId {
+    for (let k = this.remains.length - 1; k >= 0; k -= 1) {
+      const itemId = this.remains[k] as EntityId;
+      const coffinId = this.assignments.get(itemId);
+      if (coffinId === undefined || this.begun(itemId)) continue;
+      this.release(itemId, ctx);
+      return coffinId;
+    }
+    return 0;
+  }
+
+  /** Each remains ordered buried, in the order given, takes the first free coffin kept for nobody that no dwarf's body needs. */
+  private produceRemains(ctx: TickContext, taken: Set<EntityId>): void {
+    for (const itemId of this.remains.slice()) {
+      const item = ctx.world.entities.get(itemId, C.Item);
+      // Sold: it goes with the caravan, and the order with it.
+      if (item === undefined || (item.flags & ItemFlag.Merchant) !== 0) {
+        this.release(itemId, ctx);
+        this.dropOrder(itemId);
+        continue;
+      }
+      if (this.assignments.has(itemId)) continue;
+      const coffinId = this.freeCoffins(taken, (owner) => owner === 0)[0];
+      if (coffinId === undefined) return;
+      const coffin = this.buildings.get(coffinId) as Building;
+      ctx.jobs.create(buryKey(itemId), { type: 'bury', target: { kind: 'building', ref: coffinId },
+        workTile: 'adjacent', inputs: [{ filter: { itemId }, count: 1, wholeItem: true }],
+        data: { remainsId: itemId, coffinId, anchorTile: coffin.origin } });
+      this.assignments.set(itemId, coffinId);
+      taken.add(coffinId);
+    }
+  }
+
   produce(ctx: TickContext): void {
     const entities = ctx.world.entities;
     for (const [corpseId, coffinId] of this.assignments) {
-      if (!ctx.jobs.exists(`bury:${corpseId}`) || !entities.alive(corpseId) || this.buildings.get(coffinId)?.state !== 'built') {
+      if (!ctx.jobs.exists(buryKey(corpseId)) || !entities.alive(corpseId) || this.buildings.get(coffinId)?.state !== 'built') {
         this.assignments.delete(corpseId);
       }
+    }
+    // A coffin the player has kept for a dwarf since is no stranger's, unless a dwarf already carries him to it.
+    for (const itemId of this.remains) {
+      const coffinId = this.assignments.get(itemId);
+      if (coffinId !== undefined && (this.buildings.get(coffinId)?.ownerId ?? 0) !== 0 && !this.begun(itemId)) this.release(itemId, ctx);
     }
     const taken = new Set(this.assignments.values());
     for (const dead of Array.from(this.dead.values()).sort((a, b) => a.id - b.id)) {
@@ -83,27 +208,49 @@ export class BurialStore {
       if (dead.buried || corpseId === 0 || !entities.alive(corpseId) || this.assignments.has(corpseId)) continue;
       const corpse = entities.get(corpseId, C.Corpse);
       if (corpse === undefined || corpse.memorialized === true) continue;
-      const coffins = this.buildings.coffins.filter((id) => {
-        const b = this.buildings.get(id);
-        return b?.state === 'built' && (b.settings['occupantId'] as number | undefined ?? 0) === 0 &&
-          (b.ownerId === 0 || b.ownerId === dead.id) && !taken.has(id);
-      }).sort((a, b) => {
+      const coffins = this.freeCoffins(taken, (owner) => owner === 0 || owner === dead.id).sort((a, b) => {
         const reservedA = this.buildings.get(a)?.ownerId === dead.id ? 0 : 1;
         const reservedB = this.buildings.get(b)?.ownerId === dead.id ? 0 : 1;
         return reservedA - reservedB || a - b;
       });
-      const coffinId = coffins[0];
-      if (coffinId === undefined) continue;
+      const coffinId = coffins[0] ?? this.fromStranger(ctx);
+      if (coffinId === 0) continue;
       const coffin = this.buildings.get(coffinId) as Building;
-      ctx.jobs.create(`bury:${corpseId}`, { type: 'bury', target: { kind: 'building', ref: coffinId },
+      ctx.jobs.create(buryKey(corpseId), { type: 'bury', target: { kind: 'building', ref: coffinId },
         workTile: 'adjacent', inputs: [{ filter: { itemId: corpseId }, count: 1, wholeItem: true }],
         data: { dwarfId: dead.id, corpseId, coffinId, anchorTile: coffin.origin } });
       this.assignments.set(corpseId, coffinId);
       taken.add(coffinId);
     }
+    if (this.remains.length > 0) this.produceRemains(ctx, taken);
+  }
+
+  /** The tier of the tomb a tile lies in, or `none`. */
+  private tombTierAt(tile: TileIndex): number | 'none' {
+    for (const zoneId of this.zones.zonesAt(tile)) {
+      if (this.zones.typeIdOf(zoneId) === 'tomb') return this.rooms.room(zoneId)?.tier ?? 0;
+    }
+    return 'none';
+  }
+
+  /** A stranger's remains laid in their coffin: the item is gone, the coffin occupied, and `RemainsBuried` says so. */
+  private completeRemains(job: Job, itemId: EntityId, ctx: TickContext): void {
+    const coffinId = job.data['coffinId'] as EntityId;
+    this.assignments.delete(itemId);
+    const coffin = this.buildings.get(coffinId);
+    const item = ctx.world.entities.get(itemId, C.Item);
+    if (coffin?.state !== 'built' || item === undefined) return;
+    const kind = this.buildings.host.registry.table<{ id: string }>('items').byIndex(item.type)?.id ?? '';
+    const held: StrangerHeld = { kind, ...(item.name === undefined ? {} : { name: item.name }) };
+    ctx.world.entities.add(coffinId, C.Building, { ...coffin, settings: { ...coffin.settings, occupantId: itemId, holds: held } });
+    this.dropOrder(itemId);
+    ctx.world.services.items?.destroy(itemId, 'buried');
+    ctx.emit({ type: 'RemainsBuried', itemId, ...held, coffinId, tombTier: this.tombTierAt(coffin.origin), byId: job.workerId });
   }
 
   complete(job: Job, ctx: TickContext): void {
+    const remainsId = job.data['remainsId'];
+    if (typeof remainsId === 'number') { this.completeRemains(job, remainsId, ctx); return; }
     const corpseId = job.data['corpseId'] as EntityId;
     const coffinId = job.data['coffinId'] as EntityId;
     const dwarfId = job.data['dwarfId'] as EntityId;
@@ -116,24 +263,18 @@ export class BurialStore {
     dead.corpseId = 0;
     ctx.world.services.items?.dropAt(corpseId, coffin.origin);
     ctx.world.services.items?.destroy(corpseId, 'buried');
-    let tombTier: number | 'none' = 'none';
-    for (const zoneId of this.zones.zonesAt(coffin.origin)) {
-      if (this.zones.typeIdOf(zoneId) === 'tomb') {
-        tombTier = this.rooms.room(zoneId)?.tier ?? 0;
-        break;
-      }
-    }
-    ctx.emit({ type: 'Buried', dwarfId, name: dead.name, coffinId, tombTier });
+    ctx.emit({ type: 'Buried', dwarfId, name: dead.name, coffinId, tombTier: this.tombTierAt(coffin.origin) });
   }
 
   serialize(): DeadDwarf[] {
     return Array.from(this.dead.values()).sort((a, b) => a.id - b.id).map((d) => ({ ...d }));
   }
 
-  restore(dead: readonly DeadDwarf[], assignments: readonly [EntityId, EntityId][]): void {
+  restore(dead: readonly DeadDwarf[], assignments: readonly [EntityId, EntityId][], remains: readonly EntityId[]): void {
     this.dead.clear();
     for (const d of dead) this.dead.set(d.id, { ...d });
     this.assignments.clear();
     for (const [corpse, coffin] of assignments) this.assignments.set(corpse, coffin);
+    this.remains.splice(0, this.remains.length, ...remains);
   }
 }

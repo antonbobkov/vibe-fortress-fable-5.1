@@ -199,6 +199,7 @@ These scenarios set `studies: true`: the world begins with the empty study state
 | `st_brought_by_migrant` | a carpenter one trial into the loom's study; a weaver at 6 arrives | the loom is known; one `WorkshopBrought` for the weaver; the order goes, the study is done and no trial follows |
 | `st_recipe_study` | a known mason's, a mason at 5, 10 stone | `make_statue` is refused; the statuary's study adds 20 a trial and opens the statue, the bone statue and the mounted skull in at most 8 trials; `make_statue` is then accepted |
 | `st_sites` | a generated local map of every embark biome and of the Glasslands, no river, the Balanced party arriving as a new game with studies | from what lies on the site at the arrival and what its map gives (dug stone, ore, gems, soil loads and fossils, felled logs, wild plants, crops of the seeds it brought, its wildlife's kills, fish with water and a rod), and what the known workshops' recipes make of it, every one of the 18 workshop studies has a trial the hall can feed at a host it knows |
+| `rev_no_totem` | `make_totem` ordered at a craftsdwarf's workshop, the only skull one that carries a name; later a nameless skull | no job while the named skull is alone; the nameless one becomes the totem |
 
 Local and global work orders added or edited with a material id hold its index at once and retain the same hash through the first load, a second load and subsequent ticks. Classes, valid indices and null survive unchanged; malformed filters reject before changing an order or its job. A filtered brewing maintain order counts its plant's drink output.
 
@@ -224,6 +225,7 @@ Local and global work orders added or edited with a material id hold its index a
 | `bd_floodgate` | channel from a river through a floodgate to a pit | closed: pit dry; open: pit fills to level 7 |
 | `bd_hearth` | build the hearth | `HearthLit`; everyone `hearth_lit` +12; second hearth rejected `hearth_exists` |
 | `bd_burial` | dead dwarf, coffin in a tomb | `Buried`; `unburied_dead` cleared |
+| `rev_waits_for_coffin` | a named skull ordered buried with no coffin; a coffin built, then a dwarf dies before anyone begins; later a second coffin | the order waits; the dwarf is `Buried` in the first coffin; the skull in the second, `RemainsBuried` |
 | `bd_support` | construct a wall on open space with no neighbor | rejected `bad_placement` |
 
 Burial destroys the dead dwarf's worn clothing exactly once as `buried`, decreases its type counts and wealth by those items' values, and leaves no item carried by the destroyed corpse, including twenty days later. A soldier's weapon, shield, armor and quiver drop unowned on the coffin's tile; another soldier can claim the sword. Direct corpse destruction also consumes worn clothing and drops gear. A saved corpse with `wornItems` alone has the same destruction and subsequent world hash after loading.

@@ -28,6 +28,8 @@ export interface BuildingsStateV1 {
   doorBreakProgress?: [EntityId, number][];
   deadDwarves?: DeadDwarf[];
   burialAssignments?: [EntityId, EntityId][];
+  /** 14 § Burial, Remains: the items ordered buried, in the order given; omitted when none. */
+  remainsOrders?: EntityId[];
   /** 14 § The drying rack: the day's weather so far (not clear at some hour; wet), kept while a rack is built. */
   rackDay?: { notClear: boolean; wet: boolean };
 }
