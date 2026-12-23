@@ -203,7 +203,7 @@ On room entry, 10 observes visible floor masterworks and installed furniture thr
 ### Ownership
 
 - Bedroom: `AssignRoom { zoneId, dwarfId }`; auto-assignment daily: bedrooms with a built bed and no owner, in zone-id order, go to living fortress creatures with `Title` and no bedroom, titled dwarves first (Thane, then Warden, Broker, Chief Medic), then by lowest mood from 15’s reader, with id as the last tie-break. `MOOD_BASELINE` is used only when no morale reader exists in a standalone world. `Room.ownerId` stores ownership; assigning a dwarf elsewhere clears the previous bedroom. On `CreatureDied`, every bedroom owned by that creature becomes unowned in the same tick and is available to the next daily auto-assignment. `freeBeds` excludes beds inside owned bedrooms and beds held by another living sleeper or patient. A chosen bed is held throughout the walk and sleep until waking, abandoning the activity or death; patient assignment holds it until discharge, reassignment or death. The holds come from 10's saved rest activities and 17's saved `Patient.bedId`, and availability is queried live. No two dwarves use the same bed at once. Auto-assignment draws no RNG. An owner’s bed is theirs; other dwarves do not sleep in it.
-- Tomb coffins: assigned to a living dwarf (reserved) or left open for anyone; burial fills the first free coffin, preferring a reserved one for its dwarf. The reservation survives its dwarf's death.
+- Tomb coffins: assigned to a living dwarf (reserved) or left open for anyone; burial fills the first free coffin, preferring a reserved one for its dwarf. The reservation survives its dwarf's death. A coffin that holds a body is kept for nobody else: `AssignCoffin` refuses it and its panel does not offer it.
 
 ### Burial
 
@@ -239,6 +239,7 @@ Each built building contributes `materialValue + type.valueBonus` (plus the link
 - `buildings.zoneAt(i)`, `buildings.zone(id)`, `buildings.zonesOfType(type)`, `buildings.zoneSetting(id, key)`
 - `buildings.room(zoneId)` (score, tier, enclosed, requirementsMet), `buildings.bedroomOf(dwarfId)`, `buildings.ownerOf(zoneId)`
 - `buildings.hearth()`, `buildings.hearthHallTier()`, `buildings.hearthHallTiles()`
+- `buildings.alertLayers()` — how many `lock_on_alert` doors lie between the hearth and each tile, a tile not in it lying farther out than all that are; null when no such door has an inner side (19 § Hearth alert retreat)
 - `buildings.depots()`, `buildings.wells()`, `buildings.freeCoffins()`, `buildings.diningSeats()`
 - `buildings.isRemains(itemId)` — an item `BuryRemains` takes; `buildings.remainsOrdered(itemId)` — how far its order has come: `waiting` (no coffin), `ready` (a coffin found), `begun` (a dwarf has the job), null with no order; `buildings.strangerIn(coffinId)` — the `{ kind, name? }` of the stranger a coffin holds, or null (§ Burial, Remains)
 - `buildings.tombCoffins(zoneId)` — a tomb's coffins ready and the count it keeps (§ Burial, Coffins ready); `buildings.tombShortfalls()` — each tomb short of coffins after stock, with how many, ascending (12's standing coffin orders); `buildings.tombFull(zoneId)` — no tile of the tomb can take another coffin (§ Burial, Coffins ready)

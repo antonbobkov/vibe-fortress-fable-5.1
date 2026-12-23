@@ -1055,6 +1055,12 @@ export class BuildingStore {
           const b = this.get(id);
           if (b !== undefined && b.state === 'planned') this.write(id, { state: 'constructing' });
         } else if (event.type === 'JobCancelled') {
+          // A take-apart job the player cancels takes its building's mark with it (11 § Cancellation).
+          const doomed = event['reason'] === 'player' && event['jobType'] === 'deconstruct' ? this.get(event['target'] as EntityId) : undefined;
+          if (doomed !== undefined) {
+            const { deconstruct: _mark, ...settings } = doomed.settings;
+            this.write(event['target'] as EntityId, { settings });
+          }
           // A cancelled job whose building still stands is made again.
           for (const id of this.all()) {
             const b = this.get(id) as Building;

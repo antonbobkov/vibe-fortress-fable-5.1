@@ -48,9 +48,9 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   const queue: { tile: TileIndex; doors: number }[] = [{ tile: from, doors: 0 }];
   let best = -1;
   let bestDistance = Infinity;
-  // The hall is reached but shot into from end to end: a tile near it out of the fire shelters, with no door
-  // between too, one no other dwarf shelters at before one that has company.
-  const hallShot = underFire !== NO_FIRE && hall.some((tile) => path.passable(tile, 'walker') && path.reachable(from, tile, 'walker'));
+  // The hall is reached but has no tile for the dwarf, shot into from end to end or full: a tile near it out of
+  // the fire shelters, with no door between too, one no other dwarf shelters at before one that has company.
+  const hallReached = hall.some((tile) => path.passable(tile, 'walker') && path.reachable(from, tile, 'walker'));
   let near = -1;
   let nearKey = Infinity;
   // A shelter is never farther out from the hearth than the dwarf, counted in the alert's doors: those doors are
@@ -67,12 +67,12 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   const region = path.labelOf(from, 'walker');
   for (let cursor = 0; cursor < queue.length && cursor < RETREAT_SEARCH_LIMIT; cursor += 1) {
     const node = queue[cursor] as { tile: TileIndex; doors: number };
-    if ((hallShot || (node.doors > 0 && node.tile !== from)) && !map.hasFlag(node.tile, TileFlag.Outdoor) && !isShelterBarrier(buildings, node.tile) &&
+    if ((hallReached || (node.doors > 0 && node.tile !== from)) && !map.hasFlag(node.tile, TileFlag.Outdoor) && !isShelterBarrier(buildings, node.tile) &&
         !underFire(node.tile) && (region === 0 || path.labelOf(node.tile, 'walker') === region) && layerOf(node.tile) <= layer) {
       const d = distance(node.tile);
       if (node.doors > 0 && node.tile !== from && (d < bestDistance || (d === bestDistance && node.tile < best))) { best = node.tile; bestDistance = d; }
       const key = (taken(node.tile) ? 2 ** 20 : 0) + d;
-      if (hallShot && (key < nearKey || (key === nearKey && node.tile < near))) { near = node.tile; nearKey = key; }
+      if (hallReached && (key < nearKey || (key === nearKey && node.tile < near))) { near = node.tile; nearKey = key; }
     }
     for (const tile of map.neighbors(node.tile)) {
       if (visited.has(tile) || !path.passable(tile, 'walker') || map.kindAt(tile) === TileKind.Open) continue;
