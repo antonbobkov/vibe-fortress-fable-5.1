@@ -1,5 +1,7 @@
 # T-1438 — System 19's line of fire costs 4x its 0.05 ms in a siege: every shooter's square of tiles traced again every 10 ticks
 
+**Closed:** 2026-12-22, in t-perf-1222.
+
 **Source:** the system-allocation audit (`reports/audits/2026-12-22-system-allocations.md`, t-perf-alloc) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

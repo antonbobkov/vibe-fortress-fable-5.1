@@ -1,5 +1,7 @@
 # T-1437 — System 18 is at its 0.20 ms on the furniture fixture and 12x it in a siege: the loot search per member and the fortress snapshot
 
+**Closed:** 2026-12-22, in t-perf-1222.
+
 **Source:** the system-allocation audit (`reports/audits/2026-12-22-system-allocations.md`, t-perf-alloc) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

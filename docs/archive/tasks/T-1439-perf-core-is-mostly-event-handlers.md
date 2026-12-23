@@ -1,5 +1,7 @@
 # T-1439 — "core" is at its 0.30 ms on the furniture fixture, and most of it is systems' event handlers
 
+**Closed:** 2026-12-22, in t-perf-1222.
+
 **Source:** the system-allocation audit (`reports/audits/2026-12-22-system-allocations.md`, t-perf-alloc) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

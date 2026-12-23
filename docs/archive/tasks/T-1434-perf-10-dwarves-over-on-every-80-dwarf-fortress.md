@@ -1,5 +1,7 @@
 # T-1434 — System 10 is over its 0.50 ms on every 80-dwarf fortress: 1.2–1.4x on the fixtures, up to 3.6x in year 3, 10x in a siege
 
+**Closed:** 2026-12-22, in t-perf-1222.
+
 **Source:** the system-allocation audit (`reports/audits/2026-12-22-system-allocations.md`, t-perf-alloc) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why

@@ -1,5 +1,7 @@
 # T-1436 — System 16 is 1.5x its 0.20 ms on the reference fortress, 2–3x in year 3's fights and 10x in a siege: the threat scan's radius query per hostile, and the squads' step
 
+**Closed:** 2026-12-22, in t-perf-1222.
+
 **Source:** the system-allocation audit (`reports/audits/2026-12-22-system-allocations.md`, t-perf-alloc) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

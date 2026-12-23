@@ -1,5 +1,7 @@
 # T-1440 — The per-system allocations pass or fail with the runner's speed, and the 80-dwarf fixture is gated only at 2x
 
+**Closed:** 2026-12-22, in t-perf-1222.
+
 **Source:** the system-allocation audit (`reports/audits/2026-12-22-system-allocations.md`, t-perf-alloc) · **Size:** S · **Needs:** a decision (normalise how) · **Status:** open
 
 ## Why
