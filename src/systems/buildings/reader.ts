@@ -133,6 +133,11 @@ export interface BuildingsReader {
   /** The hearth hall's tier (a `hearth_hall` zone with the hearth, else the 5×5 around the hearth). */
   hearthHallTier(): number;
   hearthHallTiles(): TileIndex[];
+  /**
+   * How many `lock_on_alert` doors, locked or not, lie between the hearth and each tile (19 § Hearth alert retreat);
+   * a tile it does not hold lies farther out than all it holds. Null when no such door has an inner side.
+   */
+  alertLayers(): ReadonlyMap<TileIndex, number> | null;
   /** The built hearth's 5×5 comfort light; it does not set crop light. */
     hearthLightAt(i: TileIndex): boolean;
     /** Crop light before glowstone lamps add comfort illumination. */
@@ -297,6 +302,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     ownerOf: (zoneId) => rooms.room(zoneId)?.ownerId ?? 0,
     hearthHallTier: () => rooms.hearthHallTier(),
     hearthHallTiles: () => rooms.hearthHallTiles(),
+    alertLayers: () => buildings.alertLayers(),
       hearthLightAt: (i) => rooms.hearthLightAt(i),
       cropLitAt: (i) => buildings.lampLight.get(i)?.baseLit ?? buildings.host.map.hasFlag(i, TileFlag.Lit),
       lampCoveredAt: (i) => buildings.lampLight.has(i),

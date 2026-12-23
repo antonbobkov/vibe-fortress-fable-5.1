@@ -787,7 +787,7 @@ export class BuildingPanel {
       else if (owner === 0) text = s.get(coffin ? 'ui.building.coffin_anyone' : 'ui.building.owner_none', { zone: zoneName(ctx, zone) });
       else text = s.get(coffin ? 'ui.building.coffin_for' : 'ui.building.owner_is', { dwarf: nameOf(ctx, owner), zone: zoneName(ctx, zone) });
       out.push({ id: 'owner', text, tone: owner === 0 ? 'dim' : 'value' });
-      out.push({ id: 'choose', text: key('w', s.get(coffin ? 'ui.building.coffin_caption' : 'ui.building.owner_caption')), key: 'w', run: () => void this.startOwner(ctx), help: s.get(coffin ? 'ui.building.coffin_help' : 'ui.building.owner_caption_help') });
+      if (!coffin || !this.coffinTaken(ctx)) out.push({ id: 'choose', text: key('w', s.get(coffin ? 'ui.building.coffin_caption' : 'ui.building.owner_caption')), key: 'w', run: () => void this.startOwner(ctx), help: s.get(coffin ? 'ui.building.coffin_help' : 'ui.building.owner_caption_help') });
     }
     if (tags.includes('coffin') || tags.includes('memorial')) {
       const said = epitaphAt(ctx.readers, ctx.registry, s, this.id);
@@ -981,6 +981,8 @@ export class BuildingPanel {
     }
     const letter = accel(ctx, press);
     if (letter === '') return false;
+    // A coffin that holds a body does not offer the key, and says why to a player who presses it.
+    if (letter === 'w' && view?.state === 'built' && this.tags(ctx).includes('coffin') && this.coffinTaken(ctx)) return this.startOwner(ctx) || true;
     const line = lines.find((l) => l.key === letter && l.run !== undefined);
     if (line === undefined) return false;
     line.run?.();
