@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Hall That Grows</title>
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --fg: #23201c;
+    --muted: #6b645a;
+    --rule: #ddd5c8;
+    --panel: #fffdf9;
+    --panel-2: #efe9df;
+    --accent: #9a4a1c;
+    --accent-soft: #f3e2d6;
+    --ok: #3f6b3a;
+    --warn: #8a5a00;
+    --danger: #a3302a;
+    --code-bg: #ece5d9;
+    --bar-first: #257de0;
+    --bar-later: #8f887c;
+    --screen: #1b1814;
+    --screen-fg: #d9d2c4;
+    --screen-dim: #8c8475;
+    --screen-key: #e0a252;
+    --screen-new: #8cc083;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f;
+      --fg: #ebe5da;
+      --muted: #a69d8f;
+      --rule: #3a352c;
+      --panel: #1f1c16;
+      --panel-2: #29251d;
+      --accent: #e08a52;
+      --accent-soft: #3a2517;
+      --ok: #8cc083;
+      --warn: #e0b45a;
+      --danger: #f07b72;
+      --code-bg: #2c2820;
+      --bar-first: #338ced;
+      --bar-later: #8a8275;
+      --screen: #0f0d0a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17150f;
+    --fg: #ebe5da;
+    --muted: #a69d8f;
+    --rule: #3a352c;
+    --panel: #1f1c16;
+    --panel-2: #29251d;
+    --accent: #e08a52;
+    --accent-soft: #3a2517;
+    --ok: #8cc083;
+    --warn: #e0b45a;
+    --danger: #f07b72;
+    --code-bg: #2c2820;
+    --bar-first: #338ced;
+    --bar-later: #8a8275;
+    --screen: #0f0d0a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .mono, .eyebrow {
+    font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 26px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code {
+    font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .callout {
+    background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 14px 16px; margin: 16px 0;
+  }
+  .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+  .ask { background: var(--accent-soft); }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+
+  /* headline numbers */
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  /* bar chart */
+  figure { margin: 18px 0 22px; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .chart { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px 12px; }
+  .legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin-bottom: 10px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .bars { display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; row-gap: 2px; align-items: center; font-size: 13px; }
+  .bars .lab { text-align: right; white-space: nowrap; }
+  .bars .lab .first { color: var(--muted); font-size: 11px; margin-right: 6px; }
+  .bars .track { display: flex; align-items: center; gap: 8px; min-height: 18px; }
+  .bars .bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--bar-later); min-width: 2px; }
+  .bars .bar.first { background: var(--bar-first); }
+  .bars .track:hover .bar { filter: brightness(1.15); }
+  .bars .val { font-variant-numeric: tabular-nums; color: var(--fg); }
+  .bars .note { color: var(--muted); font-size: 12px; }
+  .mini { display: inline-block; height: 8px; border-radius: 0 3px 3px 0; background: var(--bar-first); vertical-align: middle; margin-right: 6px; }
+
+  /* options */
+  .option { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px 6px; margin: 16px 0; }
+  .option h3 { margin: 0 0 6px; font-size: 16px; }
+  .option h3 .letter { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); margin-right: 8px; font-size: 14px; }
+  .option .one { font-size: 15px; }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; margin: 8px 0 10px; font-size: 14px; }
+  .pc h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .pc ul { padding-left: 18px; margin: 0 0 8px; }
+  .hooks { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--rule); padding: 8px 0 10px; }
+  .pick { font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
+  .pick.yes { background: var(--ok); color: var(--panel); }
+  .pick.later { border: 1px solid var(--warn); color: var(--warn); }
+  .pick.no { border: 1px solid var(--muted); color: var(--muted); }
+
+  /* game line and mock screens */
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(262px, 1fr)); gap: 12px; margin: 14px 0 6px; align-items: start; }
+  .screens.two { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px 12px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 4px; color: var(--ok); }
+  .rec::before { content: "Recommended: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 14px; }
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pc { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-14 · options, nothing decided</div>
+  <h1>A Hall That Grows</h1>
+  <p class="lede">Today a new fortress can build all 22 workshops and order all 277 recipes on day 1. This report counts the problem, lists what already paces the game, and sets out seven ways to open the game in stages. The recommendation is to group content into <b>chapters</b>, each opened by a deed the game already records (the hearth lit, the depot built, ore struck, the first cavern), and to tidy the menus first so that only what can be made is shown.</p>
+  <p class="meta">Owner's request: the whole game is unlocked from the beginning, as in Dwarf Fortress, and the number of workshops and items is overwhelming; brainstorm how to start small and expand later. This report read the specification only (<code>docs/00-vision</code> to <code>04-implementation</code>). No code, spec or backlog is changed.</p>
+
+  <h2><span class="num">1</span>The problem, counted</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">70</div><div class="k">rows on the Build menu, 25 of them workshops</div></div>
+    <div class="tile"><div class="v">277</div><div class="k">recipes that can be ordered</div></div>
+    <div class="tile"><div class="v">171</div><div class="k">item types in 151 materials</div></div>
+    <div class="tile"><div class="v">5 of 22</div><div class="k">workshops a fortress uses in its first 20 days</div></div>
+  </div>
+  <p>The interface hides nothing. A row whose input is missing is still listed, with the reason: <span class="line">Still 1 barrel+1 stone (no stone)</span>. A recipe that cannot be made is listed with a <code>○</code>. "Add order" lists every workshop's recipes, including those of workshops not built. The stockpile filter, the Stocks panel and the labor grid (about 25 columns) each show the whole game. <span class="cite">(04 ui-screens: fortress-screen § Build tool, panels § Workshop, § Add order)</span></p>
+  <p>The spec's own first-year schedule uses very little of this. Days 1 to 20 call for a carpenter's workshop, a still, a hearth (three stone blocks, so a mason), a kitchen and a first hunt (a butcher). <span class="cite">(03 balance § Year-one expectation; the mason is inferred)</span> That is 5 workshops and 66 recipes. The other 17 workshops and 211 recipes are on screen from the first minute.</p>
+
+  <figure>
+    <div class="chart" role="img" aria-label="Bar chart of recipes per workshop. Runeforge 46, forge 41, carpenter 29, smelter 27, craftsdwarf 26, mason 22, leatherworks 14, laboratory 13, kiln 12, kitchen 11, clothier 10, bowyer 6, farmer's workshop 5, still 4, loom 3, jeweler 2, mechanic 2, smokehouse 2, wood furnace 1, tannery 1, butcher and kennel none. Carpenter, mason, kitchen, still and butcher are the ones used in the first 20 days.">
+      <div class="legend">
+        <span><i style="background: var(--bar-first)"></i>● used in the first 20 days (66 recipes)</span>
+        <span><i style="background: var(--bar-later)"></i>needed later (211 recipes)</span>
+      </div>
+      <div class="bars">
+        <div class="lab">Runeforge</div><div class="track" title="Runeforge: 46 recipes (3 written, 18 wands and staffs, 25 settings)"><div class="bar" style="width:74%"></div><span class="val">46</span></div>
+        <div class="lab">Forge</div><div class="track" title="Forge: 41 recipes"><div class="bar" style="width:66%"></div><span class="val">41</span></div>
+        <div class="lab"><span class="first">●</span>Carpenter</div><div class="track" title="Carpenter: 29 recipes, used from day 1"><div class="bar first" style="width:46.7%"></div><span class="val">29</span></div>
+        <div class="lab">Smelter</div><div class="track" title="Smelter: 27 recipes (18 ores, 6 alloys, 1 melt, 2 written)"><div class="bar" style="width:43.5%"></div><span class="val">27</span></div>
+        <div class="lab">Craftsdwarf</div><div class="track" title="Craftsdwarf: 26 recipes"><div class="bar" style="width:41.9%"></div><span class="val">26</span></div>
+        <div class="lab"><span class="first">●</span>Mason</div><div class="track" title="Mason: 22 recipes, used from the first days"><div class="bar first" style="width:35.4%"></div><span class="val">22</span></div>
+        <div class="lab">Leatherworks</div><div class="track" title="Leatherworks: 14 recipes"><div class="bar" style="width:22.5%"></div><span class="val">14</span></div>
+        <div class="lab">Laboratory</div><div class="track" title="Laboratory: 13 recipes"><div class="bar" style="width:20.9%"></div><span class="val">13</span></div>
+        <div class="lab">Kiln</div><div class="track" title="Kiln: 12 recipes"><div class="bar" style="width:19.3%"></div><span class="val">12</span></div>
+        <div class="lab"><span class="first">●</span>Kitchen</div><div class="track" title="Kitchen: 11 recipes, used from days 10 to 20"><div class="bar first" style="width:17.7%"></div><span class="val">11</span></div>
+        <div class="lab">Clothier</div><div class="track" title="Clothier: 10 recipes"><div class="bar" style="width:16.1%"></div><span class="val">10</span></div>
+        <div class="lab">Bowyer</div><div class="track" title="Bowyer: 6 recipes"><div class="bar" style="width:9.7%"></div><span class="val">6</span></div>
+        <div class="lab">Farmer's workshop</div><div class="track" title="Farmer's workshop: 5 recipes"><div class="bar" style="width:8%"></div><span class="val">5</span></div>
+        <div class="lab"><span class="first">●</span>Still</div><div class="track" title="Still: 4 recipes, used from day 1"><div class="bar first" style="width:6.4%"></div><span class="val">4</span></div>
+        <div class="lab">Loom</div><div class="track" title="Loom: 3 recipes"><div class="bar" style="width:4.8%"></div><span class="val">3</span></div>
+        <div class="lab">Jeweler</div><div class="track" title="Jeweler: 2 recipes"><div class="bar" style="width:3.2%"></div><span class="val">2</span></div>
+        <div class="lab">Mechanic</div><div class="track" title="Mechanic: 2 recipes"><div class="bar" style="width:3.2%"></div><span class="val">2</span></div>
+        <div class="lab">Smokehouse</div><div class="track" title="Smokehouse: 2 recipes"><div class="bar" style="width:3.2%"></div><span class="val">2</span></div>
+        <div class="lab">Wood furnace</div><div class="track" title="Wood furnace: 1 recipe"><div class="bar" style="width:1.6%"></div><span class="val">1</span></div>
+        <div class="lab">Tannery</div><div class="track" title="Tannery: 1 recipe"><div class="bar" style="width:1.6%"></div><span class="val">1</span></div>
+        <div class="lab"><span class="first">●</span>Butcher</div><div class="track" title="Butcher: jobs, no recipes"><span class="note">jobs only</span></div>
+        <div class="lab">Kennel</div><div class="track" title="Kennel: jobs, no recipes"><span class="note">jobs only</span></div>
+      </div>
+    </div>
+    <figcaption>Recipes per workshop, from <code>03-content/workshops-and-recipes.md</code> § Recipe counts (total 277). The three magma workshops repeat their base workshop's recipes and are not shown.</figcaption>
+  </figure>
+
+  <div class="callout">
+    <p><b>These are two problems.</b> The first is a wall of choices: the player must pick three useful rows out of seventy. The second is that nothing is earned: a hall of seven can do everything a hall of eighty can, given the stuff. Better menus fix the first. Only a real lock fixes the second. The options below say which of the two each one answers.</p>
+  </div>
+
+  <h2><span class="num">2</span>What already paces the game</h2>
+  <p>The game is less open than its menus look. Most late content is already held back by the map, the calendar or a chain of inputs. The interface does not show this: it lists the magma forge on day 1 beside the carpenter.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>What holds content back today</th><th>How</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>Depth</td><td>Hematite and coal are shallow; gold, silver and magnetite are in the basement rock; glowstone only in cavern walls; brimstone and deepsilver only beside magma. Cavern beasts sleep until their cavern is breached.</td><td class="cite">03 minerals-and-metals; 03 Terrain</td></tr>
+        <tr><td>The anvil</td><td>The forge, the runeforge and the magma forge each need one. The Balanced loadout brings none; the Mountainhome brings one in the spring of year 2.</td><td class="cite">03 embark-catalog; 20 Trade</td></tr>
+        <tr><td>Magma</td><td>The three magma workshops need magma under them and magma-safe parts.</td><td class="cite">12 Workshops</td></tr>
+        <tr><td>Runecraft</td><td>The one craft that is truly learned. Its three skills cannot be bought at embark and never arrive with newcomers. It needs glowstone, a lamp, glowcap, a vial, a rune circle, a sanctum, then about 74 days of study.</td><td class="cite">25 Runecraft</td></tr>
+        <tr><td>The Deep</td><td>The player opts in by mining deepsilver, after a confirmation. The Deep gauge appears only then. It is the only part of the interface that is unlocked.</td><td class="cite">18 Threats</td></tr>
+        <tr><td>The calendar</td><td>Hillfolk in summer and Wildwood in autumn from year 1, the Mountainhome each spring from year 2. Newcomers in summer and autumn of year 1, then by hall spirit and wealth. Raids by peril, year and renown.</td><td class="cite">20, 21, 18</td></tr>
+        <tr><td>Skill</td><td>Sets speed and quality only. A masterwork needs level 13. A job row may carry a <code>minSkill</code>, and no content row sets one.</td><td class="cite">12 § Quality; 11 Jobs</td></tr>
+        <tr><td>Guidance</td><td>An 11-step tutorial, 56 one-time hints, and the Thane's seasonal whim, which already wishes only for what the hall could make.</td><td class="cite">24 UI; 10 Dwarves</td></tr>
+        <tr><td>Milestones</td><td>Twenty deeds are recorded with their dates (the hearth lit, the first bar, each cavern, steel, a magma forge, deepsilver). The player sees them only on the legend page, after the fortress ends.</td><td class="cite">03 ui-keymap § Milestones</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The vision already tells the story in stages: "Grow … Descend: ore, then the first cavern, then metal armor and a militia, then the second cavern, then magma forges … Endure." <span class="cite">(00 vision § The shape of a game)</span> The stages exist in the world and in the legend record. They are missing from the menus.</p>
+  <p>Four parts of the vision bound any answer:</p>
+  <ul>
+    <li><b>Legible depth.</b> No "content that behaves specially for reasons the player cannot discover". A lock must say what opens it.</li>
+    <li><b>A forgiving fortress.</b> A lock must never stand between a dwarf and food, drink, a bed, a dressing or a grave.</li>
+    <li><b>Data over code.</b> What opens when is a column in a content table, not a rule in a system.</li>
+    <li><b>No nobles or mandates</b>, and the Mountainhome "asks for nothing". Unlocks should not arrive as demands from above.</li>
+  </ul>
+
+  <h2><span class="num">3</span>Two dials: the key and the lock</h2>
+  <p>Every option is a choice on two dials. Keeping them apart makes the options easier to compare and to combine.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>The key: what opens content</th><th>Option</th></tr></thead>
+      <tbody>
+        <tr><td>Stuff the hall has held</td><td>A</td></tr>
+        <tr><td>A deed the hall has done</td><td>B</td></tr>
+        <tr><td>A dwarf who knows the craft</td><td>C</td></tr>
+        <tr><td>A skill level reached</td><td>D</td></tr>
+        <tr><td>A pattern bought or found</td><td>E</td></tr>
+        <tr><td>A fitting added to a workshop</td><td>F</td></tr>
+        <tr><td>Study points spent</td><td>G</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>The lock: how hard it holds</th><th>What the player sees</th><th>Rule change</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">fold</b></td><td>Later content sits under a closed heading. It can be opened and used at any time.</td><td>None</td></tr>
+        <tr><td><b class="name">veil</b></td><td>Content that cannot be made yet is not listed. Nothing is lost, because it could not be made anyway.</td><td>None</td></tr>
+        <tr><td><b class="name">gate</b></td><td>Content cannot be built or ordered until its key is turned, even with the stuff in stock.</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2><span class="num">4</span>Seven options</h2>
+
+  <div class="option">
+    <h3><span class="letter">A</span>Menus follow the stockroom <span class="pick yes">recommended first</span></h3>
+    <p class="one">The menus list only what the hall has ever held the stuff for. Everything else waits under one line: "Not yet (17)".</p>
+    <p>A workshop appears once the hall has held an input of one of its recipes: the tannery at the first raw hide, the smelter at the first ore, the jeweler at the first rough gem. Inside a workshop, the recipes it can make come first and the rest are folded. The stockpile filter and the Stocks panel show only categories the hall has seen. The labor grid shows only labors some standing workshop or job uses. A first find is told once: <span class="line">Ketil Ironvein has found hematite. A smelter could work it.</span></p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>No rule changes, so no balance or save risk.</li>
+        <li>The rule is one sentence and needs no new table: it is read from recipe inputs.</li>
+        <li>Fixes the item lists as well as the workshops.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>Nothing is earned. It is a tidier view of the same open game.</li>
+        <li>Too weak alone: a wagon's goods and the first dug stone already cover about half the workshops (carpenter, mason, craftsdwarf, mechanic, wood furnace, still, kitchen, bowyer, butcher, kennel, and the clothier through the five linen).</li>
+        <li>It opens by what is lying about, not by what the hall needs next.</li>
+      </ul></div>
+    </div>
+    <div class="hooks">Builds on: the <code>●</code>/<code>○</code> marks and reasons the panels already compute; <code>VeinFound</code>; the Deep gauge as the model of an interface part that appears on discovery.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">B</span>Chapters: deeds open crafts <span class="pick yes">recommended spine</span></h3>
+    <p class="one">Content is sorted into about eight named chapters. Each opens on a deed the player does. A fortress arrives with three workshops and opens the rest by building its hall.</p>
+    <p>The deeds are the milestones the legend already records, moved into play: the hearth lit, the depot built, a squad formed, ore struck, the first cavern breached, magma seen, deepsilver taken. Each chapter has its own key, so a hall that strikes ore on day 3 opens metal on day 3; there is no fixed order to climb. A panel, the hall's book, lists every chapter with its key and what it opens, so nothing is secret. Opening one is a moment: <span class="line">The hearth is lit. This is a deepholm now. The hall can build a kitchen, a butcher's shop, a tannery, a farmer's workshop, a smokehouse and a kiln.</span></p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>The start is truly small: 3 workshops on day 1, 9 after the hearth.</li>
+        <li>Each unlock is earned by an act the game already wants from the player, and comes about every ten to fifteen minutes in the first hour.</li>
+        <li>Most locks are honest. They say out loud what the map already enforces.</li>
+        <li>It makes the vision's "shape of a game" visible during play.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>Some locks are plainly invented: nothing in the world stops seven dwarves from building a loom.</li>
+        <li>Sorting is a tuning job. A wrong row locks something a strange site needs (a treeless map's kiln, a Glasslands magma kiln on day 1).</li>
+        <li>Veterans and the test fixtures need a way to start with everything open.</li>
+      </ul></div>
+    </div>
+    <div class="hooks">Builds on: the 20 <code>milestones</code> rows and their events (<code>HearthLit</code>, <code>CavernBreached</code>, <code>VeinFound</code>); the hints, which already fire on the same firsts. Variants: a strict ladder of hall ranks (camp, holding, hall, hold) keyed on population and room tiers, which is simpler to read and worse for odd sites; chapters keyed only to depth; a met Thane's whim as a key.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">C</span>Masters: crafts arrive with dwarves <span class="pick later">character, high cost</span></h3>
+    <p class="one">A craft is something a dwarf knows. The seven bring seven trades, chosen at embark. Every other craft walks in with a newcomer or is taught.</p>
+    <p>A workshop can be built when a dwarf in the hall knows its trade. Newcomers are already weighted toward professions the hall lacks, so each wave would open one or two crafts: <span class="line">Brynja Coldhammer, weaver, has come to the hall. A loom can be built.</span> A master can teach an apprentice, as a sanctum does. The embark screen becomes a real choice of which seven trades to start with.</p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>Every unlock has a name and a face. It serves "stories worth retelling" best of all seven.</li>
+        <li>Embark and immigration gain weight without new screens.</li>
+        <li>Runecraft already works this way, so the game has a model.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>Which craft comes when is partly luck. Two waves with no weaver feels unfair.</li>
+        <li>It overturns a base rule: today any dwarf may try any labor at skill 0.</li>
+        <li>The only smith dies. Either knowledge is lost, which is not forgiving, or the hall keeps it, which thins the idea.</li>
+        <li>The largest change to systems and tests of all seven.</li>
+      </ul></div>
+    </div>
+    <div class="hooks">Builds on: 21 Immigration § Composition (weights toward missing professions; a profession is covered at skill 5); the embark's ten skill points a dwarf; the sanctum's apprentices; caravan requests, which could ask for a craftsdwarf. A light version: the four embark presets each start with one extra chapter open.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">D</span>Skill opens the harder recipes <span class="pick later">second step, sparingly</span></h3>
+    <p class="one">A workshop opens with its plain goods. Its harder goods open as the hall's best worker in that craft rises.</p>
+    <p>This is the answer to the long lists inside one workshop. A forge under an unskilled smith makes picks, daggers, bolts, helms, bucklers and chains. A mail shirt asks for an armorsmith of level 3, a breastplate for level 6. The lock reads <span class="line">○ Breastplate · needs an armorsmith of level 6 (Orm Ashbrow is 4)</span>. Once the hall has made a thing, it keeps the recipe, so a death never closes one.</p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>Skill gains a third meaning beside speed and quality.</li>
+        <li>The hook exists: job rows already take a <code>minSkill</code>, and two rune recipes already spoil under a skill level.</li>
+        <li>The player can read exactly how far away each recipe is.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>It can turn into a grind of fifty daggers to reach the axe.</li>
+        <li>Level pace per craft is uneven and partly unmeasured; it needs a measurement before any number is set.</li>
+        <li>It does nothing for the count of workshops.</li>
+      </ul></div>
+    </div>
+    <div class="hooks">Builds on: 11 Jobs <code>minSkill</code>; 12 § Quality; the Thane's whim, which already reasons "fine from level 3, superior from 7, a masterwork from 13". Use only on the four long lists: forge, carpenter, craftsdwarf, mason.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">E</span>Patterns: bought from caravans, found in the deep <span class="pick later">flavour for luxuries</span></h3>
+    <p class="one">A hard recipe is an item, a pattern. The hall buys it from a caravan or carries it out of a vault, and from then on can make the thing.</p>
+    <p>Each civilization sells its own: the Mountainhome sells smiths' patterns (great axe, maul, breastplate), the Hillfolk sell kitchen and farm ones (feast, cheese, hopped ale), the Wildwood sell bow and herb ones (horn bow, fletching, draughts). Reputation decides what is on offer, and a request can ask for one next year. A sealed vault's carving, which already needs an engraver to read, can hold a pattern no caravan sells.</p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>The player chooses the order and pays in marks: a tech tree with three branches and no new currency.</li>
+        <li>Trade gains a purpose that lasts past year 2.</li>
+        <li>Vault patterns reward the descent.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>A caravan of each kind comes once a year, about two hours of play. Too slow for anything a hall needs.</li>
+        <li>A new item class, new caravan rows and a new panel.</li>
+        <li>The Mountainhome does not come until the spring of year 2.</li>
+      </ul></div>
+    </div>
+    <div class="hooks">Builds on: 20 Trade § Requests; reputation thresholds at 50 and 75; 03 § Sealed vaults (carvings read at engraving 3); renown already counts a vault opened as a deed. Use only for luxuries, never for needs.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">F</span>Fewer workshops that grow <span class="pick no">not recommended</span></h3>
+    <p class="one">Merge the 22 workshops into about ten, and let each grow by fittings that open groups of recipes.</p>
+    <p>A workbench does carpentry, bows and crafts. A hideworks is the tannery and the leatherworks. A weavery is the loom and the clothier. A furnace is the wood furnace, the smelter and the kiln. Adding a fitting (an anvil, a gem wheel, a loom frame) opens that fitting's recipes at that workshop, and the fitting is drawn on it.</p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>Fewer rows on the menu and fewer rooms to plan.</li>
+        <li>An upgrade is a thing the player can see standing in the hall.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>Content ids are "stable forever once published", because saves hold them. Merging workshops breaks that.</li>
+        <li>A workshop runs one job at a time, so merging changes throughput and all the measured balance.</li>
+        <li>Every workshop is drawn in two display modes and named in hints, whims and the tutorial. The rework touches all of them.</li>
+      </ul></div>
+    </div>
+    <div class="hooks">A small piece is worth keeping in mind: the magma variants are already "one workshop, upgraded", and could be shown as that rather than as three more rows.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">G</span>A study and a tree <span class="pick no">not recommended</span></h3>
+    <p class="one">The classic research bench. A scholar works at a desk, points build up, and the player spends them on a tree of crafts.</p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>Familiar from other colony games, and wholly in the player's hands.</li>
+        <li>Works the same on every site.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>The points come from nowhere in the world. Nothing about the map, the hall or the dwarves decides them.</li>
+        <li>A new room, a new skill and a new resource, beside a sanctum that already has dwarves sitting to learn.</li>
+        <li>It is the one option that ignores the descent.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <h2><span class="num">5</span>Side by side</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Option</th><th>Small start</th><th>Feels earned</th><th>Fits the vision</th><th>Works on every site</th><th>Cost</th><th>Main risk</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">A</b> Stockroom menus</td><td>Half: about 11 of 22 workshops still show</td><td>No</td><td>Yes</td><td>Yes</td><td>Low, interface only</td><td>Does too little alone</td></tr>
+        <tr><td><b class="name">B</b> Chapters</td><td>Yes: 3 workshops</td><td>Yes</td><td>Yes</td><td>Yes, with fallbacks</td><td>Medium</td><td>A wrong row locks a need</td></tr>
+        <tr><td><b class="name">C</b> Masters</td><td>Yes: 7 trades</td><td>Yes, with a face</td><td>Partly: at odds with forgiving</td><td>Depends on the wave</td><td>High</td><td>The only weaver dies</td></tr>
+        <tr><td><b class="name">D</b> Skill</td><td>Inside a workshop only</td><td>Yes, slowly</td><td>Yes</td><td>Yes</td><td>Low to medium</td><td>Grind</td></tr>
+        <tr><td><b class="name">E</b> Patterns</td><td>Inside a workshop only</td><td>Yes, by choice</td><td>Yes</td><td>Needs a caravan to arrive</td><td>Medium</td><td>Two hours between chances</td></tr>
+        <tr><td><b class="name">F</b> Growing workshops</td><td>Yes: about 10</td><td>Partly</td><td>Partly</td><td>Yes</td><td>Very high</td><td>Breaks saves and balance</td></tr>
+        <tr><td><b class="name">G</b> Study</td><td>Yes</td><td>Yes, in the abstract</td><td>No</td><td>Yes</td><td>High</td><td>Generic; a second study loop</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2><span class="num">6</span>Recommendation: chapters, in three steps</h2>
+  <ol class="steps">
+    <li><b>Tidy the menus (A).</b> Veil what cannot be made, fold what is not needed yet, mark what is new. No rule changes. It can ship alone, it helps old saves at once, and the chapters need the same menu work anyway.</li>
+    <li><b>Add chapters (B) as a real gate</b> on workshops, special buildings and zones, with "Open hall" as a choice at embark. This is the step that makes the game start small.</li>
+    <li><b>Then look inside the workshops.</b> If the forge's 41 rows and the carpenter's 29 still read as a wall after step 1's folding, gate their harder rows by skill (D). Keep patterns (E) for a handful of luxuries, as content to add over time.</li>
+  </ol>
+  <p>Chapters win because their keys are deeds this game already cares about and already records, and because most of their locks describe something true about the world. Masters (C) has more character and is the one to revisit if chapters feel dry in play; it could later carry a few specialist crafts without replacing the spine.</p>
+
+  <h3>The chapters, as a first sorting</h3>
+  <p>An illustration, to show the size of each step. The final sorting is a tuning job against the guard rails in § 7.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Chapter</th><th>Its key</th><th>Opens</th><th>Typical day</th><th>Workshops open after</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">The wagon</b></td><td>Arrival</td><td>Carpenter, mason, still. Walls, floors, stairs. Beds, tables, chairs, doors, chests. Stockpiles, farm plots, bedrooms, a dining hall, a hospital, a tomb. The hearth.</td><td class="n">1</td><td class="n" title="3 of 25"><span class="mini" style="width:12px"></span>3</td></tr>
+        <tr><td><b class="name">Hearth lit</b></td><td>The hearth is built</td><td>Kitchen, butcher, tannery, farmer's workshop, smokehouse, kiln. Pastures, fishing, drying racks, a well.</td><td class="n">4–10</td><td class="n" title="9 of 25"><span class="mini" style="width:36px"></span>9</td></tr>
+        <tr><td><b class="name">Open for trade</b></td><td>A trade depot is built, or the first caravan arrives (day 28)</td><td>Craftsdwarf, loom, clothier, leatherworks. The Broker.</td><td class="n">15–28</td><td class="n" title="13 of 25"><span class="mini" style="width:52px"></span>13</td></tr>
+        <tr><td><b class="name">Walls and watch</b></td><td>A squad is formed, or the first Gloam is seen</td><td>Mechanic, bowyer, kennel. Levers, bridges, floodgates, fortifications, traps. Barracks and archery ranges.</td><td class="n">28–56</td><td class="n" title="16 of 25"><span class="mini" style="width:64px"></span>16</td></tr>
+        <tr><td><b class="name">Ore struck</b></td><td>A vein or a gem is found, or ore or a bar is held</td><td>Wood furnace, smelter, forge, jeweler.</td><td class="n">30–56</td><td class="n" title="20 of 25"><span class="mini" style="width:80px"></span>20</td></tr>
+        <tr><td><b class="name">The first cavern</b></td><td>A cavern is breached</td><td>Laboratory, runeforge. The rune circle and the sanctum. Cave crops and the glowstone lamp.</td><td class="n">year 2</td><td class="n" title="22 of 25"><span class="mini" style="width:88px"></span>22</td></tr>
+        <tr><td><b class="name">Fire below</b></td><td>Magma is seen</td><td>Magma smelter, magma forge, magma kiln. The nitre bed, powder and the blast trap.</td><td class="n">years 3–4</td><td class="n" title="25 of 25"><span class="mini" style="width:100px"></span>25</td></tr>
+        <tr><td><b class="name">The Deep stirs</b></td><td>Deepsilver is taken</td><td>Deepsilver work. Already the player's own choice, with its gauge.</td><td class="n">late</td><td class="n">25</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">Typical days are the spec's own (03 balance § Year-one expectation; 00 player-experience). A game year is 112 days and about two hours at normal speed, so a day is about a minute: the first four keys turn within the first hour.</p>
+  <p>A Miner's Guild embark brings an anvil and iron bars, so it opens "Ore struck" as the wagon is unloaded. A Glasslands site shows magma on day 1 and opens "Fire below" at once, which keeps its day-one magma kiln. The keys are read from the world, so sites and loadouts that differ in the world differ in their chapters without special rules.</p>
+
+  <h3>What the player would see</h3>
+  <div class="screens">
+    <div class="screen">
+      <div class="cap">Today, day 1</div>
+<pre>Build                      [x]
+<span class="k">[w]</span> Workshops
+── Workshops ─────────────────
+▶Carpenter's workshop      (7)
+ Mason's workshop  <span class="d">(no stone)</span>
+ Craftsdwarf's workshop
+ Jeweler's workshop
+ Mechanic's workshop
+ Wood furnace
+ Smelter
+ Forge             <span class="d">(no anvil)</span>
+ Kitchen           <span class="d">(no table)</span>
+ Still                     (2)
+ Tannery
+ Leatherworks      <span class="d">(no table)</span>
+ Loom
+ Clothier's shop   <span class="d">(no table)</span>
+ Farmer's workshop
+ Butcher's shop    <span class="d">(no table)</span>
+ Kennel            <span class="d">(no chain)</span>
+ Bowyer's workshop
+ Laboratory        <span class="d">(no table)</span>
+ Runeforge         <span class="d">(no anvil)</span>
+ Kiln              <span class="d">(no block)</span>
+ Smokehouse        <span class="d">(no block)</span>
+ Magma smelter     <span class="d">(no magma)</span>
+ Magma forge       <span class="d">(no magma)</span>
+ Magma kiln        <span class="d">(no magma)</span></pre>
+    </div>
+    <div class="screen">
+      <div class="cap">With chapters, day 1</div>
+<pre>Build                      [x]
+<span class="k">[w]</span> Workshops
+── Workshops ─────────────────
+▶Carpenter's workshop      (7)
+ Mason's workshop  <span class="d">(no stone)</span>
+ Still                     (2)
+── Next ──────────────────────
+<span class="d"> Hearth lit · 6 workshops</span>
+<span class="d">   build the hearth</span>
+<span class="d"> Open for trade · 4 workshops</span>
+<span class="d">   build a trade depot</span>
+<span class="k">[b]</span> the hall's book</pre>
+    </div>
+    <div class="screen">
+      <div class="cap">With chapters, day 7</div>
+<pre>Build                      [x]
+<span class="k">[w]</span> Workshops
+── Workshops ─────────────────
+▶Carpenter's workshop      (5)
+ Mason's workshop         (12)
+ Still                     (1)
+<span class="g">+Kitchen</span>           <span class="d">(no table)</span>
+<span class="g">+Butcher's shop</span>            (1)
+<span class="g">+Tannery</span>                   (5)
+<span class="g">+Farmer's workshop</span>         (1)
+<span class="g">+Smokehouse</span>                (4)
+<span class="g">+Kiln</span>                      (4)
+── Next ──────────────────────
+<span class="d"> Open for trade · 4 workshops</span>
+<span class="d">   build a trade depot</span>
+<span class="d"> Walls and watch · 3 workshops</span>
+<span class="d">   form a squad</span>
+<span class="k">[b]</span> the hall's book</pre>
+    </div>
+  </div>
+  <div class="screens two">
+    <div class="screen">
+      <div class="cap">The hall's book</div>
+<pre>The hall's book                    [x]
+✓ The wagon                      day 1
+✓ Hearth lit                     day 6
+▶ Open for trade
+    Build a trade depot, or wait for
+    the first caravan (summer).
+    Opens: craftsdwarf's workshop,
+    loom, clothier's shop,
+    leatherworks, the Broker.
+· Walls and watch
+· Ore struck
+· The first cavern
+· Fire below
+· The Deep stirs
+<span class="d">9 of 25 workshops · 2 of 8 chapters</span></pre>
+    </div>
+    <div class="screen">
+      <div class="cap">The log, as chapters open</div>
+<pre><span class="d">Day 6</span>  The hearth is lit. This is a
+       deepholm now. The hall can build
+       a kitchen, a butcher's shop, a
+       tannery, a farmer's workshop, a
+       smokehouse and a kiln.
+<span class="d">Day 19</span> The depot stands. Goods worth
+       selling can be made: crafts,
+       cloth and leather.
+<span class="d">Day 41</span> Ketil Ironvein has found
+       hematite. The hall turns to
+       metal: a wood furnace, a
+       smelter, a forge.</pre>
+    </div>
+  </div>
+  <p class="cite">Mock-ups in the glyph mode's panel style. In the graphical mode a locked card already has a look: "grey with a lock" (04 ui-screens, panels § Workshop).</p>
+
+  <h2><span class="num">7</span>Guard rails, whichever option is picked</h2>
+  <ul>
+    <li><b>A need is never locked.</b> Drink, food, sleep, dressings and burial are open from the wagon. A hall can always eat raw food, brew, lay a pallet, dress a wound and bury its dead.</li>
+    <li><b>Every lock names its key.</b> The row, the book and the hint all say what opens it. No chapter is secret.</li>
+    <li><b>Every key is something the player does.</b> Where a site might make the deed late, a date also turns the key (the first caravan arrives on day 28 whether or not a depot stands), so no hall is stuck waiting.</li>
+    <li><b>Nothing closes again.</b> A death, a lost depot or a flooded cavern never takes a chapter back.</li>
+    <li><b>A substitute opens with what it stands in for.</b> The Making Do recipes (bone, reed, clay, shell) exist so that poor sites can cope; a pot must be open when a barrel is.</li>
+    <li><b>A lock stops making, not owning.</b> Caravans still sell a mail shirt before the forge is open, and found goods are used as now.</li>
+    <li><b>One column, no special cases.</b> A <code>chapter</code> on the workshop, building, zone and recipe rows, and a <code>chapters</code> table with each key as an event. The content check can then prove that no chapter-0 need depends on a later chapter.</li>
+    <li><b>"Open hall" at embark.</b> Everything open, as today. It is what old saves load as, what the test fixtures and the playground use, and what a veteran may choose. The embark's testing mode is the model for a marked start.</li>
+    <li><b>Both display modes.</b> The glyph mode shows the "Next" lines above; the graphical mode shows the same rows as locked cards.</li>
+  </ul>
+
+  <h2><span class="num">8</span>Questions for the owner</h2>
+  <ol class="questions">
+    <li>Real locks, or tidier menus only?
+      <span class="rec">Both, in that order: step 1 alone first, then chapters as a real gate.</span></li>
+    <li>Chapters with their own keys, or one ladder climbed in order?
+      <span class="rec">Own keys. A hall that finds ore early should smelt early.</span></li>
+    <li>Are closed chapters shown by name, or hidden until opened?
+      <span class="rec">Shown, with their keys. The vision rules out content the player cannot discover the reason for.</span></li>
+    <li>Is a growing hall the default for a new fortress?
+      <span class="rec">Yes, with "Open hall" one switch away at embark and used by every existing save.</span></li>
+    <li>Inside a workshop: fold only, skill (D), or patterns (E)?
+      <span class="rec">Fold only at first. Decide on D after a playtest of steps 1 and 2.</span></li>
+    <li>Should the four embark presets differ in which chapters start open?
+      <span class="rec">Not by rule. Their goods already turn the keys: the Miner's Guild's bars open "Ore struck" on day 1.</span></li>
+    <li>Is Masters (C) wanted for its character, in spite of its cost?
+      <span class="rec">Not now. Revisit after chapters have been played; it can carry a few specialist crafts later.</span></li>
+  </ol>
+  <div class="callout ask">
+    <p><b>Next, on a pick:</b> a full sorting of all 70 build rows, 16 zones and 277 recipes into chapters, checked against the guard rails and against the treeless and Glasslands sites, with mock-ups of the Build panel, the workshop panel and the book in both display modes.</p>
+  </div>
+</main>
+</body>
+</html>

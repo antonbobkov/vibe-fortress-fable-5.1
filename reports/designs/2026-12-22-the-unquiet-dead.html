@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Unquiet Dead</title>
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --fg: #23201c;
+    --muted: #6b645a;
+    --rule: #ddd5c8;
+    --panel: #fffdf9;
+    --panel-2: #efe9df;
+    --accent: #9a4a1c;
+    --accent-soft: #f3e2d6;
+    --ok: #3f6b3a;
+    --warn: #8a5a00;
+    --danger: #a3302a;
+    --code-bg: #ece5d9;
+    --screen: #1b1814;
+    --screen-fg: #d9d2c4;
+    --screen-dim: #8c8475;
+    --screen-key: #e0a252;
+    --screen-new: #8cc083;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f;
+      --fg: #ebe5da;
+      --muted: #a69d8f;
+      --rule: #3a352c;
+      --panel: #1f1c16;
+      --panel-2: #29251d;
+      --accent: #e08a52;
+      --accent-soft: #3a2517;
+      --ok: #8cc083;
+      --warn: #e0b45a;
+      --danger: #f07b72;
+      --code-bg: #2c2820;
+      --screen: #0f0d0a;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .mono, .eyebrow {
+    font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 26px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code {
+    font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .toc { columns: 2; column-gap: 28px; font-size: 14px; padding-left: 22px; margin: 10px 0 0; }
+  .toc li { margin-bottom: 3px; break-inside: avoid; }
+  .callout {
+    background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 14px 16px; margin: 16px 0;
+  }
+  .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+  .ask { background: var(--accent-soft); }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  .goofy { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+
+  /* headline numbers */
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  /* the dial */
+  .dial { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; margin: 16px 0 6px; }
+  .dial div { background: var(--panel); border: 1px solid var(--rule); border-top: 4px solid var(--ok); border-radius: 6px; padding: 8px 8px 9px; font-size: 12px; line-height: 1.35; }
+  .dial div b { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; margin-bottom: 3px; }
+  .dial .edge { border-top-color: var(--warn); }
+  .dial .out { border-top-color: var(--danger); }
+  .dial-key { font-size: 13px; color: var(--muted); }
+  .dial-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 5px 0 12px; vertical-align: -1px; }
+
+  /* options */
+  .option { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px 6px; margin: 16px 0; }
+  .option h3 { margin: 0 0 6px; font-size: 16px; }
+  .option h3 .letter { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); margin-right: 8px; font-size: 14px; }
+  .option .one { font-size: 15px; }
+  .option h4 { margin: 14px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .option ol, .option ul { font-size: 14.5px; }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; margin: 8px 0 10px; font-size: 14px; }
+  .pc h4 { margin: 0 0 4px; }
+  .pc ul { padding-left: 18px; margin: 0 0 8px; }
+  .hooks { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--rule); padding: 8px 0 10px; }
+  .hooks b { color: var(--fg); }
+  .pick { font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
+  .pick.yes { background: var(--ok); color: var(--panel); }
+  .pick.later { border: 1px solid var(--warn); color: var(--warn); }
+  .pick.no { border: 1px solid var(--muted); color: var(--muted); }
+
+  /* game line and mock screens */
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .said { list-style: none; padding-left: 0; }
+  .said li { margin-bottom: 7px; }
+  .sev { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--muted); margin-right: 6px; text-transform: uppercase; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(262px, 1fr)); gap: 12px; margin: 14px 0 6px; align-items: start; }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .screen .z { color: #9C9C7A; }
+  .screen .r { color: #e0685e; }
+  .screen .p { color: #9fb4c8; }
+  .screen .b { color: #E8E0C8; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px 12px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 4px; color: var(--ok); }
+  .rec::before { content: "Suggested: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 14px; }
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dial { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pc { grid-template-columns: 1fr; }
+    .toc { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-22 · options, nothing decided</div>
+  <h1>The Unquiet Dead</h1>
+  <p class="lede">The spec says "nothing is necromancy", and the game already has the dead getting up on one kind of site, liked in every play-test that met them. This page sets out seven ways the dead could matter more, on the hall's side, the world's and the enemy's, along a dial from <b>remembered</b> to <b>raised by the hall</b>. For each it names the spec lines it rewrites and shows why it cannot spiral.</p>
+  <p class="meta">Owner's request: necromancy, the undead, zombies and ghosts; several ideas, options, approaches and mechanics. This page read the specification only (<code>docs/00-vision</code> to <code>04-implementation</code>, <code>docs/fun-features.md</code>) and the earlier runecraft design report. No code, spec or backlog is changed. Every number marked as a guess is unmeasured.</p>
+
+  <ol class="toc">
+    <li><a href="#fantasy">The fantasy and the problem</a></li>
+    <li><a href="#no">The spec says no: the lines, the reason, the dial</a></li>
+    <li><a href="#today">What exists today</a></li>
+    <li><a href="#columns">What the dead are, as columns</a></li>
+    <li><a href="#options">Seven options</a></li>
+    <li><a href="#floor">The floor: why none of them can spiral</a></li>
+    <li><a href="#menu">A menu of single mechanics</a></li>
+    <li><a href="#side">Side by side</a></li>
+    <li><a href="#rec">Recommendation and steps</a></li>
+    <li><a href="#rails">Guard rails, and how to measure each</a></li>
+    <li><a href="#sisters">Where it meets the two sister designs</a></li>
+    <li><a href="#questions">Questions for the owner</a></li>
+  </ol>
+
+  <h2 id="fantasy"><span class="num">1</span>The fantasy and the problem</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">1</div><div class="k">undead species in the game today, on 1 of 14 region traits</div></div>
+    <div class="tile"><div class="v">2–8</div><div class="k">rise each autumn night, 28 nights a year; all fall at dawn</div></div>
+    <div class="tile"><div class="v">+8</div><div class="k">for four days: all a burial does, whatever the tomb is worth</div></div>
+    <div class="tile"><div class="v">4</div><div class="k">lines in 3 documents that say no to this theme</div></div>
+  </div>
+  <p>Death is the best-recorded thing in Deepholm. Every death has a cause, a killer, a tile and a name. The log tells it, friends grieve it, the legend counts it and marks the blackest day. <span class="cite">(17 § Death and corpses; 24 § The legend record)</span> Then it stops. A body is a hauling job and a coffin. A tomb is a room nobody visits. A dwarf who cut half the hall is a filled tile and a thought worth +8 that fades in four days.</p>
+  <p>Play shows the gap. The log of kept moments has "The Thane wishes for a grander hearth hall while three dead wait for coffins", "Raiders' skeletons still lie by the wagon a season later", and "Seven dead buried in one day; 35 dwarves 'Laid a friend to rest.'" <span class="cite">(fun-features.md, play-test rows)</span> The dead pile up, are processed, and leave nothing behind.</p>
+  <p>What the theme could add, on three sides:</p>
+  <ul>
+    <li><b>The hall's side.</b> A hall old enough to have dead has a relation with them: honour, unease, an empty chair. The genre's best lines are about the dead, and the game's dry voice suits them: <span class="line">Orm Ashbrow has come back. Orm was buried in the spring.</span></li>
+    <li><b>The world's side.</b> Ground that does not keep what is put in it: barrows, a black lake, the ruin of the player's own last fortress.</li>
+    <li><b>The enemy's side.</b> A raider who turns the fallen of the field against the gate, so that clearing bodies and burying fast become defence.</li>
+  </ul>
+  <p>The problem is that the spec refuses the theme in plain words, and for a good reason. That comes first.</p>
+
+  <h2 id="no"><span class="num">2</span>The spec says no: the lines, the reason, the dial</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Where</th><th>The line</th></tr></thead>
+      <tbody>
+        <tr><td>00 vision § What Deepholm keeps from its inspiration, and what it leaves</td><td>"Left out on purpose: adventure mode; world history and legends; nobles and mandates; <b>vampires, werebeasts and necromancers</b>; …"</td></tr>
+        <tr><td>00 scope § Out of scope for version 1</td><td>"<b>Necromancy, vampires, werebeasts</b> | Tone | None" (the last column is the hook left in place: none)</td></tr>
+        <tr><td>00 scope § Requested features, the Magic row</td><td>"The player never casts; <b>nothing is necromancy</b>; magic trails steel"</td></tr>
+        <tr><td>25 Runecraft § Purpose, the second of three limits</td><td>"<b>Nothing is necromancy.</b> No raising, no undead, no curses, no vampires, no werebeasts, no mind control. A summon is a light, a stone or a shadow, and it fades."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>The reason given is tone.</b> Behind tone stands the second pillar: "We say no to: tantrum spirals, instant death with no warning, cascading failure with no floor." <span class="cite">(00 vision § A forgiving fortress)</span> A dead dwarf who rises and kills two more who rise is exactly a cascade with no floor. Any option here has to show its floor.</p>
+  <p><b>And yet the dead already walk.</b> An <code>old_battlefield</code> site has the <code>restless_dead</code>: glyph <code>Z</code> in a colour named <code>undead_gray</code>. The player-experience document lists them among the traits that "add texture". The runecraft design squared this with its own limit in one sentence: "The restless dead of the Old Battlefield stay a trait, not a tool." <span class="cite">(reports/designs/2026-11-01-runecraft-magic-system.md)</span> Two play-tests kept them as a liked feature.</p>
+  <div class="callout">
+    <p><b>So the rule the spec really keeps is narrower than its words: the dead may get up; nobody makes them.</b> Today's undead belong to the world, on a site the player chose, on a clock, behind any door, gone by morning. That is the first step on the dial, and the pattern every option below copies.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Why the restless dead pass both tests</th><th>In the spec as</th></tr></thead>
+      <tbody>
+        <tr><td>The player opted in</td><td>A region trait read on the world map before embark, in 9% of eligible regions (peril 2 or more)</td></tr>
+        <tr><td>They keep a clock</td><td>Autumn nights only. They rise at dusk and die at sunrise with the cause <code>dawn</code></td></tr>
+        <tr><td>Their number has a ceiling</td><td><code>clamp(2, 8, 2 + renown / 12)</code> a night</td></tr>
+        <tr><td>They are slow</td><td>Speed 0.09 against a dwarf's 0.15</td></tr>
+        <tr><td>A door holds</td><td>Faction <code>wild</code> with no <code>O</code> (opens doors) and no <code>D</code> (breaks doors): 14's door blocks every <code>wild</code> mover</td></tr>
+        <tr><td>They leave nothing to rise again</td><td><code>noCorpse</code>: a bone pile and what they wore, as ordinary stock</td></tr>
+        <tr><td>They are told plainly</td><td>"The restless dead rise." and one line a dawn: "A restless dead has fallen to dust. ×6"</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">18 § Party composition; 03-content creatures.md § Gloam, Hillfolk bandits, the restless dead; threat-schedules.md § Restless dead; regions-biomes-and-traits.md § Region traits; 14 § Doors and hatches; 22 § Passability; 17 § Death and corpses.</p>
+
+  <h3>The dial</h3>
+  <p>The options are ordered by one question: <b>who makes the dead get up?</b></p>
+  <div class="dial">
+    <div><b>today</b>The world's dead rise on one trait. Nobody raises them.</div>
+    <div><b>A · memory</b>Nothing rises. The dead are honoured and steady the hall.</div>
+    <div><b>B · lingering</b>The hall's unburied stay as harmless ghosts.</div>
+    <div><b>C · old ground</b>More of the world's dead, by site.</div>
+    <div class="edge"><b>D · unhallowed</b>On a marked site the hall's own unburied rise.</div>
+    <div class="out"><b>E · bone-caller</b>The enemy raises the fallen.</div>
+    <div class="out"><b>F · last watch</b>The hall's sworn dead rise by their own oath.</div>
+    <div class="out"><b>G · ossuary</b>The hall raises bones to work.</div>
+  </div>
+  <p class="dial-key"><i style="background: var(--ok); margin-left: 0"></i>inside every line<i style="background: var(--warn)"></i>inside the words, across the tone<i style="background: var(--danger)"></i>rewrites a line</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Option</th><th>vision: "necromancers" left out</th><th>scope: "Necromancy … | Tone | None"</th><th>scope, Magic row: "nothing is necromancy"</th><th>25 § Purpose: "No raising, no undead … it fades"</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">A</b></td><td>stands</td><td>stands</td><td>stands</td><td>stands</td></tr>
+        <tr><td><b class="name">B</b></td><td>stands</td><td>stands; add "the dead who linger" to the in-scope list beside burial</td><td>stands</td><td>stands, read as runecraft's limit: no rune is spent and nobody raises anything</td></tr>
+        <tr><td><b class="name">C</b></td><td>stands</td><td>stands, on the footing <code>old_battlefield</code> has today</td><td>stands</td><td>stands</td></tr>
+        <tr><td><b class="name">D</b></td><td>stands</td><td>the words stand; the tone does not, since a named dwarf comes back as an enemy. Honest wording: "Necromancers in the hall; vampires; werebeasts"</td><td>stands</td><td>stands (no rune); 14 § Burial's "without a coffin the corpse stays where it is" gains an exception</td></tr>
+        <tr><td><b class="name">E</b></td><td>becomes "necromancers in the hall"</td><td>becomes "The fortress's own necromancy; vampires; werebeasts", hook: the bone-caller (18)</td><td>becomes "nothing the fortress casts is necromancy"</td><td>becomes "Nothing the fortress casts is necromancy. … What a bone-caller raises fades too."</td></tr>
+        <tr><td><b class="name">F</b></td><td>stands (there is no necromancer)</td><td>stands in words; a note that the sworn dead are a custom, not a craft</td><td>stands</td><td>"No raising" becomes "No one is raised. The sworn get up by themselves, once."</td></tr>
+        <tr><td><b class="name">G</b></td><td>"necromancers" leaves the list</td><td>the row is removed; a requested-features row is added</td><td>becomes "the player never casts; magic trails steel"</td><td>the limit is replaced: "Bone-craft raises old bones to plain work, never to war, and what it raises wears out."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The first and third limits of 25, "the player never casts" and "magic trails steel", hold in every option. No option adds curses, vampires, werebeasts or mind control.</p>
+
+  <h2 id="today"><span class="num">3</span>What exists today</h2>
+  <p>The theme can stand on a great deal that is already specified.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Hook</th><th>What the spec says</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>The restless dead</td><td>One species row (section 2's table): humanoid, size 60, claw (edge 8), armour 1, a rusted weapon 30% of the time. 2 to 8 a night for the 28 nights of autumn, so 56 to 224 a year. No party morale; they never loot or retreat.</td><td class="cite">18 § Party composition, § Morale; creatures.md; threat-schedules.md § Restless dead; 06 § Seasons</td></tr>
+        <tr><td>The battlefield itself</td><td>30 rusted arms, 40 bone piles and 6 skulls on a band 15 to 40 tiles from the arrival edge. One map in three holds a dead runecaster's wand or staff.</td><td class="cite">03 § Local map generation, stage 10; regions-biomes-and-traits.md; 25 § Channels</td></tr>
+        <tr><td>Death</td><td><code>CreatureDied { id, cause, killerId }</code> with the killer's name and species, and fifteen causes named, among them <code>dawn</code> (a restless dead) and <code>faded</code> (a summon). A death marked <code>noCorpse</code> leaves its own remains.</td><td class="cite">17 § Death and corpses</td></tr>
+        <tr><td>Corpses and rot</td><td>A corpse keeps its species, its dwarf's name and what it wore. It rots in 14 days and is a skeleton at day 21; "a dwarven skeleton … still burial-eligible". Indoors it gives miasma. A predator may eat it, and it is then lost for burial. Goblin corpses can be dumped but not butchered.</td><td class="cite">13 § Rot, § Corpses; 15 § Grief and burial</td></tr>
+        <tr><td>Burial</td><td>A <code>bury</code> job (labor hauling) to a free coffin; coffins of wood, stone, metal or bone; a tomb keeps 2 coffins ready by default; a coffin can be kept for a named living dwarf (<code>AssignCoffin</code>); a memorial slab names a dwarf whose body is gone and counts as burial.</td><td class="cite">14 § Burial; items.md</td></tr>
+        <tr><td>The tomb as a room</td><td>Six quality tiers like any room. 14 lists "tomb tier on <code>Buried</code> for mourners" and the event carries <code>tombTier</code>, but the thought rows give a flat +8 (<code>buried_friend</code>) or +4 (<code>memorial_placed</code>). <b>No row reads the tier.</b></td><td class="cite">14 § Rooms and quality; personality-and-thoughts.md § Pride and relief</td></tr>
+        <tr><td>Grief</td><td><code>dwarf_died</code> −5 for everyone, <code>friend_died</code> −15 for at most 5 friends and a spouse, <code>saw_death</code> −4 (fear), the standing <code>unburied_dead</code> −4 after 3 days. 12 personality traits in 6 pairs; <code>brave</code> halves fear and <code>timid</code> doubles it. Negative thoughts are capped. A grudge lasts 28 days.</td><td class="cite">15 § Grief and burial; 10 § Relationships; personality-and-thoughts.md</td></tr>
+        <tr><td>Bones as stuff</td><td>A bone pile makes crafts, bolts, arrows, a dagger, a short sword, splints, a crutch, firebrands, and bone ash, which is fertilizer and the flux in steel. A skull makes a totem. A restless dead's bone pile is ordinary stock, so <b>the old battle's dead already end as steel</b>, and no dwarf has a thought about it.</td><td class="cite">workshops-and-recipes.md § Craftsdwarf; items.md</td></tr>
+        <tr><td>Old graves</td><td>3 sealed vaults in 10 are a king's tomb: a coffin, a named relic worth about 15,000 marks, a sleeping guardian. Its carving reads "the old folk mourned a king here, and set a guard to sleep beside him". <code>sunken_halls</code> is a ruined hall with a stalker in its vault.</td><td class="cite">03 § Sealed vaults; 18 § Cavern monsters</td></tr>
+        <tr><td>The player's own fallen halls</td><td>A fortress that ends leaves a ruin on its site: its dug tiles, some furniture, wrecks and items. "Coffins and memorial slabs held something living or a name and are gone", and corpses are not kept. The legend keeps the name, <code>Dwarves lost</code> and the last dwarf's name and death.</td><td class="cite">02 § Ruins; 24 § The legend record</td></tr>
+        <tr><td>Magic near the theme</td><td>A summon is a war-trained tame animal with <code>Summoned { fadesAt }</code>: it lasts a day (<code>SUMMON_TICKS</code> 1200), two to a caster, fades within the hour when its caster dies, leaves no corpse and gives no grief. A deep shade comes through turned 5% of the time. Gloam hexers come on top of a party's size at schedule peril 3 from year 3 and peril 4 from year 2, with 20 rune that never comes back.</td><td class="cite">25 § Summons, § Hexers, § Effects</td></tr>
+        <tr><td>What stops a walker</td><td>Deep water blocks walkers and drowns them; the class <code>amphibious</code> enters any water and does not drown (one row uses it: the crocodile). The flag <code>construct</code> "never bleeds or faints" (the catapult). <code>flee —</code> never flees. Traps spring on <code>wild</code> creatures.</td><td class="cite">22 § Passability; 17 § Wound creation; creatures.md § Column key; 19 § Trap targeting</td></tr>
+        <tr><td>Light and salt</td><td>"Comfort light" has a reader (<code>buildings.comfortLightAt</code>): the hearth, lamps, lanterns, and candle stands whose candles burn 7 days (tallow) or 14 (beeswax). Rock salt crushes to 5 <code>salt</code>.</td><td class="cite">14 § Candle stands and lanterns; minerals-and-metals.md</td></tr>
+        <tr><td>Opting in</td><td>14 region traits; the deepsilver confirmation ("Taking it wakes the Hollow … Mine it?", once per fortress); runecraft's "a fortress that never touches runecraft plays as before". Above all of it, <code>MAX_CREATURES</code> 600.</td><td class="cite">regions-biomes-and-traits.md; 18 § Player-facing behavior; 25 § What no runecraft means; 01-architecture constants.md</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <p><b>One thing to fix whatever is picked.</b> The restless dead's rules are partly a list of exceptions by party purpose ("except thieves and restless dead", "if not the restless dead") and a rising and a collapse written for that one kind. <span class="cite">(04 algorithms/creature-brains.md; 18)</span> A second kind of dead would copy the exceptions. Section 4 turns them into columns first.</p>
+  </div>
+
+  <h2 id="columns"><span class="num">4</span>What the dead are, as columns</h2>
+  <p>The third pillar says no special cases by species. So the question "what do the dead ignore that the living cannot, and what stops them" is answered once, as properties any creature row may carry. Half of them exist.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>The dead…</th><th>In the table as</th><th>Exists?</th><th>The rule, in one sentence</th></tr></thead>
+      <tbody>
+        <tr><td>do not breathe</td><td>class <code>amphibious</code></td><td>yes</td><td>It walks through any water and does not drown, so a moat does not stop it.</td></tr>
+        <tr><td>do not bleed</td><td>flag <code>bloodless</code></td><td>as part of <code>construct</code></td><td>Its wounds never bleed and it never faints; a destroyed head or torso ends it, as for every body plan.</td></tr>
+        <tr><td>do not flee</td><td><code>flee —</code></td><td>yes</td><td>It has no blood threshold at which it runs.</td></tr>
+        <tr><td>turn arrows</td><td>a <code>bone</code> row in the damage-against-layer table</td><td>new row</td><td>Against bare bone a pierce does a quarter, an edge three quarters and a blunt blow one and a half (guess): hammers over crossbows.</td></tr>
+        <tr><td>cannot manage a door</td><td>no <code>O</code>, no <code>D</code></td><td>yes</td><td>Any door stops it, locked or not.</td></tr>
+        <tr><td>end at dawn</td><td>flag <code>dawnbound</code></td><td>written for one kind</td><td>At sunrise it dies with the cause <code>dawn</code> and leaves its remains, not a corpse.</td></tr>
+        <tr><td>fade</td><td><code>Summoned.fadesAt</code></td><td>yes</td><td>It fades a day after it was called, or within the hour when its caller dies.</td></tr>
+        <tr><td>shun the light</td><td>column <code>shuns</code>: <code>light</code></td><td>new, on an existing reader</td><td>It will not step onto a tile under comfort light, so a burning candle stand is a ward.</td></tr>
+        <tr><td>shun salt</td><td><code>shuns</code>: <code>salt</code></td><td>new</td><td>It will not cross a line of salt until rain or twenty boots have worn it away.</td></tr>
+        <tr><td>have no body (ghosts)</td><td>flag <code>bodiless</code></td><td>new</td><td>Nothing targets it, it blocks no tile and carries nothing; it can be seen and nothing more.</td></tr>
+        <tr><td>frighten</td><td>thought <code>saw_the_dead</code>, group fear</td><td>new row</td><td>A dwarf who sees one is afraid for a day; <code>brave</code> halves it and <code>timid</code> doubles it by the scaling that exists.</td></tr>
+        <tr><td>serve once</td><td><code>noCorpse</code> with <code>remains</code></td><td>yes</td><td>What falls leaves bones, and bones never rise.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>So the answer to "what stops them" is a short list the player can learn once and read on any row: <b>dawn, a door, a light, salt, a grave, a smashed skull.</b> The inspector of any dead thing would print its row: <span class="line">Does not breathe, bleed or flee. Stopped by doors and light. Falls at dawn.</span></p>
+  <p><b>Glyphs.</b> The nameless dead stay <code>Z</code>, coloured by kind. A dead dwarf who still has a name is <code>☻</code>, the dwarf glyph turned inside out, which is also the glyph of a skull item. A ghost is the dwarf's own <code>☺</code> in a pale tint that alternates with the tile under it, as an unconscious creature alternates with <code>_</code>. In the graphical mode a ghost is the dwarf's own picture drawn at half strength in one cold tone, and each falls back to its glyph. <span class="cite">(glyphs-and-colors.md § Creatures; 23)</span> These need mock-ups before any build.</p>
+
+  <h2 id="options"><span class="num">5</span>Seven options</h2>
+  <p>They are not rivals. A and B are the hall's side inside the lines, C and D the world's, E the enemy's, F and G the hall's across the lines. Most combine. Names and sample lines are proposals, every number is an unmeasured guess, and the spec lines each option rewrites are in section 2's table.</p>
+
+  <div class="option">
+    <h3><span class="letter">A</span>Kept in Memory <span class="pick yes">recommended first</span></h3>
+    <p class="one">Nothing rises. The dead stay dead and stay present: a wake at the hearth, a tomb whose quality counts, ancestors who steady the hall. No creature is added.</p>
+    <h4>Rules</h4>
+    <ol>
+      <li><b>The tomb's tier counts.</b> <code>buried_friend</code> is scaled by the <code>tombTier</code> that <code>Buried</code> already carries: +4 in a coffin outside a tomb, up to +12 in a royal one.</li>
+      <li><b>A wake.</b> On the evening of a burial the dead dwarf's friends gather in the hearth hall for two hours with a drink each and think <code>kept_the_wake</code>; a <code>gregarious</code> dwarf comes to any wake.</li>
+      <li><b>Sitting with the dead.</b> A dwarf holding <code>friend_died</code>, off work, may walk to the friend's coffin and stand an hour; once per death this halves the hours the grief has left.</li>
+      <li><b>Ancestors.</b> A tomb of tier fine or better that holds five or more of the hall's dead gives every dwarf a small standing thought, <code>ancestors_near</code>, +1 to +3 by tier: a second, smaller hearth.</li>
+      <li><b>The Night of Names.</b> On the last night of autumn the Thane reads the names of the hall's dead at the hearth: one log line that lists them, and a thought for everyone.</li>
+      <li><b>An epitaph.</b> A coffin and a slab carry a line built from the dwarf's record by written templates, shown by Look and kept in the legend.</li>
+    </ol>
+    <h4>Numbers (guesses)</h4>
+    <p><code>buried_friend</code> +4 / +6 / +8 / +10 / +12 by tier; <code>kept_the_wake</code> +6 for 96 hours; <code>ancestors_near</code> +1 fine, +2 grand, +3 royal; the Night of Names +3 for 48 hours. All positive, all inside the positive cap.</p>
+    <h4>What the player sees</h4>
+    <ul class="said">
+      <li><span class="sev">note</span><span class="line">The hall keeps a wake for Orm Ashbrow. Six came.</span></li>
+      <li><span class="sev">note</span><span class="line">The Night of Names. The Thane read fourteen names. It took a while.</span></li>
+      <li><span class="sev">thought</span><span class="line">Kept the wake for Orm. Told the one about the cat.</span></li>
+      <li><span class="sev">epitaph</span><span class="line">Orm Ashbrow. Mason. Cut the east stair. Killed by a wolf. Owed Ketil a mug.</span></li>
+    </ul>
+    <div class="screens">
+      <div class="screen">
+        <div class="cap">Tomb panel, with the new lines</div>
+<pre>Tomb #1                     [x]
+Fine · score 268 · enclosed
+Coffins ready: 2 of 2    <span class="k">[-][+]</span>
+<span class="g">Rest here: 7 of the hall's dead</span>
+<span class="g">Ancestors near: +1 to all</span>
+<span class="g"> grand at 400: +2</span>
+── Who lies here ──────────────
+ Orm Ashbrow      mason     Y3
+ Brynja Coldhammer axedwarf Y4
+ <span class="d">… 5 more</span>
+<span class="g">Wake tonight: Brynja Coldhammer</span>
+<span class="g"> 6 will come · 6 drinks kept</span></pre>
+      </div>
+    </div>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>Inside every line. It fills a hole the spec already has: the tomb tier that nothing reads.</li>
+        <li>Gives the player a reason to build a real crypt, with engraved walls and a door.</li>
+        <li>Worth having alone, and the ground every other option stands on.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>No ghost, no zombie, no necromancer. It answers "the dead matter" and not "the undead".</li>
+      </ul></div>
+    </div>
+    <div class="hooks"><b>Touches:</b> thought rows (4 new, 1 changed); 14 § Burial and § Rooms; 10 § Social, comfort, joy for the gathering (the nearest thing today is 10 § Feasts, a meal the whole hall shares); 24 Look and legend. <b>Cost:</b> S. <b>No spiral because:</b> it only adds comfort. <b>Worst case:</b> a hall with a royal tomb and many dead sits a few points higher than today.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">B</span>The Lingering <span class="pick yes">recommended second</span></h3>
+    <p class="one">A dwarf who is not laid to rest stays: seen at night in its old place, harmless, with one wish the player can read and grant. Nobody raised it. It simply has not left.</p>
+    <h4>Rules</h4>
+    <ol>
+      <li><b>Who lingers.</b> At the dusk after a dwarf's body has lain unburied for <code>UNBURIED_DAYS</code> (3, the clock <code>unburied_dead</code> already keeps), or at the first dusk when the body is lost, the dwarf lingers: a creature of the row <code>lingerer</code> with the dwarf's name and traits.</li>
+      <li><b>It has no body.</b> The row is <code>bodiless</code>: nothing targets it, it blocks nothing and carries nothing, and it counts for no population, wave, alert or squad. It counts toward <code>MAX_CREATURES</code>.</li>
+      <li><b>It keeps a haunt.</b> It is seen from dusk to dawn in one place: its workshop, its seat in the dining hall, its bedroom, or where it died.</li>
+      <li><b>It has one habit</b>, by the first of its three traits, done once a night (the table below). No habit harms anyone.</li>
+      <li><b>It has one wish</b>, drawn when it lingers from the rows of a <code>wishes</code> table that are true of it, and shown in its inspector.</li>
+      <li><b>A grave always works.</b> Whatever the wish, a coffin for the body, or a memorial slab when the body is lost, lays it to rest at the next dawn. The wish is the better ending, never the only one.</li>
+      <li><b>It has a price.</b> Each lingerer is a standing <code>the_dead_linger</code> −1 for everyone. A dwarf who sees one that was not its friend is afraid for a day (<code>saw_the_dead</code> −2, fear).</li>
+      <li><b>At most four.</b> <code>LINGERERS_MAX</code> linger at once; further unburied dead weigh on the hall as they do today.</li>
+    </ol>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Trait</th><th>Its habit, once a night</th><th>Wish</th><th>Granted when</th></tr></thead>
+        <tbody>
+          <tr><td><code>tidy</code></td><td>Carries one loose item to its stockpile. <span class="goofy">goofy</span></td><td><code>a_grave</code></td><td>It is buried, or named on a slab. Every lingerer can take this one.</td></tr>
+          <tr><td><code>messy</code></td><td>Moves one mug from another table to its old seat. <span class="goofy">goofy</span></td><td><code>my_killer</code></td><td>A creature of the species that killed it dies on the map (the death event keeps <code>killerSpecies</code>).</td></tr>
+          <tr><td><code>gregarious</code></td><td>Sits at the hearth; a dwarf who idles there has someone to talk at.</td><td><code>my_work</code></td><td>For a crafter of level 10 or more: a masterwork of its craft is made in the hall.</td></tr>
+          <tr><td><code>solitary</code></td><td>Keeps its old bedroom; a new owner sleeps badly there.</td><td><code>my_friend</code></td><td>Its closest living friend stands an hour at its haunt.</td></tr>
+          <tr><td><code>brave</code></td><td>Stands at the gate and adds its sight to the watch: it can spot a thief or an ambush.</td><td><code>my_grudge</code></td><td>The dwarf it held a grudge with pours a mug out at its haunt.</td></tr>
+          <tr><td><code>timid</code></td><td>Rattles one door in its haunt. Heard, not seen.</td><td><code>my_pet</code></td><td>Its pet is adopted by another dwarf.</td></tr>
+          <tr><td><code>greedy</code></td><td>Its old things cannot be claimed while it stays: "That is Orm's mug."</td><td><code>my_things</code></td><td>What a thief took from it comes back, or that thief's kind is caught in a cage.</td></tr>
+          <tr><td><code>restless</code></td><td>Walks its last hauling route, there and back.</td><td><code>my_whim</code></td><td>For a dead Thane: the whim it died wishing for is met. <span class="goofy">goofy</span></td></tr>
+          <tr><td>the other four</td><td><code>stoic</code>, <code>ascetic</code> and <code>patient</code> only stand; <code>sensitive</code> weeps and leaves its tile muddy.</td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h4>Numbers (guesses)</h4>
+    <p>At most 4 lingerers; −1 each to everyone, so −4 at worst, the size of <code>unburied_dead</code> today; <code>saw_the_dead</code> −2 for 24 hours, cap 1; a friend who sees it thinks <code>saw_my_friend_again</code> +1 instead; <code>laid_to_rest</code> +6 for friends and +2 for everyone when it goes.</p>
+    <h4>What the player sees</h4>
+    <ul class="said">
+      <li><span class="sev">alert</span><span class="line">Orm Ashbrow has not left. Orm died on Day 12 of Autumn and lies unburied in the east yard.</span></li>
+      <li><span class="sev">note</span><span class="line">Orm Ashbrow was seen at his bench last night. The bench was tidier in the morning.</span></li>
+      <li><span class="sev">alert</span><span class="line">Brynja Coldhammer has seen a thief at the east gate. Brynja has been dead two years.</span></li>
+      <li><span class="sev">note</span><span class="line">Orm Ashbrow has gone. The wolf is dead.</span></li>
+      <li><span class="sev">thought</span><span class="line">Something moved my mug again.</span></li>
+      <li><span class="sev">thought</span><span class="line">Slept in Orm's old room. He was there first.</span></li>
+    </ul>
+    <div class="screens">
+      <div class="screen">
+        <div class="cap">Look: a lingerer</div>
+<pre><span class="p">☺</span> Orm Ashbrow      <span class="p">lingering</span>
+was a mason · died Day 12 of
+Autumn, Y3 · killed by a wolf
+Haunt  Mason's workshop #1,
+       dusk to dawn
+Habit  Tidy: puts one loose
+       thing away each night
+Wish   The wolf that killed
+       him is dead.   <span class="k">not yet</span>
+ or    a coffin, or his name
+       on a slab.   <span class="d">body lost</span>
+Costs  −1 to all while he stays
+Seen   by 4 last night</pre>
+      </div>
+    </div>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>A ghost that fits a forgiving game: it cannot hurt anyone, and it turns a neglected body into a small story with an ending the player chooses.</li>
+        <li>Personality finally shows after death. Twelve traits give twelve kinds of ghost from rows that exist.</li>
+        <li>It makes a real choice: a brave ghost at the gate and a tidy one in the workshop are useful, and cost the hall a point each. Keeping one is a trade the player can read.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>A pale dwarf at a bench can read as a display bug until the first alert explains it. The first one needs a hint.</li>
+        <li>A useful ghost rewards leaving a friend unburied. The −1 to all is the answer; whether it is enough needs play.</li>
+      </ul></div>
+    </div>
+    <div class="hooks"><b>Touches:</b> creatures (1 row, 1 flag); a new <code>wishes</code> table; thoughts (4 rows); 15 § Grief and burial; 14 § Burial; 23 the flicker; 24 Look, Units, legend ("Orm Ashbrow lingered 61 days and left when the wolf died."); new events <code>Lingered</code> and <code>LaidToRest</code>. <b>Cost:</b> M. <b>No spiral because:</b> it has no body and no attack row, and its cost is capped at the size of a thought that exists. <b>Worst case:</b> four lingerers nobody buries: −4 to all, some fear, one mug out of place a night.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">C</span>Old Ground <span class="pick yes">recommended, the first two rows</span></h3>
+    <p class="one">More places where the ground does not keep what was put in it. Each is a region trait or a site feature in the mould of <code>old_battlefield</code>, read on the world map before embark. Nobody raises anything; the land is old.</p>
+    <h4>Four rows, each usable alone</h4>
+    <ol>
+      <li><b>The fallen hall.</b> A site where one of the player's own fortresses lost twenty dwarves or more reads as Old Battlefield from then on: the world map names the hall, and its dead rise there on autumn nights by the rule that exists. The ruin record also keeps the bones of up to twelve dwarves who lay unburied when the hall ended, each with its name and tile, so the next expedition finds them in the old corridors. Burying them is a deed: a thought for everyone and a legend line that joins the two halls.</li>
+      <li><b>The revenant.</b> An <code>old_battlefield</code> may hold one named dead, the old battle's captain. He rises on the first night of each autumn, better armed than the rest, and is back the next year however he fell. One of the six skulls on the field is his; a dwarf who hauls it knows it by a notch. Buried in a coffin, it ends him: he comes once more, lays his axe at the tomb door, and is gone.</li>
+      <li><b>Barrow Downs</b> (<code>barrow_downs</code>, a trait for grassland, hills and tundra). Three to five grass mounds, each a sealed chamber one level down with bronze arms, a gold ring and a sleeping <code>barrow_wight</code>. A barrow is opened only by the player's own dig, as a vault is. The wight never leaves its field. The barrows are Hillfolk graves: each one opened costs Hillfolk reputation, and bandits come only when that falls below 50.</li>
+      <li><b>Black Mere</b> (<code>black_mere</code>, a trait for wetland and taiga with a lake). On a night of fog the drowned walk out of the lake, one to four, <code>amphibious</code> and <code>dawnbound</code>. A moat is no use; a door is. Peat dug here sometimes turns up a <code>bog_body</code>, which never rots: bury the stranger for a small good thought, or leave it lying and it gets up on the next fog night.</li>
+    </ol>
+    <h4>Numbers (guesses)</h4>
+    <p>Fallen hall: 20 dead to mark the site, 12 named bones kept. Revenant: size 70, speed 0.12, an iron battle axe, armour 3; one a year. Barrow wight: size 90, speed 0.10, armour 6, a reach of 12 tiles from its mound; −10 Hillfolk reputation a barrow. The drowned: 1 + renown / 30, at most 4, only in fog. Trait frequencies near <code>old_battlefield</code>'s 90‰.</p>
+    <h4>What the player sees</h4>
+    <ul class="said">
+      <li><span class="sev">note</span><span class="line">Ketil Ironvein has found bones in the old east corridor. They are Solveig Deephand's, of Emberhall.</span></li>
+      <li><span class="sev">alert</span><span class="line">Hrolf Notchbrow has risen again on the old field. This is his fourth autumn.</span></li>
+      <li><span class="sev">note</span><span class="line">Dagny Shaletongue carried in a skull with a notch above the eye. So had Hrolf.</span></li>
+      <li><span class="sev">note</span><span class="line">Hrolf Notchbrow has laid his axe at the door of Tomb #1 and gone.</span></li>
+      <li><span class="sev">thought</span><span class="line">Buried a stranger from the peat. Nobody knew the name. We gave her a good stone anyway.</span></li>
+    </ul>
+    <div class="screens">
+      <div class="screen">
+        <div class="cap">World map, the cursor's trait lines</div>
+<pre>Temperate hills
+Wealth 2  Peril 2  Temper 1
+Traits
+ <span class="g">Barrow Downs</span>: old graves with
+  goods in them. Their keepers
+  wake when a barrow is opened.
+  The Hillfolk know whose they
+  are.
+ <span class="g">Old Battlefield</span>: <span class="z">Emberhall
+  fell here in Year 6. 31 died.
+  12 lie unburied in its halls.</span></pre>
+      </div>
+    </div>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>On the footing the spec already accepts. Each row is one sentence and one trait line.</li>
+        <li>The fallen hall is the best story on this page for its cost: the player's own failure is the haunting, with real names from the legend.</li>
+        <li>The revenant gives the skulls of the battlefield, six items nobody uses, a purpose.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>More kinds of dead risk a monster for every biome. Two rows are better than four.</li>
+        <li>Fog cannot be planned for; the drowned need the dusk warning to be fair.</li>
+      </ul></div>
+    </div>
+    <div class="hooks"><b>Touches:</b> regions-biomes-and-traits.md (2 trait rows); creatures (up to 4 rows); 03 stage 10 trait features on their own streams, as the vaults are, so no other stream draws differently; 18 schedule: the kind <code>restless_dead</code> becomes a row per site of where, when and how many; 02 § Ruins (optional <code>bones</code>); 20 reputation; 01 world map text. <b>Cost:</b> S for the fallen hall, S to M for each other row. <b>No spiral because:</b> these are the world's dead, in fixed, clamped numbers, <code>dawnbound</code>, and the hall's own dead never join them. <b>Worst case:</b> an unprepared autumn night costs the dwarves caught outdoors, as on an Old Battlefield today.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">D</span>Unhallowed Ground <span class="pick later">later, as one trait</span></h3>
+    <p class="one">Zombies as a system and not a monster. On a site that says so on the world map, a body left unburied gets up at dusk: raiders, strangers and the hall's own. Burial stops being housekeeping and becomes the defence.</p>
+    <h4>Rules</h4>
+    <ol>
+      <li><b>The trait.</b> <code>unhallowed</code>, "Unhallowed Ground", at peril 2 or more: "What is not buried here gets up at dusk."</li>
+      <li><b>Two dusks.</b> A corpse of the humanoid body plan that sees two dusks unburied rises at the second, where it lies, as a <code>risen</code> with the dead creature's name, size and what the corpse wore. A skeleton never rises.</li>
+      <li><b>What holds a body down:</b> a coffin, anywhere; a pyre; or comfort light on its tile, so a candle stand beside a body is a wake that works.</li>
+      <li><b>What a risen is:</b> speed 0.09, <code>bloodless</code>, <code>amphibious</code>, never flees, no <code>O</code>, no <code>D</code>, <code>dawnbound</code>, shuns light. It walks at the nearest fortress creature.</li>
+      <li><b>Dawn.</b> It falls and leaves a skeleton with its name. A dwarf's skeleton is still burial-eligible, as today, so the dwarf can still be laid to rest and grieved properly.</li>
+      <li><b>It is told a day ahead.</b> From a body's first dusk its Look line counts down, the unburied alert names who rises tonight, and the Threats panel lists the rising under "Coming", as it lists a raid.</li>
+      <li><b>At most twelve stand at once</b> (<code>RISEN_MAX</code>); the rest wait for the next dusk.</li>
+      <li><b>A won fight leaves work.</b> Twenty dead Gloam at the gate are tomorrow night's problem. Haul them to a pyre, or keep the gate shut one more night.</li>
+    </ol>
+    <h4>Numbers (guesses)</h4>
+    <p>Trait frequency 60‰; 12 standing at once; a risen keeps the corpse's size and worn gear and fights at skill 0 (a dwarf's kit already drops when it dies, so a risen dwarf is unarmed; a risen raider keeps what it wore); <code>saw_my_friend_risen</code> −6 for friends for 72 hours, <code>saw_the_dead</code> −3 for others, <code>put_down_a_friend</code> −4 for the soldier who was its friend, each cap 1. A pyre: a dump zone that an <code>ignite</code> job lights with a firebrand, which 03 § Setting a fire already has; it needs corpses to burn, which 05 does not say today.</p>
+    <h4>What the player sees</h4>
+    <ul class="said">
+      <li><span class="sev">alert</span><span class="line">3 of the dead rise at dusk in the east yard: Orm Ashbrow and 2 Gloam warriors. A coffin, a pyre or a candle holds them.</span></li>
+      <li><span class="sev">danger</span><span class="line">Orm Ashbrow has come back. Orm died the day before yesterday.</span></li>
+      <li><span class="sev">note</span><span class="line">Dawn. Orm Ashbrow lies still again. His bones can be buried.</span></li>
+      <li><span class="sev">thought</span><span class="line">Saw Orm at the gate last night. He did not know me.</span></li>
+      <li><span class="sev">thought</span><span class="line">Put Orm down myself. Someone had to. It should not have been me.</span></li>
+      <li><span class="sev">thought</span><span class="line">Sat up with the candles all night. Nobody got up.</span></li>
+    </ul>
+    <div class="screens">
+      <div class="screen">
+        <div class="cap">The east yard, an hour before dusk</div>
+<pre>█████████<span class="k">+</span>█████████
+. . " . . . . " . .
+. <span class="r">%</span> . . . . <span class="k">☼</span> <span class="r">%</span> . .
+. . . . <span class="r">%</span> . . . " .
+" . . . . . . . . .
+
+<span class="r">%</span> Orm Ashbrow, corpse
+  <span class="k">rises at dusk tonight</span>
+<span class="r">%</span> Gloam warrior, corpse
+  <span class="k">rises at dusk tonight</span>
+<span class="k">☼</span> candle stand (tallow, 5 days)
+<span class="r">%</span> Gloam warrior, corpse
+  <span class="g">held by the candle's light</span></pre>
+      </div>
+      <div class="screen">
+        <div class="cap">The same yard after dusk</div>
+<pre>█████████<span class="r">+</span>█████████
+. . " . . . . " . .
+. . <span class="z">☻</span> . . . <span class="k">☼</span> <span class="r">%</span> . .
+. . . . . <span class="z">Z</span> . . " .
+" . . . . . . . . .
+
+<span class="z">☻</span> Orm Ashbrow, risen
+  Does not breathe, bleed or
+  flee. Stopped by doors and
+  light. Falls at dawn
+  (in 9 hours).
+<span class="r">+</span> the yard door, locked</pre>
+      </div>
+    </div>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>The purest form of the theme, and the best lines. Every system the game has about bodies (hauling, coffins, candles, doors, the dump) becomes defence.</li>
+        <li>It is still "nobody raises them", so the spec's words stand.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>It strikes a hall on the night after its worst day. The floor in section 6 holds, but it will feel harsh.</li>
+        <li>This is the tone the scope row meant: a named friend as an enemy. Only a site trait should ever switch it on.</li>
+        <li>A soft variant exists: only strangers and raiders rise, and the hall's own dwarves linger as in B.</li>
+      </ul></div>
+    </div>
+    <div class="hooks"><b>Touches:</b> regions (1 row); creatures (1 row, shared with E); 13 § Corpses (a dusk count on the corpse); 17; 18 (the rising, generalised from the restless dead); 15 (3 thought rows; the unburied alert's count); 14 (the pyre); 24. <b>Cost:</b> M to L. <b>No spiral because:</b> one body rises once, a day after it is told, and falls at dawn (section 6). <b>Worst case:</b> worked in section 6: a lost siege, 23 bodies, two bad nights, and no death that a shut door would not have prevented.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">E</span>The Bone-Caller <span class="pick yes">recommended, the one crossing</span></h3>
+    <p class="one">At high peril a Gloam raid brings one bone-caller. While it stands it raises the fallen of the fight, theirs and the hall's, two at a time. Kill it, clear the field, or wait: what it raises fades.</p>
+    <h4>Rules</h4>
+    <ol>
+      <li><b>Who comes.</b> <code>gloam_bonecaller</code>, role <code>bonecaller</code>, comes as a hexer comes: one on top of a raid's or siege's size, at schedule peril 4 from year 3. The warning names it as it names a ram: "…, with trollkin and a bone-caller."</li>
+      <li><b>Its staff.</b> In runecraft a staff is a stone on a stick; a bone-caller's is a skull on a stick. Its spell is one new row of <code>spells</code>, <code>raise</code>, whose <code>summon</code> column names <code>risen</code>. It has 12 rune, 3 a cast, and its rune never comes back, as a hexer's never does: four raisings, then the staff is a club.</li>
+      <li><b>The raising.</b> It casts when a corpse of the humanoid plan lies within 6 tiles in its line of sight. The corpse is used up and stands as a <code>risen</code> of the caller's faction, carrying <code>Summoned</code>.</li>
+      <li><b>Every summon rule then holds, unchanged:</b> two to a caster at once; it fades after a day; it fades within the hour when its caller dies; it counts toward <code>MAX_CREATURES</code>; no party counts it, so its fall costs the raid no morale.</li>
+      <li><b>Each body serves once.</b> A risen that falls or fades leaves a bone pile and what it wore. Bones are not raised.</li>
+      <li><b>The hall's dead are safe where the hall put them.</b> A body in a coffin is never raised. A body behind a wall or a door is out of its sight.</li>
+      <li><b>The answers are verbs the player has:</b> a kill order on the caller; archers; a cage trap, which takes a creature its size; and hauling the bodies off the field in a lull.</li>
+    </ol>
+    <h4>Numbers (guesses)</h4>
+    <p>One per raid or siege at schedule peril 4 from year 3. Size 50, speed 0.165, flees at half blood, like a hexer. At most 2 risen at a time and 4 in a fight. A risen: the corpse's size and worn gear, skill 0, speed 0.09, <code>bloodless</code>. <code>they_raised_my_friend</code> −6 for 72 hours; <code>saw_the_dead</code> −3. Hexers are the caution: measured, a hexer "casts in 9 fights of 24" and "most raids loot outside a locked gate". <span class="cite">(25 § Hexers)</span> A bone-caller needs bodies in sight, so it may cast less often still.</p>
+    <h4>What the player sees</h4>
+    <ul class="said">
+      <li><span class="sev">alert</span><span class="line">A band of Gloam raiders has been seen at the northern edge, with a bone-caller.</span></li>
+      <li><span class="sev">alert</span><span class="line">The bone-caller has raised a Gloam warrior at the east gate. It fell there an hour ago.</span></li>
+      <li><span class="sev">danger</span><span class="line">The bone-caller has raised Brynja Coldhammer. Brynja fell at the gate this morning.</span></li>
+      <li><span class="sev">note</span><span class="line">The bone-caller is dead. Two of the dead lie down again.</span></li>
+      <li><span class="sev">thought</span><span class="line">They made Brynja stand up again. She would have hated that.</span></li>
+    </ul>
+    <div class="screens">
+      <div class="screen">
+        <div class="cap">Threats panel during the raid</div>
+<pre>Threats                     [x]
+Active: Gloam raid, 9 of 11,
+ attacking
+ <span class="g">bone-caller: rune for 2 more</span>
+ <span class="g">2 risen, fade in 19 hours:</span>
+  <span class="z">Z</span> Gloam warrior
+  <span class="z">☻</span> Brynja Coldhammer
+ <span class="g">6 bodies lie in its sight at</span>
+ <span class="g">the east gate</span>
+<span class="k">[k]</span> kill order on the caller</pre>
+      </div>
+    </div>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>The cheapest true necromancer: it rides hexers and summons almost whole. The cap of two, the day's life and the fade on the caller's death are rules that are already built and tested.</li>
+        <li>It gives clearing the field and burying fast a defensive meaning, and gives a kill order a clear target, as Daze does with a captain.</li>
+        <li>"A summon is a light, a stone or a shadow, and it fades" needs four more words: "or, for the Gloam, the fallen".</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>It rewrites all four lines, if only to "nothing the fortress casts".</li>
+        <li>Like hexers it may hardly matter in most raids, which loot outside a locked gate where no bodies lie.</li>
+        <li>A dead bone-caller drops its staff, and <code>strip_corpse</code> would hand it to the hall. That is the door to option G, and it should be opened on purpose or not at all.</li>
+      </ul></div>
+    </div>
+    <div class="hooks"><b>Touches:</b> creatures (2 rows: <code>gloam_bonecaller</code>, <code>risen</code>); weapons-and-armor.md § Spells (1 row); threat-schedules.md § Party composition and § Hostile gear by tier; 18 § Party composition, § Arrival and warning; 25 § Summons (a summon made from a corpse, of the caster's own faction: today "a Call always brings a fortress summon"), § Hexers, § What no runecraft means; 13 § Corpses; thoughts (2 rows). <b>Cost:</b> M. <b>No spiral because:</b> two at a time, four a fight, a day at most, all gone within the hour of the caller's death, and nothing rises without a living caller. <b>Worst case:</b> four of the fallen fight once more on the raid's side; the raid is stronger by four slow fighters at skill 0.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">F</span>The Last Watch <span class="pick later">the hall's own crossing, if one is wanted</span></h3>
+    <p class="one">Nobody is raised. A living dwarf may swear at the hall's oath-stone to stand one more watch after death. Buried armed in the tomb, the sworn dwarf gets up on the night the hall next needs it, holds the gate until the raid ends, and lies down for good.</p>
+    <h4>Rules</h4>
+    <ol>
+      <li><b>The oath-stone.</b> One <code>oath_stone</code> per fortress, built in a tomb of tier fine or better.</li>
+      <li><b>The player offers; the dwarf answers.</b> The player keeps a coffin for a living dwarf, as today, and marks it sworn. The dwarf walks to the stone and swears or refuses by its traits: a <code>brave</code> or <code>stoic</code> dwarf swears, a <code>timid</code> one will not, the rest swear once they have killed an enemy.</li>
+      <li><b>Buried armed.</b> A sworn dwarf's weapon, shield and armour go into the coffin with it and leave the stocks. That steel is the price.</li>
+      <li><b>The watch.</b> At the next <code>RaidArrived</code> after the burial the sworn dwarf rises from the coffin, of the fortress's faction, with its name, the skills it died with and its kit. It takes a station at the gate as a war animal takes one, and fights there.</li>
+      <li><b>Once.</b> When the raid ends, or at dawn, it walks back and lies down. The oath is kept and the coffin is sealed; it never rises again.</li>
+      <li><b>A few at a time.</b> The stone holds one oath for each tier of its tomb, so at most six sworn dwarves wait.</li>
+      <li><b>If the body is lost</b> the oath fails; with option B the dwarf lingers, and its wish is its name on the stone.</li>
+    </ol>
+    <h4>Numbers (guesses)</h4>
+    <p>Oaths: 1 to 6 by tomb tier. A sworn dead fights at the skills it died with, at 0.12 speed, <code>bloodless</code>, never fleeing, for one night at most. <code>the_sworn_stood</code> +4 for everyone when the raid is driven off; a friend thinks <code>my_friend_kept_the_oath</code> +6; a <code>timid</code> dwarf who sees it is afraid as of any dead.</p>
+    <h4>What the player sees</h4>
+    <ul class="said">
+      <li><span class="sev">note</span><span class="line">Brynja Coldhammer has sworn the last watch. Her coffin is cut.</span></li>
+      <li><span class="sev">note</span><span class="line">Dagny Shaletongue will not swear. She says once is enough.</span></li>
+      <li><span class="sev">alert</span><span class="line">Raiders are at the gate. In Tomb #1 a coffin lid has moved.</span></li>
+      <li><span class="sev">alert</span><span class="line">Brynja Coldhammer stands at the gate. Brynja was buried in the spring.</span></li>
+      <li><span class="sev">thought</span><span class="line">Brynja held the gate last night. She has been dead since spring. Nobody mentioned it.</span></li>
+    </ul>
+    <div class="screens">
+      <div class="screen">
+        <div class="cap">The legend, afterwards</div>
+<pre>Kills of note
+ Brynja Coldhammer slew 13
+  enemies, <span class="g">4 of them after her
+  burial.</span>
+Milestones
+ Day 3 of Autumn, Y5
+  <span class="g">The sworn first stood.</span></pre>
+      </div>
+    </div>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>The hall's dead walk, and it reads as an honour and a dwarven custom, not as sorcery. The tone is the saga's, not the horror film's.</li>
+        <li>It only ever helps, it is bounded by a tomb's tier, and each dwarf does it once. There is nothing to spiral.</li>
+        <li>The player still never casts and never commands the dead: they offer, and a dwarf answers.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>It is still a dead dwarf fighting. "No raising" has to become "no one is raised".</li>
+        <li>A free veteran for a night tilts one raid. The buried kit and the one use are the brake; both need measuring.</li>
+      </ul></div>
+    </div>
+    <div class="hooks"><b>Touches:</b> buildings (1 row); 14 § Burial (a sworn coffin holds its kit) and § Ownership; creatures (1 row, <code>sworn_dead</code>, <code>☻</code>); 19 § War animals (the station); 15 (3 rows); 24 legend; events <code>OathSworn</code>, <code>OathKept</code>. <b>Cost:</b> M. <b>No spiral because:</b> it is the hall's own, it helps, and it ends itself. <b>Worst case:</b> six veterans wait in a royal tomb and one siege is easier than it should be.</div>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">G</span>The Ossuary <span class="pick no">not now</span></h3>
+    <p class="one">The hall's own bone-craft. A runecaster with a staff of bone calls old bones up to plain work: tireless haulers that need no food, beer or bed, do one labour badly, and wear out. Every one of them was somebody.</p>
+    <h4>Rules</h4>
+    <ol>
+      <li><b>The ossuary.</b> A room type like the sanctum: a zone with a <code>bone_circle</code> and niches that hold skeletons.</li>
+      <li><b>The staff picks the summon, as it does today.</b> A Call brings a wisp, a stone warden or a deep shade by the staff's metal. A staff whose shaft is bone brings a <b>bone-hand</b> out of the nearest niche. The player chooses the staff and who sits at the circle; the dwarf casts.</li>
+      <li><b>Where the line is.</b> A summon that fades and a corpse that walks differ in one thing: whether it is still there tomorrow. So there are two forms. <b>G1, it fades:</b> a bone-hand lasts a day like any summon, two to a caster, and its bones go back to the niche. <b>G2, it stays:</b> a bone-hand is bound at the circle for rune vials and stays until it wears out.</li>
+      <li><b>One plain labour.</b> A bone-hand hauls, or digs, or stands watch and raises the alarm. It never crafts, never fights, never gains a skill.</li>
+      <li><b>It wears out.</b> It carries the item's <code>wear</code>: each day of work adds to it, and at 100 it falls to a bone pile that is not called again.</li>
+      <li><b>Whose bones.</b> Animals' and enemies' freely. A named dwarf's only if that dwarf swore to it in life (option F's stone); otherwise it comes back wrong.</li>
+      <li><b>Never more than a quarter of the hall.</b> Bone-hands kept are capped at the living dwarves over four. The ossuary keeps a number, as a tomb keeps coffins ready.</li>
+      <li><b>Everyone has an opinion</b> (below).</li>
+    </ol>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>The price</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td>The living dwarves' unease</td><td>A standing <code>the_dead_work_here</code>, −1 for each three bone-hands, −4 at most, in the fear group: <code>brave</code> halves it, <code>timid</code> doubles it. A friend of a dwarf whose bones work unsworn holds −6 while they do. A <code>tidy</code> dwarf is instead a little glad: "The dead keep the corridors clear." <span class="goofy">goofy</span></td></tr>
+          <tr><td>The Mountainhome</td><td>Reputation −5 a year while dwarven bones work. Above 50 the Mountainhome sends larger waves, so the cost is fewer cousins; and one <code>timid</code> newcomer of each wave turns back. <span class="line">Two of the newcomers saw who was carrying the luggage and went home.</span> <span class="goofy">goofy</span></td></tr>
+          <tr><td>The Wildwood</td><td>The caravan will not pass the gate while a bone-hand is in sight of the depot. It trades from the road at a worse margin.</td></tr>
+          <tr><td>Coming back wrong</td><td>A mishap table like the sanctum's: it walks to its old bed and lies in it; it follows its closest friend for a day; a mason's bones stack every loose stone in sight into one neat pile. None harms. A staff of deepsilver bone can bring one through turned, by the rule the deep shade has. <span class="goofy">goofy</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h4>Numbers (guesses)</h4>
+    <p>Speed 0.09 and no sleep: about nine tenths of a dwarf's hauling in a day, at skill 0 for ever. G1: 3 rune a Call, one day. G2: 2 rune vials to bind, about 60 working days to wear out. "Magic trails steel" becomes "bone trails beard": a bone-hand is never better than an unskilled dwarf at anything.</p>
+    <h4>What the player sees</h4>
+    <ul class="said">
+      <li><span class="sev">note</span><span class="line">Solveig Deephand has called up the bones of an ox. They are carrying stone.</span></li>
+      <li><span class="sev">alert</span><span class="line">A bone-hand has gone to bed. It is Ketil Ironvein's bed. Ketil was not consulted.</span></li>
+      <li><span class="sev">thought</span><span class="line">Passed something on the stair that used to be a goblin. It gave way first.</span></li>
+      <li><span class="sev">thought</span><span class="line">Orm always said he would work past his death. I did not think he meant it.</span></li>
+    </ul>
+    <div class="screens">
+      <div class="screen">
+        <div class="cap">Ossuary panel (G2)</div>
+<pre>Ossuary #1                  [x]
+Bone-speaker: Solveig Deephand
+ rune 14 of 20
+Bone-hands kept: 2 of 4  <span class="k">[-][+]</span>
+ <span class="b">☻</span> ox bones     hauling wear 31
+ <span class="b">☻</span> Gloam bones  hauling wear 78
+Niches: 9 skeletons
+ <span class="d">3 are named and did not swear:
+ they are not called</span>
+The hall: −1 to all (6 timid −2)
+Mountainhome: no dwarven bones
+ at work, no cost</pre>
+      </div>
+    </div>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>The full fantasy the owner asked about, with the player still never casting.</li>
+        <li>The cost is social and legible, and it is a real trade: labour now against cousins, elves and a quiet hall.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>Hauling is the game's great sink of labour. Free haulers change what a fortress is; stewardship is of living dwarves.</li>
+        <li>A worker with no needs is a new kind of thing on the job board, which today matches jobs to dwarves. This is the largest change on the page.</li>
+        <li>It removes all four lines, and it is the tone the spec refused by name.</li>
+      </ul></div>
+    </div>
+    <div class="hooks"><b>Touches:</b> 25 (a summon row, a staff material, the second limit); 14 (zone and room type, building); 11 Jobs &amp; Labor (a worker that is not a dwarf); 10; 15; 20; 21; 24. <b>Cost:</b> L. <b>No spiral because:</b> bone-hands never fight, wear out, and are capped at a quarter of the living; the one dangerous mishap is the deep shade's own, on a deepsilver staff. <b>Worst case:</b> a hall leans on bone-hands, loses dwarves, the cap falls with them, and the haulers go with the hall's numbers: a setback, with the Mountainhome slower to send help.</div>
+  </div>
+
+  <h2 id="floor"><span class="num">6</span>The floor: why none of them can spiral</h2>
+  <p>The cascade the spec fears is: a dwarf dies, rises, kills two, who rise. Five rules together make that impossible in any option. Each is one sentence and each can be tested.</p>
+  <ol>
+    <li><b>One body, one rising.</b> What rises leaves bones when it falls, and bones never rise. So in the whole life of a hall, risings are at most its deaths plus the enemy dead it leaves lying.</li>
+    <li><b>The dead do not make the dead.</b> No rising happens at a kill. It needs a living caller with rune left (E), or a body left in the open through a day that the log, the body and the Threats panel all counted down (D).</li>
+    <li><b>Dawn, or a day, ends it.</b> Every risen is <code>dawnbound</code> or carries <code>Summoned.fadesAt</code>. Nothing risen is standing at the second sunrise, so the dead never accumulate.</li>
+    <li><b>A door holds.</b> No dead row has <code>O</code> or <code>D</code>. The hearth alert already sends civilians behind doors that lock. <span class="cite">(19 § Hearth alert retreat)</span></li>
+    <li><b>A ceiling.</b> 2 at a time for a caller, 12 on unhallowed ground, 4 lingerers, 6 oaths, a quarter of the hall in bone-hands, and <code>MAX_CREATURES</code> above all.</li>
+  </ol>
+  <div class="callout">
+    <p><b>The worst night, worked (option D, the harshest).</b> A hall of 40 on unhallowed ground loses a fight at the gate one afternoon: 9 dwarves and 14 Gloam lie in the east yard and no coffin is free. That evening nothing rises: the bodies have seen one dusk.</p>
+    <p>Day 1: a red alert names the 23 and says "rise at dusk". The hall has a day to coffin, burn or light them. Suppose it does nothing. Dusk 1: 12 rise, the cap. They walk at 0.09 against a dwarf's 0.15, cannot pass the yard door, and stand in the dark. Dawn: 12 skeletons, nine of them still burial-eligible by name. Dusk 2: the other 11 rise and fall the same way. Then it is over, for good: there is nothing left that can rise.</p>
+    <p>Cost if the door stays shut: no lives, two nights of fear inside the caps, a yard of bones. Cost if haulers are left outside at dusk through a red alert: those haulers, who rise in turn unless buried, each announced a day ahead. Every further link in the chain needs another day of doing nothing under a standing alert.</p>
+    <p>For scale: an Old Battlefield already sends 56 to 224 dead at a hall every autumn, whatever the hall did. Option D sends at most the bodies the hall left lying.</p>
+  </div>
+  <p><b>Mood has its own floor.</b> Every new negative thought is a row inside the caps 15 already has, and seeing the dead is in the fear group, which <code>brave</code> halves. Runecraft set the test to copy: "Nothing here can take a fed, rested dwarf below 20." <span class="cite">(25 § Morale)</span> A hall that has lost its own also "calls its kin whatever its spirit" below a founding party's size, so grief never shuts out the wave that would end it. <span class="cite">(21 § Evaluation)</span></p>
+
+  <h2 id="menu"><span class="num">7</span>A menu of single mechanics</h2>
+  <p>Each could be mixed into any option that has what it needs. The ones marked <span class="goofy">goofy</span> are candidates for <code>docs/fun-features.md</code>: small, characterful, and each with a trade-off worth keeping.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Mechanic</th><th>In one or two lines</th><th>Needs</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td>The unaccounted mug <span class="goofy">goofy</span></td><td>A lingerer's mug is found filled at its old seat each evening and empty each morning. The drink count falls by one. <span class="line">Drink 212. One mug is unaccounted for.</span></td><td>B; 14 § Mugs at the table</td></tr>
+        <tr><td class="n">2</td><td>The cats know <span class="goofy">goofy</span></td><td>At night the cats leave their corner and sit facing a lingerer's haunt. The first sign of a ghost is <span class="line">The cats will not leave the mason's workshop.</span></td><td>B; 08, the cats' corner</td></tr>
+        <tr><td class="n">3</td><td>Dogs howl a day ahead <span class="goofy">goofy</span></td><td>A war or hunting dog within hearing of a body that will rise tonight howls at noon, as one barks at a picklock today. A hall with dogs is warned twice.</td><td>D or E</td></tr>
+        <tr><td class="n">4</td><td>It names its killer</td><td>A lingerer's inspector names what killed it, even a thief or an ambusher that was never spotted. Once, the dead tell the player something the living could not.</td><td>B</td></tr>
+        <tr><td class="n">5</td><td>The dead keep their habits <span class="goofy">goofy</span></td><td>A risen dwarf walks first to where it worked. A risen brewer stands at the still all night and strikes only what comes within a tile. Risings become predictable and a little sad.</td><td>D, E</td></tr>
+        <tr><td class="n">6</td><td>They know their friends</td><td>A risen dwarf never strikes its five friends or its spouse, and those friends will not strike it: a kill order on it goes to dwarves who were not close. Who is in the squad matters.</td><td>D, E</td></tr>
+        <tr><td class="n">7</td><td>The grudge outlasts <span class="goofy">goofy</span></td><td>A lingerer with a grudge 28 days young spends its nights at that dwarf's door. The dwarf thinks <span class="line">Argued with Orm again. He is dead. He still won.</span></td><td>B; 10 § Relationships</td></tr>
+        <tr><td class="n">8</td><td>Wake candles</td><td>A candle stand beside a body holds it. Tallow lasts 7 days and smokes; beeswax lasts 14. The dead make a market for wax.</td><td>D; 14 § Candle stands</td></tr>
+        <tr><td class="n">9</td><td>A line of salt</td><td>One salt lays a line on one tile that no dead thing crosses, until rain or twenty boots wear it away. Rock salt gets a second use and a miner a reason to look for it.</td><td>any dead</td></tr>
+        <tr><td class="n">10</td><td>Grave goods <span class="goofy">goofy</span></td><td>A dwarf may be buried with one thing it liked (15 § Likes). Friends are gladder, and the item leaves the stocks, so it leaves renown: a hall can hide its gold from the Gloam by burying it with its dead. A snatcher may then go for the tomb, whose door the picklock already picks one time in three.</td><td>A</td></tr>
+        <tr><td class="n">11</td><td>The tomb door <span class="goofy">goofy</span></td><td>A locked tomb holds what gets up inside it, since the dead cannot manage doors. During a raid the picklock picks the wrong door and lets them out among the raiders.</td><td>D; 18 § Siege breakers</td></tr>
+        <tr><td class="n">12</td><td>The wight wants its ring <span class="goofy">goofy</span></td><td>A barrow wight counts its goods. Take one and it does not attack: it walks to wherever the thing is kept, takes it back and goes home. A thief in reverse. <span class="line">The wight has taken its ring back. It closed the door behind it.</span></td><td>C, barrows</td></tr>
+        <tr><td class="n">13</td><td>The kiln asks first</td><td>Burning a named dwarf's bones to bone ash, or carving its skull into a totem, asks once: "These are Orm Ashbrow's bones. Burn them for flux?" Friends then hold a thought.</td><td>none</td></tr>
+        <tr><td class="n">14</td><td>Orm's steel <span class="goofy">goofy</span></td><td>Steel fluxed with a named dwarf's ash keeps the name, and an axe forged of it reads "of Orm's steel". Dwarves who were his friends like carrying it. The dignity question has two honest answers.</td><td>15</td></tr>
+        <tr><td class="n">15</td><td>The last haul <span class="goofy">goofy</span></td><td>A hauler who died carrying something lingers until it is delivered. In the morning the barrel is in the stockpile and the ghost is gone.</td><td>B</td></tr>
+        <tr><td class="n">16</td><td>The speaking skull</td><td>A skull on a stand answers one question a season from a short list of things the game knows and does not say: when the Gloam next come, which way the nearest sealed vault lies. A <code>gregarious</code> skull also talks to anyone who sits near. <span class="goofy">goofy</span></td><td>G; sister page</td></tr>
+        <tr><td class="n">17</td><td>A caged bone-caller</td><td>A cage trap takes a bone-caller alive, as it takes a picklock. Kept in the cage it is harmless and a curiosity; what it could teach is the sister page's question.</td><td>E</td></tr>
+        <tr><td class="n">18</td><td>The king wants it back</td><td>The king of a king's tomb lingers in his vault once the relic is carried out, and his wish is the relic on his coffin again. The hall chooses between 15,000 marks and a quiet vault.</td><td>B; 03 § Sealed vaults</td></tr>
+        <tr><td class="n">19</td><td>Buried twice</td><td>The legend counts the oddities: "Orm Ashbrow was buried twice." "Brynja Coldhammer slew 4 enemies after her burial." They cost one line each.</td><td>D, E, F</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="side"><span class="num">8</span>Side by side</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Option</th><th>Side</th><th>Who makes the dead get up</th><th>Spec lines rewritten</th><th>Can it kill a dwarf?</th><th>Its ceiling</th><th>Opt-in by</th><th>Cost</th><th>Main risk</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">A</b> Kept in Memory</td><td>hall</td><td>nobody; nothing rises</td><td>none</td><td>no</td><td>the positive cap</td><td>building a tomb</td><td>S</td><td>too mild to be the theme alone</td></tr>
+        <tr><td><b class="name">B</b> The Lingering</td><td>hall</td><td>nobody; they stay</td><td>none</td><td>no</td><td>4 lingerers, −4 to all</td><td>leaving a body 3 days</td><td>M</td><td>a useful ghost rewards neglect</td></tr>
+        <tr><td><b class="name">C</b> Old Ground</td><td>world</td><td>nobody; the land</td><td>none</td><td>yes, outdoors at night</td><td>clamped counts by site</td><td>the site, and the dig for a barrow</td><td>S to M a row</td><td>a monster for every biome</td></tr>
+        <tr><td><b class="name">D</b> Unhallowed Ground</td><td>world, acting on the hall</td><td>nobody; the ground</td><td>the tone of 1; a clause of 14</td><td>yes, outside a door</td><td>12 at once; one rising a body</td><td>the site</td><td>M to L</td><td>hits a hall the night after its worst day</td></tr>
+        <tr><td><b class="name">E</b> The Bone-Caller</td><td>enemy</td><td>a Gloam caster</td><td>4, narrowed to "the fortress"</td><td>yes, in a raid</td><td>2 at once, 4 a fight, a day</td><td>peril 4 schedule</td><td>M</td><td>rarely matters, like hexers</td></tr>
+        <tr><td><b class="name">F</b> The Last Watch</td><td>hall</td><td>the dead dwarf's own oath</td><td>1 sentence of 25</td><td>no; it defends</td><td>6 oaths; once each</td><td>the oath-stone</td><td>M</td><td>a free veteran tilts a raid</td></tr>
+        <tr><td><b class="name">G</b> The Ossuary</td><td>hall</td><td>the hall's runecaster</td><td>4, removed or replaced</td><td>no, but for one deepsilver mishap</td><td>a quarter of the living</td><td>the ossuary</td><td>L</td><td>free labour changes what a fortress is</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="rec"><span class="num">9</span>Recommendation and steps</h2>
+  <p><b>Take the hall's side first, inside the lines, and cross the line once, on the enemy's side.</b> A and B make the hall's dead matter without rewriting a word. C's fallen hall gives the world's side its best story for the least cost. E is the right place to cross: it is the crossing the spec has already half made with hexers and summons, it is bounded by caps that are built and tested, and it rewrites the four lines to something still clear, "nothing the fortress casts is necromancy".</p>
+  <p>Hold D and F until those have been played. They share E's <code>risen</code> row, so the choice between them is cheap later, and it is the real fork: D makes the hall's dead a danger on chosen ground, F makes them an honour. I would pick F. G is the only option I would not start: its fantasy is real, but it changes what the hall's labour is, and option F with the menu's speaking skull gives most of its character at a fraction of the risk.</p>
+  <ol class="steps">
+    <li><b>Kept in Memory (A), with the epitaph and the kiln that asks first.</b> The tomb tier counts, the wake, ancestors, the Night of Names. Small, inside every line, and it closes a gap the spec has today. Worth having alone.</li>
+    <li><b>The columns of section 4, then The Lingering (B).</b> First turn the restless dead's exceptions into flags (<code>dawnbound</code>, <code>bloodless</code>, the <code>bone</code> layer row) with no change in play. Then lingerers: four at most, a habit, a wish, a grave always enough. Mock-ups of the pale <code>☺</code> in both modes come before the build.</li>
+    <li><b>The fallen hall and the revenant (C).</b> A site where a hall lost twenty reads as Old Battlefield; named bones lie in the ruin; one named dead returns each autumn until his skull is buried.</li>
+    <li><b>The Bone-Caller (E).</b> The <code>risen</code> row and the <code>raise</code> spell, measured as hexers were before it is kept. The four lines are rewritten in this step and not before.</li>
+    <li><b>Play, then choose: The Last Watch (F) or Unhallowed Ground (D).</b> Either is one step on top of what stands by then.</li>
+    <li><b>The Ossuary (G) only if the owner still wants it</b> after 1 to 5, and then G1 first: a bone-hand that fades in a day, from animal and enemy bones.</li>
+  </ol>
+
+  <h2 id="rails"><span class="num">10</span>Guard rails, and how to measure each</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rail, whichever option is picked</th><th>How to measure it</th></tr></thead>
+      <tbody>
+        <tr><td><b>One body, one rising; bones never rise.</b></td><td>A property test over seeds: in any run, rising events are at most corpses created, and no rising names a skeleton.</td></tr>
+        <tr><td><b>Nothing risen sees a second sunrise.</b></td><td>An invariant checked each sunrise in the long runs: no creature with <code>dawnbound</code> is alive an hour after dawn, and no <code>Summoned</code> is past its <code>fadesAt</code>.</td></tr>
+        <tr><td><b>A door holds.</b></td><td><code>content:check</code> fails any creature row that has <code>dawnbound</code> or is raised and also has <code>O</code> or <code>D</code>.</td></tr>
+        <tr><td><b>Told a day ahead.</b></td><td>For every rising in a run there is a warning line at least 12 game hours older that names its place; for a bone-caller, the raid's own warning names it.</td></tr>
+        <tr><td><b>A grave is always enough.</b></td><td>A test for each wish row: a coffin, or a slab for a lost body, lays the lingerer to rest whatever its wish.</td></tr>
+        <tr><td><b>The dead keep their names.</b> A dead dwarf is never drawn or listed as a nameless <code>Z</code>.</td><td>A test that every risen, lingering or sworn dwarf's Look, log and legend lines carry its name.</td></tr>
+        <tr><td><b>Mood stays inside its caps.</b></td><td>Runecraft's own test, copied: with every new negative thought held at once, a fed, rested dwarf does not fall below 20.</td></tr>
+        <tr><td><b>No more fallen halls.</b></td><td>The measure hexers were held to: the three-year file at peril 4 over five seeds, with and without. A budget to set before building: no more than a twentieth more dwarf deaths, and no further fortress lost.</td></tr>
+        <tr><td><b>Opt-in.</b> A hall with no dead site trait, no body left three days and a schedule peril under 4 plays as before.</td><td>The annual instrument's row and the world hashes of the existing fixtures do not move. New rows number after old ones (<code>row-order.md</code>), and all new state is optional, so older saves load unchanged.</td></tr>
+        <tr><td><b>Both display modes.</b></td><td>Each new row has a glyph, a colour and a picture that falls back to the glyph; mock-ups before the build, as for any change of look.</td></tr>
+        <tr><td><b>Burial is never locked.</b> Coffins, slabs and the <code>bury</code> job stay open from the wagon, whatever else is gated.</td><td>A content check: no row of this design is an input to a coffin, a slab or the <code>bury</code> job.</td></tr>
+        <tr><td><b>The player never casts and never commands the dead.</b></td><td>No new command addresses a dead creature. The verbs are bury, build, light, lock, assign a coffin, set a number.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="sisters"><span class="num">11</span>Where it meets the two sister designs</h2>
+  <ul>
+    <li><b>One-of-a-kind artifacts</b> (<code>2026-12-22-one-of-a-kind.html</code>). The dead make unique things without a new system: the revenant's axe laid at the tomb door, which exists once in a world; a king's relic that its king wants back, a haunted relic in one line; "Orm's steel"; grave goods; the speaking skull, which is one named dwarf and no other. That page owns what makes an item singular and what it does. This page only says which of the dead would leave one.</li>
+    <li><b>Forbidden knowledge</b> (<code>2026-12-22-forbidden-knowledge.html</code>). If the hall ever raises anything (G), the craft is the plainest case of forbidden lore, and how it is found belongs there. This page leaves three doors for it: a dead bone-caller's skull staff, which <code>strip_corpse</code> would put in the hall's stocks unless it cracks (question 7); a bone-caller taken alive in a cage; and a king's tomb carving, which an engraver already reads. The speaking skull's questions are also knowledge the game holds and does not tell.</li>
+    <li><b>One shared rule.</b> A lingerer's wish can name an item, and an item can be why a dwarf lingers. If both pages are built, the <code>wishes</code> table is where they meet.</li>
+  </ul>
+
+  <h2 id="questions"><span class="num">12</span>Questions for the owner</h2>
+  <ol class="questions">
+    <li>May the dead get up when nobody raises them, beyond the Old Battlefield?
+      <span class="rec">Yes. It is what the spec already does. Write the rule down: "the dead may get up; nobody in the hall makes them."</span></li>
+    <li>May anyone raise the dead?
+      <span class="rec">The Gloam, yes (E), under the summon caps. The hall, not yet.</span></li>
+    <li>Should the four lines be rewritten now, or when the first crossing is built?
+      <span class="rec">When E is built, to "nothing the fortress casts is necromancy". A, B and C need no rewrite.</span></li>
+    <li>Ghosts: always harmless, or may an unkind one do harm?
+      <span class="rec">Always harmless. An unkind ghost is a nuisance with a price, never a wound.</span></li>
+    <li>Is a useful ghost worth keeping unburied, as a trade the player may choose?
+      <span class="rec">Yes, at −1 to all for each. Log it in fun-features and watch whether players farm it.</span></li>
+    <li>May the hall's own named dwarves come back as enemies (D)?
+      <span class="rec">Only on a site whose trait says so, and only after B and E have been played. Default to the soft variant: strangers and raiders rise, the hall's own linger.</span></li>
+    <li>What becomes of a dead bone-caller's staff?
+      <span class="rec">It cracks and calls nothing. That keeps option G shut until it is chosen on purpose; the forbidden-knowledge page may argue otherwise.</span></li>
+    <li>If the hall's dead are ever to walk for the hall: the oath (F) or the ossuary (G)?
+      <span class="rec">The oath. It is an honour, it happens once per dwarf, and it changes no economy.</span></li>
+    <li>Should a fortress that fell mark its site for the next one, with its dead by name?
+      <span class="rec">Yes. It is the cheapest row here and the best story, and the legend already holds the names.</span></li>
+    <li>Bones of named dwarves as material (bone ash, totems): forbid, ask, or allow silently as today?
+      <span class="rec">Ask once per body, and give friends a thought either way.</span></li>
+    <li>Glyphs: <code>☻</code> for a dead dwarf with a name, <code>Z</code> for the nameless, a pale flickering <code>☺</code> for a ghost?
+      <span class="rec">Yes in principle; decide on mock-ups in both modes.</span></li>
+    <li>How many kinds of the world's dead are wanted?
+      <span class="rec">Two beyond today: the fallen hall and the revenant. Barrows next if a third is wanted; the mere last.</span></li>
+  </ol>
+  <div class="callout ask">
+    <p><b>Next, on a pick:</b> for step 1, the exact thought rows and the tomb panel in both display modes; for step 2, the flag changes to the restless dead proven to move no number, the <code>wishes</code> table in full, and mock-ups of a lingerer on the map; for step 4, an arena measure of a raid with and without a bone-caller before any line of the spec is changed.</p>
+  </div>
+
+</main>
+</body>
+</html>

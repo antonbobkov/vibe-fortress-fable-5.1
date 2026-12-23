@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the Old Folk Shut In</title>
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --fg: #23201c;
+    --muted: #6b645a;
+    --rule: #ddd5c8;
+    --panel: #fffdf9;
+    --panel-2: #efe9df;
+    --accent: #9a4a1c;
+    --accent-soft: #f3e2d6;
+    --ok: #3f6b3a;
+    --warn: #8a5a00;
+    --danger: #a3302a;
+    --code-bg: #ece5d9;
+    --screen: #1b1814;
+    --screen-fg: #d9d2c4;
+    --screen-dim: #8c8475;
+    --screen-key: #e0a252;
+    --screen-new: #8cc083;
+    --screen-rune: #5ad8e0;
+    --screen-ward: #a98ad6;
+    --screen-bad: #f07b72;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f;
+      --fg: #ebe5da;
+      --muted: #a69d8f;
+      --rule: #3a352c;
+      --panel: #1f1c16;
+      --panel-2: #29251d;
+      --accent: #e08a52;
+      --accent-soft: #3a2517;
+      --ok: #8cc083;
+      --warn: #e0b45a;
+      --danger: #f07b72;
+      --code-bg: #2c2820;
+      --screen: #0f0d0a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17150f;
+    --fg: #ebe5da;
+    --muted: #a69d8f;
+    --rule: #3a352c;
+    --panel: #1f1c16;
+    --panel-2: #29251d;
+    --accent: #e08a52;
+    --accent-soft: #3a2517;
+    --ok: #8cc083;
+    --warn: #e0b45a;
+    --danger: #f07b72;
+    --code-bg: #2c2820;
+    --screen: #0f0d0a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .mono, .eyebrow {
+    font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 26px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code {
+    font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  blockquote { margin: 10px 0 12px; padding: 2px 14px; border-left: 3px solid var(--rule); color: var(--muted); }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .toc { columns: 2; column-gap: 28px; font-size: 14px; padding-left: 20px; }
+  .toc li { break-inside: avoid; margin-bottom: 3px; }
+  .callout {
+    background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 14px 16px; margin: 16px 0;
+  }
+  .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+  .ask { background: var(--accent-soft); }
+  .cross { border-left-color: var(--danger); }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .option { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px 6px; margin: 16px 0; }
+  .option h3 { margin: 0 0 6px; font-size: 16px; }
+  .option h3 .letter { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); margin-right: 8px; font-size: 14px; }
+  .option h4 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .option .one { font-size: 15px; }
+  .option ul { font-size: 14.5px; }
+  .hooks { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--rule); padding: 8px 0 10px; margin-top: 10px; }
+  .pick { font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
+  .pick.yes { background: var(--ok); color: var(--panel); }
+  .pick.later { border: 1px solid var(--warn); color: var(--warn); }
+  .pick.no { border: 1px solid var(--muted); color: var(--muted); }
+  .goofy { font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(262px, 1fr)); gap: 12px; margin: 14px 0 6px; align-items: start; }
+  .screens.two { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .screen .r { color: var(--screen-rune); }
+  .screen .w { color: var(--screen-ward); }
+  .screen .b { color: var(--screen-bad); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px 12px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 4px; color: var(--ok); }
+  .rec::before { content: "Suggested: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 14px; }
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .toc { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-22 · options, nothing decided</div>
+  <h1>What the Old Folk Shut In</h1>
+  <p class="lede">Seven ways the game could hold knowledge and magic that is rare, old, hidden, forbidden or dangerous: where a fortress finds it, what it pays to learn and to use it, what it gets, who minds, and what goes wrong.</p>
+  <p class="meta">Written from the specification only (<code>docs/00-vision</code> to <code>04-implementation</code>, <code>docs/fun-features.md</code>). No code, spec or backlog is changed. Every number marked as a guess is unmeasured. Sister pages of the same day: <code>2026-12-22-one-of-a-kind.html</code> (unique items) and <code>2026-12-22-the-unquiet-dead.html</code> (the dead); § 10 says where this page meets them.</p>
+
+  <ol class="toc">
+    <li><a href="#fantasy">The fantasy and the problem</a></li>
+    <li><a href="#today">What exists today</a></li>
+    <li><a href="#legible">Secret and still legible: three forms</a></li>
+    <li><a href="#dials">Three dials</a></li>
+    <li><a href="#options">Seven options</a>
+      (<a href="#opt-a">A</a> <a href="#opt-b">B</a> <a href="#opt-c">C</a> <a href="#opt-d">D</a> <a href="#opt-e">E</a> <a href="#opt-f">F</a> <a href="#opt-g">G</a>)</li>
+    <li><a href="#menu">A menu of single mechanics</a></li>
+    <li><a href="#side">Side by side</a></li>
+    <li><a href="#rec">Recommendation and phasing</a></li>
+    <li><a href="#rails">Guard rails, and how to measure them</a></li>
+    <li><a href="#sisters">Where it meets the sister designs</a></li>
+    <li><a href="#questions">Questions for the owner</a></li>
+  </ol>
+
+  <h2 id="fantasy"><span class="num">1</span>The fantasy and the problem</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">9</div><div class="k">spells, every one a common stone set at a bench</div></div>
+    <div class="tile"><div class="v">66</div><div class="k">studies, all on the list from the first day</div></div>
+    <div class="tile"><div class="v">4</div><div class="k">sentences a vault's carving can say</div></div>
+    <div class="tile"><div class="v">0</div><div class="k">things one hall can know that another cannot</div></div>
+  </div>
+  <p>Deepholm's knowledge is honest to a fault. A fortress knows exactly what it does not know, because the list is on screen. Its magic is a substance with a recipe. The oldest writing in the mountain tells the player which of four boxes a vault is. No hall learns a thing another hall could not learn the same way, and no hall holds a thing it is unsure it should use.</p>
+  <p>The theme adds three moments the game lacks:</p>
+  <ul>
+    <li><b>The find.</b> An engraver sent to tidy a dead end comes back knowing something. The world had a secret and this hall has it.</li>
+    <li><b>The price read aloud.</b> The hall decides with the cost in front of it, as it does before the first deepsilver vein, and then lives with what it chose.</li>
+    <li><b>The thing on the shelf.</b> Knowledge the hall owns, is uneasy about, and may or may not use. Somebody minds that it is there.</li>
+  </ul>
+  <p>Three parts of the spec pull the other way, and they are the design problem. Pillar 1 forbids "content that behaves specially for reasons the player cannot discover", so a secret needs a form the player can read. Pillar 2 forbids spirals and unannounced harm, so danger must be named, bounded and told first. Runecraft's three limits (the player never casts; nothing is necromancy; magic trails steel) say what magic may be. <span class="cite">(00 vision § Pillars; 25 § Purpose)</span></p>
+
+  <h2 id="today"><span class="num">2</span>What exists today</h2>
+  <p>The hooks this theme can stand on, each with its place in the spec. Counts are from the content tables as they stand. In the citations a bare number is a system document (03 is Terrain &amp; Mining, 25 is Runecraft) and a number with a file name is a content table (03 materials).</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Hook</th><th>What the spec says</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>Spells are rows keyed by a stone</td><td>The <code>spells</code> table has 9 rows. All 8 gems have one (garnet, amethyst, quartz, emerald, sapphire, ruby, diamond, glowstone) and brimstone ore has the ninth. A new spell therefore needs a stone that is not a gem. "More stones: a row in <code>spells</code> and <code>enchants</code>" is the named extension point.</td><td class="cite">03 weapons-and-armor § Spells; 03 materials § Gems; 25 § Extension points</td></tr>
+        <tr><td>Stones that no bench cuts already exist</td><td>Four come off dead creatures (<code>wyrmscale</code>, <code>hollow_ichor</code>, <code>spider_venom</code>, <code>ember_gland</code>) and are set as enchantments. "Nothing new is placed in the rock."</td><td class="cite">25 § Rare materials, § Setting stones</td></tr>
+        <tr><td>One spell already works on the place, by designation</td><td>The burst rune: the player marks a face with the <code>blast</code> designation and a direction; a dwarf sets it; it cuts a line of rock. Its price is the Deep: each rune spent wakes the Hollow as one worked bar (10).</td><td class="cite">25 § The burst rune; 03 § Blasting</td></tr>
+        <tr><td>Named, bounded mishaps</td><td>Six kinds at the sanctum, about 6 sessions in 100 for a new apprentice. "None kills a dwarf, takes a limb or touches a stockpile." A deep shade turns on its caller 50 times in 1,000, with a danger announcement.</td><td class="cite">25 § The sanctum, § Summons</td></tr>
+        <tr><td>The Gloam bring magic</td><td>One hexer in a raid and two in a siege, at peril 3 from year 3 and peril 4 from year 2. They hold only amethyst and sapphire, the fortress's own stones. A hexer's wand becomes stock through <code>strip_corpse</code>: "a common oak wand of frost". It teaches nothing.</td><td class="cite">25 § Hexers</td></tr>
+        <tr><td>Found magic</td><td>About one <code>old_battlefield</code> map in three holds a dead runecaster's wand with its stone.</td><td class="cite">25 § Channels; fun-features.md</td></tr>
+        <tr><td>A price paid to the Deep, shown first</td><td>Deep pressure rises 10 a tile mined or bar worked, never decays, and crosses thresholds at 50, 150, 300 and 500. The gauge shows the next one. The first deepsilver designation asks once (<code>c_deepsilver</code>).</td><td class="cite">18 § The Deep, § Tuning constants; 25 § Deepsilver</td></tr>
+        <tr><td>Studies</td><td>18 workshop studies and 48 recipe studies; 106 of 277 recipes need none. 12 of the 66 belong to the runeforge and the laboratory. Every row is listed from the start; the only prerequisite is <code>after</code>, used by 5 rows. "Nothing known becomes unknown", in its words. Points "belong to the fortress: they stay when the worker dies". A dwarf with a craft at level 5 brings its workshop (<code>WorkshopBrought</code>).</td><td class="cite">12 § Studies; 03 workshops-and-recipes § Studies</td></tr>
+        <tr><td>Sealed vaults and their carvings</td><td>1 to 3 a map by wealth, of four kinds (treasure 4, king's tomb 3, drowned 2, Hollow 1 by weight). A dwarf with engraving 3 standing by the wardstone reads the carving (<code>VaultCarvingRead</code>). Until then the Threats panel lists the vault with its kind unknown. The Hollow vault's carving "is a warning".</td><td class="cite">03 § Sealed vaults, § Local map generation stage 10a</td></tr>
+        <tr><td>Engravings have an unused slot</td><td>Each engraved tile stores <code>{ quality, engraverId, motifId }</code>, and every engraving is made "with motif 0".</td><td class="cite">03 § Tile transitions, § State</td></tr>
+        <tr><td>Old things in the ground</td><td>14 region traits: <code>old_battlefield</code>, <code>sunken_halls</code> (six rooms and a vault with a sleeping stalker), <code>starfall</code> (one boulder, three bars of star steel in the world; merchants ask "Where did you get this?"). Fossils (<code>FossilFound</code>, the giant skull). Ruins of the player's own earlier fortresses, with their items.</td><td class="cite">03 regions-biomes-and-traits § Region traits; 20 § The session; 03 § Tile transitions, § Events emitted; 02 § Ruins</td></tr>
+        <tr><td>Who could mind</td><td>Reputation per civilization: at −50 no caravan; a grudge fades by 3 a year. The Wildwood already take offence at being sold a wand or a staff, which counts as wooden (−2 each). The Mountainhome sells rune vials only at reputation 50. Nine reputation events are rows; one is "Hillfolk bandit caged: +3".</td><td class="cite">20 § Reputation effects, § The session; 03 caravan-goods § Reputation events; 25 § Trade and value</td></tr>
+        <tr><td>What the Gloam hear</td><td>Renown has a part "earned … kept for good": a treasure vault opened adds 10. Each 60 of renown lifts the raid schedule a peril.</td><td class="cite">18 § Renown, § Schedule peril</td></tr>
+        <tr><td>What a dwarf can feel</td><td>Thoughts sum to at most +40 and −35; a fed, rested dwarf does not fall below 20; the worst act is a sulk. Traits scale thought groups: <code>brave</code> halves fear, <code>timid</code> doubles it.</td><td class="cite">15 § Mood, § Sulks; 03 personality-and-thoughts</td></tr>
+        <tr><td>Forbidden is already a word</td><td>An item the player forbids is ignored by every job.</td><td class="cite">13 § Forbid, dump, melt, claim</td></tr>
+        <tr><td>Rooms and people</td><td>16 zone types; the <code>sanctum</code> (a rune circle, up to 4 apprentices) is the one magic room. Four positions, "No other titles". The Thane has a seasonal whim that is "all face, no spiral".</td><td class="cite">03 buildings-and-furniture § Zone types; 00 scope § Design foundations; 10 § The Thane's whim</td></tr>
+        <tr><td>A raider can be kept</td><td>A cage trap holds a creature of size 150 or less; a hexer is 50. A caged creature can be placed as a building, sold, tamed or released.</td><td class="cite">19 § Trap kinds, § Tuning constants; 25 § Hexers</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Two lines of the spec already do what this theme wants, and are worth copying. A vault is "announced as soon as its wall is seen, so the player chooses when to open one and how". And of the Deep: "This is the player's choice, and the game tells them so before the first vein is cut." <span class="cite">(03 § Sealed vaults; 00 player-experience § The late game and the Deep)</span></p>
+
+  <h2 id="legible"><span class="num">3</span>Secret and still legible: three forms</h2>
+  <p>"Hidden" and "every number visible" cannot both be taken at their word. The game already shows three ways out, and each option below picks one or mixes them.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Form</th><th>What is hidden</th><th>What is always shown</th><th>Already in the game as</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">Sealed, not secret</b></td><td>Nothing. The row is on the list from day one and cannot be used.</td><td>What it gives, what unseals it, what it costs.</td><td>A study waiting on its <code>after</code>; a recipe row with <code>○</code> and the input it lacks.</td></tr>
+        <tr><td><b class="name">The counted unknown</b></td><td>Which thing it is.</td><td>That it exists, how many remain, and a lead that names a place or a people.</td><td>A found vault whose carving is not read; undiscovered rock drawn blank, where the player "can plan blind".</td></tr>
+        <tr><td><b class="name">The price on the door</b></td><td>That it exists at all, until it is met.</td><td>Its cost, in full, before any of it is paid.</td><td>The Hollow vault's carving; the deepsilver confirmation.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <p><b>The rule that keeps Pillar 1.</b> A secret may hide that it exists, or which thing it is. It may never hide what it costs. A reader learns the warning before the secret, as the Hollow vault's carving gives its warning in the same line as its kind. Once found, a thing is as open as any other row: its numbers are in the inspector and the way it was found is written beside it.</p>
+  </div>
+  <p>One panel can carry all three. The mock-up below is the one new screen most options need: a Lore panel on a free letter (<code>g</code>, <code>h</code>, <code>q</code> and <code>v</code> are unused in 03 ui-keymap § Fortress panels). In the graphical mode the same rows are cards: a sealed one "grey with a lock", as an unmakeable recipe card is today. <span class="cite">(04 ui-screens/panels § Workshop)</span></p>
+  <div class="screens two">
+    <div class="screen">
+      <div class="cap">Lore panel · glyph mode</div>
+<pre>Lore                                   [x]
+This world lost 3 words. The hall holds 1.
+<span class="d">── Held ────────────────────────────────</span>
+<span class="r">∞</span> Stonemend     5 of 7 castings left
+   Raises a wall on a floor tile.
+   The caster sleeps 200 ticks after.
+   Found in the vault at (31,40,z12).
+<span class="d">── Leads ───────────────────────────────</span>
+ ? A word the old folk kept.
+   <span class="w">▓</span> Wardstone at (12,55,z9): not read.
+ ? A word the Gloam carry.
+   A hexer comes with a siege.
+   Sieges from Spring, Y4.
+<span class="d">── Sealed studies ──────────────────────</span>
+ ◌ Ward-sign   mason · read a carving <span class="g">✓</span>
+ ◌ Unsetting   runeforge · take a hexer's
+               wand from its corpse
+<span class="d">── Seals ─────── Thane: Ketil Ironvein</span>
+ old lore    open    nobody minds
+ Gloam lore  open    <span class="b">Mountainhome −2</span>
+                     <span class="b">each spring</span>
+ deep lore   <span class="k">sealed</span>  <span class="k">[Enter]</span> open</pre>
+    </div>
+    <div class="screen">
+      <div class="cap">The log, over three years</div>
+<pre><span class="d">Y2 Sum 14</span> A wall of wardstone at
+          (31,40,z12): something was
+          sealed in here.
+<span class="d">Y2 Sum 19</span> Kadol Ironhand has read the
+          carving: the old folk boasted
+          of what they shut in here. It
+          is a treasure vault. One line
+          is not a boast. It is a word.
+<span class="d">Y2 Aut 02</span> The vault is open. Among the
+          gold lies a shard of its own
+          wall, cut with one word:
+          Stonemend. 7 castings.
+<span class="d">Y3 Spr 06</span> Solveig Deephand spoke the
+          Stonemend at the east breach.
+          The cavern is shut. Solveig
+          is asleep on the floor.
+<span class="d">Y4 Win 21</span> The seventh casting cracked
+          the shard. The Stonemend is
+          gone from the world. The
+          wall it made is still there.</pre>
+    </div>
+  </div>
+
+  <h2 id="dials"><span class="num">4</span>Three dials</h2>
+  <p>Every option is a setting of three dials. Keeping them apart makes the options easier to mix.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Dial</th><th>Settings</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">Carrier</b>: where the knowledge lives</td><td>A row the hall unseals (A) · a stone with a counted life (B) · an item on a shelf (C) · a dwarf's head (D) · a place and a night (E) · the Deep itself (F). G is a layer over any of them.</td></tr>
+        <tr><td><b class="name">Price</b>: what is paid</td><td>Rune and rare materials · castings, used up for good · Deep pressure · reputation with a people · renown, and so raids · a standing thought · a stun or a light, clean burn · time and a skilled dwarf's days.</td></tr>
+        <tr><td><b class="name">Reach</b>: what the magic touches</td><td>A fight (all nine spells today) · the place: rock, water, fire, growth, weather · the hall's dealings: trade, threat, the Deep.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>This page leans the third dial toward <b>the place</b>. Deepholm is a game about a hall and the ground under it; the nine bench spells already cover a fight; and "magic trails steel" is easiest to keep when rare magic does not do damage at all. Runecraft's own words: its "worth is reach and utility". <span class="cite">(25 § Purpose)</span></p>
+
+  <h2 id="options"><span class="num">5</span>Seven options</h2>
+  <p>From the small and safe to the bold. Each can stand alone; § 8 says which I would build and in what order. All numbers are guesses.</p>
+
+  <div class="option" id="opt-a">
+    <h3><span class="letter">A</span>Sealed rows: a find opens a study <span class="pick yes">recommended first</span></h3>
+    <p class="one">Some studies are sealed. A sealed row is on the list from the first day and says what unseals it: a carving read, a wand taken from its owner, a thing killed. After that it is an ordinary study at an ordinary bench.</p>
+    <h4>Rules</h4>
+    <ul>
+      <li>A study row may name <code>needs</code>: one or more <em>finds</em>, any one of which unseals it. Until then it cannot be ordered, and the refusal says the find in words.</li>
+      <li>A <code>finds</code> table gives each find an id, the event that makes it and its words. Every find is an event the game already emits.</li>
+      <li>A find is made once a fortress, is announced with what it unseals, and is never unmade.</li>
+      <li>Everything else is 12 § Studies as it stands: trials, points, <code>after</code>, and the points are the fortress's.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Find</th><th>Made when</th><th>Sealed study it could open</th><th>Which opens</th></tr></thead>
+        <tbody>
+          <tr><td><code>find_carving</code></td><td>Any vault's carving is read (<code>VaultCarvingRead</code>)</td><td>Ward-sign, at the mason's, 100 points, trial 1 stone block</td><td><code>engrave_ward_sign</code>: a stone door or hatch so engraved takes a picklock twice as long (18 § Siege breakers)</td></tr>
+          <tr><td><code>find_hexer_wand</code></td><td>A hostile's channel is recovered by <code>strip_corpse</code></td><td>Unsetting, at the runeforge, 100 points, trial 1 rune vial</td><td><code>unset_stone</code>: take the stone out of a channel or a set item, whole. Today a setting is "one per item, permanent" (25 § Setting stones)</td></tr>
+          <tr><td><code>find_warning</code></td><td>A Hollow vault's carving is read</td><td>The quiet draught, at the laboratory, 150 points, trial 1 hollow ichor</td><td><code>brew_quiet_draught</code>: for a day the Hollow-born, who "know where the dwarves are", do not know where its drinker is (18 § The Deep)</td></tr>
+          <tr><td><code>find_kings_rest</code>, <code>find_old_channel</code>, <code>find_old_bones</code>, <code>find_star</code>, <code>find_ichor</code></td><td>A king's tomb opened; the battlefield's wand stored; a giant skull dug out; star iron found; the first hollow ichor in stock</td><td colspan="2">Keys for the words of option B, the tablets of C and the deep lores of F.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h4>What the player sees</h4>
+    <div class="screens two">
+      <div class="screen">
+        <div class="cap">Workshop panel, a sealed row</div>
+<pre>Mason's workshop #1                [x]
+<span class="d">── To work out ─────────────────────</span>
+ ● Fittings            20/60 points
+ ○ Statuary            no stone
+<span class="d">── Sealed ──────────────────────────</span>
+<span class="k">▶</span>◌ Ward-sign          100 points
+   Opens: ward-signed door, hatch.
+   A picklock takes twice as long.
+   <span class="w">Unsealed by reading a vault's</span>
+   <span class="w">carving. 1 vault found, not read:</span>
+   <span class="w">send an engraver to (31,40,z12).</span></pre>
+      </div>
+      <div class="screen">
+        <div class="cap">The find</div>
+<pre><span class="d">alert</span> Kadol Ironhand has read the
+      carving on the wardstone at
+      (31,40,z12): the old folk
+      boasted of what they shut in
+      here. It is a treasure vault.
+      The mason's workshop can now
+      work out Ward-sign.
+
+<span class="d">thought, Kadol</span>
+      "Read something the old folk
+      meant to keep. Slept badly.
+      Worth it."</pre>
+      </div>
+    </div>
+    <p><b>Cost: S.</b> One column, one refusal reason, one small table, one group in two panels. <b>What goes wrong:</b> a map that cannot make a find (no vault of that kind, a peril too low for hexers) seals a row for good, so every sealed study needs two finds or a caravan that sells one (§ 6, rumours). Alone it reads as a checklist. <b>Forgiving and legible:</b> the "sealed, not secret" form; nothing is ever lost; a fortress with no study state, an older save, knows everything as it does today.</p>
+    <div class="hooks">Touches: 12 § Studies (<code>needs</code>, refusal <code>sealed</code>); 03 workshops-and-recipes § Studies; a new <code>finds</code> table; 24 (Workshop, Add order, hints). New rows number after old ones (03 row-order).</div>
+  </div>
+
+  <div class="option" id="opt-b">
+    <h3><span class="letter">B</span>The lost words: rare spells that work on the place <span class="pick yes">recommended second</span></h3>
+    <p class="one">Each world has lost a few words: spells that work on rock, water, fire and growth. Each is cut in a stone no bench can cut, and is good for a counted number of castings, ever. The player marks where. A runecaster walks there and speaks it.</p>
+    <h4>Rules</h4>
+    <ul>
+      <li>A word is a row of <code>spells</code> of kind <code>word</code>: a stone that is an item and not a gem, a rune cost, its castings, an effect that is one call on a rule another system already owns, and a <code>backlash</code>.</li>
+      <li>At generation a world draws <code>LOST_WORDS</code> of them on a stream of its own (as vaults draw on <code>terrain.vaults</code>), and for each a keeper the site can supply: a vault's hoard, a siege's hexer, a caravan's extra good, the battlefield, a sealed study.</li>
+      <li>The Lore panel counts them from the first day and gives one lead each (§ 3).</li>
+      <li>A word is spoken by designation, as a burst rune is set: <code>Designate { kind: 'word', word, tiles }</code> makes a <code>speak_word</code> job for a runecaster who holds that word's channel. The rune is spent when the job ends.</li>
+      <li>Each casting adds one wear to the stone (<code>Item.wear</code> is on the record and unused: 13 § Extension points). At the last the stone cracks, the channel is a stick, and the word is gone from this world.</li>
+      <li>The backlash is in the designation's footer before the mark is confirmed, and it happens every time. It is a price, not a roll.</li>
+    </ul>
+    <h4>Nine words, as a first table</h4>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Word</th><th>What it does, through a rule that exists</th><th>Stone, and its keeper</th><th class="n">Castings</th><th>Backlash, told before the mark</th></tr></thead>
+        <tbody>
+          <tr><td><b class="name">Stonemend</b></td><td>Raises a built wall of the neighbouring stone on a floor tile, with no block and no mason. It needs support and a ram works it, as any built wall (14; 03 § Support and collapse).</td><td>A ward shard, in a treasure vault</td><td class="n">7</td><td>The caster sleeps 200 ticks (a blackout's). It will not close a tile a creature stands on. It will shut a dwarf out, and names who.</td></tr>
+          <tr><td><b class="name">Unbind</b></td><td>Clears one wardstone tile, quietly: a fourth way into a vault, and the only one that wrecks nothing and wakes nothing (03 § Sealed vaults).</td><td>A king's seal, in a king's tomb</td><td class="n">3</td><td>None. It is simply nearly gone.</td></tr>
+          <tr><td><b class="name">Rimeroad</b></td><td>Lays a cold source on up to five water tiles for a day; 04 freezes them by its own rule, deep water to an ice wall and shallow to an ice floor. A bridge, or a dam against a flood.</td><td>A drowned pearl, in a drowned vault</td><td class="n">7</td><td>Everything within 2 tiles is 10 °C colder for the day, crops too.</td></tr>
+          <tr><td><b class="name">Longlook</b></td><td>Discovers every tile within 6 of the mark, through rock (03 § Discovery): veins, vaults and caverns seen before they are dug.</td><td>Hollow ichor (exists), and a sealed study</td><td class="n">5</td><td>A sleeping guardian inside the look wakes, as if a dwarf had come near (18 § Cavern monsters). "It looked back."</td></tr>
+          <tr><td><b class="name">Snuff</b></td><td>Puts out every burning tile within 3 (05's fire).</td><td>Duskstone, on a siege's hexer</td><td class="n">9</td><td>Every candle, lantern and lamp within 3 is dark for a day. The hearth too, if it is in reach.</td></tr>
+          <tr><td><b class="name">Greenword</b></td><td>Moves every crop, sapling and shrub within 2 one growth stage on (07).</td><td>An elder acorn, a Wildwood extra good at reputation 75</td><td class="n">7</td><td>The weeds grow too: every bare soil tile in reach sprouts grass and shrubs.</td></tr>
+          <tr><td><b class="name">Quench</b></td><td>Turns magma in a 3×3 to obsidian, as water does: a wall at level 4 or more, a floor under it (04).</td><td>Wyrmscale (exists), and a sealed study</td><td class="n">5</td><td>A light, clean burn on the caster. A source tile of the Sea of Fire refills, so it holds only where the magma is cut off.</td></tr>
+          <tr><td><b class="name">Stillwater</b></td><td>Holds up to five fluid tiles as they are for a day: nothing flows out of them or in.</td><td>A well-stone, a Hillfolk extra good at reputation 50</td><td class="n">7</td><td>When the day ends, all of it moves at once.</td></tr>
+          <tr><td><b class="name">Riving</b></td><td>Cracks up to <code>EMERGENCE_TILES</code> natural walls into floor, as an emergence does (18 § The Deep). Digging by word.</td><td>A deepsilver bar, and a deep lore (option F)</td><td class="n">5</td><td>Each casting wakes the Hollow as one worked bar does (10).</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cite">Guesses: <code>LOST_WORDS</code> 3 of the 9; 6 rune a casting (a Proficient caster holds 50); 300 ticks of work; runecraft 5 to hold a word's channel. Freezing, obsidian and the refilling Sea are 04's own rules (02-systems README § 04 Fluids).</p>
+    <h4>What the player sees</h4>
+    <div class="screens two">
+      <div class="screen">
+        <div class="cap">Marking a word</div>
+<pre>Designate › Word › Stonemend       [x]
+ <span class="r">∞</span> 5 of 7 castings left · 6 rune
+ Held by: Solveig Deephand <span class="r">⌠</span>
+
+ ▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+ ▒......☺..<span class="k">X</span>...☺  <span class="d">→ cavern 1</span>
+ ▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+
+ <span class="k">X</span> A wall of granite rises here.
+ The caster sleeps 200 ticks after.
+ <span class="b">Orm Ashbrow is beyond this tile.</span>
+ <span class="b">He will be shut out.</span>
+ <span class="k">[Enter]</span> mark   <span class="k">[Esc]</span> cancel</pre>
+      </div>
+      <div class="screen">
+        <div class="cap">Look, the stone and its lines</div>
+<pre>1 iron staff of stonemending (fine)
+  Stonemend: raises a wall on a
+  floor tile. 6 rune. Needs a
+  runecaster of level 5.
+  <span class="r">Castings: 5 of 7. Then it cracks.</span>
+  The hall's only one. Worth 1,400 ☼.
+
+<span class="d">note</span>  The Stonemend closed the east
+      corridor. Orm Ashbrow was on
+      the wrong side of it. He has
+      knocked.
+<span class="d">alert</span> The snuffing put out the fire
+      in the timber store. It also
+      put out the hearth. Nobody
+      speaks of it.</pre>
+      </div>
+    </div>
+    <div class="callout cross">
+      <p><b>Where it meets the spec's lines.</b></p>
+      <ul>
+        <li>"The player never casts. They choose the stone on the staff, who sits in the sanctum and what a squad carries." (25 § Purpose) A mark is nearer to a cast than those are. The burst rune is the precedent: a designation, a dwarf, a walk. <b>Inside the line:</b> marks only, and no word in a fight. <b>Across it:</b> a "speak it now" order on a caster, or words cast by rule in combat (a Stonemend in front of a troll).</li>
+        <li>"Magic trails steel" holds, since no word does damage. The new risk is magic that leads the pick; § 9 has the rail.</li>
+        <li>"Nothing new is placed in the rock." (25 § Rare materials) Six new stones lie in vault hoards, on a hexer and in caravan lists, none in rock. The earlier runecraft design also said "No magic in world generation: no mage towers, no ley lines" and "no magic for the Hillfolk or the Wildwood": here a world draws three ids and a keeper each, and those two peoples sell a stone and cast nothing.</li>
+        <li>A hexer's kit is fixed: a wand set with amethyst, and for some of them sapphire's dread (25 § Hexers). One hexer of a siege would carry a third stone: a deliberate move of the kind 25 § What no runecraft means already lists.</li>
+      </ul>
+    </div>
+    <p><b>Cost: M.</b> The mark, the job, wear and the panel are one piece; each word after that is one seam into another system, so three words first. <b>What goes wrong:</b> a word cheaper than a mason makes masons idle; a dull draw; rolling worlds for a good set (the world map could show the count and not the words). <b>Forgiving and legible:</b> castings bound everything; every backlash is one named event the player agreed to; a fortress that never marks a word draws nothing new in play.</p>
+    <div class="hooks">Touches: 25 § Spells (a kind), § Channels; 03 § Tile transitions (a designation); <code>jobs.md</code>; 04, 05, 07, 14, 18 (one call each); 01 (the draw); 03 § Sealed vaults (a hoard gains a stone); 03 caravan-goods (extra goods); 13 (<code>wear</code>).</div>
+  </div>
+
+  <div class="option" id="opt-c">
+    <h3><span class="letter">C</span>Tablets and a lorehouse <span class="pick later">best with the sister page</span></h3>
+    <p class="one">Knowledge is a thing on a shelf. A tablet is found, read, copied, traded, stolen and burned like any item, and there is a room where a dwarf sits and reads.</p>
+    <h4>Rules</h4>
+    <ul>
+      <li>A <code>tablet</code> is a stone item, stack 1, with a name of its own (<code>Item.name</code>, as a king's relic has) and a <code>lore</code>: a word, a sealed study or a rite. The Hillfolk write on hide (<code>scroll</code>) and the Wildwood on bark (<code>bark_roll</code>). Those burn. Stone does not.</li>
+      <li>A zone type <code>lorehouse</code> is a room that counts when a <code>lore_shelf</code> stands in it, with <code>readers</code> as a sanctum has <code>apprentices</code>.</li>
+      <li><code>read_tablet</code>: a reader sits a session with one shelved tablet. The skill is <code>engraving</code>, since engravers already read carvings. Sessions add points; at the full count the hall knows the lore.</li>
+      <li><code>copy_tablet</code>: an engraver and a stone block make a copy, with a quality roll. Copies are goods.</li>
+      <li>A tablet is worth much and weighs little, so it counts in full toward renown's goods and a thief will carry it (18 § Renown). The theft names it.</li>
+      <li>A tablet the player forbids is read by no one (13's flag). That is the sealed shelf.</li>
+    </ul>
+    <div class="callout cross">
+      <p><b>The line it can cross.</b> 12 § Studies: "nothing known becomes unknown." Three settings:</p>
+      <ul>
+        <li><b>Inside:</b> what was read stays known. A stolen tablet is a lost treasure and a lost chance to copy and sell.</li>
+        <li><b>On the line:</b> a tablet lost before it is read through halves its points. The hall half-remembers.</li>
+        <li><b>Across:</b> the hall knows a lore only while a copy stands on a shelf. Fire and thieves take knowledge away. Copying becomes insurance, and a second shelf deep in the rock becomes a real plan.</li>
+      </ul>
+    </div>
+    <h4>What the player sees</h4>
+    <div class="screens two">
+      <div class="screen">
+        <div class="cap">A lorehouse, glyph mode</div>
+<pre> ▒▒▒▒▒▒▒▒▒▒
+ ▒<span class="k">Γ</span>......▒   <span class="k">Γ</span> lore shelf
+ ▒<span class="k">Γ</span>.╥☺...+   ☺ Kadol, reading
+ ▒<span class="k">Γ</span>..c...▒   c the cat
+ ▒▒▒▒▒▒▒▒▒▒
+
+Lorehouse #1 · fine (+15% reading)
+ Shelves 3 · tablets 2 · copies 1
+ Readers: Kadol Ironhand (engraving 9)
+ <span class="d">Reading: the Coldvein Tablet,</span>
+ <span class="d">60/150 points. 2 sessions today.</span>
+ <span class="b">Job waits: the cat is on it.</span></pre>
+      </div>
+      <div class="screen">
+        <div class="cap">Look, a tablet</div>
+<pre><span class="k">Σ</span> The Coldvein Tablet
+  granite · superior · 900 ☼
+  Old lore: the Rimeroad.
+  Read 60/150 points, by Kadol
+  Ironhand. Copies in the hall: 1.
+  Stone does not burn.
+  A thief can carry it.
+
+<span class="d">alert</span> A thief has escaped with the
+      Coldvein Tablet! The hall
+      still knows what it said. It
+      no longer has it in writing.</pre>
+      </div>
+    </div>
+    <p class="cite">Guesses: 300 ticks a session, two a day; 100 to 150 points; +5% reading a room tier (in the sanctum a tier takes 1 in 1,000 off the mishap chance instead); a copy 600 ticks; a tablet 400 to 1,500 ☼; the Mountainhome pay 150% for copies.</p>
+    <p><b>Cost: M to L.</b> An item, a zone type, a building, two jobs, a panel. <b>What goes wrong:</b> it is a second sanctum by another name; reading is a chore if every lore must be read; across the line, a fire in year 6 undoes year 3. <b>Forgiving and legible:</b> inside the line nothing is lost but an item; the look panel says who would carry it off and whether it burns.</p>
+    <div class="hooks">Touches: 13 (item, name, forbid), 14 (zone, shelf), <code>jobs.md</code>, 12 (points), 20 (a preference row), 18 (thieves already go for value), 15 (thoughts), 02 § Ruins (a ruin keeps its tablets: § 6).</div>
+  </div>
+
+  <div class="option" id="opt-d">
+    <h3><span class="letter">D</span>The unwritten: knowledge lives in a dwarf <span class="pick later">character, a real loss</span></h3>
+    <p class="one">A secret is something a dwarf knows. It walks in with a newcomer, passes from one to another across a table, and dies with the last who knew it unless someone carved it down.</p>
+    <h4>Rules</h4>
+    <ul>
+      <li>A <code>Knows</code> component lists the lores a dwarf holds. The hall may use a lore while a living adult of the fortress knows it.</li>
+      <li>About one wave in six brings a dwarf who knows one of the world's lost lores, announced at arrival. The draw is on a stream of its own, so every wave draws as before.</li>
+      <li><code>teach</code>: the knower and one chosen dwarf sit sessions at a table; then both know it. A <code>solitary</code> knower teaches at half pace. A <code>gregarious</code> one teaches at double, and now and then tells a friend unasked.</li>
+      <li><code>write_down</code>: the knower and an engraver make a tablet (option C). From then the lore outlives them.</li>
+      <li>While one dwarf alone knows a lore and nothing is written, a standing alert says so.</li>
+      <li>When the last knower dies unwritten, the lore is lost to the hall. It is not lost to the world: its lead goes back on the Lore panel.</li>
+    </ul>
+    <h4>What the player sees</h4>
+    <p><span class="line">Solveig Deephand has come to the hall. She knows the Rimeroad and does not say where she learned it.</span></p>
+    <p><span class="line">Only Solveig Deephand knows the Rimeroad. Nothing is written.</span> (a standing alert, one line while it lasts)</p>
+    <p><span class="line">Solveig Deephand fell at the east gate. She alone knew the Rimeroad. Nobody had written it down.</span></p>
+    <p>Thoughts: <span class="line">Was told a thing and told to keep it. Kept it.</span> and, for the gregarious, <span class="line">Told Brynja the thing. She already knew. Everyone knows.</span></p>
+    <div class="callout cross">
+      <p><b>The lines it crosses.</b> 12 § Studies: "nothing known becomes unknown", and points "stay when the worker dies". The page <i>A Hall That Grows</i> gave this as the main risk of its option C, Masters: "The only weaver dies". Here the stake is a luxury and never a loom. <b>Inside the line:</b> the dwarf brings the lore and it is the hall's for good, as <code>WorkshopBrought</code> is; "unwritten" is then flavour and an arrival line.</p>
+    </div>
+    <p><b>Cost: M.</b> <b>What goes wrong:</b> the knower is in the militia (the alert has been standing for a season); the player walls the knower into a room for good, which makes a noble by another name: guarded, fed and useless. I would keep that. <b>Forgiving and legible:</b> a warning stands long before the loss; the loss removes a luxury; the lead returns.</p>
+    <div class="hooks">Touches: 10 (a component, a mark in the units list), 21 (wave composition), <code>jobs.md</code>, 15, 24 (a standing alert, 24 § Announcements and the log).</div>
+  </div>
+
+  <div class="option" id="opt-e">
+    <h3><span class="letter">E</span>Rites: several casters, a place, a night <span class="pick later">bold, the largest build</span></h3>
+    <p class="one">The great workings are not cast. They are held. Three runecasters stand at the stones on a named night, and the hall gets a season of something no bench makes.</p>
+    <h4>Rules</h4>
+    <ul>
+      <li>A <code>rites</code> table names the place (a ring: a rune circle with four <code>rite_stone</code>s about it, under the sky or in a cavern), the casters (2 to 4, a sanctum's limit), the night, what is laid on the circle, the rune each caster gives, what the hall gets and for how long, and what happens if it breaks.</li>
+      <li>A rite is ordered for a night, once or every year, as a work order is. On the night its casters walk to the ring and hold it for six hours.</li>
+      <li>No roll decides a rite. It breaks only if a caster is missing, is called away (a Hearth alert calls civilians in) or falls. Then the goods are spent and the row's <code>broken</code> line happens: smaller, sideways, never a death.</li>
+      <li>One ring a fortress, as there is one hearth. One rite a season.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Rite</th><th>Night, casters</th><th>Laid on the circle</th><th>The hall gets</th><th>If it breaks</th></tr></thead>
+        <tbody>
+          <tr><td><b class="name">The long thaw</b></td><td>First of winter, 3, under the sky</td><td>6 rune vials, 1 ember gland</td><td>The brook does not freeze this winter (a hot source on its source tiles, 05). Water, fish and a moat all winter.</td><td>The thaw falls on the ring: mud in a 5×5.</td></tr>
+          <tr><td><b class="name">Rain</b></td><td>Any summer night, 2</td><td>4 vials</td><td>Rain for a day (06): mud on bare soil for a plot, a wildfire out.</td><td>Fog for a day. Fog shortens a raid's warning (06).</td></tr>
+          <tr><td><b class="name">The green</b></td><td>First of spring, 3</td><td>8 vials, 10 seeds</td><td>One farm plot grows at double pace this season (07).</td><td>It is the weeds that double.</td></tr>
+          <tr><td><b class="name">The shut door</b></td><td>Any night, 4, in cavern three</td><td>1 deepsilver bar (pressure +10, as a worked bar)</td><td>The Deep's next emergence waits one season. The pressure is not lowered.</td><td>That emergence comes now, at the ring, as its level's row says.</td></tr>
+          <tr><td><b class="name">Naming</b></td><td>Midwinter, 2</td><td>The item, 4 vials</td><td>One item takes a name. The depth is the sister page's.</td><td>It is named anyway. Wrongly.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="screens two">
+      <div class="screen">
+        <div class="cap">The ring on the first night of winter</div>
+<pre>   .  .  .  .  .  .
+   .  <span class="k">⌂</span>  .  <span class="k">⌂</span>  .     <span class="k">⌂</span> rite stone
+   .  ☺  <span class="r">○</span>  ☺  .     <span class="r">○</span> rune circle
+   .  <span class="k">⌂</span>  ☺  <span class="k">⌂</span>  .     ☺ 3 of 3 casters
+   .  .  .  .  .  .
+
+Calendar · Winter 1, night
+ The rite of the long thaw
+ casters 3 of 3 · vials 6 of 6
+ ember gland 1 of 1 · ends at dawn
+ <span class="d">If a caster leaves: mud at the ring.</span></pre>
+      </div>
+      <div class="screen">
+        <div class="cap">Held, and broken</div>
+<pre><span class="d">note</span>  The rite of the long thaw was
+      held. The brook will run all
+      winter.
+<span class="d">thought</span> "Stood at the stones at
+      midwinter. The brook kept
+      running."
+
+<span class="d">alert</span> The rite of the long thaw
+      broke: Tova Emberbrow was
+      called to the hearth. The
+      thaw fell on the ring. The
+      stones stand in mud.</pre>
+      </div>
+    </div>
+    <div class="callout cross">
+      <p><b>Lines.</b> The earlier runecraft design ruled out a "cast now" button. A rite ordered for a night stays inside that; "hold it now" crosses it. 18 § The Deep: "Pressure never decays." The shut door delays and does not lower; a rite that lowered pressure would cross. Weather by order is new in play, though 06 § Weather transitions already changes a state without a draw and holds "a state forced for a test".</p>
+    </div>
+    <p><b>Cost: L.</b> A building, a ring check as the sanctum's circle check, a dated order, several dwarves on one piece of work (16's sparring pairs are the nearest model), and one seam for each rite. <b>What goes wrong:</b> the calendar is fiddly; a raid falls on the night (that is the story); a season-long effect is slow to measure. <b>Forgiving and legible:</b> no dice at all. A rite fails for a reason the player can see on the map, and the calendar says the cost of failing beforehand.</p>
+    <div class="hooks">Touches: 14 (building, ring), 06 (calendar, a forced state), 05, 07, 18, 11, 12 (a dated order), 24 (Calendar panel), 15.</div>
+  </div>
+
+  <div class="option" id="opt-f">
+    <h3><span class="letter">F</span>What the Deep teaches <span class="pick later">bold, late game, opt-in</span></h3>
+    <p class="one">The Hollow knows things. A runecaster in a sanctum dug near the Sea of Fire can listen, and every session is paid for on the Deep gauge, at a price the gauge shows first.</p>
+    <h4>Rules</h4>
+    <ul>
+      <li>A sanctum whose circle lies within <code>LISTEN_DEPTH</code> levels of the Sea of Fire is a listening room, and its panel says so.</li>
+      <li><code>listen</code> is the <code>attune</code> job by another row: a glowcap, a session, and points toward the deep lore the player chose.</li>
+      <li>Each session adds <code>LISTEN_PRESSURE</code> to the Deep through <code>addDeepPressure</code>, and the circle becomes an emergence base, as a workshop does for a worked bar (18 § The Deep).</li>
+      <li>The first order asks once, as <code>c_deepsilver</code> does. A session that would cross a threshold is held, and asks again.</li>
+      <li>Listening has its own mishap rows, weighted as the sanctum's. None kills.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Deep lore</th><th>What the hall gets</th></tr></thead>
+        <tbody>
+          <tr><td><b class="name">Riving</b></td><td>The word of option B: the Hollow's own way through rock.</td></tr>
+          <tr><td><b class="name">The count</b></td><td>The Threats panel names what the next emergence brings and where, a day before it comes. Knowledge as knowledge.</td></tr>
+          <tr><td><b class="name">The quiet</b></td><td>A setting for a cloak: the Hollow-born do not seek its wearer first.</td></tr>
+          <tr><td><b class="name">The lull</b> (across a line)</td><td>Lowers Deep pressure by 20 a rite. It overturns "Pressure never decays." The gain is a late game that can be steered; the cost is that the game's one ratchet stops being one.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Mishap</th><th class="n">Weight</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td><code>whispers</code></td><td class="n">40</td><td>Thought, −2, fear: "Heard my name said from below. Politely."</td></tr>
+          <tr><td><code>white_beard</code></td><td class="n">25</td><td>The listener's beard is white from now on. The look panel says since when. No other effect. <span class="goofy">goofy</span></td></tr>
+          <tr><td><code>sleep_talk</code></td><td class="n">20</td><td>For a week, sleepers within 3 tiles: "Solveig talks in her sleep. Not in our tongue." (−1) <span class="goofy">goofy</span></td></tr>
+          <tr><td><code>answered</code></td><td class="n">10</td><td>One hollow crawler comes up at the circle. Danger: "Something answered Solveig Deephand."</td></tr>
+          <tr><td><code>overheard</code></td><td class="n">5</td><td>The session's pressure counts twice.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="screens two">
+      <div class="screen">
+        <div class="cap">Threats panel, a hall that mined nothing</div>
+<pre>The Deep                       level 0
+ <span class="w">███████████████</span>░░░░░░<span class="k">│</span>      35 / 50
+ mined 0 · worked 1 · listened 5
+ A session adds 5. Three more reach
+ level 1: 3 hollow crawlers come up
+ at the listening room, (20,21,z4).
+ <span class="d">Pressure never falls.</span></pre>
+      </div>
+      <div class="screen">
+        <div class="cap">The log</div>
+<pre><span class="b">danger</span> The Deep stirs. Something has
+       noticed it is being listened
+       to.
+<span class="d">note</span>   Solveig Deephand came up from
+       the listening room with a
+       white beard. She reports no
+       other change.</pre>
+      </div>
+    </div>
+    <p class="cite">Guesses: <code>LISTEN_DEPTH</code> 6, as a vault "near the Sea" is; <code>LISTEN_PRESSURE</code> 5, half a mined tile. A 150-point lore at 30 points a session is 5 sessions and 25 pressure: half the way to "The Deep stirs" for a hall that has mined nothing. Three lores are 75: level 1 for certain.</p>
+    <p><b>Cost: M.</b> A job row, a mishap table, a gauge line, two confirmations. <b>What goes wrong:</b> it is the cheapest road to the Hollow for a player who did not mean to take it, hence both confirmations; a hall that mines and listens reaches level 4 early, and the gauge says so. <b>Forgiving and legible:</b> the same bargain as deepsilver, told the same way: "the game tells them so before the first vein is cut." A hall that never listens never pays.</p>
+    <div class="hooks">Touches: 25 § The sanctum (a job row, mishap rows); 18 § The Deep; 15; 24 (the gauge's lines, a confirmation row).</div>
+  </div>
+
+  <div class="option" id="opt-g">
+    <h3><span class="letter">G</span>The Thane's seal: what "forbidden" means <span class="pick yes">a layer over any option</span></h3>
+    <p class="one">Sort rare knowledge into four lores. Give each someone who minds, and print the objection on the row. Let the Thane seal a lore: a fortress policy with its trade stated.</p>
+    <h4>Rules</h4>
+    <ul>
+      <li>A <code>lores</code> table sorts every sealed study, word, tablet and rite into four: <code>old</code> (the old folk's), <code>gloam</code> (hexes), <code>green</code> (growth and weather) and <code>deep</code> (the Hollow's). A fifth, <code>death</code>, is the sister page's.</li>
+      <li>Each lore's row names who minds, which act they mind, and the price. The price is a reputation event row, a renown deed or a standing thought: nothing new in kind.</li>
+      <li>The player sets each lore <code>open</code> or <code>sealed</code> through the Thane (<code>SetLoreSeal</code>). With no living Thane the seals stay as they are.</li>
+      <li>Sealed: its studies and marks cannot be ordered, no one claims its channels, and its tablets are forbidden (13's flag). From the next caravan nobody minds, and the unease ends.</li>
+      <li>A seal changes at the turn of a season, so it cannot be flipped for a caravan's visit. Opening a sealed lore gives those who minded one thought.</li>
+      <li>Nobody ever asks for a seal. An objection is a price, and the price is all of it.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Lore</th><th>Who minds, and when</th><th>The price</th><th>Who is glad</th></tr></thead>
+        <tbody>
+          <tr><td><b class="name">old</b></td><td>Nobody. An opened vault is already heard of.</td><td>Renown +10, as today</td><td>The Mountainhome pay 150% for copies and rubbings.</td></tr>
+          <tr><td><b class="name">gloam</b></td><td>The Mountainhome, at each spring caravan that finds a hex in the hall</td><td>Reputation −2. Their rune vials need 50.</td><td>The Gloam want it back: renown +5, kept, for each hex learned.</td></tr>
+          <tr><td><b class="name">green</b></td><td>The Wildwood, each autumn</td><td>−3 for each rite of rain or of the green that year</td><td>The Wildwood again: +1 for each ten trees a Greenword regrew, to +5.</td></tr>
+          <tr><td><b class="name">deep</b></td><td>The dwarves, while it is open and in use</td><td>A standing thought, −2, group fear: −4 for the timid, −1 for the brave. And the pressure.</td><td>Nobody.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h4>What the player sees</h4>
+    <p>The seals are the last block of the Lore panel in § 3. On the Civilizations panel: <span class="line">The Mountainhome: 54. −2 each spring while the hall keeps Gloam hexes (1 kept). Rune vials need 50.</span> In autumn: <span class="line">The Wildwood count the trees. This year they counted eleven too many and said nothing. (+1)</span></p>
+    <p>Thoughts: <span class="line">Someone in this hall listens to the dark. I sleep facing the door.</span> · <span class="line">The Thane sealed the shelf. Good.</span> · <span class="line">The Thane opened the shelf again.</span> · and with no Thane: <span class="line">The shelf stays sealed until the hall names a Thane.</span></p>
+    <div class="callout cross">
+      <p><b>The line next door.</b> A demand would cross two lines at once: scope's exclusion of "Nobles, mandates, justice" as a "source of unforgiving spirals", and the lore primer's Mountainhome, which "asks for nothing". <b>Inside:</b> a seal is the player's own setting, and every objection is a number on a row. <b>Across:</b> "The Mountainhome asks the hall to seal its hexes by spring", with a reward and a penalty. The gain is a caravan that feels like a people; the cost is the first mandate in the game. The Wildwood "never attack", and nothing here changes that; a Wildwood that stops trading is already possible at reputation −50, and here it would be a slow, shown slide.</p>
+    </div>
+    <p><b>Cost: S to M.</b> A table, a setting, three reputation rows, one deed, two thoughts, a block of a panel. <b>What goes wrong:</b> it reads as a tax table; a seal with no Thane cannot be changed (kept, as a reason to name one). <b>Forgiving and legible:</b> every price is small, shown before it is paid and ended by a seal; a grudge fades by 3 a year. A hall that trades once a year with the Mountainhome gains 1 to 5 and loses 2.</p>
+    <div class="hooks">Touches: 03 caravan-goods § Reputation events; 18 § Renown (a deed); 15; 10 § Titles (a Thane's setting); 13 (forbid); 24. No new position: the foundation "Positions: Thane, Warden, Broker, Chief Medic. No other titles" stands. A reader is a profession by skill, as an Engraver is, and never a title.</div>
+  </div>
+
+  <h3>What "dangerous" comes to, under the forgiving pillar</h3>
+  <p>Named, bounded, told first. Across all seven options the worst cases are these, each with the line it would be told in.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>What goes wrong</th><th>Its bound</th><th>The line</th></tr></thead>
+      <tbody>
+        <tr><td>A word shuts a dwarf out</td><td>Warned in the mark's footer; a wall can be dug</td><td>"The Stonemend closed the east corridor. Orm Ashbrow was on the wrong side of it. He has knocked."</td></tr>
+        <tr><td>A word puts out the hearth</td><td>A day; relit by a job; one thought each</td><td>"It also put out the hearth. Nobody speaks of it."</td></tr>
+        <tr><td>A look wakes a guardian</td><td>Only a spawn-list sleeper within 6; announced as a monster is</td><td>"Urist's long look reached a sleeping thing. It looked back."</td></tr>
+        <tr><td>A stone's last casting</td><td>Counted on every line that names it</td><td>"The seventh casting cracked the shard. The Stonemend is gone from the world. The wall it made is still there."</td></tr>
+        <tr><td>A rite breaks</td><td>Goods spent; the row's sideways outcome; no dice</td><td>"The thaw fell on the ring. The stones stand in mud."</td></tr>
+        <tr><td>The Deep answers</td><td>One crawler, at a place the player chose and could fortify</td><td>"Something answered Solveig Deephand."</td></tr>
+        <tr><td>The last knower dies</td><td>A standing alert long before; a luxury lost; the lead returns</td><td>"She alone knew the Rimeroad. Nobody had written it down."</td></tr>
+        <tr><td>A people minds</td><td>−2 or −3 a year, shown on the row, ended by a seal</td><td>"The Mountainhome's merchant looked at the wand, then at the ceiling, then at the price of rune."</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="menu"><span class="num">6</span>A menu of single mechanics</h2>
+  <p>Each could be mixed into any option. The ones marked <span class="goofy">goofy</span> are candidates for <code>docs/fun-features.md</code>: character first, strength second, removable.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Mechanic</th><th>In a line or two</th><th>Stands on</th></tr></thead>
+      <tbody>
+        <tr><td>The caged hexer <span class="goofy">goofy</span></td><td>A hexer in a cage placed in the sanctum is a find and a teacher of Gloam lore. One session in ten it hexes the apprentice, who runs: "Ran from a goblin in a cage."</td><td class="cite">19 § Trap kinds; <code>PutToFlight</code>, 25</td></tr>
+        <tr><td>Hand the hexer over</td><td>A caged hexer alive when the Mountainhome caravan comes is taken away: reputation +3, as a caged bandit is for the Hillfolk.</td><td class="cite">caravan-goods § Reputation events</td></tr>
+        <tr><td>Rumours for sale</td><td>An extra good, <code>rumour</code>, at reputation 50: buying one turns a lead into a place ("the word the old folk kept lies at z9, in the east"). 60 to 200 ☼.</td><td class="cite">caravan-goods, extra goods</td></tr>
+        <tr><td>The stray word</td><td>A seventh sanctum mishap, weight 2: the apprentice says a lost word by accident. Its effect happens once at the circle, and the Lore panel names that word from then on.</td><td class="cite">25 § The sanctum, Mishaps</td></tr>
+        <tr><td>A rubbing</td><td>An engraver who reads a carving makes a <code>rubbing</code> (a cloth, a charcoal). A sealed study's trial uses one up. The Mountainhome buy them.</td><td class="cite">03 § Sealed vaults</td></tr>
+        <tr><td>The wall that says it</td><td>An engraver who has read a lore may engrave it: the unused <code>motifId</code>. An engraved wall in a lorehouse is a tablet no thief can carry. A Gloam driver who stops to deface art can still wreck it.</td><td class="cite">03 § State; fun-features.md</td></tr>
+        <tr><td>The miscopied tablet <span class="goofy">goofy</span></td><td>An engraver under level 5 may copy a tablet wrongly, as a runesmith under 3 spoils a burst rune. The copy teaches the same and sells for half: "slightly rude in places".</td><td class="cite">25 § The burst rune</td></tr>
+        <tr><td>The margin note</td><td>A tablet read through by a Legendary engraver gains a note. Every later reader is a quarter faster. Tablets improve with scholars.</td><td class="cite">12 § Quality</td></tr>
+        <tr><td>The cat is on it <span class="goofy">goofy</span></td><td>A cat in the lorehouse sleeps on a shelved tablet for an hour. The reading job waits, and the Jobs panel says why.</td><td class="cite">11 (blocked reasons); fun-features.md, the cats</td></tr>
+        <tr><td>"Where did you get this?" <span class="goofy">goofy</span></td><td>Merchants ask it of star steel today. They ask it of a word's stone too, and word travels: renown +2, kept, for each one shown at the depot.</td><td class="cite">20 § The session; 18 § Renown</td></tr>
+        <tr><td>The battlefield's wand speaks</td><td>On an <code>old_battlefield</code> map, the dead runecaster's wand is always one of that world's lost words.</td><td class="cite">25 § Channels</td></tr>
+        <tr><td>A shelf in the sunken halls</td><td>One of the six rooms of <code>sunken_halls</code> holds a shelf and a tablet, among its twelve pieces of furniture.</td><td class="cite">regions-biomes-and-traits § Region traits</td></tr>
+        <tr><td>The looters do not read</td><td>A ruin keeps every tablet its fortress held. A word one hall learned, the next expedition to that site can find in the wreck.</td><td class="cite">02 § Ruins</td></tr>
+        <tr><td>The skull is consulted <span class="goofy">goofy</span></td><td>A giant skull on a stand in the lorehouse adds a tier to the room for reading. "The skull was consulted. It had no views."</td><td class="cite">03 § Tile transitions (the giant skull)</td></tr>
+        <tr><td>Hush, a tenth word <span class="goofy">goofy</span></td><td>A 5×5 where no sound carries for a day. Sleeping beasts do not wake, a picklock is not heard, and nobody can talk there: "Could not hear myself think. It was pleasant."</td><td class="cite">18 § Siege breakers, Heard; fun-features.md, sleepers</td></tr>
+        <tr><td>The Thane wants it read aloud <span class="goofy">goofy</span></td><td>A whim row: a tablet read at the hearth by season's end. Met, everyone has a thought by trait. Brave: "Heard the old words. Good words." Timid: "Heard the old words. Checked under the bed."</td><td class="cite">10 § The Thane's whim; personality-and-thoughts § Whims</td></tr>
+        <tr><td>The last casting is remembered</td><td>A stone's last casting gives its caster a pride thought and the legend a line: "The Rimeroad was spoken for the last time in Emberhall."</td><td class="cite">ui-keymap § Milestones (22 rows today)</td></tr>
+        <tr><td>Reading by candle</td><td>Reading needs comfort light at the shelf. A candle stand beside a hide scroll is the one fire risk in the room; stone tablets do not care.</td><td class="cite">14 § Candle stands and lanterns</td></tr>
+        <tr><td>Half a carving</td><td>A carving read by an engraver under level 6 gives its warning and not its word: the price before the secret, always in that order.</td><td class="cite">03 § Sealed vaults, the carving</td></tr>
+        <tr><td>Three milestones</td><td><code>m_lore</code> "The hall read what the old folk wrote." <code>m_word_spent</code> "A word was spoken for the last time." <code>m_listened</code> "Someone in the hall listened to the dark."</td><td class="cite">ui-keymap § Milestones</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="side"><span class="num">7</span>Side by side</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Option</th><th>Feels secret</th><th>Legible by</th><th>Forgiving</th><th>Changes the place</th><th>Line of the spec it bends</th><th>Cost</th><th>Main risk</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">A</b> Sealed rows</td><td>A little: a lock</td><td>The named lock</td><td>Yes</td><td>No</td><td>None</td><td>S</td><td>A checklist</td></tr>
+        <tr><td><b class="name">B</b> Lost words</td><td>Yes: this world's own</td><td>Counted unknowns</td><td>Yes: castings bound it</td><td>Yes</td><td>"Never casts", bent as the burst rune bends it; the hexers' two stones</td><td>M</td><td>Magic that leads the pick</td></tr>
+        <tr><td><b class="name">C</b> Tablets</td><td>Yes: a thing to guard</td><td>The look panel</td><td>Yes inside; a loss across</td><td>No</td><td>"Nothing known becomes unknown", in one variant</td><td>M–L</td><td>A second sanctum</td></tr>
+        <tr><td><b class="name">D</b> The unwritten</td><td>Yes, with a face</td><td>A standing alert</td><td>A real loss, of a luxury</td><td>No</td><td>The same line, and "points stay when the worker dies"</td><td>M</td><td>The knower dies</td></tr>
+        <tr><td><b class="name">E</b> Rites</td><td>Some</td><td>No dice at all</td><td>Yes</td><td>Yes, by the season</td><td>"Cast now" in one variant; weather by order</td><td>L</td><td>Calendar friction</td></tr>
+        <tr><td><b class="name">F</b> The Deep teaches</td><td>Yes: a bargain</td><td>The gauge, first</td><td>As deepsilver is</td><td>Through Riving</td><td>"Pressure never decays", in one variant</td><td>M</td><td>A Hollow nobody meant</td></tr>
+        <tr><td><b class="name">G</b> The seal</td><td>It gives "forbidden" a meaning</td><td>A price on each row</td><td>Yes: small, shown, ended by a seal</td><td>No</td><td>Mandates, in one variant</td><td>S–M</td><td>A tax table</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="rec"><span class="num">8</span>Recommendation and phasing</h2>
+  <p>Build A, then B, then G, then F. Sealed rows are nearly free and make the vaults, the hexers and the Hollow's warnings matter twice. The lost words carry the fantasy: a world's own magic, counted, that changes the hall and not the fight. The seal gives "forbidden" a meaning for the price of a table. The Deep's teaching ties the theme to the endgame the game already has.</p>
+  <ol class="steps">
+    <li><b>Sealed rows and the Lore panel (A).</b> The <code>needs</code> column, the <code>finds</code> table, three finds and three sealed studies (Ward-sign, Unsetting, the quiet draught), and the panel with its "Sealed studies" block only. Worth having alone: it is the first thing in the game that is found and not listed, and it needs no new system.</li>
+    <li><b>Three words (B).</b> The mark, the <code>speak_word</code> job, castings on <code>wear</code>, and Stonemend, Rimeroad and Snuff in every world. No draw yet. This step answers the real question: is magic on the place fun, and does it stay behind the pick?</li>
+    <li><b>Nine words, the draw and the seal (B, G).</b> The table grows; a world draws three; the Lore panel gains "Leads" and "Seals"; the Gloam's duskstone and the two caravan stones arrive with their objections.</li>
+    <li><b>What the Deep teaches (F).</b> The listening room, its mishaps and two or three deep lores, Riving among them.</li>
+  </ol>
+  <p><b>Held back, with reasons.</b> Tablets (C) should wait for the sister page on unique items, since a tablet is one and the two should share a shelf, a thief and a look panel. Rites (E) are the biggest build and should follow only if step 2 shows that place magic earns its keep. The unwritten (D) I would try inside the line first: one newcomer in six who "knows a thing", with the loss rule held for a later decision.</p>
+
+  <h2 id="rails"><span class="num">9</span>Guard rails, and how to measure them</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rail, whichever option is picked</th><th>How it could be measured</th></tr></thead>
+      <tbody>
+        <tr><td><b>A hall that never touches it plays as before.</b></td><td>As 25 § What no runecraft means: every new draw on a stream of its own; <code>pp_defence</code> and the annual instrument give the same rows with the new code and nothing marked, read or listened to.</td></tr>
+        <tr><td><b>A price is shown before it is paid.</b></td><td>Content check: every row with a cost has its warning string. A scripted fortress tries to pay each price blind and is refused until the line or the confirmation has been shown.</td></tr>
+        <tr><td><b>A secret is counted and has a lead.</b></td><td>Content check: no unknown without a lead. Over a few hundred seeds, every drawn word has a keeper its site can reach, as the vault arena measured placement.</td></tr>
+        <tr><td><b>No need waits on a secret.</b></td><td>The check studies already pass ("No need waits on a study"): food, drink, a bed, a dressing, a grave and the squad's first kit name no find.</td></tr>
+        <tr><td><b>The worst case is a story.</b></td><td>A thousand castings, sessions and broken rites a row, as the sanctum's mishaps were measured: no death, no limb, no stockpile item. All open lores' standing thoughts together stay under 8 of the 35, and no fed, rested dwarf falls below 20.</td></tr>
+        <tr><td><b>Magic trails steel, and the pick.</b></td><td>Content check: no word or rite has a damage <code>base</code>. For each word, its rune and castings a tile against the dwarf-hours of the mundane way: the word is quicker or reaches where a mason cannot, and is always dearer a tile. The combat arenas do not move.</td></tr>
+        <tr><td><b>No objection ends a caravan by itself.</b></td><td>A six-year run of the long harness (as T-827's six-year probe, process/testing-strategy) with every lore open and one trade a year: each people stays above −50. Sealing a lore stops its slide within a year.</td></tr>
+        <tr><td><b>The Deep is never paid by accident.</b></td><td>A scripted hall that only listens meets two confirmations before level 1, and what comes up equals what the gauge forecast.</td></tr>
+        <tr><td><b>The player never casts.</b></td><td>The command catalog gains designation kinds, orders and settings only. No command names a caster and a target.</td></tr>
+        <tr><td><b>Both display modes.</b></td><td>Each new item, building and stone has a glyph, a colour and a picture that falls back to the glyph. Suggested and unused in the glyph, item, building and creature tables today: <code>Σ</code> tablet, <code>Γ</code> shelf, <code>⌂</code> rite stone, <code>∞</code> a word's stone, in <code>ward_violet</code> for the old folk's and <code>rune_cyan</code> otherwise. One view model feeds the Lore panel in both modes.</td></tr>
+        <tr><td><b>Old saves and determinism.</b></td><td>New rows are lines of <code>row-order.md</code>; an older save loads with no finds, every seal open and nothing lost. The row-baseline test covers it.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="sisters"><span class="num">10</span>Where it meets the sister designs</h2>
+  <ul>
+    <li><b>One of a kind.</b> A tablet is a named, single item (<code>Item.name</code>), and a word's channel is "the hall's only one". The two pages should share the shelf, the thief, the renown and the look panel. One difference is worth keeping: a word's stone is used up, where an artifact should last. The rite of naming and the Thane's whim are doors between the pages.</li>
+    <li><b>The unquiet dead.</b> <code>death</code> is the fifth row of option G's <code>lores</code> table, sealed when it is found, with everybody minding. This page designs none of it. No word, rite or lore here raises, binds or speaks with the dead, so "Nothing is necromancy" is left whole for that page to keep or to argue with. Two places touch: the king's seal comes out of a king's tomb, and a sleep-talker's neighbours share a night with whatever else walks then, so the two pages' standing thoughts need one cap.</li>
+  </ul>
+
+  <h2 id="questions"><span class="num">11</span>Questions for the owner</h2>
+  <ol class="questions">
+    <li>How secret may a secret be: a named lock, a counted unknown, or a true surprise?
+      <span class="rec">Counted unknowns, with the price always shown. One true surprise at most: the stray word.</span></li>
+    <li>Does rare magic work on the place (rock, water, fire, growth, weather) and leave the fight to the nine bench spells?
+      <span class="rec">Yes. It suits a game about a hall, and it keeps "magic trails steel" without an arena.</span></li>
+    <li>Is a mark on the map still "the player never casts"?
+      <span class="rec">Yes, by the burst rune's precedent. No word in a fight and no "now" button.</span></li>
+    <li>May a spell run out for good, after a counted number of castings?
+      <span class="rec">Yes, for the words. It is the one scarcity that needs no upkeep and no tuning of supply.</span></li>
+    <li>Does each world lose a different set of words?
+      <span class="rec">Yes: three of nine, the count shown on the Lore panel, the words not shown on the world map.</span></li>
+    <li>May the hall ever lose what it knows?
+      <span class="rec">Not at first. A tablet can be lost; what was read stays. Decide on D's loss after the words have been played.</span></li>
+    <li>Should anybody mind, in reputation and renown? And may a people ever ask the hall to stop?
+      <span class="rec">Prices, yes. Demands, no: the Mountainhome goes on asking for nothing.</span></li>
+    <li>Is a Thane's seal wanted, as the game's first fortress policy?
+      <span class="rec">Yes: two states, changed at a season's turn, with its trade on the row.</span></li>
+    <li>May anything lower Deep pressure?
+      <span class="rec">No. Keep the ratchet. The rite of the shut door only delays.</span></li>
+    <li>Do the Gloam get a stone of their own, and do the Hillfolk and the Wildwood each sell one?
+      <span class="rec">Yes to the Gloam, on one hexer of a siege. Yes to the caravans, at high reputation, as stones and never as casters.</span></li>
+    <li>A lore room, readers and a new skill?
+      <span class="rec">Not yet. With the unique-items page. Engravers read; no new skill, and no new title ever.</span></li>
+    <li>New proper nouns? The lore primer lists "the only proper nouns the game uses".
+      <span class="rec">None. "The old folk" is already the spec's own phrase, and the words are common nouns with a capital.</span></li>
+  </ol>
+  <div class="callout ask">
+    <p><b>Next, on a pick:</b> the <code>finds</code> and sealed-study rows in full for step 1, the three first words with measured costs against the mason, the pick and the floodgate, and mock-ups of the Lore panel, the mark and the sealed rows in both display modes.</p>
+  </div>
+</main>
+</body>
+</html>

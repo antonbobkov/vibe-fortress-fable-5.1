@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studies at the Bench</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    --bar-opt: #257de0; --bar-base: #8f887c;
+    --screen: #1b1814; --screen-fg: #d9d2c4; --screen-dim: #8c8475; --screen-key: #e0a252; --screen-new: #8cc083;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      --bar-opt: #338ced; --bar-base: #8a8275; --screen: #0f0d0a;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .eyebrow { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .callout { background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 16px 0; }
+  .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+  .ask { background: var(--accent-soft); }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; white-space: nowrap; }
+  tr.sum td { background: var(--panel-2); font-weight: 600; }
+  .st { white-space: nowrap; }
+  .st small { color: var(--muted); }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 11px 14px 11px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 11px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+
+  .option { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px 8px; margin: 16px 0; }
+  .option > h3 { margin: 0 0 6px; font-size: 17px; }
+  .option > h3 .letter { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); margin-right: 8px; font-size: 14px; }
+  .pick { font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
+  .pick.yes { background: var(--ok); color: var(--panel); }
+  .pick.alt { border: 1px solid var(--warn); color: var(--warn); }
+  .pick.no { border: 1px solid var(--muted); color: var(--muted); }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 12px; }
+  .fact { background: var(--panel-2); border-radius: 6px; padding: 9px 11px; }
+  .fact .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 22px; font-weight: 600; line-height: 1.1; }
+  .fact .k { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; margin: 10px 0 6px; font-size: 14px; }
+  .pc h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .pc ul { padding-left: 18px; margin: 0 0 8px; }
+
+  /* workshop chains (option B) */
+  .chains { display: grid; gap: 6px; margin: 12px 0 8px; }
+  .chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+  .chip { border: 1px solid var(--rule); border-radius: 6px; padding: 5px 9px; font-size: 13px; background: var(--bg); line-height: 1.3; }
+  .chip b { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  .chip small { display: block; color: var(--muted); font-size: 11.5px; }
+  .chip.start { background: var(--accent-soft); border-color: var(--accent); }
+  .arr { align-self: center; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+  /* charts */
+  figure { margin: 16px 0 20px; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chart { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px 12px; }
+  .chart h4 { margin: 0 0 8px; font-size: 13px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .bars { display: grid; grid-template-columns: max-content 1fr; column-gap: 10px; row-gap: 3px; align-items: center; font-size: 13px; }
+  .bars .lab { text-align: right; white-space: nowrap; }
+  .bars .track { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+  .bars .bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--bar-opt); min-width: 2px; }
+  .bars .bar.base { background: var(--bar-base); }
+  .bars .track:hover .bar { filter: brightness(1.15); }
+  .bars .val { font-variant-numeric: tabular-nums; }
+
+  /* mock screens */
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(410px, 1fr)); gap: 12px; margin: 14px 0 8px; align-items: start; }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 12px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.4; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .rec { display: block; margin-top: 4px; color: var(--ok); }
+  .rec::before { content: "Recommended: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 14px; }
+  @media (max-width: 760px) {
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pc, .charts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design sketch · 2026-12-14 · three options, nothing decided</div>
+  <h1>Studies at the Bench</h1>
+  <p class="lede">Your idea: each workshop starts with a few recipes, and a dwarf with the craft works the rest out at the bench, spending materials until the study reaches 100%. This sketch first sets out that rule once, since it is the same in all three cases, and then draws the three workshop layouts you are weighing: <b>A</b> keep all 22 workshops, <b>B</b> workshops open other workshops, <b>C</b> fewer workshops. My pick is C, with B's rule kept for the four deep workshops.</p>
+  <p class="meta">Follows <a href="2026-12-14-a-hall-that-grows.html">A Hall That Grows</a>. Reads the specification only. Saves, graphics and the tutorial are left out of the weighing, as you asked. The recipe sorting is a first pass that adds up to all 277 recipes; the study sizes are guesses and nothing here is measured.</p>
+
+  <h2><span class="num">1</span>The study rule, shared by all three</h2>
+  <ol class="steps">
+    <li><b>A study opens a group of recipes.</b> "Plate armour" opens the breastplate, greaves and gauntlets. 172 recipes would be locked; one study a recipe would mean 172 orders to place, so I grouped them into about 50 studies of 1 to 9 recipes.</li>
+    <li><b>The player orders a study at the workshop</b>, as a work order. It needs the labor of its craft, the study before it in its line where it has one, and its materials in the stockroom.</li>
+    <li><b>The dwarf makes trial pieces.</b> Each trial is a job that uses up one set of the study's materials, usually what one of its recipes takes (two bars for plate armour, one log and one horn for the horn bow). A trial makes nothing.</li>
+    <li><b>Each trial adds 10 points, and 2 more for each level of the dwarf's skill.</b> A legendary dwarf adds 50 a trial against a beginner's 10, and also works faster, as at any job. The trial gives experience as a job does, so a study trains the dwarf who does it.</li>
+    <li><b>At 100% the recipes open for the whole hall, for good.</b> The knowledge is the hall's, not the dwarf's, so a death loses nothing. The last trial yields the first real piece.</li>
+  </ol>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Trials needed, by skill of the dwarf</th><th class="n">a trial adds</th><th class="n">small study (60)</th><th class="n">middle (150)</th><th class="n">deep (300)</th></tr></thead>
+      <tbody>
+        <tr><td>Level 0, no skill</td><td class="n">10</td><td class="n">6</td><td class="n">15</td><td class="n">30</td></tr>
+        <tr><td>Level 4, Adequate</td><td class="n">18</td><td class="n">4</td><td class="n">9</td><td class="n">17</td></tr>
+        <tr><td>Level 8, Skilled</td><td class="n">26</td><td class="n">3</td><td class="n">6</td><td class="n">12</td></tr>
+        <tr><td>Level 12, Talented</td><td class="n">34</td><td class="n">2</td><td class="n">5</td><td class="n">9</td></tr>
+        <tr><td>Level 20, Legendary</td><td class="n">50</td><td class="n">2</td><td class="n">3</td><td class="n">6</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Plate armour as a deep study, at two bars a trial: a beginner spends 60 bars, a level-6 armoursmith 28, a legendary one 12. If a trial takes 300 ticks, the level-6 smith needs about two and a half days at the bench. With 20 small, 20 middle and 10 deep studies, the whole list is about 330 trials for level-6 dwarves, some 55 days of bench time across the game. So materials and the order of the lines set the pace, not hours. If research should weigh more, raise the sizes.</p>
+
+  <div class="screens">
+    <div class="screen"><div class="cap">Workshop panel, with studies</div>
+<pre><span class="k">Forge</span>                <span class="d">Urist Hammerfell, armoursmith 6</span>
+
+<span class="d">Make</span>
+ 1 Pick               ●
+ 2 Battle axe         ●
+ 3 Dagger             ●
+ 4 Spear              ○ <span class="d">no log</span>
+ 5 Helm               ●
+ 6 Buckler            ●
+ 7 Chain              ●
+
+<span class="d">Studies</span>
+ <span class="k">a</span> Mail and shield    <span class="g">[======....] 62%</span>
+ <span class="k">b</span> Blades and hammers <span class="d">150 · trial: 2 bars</span>
+ <span class="k">c</span> Missiles           <span class="d">60 · trial: 1 bar</span>
+ <span class="k">d</span> Metal wares        <span class="d">60 · trial: 1 bar</span>
+   <span class="d">4 more follow these</span></pre>
+    </div>
+    <div class="screen"><div class="cap">One study, opened</div>
+<pre><span class="k">Study: Plate armour</span>      <span class="d">forge · armoursmithing</span>
+
+Opens    Breastplate, Greaves, Gauntlets
+Needs    Mail and shield <span class="g">(done)</span>
+Trial    2 bars, 1 fuel, 300 ticks
+Progress <span class="g">[=======...] 71%</span>   213 of 300
+
+<span class="d">Who would finish it</span>
+ Urist Hammerfell  armoursmith 6   4 trials
+ Kadol Ironvein    armoursmith 1   8 trials
+
+<span class="d">Log</span>
+ Urist Hammerfell begins to work out
+ plate armour at the forge.
+ <span class="g">Urist Hammerfell has worked out plate
+ armour. The first breastplate of the
+ hall stands in the forge.</span></pre>
+    </div>
+  </div>
+
+  <h3>What stays open, whatever the layout</h3>
+  <ul>
+    <li><b>Needs are never studied.</b> Drink, an easy meal, bed, table, chair, door, barrel, bucket, bin, blocks, coffin, memorial slab, splints, crutch, bandages, plain clothes and rope are open on day 1.</li>
+    <li><b>A substitute opens with what it stands in for.</b> Bone blocks and furniture, baskets, reed rope and clay pots are open, so a treeless site is not locked out of a need.</li>
+    <li><b>Ores open by being found, not studied.</b> Smelting an ore shows the first time the hall holds it. The descent already paces metal, and a second lock on top would be a lock for its own sake. Alloys and steel are studies.</li>
+    <li><b>Menus show what is known.</b> A locked recipe is not listed; its study is. A furniture row on the Build menu shows once the hall can make the item or has held one.</li>
+    <li><b>One world option, "everything known",</b> for the playground and for scenario tests.</li>
+  </ul>
+
+  <h3>A first sorting of all 277 recipes</h3>
+  <p>The same studies serve all three layouts; only the building that hosts them changes. The number after a study is how many recipes it opens.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Workshop today</th><th class="n">recipes</th><th class="n">open</th><th>Open on day 1</th><th>Studies</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">Carpenter</b></td><td class="n">29</td><td class="n">12</td><td>bed (2), table, chair, door, barrel, bucket, bin, coffin, blocks, splints, crutch</td><td>Fittings 3 · Animal keeping 3 · Drill yard 6 · Wooden arms 5</td></tr>
+        <tr><td><b class="name">Mason</b></td><td class="n">22</td><td class="n">14</td><td>blocks, table, chair, door, coffin, stone bed (2), slab, sling stones, the five of bone</td><td>Fittings 5 · Statuary 3</td></tr>
+        <tr><td><b class="name">Craftsdwarf</b></td><td class="n">26</td><td class="n">9</td><td>stone, wood and bone crafts, mugs (2), basket, reed rope, bone splints, bone crutch</td><td>Fine carving 6 · Knapping and bone points 6 · Chandlery 3 · Wickerwork 2</td></tr>
+        <tr><td><b class="name">Kitchen</b></td><td class="n">11</td><td class="n">2</td><td>easy meal, render fat</td><td>Fine cooking 2 · Curing 5 · Soap 1 · Feast 1</td></tr>
+        <tr><td><b class="name">Still</b></td><td class="n">4</td><td class="n">1</td><td>brew</td><td>Hops and honey 2 · Spirits 1</td></tr>
+        <tr><td><b class="name">Farmer's</b></td><td class="n">5</td><td class="n">3</td><td>process flax, process sporecloth, mill flour</td><td>Dairy and honey 2</td></tr>
+        <tr><td><b class="name">Loom</b></td><td class="n">3</td><td class="n">3</td><td>spin, weave, coarse thread</td><td class="cite">none</td></tr>
+        <tr><td><b class="name">Clothier</b></td><td class="n">10</td><td class="n">6</td><td>tunic, trousers, boots, bag, rope, bandages</td><td>Warm and padded 2 · Bedding 2</td></tr>
+        <tr><td><b class="name">Tannery</b></td><td class="n">1</td><td class="n">1</td><td>tan hide</td><td class="cite">none</td></tr>
+        <tr><td><b class="name">Leatherworks</b></td><td class="n">14</td><td class="n">5</td><td>boots, tunic, trousers, bag, leather rope</td><td>Leather armour 5 · Archer's kit 2 · Scale armour 2</td></tr>
+        <tr><td><b class="name">Bowyer</b></td><td class="n">6</td><td class="n">2</td><td>bow, wooden arrows</td><td>Crossbow 1 · Fine archery 3</td></tr>
+        <tr><td><b class="name">Smokehouse</b></td><td class="n">2</td><td class="n">2</td><td>smoke meat, smoke fish</td><td class="cite">none</td></tr>
+        <tr><td><b class="name">Kiln</b></td><td class="n">12</td><td class="n">5</td><td>bricks, pot, jug, mugs, clay hive</td><td>Ash and potash 3 · Glass 4</td></tr>
+        <tr><td><b class="name">Mechanic</b></td><td class="n">2</td><td class="n">1</td><td>mechanism</td><td>Metal mechanism 1</td></tr>
+        <tr><td><b class="name">Jeweler</b></td><td class="n">2</td><td class="n">1</td><td>cut gem</td><td>Glowstone lamp 1</td></tr>
+        <tr><td><b class="name">Wood furnace</b></td><td class="n">1</td><td class="n">1</td><td>charcoal</td><td class="cite">none</td></tr>
+        <tr><td><b class="name">Smelter</b></td><td class="n">27</td><td class="n">19</td><td>the 18 ores, each as it is found; melt down</td><td>Alloys 5 · Steel 3</td></tr>
+        <tr><td><b class="name">Forge</b></td><td class="n">41</td><td class="n">7</td><td>pick, battle axe, dagger, spear, helm, buckler, chain</td><td>Blades and hammers 3 · Great weapons 3 · Missiles 4 · Mail and shield 3 · Plate 3 · Metal furniture 9 · Metal wares 6 · Heavy castings 3</td></tr>
+        <tr><td><b class="name">Laboratory</b></td><td class="n">13</td><td class="n">2</td><td>distil rune, brimstone salve</td><td>Rune sources 3 · Draughts 4 · Deep draughts 2 · Blasting powder 2</td></tr>
+        <tr><td><b class="name">Runeforge</b></td><td class="n">46</td><td class="n">9</td><td>the nine wands, each as its stone is found</td><td>Staffs 9 · Burst rune 1 · Rune-wear 2 · Settings, three studies by slot, 25</td></tr>
+        <tr class="sum"><td>All</td><td class="n">277</td><td class="n">105</td><td>The butcher and the kennel have jobs, not recipes.</td><td>48 studies open 172 recipes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2><span class="num">2</span>The three layouts</h2>
+
+  <div class="option">
+    <h3><span class="letter">A</span>Keep all 22 workshops <span class="pick no">least change, half the problem</span></h3>
+    <p>Every workshop can be built on day 1, as today. Each opens with the recipes in the table above and the studies listed beside them.</p>
+    <div class="facts">
+      <div class="fact"><div class="v">25</div><div class="k">workshop rows on the Build menu, day 1</div></div>
+      <div class="fact"><div class="v">105</div><div class="k">recipes that can be ordered, day 1</div></div>
+      <div class="fact"><div class="v">48</div><div class="k">studies</div></div>
+      <div class="fact"><div class="v">9 of 22</div><div class="k">workshops with one study or none</div></div>
+    </div>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>Smallest change: one new table of studies and one column on recipes.</li>
+        <li>Every workshop keeps its name, its room and its measured numbers.</li>
+        <li>The long lists shrink where they are worst: the forge shows 7 of 41, the carpenter 12 of 29.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>The Build menu is untouched. A new player still faces 25 workshops.</li>
+        <li>Research is uneven. Six workshops have nothing to study (wood furnace, smokehouse, tannery, loom, butcher, kennel) and three have one study.</li>
+        <li>105 recipes are still open on day 1, spread over 22 buildings.</li>
+      </ul></div>
+    </div>
+    <p class="cite">A cheap help: hide a workshop row until the hall has held its building materials, and the magma variants until magma is seen. That trims the menu without making anything earned.</p>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">B</span>Workshops open other workshops <span class="pick alt">the smallest day 1</span></h3>
+    <p>Six workshops can be built on day 1: the five the first 20 days use, and the craftsdwarf's for trade goods. Each of the other 16 is a study at a workshop that leads to it. The trial uses up what the new workshop will work with, so the study cannot begin before the hall holds that stuff.</p>
+    <div class="facts">
+      <div class="fact"><div class="v">6</div><div class="k">workshop rows on the Build menu, day 1</div></div>
+      <div class="fact"><div class="v">38</div><div class="k">recipes that can be ordered, day 1</div></div>
+      <div class="fact"><div class="v">64</div><div class="k">studies: 48 of recipes, 16 of workshops</div></div>
+      <div class="fact"><div class="v">4</div><div class="k">studies from the mason's to the runeforge</div></div>
+    </div>
+    <div class="chains">
+      <div class="chain"><span class="chip start"><b>Carpenter</b><small>12 open</small></span><span class="arr">→</span><span class="chip"><b>Bowyer</b><small>trial: 1 log</small></span></div>
+      <div class="chain"><span class="chip start"><b>Carpenter</b></span><span class="arr">→</span><span class="chip"><b>Loom</b><small>1 log + 1 fiber or wool</small></span><span class="arr">→</span><span class="chip"><b>Clothier</b><small>1 cloth</small></span></div>
+      <div class="chain"><span class="chip start"><b>Carpenter</b></span><span class="arr">→</span><span class="chip"><b>Kennel</b><small>1 log + 1 meat</small></span></div>
+      <div class="chain"><span class="chip start"><b>Mason</b><small>14 open</small></span><span class="arr">→</span><span class="chip"><b>Mechanic</b><small>1 stone</small></span></div>
+      <div class="chain"><span class="chip start"><b>Mason</b></span><span class="arr">→</span><span class="chip"><b>Kiln</b><small>1 stone + 1 clay or sand</small></span></div>
+      <div class="chain"><span class="chip start"><b>Mason</b></span><span class="arr">→</span><span class="chip"><b>Wood furnace</b><small>1 stone + 1 log</small></span><span class="arr">→</span><span class="chip"><b>Smelter</b><small>1 ore + 1 charcoal</small></span><span class="arr">→</span><span class="chip"><b>Forge</b><small>1 bar + 1 fuel</small></span><span class="arr">→</span><span class="chip"><b>Runeforge</b><small>1 bar + 1 rough gem</small></span></div>
+      <div class="chain"><span class="chip start"><b>Craftsdwarf</b><small>9 open</small></span><span class="arr">→</span><span class="chip"><b>Jeweler</b><small>1 rough gem</small></span></div>
+      <div class="chain"><span class="chip start"><b>Kitchen</b><small>2 open</small></span><span class="arr">→</span><span class="chip"><b>Smokehouse</b><small>1 meat or fish + 1 log</small></span></div>
+      <div class="chain"><span class="chip start"><b>Kitchen</b></span><span class="arr">→</span><span class="chip"><b>Farmer's workshop</b><small>1 plant</small></span></div>
+      <div class="chain"><span class="chip start"><b>Butcher</b><small>jobs</small></span><span class="arr">→</span><span class="chip"><b>Tannery</b><small>1 raw hide</small></span><span class="arr">→</span><span class="chip"><b>Leatherworks</b><small>1 leather</small></span></div>
+      <div class="chain"><span class="chip start"><b>Still</b><small>1 open</small></span><span class="arr">→</span><span class="chip"><b>Laboratory</b><small>2 glowcap + 5 drink</small></span></div>
+    </div>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>Solves both lists: 6 workshops and 38 recipes on day 1.</li>
+        <li>The small workshops become prizes. "We can tan hides now" is a clear step even though the tannery has one recipe.</li>
+        <li>New kinds of building keep appearing, so the hall visibly grows.</li>
+        <li>The content tables stay as they are; a workshop row gains one field.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>Two kinds of lock to learn, and the most studies of the three.</li>
+        <li>The first metal item is three workshop studies away, and the runeforge four. The forge still needs its anvil besides.</li>
+        <li>The parent's craft does the study: a carpenter works out the loom, a butcher the tannery. That reads a little oddly.</li>
+        <li>The Build menu still ends at 25 workshops.</li>
+      </ul></div>
+    </div>
+    <p class="cite">Checked against the spec: clothing does not wear out (10 § Clothing), so a clothier two studies away is not a locked need. The kiln, the first workshop of a Glasslands site, is one small study from the mason's.</p>
+  </div>
+
+  <div class="option">
+    <h3><span class="letter">C</span>Ten workshops <span class="pick yes">my pick, with B's rule for the deep four</span></h3>
+    <p>The 22 workshops fold into ten. What used to be a small workshop becomes a first study inside a larger one: "Bows" at the carpenter's, "Tanning and leather" at the weaver's, "Smoking" in the kitchen. A furnace or forge built over magma burns no fuel, so the three magma variants go too.</p>
+    <div class="facts">
+      <div class="fact"><div class="v">10</div><div class="k">workshop rows on the Build menu, ever</div></div>
+      <div class="fact"><div class="v">93</div><div class="k">recipes open at the start; 50 in the six early workshops</div></div>
+      <div class="fact"><div class="v">50</div><div class="k">studies</div></div>
+      <div class="fact"><div class="v">1 of 10</div><div class="k">workshops with one study or none</div></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Workshop</th><th>Takes in</th><th class="n">recipes</th><th class="n">open</th><th class="n">studies</th><th>New first studies</th></tr></thead>
+        <tbody>
+          <tr><td><b class="name">Carpenter's</b></td><td>carpenter, bowyer</td><td class="n">35</td><td class="n">12</td><td class="n">6</td><td>Bows 2 · Crossbows and horn 4</td></tr>
+          <tr><td><b class="name">Mason's</b></td><td>mason, mechanic, jeweler</td><td class="n">26</td><td class="n">14</td><td class="n">4</td><td>Mechanisms 2 · Gem cutting 2</td></tr>
+          <tr><td><b class="name">Craftsdwarf's</b></td><td>craftsdwarf</td><td class="n">26</td><td class="n">9</td><td class="n">4</td><td></td></tr>
+          <tr><td><b class="name">Kitchen</b></td><td>kitchen, still, smokehouse</td><td class="n">17</td><td class="n">3</td><td class="n">7</td><td>Smoking 2</td></tr>
+          <tr><td><b class="name">Farmstead</b></td><td>farmer's workshop, butcher, kennel</td><td class="n">5</td><td class="n">3</td><td class="n">1</td><td class="cite">butchering, milking, shearing and training are jobs, open</td></tr>
+          <tr><td><b class="name">Weaver's</b></td><td>loom, clothier, tannery, leatherworks</td><td class="n">28</td><td class="n">9</td><td class="n">6</td><td>Tanning and leather 6</td></tr>
+          <tr><td><b class="name">Furnace</b></td><td>wood furnace, smelter, kiln</td><td class="n">40</td><td class="n">25</td><td class="n">4</td><td class="cite">charcoal, ores as found and plain clay are open</td></tr>
+          <tr><td><b class="name">Forge</b></td><td>forge</td><td class="n">41</td><td class="n">7</td><td class="n">8</td><td></td></tr>
+          <tr><td><b class="name">Laboratory</b></td><td>laboratory</td><td class="n">13</td><td class="n">2</td><td class="n">4</td><td></td></tr>
+          <tr><td><b class="name">Runeforge</b></td><td>runeforge</td><td class="n">46</td><td class="n">9</td><td class="n">6</td><td></td></tr>
+          <tr class="sum"><td>All</td><td></td><td class="n">277</td><td class="n">93</td><td class="n">50</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="screens">
+      <div class="screen"><div class="cap">Build menu, day 1 (with the deep four studied)</div>
+<pre><span class="k">Build › Workshops</span>
+
+ <span class="k">c</span> Carpenter's      2 logs
+ <span class="k">m</span> Mason's          2 stone
+ <span class="k">r</span> Craftsdwarf's    1 stone + 1 log
+ <span class="k">k</span> Kitchen          1 barrel + 1 stone
+ <span class="k">f</span> Farmstead        1 table + 1 bucket
+ <span class="k">w</span> Weaver's         2 logs + 1 table
+
+ <span class="d">To be worked out</span>
+   <span class="d">Furnace       at the mason's</span>
+   <span class="d">Laboratory    at the kitchen</span></pre>
+      </div>
+      <div class="screen"><div class="cap">Kitchen, day 20</div>
+<pre><span class="k">Kitchen</span>                   <span class="d">Dobar Ashbrew, cook 4</span>
+
+<span class="d">Make</span>
+ 1 Brew drink         ●
+ 2 Easy meal          ●
+ 3 Render fat         ○ <span class="d">no fat</span>
+
+<span class="d">Studies</span>
+ <span class="k">a</span> Fine cooking       <span class="g">[===.......] 30%</span>
+ <span class="k">b</span> Smoking            <span class="d">60 · trial: 5 meat, 1 fuel</span>
+ <span class="k">c</span> Curing             <span class="d">60 · trial: 5 meat, 1 salt</span>
+ <span class="k">d</span> Hops and honey     <span class="d">60 · trial: 4 barley, 1 hops</span>
+   <span class="d">3 more follow these</span></pre>
+      </div>
+    </div>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>The Build menu is short for the whole game, not only at the start.</li>
+        <li>Research has something to do in nine of the ten workshops, so the rule feels the same everywhere.</li>
+        <li>Research cures the reason I argued against merging: a 40-recipe workshop shows 7 to 14 of them at first.</li>
+        <li>Fewer rooms to dig and place before the hall works.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>The largest rewrite: the workshop table, 15 building rows, hints, and every balance figure tied to a workshop measured again.</li>
+        <li>One workshop holds one worker. A kitchen that cooks, brews and smokes will queue, so a hall builds two or three. Orders and an assigned worker are already per workshop (12 § Operation), which is enough to dedicate one.</li>
+        <li>Some texture goes: no tannery, no smokehouse, no jeweler's as rooms of their own.</li>
+        <li>New kinds of building stop appearing after the tenth.</li>
+      </ul></div>
+    </div>
+    <p><b>With B's rule for the deep four.</b> The furnace, forge, laboratory and runeforge can be opened by study rather than be on the menu from day 1: furnace at the mason's, forge at the furnace, laboratory at the kitchen, runeforge at the forge. Day 1 then shows 6 workshops and 50 recipes, with 54 studies in all, and a new building still appears four times.</p>
+  </div>
+
+  <h2><span class="num">3</span>Side by side</h2>
+  <figure>
+    <div class="charts">
+      <div class="chart" role="img" aria-label="Workshop rows on the Build menu on day 1. Today 25. A 25. B 6. C 10. C with the deep four studied 6.">
+        <h4>Workshop rows on the Build menu, day 1</h4>
+        <div class="bars">
+          <div class="lab">Today</div><div class="track" title="Today: 22 workshops and 3 magma variants"><div class="bar base" style="width:80%"></div><span class="val">25</span></div>
+          <div class="lab">A</div><div class="track" title="A, keep all: 25 rows"><div class="bar" style="width:80%"></div><span class="val">25</span></div>
+          <div class="lab">B</div><div class="track" title="B, workshops open workshops: 6 rows"><div class="bar" style="width:19.2%"></div><span class="val">6</span></div>
+          <div class="lab">C</div><div class="track" title="C, ten workshops: 10 rows"><div class="bar" style="width:32%"></div><span class="val">10</span></div>
+          <div class="lab">C + deep four</div><div class="track" title="C with the deep four opened by study: 6 rows"><div class="bar" style="width:19.2%"></div><span class="val">6</span></div>
+        </div>
+      </div>
+      <div class="chart" role="img" aria-label="Recipes that can be ordered on day 1. Today 277. A 105. B 38. C 93. C with the deep four studied 50.">
+        <h4>Recipes that can be ordered, day 1</h4>
+        <div class="bars">
+          <div class="lab">Today</div><div class="track" title="Today: 277 recipes"><div class="bar base" style="width:80%"></div><span class="val">277</span></div>
+          <div class="lab">A</div><div class="track" title="A, keep all: 105 recipes"><div class="bar" style="width:30.3%"></div><span class="val">105</span></div>
+          <div class="lab">B</div><div class="track" title="B, workshops open workshops: 38 recipes"><div class="bar" style="width:11%"></div><span class="val">38</span></div>
+          <div class="lab">C</div><div class="track" title="C, ten workshops: 93 recipes"><div class="bar" style="width:26.9%"></div><span class="val">93</span></div>
+          <div class="lab">C + deep four</div><div class="track" title="C with the deep four opened by study: 50 recipes"><div class="bar" style="width:14.4%"></div><span class="val">50</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption>Counts from the first sorting in section 1. About 35 of the open recipes are keyed to stuff a new hall does not hold (ores, gems, fossils, reeds), so fewer than these are on screen in the first days.</figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>A · keep all</th><th>B · workshops open workshops</th><th>C · ten workshops</th></tr></thead>
+      <tbody>
+        <tr><td><b>Workshops, in the end</b></td><td>25 rows</td><td>25 rows</td><td>10 rows</td></tr>
+        <tr><td><b>Studies</b></td><td>48</td><td>64</td><td>50, or 54 with the deep four</td></tr>
+        <tr><td><b>Where research matters</b></td><td>13 of 22 workshops</td><td>every workshop, as a prize or a host</td><td>9 of 10 workshops</td></tr>
+        <tr><td><b>New buildings over time</b></td><td>none</td><td>16</td><td>none, or 4</td></tr>
+        <tr><td><b>Kinds of lock</b></td><td>one</td><td>two</td><td>one, or two</td></tr>
+        <tr><td><b>Size of the rewrite</b></td><td>small</td><td>small, plus the tree</td><td>large: workshops, buildings, balance</td></tr>
+        <tr><td><b>Main risk</b></td><td>the menu stays overwhelming</td><td>long chains to metal and runes</td><td>queues at merged workshops</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2><span class="num">4</span>Recommendation</h2>
+  <div class="callout">
+    <p><b>Take C, and open its four deep workshops by study.</b> Your research rule needs something to research in every workshop, and only C gives that: under A and B, nine workshops have one recipe study or none. C also shortens the Build menu for good, while A leaves it alone and B only delays it. The deep four keep B's best moment, a new building earned, without a 16-step tree.</p>
+    <p><b>Take B instead</b> if the 22 named workshops matter to you as rooms: it has the smallest day 1 and the most visible growth, for 14 more studies and a second kind of lock.</p>
+    <p><b>A</b> is the right first step only if you want to try the research rule cheaply before touching workshops. It can be built first and turned into B or C later, since the studies are the same.</p>
+  </div>
+
+  <h2><span class="num">5</span>Questions for you</h2>
+  <ol class="questions">
+    <li><b>Which layout?</b> <span class="rec">C with the deep four opened by study.</span></li>
+    <li><b>One study a recipe, or a group?</b> You described one item unlocking at 100%. With 172 locked recipes that is 172 orders. <span class="rec">groups of 1 to 9, about 50 studies; a prize item such as the feast or the anvil can still be a study of its own.</span></li>
+    <li><b>Does a trial give anything back?</b> <span class="rec">no, apart from experience; the last trial yields the first piece, named in the log.</span></li>
+    <li><b>Does ordinary work count toward a study?</b> A trickle from every job at the workshop would make progress without orders. <span class="rec">no; a study moves only when ordered, so the player can see why it moved.</span></li>
+    <li><b>Ores by study or by finding?</b> <span class="rec">by finding, with alloys and steel as studies.</span></li>
+    <li><b>Other ways to gain progress?</b> A caravan pattern, a migrant master or a vault carving could each give half a study. These fit any layout and add stories. <span class="rec">leave for a second pass, once the sizes are measured.</span></li>
+    <li><b>How heavy should research be?</b> At my guessed sizes the whole list costs about 55 dwarf-days and a few hundred units of material. <span class="rec">start there and measure on a three-year run before raising it.</span></li>
+  </ol>
+  <div class="callout ask">
+    <p><b>Next, on a pick:</b> the full sorting of all 277 recipes and the 70 Build rows for the chosen layout, each study with its materials, size and place in its line, checked on the treeless and Glasslands sites; then mock-ups of the workshop panel and the Build menu in both display modes.</p>
+  </div>
+</main>
+</body>
+</html>
