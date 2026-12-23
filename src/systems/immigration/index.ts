@@ -179,6 +179,11 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       return;
     }
     this.lastSkipWealthState = null;
+    if (reason === 'spirit') {
+      // Rounded down: a spirit short of the bar never reads as the bar.
+      ctx.emit({ type: 'ImmigrationSkipped', reason, spirit: Math.floor(ctx.readers.of<MoraleReader>('15').hallSpirit()) });
+      return;
+    }
     ctx.emit({ type: 'ImmigrationSkipped', reason });
   }
 

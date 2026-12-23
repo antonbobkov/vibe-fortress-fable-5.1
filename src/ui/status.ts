@@ -257,7 +257,7 @@ export function statusIcon(readers: ReaderSet, strings: Strings, field: string, 
   }
   if (field.startsWith('♥')) {
     const morale = readers.of<MoraleReader>('15');
-    return { sprite: 'icon:status/spirit', tip: strings.get('ui.mood.hall_spirit', { tier: moodTierName(strings, morale.hallSpiritTier()), value: Math.round(morale.hallSpirit()) }) };
+    return { sprite: 'icon:status/spirit', tip: strings.get('ui.mood.hall_spirit', { tier: moodTierName(strings, morale.hallSpiritTier()), value: Math.floor(morale.hallSpirit()) }) };
   }
   if (field.startsWith('+')) return { sprite: 'icon:status/patients', tip: null };
   if (field.startsWith('!')) return { sprite: 'icon:status/hostiles', tip: null };

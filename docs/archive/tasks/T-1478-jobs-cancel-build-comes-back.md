@@ -1,5 +1,7 @@
 # T-1478 — [x] on a Build job in Jobs does nothing: the job is made again at once, and the panel says nothing
 
+**Closed:** 2026-12-23, in b48ed3b66.
+
 **Source:** play-test 32 (`reports/audits/2026-12-23-playtest-32.md`, finding 3) · **Severity:** minor — the player thinks a plan is gone, and it stays on the map and in the list · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## Why
@@ -26,3 +28,8 @@ The first matches the designation rule and what the player expects; it needs a l
 ## Tests
 
 - A UI test: a planned wall's build job selected in Jobs, `[x]`: the plan is gone (no `planned` building on the tile, no build job); a workshop recipe job's `[x]` still cancels just the job.
+
+## Decision
+
+- Option 1. `[x]` on a build job, or on a batch of them, sends `CancelBuilding` for each building still planned or being built, with no question asked, as the building panel's own `[x] cancel the plan` does. Any other job keeps `CancelJob`.
+- Not touched: a `deconstruct` job's `[x]` has the same shape (14 makes it again while the building is marked to be taken apart), and no command takes that mark back.
