@@ -17,9 +17,10 @@ import type { EntityId, TileIndex } from '@core/types';
 import { autoZoom, computeLayout, computeViewport, graphicsAutoZoom } from '@render/cellbuffer';
 import { SceneLayers } from '@render/scene/scene';
 import type { BuildingsReader } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat/reader';
 import { returnKey, type ItemsReader } from '@systems/items';
 import { DWARF_NAME_MAX } from '@systems/dwarves';
-import type { JobsReader } from '@systems/jobs';
+import type { JobsReader, JobsSystem } from '@systems/jobs';
 import type { TerrainSystem } from '@systems/terrain';
 import type { WeatherReader } from '@systems/weather';
 import { AnnouncementLog, type LogLine } from '@ui/announcements';
@@ -146,6 +147,31 @@ describe('T-1505 a grave good is ordered put back', () => {
     // At the next sunrise every good is home, and the barrow falls quiet.
     toHour(w, rise);
     expect(barrow(w).quiet).toBe(true);
+  }, 60_000);
+
+  it('T-1504: a good within its keeper\'s reach by day is fetched and put back by order, and nobody else empty-handed is let by', () => {
+    for (const ordered of [true, false]) {
+      const { w, middle, sword, dwarf } = robbed(`t1504-near-${ordered}`, 2);
+      const keeper = barrow(w).keeperId!;
+      w.game.world.services.movement?.teleport(dwarf, w.index(60, 40, Z));
+      const [rise] = daylight(w);
+      toHour(w, rise + 1);
+      const struck = (): number => w.events('AttackResolved').filter((e) => e['attackerId'] === keeper).length;
+      const before = struck();
+      if (ordered) {
+        // Even one that has met the keeper goes for it.
+        const b = (w.game.world.scheduler.byId('11') as JobsSystem).board;
+        expect(w.game.world.applyCommand({ type: 'ReturnGraveGood', itemId: sword })).toEqual({ ok: true });
+        const job = b.jobs.get(haul(w, sword)!.id)!;
+        expect([b.avoidsThreat(job, middle, keeper), b.avoidsThreat(job, middle)]).toEqual([false, true]);
+        w.until(() => items(w).returnOrdered(sword) === null, 6 * TICKS_PER_HOUR);
+        expect(tilesApart(w.game.world.map, items(w).tileOf(sword), middle)).toBeLessThanOrEqual(1);
+        expect(struck()).toBe(before);
+      } else {
+        w.game.world.services.movement?.teleport(dwarf, w.index(42, 40, Z));
+        w.until(() => w.readers.of<CombatReader>('16').targetOf(keeper) === dwarf, 10);
+      }
+    }
   }, 60_000);
 
   it('a grave whose keeper is slain asks for no daylight', () => {

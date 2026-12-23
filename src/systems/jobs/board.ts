@@ -1623,7 +1623,7 @@ export class JobBoard implements JobsApi, JobSink {
    * creature remembered, for the bearer's truce ({@link underTruce}).
    */
   avoidsThreat(job: Job, threat: TileIndex, hostile: EntityId = 0): boolean {
-    if (this.namedInputTiles(job).some((t) => this.nearTile(t, threat))) return true;
+    if (this.namedInputTiles(job, hostile).some((t) => this.nearTile(t, threat))) return true;
     if (this.underTruce(job, hostile)) return false;
     const anchor = this.anchorTile(job);
     if (this.nearTile(anchor, threat)) return true;
@@ -1635,9 +1635,13 @@ export class JobBoard implements JobsApi, JobSink {
     return stands.length > 0 && stands.every((t) => this.nearTile(t, threat));
   }
 
-  /** The tiles of the inputs a job names one by one (a haul's item, a burial's body) and has not fetched. */
-  private namedInputTiles(job: Job): TileIndex[] {
+  /**
+   * The tiles of the inputs a job names one by one (a haul's item, a burial's body) and has not fetched, where
+   * `hostile` would mind who fetches them: a keeper lets by who comes by order for a good to put back in its barrow.
+   */
+  private namedInputTiles(job: Job, hostile: EntityId): TileIndex[] {
     const out: TileIndex[] = [];
+    if (this.typeId(job) === 'return_grave_good' && this.underTruce(job, hostile)) return out;
     for (const input of job.inputs) {
       const id = input.filter.itemId;
       if (id === undefined || input.delivered.includes(id)) continue;
@@ -1697,8 +1701,9 @@ export class JobBoard implements JobsApi, JobSink {
   threatHolds(job: Job): boolean {
     const under = this.jobThreat(job);
     if (under === null) return false;
-    if (this.namedInputTiles(job).some(under)) return true;
-    if (!this.underTruce(job, Number(job.data['threatHostile']))) {
+    const hostile = Number(job.data['threatHostile']);
+    if (this.namedInputTiles(job, hostile).some(under)) return true;
+    if (!this.underTruce(job, hostile)) {
       const stands = this.standTiles(job);
       if ((stands.length > 0 ? stands : [this.anchorTile(job)]).every(under)) return true;
     }
@@ -1954,7 +1959,7 @@ export class JobBoard implements JobsApi, JobSink {
     }
     for (const hostile of [...known].sort((a, b) => a - b)) {
       const under = this.threatOf(hostile);
-      if (under === null || !this.namedInputTiles(job).some(under)) continue;
+      if (under === null || !this.namedInputTiles(job, hostile).some(under)) continue;
       const pos = this.world.entities.get(hostile, C.Position);
       job.data['threatHostile'] = hostile;
       if (pos !== undefined) job.data['threatTile'] = this.world.map.index(pos.x, pos.y, pos.z);
