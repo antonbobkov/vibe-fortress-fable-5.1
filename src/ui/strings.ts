@@ -3115,6 +3115,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 03 § Barrows, § The black mere: the arrival's notes.
   'announce.barrows.known': 'This land has {count|barrow|barrows}, each marked by a stone. They are Hillfolk graves.',
   'announce.mere.known': 'A black mere lies at ({x},{y},z{z}). They say it keeps its dead.',
+  'announce.mere.known_unplaced': 'This land has a black mere. They say it keeps its dead.',
   'announce.vault_found': 'A wall of wardstone at ({x},{y},z{z}): something was sealed in here.',
   'announce.vault_found_unplaced': 'A wall of wardstone: something was sealed in here.',
   'announce.vault_read_unplaced.treasure': '{dwarf} has read the carving on the wardstone: the old folk boasted of what they shut in here. It is a treasure vault.',

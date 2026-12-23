@@ -819,6 +819,7 @@ export class AnnouncementLog {
     if (BLAST_UNPLACED[event.type] !== undefined && params['x'] === undefined) key = BLAST_UNPLACED[event.type] as string;
     // 03 § Sealed vaults: a vault's lines name its tile; one with no tile keeps the plain line.
     if (event.type === 'VaultFound' && params['x'] === undefined) key = 'announce.vault_found_unplaced';
+    if (event.type === 'MereKnown' && params['x'] === undefined) key = 'announce.mere.known_unplaced';
     if ((event.type === 'VaultCarvingRead' || event.type === 'VaultOpened') && params['x'] === undefined) key = `${event.type === 'VaultOpened' ? 'announce.vault_opened_unplaced' : 'announce.vault_read_unplaced'}.${String(fields['kind'])}`;
     // 03 § Discovery: a vein seen when its tiles were discovered has no finder.
     if (event.type === 'VeinFound' && fields['finderId'] === 0 && params['x'] !== undefined) key = 'announce.vein_seen';
