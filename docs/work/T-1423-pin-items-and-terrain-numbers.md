@@ -35,3 +35,5 @@ As above; none should change a world hash.
 ## Progress
 
 Done on t-pins-1222b: `test/unit/t1423-items-and-terrain-numbers.test.ts` (13 tests): rot at 1, 4, 5, 20, 30 and 31 °C; stale and rotten an hour either side of half and the whole time; miasma on the 8 neighbours and clearing `MIASMA_DURATION` after; the cellar at 1.9, 2, 14 and 14.1 °C; portable wealth without installed goods; a charge's 70% (torso 42) and a slab's 35% (21), a knock-down's 15% and 50 ticks; wood lit in the ring; on 20 seeds the pipe's radius 1 and 2, its obsidian ring and obsidian ground to 6 and not 7; the cavern's open share by deepness and trait; the pillars, lakes and magma pools' numbers.
+
+ci.yml run 51278927976 green on e80bb936b (e2e: 64 passed).

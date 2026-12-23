@@ -34,3 +34,5 @@ As above; none should change a world hash.
 ## Progress
 
 Done on t-pins-1222b: `test/unit/t1425-tuning-mirrors.test.ts` (13 tests): the five mirrors and the word rows; the margin at skill 0 and 10 and reputation −20, 0, 60 and its 3% floor; the merchants' price and a trade's required value; guards by peril and the pass; pack animals per 800; a trade's and a gift's reputation; the wave size from wealth, spirit tier, reputation, the cap and winter; butchery's yields at sizes 8 to 150, a juvenile's, a rotten corpse's and the field's 60%.
+
+ci.yml run 51278927976 green on e80bb936b (e2e: 64 passed).

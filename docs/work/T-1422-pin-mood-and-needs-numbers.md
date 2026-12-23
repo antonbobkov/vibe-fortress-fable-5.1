@@ -37,3 +37,5 @@ As above; reading the thoughts from content must leave every world hash unchange
 ## Progress
 
 Done on t-pins-1222b: `test/unit/t1422-mood-and-needs-numbers.test.ts` (15 tests): 15's mirror; tiers and productivity at 19/20, 39/40, 64/65, 84/85; the three caps; the floor's margin at 67/68; each need thought's terms; the conditions at their bounds; healed at tiers 0–5 and eased; saw_sunlight at 6 and 7 days; a statue at 1 and 2 tiles and of common quality; talk and witness reach; the sulks' day off, hoard and break targets; meal 100, raw 70, alcohol 100, water 80, a decent room's sit 40.
+
+ci.yml run 51278927976 green on e80bb936b (e2e: 64 passed).

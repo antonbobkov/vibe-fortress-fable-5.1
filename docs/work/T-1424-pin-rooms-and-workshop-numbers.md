@@ -38,3 +38,5 @@ As above; none should change a world hash.
 ## Progress
 
 Done on t-pins-1222b: `test/unit/t1424-rooms-and-workshop-numbers.test.ts` (10 tests): 12's mirror; the roll at levels 0, 5 and 10 on fixed draws (level 5, draw 30: fine) and engraving's roll being 12's; tiers at 19/20, 59/60, 149/150, 399/400, 999/1000; the score's terms (rough 1, smoothed 3, engraved 3 + quality, a granite floor 2, an iron one 3; walls 2 and 2 + quality / 2; a fine chair 0.9, a fine statue 7.2, a poor chair 0); a workshop's and a drawbridge's deconstruction at half (and the bridge's build by its tiles); the pallet's skill-less build; the melts; orders of 1 and 999 taken, 0 and 1,000 refused; a raised bridge over 2 open levels moves a creature aside and over 3 drops it. Not pinned: a held item's tenth (bedding) and a bridge's wealth by its tiles.
+
+ci.yml run 51278927976 green on e80bb936b (e2e: 64 passed).
