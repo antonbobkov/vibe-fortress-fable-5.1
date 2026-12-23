@@ -31,3 +31,4 @@ Built on `t-dead-keeper`. Departures from the design, each for the reason given:
 - The keeper's death has a line (`BarrowUnkept`), and no renown.
 - The mound is drawn from its own level as the ground on top of it, stone and all, in both modes, in place of the mock-up's round `barrow:mound` picture: that was drawn for a 3×3 mound on flat ground, and the land's 5×5 mound with its slopes already reads as one, the same from both levels. In glyph mode it stands on `mound_green`.
 - The keeper keeps its own colour by a word of its row, `own colour`, the same as T-1486's.
+- A species that leaves no corpse is no game by default (09): the keeper's row, wild and neutral, had put it on the hunters' list, though none was ever hunted.

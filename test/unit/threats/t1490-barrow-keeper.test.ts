@@ -95,6 +95,7 @@ describe('T-1490 the keeper of a barrow (18 § Cavern monsters)', () => {
     expect(w.readers.of<MoraleReader>('15').thoughts(dwarf).some((t) => t.id === 'opened_a_grave')).toBe(true);
     for (const id of barrow(w).laid!) expect(w.game.world.entities.get(id, C.Item)!.flags & ItemFlag.Forbidden).toBe(ItemFlag.Forbidden);
     const wight = keeper(w);
+    expect(w.readers.of<{ isHuntable(species: string): boolean }>('09').isHuntable('barrow_wight')).toBe(false);
     expect(registry.table('creatures').byIndex(w.game.world.entities.get(wight, C.Creature)!.species)?.id).toBe('barrow_wight');
     expect(at(w, wight)).toBe(middle);
     // Three tiles off, it stands and is not feared; two off, it strikes.
