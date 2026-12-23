@@ -2,7 +2,7 @@
 
 **Owner:** content (`items`) · **Depends on:** [`../02-systems/13-items-and-storage.md`](../02-systems/13-items-and-storage.md), [materials.md](materials.md), [glyphs-and-colors.md](glyphs-and-colors.md)
 
-Columns: `category` is the three-level path; `mult` is the value multiplier (`value = material value × mult × quality`); `stack` is the maximum stack size (1 = not stackable); `container` is the container class the type wants in a stockpile; `rotDays` 0 means it never rots; `weight` is the carry weight class used by 10 (`light` no penalty, `medium` slows children, `heavy` halves speed for anyone; density-derived for stone and logs); `glyph`/`fg` per [glyphs-and-colors.md](glyphs-and-colors.md) (`fg = material` means the material's color).
+Columns: `category` is the three-level path; `mult` is the value multiplier (`value = material value × mult × quality`); `stack` is the maximum stack size (1 = not stackable); `container` is the container class the type wants in a stockpile; `rotDays` 0 means it never rots; `weight` is the carry weight class (`light`, `medium`, `heavy`; density-derived for stone and logs), which sets an item's portable value ([13](../02-systems/13-items-and-storage.md) § Portable value) and which of several carried things is drawn in the hands ([23](../02-systems/23-rendering.md)); it does not slow a carrier, whose speed only a carried corpse's weight lowers (10 § Movement); `glyph`/`fg` per [glyphs-and-colors.md](glyphs-and-colors.md) (`fg = material` means the material's color).
 
 Weapons, ammunition and armor are in [weapons-and-armor.md](weapons-and-armor.md). The `figurine`, `ring` and `amulet` types carry the tag `craft`; the meal ingredient types carry `ingredient`. Recipe inputs and outputs can refer to these tags.
 

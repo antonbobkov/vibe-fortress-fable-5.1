@@ -79,6 +79,9 @@ export interface PlantsProducerHost {
   renewAsh(tile: TileIndex, tick: number): void;
 }
 
+/** Why a farm plot tile is not plantable (`07` § Farm plots). */
+export type UnplantableReason = 'water' | 'built' | 'soil';
+
 export class PlantsProducer implements JobProducer {
   readonly id = 'plants';
   /** Raised by 07's hourly tick; the scan runs on 11's next poll. */
@@ -158,9 +161,19 @@ export class PlantsProducer implements JobProducer {
    * flooded, is not plantable. The same question 07 asks before it kills a crop on the tile.
    */
   private unplantable(tile: TileIndex): boolean {
+    return this.unplantableReason(tile) !== null;
+  }
+
+  /**
+   * Why a plot tile is not plantable, or null when it is (`07` § Farm plots): flooded to the depth
+   * that drowns a crop, covered by a built building, or no longer a tile a plot may hold.
+   */
+  unplantableReason(tile: TileIndex): UnplantableReason | null {
+    if (this.flooded(tile)) return 'water';
+    if (this.underBuilding(tile)) return 'built';
     const buildings = this.buildings();
-    if (buildings !== null && !buildings.zoneTileQualifies(FARM_PLOT, tile)) return true;
-    return this.underBuilding(tile) || this.flooded(tile);
+    if (buildings !== null && !buildings.zoneTileQualifies(FARM_PLOT, tile)) return 'soil';
+    return null;
   }
 
   /** `07` § Farm plots: a plot tile that a built building covers is not plantable. */

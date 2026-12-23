@@ -1124,8 +1124,10 @@ export class ItemCore implements ItemsApi {
     }
   }
 
-  /** Rebuild all stock dimensions from restored items; preserve the saved dirty queue in the caller. */
+  /** Rebuild all stock dimensions and the item wealth from restored items; preserve the saved dirty queue in the caller. */
   rebuildStockCounts(): void {
+    // T-1452: the item wealth too, at this build's values, so a save from before a value change loads with today's sum.
+    let wealth = 0;
     this.counts.clear();
     this.availableUnits.clear();
     this.meltMarked = 0;
@@ -1139,9 +1141,11 @@ export class ItemCore implements ItemsApi {
       if (this.counted(item)) {
         this.counts.add(this.contribution(item), 1);
         if (isAvailable(item.flags, item.occupantId ?? 0, item.carriedBy)) this.availableUnits.add(item.type, item.material, item.count, this.emptyOwn(id, item), 1);
+        wealth += this.valueOf(item);
       }
       this.setPortable(id, item);
     }
+    this.wealth = wealth;
   }
 
   // ---------- recount ----------

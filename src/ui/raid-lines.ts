@@ -158,6 +158,11 @@ export function breakerLines(strings: Strings, registry: Registry, readers: Read
       out.push(strings.get('ui.threats.rockgnaw_loose'));
       continue;
     }
+    // 18 § Siege breakers, ladders: a line a ladder.
+    if (role === 'ladder') {
+      out.push(...ladderLines(strings, registry, readers, party));
+      continue;
+    }
     // T-826: the powder crew's charge.
     if (role === 'powder') {
       const line = powderLine(strings, registry, readers, party, plan);
@@ -184,6 +189,28 @@ export function breakerLines(strings: Strings, registry: Registry, readers: Read
     else out.push(strings.get(`ui.threats.${role}_at`, { face, percent: progress === null ? 0 : Math.min(99, Math.floor((progress.done * 100) / progress.need)) }));
   }
   return out;
+}
+
+/**
+ * 18 § Siege breakers, ladders: the Threats panel's line for each of a party's ladders: "Ladder crew
+ * making for the north wall (granite).", "Ladder going up against …", "Ladder up against …!",
+ * "Ladder pushed down at …", "Ladder broken.", "Ladder dropped."; none for one with no wall yet.
+ */
+function ladderLines(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string[] {
+  const out: string[] = [];
+  for (let k = 0; ; k += 1) {
+    const plan = party.breach?.[k === 0 ? 'ladder' : `ladder:${k}`];
+    if (plan === undefined) return out;
+    if (plan.ladder === 'broken' || plan.ladder === 'dropped') {
+      out.push(strings.get(`ui.threats.ladder_${plan.ladder}`));
+      continue;
+    }
+    if (plan.tile < 0) continue;
+    const material = plan.material === undefined ? '' : registry.table<{ id: string }>('materials').byIndex(plan.material)?.id ?? '';
+    const face = faceWords(strings, registry, readers, plan.tile, 'wall', material);
+    const key = plan.ladder === 'up' ? 'ladder_up' : plan.ladder === 'down' ? 'ladder_down' : plan.working ? 'ladder_raising' : 'ladder_making_for';
+    out.push(strings.get(`ui.threats.${key}`, { face }));
+  }
 }
 
 /**

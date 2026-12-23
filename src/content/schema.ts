@@ -299,7 +299,11 @@ export interface TuneDef {
 export interface SoundDef {
   readonly id: string;
   readonly name: string;
-  /** `work:<job type>`, `done:<job type>`, `event:<type>` or `event:<type>.<field>=<value>`, `door`, `water`, `magma`. */
+  /**
+   * `work:<job type>` (`work:craft@<building type>` for a workshop's own), `done:<job type>`,
+   * `event:<type>` or `event:<type>.<field>=<value>`, `moment:` the same, `ui:<click|toggle>`,
+   * `ambient:<layer>`, `door`, `water`, `magma` (sounds.md § Recipes, 26-audio.md).
+   */
   readonly plays: readonly string[];
   readonly cadenceMs: number;
   readonly gapMs: number;
@@ -321,8 +325,17 @@ export interface SoundDef {
   readonly varyPercent: number;
 }
 
-/** The forms of a sound's `plays` entry (sounds.md § Recipes). */
-export const SOUND_TRIGGER = /^(?:(work|done):([a-z_]+)|event:([A-Za-z]+)(?:\.([A-Za-z]+)=([A-Za-z0-9_]+))?|door|water|magma)$/;
+/**
+ * The forms of a sound's `plays` entry (sounds.md § Recipes). Groups: 1 `work` or `done`, 2 the job
+ * type, 3 a workshop's building type; 4 `event` or `moment`, 5 the event type, 6 a field, 7 its value;
+ * 8 `ui` or `ambient`, 9 its name.
+ */
+export const SOUND_TRIGGER = /^(?:(work|done):([a-z_]+)(?:@([a-z_]+))?|(event|moment):([A-Za-z]+)(?:\.([A-Za-z]+)=([A-Za-z0-9_]+))?|(ui|ambient):([a-z_]+)|door|water|magma)$/;
+
+/** The interface's sounds (26-audio.md § Interface sounds). */
+export const SOUND_UI_NAMES: readonly string[] = ['click', 'toggle'];
+/** The ambience layers that have cues (26-audio.md § Ambience). */
+export const SOUND_AMBIENT_LAYERS: readonly string[] = ['birds', 'night', 'cave', 'magma'];
 
 const SEMITONES: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const PITCH = /^([A-G])(#|b)?([0-8])$/;
@@ -796,7 +809,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     speed: fixed,
     diet: enumOf(['grazer', 'carnivore', 'omnivore', 'none']),
     temper: enumOf(['timid', 'neutral', 'territorial', 'aggressive']),
-    movementClass: enumOf(['walker', 'small', 'large', 'aquatic', 'amphibious']),
+    movementClass: enumOf(['walker', 'small', 'large', 'aquatic', 'amphibious', 'flier']),
     nocturnal: bool,
     products: opt(arr(obj({ kind: enumOf(['milk', 'wool', 'eggs']), intervalDays: int }))),
     meatValue: int,
@@ -830,6 +843,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
       summoned: opt(bool),
       turns: opt(bool),
       glows: opt(bool),
+      construct: opt(bool),
     }),
     breeding: opt(
       obj({ gestationDays: int, litter: tupleOf(2, int), growDays: int, hatch: opt(bool) }),
@@ -840,6 +854,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     remains: opt(arr(obj({ item: itemRef, count: int }), 1)),
     butcherParts: opt(arr(obj({ item: itemRef, material: materialRef, count: int }), 1)),
     herd: opt(obj({ biomes: arr(obj({ biome: biomeRef, weight: int }), 1), group: tupleOf(2, int), season: opt(arr(int)) })),
+    /** `creatures.md` § Roost colonies: the bat roosts' colonies this species is of (08 § Bat roosts). */
+    roost: opt(arr(obj({ cavern: int, count: tupleOf(2, int), perPeril: opt(int) }), 1)),
     coldC: opt(int),
   }),
 
@@ -917,7 +933,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
       obj({ match: itemMatch, count: oneOf(int, enumOf(['tiles'])), material: opt(materialConstraint) }),
     ),
     labor: ref('labors', { allowWords: ['by_material', 'none'] }),
-    buildTicks: int,
+    buildTicks: opt(int),
     tags: arr(str),
     roomValue: oneOf(enumOf(['item', 'item_x2']), int),
     passable: oneOf(bool, enumOf(['rules'])),
@@ -1642,12 +1658,16 @@ export function validateAll(data: Readonly<Record<string, unknown>>): Validation
   // sounds.md: every `plays` entry has one of the forms and names a job type that exists; a work
   // sound has a cadence; a sound has a layer that sounds.
   const jobTypes = new Set(((data['jobTypes'] ?? []) as { id: string }[]).map((row) => row.id));
+  const buildingTypes = new Set(((data['buildings'] ?? []) as { id: string }[]).map((row) => row.id));
   for (const row of (data['sounds'] ?? []) as SoundDef[]) {
     for (const entry of row.plays) {
       const m = SOUND_TRIGGER.exec(entry);
       if (m === null) issues.push({ table: 'sounds', row: row.id, field: 'plays', message: `"${entry}" is not a trigger` });
       else if (m[2] !== undefined && !jobTypes.has(m[2])) issues.push({ table: 'sounds', row: row.id, field: 'plays', message: `no job type ${m[2]}` });
-      else if (m[1] === 'work' && row.cadenceMs <= 0) issues.push({ table: 'sounds', row: row.id, field: 'cadenceMs', message: 'a work sound has a cadence' });
+      else if (m[3] !== undefined && (m[1] !== 'work' || m[2] !== 'craft' || !buildingTypes.has(m[3]))) issues.push({ table: 'sounds', row: row.id, field: 'plays', message: `"${entry}" is not a workshop's craft` });
+      else if (m[8] === 'ui' && !SOUND_UI_NAMES.includes(m[9] ?? '')) issues.push({ table: 'sounds', row: row.id, field: 'plays', message: `no interface sound ${m[9]}` });
+      else if (m[8] === 'ambient' && !SOUND_AMBIENT_LAYERS.includes(m[9] ?? '')) issues.push({ table: 'sounds', row: row.id, field: 'plays', message: `no ambience layer ${m[9]}` });
+      else if ((m[1] === 'work' || m[8] === 'ambient') && row.cadenceMs <= 0) issues.push({ table: 'sounds', row: row.id, field: 'cadenceMs', message: 'a work or ambient sound has a cadence' });
     }
     const tone = row.toneHz > 0 && row.tonePercent > 0 && row.partials.length > 0;
     const thud = row.thudHz > 0 && row.thudPercent > 0;

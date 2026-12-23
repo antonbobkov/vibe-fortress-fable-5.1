@@ -16,7 +16,7 @@
 
 ## What to do
 
-- Add 15 to the mirror tests (its constants live in `morale/mood.ts` and `morale/standing.ts`; `NEED_WEIGHT` waits on [T-NEW tuning constants that tune nothing](T-1416-tuning-constants-that-tune-nothing.md)).
+- Add 15 to the mirror tests (its constants live in `morale/mood.ts` and `morale/standing.ts`; `NEED_WEIGHT` waits on [T-NEW tuning constants that tune nothing](../archive/tasks/T-1416-tuning-constants-that-tune-nothing.md)).
 - Make the standing thoughts read their values from the thought rows (the content row's value as the cap, a divisor column) and the want thresholds from 10's table, so the spec's numbers are the game's.
 - Unit tests at literal values for 1, 3 and 5: mood 39/40, 64/65, 84/85 and their productivity; each relief; a healed thought at each tier; a statue admired at 1 tile and not at 2.
 

@@ -408,6 +408,7 @@ function draw(ctx: LayerContext, tile: LayerTile, s: Surface, ov: readonly Scene
       case 'fire_line': fireHatch(ctx, s, lit(ctx, c.hostile, steps)); break;
       case 'fluid_level':
       case 'tunnel':
+      case 'ladder':
         break;
     }
   }
@@ -446,6 +447,7 @@ function draw(ctx: LayerContext, tile: LayerTile, s: Surface, ov: readonly Scene
       case 'path':
       case 'chunk_edge':
       case 'fire_line':
+      case 'ladder':
         break;
     }
   }

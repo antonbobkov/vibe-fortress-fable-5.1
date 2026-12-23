@@ -71,7 +71,7 @@ For up or up/down stairs, the terrain producer's `extraStandTiles` also permits 
 | `build` | Build | by category (construction, carpentry, masonry, mechanics) | building | building | adjacent / at | type's `buildTicks` | — | 8 | yes |
 | `deconstruct` | Deconstruct | as build | building | building | adjacent | `buildTicks / 2` | — | 4 | yes |
 | `pull_lever` | Pull lever | hauling | — | building (lever) | adjacent | 10 | — | 0 | no |
-| `link_mechanism` | Link mechanism | mechanics | mechanics | building pair | adjacent (target, then source) | 150 each | — | 12 | yes |
+| `link_mechanism` | Link mechanism | mechanics | mechanics | building pair | adjacent (target, then source) | `LINK_WORK_TICKS` each (14) | — | 12 | yes |
 | `bury` | Bury | hauling | — | entity (corpse) | coffin tile | 60 | — | 0 | yes |
 
 For a down or up/down stair built on an open tile over a stair, the buildings producer's `extraStandTiles` also permits the stair directly under it ([14](../02-systems/14-buildings-and-rooms.md) § Constructions).

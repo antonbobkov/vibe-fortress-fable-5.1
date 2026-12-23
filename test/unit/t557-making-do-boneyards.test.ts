@@ -45,21 +45,23 @@ const FOUR = ['desert', 'badlands', 'wetland', 'tundra'];
 /**
  * The local-map hash of `t557-<biome>` at reliefs 0 and 2 before T-557, as `world-hashes.test.ts`
  * hashes a local map. Every biome but the four keeps it: the boneyards draw nothing on its map.
+ * T-1456 (cavern lakes sunk onto a bed, stage 6) moved every map: the other biomes' hashes are
+ * re-pinned to its maps, which pass at the commit before it with the old ones (stage 9b unchanged).
  */
 const BEFORE: Readonly<Record<string, string>> = {
-  'alpine|0': 'e37f3665fc016d9f', 'alpine|2': '88eeb57840fef02e',
+  'alpine|0': '52e5fea76f1738eb', 'alpine|2': 'ab487baa7c93008a',
   'badlands|0': 'ef1cd00f8add33a9', 'badlands|2': '9a821cb3eb73e3f9',
-  'cold_steppe|0': 'e3e078dedabe94d6', 'cold_steppe|2': '5312fee4baf18596',
-  'dark_forest|0': 'ceeba2bb808069f0', 'dark_forest|2': 'd93e1db1c0f499ea',
+  'cold_steppe|0': 'fa9043570506f7d9', 'cold_steppe|2': '71311d163597589a',
+  'dark_forest|0': 'aebe01a9359afa18', 'dark_forest|2': '30371f47781e2878',
   'desert|0': 'f8a43d20f9e993d0', 'desert|2': '8505649073d8b4da',
-  'glacier|0': '7e523fe98ceea27b', 'glacier|2': 'ab2a5c5264823d58',
-  'mountain|0': '4b6ee9003782398a', 'mountain|2': '7877b589fa31a857',
-  'savanna|0': '442595e3cf9dd90c', 'savanna|2': '0c6a895ddf06a00c',
-  'taiga|0': '6d794a3a143a54ff', 'taiga|2': 'a95bbef52085aada',
-  'temperate_forest|0': 'a1e24bcd6baa4881', 'temperate_forest|2': 'afd961f5a17cb1f7',
-  'temperate_grassland|0': 'cb5b52684975ad4c', 'temperate_grassland|2': 'dc529f89ce23886b',
-  'temperate_hills|0': '20a6637ac261b3e0', 'temperate_hills|2': '6c55577f75843bb1',
-  'tropical_forest|0': '01930f68ced58b58', 'tropical_forest|2': '109dd102b423f02e',
+  'glacier|0': '1c91ec5cdb150f5c', 'glacier|2': 'a97e7ca37150c3b9',
+  'mountain|0': '6e7e94510acdb559', 'mountain|2': 'f00eef9ab9dcf488',
+  'savanna|0': 'c599e79ae88a5c13', 'savanna|2': '7b38bf1bd3bd860c',
+  'taiga|0': 'e8a1e9b90cee242c', 'taiga|2': 'aaaf99f08a447f09',
+  'temperate_forest|0': '9317d81654cfd27e', 'temperate_forest|2': '50267396bc67c7c6',
+  'temperate_grassland|0': 'c28e13f251bfea58', 'temperate_grassland|2': 'e3295187cf7a806b',
+  'temperate_hills|0': 'c0527d3358ee21c7', 'temperate_hills|2': '80fdb45c22b87cec',
+  'tropical_forest|0': '6df693ea432fa232', 'tropical_forest|2': '31b09f7b4680d5d1',
   'tundra|0': 'fe1a5b78a432e52c', 'tundra|2': 'bc35dce2d99cf62c',
   'wetland|0': '8469ea30175f4320', 'wetland|2': '83bb054052734434',
 };

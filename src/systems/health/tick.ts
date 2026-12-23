@@ -6,6 +6,7 @@
 import { C, type Wound } from '@core/components';
 import { effectValue } from '@core/effects';
 import {
+  BADLY_HEALED_TORSO_BLOOD_PERCENT,
   BLOOD_DEATH_PERCENT,
   BLOOD_REGEN_PER_TICK,
   BLOOD_UNCONSCIOUS_PERCENT,
@@ -23,7 +24,8 @@ import {
 import { COLD_INJURY_C, HEAT_INJURY_C } from '@systems/materials/constants';
 import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL, SEASONS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { WADE_LARGE_SIZE } from '@core/path-constants';
-import { FluidType, TileFlag } from '@core/map3d';
+import { FluidType, TileFlag, TileKind } from '@core/map3d';
+import { landingTile } from '@core/movement';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { BodySlot, EntityId, TileIndex } from '@core/types';
@@ -65,7 +67,9 @@ export function killCreature(
   }
   emitted.add(id);
   const pos = entities.get(id, C.Position);
-  const tile = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : -1;
+  const at = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : -1;
+  // 22 § Flight: a flier that dies in the air falls; its corpse lies where it lands.
+  const tile = at >= 0 && ctx.world.map.kindAt(at) === TileKind.Open ? landingTile(ctx.world.map, at) : at;
   const creature = entities.get(id, C.Creature);
   const equip = entities.get(id, C.Equipment);
   const wornItems = equip
@@ -99,10 +103,17 @@ export function killCreature(
     petOf: entities.get(id, C.Tame)?.petOf ?? 0,
     ageTicks: creature?.ageTicks,
     wornItems,
-    ...(options.noCorpse === true ? { noCorpse: true } : {}),
+    // 18 § Siege breakers, the catapult: a machine (`construct`) leaves its wreck, which 18 drops, and no corpse.
+    ...(options.noCorpse === true || isConstruct(ctx, creature?.species) ? { noCorpse: true } : {}),
     ...(options.untreated !== undefined ? { untreated: options.untreated } : {}),
   });
   return true;
+}
+
+/** A machine, not a body (`creatures.md` § Column key, `construct`: the Gloam catapult). */
+export function isConstruct(ctx: Pick<TickContext, 'registry'>, species: number | undefined): boolean {
+  if (species === undefined) return false;
+  return ctx.registry.table<{ id: string; flags?: { construct?: boolean } }>('creatures').byIndex(species)?.flags?.construct === true;
 }
 
 function findHospitalOrFreeBed(ctx: TickContext, patientId: EntityId): { hospitalZoneId: EntityId; bedId: EntityId; hospitalTier: number } {
@@ -536,6 +547,14 @@ export function tickHealth(
     }
 
     const allWounds = b.parts.flatMap((p) => p.wounds);
+    // A machine (`construct`, the Gloam catapult) neither bleeds, nor hurts, nor faints: only its parts' hit points end it.
+    if (isConstruct(ctx, entities.get(id, C.Creature)?.species)) {
+      for (const w of allWounds) {
+        w.bleed = 0;
+        w.pain = 0;
+        w.infected = false;
+      }
+    }
 
     // Sum unbandaged bleeding; a light wound stops bleeding by itself after CLOT_TICKS.
     let bleed = 0;
@@ -638,7 +657,16 @@ export function tickHealth(
             const permName = `badly_healed_${slotName}`;
             if (!b.permanent.includes(permName)) {
               b.permanent.push(permName);
+              // § Permanent injuries: a badly healed torso holds less blood.
+              if (slotName === 'torso') {
+                b.maxBlood -= Math.floor((b.maxBlood * BADLY_HEALED_TORSO_BLOOD_PERCENT) / 100);
+                b.blood = Math.min(b.blood, b.maxBlood);
+              }
             }
+          }
+          // § Permanent injuries: a serious or grievous head wound leaves a scar, flavour only.
+          if (BODY_SLOTS[partIdx] === 'head' && w.severity !== 'light' && !b.permanent.includes('scarred_head')) {
+            b.permanent.push('scarred_head');
           }
         } else {
           remainingWounds.push(w);

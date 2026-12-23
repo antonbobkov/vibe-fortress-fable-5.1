@@ -4,7 +4,7 @@
  *
  * ```
  * scoreRoom(zone):
- *   for t in tiles: score += Constructed ? constructedFloorValue(m) : Engraved ? 3 + engravingQuality(t)
+ *   for t in tiles: score += Constructed && !paved(t) ? constructedFloorValue(m) : Engraved ? 3 + engravingQuality(t)
  *                           : Smoothed ? 3 : class(m)=='stone' ? 1 : 0
  *   border = tiles' 8-neighbors not in tiles (same z); enclosed = every border tile is Wall/Fortification
  *            or has a door/hatch building
@@ -286,6 +286,17 @@ export class RoomStore {
     }
   }
 
+  /**
+   * Whether a tile holds a built paved floor (14 § Constructions: "no room value", T-1413): it scores
+   * as the floor it covers, its smoothing and engraving kept, a rough one as natural floor. A paved
+   * floor under furniture (a chair on it) is the store's `covered`, not the tile's top building.
+   */
+  private pavedAt(t: TileIndex): boolean {
+    const id = this.host.buildings.covered.get(t) ?? this.map.buildingAtTile(t);
+    const b = id === 0 ? undefined : this.host.buildings.get(id);
+    return b !== undefined && b.state === 'built' && this.host.buildings.row(b.type).id === 'paved_floor';
+  }
+
   /** `constructedFloorValue(m) = value(m)`; "metal blocks value(bar)/5". */
   private constructedFloorValue(m: number): number {
     const row = this.materials[m];
@@ -311,7 +322,7 @@ export class RoomStore {
     let tileScore = 0;
     for (const t of tiles) {
       const m = map.materialAt(t);
-      if (map.hasFlag(t, TileFlag.Constructed)) tileScore += this.constructedFloorValue(m);
+      if (map.hasFlag(t, TileFlag.Constructed) && !this.pavedAt(t)) tileScore += this.constructedFloorValue(m);
       else if (map.hasFlag(t, TileFlag.Engraved)) tileScore += 3 + this.host.engravingQuality(t);
       else if (map.hasFlag(t, TileFlag.Smoothed)) tileScore += 3;
       else if (this.materials[m]?.class === 'stone') tileScore += 1;

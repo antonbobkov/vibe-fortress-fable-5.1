@@ -66,6 +66,11 @@
   },
   {
     "context": "global",
+    "key": "Ctrl+Shift+M",
+    "action": "all sound on / off (mute)"
+  },
+  {
+    "context": "global",
     "key": "F6",
     "action": "glyphs / graphics display"
   },

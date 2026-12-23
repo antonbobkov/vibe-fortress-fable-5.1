@@ -21,6 +21,7 @@ import {
   DROWN_DAMAGE,
   HEALTH_CADENCE,
   HEALTH_PHASE,
+  LIGHTNING_BURN_PERCENT,
   STARVE_PERCENT,
 } from './constants';
 import { HealthProducer } from './producer';
@@ -302,8 +303,8 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
         if (b !== undefined) {
           const headHp = b.parts[0]?.maxHp ?? 30;
           const torsoHp = b.parts[1]?.maxHp ?? 60;
-          applyDamage(ctx, id, 'head', 'burn', Math.floor(headHp * 0.6), 0, this.wounded, this.lastAttacker, 'lightning');
-          applyDamage(ctx, id, 'torso', 'burn', Math.floor(torsoHp * 0.6), 0, this.wounded, this.lastAttacker, 'lightning');
+          applyDamage(ctx, id, 'head', 'burn', Math.floor((headHp * LIGHTNING_BURN_PERCENT) / 100), 0, this.wounded, this.lastAttacker, 'lightning');
+          applyDamage(ctx, id, 'torso', 'burn', Math.floor((torsoHp * LIGHTNING_BURN_PERCENT) / 100), 0, this.wounded, this.lastAttacker, 'lightning');
         }
       }
       return;

@@ -745,7 +745,7 @@ export class EmbarkScreen implements Screen {
     ask(0);
   }
 
-  /** "7 dwarves, spent 1,486 of 1,500 ☼": the party and its cost, for "Embark now?". */
+  /** "7 dwarves, spent 1,478 of 1,500 ☼": the party and its cost, for "Embark now?". */
   embarkSummary(): string {
     const n = this.session.party.length;
     const spent = marks(this.session.total());

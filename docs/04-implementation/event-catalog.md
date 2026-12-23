@@ -23,7 +23,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MineralMined` | `tile, material, minerId` | 03 (an ore, gem or bone tile dug) | 13 (item spawn is done by 03 via spawn API; 13 counts) |
 | `FossilFound` | `dwarfId, tile` | 03 (the first tile of class `bone` dug in a fortress, once) | 15, ui |
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
-| `CavernBreached` | `cavern, tile` | 03 | 08, 18, 24 (milestone), ui |
+| `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
+| `CavernOpened` | `cavern, tile` | 03 | ui |
 | `ConstructionCollapsed` | `tiles[]` | 03 | 14, 13, ui |
 | `TreeFelled` | `tile, species` | 03 | 07, ui (none) |
 | `ChargePacked` | `tile, dwarfId, kegs` | 03 (a `pack_charge` job done: the charge laid, its fuse zone closed) | ui |
@@ -127,8 +128,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
 | `RoomAssigned` | `zoneId, dwarfId` | 14 | 10 |
 | `HearthLit` | `id` | 14 | 10, 15, 24 (milestone), ui |
-| `DoorBroken` | `id, tile, material, by` | 14 | 18, 24 (hint), ui |
-| `WallBroken` | `id, tile, material` | 14 | 18, ui |
+| `DoorBroken` | `id, tile, material, by` (`ram`, `engine` or `breaker`) | 14 | 18, 24 (hint), ui |
+| `WallBroken` | `id, tile, material[, by]` (`engine` for a catapult's stone; absent for a ram) | 14 | 18, ui |
 | `FortressShutOut` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksHeld` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksCleared` | `id, doors[], tile` | 14 | ui |
@@ -166,7 +167,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MonsterSpawned` / `MonsterEmerged` | `id, cavern` / `ids[], tile` | 18 | ui; 25 (`MonsterEmerged`: the `deep` draughts) |
 | `DeepStirred` | `level` | 18 | 15, 25 (the `deep` draughts), ui |
 | `HostileFled` | `id[, nerve, species]` | 18 | ui (a note when `nerve`: a raider that lost its nerve, 18 § Morale) |
-| `DoorBreakAttempt` | `id, doorId[, ram]` | 18 | 14 |
+| `DoorBreakAttempt` | `id, doorId[, ram, strikes, engine]` (`strikes`: the strikes it counts, for a catapult's stone; `engine`: a catapult's) | 18 | 14 |
 | `RamDropped` | `partyId, id, tile` | 18 | ui |
 | `LockPickHeard` | `partyId, id, doorId, tile, kind, material, by` | 18 | ui |
 | `LockPicked` | `partyId, id, doorId, tile, kind, material[, wrong]` | 18 | 14, ui |
@@ -181,6 +182,14 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `PowderBlown` | `partyId, tile, kind, material` | 18 (a blast took the lit charge's face) | ui |
 | `PowderMisfired` | `partyId, id, tile, kind, material, caught, slab` | 18 (the charge went off early, centred on the packer) | ui |
 | `PowderDrowned` | `partyId, tile, kind, material` | 18 (water beside the face; the charge fails) | ui |
+| `LadderRaised` | `partyId, id, tile, foot, landing, material` | 18 (a ladder crew raised its scaling ladder against a built wall; `tile` the wall's) | ui, render |
+| `LadderClimbed` | `partyId, id, tile, landing, material` | 18 (the first raider over a ladder since it went up) | ui |
+| `LadderPushed` | `partyId, id, tile, material, broken, fell` (`id` the dwarf who pushed it; `fell` the raider on it, or 0) | 18 (a fortress dwarf at its head pushed a ladder down) | ui, render |
+| `LadderDropped` | `partyId, id, tile` | 18 (a carrier fell; the ladder is dropped where the other stands) | ui |
+| `EngineSet` | `partyId, id, tile, from, kind, material` | 18 (a catapult in place throws its first stone at a face; `from` its tile) | ui |
+| `EngineShot` | `partyId, id, tile, from, hit` | 18 (a catapult's stone; `hit` false where it missed its face) | render |
+| `EngineSmashed` | `partyId, id, tile` | 18 (a catapult smashed by the fortress: its frame or its arm destroyed) | ui |
+| `EngineTaken` | `partyId, id, tile, logs` | 18 (a catapult whose crew is gone, or whose party leaves, taken by the fortress) | ui |
 | `RestlessRose` | `count` | 18 | ui |
 | `PerilRose` | `peril` | 18 | ui |
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |
@@ -200,7 +209,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ImmigrantsArrived` | `ids[], count, children, guaranteed` | 21 | 11, 12 (the bringing check), 15, ui |
 | `ImmigrationSkipped` | `reason[, wealth, need]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |
-| `Fell` | `id, levels, landedOn` | core movement helper | 17 |
+| `Fell` | `id, levels, landedOn` | core movement helper; 18 (a raider on a ladder pushed down, 18 § Siege breakers, ladders; no `landedOn`) | 17 |
 | `AttuneSession` | `id, xp, mishap` | 25 | 15 |
 | `Mishap` | `id, kind, buildingId, tile` | 25 | 05 (a mishap with a tile: `fire`, `blaze`), 14 (`scorched_circle`), 15, ui |
 | `FireHit` | `id, attackerId, tile` | 25 (an `ignite` effect landed on a creature: a `fire_tipped` hit, a `blaze` blow) | 13 (the powder it carries goes off, 03 § Blasting, the hazards) |
@@ -218,6 +227,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SummonFaded` | `id` | 25 | 17 |
 | `WispAppeared` | `id, tile` | 25 (a called wisp; a loose wisp) | 15 |
 | `PutToFlight` | `id, sourceId` | 25 (a Dread or a fearsome blow adds a `flee` effect) | 15 |
+| `FlierSwooped` | `id, dwarfId, species` | 08 (a flier's first dive at a fortress creature, once a flier, `dwarfId` the creature; § Fliers) | ui |
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

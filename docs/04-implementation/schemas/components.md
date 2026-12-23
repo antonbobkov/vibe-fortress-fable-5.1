@@ -17,7 +17,7 @@ type Season = 0 | 1 | 2 | 3;         // spring, summer, autumn, winter
 type Edge = 'n' | 'e' | 's' | 'w';
 type Civ = 'mountainhome' | 'hillfolk' | 'wildwood' | 'gloam';
 type Faction = 'fortress' | 'wild' | 'deep' | `hostile:${Civ}` | `trader:${Civ}`;
-type MovementClass = 'walker' | 'small' | 'large' | 'aquatic' | 'amphibious';
+type MovementClass = 'walker' | 'small' | 'large' | 'aquatic' | 'amphibious' | 'flier'; // flier: 22 § Flight
 type BodySlot = 'head' | 'torso' | 'left_arm' | 'right_arm' | 'left_leg' | 'right_leg';
 type DamageType = 'edge' | 'blunt' | 'pierce';
 type WoundType = 'cut' | 'puncture' | 'bruise' | 'fracture' | 'burn' | 'frost' | 'wasting';
@@ -152,7 +152,7 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
                   loiterHold?: { since: Tick; ticks: number } /* 18 § Siege breakers: breaker work held the loiter begun at since for ticks; absent: none */; loiterResume?: { since: Tick; hold: number } /* the picklock's clock a next loiter goes on with; absent: none */;
                   firstLoiter?: { since: Tick; hold: number } /* 18 § Party AI, Loiter: its first loiter; absent: none yet */;
                   lineLoiter?: { since: Tick; hold: number; goal: TileIndex } /* 18 § Party AI, Loiter: its last loiter at a goal out of reach, and its loiter tile; absent: none yet */ }
-// BreachPlan (18 § Siege breakers): one breaker role's face (its target and tile, the tiles its crew stands on, its kind: door, wall, hatch, tunnel, rock or bridge), when it was planned and whether it was worked, and each role's own progress (a picklock's, a digger's route, the rockgnaw's, a powder crew's charge); its fields are in src/core/components.ts, each optional one absent meaning none
+// BreachPlan (18 § Siege breakers): one breaker role's face (its target and tile, the tiles its crew stands on, its kind: door, wall, hatch, tunnel, rock or bridge), when it was planned and whether it was worked, and each role's own progress (a picklock's, a digger's route, the rockgnaw's, a powder crew's charge, a ladder's crew, state, landing, climber and pushes under `ladder`, `ladder:1`, …, and the catapult's crew, firing tile and stones); its fields are in src/core/components.ts, each optional one absent meaning none
                   done?: number; heard?: boolean; wrong?: boolean; route?: TileIndex[]; step?: number }   // 18 § Siege breakers: one breaker role's face, its stands and its work; route and step a digger's tunnel
 interface Hostile { partyId: EntityId; role: string; behaviorState: string; stealthed: boolean; spotted: boolean;
                     breakingDoorId: EntityId; breakingSince: Tick;
@@ -165,7 +165,7 @@ interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'
                  pregnantUntil: Tick; lastProductTick: Record<string, Tick>; juvenileUntil: Tick; slaughter: boolean;
                  petOf: EntityId; noBreed: boolean;
                  noDressingAlerted?: Tick /* the tick of its `NoDressing` alert (17, T-723); absent: none raised */ }
-interface Wild { state: string; homeChunk: ChunkIndex; stateUntil: Tick; hungry: boolean; lastThinkTick: Tick; arrivedTick: Tick; defendFrom?: TileIndex; unseenSince?: Tick; pendingMeal?: EntityId; mealId?: EntityId; heavySleeper?: true } // unseenSince: first observed perception loss; pendingMeal: dead creature awaiting CorpseCreated; mealId: corpse being approached/eaten, stateUntil 0 while approaching, then the eating deadline; heavySleeper: wakes from noise far less often (08 § Wild behavior, `sleep`, T-540); omitted fields in older saves mean no grace or meal, and a light sleeper
+interface Wild { state: string; homeChunk: ChunkIndex; stateUntil: Tick; hungry: boolean; lastThinkTick: Tick; arrivedTick: Tick; defendFrom?: TileIndex; unseenSince?: Tick; pendingMeal?: EntityId; mealId?: EntityId; heavySleeper?: true; roost?: TileIndex; swoopUntil?: Tick; restUntil?: Tick; swoops?: number; swooped?: true /* 08 § Fliers */ } // unseenSince: first observed perception loss; pendingMeal: dead creature awaiting CorpseCreated; mealId: corpse being approached/eaten, stateUntil 0 while approaching, then the eating deadline; heavySleeper: wakes from noise far less often (08 § Wild behavior, `sleep`, T-540); omitted fields in older saves mean no grace or meal, and a light sleeper
 interface Projectile { itemId: EntityId; from: TileIndex; to: TileIndex; progress: Fixed; shooterId: EntityId;
                        targetId: EntityId; hitRoll: number; damage: number; damageType: DamageType; line: TileIndex[];
                        spell?: Idx<SpellDef> /* a bolt's spell (25); absent: a missile */;

@@ -16,7 +16,8 @@ export const FRACTURE_PERCENT = 30; // Of part max hp in one blunt hit
 export const PROJECTILE_SPEED = 3;
 export const AMMO_BREAK_PERMILLE = 200;
 export const FLEE_BLOOD_PERCENT = 50;
-export const THREAT_RADIUS = 8;
+/** Shared with 10; defined in 10 (T-1416). */
+export { THREAT_RADIUS } from '@systems/dwarves/constants';
 export const THREAT_THROTTLE_TICKS = 50;
 /** A fight in which no blow by or on a creature has done damage this long is harmless (§ Targeting). */
 export const HARMLESS_FIGHT_TICKS = 600;
@@ -26,6 +27,8 @@ export const TRAIN_XP = 54;
 export const TRAIN_TAPER_LEVEL = 10;
 export const SPAR_INJURY_PERMILLE = 20;
 export const TRAIN_SHOTS = 5;
+/** 16 § Training (T-1408): the chance in 1000 that a practice shot breaks its bolt or arrow. */
+export const TRAIN_BREAK_PERMILLE = 50;
 export const REEQUIP_CHECK_DAYS = 3;
 export const SOLDIER_AMMO = 25;
 export const ARMOR_MIN_SPEED_PERCENT = 60;

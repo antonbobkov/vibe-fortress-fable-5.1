@@ -518,8 +518,9 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
   for (const c of changes) core.checkBreach(c.tile);
   for (const c of changes) core.discoverAround(c.tile);
 
-  // Burnable ground the blast left, and beside it, catches fire (05 queues the ignition).
-  const burnRing = box === null ? tiles : boxTiles(map, grownBox(map, box, 1));
+  // Burnable ground the blast left, and beside it, catches fire (05 queues the ignition); a face
+  // blast's shape is its one tile, so its ring is the 3×3×3 around it.
+  const burnRing = boxTiles(map, grownBox(map, box ?? boxOf(map, tiles, spec.centre), 1));
   for (const t of burnRing) {
     if (map.hasFlag(t, TileFlag.Burning) || map.hasFlag(t, TileFlag.Wet)) continue;
     if (burnableTile(map, t, facts)) ctx.emit({ type: 'TileIgnited', tile: t, dwarfId: 0 });

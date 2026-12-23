@@ -35,7 +35,7 @@ export const WELL_DEPTH = 10;
 export const ROOM_SIZE_CAP = 40;
 /** Score multiplier for enclosed rooms. */
 export const ENCLOSED_PERCENT = 150;
-/** Default build time; types override. */
+/** Default build time, for a type whose row gives none (the wagon; T-1415); types override. */
 export const BUILD_BASE_TICKS = 100;
 /** The implicit hall and comfort light cover a 5×5 square around the built hearth. */
 export const HEARTH_HALL_SIDE = 5;

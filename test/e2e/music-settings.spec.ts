@@ -49,8 +49,12 @@ test('T-422 music settings: volume and the mute key persist, and no sound is mad
   // The sound effects' rows follow Music's (24 § Sound effects).
   expect(await textOf(page)).toMatch(/Sound volume +\[50%\]/);
   expect(await textOf(page)).toMatch(/Sounds +\[on\]/);
-  // Music volume is the row after Keybindings: down to it, two steps quieter.
-  for (let n = 0; n < 11; n += 1) await page.keyboard.press('ArrowDown');
+  // The master volume and Mute all come first, the ambience after the sounds (26 § The mix).
+  expect(await textOf(page)).toMatch(/Master volume +\[80%\]/);
+  expect(await textOf(page)).toMatch(/Mute all +\[off\]/);
+  expect(await textOf(page)).toMatch(/Ambience volume +\[50%\]/);
+  // Music volume is the third row after Keybindings: down to it, two steps quieter.
+  for (let n = 0; n < 13; n += 1) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect.poll(() => textOf(page)).toMatch(/Music volume +\[30%\]/);

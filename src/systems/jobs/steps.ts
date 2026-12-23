@@ -16,7 +16,8 @@ import { crowdEffort } from '@core/crowding';
 import type { TickContext } from '@core/system';
 import type { BuildingsReader } from '@systems/buildings';
 import { grantXp } from '@systems/dwarves';
-import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS } from '@systems/foraging/constants';
+import { PERCEPTION_RADIUS } from '@systems/combat/constants';
+import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS, HUNT_GIVE_UP_TICKS } from '@systems/foraging/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import { effortPerTick, effortRequired, estDistance, progressOf } from './assign';
 import type { JobBoard } from './board';
@@ -391,18 +392,32 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
     }
   }
 
+  // 09 § Hunting (T-1406): the hunt is given up once the quarry has fled out of the hunter's
+  // perception for `HUNT_GIVE_UP_TICKS`: off the map (no position), beyond 16's `PERCEPTION_RADIUS`
+  // or two levels, or behind rock. Seeing it again resets the count. A hunter still on its way to a
+  // quarry it has not yet seen is not counting (the hunt began across the map).
   const posT = entities.get(targetId, C.Position);
-  if (posT === undefined) {
+  const hunterTile = board.workerTile(workerId);
+  const seen = posT !== undefined && (() => {
+    const dz = Math.abs(map.zOf(hunterTile) - posT.z);
+    const dxy = Math.max(Math.abs(map.xOf(hunterTile) - posT.x), Math.abs(map.yOf(hunterTile) - posT.y));
+    if (dz > 2 || dxy > PERCEPTION_RADIUS) return false;
+    return board.world.services.combat?.lineOfSight(hunterTile, map.index(posT.x, posT.y, posT.z)) ?? true;
+  })();
+  if (seen) {
+    job.data['lostTicks'] = 0;
+    job.data['quarrySeen'] = true;
+  } else if (job.data['quarrySeen'] === true || posT === undefined) {
     const lostTicks = (typeof job.data['lostTicks'] === 'number' ? (job.data['lostTicks'] as number) : 0) + 1;
     job.data['lostTicks'] = lostTicks;
-    if (lostTicks >= 300) {
+    if (lostTicks >= HUNT_GIVE_UP_TICKS) {
       ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'lost_target' });
       board.unclaim(job, 'unreachable');
+      return;
     }
-    return;
   }
+  if (posT === undefined) return;
 
-  job.data['lostTicks'] = 0;
   const targetTile = map.index(posT.x, posT.y, posT.z);
   job.data['anchorTile'] = targetTile;
 
@@ -437,13 +452,17 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
       grantXp(entities, ctx.registry, workerId, 'hunting', 5, (e) => ctx.emit(e));
     }
   } else {
+    // A quarry the hunter cannot walk to is given up after `HUNT_GIVE_UP_TICKS` of trying (its own
+    // count: the sight count above is reset whenever the quarry is seen).
     if (movement === null || movement.walkTo(workerId, targetTile, 'job', ctx) === 'unreachable') {
-      const lostTicks = (typeof job.data['lostTicks'] === 'number' ? (job.data['lostTicks'] as number) : 0) + 1;
-      job.data['lostTicks'] = lostTicks;
-      if (lostTicks >= 300) {
+      const stuck = (typeof job.data['unreachableTicks'] === 'number' ? (job.data['unreachableTicks'] as number) : 0) + 1;
+      job.data['unreachableTicks'] = stuck;
+      if (stuck >= HUNT_GIVE_UP_TICKS) {
         ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'unreachable' });
         board.unclaim(job, 'unreachable');
       }
+    } else {
+      job.data['unreachableTicks'] = 0;
     }
   }
 }

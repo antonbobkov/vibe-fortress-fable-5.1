@@ -146,13 +146,13 @@ describe('T-739 Jobs batches jobs on named targets', () => {
     expect(drawn).toContain(' 6  Haul seed x5    open 2 days');
   });
 
-  it('hunts never batch: each names its own creature', () => {
+  it('open hunts of one species batch by it (T-1430): the list names them by their species', () => {
     const a = setup();
     for (let k = 0; k < 4; k += 1) {
       const crab = a.w.spawnCreature('cave_crab', a.w.index(60 + k, 60, z), 'wild');
       a.board.create(`t739-hunt-${k}`, { type: 'hunt', target: { kind: 'entity', ref: crab }, workTile: 'adjacent' });
     }
-    expect(a.f.jobs.rows(a.f.ctx).map((r) => r.jobs.length)).toEqual([1, 1, 1, 1]);
+    expect(a.f.jobs.rows(a.f.ctx).map((r) => r.jobs.length)).toEqual([4]);
     expect(a.w.game.world.entities.get(a.board.jobs.get(a.f.jobs.rows(a.f.ctx)[0]?.jobs[0]?.id as number)!.target.ref, C.Creature)).toBeDefined();
   });
 

@@ -39,6 +39,7 @@ import {
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
 import { driverThink, loiterAtGoal, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink } from './breakers';
 import { powderStepBack, powderThink } from './powder';
+import { engineerThink, engineThink, ENGINE_ROLE, ladderClimb, ladderThink } from './siege';
 
 export interface FortressTarget {
   id: EntityId;
@@ -970,7 +971,8 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
   }
 
   if (P.leaderId === 0 || !alive.includes(P.leaderId)) {
-    const firstAlive = alive[0];
+    // The catapult leads no one (18 § Siege breakers, the catapult): it is taken once its crew is gone.
+    const firstAlive = alive.find((m) => entities.get(m, C.Hostile)?.role !== ENGINE_ROLE) ?? alive[0];
     if (firstAlive !== undefined) {
       P.leaderId = firstAlive;
     }
@@ -1181,6 +1183,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   // 0. The rockgnaw (18 § Siege breakers, T-825): loose, it is nobody's; chained, it slips its chain
   // once its driver falls or runs.
   if (rockgnawChain(m, H, P, pos, ctx)) return;
+  // 0b. The catapult (18 § Siege breakers, the catapult): a machine, it neither spots, fights, flees nor follows.
+  if (engineThink(m, H, P, pos, ctx)) return;
 
   // 1. Stealth and spotting
   if (H.stealthed && checkSpotted(m, pos, ctx, targets)) {
@@ -1198,6 +1202,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
 
   // 2. Retreating
   if (P && P.state === 'retreat') {
+    // One over a wall by a ladder goes home the way it came (18 § Siege breakers, ladders).
+    if (ladderClimb(m, H, P, pos, ctx)) return;
     retreatMember(m, H, P, pos, ctx);
     return;
   }
@@ -1277,7 +1283,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   // picklock its lock, the sapper and the rockgnaw their tunnels, the driver goads its beast, and
   // the powder crew packs its charge (18 § Siege breakers).
   if (P !== undefined && (ramThink(m, H, P, pos, ctx) || picklockThink(m, H, P, pos, ctx, targets) || sapperThink(m, H, P, pos, ctx, targets) ||
-    rockgnawThink(m, H, P, pos, ctx, targets) || driverThink(m, H, P, pos, ctx) || powderThink(m, H, P, pos, ctx))) return;
+    rockgnawThink(m, H, P, pos, ctx, targets) || driverThink(m, H, P, pos, ctx) || powderThink(m, H, P, pos, ctx) ||
+    ladderThink(m, H, P, pos, ctx) || engineerThink(m, H, P, pos, ctx) || ladderClimb(m, H, P, pos, ctx))) return;
   const creature = entities.get(m, C.Creature);
   const spTable = ctx.registry.table<{ id: string; breaksDoors?: boolean; flags?: { breaksDoors?: boolean } }>('creatures');
   const spRow = creature ? spTable.byIndex(creature.species) : undefined;

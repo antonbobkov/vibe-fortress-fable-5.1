@@ -71,6 +71,7 @@ export class RotQueue {
     let speed = 1;
     if (it.containerId !== 0) {
       const container = this.core.container(it.containerId);
+      // 13 § Rot (T-1409): raw plants and flour (`food/plant/*`) in a bag are dry goods and keep.
       if (container?.classId === 'bag' && this.core.host.facts.row(type).category.startsWith('food/plant/')) return 0;
       if (this.store.stockpileAt(tile) !== 0 || this.inWagon(it.containerId)) speed = ROT_CONTAINER_PERCENT / 100;
     }
@@ -156,6 +157,14 @@ export class RotQueue {
   }
 
   resample(): void { for (const id of Array.from(this.records.keys()).sort((a, b) => a - b)) this.changed(id, 'placed'); }
+
+  /** 13 § Rot, the day's sampling: only the records whose speed has changed are sampled again. */
+  resampleMoved(): void {
+    for (const id of Array.from(this.records.keys()).sort((a, b) => a - b)) {
+      const rec = this.records.get(id);
+      if (rec !== undefined && this.speed(id, rec.type) !== rec.speed) this.changed(id, 'placed');
+    }
+  }
 
   tick(ctx: TickContext): void {
     const due = Array.from(this.buckets.keys()).filter((bucket) => bucket <= ctx.tick).sort((a, b) => a - b);

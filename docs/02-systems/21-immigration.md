@@ -22,7 +22,7 @@ On every `SeasonChanged` (the first evaluation is the change to summer of year 1
 1. If the fortress has no living dwarves, nothing happens (the game is ending).
 2. If a battle is on the map, defer to the next day and re-check daily until clear (immigrants do not walk into a battle). A battle is an active raid or siege, or an ambush that has sprung (18 § Stealth); a hidden ambush, which nobody knows of, defers nothing.
 3. Guaranteed waves: at summer year 1 and autumn year 1, if `population < cap`, a wave of `GUARANTEED_SIZE_MIN..GUARANTEED_SIZE_MAX` arrives. These are "the cousins": their announcement says so.
-4. Otherwise, eligible if all hold: `hallSpirit ≥ IMMIGRATION_SPIRIT_MIN`; `population < cap`; `wealth ≥ WEALTH_PER_WAVE × wavesSoFar` (each wave asks a little more renown than the last; `wealth` is 13's, the figure Stocks shows: goods the fortress holds and its buildings, so loot carried off the map lowers it); not winter at temper ≥ 2 (the passes are closed). When eligible, a wave arrives with probability `IMMIGRATION_PERMILLE + reputation(mountainhome) × REP_PERMILLE_PER_POINT`. The season's roll is drawn on a stream of its own, `21.roll.<year>.<season>`, seeded from the world seed, the year and the season alone (`seasonRoll`): the first draw of that stream, `int(0, 999)`, brings the wave when it is under the chance. It is never drawn on 21's stream, which plans the waves (§ Composition) and draws a different number of times for a wave of another size, so no earlier wave, skip or deferral moves a later season's roll, and two versions of the code meet the same roll in every season both of them evaluate (T-652). A deferred evaluation rolls its own season's roll on the day it is made.
+4. Otherwise, eligible if all hold: `hallSpirit ≥ IMMIGRATION_SPIRIT_MIN`, unless the hall is below a founding party (`population < KIN_POPULATION`: a hall that has lost its own calls its kin whatever its spirit, so the grief of a lost fight does not shut out the help that would end it); `population < cap`; `wealth ≥ WEALTH_PER_WAVE × wavesSoFar` (each wave asks a little more renown than the last; `wealth` is 13's, the figure Stocks shows: goods the fortress holds and its buildings, so loot carried off the map lowers it); not winter at temper ≥ 2 (the passes are closed). When eligible, a wave arrives with probability `IMMIGRATION_PERMILLE + reputation(mountainhome) × REP_PERMILLE_PER_POINT`. The season's roll is drawn on a stream of its own, `21.roll.<year>.<season>`, seeded from the world seed, the year and the season alone (`seasonRoll`): the first draw of that stream, `int(0, 999)`, brings the wave when it is under the chance. It is never drawn on 21's stream, which plans the waves (§ Composition) and draws a different number of times for a wave of another size, so no earlier wave, skip or deferral moves a later season's roll, and two versions of the code meet the same roll in every season both of them evaluate (T-652). A deferred evaluation rolls its own season's roll on the day it is made.
 5. `ImmigrationSkipped { reason }` is emitted when not eligible, so the panel can say why ("Hall spirit is Fine; immigrants come when it is Content"). A skip for wealth also carries `wealth` (the fortress's, rounded) and `need` (`WEALTH_PER_WAVE × wavesSoFar`), which are kept as `lastSkipWealth` until the next skip or wave.
 
 ### Wave size
@@ -31,6 +31,8 @@ On every `SeasonChanged` (the first evaluation is the change to summer of year 1
 size = IMMIGRANT_BASE + floor(wealth / WEALTH_PER_IMMIGRANT) + (hallSpiritTierIndex − FINE_INDEX) × SPIRIT_SIZE_STEP + floor(reputation(mountainhome) / REP_PER_IMMIGRANT)
 size = clamp(IMMIGRANT_BASE, min(WAVE_MAX, cap − population), size)
 ```
+
+A wave to a hall below `KIN_POPULATION` is at least the dwarves it lacks of one, `min(KIN_POPULATION − population, cap − population)`.
 
 with `hallSpiritTierIndex` 0..4 for Miserable..Ecstatic and `FINE_INDEX = 2`. A winter wave (temper 0–1) is halved.
 
@@ -99,6 +101,7 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 | Name | Value | Meaning |
 |---|---|---|
 | `IMMIGRATION_SPIRIT_MIN` | 55 | upper Fine tier; a well-kept fortress settles here (balance.md) |
+| `KIN_POPULATION` | 7 | A founding party: a hall below it calls its kin whatever its spirit, and a wave makes it up to it (T-NEW kin-call; *unmeasured*) |
 | `IMMIGRATION_PERMILLE` | 700 | Per eligible season (*unmeasured*) |
 | `REP_PERMILLE_PER_POINT` | 2 | *unmeasured* |
 | `WEALTH_PER_WAVE` | 2000 | Marks per prior wave |

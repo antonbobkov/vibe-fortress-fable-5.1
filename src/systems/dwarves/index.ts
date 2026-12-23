@@ -17,7 +17,7 @@ import { CARRIED_ACTIVITY, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS
 import type { HealthReader } from '@systems/health/reader';
 import type { JobsReader } from '@systems/jobs';
 import { makeReader, type DwarvesReader } from './reader';
-import { dwarfSpeed, jobXp } from './rules/skills';
+import { dwarfSpeed, heavyCarry, jobXp } from './rules/skills';
 import { grantXp } from './skills';
 import { movementEffects, type MoveFacts } from './movement-effects';
 import type { DwarvesStateV1, ThreatMemory, TitleName } from './state';
@@ -26,7 +26,7 @@ import type { WeatherReader } from '@systems/weather';
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, type NeedName } from './needs';
-import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, HEAVY_ITEM_DENSITY, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
+import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
 import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand } from './activities';
 import { wagonOutOfCold } from './shelter';
@@ -579,7 +579,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         const base = species.byIndex(creature.species)?.speed ?? 0;
         const carried = entities.get(id, C.Worker)?.carrying ?? 0;
         const corpseWeight = entities.get(carried, C.Corpse)?.weight ?? 0;
-        const carryPercent = corpseWeight > HEAVY_ITEM_DENSITY * (species.byIndex(creature.species)?.size ?? 0) ? 50 : 100;
+        const carryPercent = heavyCarry(corpseWeight, species.byIndex(creature.species)?.size ?? 0, attrs.str) ? 50 : 100;
         const healthPercent = ctx.readers.has('17') ? ctx.readers.of<{ speedModifier(id: EntityId): number }>('17').speedModifier(id) : 100;
         const armorPercent = ctx.readers.has('16') && typeof ctx.readers.of<{ armorSpeedModifier?(id: EntityId): number }>('16').armorSpeedModifier === 'function'
           ? (ctx.readers.of<{ armorSpeedModifier(id: EntityId): number }>('16').armorSpeedModifier(id) ?? 100)

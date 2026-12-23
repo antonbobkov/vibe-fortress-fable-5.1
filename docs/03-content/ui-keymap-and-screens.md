@@ -16,7 +16,7 @@
 | `trade_session` | Modal exchange | fortress (depot panel › Trade) | fortress |
 | `labor_manager` | Every dwarf's labors, the labor priorities, profession templates | fortress (labors panel › `Enter`; units panel with marked dwarves) | fortress |
 | `legend` | A finished fortress's record | fortress end, main_menu › Legends | main_menu |
-| `settings` | Keys, palette, auto-pause, hints, autosave, music, sounds | main_menu, fortress menu | back |
+| `settings` | Keys, palette, auto-pause, hints, autosave, master volume and mute, music, sounds, ambience | main_menu, fortress menu | back |
 | `load` | Saves and autosaves | main_menu, fortress menu | fortress |
 | `confirm` | Yes/No dialog | anywhere | back |
 | `text_input` | A single text field | rename, save name | back |
@@ -76,13 +76,14 @@ Key notation: `Ctrl+S` and `Shift+Tab` are a key with modifiers; `arrows` are th
 | `Tab` | toggle sidebar |
 | `Ctrl+Z` | undo last designation batch |
 | `Ctrl+M` | music on / off |
+| `Ctrl+Shift+M` | all sound on / off (mute) |
 | `F6` | glyphs / graphics display |
 | `F1` | skip the tutorial step |
 | `Shift+F1` | end the tutorial |
 | `Shift+F3` | playground: an hour later |
 | `Shift+F4` | playground: the next season |
 
-The music key acts on every screen, not only the fortress: a screen that does not use the key passes it on, and a text field that is typing in or a key being captured in Settings › Keybindings keeps it. The display key acts on every screen the same way. The playground keys act only in a playground (`02-systems/24-ui-and-input.md` § Playground); in a fortress they do nothing. They are kept on `Shift`, so the plain function keys stay free for rebinding beside them.
+The music key and the mute key act on every screen, not only the fortress: a screen that does not use the key passes it on, and a text field that is typing in or a key being captured in Settings › Keybindings keeps it. The display key acts on every screen the same way. The playground keys act only in a playground (`02-systems/24-ui-and-input.md` § Playground); in a fortress they do nothing. They are kept on `Shift`, so the plain function keys stay free for rebinding beside them.
 
 ### Map
 
@@ -675,6 +676,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.spat_on` | "The camel spat on {dwarf}." |
 | `announce.ice_melted` | "The ice walls of {place} have melted." |
 | `announce.roost_found` | "Bats. Hundreds of them. {dwarf} counted." |
+| `announce.flier_swooped` | "{a_species_cap} swoops out of the sky at {dwarf}!" |
 | `announce.miasma_from` | "Miasma spreads from {what} in {place}." |
 | `announce.miasma_rotten` | "{n} rotten {material}" |
 | `announce.miasma_corpse` | "a rotting {species} corpse" |
@@ -821,7 +823,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_skylight` | first glass floor built over open space | "A glass floor is a skylight: crops below grow in every season, as warm as the rock around them." |
 | `hint_spider_ranch` | first caged spider placed in a cage building | "The spider does not need feeding. Nobody has asked it." |
 | `hint_rot` | the first food item of the fortress turns stale | "Food rots: loose, meals and raw food keep two or three weeks, raw meat and fish a few days. In the wagon, or in a barrel on a Food stockpile [z], food keeps four times as long; the carpenter makes barrels. Smoked or salted meat keeps." |
-| `hint_breach` | first cavern breach | "A cavern lies open to the fortress, and what lives there can walk in. Wall the opening off [b > Constructions] or hang a door in it set to Lock on alert." |
+| `hint_breach` | first cavern a walker can enter (`CavernBreached` with `open`, or `CavernOpened`; 03 § Discovery) | "A cavern lies open to the fortress, and what lives there can walk in. Wall the opening off [b > Constructions] or hang a door in it set to Lock on alert." |
 | `hint_panel_letters` | a panel's own letter acts where that letter also opens a panel (§ Panels) | "Inside a panel its own letters come first. Esc, then a letter, opens another panel." |
 | `hint_paused` | the first designation, zone, building or work order made while the fortress is paused and has not run since it was entered (embarked or loaded); not while the tutorial runs | "Time is paused, so nothing happens yet. [Space] runs the fortress, [+] and [-] change the speed." |
 | `hint_mood` | the first miserable line of the fortress, after it (`MoodTierChanged`) | "A miserable dwarf works slower and may sulk. The Mood panel [e] says what helps." |
@@ -945,10 +947,14 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | Snapshots kept | 2 / 4 / 8 | 4 |
 | Combat log verbosity | all / hits only / off | hits only |
 | Keybindings | table | defaults above |
+| Master volume | 0 to 100 in steps of 10: every sound's loudness, over the three below (`02-systems/26-audio.md` § The mix) | 80 |
+| Mute all | on / off: silences music, sounds and ambience at once (also the `Ctrl+Shift+M` key) | off |
 | Music volume | 0 to 100 in steps of 10 | 50 |
 | Music | on / off (also the `Ctrl+M` key) | on |
 | Sound volume | 0 to 100 in steps of 10: the sound effects' loudness | 50 |
 | Sounds | on / off: the sound effects (`02-systems/24-ui-and-input.md` § Sound effects) | on |
+| Ambience volume | 0 to 100 in steps of 10: the bed of wind, rain, birds, cave drips and magma (`02-systems/26-audio.md` § Ambience) | 50 |
+| Ambience | on / off | on |
 | Intro at launch | first time / always / off | first time |
 | Intro style | deep / hall | deep |
 | Reduced motion | on / off: the map's designations do not blink, the graphical map is still, the intro shows its title still, an alert does not flash the log strip | the system's `prefers-reduced-motion` (off without it) |

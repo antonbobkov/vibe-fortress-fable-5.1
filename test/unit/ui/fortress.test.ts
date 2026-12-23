@@ -271,7 +271,9 @@ describe('T-M1-14 announcements', () => {
       VeinFound: 'note',
       ObsidianFormed: 'note',
       FireStarted: 'alert',
+      // T-1459: a breach no walker can cross is a note (the earlier row); its opening an alert.
       CavernBreached: 'alert',
+      CavernOpened: 'alert',
       DeepsilverMined: 'danger',
       ConstructionCollapsed: 'alert',
       FossilFound: 'note',
@@ -310,6 +312,8 @@ describe('T-M1-14 announcements', () => {
       SpatOn: 'note',
       // T-556: 08 § Bat roosts (the first roost found).
       RoostFound: 'note',
+      // Flying creatures: 08 § Fliers (a flier's first dive at the fortress).
+      FlierSwooped: 'alert',
       MasterworkCreated: 'note',
       WorkshopBlocked: 'alert',
       // T-657: 12 § Registrations (an order skipped as out of reach).
@@ -385,6 +389,14 @@ describe('T-M1-14 announcements', () => {
       PowderBlown: 'danger',
       PowderMisfired: 'alert',
       PowderDrowned: 'alert',
+      // 18 § Siege breakers, ladders and the catapult.
+      LadderRaised: 'danger',
+      LadderClimbed: 'danger',
+      LadderPushed: 'alert',
+      LadderDropped: 'note',
+      EngineSet: 'danger',
+      EngineSmashed: 'alert',
+      EngineTaken: 'alert',
       // T-M7-10: the rows the system documents name that no earlier task registered.
       // 04 § Player-facing behavior, 05 § Player-facing behavior.
       MistProduced: 'note',

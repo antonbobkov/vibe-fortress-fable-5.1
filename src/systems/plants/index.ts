@@ -44,7 +44,7 @@ export * from './constants';
 export * from './growth';
 export { PlantFacts, type PlantRow } from './facts';
 export { FARM_PLOT, CROP_SETTING, cropsOf, isAshTile, lightMatches, plotKindOf, type PlotKind } from './plots';
-export { AUTO_HARVEST, PlantsProducer, harvestKey, plantKey } from './producer';
+export { AUTO_HARVEST, PlantsProducer, harvestKey, plantKey, type UnplantableReason } from './producer';
 export { CAVERN_BANDS, clearOfTrees, hasGrassNeighbor, plantable, weighted, type WildHost } from './wild';
 export type { CropInfo, PlantsReader } from './reader';
 
@@ -632,6 +632,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
       plotFertilize: (zoneId) => fertilizeOf(this.buildings()?.zone(zoneId)?.settings ?? {}),
       plotKind: (zoneId) => this.plotKind(zoneId),
       plots: () => this.plotIndex.slice(),
+      unplantableReason: (i) => this.producer.unplantableReason(i),
       speciesAt: (i) => {
         if (!map.validIndex(i)) return '';
         const k = map.kindAt(i);

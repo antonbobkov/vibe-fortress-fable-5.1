@@ -57,6 +57,7 @@ import {
   SPITTING_SPECIES,
 } from './constants';
 import { AnimalFacts } from './facts';
+import { dropIfDown, flierLanded, flierStruck, isFlier, roostColony, tickFlier } from './fliers';
 import { chunkCentre, fightNoise, hearsNoise, isHeavySleeperId, packOf, strikeBack, tickAnimal, tileOf, wakeStruck, type BrainHost } from './brain';
 import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, pastureSide, stepOffDoor, thinkTame, type TameHost } from './tame';
 import { AnimalsProducer, productKey, slaughterKey, trainKey, type AnimalsProducerHost } from './producer';
@@ -167,6 +168,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   private readonly lastTameThink = new Map<EntityId, number>();
   /** `08` § Bat roosts: each roost's drop tile, in generation order (its index is its place here). */
   readonly roosts: TileIndex[] = [];
+  /** `08` § Fliers: the roosts (by index) whose colony has come. */
+  private readonly colonized = new Set<number>();
   /** `08` § Bat roosts: `RoostFound` has gone out. */
   private roostFound = false;
   dailyDue = false;
@@ -267,6 +270,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('PetAdopted', { severity: 'note', stringKey: 'announce.pet_adopted' });
     ctx.register.announcement('SpatOn', { severity: 'note', stringKey: 'announce.spat_on', oneOf: { field: 'first', values: [true] } });
     ctx.register.announcement('RoostFound', { severity: 'note', stringKey: 'announce.roost_found' });
+    ctx.register.announcement('FlierSwooped', { severity: 'alert', stringKey: 'announce.flier_swooped', category: 'combat' });
     // `08` § Player-facing behavior: "A pack of wolves has arrived from the north" (note) (T-M7-10).
     // A dangerous surface species is an alert (08 § Player-facing behavior); the first row that matches wins.
     const dangerous: string[] = [];
@@ -301,6 +305,10 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         this.claimGraze(tile);
       },
       despawn: (id) => this.despawnQueue.push(id),
+      foul: (ctx, tile) => this.foul(ctx, tile),
+      fall: (ctx, id) => {
+        world.services.movement?.fall(id, ctx);
+      },
       homeAwayFromFortress: (chunk) => this.homeAwayFromFortress(chunk),
       wearsMetal: (id) => this.wearsMetal(id),
     };
@@ -675,6 +683,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       breachedCaverns: () => this.breachedCaverns(),
       cavernTiles: (tier) => this.cavernTiles(tier),
       spawn: (species, at) => this.spawnCreature(species, at),
+      peril: () => (readers.has('18') ? readers.of<{ schedulePeril(): number }>('18').schedulePeril() : 0),
       get lastDangerousTick() {
         return lastDangerous();
       },
@@ -700,7 +709,12 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       }
     }
     const wild = ctx.world.entities.with(C.Wild);
-    for (const id of wild) if (!ctx.world.entities.get(id, C.Creature)?.cagedIn) tickAnimal(this.brain, ctx, id);
+    for (const id of wild) {
+      if (ctx.world.entities.get(id, C.Creature)?.cagedIn) continue;
+      // 08 § Fliers: a creature of 22's flier class thinks with the fliers' brain.
+      if (isFlier(this.brain, id)) tickFlier(this.brain, ctx, id);
+      else tickAnimal(this.brain, ctx, id);
+    }
     this.tickTame(ctx);
     for (const id of this.despawnQueue.splice(0)) this.despawn(ctx, id);
     if (this.hourlyDue) {
@@ -764,6 +778,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   /** `08` § Pastures and feeding: the hourly condition rise, the starving note and the death. */
   private hourly(ctx: TickContext): void {
     this.noticeRoost(ctx);
+    this.colonize(ctx);
     const entities = ctx.world.entities;
     const coldSnap = ctx.readers.has('06') && ctx.readers.of<{ state(): string }>('06').state() === 'cold_snap';
     const rise = conditionRise(coldSnap);
@@ -982,6 +997,40 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         this.roostFound = true;
         ctx.emit({ type: 'RoostFound', tile, dwarfId: id });
         return;
+      }
+    }
+  }
+
+  /**
+   * `08` § Fliers: a bat flitting over a floor fouls it with one `guano` (content with no `guano` drops none).
+   */
+  private foul(ctx: TickContext, tile: TileIndex): void {
+    const items = ctx.registry.table<{ id: string }>('items');
+    const materials = ctx.registry.table<{ id: string }>('materials');
+    if (!items.has(GUANO_ITEM) || !materials.has(GUANO_ITEM) || !this.map.validIndex(tile)) return;
+    ctx.spawn.item(items.index(GUANO_ITEM), materials.index(GUANO_ITEM), tile, 1, 1);
+  }
+
+  /**
+   * `08` § Fliers, colonies: the first hour a roost's drop tile is discovered and still under its ceiling,
+   * its colony comes: for each species with a `creatures.md` § Roost colonies row of the roost's cavern,
+   * `count` of them (one draw each) plus one for each `perPeril` steps of 18's schedule peril, hanging
+   * in the open tile over the drop tile. A roost is colonized once a game.
+   */
+  private colonize(ctx: TickContext): void {
+    if (this.roosts.length === 0) return;
+    const map = this.map;
+    const peril = this.readers.has('18') ? this.readers.of<{ schedulePeril(): number }>('18').schedulePeril() : 0;
+    for (let k = 0; k < this.roosts.length; k += 1) {
+      if (this.colonized.has(k)) continue;
+      const drop = this.roosts[k] as TileIndex;
+      if (!map.validIndex(drop) || !map.hasFlag(drop, TileFlag.Discovered) || !roostCeilingOver(map, drop)) continue;
+      this.colonized.add(k);
+      const z = map.zOf(drop);
+      const tier = CAVERN_BAND.findIndex((band) => z >= band[0] && z <= band[1]) + 1;
+      if (tier <= 0) continue;
+      for (const group of roostColony(this.brain, ctx, k, drop, tier, peril, (species, at) => this.spawnCreature(species, at))) {
+        for (const id of group.ids) ctx.emit({ type: 'AnimalSpawned', id, species: this.facts.idOf(group.species) });
       }
     }
   }
@@ -1529,11 +1578,20 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
           // T-535: an animal struck (hit) in its sleep wakes; T-540: a miss, parry or block on
           // it is the loudest noise short of a hit and wakes it the same way on a roll; T-538: an
           // aggressive animal struck awake strikes back (08 § Wild behavior, `sleep` and *Struck*).
-          const next = wild.state === 'sleep'
-            ? (event['outcome'] === 'hit' || hearsNoise(this.brain, wild, NOISE_MISS_PERMILLE, 0)
-              ? wakeStruck(this.brain, ctx, target, wild, attacker) : wild)
-            : strikeBack(this.brain, ctx, target, wild, attacker);
+          const woke = wild.state !== 'sleep' || event['outcome'] === 'hit' || hearsNoise(this.brain, wild, NOISE_MISS_PERMILLE, 0);
+          // 08 § Fliers: a flier struck flees or dives at the striker in place of the walkers' rules.
+          const flier = isFlier(this.brain, target);
+          const next = !woke ? wild
+            : flier ? flierStruck(this.brain, ctx, target, wild, attacker)
+              : wild.state === 'sleep' ? wakeStruck(this.brain, ctx, target, wild, attacker) : strikeBack(this.brain, ctx, target, wild, attacker);
           if (next !== wild) ctx.world.entities.add(target, C.Wild, next);
+          if (flier) dropIfDown(this.brain, ctx, target);
+        }
+        // 08 § Fliers: a dive ends at its first blow that lands.
+        const diver = ctx.world.entities.get(attacker, C.Wild);
+        if (diver !== undefined && event['outcome'] === 'hit' && isFlier(this.brain, attacker)) {
+          const landed = flierLanded(this.brain, ctx, attacker, diver, (Number(event['amount']) || 0) > 0);
+          if (landed !== diver) ctx.world.entities.add(attacker, C.Wild, landed);
         }
       }
       // T-540: a fight wakes the sleepers near it on a roll, falling with distance.
@@ -1774,6 +1832,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       ...(this.spatOnDay < 0 ? {} : { spatOnDay: this.spatOnDay }),
       ...(this.roosts.length === 0 ? {} : { roosts: this.roosts.slice() }),
       ...(this.roostFound ? { roostFound: true } : {}),
+      ...(this.colonized.size === 0 ? {} : { colonized: Array.from(this.colonized).sort((a, b) => a - b) }),
       breedingCaps: sortedPairs(this.breedingCaps),
       speciesCounts: sortedPairs(this.speciesCounts).map(([s, c]): [number, SpeciesCount] => [s, { ...c }]),
       nestBoxes: this.nestBoxes.slice(),
@@ -1822,6 +1881,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     this.roosts.length = 0;
     this.roosts.push(...(state.roosts ?? []));
     this.roostFound = state.roostFound === true;
+    this.colonized.clear();
+    for (const k of state.colonized ?? []) this.colonized.add(k);
     this.breedingCaps.clear();
     for (const [s, cap] of state.breedingCaps) this.breedingCaps.set(s, cap);
     this.speciesCounts.clear();

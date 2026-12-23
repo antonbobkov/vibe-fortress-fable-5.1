@@ -58,6 +58,8 @@ export interface AnimalsStateV1 {
   roosts?: TileIndex[];
   /** `08` § Bat roosts: the first roost has been found (`RoostFound`); omitted while it has not. */
   roostFound?: boolean;
+  /** `08` § Fliers: the roosts (by index, ascending) whose colony has come; omitted when none (older saves too). */
+  colonized?: number[];
   /** `08` § Hives: built hives, ascending; omitted when there are none (older saves too). */
   hives?: EntityId[];
   /** `08` § Hives: each comb lying in a hive, `[comb, hive]` by comb; omitted when none. */

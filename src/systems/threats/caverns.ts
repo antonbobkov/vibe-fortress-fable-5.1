@@ -26,6 +26,7 @@ import {
   VAULT_GUARDIAN_REACH,
   WEB_TICKS,
 } from './constants';
+import { SPAWN_MIN_DISTANCE } from '@systems/animals/constants';
 import { findAdjacentLockedDoor } from './ai';
 import { killCreature } from '@systems/health/tick';
 import { fortressLabels, reachesFortress } from './reach';
@@ -53,6 +54,21 @@ function vaultFloor(map: Map3D, i: TileIndex): boolean {
 /**
  * Returns all walkable floor tiles in the given cavern tier band.
  */
+/**
+ * 18 § Cavern monsters: a respawn tile is at least `SPAWN_MIN_DISTANCE` (08) from every dwarf, in
+ * Chebyshev distance with levels counted (T-1416).
+ */
+export function farFromDwarves(map: Map3D, tile: TileIndex, dwarfTiles: readonly TileIndex[]): boolean {
+  const tx = map.xOf(tile);
+  const ty = map.yOf(tile);
+  const tz = map.zOf(tile);
+  for (const dt of dwarfTiles) {
+    const d = Math.max(Math.abs(map.xOf(dt) - tx), Math.abs(map.yOf(dt) - ty), Math.abs(map.zOf(dt) - tz));
+    if (d < SPAWN_MIN_DISTANCE) return false;
+  }
+  return true;
+}
+
 export function getWalkableCavernTiles(
   map: Map3D,
   pathing: PathingReader | undefined,
@@ -488,6 +504,11 @@ export function checkProximityWake(
   }
 }
 
+/** A cavern species' cap on this map: `fungal_depths` multiplies it by 1.5, rounded up as every cap multiplier is (08). */
+export function cavernCap(cap: number, traits: readonly string[]): number {
+  return traits.includes('fungal_depths') ? Math.ceil(cap * 1.5) : cap;
+}
+
 /**
  * Daily respawn for breached caverns toward species caps.
  */
@@ -524,10 +545,7 @@ export function dailyCavernRespawn(
     for (const r of rows) {
       if (r.respawnPermille <= 0) continue;
 
-      let cap = r.cap;
-      if (traits.includes('fungal_depths')) {
-        cap = Math.floor(cap * 1.5);
-      }
+      const cap = cavernCap(r.cap, traits);
 
       // Count living monsters of this species in this tier
       let currentCount = 0;
@@ -541,19 +559,7 @@ export function dailyCavernRespawn(
 
       if (!rng.chance(r.respawnPermille)) continue;
 
-      // Filter tiles at least SPAWN_MIN_DISTANCE (24) away from dwarves
-      const candidates = tiles.filter((t) => {
-        const tx = ctx.world.map.xOf(t);
-        const ty = ctx.world.map.yOf(t);
-        const tz = ctx.world.map.zOf(t);
-        for (const dt of dwarfTiles) {
-          const dx = Math.abs(ctx.world.map.xOf(dt) - tx);
-          const dy = Math.abs(ctx.world.map.yOf(dt) - ty);
-          const dz = Math.abs(ctx.world.map.zOf(dt) - tz);
-          if (Math.max(dx, dy, dz) < 24) return false;
-        }
-        return true;
-      });
+      const candidates = tiles.filter((t) => farFromDwarves(ctx.world.map, t, dwarfTiles));
 
       const spawnTiles = candidates.length > 0 ? candidates : tiles;
       const spawnTile = spawnTiles[rng.int(0, spawnTiles.length - 1)] ?? spawnTiles[0] ?? 0;

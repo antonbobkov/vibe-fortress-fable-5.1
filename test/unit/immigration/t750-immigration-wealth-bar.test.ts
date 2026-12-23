@@ -24,10 +24,13 @@ function initCtx(w: TestWorld, id: string) {
   return { world: w.game.world, registry: w.game.registry, rng: w.game.world.rngFor(id), readers: w.readers, register: w.game.world.registrations };
 }
 
-/** A fortress of 4 after three waves, hall spirit Content, just before Summer of Year 2. */
+/**
+ * A fortress of 7 after three waves, hall spirit Content, just before Summer of Year 2 (7, a founding
+ * party: a smaller hall calls its kin whatever its spirit, so its spirit skip would not come).
+ */
 function fortress(seed: string): TestWorld {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: YEAR_TWO_SUMMER - 4 });
-  for (let n = 0; n < 4; n += 1) w.spawnDwarf();
+  for (let n = 0; n < 7; n += 1) w.spawnDwarf();
   w.step(1);
   const morale = w.game.world.scheduler.byId('15') as MoraleSystem;
   morale.deserialize({ ...morale.serialize(), hallSpirit: 60, hallSpiritTier: 2 }, initCtx(w, '15'));
@@ -83,8 +86,11 @@ describe('T-750 a wealth skip names the bar the next wave asks', () => {
 
   it('a save and load keep the last skip\'s figures; an older save shows the skip without them', () => {
     const w = fortress('t750-save');
+    const real = w.readers.of<ItemsReader>('13').wealth();
     setWealth(w, 4100);
     w.until((world) => world.events('ImmigrationSkipped').length > 0, 10);
+    // A load recounts the wealth from the items and buildings (T-1452): the stand-in step is taken back first.
+    setWealth(w, real);
     const loaded = roundTrip(w.game).game;
     expect(loaded.hash()).toBe(w.hash());
     expect(loaded.world.readers.of<ImmigrationReader>('21').lastSkipWealth()).toEqual({ wealth: 4100, need: 6000 });

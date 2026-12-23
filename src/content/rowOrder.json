@@ -2670,5 +2670,149 @@
   {
     "table": "materials",
     "id": "herring_meat"
+  },
+  {
+    "table": "sounds",
+    "id": "dug"
+  },
+  {
+    "table": "sounds",
+    "id": "vein"
+  },
+  {
+    "table": "sounds",
+    "id": "built"
+  },
+  {
+    "table": "sounds",
+    "id": "death"
+  },
+  {
+    "table": "sounds",
+    "id": "call"
+  },
+  {
+    "table": "sounds",
+    "id": "cry"
+  },
+  {
+    "table": "sounds",
+    "id": "anvil"
+  },
+  {
+    "table": "sounds",
+    "id": "furnace"
+  },
+  {
+    "table": "sounds",
+    "id": "saw"
+  },
+  {
+    "table": "sounds",
+    "id": "chisel"
+  },
+  {
+    "table": "sounds",
+    "id": "bubble"
+  },
+  {
+    "table": "sounds",
+    "id": "loom"
+  },
+  {
+    "table": "sounds",
+    "id": "alarm"
+  },
+  {
+    "table": "sounds",
+    "id": "war_horn"
+  },
+  {
+    "table": "sounds",
+    "id": "distant_horn"
+  },
+  {
+    "table": "sounds",
+    "id": "roar"
+  },
+  {
+    "table": "sounds",
+    "id": "toll"
+  },
+  {
+    "table": "sounds",
+    "id": "caravan"
+  },
+  {
+    "table": "sounds",
+    "id": "migrants"
+  },
+  {
+    "table": "sounds",
+    "id": "sulk"
+  },
+  {
+    "table": "sounds",
+    "id": "click"
+  },
+  {
+    "table": "sounds",
+    "id": "toggle"
+  },
+  {
+    "table": "sounds",
+    "id": "bird"
+  },
+  {
+    "table": "sounds",
+    "id": "cricket"
+  },
+  {
+    "table": "sounds",
+    "id": "drip"
+  },
+  {
+    "table": "sounds",
+    "id": "blurp"
+  },
+  {
+    "table": "bodyPlans",
+    "id": "winged"
+  },
+  {
+    "table": "creatures",
+    "id": "cave_bat"
+  },
+  {
+    "table": "creatures",
+    "id": "blood_bat"
+  },
+  {
+    "table": "creatures",
+    "id": "crag_eagle"
+  },
+  {
+    "table": "materials",
+    "id": "crag_eagle_meat"
+  },
+  {
+    "table": "palette",
+    "id": "bat_brown"
+  },
+  {
+    "table": "palette",
+    "id": "blood_red"
+  },
+  {
+    "table": "palette",
+    "id": "eagle_brown"
+  },
+  {
+    "table": "bodyPlans",
+    "id": "engine"
+  },
+  {
+    "table": "creatures",
+    "id": "gloam_catapult"
   }
 ]

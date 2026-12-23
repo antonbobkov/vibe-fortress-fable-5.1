@@ -23,7 +23,7 @@
 
 ## What to do
 
-- Add 16 to the mirror tests (`tuningConstants('02-systems/16-combat.md')` against `combat/constants.ts`, after the dead copies of [T-NEW tuning constants that tune nothing](T-1416-tuning-constants-that-tune-nothing.md) are gone).
+- Add 16 to the mirror tests (`tuningConstants('02-systems/16-combat.md')` against `combat/constants.ts`, after the dead copies of [T-NEW tuning constants that tune nothing](../archive/tasks/T-1416-tuning-constants-that-tune-nothing.md) are gone).
 - Unit tests that call the code at literal values for 1–6 and 11–12 (cooldown of a size-60, Agility-50 dwarf; parry at skill 5 and 20; each hit modifier alone; the war animal and launcher terms; Toughness 30 and 100; armour slow at weight 40 and `armor_use` 0 and 10).
 - Write the ammunition material rule into 16 § Ranged resolution or make it read the material's sharpness.
 

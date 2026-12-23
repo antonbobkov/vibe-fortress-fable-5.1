@@ -13,9 +13,9 @@ import type { BuildingsReader } from '@systems/buildings';
 import { WARDEN_TRAINING_BONUS_PERCENT } from '@systems/dwarves/constants';
 import { grantXp } from '@systems/dwarves';
 import {
-  AMMO_BREAK_PERMILLE,
   SPAR_INJURY_PERMILLE,
   SPAR_TICKS,
+  TRAIN_BREAK_PERMILLE,
   TRAIN_SHIFT_HOURS,
   TRAIN_SHOTS,
   TRAIN_TAPER_LEVEL,
@@ -202,7 +202,8 @@ export function stepTraining(
 
             const ammoType = w.weaponDef.launcher.ammo;
 
-            // Fire up to TRAIN_SHOTS bolts/arrows
+            // Fire up to TRAIN_SHOTS bolts/arrows. 16 § Training (T-1408): a practice shot at the
+            // target breaks at `TRAIN_BREAK_PERMILLE`, below combat's `AMMO_BREAK_PERMILLE`.
             for (let s = 0; s < TRAIN_SHOTS; s++) {
               const ammoItemId = findAmmoForShooter(entities, registry, m, ammoType);
               if (ammoItemId !== 0) {
@@ -215,10 +216,10 @@ export function stepTraining(
                   if (ammoItem.count <= 1 && equip?.quiver === ammoItemId) equip.quiver = 0;
                   if (ammoItem.count > 1) {
                     items.consume(ammoItemId, 1);
-                    if (!rng.chance(AMMO_BREAK_PERMILLE)) {
+                    if (!rng.chance(TRAIN_BREAK_PERMILLE)) {
                       ctx.world.services.spawn.item(ammoItem.type, ammoItem.material, archeryTargetTile, 1, ammoItem.quality);
                     }
-                  } else if (rng.chance(AMMO_BREAK_PERMILLE)) {
+                  } else if (rng.chance(TRAIN_BREAK_PERMILLE)) {
                     items.destroy(ammoItemId, 'training_break');
                   } else {
                     items.setOwner(ammoItemId, 0);

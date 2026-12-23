@@ -6,7 +6,7 @@
     "material": "ale",
     "count": 20,
     "container": "barrel",
-    "price": 55,
+    "price": 56,
     "max": 8,
     "category": "drink"
   },
@@ -82,7 +82,7 @@
     "material": "bellwine",
     "count": 20,
     "container": "barrel",
-    "price": 103,
+    "price": 104,
     "max": 4,
     "category": "drink"
   },
@@ -272,7 +272,7 @@
     "material": "dimcap_ale",
     "count": 20,
     "container": "barrel",
-    "price": 55,
+    "price": 56,
     "max": 8,
     "category": "drink"
   },
@@ -330,7 +330,7 @@
     "material": "flour",
     "count": 10,
     "container": "bag",
-    "price": 43,
+    "price": 44,
     "max": 4,
     "category": "food"
   },
@@ -486,7 +486,7 @@
     "material": "barley",
     "count": 10,
     "container": "bag",
-    "price": 15,
+    "price": 12,
     "max": 6,
     "category": "seeds"
   },
@@ -497,7 +497,7 @@
     "material": "cabbage",
     "count": 10,
     "container": "bag",
-    "price": 15,
+    "price": 12,
     "max": 6,
     "category": "seeds"
   },
@@ -508,7 +508,7 @@
     "material": "cavewheat",
     "count": 10,
     "container": "bag",
-    "price": 15,
+    "price": 12,
     "max": 6,
     "category": "seeds"
   },
@@ -519,7 +519,7 @@
     "material": "dimcap",
     "count": 10,
     "container": "bag",
-    "price": 15,
+    "price": 12,
     "max": 6,
     "category": "seeds"
   },
@@ -530,7 +530,7 @@
     "material": "flax",
     "count": 10,
     "container": "bag",
-    "price": 27,
+    "price": 24,
     "max": 4,
     "category": "seeds"
   },
@@ -541,7 +541,7 @@
     "material": "hops",
     "count": 10,
     "container": "bag",
-    "price": 27,
+    "price": 24,
     "max": 4,
     "category": "seeds"
   },
@@ -552,7 +552,7 @@
     "material": "pale_bell",
     "count": 10,
     "container": "bag",
-    "price": 39,
+    "price": 36,
     "max": 4,
     "category": "seeds"
   },
@@ -563,7 +563,7 @@
     "material": "pumpkin",
     "count": 10,
     "container": "bag",
-    "price": 27,
+    "price": 24,
     "max": 4,
     "category": "seeds"
   },
@@ -574,7 +574,7 @@
     "material": "sporecloth",
     "count": 10,
     "container": "bag",
-    "price": 39,
+    "price": 36,
     "max": 4,
     "category": "seeds"
   },
@@ -585,7 +585,7 @@
     "material": "strawberry",
     "count": 10,
     "container": "bag",
-    "price": 27,
+    "price": 24,
     "max": 4,
     "category": "seeds"
   },
@@ -596,7 +596,7 @@
     "material": "sweetroot",
     "count": 10,
     "container": "bag",
-    "price": 27,
+    "price": 24,
     "max": 6,
     "category": "seeds"
   },
@@ -607,7 +607,7 @@
     "material": "turnip",
     "count": 10,
     "container": "bag",
-    "price": 15,
+    "price": 12,
     "max": 6,
     "category": "seeds"
   },
@@ -653,7 +653,7 @@
     "item": "splint",
     "material": "pine",
     "count": 4,
-    "price": 10,
+    "price": 20,
     "max": 3,
     "category": "tools"
   },

@@ -33,6 +33,7 @@
   "announce.spat_on": "The camel spat on {dwarf}.",
   "announce.ice_melted": "The ice walls of {place} have melted.",
   "announce.roost_found": "Bats. Hundreds of them. {dwarf} counted.",
+  "announce.flier_swooped": "{a_species_cap} swoops out of the sky at {dwarf}!",
   "announce.miasma_from": "Miasma spreads from {what} in {place}.",
   "announce.miasma_rotten": "{n} rotten {material}",
   "announce.miasma_corpse": "a rotting {species} corpse",

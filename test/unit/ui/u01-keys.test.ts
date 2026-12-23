@@ -45,7 +45,7 @@ describe('U-01 embark opens with Balanced and asks before a start without a pick
   it('opens with the Balanced preset applied: a pick, food and drink, nothing to ask but "Embark now?"', () => {
     const { s, asked, embarked } = embark([true]);
     expect(s.session.preset).toBe(EMBARK_DEFAULT_PRESET);
-    expect(s.session.total()).toBe(1486);
+    expect(s.session.total()).toBe(1478);
     expect(s.edited).toBe(false);
     expect(s.missing()).toEqual({ pick: false, axe: false, food: false, drink: false });
     s.key(press('Enter'));

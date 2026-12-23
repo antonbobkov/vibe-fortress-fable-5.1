@@ -76,7 +76,7 @@
       28
     ],
     "base": 1,
-    "perRenown": 0,
+    "perRenown": 10,
     "max": 2,
     "warningDays": 0
   },

@@ -22,7 +22,7 @@ import {
   CALM_REST_DAYS,
   DRAUGHT_REST_DAYS,
   DRAUGHT_TICKS,
-  DRINK_TICKS,
+  VIAL_DRINK_TICKS,
 } from '@systems/magic/constants';
 import { addEffect, applyEnchantOnHit, drinkVial } from '@systems/magic/cast';
 import { drinkDraught } from '@systems/magic/draughts';
@@ -324,8 +324,8 @@ describe('T-474 effects', () => {
     addEffect(w.game.world.entities, a, { kind: 'haste', value: 25, until: w.tick + 100, sourceId: a });
     resolveMelee(ctxOf(w), a, b, cooldowns);
     expect((cooldowns.get(a) ?? 0) - w.tick).toBe(Math.max(1, Math.floor((plain * 100) / 125)));
-    // A drink waits DRINK_TICKS under haste the same way: a hastened caster below cost drinks a vial.
-    expect(hastedTicks(w.game.world.entities, a, DRINK_TICKS, w.tick)).toBe(24);
+    // A drink waits VIAL_DRINK_TICKS under haste the same way: a hastened caster below cost drinks a vial.
+    expect(hastedTicks(w.game.world.entities, a, VIAL_DRINK_TICKS, w.tick)).toBe(24);
     const caster = w.spawnDwarf({ at: w.index(10, 14, Z), skills: { runecraft: 10 } });
     w.game.world.entities.add(caster, C.Rune, { current: 0 });
     const wand = w.spawnItem('wand', 'oak', w.index(10, 14, Z), 1, 1);
