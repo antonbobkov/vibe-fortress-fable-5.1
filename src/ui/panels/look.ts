@@ -1472,7 +1472,7 @@ function itemName(readers: ReaderSet, registry: Registry, strings: Strings, id: 
   const full = suffix === undefined ? name : `${name} ${suffix}`;
   // 14 § Burial, Remains: a stranger's are called after whose they are ("the skull of Hrolf Notchbrow").
   const whose = remainsWhose({ readers, registry, strings }, id);
-  if (whose !== null) return `${rec.count} ${strings.get('ui.item.remains_of', { item: def?.name ?? '', name: whose })}`;
+  if (whose !== null) return strings.get('ui.item.remains_of', { item: def?.name ?? '', name: whose });
   // 03 § Sealed vaults: a relic says its own name first ("Grimsong, deepsilver warhammer").
   return `${rec.count} ${rec.name === undefined ? full : strings.get('ui.item.named', { name: rec.name, item: full })}`.trim();
 }

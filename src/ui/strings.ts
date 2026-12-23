@@ -2869,7 +2869,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.item.no_one': 'no one',
   'ui.look.remains.bury': '[b] bury',
   'ui.look.remains.withdraw': '[b] do not bury',
-  'ui.look.remains.waiting': 'To be buried: waiting for a free coffin',
+  'ui.look.remains.waiting': 'To be buried: no free coffin',
   'ui.look.remains.ready': 'To be buried',
   'ui.look.remains.begun': 'On the way to its coffin',
   'ui.look.item.none': 'none',

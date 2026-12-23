@@ -49,7 +49,7 @@ describe('T-1485 the order to bury a stranger\'s remains', () => {
     expect(f.key(press('b'))).toBe(true);
     expect(sent).toEqual([{ type: 'BuryRemains', itemId: skull }]);
     expect(f.ui.panel).toBe('look');
-    expect(text()).toContain('To be buried: waiting for a free coffin');
+    expect(text()).toContain('To be buried: no free coffin');
     f.key(press('b'));
     expect(sent[1]).toEqual({ type: 'BuryRemains', itemId: skull, cancel: true });
     expect(buildings.remainsOrdered(skull)).toBeNull();
