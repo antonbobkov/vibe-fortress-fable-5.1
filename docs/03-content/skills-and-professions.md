@@ -64,7 +64,7 @@
 
 ## Skills
 
-Columns: `labor`; `profession` title when this is the highest skill; `military` title (weapon skills only, shown while in a squad); `attributes` raised on level-up; `used by` the jobs or systems.
+Columns: `labor`; `profession` title when this is the highest skill (a weapon skill's only as said under the table); `military` title (weapon skills only, shown while in a squad); `attributes` raised on level-up; `used by` the jobs or systems.
 
 | id | name | labor | profession | military | attributes | used by | embark |
 |---|---|---|---|---|---|---|---|
@@ -115,7 +115,7 @@ Columns: `labor`; `profession` title when this is the highest skill; `military` 
 | `dodge` | Dodge | — | — | — | Agility | dodge |
 | `armor_use` | Armor use | — | — | — | Endurance, Strength | armor speed penalty reduction |
 
-Combat skills have no labor; they are used when a creature fights. Weapon skills raise the military title; `shield`, `dodge` and `armor_use` never give a title. An axe fighter is an Axedwarf; Woodcutter is woodcutting's title. A dwarf whose highest skill is a weapon skill but who is not in a squad shows the civilian title of their highest *civilian* skill, or `Settler`.
+Combat skills have no labor; they are used when a creature fights. Weapon skills raise the military title; `shield`, `dodge` and `armor_use` never give a title. An axe fighter is an Axedwarf; Woodcutter is woodcutting's title. A dwarf whose highest skill is a weapon skill but who is not in a squad shows the civilian title of their highest *civilian* skill, one with a labor; with no civilian skill at all, the weapon skill's title (`Axedwarf`), which says more than `Settler`.
 
 ## Profession colors (units panel)
 
