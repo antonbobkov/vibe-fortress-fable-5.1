@@ -34,3 +34,5 @@ A long probe that does, beside the sweep (not in its verdict): `test/perf/t_feat
 - No catapult broke a wall; they went for the gate's doors.
 - `p2-3` failed the first assertion, "a ladder raised": both of its sieges' ladders were dropped when their carriers fell, and its catapult broke both gate doors, so no ladder was needed. That is play, not a fault, so the assertion now counts a ladder carried to the walls (raised or dropped).
 - Nothing here asks for a fix. The archers' share of the deaths (26 of 46) is the siege's ranged party, as in the sweep.
+
+Gates: ci.yml 51270629010 green on `b2485127e` (e2e: 64 passed); `sweep: batched` (script and probe only).

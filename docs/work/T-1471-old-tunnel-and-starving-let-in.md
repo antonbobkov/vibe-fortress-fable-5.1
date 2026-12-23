@@ -44,3 +44,5 @@ In `test/scenarios/three_years_fortress.ts`: (0) confirm the reason with the jou
 - In the `p4-5` run (T-1306's seed; the sweep base `a0143060` had 12 deaths and 42 living) there are no need deaths, and T-1306's case does not come back.
 
 Tests: `test/unit/t1306-shut-in-thirst.test.ts` (locked with a captain at the foot and at two levels up, let in with it higher), `test/unit/t893-old-tunnel-shaft.test.ts` (the three-tile tunnel's stair is a top, let and channelled; open until its top is walled); each fails without its fix.
+
+Gates: ci.yml 51270629010 green on `b2485127e` (e2e: 64 passed); `sweep: batched` (script and probe only).

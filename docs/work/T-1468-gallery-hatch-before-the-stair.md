@@ -20,3 +20,5 @@ The three-year script asks for the gallery's hatch (`askGalleryHatch`) and place
 - `keepGallery` records the day the shell stands (`shellDay`, the start of phase `stair`) and asks for the stairwell only with a hatch in hand, or `GALLERY_HATCH_WAIT_DAYS` (8, *unmeasured*) after the shell stood without one, so a fortress with nothing to make one of still joins its gallery.
 - The hatch is placed over the stair once the stair joins (phase `close`), and `galleryHatch` (so `keepGalleryHatch`) reads it from `close` on, before the way in is closed.
 - Not traced before and after on a seed: the work file's case (`three-years-p4-4` at shift 100 on `25ef4c79c`) no longer shows the gap on master, as it says. Test: `test/unit/t1468-gallery-hatch-before-stair.test.ts` (asked from the planning; the stair waits for a hatch, then is dug; the hatch goes on at the joining and is held in phase `close`; the stair is dug without one after the wait). The re-runs of T-1471 (`three-years-p4-3` at shift 150) and the breakers probe ran with it.
+
+Gates: ci.yml 51270629010 green on `b2485127e` (e2e: 64 passed); `sweep: batched` (script and probe only).
