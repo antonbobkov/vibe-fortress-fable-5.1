@@ -6,7 +6,10 @@
  * at a time, each kind once: a ladder raised, a raider over the wall by a ladder, a ladder pushed
  * down, a catapult set and its first stone, a flier's first dive, a roost's colony come. The seed
  * stops once every kind has been seen or at `SAVE_TO_DAY`. Results go to `SAVE_OUT` (JSON).
- * `SAVE_EXTRA`: more event types to save at. Runs with `FEATURES_SAVES=1` and `-t "features 1222 saves"`; `SAVE_RUNS` = `seed@shift;...`.
+ * `SAVE_EXTRA`: more event types to save at. `SAVE_SIEGE_DAYS` (comma-separated days): at the start of
+ * each, a siege of `SAVE_SIEGE_SIZE` (24) with two ladders and a catapult is put on the threats system's
+ * arrivals, unwarned, since the three years' own sieges (year 2) come before the catapult (year 3 at
+ * peril 4). Runs with `FEATURES_SAVES=1` and `-t "features 1222 saves"`; `SAVE_RUNS` = `seed@shift;...`.
  *
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t_features_1222_saves.test.ts \
  *     -f perf_env="FEATURES_SAVES=1 SAVE_RUNS=three-years-p4-1@0;three-years-p2-1@0 SAVE_OUT=out/saves.json" -f perf_filter="features 1222 saves"
@@ -57,9 +60,24 @@ describe('features 1222 saves: a load plays on mid-siege and mid-flight', () => 
               }
             }
           });
+          // A forced siege with ladders and a catapult (the arrival path is the threats system's own).
+          const siegeDays = (process.env['SAVE_SIEGE_DAYS'] ?? '').split(',').filter((d) => d !== '').map(Number);
+          const threats = world.scheduler.byId('18') as unknown as { pendingArrivals: Record<string, unknown>[]; spec?: { civEdges?: { gloam?: string } } };
+          const forced = new Set<number>();
+          const forceSieges = (): void => {
+            const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
+            const at = siegeDays.find((d) => day >= d && !forced.has(d));
+            if (at === undefined) return;
+            forced.add(at);
+            threats.pendingArrivals.push({ kind: 'siege', civ: 'gloam', size: Number(process.env['SAVE_SIEGE_SIZE'] ?? 24), arrivalTick: w.tick + 1,
+              edge: threats.spec?.civEdges?.gloam ?? 'n', warningEmitted: true, breakers: ['ladder', 'engine'] });
+            console.log(`[features_1222_saves] ${run.seed}@${run.shift} day ${day}: a siege with ladders and a catapult forced`);
+          };
           const base = world.step;
           let active: Shadow | null = null;
           world.step = function stepWithShadows(this: typeof world): void {
+            // Not while a load runs beside: the shadow would not have it.
+            if (active === null) forceSieges();
             if (active === null && due.length > 0) {
               const label = due.shift()!;
               const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
