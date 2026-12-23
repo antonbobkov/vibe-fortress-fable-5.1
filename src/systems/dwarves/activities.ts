@@ -496,7 +496,7 @@ function standBeside(ctx: TickContext, from: TileIndex, source: TileIndex): Tile
 }
 
 /** Talk partners stand within Chebyshev distance 2 on one level. */
-function inTalkReach(ctx: TickContext, a: TileIndex, b: TileIndex): boolean {
+export function inTalkReach(ctx: TickContext, a: TileIndex, b: TileIndex): boolean {
   const m = ctx.world.map;
   return a >= 0 && b >= 0 && m.zOf(a) === m.zOf(b) &&
     Math.max(Math.abs(m.xOf(a) - m.xOf(b)), Math.abs(m.yOf(a) - m.yOf(b))) <= 2;
