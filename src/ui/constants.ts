@@ -332,10 +332,11 @@ export const SOUND_MAX_PER_S = 8;
 /**
  * 24 § Sound effects: the routine sounds, whose `Gap` is counted in game time: at speed 4 it lasts
  * four times as long on the clock, so a fast game does not turn a busy hall's eating, drinking,
- * hauling and doors into one sound repeating every second (T-1165). The others' gaps (the work
- * sounds, the fights) are wall-clock time.
+ * hauling and doors into one sound repeating every second (T-1165), nor a siege's ladders and
+ * catapult into a drumroll (T-1469). The others' gaps (the work sounds, the fights) are wall-clock
+ * time.
  */
-export const SOUND_GAME_GAPS: readonly string[] = ['eat', 'drink', 'door', 'haul_drop'];
+export const SOUND_GAME_GAPS: readonly string[] = ['eat', 'drink', 'door', 'haul_drop', 'ladder', 'rungs', 'catapult', 'stone_strike', 'stone_thud'];
 /** 24 § Sound effects: at most this many sounds start at once, after a quiet while. */
 export const SOUND_BURST = 4;
 /** 24 § Sound effects: at most this many events wait for the next frame's sounds; later ones are let go. */
@@ -371,6 +372,10 @@ export const AMBIENCE_HALLS_LEVEL = 0.35;
 export const AMBIENCE_CUE_MIN = 0.4;
 /** 26 § Ambience: the farthest to the side a cue is placed. */
 export const AMBIENCE_CUE_PAN = 0.7;
+/** 26 § Ambience: the roost bats in view for the roost layer's full level. */
+export const AMBIENCE_ROOST_BATS = 4;
+/** 26 § Ambience: what a sleeping bat counts for in the roost layer: a hanging colony only stirs. */
+export const AMBIENCE_ROOST_ASLEEP = 0.3;
 
 /** `command-catalog.md` `AddWorkOrder`: "count 1–999 or maintain threshold 1–999" (the picker's bounds, D-U5). */
 export const ORDER_COUNT_MIN = 1;

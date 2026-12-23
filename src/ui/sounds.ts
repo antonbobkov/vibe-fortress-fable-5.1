@@ -90,12 +90,22 @@ export interface SoundCue {
   readonly duck?: true;
 }
 
-/** An event trigger of a row: the row, and the field and value the event must have, if any. */
+/**
+ * An event trigger of a row: the row; the field and value the event must have, if any (`value` as
+ * the event carries it, `raw` as the row writes it, and `species` the creature row it names, or -1);
+ * and the field whose tile it is heard at, if any (sounds.md § Recipes).
+ */
 interface EventTrigger {
   readonly def: SoundDef;
   readonly field: string | null;
   readonly value: string | null;
+  readonly raw: string | null;
+  readonly species: number;
+  readonly at: string | null;
 }
+
+/** A field of an event that names a creature (`attackerId`), matched by its species in a trigger. */
+const CREATURE_FIELD = /[a-z]Id$/;
 
 /** The event fields that name where an event's creature stands, in the order they are read. */
 const WHO_FIELDS = ['defenderId', 'crafterId', 'workerId', 'id'] as const;
@@ -147,16 +157,28 @@ export class SoundBoard {
         else if (m[4] !== undefined && m[5] !== undefined) {
           const into = m[4] === 'moment' ? this.moments : this.events;
           const field = m[6] ?? null;
-          // A species is named by its row's id, and an event carries the row's number.
-          const value = field === 'species' && m[7] !== undefined ? String(this.speciesIndex(m[7])) : m[7] ?? null;
+          const raw = m[7] ?? null;
+          // A species is named by its row's id, and an event carries the row's number (or its id); a
+          // creature's field (`attackerId`) names the species the creature must be.
+          const species = raw !== null && field !== null && (field === 'species' || CREATURE_FIELD.test(field)) ? this.speciesOf(raw) : -1;
+          const value = field === 'species' && species >= 0 ? String(species) : raw;
           const list = into.get(m[5]) ?? [];
-          list.push({ def, field, value });
+          list.push({ def, field, value, raw, species, at: m[8] ?? null });
           into.set(m[5], list);
-        } else if (m[8] === 'ui' && m[9] !== undefined) this.ui.set(m[9], def);
+        } else if (m[9] === 'ui' && m[10] !== undefined) this.ui.set(m[10], def);
         else if (entry === 'door') this.door = def;
         else if (entry === 'water') this.fluids.water = def;
         else if (entry === 'magma') this.fluids.magma = def;
       }
+    }
+  }
+
+  /** A creature row's number, or -1 when `id` names none. */
+  private speciesOf(id: string): number {
+    try {
+      return this.speciesIndex(id);
+    } catch {
+      return -1;
     }
   }
 
@@ -232,7 +254,7 @@ export class SoundBoard {
     const events = this.pending.splice(0, this.pending.length);
     for (const event of events) {
       for (const trigger of this.moments.get(event.type) ?? []) {
-        if (trigger.field !== null && String(event[trigger.field]) !== trigger.value) continue;
+        if (!matches(trigger, event, readers)) continue;
         moments.push(trigger.def);
       }
       if (view !== null) this.ofEvent(event, readers, view, now, hear);
@@ -272,8 +294,8 @@ export class SoundBoard {
       this.ofFluids(event, readers, view, now, hear);
     }
     for (const trigger of this.events.get(event.type) ?? []) {
-      if (trigger.field !== null && String(event[trigger.field]) !== trigger.value) continue;
-      hear(trigger.def, whereOf(event, readers));
+      if (!matches(trigger, event, readers)) continue;
+      hear(trigger.def, whereOf(event, readers, trigger.at));
     }
   }
 
@@ -394,8 +416,25 @@ function standing(readers: ReaderSet, id: EntityId): TilePoint | null {
   return readers.entities.get(id, C.Position) ?? null;
 }
 
-/** Where an event happens: its `tile`, or where its creature stands (sounds.md § Recipes). */
-function whereOf(event: GameEvent, readers: ReaderSet): TilePoint | null {
+/**
+ * Whether an event has a trigger's field and value: the value itself, the species row's number or
+ * id for a `species` field, or a creature of that species for a creature's field (`attackerId`).
+ */
+function matches(trigger: EventTrigger, event: GameEvent, readers: ReaderSet): boolean {
+  if (trigger.field === null) return true;
+  const got = event[trigger.field];
+  if (String(got) === trigger.value || String(got) === trigger.raw) return true;
+  if (trigger.species < 0 || trigger.field === 'species' || typeof got !== 'number' || !(got > 0)) return false;
+  return readers.entities.get(got, C.Creature)?.species === trigger.species;
+}
+
+/**
+ * Where an event happens (sounds.md § Recipes): the tile of the trigger's `at` field (a catapult's
+ * `from`), else its `tile`, or where its creature stands.
+ */
+function whereOf(event: GameEvent, readers: ReaderSet, at: string | null = null): TilePoint | null {
+  const from = at === null ? undefined : event[at];
+  if (typeof from === 'number' && from >= 0) return readers.map.unpack(from);
   const tile = event['tile'];
   if (typeof tile === 'number' && tile >= 0) return readers.map.unpack(tile);
   for (const field of WHO_FIELDS) {

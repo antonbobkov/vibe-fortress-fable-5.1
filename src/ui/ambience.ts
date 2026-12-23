@@ -8,6 +8,7 @@
  * the simulation beyond its readers, and none of it uses the simulation's random streams.
  */
 
+import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, MAGMA_SEA_TOP_Z } from '@core/constants';
@@ -17,6 +18,7 @@ import type { AmbienceOut } from '@platform/audio';
 import { renderLoop, type AmbienceLoop } from '@platform/ambience-synth';
 import { renderSound } from '@platform/sound-synth';
 import type { TilePoint } from '@render/map-view';
+import type { AnimalsReader } from '@systems/animals/reader';
 import type { WeatherReader } from '@systems/weather/reader';
 import {
   AMBIENCE_CUE_MIN,
@@ -28,15 +30,19 @@ import {
   AMBIENCE_MAGMA_SHARE,
   AMBIENCE_MASTER_GAIN,
   AMBIENCE_PLACE_S,
+  AMBIENCE_ROOST_ASLEEP,
+  AMBIENCE_ROOST_BATS,
   AMBIENCE_SAMPLE_TILES,
   AMBIENCE_SEA_LEVEL,
+  SOUND_EDGE_TILES,
+  SOUND_LEVELS,
   SOUND_MAX_S,
 } from './constants';
 
 /** The layers of the bed (26 § Ambience). */
-export type AmbienceLayer = 'wind' | 'rain' | 'birds' | 'night' | 'cave' | 'magma';
+export type AmbienceLayer = 'wind' | 'rain' | 'birds' | 'night' | 'cave' | 'magma' | 'roost';
 
-export const AMBIENCE_LAYERS: readonly AmbienceLayer[] = ['wind', 'rain', 'birds', 'night', 'cave', 'magma'];
+export const AMBIENCE_LAYERS: readonly AmbienceLayer[] = ['wind', 'rain', 'birds', 'night', 'cave', 'magma', 'roost'];
 
 /** The layers with a loop, and its name. */
 const LOOP_OF: Readonly<Partial<Record<AmbienceLayer, AmbienceLoop>>> = { wind: 'wind', rain: 'rain', cave: 'cave', magma: 'magma' };
@@ -54,10 +60,12 @@ export interface AmbiencePlace {
   readonly daylight: boolean;
   /** 06's weather state id. */
   readonly weather: string;
+  /** The roost bats in view, awake ones counted whole and sleeping ones by `AMBIENCE_ROOST_ASLEEP`. */
+  readonly bats?: number;
 }
 
 /** Every layer silent. */
-export const SILENT: Readonly<Record<AmbienceLayer, number>> = Object.freeze({ wind: 0, rain: 0, birds: 0, night: 0, cave: 0, magma: 0 });
+export const SILENT: Readonly<Record<AmbienceLayer, number>> = Object.freeze({ wind: 0, rain: 0, birds: 0, night: 0, cave: 0, magma: 0, roost: 0 });
 
 const WIND_BY_WEATHER: Readonly<Record<string, number>> = { clear: 0.45, overcast: 0.45, heatwave: 0.45, fog: 0.25, rain: 0.6, cold_snap: 0.6, snow: 0.8, storm: 1 };
 const RAIN_BY_WEATHER: Readonly<Record<string, number>> = { rain: 0.6, storm: 1 };
@@ -78,6 +86,7 @@ export function ambienceLevels(place: AmbiencePlace): Record<AmbienceLayer, numb
     night: place.daylight ? 0 : out * (NIGHT_BY_SEASON[season] ?? 0) * (WET.has(place.weather) ? 0 : 1),
     cave: (1 - out) * (place.cavern ? 1 : AMBIENCE_HALLS_LEVEL),
     magma: Math.max(0, Math.min(1, place.magma)),
+    roost: Math.max(0, Math.min(1, (place.bats ?? 0) / AMBIENCE_ROOST_BATS)),
   };
 }
 
@@ -118,6 +127,7 @@ export function placeOfView(readers: ReaderSet, centre: TilePoint, box: { readon
   let heat = Math.min(1, share / AMBIENCE_MAGMA_SHARE);
   if (centre.z <= MAGMA_SEA_TOP_Z + 1) heat = Math.max(heat, AMBIENCE_SEA_LEVEL);
   const weather = readers.has('06') ? readers.of<WeatherReader>('06').state() : 'clear';
+  const bats = roostBatsInView(readers, centre, { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 });
   return {
     outdoors: looked === 0 ? 0 : open / looked,
     cavern: inCavern(centre.z),
@@ -125,7 +135,27 @@ export function placeOfView(readers: ReaderSet, centre: TilePoint, box: { readon
     season: readers.calendar.season,
     daylight: readers.calendar.isDaylight,
     weather,
+    bats,
   };
+}
+
+/**
+ * The bats of a roost's colony (08 § Fliers: a flier with a `roost`) on the view's level or
+ * `SOUND_LEVELS` off it, inside the columns in view or `SOUND_EDGE_TILES` beyond, as a sound in view
+ * is heard (24 § Sound effects): awake ones whole, sleeping ones by `AMBIENCE_ROOST_ASLEEP`.
+ */
+function roostBatsInView(readers: ReaderSet, centre: TilePoint, box: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }): number {
+  if (!readers.has('08')) return 0;
+  let bats = 0;
+  for (const id of readers.of<AnimalsReader>('08').wildList()) {
+    const wild = readers.entities.get(id, C.Wild);
+    if (wild?.roost === undefined) continue;
+    const p = readers.entities.get(id, C.Position);
+    if (p === undefined || Math.abs(p.z - centre.z) > SOUND_LEVELS) continue;
+    if (p.x < box.x0 - SOUND_EDGE_TILES || p.x > box.x1 + SOUND_EDGE_TILES || p.y < box.y0 - SOUND_EDGE_TILES || p.y > box.y1 + SOUND_EDGE_TILES) continue;
+    bats += wild.state === 'sleep' ? AMBIENCE_ROOST_ASLEEP : 1;
+  }
+  return bats;
 }
 
 /** The loudness of the ambience at a volume of 0 to 100: a square law, as the music's. */
@@ -167,7 +197,7 @@ export class Ambience {
       const def = table.byId(id) as SoundDef;
       for (const entry of def.plays) {
         const m = SOUND_TRIGGER.exec(entry);
-        if (m?.[8] === 'ambient' && (AMBIENCE_LAYERS as readonly string[]).includes(m[9] ?? '')) this.cues.push({ def, layer: m[9] as AmbienceLayer });
+        if (m?.[9] === 'ambient' && (AMBIENCE_LAYERS as readonly string[]).includes(m[10] ?? '')) this.cues.push({ def, layer: m[10] as AmbienceLayer });
       }
     }
   }
