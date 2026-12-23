@@ -44,3 +44,11 @@ CPU profile of the same ticks: `handle` 0.47 ms a tick in all.
 
 - A unit test that a movement batch of N dwarves calls `byType` at most once, or none when no building changed.
 - Hash equality on the played fixture and the furniture fixture over 2,000 ticks.
+
+## Decision
+
+Done in t-perf-1222 (2026-12-22); world hashes identical on six saves (see T-1434).
+
+- Step 1: `measure-reference.ts` times each system's `handle` into its own figure, and `core` is the rest (performance-budget.md § Measurement). The furniture fixture's core now reads 0.035 ms (0.024 normalised) where it read 0.15–0.21 (timing run 51200935646).
+- Step 2: 15's `movementThoughts` keeps the built statues by tile, rebuilt on 14's revision, and reads only the 3x3 on the move's level. Quality is still read live, and statues are taken in `byType` order. 15's handlers fell 0.064 → 0.036 ms on the furniture fixture (7763).
+- Step 3 (`zonesAt`) was done by T-1435. 05's magma handler (0.01 ms) was left.

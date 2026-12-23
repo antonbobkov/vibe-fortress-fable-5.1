@@ -56,3 +56,20 @@ The furniture fixture's figure is not new. It read 0.68 ms in the 2026-10-16 ref
 
 - Hash equality on the siege save (600 ticks), the furniture fixture and the played fixture (2,000 ticks).
 - A unit test that a sheltering dwarf's retreat search runs once while nothing it depends on changes, over several ticks.
+
+## Decision
+
+Done in t-perf-1222 (2026-12-22). World hashes are identical to master's on six saves (played, furniture, scripted, the siege, three-year p4-1 and p2-3 at day 300) every 250 ticks over 2,000, on GitHub and locally.
+
+- **C, the siege.** `hasUrgent` reads the alert, duty and no-shelter facts once per dwarf. For a sheltering dwarf it passes over a job without `eligible` when the job's anchor is neither inside its shelter nor beside it (`mayBeWorkedInside`, a cheaper superset of `isShelterWork`'s test). Every job that may pass still goes through `eligible`, in id order. 19's `retreatTile` sorts the hall tiles by one numeric key and tests the cheapest facts first. It still returns the first passing tile in the same order (edit to t-siege-breach's 19, kept minimal). **Not done:** keeping `shelterInside` across ticks, and a list of shelter jobs kept across dwarves. Anchors, patient status and the anchor tile change between dwarves within a tick, and no count of board writes exists to key such a list. What is left is in T-NEW `perf-10-siege-urgent-check-walks-every-job`.
+- **B, grown fortresses.** T-1433 had already made the tool search one per region per tick. Its key held `Position`'s revision, which every creature's step bumps, so in practice it searched again for nearly every dwarf. It now uses 13's `placeNotices` (an item placed, lifted, contained, made or gone) and 14's revision. That cut p4-1 by 12%.
+- **A.** `armorSpeedModifier` keeps each piece's weight per (type, material). 14's `freeBeds` reads the beds through `byTag('sleep')`. `hearthHallTiles` and `zonesAt` were done by T-1435. Not done: `fireDanger` skipped when nothing burns. `Burning` flags are written directly in many places, so no count says that nothing burns.
+
+| GitHub, ms a tick (base → new) | EPYC 7763, run 51200907033 | EPYC 9V45, run 51196313269 (before B's key) |
+|---|---|---|
+| Siege | 5.24 → 2.80 | 2.73 → 1.53 |
+| p4-1 | 0.94 → 0.83 | 0.55 → 0.55 |
+| Furniture | 0.59 → 0.61 | 0.37 → 0.37 |
+| Played | 0.39 → 0.39 | 0.24 → 0.23 |
+
+On the normalised figure (T-1440) the furniture fixture's 10 reads 0.36–0.39 ms, 78% of its allocation (timing run 51200935646). Raw on a 7763 it is still about 0.6 ms. The per-dwarf costs of A that are left are small and many.

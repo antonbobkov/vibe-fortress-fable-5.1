@@ -38,3 +38,19 @@ System 16 (combat) has 0.20 ms. It is within it on the fixtures the timing suite
 
 - A unit test that `threatScan` with N hostiles on one tile makes one radius query.
 - Hash equality on the siege save and the reference fortress.
+
+## Decision
+
+Done in t-perf-1222 (2026-12-22); world hashes identical on six saves (see T-1434).
+
+- New `spatial.onLevel(i, r, kind?, levels = 0)`: `inRadius` limited to `levels` levels of `i`, reading those levels' chunks only (22 § Interfaces). The three scans that kept only same-level results from a cube of ±r levels now use it.
+- `threatScan` asks it once per hostile tile, keeps the fortress creatures near that tile, and filters them per hostile (`hostileReaches`), in the same order. Squads' perception scan uses `onLevel` with 2 levels. 08's `nearestDwarf` uses `onLevel` as well.
+- Not done: step 2's per-squad barracks and posts. After the scan fix, `stepSquads` was no longer the larger cost.
+
+| GitHub, ms a tick (base → new) | 7763, run 51200907033 | 9V45, run 51196313269 |
+|---|---|---|
+| 16, siege | 2.03 → 0.66 | 1.21 → 0.39 |
+| 16, furniture | 0.12 → 0.08 | 0.075 → 0.054 |
+| 16, p2-3 | 0.32 → 0.17 | 0.19 → 0.10 |
+| 08, siege | 1.04 → 0.56 | 0.64 → 0.34 |
+| 08, furniture | 0.48 → 0.40 | 0.31 → 0.25 |

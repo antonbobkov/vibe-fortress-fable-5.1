@@ -31,3 +31,11 @@ The audit suggests A with C. T-1357 itself was caught by no gate only because no
 ## Tests
 
 - The verdict test of whatever normalisation is chosen, given two runs' JSON, as `graphics_budget_verdict.test.ts` does for frames.
+
+## Decision
+
+A, with B's tolerance and step summary, done in t-perf-1222 (2026-12-22); C not done (a scheduled run is the orchestrator's call on the Actions budget).
+
+- `measure-reference.ts` times the runner probe (`runner-probe.ts`, T-1202) before and after the ticks and takes the lesser. `test/perf/system-budget.ts` scales each figure by `SIM_PROBE_REFERENCE_MS / probe`. The reference is 55 ms, the EPYC 9V45's probe (51–61 ms in run 51196313269); a 7763 reads 82–104 ms. Across the two A/B runs, a fixture's ticks over the probe agreed within about 11% (furniture: 2.0 ms at 53 ms, 3.1 ms at 95 ms).
+- `per-system.test.ts` holds the furniture fixture to the allocation × 1.25 normalised (was raw × 2), and `perf_reference.test.ts` holds the played fortress to the allocations normalised. Both print each system's share. The furniture table also goes to the step summary. Timing run 51200935646 (7763) passed. The highest shares were 18 at 79% and 10 at 78%.
+- `test/unit/t1440-system-budget.test.ts`: the same code on runners 1.4x apart gets one verdict, where the raw figures would get two.

@@ -32,3 +32,14 @@ The cost is T-1294's line of fire (2026-12-16). Every `FIRE_LINE_REFRESH_TICKS` 
 ## Tests
 
 - A unit test that ten shooters on one tile trace their square once, and that their tiles' counts are ten.
+
+## Decision
+
+Done in t-perf-1222 (2026-12-22); world hashes identical on six saves (see T-1434). Edit to t-siege-breach's 19 kept to `fire-line.ts`.
+
+- Step 1: shooters are grouped by (tile, range) in the order first seen, each group is traced once, and its size is added to the tiles' counts. The counts, and so `heavy` (more than `RESCUE_MAX_SHOOTERS`), are the same. A unit test checks that ten archers on one tile trace as one.
+- Not done: step 2 (traces kept across refreshes). It would need every terrain and building change near each group's square, and the siege's 19 is now 0.07–0.11 ms.
+
+| GitHub, ms a tick (base → new) | 7763, run 51200907033 | 9V45, run 51196313269 |
+|---|---|---|
+| Siege | 0.216 → 0.108 | 0.142 → 0.071 |
