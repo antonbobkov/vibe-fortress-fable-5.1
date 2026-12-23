@@ -428,7 +428,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   AlertLocksHeld: "id, doors[], tile",
   AlertLocksCleared: "id, doors[], tile",
   Buried: "dwarfId, name, coffinId, tombTier",
-  RemainsBuried: "itemId, kind, name?, coffinId, tombTier, byId",
+  RemainsBuried: "itemId, kind[, name], coffinId, tombTier, byId",
   MechanismToggled: "id, newState",
   MoodTierChanged: "id, from, to",
   ThoughtGained: "id, thoughtId, value[, detail]",
