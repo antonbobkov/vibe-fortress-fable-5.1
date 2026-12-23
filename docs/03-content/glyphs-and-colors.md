@@ -30,7 +30,7 @@ The atlas holds CP437 (256 glyphs, indices 0–255) followed by these extras (in
 | 275 | `╪` | U+256A | floodgate |
 | 276 | `¤` | U+00A4 | hatch |
 | 277 | `§` | U+00A7 | chain |
-| 278 | `∩` | U+2229 | nest box, hills |
+| 278 | `∩` | U+2229 | nest box, hills, a barrow's stone |
 | 279 | `▓` | U+2593 | raised bridge |
 
 CP437 already provides `☺`, `☻`, `♣`, `♠`, `♀`, `≈`, `≡`, `▒`, `█`, `▲`, `╬`, `╥`, `╫`, `╨`, `╧`, `╤`, `▄`, `▬`, `■`, `║`, `▐`, `•`, `○`, `∙`, `≡`, `"`, `'`, `%`, `*`, `^`, `,`, `.`, `+`, `/`, `\`, `<`, `>`, `X`, `_`, `~`, `-`, `|`, letters and digits.
@@ -300,6 +300,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | sapling | `τ` | species color | `black` |
 | shrub | `"` (species may override) | species color | `black` |
 | boulder | `○` (`•` of class `bone`) | material | `black` |
+| a barrow's stone | `∩` | `bone_white` | `black` |
 | higher ground (a natural wall under the outdoor surface, 1–3 levels up) | the surface's glyph | the surface's | the surface's, blended toward the ground's tone (23 § Compositor step 2) |
 | open, floor visible below | below's glyph | dimmed | dimmed |
 | open sky | ` ` | — | `sky_day` / `sky_night` |

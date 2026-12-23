@@ -126,7 +126,7 @@ function bandColumns(g: LocalGen, path: readonly Point[], cls: string): Set<numb
 }
 
 /** The columns of a lake's disc. */
-function discColumns(g: LocalGen, center: Point, radius: number): Set<number> {
+export function discColumns(g: LocalGen, center: Point, radius: number): Set<number> {
   const disc = new Set<number>();
   for (let y = center.y - radius; y <= center.y + radius; y += 1) {
     for (let x = center.x - radius; x <= center.x + radius; x += 1) {
@@ -143,7 +143,7 @@ function discColumns(g: LocalGen, center: Point, radius: number): Set<number> {
  * a wall at the water's top, at least one bank stands where it can be drunk from, and no step in the
  * water lets a source feed a flood. A wet column lower than this keeps the water to the same top.
  */
-function waterSurface(g: LocalGen, wet: readonly number[]): number {
+export function waterSurface(g: LocalGen, wet: readonly number[]): number {
   const isWet = new Set(wet);
   let low = 0x7fff;
   const bank = (c: number): void => {
@@ -180,7 +180,7 @@ function carvePath(g: LocalGen, band: ReadonlySet<number>, cls: string, surface:
 }
 
 /** A disc carved two levels below `surface`. */
-function carveLake(g: LocalGen, disc: ReadonlySet<number>, surface: number): void {
+export function carveLake(g: LocalGen, disc: ReadonlySet<number>, surface: number): void {
   const bed = surface - LAKE_DEPTH;
   for (const c of disc) {
     g.waterTop[c] = surface;
@@ -290,7 +290,12 @@ export function stageRivers(g: LocalGen): void {
   if (disc !== null) carveLake(g, disc, surface);
   if (sea !== null) carveSea(g, sea, surface);
   for (const carve of carves) cutRiverSteps(g, carve.path, surface);
-  if (center !== null) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) cutDrinkingStep(g, center, dx, dy, surface);
+  if (center !== null) cutLakeSteps(g, center, surface);
+}
+
+/** A lake's drinking steps: one on each of its four sides. */
+export function cutLakeSteps(g: LocalGen, center: Point, surface: number): void {
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) cutDrinkingStep(g, center, dx, dy, surface);
 }
 
 /**

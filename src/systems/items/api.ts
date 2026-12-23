@@ -877,7 +877,7 @@ export class ItemCore implements ItemsApi {
     return id;
   }
 
-  /** Two stacks that may merge: same type, material, quality, stone, seasonings, enchantment, flags and owner, within the stack size. */
+  /** Two stacks that may merge: same type, material, quality, stone, seasonings, enchantment, grave, flags and owner, within the stack size. */
   canMerge(a: EntityId, b: EntityId): boolean {
     if (a === b) return false;
     const x = this.get(a);
@@ -895,6 +895,7 @@ export class ItemCore implements ItemsApi {
       x.enchant?.id === y.enchant?.id &&
       x.enchant?.tier === y.enchant?.tier &&
       (x.age ?? 0) === (y.age ?? 0) &&
+      x.graveOf === y.graveOf &&
       x.flags === y.flags &&
       x.ownerId === y.ownerId &&
       x.reservedBy === y.reservedBy &&

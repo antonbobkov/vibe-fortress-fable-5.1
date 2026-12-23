@@ -98,6 +98,7 @@ const TK_TREE = TileKind.Tree;
 const TK_SAPLING = TileKind.Sapling;
 const TK_SHRUB = TileKind.Shrub;
 const TK_RAMP = TileKind.Ramp;
+const TK_BOULDER = TileKind.Boulder;
 /** The tile flags that set a terrain flag of their own. */
 const TERRAIN_BITS = TileFlag.Mud | TileFlag.Snow | TileFlag.Ash | TileFlag.Lit | TileFlag.Web;
 
@@ -254,6 +255,8 @@ export class SceneLayers {
   private fireFrom: readonly TileIndex[] | null = null;
   /** 03 § Blasting (T-837): the packed charges, by face tile, as the items row id packed there. */
   private readonly charges = new Map<TileIndex, string>();
+  /** 03 § Barrows: the tiles their stones were set on. */
+  private readonly barrowStones = new Set<TileIndex>();
   private readonly stations = new Set<TileIndex>();
   private readonly patrols = new Set<TileIndex>();
   /** Target tiles of claimed jobs, and the tiles of their workers' paths (`jobs`). */
@@ -342,6 +345,7 @@ export class SceneLayers {
     this.indexLadders(readers);
     this.indexFire(readers);
     this.indexCharges(readers);
+    this.indexBarrows(readers);
     this.indexSquads(readers);
     this.indexJobs(readers);
   }
@@ -439,6 +443,7 @@ export class SceneLayers {
       if (kind === TK_FLOOR) flags |= SF_PAVED;
       if (map.isGlass(i)) flags |= SF_GLASS;
     }
+    if (kind === TK_BOULDER && this.barrowStones.size > 0 && this.barrowStones.has(i)) flags |= SceneTerrainFlag.BarrowStone;
     out.kind = kind;
     out.material = material;
     out.finish = (raw & TF_CONSTRUCTED) !== 0 ? 'constructed'
@@ -1350,6 +1355,13 @@ export class SceneLayers {
     this.charges.clear();
     if (!readers.has('03')) return;
     for (const charge of readers.of<TerrainReader>('03').charges()) this.charges.set(charge.tile, charge.item);
+  }
+
+  /** 03 § Barrows: the stones, which stand where generation set them for good. */
+  private indexBarrows(readers: ReaderSet): void {
+    this.barrowStones.clear();
+    if (!readers.has('03')) return;
+    for (const barrow of readers.of<TerrainReader>('03').barrows?.() ?? []) this.barrowStones.add(barrow.stone);
   }
 
   private indexSquads(readers: ReaderSet): void {

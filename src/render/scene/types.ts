@@ -73,6 +73,8 @@ export const SceneTerrainFlag = Object.freeze({
   Outdoor: 1 << 9,
   /** The outdoor grass is dry this season (07's `grassIsDry`). */
   Dry: 1 << 10,
+  /** A boulder set as a barrow's stone (03 § Barrows). */
+  BarrowStone: 1 << 11,
 });
 
 /** The high side of a ramp: the first cardinal neighbour on its level that is a wall (n, e, s, w). */

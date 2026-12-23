@@ -29,6 +29,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { glyphChars } from './atlas';
 import { CellBuffer, computeLayout, GLYPH_MAP_HOLE, type Cell, type Layout } from './cellbuffer';
 import {
+  GLYPH_BARROW_STONE,
   GLYPH_BOULDER,
   GLYPH_DESIGNATION_OUTLINE,
   GLYPH_DIGIT_0,
@@ -72,6 +73,7 @@ import {
 
 // The scene's terrain flags as module constants, read per tile.
 const SF_WEB = SceneTerrainFlag.Web;
+const SF_BARROW = SceneTerrainFlag.BarrowStone;
 const SF_GLASS = SceneTerrainFlag.Glass;
 const SF_SNOW = SceneTerrainFlag.Snow;
 const SF_ASH = SceneTerrainFlag.Ash;
@@ -193,6 +195,7 @@ export class Compositor {
   private readonly abyss: Rgb;
   private readonly grass: Rgb;
   private readonly moss: Rgb;
+  private readonly barrowStone: Rgb;
   private readonly mud: Rgb;
   private readonly snowBg: Rgb;
   private readonly snowFg: Rgb;
@@ -268,6 +271,7 @@ export class Compositor {
     this.cropGreen = palette.color('grass_green');
     this.cropFlash = palette.color('green');
     this.moss = palette.color('moss_teal');
+    this.barrowStone = palette.color('bone_white');
     this.mud = palette.color('mud_brown');
     this.snowBg = palette.color('snow_white');
     this.snowFg = palette.color('gray');
@@ -533,6 +537,7 @@ export class Compositor {
       case TileKind.Shrub:
         return this.shaded(map, i, this.wildPlantCell(t, GLYPH_GRASS, material));
       case TileKind.Boulder:
+        if ((t.flags & SF_BARROW) !== 0) return { glyph: GLYPH_BARROW_STONE, fg: this.barrowStone, bg: this.black };
         // 23 § Compositor step 2: a boulder of bone (a boneyard's spine) draws `•`.
         return { glyph: this.boneMaterial[t.material] === 1 ? this.boneGlyph : GLYPH_BOULDER, fg: material, bg: this.black };
       case TileKind.Open:

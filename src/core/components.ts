@@ -302,6 +302,8 @@ export interface Item {
   compostAt?: Tick;
   /** Its own name: a king's tomb's relic (`03` § Sealed vaults); absent: none. */
   name?: string;
+  /** The barrow it was laid in, by its place in 03's `barrows` (`03` § Barrows); absent: no grave good. */
+  graveOf?: number;
 }
 
 /** An item's enchantment: the `enchants` row and the runesmith's quality roll, which scales its numbers. */

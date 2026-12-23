@@ -15,6 +15,7 @@ import { Designation } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { Rect } from '@render/cellbuffer';
 import {
+  GLYPH_BARROW_STONE,
   GLYPH_BOULDER,
   GLYPH_ENGRAVED,
   GLYPH_FLOWER,
@@ -122,6 +123,7 @@ const TERRAIN_LEGEND: readonly ({ readonly glyphs: readonly number[]; readonly n
   'trees',
   { glyphs: [GLYPH_SAPLING], name: 'sapling' },
   { glyphs: [GLYPH_BOULDER], name: 'boulder' },
+  { glyphs: [GLYPH_BARROW_STONE], name: 'barrow_stone', fg: 'bone_white' },
 ];
 
 /** The plant kinds a tree tile is drawn from (`plants.md`): each species takes its own glyph. */
@@ -390,6 +392,7 @@ const TERRAIN_PICTURES: Readonly<Record<string, readonly Picture[]>> = {
   stairs_updown: [{ sprite: 'tile:stair/updown' }],
   fortification: [{ sprite: 'tile:fortification/rough', anim: 'top' }],
   boulder: [{ sprite: 'tile:boulder/rough' }],
+  barrow_stone: [{ sprite: 'tile:boulder/barrow' }],
 };
 
 /** The fluids layer's pictures of the fluid rows: a surface in its band's ramp colour, ice the terrain's, fire its flames. */

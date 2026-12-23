@@ -53,6 +53,8 @@ export const GLYPH_TREE = 5;
 export const GLYPH_SAPLING = 274;
 /** `○` boulder. */
 export const GLYPH_BOULDER = 9;
+/** `∩` a barrow's stone (03 § Barrows; `glyphs-and-colors.md` § Glyph set, index 278). */
+export const GLYPH_BARROW_STONE = 278;
 
 /** `░`: a designation on an undiscovered tile, drawn as an outline in its tint (docs/archive/decisions-archive.md D-067). */
 export const GLYPH_DESIGNATION_OUTLINE = 176;

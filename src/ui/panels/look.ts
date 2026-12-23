@@ -60,6 +60,9 @@ interface TerrainReaderLike {
   inspect(i: TileIndex): TileInspection;
   /** 03 § Sealed vaults: the tile is wardstone. */
   isWardstone?(i: TileIndex): boolean;
+  /** 03 § Barrows: the barrow whose stone stands on the tile, or -1, and the barrows. */
+  barrowStoneAt?(i: TileIndex): number;
+  barrows?(): readonly { readonly opened: boolean }[];
   /** 03 § Blasting: the charges packed and waiting. */
   charges?(): readonly ChargeSeen[];
 }
@@ -622,6 +625,9 @@ function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[]
     const info = terrain.inspect(i);
     // 03 § Sealed vaults: what wardstone is, on any discovered tile of it.
     if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone'));
+    // 03 § Barrows: what a barrow stone marks, and whether the grave under it is still shut.
+    const barrow = info.discovered ? terrain.barrowStoneAt?.(i) ?? -1 : -1;
+    if (barrow >= 0) out.push(strings.get(terrain.barrows?.()[barrow]?.opened === true ? 'ui.look.barrow_stone_opened' : 'ui.look.barrow_stone'));
     // 16 § Ranged resolution, Cover: how a fortification shields, on the tile of one.
     if (info.discovered && info.kind === TileKind.Fortification) out.push(strings.get('ui.build.note.fortification'));
     // 19 § Hearth alert retreat: a tile a hostile shooter can shoot into says so.

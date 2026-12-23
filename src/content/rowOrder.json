@@ -2862,5 +2862,13 @@
   {
     "table": "sounds",
     "id": "squeak"
+  },
+  {
+    "table": "regionTraits",
+    "id": "barrow_downs"
+  },
+  {
+    "table": "regionTraits",
+    "id": "black_mere"
   }
 ]

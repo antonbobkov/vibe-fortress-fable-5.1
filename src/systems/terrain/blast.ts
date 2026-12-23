@@ -516,7 +516,7 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
 
   // Discovery: a breach first (it needs the undiscovered neighbours), then the changed tiles.
   for (const c of changes) core.checkBreach(c.tile);
-  for (const c of changes) core.discoverAround(c.tile);
+  for (const c of changes) core.discoverAround(c.tile, spec.byId);
 
   // Burnable ground the blast left, and beside it, catches fire (05 queues the ignition); a face
   // blast's shape is its one tile, so its ring is the 3×3×3 around it.

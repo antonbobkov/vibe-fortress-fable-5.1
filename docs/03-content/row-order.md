@@ -724,3 +724,5 @@ Every new row of every table goes at the end of this table, including generated 
 | sounds | bite |
 | sounds | flutter |
 | sounds | squeak |
+| regionTraits | barrow_downs |
+| regionTraits | black_mere |

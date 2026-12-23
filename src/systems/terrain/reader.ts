@@ -10,7 +10,7 @@ import type { LocalMapSpec } from '@systems/embark';
 import { POWDER_KEG_ITEM, type IntendedDrop, type TerrainCore } from './api';
 import type { BlastDirection } from '@core/system';
 import type { MaterialClass } from './rules/transitions';
-import type { DesignationEntry } from './state';
+import type { BarrowState, DesignationEntry, MereState } from './state';
 
 /** `03` § Discovery: "the material is shown as 'unknown rock'". */
 export const UNKNOWN_ROCK = 'unknown rock';
@@ -82,7 +82,20 @@ export interface TerrainReader {
   vaultsFound(): VaultSeen[];
   /** `03` § Sealed vaults: the tile is wardstone (the look cursor's line). */
   isWardstone(i: TileIndex): boolean;
+  /** `03` § Barrows: the map's barrows, in the order generation laid them (their goods left out: nobody has seen them). */
+  barrows(): BarrowSeen[];
+  /** `03` § Barrows: the barrow whose mound or chamber holds the tile, or -1. */
+  barrowAt(i: TileIndex): number;
+  /** `03` § Barrows: the barrow whose stone stands on the tile (its boulder still there), or -1: the map's picture and the look cursor. */
+  barrowStoneAt(i: TileIndex): number;
+  /** `03` § The black mere: its water and the bodies still in it (a copy), or null on a map without one. */
+  mere(): MereState | null;
+  /** `03` § The black mere: the tiles of its shore, ascending: dry, outdoor, walkable and beside its unfrozen water. */
+  mereShore(): TileIndex[];
 }
+
+/** A barrow as the other systems and the map see it (`03` § Barrows). */
+export type BarrowSeen = Readonly<Pick<BarrowState, 'centre' | 'stone' | 'opened' | 'keeperId'>>;
 
 /** A packed charge as the map and the look panel show it (`03` § Blasting). */
 export interface ChargeSeen {
@@ -105,6 +118,11 @@ export interface VaultSeen {
 
 /** `queued`: its job is open or not made yet; `assigned`: a worker holds it; `blocked`: its job is blocked, or ice waits to refreeze. */
 export type DesignationWork = 'queued' | 'assigned' | 'blocked';
+
+/** A copy of the mere's state (its reader's, a save's, a loaded one's). */
+export function copyMere(m: { readonly centre: TileIndex; readonly tiles: readonly TileIndex[]; readonly bodies: MereState['bodies'] | readonly MereState['bodies'][number][] }): MereState {
+  return { centre: m.centre, tiles: m.tiles.slice(), bodies: m.bodies.map((b) => ({ tile: b.tile, find: { ...b.find } })) };
+}
 
 export function makeReader(
   core: TerrainCore,
@@ -160,6 +178,11 @@ export function makeReader(
     fuseZoneAt: (i) => core.closedZoneAt(i),
     vaultsFound: () => core.vaults.flatMap((v, index) => v.seenAt < 0 ? [] : [{ index, tile: v.seenAt, kind: v.read || v.opened ? v.kind : null, opened: v.opened }]),
     isWardstone: (i) => map.validIndex(i) && facts.isWardstone(map.materialAt(i)),
+    barrows: () => core.barrows.map(({ centre, stone, opened, keeperId }) => ({ centre, stone, opened, ...(keeperId === undefined ? {} : { keeperId }) })),
+    barrowAt: (i) => core.barrowAt(i),
+    barrowStoneAt: (i) => (core.barrows.length === 0 || map.kindAt(i) !== TileKind.Boulder ? -1 : core.barrows.findIndex((b) => b.stone === i)),
+    mere: () => (core.mere === null ? null : copyMere(core.mere)),
+    mereShore: () => core.mereShore(),
     inspect: (i) => {
       const discovered = map.hasFlag(i, TileFlag.Discovered);
       const kind = map.kindAt(i);

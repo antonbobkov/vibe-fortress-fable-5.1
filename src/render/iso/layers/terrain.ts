@@ -320,6 +320,10 @@ function terrain(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
       ctx.flat(true);
       ground(ctx, tile, t);
       ctx.flat(false);
+      if ((t.flags & SceneTerrainFlag.BarrowStone) !== 0 && ctx.hasArt('tile:boulder/barrow')) {
+        ctx.sprite(tile, 'tile:boulder/barrow', tile.sx, tile.sy, { tint: ctx.materialColor(t.material) });
+        return;
+      }
       ctx.sprite(tile, refinedKey(ctx, 'tile:boulder/rough', t.material), tile.sx, tile.sy, { tint: ctx.materialColor(t.material) });
       return;
     case TileKind.Wall:
