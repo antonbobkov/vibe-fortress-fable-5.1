@@ -46,3 +46,5 @@ Rate reached behind a quarry that walks a straight line at 0.15, as a share of t
 (What is missing after is the first tick and the part of a step still in hand.)
 
 A raid of 9 on the flat test map, 200 ticks after its captain came: he had walked 32 tiles, and the eight others were 31 to 32 tiles behind him before, 4 to 14 after. When he came to the walls they were 10 to 18 behind before, 4 after.
+
+**The held shot** (its own commit). With wolves that keep up with a soldier who walks, the owner's squad lost 6 fighters to its own bolts in 48 fights against six wolves and 19 against twelve, over T-544's limits. A trace of every own bolt that wounded: 27 of 30 (twelve wolves) struck a soldier who already stood one or two tiles behind the target, on the ray, when the bolt was shot. So a shooter's held shot now also looks `HELD_SHOT_TILES_PAST` (2) tiles past its target (16 § Ranged resolution, Held shot): 1 and 2 dead in the same fights. At a reach of 1 the dead are as many; 2 is taken because three of the bolts landed there.

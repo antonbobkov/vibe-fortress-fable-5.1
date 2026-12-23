@@ -35,7 +35,7 @@ const even: MeleeHitTerms = { skill: 0, dodge: 0, agiAttacker: 50, agiDefender: 
 describe('T-1420 16 § Tuning constants', () => {
   it('every number row of 16 § Tuning constants is the constant in combat/constants.ts', () => {
     const rows = tuningConstants('02-systems/16-combat.md');
-    expect(rows.length).toBe(30);
+    expect(rows.length).toBe(31);
     const values = K as unknown as Record<string, number>;
     for (const row of rows) expect([row.name, values[row.name]]).toEqual([row.name, row.value]);
   });
