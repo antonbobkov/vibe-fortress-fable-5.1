@@ -157,6 +157,14 @@ export class RotQueue {
 
   resample(): void { for (const id of Array.from(this.records.keys()).sort((a, b) => a - b)) this.changed(id, 'placed'); }
 
+  /** 13 § Rot, the day's sampling: only the records whose speed has changed are sampled again. */
+  resampleMoved(): void {
+    for (const id of Array.from(this.records.keys()).sort((a, b) => a - b)) {
+      const rec = this.records.get(id);
+      if (rec !== undefined && this.speed(id, rec.type) !== rec.speed) this.changed(id, 'placed');
+    }
+  }
+
   tick(ctx: TickContext): void {
     const due = Array.from(this.buckets.keys()).filter((bucket) => bucket <= ctx.tick).sort((a, b) => a - b);
     for (const bucket of due) {

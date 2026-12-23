@@ -35,5 +35,5 @@ One unit test for each rule implemented (a fractured torso healed unsplinted low
 3. **Implemented**: a torso fracture healed unsplinted lowers max blood by `BADLY_HEALED_TORSO_BLOOD_PERCENT` (10), once; blood above it is lost. `badly_healed_head` is written as flavour.
 4. **Implemented as flavour**: a serious or grievous head wound that heals leaves `scarred_head` (shown in the permanent marks, no effect).
 5. **Dropped** "species may override": every corpse uses `CORPSE_ROT_DAYS`.
-6. **Implemented, differently**: rot speeds are sampled again for every rotting item each `DayPassed` (as at a stockpile change or the season's turn), not on each `TemperatureTick` (every 10 ticks, too dear for what it buys). A larder heated or cooled mid-season rots at its new speed from the next day.
+6. **Implemented, differently**: each `DayPassed` every rotting item's speed is worked out again and those whose speed changed are sampled anew (records whose speed holds are left alone, so the world hashes stay), not on each `TemperatureTick` (every 10 ticks, too dear for what it buys). A larder heated or cooled mid-season rots at its new speed from the next day.
 7. **Implemented**: a `face` blast lights the 3×3×3 around its tile, as the shape's ring of 1 says.
