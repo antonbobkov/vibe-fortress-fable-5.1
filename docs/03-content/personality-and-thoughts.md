@@ -241,6 +241,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `glad_of_masterwork` | "A masterwork {item} is ours. Just what I like." | +3 | 72 | linear | 2 | craft | a masterwork of a liked kind or material made in the fortress or first stored in it (every dwarf who likes it); `{item}` is its material and type |
 | `slept_near_liked` | "Slept near my {item}. Just what I like." | +2 | 24 | linear | 1 | room | slept in its own bed in its own bedroom, which holds a piece of furniture of a liked kind or material, or an item a piece holds; `{item}` is its material and type |
 | `ate_at_liked_table` | "Ate at the {item}. Just what I like." | +1 | 24 | linear | 1 | room | ate at a seat beside a table of a liked kind or material; `{item}` is its material and type |
+| `buried_a_stranger` | "Buried a stranger. Somebody should." | +2 | 72 | linear | 1 | pride | `RemainsBuried` the dwarf |
+| `the_captain_rests` | "{name} did not rise this year. We buried him." | +3 | 96 | linear | 1 | pride | `RevenantRested` (everyone); `{name}` is the revenant's |
 
 ## Announcement flags
 

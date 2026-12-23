@@ -23,6 +23,7 @@ import {
   WYRM_CHAMBER_SIZE,
 } from '../constants';
 import { COL_LAKE, COL_RIVER, hasTrait, stageStream, type LocalGen, type SpawnEntry } from './common';
+import { rollName, type NamesTable } from '@systems/dwarves/rules/make-dwarf';
 import { nearMagma, paintDeepsilver } from './minerals';
 import { SEA_RIM } from './sea';
 
@@ -332,6 +333,19 @@ export function stageBattlefieldChannel(g: LocalGen): void {
   const material = st.pick(woods);
   const stone = st.pick(stones);
   g.spawns.push({ kind: 'item', type, material, quality: 0, stone, tile, source: 'old_battlefield' });
+}
+
+/**
+ * `old_battlefield`: one of the skulls the trait stage laid, picked uniformly, is the revenant's and bears
+ * his name, drawn as a dwarf's is (18 § The revenant). On its own stream, so every other draw of the map is
+ * what it would be without him. No skull laid: no revenant.
+ */
+export function stageRevenant(g: LocalGen): void {
+  const skulls = g.spawns.flatMap((s, k) => (s.source === 'old_battlefield' && s.type === 'skull' ? [k] : []));
+  if (skulls.length === 0) return;
+  const st = stageStream(g.s, 'terrain.revenant');
+  const at = st.pick(skulls);
+  g.spawns[at] = { ...(g.spawns[at] as SpawnEntry), name: rollName(st, g.registry.derived<NamesTable>('names'), 0) };
 }
 
 export type { SpawnEntry };

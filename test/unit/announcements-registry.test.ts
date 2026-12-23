@@ -101,6 +101,13 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'DeepStirred', severity: 'danger', doc: '18' },
   { event: 'MonsterEmerged', severity: 'danger', doc: '18' },
   { event: 'RestlessRose', severity: 'alert', doc: '18' },
+  // `18` § The revenant.
+  { event: 'RevenantKnown', severity: 'alert', doc: '18' },
+  { event: 'RevenantStirs', severity: 'alert', doc: '18' },
+  { event: 'RevenantRose', severity: 'alert', doc: '18' },
+  { event: 'RevenantFell', severity: 'note', doc: '18' },
+  { event: 'RevenantRested', severity: 'note', doc: '18' },
+  { event: 'RevenantGone', severity: 'note', doc: '18' },
   { event: 'RamDropped', severity: 'note', doc: '18' },
   // `19` § Registrations ("`TrapTriggered` (note; alert when a creature is caged)").
   { event: 'TrapTriggered', severity: 'note', doc: '19' },
@@ -212,7 +219,7 @@ describe('T-M7-10 announcement registry and the strings audit', () => {
       if (keys === null) {
         // A `keyField` spec has one line per value; at least one must exist.
         const prefix = `${spec.stringKey}.`;
-        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure']
+        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold']
           .some((value) => strings.has(`${prefix}${value}`));
         expect(any, `${type}: no line under ${spec.stringKey}`).toBe(true);
         continue;

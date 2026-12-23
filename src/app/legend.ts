@@ -99,12 +99,13 @@ export function composeLegend(
  * fortress dwarves died, when at least `LEGEND_BLACK_DAY_DEATHS` did) in its words with its count.
  */
 function milestonesOf(
-  firsts: readonly { readonly id: string; readonly tick: number }[],
+  named: readonly { readonly id: string; readonly tick: number; readonly name?: string }[],
   journal: LegendReader,
   strings: Strings,
 ): { readonly id: string; readonly tick: number; readonly text?: string }[] {
+  const firsts = named.map(({ id, tick, name }) => ({ id, tick, ...(name === undefined ? {} : { text: strings.get(`milestone.${id}`, { name }) }) }));
   const black = journal.blackDay?.() ?? null;
-  if (black === null || black.deaths < LEGEND_BLACK_DAY_DEATHS) return firsts.slice();
+  if (black === null || black.deaths < LEGEND_BLACK_DAY_DEATHS) return firsts;
   const day = { id: 'm_black_day', tick: black.tick, text: strings.get('milestone.m_black_day', { n: black.deaths }) };
   const at = firsts.findIndex((entry) => entry.tick > black.tick);
   return at < 0 ? [...firsts, day] : [...firsts.slice(0, at), day, ...firsts.slice(at)];

@@ -158,7 +158,9 @@ interface SpeciesRow {
   readonly id: string;
   readonly glyph: string;
   readonly namedGlyph?: string;
+  readonly namedFg?: string;
   readonly fg: string;
+  readonly flags?: { readonly ownColor?: boolean };
 }
 
 /** One row of the `materials` table, as the compositor reads it. */
@@ -201,6 +203,10 @@ export class Compositor {
   private readonly speciesGlyph: number[] = [];
   /** The glyph of one that carries a name, for the species that have one. */
   private readonly namedGlyph = new Map<number, number>();
+  /** The colour of one that carries a name, where its row gives it one. */
+  private readonly namedFg = new Map<number, Rgb>();
+  /** The species drawn in their own colour as foes too (`creatures.md` § Column key, `own colour`). */
+  private readonly ownColor = new Set<number>();
   private readonly speciesFg: Rgb[] = [];
   private readonly plantGlyphs = new Map<string, { glyph: number; fg: Rgb }>();
   private readonly cropGreen: Rgb;
@@ -295,6 +301,8 @@ export class Compositor {
       this.speciesGlyph[k] = indexOf(Array.from(row.glyph)[0] ?? '?');
       if (row.namedGlyph !== undefined) this.namedGlyph.set(k, indexOf(Array.from(row.namedGlyph)[0] ?? '?'));
       this.speciesFg[k] = palette.has(row.fg) ? palette.color(row.fg) : this.noMaterial;
+      if (row.namedFg !== undefined) this.namedFg.set(k, palette.color(row.namedFg));
+      if (row.flags?.ownColor === true) this.ownColor.add(k);
     }
     const plants = options.registry.table<PlantGlyphRow>('plants');
     for (const id of plants.ids()) {
@@ -698,7 +706,8 @@ export class Compositor {
   private creatureCell(cell: Cell, cr: SceneCreature): Cell {
     const blink = ((this.scene.animFrame >> 1) & 1) === 1;
     const glyph = cr.unconscious && blink ? this.glyphOf('_') : ((cr.named === true ? this.namedGlyph.get(cr.species) : undefined) ?? this.speciesGlyph[cr.species] ?? GLYPH_NONE);
-    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile ? this.combatColors.hostile : (this.speciesFg[cr.species] ?? this.noMaterial);
+    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && !this.ownColor.has(cr.species) ? this.combatColors.hostile
+      : ((cr.named === true ? this.namedFg.get(cr.species) : undefined) ?? this.speciesFg[cr.species] ?? this.noMaterial);
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : cell.bg;
     return { glyph, fg, bg };

@@ -252,8 +252,9 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
   private arrived(itemId: EntityId, ctx: TickContext): void {
     const item = ctx.world.entities.get(itemId, C.Item);
     if (item === undefined || this.welcomed.has(itemId)) return;
+    // A relic is a masterwork with a name; a stranger's skull and a revenant's axe have names, and are neither.
+    if (item.quality !== MASTERWORK) return;
     const relic = item.name !== undefined;
-    if (!relic && item.quality !== MASTERWORK) return;
     this.welcomed.add(itemId);
     const def = this.definitions.get(relic ? GLAD_OF_RELIC : GLAD_OF_MASTERWORK);
     if (def === undefined) return;

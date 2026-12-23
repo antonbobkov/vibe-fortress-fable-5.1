@@ -71,7 +71,8 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     const species = ctx.registry.table<SpeciesRow>('creatures');
     for (let i = 1; i <= species.size; i += 1) {
       const row = species.byIndex(i) as SpeciesRow;
-      if (row.factionDefault === 'wild' && (row.temper === 'timid' || row.temper === 'neutral') && row.size >= HUNT_MIN_SIZE) this.huntable.add(i);
+      // What leaves no corpse is no game: a barrow's keeper is `wild` and `neutral` by its row.
+      if (row.factionDefault === 'wild' && row.flags?.noCorpse !== true && (row.temper === 'timid' || row.temper === 'neutral') && row.size >= HUNT_MIN_SIZE) this.huntable.add(i);
     }
     this.rebuildBodies();
     this.readerRef = {

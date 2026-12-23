@@ -137,8 +137,8 @@
     "freq": 90,
     "companion": true,
     "hooks": {
-      "18": "restless_dead on autumn nights",
-      "03": "BATTLEFIELD_ITEM_COUNT rusted (poor quality) iron weapons and armor plus 40 bone_pile and 6 skull on the surface band"
+      "18": "restless_dead on autumn nights, and the revenant on the first of them",
+      "03": "BATTLEFIELD_ITEM_COUNT rusted (poor quality) iron weapons and armor plus 40 bone_pile and 6 skull on the surface band; one skull with a name"
     }
   },
   {

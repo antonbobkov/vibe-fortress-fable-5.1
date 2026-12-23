@@ -85,7 +85,7 @@ One row a kind of dead ([18](../02-systems/18-threats-monsters-and-raids.md) § 
 |---|---|---|---|---|---|---|---|---|
 | `restless_dead` | `old_battlefield` | `restless_dead` | season: autumn | `band` | clamp(2, 8, 2 + renown / 12) | — | no | `announce.restless_rose` |
 
-- The restless dead's count is 2 at renown 0, 4 at 30 and 8 from 72. They go for the nearest dwarf and fight whoever they reach; they never loot, and all are laid to rest at dawn.
+- The restless dead's count is 2 at renown 0, 4 at 30 and 8 from 72. They go for the nearest dwarf within their sight and fight whoever they reach; they never loot or flee, and all are laid to rest at dawn. The revenant (18 § The revenant) rises beside them on autumn's first night, and is no row here.
 - `band`: the battlefield band, the dry outdoor surface floors `BATTLEFIELD_BAND_MIN`–`BATTLEFIELD_BAND_MAX` (15–40) tiles in from the arrival edge, where 03 lays the old battle's arms.
 
 ### Trait modifiers

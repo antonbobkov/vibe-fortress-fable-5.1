@@ -319,6 +319,8 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | A raider knocked off the ladder | A squad at a ladder's head pushes it down with a Gloam halfway up: it falls a level, and one time in two the ladder breaks under it; one that holds, its crew carries back and raises again, so the same ladder can go up three times | 18 § Siege breakers, ladders | `fell` and the break in `pushDown` (`threats/siege.ts`) |
 | Stranded over the wall | Raiders over a ladder that is then pushed down are shut in with the fortress: they fight to the last or wait for their crew to raise it again to go home | 18 § Siege breakers, ladders | The climb back in `ladderClimb` (`threats/siege.ts`) |
 | Free timber from a siege | Chase off or kill a catapult's two engineers and the machine is the fortress's: six oak logs lying in the field, the Gloam's gift | 18 § Siege breakers, the catapult | `takeEngine` (`threats/siege.ts`), `ENGINE_TAKEN_LOGS` |
+| Sell the captain | Selling the revenant's skull to a caravan ends his risings: "Where he rises now is their affair." The next hall's trouble for a few marks | 18 § The revenant, rule 7 | A named skull that no caravan takes (`skullLost`, `threats/revenant.ts`) |
+| "That makes 3 times." | A hall that will not bury him can strike the same dead man down every autumn; from the third time the log counts | 18 § The revenant, rule 4 | `REVENANT_TIMES_TOLD` (`ui/constants.ts`), or the clause dropped |
 
 ## Declined
 

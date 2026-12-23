@@ -335,6 +335,21 @@
     "announce": false
   },
   {
+    "id": "buried_a_stranger",
+    "name": "buried a stranger",
+    "text": "Buried a stranger. Somebody should.",
+    "value": 2,
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "RemainsBuried",
+      "target": "the dwarf"
+    },
+    "announce": false
+  },
+  {
     "id": "buried_friend",
     "name": "buried friend",
     "text": "Laid a friend to rest.",
@@ -1938,6 +1953,21 @@
     "trigger": {
       "event": "WhimJudged",
       "target": "met (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "the_captain_rests",
+    "name": "the captain rests",
+    "text": "{name} did not rise this year. We buried him.",
+    "value": 3,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "RevenantRested",
+      "target": "(everyone); {name} is the revenant's"
     },
     "announce": false
   },

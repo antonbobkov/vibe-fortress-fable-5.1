@@ -46,7 +46,7 @@ const ORDINALS = [
   'Twelfth',
 ];
 
-interface NamesTable {
+export interface NamesTable {
   readonly givenA: readonly string[];
   readonly givenB: readonly string[];
   readonly shared: readonly string[];

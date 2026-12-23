@@ -72,13 +72,13 @@ interface SpeciesDef extends RowBase {
   group: [number, number]; biomes?: { biome: Id<BiomeDef>; weight: number }[]; cavern?: { tier: 1|2|3; weight: number; cap: number; initial: number; respawnPermille: Permille };
   season?: Season[]; flags: { stealth?: boolean; breaksDoors?: boolean; opensDoors?: boolean; magmaSafe?: boolean;
                             butcherable?: boolean; tameable?: boolean; trainable?: 'none'|'war'|'hunting'|'both'; summoned?: boolean; turns?: boolean; construct?: boolean;
-                            dawnbound?: boolean; mindless?: boolean; bloodless?: boolean; bodiless?: boolean; noCorpse?: boolean };
+                            dawnbound?: boolean; mindless?: boolean; bloodless?: boolean; bodiless?: boolean; noCorpse?: boolean; ownColor?: boolean };
   breeding?: { gestationDays: number; litter: [number, number]; growDays: number; hatch?: boolean };
   factionDefault: Faction; perception: number; gear?: string /* gear table key */;
   remains?: { item: Id<ItemTypeDef>; count: number }[] /* creatures.md § Remains; made of the material of the item's id */;
   butcherParts?: { item: Id<ItemTypeDef>; material: Id<MaterialDef>; count: number }[] /* creatures.md § Butcher parts */;
   bones?: { item: Id<ItemTypeDef>; count: number } /* what a `dawnbound` dawn or a `noCorpse` death leaves, made of `bone` */;
-  namedGlyph?: string /* the glyph of one that carries a name, in place of `glyph` (23) */;
+  namedGlyph?: string; namedFg?: Id<PaletteColor> /* the glyph and colour of one that carries a name, in place of `glyph` and `fg` (23) */;
   coldC?: number /* creatures.md § Cold tolerance: frostbite only below this °C, in place of 17's COLD_INJURY_C */;
 }
 
