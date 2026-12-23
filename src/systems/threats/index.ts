@@ -345,7 +345,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     });
     // 18 § Mist nights.
     ctx.register.announcement('MistGathering', { severity: 'alert', stringKey: 'announce.mist.gathering' });
-    ctx.register.announcement('MistPassed', { severity: 'note', stringKey: 'announce.mist.passed', keyField: 'reason' });
+    ctx.register.announcement('MistPassed', { severity: 'note', stringKey: 'announce.mist.passed', keyField: 'reason', oneOf: { field: 'reason', values: ['frozen', 'no_way'] } });
     ctx.register.announcement('BogBodySurfaced', { severity: 'note', stringKey: 'announce.bog_body.surfaced' });
     ctx.register.announcement('MereQuiet', { severity: 'note', stringKey: 'announce.mere.quiet' });
     ctx.register.announcement('PerilRose', {

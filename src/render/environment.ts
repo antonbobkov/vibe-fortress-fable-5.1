@@ -27,18 +27,17 @@ export const GLYPH_FIRE_A = 94;
 export const GLYPH_FIRE_B = 19;
 /** Mist on the black mere draws `░` (CP437 176). */
 export const GLYPH_MIST = 176;
-/** How far the night's haze draws the ground to `mere_mist`, and a wisp's glyph. */
-export const MERE_HAZE = 0.16;
+/** How far the night's haze draws a cell to `mere_mist`, its glyph as far as its ground, and how far a wisp's glyph is. */
+export const MERE_HAZE = 0.2;
 export const MERE_WISP = 0.6;
-/** The share of the mere's bare cells with a wisp, by night and on the evening of the warning. */
-export const MERE_HAZE_WISPS = 0.2;
+/** The share of the mere's bare water cells with a wisp on the evening of the warning. */
 export const MERE_EVE_WISPS = 0.1;
 
 /** A hash of a tile and a phase, 0 to 1. */
 function hash01(i: number, k: number): number {
-  let n = Math.imul(i ^ Math.imul(k, 0x9e3779b1), 0x85ebca6b);
-  n ^= n >>> 13;
-  n = Math.imul(n, 0xc2b2ae35);
+  let n = i ^ Math.imul(k, 0x9e3779b1);
+  n = Math.imul(n ^ (n >>> 16), 0x85ebca6b);
+  n = Math.imul(n ^ (n >>> 13), 0xc2b2ae35);
   return ((n ^ (n >>> 16)) >>> 0) / 2 ** 32;
 }
 
@@ -174,14 +173,14 @@ export class EnvironmentLayers {
 
   /**
    * § Animation, mist on the black mere (18 § Mist nights), over the lit cell: by night an even haze over its
-   * water and its bank and a drifting `░` on one bare cell in five; on the evening of the warning no haze, and a
-   * `░` on one water cell in ten. The cells change each second, and stand still with Reduced motion.
+   * water and its bank, the ground and the glyph drawn alike toward `mere_mist` (a creature or an item keeps its
+   * colour); on the evening of the warning no haze, and a `░` on one water cell in ten. The wisps change each
+   * second, and stand still with Reduced motion.
    */
   mereMistOver(cell: Cell, mist: SceneMist, i: TileIndex, bare: boolean): Cell {
-    const haze = mist === 'haze';
-    const bg = haze ? blend(cell.bg, this.mereMist, MERE_HAZE) : cell.bg;
-    if (!bare || hash01(i, this.scene.reducedMotion ? 1 : this.slowPhase + 1) >= (haze ? MERE_HAZE_WISPS : MERE_EVE_WISPS)) return { glyph: cell.glyph, fg: cell.fg, bg };
-    return { glyph: GLYPH_MIST, fg: blend(cell.bg, this.mereMist, MERE_WISP), bg };
+    if (mist === 'haze') return { glyph: cell.glyph, fg: bare ? blend(cell.fg, this.mereMist, MERE_HAZE) : cell.fg, bg: blend(cell.bg, this.mereMist, MERE_HAZE) };
+    if (!bare || hash01(i, this.scene.reducedMotion ? 1 : this.slowPhase + 1) >= MERE_EVE_WISPS) return cell;
+    return { glyph: GLYPH_MIST, fg: blend(cell.bg, this.mereMist, MERE_WISP), bg: cell.bg };
   }
 
   /** `fluid levels`: the level digit over a fluid tile (the compositor keeps it off a creature). */

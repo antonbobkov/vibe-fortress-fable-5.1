@@ -44,7 +44,7 @@ function drawPadded(d: SpriteDef, frame: number): Raster {
 
 describe('T-949 goods item art', () => {
   it('draws every item row outside the gear categories, and nothing else', () => {
-    expect(rows.length).toBe(89);
+    expect(rows.length).toBe(90);
     expect([...GOODS_ITEM_IDS]).toEqual(rows.map((r) => r.id).sort());
   });
 
@@ -101,7 +101,7 @@ describe('T-949 goods item art', () => {
   });
 
   it('draws the material rows in neutral greys, white at their brightest, and only the dark-coloured rows in colour', () => {
-    expect([...GOODS_IN_COLOUR]).toEqual(['charcoal_bar', 'coal_bar', 'corpse', 'peat_brick', 'powder', 'powder_keg']);
+    expect([...GOODS_IN_COLOUR]).toEqual(['bog_body', 'charcoal_bar', 'coal_bar', 'corpse', 'peat_brick', 'powder', 'powder_keg']);
     for (const key of keys) {
       const d = def(key);
       const id = key.slice(key.indexOf(':') + 1);

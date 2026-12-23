@@ -478,9 +478,10 @@ export class AnnouncementLog {
       out['bodies'] = places.length === 0 ? ''
         : this.strings.get(places.length === 1 ? 'announce.mist.gathering.body' : 'announce.mist.gathering.bodies', { places: listText(this.strings, places, 'and') });
     }
-    if (event.type === 'BogBodySurfaced' && typeof e['findType'] === 'string') {
+    const found = event.type === 'BogBodySurfaced' && typeof e['findType'] === 'string' ? this.registry.table<NamedRow>('items').byId(e['findType']) : undefined;
+    if (found !== undefined) {
       const material = this.registry.table<NamedRow>('materials').byId(String(e['findMaterial'] ?? ''))?.name ?? '';
-      out['find'] = withArticle(this.strings, materialItemName(material, this.registry.table<NamedRow>('items').byId(e['findType']) ?? { name: '' }).toLowerCase());
+      out['find'] = withArticle(this.strings, materialItemName(material, found).toLowerCase());
     }
     if (event.type === 'RemainsBuried') {
       const mist = readers.has('18') ? readers.of<{ mist?(): { buried: number; total: number } | null }>('18').mist?.() ?? null : null;
