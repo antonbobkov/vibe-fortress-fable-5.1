@@ -6,7 +6,7 @@ import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, STOCKPILE_MATERIAL_TAGS, categoryUnder, defaultStockpile, presetFilter } from '@systems/items';
 import { STOCKPILE_QUALITY_MIN, STOCKPILE_QUALITY_MAX } from '../constants';
 import { acceleratorLabel } from '../keymap';
-import { capitalize, materialItemName, STOCKPILE_PRESET_ORDER, stockpilePreset, stockpilePresetName, wrapText, zoneEditorMessage, zoneName } from '../messages';
+import { capitalize, materialItemName, ownName, STOCKPILE_PRESET_ORDER, stockpilePreset, stockpilePresetName, wrapText, zoneEditorMessage, zoneName } from '../messages';
 import type { Surface } from '../surface';
 import { powderPileNearFire } from '../powder-warning';
 import { buildTree, button, dropdown, dropdownKey, label, list, nodeState, numberField, openable, stateGlyph, tree, toggleNode, visibleRows, type DropdownState, type ListState, type TreeNode, type TreeState } from '../widgets';
@@ -484,8 +484,8 @@ function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx:
   if (holds > 0) drawHolds(s, { col: rect.col, row: rect.row + used, cols: rect.cols, rows: holds }, ctx, zoneId);
 }
 
-/** One held stack of the holds grid: an item type of one material, its units summed. */
-interface Held { readonly type: number; readonly material: number; count: number }
+/** One held stack of the holds grid: an item type of one material, its units summed, or the one item (`named`) with a name of its own. */
+interface Held { readonly type: number; readonly material: number; count: number; readonly named?: EntityId }
 
 /** What lies on a stockpile's tiles now, in its containers too: by type and material, the most first. */
 export function stockpileHolds(ctx: PanelContext, zoneId: EntityId): Held[] {
@@ -499,9 +499,9 @@ export function stockpileHolds(ctx: PanelContext, zoneId: EntityId): Held[] {
     seen.add(id);
     const rec = it.get(id);
     if (rec !== undefined) {
-      const key = `${rec.type}:${rec.material}`;
+      const key = `${rec.type}:${rec.material}:${rec.name ?? ''}`;
       const group = groups.get(key);
-      if (group === undefined) groups.set(key, { type: rec.type, material: rec.material, count: rec.count });
+      if (group === undefined) groups.set(key, { type: rec.type, material: rec.material, count: rec.count, ...(rec.name === undefined ? {} : { named: id }) });
       else group.count += rec.count;
     }
     for (const inner of it.inContainer(id)) add(inner);
@@ -522,7 +522,9 @@ function drawHolds(s: Surface, rect: Rect, ctx: PanelContext, zoneId: EntityId):
   const materials = ctx.registry.table<{ id: string; name: string }>('materials');
   const nameOf = (h: Held): string => {
     const type = types.byIndex(h.type);
-    return type === undefined ? '' : materialItemName(materials.byIndex(h.material)?.name ?? '', type, h.count);
+    if (type === undefined) return '';
+    const plain = materialItemName(materials.byIndex(h.material)?.name ?? '', type, h.count);
+    return h.named === undefined ? plain : ownName(ctx, h.named, plain) ?? plain;
   };
   held.slice(0, room).forEach((h, k) => {
     const col = rect.col + (k % across) * HOLD_COLS;

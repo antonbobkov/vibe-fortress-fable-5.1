@@ -138,6 +138,15 @@ Commands set flags on items, on all items in a rectangle including their contain
 
 When a corpse is buried, its worn clothing (the `clothing/*` items from `Equipment.clothing`) is destroyed with it as `ItemDestroyed { reason: 'buried' }`, leaving the stock counts and wealth. Its weapon, shield, armor and quiver drop unowned on the coffin's tile. Destroying any corpse through `items.destroy` applies the same disposition at its resolved tile, with clothing using the corpse's destruction reason. A corpse with no resolved tile has left the map with its holder (a thief escaped with it): everything it still wears is destroyed with it, with the corpse's destruction reason. Only items still carried by that corpse are disposed of; a missing item or one already moved to another holder is untouched. Rot drops all worn items at the corpse's tile when it becomes a skeleton.
 
+### Putting a grave good back
+
+`ReturnGraveGood { itemId }` orders a good of an open barrow (`Item.graveOf`; 03 § Barrows) hauled back into its chamber, wherever it lies outside it, stockpiles and containers too. It is refused with `precondition_failed` for any other item, one that lies in its chamber, is carried, owned, installed or at the depot. The order stands on the item (`Item.returning`), which is forbidden from then on: nobody else takes it, and no stockpile asks for it.
+
+- The haul is a `return_grave_good` job, made on the items tick, to the tile of the chamber that holds the fewest items (its middle, where the keeper stands, only when no other can be walked to). Laid down, the good stays forbidden and the order is done.
+- While the barrow's keeper lives and is in no cage, the haul is made only by daylight, with `RETURN_TICKS_PER_TILE` left before sunset for each tile from the good to the grave and on out of the keeper's reach by night (`WIGHT_REACH_NIGHT` + `KEEPER_TRUCE_RING`, 18): in and out under the bearer's truce. From too far away for any day to hold it, the haul is made in the first half of the daylight.
+- A haul whose time runs short is called back, the good laid where its bearer stands, and made again at the next daylight; one still farther from the grave than the keeper reaches by night may go on until sunset. A grave with no living keeper asks for no daylight.
+- `cancel: true` withdraws an order whose haul no dwarf has begun (`has_progress` after that).
+
 ### Rot
 
 Types with `rotDays > 0` (raw meat, raw fish, raw plants, meals, eggs, cheese, milk, corpses, hides) have a rot timer. Rot advances in a bucket queue keyed by expiry tick (only the head bucket is inspected each 13 tick).
@@ -243,6 +252,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - `items.carriedItems(carrierId)` — the items a creature carries directly, in entity-table order (held ammunition is read from it)
 - `items.bestUnattendedItems(from?, radius?)` — the highest-valued unattended, unforbidden item of each tile, by descending value and then entity slot. With `from` and `radius`, only the tiles of the same-z Chebyshev square are visited. Thief and loot goals read it; a caller that excludes some items itself (a party's own loot) searches in full when an excluded item could be hiding a tile's next best
 - `items.renderChangesSince(generation)` — `{ generation, chunks }`: the chunks (`(z * chunksPerCol + cy) * chunksPerRow + cx`, a chunk of one level) where something lying on a tile changed after `generation` (an item placed, lifted, put in or taken out of a container, created, destroyed, merged or split; its row, material, units, quality, age, stuffing or rune changed; a container on the ground filled or emptied; a dead dwarf's worn gear changed), and the generation now. Each change counts the generation up by one and stamps its chunk; a load stamps every chunk. Derived, never saved and read by no rule, so no world hash sees it: the graphical map's render-dirty signal for its cached items (23 § Graphical mode › Performance). Presentation only
+- `items.returnable(itemId)` — a barrow's good `ReturnGraveGood` takes; `items.returnOrdered(itemId)` — how far its order has come: `waiting` (for daylight), `no_way` (into the chamber), `ready`, `begun` (a dwarf has the job), or null
 
 ### Item API (mutation, called by 11, 12, 10, 14, 16, 20)
 
@@ -250,7 +260,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 
 ### Commands
 
-`ForbidItem { itemId | tiles | typeId, on }`, `ClaimItem` (the same with `on: false`), `DumpItem { … }`, `MeltItem { … }`, `SetStockpileFilter { zoneId, filter }`, `SetStockpileContainers { zoneId, wants }`, `SetStockpilePriority`, `LinkStockpile { zoneId, sourceZoneId, on }`, `SetStockpileCellar { zoneId, on }` (§ Aging in a cellar). (`SetHospitalSupplies` is 17's command; its value is stored as a filter here.)
+`ForbidItem { itemId | tiles | typeId, on }`, `ClaimItem` (the same with `on: false`), `DumpItem { … }`, `MeltItem { … }`, `SetStockpileFilter { zoneId, filter }`, `SetStockpileContainers { zoneId, wants }`, `SetStockpilePriority`, `LinkStockpile { zoneId, sourceZoneId, on }`, `SetStockpileCellar { zoneId, on }` (§ Aging in a cellar), `ReturnGraveGood { itemId, cancel? }` (§ Putting a grave good back). (`SetHospitalSupplies` is 17's command; its value is stored as a filter here.)
 
 `SetStockpileFilter`, `SetStockpileContainers`, `SetStockpilePriority` and `LinkStockpile` ensure a missing record first for an existing stockpile or hospital zone, using exactly the defaults of the deferred zone event. The later event preserves that record and its settings. A stockpile begins with an empty filter; a hospital begins with its hospital filter. Both have no wanted containers or source links and the initial haul priority specified in Stockpiles. `LinkStockpile` also ensures its source, which must be another stockpile zone. Paused commands retain their ordinary queued event dispatch and the same save format.
 
@@ -264,7 +274,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 
 ### Registrations
 
-Job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`); panel `stocks`; inspector sections `item` (type, material, quality, count, value, rot, maker, owner, flags, the reserving job, container, contents; Look's item view, 24 § Inspection) and `zone › stockpile` (filter, containers, usage, priority, links, cellar); overlay `stockpile usage` (tiles colored by fullness); announcements: `StockpileFull` note (once per stockpile per season), `MiasmaSpread` alert (once per area per day, naming the rotting thing and its place: "Miasma spreads from 20 rotten turnip in Stockpile #2 (Food).", 24 § Announcements and the log; a standing alert, one line per place while it comes day after day).
+Job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`, `return_grave_good`); panel `stocks`; inspector sections `item` (type, material, quality, count, value, rot, maker, owner, flags, the reserving job, container, contents; Look's item view, 24 § Inspection) and `zone › stockpile` (filter, containers, usage, priority, links, cellar); overlay `stockpile usage` (tiles colored by fullness); announcements: `StockpileFull` note (once per stockpile per season), `MiasmaSpread` alert (once per area per day, naming the rotting thing and its place: "Miasma spreads from 20 rotten turnip in Stockpile #2 (Food).", 24 § Announcements and the log; a standing alert, one line per place while it comes day after day).
 
 ## Player-facing behavior
 
@@ -296,6 +306,7 @@ Job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`); pane
 | `ROT_CONTAINER_PERCENT` | 25 | Rot speed inside a container in a stockpile, and in the embark wagon (*unmeasured*) |
 | `ROT_HOT_C` / `ROT_COLD_C` | 30 / 5 | *unmeasured* |
 | `ICE_MELT_DAYS` | 7 | Days an item of `ice` takes to melt at full speed, on the rot queue (*unmeasured*) |
+| `RETURN_TICKS_PER_TILE` | 15 | Ticks of daylight a bearer of a grave good is given for each tile: a dwarf's plain walk and half as much again (*unmeasured*) |
 | `MIASMA_DURATION` | 300 | Ticks (*unmeasured*) |
 | `FIND_RADIUS_MAX` | 48 | Tiles (*unmeasured*) |
 | `WEALTH_EVENT_STEP` | 250 | Marks (*unmeasured*) |

@@ -15,6 +15,7 @@ import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { TerrainReader } from '@systems/terrain';
 import type { MereFind } from '@systems/terrain/generate/mere';
+import { wagonTileOf } from '@systems/terrain/shore';
 import { MIST_DAYS_MAX, MIST_DAYS_MIN } from './constants';
 import { risingCount, risingRows, type RisingNight, type RisingRow } from './risings';
 
@@ -157,7 +158,7 @@ export function mistDusk(m: MistState, host: MistHost): void {
   m.nextDay = day + row.warningDays;
   m.count = risingCount(row, host.renown);
   const bodies = m.out.map(([itemId]) => ({ itemId, tile: tileOfBody(ctx, itemId) }));
-  ctx.emit({ type: 'MistGathering', day: m.nextDay, count: m.count, tile: terrainOf(ctx)?.mere?.()?.centre ?? -1, bodies });
+  ctx.emit({ type: 'MistGathering', day: m.nextDay, count: m.count, tile: terrainOf(ctx)?.mereLanding(wagonTileOf(ctx.readers)) ?? -1, bodies });
 }
 
 /**

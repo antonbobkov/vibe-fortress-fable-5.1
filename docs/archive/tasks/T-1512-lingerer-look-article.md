@@ -1,5 +1,7 @@
 # T-1512 — A ghost's Look says "Was a axedwarf."
 
+**Closed:** 2026-12-23, in 67a842660.
+
 **Source:** play-test 33 (`reports/audits/2026-12-23-playtest-33.md`, finding 10) · **Severity:** minor — grammar · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## Why

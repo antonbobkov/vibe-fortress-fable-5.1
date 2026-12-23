@@ -1,5 +1,7 @@
 # T-1508 — The ring that comes up with a bog body hides the body
 
+**Closed:** 2026-12-23, in 67a842660.
+
 **Source:** play-test 33 (`reports/audits/2026-12-23-playtest-33.md`, finding 6) · **Severity:** minor — the line says a body, the map shows an orange speck · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## Why

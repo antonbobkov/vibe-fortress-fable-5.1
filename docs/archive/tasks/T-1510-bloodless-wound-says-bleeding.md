@@ -1,5 +1,7 @@
 # T-1510 — Look says a bloodless dead's wound is bleeding
 
+**Closed:** 2026-12-23, in 67a842660.
+
 **Source:** play-test 33 (`reports/audits/2026-12-23-playtest-33.md`, finding 8) · **Severity:** minor — the panel says something that cannot be · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## Why

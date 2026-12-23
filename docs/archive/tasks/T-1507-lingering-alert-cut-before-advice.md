@@ -1,5 +1,7 @@
 # T-1507 — The alert for a lingering dead is cut before it says what to do
 
+**Closed:** 2026-12-23, in 67a842660.
+
 **Source:** play-test 33 (`reports/audits/2026-12-23-playtest-33.md`, finding 5) · **Severity:** minor — the sentence that teaches the feature is the part cut off · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## Why

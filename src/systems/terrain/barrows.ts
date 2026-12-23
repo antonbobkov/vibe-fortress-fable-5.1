@@ -14,7 +14,7 @@ interface Goods {
 }
 
 /** § Barrows, Put it back: whether a grave good lies in its barrow's chamber, on a tile or in something that stands on one, in nobody's hands. */
-function lies(map: Map3D, centre: TileIndex, id: EntityId, items: Goods): boolean {
+export function liesInChamber(map: Map3D, centre: TileIndex, id: EntityId, items: Goods): boolean {
   if (!items.entities.alive(id)) return false;
   let holder = id;
   for (let depth = 0; depth < 8; depth += 1) {
@@ -29,5 +29,5 @@ function lies(map: Map3D, centre: TileIndex, id: EntityId, items: Goods): boolea
 
 /** § Barrows, Put it back: whether every good an open barrow was found with lies in its chamber. One destroyed, or gone from the map, never does. */
 export function goodsBack(map: Map3D, b: { readonly centre: TileIndex; readonly laid?: readonly EntityId[] }, items: Goods): boolean {
-  return b.laid !== undefined && b.laid.length > 0 && b.laid.every((id) => lies(map, b.centre, id, items));
+  return b.laid !== undefined && b.laid.length > 0 && b.laid.every((id) => liesInChamber(map, b.centre, id, items));
 }

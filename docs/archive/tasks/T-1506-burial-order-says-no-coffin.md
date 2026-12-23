@@ -1,5 +1,7 @@
 # T-1506 — A burial ordered while paused says "no free coffin" with coffins free
 
+**Closed:** 2026-12-23, in 67a842660.
+
 **Source:** play-test 33 (`reports/audits/2026-12-23-playtest-33.md`, finding 4) · **Severity:** minor — wrong until the game runs, and players give this order while paused · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## Why

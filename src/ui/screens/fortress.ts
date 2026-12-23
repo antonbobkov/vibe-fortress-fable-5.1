@@ -2848,18 +2848,41 @@ export class FortressScreen implements Screen {
       this.host.readers.of<BuildingsReader>('14').isRemains(at.id) ? at.id : 0;
   }
 
-  /** `[b]` in the view of a stranger's remains (nothing once a dwarf has begun). False in any other view, where the letter keeps its other meaning. */
-  private lookBury(): boolean {
-    const cmd = this.lookBurial();
-    if (cmd !== null) this.host.submit(cmd);
-    return this.lookRemains() !== 0;
+  /**
+   * `ReturnGraveGood` for the barrow's good whose view is open (13 § Putting a grave good back): order it put
+   * back, or withdraw the order. Null for any other view, and while a dwarf carries it back.
+   */
+  private lookReturn(): Command | null {
+    const itemId = this.lookGraveGood();
+    const order = itemId === 0 ? null : this.host.readers.of<ItemsReader>('13').returnOrdered(itemId);
+    if (itemId === 0 || order === 'begun') return null;
+    return { type: 'ReturnGraveGood', itemId, ...(order === null ? {} : { cancel: true }) };
   }
 
-  /** The keys at the foot of a creature's or an item's view, each a button; a tame grazer's adds its pasture, a stranger's remains their burial. */
+  /** The barrow's good whose view is open, when it can be ordered put back or is; or 0. */
+  private lookGraveGood(): EntityId {
+    const at = this.lookAt;
+    if (at.kind !== 'item' || this.lookGone() !== null) return 0;
+    const items = this.host.readers.of<ItemsReader>('13');
+    return items.returnOrdered(at.id) !== null || items.returnable(at.id) ? at.id : 0;
+  }
+
+  /**
+   * `[b]` in the view of a stranger's remains or of a barrow's good (nothing once a dwarf has begun). False in any
+   * other view, where the letter keeps its other meaning.
+   */
+  private lookBury(): boolean {
+    const cmd = this.lookBurial() ?? this.lookReturn();
+    if (cmd !== null) this.host.submit(cmd);
+    return this.lookRemains() !== 0 || this.lookGraveGood() !== 0;
+  }
+
+  /** The keys at the foot of a creature's or an item's view, each a button; a tame grazer's adds its pasture, a stranger's remains their burial, a barrow's good the way back. */
   private lookFoot(): LookFoot {
     const at = this.lookAt;
     const grazer = at.kind === 'creature' && pastureGrazer(this.host.readers, at.id);
     const burial = this.lookBurial();
+    const back = this.lookReturn();
     return {
       following: this.lookFollow,
       centre: () => void this.lookCentre(),
@@ -2869,6 +2892,7 @@ export class FortressScreen implements Screen {
       link: () => void this.lookView.cycle(1),
       ...(grazer ? { action: { text: pastureFootText(this.ctx, at.id), run: () => void this.lookPastureToggle() } } : {}),
       ...(burial === null ? {} : { action: { text: this.strings.get(burial['cancel'] === true ? 'ui.look.remains.withdraw' : 'ui.look.remains.bury'), run: () => void this.lookBury() } }),
+      ...(back === null ? {} : { action: { text: this.strings.get(back['cancel'] === true ? 'ui.look.return.withdraw' : 'ui.look.return.order'), run: () => void this.lookBury() } }),
     };
   }
 
@@ -3786,13 +3810,13 @@ export class FortressScreen implements Screen {
 
   /**
    * Whether Look's binding of `press` acts in what Look shows (24 § Inspection): centre and follow in a
-   * creature's or an item's view, pasture in a tame grazer's, bury in the view of a stranger's remains; its other keys always. Where one does not
+   * creature's or an item's view, pasture in a tame grazer's, bury in the view of a stranger's remains and put back in a barrow's good's; its other keys always. Where one does not
    * act, its letter keeps its other meaning (a panel letter: `p` Population in a dwarf's view).
    */
   private lookViewOwns(press: KeyPress): boolean {
     if (!lookViewLetter(this.keymap, press)) return true;
     const id = this.keymap.resolve('look_panel', press)?.id;
-    if (id === 'bury') return this.lookRemains() !== 0;
+    if (id === 'bury') return this.lookRemains() !== 0 || this.lookGraveGood() !== 0;
     if (id !== 'pasture') return this.lookAt.kind !== 'tile';
     return this.lookAt.kind === 'creature' && this.lookGone() === null && pastureGrazer(this.host.readers, this.lookAt.id);
   }

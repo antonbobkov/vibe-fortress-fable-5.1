@@ -1,5 +1,7 @@
 # T-1505 — How to put a barrow's goods back is told nowhere, and a haul by night breaks the truce
 
+**Closed:** 2026-12-23, in 67a842660.
+
 **Source:** play-test 33 (`reports/audits/2026-12-23-playtest-33.md`, finding 3) · **Severity:** moderate — the way out of an opened barrow works, and a player will hardly find it · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## Why

@@ -202,12 +202,12 @@ export class StocksPanel {
           const stacks = itemIds.get(type) ?? [];
           children.push(lazyNode(`type:${type}`, it.def(type)?.name ?? String(type), stacks.length > 0, () => this.stackRows(ctx, type, stacks)));
         }
-        // A category that holds only the one type of its own name is that type's row, under the
+        // A category that holds only the one type of its own name (`_` as a space: `bog_body`) is that type's row, under the
         // category's id so its opening and its picks carry over: `log`, opening to its stacks.
         const only = children.length === 1 ? children[0] as TreeNode : null;
-        if (only !== null && only.id.startsWith('type:') && only.name === n.name) {
+        if (only !== null && only.id.startsWith('type:') && only.name === n.name.replace(/_/g, ' ')) {
           this.folded.add(n.id);
-          return { id: n.id, name: n.name, openable: only.openable ?? true, get children(): readonly TreeNode[] { return only.children; } };
+          return { id: n.id, name: only.name, openable: only.openable ?? true, get children(): readonly TreeNode[] { return only.children; } };
         }
         return { ...n, children };
       });
@@ -251,7 +251,9 @@ export class StocksPanel {
       // with quality names its tier first, unless it is the plain one ("fine steel ×1", "steel ×1").
       const enchanted = enchantedName(ctx.readers, id, material);
       const tier = rec === undefined || !quality ? '' : qualityWord(ctx, rec.quality);
-      const name = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      const tiered = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      // 03 § Sealed vaults: a thing with a name of its own is named first by it ("Grimsong, deepsilver ×1"); remains are by whose they are.
+      const name = rec?.name === undefined || remainsWhose(ctx, id) !== null ? tiered : ctx.strings.get('ui.item.named', { name: rec.name, item: tiered });
       // 13 § Rot: a stale stack, or one that rots within `ROT_ALERT_DAYS`, is drawn in the alert colour.
       const outlook = rec === undefined ? null : it.rotOutlook(id);
       const alert = outlook !== null && (outlook.stage >= 1 || (outlook.toRot !== null && outlook.toRot <= ROT_ALERT_DAYS * TICKS_PER_DAY));
@@ -352,7 +354,7 @@ export class StocksPanel {
     const rec = reader?.get(id);
     if (rec === undefined) return false;
     const category = reader?.def(rec.type)?.category;
-    return rec.rotStage >= 1 || (category !== undefined && categoryUnder(category, DEPOT_SKIPS));
+    return rec.rotStage >= 1 || (category !== undefined && categoryUnder(stocksCategory(category), DEPOT_SKIPS));
   }
 
   /** Eligible stacks under the current tree row, less the refuse a category's pick leaves behind. */

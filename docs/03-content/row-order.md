@@ -781,3 +781,4 @@ Every new row of every table goes at the end of this table, including generated 
 | wishes | my_friend |
 | wishes | my_grudge |
 | wishes | a_grave |
+| jobTypes | return_grave_good |
