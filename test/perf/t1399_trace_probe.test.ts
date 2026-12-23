@@ -69,7 +69,7 @@ describe('T-1399 trace: the largest movers of the paired sweep', () => {
             // The breach and the fortress's answer: doors and walls broken, alerts, the locks (T-batch-1222's trace).
             for (const e of events) {
               if (day() < run.from) break;
-              if (['DoorBroken', 'WallBroken', 'AlertChanged', 'AlertLocksHeld', 'AlertLocksCleared', 'FortressShutOut', 'RamDropped', 'TunnelBroke', 'LockPicked', 'BuildingStateChanged'].includes(e.type)) out({ event: e, day: day(), tick: w.tick });
+              if (['DoorBroken', 'WallBroken', 'AlertChanged', 'AlertLocksHeld', 'AlertLocksCleared', 'FortressShutOut', 'RamDropped', 'TunnelBroke', 'LockPicked', 'BuildingStateChanged', 'LadderRaised', 'LadderClimbed', 'LadderPushed', 'LadderDropped', 'EngineSet', 'FlierSwooped'].includes(e.type)) out({ event: e, day: day(), tick: w.tick });
             }
             if (day() > run.to) throw new StopTrace('window over');
             if (day() < run.from || w.tick - sampled < 20) return;
