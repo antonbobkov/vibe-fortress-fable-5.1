@@ -867,6 +867,40 @@
     "announce": false
   },
   {
+    "id": "heard_the_door",
+    "name": "heard the door",
+    "text": "A door rattled. Nobody was at it.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 12,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "event": "HabitDone",
+      "target": "rattles_a_door, who is awake near the door (10 source)"
+    },
+    "announce": false
+  },
+  {
+    "id": "heard_weeping",
+    "name": "heard weeping",
+    "text": "Heard weeping. There was nobody.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 12,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "event": "HabitDone",
+      "target": "weeps, who is awake near it (10 source)"
+    },
+    "announce": false
+  },
+  {
     "id": "hearth_lit",
     "name": "hearth lit",
     "text": "The hearth is lit. This is home now.",
@@ -1554,6 +1588,23 @@
     "announce": false
   },
   {
+    "id": "slept_by_the_dead",
+    "name": "slept by the dead",
+    "text": "Slept in {name}'s old room. {name} was there first.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 24,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "room",
+    "trigger": {
+      "event": "HabitDone",
+      "target": "keeps_its_room, the sleeper (10 source); {name} is the dead"
+    },
+    "announce": false
+  },
+  {
     "id": "slept_in_a_bed",
     "name": "slept in a bed",
     "text": "Slept in a proper bed.",
@@ -1906,6 +1957,21 @@
     "group": "weather",
     "trigger": {
       "condition": "heatwave"
+    },
+    "announce": false
+  },
+  {
+    "id": "talked_at_the_dead",
+    "name": "talked at the dead",
+    "text": "Talked to {name} a while. A good listener.",
+    "value": 1,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "HabitDone",
+      "target": "keeps_company, the dwarf that sat (10 source); {name} is the dead"
     },
     "announce": false
   },

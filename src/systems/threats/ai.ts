@@ -205,6 +205,18 @@ function retreatMember(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: T
   if (retreat.goalTile >= 0) ctx.world.services.movement?.walkTo(m, retreat.goalTile, 'combat', ctx);
 }
 
+/** 18 § Stealth: the lingerer on watch (10 § The lingering, habits) that sees a hidden creature with a dwarf's `SPOT_RADIUS`; 0 for none. */
+function seenByTheDead(m: EntityId, pos: TileIndex, ctx: TickContext): EntityId {
+  if (!ctx.readers.has('10')) return 0;
+  for (const id of ctx.readers.of<{ nightWatch?(): EntityId[] }>('10').nightWatch?.() ?? []) {
+    const p = ctx.world.entities.get(id, C.Position);
+    if (p === undefined) continue;
+    const target: FortressTarget = { id, x: p.x, y: p.y, z: p.z, tile: ctx.world.map.index(p.x, p.y, p.z), soldier: false, dwarf: false, guard: false, spotRadius: SPOT_RADIUS };
+    if (checkSpotted(m, pos, ctx, [target])) return id;
+  }
+  return 0;
+}
+
 export function checkSpotted(m: EntityId, pos: TileIndex, ctx: TickContext, targets: readonly FortressTarget[] = fortressTargets(ctx)): boolean {
   const map = ctx.world.map;
   // 25 § Summons, Turning: a turned shade is never spotted by the caster whose call it came through.
@@ -1224,11 +1236,13 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   if (engineThink(m, H, P, pos, ctx)) return;
 
   // 1. Stealth and spotting
-  if (H.stealthed && checkSpotted(m, pos, ctx, targets)) {
+  const seen = H.stealthed && checkSpotted(m, pos, ctx, targets);
+  const byId = H.stealthed && !seen ? seenByTheDead(m, pos, ctx) : 0;
+  if (seen || byId !== 0) {
     H.stealthed = false;
     H.spotted = true;
     if (P?.purpose === 'thief') {
-      ctx.emit({ type: 'ThiefSpotted', id: m });
+      ctx.emit({ type: 'ThiefSpotted', id: m, ...(byId === 0 ? {} : { byId }) });
       if (P.state !== 'retreat') P.stateSince = ctx.tick;
       P.state = 'retreat';
       P.outcome = P.loot.length > 0 || (P.escapedLootCount ?? 0) > 0 ? 'looted' : 'withdrew';

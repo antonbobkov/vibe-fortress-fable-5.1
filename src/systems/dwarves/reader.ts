@@ -65,6 +65,8 @@ export interface DwarvesReader {
   lingerers(): EntityId[];
   /** What is left of the body of a dead dwarf that lingers or may yet. */
   bodyState(dwarfId: EntityId): BodyState;
+  /** The lingerers whose habit it is to keep watch, while they stand there (`10` § The lingering, habits; 18 § Stealth). */
+  nightWatch(): EntityId[];
 }
 
 /** `dwarves.whim()`: the whim of the season as the units panel's Thane line reads it. */
@@ -80,7 +82,7 @@ export interface WhimView {
 }
 
 export function makeReader(entities: EntityStore, registry: Registry, titles: () => Record<TitleName, EntityId>, moodProductivity: (id: EntityId) => number = () => 100, avoidedThreatTile: (id: EntityId) => TileIndex = () => -1, bedHolder: (bedId: EntityId) => EntityId = () => 0, tick: () => number = () => 0, tipsy: (id: EntityId) => boolean = () => false, whim: () => WhimView | null = () => null, unsheltered: () => EntityId[] = () => [], isUnsheltered: (id: EntityId) => boolean = () => false, wagonTile: () => TileIndex = () => -1, downActivity: (id: EntityId) => string | null = () => null, avoidedThreat: (id: EntityId) => EntityId = () => 0,
-  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState'> = { lingerers: () => [], bodyState: () => 'lost' }): DwarvesReader {
+  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'nightWatch'> = { lingerers: () => [], bodyState: () => 'lost', nightWatch: () => [] }): DwarvesReader {
   const skills = registry.table('skills');
   const list = (): EntityId[] => entities.with(C.Brain, C.Creature).filter((id) => entities.alive(id));
   const isChild = (id: EntityId): boolean => {

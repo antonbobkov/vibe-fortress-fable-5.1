@@ -5,25 +5,24 @@
  */
 import { formatDate } from '@core/calendar';
 import { C, type Lingering } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
-import type { DwarvesReader } from '@systems/dwarves';
+import { GRAVE_WISH, habitOf, nightsOf, type DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import { deathLineKey, killerWords } from '../announcements';
-import { buildingName } from '../messages';
+import { buildingName, withArticle } from '../messages';
 import type { Strings } from '../strings';
 
 /** A row of a lingerer's view: a labelled fact, or a plain sentence without a label. */
 export interface LingererRow {
-  readonly name: 'since' | 'haunt' | 'wish' | 'body' | 'costs' | null;
+  readonly name: 'since' | 'haunt' | 'habit' | 'wish' | 'or' | 'body' | 'costs' | null;
   readonly text: string;
   readonly tone?: 'bad' | 'dim';
 }
 
 /** The labels of the rows, for the width of their column. */
-export const LINGERER_FIELDS = ['since', 'haunt', 'wish', 'body', 'costs'] as const;
+export const LINGERER_FIELDS = ['since', 'haunt', 'habit', 'wish', 'or', 'body', 'costs'] as const;
 
 interface Env { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings }
 
@@ -44,11 +43,6 @@ export function dayWords(tick: number): string {
   return formatDate(tick).split(',')[0] ?? '';
 }
 
-/** The nights it has lingered, the one it began in included. */
-export function nightsOf(l: Lingering, tick: number): number {
-  return Math.floor((tick - l.since) / TICKS_PER_DAY) + 1;
-}
-
 /** Its haunt in words: "Mason's workshop #1", or by the kind of place when the workshop is gone. */
 function hauntWords(env: Env, l: Lingering): string {
   const place = l.places[l.haunt];
@@ -61,6 +55,33 @@ function bodyWords(env: Env, l: Lingering): string {
   const { readers, strings } = env;
   const tile = readers.of<DwarvesReader>('10').bodyState(l.dwarfId) === 'present' && readers.has('13') ? readers.of<ItemsReader>('13').tileOf(l.corpseId) : -1;
   return tile < 0 ? strings.get('ui.look.lingerer.body_lost') : strings.get('ui.look.lingerer.body_lies', { ...readers.map.unpack(tile) });
+}
+
+/** Its habit, with the nights left of it; what one without a habit does, or one whose habit is over. */
+function habitWords(env: Env, l: Lingering): string {
+  const habit = habitOf(env.registry, l, env.readers.calendar.tick);
+  if (habit === undefined || habit.left === 0) return env.strings.get('ui.look.lingerer.no_habit');
+  return env.strings.get('ui.look.lingerer.habit', { habit: habit.row.text, n: habit.left });
+}
+
+function wishText(registry: Registry, wish: string): string {
+  return registry.table<{ id: string; text: string }>('wishes').byId(wish)?.text ?? '';
+}
+
+/** Its wish: the row's text with its killer, its craft or the one it waits for filled in. */
+function wishWords(env: Env, l: Lingering): string {
+  const { readers, registry, strings } = env;
+  const skill = registry.table<{ id: string; name: string }>('skills').byIndex(l.wishSkill ?? 0)?.name.toLowerCase() ?? '';
+  const dwarf = readers.entities.get(l.wishDwarf ?? 0, C.Creature)?.name ?? l.wishName ?? '';
+  const killer = l.killerSpecies === undefined ? '' : killerWords(strings, registry, undefined, l.killerSpecies);
+  const words: Readonly<Record<string, string>> = { killer, skill, dwarf };
+  return wishText(registry, l.wish).replace(/\{(\w+)\}/g, (_, word: string) => words[word] ?? '');
+}
+
+/** What granted a wish, in words: "a wolf", the item made, or the visitor's name. */
+export function grantedWords(registry: Registry, strings: Strings, wish: string, what: string): string {
+  if (wish === 'my_killer') return withArticle(strings, (registry.table<{ id: string; name: string }>('creatures').byId(what)?.name ?? what).toLowerCase());
+  return wish === 'my_work' ? (registry.table<{ id: string; name: string }>('items').byId(what)?.name ?? what).toLowerCase() : what;
 }
 
 export function lingererRows(env: Env, id: EntityId): LingererRow[] {
@@ -76,8 +97,11 @@ export function lingererRows(env: Env, id: EntityId): LingererRow[] {
   if (cause !== null) rows.push({ name: null, text: strings.get(cause, { name, killer }) });
   rows.push({ name: 'since', text: strings.get('ui.look.lingerer.nights', { date: dayWords(l.since), n: nightsOf(l, readers.calendar.tick) }) });
   rows.push({ name: 'haunt', text: hauntWords(env, l) });
+  rows.push({ name: 'habit', text: habitWords(env, l) });
   if (l.atRest !== undefined) return [...rows, { name: 'wish', text: strings.get('ui.look.lingerer.at_rest') }];
-  rows.push({ name: 'wish', text: strings.get(`ui.look.lingerer.wish.${l.wish}`) });
+  rows.push({ name: 'wish', text: wishWords(env, l) });
+  // A grave always does as well.
+  if (l.wish !== GRAVE_WISH) rows.push({ name: 'or', text: wishText(registry, GRAVE_WISH) });
   rows.push({ name: 'body', text: bodyWords(env, l) });
   rows.push({ name: 'costs', text: strings.get('ui.look.lingerer.costs'), tone: 'bad' });
   return rows;

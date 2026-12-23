@@ -10,7 +10,7 @@
  * announcements within `LOG_DEDUP_TICKS`, or within one day, are merged with a count ("×3")."
  */
 
-import { dayIndexOf } from '@core/calendar';
+import { dayIndexOf, SEASON_NAMES, seasonOf } from '@core/calendar';
 import { C, ItemFlag } from '@core/components';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
@@ -24,7 +24,8 @@ import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
-import { dayWords, lingererTile } from './panels/look-lingerer';
+import { dayWords, grantedWords, lingererTile } from './panels/look-lingerer';
+import { seasonName } from './panels/calendar';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
 import { tierOf } from '@systems/morale/mood';
@@ -762,7 +763,8 @@ export class AnnouncementLog {
     if (event.type === 'MiasmaSpread') return this.announceMiasma(fields, readers, tick, spec);
     if (event.type === 'WakeHeld') return this.announceWake(fields, tick, spec);
     if (event.type === 'NamesRead') return this.announceNames(fields, readers, tick, spec);
-    if (event.type === 'Lingered' || event.type === 'LingererSeen' || event.type === 'LaidToRest') return this.announceLingerer(event, readers, tick, spec);
+    if (['Lingered', 'LingererSeen', 'LaidToRest', 'WishChanged', 'HabitDone'].includes(event.type)) return this.announceLingerer(event, readers, tick, spec);
+    if (event.type === 'ThiefSpotted' && typeof fields['byId'] === 'number') return this.announceWatch(fields['byId'], readers, tick, spec);
     if (event.type === 'Buried') return this.announceBuried(fields, readers, tick, spec);
     if (event.type === 'ThiefEscaped') return this.announceTheft(fields, readers, tick, spec);
     if (event.type === 'RaidEnded') return this.announceRaidEnded(fields, readers, tick, spec);
@@ -1458,8 +1460,9 @@ export class AnnouncementLog {
   }
 
   /**
-   * 10 § The lingering: who has not left, and where the body lies or that it is lost; who saw it first; and
-   * that it has gone, by what let it go. The line goes to the lingerer, by day to its haunt.
+   * 10 § The lingering: who has not left, and where the body lies or that it is lost; who saw it first; a
+   * habit of the night; a wish that cannot be granted; and that it has gone, by what let it go. The line
+   * goes to the lingerer, by day to its haunt.
    */
   private announceLingerer(event: GameEvent, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
     const e = event as unknown as Record<string, unknown>;
@@ -1468,12 +1471,28 @@ export class AnnouncementLog {
     const params: Record<string, string | number> = { name, short: name.split(' ')[0] ?? name, date: dayWords(Number(e['diedTick'] ?? 0)) };
     if (tile >= 0) Object.assign(params, readers.map.unpack(tile));
     if (typeof e['byId'] === 'number') params['by'] = this.creatureLabel(readers, e['byId'], false);
+    if (typeof e['material'] === 'number') params['drink'] = (this.registry.table<{ id: string; name: string }>('materials').byIndex(e['material'])?.name ?? '').toLowerCase();
+    if (typeof e['what'] === 'string') {
+      params['what'] = grantedWords(this.registry, this.strings, String(e['wish']), e['what']);
+      params['victim'] = capitalize(params['what']);
+    }
     const key = event.type !== 'LaidToRest' || e['by'] === 'grave' ? spec.stringKey : `announce.laid_to_rest.${String(e['wish'])}`;
-    const at = event.type === 'Lingered' ? lingererTile(readers, Number(e['id'])) : tile;
+    const at = event.type === 'Lingered' || event.type === 'WishChanged' ? lingererTile(readers, Number(e['id'])) : tile;
     const focus = at >= 0 ? at : undefined;
     const line = this.append(spec.severity, this.strings.get(key, params), tick, focus, spec.category, key);
     if (readers.entities.has(Number(e['id']), C.Lingering)) line.subject = Number(e['id']);
     return { line, severity: spec.severity, focus };
+  }
+
+  /** 18 § Stealth: a thief a lingerer on watch has seen, in its name, and that it is dead. */
+  private announceWatch(byId: EntityId, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
+    const key = `${spec.stringKey}.by_the_dead`;
+    const tile = lingererTile(readers, byId);
+    const died = readers.entities.get(byId, C.Lingering)?.diedTick ?? 0;
+    const params = { name: this.creatureLabel(readers, byId, false), ...readers.map.unpack(tile), season: seasonName(this.strings, SEASON_NAMES[seasonOf(died)] ?? '') };
+    const line = this.append(spec.severity, this.strings.get(key, params), tick, tile, spec.category, key);
+    line.subject = byId;
+    return { line, severity: spec.severity, focus: tile };
   }
 
   /**

@@ -810,6 +810,11 @@ export interface Lingering {
   haunt: number;
   /** A row of the wishes table. */
   wish: string;
+  /** Whom `my_friend` and `my_grudge` wait for, and the name it had when the lingerer began. */
+  wishDwarf?: EntityId;
+  wishName?: string;
+  /** The craft of `my_work`. */
+  wishSkill?: Idx<'SkillDef'>;
   since: Tick;
   /** A dwarf has seen it (`LingererSeen` with `first` was sent). Absent: not yet. */
   seen?: true;
@@ -817,6 +822,12 @@ export interface Lingering {
   tonight?: EntityId[];
   /** Laid to rest by its grave or its wish: it goes at the next sunrise. Absent: no. */
   atRest?: 'grave' | 'wish';
+  /** What granted the wish, for its last line: a species or an item type by id, or a dwarf's name. */
+  granted?: string;
+  /** Its habit has had its night's company (`keeps_company`). Absent: not tonight. */
+  company?: true;
+  /** When its habit was last told in the log. Absent: never. */
+  toldTick?: Tick;
 }
 
 /**

@@ -50,7 +50,7 @@ import {
   exportWeatherStates,
   exportWeatherTables,
 } from './lib/export/world.mjs';
-import { exportLikes, exportNames, exportPersonality, exportThoughts, exportWhims } from './lib/export/social.mjs';
+import { exportHabits, exportLikes, exportNames, exportPersonality, exportThoughts, exportWhims, exportWishes } from './lib/export/social.mjs';
 import {
   exportCaravanGoods,
   exportCavernSpawns,
@@ -148,6 +148,8 @@ function build() {
     personality: exportPersonality(),
     thoughts,
     whims: exportWhims(),
+    habits: exportHabits(),
+    wishes: exportWishes(),
     likes: exportLikes(),
     names: exportNames(),
     embarkCatalog: exportEmbarkCatalog(),

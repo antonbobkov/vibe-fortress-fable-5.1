@@ -677,6 +677,14 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.lingered.lost` | "{name} has not left. {short} died on {date} and the body is lost. A memorial slab [b > Furniture] always gives rest." |
 | `announce.lingerer_seen` | "{name} was seen last night at ({x},{y},z{z}), by {by}." |
 | `announce.laid_to_rest.a_grave` | "{name} has gone. The grave was enough." |
+| `announce.laid_to_rest.my_killer` | "{name} has gone. {victim} is dead." |
+| `announce.laid_to_rest.my_work` | "{name} has gone. The {what} was good enough." |
+| `announce.laid_to_rest.my_friend` | "{name} has gone. {what} came." |
+| `announce.laid_to_rest.my_grudge` | "{name} has gone. {what} poured one out." |
+| `announce.wish_changed` | "{name}'s wish cannot be granted now. A grave will do." |
+| `announce.habit.puts_away` | "Something was put away in the night near ({x},{y},z{z}). {name} was tidy." |
+| `announce.habit.takes_its_share` | "One mug of {drink} is unaccounted for." |
+| `announce.thief_spotted.by_the_dead` | "{name} has seen a thief at ({x},{y},z{z}). {name} has been dead since {season}." |
 | `announce.thane_whim` | "{dwarf}, Thane, wishes for {whim} by the end of the season: {progress}." |
 | `announce.thane_whim_met` | "The Thane's wish was met: {whim}." |
 | `announce.thane_whim_missed` | "The Thane wished for {whim}, and did not get it." |

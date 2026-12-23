@@ -50,6 +50,7 @@ export const ID_FIELDS: readonly IdField[] = Object.freeze([
   { component: 'Crop', path: 'plant', table: 'plants', orString: false },
   { component: 'Lingering', path: 'traits[]', table: 'personality', orString: false },
   { component: 'Lingering', path: 'killerSpecies', table: 'creatures', orString: false },
+  { component: 'Lingering', path: 'wishSkill', table: 'skills', orString: false },
 ]);
 
 /**

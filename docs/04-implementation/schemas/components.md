@@ -189,8 +189,10 @@ interface Lingering { dwarfId: EntityId /* the dead dwarf (10 § The lingering);
                       traits: Idx<TraitDef>[]; profession: string; diedTick: Tick; cause: string /* the death, as CreatureDied gave it */;
                       killerName?: string; killerSpecies?: Idx<SpeciesDef>;
                       places: LingerPlace[]; haunt: number /* index of places */; wish: string /* a row of the wishes table */; since: Tick;
+                      wishDwarf?: EntityId; wishName?: string /* whom my_friend and my_grudge wait for */; wishSkill?: Idx<SkillDef> /* the craft of my_work */;
                       seen?: true /* a dwarf has seen it */; tonight?: EntityId[] /* who has seen it tonight */;
-                      atRest?: 'grave' | 'wish' /* laid to rest: it goes at the next sunrise */ }
+                      atRest?: 'grave' | 'wish' /* laid to rest: it goes at the next sunrise */; granted?: string /* what granted the wish: a species or item type id, or a dwarf's name */;
+                      company?: true /* its habit had its company tonight */; toldTick?: Tick /* when the log last told of its habit */ }
 ```
 
 ## Component ownership table

@@ -250,7 +250,7 @@ function workshopCentre(ctx: TickContext, workshopId: number): number {
 }
 
 /** 10 § The lingering: the thoughts whose `{name}` is the dead dwarf's. */
-const NAMES_THE_DEAD: readonly string[] = ['saw_a_lingerer', 'saw_my_friend_again', 'friend_at_rest'];
+const NAMES_THE_DEAD: readonly string[] = ['saw_a_lingerer', 'saw_my_friend_again', 'friend_at_rest', 'talked_at_the_dead', 'slept_by_the_dead'];
 
 /**
  * A thought's detail, the word its text names: `smelled_smokehouse`'s `{meat}`, the species of the

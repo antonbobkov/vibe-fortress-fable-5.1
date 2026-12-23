@@ -34,7 +34,9 @@ const SUBSCRIBES = Array.from(new Set<EventType>([
 const FRIEND_DIED = 'friend_died';
 const SOURCE_IDS = new Set(['friend_died', 'pet_died', 'buried_friend', 'memorial_placed',
   // 10 § The lingering: a friend of the dead sees and grieves otherwise than the rest.
-  'saw_a_lingerer', 'saw_my_friend_again', 'friend_at_rest']);
+  'saw_a_lingerer', 'saw_my_friend_again', 'friend_at_rest',
+  // Its habits touch those near it.
+  'talked_at_the_dead', 'slept_by_the_dead', 'heard_the_door', 'heard_weeping']);
 /** 15 § Thoughts, Wyrmtongue keeps out the cold. */
 const WYRMTONGUE_THOUGHT = 'ate_wyrmtongue';
 const BITTER_COLD_THOUGHT = 'bitter_cold';

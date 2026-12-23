@@ -43,7 +43,7 @@ import { markPortrait } from '../graphical/portraits';
 import { shutInNeed } from '../shut-in';
 import { LINGERERS_MAX } from '@systems/dwarves/constants';
 import { accel, type PanelContext } from './context';
-import { nightsOf } from './look-lingerer';
+import { nightsOf } from '@systems/dwarves';
 import { allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREATURE_KINDS, type CreatureKind, type CreatureRow } from './units-all';
 
 type TitleId = (typeof TITLE_IDS)[number];

@@ -2906,5 +2906,77 @@
   {
     "table": "thoughts",
     "id": "laid_to_rest"
+  },
+  {
+    "table": "thoughts",
+    "id": "talked_at_the_dead"
+  },
+  {
+    "table": "thoughts",
+    "id": "slept_by_the_dead"
+  },
+  {
+    "table": "thoughts",
+    "id": "heard_the_door"
+  },
+  {
+    "table": "thoughts",
+    "id": "heard_weeping"
+  },
+  {
+    "table": "habits",
+    "id": "puts_away"
+  },
+  {
+    "table": "habits",
+    "id": "moves_a_mug"
+  },
+  {
+    "table": "habits",
+    "id": "keeps_company"
+  },
+  {
+    "table": "habits",
+    "id": "keeps_its_room"
+  },
+  {
+    "table": "habits",
+    "id": "keeps_watch"
+  },
+  {
+    "table": "habits",
+    "id": "rattles_a_door"
+  },
+  {
+    "table": "habits",
+    "id": "takes_its_share"
+  },
+  {
+    "table": "habits",
+    "id": "walks"
+  },
+  {
+    "table": "habits",
+    "id": "weeps"
+  },
+  {
+    "table": "wishes",
+    "id": "my_killer"
+  },
+  {
+    "table": "wishes",
+    "id": "my_work"
+  },
+  {
+    "table": "wishes",
+    "id": "my_friend"
+  },
+  {
+    "table": "wishes",
+    "id": "my_grudge"
+  },
+  {
+    "table": "wishes",
+    "id": "a_grave"
   }
 ]

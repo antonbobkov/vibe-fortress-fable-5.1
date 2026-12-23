@@ -12,6 +12,7 @@ import type { LogLine } from '@ui/announcements';
 import { deathLineKey, lineText } from '@ui/announcements';
 import { epitaph } from '@ui/epitaph';
 import { speciesPlural } from '@ui/messages';
+import { grantedWords } from '@ui/panels/look-lingerer';
 import { Strings } from '@ui/strings';
 import type { LegendDoer, LegendRecord } from '@ui/screens/legend';
 import type { HeadlessGame } from './headless';
@@ -89,7 +90,7 @@ export function composeLegend(
     killsOfNote: notable.map((entry) => killLine(registry, strings, entry)),
     // Each kill's doer by its species, for the graphics portrait; a journal entry from an older save has none.
     ...(notable.some((entry) => entry.species !== undefined) ? { killDoers: notable.map(doerOf) } : {}),
-    ...(lingered.length > 0 ? { lingered: lingered.map((l) => strings.get(`ui.legend.lingered.${l.why}`, { name: l.name, n: l.days })) } : {}),
+    ...(lingered.length > 0 ? { lingered: lingered.map((l) => strings.get(`ui.legend.lingered.${l.why}`, { name: l.name, n: l.days, what: l.what === undefined ? '' : grantedWords(registry, strings, l.why, l.what) })) } : {}),
     lastWords: lastWords(log, strings),
     cause: endText(tick, population, reason, strings),
     ...(fortress.testing === true ? { testing: true } : {}),

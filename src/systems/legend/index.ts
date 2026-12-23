@@ -29,6 +29,8 @@ export interface LegendLingered {
   readonly name: string;
   readonly days: number;
   readonly why: string;
+  /** What granted the wish (`LaidToRest`'s `what`); absent for a grave. */
+  readonly what?: string;
 }
 
 export interface LegendStateV1 {
@@ -164,7 +166,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       case 'StudyCompleted': this.studied(ctx, true); break;
       case 'WorkshopBrought': this.studied(ctx, false); break;
       case 'LaidToRest':
-        this.lingered = [...this.lingered, { name: String(event['name']), days: Number(event['days']), why: event['by'] === 'grave' ? 'a_grave' : String(event['wish']) }].slice(-LEGEND_LINGERED);
+        this.lingered = [...this.lingered, { name: String(event['name']), days: Number(event['days']), why: event['by'] === 'grave' ? 'a_grave' : String(event['wish']), ...(typeof event['what'] === 'string' ? { what: event['what'] } : {}) }].slice(-LEGEND_LINGERED);
         break;
       case 'RaidEnded': {
         const outcome = event['outcome'];
