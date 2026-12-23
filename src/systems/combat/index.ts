@@ -17,6 +17,7 @@ import {
   type WorldLike,
 } from '@core/system';
 import type { Alert, EntityId, TileIndex } from '@core/types';
+import { speciesHas } from '@core/species-flags';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import {
@@ -526,7 +527,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         const soldier = entities.get(id, C.Soldier);
         const creature = entities.get(id, C.Creature);
         // 16 § Fleeing and morale in combat: the blood rule is for animals and hostiles. A dwarf
-        // (a brain) that holds a target was cornered or caught, and fights on until 10 ends it (T-1400).
+        // (a brain) that holds a target was cornered or caught, and fights on until 10 ends it (T-1400);
+        // a mindless creature (the dead) fights on whatever it has lost.
         if (creature && (!soldier || !soldier.onDuty) && creature.faction !== 'deep' && !entities.has(id, C.Brain)) {
           const spTable = ctx.registry.table<{
             id: string;
@@ -535,7 +537,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           }>('creatures');
           const sp = spTable.byIndex(creature.species);
           const fleeThresh =
-            sp?.fleeBloodPercent ?? (sp?.temper === 'aggressive' ? null : FLEE_BLOOD_PERCENT);
+            speciesHas(ctx.registry, creature.species, 'mindless') ? null : sp?.fleeBloodPercent ?? (sp?.temper === 'aggressive' ? null : FLEE_BLOOD_PERCENT);
           if (fleeThresh !== null && bloodBelowPercent(bodyA.blood, bodyA.maxBlood, fleeThresh)) {
             this.targets.clearTarget(id);
             ctx.emit({ type: 'CreatureFled', id, from: target });

@@ -23,7 +23,7 @@ import { stageMinerals, stageNearMagmaMinerals } from './minerals';
 import { stageVolcano } from './volcano';
 import { stageConversions, stageRarePatches, stageVegetation } from './vegetation';
 import { stageBoulders, stageRamps, stageSnow } from './surface';
-import { stageBattlefieldChannel, stageTraits } from './traits';
+import { stageBattlefieldChannel, stageRevenant, stageTraits } from './traits';
 import { stageLight } from './light';
 import { stageStarfall } from './starfall';
 import { stageBoneyards } from './boneyards';
@@ -192,6 +192,7 @@ export function generateLocal(
     traits: () => {
       stageTraits(g);
       stageBattlefieldChannel(g);
+      stageRevenant(g);
       // 03 § Local map generation, stage 10: the conversions, so no other trait feature reads them.
       stageConversions(g);
       // The crater last: every other stream of the map draws on the ground as it was.

@@ -376,6 +376,8 @@ describe('T-M1-14 announcements', () => {
       DeepStirred: 'danger',
       MonsterEmerged: 'danger',
       RestlessRose: 'alert',
+      // T-1486: 18 § The revenant.
+      RevenantKnown: 'alert', RevenantStirs: 'alert', RevenantRose: 'alert', RevenantFell: 'note', RevenantRested: 'note', RevenantGone: 'note',
       // T-802: 18 § Schedule peril (renown lifts the schedule a peril).
       PerilRose: 'alert',
       // T-504: 18 § Registrations (a raider that lost its nerve; a flight on blood is not announced).

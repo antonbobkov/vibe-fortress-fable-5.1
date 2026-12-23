@@ -65,7 +65,7 @@ export function handleRisingsHour(host: RisingHost, wasDaylight: boolean, isDayl
   if (wasDaylight && !isDaylight) {
     for (const row of rows) if (host.traits.includes(row.trait) && risesTonight(host, row)) raise(host, row);
   } else if (!wasDaylight && isDaylight) {
-    layToRest(host.ctx, rows);
+    layToRest(host.ctx);
   }
 }
 
@@ -199,34 +199,29 @@ function formParty(host: RisingHost, members: readonly EntityId[]): void {
 /**
  * Sunrise: every `dawnbound` creature goes back to its rest by 17's death with the cause `dawn` and no
  * killer; its row's `bones` are its remains, so 13 makes no corpse, and what it wore and carried drops on
- * its tile. One already slain this tick dies of its blow.
- *
- * A species that rises only in one season is laid to rest only in that season: the dead of autumn's last
- * night walk on past winter's first sunrise, as they always have (18 § Party composition).
+ * its tile. One already slain this tick dies of its blow. One in a cage falls in it, on the cage's tile, and
+ * the cage is free again.
  */
-export function layToRest(ctx: TickContext, rows = risingRows(ctx.registry)): void {
-  const season = seasonOf(ctx.tick);
+export function layToRest(ctx: TickContext): void {
   const species = ctx.registry.table<{ id: string; bones?: { item: string; count: number } }>('creatures');
-  const resting = ctx.world.entities.with(C.Creature).filter((id) => {
-    const kind = ctx.world.entities.get(id, C.Creature)?.species;
-    if (!speciesHas(ctx.registry, kind, 'dawnbound')) return false;
-    const nights = rows.filter((r) => r.species === species.byIndex(kind ?? -1)?.id);
-    return nights.length === 0 || nights.some((r) => r.when.season === undefined || r.when.season === season);
-  });
+  const resting = ctx.world.entities.with(C.Creature).filter((id) => speciesHas(ctx.registry, ctx.world.entities.get(id, C.Creature)?.species, 'dawnbound'));
   const bone = ctx.registry.table<{ id: string }>('materials').index('bone');
 
   for (const id of resting) {
-    const kind = ctx.world.entities.get(id, C.Creature)?.species ?? -1;
-    if (!killCreature(ctx, id, 'dawn', 0, { noCorpse: true })) continue;
+    const creature = ctx.world.entities.get(id, C.Creature);
+    const kind = creature?.species ?? -1;
     const pos = ctx.world.entities.get(id, C.Position);
-    // One in a cage stands on no tile: its bones fall at tile 0 and its things stay its own (18 § Party composition).
-    const tile = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : 0;
+    // One in a cage stands on no tile: it lies where its cage does.
+    const cage = pos === undefined ? creature?.cagedIn ?? 0 : 0;
+    const tile = pos !== undefined ? ctx.world.map.index(pos.x, pos.y, pos.z) : cageTile(ctx, cage);
+    if (!killCreature(ctx, id, 'dawn', 0, { noCorpse: true, at: tile })) continue;
+    if (cage !== 0) freeCage(ctx, cage, id);
     const bones = species.byIndex(kind)?.bones;
     if (tile >= 0 && bones !== undefined) {
       ctx.world.services.spawn.item(ctx.registry.table<{ id: string }>('items').index(bones.item), bone, tile, bones.count, 0);
     }
     const items = ctx.world.services.items;
-    if (items !== null && items !== undefined && pos !== undefined) {
+    if (items !== null && items !== undefined && tile >= 0) {
       const equip = ctx.world.entities.get(id, C.Equipment);
       const worn = equip === undefined ? [] :
         [equip.weapon, equip.shield, equip.quiver, ...Object.values(equip.armor), ...Object.values(equip.clothing)];
@@ -234,5 +229,24 @@ export function layToRest(ctx: TickContext, rows = risingRows(ctx.registry)): vo
       for (const itemId of new Set([...worn, ...carried])) if (itemId !== 0) items.dropAt(itemId, tile);
     }
     ctx.world.entities.destroy(id);
+  }
+}
+
+/** Where a cage is: the tile its item lies on or is carried over, or the cage building's; -1 for none. */
+function cageTile(ctx: TickContext, cage: EntityId): TileIndex {
+  const at = ctx.readers.has('13') ? ctx.readers.of<{ tileOf(id: EntityId): TileIndex }>('13').tileOf(cage) : -1;
+  return at >= 0 ? at : cageBuildings(ctx, cage).map((id) => ctx.world.entities.get(id, C.Building)?.origin ?? -1)[0] ?? -1;
+}
+
+function cageBuildings(ctx: TickContext, cage: EntityId): EntityId[] {
+  return ctx.world.entities.with(C.Building).filter((id) => id === cage || ctx.world.entities.get(id, C.Building)?.itemId === cage);
+}
+
+/** The cage holds no one any more: its item, and the building it was placed as. */
+function freeCage(ctx: TickContext, cage: EntityId, id: EntityId): void {
+  ctx.world.services.items?.setOccupant?.(cage, 0);
+  for (const at of cageBuildings(ctx, cage)) {
+    const building = ctx.world.entities.get(at, C.Building);
+    if (building?.settings['occupantId'] === id) ctx.world.entities.add(at, C.Building, { ...building, settings: { ...building.settings, occupantId: 0 } });
   }
 }

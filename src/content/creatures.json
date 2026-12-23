@@ -2661,7 +2661,8 @@
     "flags": {
       "trainable": "none",
       "dawnbound": true,
-      "mindless": true
+      "mindless": true,
+      "ownColor": true
     },
     "factionDefault": "wild",
     "perception": 12,
@@ -2671,6 +2672,48 @@
       "count": 1
     },
     "glyph": "Z",
+    "fg": "undead_gray"
+  },
+  {
+    "id": "revenant",
+    "name": "revenant",
+    "plan": "humanoid",
+    "size": 70,
+    "speed": 120,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": true,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "axe",
+        "type": "edge",
+        "damage": 14,
+        "size": 6
+      }
+    ],
+    "naturalArmor": 3,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none",
+      "dawnbound": true,
+      "mindless": true,
+      "bloodless": true,
+      "noCorpse": true,
+      "ownColor": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "Z",
+    "namedGlyph": "☻",
+    "namedFg": "undead_named",
     "fg": "undead_gray"
   },
   {

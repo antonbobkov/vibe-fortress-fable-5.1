@@ -41,6 +41,8 @@ export interface SpawnEntry {
   readonly stone?: string;
   readonly tile: TileIndex;
   readonly asleep?: boolean;
+  /** A name of its own (`Item.name`): the revenant's skull bears his; absent is none. */
+  readonly name?: string;
   /** The trait that asked for it. */
   readonly source: string;
 }

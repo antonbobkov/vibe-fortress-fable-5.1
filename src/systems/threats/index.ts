@@ -98,6 +98,7 @@ import {
   wakeNearBlast,
 } from './caverns';
 import { handleRisingsHour } from './risings';
+import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import {
   type DeepState,
   checkHollowWave,
@@ -166,6 +167,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'DeepsilverMined',
     'DeepsilverWorked',
     'SummonTurned',
+    // 18 § The revenant: his skull at embark, its burial, and what else becomes of it.
+    'Embarked',
+    'RemainsBuried',
+    'ItemDestroyed',
+    'CaravanDeparted',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -197,6 +203,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   /** The map, to keep only the webs still spun when saving. */
   private webMap: Map3D | null = null;
   private wasDaylight = true;
+  /** 18 § The revenant; null: none. */
+  private revenant: RevenantState | null = null;
+  /** His skull left with the caravan whose `CaravanDeparted` comes next in this dispatch. */
+  private skullSold = false;
   private hollowBorn = new Set<EntityId>();
   private deepState: DeepState = {
     pressure: 0,
@@ -255,6 +265,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       }),
       // 18 § Siege breakers: the schedule preview's breakers, at the schedule peril.
       () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
+      () => (this.revenant === null ? null : { ...this.revenant, due: revenantDue(this.revenant, ctx.world.calendar.tick, !this.wasDaylight) }),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -336,6 +347,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'alert',
       stringKey: 'announce.restless_rose',
     });
+    // 18 § The revenant.
+    ctx.register.announcement('RevenantKnown', { severity: 'alert', stringKey: 'announce.revenant.known' });
+    ctx.register.announcement('RevenantStirs', { severity: 'alert', stringKey: 'announce.revenant.stirs' });
+    ctx.register.announcement('RevenantRose', { severity: 'alert', stringKey: 'announce.revenant.rose' });
+    ctx.register.announcement('RevenantFell', { severity: 'note', stringKey: 'announce.revenant.fell', keyField: 'by', oneOf: { field: 'by', values: ['dawn', 'slain'] } });
+    ctx.register.announcement('RevenantRested', { severity: 'note', stringKey: 'announce.revenant.rested' });
+    ctx.register.announcement('RevenantGone', { severity: 'note', stringKey: 'announce.revenant.gone', keyField: 'reason', oneOf: { field: 'reason', values: ['sold', 'stolen', 'destroyed'] } });
     ctx.register.announcement('PerilRose', {
       severity: 'alert',
       stringKey: 'announce.peril_rose',
@@ -585,7 +603,17 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         { ctx, rng: this.rng, renown: this.renownVal, traits: this.traits, arrivalEdge: this.spec?.arrivalEdge ?? 'n' },
         this.wasDaylight, isDaylight,
       );
+      if (this.revenant !== null) handleRevenantHour(ctx, this.revenant, this.wasDaylight, isDaylight);
       this.wasDaylight = isDaylight;
+    } else if (event.type === 'Embarked') {
+      this.revenant = meetRevenant(ctx, this.traits);
+    } else if (event.type === 'RemainsBuried') {
+      if (this.revenant?.state === 'unburied' && event['itemId'] === this.revenant.skullId) this.revenant.state = 'buried';
+    } else if (event.type === 'ItemDestroyed') {
+      if (event['id'] === this.revenant?.skullId) this.skullSold = skullLost(ctx, this.revenant as RevenantState, String(event['reason']));
+    } else if (event.type === 'CaravanDeparted') {
+      if (this.skullSold && this.revenant !== null) ctx.emit({ type: 'RevenantGone', name: this.revenant.name, reason: 'sold', civ: event['civ'] });
+      this.skullSold = false;
     } else if (event.type === 'CavernBreached') {
       const tier = event['cavern'] as number;
       wakeCavernMonsters(ctx.world, tier, this.monsterInfo, reachOf(ctx));
@@ -616,6 +644,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (event.type === 'CreatureDied') {
         this.monsterInfo.delete(cId);
         this.hollowBorn.delete(cId);
+        if (this.revenant !== null) revenantDied(ctx, this.revenant, event);
       }
       let partyId = 0;
       const H = ctx.world.entities.get(cId, C.Hostile);
@@ -751,6 +780,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § Siege breakers, ladders: a fortress dwarf at a raised ladder's head pushes it down.
     watchLadders(ctx);
     stepThreatMembers(ctx);
+    if (this.revenant !== null) prowl(ctx, this.revenant);
     stepCavernMonsters(ctx, this.rng, this.monsterInfo);
     stepHollowBorn(ctx, this.hollowBorn);
     checkHollowWave(ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
@@ -808,6 +838,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.deepState.nextHollowWaveTick > 0 ? { nextHollowWaveTick: this.deepState.nextHollowWaveTick } : {}),
       ...(this.wasDaylight ? {} : { night: true as const }),
       ...(this.deepState.hollowWaveIndex > 0 ? { hollowWaveIndex: this.deepState.hollowWaveIndex } : {}),
+      ...(this.revenant === null ? {} : { revenant: { ...this.revenant } }),
       rng: this.rng.state(),
     };
   }
@@ -823,6 +854,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.deepState.hollowWaveIndex = state.hollowWaveIndex ?? 0;
     // T-1451: a load on an autumn night does not take the next night hour for a new dusk.
     this.wasDaylight = state.night !== true;
+    this.revenant = state.revenant === undefined ? null : { ...state.revenant };
+    this.skullSold = false;
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
 

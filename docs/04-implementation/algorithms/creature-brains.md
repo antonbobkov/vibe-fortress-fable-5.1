@@ -237,8 +237,8 @@ memberThink(m): P = party(m); H = Hostile[m]
                            if distance improves: save bestDistance and progressSince
                            after RETREAT_STUCK_TICKS without improvement: choose nearest reachable passable tile on any edge by own movement class, distance, then tile index
                            if at any edge: despawn (loot goes with them: ThiefEscaped per item); otherwise walk to the selected exit; return
-  if P has morale and is not mindless and P.state != 'retreat' and not H.nerveLost and P.morale < nerve(m): H.nerveLost = true; drop m's loot on its tile; emit HostileFled{nerve: true}; morale -= the fled share; check the party
-  if (H.nerveLost or blood(m) < fleeBlood(species)) and not (P is a mindless party) and faction != 'deep': flee to edge (a flight's first tick costs the fled share); emit HostileFled; return
+  if P has morale and is not mindless and m's species is not mindless and P.state != 'retreat' and not H.nerveLost and P.morale < nerve(m): H.nerveLost = true; drop m's loot on its tile; emit HostileFled{nerve: true}; morale -= the fled share; check the party
+  if (H.nerveLost or blood(m) < fleeBlood(species)) and not (P is a mindless party) and m's species is not mindless and faction != 'deep': flee to edge (a flight's first tick costs the fled share); emit HostileFled; return
   if P's powder charge's fuse burns and m stands within POWDER_STEP_BACK of its face: walk to the step-back tile; return (18 § Siege breakers, the powder crew)
   target = nearest fortress creature within perception (archers prefer soldiers; reachability by m's own movement class); keep combat.targetOf(m) instead while it is still a valid choice no farther than target (an archer still trades a non-soldier for a soldier); if target: combat.setTarget(m, target); a reachable target takes an approaching or (non-archer) loitering party that has not stalled into engage; return
   if combat.targetOf(m) != 0: return        // a held target survives losing sight of it; 16 drops it

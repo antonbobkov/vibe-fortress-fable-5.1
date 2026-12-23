@@ -1060,6 +1060,10 @@
     "hex": "#9C9C7A"
   },
   {
+    "id": "undead_named",
+    "hex": "#D0E060"
+  },
+  {
     "id": "undiscovered",
     "hex": "#0A0A0A"
   },

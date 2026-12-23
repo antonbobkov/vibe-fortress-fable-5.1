@@ -227,7 +227,7 @@ interface FortressState {
   wealthCached: number; populationCached: number; hallSpiritCached: number;
   alert: Alert; deepPressure: number; deepLevel: number;
   reputation: Record<Civ, number>; populationCap: number;
-  milestones: { id: string; tick: Tick }[];
+  milestones: { id: string; tick: Tick; name?: string /* the name its text holds as {name} (m_captain_rested); absent: none */ }[];
   hintsShown: string[]; deepsilverConfirmed: boolean; igniteConfirmed?: boolean /* the first fire set on purpose was confirmed (03 § Setting a fire); absent: false */;
 }
 ```

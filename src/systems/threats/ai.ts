@@ -1261,13 +1261,13 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
 
   // 3. Losing its nerve (18 § Morale, Nerve): below its nerve the raider runs on its own, for good.
   const mindless = P !== undefined && mindlessParty(P, ctx);
-  if (P !== undefined && !mindless && H.nerveLost !== true && P.state !== 'retreat' && hasMorale(P) && moraleOf(P) < nerveOf(m, H, ctx)) {
+  const stands = mindless || speciesHas(ctx.registry, entities.get(m, C.Creature)?.species, 'mindless');
+  if (P !== undefined && !stands && H.nerveLost !== true && P.state !== 'retreat' && hasMorale(P) && moraleOf(P) < nerveOf(m, H, ctx)) {
     loseNerve(m, H, P, pos, ctx);
   }
 
-  // 3b. Fleeing on low blood, or with its nerve lost: never one of a mindless party. A mindless creature of
-  // no party (the restless dead of `old_battlefield`) runs on low blood as any other (18 § Party AI).
-  if (!mindless && body && body.maxBlood > 0) {
+  // 3b. Fleeing on low blood, or with its nerve lost: never a mindless creature (18 § Party AI).
+  if (!stands && body && body.maxBlood > 0) {
     const creature = entities.get(m, C.Creature);
     if (creature && creature.faction !== 'deep') {
       const spTable = ctx.registry.table<{ id: string; temper: string; fleeBloodPercent: number | null }>('creatures');

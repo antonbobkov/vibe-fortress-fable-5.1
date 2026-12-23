@@ -65,17 +65,32 @@ describe('T-1400 a caught civilian below half its blood keeps fighting', () => {
     expect(blows.length, 'she strikes back').toBeGreaterThan(0);
   }, 60_000);
 
-  it('a hostile of no flee value of its own below FLEE_BLOOD_PERCENT still flees', () => {
+  /** A hostile beside a dwarf it fights, with less than `FLEE_BLOOD_PERCENT` of its blood left, or `percent`. */
+  function wounded(species: string, faction: string, role: string, percent = FLEE_BLOOD_PERCENT - 5): { w: TestWorld; dwarf: EntityId; foe: EntityId } {
     const w = new TestWorld({ seed: 't1400-dead', registry, map: buildFlatTestMap(registry, 96, 96), embark: 'none', surfaceWildlife: 'none', spec: { ...FLAT_TEST_SPEC, traits: [] } });
     const dwarf = w.spawnDwarf({ at: w.index(41, 40, Z) });
-    const dead = w.spawnCreature('restless_dead', w.index(40, 40, Z), 'hostile:undead');
-    const e = w.game.world.entities;
-    e.add(dead, C.Hostile, { partyId: 0, role: 'restless', behaviorState: 'attack', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 });
-    const combat = w.game.world.services.combat!;
-    combat.setTarget(dead, dwarf);
-    setBloodPercent(w, dead, FLEE_BLOOD_PERCENT - 5);
+    const foe = w.spawnCreature(species, w.index(40, 40, Z), faction);
+    w.game.world.entities.add(foe, C.Hostile, { partyId: 0, role, behaviorState: 'attack', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 });
+    w.game.world.services.combat!.setTarget(foe, dwarf);
+    setBloodPercent(w, foe, percent);
+    return { w, dwarf, foe };
+  }
+
+  it.each([
+    ['of no flee value of its own', 'elf', 'hostile:wildwood', FLEE_BLOOD_PERCENT - 5],
+    ['below its own flee value', 'gloam_warrior', 'hostile:gloam', 35],
+  ])('a hostile %s still flees', (_what, species, faction, percent) => {
+    const { w, dwarf, foe } = wounded(species, faction, 'melee', percent);
     w.step(2);
-    expect(w.events('CreatureFled').some((ev) => ev['id'] === dead && ev['from'] === dwarf)).toBe(true);
-    expect(combat.targetOf(dead)).toBe(0);
+    expect(w.events('CreatureFled').some((ev) => ev['id'] === foe && ev['from'] === dwarf)).toBe(true);
+    expect(w.game.world.services.combat!.targetOf(foe)).toBe(0);
+  });
+
+  it('a mindless one, the restless dead, fights on (T-1486)', () => {
+    const { w, foe } = wounded('restless_dead', 'hostile:undead', 'restless');
+    w.until(() => w.events('AttackResolved').some((ev) => ev['attackerId'] === foe), 200);
+    w.step(20);
+    expect(w.events('CreatureFled').filter((ev) => ev['id'] === foe)).toEqual([]);
+    expect(w.events('HostileFled').filter((ev) => ev['id'] === foe)).toEqual([]);
   });
 });

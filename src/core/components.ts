@@ -851,7 +851,8 @@ export interface FortressState {
   deepLevel: number;
   reputation: Record<string, number>;
   populationCap: number;
-  milestones: { id: string; tick: Tick }[];
+  /** `name`: whom the row's text names (`m_captain_rested`); absent: no one. */
+  milestones: { id: string; tick: Tick; name?: string }[];
   hintsShown: string[];
   deepsilverConfirmed: boolean;
   /** The first `ignite` designation was confirmed (`03` § Setting a fire); absent is false. */

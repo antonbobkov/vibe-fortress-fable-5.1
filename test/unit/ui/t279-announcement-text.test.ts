@@ -22,12 +22,13 @@ function world(seed: string): { w: TestWorld; log: AnnouncementLog } {
 }
 
 /** An event with every field of its catalog row filled with a value the announcement can read. */
-function sample(type: EventType, ids: { dwarf: number; beast: number; item: number }, keyValue: string | undefined, keyField: string | undefined): GameEvent {
+function sample(type: EventType, ids: { dwarf: number; beast: number; item: number; tile: number }, keyValue: string | undefined, keyField: string | undefined): GameEvent {
   const event: Record<string, unknown> = { type };
   for (const raw of EVENT_FIELDS[type].split(',')) {
     const name = raw.replace(/[[\]\s]/g, '').replace(/\{.*$/, '');
     if (name === '') continue;
     if (name === 'itemId') event[name] = ids.item;
+    else if (name === 'tile') event[name] = ids.tile;
     else if (name === 'thoughtId') event[name] = registry.table<{ id: string }>('thoughts').ids()[0];
     else if (name === 'id' || /Id$/.test(name)) event[name] = name === 'targetId' || name === 'victimId' || name === 'creatureId' ? ids.beast : ids.dwarf;
     else if (name === 'species' || /Species$/.test(name)) event[name] = 'wolf';
@@ -49,7 +50,7 @@ describe('T-279 no announcement prints a raw placeholder, an empty hole or a dou
       const values: (string | undefined)[] = spec.keyField === undefined ? [undefined]
         : Object.keys(UI_STRINGS).filter((key) => key.startsWith(`${spec.stringKey}.`)).map((key) => key.slice(spec.stringKey.length + 1));
       for (const value of values) {
-        const event = sample(type, { dwarf, beast, item }, value, spec.keyField);
+        const event = sample(type, { dwarf, beast, item, tile: w.index(12, 10, Z) }, value, spec.keyField);
         const fields = event as unknown as Record<string, number>;
         if (spec.atLeast !== undefined) fields[spec.atLeast.field] = spec.atLeast.value;
         if (spec.atMost !== undefined) fields[spec.atMost.field] = spec.atMost.value;

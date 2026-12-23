@@ -2881,6 +2881,26 @@
   },
   {
     "table": "palette",
+    "id": "undead_named"
+  },
+  {
+    "table": "creatures",
+    "id": "revenant"
+  },
+  {
+    "table": "thoughts",
+    "id": "buried_a_stranger"
+  },
+  {
+    "table": "thoughts",
+    "id": "the_captain_rests"
+  },
+  {
+    "table": "milestones",
+    "id": "m_captain_rested"
+  },
+  {
+    "table": "palette",
     "id": "lingerer_pale"
   },
   {

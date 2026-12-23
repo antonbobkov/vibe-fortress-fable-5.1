@@ -125,6 +125,7 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
   if wyrm_roost: carve 9x9 floor at the bottom of cavern 3 with two levels of headroom at a random interior point; vein starts in the east wall if the deepsilver magma-distance rule holds; sleeping wyrm spawn list
   if old_battlefield: ch = stream(S, 'terrain.battlefield_channel'); if ch.chance(BATTLEFIELD_CHANNEL_PERMILLE): type = ch.pick(weapons rows with a launcher and no ammo); tile = ch.pick(band, after the traits above)
     metal row: iron, quality 0, no stone; wooden row: material = ch.pick(materials of class wood), stone = ch.pick(spells' stones), quality 0; recorded in the spawn list
+  if old_battlefield: rv = stream(S, 'terrain.revenant'); one of the trait's skull entries, rv.int(0, n - 1), gets name = a man's name rolled on rv
   conversions (03 stage 10, before only the crater): one pass per plants row with a conversion, each on stream(S, 'terrain.convert.<id>')
   if starfall: st = stream(S, 'terrain.starfall')   // last, so every other stream draws what it drew without the crater
     r = st.int(CRATER_RADIUS_MIN, CRATER_RADIUS_MAX)

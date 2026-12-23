@@ -2,7 +2,9 @@
  * `th_restless_columns` of `04-implementation/acceptance-tests.md` § 18 Threats (T-1482): the restless
  * dead's two nights in the open, at a cage trap, at a weapon trap and behind a door. It was written
  * before their exceptions became columns and a table; the world hash every 100 ticks (`hashes`) was the
- * same on the commit before that change and after it.
+ * same on the commit before that change and after it. T-1486 moved them from the 37th on: the wounded dead
+ * no longer flee, and the one in the cage at dawn leaves its bones, its sword and a free cage. The md5 of
+ * the 53, a line each, is now 56f7106d2f7c35bfd93e21ebac1a046f.
  */
 
 import { expect } from 'vitest';

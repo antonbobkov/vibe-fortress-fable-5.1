@@ -8,6 +8,7 @@ import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ThreatScheduleEntry } from './schedule';
+import type { RevenantState } from './revenant';
 import type { PendingArrivalState } from './state';
 import { hasMorale, moraleOf, moraleWord, type MoraleWord } from './morale';
 
@@ -59,6 +60,11 @@ export function sizeBandOf(members: number): SizeBand {
   return members < 6 ? 'few' : members <= 15 ? 'band' : 'horde';
 }
 
+/** 18 § The revenant, as the panels read him. */
+export interface RevenantView extends Readonly<RevenantState> {
+  readonly due: 'tomorrow' | 'tonight' | null;
+}
+
 export interface ThreatsReader {
   activeParties(): readonly EntityId[];
   party(id: EntityId): Party | undefined;
@@ -89,6 +95,8 @@ export interface ThreatsReader {
   coming(): readonly ComingParty[];
   /** The living Hollow-born, ascending (the Threats panel's Deep count). */
   hollowBorn(): EntityId[];
+  /** 18 § The revenant: the named dead of an old battlefield, and when he rises next, once warned of; null for none. */
+  revenant(): RevenantView | null;
   /** The tile the next emergence would crack at (§ The Deep), or -1 with no base. */
   emergenceBase(): TileIndex;
 }
@@ -108,6 +116,7 @@ export function makeThreatsReader(
   getNextPerilRenown?: () => number | null,
   getRenownParts?: () => RenownBreakdown,
   getBreakerFirsts?: () => readonly { readonly role: string; readonly tick: number; readonly renown: number }[],
+  getRevenant?: () => RevenantView | null,
 ): ThreatsReader {
   return {
     activeParties: () => {
@@ -148,6 +157,7 @@ export function makeThreatsReader(
     monstersInCavern: (n: number) => getMonstersInCavern?.(n) ?? 0,
     cavernMonsters: (n: number) => getCavernMonsters?.(n) ?? [],
     hollowBorn: () => getHollowBorn?.() ?? [],
+    revenant: () => getRevenant?.() ?? null,
     emergenceBase: () => getEmergenceBase?.() ?? -1,
     coming: () => (getPendingArrivals?.() ?? [])
       .filter((a) => a.warningEmitted)

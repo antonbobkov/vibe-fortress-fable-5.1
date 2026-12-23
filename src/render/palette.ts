@@ -38,6 +38,7 @@ export const STATE_COLORS: readonly string[] = Object.freeze([
   'hostile',
   'hostile_bright',
   'undead_gray',
+  'undead_named',
   'hollow_violet',
   'wyrm_red',
   'trader_mountainhome',

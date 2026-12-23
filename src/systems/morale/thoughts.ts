@@ -255,11 +255,11 @@ const NAMES_THE_DEAD: readonly string[] = ['saw_a_lingerer', 'saw_my_friend_agai
 /**
  * A thought's detail, the word its text names: `smelled_smokehouse`'s `{meat}`, the species of the
  * smoked meat ("boar"), or the material's name when it is no species' meat; the dead's name of a wake
- * and a visit (10 § Mourning); undefined for any other.
+ * and a visit (10 § Mourning); `the_captain_rests`'s `{name}`, the revenant's; undefined for any other.
  */
 export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContext): string | undefined {
   if (def.id === 'kept_the_wake') return s(event, 'wake');
-  if (def.id === 'sat_with_the_dead') return s(event, 'name');
+  if (def.id === 'sat_with_the_dead' || def.id === 'the_captain_rests') return s(event, 'name');
   if (NAMES_THE_DEAD.includes(def.id)) return s(event, 'name');
   if (def.id !== 'smelled_smokehouse') return undefined;
   const material = ctx.world.entities.get(n(event, 'itemId'), C.Item)?.material;
@@ -283,11 +283,12 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
     const near = def.id === 'blast_beside_me';
     return all.filter((id) => withinOf(ctx, id, n(event, 'tile'), BLAST_NEAR_RADIUS) === near);
   }
+  if (def.id === 'buried_a_stranger') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
   if (def.id === 'lit_the_fuse') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
-    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'night_of_names', 'laid_to_rest'].includes(def.id)) return all;
+    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'night_of_names', 'laid_to_rest'].includes(def.id)) return all;
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.
   if (def.id === 'thane_grumbled') return all.includes(n(event, 'thaneId')) ? [n(event, 'thaneId')] : [];
   if (def.id === 'saw_death') return all.filter((id) => id !== dead);
