@@ -10,14 +10,14 @@
  *    ten in the open, with its bone-caller and without it (`plain`), all arriving at once as in T-479
  *    (the bone-caller `ARRIVAL_TICKS` later) and, `-trickle`, as 18 trickles them in.
  *
- *  - `squads`: the same raid against `T1495_SQUADS` (`<soldiers>:<skill level>`), with it and without.
+ *  - `squads`: the same raid against and of `T1495_SQUADS` (`<soldiers>:<skill level>:<raiders>`), with it and without.
  *
  * A fight ends when one side is down, at the sunrise that lays the dead to rest (`-nodawn`: no sunrise
  * does, so the row alone is judged), or after 4,800 ticks;
  * then a day passes with no medic. Run on GitHub:
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1495_dead_arena.test.ts -f perf_env="T1495_ARENA=revenant,keeper,four,raid"
  * `T1495_N` trials (24), `T1495_FROM` the first seed, `T1495_SIZES` the soldiers of `revenant` and `keeper` (1,3,6), `T1495_OUT` the JSON lines.
- * `T1495_ROWS` plays the arenas once with each changed row, `<species>:<armor>:<damage>:<size>`, a slash between them (`revenant:3:16:6/revenant:2:14:6`).
+ * `T1495_ROWS` plays that foe's arena again with each changed row, `<species>:<armor>:<damage>:<size>`, a slash between them (`revenant:3:16:6/revenant:2:14:6`).
  */
 import { describe, it, vi } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -61,8 +61,9 @@ const KINDS = (process.env['T1495_ARENA'] ?? '').split(',').filter((k) => k !== 
 const N = Number(process.env['T1495_N'] ?? 24);
 const FROM = Number(process.env['T1495_FROM'] ?? 0);
 const SIZES = (process.env['T1495_SIZES'] ?? '1,3,6').split(',').map(Number);
-const SQUADS = (process.env['T1495_SQUADS'] ?? '6:6,9:2,9:6,12:6').split(',').map((q) => q.split(':').map(Number) as [number, number]);
+const SQUADS = (process.env['T1495_SQUADS'] ?? '6:2:3,6:2:5,6:2:7,6:6:5').split(',').map((q) => q.split(':').map(Number) as [number, number, number]);
 const OUT = process.env['T1495_OUT'] ?? 'out/t1495-arena.jsonl';
+const SPECIES = { revenant: 'revenant:', keeper: 'barrow_wight:' } as const;
 const MAX_TICKS = 4800;
 /** The first dusk of autumn: 19:00 of day 57, and an hour for the soldiers to fall in. */
 const AUTUMN_NIGHT = 56 * TICKS_PER_DAY + 19 * TICKS_PER_HOUR;
@@ -185,13 +186,13 @@ interface RaidTrial {
   nearestBody: number; bodies: number;
 }
 
-function raidTrial(kind: 'plain' | 'caller', trickle: boolean, seed: number, n = 6, level = 2): RaidTrial {
+function raidTrial(kind: 'plain' | 'caller', trickle: boolean, seed: number, n = 6, level = 2, size = 10): RaidTrial {
   const w = new TestWorld({ seed: `t479-arena-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: 2 * TICKS_PER_YEAR });
   const reg = w.game.registry;
   const ent = w.game.world.entities;
   const { ids } = soldiers(w, n, 'iron', level);
   const rng = w.game.world.rngFor('t366');
-  const { partyId, pendingSpawns } = arriveParty(w.game.world, reg, rng, 'raid', 'gloam', 10, 'n', w.tick, 15, 4, false);
+  const { partyId, pendingSpawns } = arriveParty(w.game.world, reg, rng, 'raid', 'gloam', size, 'n', w.tick, 15, 4, false);
   let waiting = pendingSpawns.filter((p) => kind === 'caller' || p.role !== 'bonecaller')
     .map((p) => ({ ...p, tick: p.role === 'bonecaller' ? w.tick + ARRIVAL_TICKS : trickle ? p.tick : w.tick }));
   const members = (): EntityId[] => ent.get(partyId, C.Party)?.members ?? [];
@@ -248,7 +249,7 @@ function raidTrial(kind: 'plain' | 'caller', trickle: boolean, seed: number, n =
   const tally = { ...t };
   w.step(TICKS_PER_DAY);
   return {
-    arena: `raid-${kind}${trickle ? '-trickle' : ''}${n === 6 && level === 2 ? '' : `-${n}x${level}`}`, seed, outcome, endTick, soldiersDead, soldiersDeadDayAfter: ids.filter((d) => !ent.alive(d)).length, raidersDead,
+    arena: `raid-${kind}${trickle ? '-trickle' : ''}${n === 6 && level === 2 && size === 10 ? '' : `-${n}x${level}-against-${size}`}`, seed, outcome, endTick, soldiersDead, soldiersDeadDayAfter: ids.filter((d) => !ent.alive(d)).length, raidersDead,
     ...tally, callerDead, callerRune, ...watch,
   };
 }
@@ -288,12 +289,12 @@ describe('T-1495 the unquiet dead in arenas', () => {
       content.use(row);
       changed = row;
       for (const foe of ['revenant', 'keeper'] as const) {
-        if (KINDS.includes(foe)) for (const n of SIZES) for (const dawn of foe === 'keeper' ? [true] : [true, false]) say(summary(trials((seed) => deadTrial(foe, n, 'bronze', seed, dawn))));
+        if (KINDS.includes(foe) && (row === '' || row.startsWith(SPECIES[foe]))) for (const n of SIZES) for (const dawn of foe === 'keeper' ? [true] : [true, false]) say(summary(trials((seed) => deadTrial(foe, n, 'bronze', seed, dawn))));
       }
-      if (KINDS.includes('four')) for (const metal of ['bronze', 'iron']) for (const foe of ['restless', 'drowned'] as const) for (const dawn of [true, false]) say(summary(trials((seed) => deadTrial(foe, 3, metal, seed, dawn))));
+      if (row === '' && KINDS.includes('four')) for (const metal of ['bronze', 'iron']) for (const foe of ['restless', 'drowned'] as const) for (const dawn of [true, false]) say(summary(trials((seed) => deadTrial(foe, 3, metal, seed, dawn))));
       // Row 11 where the raid does not always win: stronger squads, so that a tilt either way can show.
-      if (KINDS.includes('squads')) for (const [n, level] of SQUADS) for (const kind of ['plain', 'caller'] as const) say(raidSummary(trials((seed) => raidTrial(kind, false, seed, n, level))));
-      if (KINDS.includes('raid')) {
+      if (row === '' && KINDS.includes('squads')) for (const [n, level, size] of SQUADS) for (const kind of ['plain', 'caller'] as const) say(raidSummary(trials((seed) => raidTrial(kind, false, seed, n, level, size))));
+      if (row === '' && KINDS.includes('raid')) {
         for (const trickle of [false, true]) for (const kind of ['plain', 'caller'] as const) say(raidSummary(trials((seed) => raidTrial(kind, trickle, seed))));
       }
     }

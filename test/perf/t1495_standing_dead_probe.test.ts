@@ -16,9 +16,6 @@
  *  - `asis`: the game as it is;
  *  - `none`: no dead rise (the trait is taken from 18 on the first day);
  *  - `walk`: a restless dead with nobody to fight walks to the nearest dwarf, as the revenant does (`prowl`);
- *  - `chase`: as it is, but a creature whose quarry steps keeps the part of a step it had made
- *    (`MovementHelper.walkTo` gives it up each time, so what is slower than its quarry never moves);
- *  - `walkchase`: both.
  *
  * `T1495_STAND=1`; `T1495_SITES=0,1,2` the sites; `T1495_OUT` the JSON lines. Not part of `npm test`.
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1495_standing_dead_probe.test.ts -f perf_env="T1495_STAND=1 T1495_SITES=0,1"
@@ -27,7 +24,7 @@ import { describe, it } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { contentRegistry } from '@content/loader';
-import { C, type Motion } from '@core/components';
+import { C } from '@core/components';
 import { TICKS_PER_DAY, WORLD_SIZE_STANDARD } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
@@ -38,7 +35,7 @@ import { generate } from '@systems/worldgen';
 import { TestWorld } from '../scenarios/test-world';
 
 const SITES = (process.env['T1495_SITES'] ?? '0').split(',').map(Number);
-const VARIANTS = (process.env['T1495_VARIANTS'] ?? 'asis,none,walk,chase,walkchase').split(',');
+const VARIANTS = (process.env['T1495_VARIANTS'] ?? 'asis,none,walk').split(',');
 const DAYS = Number(process.env['T1495_DAYS'] ?? 85);
 const OUT = process.env['T1495_OUT'] ?? 'out/t1495-standing-dead.jsonl';
 const PARTIES = process.env['T1495_PARTIES'] === '1';
@@ -124,7 +121,7 @@ function play(site: Site, variant: string): Row | null {
   const threats = w.game.world.scheduler.byId('18') as unknown as { traits: readonly string[]; revenant: RevenantState | null; tick(ctx: TickContext): void };
   if (!PARTIES) Object.defineProperty(threats, 'pendingArrivals', { get: () => [], set: () => undefined });
   const goals = new Map<EntityId, RevenantState>();
-  const walks = variant.startsWith('walk');
+  const walks = variant === 'walk';
   const tickThreats = threats.tick.bind(threats);
   threats.tick = (ctx: TickContext): void => {
     tickThreats(ctx);
@@ -136,26 +133,6 @@ function play(site: Site, variant: string): Row | null {
       prowl(ctx, r);
     }
   };
-  if (variant.endsWith('chase')) {
-    const movement = w.movement;
-    const base = movement.walkTo.bind(movement);
-    const kept = new Map<EntityId, number>();
-    movement.walkTo = (id, target, urgency, ctx) => {
-      const before = ent.get(id, C.Motion) as Motion | undefined;
-      if (before !== undefined && before.progress > 0 && movement.walkTarget(id) !== target && movement.tileOf(id) !== target) kept.set(id, before.progress);
-      const from = movement.tileOf(id);
-      const was = before?.pathId ?? 0;
-      const out = base(id, target, urgency, ctx);
-      const m = ent.get(id, C.Motion) as Motion | undefined;
-      const p = kept.get(id);
-      if (p !== undefined && m !== undefined && m.pathId !== 0 && m.pathId !== was && movement.tileOf(id) === from) {
-        kept.delete(id);
-        ent.add<Motion>(id, C.Motion, { ...m, progress: Math.min(999, m.progress + p) });
-      } else if (out === 'arrived' || out === 'unreachable') kept.delete(id);
-      return out;
-    };
-  }
-
   const records = new Map<EntityId, DeadRecord>();
   const apart = (a: TileIndex, b: TileIndex): number => Math.max(Math.abs(map.xOf(a) - map.xOf(b)), Math.abs(map.yOf(a) - map.yOf(b)), Math.abs(map.zOf(a) - map.zOf(b)));
   const deaths: { day: number; cause: string; killer: string }[] = [];

@@ -14,9 +14,8 @@
  * a raisable body within its reach, the dwarves dead while it was on the map, and how it ended. Raids the
  * schedule brought besides are listed too.
  *
- * `T1495_LEVER` plays a changed rule: `walk`, a bone-caller with no body in reach walks to the nearest
- * raisable one within 12 tiles; `idle`, it raises while its party waits with nobody in its sight too (a
- * channel casts only for a held target); `walkidle`, both.
+ * `T1495_LEVER=idle` plays a changed rule: the bone-caller raises while its party waits with nobody in its
+ * sight too (a channel casts only for a held target).
  *
  * `T1495_FIELD=1 T1495_SEED=three-years-p4-1 T1495_SETUP=strewn,cleared`; `T1495_OUT` the JSON. Not part of `npm test`.
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1495_field_probe.test.ts -f perf_filter="field probe" -f perf_env="T1495_FIELD=1 T1495_SEED=three-years-p4-1"
@@ -31,8 +30,6 @@ import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import { castSupport } from '@systems/magic/cast';
-import { MAX_SUMMONS_PER_CASTER } from '@systems/magic/constants';
-import { risenOf } from '@systems/magic/raise';
 import { weaponOf } from '@systems/combat/melee';
 import { killCreature } from '@systems/health/tick';
 import type { ItemsReader } from '@systems/items';
@@ -75,19 +72,9 @@ function run(seed: string, setup: 'strewn' | 'cleared'): { rows: RaidRow[]; exti
       const dwarves = (): number => ent.with(C.Labors).filter((id) => ent.alive(id) && ent.get(id, C.Creature)?.faction === 'fortress').length;
       const open = (): { id: EntityId; tile: TileIndex }[] => ent.with(C.Corpse).map((id) => ({ id, tile: items().raisableAt(id) }))
         .filter((b) => b.tile >= 0 && map.hasFlag(b.tile, TileFlag.Outdoor));
-      let toBody = (_id: EntityId, _tile: TileIndex): string => '';
       const combat = world.scheduler.byId('16') as unknown as {
         targets: { targetOf(id: EntityId): EntityId; cooldownUntil: Map<EntityId, number> }; castHost(c: TickContext): Parameters<typeof castSupport>[4];
       };
-      /** Bone-callers on their way to a body: the party's and the fight's own walks and halts wait. */
-      const bound = new Set<EntityId>();
-      const [walkTo, stopWalking] = [w.movement.walkTo.bind(w.movement), w.movement.stopWalking.bind(w.movement)];
-      if (LEVER.startsWith('walk')) {
-        let mine = false;
-        w.movement.walkTo = (id, ...rest) => (bound.has(id) && !mine ? 'moving' : walkTo(id, ...rest));
-        w.movement.stopWalking = (id) => { if (!bound.has(id) || mine) stopWalking(id); };
-        toBody = (id, t) => { mine = true; const out = w.movement.walkTo(id, t, 'combat', ctx()); mine = false; return out; };
-      }
       const live = new Map<EntityId, RaidRow>();
       const callers = new Map<EntityId, RaidRow>();
       const risen = new Map<EntityId, RaidRow>();
@@ -160,17 +147,10 @@ function run(seed: string, setup: 'strewn' | 'cleared'): { rows: RaidRow[]; exti
         if (LEVER !== '') for (const [id, row] of callers) {
           const state = ent.get(row.partyId, C.Party)?.state;
           const p = ent.get(id, C.Position);
-          if (!ent.alive(id) || p === undefined || (state !== 'engage' && state !== 'loiter')) { bound.delete(id); continue; }
+          if (!ent.alive(id) || p === undefined || (state !== 'engage' && state !== 'loiter')) continue;
           const held = weaponOf(ent, w.game.registry, id);
           const none = combat.targets.targetOf(id) === 0;
-          if (LEVER.endsWith('idle') && none && held !== null && (combat.targets.cooldownUntil.get(id) ?? 0) <= w.tick) castSupport(ctx(), id, held as Parameters<typeof castSupport>[2], 0, combat.castHost(ctx()));
-          if (!LEVER.startsWith('walk')) continue;
-          const by = ent.with(C.Corpse).map((c) => items().raisableAt(c)).filter((t) => t >= 0 && map.zOf(t) === p.z)
-            .map((t) => ({ t, d: Math.max(Math.abs(map.xOf(t) - p.x), Math.abs(map.yOf(t) - p.y)) })).sort((a, b) => a.d - b.d || a.t - b.t)[0];
-          if (by !== undefined && by.d > 5 && by.d <= 12 && risenOf(ent, id).length < MAX_SUMMONS_PER_CASTER) {
-            bound.add(id);
-            if (toBody(id, by.t) === 'unreachable') bound.delete(id);
-          } else if (bound.delete(id)) w.movement.stopWalking(id);
+          if (LEVER === 'idle' && none && held !== null && (combat.targets.cooldownUntil.get(id) ?? 0) <= w.tick) castSupport(ctx(), id, held as Parameters<typeof castSupport>[2], 0, combat.castHost(ctx()));
         }
         for (const row of live.values()) {
           const party = ent.get(row.partyId, C.Party) as Party | undefined;
