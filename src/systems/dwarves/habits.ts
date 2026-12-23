@@ -146,10 +146,10 @@ function nearest(ctx: TickContext, at: TileIndex, buildings: BuildingsReader, id
   return best;
 }
 
-/** One unit of the cheapest drink in stock is gone, the lowest id of equals; its material, or -1 when there is none. */
-export function spendDrink(ctx: TickContext, reason: string): number {
+/** One unit of the cheapest drink in stock is gone, the lowest id of equals; its material by id, or '' when there is none. */
+export function spendDrink(ctx: TickContext, reason: string): string {
   const api = ctx.world.services.items;
-  if (api === undefined || api === null || !ctx.readers.has('13')) return -1;
+  if (api === undefined || api === null || !ctx.readers.has('13')) return '';
   const items = ctx.readers.of<ItemsReader>('13');
   const worth = (id: EntityId, it: Item): number => items.value(id) / Math.max(1, it.count);
   let best: { id: EntityId; it: Item; worth: number } | null = null;
@@ -158,9 +158,9 @@ export function spendDrink(ctx: TickContext, reason: string): number {
     if (it === undefined || (it.flags & TAKEN) !== 0 || it.carriedBy !== 0) continue;
     if (best === null || worth(id, it) < best.worth) best = { id, it, worth: worth(id, it) };
   }
-  if (best === null) return -1;
+  if (best === null) return '';
   api.destroy(best.it.count > 1 ? api.split(best.id, 1) : best.id, reason);
-  return best.it.material;
+  return ctx.registry.table<{ id: string }>('materials').byIndex(best.it.material)?.id ?? '';
 }
 
 /** Hour 0 of a night it stands in: its habit, for `LINGER_HABIT_DAYS` nights. */
@@ -186,7 +186,7 @@ export function keepHabit(ctx: TickContext, id: EntityId, dwarves: readonly Enti
     }
     case 'takes_its_share': {
       const material = spendDrink(ctx, UNACCOUNTED);
-      if (material < 0) return;
+      if (material === '') return;
       // Once a season it is missed.
       const said = l.toldTick !== undefined && season(l.toldTick) === season(ctx.tick);
       tell(ctx, id, habit.row.id, at, { material, ...(said ? {} : told(ctx, id, habit.row.id)) });

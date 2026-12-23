@@ -1471,7 +1471,7 @@ export class AnnouncementLog {
     const params: Record<string, string | number> = { name, short: name.split(' ')[0] ?? name, date: dayWords(Number(e['diedTick'] ?? 0)) };
     if (tile >= 0) Object.assign(params, readers.map.unpack(tile));
     if (typeof e['byId'] === 'number') params['by'] = this.creatureLabel(readers, e['byId'], false);
-    if (typeof e['material'] === 'number') params['drink'] = (this.registry.table<{ id: string; name: string }>('materials').byIndex(e['material'])?.name ?? '').toLowerCase();
+    if (typeof e['material'] === 'string') params['drink'] = (this.registry.table<{ id: string; name: string }>('materials').byId(e['material'])?.name ?? e['material']).toLowerCase();
     if (typeof e['what'] === 'string') {
       params['what'] = grantedWords(this.registry, this.strings, String(e['wish']), e['what']);
       params['victim'] = capitalize(params['what']);
