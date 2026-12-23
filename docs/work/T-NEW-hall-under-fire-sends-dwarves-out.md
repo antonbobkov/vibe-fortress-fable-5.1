@@ -25,3 +25,9 @@ The rules did not mean it: "behind a door" is there to put a door between the dw
 ## Tests
 
 `test/unit/defense/t-new-shelter-inside-alert-door.test.ts`.
+
+## Measured
+
+- Paired sweep 51416468675 against 51274741427 (da86ead69): pass. Deaths -17.75 (± 14.13), living +10.5 (± 36.3), 59 of 80 timelines moved. The base is older than several merges, so this is not this rule's effect alone.
+- Against play-test 32's sweep 51361413174 (94606e392), the nearest one before this branch's base: pass. Deaths +11.5 (± 12.08), living -37.5 (± 34.14), 49 of 80 moved.
+- Its largest mover, three-years-p4-4 at shift 150 (74 living to none), was traced with the old and the new rule on this branch (runs 51428790530 and 51428764349). The two play the same until tick 222421 (day 186), when the siege that came on day 184 is already in the hall, and the fortress falls with 50 dwarves dead under either rule. So the loss came with the merges between the two sweeps' commits, not with this rule.
