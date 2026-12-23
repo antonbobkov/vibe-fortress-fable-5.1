@@ -7,7 +7,7 @@ import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat/reader';
 import { ALERT_LOCK_GRACE_TICKS } from '@systems/defense/constants';
 import { TestWorld } from '../scenarios/test-world';
-import { HALL_Z, Z, checkFortressDefense, innerRingTiles, type FortressState } from '../scenarios/three_years_fortress';
+import { HALL_Z, LINE_HOSTILE_LEVELS, Z, checkFortressDefense, innerRingTiles, type FortressState } from '../scenarios/three_years_fortress';
 
 /**
  * T-1306: on `three-years-p4-5` at shift 0 (day 237) a sprung ambush's gloam archer came into the gatehouse shaft,
@@ -98,5 +98,28 @@ describe('T-1306: a dwarf shut in front of the second line at a critical thirst 
     ent.add(katla, C.Needs, { ...ent.get(katla, C.Needs)!, thirst: 10 });
     checkFortressDefense(w, state);
     expect(lineModes(w, state), 'and locks once she has drunk').toEqual(['lock_on_alert', 'lock_on_alert', 'lock_on_alert', 'lock_on_alert']);
+  });
+
+  // T-1471: on `three-years-p4-3` at shift 150 (day 290) a raid's captain stood at the stair's foot, the raid on the
+  // stair behind it; the line, opened for the thirsty in the shaft a dozen times, let it into the halls each time.
+  it('keeps the line locked for her while a hostile stands at the stair\'s foot or on the stair just over it', () => {
+    const { w, state, soldiers } = gatehouse('t1471-captain');
+    raid(w, w.tick);
+    checkFortressDefense(w, state);
+    w.step(ALERT_LOCK_GRACE_TICKS + 30);
+    checkFortressDefense(w, state);
+    const ent = w.game.world.entities;
+    const katla = soldiers[0] as EntityId;
+    ent.add(katla, C.Needs, { ...ent.get(katla, C.Needs)!, thirst: 95 });
+    const captain = w.spawnCreature('gloam_captain', w.index(sx, sy, HALL_Z), 'hostile:gloam');
+    checkFortressDefense(w, state);
+    expect(lineModes(w, state), 'a captain at the foot: locked').toEqual(['lock_on_alert', 'lock_on_alert', 'lock_on_alert', 'lock_on_alert']);
+    w.movement.teleport(captain, w.index(sx, sy, HALL_Z + LINE_HOSTILE_LEVELS));
+    checkFortressDefense(w, state);
+    expect(lineModes(w, state), `on the stair ${LINE_HOSTILE_LEVELS} levels over it: locked`).toEqual(['lock_on_alert', 'lock_on_alert', 'lock_on_alert', 'lock_on_alert']);
+    expect(Z - 2, 'T-1306\'s archer stood higher').toBeGreaterThan(HALL_Z + LINE_HOSTILE_LEVELS);
+    w.movement.teleport(captain, w.index(sx, sy, Z - 2));
+    checkFortressDefense(w, state);
+    expect(lineModes(w, state), 'up the shaft (T-1306\'s case): she is let in').toEqual(['open', 'open', 'open', 'open']);
   });
 });

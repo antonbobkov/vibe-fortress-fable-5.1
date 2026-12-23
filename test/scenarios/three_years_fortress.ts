@@ -2109,10 +2109,11 @@ function shutBetween(w: TestWorld, state: FortressState): boolean {
   // front of it yet: the squad at the gatehouse stair, and anybody else there, is let in behind it
   // before the tunnel breaks through (see `tunnelInFront`).
   // T-1175: or once the squads are brought below for a raid that has stood a day outside (`RAID_POST_TICKS`).
-  // T-1306: or for a dwarf in front of the line at a critical thirst or hunger, whatever stands there with it.
+  // T-1306: or for a dwarf in front of the line at a critical thirst or hunger, whatever stands there with it,
+  // T-1471: but for a hostile at the line itself (`hostileAtLine`).
   if (threatOnMap(w)) {
     between = (q) => inFrontOfLine(w, state, w.index(q.x, q.y, q.z));
-    if (starvingInFront(w, state)) return true;
+    if (starvingInFront(w, state) && !hostileAtLine(w, state)) return true;
     // The features check of 2026-12-22: a scaling ladder up with its landing in front of the line, as a tunnel.
     if (!(tunnelInFront(w, state) || ladderInFront(w, state) || state.belowAlert === state.alertSince) || hostileInFront(w, state)) return false;
   }
@@ -2191,6 +2192,29 @@ function ladderInFront(w: TestWorld, state: FortressState): boolean {
     if (p === undefined || p.purpose === 'caravan' || p.state === 'gone') return false;
     return Object.entries(p.breach ?? {}).some(([role, plan]) =>
       role.startsWith('ladder') && plan.ladder === 'up' && (plan.landing ?? -1) >= 0 && inFrontOfLine(w, state, plan.landing!));
+  });
+}
+
+/**
+ * T-1471: a hostile the fortress can see at the second line itself: on the stair's foot, on the stair up to
+ * LINE_HOSTILE_LEVELS over it, or in one of the line's doorways. A player does not open a door with a captain at it,
+ * for a dwarf at a critical thirst further up (`starvingInFront`) or anyone: on `three-years-p4-3` at shift 150
+ * (`a0143060`, day 291) a raid's captain stood at the stair's foot with the raid two levels up the stair behind it,
+ * and the line opened for a dwarf at thirst 86 at the gatehouse stair's top; the raid came in behind her, and 48
+ * died on days 291 and 292 (T-1471's trace, run 51255455855).
+ */
+/** T-1471: the levels of the gatehouse stair over its foot from which a hostile is at the line (*unmeasured*: a few ticks' walk). */
+export const LINE_HOSTILE_LEVELS = 2;
+
+function hostileAtLine(w: TestWorld, state: FortressState): boolean {
+  const sx = state.cx + 6, sy = state.cy + 6;
+  const at = new Set([...innerDoorTiles(w, state)]);
+  for (let dz = 0; dz <= LINE_HOSTILE_LEVELS && state.hallZ + dz < state.z; dz += 1) at.add(w.index(sx, sy, state.hallZ + dz));
+  const ent = w.game.world.entities;
+  return ent.with(C.Creature).some((id) => {
+    if (!ent.alive(id) || ent.get(id, C.Creature)?.faction.startsWith('hostile') !== true || ent.get(id, C.Hostile)?.stealthed === true) return false;
+    const q = ent.get(id, C.Position);
+    return q !== undefined && at.has(w.index(q.x, q.y, q.z));
   });
 }
 
@@ -2316,7 +2340,8 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
   // 21 dead). A hostile in front of the line does not lock it outright: the first probe of that rule
   // (`three-years-p4-3`, day 193) shut eighteen civilians in the shaft with an ambush that had hidden
   // there, where on its grace they had come in and the squad hunted the ambush in the halls (nine dead).
-  const oldTunnel = (state.tunnels ?? []).some((t) => t.walled && t.sealed !== true && t.into >= 0 && inFrontOfLine(w, state, t.into)) && threatOnMap(w);
+  // T-1471: and one walled beside its mouth that is still a way in (`tunnelStillOpen`).
+  const oldTunnel = (state.tunnels ?? []).some((t) => t.walled && (t.sealed !== true || tunnelStillOpen(w, t)) && t.into >= 0 && inFrontOfLine(w, state, t.into)) && threatOnMap(w);
   const hearth = w.game.world.fortress.alert === 'hearth';
   const lookOut = state.looking !== undefined && lookersBehind(w, state);
   // T-897: once the look has found something, the line stands open only for those who stood in front of
@@ -2702,6 +2727,37 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   }
 }
 
+/**
+ * T-1471: a tunnel walled up that is still a way in: every tile of its route and its mouth passable to a Gloam
+ * walker, and a side of its mouth on its level passable too. Walled beside its mouth (`besideWalls`), a tunnel
+ * keeps the sides whose walls would part the fortress, and its stair is cut off from the outside only once its top
+ * is filled (`keepShaftsFilled`). On `three-years-p4-3` at shift 150 (`a0143060`) the sapper of day 243 dug from
+ * the hillside's ramp at (34, 16, 32) a step in and down into the gatehouse shaft at (34, 17, 31); three of the
+ * mouth's sides were walled, the fourth kept, and its top was not filled (`shaftTops` stopped a step short), so
+ * the raid of day 290 walked in by it to the stair's foot, with nothing keeping the line locked for it.
+ */
+export function tunnelStillOpen(w: TestWorld, t: { into: number; route: readonly number[] }): boolean {
+  const pathing = w.readers.pathing;
+  const gloam = { faction: 'hostile:gloam' } as const;
+  const path = t.route[t.route.length - 1] === t.into ? t.route : [...t.route, t.into];
+  if (t.into < 0 || t.route.length < 2 || !path.every((r) => r >= 0 && pathing.passable(r, 'walker', gloam))) return false;
+  // A step down or up the route is still a stair at both ends (a floor laid over a filled top is not).
+  const down = (k: number): boolean => k === TileKind.StairsDown || k === TileKind.StairsUpDown;
+  const up = (k: number): boolean => k === TileKind.StairsUp || k === TileKind.StairsUpDown;
+  for (let i = 1; i < path.length; i += 1) {
+    const a = path[i - 1]!, b = path[i]!;
+    const dz = w.map.zOf(b) - w.map.zOf(a);
+    if (dz === 0) continue;
+    const [hi, lo] = dz < 0 ? [a, b] : [b, a];
+    if (!down(w.map.kindAt(hi)) || !up(w.map.kindAt(lo))) return false;
+  }
+  const route = new Set(path);
+  return [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => {
+    const n = w.map.offset(t.into, dx!, dy!, 0);
+    return n >= 0 && !route.has(n) && pathing.passable(n, 'walker', gloam);
+  });
+}
+
 /** T-982: how far round a tunnel's mouth, on its level, `besideWalls` looks for the fortress's tiles joined (*unmeasured*). */
 export const BESIDE_LOOK = 8;
 
@@ -2822,7 +2878,9 @@ export function shaftTops(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' |
     }
     const start = route[0] ?? -1;
     if (start < 0 || !map.hasFlag(start, TileFlag.Outdoor)) continue;
-    for (let k = 0; k + 1 < route.length - 1 && map.zOf(route[k]!) === map.zOf(start); k += 1) {
+    // T-1471: down to the route's end too: a tunnel of three tiles, from a hillside ramp a step in and down into the
+    // fortress, cuts its stair down onto the tile it breaks into.
+    for (let k = 0; k + 1 < route.length && map.zOf(route[k]!) === map.zOf(start); k += 1) {
       if (map.zOf(route[k + 1]!) < map.zOf(route[k]!)) {
         keep(route[k]!);
         break;
