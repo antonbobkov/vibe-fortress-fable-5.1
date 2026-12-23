@@ -15,7 +15,7 @@ The cause is a race in the test, not a timing limit and not the game:
 Reproduced on GitHub (probe branch `t-e2e-flake-1222-probe`, not for master), with the host's `load` held back 3 s in the page:
 
 - run 51290046592: the old spec with the held-back load failed exactly as in CI (`one offer was completed`, received 0, at `tradeThroughUi`, no caravan lines after day 30); the same with a `settled()` wait passed. Twelve plain repeats of the old spec all passed, so the race is lost rarely on a runner.
-- run 51291511070: the fixed spec (below), 12 plain repeats, all green; with the held-back load, green; with the held-back load and the wait taken out, it fails at once on its new guard (`the year's event listener is on the world being played`) on the first step after the load, not 15 s later at the trade.
+- run 51291511070: the fixed spec (below), 12 plain repeats in four jobs, all green, and green with the held-back load (13 green). With the held-back load and the wait taken out it fails at the first check after the load, not at the trade: there the test had stepped the old world on to tick 41300 before the load put it back to 36000, so the clock check (`the clock is paused at tick 41300`) caught it. In CI the load landed between the listener's attach and the first step, the case the new guard catches.
 
 ## Decision
 
