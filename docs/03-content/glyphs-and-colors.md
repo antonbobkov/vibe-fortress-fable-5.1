@@ -78,6 +78,7 @@ Hex values for the light-on-dark default. The colorblind palette replaces every 
 | `hostile_bright` | #FF7A7A | #FFB74D |
 | `undead_gray` | #9C9C7A | |
 | `wight_pale` | #F0F8C0 | |
+| `mound_green` | #1E4A1E | |
 | `hollow_violet` | #B266FF | |
 | `wyrm_red` | #FF2A00 | #E64500 |
 | `trader_mountainhome` | #FFD700 | |
@@ -302,6 +303,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | shrub | `"` (species may override) | species color | `black` |
 | boulder | `○` (`•` of class `bone`) | material | `black` |
 | a barrow's stone | `∩` | `bone_white` | `black` |
+| a barrow's mound nobody has opened, on its own level | the ground on top of it: grass, or the stone | its own | `mound_green` |
 | higher ground (a natural wall under the outdoor surface, 1–3 levels up) | the surface's glyph | the surface's | the surface's, blended toward the ground's tone (23 § Compositor step 2) |
 | open, floor visible below | below's glyph | dimmed | dimmed |
 | open sky | ` ` | — | `sky_day` / `sky_night` |

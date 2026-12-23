@@ -2896,6 +2896,10 @@
     "id": "wight_pale"
   },
   {
+    "table": "palette",
+    "id": "mound_green"
+  },
+  {
     "table": "thoughts",
     "id": "opened_a_grave"
   },

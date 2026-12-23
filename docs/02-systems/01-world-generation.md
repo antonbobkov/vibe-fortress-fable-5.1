@@ -131,7 +131,7 @@ For each region whose biome is embarkable (neither ocean nor glacier), in id ord
 | `twilight_pass` | peril ≥ 3 | On the Gloam road: raids twice as frequent, thieves constant |
 | `deep_well` | deepness ≥ 120 | Cavern one is mostly a lake; water is everywhere below |
 | `starfall` | any land biome; rolled last, on its own stream | A crater of ash where a star fell, wild wyrmtongue in it, and under its centre one boulder of star iron: three bars of star steel |
-| `barrow_downs` | grassland, hills, cold steppe or tundra; rolled after `starfall`, on its own stream | Old Hillfolk graves under green mounds, a stone on each: bronze arms and a gold ring in every one |
+| `barrow_downs` | grassland, hills, cold steppe or tundra; rolled after `starfall`, on its own stream | Old Hillfolk graves under green mounds, a stone on each: bronze arms and a gold ring in every one, and a keeper that wakes when it is opened |
 | `black_mere` | peril ≥ 1, wetland, taiga, dark forest or tundra; rolled after `barrow_downs`, on its own stream | A second lake, black in banks of bare peat, and it keeps its dead |
 
 ### Names

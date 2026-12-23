@@ -286,6 +286,11 @@ describe('T-M1-14 announcements', () => {
       ChargeDrowned: 'alert',
       // T-1489, T-1491: 03 § Registrations, the arrival's notes.
       BarrowsKnown: 'note',
+      BarrowOpened: 'alert',
+      // T-1490: 03 and 18 § Registrations, the barrow's lines.
+      BarrowQuieted: 'note',
+      BarrowDisturbed: 'alert',
+      BarrowUnkept: 'note',
       MereKnown: 'note',
       VaultFound: 'note',
       VaultCarvingRead: 'note',

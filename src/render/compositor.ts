@@ -161,6 +161,7 @@ interface SpeciesRow {
   readonly glyph: string;
   readonly namedGlyph?: string;
   readonly fg: string;
+  readonly flags?: { readonly ownColor?: boolean };
 }
 
 /** One row of the `materials` table, as the compositor reads it. */
@@ -197,6 +198,7 @@ export class Compositor {
   private readonly grass: Rgb;
   private readonly moss: Rgb;
   private readonly barrowStone: Rgb;
+  private readonly moundGreen: Rgb;
   private readonly mud: Rgb;
   private readonly snowBg: Rgb;
   private readonly snowFg: Rgb;
@@ -204,6 +206,8 @@ export class Compositor {
   private readonly speciesGlyph: number[] = [];
   /** The glyph of one that carries a name, for the species that have one. */
   private readonly namedGlyph = new Map<number, number>();
+  /** The species drawn in their own colour as foes too (`creatures.md` § Column key, `own colour`). */
+  private readonly ownColor = new Set<number>();
   private readonly speciesFg: Rgb[] = [];
   private readonly plantGlyphs = new Map<string, { glyph: number; fg: Rgb }>();
   private readonly cropGreen: Rgb;
@@ -275,6 +279,7 @@ export class Compositor {
     this.cropFlash = palette.color('green');
     this.moss = palette.color('moss_teal');
     this.barrowStone = palette.color('bone_white');
+    this.moundGreen = palette.color('mound_green');
     this.mud = palette.color('mud_brown');
     this.snowBg = palette.color('snow_white');
     this.snowFg = palette.color('gray');
@@ -299,6 +304,7 @@ export class Compositor {
       this.speciesGlyph[k] = indexOf(Array.from(row.glyph)[0] ?? '?');
       if (row.namedGlyph !== undefined) this.namedGlyph.set(k, indexOf(Array.from(row.namedGlyph)[0] ?? '?'));
       this.speciesFg[k] = palette.has(row.fg) ? palette.color(row.fg) : this.noMaterial;
+      if (row.flags?.ownColor === true) this.ownColor.add(k);
     }
     const plants = options.registry.table<PlantGlyphRow>('plants');
     for (const id of plants.ids()) {
@@ -437,13 +443,17 @@ export class Compositor {
       this.startFrame();
     }
     // Step 1: undiscovered tiles show nothing but the overlays the player placed.
-    if (!scene.discovered(i)) {
+    const mound = scene.mound(i);
+    if (!mound && !scene.discovered(i)) {
       const marks = scene.overlays(i);
       return this.tunnelOver(this.overlays({ glyph: GLYPH_NONE, fg: this.undiscovered, bg: this.undiscovered }, marks, true, false), marks);
     }
 
     // Step 2: the terrain base, and the look-down through open tiles.
-    let cell = this.cropOver(this.terrainCell(map, i), i);
+    // A barrow's mound still shut shows the ground on top of it: its grass, and the stone at its middle.
+    const shown = mound ? i + map.w * map.h : i;
+    let cell = this.cropOver(this.terrainCell(map, shown), i);
+    if (mound) cell = { ...cell, bg: this.moundGreen };
     let sky = false;
     if (map.kindAt(i) === TileKind.Open) {
       const before = this.skyCell;
@@ -469,7 +479,7 @@ export class Compositor {
     // does not dim it a second time (D-103).
     const marks = scene.overlays(i);
     cell = this.overlays(cell, marks, false, creature);
-    if (!sky) cell = this.lighting(cell, i);
+    if (!sky) cell = this.lighting(cell, shown);
     if (!creature && marks.length > 0) cell = this.ladderOver(this.tunnelOver(cell, marks), marks);
     // A firebloom's 3×3 shows in `ember_orange` for the frame it blooms in, over light and dark alike.
     return scene.bloom(i) ? { ...cell, bg: this.emberOrange } : cell;
@@ -703,7 +713,7 @@ export class Compositor {
   private creatureCell(cell: Cell, cr: SceneCreature): Cell {
     const blink = ((this.scene.animFrame >> 1) & 1) === 1;
     const glyph = cr.unconscious && blink ? this.glyphOf('_') : ((cr.named === true ? this.namedGlyph.get(cr.species) : undefined) ?? this.speciesGlyph[cr.species] ?? GLYPH_NONE);
-    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile ? this.combatColors.hostile : (this.speciesFg[cr.species] ?? this.noMaterial);
+    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && !this.ownColor.has(cr.species) ? this.combatColors.hostile : (this.speciesFg[cr.species] ?? this.noMaterial);
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : cell.bg;
     return { glyph, fg, bg };

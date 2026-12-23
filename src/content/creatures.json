@@ -85,7 +85,8 @@
     "flags": {
       "trainable": "none",
       "bloodless": true,
-      "noCorpse": true
+      "noCorpse": true,
+      "ownColor": true
     },
     "factionDefault": "wild",
     "perception": 12,

@@ -732,5 +732,6 @@ Every new row of every table goes at the end of this table, including generated 
 | regionTraits | black_mere |
 | creatures | barrow_wight |
 | palette | wight_pale |
+| palette | mound_green |
 | thoughts | opened_a_grave |
 | confirmations | c_barrow |

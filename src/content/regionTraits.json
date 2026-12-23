@@ -14,6 +14,8 @@
     "freq": 60,
     "companion": true,
     "hooks": {
+      "18": "a barrow_wight wakes when one is opened",
+      "20": "the Hillfolk's standing falls for it",
       "01": "rolled on its own stream after starfall",
       "03": "BARROWS_MIN–BARROWS_MAX barrows, each a mound with a stone on it, a sealed chamber under it and three grave goods (a bronze weapon, a bronze helm or shield, a gold ring)"
     }

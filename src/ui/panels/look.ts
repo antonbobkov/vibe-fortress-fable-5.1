@@ -65,7 +65,9 @@ interface TerrainReaderLike {
   isWardstone?(i: TileIndex): boolean;
   /** 03 § Barrows: the barrow whose stone stands on the tile, or -1, and the barrows. */
   barrowStoneAt?(i: TileIndex): number;
-  barrows?(): readonly { readonly opened: boolean }[];
+  barrows?(): readonly { readonly stone: TileIndex; readonly opened: boolean }[];
+  /** The barrow whose mound or chamber holds the tile, or -1. */
+  barrowAt?(i: TileIndex): number;
   /** 03 § Blasting: the charges packed and waiting. */
   charges?(): readonly ChargeSeen[];
 }
@@ -622,6 +624,14 @@ export function chargeLine(strings: Strings, charge: ChargeSeen): string {
   return strings.get(charge.litAt >= 0 ? 'ui.look.charge.lit' : 'ui.look.charge.waits', { charge: what });
 }
 
+/** 03 § Barrows: whether the tile is the soil of a shut barrow's mound, a level under its stone, which the map draws as the mound whether or not it is discovered. */
+function shutMound(readers: ReaderSet, terrain: TerrainReaderLike, i: TileIndex): boolean {
+  const barrow = terrain.barrows?.()[terrain.barrowAt?.(i) ?? -1];
+  if (barrow === undefined || barrow.opened) return false;
+  const map = readers.map;
+  return map.unpack(i).z === map.unpack(barrow.stone).z - 1 && map.kindAt(i) === TileKind.Wall;
+}
+
 /** The tile's own lines under its list: the fluid, the charge, the designation and the traffic. */
 function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[] {
   const out: string[] = [];
@@ -635,6 +645,7 @@ function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[]
     // 03 § Barrows: what a barrow stone marks, and whether the grave under it is still shut.
     const barrow = info.discovered ? terrain.barrowStoneAt?.(i) ?? -1 : -1;
     if (barrow >= 0) out.push(strings.get(terrain.barrows?.()[barrow]?.opened === true ? 'ui.look.barrow_stone_opened' : 'ui.look.barrow_stone'));
+    else if (shutMound(readers, terrain, i)) out.push(strings.get('ui.look.barrow_mound'));
     // 16 § Ranged resolution, Cover: how a fortification shields, on the tile of one.
     if (info.discovered && info.kind === TileKind.Fortification) out.push(strings.get('ui.build.note.fortification'));
     // 19 § Hearth alert retreat: a tile a hostile shooter can shoot into says so.

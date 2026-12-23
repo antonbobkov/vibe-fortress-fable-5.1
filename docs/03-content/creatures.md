@@ -30,6 +30,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 - `mindless`: a party of none but the mindless has no morale, and never loots, loiters, stalls or retreats, and no member of it flees (18 § Party AI).
 - `bodiless`: it has no body. Nothing targets, wounds, cages, wards or mends it, no foe sees it, it holds no tile and springs no trap, and fluid, fire, cold and miasma do nothing to it; it carries and wears nothing (16, 17, 19, 22, 25).
 - `no corpse`: no death of it leaves a corpse; what it wore and carried, and its `bones`, lie on its tile (17 § Death and corpses).
+- `own colour`: as a foe it is drawn on the glyph map in its row's `fg` rather than in `hostile` ([23](../02-systems/23-rendering.md) § Compositor, step 6), so the dead are told from the Gloam at a glance.
 
 Two columns of the hostile table go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph` (`—` the same).
 
@@ -169,7 +170,7 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | — | club | `T` | — | `hostile` |
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | — | club or dagger, cap, jerkin | `B` | — | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N dawnbound mindless | 1 `bone_pile` | rusted weapon 30% | `Z` | — | `undead_gray` |
-| `barrow_wight` | barrow wight | humanoid | 90 | 0.105 | walker | blade edge 14 size 6 | 6 | — | N bloodless, no corpse | 1 `bone_pile` | — | `Z` | — | `wight_pale` |
+| `barrow_wight` | barrow wight | humanoid | 90 | 0.105 | walker | blade edge 14 size 6 | 6 | — | N bloodless, no corpse, own colour | 1 `bone_pile` | — | `Z` | — | `wight_pale` |
 
 Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 3 iron), sieges +1 (steel at peril 4). Captains +1.
 

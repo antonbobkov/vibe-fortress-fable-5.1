@@ -2728,6 +2728,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.wardstone': 'Wardstone: every pick but a deepsilver one rings off it; any blast clears it.',
   'ui.look.barrow_stone': 'A barrow stone. A Hillfolk grave lies under this mound. Unopened.',
   'ui.look.barrow_stone_opened': 'A barrow stone. The Hillfolk grave under this mound has been opened.',
+  'ui.look.barrow_mound': 'The mound of a Hillfolk grave. Unopened.',
   'ui.look.wight': 'Keeps the barrow at ({x},{y},z{z}). Goes no farther from it than {night} tiles by night, {day} by day.',
   'ui.look.grave_good': 'From the barrow at ({x},{y},z{z}). Its keeper wants it back.',
   'ui.look.grave_good_unkept': 'From the barrow at ({x},{y},z{z}).',

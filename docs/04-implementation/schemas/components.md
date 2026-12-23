@@ -159,7 +159,8 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
 interface Hostile { partyId: EntityId; role: string; behaviorState: string; stealthed: boolean; spotted: boolean;
                     breakingDoorId: EntityId; breakingSince: Tick;
                     retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
-                    home?: TileIndex /* a king's tomb's guardian's tomb (18 § Cavern monsters); absent: every other hostile */;
+                    home?: TileIndex /* a king's tomb's guardian's tomb, a barrow's keeper's chamber (18 § Cavern monsters); absent: every other hostile */;
+                    keeper?: { barrow: number; reach: number; quiet?: boolean; spares?: EntityId[] } /* a barrow's keeper (18 § Cavern monsters): its barrow by its place in 03's `barrows`, its reach by the clock, whether its barrow is quiet, whom it lets be, ascending; absent: every other hostile */;
                     wakesNear?: boolean /* a creature of the spawn list: a dwarf within MONSTER_WAKE_RADIUS wakes it (18 § Cavern monsters); absent: no, but yes for a sleeping guardian of an older save */;
                     unheralded?: boolean /* a cavern monster not yet heard: it woke before its cavern's breach, or its line was dropped because it could not walk to the fortress; it is announced when it first can (18 § Cavern monsters); absent: no */;
                     leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */ }
@@ -219,7 +220,7 @@ interface FortressState {
   alert: Alert; deepPressure: number; deepLevel: number;
   reputation: Record<Civ, number>; populationCap: number;
   milestones: { id: string; tick: Tick }[];
-  hintsShown: string[]; deepsilverConfirmed: boolean; igniteConfirmed?: boolean /* the first fire set on purpose was confirmed (03 § Setting a fire); absent: false */;
+  hintsShown: string[]; deepsilverConfirmed: boolean; igniteConfirmed?: boolean /* the first fire set on purpose was confirmed (03 § Setting a fire); absent: false */; barrowConfirmed?: boolean /* the first grave to be opened was confirmed (03 § Barrows); absent: false */;
 }
 ```
 
