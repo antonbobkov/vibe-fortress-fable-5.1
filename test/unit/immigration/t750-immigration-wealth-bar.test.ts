@@ -24,10 +24,13 @@ function initCtx(w: TestWorld, id: string) {
   return { world: w.game.world, registry: w.game.registry, rng: w.game.world.rngFor(id), readers: w.readers, register: w.game.world.registrations };
 }
 
-/** A fortress of 4 after three waves, hall spirit Content, just before Summer of Year 2. */
+/**
+ * A fortress of 7 after three waves, hall spirit Content, just before Summer of Year 2 (7, a founding
+ * party: a smaller hall calls its kin whatever its spirit, so its spirit skip would not come).
+ */
 function fortress(seed: string): TestWorld {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: YEAR_TWO_SUMMER - 4 });
-  for (let n = 0; n < 4; n += 1) w.spawnDwarf();
+  for (let n = 0; n < 7; n += 1) w.spawnDwarf();
   w.step(1);
   const morale = w.game.world.scheduler.byId('15') as MoraleSystem;
   morale.deserialize({ ...morale.serialize(), hallSpirit: 60, hallSpiritTier: 2 }, initCtx(w, '15'));

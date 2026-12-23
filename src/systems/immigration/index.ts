@@ -24,7 +24,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { findEdgeTiles } from '@systems/threats/parties';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { AMMO_FETCH } from '@systems/foraging/constants';
-import { ARRIVAL_INTERVAL_TICKS, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, TOOL_STOCK_MIN, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
+import { ARRIVAL_INTERVAL_TICKS, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, TOOL_STOCK_MIN, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
 import { coverage, guaranteedSize, planWave, seasonRoll, waveSize } from './waves';
@@ -111,7 +111,9 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     if (cap <= population) return { eligible: false, reasons: ['cap'], guaranteed: false };
     if (this.guaranteedWave(season, year)) return { eligible: true, reasons: [], guaranteed: true };
     const reasons: string[] = [];
-    if (ctx.readers.of<MoraleReader>('15').hallSpirit() < IMMIGRATION_SPIRIT_MIN) reasons.push('spirit');
+    // A hall that has lost its own (below a founding party) calls its kin whatever its spirit: grief
+    // after a lost fight must not shut the gate on the help that would end it (no death spirals).
+    if (population >= KIN_POPULATION && ctx.readers.of<MoraleReader>('15').hallSpirit() < IMMIGRATION_SPIRIT_MIN) reasons.push('spirit');
     const bar = this.wealthBar(ctx);
     if (bar.wealth < bar.need) reasons.push('wealth');
     if (season === 3 && (this.spec?.temper ?? 0) >= 2) reasons.push('winter');
@@ -155,6 +157,8 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       if (seasonRoll(ctx.world.seed, year, season) >= IMMIGRATION_PERMILLE + rep * REP_PERMILLE_PER_POINT) { this.skip(ctx, 'luck'); return; }
       const morale = ctx.readers.of<MoraleReader>('15');
       size = waveSize(ctx.readers.of<ItemsReader>('13').wealth(), morale.hallSpiritTier(), rep, remaining, season === 3);
+      // The kin make a hall below a founding party up to one.
+      if (population < KIN_POPULATION) size = Math.max(size, Math.min(KIN_POPULATION - population, remaining));
     }
     if (size <= 0) { this.skip(ctx, 'cap'); return; }
     this.startWave(ctx, size, guaranteedIndex >= 0);
