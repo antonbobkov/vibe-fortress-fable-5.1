@@ -36,6 +36,7 @@ import type { MoverOptions } from '@core/pathfinding';
 import type { CoreServices, JobProducer, TickContext } from '@core/system';
 import { BODY_SLOTS, type EntityId, type Idx, type MovementClass, type TileIndex } from '@core/types';
 import { killCreature } from '@systems/health/tick';
+import { corridorAxis, corridorEnds, fallbackInwardSign, hearthDoorstep, searchGateSides, type GateSides } from './gate-sides';
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import type { ItemsReader } from '@systems/items';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
@@ -167,6 +168,8 @@ export interface BuildHost {
   waterBelow?(i: TileIndex, maxDepth: number): number | null;
   /** The walker region (connectivity label) of a tile, 0 when nobody can stand there. */
   regionOf?(i: TileIndex): number;
+  /** 22's `pathing.searchEdges('walker')` with no mover (the labels' graph): the steps from a tile, for one search. */
+  searchSteps?(): (i: TileIndex, fn: (to: TileIndex) => void) => void;
   /** 12's `knowsWorkshop`: a workshop type the fortress may place (12 § Studies); every type without 12. */
   knowsWorkshop?(workshopType: string): boolean;
 }
@@ -1943,11 +1946,7 @@ export class BuildingStore {
     });
     const first = doors[0];
     if (first === undefined || doors.some((id) => (this.get(id) as Building).settings['shutOutNoted'] === true)) return;
-    const inner = new Set<number>();
-    for (const id of doors) for (const tile of this.innerTiles(this.get(id) as Building)) {
-      const label = regionOf(tile);
-      if (label !== 0) inner.add(label);
-    }
+    const inner = this.innerRegions(doors.map((id) => this.get(id) as Building), regionOf);
     if (inner.size === 0) return;
     const entities = this.host.entities;
     let dwarves = 0;
@@ -1965,20 +1964,71 @@ export class BuildingStore {
     this.host.emit({ type: 'FortressShutOut', id: first, doors, tile: (this.get(first) as Building).origin });
   }
 
-  /** The passable tiles on the side of a door that the hearth is on (else the indoor side), one step along its passage. */
-  private innerTiles(door: Building): TileIndex[] {
+  /**
+   * The walker regions (labels as the locks leave them) of the inner sides of the locked alert doors `doors`, by
+   * layers from the hearth's region: a door with exactly one side in a region reached so far has that side for its
+   * inner side, and the region of its other side is reached in the next round (an airlock's outer door then has the
+   * vestibule's). A door no round decides, with both sides in one region (a way round it) or neither reached, has
+   * the inner side of {@link fallbackInner} (T-1473: the hearth's x and y alone took a courtyard gate's hillside for
+   * its inside when the hall lay a level down beyond it).
+   */
+  private innerRegions(doors: readonly Building[], regionOf: (i: TileIndex) => number): Set<number> {
+    const map = this.map;
+    const walkable = (i: TileIndex): boolean => this.host.walkable(i);
+    const inner = new Set<number>();
+    const undecided: Building[] = [];
+    let rest: [Building, number, number][] = [];
+    for (const door of doors) {
+      const axis = corridorAxis(map, door.origin);
+      if (axis === null) {
+        undecided.push(door);
+        continue;
+      }
+      const [a, b] = corridorEnds(map, door.origin, axis).map((t) => (t >= 0 && walkable(t) ? regionOf(t) : 0)) as [number, number];
+      rest.push([door, a, b]);
+    }
+    const hearth = this.get(this.hearthId);
+    const home = hearth === undefined ? 0 : (hearthDoorstep(map, hearth.origin, walkable).map(regionOf).find((label) => label !== 0) ?? 0);
+    const reached = new Set<number>(home === 0 ? [] : [home]);
+    while (rest.length > 0 && reached.size > 0) {
+      const later: [Building, number, number][] = [];
+      const next: number[] = [];
+      for (const entry of rest) {
+        const [door, a, b] = entry;
+        const inA = a !== 0 && reached.has(a);
+        const inB = b !== 0 && reached.has(b);
+        if (inA && inB) undecided.push(door);
+        else if (!inA && !inB) later.push(entry);
+        else {
+          inner.add(inA ? a : b);
+          next.push(inA ? b : a);
+        }
+      }
+      if (later.length === rest.length) break;
+      rest = later;
+      for (const label of next) if (label !== 0) reached.add(label);
+    }
+    for (const [door] of rest) undecided.push(door);
+    for (const door of undecided) for (const tile of this.fallbackInner(door)) {
+      const label = regionOf(tile);
+      if (label !== 0) inner.add(label);
+    }
+    return inner;
+  }
+
+  /**
+   * The passable tiles of a corridor door's inner side when the regions do not decide it: one step along its passage
+   * toward the hearth when the hearth is on the door's level and off its line, else the indoor one when exactly one
+   * of the two is indoors; none otherwise (a gate whose two sides are both outdoors, or both indoors, is not judged).
+   */
+  private fallbackInner(door: Building): TileIndex[] {
     const map = this.map;
     const tile = door.origin;
-    const wall = (dx: number, dy: number): boolean => {
-      const next = map.offset(tile, dx, dy, 0);
-      return next >= 0 && map.kindAt(next) === TileKind.Wall;
-    };
-    const axis: 'x' | 'y' | null = wall(-1, 0) && wall(1, 0) ? 'y' : wall(0, -1) && wall(0, 1) ? 'x' : null;
+    const axis = corridorAxis(map, tile);
     if (axis === null) return [];
-    const sides = (axis === 'x' ? [[-1, 0], [1, 0]] : [[0, -1], [0, 1]]) as [number, number][];
-    const next = sides.map(([dx, dy]) => map.offset(tile, dx as number, dy as number, 0)).filter((t) => t >= 0 && this.host.walkable(t));
+    const next = corridorEnds(map, tile, axis).filter((t) => t >= 0 && this.host.walkable(t));
     const hearth = this.get(this.hearthId);
-    if (hearth !== undefined) {
+    if (hearth !== undefined && map.zOf(hearth.origin) === map.zOf(tile)) {
       const at = axis === 'x' ? map.xOf(tile) : map.yOf(tile);
       const home = axis === 'x' ? map.xOf(hearth.origin) : map.yOf(hearth.origin);
       if (home !== at) return next.filter((t) => ((axis === 'x' ? map.xOf(t) : map.yOf(t)) - at) * (home - at) > 0);
@@ -1988,57 +2038,80 @@ export class BuildingStore {
   }
 
   /**
-   * A fortress dwarf stands outside the door (19 § Hearth alert retreat). In a straight corridor the outside is
-   * the whole side away from the hearth, even indoors (an airlock's inner door counts its vestibule); with no
-   * hearth, or one level with the door, the side of the corridor whose neighbour is `outdoor`, so a dwarf
-   * walking in from across the map holds the door as with a hearth. Otherwise the `outdoor` cardinal
-   * neighbours. A tame animal does not hold the gate open (T-683): one shut out stays out.
+   * The sides of the alert's doors, `door` among them, from one search over the walker graph from the hearth with
+   * those doors counted shut ({@link searchGateSides}); undefined with no hearth or no graph. Kept for the tick, and
+   * for the same doors and hearth: derived, never saved, and a game loaded between ticks searches afresh.
+   */
+  private alertGateSides(door: Building): GateSides | undefined {
+    const hearth = this.get(this.hearthId);
+    if (hearth === undefined || this.host.searchSteps === undefined) return undefined;
+    const map = this.map;
+    const shut = new Set<TileIndex>(door.footprint);
+    for (const id of this.all()) {
+      const b = this.get(id) as Building;
+      if (b.mode === 'lock_on_alert' && b.state === 'built') for (const t of b.footprint) shut.add(t);
+    }
+    const tick = this.host.tick();
+    const key = `${hearth.origin}:${[...shut].sort((a, b) => a - b).join(',')}`;
+    const memo = this.gateMemo;
+    if (memo !== null && memo.tick === tick && memo.key === key) return memo.sides;
+    const doors = new Map<TileIndex, readonly [TileIndex, TileIndex]>();
+    for (const t of shut) {
+      const axis = corridorAxis(map, t);
+      if (axis !== null) doors.set(t, corridorEnds(map, t, axis));
+    }
+    const walkable = (i: TileIndex): boolean => this.host.walkable(i);
+    const sides = searchGateSides(hearthDoorstep(map, hearth.origin, walkable), doors, shut, walkable, this.host.searchSteps());
+    this.gateMemo = { tick, key, sides };
+    return sides;
+  }
+
+  /** {@link alertGateSides}' search for one tick. Derived, never saved. */
+  private gateMemo: { readonly tick: number; readonly key: string; readonly sides: GateSides } | null = null;
+
+  /**
+   * A fortress dwarf stands outside the door (19 § Hearth alert retreat). A corridor door's outside, with a hearth,
+   * is what the hearth does not reach with the alert's doors shut ({@link alertGateSides}; an airlock's inner door
+   * counts its vestibule): a dwarf there, on any level, in the walker region of the door's outer side as the labels
+   * stand, or in its doorway, holds it. When the search does not decide the door, the side away from the hearth
+   * along the corridor when the hearth is on the door's level, else the side of the corridor whose neighbour is
+   * `outdoor` ({@link fallbackInwardSign}), every dwarf on the door's level on it; when neither decides, the
+   * `outdoor` cardinal neighbours. A tame animal does not hold the gate open (T-683): one shut out stays out.
    */
   private civilianOutsideDoor(door: Building): boolean {
     const map = this.map;
     const tile = door.origin;
-    const wall = (dx: number, dy: number): boolean => {
-      const next = map.offset(tile, dx, dy, 0);
-      return next >= 0 && map.kindAt(next) === TileKind.Wall;
-    };
-    const axis: 'x' | 'y' | null = wall(-1, 0) && wall(1, 0) ? 'y' : wall(0, -1) && wall(0, 1) ? 'x' : null;
+    const entities = this.host.entities;
+    const holds = (id: EntityId): boolean => entities.get(id, C.Creature)?.faction === 'fortress' && !entities.has(id, C.Tame);
+    const axis = corridorAxis(map, tile);
     if (axis !== null) {
-      const at = axis === 'x' ? map.xOf(tile) : map.yOf(tile);
-      const inward = this.inwardSign(door, axis, at);
+      const sides = this.alertGateSides(door);
+      const gate = sides?.gates.get(tile);
+      if (sides !== undefined && gate !== undefined) {
+        const regionOf = this.host.regionOf;
+        const outer = regionOf === undefined ? 0 : regionOf(gate.outer);
+        return entities.with(C.Creature, C.Position).some((id) => {
+          const pos = entities.get(id, C.Position);
+          if (pos === undefined || !holds(id)) return false;
+          const at = map.index(pos.x, pos.y, pos.z);
+          const layer = sides.layers.get(at);
+          if (layer !== undefined && layer <= gate.layer) return false;
+          return at === tile || outer === 0 || regionOf === undefined || regionOf(at) === outer;
+        });
+      }
+      const hearth = this.get(this.hearthId);
+      const inward = fallbackInwardSign(map, tile, axis, hearth === undefined ? null : hearth.origin);
       if (inward !== 0) {
-        return this.host.entities.with(C.Creature, C.Position).some((id) => {
-          const creature = this.host.entities.get(id, C.Creature);
-          const pos = this.host.entities.get(id, C.Position);
-          if (creature?.faction !== 'fortress' || this.host.entities.has(id, C.Tame) || pos === undefined || pos.z !== map.zOf(tile)) return false;
+        const at = axis === 'x' ? map.xOf(tile) : map.yOf(tile);
+        return entities.with(C.Creature, C.Position).some((id) => {
+          const pos = entities.get(id, C.Position);
+          if (pos === undefined || !holds(id) || pos.z !== map.zOf(tile)) return false;
           const coord = axis === 'x' ? pos.x : pos.y;
           return (coord - at) * inward <= 0;
         });
       }
     }
-    return map.neighbors(tile).some((next) => map.hasFlag(next, TileFlag.Outdoor) &&
-      this.host.creaturesAt(next).some((id) => this.host.entities.get(id, C.Creature)?.faction === 'fortress' && !this.host.entities.has(id, C.Tame)));
-  }
-
-  /**
-   * The direction (+1 or -1 along the corridor `axis`) of a corridor door's inner side: toward the hearth when
-   * it lies off the door's line, else away from the door's one `outdoor` neighbour along the corridor; 0 when
-   * neither decides (no hearth, and both neighbours or neither `outdoor`).
-   */
-  private inwardSign(door: Building, axis: 'x' | 'y', at: number): number {
-    const map = this.map;
-    const hearth = this.get(this.hearthId);
-    if (hearth !== undefined) {
-      const home = axis === 'x' ? map.xOf(hearth.origin) : map.yOf(hearth.origin);
-      if (home !== at) return Math.sign(home - at);
-    }
-    const [dx, dy] = axis === 'x' ? [1, 0] : [0, 1];
-    const outdoor = (sign: number): boolean => {
-      const next = map.offset(door.origin, sign * dx, sign * dy, 0);
-      return next >= 0 && map.hasFlag(next, TileFlag.Outdoor);
-    };
-    const before = outdoor(-1);
-    const after = outdoor(1);
-    return before === after ? 0 : before ? 1 : -1;
+    return map.neighbors(tile).some((next) => map.hasFlag(next, TileFlag.Outdoor) && this.host.creaturesAt(next).some(holds));
   }
 
   /** Whether a well has water within `WELL_DEPTH` below (14: "`working` when water is present"). */
