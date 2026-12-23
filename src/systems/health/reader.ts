@@ -73,6 +73,10 @@ export function permanentText(mark: string, names: readonly (string | null)[]): 
   return slotName(mark);
 }
 
+/** 17 § Permanent injuries (T-1421): a one-legged creature's speed with a crutch, and without one. */
+export const CRUTCH_SPEED_FACTOR = 0.75;
+export const ONE_LEG_SPEED_FACTOR = 0.5;
+
 export function hasCrutchItem(entities: EntityStore, registry: Registry, id: EntityId): boolean {
   const isCrutch = (itemId: EntityId): boolean => {
     const item = entities.get(itemId, C.Item);
@@ -158,7 +162,7 @@ export function makeHealthReader(
 
     let factor = 1.0;
     if (lostLeft || lostRight) {
-      factor *= hasCrutchItem(entities, registry, id) ? 0.75 : 0.50;
+      factor *= hasCrutchItem(entities, registry, id) ? CRUTCH_SPEED_FACTOR : ONE_LEG_SPEED_FACTOR;
     }
     if (perm.includes('badly_healed_left_leg')) factor *= 0.85;
     if (perm.includes('badly_healed_right_leg')) factor *= 0.85;
