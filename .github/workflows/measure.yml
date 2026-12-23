@@ -39,7 +39,7 @@ jobs:
       - run: npm ci
       - env:
           R_ENV: ${{ matrix.r.env }}
-          R_FILE: ${{ inputs.file }}
+          R_FILE: ${{ matrix.r.file || inputs.file }}
           R_FILTER: ${{ matrix.r.filter || inputs.filter }}
         run: |
           mkdir -p out
