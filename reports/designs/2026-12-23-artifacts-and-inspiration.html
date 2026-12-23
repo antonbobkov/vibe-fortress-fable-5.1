@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artifacts and Inspiration (Deepholm design, 2026-12-23)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8; --panel: #fffdf9; --panel-2: #efe9df;
+    --accent: #9a4a1c; --accent-soft: #f3e2d6; --ok: #3f6b3a; --warn: #8a5a00; --danger: #a3302a;
+    --code-bg: #ece5d9; --screen: #1b1814; --screen-fg: #d9d2c4; --screen-dim: #8c8475;
+    --screen-key: #e0a252; --screen-new: #8cc083; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c; --panel: #1f1c16; --panel-2: #29251d;
+      --accent: #e08a52; --accent-soft: #3a2517; --ok: #8cc083; --warn: #e0b45a; --danger: #f07b72;
+      --code-bg: #2c2820; --screen: #0f0d0a; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c; --panel: #1f1c16; --panel-2: #29251d;
+    --accent: #e08a52; --accent-soft: #3a2517; --ok: #8cc083; --warn: #e0b45a; --danger: #f07b72;
+    --code-bg: #2c2820; --screen: #0f0d0a; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 960px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .eyebrow { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .callout { background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 16px 0; }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  .fork { background: var(--accent-soft); }
+  .toc { columns: 2; column-gap: 28px; font-size: 14px; padding-left: 20px; margin: 10px 0 0; }
+  .toc li { break-inside: avoid; margin-bottom: 4px; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  tr.grp td { background: var(--panel-2); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  table.cat { font-size: 13px; }
+  table.cat td:nth-child(3) { font-style: italic; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 24px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .tag { font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 0 5px; white-space: nowrap; border: 1px solid var(--muted); color: var(--muted); }
+  .tag.s { background: var(--ok); border-color: var(--ok); color: var(--panel); }
+  .tag.g { border-color: var(--accent); color: var(--accent); }
+  .tag.p { border-color: var(--warn); color: var(--warn); }
+  .tag.r { border-color: var(--danger); color: var(--danger); }
+  .guess { font-size: 12px; color: var(--warn); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 14px 0 10px; align-items: start; }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px 10px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 10px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 3px; color: var(--ok); }
+  .rec::before { content: "Suggested: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 12px; }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toc { columns: 1; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-23 · one direction, nothing built</div>
+  <h1>Artifacts and Inspiration</h1>
+  <p class="lede">A few items in the world carry a <b>modifier</b>: one strong, plain sentence that makes the item better at its work, or worth more than its work. They lie in vaults, come very rarely with a trader, and sometimes arrive in the hand of a raid's captain. And now and then a very skilled dwarf is <b>inspired</b>: they show the player one design, say what it needs, and make it if the player says yes and the hall can find the goods in time.</p>
+  <p class="meta">The owner's request of 2026-12-23, replacing the one-of-a-kind and forbidden-knowledge pages. This page read the specification only (<code>docs/</code>). No code, spec or backlog is changed. Every number marked <span class="guess">guess</span> is unmeasured. Tags in the catalogue: <span class="tag s">start</span> in the recommended first set, <span class="tag g">goofy</span>, <span class="tag p">price</span> a drawback built in, <span class="tag r">raid</span> may come on a captain.</p>
+
+  <ol class="toc">
+    <li><a href="#short">The design in short</a></li>
+    <li><a href="#today">What exists today</a></li>
+    <li><a href="#model">The modifier model</a></li>
+    <li><a href="#catalogue">The modifier catalogue</a></li>
+    <li><a href="#sources">Where artifacts come from</a></li>
+    <li><a href="#inspiration">Inspiration</a></li>
+    <li><a href="#using">Using and keeping an artifact</a></li>
+    <li><a href="#balance">Balance and the pillars</a></li>
+    <li><a href="#rails">Guard rails and measures</a></li>
+    <li><a href="#edits">Spec edits, build plan, look items</a></li>
+    <li><a href="#fun">Fun-feature candidates</a></li>
+    <li><a href="#questions">Questions for the owner</a></li>
+  </ol>
+
+  <h2 id="short"><span class="num">1</span>The design in short</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">1 line</div><div class="k">what a modifier is: one sentence with its number, on the item</div></div>
+    <div class="tile"><div class="v">4 roads</div><div class="k">vaults, traders, raid captains, inspiration</div></div>
+    <div class="tile"><div class="v">3–5</div><div class="k">artifacts in a five-year hall; 8–12 in ten years <span class="guess">guess</span></div></div>
+    <div class="tile"><div class="v">≈ 1 tier</div><div class="k">how strong: a modifier lifts steel to about deepsilver</div></div>
+  </div>
+  <ul>
+    <li><b>An artifact</b> is an ordinary item (a weapon, an armour piece, a shield, a pick, an axe, a staff, a circlet, a craft) with a name of its own and one modifier, sometimes two. Its type, metal and quality work as they always did. The modifier is a row of a new table, and it is fixed for the item's life: never added, moved or scaled.</li>
+    <li><b>Modifiers are strong and useful.</b> About a metal tier's worth where they touch damage or armour, and wider than combat: digging, the Deep, needs, training, rune, prices, thieves. Some carry a price in the same sentence.</li>
+    <li><b>They are rare, and found.</b> Every sealed vault holds one. A caravan offers one about once in five years. From year 3 a raid's captain sometimes carries one, and it works for the captain until a dwarf takes it from the body.</li>
+    <li><b>Inspiration</b> is the fourth road and the only one the hall makes. A dwarf of craft skill 12 or more, more often the higher, proposes one design: the item, its metal, its modifier, and a list of what it needs, which may name something the hall does not have. The player says yes, not now, or no. The offer lapses in a season; an accepted one lapses if the goods are not gathered in five. One at a time for each dwarf.</li>
+    <li><b>The test</b> for every row is the retelling. "The captain's shield turned every bolt, so we met him at the gate with the cage" is a story. "+3" is not.</li>
+  </ul>
+
+  <h2 id="today"><span class="num">2</span>What exists today</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Hook</th><th>What the spec says</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>The item</td><td><code>Item { type, material, quality, wear, count, containerId, ownerId, flags }</code>, plus <code>name</code> (a relic's only), <code>stone</code> and <code>enchant</code>. No rule writes <code>wear</code>: nothing in the game wears out.</td><td class="cite">13 § Concepts; 25 § State; 10 § Clothing</td></tr>
+        <tr><td>Value and wealth</td><td>Material × type multiplier × quality × count × age. A set stone adds a flat sum (stone × 3 + vials × 15). A masterwork steel great axe is 2,400 ☼, a deepsilver one 15,000. "Engravings, decorations and encrusting do not exist", so that is the whole formula.</td><td class="cite">13 § Value; <code>items.md</code> § Value examples</td></tr>
+        <tr><td>Quality</td><td>Six tiers from <code>skill × 5 + rng(0..40)</code>; masterwork at 105, so from skill 13. Value ×0.5 to ×5 (crafts to ×6). In combat ×0.8, 1, 1.1, 1.2, 1.35, 1.5 on damage, armour, a channel's power and a stone's numbers.</td><td class="cite">12 § Quality; <code>weapons-and-armor.md</code> § Armor; 25 § Channels</td></tr>
+        <tr><td>The blow</td><td>Hit <code>50 + 3 × (skill − dodge) + Agility/4</code>, clamped 5–95. Parry up to 30, block up to 40 (a missile is blocked "by the same chance as a blow"). Part by the body plan's weights. Raw = base × metal × quality × (50 + Strength)/100. Armour summed over the pieces on the part, each by the type-against-layer table. Blunt bruises 30% through. Cooldown <code>size × 3 + 10 − Agility/10</code>, at least 12. There is no reach.</td><td class="cite">16 § Melee resolution, § Attack cooldown; <code>weapons-and-armor.md</code> § Damage type versus layer</td></tr>
+        <tr><td>Missiles</td><td>Hit <code>40 + 3 × skill − 2 × distance …</code>. Range 12 crossbow, 14 bow, 8 sling. A missile breaks 1 time in 5. Across levels only from an overlook one level up. Cover keeps a quarter of the chance. Friendly fire is real.</td><td class="cite">16 § Ranged resolution</td></tr>
+        <tr><td>Wounds</td><td>A wound takes its bleed and pain from a table by type and severity. A destroyed head or torso is death. A lost leg halves speed; a crutch restores it to 75%.</td><td class="cite">17 § Wound creation, § Permanent injuries and their effects</td></tr>
+        <tr><td>Raid morale</td><td>A party breaks at 20. A member dead costs 10 (for a party of ten); the last captain lost costs 30; a fortress creature felled gives 5. Captains are fine quality, one gear tier up, skill +2.</td><td class="cite">18 § Morale; <code>threat-schedules.md</code> § Hostile gear by tier</td></tr>
+        <tr><td>Tools</td><td>Two: the pick and the axe, which are also weapons. A pick or axe job's ticks are divided by its metal's <code>toolMult</code> (copper 0.85, iron 1, steel 1.15, deepsilver 1.30). Wardstone needs a deepsilver pick. Other tool items: quiver, crutch, fishing rod (not needed to fish), candle, firebrand. Crafting and hauling read no tool.</td><td class="cite">03 § Digging as a job; <code>jobs.md</code>; <code>items.md</code> § Tools</td></tr>
+        <tr><td>Runecraft's items</td><td>A channel casts its stone's spell at <code>power × runeMult × quality</code> (0.7 to 2.88). 27 <code>enchants</code> rows over 17 effect kinds: one stone per item, made at will at the runeforge, scaled by the runesmith's tier. "The resolution reads rows, never ids." A robe multiplies rune regen by 1.5; a circlet adds 10 rune; each worn metal piece costs 20% regen.</td><td class="cite">25 § Channels, § Setting stones, § Enchantments in combat, § Rune of one's own</td></tr>
+        <tr><td>Runecraft's limits</td><td>"The player never casts." "Nothing is necromancy." "Magic trails steel. A deepsilver axe out-damages the best staff. Runecraft's worth is reach and utility." Worked: the best staff's bolt is 52, a masterwork deepsilver great axe 72.</td><td class="cite">25 § Purpose, § Spells (worked numbers)</td></tr>
+        <tr><td>Rare stuff</td><td>Wyrmscale (4 from a wyrm), hollow ichor, spider venom, ember gland; three bars of star steel on a Starfall map; deepsilver. Wyrmscale, ichor and star steel are never sold; deepsilver from reputation 75.</td><td class="cite">25 § Rare materials; 20 § Never sold</td></tr>
+        <tr><td>Vaults</td><td>1, 2 or 3 a map by wealth; kinds treasure 4, king's tomb 3, drowned 2, Hollow 1. Treasure: deepsilver bars, or 2–3 ordinary deepsilver items, with gems and gold. The tomb holds the one named item, a masterwork relic of about 15,000 ☼, under a guardian. A carving tells the kind before opening. Opening costs powder, the Hollow's notice, or both.</td><td class="cite">03 § Local map generation (stage 10a), § Sealed vaults</td></tr>
+        <tr><td>Caravans</td><td>Three peoples, one season each. A budget drawn by weight; runecraft's goods are <b>extra goods</b>, rolled outside the pool on their own stream, and a request raises the roll. Price is valuation × 120%, with a margin of 3–15%. Blasting oil is a second such extra, from year 3.</td><td class="cite">20 § Party, § Requests; <code>caravan-goods.md</code> § Extra goods</td></tr>
+        <tr><td>Raiders' kit</td><td>Every kit item is <code>foreign</code>: in no count, worth nothing, until a <code>strip_corpse</code> job recovers it. A departing raider's kit is destroyed. A captain who survives and returns is named: "Gnashvein the captain, returned".</td><td class="cite">13 § Value; 16 § Kills and loot; 18 § Party AI; <code>names.md</code></td></tr>
+        <tr><td>The warning</td><td>Raids and sieges are seen a day ahead; the line names kind, size band, edge and breakers ("with trollkin and a ram").</td><td class="cite">18 § Arrival and warning</td></tr>
+        <tr><td>Skill</td><td>Levels 0–20, 13,400 xp to Legendary, no rust. A single-minded crafter reaches 13 about day 296 (year 3); the sweep's median best crafter is 11 at the end of year 3. Migrants arrive at 2–7.</td><td class="cite">10 § Skills and experience; <code>balance.md</code> § Wealth curve; 21 § Composition</td></tr>
+        <tr><td>Thoughts</td><td><code>made_masterwork</code> +15 for a week; <code>saw_masterwork</code> +4; <code>masterwork_lost</code> −8; <code>glad_of_relic</code> +6 for those who like its kind or metal. "Likes make dwarves glad and nothing else … no rule of work, hauling or equipment reads one."</td><td class="cite">15 § Likes; <code>personality-and-thoughts.md</code></td></tr>
+        <tr><td>Who holds what</td><td>Squad members claim the best piece by score every three days; an enchanted piece scores 0.5 more. No command names an item: "There is no 'this exact item' order." A miner keeps the pick it fetched.</td><td class="cite">16 § Equipment; 25 § Setting stones; 03 § Digging as a job</td></tr>
+        <tr><td>Wealth to raids</td><td>Renown's goods part is portable wealth / 700; every 60 renown lifts the schedule one peril, for good. A treasure vault opened adds 10. Thieves take "the most valuable reachable item … not inside a locked area".</td><td class="cite">18 § Renown, § Schedule peril, § Party AI</td></tr>
+        <tr><td>A wish that cannot hurt</td><td>The Thane's whim: "All face, no spiral." A job for one named worker exists (<code>assignedWorker</code>, the <code>attune</code> job).</td><td class="cite">10 § The Thane's whim; 25 § The sanctum</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="model"><span class="num">3</span>The modifier model</h2>
+  <ul>
+    <li><b>A modifier is a row of <code>modifiers</code>:</b> <code>{ id, name, on, line, hooks[], price[]?, needs, kin[]?, roads, weight }</code>. <code>on</code> lists the item classes it may sit on. <code>line</code> is its one sentence, numbers filled from the hooks. <code>hooks</code> and <code>price</code> are <code>{ kind, value, … }</code> in the shape of an <code>enchants</code> effect. <code>needs</code> is the rare thing an inspired design of it asks for; <code>kin</code> the dwarves it suits; <code>roads</code> which sources may draw it (§ 5, § 6).</li>
+    <li><b>An artifact is an item with <code>Item.mods</code></b>, one or two row ids, and <code>Item.name</code>. That is all. No tiers of rarity, no colours of loot.</li>
+    <li><b>The numbers are fixed by the row.</b> Every Bloodletter is the same Bloodletter. Quality still multiplies the item's own damage, armour or power; it never scales the modifier (a stone's tier does scale a stone: that stays the runesmith's craft).</li>
+    <li><b>A price is part of the sentence.</b> About one row in eight has one, and those rows are stronger. An item with a price is never claimed by score, only by the player's word (§ 7).</li>
+    <li><b>A stone may be set in an artifact.</b> One enchantment and the modifiers both apply; where a stone and a modifier share a hook kind, the larger counts and they do not add. So the ceiling is known.</li>
+    <li><b>Names</b> come from the hall-name lists, as the relic's does, on a stream of their own. A Gloam-borne one takes a Gloam prefix (<code>names.md</code>: Gnash, Sneer, Rat, Grub, Mire, Skulk).</li>
+    <li><b>Shown:</b> name first in every line that names the item; a <span class="line">Marks</span> block in the item view under the stone's lines, each mark's sentence in full; a first row in Stocks, <span class="line">Artifacts (4)</span>, with where each is and who bears it; on the map its type's glyph in its material's colour on a steady dim-gold cell (a new palette row), and in graphics a two-pixel glint on its sprite. A creature bearing one, a raid's captain above all, takes the same mark. All of it is a look item (§ 10).</li>
+    <li><b>Rolls</b> draw on new streams only: <code>terrain.artifacts</code>, <code>20.artifacts</code>, <code>18.artifacts</code>, <code>10.inspiration</code>.</li>
+  </ul>
+  <div class="callout fork">
+    <p><b>Forks, with my picks.</b> <i>How many:</i> always one; or one, with two for a king's relic and for a master's inspiration (picked: two is an event, three is a spreadsheet). <i>Strength:</i> fixed by the row (picked), or rolled in a range shown on the item, which gives every drop a number to compare and that is the stat stick. <i>Stone and modifier:</i> both, larger of a shared kind (picked); or an artifact refuses stones, which is simpler and takes a choice away from the runesmith.</p>
+  </div>
+  <p><b>How a modifier differs from an enchantment.</b> A stone is made at will from a gem and vials, on any item, by a recipe; its numbers scale with the smith; magic trails steel. A modifier is never made at will: it comes with the item, cannot be added or removed, does not scale, may carry a price, and reaches past combat. Both are read at the same seams: wherever the code reads an item's enchantment effects it reads its modifiers' hooks too, by kind, never by id.</p>
+  <p><b>Hooks.</b> Three of the starting set ride seams that exist as they are (<code>damage_percent</code>, <code>armor</code>, the <code>rune</code> property's <code>max +n</code>). The rest each need one generic kind, about eighteen in all, each one line in a table like 25's "where each kind is read":</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Kind (new unless marked)</th><th>Read at</th><th>Rows that use it</th></tr></thead>
+      <tbody>
+        <tr><td><code>damage_percent</code>, <code>armor</code>, <code>haste</code>, <code>flee_immune</code> <span class="tag">exist</span></td><td>16 § Melee resolution; 25 § Effects</td><td>Old edge, Thirsting, Stalwart, Captain's voice, Kin-warder</td></tr>
+        <tr><td><code>vs_size_percent</code> (as <code>vs_deep_percent</code>), <code>size_delta</code>, <code>head_weight</code></td><td>16: <code>raw</code>, the cooldown, the part pick</td><td>Giant-feller, Light in the hand, Heart-heavy, Helm-splitter</td></tr>
+        <tr><td><code>bleed_percent</code> (dealt, or on covered parts)</td><td>17 § Wound creation</td><td>Bloodletter, Staunch</td></tr>
+        <tr><td><code>need_percent</code> (a need's rise, for the bearer)</td><td>10 § Needs</td><td>Thirsting, Wakeful</td></tr>
+        <tr><td><code>morale_kill_percent</code>, <code>train_xp_percent</code>, <code>hidden_alert</code></td><td>18 § Morale, § Stealth; 16 § Training</td><td>Dread-song, Old Master, Singing</td></tr>
+        <tr><td><code>range</code>, <code>block_missile</code>, an <code>aura</code> radius on any wearer kind</td><td>16 § Ranged resolution, § Melee resolution</td><td>Far-reaching, Arrow-turner, Captain's voice, Kin-warder</td></tr>
+        <tr><td><code>tool_percent</code> (multiplies <code>toolMult</code>), <code>dig_reveal</code>, <code>dig_refuse_fluid</code>, <code>crutch_speed</code></td><td>03 § Digging as a job, § Discovery; 17</td><td>Rock-eager, Vein-finder, Water-wise, The good crutch</td></tr>
+        <tr><td><code>rune_max</code> <span class="tag">exists</span>, <code>spell_cost</code>, <code>power_percent</code>, <code>cast_mishap</code></td><td>25 § Rune of one's own, § Spells, § Channels</td><td>Deep well, Frugal, Wild</td></tr>
+        <tr><td><code>value_percent</code>, <code>civ_percent</code>, <code>gift_percent</code>, <code>thief_lure</code></td><td>13 § Value; 20 § Valuation, § The session; 18 § Party AI</td><td>Precious, Coveted, Kingly gift, Glittering</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="catalogue"><span class="num">4</span>The modifier catalogue</h2>
+  <p>Forty-three candidates. The name is how the mark reads on the item; the sentence is its whole rule, as the item view would print it. Every number is a <span class="guess">guess</span>. Size is the build: S a row and a seam, M a new piece of state or a scan, L a system reworked.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Mark</th><th>On</th><th>The sentence on the item</th><th>The rule it bends</th><th>Why own it · what could go wrong</th><th>Size</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="6">Weapons, hand to hand</td></tr>
+        <tr><td><b class="name">Old edge</b><br><span class="tag s">start</span> <span class="tag r">raid</span></td><td>any melee weapon</td><td>Its blows do 30% more damage.</td><td class="cite">16 § Melee resolution: <code>damage_percent</code> on <code>raw</code> (keen is 10, of the deep 25)</td><td>The plain strong one. A masterwork steel great axe goes from 56 to 73, a deepsilver one's 72. Risk: the stat stick. One such row per class, no more.</td><td>S</td></tr>
+        <tr><td><b class="name">Bloodletter</b><br><span class="tag s">start</span> <span class="tag r">raid</span></td><td>edge and pierce weapons</td><td>Wounds it makes bleed at twice the rate.</td><td class="cite">17 § Wound creation: a wound's bleed from the table</td><td>Wins by blood, not blows: the worked goblin drops in 275 ticks, not 550. In a captain's hand the hospital decides who lives, so the medic matters before the smith.</td><td>S</td></tr>
+        <tr><td><b class="name">Giant-feller</b><br><span class="tag s">start</span></td><td>any melee weapon</td><td>Double damage to anything of size 100 or more.</td><td class="cite">16: <code>raw</code>, shaped as <code>vs_deep_percent</code>; size 100 is Daze's line (25 § Spells)</td><td>The answer to trollkin, trolls and the wyrm; nothing against a goblin. Worth loading in a weapon trap at the gate (19).</td><td>S</td></tr>
+        <tr><td><b class="name">Light in the hand</b><br><span class="tag s">start</span> <span class="tag r">raid</span></td><td>weapons of size 6 or more</td><td>Strikes as a weapon three sizes smaller.</td><td class="cite">16 § Attack cooldown: <code>size × 3 + 10 − Agility/10</code></td><td>A maul every 26 ticks, not 35: a third more blows from the big two-handers. The 12-tick floor is why it never rolls on a dagger.</td><td>S</td></tr>
+        <tr><td><b class="name">Heart-heavy</b><br><span class="tag p">price</span> <span class="tag r">raid</span></td><td>any melee weapon</td><td>+50% damage. Strikes as a weapon three sizes larger.</td><td class="cite">the same two seams</td><td>Fewer, bigger blows: more fractures (30% of a part in one blunt hit) and lost limbs. Changes the wounds, not the total.</td><td>S</td></tr>
+        <tr><td><b class="name">Helm-splitter</b></td><td>any melee weapon</td><td>The head is three times as likely to be struck.</td><td class="cite">16: the part pick by body-plan weights; 17: a destroyed head is death</td><td>Ends fights early. Never on the raid road: there it is the death with no warning that the second pillar forbids.</td><td>S</td></tr>
+        <tr><td><b class="name">Thirsting</b><br><span class="tag s">start</span> <span class="tag p">price</span> <span class="tag g">goofy</span></td><td>any melee weapon</td><td>+40% damage. Its bearer's thirst rises twice as fast.</td><td class="cite">16 <code>raw</code>; 10 § Needs: thirst 0.8 an hour</td><td>The best blade in the hall belongs to the soldier who keeps leaving the wall for a drink (16 § Squads: a want waits one watch).</td><td>S</td></tr>
+        <tr><td><b class="name">Dread-song</b><br><span class="tag s">start</span> <span class="tag r">raid</span></td><td>any melee weapon</td><td>A kill with it counts twice for morale.</td><td class="cite">18 § Morale: a member dead 10, a foe felled 5</td><td>One row, two faces. In the hall it breaks a raid sooner. In a captain's hand every dwarf it fells gives the raid 10, so the raid must be met before it tastes blood.</td><td>S</td></tr>
+        <tr><td><b class="name">Old Master</b><br><span class="tag s">start</span></td><td>melee and training weapons</td><td>Sparring with it teaches both dwarves twice as much.</td><td class="cite">16 § Training: <code>TRAIN_XP</code> 54, Proficient in about 84 days</td><td>A sword nobody should take to war. The player pins it to the drill pair, and recruits are Proficient in six weeks.</td><td>S</td></tr>
+        <tr><td><b class="name">Singing</b><br><span class="tag s">start</span> <span class="tag g">goofy</span></td><td>melee weapon or helm</td><td>It hums while a hidden foe is on the map.</td><td class="cite">18 § Stealth; § Arrival: thieves and ambushes give no warning</td><td>An alert with no place in it: "Asa's axe is humming. Something is hiding." The player goes looking. Only while its bearer is awake.</td><td>S</td></tr>
+        <tr><td><b class="name">Grudge-keeper</b></td><td>any melee weapon</td><td>+60% against the last creature that wounded its bearer, until one of them is dead.</td><td class="cite">16 <code>raw</code>; one saved id on the item</td><td>Made for the captain who comes back named. A story each time it changes its mind.</td><td>M</td></tr>
+        <tr><td><b class="name">Kin-warder</b></td><td>melee weapon or shield</td><td>While its bearer stands, no ally within 3 tiles is put to flight.</td><td class="cite">25 § Enchantments in combat: <code>flee_immune</code>, as an aura</td><td>The squad's answer to a dread hexer, where a calm stone guards one wearer. The first aura: a look-up on every flight.</td><td>M</td></tr>
+        <tr class="grp"><td colspan="6">Weapons, at range</td></tr>
+        <tr><td><b class="name">Far-reaching</b><br><span class="tag s">start</span></td><td>crossbow, bow</td><td>+6 range.</td><td class="cite">the launcher's <code>range</code>; the hit still loses 2 a tile (16 § Ranged resolution)</td><td>Outranges every Gloam bow from the gatehouse. Reach, not damage: at 18 tiles the chance is thin.</td><td>S</td></tr>
+        <tr><td><b class="name">Through-shot</b></td><td>crossbow, bow</td><td>A missile that hits flies on to the next creature in its line.</td><td class="cite">16: a projectile stops where it hits</td><td>Deadly down a corridor, and the second creature may be yours.</td><td>M</td></tr>
+        <tr><td><b class="name">Plunging</b></td><td>crossbow, bow</td><td>Shoots up and down three levels, not one.</td><td class="cite">16: across levels only from an overlook one level up</td><td>Changes what the player builds: towers and murder-shafts. Touches 22's line rule, so it costs.</td><td>M–L</td></tr>
+        <tr class="grp"><td colspan="6">Armour and shields</td></tr>
+        <tr><td><b class="name">Stalwart</b><br><span class="tag s">start</span> <span class="tag r">raid</span></td><td>any armour piece</td><td>+5 armour.</td><td class="cite">16: <code>armor</code>, before metal, coverage and quality (adamant is 4)</td><td>Plain strong. A masterwork steel breastplate goes from 34 to 43, a deepsilver one's 43.</td><td>S</td></tr>
+        <tr><td><b class="name">Staunch</b><br><span class="tag s">start</span></td><td>body, arms, legs</td><td>Wounds on the parts it covers bleed at half the rate.</td><td class="cite">17 § Bleeding, pain, consciousness</td><td>Buys the medic time. The forgiving modifier, and the one to give the Warden.</td><td>S</td></tr>
+        <tr><td><b class="name">Arrow-turner</b><br><span class="tag s">start</span> <span class="tag r">raid</span></td><td>shield, buckler</td><td>Blocks a missile eight times in ten.</td><td class="cite">16: "A shield blocks a missile by the same chance as a blow" (40 at most)</td><td>A captain behind it walks through gatehouse fire. The marksdwarf plan fails for one raid and the trap or the squad must meet him.</td><td>S</td></tr>
+        <tr><td><b class="name">Captain's voice</b><br><span class="tag s">start</span> <span class="tag r">raid</span></td><td>helm</td><td>Allies within 4 tiles of its wearer strike 15% faster.</td><td class="cite">25 § Effects: <code>haste</code> on an attack's wait, as an aura</td><td>The squad leader's helm. On a Gloam captain it is a second reason, after morale, to kill the captain first.</td><td>M</td></tr>
+        <tr><td><b class="name">Wakeful</b><br><span class="tag s">start</span></td><td>helm</td><td>Its wearer needs half the sleep.</td><td class="cite">10 § Needs: rest rises 2 an hour awake</td><td>A guard who holds the post nearly twice as long. Also a miner's helm, if the player assigns it so.</td><td>S</td></tr>
+        <tr><td><b class="name">Rune-quiet</b></td><td>mail and plate</td><td>It drinks no rune.</td><td class="cite">25 § Rune of one's own: 20% of regen for each worn metal piece</td><td>A runecaster in a mail shirt. The <code>rune</code> property already frees a circlet this way.</td><td>S</td></tr>
+        <tr><td><b class="name">Last stand</b></td><td>body armour</td><td>Once a day, when its wearer would fall senseless, they stand 300 ticks more.</td><td class="cite">17 § Bleeding, pain, consciousness</td><td>Stories. Also a dwarf who should have fallen and been carried off dies on their feet.</td><td>M</td></tr>
+        <tr class="grp"><td colspan="6">Tools</td></tr>
+        <tr><td><b class="name">Rock-eager</b><br><span class="tag s">start</span></td><td>pick</td><td>Digs at twice the pace.</td><td class="cite">03 § Digging as a job: ticks divided by <code>toolMult</code> (deepsilver 1.30)</td><td>Plain strong, and the one artifact in use all day. Does not cut wardstone unless it is deepsilver.</td><td>S</td></tr>
+        <tr><td><b class="name">Vein-finder</b><br><span class="tag s">start</span></td><td>pick</td><td>Each tile it digs shows the ore and gems within 3 tiles.</td><td class="cite">03 § Discovery</td><td>Exploratory drifts become worth designating. It may show deepsilver, or wardstone, and so find a vault.</td><td>M</td></tr>
+        <tr><td><b class="name">Water-wise</b><br><span class="tag s">start</span></td><td>pick</td><td>It will not open rock onto water or magma: the job waits and says why.</td><td class="cite">03 § Digging as a job; 04 Fluids</td><td>The forgiving tool. The player who wants the flood uses another pick.</td><td>S–M</td></tr>
+        <tr><td><b class="name">Soft-footed</b></td><td>pick</td><td>Deepsilver it digs wakes the Hollow half as much.</td><td class="cite">18 § The Deep: 10 pressure a tile</td><td>A second vein before the hunters come. Vaults only: the old folk knew. Softens the endgame's price, so half and never none.</td><td>S</td></tr>
+        <tr><td><b class="name">Gem-lucky</b></td><td>pick</td><td>One stone tile in 25 it digs also drops a rough gem.</td><td class="cite">03 § Tile transitions: what a dug tile drops</td><td>Wealth by digging, and renown with it.</td><td>S</td></tr>
+        <tr><td><b class="name">Timber-wise</b></td><td>axe</td><td>Each tree it fells gives one log more.</td><td class="cite">03 § Tile transitions: 1–4 logs a tree</td><td>Matters on a steppe, where logs cost two and a half times (20 § The scarcity price).</td><td>S</td></tr>
+        <tr><td><b class="name">The good crutch</b><br><span class="tag s">start</span> <span class="tag g">goofy</span></td><td>crutch</td><td>A dwarf on it walks at full speed.</td><td class="cite">17 § Permanent injuries and their effects: a lost leg 50%, a crutch 75%</td><td>The fastest hauler in the hall has one leg. An inspired carpenter may well propose it.</td><td>S</td></tr>
+        <tr class="grp"><td colspan="6">Magic</td></tr>
+        <tr><td><b class="name">Deep well</b><br><span class="tag s">start</span></td><td>circlet, robe, staff</td><td>+25 rune.</td><td class="cite">25 § Rune of one's own: <code>max +n</code> (a circlet is +10; level 10 holds 50)</td><td>Half as many casts again from a Proficient caster. Utility, not damage.</td><td>S</td></tr>
+        <tr><td><b class="name">Frugal</b><br><span class="tag s">start</span></td><td>wand, staff</td><td>Its spell costs one rune less, never under 1.</td><td class="cite">25 § Spells: "Rune cost does not scale"</td><td>Firebloom 3 to 2, a ward 2 to 1. Nothing for a one-rune bolt, so its worth depends on the stone the player sets.</td><td>S</td></tr>
+        <tr><td><b class="name">Far-speaking</b></td><td>wand, staff</td><td>Its ward, mend and dread reach twice as far.</td><td class="cite">25 § Spells: ranges 3, 4 and 4</td><td>A ward over the whole squad. Runecraft's own promise: "reach and utility".</td><td>S</td></tr>
+        <tr><td><b class="name">Wild</b><br><span class="tag s">start</span> <span class="tag p">price</span> <span class="tag g">goofy</span></td><td>wand, staff</td><td>+25% power. One cast in 20 looses a wisp instead.</td><td class="cite">25 § Channels: <code>power(item)</code>; § The sanctum: the <code>wisp_loose</code> mishap</td><td>Both halves exist already, and everyone nearby thinks <code>saw_wisp</code>. The best staff's bolt reaches 65, still under the axe's 72.</td><td>S</td></tr>
+        <tr><td><b class="name">Battle-staff</b></td><td>staff</td><td>In melee it strikes as a maul of its metal.</td><td class="cite">25 § Channels: "a club at half damage"</td><td>A caster who can hold a door. It is steel doing it, so the third limit holds.</td><td>S</td></tr>
+        <tr><td><b class="name">Blood-fed</b><br><span class="tag p">price</span></td><td>wand, staff</td><td>+60% power. Out of rune it casts on: each cast costs its holder 30 blood, never below half.</td><td class="cite">25 § Casting: below cost a caster drinks or clubs</td><td>The caster who faints for the squad. The one row that crosses "magic trails steel": 83 against a plain masterwork axe's 72 (§ 8).</td><td>M</td></tr>
+        <tr><td><b class="name">Twin-voiced</b></td><td>staff</td><td>Holds two stones and casts each by its own rule.</td><td class="cite">25 § Channels: one <code>Item.stone</code></td><td>The most wanted and the most costly: a second stone through recipes, claims and the cast loop.</td><td>L</td></tr>
+        <tr class="grp"><td colspan="6">Value</td></tr>
+        <tr><td><b class="name">Precious</b><br><span class="tag s">start</span></td><td>crafts</td><td>Worth five times its make.</td><td class="cite">13 § Value: one more factor</td><td>A masterwork gold figurine goes from 2,160 ☼ to 10,800: about 15 renown, a richer caravan, a nearer siege. Sell it, give it, or guard it.</td><td>S</td></tr>
+        <tr><td><b class="name">Coveted</b> (three rows)<br><span class="tag s">start</span></td><td>anything</td><td>The Hillfolk pay four times its worth.</td><td class="cite">20 § Valuation: a preference row</td><td>The player waits for the right season. Worth nothing more to own, so it is the artifact a player sells gladly, and trade is renown too for a year.</td><td>S</td></tr>
+        <tr><td><b class="name">Kingly gift</b><br><span class="tag s">start</span></td><td>anything</td><td>Given away it counts triple, and past the gift cap.</td><td class="cite">20 § The session: +1 a 100 ☼, +10 at most a caravan</td><td>One gift to reputation 50 (rare goods) or 75 (deepsilver for sale). The use for an artifact whose price the player will not pay.</td><td>S</td></tr>
+        <tr><td><b class="name">Glittering</b><br><span class="tag s">start</span> <span class="tag p">price</span> <span class="tag g">goofy</span></td><td>craft, shield, helm</td><td>Worth triple. Thieves come for it first, wherever it lies, and in twos.</td><td class="cite">18 § Party AI: thieves take "the most valuable reachable item … not inside a locked area"</td><td>Bait. Set it past a cage trap and thieves become prisoners. Left on a shelf it is gone by autumn, with a road back (§ 7).</td><td>S–M</td></tr>
+        <tr><td><b class="name">Storied</b></td><td>weapon, armour</td><td>Gains 5% of its worth for each foe its bearer kills, up to +200%.</td><td class="cite">13 § Value; 16 § Kills and loot (<code>KillRecorded</code>)</td><td>Worth that comes from use: a reason to field it and not shelve it. A counter on the item.</td><td>M</td></tr>
+        <tr><td><b class="name">Well-loved</b></td><td>crafts</td><td>Its owner is glad of it: +4, always.</td><td class="cite">15 § Thoughts; <code>ownerId</code> (13)</td><td>A mug that matters to one dwarf. The greedy already carry a craft to bed when they sulk (15 § Sulks).</td><td>S</td></tr>
+        <tr><td><b class="name">Hall-pride</b></td><td>anything</td><td>Shown in a room, the room counts one tier higher.</td><td class="cite">14 § Rooms and quality</td><td>Needs something to stand on: a rack and a stand hold nothing today. A look item of its own.</td><td>M</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>The starting set</b> is the twenty-five marked <span class="tag s">start</span>: eight for the hand, one for the bow, five for armour, four tools, three for magic, four of value. It was picked so that every class of item has a plain strong row (Old edge, Stalwart, Rock-eager, Deep well, Precious) and at least two rows that change what the player does; so that a fifth of it carries a price or a joke; so that seven rows make sense on a captain; and so that all but four are size S. The rest are a second wave, in the order: Helm-splitter, Heart-heavy, Kin-warder, Soft-footed, Far-speaking, Battle-staff, Storied, then the M rows.</p>
+  <p><b>Never build.</b> Anything that drains life or raises what it kills, or turns a bearer on friends: the second limit of runecraft and "they do not murder each other" both say no. A pick that cuts wardstone: every way into a vault has a price, and that is the vault's whole design. Kill-outright and never-miss rows: no sentence about them survives the forgiving pillar. Plain "+2 skill" or "+10 to hit" rows: the number is strong and nothing changes. A row that lifts every quality roll at a workshop: masterworks are already daily for a legend. Anything whose effect the item view cannot state in one line. Twin-voiced stays on the list as the one L worth its cost, not for now.</p>
+
+  <h2 id="sources"><span class="num">5</span>Where artifacts come from</h2>
+  <p>Every odd here is a <span class="guess">guess</span>. Each road draws on its own stream, so a map, a caravan and a raid with no artifact are drawn as today.</p>
+  <h3>Vaults: every one holds one</h3>
+  <ul>
+    <li>After stage 10a has laid the vaults, each draws one artifact on <code>terrain.artifacts</code>: no vault's place, kind or treasure moves (03 § Local map generation).</li>
+    <li><b>Treasure and drowned vaults:</b> one more item beside the treasure, of metal (deepsilver one time in three, else steel, silver or gold), fine to exceptional, one mark. Being metal, it survives a blast: "metal falls to the floor" (03 § Sealed vaults).</li>
+    <li><b>The king's tomb:</b> the relic is the artifact and carries two marks, the only found item that does: two weapon rows on a weapon, two value rows on a crown. The relic finally does something.</li>
+    <li><b>The Hollow vault:</b> one item whose mark has a price. "What was shut in, the old folk shut in on purpose."</li>
+    <li><b>The carving names the thing, not the mark:</b> <span class="line">…It is a treasure vault. The carving shows a pick.</span> Enough to weigh the powder or the Hollow's notice against it. The mark is read in the opening alert: <span class="line">The treasure vault at (31,40,z12) is open. Among it lies Deephand, a steel pick: it digs at twice the pace.</span></li>
+    <li>A vault opened without its carving read is a surprise, as today. A map saved before this has vaults already laid, and they hold none.</li>
+  </ul>
+  <h3>Traders: very rarely, and dear</h3>
+  <ul>
+    <li>An extra good, outside the weighted pool as rune vials are (20 § Party; <code>caravan-goods.md</code> § Extra goods), on <code>20.artifacts</code>: 60‰ a caravan, from year 3, at reputation 50 or more. Three caravans a year make that one offer in five or six years.</li>
+    <li>Each people brings its own kind. Mountainhome: steel weapons, armour and picks. Hillfolk: iron and bronze shields, tools and crafts, bought from someone who did not know what it was. Wildwood: bows and wooden wands, never an axe.</li>
+    <li>The price is its value at the usual 120% and margin, and a mark adds 1,000 ☼ to value (§ 8): a fine iron shield that turns arrows is about 1,360 ☼, a superior steel great axe about 2,350. A year-4 hall can reach that if it empties a storeroom.</li>
+    <li>A request for "old work" at high priority doubles the roll, no more: rare is the point.</li>
+    <li>A hall that cannot pay sees the row with its sentence in full, and the merchant's line: <span class="line">"Not this year, then. I will carry it one more."</span> The same item returns with that people's next caravan, and then never.</li>
+  </ul>
+  <h3>A raid's captain: sometimes, and against you first</h3>
+  <ul>
+    <li><b>Who.</b> A <code>gloam_captain</code> of a raid or a siege, at a schedule peril of 2 or more, from year 3 (peril 4: year 2). 150‰ a raid, 300‰ a siege (its first captain), on <code>18.artifacts</code>. Never an ambush, thieves or bandits. One a party at most.</li>
+    <li><b>What.</b> The mark is laid on a piece of the kit the captain already drew, weapon six times in ten, else shield, helm or body, so 18's own stream draws as before. The metal is the captain's tier, never deepsilver. Only rows tagged <span class="tag r">raid</span>: none with a need for its price (raiders have no needs), no Helm-splitter.</li>
+    <li><b>It works for the captain.</b> The seams read the item, whoever holds it. Arrow-turner walks through the gatehouse's fire; Dread-song makes each dwarf felled worth 10 morale to the raid.</li>
+    <li><b>The warning names it:</b> <span class="line">A band of Gloam raiders has been seen at the northern edge. Their captain carries Mirebrow, a bronze mace: a kill with it counts twice for morale. They will come tomorrow.</span> The Threats panel's Coming line says the same, and the captain's glyph wears the artifact's mark.</li>
+    <li><b>Afterwards.</b> Dead: it lies on the corpse, <code>foreign</code>, until a <code>strip_corpse</code> job brings it in, and then it is stock and an alert. Gone home alive: it goes too, and if that captain returns, named, it carries it again. Caged: it stays with the captain; 19 does not say how a caged raider's kit comes off, a gap to settle.</li>
+    <li><b>Forgiving.</b> A day's warning by name, one a party, a list with no instant deaths, and a measured bound on how far one may swing a raid (§ 9). At a schedule peril of 0 or 1 nothing changes.</li>
+  </ul>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Road (peril 2, wealth 2–3, two vaults)</th><th class="n">By year 5</th><th class="n">By year 10</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>Vaults found and opened</td><td class="n">1</td><td class="n">1–2</td><td>A wealth-4 map has three.</td></tr>
+        <tr><td>Bought from a caravan</td><td class="n">0–0.3</td><td class="n">0.5</td><td>Offered about twice in ten years.</td></tr>
+        <tr><td>Taken from a captain</td><td class="n">0.3</td><td class="n">1</td><td>Met about twice as often as taken. More at peril 3 and 4.</td></tr>
+        <tr><td>Inspired works finished</td><td class="n">1–2</td><td class="n">4–6</td><td>§ 6.</td></tr>
+        <tr><td><b>In the hall</b></td><td class="n"><b>3–5</b></td><td class="n"><b>8–12</b></td><td>Few enough that each has a name the player knows.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="inspiration"><span class="num">6</span>Inspiration</h2>
+  <p>The calling, changed in three ways the owner asked for: the work is strong and useful, a dwarf may be inspired again, and the list of needs is explicit and may reach outside the hall. Constants are named as the spec would name them; all are <span class="guess">guesses</span>.</p>
+  <h3>Who, and how often</h3>
+  <ul>
+    <li>An adult fortress dwarf whose best <b>making skill</b> is <code>INSPIRE_MIN_LEVEL</code> (12, Talented) or more: weaponsmithing, armorsmithing, metalcrafting, carpentry, leatherworking, crafting, gem cutting or runesmithing.</li>
+    <li>On each <code>SeasonChanged</code> from year 2, each such dwarf with no inspiration and no rest running draws once on <code>10.inspiration</code>:<br><code>chance‰ = INSPIRE_BASE (40) + INSPIRE_PER_LEVEL (20) × (level − 12)</code></li>
+    <li>The hall takes at most one new inspiration a season (one more draw picks among the season's lucky) and holds at most <code>INSPIRE_OPEN_MAX</code> (2) at once. A dwarf holds at most one.</li>
+    <li>After a finished work a dwarf rests <code>INSPIRE_REST_DAYS</code> (112, a year) before drawing again; after a lapse or a no, 56.</li>
+    <li>No offer is made while a raid is warned of or on the map; it comes the day after.</li>
+  </ul>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Best making skill</th><th class="n">Chance a season</th><th class="n">Offers a year while free</th><th class="n">First offer after about</th><th class="n">Works a year, long run</th></tr></thead>
+      <tbody>
+        <tr><td>12 Talented</td><td class="n">40‰</td><td class="n">0.16</td><td class="n">6 years</td><td class="n">0.13</td></tr>
+        <tr><td>14 Adept</td><td class="n">80‰</td><td class="n">0.32</td><td class="n">3 years</td><td class="n">0.23</td></tr>
+        <tr><td>16 Expert</td><td class="n">120‰</td><td class="n">0.48</td><td class="n">2 years</td><td class="n">0.30</td></tr>
+        <tr><td>18 Master</td><td class="n">160‰</td><td class="n">0.64</td><td class="n">1.6 years</td><td class="n">0.35</td></tr>
+        <tr><td>20 Legendary</td><td class="n">200‰</td><td class="n">0.80</td><td class="n">1.3 years</td><td class="n">0.39</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">The last column counts the year's rest and the weeks of gathering and work, and assumes every offer is taken and finished. A hall with three such dwarves by year 5 sees four to six works in ten years.</p>
+  <h3>What: one design, shown whole</h3>
+  <ul>
+    <li><b>The item</b> is a type the dwarf's skill makes at a workshop the hall has built. A type the dwarf likes weighs triple (15 § Likes).</li>
+    <li><b>The material</b> is the dwarf's liked material if the type takes it, else the best of its class the hall has ever held.</li>
+    <li><b>The mark</b> is one row of the <code>inspired</code> road that fits the type. A row whose <code>kin</code> matches the dwarf weighs triple: a skill it also has (a smith who mines: pick rows), a trait, or something in its record (was wounded, has killed, lost a friend, has a lost limb). The prompt says which, so the design reads as theirs.</li>
+    <li>A dwarf of level 18 or more draws a second mark one time in four. Nobody draws a design the hall has already made.</li>
+    <li><b>The quality</b> is the ordinary roll plus <code>INSPIRE_QUALITY_BONUS</code> (20): superior or better at 12, always a masterwork from 17. The prompt says the least it can be.</li>
+    <li>This reads a like to choose a design. 15 says "no rule of work, hauling or equipment reads one"; that sentence needs "except what an inspired dwarf proposes".</li>
+  </ul>
+  <h3>What it needs</h3>
+  <ul>
+    <li>Three lines, each with a count. <b>The stuff:</b> the recipe's own inputs, twice over. <b>The heart:</b> the mark's <code>needs</code>, one rare thing that suits it (Bloodletter: a spider venom; Stalwart: a cut diamond; Deep well: 5 rune vials; Giant-feller: a bar of star steel or deepsilver). <b>The dwarf's own:</b> two or three units of something they like.</li>
+    <li>At most <code>INSPIRE_MISSING_MAX</code> (1) line may name a thing the hall has never held, and never a thing this map and its caravans cannot give: no wyrmscale without a wyrm, no star steel without the fallen star.</li>
+    <li>A missing line says where it is to be had, from the item's own sources: a people that sells it (one key press adds the request), a creature whose remains hold it and the cavern it lives in, a vault, a vein.</li>
+    <li>Each line shows what is in stock, what is reserved for this work and what is on its way.</li>
+  </ul>
+  <h3>Approval, time, the work</h3>
+  <ul>
+    <li><b>The offer</b> is an alert and a line in the dwarf's panel, open for <code>INSPIRE_OFFER_DAYS</code> (28). Three answers. <b>Yes</b> commits. <b>Not now</b> closes the panel and costs nothing; the offer stands until it lapses. <b>No</b> ends it: the dwarf thinks <code>told_no</code> (−2, two days) and rests 56 days.</li>
+    <li><b>Yes commits</b> the listed goods and nothing else: each is reserved as it comes into stock (flag <code>reserved</code>, "for Brynja's work"), so no order or meal uses it. No workshop is held and the dwarf works on as usual. The player may take the yes back at any time before the work begins; that is a No.</li>
+    <li><b>An accepted inspiration lasts</b> <code>INSPIRE_GATHER_DAYS</code> (140, five seasons: long enough for any people's request to come round). The panel counts the days; an alert comes at 14 left.</li>
+    <li><b>The work</b> starts when every line is met: a job for that dwarf alone (<code>assignedWorker</code>, as <code>attune</code>) at the nearest free workshop of the type, <code>INSPIRE_WORK_TICKS</code> (6,000: about ten days with meals and sleep). The workshop's other orders wait and its panel says why. Needs, flight and an alert interrupt it with progress kept (11 § Job steps). Once work has begun nothing lapses.</li>
+    <li><b>Inputs are consumed at the last tick</b>, as 12 does. If the dwarf dies or the player cancels before that, everything gathered is stock again.</li>
+    <li><b>Done:</b> the item is made as shown and named; <code>ArtifactMade</code> is an alert; the maker thinks <code>made_artifact</code> (+20, two weeks: "I made Skullspite. I will not make its like."); those who like its kind or metal are glad as of a relic; the legend gains a milestone. Then the year's rest.</li>
+    <li><b>A lapse</b> frees the goods and the dwarf. Unanswered, it is a note and no thought, so a hall that never answers plays as before. Accepted and not gathered, the dwarf thinks <code>inspiration_faded</code> (−3, three days) and rests 56 days. No sulk follows, nothing is spent, and another idea will come. A setback with a story: the venom never came.</li>
+  </ul>
+  <div class="callout fork">
+    <p><b>Forks, with my picks.</b> <i>The threshold:</i> 10 (common by year 3, and then it is no event), 12 (picked), or 15 (a ten-year hall sees one or two). <i>The workshop:</i> held from the yes, as the calling did, or only for the ten days of work (picked: a year of a held forge is a punishment). <i>The offer:</i> a modal that pauses, or an alert the player opens (picked: three danger pauses a year is enough). <i>Found against inspired:</i> one table for both, with a <code>roads</code> column (picked). The numbers are the same on every road. An inspired work is chosen, fits its maker and can be a second mark from a master; a found one may be deepsilver. Soft-footed and Glittering come only from vaults and captains; Old Master and The good crutch only from inspiration.</p>
+  </div>
+  <div class="screens">
+    <div class="screen">
+      <div class="cap">The offer</div>
+<pre><span class="k">An inspiration</span>                      [x]
+Brynja Coldhammer, weaponsmith
+<span class="d">(Expert, 16)</span> has seen a thing she
+could make. Once.
+
+ <span class="k">Skullspite</span>, a steel great axe
+ <span class="d">──────────────────────────────────</span>
+ Bloodletter  Wounds it makes bleed
+              at twice the rate.
+ Quality      exceptional or better
+ <span class="d">Why this     She likes great axes.</span>
+ <span class="d">             She was cut at the east</span>
+ <span class="d">             gate in Year 3.</span>
+
+She asks for
+ <span class="g">●</span> 6 steel bars          <span class="g">14 in stock</span>
+ <span class="g">●</span> 2 gold bars            <span class="g">5 in stock</span>
+ ○ 1 spider venom         none
+   <span class="d">A giant cave spider carries it:</span>
+   <span class="d">first cavern. No caravan sells it.</span>
+
+She will hold the thought 28 days.
+<span class="k">[y]</span> yes: keep these for her
+<span class="k">[l]</span> not now       <span class="k">[n]</span> no</pre>
+    </div>
+    <div class="screen">
+      <div class="cap">The dwarf's panel, and the forge during the work</div>
+<pre>Brynja Coldhammer      Weaponsmith
+<span class="k">Inspired:</span> Skullspite, a steel great
+ axe. 2 of 3 gathered. Fades in 96
+ days. <span class="k">[i]</span>
+
+<span class="d">──────────────────────────────────</span>
+<span class="k">Forge #2</span>     held for an inspired work
+Brynja Coldhammer is making
+Skullspite.
+ <span class="g">████████</span><span class="d">░░░░░░</span>  58%  about 4 days
+ <span class="d">She has stopped to eat.</span>
+<span class="d">Other orders wait: 3</span>
+<span class="d">Nothing is used up until it is done.</span>
+<span class="k">[r]</span> stop the work: the goods are free</pre>
+    </div>
+    <div class="screen">
+      <div class="cap">The finished thing</div>
+<pre><span class="k">Skullspite</span>
+Weapon · exceptional · 2,440 ☼
+Carried by <span class="k">Asa Forgehall</span>
+<span class="d">──────────────────────────────────</span>
+<span class="d">Type      </span>great axe
+<span class="d">Material  </span>steel
+<span class="d">Damage    </span>51 edge
+<span class="d">Made by   </span><span class="k">Brynja Coldhammer</span>, Year 5
+<span class="d">Bearer    </span><span class="k">Asa Forgehall</span> <span class="d">(by your word)</span>
+<span class="d">Marks</span>
+ <span class="g">Bloodletter</span>  Wounds it makes bleed
+              at twice the rate.
+<span class="d">Stone     </span>none
+<span class="d">[b] bearer  [c] center  [f] follow</span></pre>
+    </div>
+    <div class="screen">
+      <div class="cap">The log, each ending</div>
+<pre><span class="k">!</span> Brynja Coldhammer has made
+  Skullspite, a steel great axe.
+  Wounds it makes bleed at twice
+  the rate.
+
+<span class="k">!</span> Brynja Coldhammer's inspiration
+  has faded. The spider venom never
+  came. The steel is free again.
+<span class="d">  "It was a good idea. It is gone."</span>
+
+<span class="d">· Brynja Coldhammer's inspiration</span>
+<span class="d">  has passed. Nobody asked.</span>
+
+<span class="d">· Brynja Coldhammer was told no.</span>
+<span class="d">  She says it does not matter.</span>
+
+<span class="d">· Skullspite will not be made.</span>
+<span class="d">  Brynja Coldhammer is dead. What</span>
+<span class="d">  she gathered is free again.</span></pre>
+    </div>
+  </div>
+
+  <h2 id="using"><span class="num">7</span>Using and keeping an artifact</h2>
+  <ul>
+    <li><b>By score, with no clicks.</b> An artifact with no price scores <code>ARTIFACT_CLAIM_BONUS</code> more in a squad's kit look, as an enchanted piece scores 0.5 more today (16 § Equipment), so it is used the week it is stored.</li>
+    <li><b>By the player's word.</b> One new command, <code>SetBearer { itemId, dwarfId }</code>, gives one artifact to one dwarf, who keeps it through every re-equip, whatever the squad prefers. This is the first "this exact item" order, and it is for artifacts only. It works for a tool (a miner keeps this pick), a crutch and a craft (an owner) as well as for kit. An artifact with a price is held only this way: Thirsting never walks onto a soldier by score.</li>
+    <li><b>Scope commands skip it.</b> Melt, dump, forbid and trade by rectangle or by type pass over artifacts. Marking one by hand asks first, default No, as the first deepsilver designation does. Loading one into a weapon trap asks too; there its blow hooks work and its bearer hooks do not.</li>
+    <li><b>Thieves and looters.</b> An artifact in an open stockpile is the first thing a thief wants, since it takes the most valuable thing it can reach (18 § Party AI). Carried or worn, it is not loot. <code>ThiefEscaped</code> names it, and Stocks lists it under <span class="line">Lost: with the Gloam since Year 6</span>. A lost one has a road back: each later captain eligible for an artifact carries it with 500‰ before drawing a new one.</li>
+    <li><b>No wear, no repair.</b> Nothing in the game wears (<code>Item.wear</code> is never written), and artifacts do not start it. Magma and fire take one as they take any item of its material (13 § Items and hazards); <code>ArtifactLost</code> is an alert, and its maker, if living, thinks <code>masterwork_lost</code>.</li>
+    <li><b>When its bearer dies</b> it falls with the rest of the kit onto the corpse's tile, unowned and in stock (13 § Forbid, dump, melt, claim); the bearer order is cleared and a note names it. Raiders within six tiles may pick it up, which is how one gets lost in a lost fight.</li>
+    <li><b>Ruins.</b> A later embark on the site finds a kept item one quality worse and stripped of stone and enchantment (02 § Ruins). An artifact keeps its name and marks there: the next hall digs up the last one's work.</li>
+  </ul>
+
+  <h2 id="balance"><span class="num">8</span>Balance and the pillars</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Blow or piece</th><th class="n">Raw</th><th>Reading</th></tr></thead>
+      <tbody>
+        <tr><td>Masterwork steel great axe</td><td class="n">56</td><td>30 × 1.25 × 1.5 (16 § Melee resolution)</td></tr>
+        <tr><td>The same with Old edge</td><td class="n">73</td><td>a modifier is about one metal tier</td></tr>
+        <tr><td>Masterwork deepsilver great axe</td><td class="n">72</td><td>25's yardstick for "steel"</td></tr>
+        <tr><td>The same, keen (a stone)</td><td class="n">83</td><td>25 § Spells, worked numbers</td></tr>
+        <tr><td>The same with Old edge (a king's relic)</td><td class="n">94</td><td>the top of the game; a keen stone adds nothing to it (larger of a kind)</td></tr>
+        <tr><td>Best staff's Emberbolt</td><td class="n">52</td><td>masterwork deepsilver staff</td></tr>
+        <tr><td>The same, Wild</td><td class="n">65</td><td>still under a plain masterwork axe</td></tr>
+        <tr><td>The same, Blood-fed</td><td class="n">83</td><td>over a plain axe, under an artifact axe</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><b>How strong is strong.</b> One mark is worth about the step from steel to deepsilver, in the item's own trade. That is strong enough to change a fight and small enough that a squad in plain steel still wins it.</li>
+    <li><b>"Magic trails steel."</b> Marks on steel are steel, so they widen steel's lead. The starting set's magic rows give rune, cost and reach, and Wild stays under the axe: the line holds as written. Blood-fed crosses it against a plain axe. If the owner wants it, the line should read: "The best axe out-damages the best staff, mark for mark." The other two limits are not touched: no mark casts for the player, and none raises, drains or binds.</li>
+    <li><b>Value is flat.</b> A mark adds <code>ARTIFACT_VALUE</code> (1,000 ☼) to the item, as a stone adds a flat sum, and never multiplies: three times a 15,000 ☼ relic would be 64 renown, a peril step from one item. At 700 ☼ a point a mark is 1.4 renown. Only the value rows multiply, and they sit on crafts and say so. A second relic-sized thing is already the spec's measured danger (18 § Tuning constants, <code>RENOWN_TREASURE_VAULT</code>: a relic "does the same through wealth").</li>
+    <li><b>The loop.</b> Artifacts add wealth, wealth adds renown, renown brings captains, captains bring artifacts. Each turn of it is slow (a season's mean) and the player can leave it: sell, give, or do not open the vault.</li>
+    <li><b>A hall that never meets one.</b> No new draw on any existing stream. No offer without a skill-12 maker; an offer left unanswered costs nothing. Deliberate moves, named: a vault holds one item more; the king's relic has two marks; from year 3 at a schedule peril of 2 or more some captains are stronger, by a measured bound; a caravan may carry one extra good.</li>
+    <li><b>Old saves and row order.</b> The <code>modifiers</code> rows, the palette row and the new thoughts are listed in <code>row-order.md</code> after every older row. <code>Item.mods</code>, the bearer and the inspiration state are optional fields, absent in an older save: its relic keeps its name and has no marks, its vaults hold what they held, and the new streams start from the seed.</li>
+  </ul>
+
+  <h2 id="rails"><span class="num">9</span>Guard rails and measures</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rail</th><th>How to measure it</th></tr></thead>
+      <tbody>
+        <tr><td>Every mark is one sentence with its numbers, in the item view, the trade row, the warning and the offer.</td><td>A content check: each row's <code>line</code> names every hook value; a UI test reads the four places.</td></tr>
+        <tr><td>A captain's artifact moves a raid by a bounded amount.</td><td>The combat-pace arena (six Skilled in iron against a peril-2 raid of ten, 16): the fortress's wins fall by no more than 4 fights in 24 for any <span class="tag r">raid</span> row; a row that breaks the bound leaves the road.</td></tr>
+        <tr><td>No artifact kills without a warning the player could act on.</td><td>The raid list holds no head, kill or stun row; every artifact captain's warning carries the sentence (a test over the road's rows).</td></tr>
+        <tr><td>An untouched hall plays as before.</td><td><code>pp_defence</code> and the annual instrument give the same draws and rows with the tables loaded and nothing rolled, as 25's acceptance asks of runecraft.</td></tr>
+        <tr><td>Artifacts stay few.</td><td>The twenty-seed, three-year sweep and a ten-year probe: at most 2 in the hall at the end of year 3, a median of 8–12 at year 10.</td></tr>
+        <tr><td>No one item is a peril step.</td><td>The renown probe: the largest single artifact adds under 25 renown; Precious on gold is the case to watch.</td></tr>
+        <tr><td>An inspiration can always be finished or let go.</td><td>A property test over seeds: every drawn list is obtainable on its map; a lapse leaves no reserved item, no held workshop and no thought below −3.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="edits"><span class="num">10</span>Spec edits, build plan, look items</h2>
+  <h3>Spec edits by document</h3>
+  <ul>
+    <li><b>13 Items &amp; Storage; <code>items.md</code>:</b> <code>Item.mods</code>, a bearer, value <code>+ ARTIFACT_VALUE</code> a mark, the Artifacts row in Stocks, scope commands skip artifacts. New content table <code>modifiers</code> in <code>weapons-and-armor.md</code>, beside <code>enchants</code>.</li>
+    <li><b>16 Combat, 17 Health:</b> the new kinds at their seams; the kit look's bonus and <code>SetBearer</code>; the larger-of-a-kind rule with a stone.</li>
+    <li><b>03 Terrain:</b> the vault artifact, the relic's two marks, the carving's second sentence, <code>dig_reveal</code> and <code>dig_refuse_fluid</code>.</li>
+    <li><b>18 Threats; <code>threat-schedules.md</code>:</b> the captain's artifact, the warning's clause, the stolen one's return, <code>morale_kill_percent</code>, <code>thief_lure</code>.</li>
+    <li><b>20 Trade; <code>caravan-goods.md</code>:</b> the extra good, the "old work" request, the carried-over offer, the value rows' seams.</li>
+    <li><b>10 Dwarves, 11 Jobs, 12 Workshops:</b> § Inspiration (state, draw, the list, the job, the lapse); <code>need_percent</code>. <b>15; <code>personality-and-thoughts.md</code>:</b> three thoughts, and the amended sentence on likes.</li>
+    <li><b>25 Runecraft:</b> the magic kinds; "What no runecraft means" gains a twin section here; the third limit's wording only if Blood-fed is built.</li>
+    <li><b>23, 24, <code>glyphs-and-colors.md</code>, <code>ui-keymap-and-screens.md</code>:</b> the mark on the map in both modes, the Marks block, the offer panel, a milestone. <b>02:</b> ruins keep marks. <b><code>row-order.md</code>, <code>fun-features.md</code>.</b></li>
+  </ul>
+  <h3>Build plan</h3>
+  <ol class="steps">
+    <li><b>The table, the item, the vaults.</b> <code>modifiers</code> with the three rows that need no new kind and Rock-eager; <code>Item.mods</code>; the Marks block, the Stocks row and the map mark (after their mock-ups); one artifact in every vault and two marks on the relic. Worth having alone: every vault now holds something that does something.</li>
+    <li><b>Bearer and guards.</b> <code>SetBearer</code>, the kit bonus, the scope guards, the lost list.</li>
+    <li><b>The starting set's kinds</b>, a few at a time, each with its arena or probe: blood and size first, then needs and training, then the tools, then magic.</li>
+    <li><b>Captains.</b> The draw, the warning's clause, the arena bound, the recovery alert, the stolen one's return.</li>
+    <li><b>Inspiration.</b> The draw and the offer; the list and its reservations; the work; the lapse. This is the largest step and can start beside step 3.</li>
+    <li><b>Traders and the value rows.</b> The extra good, the carried offer, Precious, Coveted, Kingly gift, Glittering.</li>
+    <li><b>The second wave</b>, by the owner's pick from § 4.</li>
+  </ol>
+  <h3>Look items that need mock-ups first</h3>
+  <ul>
+    <li>The artifact's mark on the map: the dim-gold cell in glyphs, the glint in graphics, on an item and on the creature that bears one.</li>
+    <li>The item view's Marks block, and how a mark with a price is coloured.</li>
+    <li>The Stocks row, with the Lost list. The offer panel and the Inspired line in the dwarf's panel. The held workshop's panel.</li>
+    <li>The warning line and the Threats panel's Coming line with a captain's artifact. The trade screen's artifact row.</li>
+  </ul>
+
+  <h2 id="fun"><span class="num">11</span>Fun-feature candidates</h2>
+  <ul>
+    <li><b>The singing axe.</b> It hums at thieves and says nothing more. The player learns to dread a quiet tune.</li>
+    <li><b>The good crutch.</b> The fastest dwarf in the hall has one leg, and a carpenter was inspired to make it so.</li>
+    <li><b>Thirsting.</b> The hall's best blade leaves the wall for a drink in the middle of a watch.</li>
+    <li><b>Wild.</b> One cast in twenty is a wisp, and the whole squad sees a light that was not a lamp.</li>
+    <li><b>Glittering as bait.</b> A crown past a cage trap. The thieves come in twos and stay.</li>
+    <li><b>It came back.</b> The captain at the gate carries the helm a snatcher took two years ago. The warning names it.</li>
+    <li><b>A humble inspiration.</b> A Legendary craftsdwarf who likes mugs is inspired to make a mug. The player may say no. She says it does not matter.</li>
+    <li><b>Dug up.</b> The next hall on the site finds the last hall's artifact in the ruin, one quality worse, marks whole.</li>
+  </ul>
+
+  <h2 id="questions"><span class="num">12</span>Questions for the owner</h2>
+  <ol class="questions">
+    <li>Fixed numbers on a mark, or a rolled range shown on the item? <span class="rec">Fixed. The variety is in which mark on which item, and nobody sorts by decimals.</span></li>
+    <li>One mark, with two for a king's relic and a master's work? <span class="rec">Yes. No rarity tiers beyond that.</span></li>
+    <li>May a stone be set in an artifact? <span class="rec">Yes, with the larger of a shared kind counting.</span></li>
+    <li>Does every vault hold an artifact, or only some? <span class="rec">Every one. They are few and each has a price to open; a sure prize makes the price worth reading.</span></li>
+    <li>May a captain's artifact make a raid harder with no way to opt out below peril 2? <span class="rec">Yes, from year 3, named in the warning and bounded in the arena. It is the road with the best stories.</span></li>
+    <li>Which of the twenty-five to start with, and are any second-wave rows wanted sooner? <span class="rec">The marked set as it stands; Kin-warder and Soft-footed are the two I would pull forward.</span></li>
+    <li>Blood-fed crosses "magic trails steel". Build it and reword the limit, or leave it out? <span class="rec">Leave it out until the rest is measured.</span></li>
+    <li>The inspiration threshold: 10, 12 or 15? And the windows: a season to answer, five to gather? <span class="rec">12; 28 and 140 days.</span></li>
+    <li>May an inspired design read a dwarf's likes, against 15's sentence? <span class="rec">Yes, for the design only. It is what makes the work theirs.</span></li>
+    <li>The first "this exact item" command, for artifacts only? <span class="rec">Yes. Without it a mark with a price cannot be used on purpose.</span></li>
+    <li>Do artifacts keep their marks in a ruin? <span class="rec">Yes.</span></li>
+  </ol>
+
+</main>
+</body>
+</html>
