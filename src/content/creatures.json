@@ -1509,6 +1509,35 @@
     "fg": "hostile_bright"
   },
   {
+    "id": "gloam_catapult",
+    "name": "gloam catapult",
+    "plan": "engine",
+    "size": 200,
+    "speed": 45,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [],
+    "naturalArmor": 6,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none",
+      "construct": true
+    },
+    "factionDefault": "hostile:gloam",
+    "perception": 12,
+    "glyph": "¥",
+    "fg": "hostile"
+  },
+  {
     "id": "gloam_driver",
     "name": "gloam driver",
     "plan": "humanoid",

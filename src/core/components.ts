@@ -595,6 +595,31 @@ export interface BreachPlan {
   packerId?: EntityId;
   /** The powder crew: the last tick a blow on its packer was rolled for (one roll a tick). */
   hitTick?: Tick;
+  /** A ladder or the catapult: the members who carry or work it, fixed when its plan is first made; absent: not such a plan. */
+  crew?: EntityId[];
+  /**
+   * A scaling ladder (18 § Siege breakers, ladders): `carried` to its wall, `up` against it (its
+   * party climbs), `down` (pushed down; its crew raises it again), `broken`, or `dropped` (its crew
+   * fell while carrying it). Absent: not a ladder.
+   */
+  ladder?: 'carried' | 'up' | 'down' | 'broken' | 'dropped';
+  /** A ladder: the tile its climbers come down on, over the wall (beyond it, or on a walk along its top); -1 while it has no wall. */
+  landing?: TileIndex;
+  /** A ladder: the member on it now and the tick it set foot on it; absent: none. */
+  climber?: EntityId;
+  climbSince?: Tick;
+  /** A ladder: ticks a fortress dwarf has stood at its head without a break; absent: none. */
+  push?: number;
+  /** A ladder: the times it has been pushed down. */
+  pushes?: number;
+  /** A ladder: its first climber over since it went up was announced (`LadderClimbed`); absent: no. */
+  over?: boolean;
+  /** The catapult: the tile it throws from; absent: none chosen. */
+  fireAt?: TileIndex;
+  /** The catapult: stones thrown at this face. */
+  shots?: number;
+  /** The catapult: `EngineSet` was said for this face; absent: no. */
+  set?: boolean;
 }
 
 export interface Hostile {

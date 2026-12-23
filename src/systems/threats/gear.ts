@@ -149,11 +149,11 @@ export function equipHostileCreature(
   } else if (role === 'hexer') {
     // 25 § Hexers: the kit is chosen by the hexer's id, so the choice draws nothing.
     kitItemsToRoll.push(...((carriesDread(creatureId) ? tierRow.kits.hexerDread : tierRow.kits.hexer) ?? []));
-  } else if (role === 'picklock' || role === 'sapper' || role === 'driver' || role === 'blaster' || role === 'porter') {
+  } else if (role === 'picklock' || role === 'sapper' || role === 'driver' || role === 'blaster' || role === 'porter' || role === 'engineer') {
     // 18 § Siege breakers (T-823, T-824, T-825, T-826): a dagger, a cap and a jerkin, whole, with no roll.
     kitItemsToRoll.push(...(tierRow.kits.picklock ?? []));
-  } else if (role === 'rockgnaw') {
-    // 18 § Siege breakers (T-825): the beast carries nothing.
+  } else if (role === 'rockgnaw' || role === 'engine') {
+    // 18 § Siege breakers (T-825): the beast carries nothing, nor does the catapult.
   } else {
     kitItemsToRoll.push(...tierRow.kits.warrior);
   }
@@ -162,7 +162,8 @@ export function equipHostileCreature(
   }
 
   // 25 § Hexers: a hexer's kit is fixed and draws nothing, so 18's stream runs as it would without hexers.
-  const fixedKit = role === 'hexer' || role === 'picklock' || role === 'sapper' || role === 'driver' || role === 'rockgnaw' || role === 'blaster' || role === 'porter';
+  const fixedKit = role === 'hexer' || role === 'picklock' || role === 'sapper' || role === 'driver' || role === 'rockgnaw' || role === 'blaster' || role === 'porter' ||
+    role === 'engineer' || role === 'engine';
   for (const kitItem of kitItemsToRoll) {
     // threat-schedules.md § Hostile gear by tier: a row rolls its chance; "A, B or C" then draws one of
     // them uniformly, and "X 50% else Y" takes Y when the roll fails (T-1399). A fixed kit takes
@@ -187,6 +188,8 @@ export function equipHostileCreature(
     // 18 § Siege breakers (T-839): the ram's crew carry the ram, unarmoured, with no shield. The kit
     // is still rolled, so the draws are those of any warrior.
     if (role === 'ram' && aDef !== undefined) continue;
+    // 18 § Siege breakers, ladders: a ladder's carriers have their hands full; no shield (the kit is still rolled).
+    if (role === 'ladder' && aDef?.armorSlot === 'shield') continue;
 
     const named = kitItem.material === undefined ? 0 : materialsTable.index(kitItem.material);
     if (named > 0) {

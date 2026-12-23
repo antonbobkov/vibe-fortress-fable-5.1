@@ -710,3 +710,5 @@ Every new row of every table goes at the end of this table, including generated 
 | palette | bat_brown |
 | palette | blood_red |
 | palette | eagle_brown |
+| bodyPlans | engine |
+| creatures | gloam_catapult |

@@ -2806,5 +2806,13 @@
   {
     "table": "palette",
     "id": "eagle_brown"
+  },
+  {
+    "table": "bodyPlans",
+    "id": "engine"
+  },
+  {
+    "table": "creatures",
+    "id": "gloam_catapult"
   }
 ]

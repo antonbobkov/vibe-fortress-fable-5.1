@@ -389,6 +389,14 @@ describe('T-M1-14 announcements', () => {
       PowderBlown: 'danger',
       PowderMisfired: 'alert',
       PowderDrowned: 'alert',
+      // 18 § Siege breakers, ladders and the catapult.
+      LadderRaised: 'danger',
+      LadderClimbed: 'danger',
+      LadderPushed: 'alert',
+      LadderDropped: 'note',
+      EngineSet: 'danger',
+      EngineSmashed: 'alert',
+      EngineTaken: 'alert',
       // T-M7-10: the rows the system documents name that no earlier task registered.
       // 04 § Player-facing behavior, 05 § Player-facing behavior.
       MistProduced: 'note',

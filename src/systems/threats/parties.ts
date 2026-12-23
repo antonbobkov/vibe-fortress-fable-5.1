@@ -17,7 +17,7 @@ import { HEXER_RUNE } from '@systems/magic/constants';
 import { MILLI } from '@systems/magic/rune';
 import { POWDER_KEG_ITEM } from '@systems/terrain/api';
 import { seaAlongEdge } from '@systems/terrain/shore';
-import { ARRIVAL_SPREAD, ARRIVAL_TICKS, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
+import { ARRIVAL_SPREAD, ARRIVAL_TICKS, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, LADDERS_RAID, LADDERS_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
 import { assignHostileSkills, calculateGearTier, equipHostileCreature } from './gear';
 import type { PendingSpawnState } from './state';
 
@@ -132,6 +132,7 @@ export function calculatePartyComposition(
     pushSappers(members, breakers);
     pushRockgnaw(members, breakers);
     pushPowder(members, breakers);
+    pushSiegeKit(members, breakers, LADDERS_RAID);
     return members;
   }
 
@@ -162,10 +163,25 @@ export function calculatePartyComposition(
     pushSappers(members, breakers);
     pushRockgnaw(members, breakers);
     pushPowder(members, breakers);
+    pushSiegeKit(members, breakers, LADDERS_SIEGE);
     return members;
   }
 
   return members;
+}
+
+/**
+ * 18 § Siege breakers, ladders and the catapult: a party's ladder crews (two warriors to a ladder)
+ * and its catapult with the two who work it come on top of its size, last.
+ */
+function pushSiegeKit(members: PlannedMember[], breakers: readonly string[], ladders: number): void {
+  if (breakers.includes('ladder')) {
+    for (let i = 0; i < 2 * ladders; i++) members.push({ role: 'ladder', species: 'gloam_warrior', isCaptain: false });
+  }
+  if (breakers.includes('engine')) {
+    members.push({ role: 'engine', species: 'gloam_catapult', isCaptain: false });
+    for (let i = 0; i < 2; i++) members.push({ role: 'engineer', species: 'gloam_warrior', isCaptain: false });
+  }
 }
 
 /** 18 § Siege breakers (T-824): a party's sappers come on top of its size, after its picklock. */
