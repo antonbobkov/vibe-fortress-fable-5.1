@@ -108,5 +108,10 @@
     "id": "m_benches",
     "trigger": "every workshop type known, in a fortress that studies",
     "text": "The hall knew every workshop."
+  },
+  {
+    "id": "m_mere_quiet",
+    "trigger": "MereQuiet",
+    "text": "The black mere went quiet."
   }
 ]

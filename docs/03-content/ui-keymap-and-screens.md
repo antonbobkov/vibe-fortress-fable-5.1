@@ -895,6 +895,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_black_day` | the day the most fortress dwarves died, when at least `LEGEND_BLACK_DAY_DEATHS` | "The blackest day: {n} dwarves fell." |
 | `m_study` | first `StudyCompleted` | "The hall first worked out a craft." |
 | `m_benches` | every workshop type known, in a fortress that studies | "The hall knew every workshop." |
+| `m_mere_quiet` | `MereQuiet` | "The black mere went quiet." |
 
 ## Confirmations
 

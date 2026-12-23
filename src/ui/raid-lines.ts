@@ -247,10 +247,22 @@ function roleStands(readers: ReaderSet, party: Party, role: string): boolean {
   });
 }
 
-/** A party by its purpose in a line: "Gloam raid", "Gloam siege", "bandit raid", "ambush", "thief", "restless dead". */
-export function partyWords(strings: Strings, registry: Registry, party: Party): string {
+/**
+ * A party by its purpose in a line: "Gloam raid", "Gloam siege", "bandit raid", "ambush", "thief", "restless
+ * dead"; a party of one kind of the dead who rise by its kind, "drowned dead", where the readers are given.
+ */
+export function partyWords(strings: Strings, registry: Registry, party: Party, readers?: ReaderSet): string {
+  const kind = readers === undefined ? undefined : deadKind(readers, party);
+  if (kind !== undefined) return speciesPlural(registry.table<NamedRow>('creatures').byIndex(kind));
   const key = `announce.party.${party.purpose}`;
   return strings.has(key) ? strings.get(key, { civ: civWords(registry, party.civ) }) : strings.get('announce.party.raid', { civ: civWords(registry, party.civ) });
+}
+
+/** The species of a party of the dead who rise (18 § Party composition), when its members on the map are of one. */
+function deadKind(readers: ReaderSet, party: Party): number | undefined {
+  if (party.purpose !== 'restless') return undefined;
+  const kinds = new Set(party.members.filter((m) => onMap(readers, m)).map((m) => readers.entities.get(m, C.Creature)?.species));
+  return kinds.size === 1 ? [...kinds][0] : undefined;
 }
 
 /** A member still on the map: alive and not caught in a cage (18 § Party AI). */
@@ -303,7 +315,7 @@ export function memberShown(readers: ReaderSet, m: number): boolean {
  */
 export function partyActiveText(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string {
   const count = partyCountWords(strings, readers, party, (m) => memberShown(readers, m));
-  return strings.get('ui.threats.active_party', { party: partyWords(strings, registry, party), count, doing: partyDoingWords(strings, readers, party, registry) });
+  return strings.get('ui.threats.active_party', { party: partyWords(strings, registry, party, readers), count, doing: partyDoingWords(strings, readers, party, registry) });
 }
 
 /**
@@ -313,6 +325,8 @@ export function partyActiveText(strings: Strings, registry: Registry, readers: R
  * most first, and kinds of as many in the creature table's order. '' when none is left.
  */
 export function partyMakeupText(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string {
+  // A party named by its one kind has nothing more to say of it.
+  if (deadKind(readers, party) !== undefined) return '';
   const creatures = registry.table<NamedRow>('creatures');
   const kinds = new Map<number, number>();
   for (const m of party.members) {
@@ -411,7 +425,6 @@ export function raidEndedText(strings: Strings, registry: Registry, readers: Rea
   if (party === undefined) return null;
   const said = (key: string, params: Readonly<Record<string, string | number>> = {}): Said => ({ key, text: strings.get(key, params) });
   if (party.purpose === 'thief') return outcome === 'looted' ? null : said('announce.raid_ended.thief');
-  if (party.purpose === 'restless') return said('announce.raid_ended.restless');
   const total = party.members.length;
   const fled = Math.min(total, party.despawnedCount ?? 0);
   // A member still on the map when its party ended is in a cage (18 § Party AI): caught, not fled or fallen.

@@ -1879,6 +1879,21 @@
     "announce": false
   },
   {
+    "id": "the_mere_is_quiet",
+    "name": "the mere is quiet",
+    "text": "The mere has its dead back, in better beds.",
+    "value": 3,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "MereQuiet",
+      "target": "with one or more of its dead buried (everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "thief_escaped_with_my_things",
     "name": "thief escaped with my things",
     "text": "A thief took my things.",

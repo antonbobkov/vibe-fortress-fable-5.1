@@ -98,6 +98,7 @@ import {
   wakeNearBlast,
 } from './caverns';
 import { handleRisingsHour } from './risings';
+import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, settleMist, startMist, type MistState } from './mist';
 import {
   type DeepState,
   checkHollowWave,
@@ -166,6 +167,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'DeepsilverMined',
     'DeepsilverWorked',
     'SummonTurned',
+    'ItemDestroyed',
+    'RemainsBuried',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -197,6 +200,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   /** The map, to keep only the webs still spun when saving. */
   private webMap: Map3D | null = null;
   private wasDaylight = true;
+  /** 18 § Mist nights; null on a map without a black mere, and before its first hour. */
+  private mist: MistState | null = null;
   private hollowBorn = new Set<EntityId>();
   private deepState: DeepState = {
     pressure: 0,
@@ -230,6 +235,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.rockgnawYear = 0;
     this.renownParts = null;
     this.trades = [];
+    this.mist = null;
 
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
@@ -255,6 +261,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       }),
       // 18 § Siege breakers: the schedule preview's breakers, at the schedule peril.
       () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
+      () => mistSeen(this.mist),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -336,6 +343,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'alert',
       stringKey: 'announce.restless_rose',
     });
+    // 18 § Mist nights.
+    ctx.register.announcement('MistGathering', { severity: 'alert', stringKey: 'announce.mist.gathering' });
+    ctx.register.announcement('MistPassed', { severity: 'note', stringKey: 'announce.mist.passed', keyField: 'reason' });
+    ctx.register.announcement('BogBodySurfaced', { severity: 'note', stringKey: 'announce.bog_body.surfaced' });
+    ctx.register.announcement('MereQuiet', { severity: 'note', stringKey: 'announce.mere.quiet' });
     ctx.register.announcement('PerilRose', {
       severity: 'alert',
       stringKey: 'announce.peril_rose',
@@ -581,10 +593,19 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.processArrivalsAndSpawns(ctx);
       const weather = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06') : undefined;
       const isDaylight = weather ? weather.isDaylight() : (ctx.readers.calendar.hour >= 6 && ctx.readers.calendar.hour < 18);
+      const night = { ctx, rng: this.rng, renown: this.renownVal };
+      this.mist ??= startMist(night);
+      const mist = this.mist;
+      if (mist !== null) settleMist(mist, ctx);
       handleRisingsHour(
-        { ctx, rng: this.rng, renown: this.renownVal, traits: this.traits, arrivalEdge: this.spec?.arrivalEdge ?? 'n' },
+        {
+          ...night, traits: this.traits, arrivalEdge: this.spec?.arrivalEdge ?? 'n',
+          ...(mist === null ? {} : { mist: () => mistRises(mist, night) }),
+        },
         this.wasDaylight, isDaylight,
       );
+      if (mist !== null && this.wasDaylight && !isDaylight) mistDusk(mist, night);
+      if (mist !== null && !this.wasDaylight && isDaylight) mistDawn(mist, night);
       this.wasDaylight = isDaylight;
     } else if (event.type === 'CavernBreached') {
       const tier = event['cavern'] as number;
@@ -650,6 +671,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       } else if (event['faction'] === 'fortress' || ctx.world.entities.get(cId, C.Creature)?.faction === 'fortress') {
         steadyPartiesThatFelled(ctx, cId, event.type === 'CreatureDied' ? Number(event['killerId'] ?? 0) : 0);
       }
+    } else if (event.type === 'ItemDestroyed' || event.type === 'RemainsBuried') {
+      // 18 § Mist nights: a bog body buried is the mere's no more; one destroyed any other way is gone.
+      if (this.mist === null) return;
+      if (event.type === 'RemainsBuried') buryBody(this.mist, event['itemId'] as EntityId, ctx);
+      else if (event['reason'] !== 'buried') loseBody(this.mist, event['id'] as EntityId, ctx);
     } else if (event.type === 'SummonTurned') {
       // 25 § Summons: a turned summon is Hollow-born from the tile it came through on, and comes through hidden.
       const id = event['id'] as EntityId;
@@ -808,6 +834,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.deepState.nextHollowWaveTick > 0 ? { nextHollowWaveTick: this.deepState.nextHollowWaveTick } : {}),
       ...(this.wasDaylight ? {} : { night: true as const }),
       ...(this.deepState.hollowWaveIndex > 0 ? { hollowWaveIndex: this.deepState.hollowWaveIndex } : {}),
+      ...(this.mist !== null ? { mist: copyMist(this.mist) } : {}),
       rng: this.rng.state(),
     };
   }
@@ -823,6 +850,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.deepState.hollowWaveIndex = state.hollowWaveIndex ?? 0;
     // T-1451: a load on an autumn night does not take the next night hour for a new dusk.
     this.wasDaylight = state.night !== true;
+    this.mist = state.mist === undefined ? null : copyMist(state.mist);
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
 

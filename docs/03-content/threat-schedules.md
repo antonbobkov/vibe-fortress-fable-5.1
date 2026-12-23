@@ -84,9 +84,12 @@ One row a kind of dead ([18](../02-systems/18-threats-monsters-and-raids.md) § 
 | id | trait | species | when | where | count | warned | party | line |
 |---|---|---|---|---|---|---|---|---|
 | `restless_dead` | `old_battlefield` | `restless_dead` | season: autumn | `band` | clamp(2, 8, 2 + renown / 12) | — | no | `announce.restless_rose` |
+| `drowned_dead` | `black_mere` | `drowned_dead` | schedule: mist | `shore` | clamp(1, 4, 1 + renown / 30) | 1 | yes | `announce.restless.drowned` |
 
 - The restless dead's count is 2 at renown 0, 4 at 30 and 8 from 72. They go for the nearest dwarf and fight whoever they reach; they never loot, and all are laid to rest at dawn.
 - `band`: the battlefield band, the dry outdoor surface floors `BATTLEFIELD_BAND_MIN`–`BATTLEFIELD_BAND_MAX` (15–40) tiles in from the arrival edge, where 03 lays the old battle's arms.
+- The drowned's count is 1 at renown 0, 2 at 30 and 4 from 90. The schedule `mist` ([18](../02-systems/18-threats-monsters-and-raids.md) § Mist nights) fixes it at the warning the evening before, raises the bog bodies on the map besides, and puts no two of the count on one tile.
+- `shore`: the black mere's shore ([03](../02-systems/03-terrain-and-mining.md) § The black mere): the dry, outdoor, walkable tiles beside its unfrozen water.
 
 ### Trait modifiers
 

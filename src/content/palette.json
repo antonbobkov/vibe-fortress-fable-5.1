@@ -712,6 +712,26 @@
     "hex": "#B03030"
   },
   {
+    "id": "mere_deep",
+    "hex": "#08161A"
+  },
+  {
+    "id": "mere_mist",
+    "hex": "#B8C8C8"
+  },
+  {
+    "id": "mere_teal",
+    "hex": "#30C0E8"
+  },
+  {
+    "id": "mere_tint",
+    "hex": "#16343A"
+  },
+  {
+    "id": "mere_water",
+    "hex": "#2C5C64"
+  },
+  {
     "id": "milk_white",
     "hex": "#F8F8F0"
   },

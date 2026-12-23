@@ -169,6 +169,7 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | — | club | `T` | — | `hostile` |
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | — | club or dagger, cap, jerkin | `B` | — | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N dawnbound mindless | 1 `bone_pile` | rusted weapon 30% | `Z` | — | `undead_gray` |
+| `drowned_dead` | drowned dead | humanoid | 60 | 0.09 | amphibious | claw edge 8 size 4 | 1 | — | N dawnbound mindless bloodless; no corpse | — | — | `Z` | — | `mere_teal` |
 
 Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 3 iron), sieges +1 (steel at peril 4). Captains +1.
 
@@ -266,6 +267,7 @@ More than one of a species is named by the plural of its name's last word: a wor
 | `blind_fish` | blind fish |
 | `trollkin` | trollkin |
 | `restless_dead` | restless dead |
+| `drowned_dead` | drowned dead |
 
 ## Fish pools
 

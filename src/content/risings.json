@@ -16,5 +16,23 @@
     "warningDays": 0,
     "party": false,
     "line": "announce.restless_rose"
+  },
+  {
+    "id": "drowned_dead",
+    "trait": "black_mere",
+    "species": "drowned_dead",
+    "when": {
+      "schedule": "mist"
+    },
+    "where": "shore",
+    "count": {
+      "min": 1,
+      "max": 4,
+      "base": 1,
+      "divisor": 30
+    },
+    "warningDays": 1,
+    "party": true,
+    "line": "announce.restless.drowned"
   }
 ]

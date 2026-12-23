@@ -2,6 +2,7 @@
  * Threats reader implementation: `02-systems/18-threats-monsters-and-raids.md` § Reader.
  */
 
+import type { MistSeen } from './mist';
 import { SEASON_NAMES } from '@core/calendar';
 import { C, type Party } from '@core/components';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
@@ -91,6 +92,8 @@ export interface ThreatsReader {
   hollowBorn(): EntityId[];
   /** The tile the next emergence would crack at (§ The Deep), or -1 with no base. */
   emergenceBase(): TileIndex;
+  /** 18 § Mist nights: what the player may know of the black mere, or null on a map without one. */
+  mist(): MistSeen | null;
 }
 
 export function makeThreatsReader(
@@ -108,8 +111,10 @@ export function makeThreatsReader(
   getNextPerilRenown?: () => number | null,
   getRenownParts?: () => RenownBreakdown,
   getBreakerFirsts?: () => readonly { readonly role: string; readonly tick: number; readonly renown: number }[],
+  getMist?: () => MistSeen | null,
 ): ThreatsReader {
   return {
+    mist: () => getMist?.() ?? null,
     activeParties: () => {
       const parties: EntityId[] = [];
       for (const id of entities.with(C.Party)) {

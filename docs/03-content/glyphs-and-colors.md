@@ -77,6 +77,11 @@ Hex values for the light-on-dark default. The colorblind palette replaces every 
 | `hostile` | #E60000 | #E65100 |
 | `hostile_bright` | #FF7A7A | #FFB74D |
 | `undead_gray` | #9C9C7A | |
+| `mere_teal` | #30C0E8 | |
+| `mere_mist` | #B8C8C8 | |
+| `mere_water` | #2C5C64 | |
+| `mere_deep` | #08161A | |
+| `mere_tint` | #16343A | |
 | `hollow_violet` | #B266FF | |
 | `wyrm_red` | #FF2A00 | #E64500 |
 | `trader_mountainhome` | #FFD700 | |

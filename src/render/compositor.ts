@@ -161,6 +161,7 @@ interface SpeciesRow {
   readonly glyph: string;
   readonly namedGlyph?: string;
   readonly fg: string;
+  readonly flags?: { readonly dawnbound?: boolean };
 }
 
 /** One row of the `materials` table, as the compositor reads it. */
@@ -205,6 +206,8 @@ export class Compositor {
   /** The glyph of one that carries a name, for the species that have one. */
   private readonly namedGlyph = new Map<number, number>();
   private readonly speciesFg: Rgb[] = [];
+  /** 1 for a species whose hostile ones keep their row's colour: the `dawnbound` dead (creatures.md § Column key). */
+  private readonly ownColor: number[] = [];
   private readonly plantGlyphs = new Map<string, { glyph: number; fg: Rgb }>();
   private readonly cropGreen: Rgb;
   private readonly cropFlash: Rgb;
@@ -298,6 +301,7 @@ export class Compositor {
       const k = species.index(id);
       this.speciesGlyph[k] = indexOf(Array.from(row.glyph)[0] ?? '?');
       if (row.namedGlyph !== undefined) this.namedGlyph.set(k, indexOf(Array.from(row.namedGlyph)[0] ?? '?'));
+      this.ownColor[k] = row.flags?.dawnbound === true ? 1 : 0;
       this.speciesFg[k] = palette.has(row.fg) ? palette.color(row.fg) : this.noMaterial;
     }
     const plants = options.registry.table<PlantGlyphRow>('plants');
@@ -470,6 +474,8 @@ export class Compositor {
     const marks = scene.overlays(i);
     cell = this.overlays(cell, marks, false, creature);
     if (!sky) cell = this.lighting(cell, i);
+    const mist = sky || !scene.misty ? null : scene.mist(i);
+    if (mist !== null) cell = this.env.mereMistOver(cell, mist, i, !creature && scene.items(i) === null);
     if (!creature && marks.length > 0) cell = this.ladderOver(this.tunnelOver(cell, marks), marks);
     // A firebloom's 3×3 shows in `ember_orange` for the frame it blooms in, over light and dark alike.
     return scene.bloom(i) ? { ...cell, bg: this.emberOrange } : cell;
@@ -703,7 +709,7 @@ export class Compositor {
   private creatureCell(cell: Cell, cr: SceneCreature): Cell {
     const blink = ((this.scene.animFrame >> 1) & 1) === 1;
     const glyph = cr.unconscious && blink ? this.glyphOf('_') : ((cr.named === true ? this.namedGlyph.get(cr.species) : undefined) ?? this.speciesGlyph[cr.species] ?? GLYPH_NONE);
-    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile ? this.combatColors.hostile : (this.speciesFg[cr.species] ?? this.noMaterial);
+    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && this.ownColor[cr.species] !== 1 ? this.combatColors.hostile : (this.speciesFg[cr.species] ?? this.noMaterial);
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : cell.bg;
     return { glyph, fg, bg };

@@ -1047,6 +1047,46 @@
     "fg": "dog_tan"
   },
   {
+    "id": "drowned_dead",
+    "name": "drowned dead",
+    "plural": "drowned dead",
+    "plan": "humanoid",
+    "size": 60,
+    "speed": 90,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "amphibious",
+    "nocturnal": true,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "claw",
+        "type": "edge",
+        "damage": 8,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 1,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none",
+      "dawnbound": true,
+      "mindless": true,
+      "bloodless": true,
+      "noCorpse": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "Z",
+    "fg": "mere_teal"
+  },
+  {
     "id": "dwarf",
     "name": "dwarf",
     "plan": "humanoid",

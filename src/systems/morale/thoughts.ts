@@ -160,6 +160,8 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'masterwork_lost': return n(event, 'quality') === 5 && n(event, 'crafterId') !== 0;
     case 'was_wounded': return ['serious', 'severe', 'critical'].includes(s(event, 'severity'));
     case 'raid_repelled': return ['repelled', 'wiped'].includes(s(event, 'outcome'));
+    // 18 § Mist nights: a mere whose dead were all sold or lost has none in better beds.
+    case 'the_mere_is_quiet': return n(event, 'buried') > 0;
     case 'memorial_placed': return n(event, 'coffinId') === 0;
     case 'killed_hostile': return event['hostile'] === true;
     case 'argued': return s(event, 'kind') === 'argue' && n(event, 'partnerId') !== 0;
@@ -266,7 +268,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
-    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'saw_wisp', 'held_a_feast', 'thane_pleased'].includes(def.id)) return all;
+    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'the_mere_is_quiet'].includes(def.id)) return all;
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.
   if (def.id === 'thane_grumbled') return all.includes(n(event, 'thaneId')) ? [n(event, 'thaneId')] : [];
   if (def.id === 'saw_death') return all.filter((id) => id !== dead);

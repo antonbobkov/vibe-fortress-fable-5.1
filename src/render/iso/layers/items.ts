@@ -500,6 +500,8 @@ function pileOf(ctx: LayerContext, id: string): readonly [SpriteKey, string] {
  */
 function refuseLayers(ctx: LayerContext, refuse: NonNullable<SceneItem['refuse']>, entity: EntityId, tileIndex: number, own: SpriteKey, tint: Rgb): ItemLayer[] | null {
   if (refuse === 'part') return [{ ...plain(own, 'idle', ctx.palette.color('corpse_red')), force: true }];
+  // 18 § Mist nights: a bog body is one of the drowned, lying.
+  if (refuse === 'bog_body') return ctx.hasArt('creature:drowned_dead') ? [plain('creature:drowned_dead', 'lying', null)] : null;
   if (refuse === 'rotten') return [{ ...plain(own, 'idle', tint), animated: true }];
   const corpse = ctx.readers.entities.get(entity, C.Corpse);
   if (corpse === undefined) return null;

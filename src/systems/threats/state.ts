@@ -2,6 +2,7 @@
  * Threats system state schema: `04-implementation/schemas/system-state.md` § ThreatsState.
  */
 
+import type { MistState } from './mist';
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 
@@ -64,5 +65,7 @@ export interface ThreatsStateV1 {
   /** 18 § Party composition, restless dead: the last hour was night (dusk raises them, dawn ends them; T-1451). Omitted by day; absent: day. */
   night?: true;
   hollowWaveIndex?: number;
+  /** 18 § Mist nights: the black mere's schedule and its dead. Omitted on a map without a mere; absent in an older save of one: its first hour starts it. */
+  mist?: MistState;
   rng: RngState;
 }

@@ -59,7 +59,7 @@ export const CATEGORY_TREE: readonly string[] = [
   'medical/soap', 'medical/salve',
   'farm', 'farm/bone_ash', 'farm/potash', 'farm/dung', 'farm/compost', 'farm/guano', 'farm/nitre',
   'powder', 'powder/blasting', 'powder/keg', 'powder/wet', 'powder/oil', 'powder/rune',
-  'refuse', 'refuse/corpse', 'refuse/skeleton', 'refuse/rotten', 'refuse/part',
+  'refuse', 'refuse/corpse', 'refuse/skeleton', 'refuse/rotten', 'refuse/part', 'refuse/bog_body',
 ];
 
 /** `items.md` § Drink: "Categories for stockpile filters: `drink/ale` (…), `drink/wine` (…), `drink/spirits` (deepfire)". */

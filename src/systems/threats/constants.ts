@@ -35,6 +35,9 @@ export const PERIL_MAX = 4;
 /** `threat-schedules.md`: Hillfolk bandits appear only below reputation 50. */
 export const BANDIT_REPUTATION_LIMIT = 50;
 export const WARNING_DAYS = 1;
+/** 18 § Mist nights: days from the end of one mist night, or the mere's first hour, to the next mist night. */
+export const MIST_DAYS_MIN = 12;
+export const MIST_DAYS_MAX = 28;
 /** Keep ended raid data long enough for legend events to be recorded. */
 export const PARTY_HISTORY_DAYS = 1;
 export const ARRIVAL_SPREAD = 2;

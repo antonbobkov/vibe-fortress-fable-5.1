@@ -14,7 +14,7 @@ import type { Cell } from './cellbuffer';
 import { GLYPH_DIGIT_0 } from './glyphs';
 import { blend, type Palette, type Rgb } from './palette';
 import type { SceneLayers } from './scene/scene';
-import type { SceneFluid } from './scene/types';
+import type { SceneFluid, SceneMist } from './scene/types';
 
 /** The overlay ids 04 and 05 register (`fluid levels`, `temperature`); the scene owns the ids. */
 export { OVERLAY_FLUID_LEVELS, OVERLAY_TEMPERATURE } from './scene/types';
@@ -25,6 +25,23 @@ export const GLYPH_WATER_HIGH = 247;
 /** Fire alternates `^` and `‼` (CP437 94 and 19). */
 export const GLYPH_FIRE_A = 94;
 export const GLYPH_FIRE_B = 19;
+/** Mist on the black mere draws `░` (CP437 176). */
+export const GLYPH_MIST = 176;
+/** How far the night's haze draws the ground to `mere_mist`, and a wisp's glyph. */
+export const MERE_HAZE = 0.16;
+export const MERE_WISP = 0.6;
+/** The share of the mere's bare cells with a wisp, by night and on the evening of the warning. */
+export const MERE_HAZE_WISPS = 0.2;
+export const MERE_EVE_WISPS = 0.1;
+
+/** A hash of a tile and a phase, 0 to 1. */
+function hash01(i: number, k: number): number {
+  let n = Math.imul(i ^ Math.imul(k, 0x9e3779b1), 0x85ebca6b);
+  n ^= n >>> 13;
+  n = Math.imul(n, 0xc2b2ae35);
+  return ((n ^ (n >>> 16)) >>> 0) / 2 ** 32;
+}
+
 /** Rain draws `'`, snow `*` (CP437 39 and 42). */
 export const GLYPH_RAIN = 39;
 export const GLYPH_SNOW = 42;
@@ -59,6 +76,9 @@ export class EnvironmentLayers {
   private readonly waterFullBg: Rgb;
   private readonly magmaBg: Rgb;
   private readonly magmaFullBg: Rgb;
+  private readonly mereFg: Rgb;
+  private readonly mereBg: Rgb;
+  private readonly mereMist: Rgb;
   private readonly mistBg: Rgb;
   private readonly smokeBg: Rgb;
   private readonly fireA: Rgb;
@@ -85,6 +105,9 @@ export class EnvironmentLayers {
     this.waterFullBg = c('blue');
     this.magmaBg = c('magma_bg');
     this.magmaFullBg = c('dark_red');
+    this.mereFg = c('mere_water');
+    this.mereBg = c('mere_deep');
+    this.mereMist = c('mere_mist');
     this.mistBg = c('mist_bg');
     this.smokeBg = c('smoke_bg');
     this.fireA = c('yellow');
@@ -121,7 +144,8 @@ export class EnvironmentLayers {
       const full = level >= FLUID_MAX_LEVEL;
       const fg = (magma ? this.magma : this.water)[band] as Rgb;
       const bg = magma ? (full ? this.magmaFullBg : this.magmaBg) : full ? this.waterFullBg : this.waterBg;
-      c = { glyph, fg, bg };
+      // 03 § The black mere: its water is black at any level.
+      c = f.black === true ? { glyph, fg: this.mereFg, bg: this.mereBg } : { glyph, fg, bg };
     }
     if (f.mist) c = { glyph: c.glyph, fg: c.fg, bg: this.mistBg };
     // § Compositor steps, 3: a smoky workshop's tiles take `smoke_bg`, as mist does (05 § Smoke).
@@ -146,6 +170,18 @@ export class EnvironmentLayers {
     h = Math.imul(h ^ (h >>> 13), 0x5bd1e995);
     if (((h >>> 0) % PARTICLE_ONE_IN) !== 0) return cell;
     return w === 'snow' ? { glyph: GLYPH_SNOW, fg: this.snow, bg: cell.bg } : { glyph: GLYPH_RAIN, fg: this.rain, bg: cell.bg };
+  }
+
+  /**
+   * § Animation, mist on the black mere (18 § Mist nights), over the lit cell: by night an even haze over its
+   * water and its bank and a drifting `░` on one bare cell in five; on the evening of the warning no haze, and a
+   * `░` on one water cell in ten. The cells change each second, and stand still with Reduced motion.
+   */
+  mereMistOver(cell: Cell, mist: SceneMist, i: TileIndex, bare: boolean): Cell {
+    const haze = mist === 'haze';
+    const bg = haze ? blend(cell.bg, this.mereMist, MERE_HAZE) : cell.bg;
+    if (!bare || hash01(i, this.scene.reducedMotion ? 1 : this.slowPhase + 1) >= (haze ? MERE_HAZE_WISPS : MERE_EVE_WISPS)) return { glyph: cell.glyph, fg: cell.fg, bg };
+    return { glyph: GLYPH_MIST, fg: blend(cell.bg, this.mereMist, MERE_WISP), bg };
   }
 
   /** `fluid levels`: the level digit over a fluid tile (the compositor keeps it off a creature). */

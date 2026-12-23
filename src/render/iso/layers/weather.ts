@@ -49,6 +49,8 @@ import type { TileIndex } from '@core/types';
 import {
   ISO_FLASH_FRAME,
   ISO_FOG_ALPHA,
+  ISO_MERE_MIST_ALPHA,
+  ISO_MERE_WISP_ALPHA,
   ISO_FOG_BANK_TILES,
   ISO_FOG_DRIFT,
   ISO_FRAME_MS,
@@ -67,6 +69,7 @@ import {
   ISO_TILE_W,
   ISO_VEIL_SLOW,
 } from '../../constants';
+import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { WEATHER_FX } from '../../sprites/art/effects';
 import { fluidHeightPx } from '../../sprites/art/fluids';
@@ -185,6 +188,7 @@ export function weatherTiles(ctx: LayerContext): TileSet | null {
   const sky = strikesNow(ctx);
   const state = ctx.scene.weather;
   const keys = state === null ? undefined : WEATHER_FX[state];
+  if ((keys === undefined || keys.length === 0) && sky.strikes.size === 0 && ctx.scene.misty) return { has: (i) => ctx.scene.mist(i) !== null };
   return (keys === undefined || keys.length === 0) && sky.strikes.size === 0 ? (pass8Switch.keysOff ? NOWHERE_ASKED : NOWHERE) : null;
 }
 
@@ -194,18 +198,21 @@ export function drawWeather(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
   const state = ctx.scene.weather;
   const keys = state === null ? undefined : WEATHER_FX[state];
   const heard = sky.strikes.size > 0;
-  if ((keys === undefined || keys.length === 0) && !heard) return;
+  const mist = ctx.scene.misty ? ctx.scene.mist(tile.i) : null;
+  if ((keys === undefined || keys.length === 0) && !heard && mist === null) return;
   if (!isGround(ctx, tile.i)) return;
   const gx = tile.sx;
   const gy = groundY(ctx, tile);
   const frame = Math.floor(ctx.animMs / ISO_FRAME_MS);
+  // 18 § Mist nights: the mist on the black mere, in banks as the fog's.
+  if (mist !== null) fogBank(ctx, tile, gx, gy, ctx.palette.color('mere_mist'), mist === 'haze' ? ISO_MERE_MIST_ALPHA : ISO_MERE_WISP_ALPHA, 2);
   for (const key of keys ?? []) {
     if (key === 'fx:weather/rain') {
       if (!ctx.reducedMotion) rain(ctx, tile, gx, gy, frame, state === 'storm' ? ISO_STORM_RAIN_ONE_IN : ISO_RAIN_ONE_IN);
     } else if (key === 'fx:weather/snow') {
       if (!ctx.reducedMotion) snow(ctx, tile, gx, gy, frame);
     } else if (key === 'fx:fog/bank') {
-      fogBank(ctx, tile, gx, gy);
+      fogBank(ctx, tile, gx, gy, FOG, ISO_FOG_ALPHA, 1);
     } else if (key === 'fx:weather/storm') {
       if (!ctx.reducedMotion) storm(ctx, tile, gx, gy, frame);
     } else {
@@ -299,13 +306,12 @@ export function fogDensity(x: number, y: number, z: number, d: number): number {
   return Math.min(1, Math.max(0, (n - 0.15) / 0.7));
 }
 
-/** The fog over one ground tile: a puff at its place, as thick as the field is there (none where the air is clear). */
-function fogBank(ctx: LayerContext, tile: LayerTile, gx: number, gy: number): void {
+/** The fog or the mere's mist over one ground tile, `lit` steps out of the dark: a puff at its place, as thick as the field is there (none where the air is clear). */
+function fogBank(ctx: LayerContext, tile: LayerTile, gx: number, gy: number, tint: Rgb, [lo, hi]: readonly [number, number], lit: number): void {
   const d = ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / (ISO_FRAME_MS * ISO_VEIL_SLOW)) * ISO_FOG_DRIFT;
-  const [lo, hi] = ISO_FOG_ALPHA;
   // Whole 32nds, so a frame whose field has not moved draws the same ops.
   const alpha = Math.round((lo + (hi - lo) * fogDensity(tile.x + 0.5, tile.y + 0.5, tile.z, d)) * 32) / 32;
   if (alpha <= 0) return;
   // The puff is darkened by the night and a gloomy day, not by the fog's own step.
-  ctx.sprite(tile, 'fx:fog/bank', gx, gy, { tint: FOG, alpha, steps: Math.max(0, tile.steps - 1) });
+  ctx.sprite(tile, 'fx:fog/bank', gx, gy, { tint, alpha, steps: Math.max(0, tile.steps - lit) });
 }
