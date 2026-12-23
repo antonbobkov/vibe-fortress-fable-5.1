@@ -22,7 +22,7 @@ import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
+import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
@@ -30,6 +30,8 @@ import { tierOf } from '@systems/morale/mood';
 import { IMMIGRATION_SPIRIT_MIN } from '@systems/immigration/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { noDressingToBeHad } from './hospital';
+import type { ThreatsReader } from '@systems/threats/reader';
+import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { capitalize, enchantedName, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
@@ -450,8 +452,8 @@ export class AnnouncementLog {
       out['recipe'] = name === undefined ? String(recipeId).replace(/_/g, ' ') : name.charAt(0).toLowerCase() + name.slice(1);
     }
     // 18 § Player-facing behavior: a breach names its place ("Cavern 2 is open at (2,14,z13)."), as
-    // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4).").
-    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'VeinFound') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4)."), and the revenant's skull, his rising and his axe.
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'VeinFound' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       const at = readers.map.unpack(e['tile']);
       out['x'] = at.x;
       out['y'] = at.y;
@@ -533,7 +535,7 @@ export class AnnouncementLog {
       out['victim'] = named(e['victimName'], e['victimSpecies']);
       return out;
     }
-    if (event.type === 'CreatureDied' && typeof killerId === 'number' && killerId !== 0) {
+    if ((event.type === 'CreatureDied' || event.type === 'RevenantFell') && typeof killerId === 'number' && killerId !== 0) {
       // A death names its killer from the event, which carries the name taken when it happened ("a boar", a trap by its building).
       const creature = readers.entities.get(killerId, C.Creature);
       const name = typeof e['killerName'] === 'string' && e['killerName'].length > 0 ? e['killerName'] : creature?.name;
@@ -769,6 +771,9 @@ export class AnnouncementLog {
     // 18 § Siege breakers, the catapult: a machine has no death line; `EngineSmashed` tells it.
     if (event.type === 'CreatureDied' && typeof fields['species'] === 'number' &&
       this.registry.table<{ id: string; flags?: { construct?: boolean } }>('creatures').byIndex(fields['species'])?.flags?.construct === true) return null;
+    // 18 § The revenant: `RevenantFell` tells his end, at dawn or struck down.
+    if (event.type === 'CreatureDied' && typeof fields['species'] === 'number' &&
+      this.registry.table<{ id: string }>('creatures').byIndex(fields['species'])?.id === REVENANT_SPECIES) return null;
     // A creature that dies on a tile the player has not discovered (a cavern nobody has found) has no line.
     if (event.type === 'CreatureDied' && !dwarfDeath && !petDeath && typeof fields['tile'] === 'number' && !discovered(readers, fields['tile'])) return null;
     if (spec.once === true) {
@@ -851,13 +856,15 @@ export class AnnouncementLog {
     if (event.type === 'EngravingDefaced' && params['place'] !== undefined && params['place'] !== '') key = 'announce.engraving_defaced_in';
     // 15 § Sulks: a tantrum's line names the piece and its room; one that found nothing to smash says so.
     if (event.type === 'SulkHappened' && fields['kind'] === 'break') key = params['piece'] === undefined ? 'announce.sulk_break_nothing' : params['place'] === '' ? 'announce.sulk_break_unplaced' : 'announce.sulk_break';
+    // 18 § The revenant: brought down by no one (a fall, a drowning), he has only fallen.
+    if (event.type === 'RevenantFell' && params['killer'] === undefined) key = 'announce.revenant.fell.dawn';
     // A tunnel line with no tile keeps a line with no side.
     if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
     // A line never shows a raw `{dwarf}`: a subject the readers no longer know is "a dwarf".
     if (params['dwarf'] === undefined) params['dwarf'] = this.strings.get('announce.unknown_dwarf');
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
-    const tail = raidArrival(fields) ? calmTail(this.strings, readers) : null;
+    const tail = raidArrival(fields) ? calmTail(this.strings, readers) : this.revenantTail(event, readers);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -881,6 +888,25 @@ export class AnnouncementLog {
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
+  }
+
+  /**
+   * 18 § The revenant: what a line of his ends with. He fell, and will rise again while his skull lies
+   * unburied, and how often the hall has struck him down, from the third time; his skull is buried, and
+   * only autumn will tell.
+   */
+  private revenantTail(event: GameEvent, readers: ReaderSet): string | null {
+    if (event.type === 'RemainsBuried') {
+      const skull = readers.has('18') ? readers.of<ThreatsReader>('18').revenant?.()?.skullId : undefined;
+      return skull !== undefined && skull === event['itemId'] ? this.strings.get('announce.revenant.autumn_will_tell') : null;
+    }
+    if (event.type !== 'RevenantFell') return null;
+    const times = Number(event['times'] ?? 0);
+    const parts = [
+      ...(event['again'] === true ? [this.strings.get('announce.revenant.again')] : []),
+      ...(event['by'] === 'slain' && times >= REVENANT_TIMES_TOLD ? [this.strings.get('announce.revenant.times', { n: times })] : []),
+    ];
+    return parts.length === 0 ? null : parts.join(' ');
   }
 
   /**
@@ -2142,6 +2168,9 @@ const BLAST_UNPLACED: Readonly<Record<string, string>> = {
   ChargeDrowned: 'announce.charge_drowned_unplaced',
   PowderSpoiled: 'announce.powder_spoiled_unplaced',
 };
+
+/** 18 § The revenant: the lines that name a place. */
+const REVENANT_PLACED: ReadonlySet<string> = new Set(['RevenantKnown', 'RevenantStirs', 'RevenantRose', 'RevenantRested']);
 
 const PLACE_KEYS = ['defenderId', 'attackerId', 'victimId', 'id', 'creatureId', 'itemId', 'dwarfId', 'animalId', 'hunterId', 'targetId',
   'killerId', 'thaneId', 'minerId', 'finderId', 'casterId', 'crafterId', 'smithId', 'coffinId', 'cageItemId', 'trapId', 'buildingId'] as const;

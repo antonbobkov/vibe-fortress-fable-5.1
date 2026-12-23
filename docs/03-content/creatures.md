@@ -27,13 +27,14 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 - `bloodless`: it neither bleeds, nor feels pain, nor falls unconscious of its wounds, and none of them festers, so only a destroyed head or torso ends it. A stun still holds it ([17](../02-systems/17-health-and-medicine.md) § Bleeding, pain, consciousness).
 - `construct`: a machine, not a body (the Gloam catapult). It is `bloodless`; it leaves no corpse (18 drops its wreck), and is never butchered, caged or named.
 - `dawnbound`: at sunrise it goes back to its rest, by 17's death with the cause `dawn` and no killer, and leaves its `bones` ([18](../02-systems/18-threats-monsters-and-raids.md) § Party composition, the dead who rise).
-- `mindless`: a party of none but the mindless has no morale, and never loots, loiters, stalls or retreats, and no member of it flees (18 § Party AI).
+- `mindless`: it never flees, and a party of none but the mindless has no morale, and never loots, loiters, stalls or retreats (18 § Party AI).
 - `bodiless`: it has no body. Nothing targets, wounds, cages, wards or mends it, no foe sees it, it holds no tile and springs no trap, and fluid, fire, cold and miasma do nothing to it; it carries and wears nothing (16, 17, 19, 22, 25).
 - `no corpse`: no death of it leaves a corpse; what it wore and carried, and its `bones`, lie on its tile (17 § Death and corpses).
+- `own colour`: as a foe it is drawn on the glyph map in its row's `fg` rather than in `hostile` ([23](../02-systems/23-rendering.md) § Compositor, step 6), so the dead are told from the Gloam at a glance.
 
-Two columns of the hostile table go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph` (`—` the same).
+Two columns of the hostile table go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph`, and the colour it takes where that is not the row's `fg` (`—` the same glyph).
 
-Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters and the restless dead are `wild`; Hollow-born are `deep`; the Gloam and trollkin are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
+Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters, the restless dead and the revenant are `wild`; Hollow-born are `deep`; the Gloam and trollkin are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
 ## Dwarves and traders
 
@@ -168,7 +169,8 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 | `gloam_catapult` | gloam catapult | engine | 200 | 0.045 | large | — | 6 | — | construct | — | — | `¥` | — | `hostile` |
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | — | club | `T` | — | `hostile` |
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | — | club or dagger, cap, jerkin | `B` | — | `hostile` |
-| `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N dawnbound mindless | 1 `bone_pile` | rusted weapon 30% | `Z` | — | `undead_gray` |
+| `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N dawnbound mindless own colour | 1 `bone_pile` | rusted weapon 30% | `Z` | — | `undead_gray` |
+| `revenant` | revenant | humanoid | 70 | 0.12 | walker | axe edge 14 size 6 | 3 | — | N dawnbound mindless bloodless no corpse own colour | — | — | `Z` | `☻` `undead_named` | `undead_gray` |
 
 Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 3 iron), sieges +1 (steel at peril 4). Captains +1.
 

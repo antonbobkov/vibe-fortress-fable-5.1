@@ -288,6 +288,16 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     }
   }
 
+  // 18 § The revenant: from the sunrise that warns of him until he rises.
+  const revenant = threats?.revenant?.() ?? null;
+  if (revenant !== null && revenant.due !== null) {
+    for (const part of wrapHang(ctx.strings.get(`ui.threats.revenant.${revenant.due}`, { name: revenant.name }), width, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, part, { fg: t.alert, width, keys: false });
+      row += 1;
+    }
+  }
+
   // Schedule preview
   const preview = threats ? threats.schedulePreview() : {};
   if (preview['raid'] !== undefined && preview['raid'] !== null) {

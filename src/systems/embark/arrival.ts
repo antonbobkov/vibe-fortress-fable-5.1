@@ -456,6 +456,7 @@ export function spawnTraitItems(world: World, spawns: readonly SpawnEntry[]): En
       if (!materials.has(s.stone)) throw new RangeError(`arrival: trait spawn stone ${s.stone}`);
       world.entities.add(id, C.Item, { ...item, stone: materials.index(s.stone) });
     }
+    if (s.name !== undefined) world.services.items?.setName?.(id, s.name);
     out.push(id);
   }
   return out;

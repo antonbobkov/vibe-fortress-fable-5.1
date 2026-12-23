@@ -4,6 +4,7 @@
 
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
+import type { RevenantState } from './revenant';
 
 export interface ScheduleEntryState {
   nextTick: number;
@@ -64,5 +65,7 @@ export interface ThreatsStateV1 {
   /** 18 § Party composition, restless dead: the last hour was night (dusk raises them, dawn ends them; T-1451). Omitted by day; absent: day. */
   night?: true;
   hollowWaveIndex?: number;
+  /** 18 § The revenant: the named dead of an old battlefield. Absent: none. */
+  revenant?: RevenantState;
   rng: RngState;
 }

@@ -1221,6 +1221,41 @@ const SPECIES: Readonly<Record<string, Species>> = {
       for (let i = 0; i < 3; i += 1) f.put(ex + i, hd.y + 4, i % 2 === 0 ? 'bone' : 'dark');
     },
   },
+  revenant: {
+    // The captain of the old field: a restless dead a size larger, in rusted mail and a notched helm, with an axe.
+    build: build({ headW: 6, headH: 6, torsoW: 8, torsoH: 7, legH: 7, legW: 3, armW: 1, armH: 7, hand: 2, hunch: 1 }),
+    colors: palette({ skin: 0xb8b8a0, glow: 0x9af070, mouth: 0x3a3a30, shirt: 0x5a5448, sleeve: 0x8a7460, pants: 0x4a4438, boot: 0x3a3228, bone: 0xd8d8c8, dark: 0x24221e, metal: 0xa8a89c, leather: 0x8a5a3a, cloak: 0x7a2a22, wood: 0x6a4a2e, belt: 0x3a2a1e, trim: 0xb0884a }),
+    eyeRole: 'glow',
+    eyeRow: 3,
+    shadow: 6,
+    behind(f, g) {
+      if (!g.back) cloak(f, g, 'cloak', 4);
+    },
+    front(f, g) {
+      const t = g.torso;
+      const hd = g.head;
+      if (g.back) cloak(f, g, 'cloak', 4);
+      else {
+        // Rusted mail, with a hole in it and the ribs behind.
+        mail(f, t, 'leather');
+        for (let j = 2; j < 5; j += 1) for (let i = 4; i < 7; i += 1) f.put(t.x + i, t.y + j, j === 3 ? 'dark' : 'bone', sideLight(i, t.w));
+      }
+      // The torn hem of the cloak and the mail.
+      for (let i = 0; i < t.w; i += 1) if (i % 2 === 0) f.put(t.x + i, t.y + t.h, g.back ? 'cloak' : 'leather', 0.85);
+      // An iron helm with a tall crest, a notch struck out of it.
+      for (let i = 0; i < hd.w; i += 1) for (let j = -1; j < 3; j += 1) if (j >= 0 || (i > 0 && i < hd.w - 1)) f.put(hd.x + i, hd.y + j, 'metal', sideLight(i, hd.w));
+      for (const i of [1, 2, 4]) f.put(hd.x + i, hd.y - 2, 'cloak');
+      f.put(hd.x + 1, hd.y - 3, 'cloak');
+      f.put(hd.x + 3, hd.y - 1, 'dark');
+      f.put(hd.x + 3, hd.y, 'dark');
+      if (g.back) return;
+      f.put(hd.x + 4, hd.y + 3, 'metal');
+      for (let i = 2; i < 6; i += 1) f.put(hd.x + i, hd.y + 5, i % 2 === 0 ? 'bone' : 'dark');
+    },
+    kit(f, g, k) {
+      held(f, g, 'axe', k);
+    },
+  },
   stone_warden: {
     build: build({ headW: 5, headH: 4, torsoW: 11, torsoH: 9, legH: 6, legW: 4, armW: 3, armH: 9, hand: 3, headDrop: 1 }),
     colors: palette({ skin: 0x9a9aa0, shirt: 0x8a8a92, sleeve: 0x84848c, pants: 0x7a7a82, boot: 0x6a6a72, glow: 0x80e0ff, stone: 0x5a5a62, mouth: 0x5a5a62 }),

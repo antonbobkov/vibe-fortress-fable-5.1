@@ -100,6 +100,8 @@ export const HEXERS_PER_SIEGE = 2;
 export const DREAD_HEXER_EVERY = 3;
 export const RESTLESS_PER_NIGHT_MIN = 2;
 export const RESTLESS_PER_NIGHT_MAX = 8;
+/** 18 § The revenant: how far from where his skull lay he may rise, or his axe lie, in tiles. */
+export const REVENANT_SHIFT = 5;
 /** 18 § Siege breakers: breaker work that makes progress holds a loiter clock for at most this many days more (T-822). */
 export const BREAKER_HOLD_DAYS = 3;
 /** 18 § Siege breakers: a breaker that found no face it can reach looks again after this many ticks. */

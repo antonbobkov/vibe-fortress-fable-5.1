@@ -56,7 +56,7 @@ export function killCreature(
   id: EntityId,
   cause: string,
   killerId: EntityId = 0,
-  options: { readonly noCorpse?: boolean; readonly untreated?: Untreated } = {},
+  options: { readonly noCorpse?: boolean; readonly untreated?: Untreated; /** Where it lies, for one that stands on no tile (in a cage). */ readonly at?: TileIndex } = {},
 ): boolean {
   const entities = ctx.world.entities;
   if (!entities.alive(id)) return false;
@@ -70,7 +70,7 @@ export function killCreature(
   }
   emitted.add(id);
   const pos = entities.get(id, C.Position);
-  const at = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : -1;
+  const at = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : options.at ?? -1;
   // 22 § Flight: a flier that dies in the air falls; its corpse lies where it lands.
   const tile = at >= 0 && ctx.world.map.kindAt(at) === TileKind.Open ? landingTile(ctx.world.map, at) : at;
   const creature = entities.get(id, C.Creature);

@@ -48,6 +48,8 @@ export const LIGHTNING_PLACE_RADIUS = 30;
 
 /** The immigrants line names each newcomer, with their best skill, in a wave of at most this many; a larger wave is counted. */
 export const LOG_IMMIGRANT_NAMES = 4;
+/** 18 § The revenant: the line of his fall says how often the hall has struck him down from this many times. */
+export const REVENANT_TIMES_TOLD = 3;
 
 /** The miserable line gives this many reasons: a dwarf's strongest negative thoughts, the day's line the ones weighing most over its dwarves. */
 export const LOG_MISERABLE_REASONS = 3;

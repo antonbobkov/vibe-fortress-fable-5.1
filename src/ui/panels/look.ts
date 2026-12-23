@@ -7,6 +7,7 @@
  */
 
 import { glyphOfCreature } from '@core/species-flags';
+import type { ThreatsReader } from '@systems/threats';
 import { C, ItemFlag } from '@core/components';
 import { FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
@@ -1165,6 +1166,12 @@ export function drawItemView(
     const others = readers.entities.has(holder, C.Creature) ? 0 : creaturesAt(readers, tile).length + looseItemsAt(readers, tile).filter((other) => other !== id && other !== holder).length;
     pinned(placeLine(readers, strings, tile, others, viewZ), t.value);
   }
+  // 18 § The revenant: what his skull is, until it is buried.
+  const revenant = has(readers, '18') ? readers.of<ThreatsReader>('18').revenant?.() ?? null : null;
+  if (revenant !== null && revenant.skullId === id && revenant.state === 'unburied') {
+    const said = [strings.get('ui.look.remains.rises'), ...(revenant.risen > 0 ? [strings.get('ui.look.remains.risen', { n: revenant.risen })] : [])].join(' ');
+    for (const part of wrapHang(said, width, 2)) pinned(part);
+  }
   // 14 § Burial, Remains: how far the order to bury them has come.
   const order = has(readers, '14') ? readers.of<BuildingsReader>('14').remainsOrdered(id) : null;
   if (order !== null) pinned(strings.get(`ui.look.remains.${order}`), order === 'waiting' ? t.alert : t.value);
@@ -1473,8 +1480,8 @@ function itemName(readers: ReaderSet, registry: Registry, strings: Strings, id: 
   // 14 § Burial, Remains: a stranger's are called after whose they are ("the skull of Hrolf Notchbrow").
   const whose = remainsWhose({ readers, registry, strings }, id);
   if (whose !== null) return strings.get('ui.item.remains_of', { item: def?.name ?? '', name: whose });
-  // 03 § Sealed vaults: a relic says its own name first ("Grimsong, deepsilver warhammer").
-  return `${rec.count} ${rec.name === undefined ? full : strings.get('ui.item.named', { name: rec.name, item: full })}`.trim();
+  // 03 § Sealed vaults: a relic says its own name first ("Grimsong, deepsilver warhammer"). One with a name is one of a kind: no count.
+  return rec.name === undefined ? `${rec.count} ${full}`.trim() : strings.get('ui.item.named', { name: rec.name, item: full });
 }
 
 interface BuildingsReaderLike {

@@ -724,3 +724,8 @@ Every new row of every table goes at the end of this table, including generated 
 | sounds | bite |
 | sounds | flutter |
 | sounds | squeak |
+| palette | undead_named |
+| creatures | revenant |
+| thoughts | buried_a_stranger |
+| thoughts | the_captain_rests |
+| milestones | m_captain_rested |
