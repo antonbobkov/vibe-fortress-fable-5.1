@@ -29,5 +29,9 @@ describe('T-1413 a paved floor scores as the floor it covers', () => {
     expect(tiles()).toBe(1 + 3 + 3 + 1);
     w.build('paved_floor', engraved, 'granite');
     expect(tiles()).toBe(1 + 3 + 3 + 1);
+    // A chair on the paved floor (the floor is then under it, 14 § Placement) does not make it a constructed floor.
+    const chair = w.build('chair', paved, 'granite');
+    expect(w.map.buildingAtTile(paved)).toBe(chair);
+    expect(tiles()).toBe(1 + 3 + 3 + 1);
   });
 });

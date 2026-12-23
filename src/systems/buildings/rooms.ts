@@ -288,10 +288,11 @@ export class RoomStore {
 
   /**
    * Whether a tile holds a built paved floor (14 § Constructions: "no room value", T-1413): it scores
-   * as the floor it covers, its smoothing and engraving kept, a rough one as natural floor.
+   * as the floor it covers, its smoothing and engraving kept, a rough one as natural floor. A paved
+   * floor under furniture (a chair on it) is the store's `covered`, not the tile's top building.
    */
   private pavedAt(t: TileIndex): boolean {
-    const id = this.map.buildingAtTile(t);
+    const id = this.host.buildings.covered.get(t) ?? this.map.buildingAtTile(t);
     const b = id === 0 ? undefined : this.host.buildings.get(id);
     return b !== undefined && b.state === 'built' && this.host.buildings.row(b.type).id === 'paved_floor';
   }
