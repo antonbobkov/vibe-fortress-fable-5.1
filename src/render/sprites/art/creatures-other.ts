@@ -1140,9 +1140,9 @@ function catapult(p: Pose): Model {
   for (const side of [-1, 1]) m.limb([[2, side * 3.6, H], [2, side * 3.2, H + 8]], 1, { tone: 0.85 });
   m.limb([[2, -3.6, H + 8], [2, 3.6, H + 8]], 1.1, { tone: 0.95 });
   // The arm, from its pivot low on the frame: wound back with its cup over the rear in rest, swung up
-  // against the crossbar in the blow, part-way in the wind-up and the recovery.
+  // against the crossbar in the blow, part-way in the wind-up and the recovery; let down, unloaded, asleep.
   const st = p.strike;
-  const angle = st === 1 ? 1.45 : st === 2 ? 0.9 : st === 0 ? 0.3 : p.idle === 1 ? 0.42 : 0.38;
+  const angle = st === 1 ? 1.45 : st === 2 ? 0.9 : st === 0 ? 0.3 : p.asleep ? 0.2 : p.idle === 1 ? 0.42 : 0.38;
   const pivot: V3 = [1, 0, H + 1];
   const len = 12;
   const tip: V3 = [pivot[0] - Math.cos(angle) * len, 0, pivot[2] + Math.sin(angle) * len];
@@ -1150,7 +1150,7 @@ function catapult(p: Pose): Model {
   m.limb([butt, tip], 1, { tone: 1 });
   // The sling cup, with a stone in it until the throw.
   m.ell(tip, [1.7, 1.7, 1], { tone: 0.55 });
-  if (st !== 1 && st !== 2) m.ball([tip[0], 0, tip[2] + 1.1], 1.25, { tone: 1, glow: true });
+  if (st !== 1 && st !== 2 && !p.asleep) m.ball([tip[0], 0, tip[2] + 1.1], 1.25, { tone: 1, glow: true });
   // The counterweight box at the butt.
   m.ell(butt, [1.8, 2.2, 1.6], { tone: 0.45 });
   if (p.hurt) m.turn(rollM(0.12), [0, 0, 0]);
