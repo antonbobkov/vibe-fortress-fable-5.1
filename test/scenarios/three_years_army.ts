@@ -548,7 +548,7 @@ export const GALLERY_HATCH_TICKS = 600;
  * shift 100 (master `f5ecd92b`, run 51244392392) the hatch, locked under the alert, was opened for a
  * thirsty marksdwarf (T-1224) as a siege of 33 came (day 184); its ladder crews came over the
  * gallery's wall and down the open stair (31, 16) into the halls behind the locked second line, and
- * 44 died there in two days (*unmeasured*: a ladder's foot is two tiles from the room, and its raising
+ * 43 died in two days (*unmeasured*: a ladder's foot is two tiles from the room, and its raising
  * takes an hour).
  */
 export const GALLERY_HATCH_REACH = 6;
