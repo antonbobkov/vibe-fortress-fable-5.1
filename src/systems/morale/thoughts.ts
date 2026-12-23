@@ -1,6 +1,6 @@
 /** `15` § Thoughts, driven by `03-content/personality-and-thoughts.md` / `thoughts.json`. */
 import { C } from '@core/components';
-import { TICKS_PER_YEAR } from '@core/constants';
+import { ATTRIBUTE_BASELINE, TICKS_PER_YEAR } from '@core/constants';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import type { Registry } from '@core/registry';
@@ -66,6 +66,15 @@ export function baseValue(def: ThoughtDef, event?: GameEvent): number {
 export function personalityBase(registry: Registry, traits: readonly number[]): number {
   const table = registry.table<TraitDef>('personality');
   return traits.reduce((sum, id) => sum + (table.byIndex(id)?.base ?? 0), 0);
+}
+
+/**
+ * `10` § Attributes, Willpower resists grief: a grief thought (group `loss`, negative) is scaled by
+ * × (200 + `ATTRIBUTE_BASELINE` − Willpower) / 200, so Willpower 50 keeps it, 100 grieves three
+ * quarters as much and 0 a quarter more. Relief of the group (a burial, a memorial) is not scaled.
+ */
+export function griefFactor(def: ThoughtDef, value: number, willpower: number): number {
+  return def.group === 'loss' && value < 0 ? (200 + ATTRIBUTE_BASELINE - willpower) / 200 : 1;
 }
 
 export function personalityMultiplier(registry: Registry, traits: readonly number[], def: ThoughtDef, value: number): number {

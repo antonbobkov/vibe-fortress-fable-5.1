@@ -6,6 +6,7 @@
 import { C, type Wound } from '@core/components';
 import { effectValue } from '@core/effects';
 import {
+  BADLY_HEALED_TORSO_BLOOD_PERCENT,
   BLOOD_DEATH_PERCENT,
   BLOOD_REGEN_PER_TICK,
   BLOOD_UNCONSCIOUS_PERCENT,
@@ -638,7 +639,16 @@ export function tickHealth(
             const permName = `badly_healed_${slotName}`;
             if (!b.permanent.includes(permName)) {
               b.permanent.push(permName);
+              // § Permanent injuries: a badly healed torso holds less blood.
+              if (slotName === 'torso') {
+                b.maxBlood -= Math.floor((b.maxBlood * BADLY_HEALED_TORSO_BLOOD_PERCENT) / 100);
+                b.blood = Math.min(b.blood, b.maxBlood);
+              }
             }
+          }
+          // § Permanent injuries: a serious or grievous head wound leaves a scar, flavour only.
+          if (BODY_SLOTS[partIdx] === 'head' && w.severity !== 'light' && !b.permanent.includes('scarred_head')) {
+            b.permanent.push('scarred_head');
           }
         } else {
           remainingWounds.push(w);

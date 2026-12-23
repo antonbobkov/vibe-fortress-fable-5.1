@@ -33,7 +33,7 @@ import {
   RENOWN_TREASURE_VAULT,
   POWDER_WITH_ROCKGNAW_YEAR,
 } from './constants';
-import { arriveParty, forgetDestroyedLoot, spawnHostileMember } from './parties';
+import { arriveParty, calculatePartyComposition, forgetDestroyedLoot, spawnHostileMember } from './parties';
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { countCasualty, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
@@ -512,9 +512,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         const size = calculatePartySize(entry.base, entry.perRenown, entry.max, this.renownVal);
 
         if (entry.warningDays > 0) {
-          const sizeBand = sizeBandOf(size);
           // 18 § Siege breakers: the roles that come are fixed when the warning names them.
           const breakers = this.breakersFor(kind, ctx.tick);
+          // 18 § Arrival and warning: the band counts every member that comes, those on top of
+          // `size` (captains, trollkin, hexers, breakers) too.
+          const members = calculatePartyComposition(kind, size, this.renownVal, this.peril + this.renownStep,
+            this.traits.includes('twilight_pass'), yearOf(ctx.tick + leadTicks + 1), breakers).length;
+          const sizeBand = sizeBandOf(members);
           // The edge as its id (`n`); the announcement words it (`ui.edge.side.<edge>`).
           ctx.emit({
             type: 'ThreatWarning',
@@ -533,6 +537,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             arrivalTick: entry.pendingSpawnTick,
             edge,
             warningEmitted: true,
+            members,
             ...(breakers.length > 0 ? { breakers } : {}),
           });
 

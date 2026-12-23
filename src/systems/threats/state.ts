@@ -18,6 +18,8 @@ export interface PendingArrivalState {
   arrivalTick: number;
   edge: 'n' | 'e' | 's' | 'w';
   warningEmitted: boolean;
+  /** 18 § Arrival and warning: the members its warning counted for its band; absent (an older save): `size`. */
+  members?: number;
   /** 18 § Siege breakers: the breaker roles its warning named; absent: none (or an older save, decided at arrival). */
   breakers?: string[];
 }

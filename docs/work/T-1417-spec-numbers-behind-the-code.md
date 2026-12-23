@@ -46,3 +46,12 @@ Edit the spec text for A. For B, pick (suggest: 12 the edge itself, a code chang
 ## Tests
 
 For the code changes of B: the volcano's distance to every arrival-edge tile on 20 seeds; the `fungal_depths` spider cap 5; a follower's distance to its leader on the approach.
+
+## Decision
+
+- **A (1–11): spec edits**, each sentence brought to the code: 03 the misfire's slab wound (`MISFIRE_WOUND_PERCENT` 35, now with its tuning row) and remove construction's `DIG_BASE_TICKS / 2` with no hardness; 14 the raised bridge (fall over a shaft of 3+, else moved, else fall on an open tile, else die); 17 `set_bone` ×1.5 and `diagnose` ÷2, an animal's starvation kills it, lightning `floor(maxHp × LIGHTNING_BURN_PERCENT / 100)` to head and torso (the literal 0.6 became the constant, the same numbers for every integer hp); 18 peril-4 raids from year 1 autumn, `twilight_pass` halves Gloam intervals only, the warrior's kit by tier and the trollkin's (ram crew unarmoured); 15 the weep holds its dwarf idle at the hearth up to a day, until a job or a need takes it (a job does break it: the code's `hasWork` reselects); 10 the ladder is 2,000 + 11,400 = 13,400.
+- **12, code**: the volcano stands at least `VOLCANO_EDGE_DISTANCE` from every tile of the arrival edge (its axis distance), not from the edge's midpoint (`generate/volcano.ts`; algorithm file too). World hashes of volcano maps move.
+- **13, spec**: siege warriors 70% (the code, `schedule.test.ts`'s 14 of 20).
+- **14, code**: the `fungal_depths` cap rounds up as 08 says (`cavernCap`: 3 becomes 5).
+- **15, spec**: all three were meant: a door-breaker follows within 1 (it must stand at the door its leader stopped at, F-13); spotting is on the level or one either side; `CAVE_SEEK_RADIUS` is levels from the cavern's band, at any distance across the map. Written into 18.
+- **C, code**: the warning's band counts every member (captains, trollkin, hexers, breakers), computed at the warning by the party's composition and kept on the pending arrival (`members`, absent in older saves: `size`), so the Threats panel's Coming line says the same.

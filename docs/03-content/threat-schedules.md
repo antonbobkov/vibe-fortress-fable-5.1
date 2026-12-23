@@ -91,7 +91,7 @@ Fractions of `size` by role; the remainder after rounding goes to warriors. A ca
 |---|---|---|---|---|---|
 | ambush | 60% | 40% | 0 | 0 | 0 |
 | raid | 70% | 30% | 1 | 0 | 1 |
-| siege | 60% | 30% | 1 (+1 per 20 members) | per table | 2 |
+| siege | 70% | 30% | 1 (+1 per 20 members) | per table | 2 |
 | bandits | 100% (`hillfolk_bandit`) | 0 | 0 | 0 | 0 |
 
 ## Siege breakers
@@ -146,7 +146,7 @@ Quality: common; captains fine. A picklock ([18](../02-systems/18-threats-monste
 
 ## Cavern monsters
 
-From [creatures.md](creatures.md): initial spawns and caps per cavern; daily respawn chance per species when below cap and the cavern is breached. `fungal_depths` multiplies caps by 1.5. Monsters wake on breach; `blind_stalker` and `giant_cave_spider` ambush from stealth.
+From [creatures.md](creatures.md): initial spawns and caps per cavern; daily respawn chance per species when below cap and the cavern is breached. `fungal_depths` multiplies caps by 1.5, rounded up (a cap of 3 becomes 5). Monsters wake on breach; `blind_stalker` and `giant_cave_spider` ambush from stealth.
 
 | Cavern | Species | Initial | Cap | Daily respawn ‰ |
 |---|---|---|---|---|

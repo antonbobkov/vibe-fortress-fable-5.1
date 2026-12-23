@@ -25,3 +25,9 @@ Decide each, implement or drop the clause. Suggestions, each a small mechanic wi
 ## Tests
 
 One unit test per kept clause: two dwarves differing only in the attribute, the effect measured.
+
+## Decision
+
+- **Strength, implemented**: the carry threshold is `HEAVY_ITEM_DENSITY × size × (50 + Strength) / 100` (Strength 50 keeps today's), read for a carried corpse, the one carried thing with a weight (T-1418 row 1).
+- **Willpower, implemented**: each grief thought (group `loss`, negative: `dwarf_died`, `friend_died`, `pet_died`, `child_died`, `unburied_dead`) is scaled × (250 − Willpower) / 200, the shape of Charm's talk term: 50 keeps the balance, 100 grieves 75%, 0 grieves 125%. The relief thoughts of the group are not scaled. Not swept (light-testing week): deaths move mood by at most a quarter either way.
+- **Charm, dropped "and trade"**: the Broker's `trading` skill carries the trade's figures; 10 says so.

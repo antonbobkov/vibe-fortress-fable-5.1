@@ -234,6 +234,38 @@ export class BuildingStore {
   readonly coffins: EntityId[] = [];
   /** Lamp coverage and the crop-light bit that was present before the first lamp. */
   readonly lampLight = new Map<TileIndex, { count: number; baseLit: boolean }>();
+  /**
+   * 14 § Placement: the built floor construction (`floor`, `paved_floor`) under another building
+   * standing on its tile, by tile; the tile's `buildingAt` is the building on top. Derived: rebuilt
+   * at a load from the buildings whose tiles another holds ({@link rebuildCovered}).
+   */
+  readonly covered = new Map<TileIndex, EntityId>();
+
+  /**
+   * 14 § Placement: the built floor construction on `t` that a building of `row` may stand on, or 0.
+   * Any building but a construction may: a chair on a paved floor, a bed on a floor built over a pit.
+   */
+  private coverableAt(t: TileIndex, row: BuildingRow): EntityId {
+    if (row.category === 'construction') return 0;
+    const id = this.map.buildingAtTile(t);
+    const b = id === 0 ? undefined : this.get(id);
+    if (b === undefined || b.state !== 'built') return 0;
+    const under = this.row(b.type);
+    return under.category === 'construction' && CONSTRUCTION_KIND[under.id] === TileKind.Floor ? id : 0;
+  }
+
+  /** At a load: the built constructions whose tile another building holds are under it. */
+  rebuildCovered(): void {
+    this.covered.clear();
+    for (const id of this.all()) {
+      const b = this.get(id);
+      if (b === undefined || b.state !== 'built' || this.row(b.type).category !== 'construction') continue;
+      for (const t of b.footprint) {
+        const top = this.map.buildingAtTile(t);
+        if (top !== 0 && top !== id) this.covered.set(t, id);
+      }
+    }
+  }
 
   /** 03 can recompute sunlight for a whole level after terrain changes; keep installed lamps lit. */
   refreshLampLight(): void {
@@ -752,7 +784,7 @@ export class BuildingStore {
       if (!map.hasFlag(t, TileFlag.Discovered)) {
         bad.push(t);
         note('not_discovered');
-      } else if (map.buildingAtTile(t) !== 0) {
+      } else if (map.buildingAtTile(t) !== 0 && this.coverableAt(t, row) === 0) {
         bad.push(t);
         note('footprint_blocked');
       } else if (!onRuleHolds(map, rule, t, this.soilMaterial, held, trees)) {
@@ -811,7 +843,7 @@ export class BuildingStore {
     const tiles = this.footprint(row, origin, orientation, width as number, height as number);
     if (tiles === null) return reject('out_of_bounds');
     for (const t of tiles) if (!map.hasFlag(t, TileFlag.Discovered)) return reject('not_discovered');
-    for (const t of tiles) if (map.buildingAtTile(t) !== 0) return reject('footprint_blocked');
+    for (const t of tiles) if (map.buildingAtTile(t) !== 0 && this.coverableAt(t, row) === 0) return reject('footprint_blocked');
     const rule = onRuleOf(row.id);
     const held = this.plannedFloor();
     const trees = fellsTrees(row.category);
@@ -838,7 +870,11 @@ export class BuildingStore {
       settings: { priority, materialChoice: material, inputs: [], ...(ofBlocks ? { ofBlocks: true } : {}), ...(row.tags.includes('bridge') ? { openTiles: tiles.filter((t) => map.kindAt(t) === TileKind.Open) } : {}) },
       toggled: false,
     });
-    for (const t of tiles) map.setBuildingAt(t, id);
+    for (const t of tiles) {
+      const under = this.coverableAt(t, row);
+      if (under !== 0) this.covered.set(t, under);
+      map.setBuildingAt(t, id);
+    }
     if (trees) this.markFelling(id, tiles, priority);
     if (row.tags.includes('hearth')) this.hearthId = id;
     this.addPending(id);
@@ -946,7 +982,14 @@ export class BuildingStore {
       const job = this.jobIdOf(key);
       if (job !== 0) jobs.cancel(job, 'target_invalid');
     }
-    for (const t of b.footprint) if (this.map.buildingAtTile(t) === id) this.map.setBuildingAt(t, 0);
+    for (const t of b.footprint) {
+      // 14 § Placement: a floor construction under the building holds its tile again.
+      const under = this.covered.get(t);
+      if (under === id) this.covered.delete(t);
+      if (this.map.buildingAtTile(t) !== id) continue;
+      this.covered.delete(t);
+      this.map.setBuildingAt(t, under !== undefined && under !== id && this.get(under)?.state === 'built' ? under : 0);
+    }
     this.unmarkFelling(b);
     const value = b.state === 'built' ? this.valueOf(b) : 0;
     // A linked furniture item returns to the ground (14 § Placement); a building's own container
@@ -2009,7 +2052,7 @@ export class BuildingStore {
 
   /** The item a construction on a tile was built from (03's `remove` and collapse return it; D-050). */
   constructionItemAt(tile: TileIndex): string | null {
-    const id = this.map.buildingAtTile(tile);
+    const id = this.covered.get(tile) ?? this.map.buildingAtTile(tile);
     const b = id === 0 ? undefined : this.get(id);
     if (b === undefined || b.state !== 'built' || this.row(b.type).category !== 'construction') return null;
     const inputs = b.settings['inputs'] as { type: string }[] | undefined;
@@ -2019,10 +2062,11 @@ export class BuildingStore {
   /** A construction whose tile was removed or collapsed is gone (`TilesChanged`). */
   onTilesChanged(tiles: readonly TileIndex[]): void {
     for (const t of tiles) {
-      const id = this.map.buildingAtTile(t);
-      const b = id === 0 ? undefined : this.get(id);
-      if (b === undefined || b.state !== 'built' || this.row(b.type).category !== 'construction') continue;
-      if (!this.map.hasFlag(t, TileFlag.Constructed) || this.map.kindAt(t) !== CONSTRUCTION_KIND[this.row(b.type).id]) this.remove(id);
+      for (const id of [this.covered.get(t) ?? 0, this.map.buildingAtTile(t)]) {
+        const b = id === 0 ? undefined : this.get(id);
+        if (b === undefined || b.state !== 'built' || this.row(b.type).category !== 'construction') continue;
+        if (!this.map.hasFlag(t, TileFlag.Constructed) || this.map.kindAt(t) !== CONSTRUCTION_KIND[this.row(b.type).id]) this.remove(id);
+      }
     }
   }
 
