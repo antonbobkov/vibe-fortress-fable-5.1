@@ -43,3 +43,5 @@ Named for the tests: `bloodCutoff`, `fallDamage` (`tick.ts`), `treatmentTicks`, 
 ## Progress
 
 Done on t-pins-1222a: `test/unit/health/t1421-pin-health-numbers.test.ts` (17's table, 29 rows and `HOSPITAL_DEFAULT_SUPPLIES` by hand; pain 79/80, blood back 1 a health tick, the 40% cut-off at 597 blood, clotting at 149/150, heal times 6000 / 4000 sutured / 24000 unsplinted, infection death over 600 rolls, the one-day gate, treatment ticks and failure at skill 0/5/10/20, a 3-level fall's 54, drowning 8 a health tick, the crutch's 75%). Not pinned by a behaviour test: starvation, temperature, magma and the hospital alert counts beyond the mirror.
+
+Gates: ci.yml 51284617898 green on dc9379b2c (e2e: 64 passed; full-year failed once on the trade offer and passed on the job's re-run). Sweep of master da86ead69: run 51274741427, paired with 51237477345, pass.

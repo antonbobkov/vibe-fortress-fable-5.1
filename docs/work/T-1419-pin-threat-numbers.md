@@ -42,3 +42,5 @@ The code and the spec agree on every number this task names; no rule changes. Wh
 ## Progress
 
 Done on t-pins-1222a: `test/unit/threats/t1419-pin-threat-numbers.test.ts` (18's table, 93 rows plus the list and pair rows by hand; each schedule and cavern row of `threat-schedules.md` parsed apart from the exporter; morale, spotting at 5/6/7 and 9/10/11, loitering, renown, trollkin at renown 0 to 120). `loiterDays` and `initialSpawns` named for the tests. Not pinned by value: the party-AI timers, breakers and the Deep beyond the mirror (their tests use the names).
+
+Gates: ci.yml 51284617898 green on dc9379b2c (e2e: 64 passed; full-year failed once on the trade offer and passed on the job's re-run). Sweep of master da86ead69: run 51274741427, paired with 51237477345, pass.

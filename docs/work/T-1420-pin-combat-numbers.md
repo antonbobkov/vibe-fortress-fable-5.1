@@ -47,3 +47,5 @@ The formulas are now named functions the tests call: `attackCooldownTicks`, `par
 ## Progress
 
 Done on t-pins-1222a: `test/unit/combat/t1420-pin-combat-numbers.test.ts` (16's table, 30 rows; items 1–6 and 9–14 at literal values, the cooldown and the launcher's blow also through `resolveMelee`).
+
+Gates: ci.yml 51284617898 green on dc9379b2c (e2e: 64 passed; full-year failed once on the trade offer and passed on the job's re-run). Sweep of master da86ead69: run 51274741427, paired with 51237477345, pass.
