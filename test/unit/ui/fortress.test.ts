@@ -297,7 +297,7 @@ describe('T-M1-14 announcements', () => {
       FortressShutOut: 'danger',
       AlertLocksHeld: 'note',
       AlertLocksCleared: 'note',
-      Buried: 'note',
+      Buried: 'note', RemainsBuried: 'note',
       RoomQualityChanged: 'note',
       // T-M4-01: 07 § Registrations ("announcement `PlotNeedsSeeds` as a note").
       PlotNeedsSeeds: 'note',
