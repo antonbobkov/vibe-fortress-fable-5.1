@@ -94,6 +94,7 @@ describe('sieges that breach', () => {
     const { ids } = siege(w, engineCrew);
     w.until((tw) => tw.events('WallBroken').length > 0, 6000);
     const set = w.events('EngineSet')[0]!;
+    expect(w.events('EngineShot').length).toBeGreaterThan(0);
     const from = set['from'] as TileIndex;
     const broke = w.events('WallBroken')[0]!;
     expect(broke['by']).toBe('engine');
@@ -116,5 +117,33 @@ describe('sieges that breach', () => {
     expect(w.events('EngineSmashed').length).toBe(1);
     expect(w.events('CreatureDied').find((e) => e['id'] === engine)?.['noCorpse']).toBe(true);
     expect(w.game.world.entities.alive(engine)).toBe(false);
+  });
+
+  it('a carrier felled on the way drops its ladder', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 'siege-ladder-dropped', embark: 'none' });
+    walledHearth(w);
+    const { ids } = siege(w, ladderCrew);
+    w.step(5);
+    const carrier = ids[0]!;
+    const body = w.game.world.entities.get(carrier, C.Body)!;
+    w.game.world.emit({ type: 'DamageDealt', defenderId: carrier, attackerId: 0, part: 'torso', damageType: 'blunt', amount: body.parts[1]!.maxHp * 2 });
+    w.until((tw) => tw.events('LadderDropped').length > 0, 600);
+    expect(w.events('LadderRaised').length).toBe(0);
+  });
+
+  it('a catapult whose crew is felled is the fortress\'s', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 'siege-engine-taken', embark: 'none' });
+    walledHearth(w);
+    const { ids } = siege(w, engineCrew);
+    w.step(5);
+    for (const id of ids.slice(1)) {
+      const body = w.game.world.entities.get(id, C.Body)!;
+      w.game.world.emit({ type: 'DamageDealt', defenderId: id, attackerId: 0, part: 'torso', damageType: 'blunt', amount: body.parts[1]!.maxHp * 2 });
+    }
+    w.until((tw) => tw.events('EngineTaken').length > 0, 600);
+    // Two of its four felled, the party may go home first: then it is left behind.
+    expect(w.events('EngineTaken')[0]).toMatchObject({ id: ids[0] });
+    expect(['crew', 'left']).toContain(w.events('EngineTaken')[0]!['cause']);
+    expect(w.game.world.entities.alive(ids[0]!)).toBe(false);
   });
 });
