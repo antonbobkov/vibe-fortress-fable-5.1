@@ -281,6 +281,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | `camel_tan` | #C8A472 |  |  | `brimstone_yellow` | #C9B02A |  |
 | `ward_violet` | #7A5AA8 |  |  | `bat_brown` | #7A6450 |  |
 | `blood_red` | #B0303A |  |  | `eagle_brown` | #8A6238 |  |
+| `lingerer_pale` | #6CE2F0 |  |  |  |  |  |
 
 ## Glyphs by thing
 
@@ -324,7 +325,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 
 ### Creatures
 
-Dwarves `☺` with state colors; traders `☺` in civ colors; animals by species glyph and color; hostiles as listed in [creatures.md](creatures.md). Unconscious: alternate with `_`.
+Dwarves `☺` with state colors; traders `☺` in civ colors; animals by species glyph and color; hostiles as listed in [creatures.md](creatures.md). Unconscious: alternate with `_`. A lingerer: the dwarf's `☺` in `lingerer_pale`, alternating with the cell under it at the same rate.
 
 ### Items
 

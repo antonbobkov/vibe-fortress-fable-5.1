@@ -25,12 +25,15 @@ import { drawSpanRow, stringSpans, wrapSpans, type LinkSink, type LookTarget, ty
 export type LookEnd =
   | { readonly kind: 'died'; readonly cause: string; readonly killer: string; readonly tick: number; corpse: EntityId; readonly untreated?: string }
   | { readonly kind: 'destroyed'; readonly reason: string }
-  | { readonly kind: 'merged'; readonly into: EntityId };
+  | { readonly kind: 'merged'; readonly into: EntityId }
+  /** A lingerer laid to rest (10 § The lingering); `wish` names its line. */
+  | { readonly kind: 'rested'; readonly wish: string };
 
 /** How a thing in view is gone (24 § Inspection), or null while the map shows it. */
 export type GoneState =
   | { readonly kind: 'died'; readonly cause: string; readonly killer: string; readonly tick: number; readonly corpse: EntityId; readonly untreated?: string }
   | { readonly kind: 'used'; readonly reason: string }
+  | { readonly kind: 'rested'; readonly wish: string }
   | { readonly kind: 'hidden' }
   | { readonly kind: 'left' };
 
@@ -39,7 +42,9 @@ export type GoneState =
  * hostile or on unseen ground), or left the map (it no longer exists and did not die).
  */
 export function creatureGone(readers: ReaderSet, id: EntityId, shown: boolean, end: LookEnd | undefined): GoneState | null {
-  if (shown) return null;
+  // A lingerer is read by day too: the hall knows it has not left.
+  if (shown || readers.entities.has(id, C.Lingering)) return null;
+  if (end?.kind === 'rested') return { kind: 'rested', wish: end.wish };
   if (end?.kind === 'died') return { kind: 'died', cause: end.cause, killer: end.killer, tick: end.tick, corpse: end.corpse, ...(end.untreated !== undefined ? { untreated: end.untreated } : {}) };
   if (readers.entities.alive(id) && readers.entities.has(id, C.Creature)) return { kind: 'hidden' };
   return { kind: 'left' };
@@ -160,7 +165,8 @@ export function drawGoneView(
   if (state.kind === 'died') {
     line(strings.get('ui.look.died_on', { date: formatDate(state.tick) }), t.bad);
     line(causeText(strings, facts.name, state), t.text);
-  } else if (state.kind === 'hidden') line(strings.get('ui.look.out_of_sight'), t.alert);
+  } else if (state.kind === 'rested') line(strings.get(`announce.laid_to_rest.${state.wish}`, { name: facts.name }), t.value);
+  else if (state.kind === 'hidden') line(strings.get('ui.look.out_of_sight'), t.alert);
   else if (state.kind === 'left') line(strings.get('ui.look.left_map'), t.alert);
   else line(strings.get(strings.has(`ui.look.end.${state.reason}`) ? `ui.look.end.${state.reason}` : 'ui.look.end.gone'), t.alert);
   // An item's last carrier, a link while the map shows it.

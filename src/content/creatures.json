@@ -2211,6 +2211,35 @@
     "fg": "trader_hillfolk"
   },
   {
+    "id": "lingerer",
+    "name": "lingerer",
+    "plan": "humanoid",
+    "size": 60,
+    "speed": 150,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [],
+    "naturalArmor": 0,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none",
+      "bodiless": true
+    },
+    "factionDefault": "fortress",
+    "perception": 12,
+    "glyph": "☺",
+    "fg": "lingerer_pale"
+  },
+  {
     "id": "lynx",
     "name": "lynx",
     "plan": "quadruped",

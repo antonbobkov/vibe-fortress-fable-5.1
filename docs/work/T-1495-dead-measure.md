@@ -1,6 +1,6 @@
 # T-1495 — Unquiet dead: the measurements
 
-**Source:** [the unquiet dead, detailed](../../reports/designs/2026-12-23-the-unquiet-dead-detailed.html#measure) · **Size:** M · **Needs:** T-1484, T-1486, T-1488, T-1490, T-1492, T-1494 · **Status:** open
+**Source:** [the unquiet dead, detailed](../../reports/designs/2026-12-23-the-unquiet-dead-detailed.html#measure) · **Size:** M · **Needs:** — · **Status:** open
 
 ## What to do
 

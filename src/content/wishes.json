@@ -1,0 +1,22 @@
+[
+  {
+    "id": "a_grave",
+    "text": "A coffin, or a name on a slab."
+  },
+  {
+    "id": "my_friend",
+    "text": "{dwarf} comes to sit a while."
+  },
+  {
+    "id": "my_grudge",
+    "text": "{dwarf} pours one out. They had words."
+  },
+  {
+    "id": "my_killer",
+    "text": "The hall kills {killer}."
+  },
+  {
+    "id": "my_work",
+    "text": "A masterwork of {skill} is made here."
+  }
+]

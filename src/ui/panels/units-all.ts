@@ -162,6 +162,7 @@ export function creatureFact(ctx: PanelContext, row: CreatureRow): string {
       ? strings.get(`ui.units.fact.${row.kind}`)
       : strings.get(`ui.units.fact.${row.kind}_state`, { state });
   } else if (e.has(id, C.Summoned)) fact = strings.get('ui.units.fact.summoned');
+  else if (e.has(id, C.Lingering)) fact = strings.get('ui.units.fact.lingering');
   // A creature that is down says so, over the state it was in when it fell ("Wild, unconscious").
   if (row.kind !== 'dwarf' && isDown(ctx, id)) {
     const kind = row.kind === 'wild' || row.kind === 'hostile' ? strings.get(`ui.units.fact.${row.kind}`) : fact;

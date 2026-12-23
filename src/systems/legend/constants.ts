@@ -11,3 +11,5 @@ export const LEGEND_EPITAPHS = 10;
  * this many died on it, so a raid that kills two or three is no black day (*unmeasured*).
  */
 export const LEGEND_BLACK_DAY_DEATHS = 4;
+/** The record names the latest this many of the lingerers laid to rest (10 § The lingering). */
+export const LEGEND_LINGERED = 5;

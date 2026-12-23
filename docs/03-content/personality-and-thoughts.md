@@ -76,6 +76,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 |---|---|---|---|---|
 | `no_bedroom` | "I have no room of my own." | −2 | room | no assigned bedroom (checked daily; after the first 14 days) |
 | `unburied_dead` | "The dead lie unburied." | −4 | loss | any dwarf corpse unburied > `UNBURIED_DAYS` |
+| `the_dead_linger` | "Someone has not left." | −1 for each lingerer, min −4 | loss | `dwarves.lingerers()` is not empty (everyone) |
 | `unclothed` | "I have no proper clothes." | −3 | comfort | missing any clothing slot |
 | `in_miasma` | "The stench is unbearable." | −5 | comfort | standing in miasma |
 | `in_pain` | "It hurts." | −(pain / 10), min −8 | none | pain ≥ 20 |
@@ -136,6 +137,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 |---|---|---|---|---|---|---|---|
 | `talked_with_friend` | "Talked with a friend." | +5 | 24 | linear | 2 | social | `Talked` with a friend |
 | `talked_with_someone` | "Had a chat." | +3 | 24 | linear | 2 | social | `Talked` |
+| `talked_at_the_dead` | "Talked to {name} a while. A good listener." | +1 | 24 | linear | 1 | social | `HabitDone` `keeps_company`, the dwarf that sat (10 source); `{name}` is the dead |
 | `sat_in_fine_room` | "Sat in a fine room." | +3 | 12 | linear | 1 | room | `Sat` tier ≥ fine |
 | `hearth_visit` | "Warmed myself at the hearth." | +3 | 12 | linear | 1 | comfort | `HearthVisited` |
 | `hearth_lit` | "The hearth is lit. This is home now." | +12 | 168 | linear | 1 | none | `HearthLit` (everyone) |
@@ -213,6 +215,11 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `blast_beside_me` | "A blast went off right beside me. My ears are still ringing." | −4 | 24 | halflife | 1 | fear | `Blasted` within `BLAST_NEAR_RADIUS` |
 | `opened_a_grave` | "Dug into a grave. It was somebody's." | −2 | 48 | linear | 1 | fear | `BarrowOpened`, the dwarf who opened it (`byId`) |
 | `argued` | "Had an argument." | −5 | 48 | halflife | 1 | social | sulk argument, both |
+| `saw_a_lingerer` | "Saw {name} last night. {name} is dead." | −2 | 24 | halflife | 1 | fear | `LingererSeen` the dwarf, no friend of the dead (10 source); `{name}` is the dead |
+| `slept_by_the_dead` | "Slept in {name}'s old room. {name} was there first." | −2 | 24 | halflife | 1 | room | `HabitDone` `keeps_its_room`, the sleeper (10 source); `{name}` is the dead |
+| `heard_the_door` | "A door rattled. Nobody was at it." | −1 | 12 | halflife | 1 | fear | `HabitDone` `rattles_a_door`, who is awake near the door (10 source) |
+| `heard_weeping` | "Heard weeping. There was nobody." | −1 | 12 | halflife | 1 | fear | `HabitDone` `weeps`, who is awake near it (10 source) |
+| `saw_my_friend_again` | "Saw {name} last night, at the old place. Said nothing." | +1 | 24 | linear | 1 | loss | `LingererSeen` the dwarf, a friend of the dead (10 source); `{name}` is the dead |
 
 ### Pride and relief
 
@@ -228,6 +235,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `kept_the_wake` | "Kept the wake for {name}." | +4 | 96 | linear | 1 | loss | `Sat` with `wake`, the name of the dead the wake is kept for |
 | `sat_with_the_dead` | "Sat with {name} a while. Did most of the talking." | +2 | 48 | linear | 1 | loss | `SatWithTheDead` the dwarf |
 | `night_of_names` | "Heard the names read." | +3 | 48 | linear | 1 | pride | `NamesRead` (everyone) |
+| `friend_at_rest` | "{name} can rest now." | +6 | 96 | linear | 1 | loss | `LaidToRest` friend of the dead (10 source); `{name}` is the dead |
+| `laid_to_rest` | "The hall is quieter. Good." | +2 | 72 | linear | 1 | pride | `LaidToRest` (everyone) |
 | `got_it_out` | "Feel better after that." | +10 | 72 | linear | 1 | none | `SulkHappened` the dwarf |
 | `wept` | "Had a good cry." | +5 | 48 | linear | 1 | none | sulk weep |
 | `healed` | "Back on my feet." | +5 (+2 per hospital tier above bare) | 96 | linear | 1 | none | `PatientHealed` |
@@ -275,3 +284,31 @@ What the Thane may wish for in a season ([10](../02-systems/10-dwarves.md) § Th
 | `whim_engraved_room` | engraved | every smoothed tile of the Thane's `bedroom` engraved | 1 | "an engraved bedroom" |
 | `whim_fine_furniture` | room | `table` and `chair` of fine quality in a `dining_hall` | 1 | "a fine table and chair in the dining hall" |
 | `whim_superior` | stock | any item of superior quality | 1 | "something superior, of anyone's make" |
+
+## Habits
+
+What a lingerer does each night, by its first trait ([10](../02-systems/10-dwarves.md) § The lingering, which has the rules of each); a trait without a row has no habit. `text` is Look's line.
+
+| id | trait | text |
+|---|---|---|
+| `puts_away` | `tidy` | "Tidy: puts one loose thing away each night." |
+| `moves_a_mug` | `messy` | "Messy: leaves a mug where it should not be." |
+| `keeps_company` | `gregarious` | "Gregarious: good company for whoever sits near." |
+| `keeps_its_room` | `solitary` | "Solitary: does not share the room gladly." |
+| `keeps_watch` | `brave` | "Brave: keeps watch from here." |
+| `rattles_a_door` | `timid` | "Timid: tries the door at night." |
+| `takes_its_share` | `greedy` | "Greedy: still takes its share. One mug a night." |
+| `walks` | `restless` | "Restless: a different place each night." |
+| `weeps` | `sensitive` | "Sensitive: weeps." |
+
+## Wishes
+
+What lets a lingerer go besides a grave ([10](../02-systems/10-dwarves.md) § The lingering, which has when each may be drawn and what grants it). `text` is Look's line; `{killer}`, `{skill}` and `{dwarf}` are the lingerer's own.
+
+| id | text |
+|---|---|
+| `my_killer` | "The hall kills {killer}." |
+| `my_work` | "A masterwork of {skill} is made here." |
+| `my_friend` | "{dwarf} comes to sit a while." |
+| `my_grudge` | "{dwarf} pours one out. They had words." |
+| `a_grave` | "A coffin, or a name on a slab." |

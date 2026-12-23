@@ -758,6 +758,21 @@
     "announce": false
   },
   {
+    "id": "friend_at_rest",
+    "name": "friend at rest",
+    "text": "{name} can rest now.",
+    "value": 6,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "LaidToRest",
+      "target": "friend of the dead (10 source); {name} is the dead"
+    },
+    "announce": false
+  },
+  {
     "id": "friend_died",
     "name": "friend died",
     "text": "My friend is dead.",
@@ -878,6 +893,40 @@
     "trigger": {
       "event": "Blasted",
       "target": "farther than BLAST_NEAR_RADIUS (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "heard_the_door",
+    "name": "heard the door",
+    "text": "A door rattled. Nobody was at it.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 12,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "event": "HabitDone",
+      "target": "rattles_a_door, who is awake near the door (10 source)"
+    },
+    "announce": false
+  },
+  {
+    "id": "heard_weeping",
+    "name": "heard weeping",
+    "text": "Heard weeping. There was nobody.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 12,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "event": "HabitDone",
+      "target": "weeps, who is awake near it (10 source)"
     },
     "announce": false
   },
@@ -1046,6 +1095,21 @@
     "group": "comfort",
     "trigger": {
       "condition": "passing within 3 tiles of a laboratory that spoiled a batch today"
+    },
+    "announce": false
+  },
+  {
+    "id": "laid_to_rest",
+    "name": "laid to rest",
+    "text": "The hall is quieter. Good.",
+    "value": 2,
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "LaidToRest",
+      "target": "(everyone)"
     },
     "announce": false
   },
@@ -1399,6 +1463,23 @@
     "announce": false
   },
   {
+    "id": "saw_a_lingerer",
+    "name": "saw a lingerer",
+    "text": "Saw {name} last night. {name} is dead.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 24,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "event": "LingererSeen",
+      "target": "the dwarf, no friend of the dead (10 source); {name} is the dead"
+    },
+    "announce": false
+  },
+  {
     "id": "saw_death",
     "name": "saw death",
     "text": "Watched someone die.",
@@ -1444,6 +1525,21 @@
     "trigger": {
       "event": "SawMasterwork",
       "target": "self"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_my_friend_again",
+    "name": "saw my friend again",
+    "text": "Saw {name} last night, at the old place. Said nothing.",
+    "value": 1,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "LingererSeen",
+      "target": "the dwarf, a friend of the dead (10 source); {name} is the dead"
     },
     "announce": false
   },
@@ -1535,6 +1631,23 @@
     "trigger": {
       "event": "SkillLevelUp",
       "target": "levels 5, 10, 15, 20"
+    },
+    "announce": false
+  },
+  {
+    "id": "slept_by_the_dead",
+    "name": "slept by the dead",
+    "text": "Slept in {name}'s old room. {name} was there first.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 24,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "room",
+    "trigger": {
+      "event": "HabitDone",
+      "target": "keeps_its_room, the sleeper (10 source); {name} is the dead"
     },
     "announce": false
   },
@@ -1895,6 +2008,21 @@
     "announce": false
   },
   {
+    "id": "talked_at_the_dead",
+    "name": "talked at the dead",
+    "text": "Talked to {name} a while. A good listener.",
+    "value": 1,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "HabitDone",
+      "target": "keeps_company, the dwarf that sat (10 source); {name} is the dead"
+    },
+    "announce": false
+  },
+  {
     "id": "talked_with_friend",
     "name": "talked with friend",
     "text": "Talked with a friend.",
@@ -2000,6 +2128,22 @@
     "trigger": {
       "event": "RevenantRested",
       "target": "(everyone); {name} is the revenant's"
+    },
+    "announce": false
+  },
+  {
+    "id": "the_dead_linger",
+    "name": "the dead linger",
+    "text": "Someone has not left.",
+    "value": {
+      "formula": "−1 for each lingerer, min −4"
+    },
+    "hours": null,
+    "decay": "standing",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "condition": "dwarves.lingerers() is not empty (everyone)"
     },
     "announce": false
   },

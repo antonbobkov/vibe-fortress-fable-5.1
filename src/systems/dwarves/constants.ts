@@ -125,3 +125,23 @@ export const GRAVE_DAYLIGHT_HOURS = 2;
 export const NAMES_READ = 3;
 /** `10` § Mourning: names from which the reading "took a while". */
 export const NAMES_LONG = 10;
+/** `10` § The lingering: the most dead that linger at once; the others wait (the price never passes `unburied_dead`'s). */
+export const LINGERERS_MAX = 4;
+/** `10` § The lingering: how far a dwarf sees a lingerer, in tiles on its level, with line of sight. */
+export const LINGER_SEE_RADIUS = 8;
+/** `10` § The lingering: tiles a haunt that cannot be stood on may move. */
+export const HAUNT_SHIFT = 3;
+/** `10` § The lingering, habits: the nights a lingerer keeps its habit, a season (*unmeasured*). */
+export const LINGER_HABIT_DAYS = 28;
+/** `10` § The lingering, habits: how far a lingerer reaches for a loose thing, a mug or a door (*unmeasured*). */
+export const HABIT_RADIUS = 6;
+/** `10` § The lingering, habits: how near a dwarf sits for company, or sleeps in its room. */
+export const HABIT_NEAR = 2;
+/** `10` § The lingering, habits: how far weeping is heard. */
+export const WEEP_RADIUS = 4;
+/** `10` § The lingering, habits: how far from the door its rattling is heard. */
+export const RATTLE_RADIUS = 8;
+/** `10` § The lingering, habits: the social relief of an evening by a `gregarious` one, a talk's plain relief. */
+export const COMPANY_RELIEF = 40;
+/** `10` § The lingering, wishes: the level of a craft from which a dwarf may wish for a masterwork of it. */
+export const WISH_SKILL_LEVEL = 10;

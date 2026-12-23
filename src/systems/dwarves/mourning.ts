@@ -32,7 +32,7 @@ function conscious(ctx: TickContext, id: EntityId): boolean {
   return !ctx.readers.has('17') || ctx.readers.of<HealthReader>('17').isConscious(id);
 }
 
-function calm(ctx: TickContext): boolean {
+export function calm(ctx: TickContext): boolean {
   return (ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16').alert() : ctx.world.fortress.alert) === 'calm';
 }
 

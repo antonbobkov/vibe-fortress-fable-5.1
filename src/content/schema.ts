@@ -1157,6 +1157,10 @@ export const SCHEMAS: Record<string, TableSchema> = {
     text: nonEmptyStr,
   }),
 
+  // personality-and-thoughts.md § Habits and § Wishes: a lingerer's (10 § The lingering).
+  habits: rows({ id: nonEmptyStr, trait: ref('personality'), text: nonEmptyStr }),
+  wishes: rows({ id: nonEmptyStr, text: nonEmptyStr }),
+
   // personality-and-thoughts.md § Likes: what a dwarf may like, a material or an item type (15 § Likes).
   likes: rows({
     id: nonEmptyStr,

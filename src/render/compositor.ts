@@ -483,7 +483,7 @@ export class Compositor {
     const creature = creatures.length > 0;
     const glow = scene.glow(i);
     if (glow > 0) cell = { ...cell, bg: glow > 1 ? this.glowCore : this.glowHalo };
-    if (creature) cell = this.creatureCell(cell, creatures[scene.cycle(creatures.length)] as SceneCreature);
+    if (creature) cell = this.creatureCell(cell, creatures[scene.cycle(creatures.length)] as SceneCreature, creatures.length === 1);
     cell = this.projectileOver(cell, i);
     if (!creature) cell = this.env.particleOver(cell, i, x, y);
 
@@ -532,7 +532,7 @@ export class Compositor {
     cell = this.buildingOver(cell, j);
     cell = this.itemOver(cell, j);
     const creatures = this.scene.creatures(j);
-    if (creatures.length > 0) cell = this.creatureCell(cell, creatures[this.scene.cycle(creatures.length)] as SceneCreature);
+    if (creatures.length > 0) cell = this.creatureCell(cell, creatures[this.scene.cycle(creatures.length)] as SceneCreature, creatures.length === 1);
     return cell;
   }
 
@@ -726,8 +726,10 @@ export class Compositor {
   }
 
   /** Step 6, creatures (10, 08, 18): "species glyph, color by state". */
-  private creatureCell(cell: Cell, cr: SceneCreature): Cell {
+  private creatureCell(cell: Cell, cr: SceneCreature, alone: boolean): Cell {
     const blink = ((this.scene.animFrame >> 1) & 1) === 1;
+    // 23 § Animation: a lingerer alternates with the cell under it (among others on its tile, it has its turn of theirs).
+    if (cr.rank === CreatureRank.Lingerer && alone && blink && !this.scene.reducedMotion) return cell;
     const glyph = cr.unconscious && blink ? this.glyphOf('_') : ((cr.named === true ? this.namedGlyph.get(cr.species) : undefined) ?? this.speciesGlyph[cr.species] ?? GLYPH_NONE);
     const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && !this.ownColor.has(cr.species) ? this.combatColors.hostile
       : ((cr.named === true ? this.namedFg.get(cr.species) : undefined) ?? this.speciesFg[cr.species] ?? this.noMaterial);

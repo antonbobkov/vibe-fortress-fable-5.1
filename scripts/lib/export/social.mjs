@@ -143,6 +143,18 @@ export function exportWhims() {
   );
 }
 
+/** personality-and-thoughts.md § Habits: what a lingerer does each night, by its first trait (10 § The lingering). */
+export function exportHabits() {
+  const tables = readTables(join(CONTENT_DIR, 'personality-and-thoughts.md'));
+  return byId(asObjects(findTable(tables, 'Habits', 'trait')).map((row) => ({ id: id(row.id), trait: id(row.trait), text: unquote(row.text) })));
+}
+
+/** personality-and-thoughts.md § Wishes: what lets a lingerer go besides a grave (10 § The lingering). */
+export function exportWishes() {
+  const tables = readTables(join(CONTENT_DIR, 'personality-and-thoughts.md'));
+  return byId(asObjects(findTable(tables, 'Wishes', 'text')).map((row) => ({ id: id(row.id), text: unquote(row.text) })));
+}
+
 /**
  * personality-and-thoughts.md § Likes: what a dwarf may like (15 § Likes). A `material` row names a
  * material, an `item` row an item type; the row's id is that material's or type's id.

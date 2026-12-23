@@ -143,6 +143,16 @@ Step in batches of 100 ticks until day 20. As each workshop completes, order onc
 | Hearth built and lit | 8 |
 | All 25 room tiles dug | 8 |
 | First brew crafted; first crop planted | 20 |
+| `ling_unburied` | a dwarf with a friend dies beside a mason's workshop and is left four days; then a coffin | `Lingered` at the first sunset past `UNBURIED_DAYS`; it stands at the workshop from sunset to sunrise; the friend who sees it has `saw_my_friend_again`, another `saw_a_lingerer`; everyone holds `the_dead_linger`; at the sunrise after its burial `LaidToRest { by: grave }` and it is gone |
+| `ling_lost_body` | an adult's and a child's bodies are burned; an empty coffin; a slab | the adult lingers at the next sunset, the child never; the coffin does nothing; the slab lets it go |
+| `ling_cap` | six dead at once | four linger, the oldest deaths first; a fifth at the sunset after one goes |
+| `ling_harmless` | a weapon trap on its haunt and a raider beside it; then a wall over its haunt | nothing is sprung and nothing strikes it; the next night it stands beside the wall |
+| `ling_once` | a dwarf laid to rest; its coffin taken apart | it does not linger, or not again |
+| `ling_save` | saved in the night, run beside the unbroken game for a day | equal hashes |
+| `ling_grave_always` | one lingerer of each wish; `Buried` | each goes at the next sunrise, `by: 'grave'` |
+| `ling_wish` | a lingerer that wishes for its killer; a wolf starves, then a soldier kills one | nothing for the first; for the second `LaidToRest { by: 'wish', what: 'wolf' }` at the next sunrise, and no `Lingered` again |
+| `ling_habit_ends` | a `tidy` lingerer among loose statues, with a stockpile, for thirty nights | one statue is put away each night for `LINGER_HABIT_DAYS` nights, then none; the log says it once |
+| `ling_raised` | a dwarf unburied four days is raised before sunset, and falls; later the skeleton of the lingerer is raised too | no `Lingered` while it walks, then at the next sunset; the lingerer is not seen while its body walks, and is again the sunset after it falls |
 
 The bootstrap has at most 200 `missing_input` blocks and at least ten `Talked` events. Checkpoint days count from the opening orders. Checkpoint bounds are calibrated on `year-one` and suffixes `-b`, `-c`, `-d`, `-e`: `ceil(latest day × 1.25)`, never later than day 20. They are functional bounds, separate from the balance targets.
 

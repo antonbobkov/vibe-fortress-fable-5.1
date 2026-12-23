@@ -193,6 +193,8 @@ const FACTION_BY_SECTION = {
   'Beasts of the Gloam (owned by 18)': () => 'hostile:gloam',
   // The risen are the Gloam's: what a bone-caller raises (25 § Summons).
   'Summons (owned by 25)': (sid) => (sid === 'risen' ? 'hostile:gloam' : 'fortress'),
+  // 10 § The lingering: the dead who have not left.
+  'The lingering (owned by 10)': () => 'fortress',
 };
 
 const SECTIONS = Object.keys(FACTION_BY_SECTION);

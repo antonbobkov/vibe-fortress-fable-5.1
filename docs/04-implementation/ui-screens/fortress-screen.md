@@ -196,6 +196,22 @@ A hostile's view (18's `creature › hostile`) has, under the rule, the same dim
 
 `Party` names its party as the log does, with the members still on the map and what the party is doing, as the Threats panel's line has them (`Gloam raid, 7 of 10, attacking`, `thief, 1, coming`); `Morale` is the party's morale in words (`steady`, `shaken`, `wavering`, `breaking`) while it has one and has not broken; `Role` is its part in the party (`thief`, `warrior`, `archer`, `captain`, `hexer`), with `, leads the party` for its leader; `Leader` is the member that leads it, a link, when that is another creature the map shows; and `State` is `hostile`, then `breaking a door`, `carrying loot` and `lost its nerve` while they hold. A hostile without a party (a cavern monster, the Hollow-born, the restless dead) has its `Role` (`cavern monster`, `Hollow-born`, `restless dead`) and `State` only. A hostile the map hides (stealthed and not yet spotted) is never counted, named or linked: the party counts only the members the map does not hide, and its own view reads `Out of sight.` (24 § Inspection). Under them come the health lines and, when it holds something, `Equipment`.
 
+A lingerer's view (10 § The lingering) has the portrait of the dwarf it was, `Lingering`, and where it stands, or by day `Seen from sunset to sunrise.` in the dim colour. Then, each fact with its dim label:
+
+```
+Was a mason. Died on Day 12 of Autumn, Year 3.
+Orm Ashbrow has been killed by a wolf.
+Here since  Day 16 of Autumn, 9 nights
+Haunt       Mason's workshop #1
+Habit       Tidy: puts one loose thing away each night. 19 nights more.
+Wish        The hall kills a wolf.
+or          A coffin, or a name on a slab.
+Body        lies at (54,49,z17)
+Costs       -1 to all until laid to rest
+```
+
+The cause is its death's log line. A haunt with no workshop reads `the old bed`, `where it happened`, or `where the old workshop stood` when it is gone. A lost body reads `lost: only a slab will do`, one a bone-caller has raised `up and walking: a bone-caller has it`. `Costs` is in the bad colour. `Habit` is its row's text with the nights left of it, or `Only stands.` with no habit or none left. `Wish` is its row's text; one whose wish is the grave has no `or` row. Once a grave has let it go, `Wish` reads `Granted. Goes at sunrise.` and the last two rows are gone.
+
 A click on one loose item opens the item's view:
 
 ```

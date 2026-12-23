@@ -160,6 +160,14 @@ export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: 
   const ancestors = defs.get('ancestors_near');
   const near = ancestors === undefined ? null : buildings.ancestorTier?.() ?? null;
   if (ancestors !== undefined && near !== null) add('ancestors_near', tierValue(ancestors, near - ANCESTORS_MIN_TIER));
+  // 10 § The lingering: a point for each of the dead who has not left, down to the row's floor.
+  const lingering = dwarves.lingerers().length;
+  const linger = lingering === 0 ? undefined : defs.get('the_dead_linger');
+  if (linger !== undefined) {
+    const each = baseValue(linger);
+    const floor = typeof linger.value === 'number' ? each : Number(/min −(\d+)/u.exec(linger.value.formula)?.[1] ?? Infinity);
+    add('the_dead_linger', Math.max(-floor, each * lingering));
+  }
   if (items.unburiedDead(ctx.tick)) add('unburied_dead', baseValue(defs.get('unburied_dead') as ThoughtDef));
   const position = entities.get(id, C.Position);
   if (position !== undefined && items.isMiasma(ctx.world.map.index(position.x, position.y, position.z))) add('in_miasma', baseValue(defs.get('in_miasma') as ThoughtDef));

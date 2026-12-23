@@ -1,0 +1,47 @@
+[
+  {
+    "id": "keeps_company",
+    "trait": "gregarious",
+    "text": "Gregarious: good company for whoever sits near."
+  },
+  {
+    "id": "keeps_its_room",
+    "trait": "solitary",
+    "text": "Solitary: does not share the room gladly."
+  },
+  {
+    "id": "keeps_watch",
+    "trait": "brave",
+    "text": "Brave: keeps watch from here."
+  },
+  {
+    "id": "moves_a_mug",
+    "trait": "messy",
+    "text": "Messy: leaves a mug where it should not be."
+  },
+  {
+    "id": "puts_away",
+    "trait": "tidy",
+    "text": "Tidy: puts one loose thing away each night."
+  },
+  {
+    "id": "rattles_a_door",
+    "trait": "timid",
+    "text": "Timid: tries the door at night."
+  },
+  {
+    "id": "takes_its_share",
+    "trait": "greedy",
+    "text": "Greedy: still takes its share. One mug a night."
+  },
+  {
+    "id": "walks",
+    "trait": "restless",
+    "text": "Restless: a different place each night."
+  },
+  {
+    "id": "weeps",
+    "trait": "sensitive",
+    "text": "Sensitive: weeps."
+  }
+]
