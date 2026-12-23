@@ -8,7 +8,7 @@ Answer "can this creature get there, and how" quickly and deterministically for 
 
 ## Concepts
 
-- **Movement class**: `walker`, `small`, `large`, `aquatic`, `amphibious`. A creature has exactly one from its species.
+- **Movement class**: `walker`, `small`, `large`, `aquatic`, `amphibious`, `flier`. A creature has exactly one from its species. A `flier` moves through open air (§ Flight).
 - **Passable**: whether a tile can be entered by a class, given kinds, buildings, fluids and flags.
 - **Cost**: the fixed-point price of entering a tile (1000 = one normal step).
 - **Edge**: an allowed move between two tiles: eight horizontal directions, and vertical moves through stairs and ramps.
@@ -28,6 +28,7 @@ Answer "can this creature get there, and how" quickly and deterministically for 
 - Flags: `burning` blocks all; `restricted` is allowed at high cost for dwarves; the terrain's forbidden set blocks dwarves; `web` is allowed at high cost.
 - Fuse zones (03 § Blasting, `terrain.fuseZoneAt`): a tile of a packed charge's zone blocks every fortress mover but one standing in that same zone, which the mover options carry (`zone`, the key of the zone the mover stands in, set by the movement helper while any zone is closed), so a creature inside walks through it and out while none walks in. A path asked by a mover inside a zone is neither taken from nor put in the path cache; the zone's chunks are marked path-dirty when it closes and when it opens. The connectivity labels do not see zones, as they do not see the forbidden set.
 - Faction: a `fortress` creature never paths through a tile occupied by a hostile (dynamic obstacles are handled by the movement helper, not the planner).
+- `flier` (§ Flight): every tile a land class may enter, and `open` besides; never `wall`, `tree`, `boulder` or `fortification`; deep water and magma block it as they block a walker (it does not land in them); buildings, `burning`, `web` and the forbidden set as for any class (a door blocks it as it blocks every `wild` mover).
 
 ### Costs
 
@@ -44,6 +45,8 @@ Answer "can this creature get there, and how" quickly and deterministically for 
 | Trap tile (own traps, dwarves) | +0 |
 | Tile in a hostile shooter's line of fire (19 `underFire`; a fortress mover's path of any urgency but `combat`) | +`FIRE_LINE_STEP_COST` |
 
+A `flier`'s steps are the aerial table: every step it takes costs the plain step (1000, 1414 diagonal), whatever lies under it (no water, snow, door or `restricted` cost), but `web` (×3); a climb up into the open tile above costs a step plus `FLIGHT_CLIMB_EXTRA`, a drop to the tile below a step.
+
 The costs of water, snow, `restricted`, `web` and a door are *unmeasured*; the step costs are distances. The line of fire's cost is the path's only: it is added to the A* step into such a tile and never slows the walk (the movement helper's `cost` leaves it out). While any tile is under fire, a fortress mover's path that pays it is neither taken from nor put in the path cache, so a route found with no fire in mind is not served under it, nor one found under it after.
 
 ### Edges
@@ -52,6 +55,7 @@ The costs of water, snow, `restricted`, `web` and a door are *unmeasured*; the s
 - Stairs: from `stairs_up` or `stairs_updown` at `z` to the tile above if it is `stairs_down` or `stairs_updown`; from `stairs_down` or `stairs_updown` to the tile below if it is `stairs_up` or `stairs_updown`. Both tiles must be passable for the class; `large` creatures cannot use stairs.
 - Ramps: from a `ramp` at `R = (x, y, z)`: for each cardinal direction `d`, if the tile `(x + dx, y + dy, z)` is `wall`, `tree`, `boulder` or `fortification` (the ramp leans on it) and `U = (x + dx, y + dy, z + 1)` is passable, there is an edge `R ↔ U`. The tile directly above the ramp must be `open` for the ramp to function (03 guarantees it at creation; if a floor is built there the ramp becomes a dead end). Ramps are the only vertical route for `large` creatures.
 - Hatches: a `locked` hatch removes the stairs edge through its tile, and the ramp edges through a hatch on the open tile above a ramp.
+- Flight (`flier` only): up from any tile it may stand in to the tile above when that is `open` and passable for it; down from an `open` tile to the tile below when that is passable for it. A locked hatch on either tile removes the edge. Stairs and ramps serve a flier too. So a flier goes up through open air and comes down onto any floor under the sky or under an open shaft, but never through a floor (the roof of the level below), a wall or a closed door.
 
 ### A*
 
@@ -59,7 +63,7 @@ The costs of water, snow, `restricted`, `web` and a door are *unmeasured*; the s
 - Deterministic tie-breaking by tile index.
 - Node limit per request `PATH_NODE_LIMIT`; on reaching it the request fails with `too_far` unless it asked for `nearest`, in which case the closed node with the smallest `h` is returned as the destination.
 - Per tick budget `PATH_NODES_PER_TICK` across all requests. Requests are served from a priority queue by `urgency` (`flee` 0, `combat` 1, `job` 2, `need` 2, `wander` 3, `caravan` 3) then by request id. A request not finished within the budget is resumed next tick (its open set is kept; at most `PATH_CONCURRENT` requests are in progress).
-- Before searching: if `label(from) ≠ label(to)` the request fails immediately with `unreachable`.
+- Before searching: if `label(from) ≠ label(to)` the request fails immediately with `unreachable`. A `flier` has no labels (§ Flight): its search starts at once and stops at `FLIGHT_NODE_LIMIT` nodes, a small search, so a flier never asks for a long way round.
 
 ### Connectivity labels
 
@@ -122,9 +126,20 @@ Speed: `Motion.speed` is recomputed by the owning brain when its inputs change: 
 - Every `Position` names a tile of the map. The index lists an entity only while its tile is on the map (a move to a tile off it drops the entity from every list), so a query answers only entities on the map; a move within one chunk keeps the entity in its chunk's list and its kind's list.
 - `EntitiesMoved { moves: [id, from, to][] }` is emitted once per tick by the core after all brains have run (consumed by 03 discovery, 18 spotting, 19 traps, 04 submersion checks).
 
+### Flight
+
+The `flier` class is the open air's (08 § Fliers: cave bats, blood bats, the crag eagle). Its passability and edges are above; what is particular to it:
+
+- **No labels.** The connectivity labels are not kept for `flier` (one more class's worth of labels over the whole sky would cost more than the few fliers save). `label(i, 'flier')` is 0, which a caller reads as "may come"; `reachable(a, b, 'flier')` is both tiles passable for it; `nearestReachable` searches outward for the nearest passable tile; `chunkHasLabel` is true. The A* search's own limit (`FLIGHT_NODE_LIMIT`) bounds the cost of a way that does not exist.
+- **No fall.** The movement helper does not drop a flier standing on an `open` tile. One knocked senseless or killed in the air falls as any creature does (`fall`), and its body lies where the fall ends.
+- **What it comes at.** A threat's reach (16 § Threats, `walksTo`) is read for a flier from the ground under it: the walker label of the tile a fall from its tile ends on. So a flier over a walled yard open to the sky comes at the yard, and none comes at a hall under a roof.
+- **Sky sight** (§ Line of sight): an archer sees and shoots a flier up to `SKY_SIGHT_LEVELS` above it through open air.
+
 ### Line of sight
 
-`lineOfSight(a, b)`: same z; Bresenham from `a` to `b`; blocked by `wall`, `tree`, `boulder`, closed doors, raised bridges, closed floodgates, and `fortification` unless the fortification is adjacent to `a` or to `b`. A constructed `wall` whose material is of class `glass` (14 § Constructions, Glass) does not block it: perception, spotting and targeting see through it. Undiscovered tiles do not block (the player's knowledge is not the creatures'). Length cap `LOS_MAX`.
+`lineOfSight(a, b)`: same z, or the sky rule below; Bresenham from `a` to `b`; blocked by `wall`, `tree`, `boulder`, closed doors, raised bridges, closed floodgates, and `fortification` unless the fortification is adjacent to `a` or to `b`. A constructed `wall` whose material is of class `glass` (14 § Constructions, Glass) does not block it: perception, spotting and targeting see through it. Undiscovered tiles do not block (the player's knowledge is not the creatures'). Length cap `LOS_MAX`.
+
+**Sky rule.** Two tiles up to `SKY_SIGHT_LEVELS` levels apart see each other when the higher one is `open` and every tile over the lower one up to the higher level is `open` (open sky or an open shaft over it): the line is then drawn on the higher level from the tile over the lower one, with the same blockers. So an archer in a yard sees an eagle circling two levels up, and a dwarf under a roof sees nothing above it.
 
 `lineOfFire(a, b)` is `lineOfSight` with glass walls blocking, as every wall blocks: 16 fires only along it. A projectile in flight stops at a glass wall as at any wall. Movement and fluids are unchanged: a glass wall is a wall.
 
@@ -189,11 +204,13 @@ None directly. Unreachable jobs are explained in the jobs panel; the connectivit
 | `CROWD_MAX_PERCENT` | 100 | The most a crowd adds; twice the time (*unmeasured*) |
 | `REPATH_LIMIT` | 3 | Attempts before the brain gives up the goal (*unmeasured*) |
 | `LOS_MAX` | 30 | *unmeasured* |
+| `FLIGHT_CLIMB_EXTRA` | 500 | Added to a flier's step up into the open tile above (§ Costs; *unmeasured*) |
+| `FLIGHT_NODE_LIMIT` | 3000 | A flier's search's node limit, in place of `PATH_NODE_LIMIT` (§ Flight; *unmeasured*) |
+| `SKY_SIGHT_LEVELS` | 2 | Levels apart two tiles see each other through open air (§ Line of sight, sky rule; *unmeasured*) |
 | `FIRE_LINE_STEP_COST` | 4000 | Added to a fortress mover's step into a tile under fire (§ Costs), about four steps' worth (*unmeasured*) |
 
 ## Extension points
 
-- Flying: a `fly` class whose passability includes `open`; edges gain vertical moves through open tiles.
 - Swimming: `amphibious` already exists; a swimming skill would scale water cost.
 - Hierarchical pathfinding across chunks (using portals as waypoints) if profiles show A* dominating on large maps; the two-level labels already provide the abstraction.
 - Creature-blocking rules (single occupancy) would change `moveAlongPath` only; the crowd's constants are the softer form of the same thing.

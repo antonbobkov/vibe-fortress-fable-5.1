@@ -8,6 +8,7 @@
  */
 
 import { C } from '@core/components';
+import { groundUnder } from '@core/movement';
 import type { EntityStore } from '@core/entities';
 import type { ReaderSetLike, TickContext } from '@core/system';
 import type { Registry } from '@core/registry';
@@ -50,7 +51,13 @@ export function hostileReaches(
  */
 export function walksTo(readers: ReaderSetLike, entities: EntityStore, id: EntityId, from: TileIndex, to: TileIndex): boolean {
   const pathing = readers.pathing;
-  const cls = (entities.get(id, C.Motion)?.movementClass ?? 'walker') as MovementClass;
+  let cls = (entities.get(id, C.Motion)?.movementClass ?? 'walker') as MovementClass;
+  // 22 § Flight: a flier, which has no labels, comes at what stands on the ground beneath it: the walker label of
+  // the tile it would land on, so one over a walled yard open to the sky comes at the yard, and none comes under a roof.
+  if (cls === 'flier') {
+    from = groundUnder(readers.map, from);
+    cls = 'walker';
+  }
   const label = pathing.labelOf(from, cls);
   if (label === 0) return true;
   if (pathing.labelOf(to, cls) === label) return true;

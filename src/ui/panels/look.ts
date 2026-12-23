@@ -906,6 +906,9 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
   }
   // 08 § Wild behavior, `sleep` (T-540): a wild animal that sleeps through noise.
   if (readers.entities.get(id, C.Wild)?.heavySleeper === true) line(strings.get('ui.look.heavy_sleeper'), t.dim);
+  // 08 § Fliers: a flier hanging at its roost, diving, or up in the air.
+  const flier = flierLookKey(readers, id);
+  if (flier !== null) line(strings.get(flier), flier === 'ui.look.flier_swooping' ? t.value : t.dim);
   const rune = runeLine(readers, registry, strings, id);
   if (rune !== null) wrapped('', rune, t.value);
   const channel = channelLine(readers, registry, strings, id);
@@ -1473,4 +1476,15 @@ interface BuildingsReaderLike {
   get(id: EntityId): { typeId: string; material: number; state: string; mode: string } | undefined;
   zoneAt(i: TileIndex): EntityId;
   zone(id: EntityId): { type: string; tiles: readonly TileIndex[] } | undefined;
+}
+
+/** 08 § Fliers: the look line of a flier, or null for any other creature. */
+function flierLookKey(readers: ReaderSet, id: EntityId): string | null {
+  if (readers.entities.get(id, C.Motion)?.movementClass !== 'flier') return null;
+  const wild = readers.entities.get(id, C.Wild);
+  if (wild?.state === 'attack') return 'ui.look.flier_swooping';
+  const p = readers.entities.get(id, C.Position);
+  const at = p === undefined ? -1 : readers.map.index(p.x, p.y, p.z);
+  if (wild?.state === 'sleep' && wild.roost !== undefined && wild.roost === at) return 'ui.look.flier_roosting';
+  return at >= 0 && readers.map.kindAt(at) === TileKind.Open ? 'ui.look.flier_on_wing' : null;
 }

@@ -26,7 +26,7 @@
  */
 
 import { CHUNK_SIZE } from './constants';
-import { MOVEMENT_CLASSES, movementClassCode } from './components';
+import { LABELLED_MOVEMENT_CLASSES, movementClassCode } from './components';
 import type { Map3D } from './map3d';
 import type { ChunkIndex, MovementClass, TileIndex } from './types';
 
@@ -104,7 +104,7 @@ export class Connectivity {
   /** Chunks rebuilt by the most recent {@link rebuildDirty}; consumed by the path cache. */
   private lastDirty: ChunkIndex[] = [];
   /** How many times each class's union-find has run, for tests and the debug panel. */
-  private readonly globalRuns = new Array<number>(MOVEMENT_CLASSES.length).fill(0);
+  private readonly globalRuns = new Array<number>(LABELLED_MOVEMENT_CLASSES.length).fill(0);
 
   // Scratch space, reused by every rebuild.
   private readonly stack: TileIndex[] = [];
@@ -120,14 +120,14 @@ export class Connectivity {
   private portalOut: number[] = [];
   private portalFrom = 0;
 
-  constructor(map: Map3D, graph: ConnectivityGraph, classes: readonly MovementClass[] = MOVEMENT_CLASSES) {
+  constructor(map: Map3D, graph: ConnectivityGraph, classes: readonly MovementClass[] = LABELLED_MOVEMENT_CLASSES) {
     this.map = map;
     this.graph = graph;
     this.classes = classes;
     const tiles = map.tileCount;
     const chunks = map.chunkCount;
     this.linkBase = chunks * LOCAL_STRIDE;
-    this.labels = MOVEMENT_CLASSES.map(() => ({
+    this.labels = LABELLED_MOVEMENT_CLASSES.map(() => ({
       local: new Uint16Array(tiles),
       counts: new Uint16Array(chunks),
       portals: Array.from({ length: chunks }, () => [] as number[]),
@@ -140,7 +140,10 @@ export class Connectivity {
   }
 
   private stateOf(cls: MovementClass): ClassLabels {
-    return this.labels[movementClassCode(cls)] as ClassLabels;
+    // The labelled classes are `MOVEMENT_CLASSES` in order, `flier` (the last) left out.
+    const state = this.labels[movementClassCode(cls)];
+    if (state === undefined) throw new RangeError(`no connectivity labels for movement class: ${cls}`);
+    return state;
   }
 
   /** The chunks rebuilt by the last {@link rebuildDirty}, ascending. */
@@ -609,7 +612,8 @@ export class Connectivity {
 
   /** The global label of a tile, or 0 when it is impassable for the class. */
   label(i: TileIndex, cls: MovementClass): number {
-    if (!this.map.validIndex(i)) return 0;
+    // 22 § Flight: a flier has no labels; 0 is "no label", which every reader takes as "may come".
+    if (cls === 'flier' || !this.map.validIndex(i)) return 0;
     const state = this.stateOf(cls);
     const local = state.local[i] as number;
     if (local === 0) return 0;
@@ -618,6 +622,8 @@ export class Connectivity {
 
   /** Label equality, the whole of `reachable` (`22` § Connectivity labels). */
   reachable(from: TileIndex, to: TileIndex, cls: MovementClass): boolean {
+    // 22 § Flight: with no labels, a flier may reach any tile it may be in; its bounded search decides.
+    if (cls === 'flier') return this.graph.passable(from, cls) && this.graph.passable(to, cls);
     const a = this.label(from, cls);
     if (a === 0) return false;
     return a === this.label(to, cls);
@@ -630,6 +636,7 @@ export class Connectivity {
    * gate finds the tile before the gate.
    */
   nearestReachable(from: TileIndex, target: TileIndex, cls: MovementClass, limit: number): TileIndex {
+    if (cls === 'flier') return this.nearestFlight(target, limit);
     const want = this.label(from, cls);
     if (want === 0) return -1;
     if (this.label(target, cls) === want) return target;
@@ -660,10 +667,36 @@ export class Connectivity {
     return -1;
   }
 
+  /** 22 § Flight: the nearest tile a flier may be in, by the same breadth-first walk from `target`, or -1. */
+  private nearestFlight(target: TileIndex, limit: number): TileIndex {
+    if (!this.map.validIndex(target)) return -1;
+    if (this.graph.passable(target, 'flier')) return target;
+    const seen = new Set<TileIndex>([target]);
+    let frontier: TileIndex[] = [target];
+    let visited = 0;
+    while (frontier.length > 0 && visited < limit) {
+      const next: TileIndex[] = [];
+      for (let k = 0; k < frontier.length && visited < limit; k += 1) {
+        visited += 1;
+        const neighbours = this.map.neighbors26(frontier[k] as TileIndex);
+        neighbours.sort((a, b) => a - b);
+        for (let n = 0; n < neighbours.length; n += 1) {
+          const j = neighbours[n] as TileIndex;
+          if (seen.has(j)) continue;
+          seen.add(j);
+          if (this.graph.passable(j, 'flier')) return j;
+          next.push(j);
+        }
+      }
+      frontier = next;
+    }
+    return -1;
+  }
+
   /** How many times each class's union-find has run since construction. */
   globalRebuilds(): Record<MovementClass, number> {
     const out = {} as Record<MovementClass, number>;
-    for (let k = 0; k < MOVEMENT_CLASSES.length; k += 1) out[MOVEMENT_CLASSES[k] as MovementClass] = this.globalRuns[k] as number;
+    for (let k = 0; k < LABELLED_MOVEMENT_CLASSES.length; k += 1) out[LABELLED_MOVEMENT_CLASSES[k] as MovementClass] = this.globalRuns[k] as number;
     return out;
   }
 
@@ -672,6 +705,7 @@ export class Connectivity {
    * component's, so a tile of a chunk without it never has it.
    */
   chunkHasLabel(c: ChunkIndex, label: number, cls: MovementClass): boolean {
+    if (cls === 'flier') return true;
     if (label === 0) return false;
     const state = this.stateOf(cls);
     const offset = state.offsets[c] as number;
@@ -682,6 +716,7 @@ export class Connectivity {
 
   /** Number of local components in a chunk, for tests and the debug overlay. */
   componentCount(c: ChunkIndex, cls: MovementClass): number {
+    if (cls === 'flier') return 0;
     return this.stateOf(cls).counts[c] as number;
   }
 }

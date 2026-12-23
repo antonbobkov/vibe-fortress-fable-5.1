@@ -23,7 +23,8 @@ import {
 import { COLD_INJURY_C, HEAT_INJURY_C } from '@systems/materials/constants';
 import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL, SEASONS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { WADE_LARGE_SIZE } from '@core/path-constants';
-import { FluidType, TileFlag } from '@core/map3d';
+import { FluidType, TileFlag, TileKind } from '@core/map3d';
+import { landingTile } from '@core/movement';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { BodySlot, EntityId, TileIndex } from '@core/types';
@@ -65,7 +66,9 @@ export function killCreature(
   }
   emitted.add(id);
   const pos = entities.get(id, C.Position);
-  const tile = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : -1;
+  const at = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : -1;
+  // 22 § Flight: a flier that dies in the air falls; its corpse lies where it lands.
+  const tile = at >= 0 && ctx.world.map.kindAt(at) === TileKind.Open ? landingTile(ctx.world.map, at) : at;
   const creature = entities.get(id, C.Creature);
   const equip = entities.get(id, C.Equipment);
   const wornItems = equip

@@ -77,3 +77,12 @@ export const PATH_CACHE_SPLICE_NODE_LIMIT = 512;
 
 /** `04-fluids.md` fluid levels run 0..7; level 7 is the level a wading giant finally drowns at (the one constant, T-1416). */
 export { FLUID_MAX_LEVEL } from './constants';
+
+/** `22` § Flight: the extra price of a flier's climb of one level through open air, over the tile's own cost. */
+export const FLIGHT_CLIMB_EXTRA = 500;
+
+/** `22` § Flight: nodes one flier's search expands before it fails `too_far` (fliers are few; their searches stay small). */
+export const FLIGHT_NODE_LIMIT = 3000;
+
+/** `22` § Line of sight, the sky: the most levels a line may rise from a tile under open air to a flier above it. */
+export const SKY_SIGHT_LEVELS = 2;

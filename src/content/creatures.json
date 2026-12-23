@@ -206,6 +206,62 @@
     "fg": "hostile"
   },
   {
+    "id": "blood_bat",
+    "name": "blood bat",
+    "plan": "winged",
+    "size": 10,
+    "speed": 240,
+    "diet": "carnivore",
+    "temper": "aggressive",
+    "movementClass": "flier",
+    "nocturnal": true,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 5,
+        "size": 2,
+        "onHit": {
+          "kind": "pain",
+          "value": 10,
+          "ticks": 200
+        }
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "season": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "roost": [
+      {
+        "cavern": 2,
+        "count": [
+          0,
+          1
+        ],
+        "perPeril": 2
+      }
+    ],
+    "glyph": "v",
+    "fg": "blood_red"
+  },
+  {
     "id": "boar",
     "name": "boar",
     "plan": "quadruped",
@@ -391,6 +447,63 @@
     "perception": 12,
     "glyph": "c",
     "fg": "cat_gray"
+  },
+  {
+    "id": "cave_bat",
+    "name": "cave bat",
+    "plan": "winged",
+    "size": 3,
+    "speed": 270,
+    "diet": "none",
+    "temper": "timid",
+    "movementClass": "flier",
+    "nocturnal": true,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 2,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "pierce",
+        "damage": 1,
+        "size": 1
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 90,
+    "group": [
+      1,
+      1
+    ],
+    "season": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "roost": [
+      {
+        "cavern": 1,
+        "count": [
+          3,
+          6
+        ]
+      },
+      {
+        "cavern": 2,
+        "count": [
+          2,
+          4
+        ]
+      }
+    ],
+    "glyph": "v",
+    "fg": "bat_brown"
   },
   {
     "id": "cave_crab",
@@ -653,6 +766,86 @@
     "perception": 12,
     "glyph": "C",
     "fg": "cow_brown"
+  },
+  {
+    "id": "crag_eagle",
+    "name": "crag eagle",
+    "plan": "winged",
+    "size": 25,
+    "speed": 270,
+    "diet": "carnivore",
+    "temper": "aggressive",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 30,
+    "attacks": [
+      {
+        "name": "talons",
+        "type": "edge",
+        "damage": 9,
+        "size": 3
+      },
+      {
+        "name": "beak",
+        "type": "pierce",
+        "damage": 7,
+        "size": 2
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "biomes": [
+      {
+        "biome": "mountain",
+        "weight": 10
+      },
+      {
+        "biome": "alpine",
+        "weight": 10
+      },
+      {
+        "biome": "temperate_hills",
+        "weight": 6
+      },
+      {
+        "biome": "cold_steppe",
+        "weight": 5
+      },
+      {
+        "biome": "tundra",
+        "weight": 5
+      },
+      {
+        "biome": "badlands",
+        "weight": 5
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "butcherParts": [
+      {
+        "item": "feather",
+        "material": "feather",
+        "count": 4
+      }
+    ],
+    "glyph": "e",
+    "fg": "eagle_brown"
   },
   {
     "id": "crocodile",

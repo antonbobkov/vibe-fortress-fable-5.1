@@ -672,6 +672,16 @@ export interface Wild {
   mealId?: EntityId;
   /** A heavy sleeper, decided once at its arrival (08 § Wild behavior, `sleep`, T-540); absent: not. */
   heavySleeper?: true;
+  /** 08 § Fliers: a roost flier's roost (the drop tile it hangs over); absent: none. */
+  roost?: TileIndex;
+  /** 08 § Fliers: a predator flier's dive at its target lasts until this tick; absent: not diving. */
+  swoopUntil?: Tick;
+  /** 08 § Fliers: no swoop before this tick; absent: none waits. */
+  restUntil?: Tick;
+  /** 08 § Fliers: swoops made since it was last fed; absent: none. */
+  swoops?: number;
+  /** 08 § Fliers: its first swoop at a fortress creature has been announced; absent: not yet. */
+  swooped?: true;
 }
 
 export interface Projectile {
@@ -827,7 +837,14 @@ export const MOVEMENT_CLASSES: readonly MovementClass[] = [
   'large',
   'aquatic',
   'amphibious',
+  'flier',
 ];
+
+/**
+ * The classes the connectivity labels are kept for (`22` § Connectivity labels): every class but
+ * `flier`, whose few movers search on their own (§ Flight).
+ */
+export const LABELLED_MOVEMENT_CLASSES: readonly MovementClass[] = MOVEMENT_CLASSES.filter((c) => c !== 'flier');
 
 export function movementClassCode(mc: MovementClass): number {
   const i = MOVEMENT_CLASSES.indexOf(mc);

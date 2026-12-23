@@ -33,7 +33,8 @@ export type Civ = 'mountainhome' | 'hillfolk' | 'wildwood' | 'gloam';
 
 export type Faction = 'fortress' | 'wild' | 'deep' | `hostile:${Civ}` | `trader:${Civ}`;
 
-export type MovementClass = 'walker' | 'small' | 'large' | 'aquatic' | 'amphibious';
+/** `22` § Concepts; `flier` is the `fly` movement bit of `00-vision/scope.md` (§ Flight). */
+export type MovementClass = 'walker' | 'small' | 'large' | 'aquatic' | 'amphibious' | 'flier';
 
 export type BodySlot = 'head' | 'torso' | 'left_arm' | 'right_arm' | 'left_leg' | 'right_leg';
 

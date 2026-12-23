@@ -49,6 +49,10 @@
     "hex": "#3A3A3A"
   },
   {
+    "id": "bat_brown",
+    "hex": "#7A6450"
+  },
+  {
     "id": "bear_brown",
     "hex": "#5A3A1E"
   },
@@ -71,6 +75,10 @@
   {
     "id": "black",
     "hex": "#000000"
+  },
+  {
+    "id": "blood_red",
+    "hex": "#B0303A"
   },
   {
     "id": "blue",
@@ -323,6 +331,10 @@
     "id": "dwarf_wounded",
     "hex": "#FF6060",
     "alt": "#FF77CC"
+  },
+  {
+    "id": "eagle_brown",
+    "hex": "#8A6238"
   },
   {
     "id": "egg_cream",

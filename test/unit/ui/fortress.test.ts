@@ -312,6 +312,8 @@ describe('T-M1-14 announcements', () => {
       SpatOn: 'note',
       // T-556: 08 § Bat roosts (the first roost found).
       RoostFound: 'note',
+      // Flying creatures: 08 § Fliers (a flier's first dive at the fortress).
+      FlierSwooped: 'alert',
       MasterworkCreated: 'note',
       WorkshopBlocked: 'alert',
       // T-657: 12 § Registrations (an order skipped as out of reach).

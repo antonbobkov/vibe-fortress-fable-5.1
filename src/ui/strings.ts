@@ -2944,6 +2944,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.ground_below': '{summary} · ground {n|level|levels} down, on z{z}: [<] goes down',
   'ui.status.ground_below_box': 'The ground here is a level down, on z{z}: press [<].',
   'ui.look.heavy_sleeper': 'A heavy sleeper.',
+  // Flying creatures (08 § Fliers).
+  'ui.look.flier_roosting': 'Hanging at its roost.',
+  'ui.look.flier_swooping': 'Swooping!',
+  'ui.look.flier_on_wing': 'On the wing.',
   'ui.look.mood': 'Mood: {tier} ({value})',
   'ui.look.health.wounded': 'Health: Wounded',
   'ui.look.health.wounded_bleeding': 'Health: Wounded, bleeding',
