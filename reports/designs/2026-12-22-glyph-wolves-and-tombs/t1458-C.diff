@@ -1,0 +1,66 @@
+diff --git a/docs/03-content/glyphs-and-colors.md b/docs/03-content/glyphs-and-colors.md
+index 80603363c..a596ffb01 100644
+--- a/docs/03-content/glyphs-and-colors.md
++++ b/docs/03-content/glyphs-and-colors.md
+@@ -158,7 +158,7 @@ The water bands are the ramp's; water from `FLUID_DEEP_LEVEL` (where a creature
+ | `zone_barracks` | #2A3038 |
+ | `zone_range` | #2A3830 |
+ | `zone_meeting` | #2E2E3F |
+-| `zone_tomb` | #262626 |
++| `zone_tomb` | #2A2638 |
+ | `zone_dump` | #3A3A1E |
+ | `zone_fishing` | #1E2E3F |
+ | `zone_gather` | #2E3A1E |
+diff --git a/src/content/palette.json b/src/content/palette.json
+index 590c56842..990e05686 100644
+--- a/src/content/palette.json
++++ b/src/content/palette.json
+@@ -1202,6 +1202,6 @@
+   },
+   {
+     "id": "zone_tomb",
+-    "hex": "#262626"
++    "hex": "#2A2638"
+   }
+ ]
+diff --git a/src/render/constants.ts b/src/render/constants.ts
+index b06479717..f58a2a0a9 100644
+--- a/src/render/constants.ts
++++ b/src/render/constants.ts
+@@ -89,6 +89,8 @@ export const ISO_FIRE_LINE_HATCH_ALPHA = 0.55;
+ 
+ /** The least relative luminance of a zone's background: a tint on a black cell is lifted to it. */
+ export const ZONE_TINT_MIN_LUMA = 0.18;
++/** T-1458 mock-up (C): a tomb's tint is lifted only to this luminance, a dark ground under its grey stone coffins. */
++export const TOMB_TINT_MIN_LUMA = 0.05;
+ 
+ /** The selected zone's tiles blend at this many times `ZONE_TINT_ALPHA`. */
+ export const ZONE_SELECTED_ALPHA_FACTOR = 2;
+diff --git a/src/render/things.ts b/src/render/things.ts
+index a839ba637..45cd8553c 100644
+--- a/src/render/things.ts
++++ b/src/render/things.ts
+@@ -28,7 +28,7 @@ import type { TileIndex } from '@core/types';
+ import type { Cell } from './cellbuffer';
+ import { SceneLayers } from './scene/scene';
+ import type { SceneBuilding, SceneItem } from './scene/types';
+-import { ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA, ZONE_TINT_MIN_LUMA } from './constants';
++import { TOMB_TINT_MIN_LUMA, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA, ZONE_TINT_MIN_LUMA } from './constants';
+ import { blend, blendWithFloor, brighten, parseHex, type Palette, type Rgb } from './palette';
+ 
+ interface BuildingRowLike {
+@@ -245,10 +245,12 @@ export class ThingLayers {
+   zoneCell(cell: Cell, zone: { readonly type: string; readonly selected: boolean }): Cell {
+     const tint = this.zoneTints.get(zone.type);
+     if (tint === undefined) return cell;
+-    const plain = blendWithFloor(cell.bg, tint, ZONE_TINT_ALPHA, ZONE_TINT_MIN_LUMA);
++    // T-1458 mock-up (C): a tomb is lifted only to a dark ground, so the grey stone in it reads light on dark.
++    const floor = zone.type === 'tomb' ? TOMB_TINT_MIN_LUMA : ZONE_TINT_MIN_LUMA;
++    const plain = blendWithFloor(cell.bg, tint, ZONE_TINT_ALPHA, floor);
+     if (!zone.selected) return { glyph: cell.glyph, fg: cell.fg, bg: plain };
+     // The selected zone: twice the alpha, with the same floor; where the floor made it the same as an unselected zone, a quarter brighter.
+-    const strong = blendWithFloor(cell.bg, tint, Math.min(1, ZONE_TINT_ALPHA * ZONE_SELECTED_ALPHA_FACTOR), ZONE_TINT_MIN_LUMA);
++    const strong = blendWithFloor(cell.bg, tint, Math.min(1, ZONE_TINT_ALPHA * ZONE_SELECTED_ALPHA_FACTOR), floor);
+     return { glyph: cell.glyph, fg: cell.fg, bg: strong === plain ? brighten(plain, 1 + ZONE_TINT_ALPHA) : strong };
+   }
+ 

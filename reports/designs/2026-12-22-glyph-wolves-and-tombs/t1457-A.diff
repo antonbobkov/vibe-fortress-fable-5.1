@@ -1,0 +1,59 @@
+diff --git a/src/render/compositor.ts b/src/render/compositor.ts
+index 181b39675..b20f05be3 100644
+--- a/src/render/compositor.ts
++++ b/src/render/compositor.ts
+@@ -694,7 +694,7 @@ export class Compositor {
+   private creatureCell(cell: Cell, cr: SceneCreature): Cell {
+     const blink = ((this.scene.animFrame >> 1) & 1) === 1;
+     const glyph = cr.unconscious && blink ? this.glyphOf('_') : (this.speciesGlyph[cr.species] ?? GLYPH_NONE);
+-    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile ? this.combatColors.hostile : (this.speciesFg[cr.species] ?? this.noMaterial);
++    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile || cr.threat === true ? this.combatColors.hostile : (this.speciesFg[cr.species] ?? this.noMaterial);
+     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
+     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : cell.bg;
+     return { glyph, fg, bg };
+diff --git a/src/render/scene/scene.ts b/src/render/scene/scene.ts
+index 64871b4c5..65345e232 100644
+--- a/src/render/scene/scene.ts
++++ b/src/render/scene/scene.ts
+@@ -21,6 +21,7 @@ import type { GameEvent } from '@core/events';
+ import type { MapReader, ReaderSet } from '@core/readers';
+ import type { Registry } from '@core/registry';
+ import type { EntityId, MovementClass, TileIndex } from '@core/types';
++import type { AnimalsReader } from '@systems/animals';
+ import type { BuildingsReader } from '@systems/buildings';
+ import type { CombatReader } from '@systems/combat';
+ import type { DefenseReader } from '@systems/defense';
+@@ -815,6 +816,12 @@ export class SceneLayers {
+     return turn <= 0 || this.reduced || count < 2 ? 0 : turn % count;
+   }
+ 
++  /** T-1457 mock-up (A): a wild beast of a species that hunts dwarves (08's `isDangerous`, the hint's rule), whatever it is doing. */
++  private threatens(readers: ReaderSet, id: EntityId): boolean {
++    const species = readers.entities.get(id, C.Creature)?.species;
++    return species !== undefined && readers.has('08') && readers.of<AnimalsReader>('08').isDangerous(species);
++  }
++
+   private creatureRecord(readers: ReaderSet, at: { id: EntityId; rank: CreatureRank }): SceneCreature {
+     const { id, rank } = at;
+     const entities = readers.entities;
+@@ -828,6 +835,7 @@ export class SceneLayers {
+       rank,
+       state: rank === CreatureRank.Dwarf ? this.stateKey(readers, id) : null,
+       hostile: rank === CreatureRank.Hostile,
++      threat: rank === CreatureRank.Wild && this.threatens(readers, id),
+       unconscious: entities.get(id, C.Body)?.conscious === false,
+       asleep: this.sleeping(readers, id),
+       ward: effectValue(entities, id, 'ward', readers.calendar.tick) > 0,
+diff --git a/src/render/scene/types.ts b/src/render/scene/types.ts
+index 0d44c4377..d58cd37d5 100644
+--- a/src/render/scene/types.ts
++++ b/src/render/scene/types.ts
+@@ -177,6 +177,8 @@ export interface SceneCreature {
+   /** A fortress dwarf's state colour key; null for every other creature. */
+   readonly state: SceneStateKey | null;
+   readonly hostile: boolean;
++  /** A wild beast drawn as a threat in glyph mode (T-1457 mock-up). */
++  readonly threat?: boolean;
+   readonly unconscious: boolean;
+   /** Asleep where it sleeps: a dwarf on its way to bed is not (its state colour is `asleep` from the start). */
+   readonly asleep: boolean;
