@@ -149,6 +149,9 @@ Step in batches of 100 ticks until day 20. As each workshop completes, order onc
 | `ling_harmless` | a weapon trap on its haunt and a raider beside it; then a wall over its haunt | nothing is sprung and nothing strikes it; the next night it stands beside the wall |
 | `ling_once` | a dwarf laid to rest; its coffin taken apart | it does not linger, or not again |
 | `ling_save` | saved in the night, run beside the unbroken game for a day | equal hashes |
+| `ling_grave_always` | one lingerer of each wish; `Buried` | each goes at the next sunrise, `by: 'grave'` |
+| `ling_wish` | a lingerer that wishes for its killer; a wolf starves, then a soldier kills one | nothing for the first; for the second `LaidToRest { by: 'wish', what: 'wolf' }` at the next sunrise, and no `Lingered` again |
+| `ling_habit_ends` | a `tidy` lingerer among loose statues, with a stockpile, for thirty nights | one statue is put away each night for `LINGER_HABIT_DAYS` nights, then none; the log says it once |
 
 The bootstrap has at most 200 `missing_input` blocks and at least ten `Talked` events. Checkpoint days count from the opening orders. Checkpoint bounds are calibrated on `year-one` and suffixes `-b`, `-c`, `-d`, `-e`: `ceil(latest day × 1.25)`, never later than day 20. They are functional bounds, separate from the balance targets.
 

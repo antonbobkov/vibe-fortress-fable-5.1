@@ -150,6 +150,11 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | "It took a while." | The Night of Names with ten names or more says so | 10 § Mourning | `announce.names_read.long` and `NAMES_LONG` |
 | The old ones are not particular | Any body in a fine tomb's coffin, a stranger's too, counts toward the five dead that make the ancestors near | 14 § Burial, Ancestors | Count `restingIn` in place of `deadIn` in `ancestorTier` (`buildings/remembered.ts`) |
 | Still at the bench | A dwarf no one buries stands at night at the workshop of its trade, and the hall sees it there | 10 § The lingering, Its haunt | Put the death tile first in `Lingerers.died` (`dwarves/lingering.ts`) |
+| The dead watchman | A brave dwarf no one buried spots the thief the living walk past, and the log says how long the watchman has been dead | 10 § The lingering, Its habit; 18 § Stealth | The `keeps_watch` row of the habits table |
+| The unaccounted mug | A greedy one still takes its mug a night, and the stocks are one short: "One mug of ale is unaccounted for." | 10 § The lingering, Its habit | The `takes_its_share` row |
+| The tidy ghost | A tidy one does the hauling: one loose thing is in its stockpile in the morning. A lazy hall may leave it unburied for the help | 10 § The lingering, Its habit | The `puts_away` row |
+| A good listener | A lonely dwarf that sits by a gregarious one has had its talk: "Talked to Orm Ashbrow a while. A good listener." | 10 § The lingering, Its habit | The `keeps_company` row |
+| They had words | The one it had a grudge against comes by night to pour one out, and that lets it go | 10 § The lingering, Its wish | The `my_grudge` row |
 
 ## Candidates, not yet planned
 

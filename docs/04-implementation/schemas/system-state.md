@@ -128,7 +128,7 @@ interface BuildingsState { stateVersion: 1; zoneAt: [TileIndex, EntityId][]; hea
   remembered?: { dwarfId: EntityId; name: string; coffinId: EntityId; buildingId: EntityId; tick: Tick; facts?: DeathFacts }[] /* 14 § Burial, The remembered: in the order buried; absent: none */; deathFacts?: [EntityId, DeathFacts][] /* the dead not remembered; absent: none */;
   rng: RngState }   // pendingJobs: buildings waiting for their build or deconstruct job; magmaTouched: tiles `MagmaContact` named, for 14's next tick; brokenFurniture, doorBreakProgress, deadDwarves and burialAssignments: absent in older saves means none
 
-interface UnlaidDead { dwarfId: EntityId; name: string; sex: 0 | 1; corpseId?: EntityId; diedTick: Tick; cause: string; killerName?: string; killerSpecies?: string; profession: string; traits: string[]; places: { kind: 'work' | 'bed' | 'death'; tile: TileIndex; buildingId?: EntityId }[] }
+interface UnlaidDead { dwarfId: EntityId; name: string; sex: 0 | 1; corpseId?: EntityId; diedTick: Tick; cause: string; killerName?: string; killerSpecies?: string; profession: string; traits: string[]; places: { kind: 'work' | 'bed' | 'death'; tile: TileIndex; buildingId?: EntityId }[]; skill?: string /* its best craft from WISH_SKILL_LEVEL */; friends?: EntityId[] /* the closest first */; grudge?: EntityId /* the latest */ }
 
 interface DeathFacts { tick: Tick; cause?: string; killerName?: string; killerSpecies?: string; profession?: string; trait?: string; age?: number; kills?: number }
 
@@ -186,7 +186,7 @@ interface ImmigrationState { stateVersion: 1; wavesSoFar: number; guaranteedDone
 // lastSkipWealth: the fortress's wealth and the bar at a wealth skip, omitted after any other skip; absent in older saves means none. deferredSeason, deferredYear, pending and raidOngoing: absent in older saves means none (-1, 0, null, false).
 
 interface LegendState { stateVersion: 1; peakPopulation: number; seeded: boolean /* 24 has looked at the embark party once (it is made after init) */; deepestZ: number /* the deepest z level a dwarf has reached (24 § The legend record) */;
-  lingered?: { name: string; days: number; why: string }[] /* 24 § The legend record: the lingerers laid to rest, the latest LEGEND_LINGERED; absent: none */;
+  lingered?: { name: string; days: number; why: string; what?: string /* what granted the wish */ }[] /* 24 § The legend record: the lingerers laid to rest, the latest LEGEND_LINGERED; absent: none */;
   kills: { name: string; count: number; species?: Id<SpeciesDef>; child?: true }[] /* 24 § The legend record: kills by doer; species and child absent in older saves (the doer known by name alone) */;
   lost?: number; deathDay?: [number /* day */, number /* deaths */]; blackDay?: { tick: Tick; deaths: number } /* the fortress's dead, the day of the latest death with that day's count, and the worst day so far; all absent until a fortress dwarf dies, and in older saves (none counted) */ }
 

@@ -203,12 +203,14 @@ Was a mason. Died on Day 12 of Autumn, Year 3.
 Orm Ashbrow has been killed by a wolf.
 Here since  Day 16 of Autumn, 9 nights
 Haunt       Mason's workshop #1
-Wish        A coffin, or a name on a slab.
+Habit       Tidy: puts one loose thing away each night. 19 nights more.
+Wish        The hall kills a wolf.
+or          A coffin, or a name on a slab.
 Body        lies at (54,49,z17)
 Costs       -1 to all until laid to rest
 ```
 
-The cause is its death's log line. A haunt with no workshop reads `the old bed`, `where it happened`, or `where the old workshop stood` when it is gone. A lost body reads `lost: only a slab will do`. `Costs` is in the bad colour. Once a grave has let it go, `Wish` reads `Granted. Goes at sunrise.` and the last two rows are gone.
+The cause is its death's log line. A haunt with no workshop reads `the old bed`, `where it happened`, or `where the old workshop stood` when it is gone. A lost body reads `lost: only a slab will do`. `Costs` is in the bad colour. `Habit` is its row's text with the nights left of it, or `Only stands.` with no habit or none left. `Wish` is its row's text; one whose wish is the grave has no `or` row. Once a grave has let it go, `Wish` reads `Granted. Goes at sunrise.` and the last two rows are gone.
 
 A click on one loose item opens the item's view:
 

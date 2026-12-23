@@ -112,7 +112,7 @@ The tomb counts: `buried_friend` is worth more by the tier the tomb has at the b
 
 A `friend_died` thought keeps its *subject*, the dead dwarf's id. `SatWithTheDead` (10 § Mourning) halves the hours that the visitor's `friend_died` for that dead dwarf has left, rounded down, and gives it `sat_with_the_dead`, which names the dead. A `friend_died` with no subject, from an older save, is the one meant when it is the only one the dwarf holds. A `Sat` at a wake gives `kept_the_wake`, which names the dead the mourner came for, and `NamesRead` gives everyone `night_of_names`.
 
-Who sees a lingerer (10 § The lingering) has `saw_a_lingerer`, or `saw_my_friend_again` when the dead was a friend; 10 gives both, and they name the dead.
+Who sees a lingerer (10 § The lingering) has `saw_a_lingerer`, or `saw_my_friend_again` when the dead was a friend; 10 gives both, and they name the dead. Its habits give those near it `talked_at_the_dead`, `slept_by_the_dead`, `heard_the_door` and `heard_weeping`.
 
 A corpse consumed by a predator is lost for burial. It no longer counts as present unburied remains, but its loss emits no `Buried` event or burial relief; existing death thoughts keep their normal duration.
 

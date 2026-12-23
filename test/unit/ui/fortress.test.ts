@@ -329,6 +329,8 @@ describe('T-M1-14 announcements', () => {
       Lingered: 'alert',
       LingererSeen: 'note',
       LaidToRest: 'note',
+      HabitDone: 'note',
+      WishChanged: 'note',
       NamesRead: 'note',
       SulkHappened: 'alert',
       ThoughtGained: 'note',
