@@ -1,0 +1,24 @@
+# T-NEW — Walls planned over the drop of a slope wait "no path", and the advice blames water, a locked door or undug rock
+
+**Source:** play-test 31 (`reports/audits/2026-12-23-playtest-31.md`, finding 5) · **Severity:** minor — the job sits forever and the advice sends the player looking for the wrong cure · **Size:** S · **Needs:** nothing · **Status:** open
+
+## Why
+
+Pinegate (`deep-5225-1` (25,19), cold steppe), glyph mode, Spring of Year 1. I dragged a courtyard wall at z33 across the north-west of the wagon, where the hill falls away to z32. Six of the planned wall tiles, (38,37)–(41,39) on z33, were over open air (the ground under them on z32). 14's `awaitsSupport` lets a wall be planned there, and they were. They stayed in the Jobs list as "Build wall x6 · no path" for days, while the ten tiles on solid ground beside them were built. Selected, the batch said:
+
+> 6 jobs over (38,37)-(41,39), z33. [Enter] list them. No path: blocked by water, a locked door or undug rock. A Floor over water is a bridge: [b] Constructions.
+
+There was no water, no door and no rock. As far as I could tell the trouble was a place to stand: each of those tiles' neighbours on z33 was open air too, and the ground a level below did not serve. I cancelled them and drew the wall a step east on the flat.
+
+## What to do
+
+When every reason the job is unreachable is that its site has no standable tile beside it on its level (or above, for a floor), say that instead: "No path: nothing to stand on beside it. Build a floor or a ramp next to it first, or move it onto the ground." Keep the water/door/rock line for the rest. (Whether a builder may build a wall from the ground a level below is a separate question for 14; this ticket is only the words.)
+
+## Spec
+
+- `docs/04-implementation/ui-screens/panels.md` (§ Jobs: the line that says why nobody has taken a job; `ui.jobs.reason_long.unreachable`).
+- `docs/02-systems/11-jobs-and-labor.md` (what "unreachable" covers), if the reason needs a new kind.
+
+## Tests
+
+- A UI test: a wall planned over open air with only open air beside it on its level: the Jobs line names "nothing to stand on"; a wall behind a locked door keeps the water/door/rock line.

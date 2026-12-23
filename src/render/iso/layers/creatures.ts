@@ -160,6 +160,8 @@ interface LayerState {
   readonly away: Map<EntityId, TileIndex>;
   /** The falls heard (04's `Fell`) and not drawn yet, by creature: where it landed, how many levels, and the frame it was heard in. */
   readonly falls: Map<EntityId, { readonly tile: TileIndex; readonly levels: number; readonly frame: number }>;
+  /** The catapult throws heard (18's `EngineShot`) and not drawn yet, by engine: the face it threw at, and the frame it was heard in. */
+  readonly throws: Map<EntityId, { readonly tile: TileIndex; readonly frame: number }>;
 }
 
 /** A carried thing's pictures ({@link carriedPicture}), worked out when its carrier takes it up. */
@@ -195,7 +197,7 @@ const NEVER = -1e15;
 function stateOf(scene: SceneLayers): LayerState {
   let st = states.get(scene);
   if (st === undefined) {
-    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null, pictures: new Map(), carried: new Map(), crownTop: Infinity, wades: new Map(), falls: new Map(), guests: new Map(), away: new Map() };
+    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null, pictures: new Map(), carried: new Map(), crownTop: Infinity, wades: new Map(), falls: new Map(), throws: new Map(), guests: new Map(), away: new Map() };
     states.set(scene, st);
   }
   return st;
@@ -224,6 +226,7 @@ function startFrame(st: LayerState, ctx: LayerContext): void {
   }
   // A fall heard for a creature not drawn since (out of view) is forgotten.
   for (const [id, f] of st.falls) if (f.frame < st.frame) st.falls.delete(id);
+  for (const [id, t] of st.throws) if (t.frame < st.frame) st.throws.delete(id);
   st.guests.clear();
   st.away.clear();
   st.frame += 1;
@@ -381,6 +384,15 @@ registerEventRule((scene, events) => {
   }
 });
 
+/** A catapult's throw heard (18's `EngineShot`): its arm swings as in a blow, the engine facing the face it threw at (23 › Creatures). */
+registerEventRule((scene, events) => {
+  for (const e of events) {
+    if (e.type !== 'EngineShot' || typeof e['id'] !== 'number' || typeof e['tile'] !== 'number') continue;
+    const st = stateOf(scene);
+    st.throws.set(e['id'] as EntityId, { tile: e['tile'] as TileIndex, frame: st.frame });
+  }
+});
+
 /** A creature's first memory, at its tile: facing a way chosen by its id, its blows and wounds as they are (not played). */
 function newMemory(st: LayerState, ctx: LayerContext, id: EntityId, x: number, y: number, z: number, combat: CombatLike | null): Memory {
   const [fx, fy] = firstDirection(id);
@@ -482,6 +494,16 @@ function remember(st: LayerState, ctx: LayerContext, i: TileIndex, c: SceneCreat
     }
   }
   m.engaged = engaged;
+  const thrown = st.throws.get(id);
+  if (thrown !== undefined) {
+    st.throws.delete(id);
+    m.attackAt = now;
+    const face = ctx.readers.map.unpack(thrown.tile);
+    if (face.x !== tile.x || face.y !== tile.y) {
+      m.fx = Math.sign(face.x - tile.x);
+      m.fy = Math.sign(face.y - tile.y);
+    }
+  }
   if (wounds > m.wounds) m.hurtAt = now;
   m.wounds = wounds;
   m.seen = st.frame;
