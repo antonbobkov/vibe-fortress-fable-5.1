@@ -53,6 +53,16 @@ describe('a skull is no textile', () => {
     for (const node of CATEGORY_TREE) expect(treeCategory(stocksCategory(node)), node).toBe(node);
   });
 
+  it('a bog body is shown with the skulls, and kept out of a refuse pile as before', () => {
+    const { w, f } = setup();
+    const body = w.spawnItem('bog_body', 'bone', w.index(34, 30, z));
+    w.step(1);
+    expect(itemSummary(w.readers, strings, body)).toMatch(/^Bone · /);
+    expect(f.stocks.visibleForest(f.ctx).at(-1)?.children.map((n) => n.name)).toEqual(['skull', 'bog body', 'bones']);
+    expect(stockIcon(f.ctx, 'bone/bog_body')?.sprite).toBe('item-cat:refuse/bog_body');
+    expect(w.readers.of<ItemsReader>('13').itemCategory(body)).toBe('refuse/bog_body');
+  });
+
   it('stockpiles and merchants judge it as before', () => {
     const { w, skull } = setup();
     const category = w.readers.of<ItemsReader>('13').itemCategory(skull);

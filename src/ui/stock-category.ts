@@ -1,7 +1,8 @@
 /**
  * The category the player is told an item is of (24 § Inspection, `ui-screens/panels.md` § Stocks):
  * 13's tree, with two of its nodes lifted out to rows of their own at the top level. Stockpile
- * filters, trade preferences and recipes keep 13's paths.
+ * filters, trade preferences and recipes keep 13's paths. A bog body is shown with the skulls: both are
+ * remains to bury, and it never rots.
  */
 
 /** 13's soil node: soil loads, so the stone row counts only what a mason can cut. */
@@ -17,6 +18,7 @@ const LIFTED: readonly (readonly [node: string, shown: string])[] = [
   ['textile/skull', 'bone/skull'],
   ['textile/horn', 'bone/horn'],
   ['textile/tusk', 'bone/tusk'],
+  ['refuse/bog_body', 'bone/bog_body'],
 ];
 
 function moved(path: string, from: string, to: string): string | null {

@@ -35,7 +35,7 @@ resolveMaterial(out, delivered): from input i → material(delivered[i][0]); fix
 
 Magma power check at job start: `fluids.levelAt(below(any footprint tile)) ≥ MAGMA_POWER_LEVEL and isMagma` else block `no_magma`.
 
-Profession: `professionOf(d) = child ? 'Child' : (inSquadOnDuty ? militaryTitle(bestWeaponSkill) : civilianTitle(best civilian skill by (level desc, lastRaised desc)) or 'Settler')`.
+Profession: `professionOf(d) = child ? 'Child' : (inSquadOnDuty ? militaryTitle(bestWeaponSkill) : civilianTitle(best skill by (level desc, lastRaised desc), out of a squad a civilian one before any weapon skill) or 'Settler')`.
 
 ## Room quality (14, on dirty rooms and daily)
 

@@ -81,7 +81,7 @@ One of the dead of an `old_battlefield` had a name, and one of the map's skulls 
 4. **Falls.** He is `dawnbound`, `mindless`, `bloodless` and `no corpse`: he never flees, and he is dust at dawn or when struck down, with nothing left behind. `RevenantFell` (note) is the one line of his end, by dawn or by whom, and says he will rise next autumn while his skull lies unburied. The third time he is struck down, and each after, it ends with the count: "That makes 3 times."
 5. **Buried.** His skull is a stranger's remains (14 § Burial, Remains). Buried, its line ends "Autumn will tell.", and he rises no more.
 6. **Rests.** At dusk of the next autumn 1 he does not rise. A fine iron axe named for him lies on his home, or on the walkable tile nearest it: `RevenantRested` (note), a thought for everyone (15) and a milestone that names him (24). That is the end of him.
-7. **Gone.** His skull stolen, carried off by a caravan or destroyed other than by burial, he rises no more, with no axe and no thought: `RevenantGone` (note) says how. A skull sold is told when its caravan leaves, and until then he still rises.
+7. **Gone.** His skull stolen, carried off by a caravan or destroyed other than by burial, he rises no more, with no axe and no thought: `RevenantGone` (note) says how. The trade screen says beside the skull that selling it ends his risings (`ui-screens/trade-session.md`). A skull sold is told when its caravan leaves, and until then he still rises.
 
 - His skull buried, sold or destroyed while he walks: he walks on to the dawn, and his line does not say he will rise again.
 - His skull carried elsewhere before it is buried: he still rises at his home; the warning names the tile the skull lies on.

@@ -17,7 +17,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { patternCell } from '@render/things';
-import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, remainsWhose, skillMakesText, withArticle, wrapHang, zoneName } from '../messages';
+import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { graveGoodLine, keeperLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
@@ -1542,10 +1542,8 @@ function itemName(readers: ReaderSet, registry: Registry, strings: Strings, id: 
   const name = enchantedName(readers, id, corpseName({ readers, registry, strings }, id) ?? meal ?? materialItemName(material, def ?? { name: '' }));
   const full = suffix === undefined ? name : `${name} ${suffix}`;
   // 14 § Burial, Remains: a stranger's are called after whose they are ("the skull of Hrolf Notchbrow").
-  const whose = remainsWhose({ readers, registry, strings }, id);
-  if (whose !== null) return strings.get('ui.item.remains_of', { item: def?.name ?? '', name: whose });
   // 03 § Sealed vaults: a relic says its own name first ("Grimsong, deepsilver warhammer"). One with a name is one of a kind: no count.
-  return rec.name === undefined ? `${rec.count} ${full}`.trim() : strings.get('ui.item.named', { name: rec.name, item: full });
+  return ownName({ readers, registry, strings }, id, full) ?? `${rec.count} ${full}`.trim();
 }
 
 interface BuildingsReaderLike {

@@ -1010,6 +1010,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.scarce_hospital': 'scarce here · the hospital wants',
   // 20 § The session: seeds of ours a farm plot is set to sow, and an offer that leaves too few for its next sowing.
   'ui.trade.farm_sows': 'a farm sows it',
+  'ui.trade.ends_risings': 'sold, he will not rise here again',
   'ui.trade.seeds_short': 'Leaves {left} {species} {left|!seed|!seeds}: {plot} sows {need} in {season}.',
   'ui.trade.seeds_short_plots': 'Leaves {left} {species} {left|!seed|!seeds}: {n} farm plots sow {need} in {season}.',
   'ui.trade.more_on_way': '{n} more on the way',

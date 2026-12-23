@@ -44,6 +44,7 @@ import { shutInNeed } from '../shut-in';
 import { LINGERERS_MAX } from '@systems/dwarves/constants';
 import { accel, type PanelContext } from './context';
 import { nightsOf } from '@systems/dwarves';
+import { isWeaponSkill } from '@systems/workshops';
 import { allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREATURE_KINDS, type CreatureKind, type CreatureRow } from './units-all';
 
 type TitleId = (typeof TITLE_IDS)[number];
@@ -62,7 +63,9 @@ interface DwarvesReaderLike {
 
 interface SkillRow {
   readonly id: string;
-  readonly profession?: string;
+  readonly profession?: string | null;
+  readonly military?: string | null;
+  readonly labor?: string | null;
 }
 
 /**
@@ -284,20 +287,27 @@ export function idleCount(ctx: PanelContext): number {
   return dwarvesOf(ctx).filter((id) => isIdle(ctx, id)).length;
 }
 
-/** The profession of the highest skill (the units panel and the creature inspector's identity line). */
+/**
+ * The profession of the highest skill (the units panel and the creature inspector's identity line);
+ * outside a squad a weapon skill's only for a dwarf with no civilian one (`skills-and-professions.md`).
+ */
 export function professionOf(ctx: Pick<PanelContext, 'readers' | 'registry' | 'strings'>, id: EntityId): string {
   if (!ctx.readers.has('10')) return '';
   const dwarves = ctx.readers.of<DwarvesReaderLike>('10');
   const skills = ctx.registry.table<SkillRow>('skills');
+  const inSquad = ctx.readers.entities.has(id, C.Soldier);
   let best: SkillRow | null = null;
   let level = 0;
+  let civilian = false;
   for (const sid of skills.ids()) {
     const row = skills.byId(sid);
-    if (row?.profession === undefined) continue;
+    if (typeof row?.profession !== 'string') continue;
     const l = dwarves.skill(id, sid);
-    if (l > level) {
+    const counts = inSquad || !isWeaponSkill(row);
+    if (l > 0 && (counts === civilian ? l > level : counts)) {
       level = l;
       best = row;
+      civilian = counts;
     }
   }
   return best?.profession ?? ctx.strings.get('ui.units.peasant');
