@@ -230,14 +230,15 @@ describe('T-964 Settings', () => {
   it('is a panel titled Settings with a row per setting, the selected one brass', () => {
     const screen = new SettingsScreen(settingsHost({ ...DEFAULT_USER_SETTINGS, display: 'graphics' }));
     screen.selected = 3;
-    const s = surface(100, 30);
+    // Tall enough for every row, 26's audio rows too.
+    const s = surface(100, 34);
     screen.draw(s);
     const [panel] = of(s, 'panel');
     expect(panel?.title).toBe(strings.get('ui.settings.title'));
     if (panel === undefined) return;
     edgeBlank(s, panel.rect, strings.get('ui.settings.title'));
     const rows = of(s, 'row');
-    expect(rows).toHaveLength(21);
+    expect(rows).toHaveLength(25);
     expect(rows.map((r) => r.selected)).toEqual(rows.map((_, k) => k === 3));
     for (const r of rows) expect(inside(panel.rect, r.rect)).toBe(true);
     // Every line inside the frame ends before its right edge, the zoom hint the widest.
@@ -251,11 +252,11 @@ describe('T-964 Settings', () => {
   it('gives an on-or-off setting a switch over its word, any other value a stepper (T-1081), the rows\' names as in glyph mode', () => {
     const values = { ...DEFAULT_USER_SETTINGS, display: 'graphics' as const, hints: false };
     const screen = new SettingsScreen(settingsHost(values));
-    const s = surface(100, 30);
+    const s = surface(100, 34);
     screen.draw(s);
     const toggles = of(s, 'toggle');
-    // Ten settings are on or off (Minimap shows in graphics mode).
-    expect(toggles).toHaveLength(10);
+    // Twelve settings are on or off (Minimap shows in graphics mode; Mute all and Ambience, 26).
+    expect(toggles).toHaveLength(12);
     const hints = toggles.find((t) => (s.lines()[t.rect.row] ?? '').includes('Hints'));
     expect(hints?.on).toBe(false);
     // The switch stands over the word's cells: the screen's text still reads it.
@@ -269,7 +270,7 @@ describe('T-964 Settings', () => {
     screen.key(press('Enter'));
     expect(values.hints).toBe(false);
     // The rows' names are the glyph layout's; only the values are drawn as controls.
-    const glyphs = surface(100, 30, 'glyphs');
+    const glyphs = surface(100, 34, 'glyphs');
     new SettingsScreen(settingsHost({ ...values })).draw(glyphs);
     expect(s.lines().map((line) => line.slice(0, 32))).toEqual(glyphs.lines().map((line) => line.slice(0, 32)));
   });

@@ -509,7 +509,7 @@ describe('T-NEW the Sound settings', () => {
       keymap: first.keymap, strings: first.strings, settings: () => first.userSettings,
       change: (patch) => first.changeSettings(patch), bindingsChanged: () => undefined, resetDefaults: () => first.resetSettings(), back: () => undefined,
     });
-    for (let k = 0; k < 13; k += 1) screen.key(press('ArrowDown'));
+    for (let k = 0; k < 15; k += 1) screen.key(press('ArrowDown'));
     screen.key(press('ArrowRight'));
     expect(first.userSettings.soundVolume).toBe(60);
     screen.key(press('ArrowDown'));

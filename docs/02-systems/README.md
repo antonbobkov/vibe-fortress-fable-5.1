@@ -4,7 +4,7 @@
 
 This page fixes the list of systems, their numbering, their tick order and cadence, and for each one its purpose, what state it owns, its key rules, what it reads, what it emits, and where the player meets it. Each system has a full design document at the file name below.
 
-Documents 22–24 describe a core service (pathfinding) and the presentation layer (rendering, UI). They are not L3 systems and do not tick in the order below, but they are specified with the same rigor and are listed here so that every part of the game has one home. Document 25 is an ordinary system that ticks after 21; its number follows the others because it came later.
+Documents 22–24 and 26 describe a core service (pathfinding) and the presentation layer (rendering, UI, audio). They are not L3 systems and do not tick in the order below, but they are specified with the same rigor and are listed here so that every part of the game has one home. Document 25 is an ordinary system that ticks after 21; its number follows the others because it came later.
 
 **Built: Making Do.** The content of scarce materials, substitutes and longer chains ([design](../../reports/designs/2026-11-06-making-do-content-and-scarcity.md)) was specified ahead of its code in `## Planned: Making Do` sections, and each task moved its block into its document as plain specification; the last (T-556) removed the last of those sections. No new system was added: every rule belongs to one that exists, and the tick order did not change.
 
@@ -39,6 +39,7 @@ The tick order is also the dependency order for readers that are needed *within 
 | 23 | Rendering | presentation | per frame | Glyph atlas; palette; compositor; overlays; z-level view |
 | 24 | UI & Input | presentation | per frame | Screens; panels; widgets; keymap; mouse; announcements and log |
 | 25 | Runecraft | `magic` | 1 | Rune; sanctums and attunement; spells; enchantment rows; draughts; summons; timed effects |
+| 26 | Audio | presentation | per frame | The mix and mute; moment, interface and workshop sounds; the ambience bed (with 24's music and sound effects) |
 
 Creature behavior is split by owner: dwarves are driven by 10 (which defers to 11 for work and to 16 for military duty), animals by 08, hostiles by 18. Movement along a path is a core helper used by all three.
 
@@ -461,3 +462,18 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 **Reads.** 07, 12, 13, 14, 16, 17, 18. **Emits.** See the document.
 
 **Player touchpoints.** Sanctum panel; rune in the creature inspector; stones in the item inspector and stocks; draught list in the squad panel.
+
+## 26 Audio — [`26-audio.md`](26-audio.md)
+
+**Purpose.** Let the player hear the fortress without the world ever hearing back: the work in view, the moments that matter anywhere, the interface, and a bed of the place in view.
+
+**Owns.** The audio buses and the mix (master volume, mute, ducking); the moment, interface and workshop sounds; the ambience layers. The music and the sounds heard in view keep their rules in 24 § Music and § Sound effects.
+
+**Key rules.**
+- Presentation only: events and readers in, nothing out; no simulation randomness, nothing saved but the settings.
+- Everything is synthesized in code; nothing plays before the first key press or click, and the tests and headless runs make no audio context.
+- Sounds keep their gaps and a rate; alarms duck the rest; the ambience crossfades with the place, the season and the weather.
+
+**Reads.** map, calendar, 06, 10, 11, 14. **Emits.** Nothing.
+
+**Player touchpoints.** Settings (Master volume, Mute all, Ambience volume, Ambience); the mute key.
