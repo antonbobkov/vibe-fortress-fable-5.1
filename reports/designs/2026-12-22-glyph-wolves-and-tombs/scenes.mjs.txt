@@ -1,0 +1,142 @@
+// `node test/mockups/t-glyph-looks/scenes.mjs <peril save> <outDir>` (mock-up tooling, not for master):
+// the saves the T-1457 / T-1458 mock-ups draw, made from play-test 30's Grimdeep save (taiga, peril 4,
+// Autumn 2, Year 1) by commands, 13's spawn API and a few direct component writes:
+//
+// - wolves.deepholm: 13:00. A pack of four wolves in the forest east of the clearing, each in `hunt`
+//   with a combat target on a dwarf at the clearing's edge; two more wolves asleep farther off; two deer
+//   grazing to the west (a wild beast that is no threat).
+// - tomb.deepholm: a 4 x 5 tomb in the z22 hall (where the play-test's tomb was), with seven coffins of
+//   the hall's own stone: four built and empty, two built and holding the dead, one still planned; and
+//   loose stones of the same rock on three of its tiles.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createServer } from 'vite';
+
+const savePath = process.argv[2];
+const outDir = process.argv[3] ?? 'out/t-glyph-looks-mockups-shots/saves';
+mkdirSync(outDir, { recursive: true });
+
+const server = await createServer({ root: process.cwd(), configFile: 'vite.config.ts', logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
+try {
+  const saves = await server.ssrLoadModule('/src/app/game-save.ts');
+  const { contentRegistry } = await server.ssrLoadModule('/src/content/loader.ts');
+  const { C } = await server.ssrLoadModule('/src/core/components.ts');
+  const registry = contentRegistry();
+  const creaturesT = registry.table('creatures');
+  const itemsT = registry.table('items');
+  const load = async () => (await saves.loadGame(new Uint8Array(readFileSync(savePath)), { registry })).game;
+  const write = async (game, name, log) => {
+    const blob = await saves.saveGame(game, { kind: 'manual' });
+    writeFileSync(`${outDir}/${name}`, blob);
+    writeFileSync(`${outDir}/${name}.log`, log.join('\n') + '\n');
+    console.log(`${outDir}/${name}\n  ${log.join('\n  ')}`);
+  };
+  const open = (map, x, y, z) => map.inBounds(x, y, z) && map.kindAt(map.index(x, y, z)) === 2;
+  const nearOpen = (game, x, y, z) => {
+    const map = game.world.readers.map;
+    // The surface under (x, y): the highest floor at or below z with open air over it.
+    for (let r = 0; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      for (let zz = z; zz > z - 6; zz--) {
+        if (!map.inBounds(x + dx, y + dy, zz)) break;
+        const k = map.kindAt(map.index(x + dx, y + dy, zz));
+        if (k === 0) continue;
+        if (k === 2 && game.world.readers.entities.at(map.index(x + dx, y + dy, zz)).length === 0) return map.index(x + dx, y + dy, zz);
+        break;
+      }
+    }
+    throw new Error(`no open tile near ${x},${y},${z}`);
+  };
+  const setHour = (game, hour) => {
+    const cal = game.world.calendar;
+    cal.current = Math.floor(cal.tick / 1200) * 1200 + hour * 50;
+    game.world.scheduler.byId('06')?.refresh();
+  };
+
+  // ---------- wolves ----------
+  {
+    const game = await load();
+    const w = game.world;
+    const log = [];
+    const z = 29;
+    setHour(game, 13);
+    const dwarves = w.entities.with(C.Creature).filter((id) => {
+      const c = w.entities.get(id, C.Creature);
+      const p = w.entities.get(id, C.Position);
+      return c.faction === 'fortress' && p?.z === z && creaturesT.index('dwarf') === c.species;
+    });
+    const prey = dwarves[0];
+    const pp = w.entities.get(prey, C.Position);
+    log.push(`prey dwarf ${prey} at ${pp.x},${pp.y},${pp.z}`);
+    const spawn = (species, x, y, state, target) => {
+      const at = nearOpen(game, x, y, z);
+      const id = w.services.spawn.creature(creaturesT.index(species), at, 'wild');
+      const wild = w.entities.get(id, C.Wild);
+      w.entities.add(id, C.Wild, { ...wild, state, hungry: state === 'hunt' });
+      if (target) w.services.combat.setTarget(id, target);
+      const p = w.entities.get(id, C.Position);
+      log.push(`${species} ${id} ${state} at ${p.x},${p.y},${p.z}${target ? ` -> ${target}` : ''}`);
+      return id;
+    };
+    // The hunting pack, in the forest east of the dwarf.
+    for (const [dx, dy] of [[10, 1], [12, -1], [13, 3], [15, 1]]) spawn('wolf', pp.x + dx, pp.y + dy, 'hunt', prey);
+    // Two of the pack asleep farther off, north-east.
+    spawn('wolf', pp.x + 22, pp.y - 14, 'sleep');
+    spawn('wolf', pp.x + 24, pp.y - 13, 'sleep');
+    // Deer grazing west of the clearing.
+    spawn('deer', pp.x - 30, pp.y + 2, 'graze');
+    spawn('deer', pp.x - 28, pp.y + 4, 'graze');
+    await write(game, 'wolves.deepholm', log);
+  }
+
+  // ---------- tomb ----------
+  {
+    const game = await load();
+    const w = game.world;
+    const map = w.map;
+    const log = [];
+    const z = 22;
+    const x0 = 63, y0 = 47, wd = 4, ht = 5;
+    // Dig the tomb's room if it is not floor yet, in the rock around it; discovered with its walls.
+    let cut = 0;
+    let mat = -1;
+    for (let y = y0; y < y0 + ht; y++) for (let x = x0; x < x0 + wd; x++) {
+      const i = map.index(x, y, z);
+      if (map.kindAt(i) === 1) { if (mat < 0) mat = map.materialAt(i); map.setKind(i, 2, map.materialAt(i)); cut += 1; }
+      map.setFlag(i, 1, true);
+    }
+    for (let y = y0 - 1; y <= y0 + ht; y++) for (let x = x0 - 1; x <= x0 + wd; x++) map.setFlag(map.index(x, y, z), 1, true);
+    if (mat < 0) mat = map.materialAt(map.index(x0 - 1, y0, z));
+    const matId = registry.table('materials').idOf(mat);
+    log.push(`cut ${cut}, rock ${matId}`);
+    const tiles = [];
+    for (let y = y0; y < y0 + ht; y++) for (let x = x0; x < x0 + wd; x++) tiles.push(map.index(x, y, z));
+    const r = w.applyCommand({ type: 'CreateZone', zoneType: 'tomb', tiles });
+    log.push(`tomb ${tiles.length}: ${r.ok ? 'ok' : JSON.stringify(r)}`);
+    const system = w.scheduler.byId('14');
+    const coffin = (x, y, built, occupant) => {
+      const res = w.applyCommand({ type: 'PlaceBuilding', buildingType: 'coffin', origin: map.index(x, y, z), orientation: 0, materialChoice: mat });
+      if (!res.ok) { log.push(`coffin ${x},${y}: ${res.reason}`); return; }
+      const id = system.lastPlacedBuilding;
+      if (built) system.completeNow(id, mat, 0);
+      if (occupant) {
+        const b = w.entities.get(id, C.Building);
+        w.entities.add(id, C.Building, { ...b, settings: { ...b.settings, occupantId: occupant } });
+      }
+      log.push(`coffin ${id} at ${x},${y} ${built ? 'built' : 'planned'}${occupant ? ' full' : ''}`);
+    };
+    const dead = w.entities.with(C.Creature).find((id) => w.entities.get(id, C.Creature).species === creaturesT.index('dwarf'));
+    coffin(x0, y0, true, 0);
+    coffin(x0 + 2, y0, true, dead);
+    coffin(x0, y0 + 2, true, 0);
+    coffin(x0 + 2, y0 + 2, true, dead);
+    coffin(x0, y0 + 4, true, 0);
+    coffin(x0 + 2, y0 + 4, true, 0);
+    coffin(x0 + 3, y0 + 1, false, 0);
+    for (const [x, y] of [[x0 + 1, y0 + 1], [x0 + 3, y0 + 3], [x0 + 1, y0 + 4]]) {
+      const id = w.services.spawn.item(itemsT.index('raw_stone'), mat, map.index(x, y, z), 1);
+      log.push(`stone ${id} at ${x},${y}`);
+    }
+    await write(game, 'tomb.deepholm', log);
+  }
+} finally {
+  await server.close();
+}
