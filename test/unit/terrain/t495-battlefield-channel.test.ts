@@ -61,7 +61,8 @@ describe('T-495 an old channel on an old battlefield', () => {
     const plain = generateLocalMap({ ...FLAT_TEST_SPEC, seed: 'traits', traits: ['old_battlefield', 'gemsprings', 'sunken_halls'] }, noVaults).map;
     expect(new StateHasher().array(plain.kind).array(plain.material).array(plain.fluid).array(plain.flags).digest()).toBe('c99da9d7d251f123');
     expect(result.spawns.filter((s) => s.type === 'wand')).toHaveLength(1);
-    const arms = result.spawns.filter((s) => !CHANNELS.includes(s.type));
+    // T-1486: one of the skulls bears a name; without it they are the ones measured.
+    const arms = result.spawns.filter((s) => !CHANNELS.includes(s.type)).map(({ name: _name, ...rest }) => rest);
     expect(new StateHasher().value(arms).digest()).toBe('e395cceab7c5cb88');
     const tiles = new StateHasher().array(map.kind).array(map.material).array(map.fluid).array(map.flags).digest();
     // T-829: stage 8b's brimstone, on its own stream, changed the rock beside the magma (2d4839cf6e636e1f before it);

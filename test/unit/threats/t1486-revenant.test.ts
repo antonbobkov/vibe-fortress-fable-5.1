@@ -13,6 +13,9 @@ import type { GameEvent } from '@core/events';
 import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { computeLayout } from '@render/cellbuffer';
+import { Compositor } from '@render/compositor';
+import { glyphChars } from '@render/atlas';
+import { Palette } from '@render/palette';
 import type { ItemsReader } from '@systems/items';
 import type { ThreatsReader } from '@systems/threats';
 import { memberThink } from '@systems/threats/ai';
@@ -143,6 +146,27 @@ describe('T-1486 what is said of him', () => {
     w.game.world.services.items?.setName?.(axe, `${CAPTAIN}'s axe`);
     w.step(1);
     expect(tileContents(w.readers, registry, strings, w.index(33, 30, Z))).toMatch(new RegExp(`(^|[^0-9] )${CAPTAIN}'s axe, iron axe`));
+  });
+});
+
+describe('T-1486 the glyph map', () => {
+  it('draws him in the named dead\'s colour, a restless dead in its own, and a gloam warrior in the foes\' red', () => {
+    const w = flat('t1486-glyphs', at(0, 12));
+    const tiles = [30, 32, 34].map((x) => w.index(x, 24, Z));
+    const { spawn } = w.game.world.services;
+    const species = (id: string): number => registry.table('creatures').index(id);
+    spawn.creature(species('revenant'), tiles[0]!, 'hostile:undead', { name: CAPTAIN });
+    spawn.creature(species('restless_dead'), tiles[1]!, 'hostile:undead');
+    spawn.creature(species('gloam_warrior'), tiles[2]!, 'hostile:gloam');
+    w.step(1);
+    const palette = new Palette(registry);
+    const compositor = new Compositor({ registry, palette });
+    const chars = glyphChars(registry);
+    const camera = { camX: 0, camY: 0, z: Z, sidebarOpen: false, cursor: null };
+    const cells = compositor.compose(w.readers, camera, 60, 60);
+    const at24 = [30, 32, 34].map((x) => cells.get(x, 24));
+    expect(at24.map((c) => chars[c.glyph])).toEqual(['☻', 'Z', 'G']);
+    expect(at24.map((c) => c.fg)).toEqual([palette.color('undead_named'), palette.color('undead_gray'), palette.color('hostile')]);
   });
 });
 

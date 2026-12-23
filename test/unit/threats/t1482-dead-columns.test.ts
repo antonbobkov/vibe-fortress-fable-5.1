@@ -60,8 +60,8 @@ function arm(w: TestWorld, id: EntityId, tile: TileIndex): EntityId {
 }
 
 describe('T-1482 the restless dead\'s row', () => {
-  it('bears dawnbound, mindless and one bone pile, and no other word of the dead', () => {
-    expect(dead.flags).toEqual({ trainable: 'none', dawnbound: true, mindless: true });
+  it('bears dawnbound, mindless, its own colour and one bone pile, and no other word of the dead', () => {
+    expect(dead.flags).toEqual({ trainable: 'none', dawnbound: true, mindless: true, ownColor: true });
     expect(dead['bones']).toEqual({ item: 'bone_pile', count: 1 });
     expect(risingRows(contentRegistry()).map((r) => r.id)).toEqual(['restless_dead']);
   });
