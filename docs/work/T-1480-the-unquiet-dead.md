@@ -9,7 +9,7 @@ Burial that counts, the dead who linger when they are neglected, three kinds of 
 ## Decisions
 
 1. The design's own answers stand for its open questions (section 13): the Gloam may raise a named dwarf's body; the vision's line becomes "the hall raises no one"; the mere has an end; the revenant is on every Old Battlefield and the bone-caller only at schedule peril 4; a lingerer is useful for one season; the two new traits may move the world maps of existing seeds.
-2. Looks are built with the design's provisional glyphs and colours, in data, beside the mock-ups (T-1481) and not after them. The owner's picks then change rows, not rules.
+2. Looks are built with the design's provisional glyphs and colours, in data, beside the mock-ups (T-1481) and not after them. The owner's picks then change rows, not rules. Since the [mock-ups](../../reports/designs/2026-12-23-the-unquiet-dead-mockups.html) are done, every part is built with that page's picks and its sprites (`sprites.diff` beside it).
 3. An agent may depart from the design where the code or play says so. It writes what it did into the spec and one line into its work file's Decision. It asks nobody.
 4. The land of C2 and C3 (T-1489, T-1491) is built together, since both touch the trait table and the generation stages. It reaches master only with its keeper and its mist nights, so no release has graves without a keeper.
 5. New rows go at the end of `row-order.md`. Where two branches both added rows, master's come first and the later branch's after them.

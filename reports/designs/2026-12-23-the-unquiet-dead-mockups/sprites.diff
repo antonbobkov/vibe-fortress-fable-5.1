@@ -1,0 +1,426 @@
+diff --git a/src/render/sprites/art/barrow.ts b/src/render/sprites/art/barrow.ts
+new file mode 100644
+index 000000000..74c66494f
+--- /dev/null
++++ b/src/render/sprites/art/barrow.ts
+@@ -0,0 +1,96 @@
++/** T-1481: a barrow drawn as one piece over its 3 x 3 tiles (`barrow:mound`, tinted by the grass; `barrow:mound-stone` over it, tinted by the stone), with a kerb (`barrow:kerb`), and its standing stone alone, for the top of a mound drawn in tiles (`barrow:stone`). */
++import { hash01 } from '../raster';
++import { defineSprite } from '../registry';
++
++const W = 112;
++const H = 84;
++/** The anchor: the top centre of the mound's middle tile. */
++const AX = 56;
++const AY = 46;
++
++function barrow(key: string, opts: { rise: number; stone: 'tall' | 'low' | 'none'; ring: boolean }): void {
++  defineSprite({
++    key,
++    size: { w: W, h: H },
++    anchor: { x: AX, y: AY },
++    facings: 1,
++    frames: { idle: 1 },
++    tint: 'material',
++    draw(r) {
++      const rx = 47;
++      const ry = 34;
++      // A low round mound over its 3 x 3 tiles: its height a smooth cap, lit from the upper left, tufts on it.
++      const top = (x: number, y: number): number => {
++        const d = Math.hypot((x - AX) / rx, (y - AY) / ry);
++        return d >= 1 ? 0 : opts.rise * (1 - d * d) ** 0.7;
++      };
++      for (let y = AY - ry; y <= AY + ry; y += 1) {
++        for (let x = AX - rx; x <= AX + rx; x += 1) {
++          const h = top(x, y);
++          if (h <= 0) continue;
++          const sx = top(x + 2, y) - top(x - 2, y);
++          const sy = (top(x, y + 2) - top(x, y - 2)) * 0.9;
++          let l = 0.86 + sx * 0.055 + sy * 0.03 - (h < 2.2 ? 0.16 : 0);
++          const n = hash01(x >> 1, y >> 1, 1481);
++          if (n < 0.12) l -= 0.09;
++          else if (n > 0.93) l += 0.08;
++          l = Math.max(0.42, Math.min(1, l));
++          const v = Math.round(255 * l);
++          const c = (v << 16) | (v << 8) | v;
++          for (let k = 0; k <= Math.ceil(h); k += 1) r.set(x, Math.round(y - h) + k, c);
++        }
++      }
++    },
++  });
++  // The stone and the kerb, in the stone's colour, over the mound.
++  defineSprite({
++    key: opts.rise === 0 ? 'barrow:stone' : `${key}-stone`,
++    size: { w: W, h: H },
++    anchor: { x: AX, y: AY },
++    facings: 1,
++    frames: { idle: 1 },
++    tint: 'material',
++    draw(r) {
++      const g = (l: number): number => { const v = Math.round(255 * l); return (v << 16) | (v << 8) | v; };
++      if (opts.ring) {
++        // Kerb stones round the mound's foot, on the side the view sees.
++        for (let k = 0; k < 11; k += 1) {
++          const a = (k / 10) * Math.PI;
++          const x = Math.round(AX + Math.cos(a) * 45);
++          const y = Math.round(AY + Math.sin(a) * 32);
++          for (let j = -4; j <= 0; j += 1) for (let i = -2; i <= 2; i += 1) {
++            const edge = j === -4 || Math.abs(i) === 2 || j === 0;
++            if ((j === -4) && Math.abs(i) === 2) continue;
++            r.set(x + i, y + j, edge ? 0x141210 : g(i < 0 ? 0.95 : 0.7));
++          }
++        }
++      }
++      if (opts.stone === 'none') return;
++      const base = AY - Math.round(opts.rise) + 3;
++      const tall = opts.stone === 'tall' ? 21 : 9;
++      const half = opts.stone === 'tall' ? 4 : 6;
++      // A shadow on the grass to its right.
++      for (let k = 0; k < 9; k += 1) for (let j = 0; j < 3; j += 1) r.set(AX + half + k, base - 1 + j - (k >> 2), 0x000000, 0.3);
++      for (let j = 0; j <= tall; j += 1) {
++        const lean = opts.stone === 'tall' ? Math.round(j / 9) : 0;
++        const w = j > tall - 3 ? half - (j - (tall - 3)) : j < 2 ? half + 1 : half;
++        for (let i = -w; i <= w; i += 1) {
++          const x = AX + i + lean;
++          const y = base - j;
++          const edge = Math.abs(i) === w || j === tall || j === 0;
++          let l = i < -1 ? 1 : i < 2 ? 0.86 : 0.66;
++          if (hash01(x, y, 77) < 0.14) l -= 0.12;
++          r.set(x, y, edge ? 0x141210 : g(l));
++        }
++      }
++      if (opts.stone === 'tall') {
++        // Two worn runes.
++        for (const [x, y] of [[-1, 14], [0, 13], [1, 14], [0, 12], [0, 11], [-1, 7], [1, 7], [0, 8], [0, 6]] as const) r.set(AX + x + 1, base - y, g(0.36));
++      }
++    },
++  });
++}
++
++barrow('barrow:mound', { rise: 13, stone: 'tall', ring: false });
++barrow('barrow:kerb', { rise: 13, stone: 'tall', ring: true });
++barrow('barrow:flat', { rise: 0, stone: 'tall', ring: false });
+diff --git a/src/render/sprites/art/creatures-humanoid.ts b/src/render/sprites/art/creatures-humanoid.ts
+index bd276af75..df7fb02d5 100644
+--- a/src/render/sprites/art/creatures-humanoid.ts
++++ b/src/render/sprites/art/creatures-humanoid.ts
+@@ -22,7 +22,7 @@
+ 
+ import { APPEARANCE_CHOICES, type Appearance, DWARF_BEARD_STYLES, DWARF_CLOTHES, DWARF_HAIR, DWARF_HAIR_STYLES, DWARF_SKINS, dwarfColors } from '../appearance';
+ import { grey, hash01, OUTLINE_COLOR, type Point, Raster, type Rgb, shade, type SpriteBasis } from '../raster';
+-import { defineSprite, type SpriteDef, type SpriteDrawContext } from '../registry';
++import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
+ 
+ // ---------- roles ----------
+ 
+@@ -680,7 +680,7 @@ function defineSpecies(id: string, sp: Species): SpriteDef {
+ 
+ // ---------- kit ----------
+ 
+-type Weapon = 'sword' | 'axe' | 'club' | 'staff' | 'glaive' | 'shovel' | 'whip' | 'bomb' | 'pick' | 'knife';
++type Weapon = 'sword' | 'axe' | 'club' | 'staff' | 'glaive' | 'shovel' | 'whip' | 'bomb' | 'pick' | 'knife' | 'rattle';
+ 
+ /** A weapon in the weapon hand, pointing along the pose's angle. */
+ function held(f: Figure, g: HumanoidGeom, w: Weapon, k: FrameKey): void {
+@@ -757,6 +757,20 @@ function held(f: Figure, g: HumanoidGeom, w: Weapon, k: FrameKey): void {
+       }
+       break;
+     }
++    case 'rattle': {
++      // A staff with a skull on it, and bones hung under the skull, swinging.
++      shaft(-4, 7, 'wood');
++      const o = at(9);
++      for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) f.put(o.x + i, o.y + j, 'bone', i > 0 ? 0.85 : 1);
++      f.put(o.x - 1, o.y, 'dark');
++      f.put(o.x + 1, o.y, 'dark');
++      const swing = (k.frame + (k.anim === 'walk' ? 1 : 0)) % 2;
++      for (let j = 2; j <= 4; j += 1) {
++        f.put(o.x + 2, o.y + j - swing, 'bone', j === 3 ? 0.7 : 1);
++        if (j < 4) f.put(o.x - 2, o.y + j - 1 + swing, 'bone', 0.85);
++      }
++      break;
++    }
+     case 'bomb': {
+       const c = { x: h.x + 1, y: h.y - 2 };
+       for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) f.put(c.x + i, c.y + j, 'dark', i < 0 || j < 0 ? 1 : 0.7);
+@@ -1221,6 +1235,127 @@ const SPECIES: Readonly<Record<string, Species>> = {
+       for (let i = 0; i < 3; i += 1) f.put(ex + i, hd.y + 4, i % 2 === 0 ? 'bone' : 'dark');
+     },
+   },
++  // T-1481 (the unquiet dead): each of the dead by its outline as well as its colour.
++  drowned_dead: {
++    // Stooped, its long arms hanging: the restless dead hold theirs out.
++    build: build({ headW: 5, headH: 5, torsoW: 6, torsoH: 6, legH: 5, legW: 2, armH: 9, hunch: 2, headDrop: 2 }),
++    colors: palette({ skin: 0x7ab4a8, sleeve: 0x6ca49a, shirt: 0x35564f, pants: 0x28403c, boot: 0x5a8a82, mouth: 0x16302e, glow: 0xe8fff4, glow2: 0x9ae0e8, cloth: 0x16241f, rag: 0x4c7a34 }),
++    eyeRole: 'glow',
++    eyeRow: 3,
++    front(f, g, k) {
++      const t = g.torso;
++      const hd = g.head;
++      // Wet black hair to the shoulders.
++      plainHair(f, g, 'cloth', 4);
++      // Water weed over a shoulder and across the chest.
++      for (let j = 0; j < t.h; j += 1) f.put(t.x + Math.min(t.w - 1, Math.floor(j / 2) + (g.back ? 2 : 1)), t.y + j, 'rag', j % 2 === 0 ? 1 : 0.8);
++      f.put(t.x - 1, t.y + 1, 'rag');
++      f.put(t.x + t.w, t.y + 3, 'rag', 0.8);
++      if (g.lying) return;
++      // Water running off the hands and the hem.
++      const drop = (k.frame + (k.anim === 'walk' ? 1 : 0)) % 2;
++      f.put(g.handL.x, g.handL.y + 2 + drop, 'glow2');
++      f.put(t.x + 2, t.y + t.h + 1 - drop, 'glow2');
++      if (!g.back) f.put(hd.x + 1, hd.y + 4, 'mouth');
++    },
++    kit(f, g, k) {
++      f.put(g.handR.x, g.handR.y + 3 - ((k.frame + (k.anim === 'walk' ? 1 : 0)) % 2), 'glow2');
++    },
++  },
++  barrow_wight: {
++    // A Hillfolk lord in his grave goods: tall and upright, a horned bronze helm, a shroud, a bronze sword.
++    build: build({ headW: 5, headH: 5, torsoW: 7, torsoH: 7, legH: 7, legW: 3, armH: 6, belt: true }),
++    colors: palette({ skin: 0xc8d8b0, sleeve: 0xa8b890, shirt: 0x6e7a5c, pants: 0x5a6450, boot: 0x4a5040, belt: 0xd8a040, mouth: 0x3c4632, glow: 0xf4ffd8, metal: 0xd89a48, trim: 0xf0c050, cloak: 0xa6b48c, bone: 0xe8e4cc, dark: 0x2a3024 }),
++    eyeRole: 'glow',
++    eyeRow: 3,
++    behind(f, g) {
++      if (!g.back) cloak(f, g, 'cloak', 5);
++    },
++    front(f, g) {
++      const t = g.torso;
++      const hd = g.head;
++      if (g.back) backCloak(f, g, 'cloak', 5);
++      // The shroud's hem, torn.
++      for (let i = 0; i < t.w; i += 1) if (i % 3 !== 1) f.put(t.x + i, t.y + t.h, 'shirt', sideLight(i, t.w) * 0.85);
++      // The helm, its brow band gold, and its horns.
++      for (let i = 0; i < hd.w; i += 1) for (let j = -1; j < 2; j += 1) if (j >= 0 || (i > 0 && i < hd.w - 1)) f.put(hd.x + i, hd.y + j, 'metal', sideLight(i, hd.w));
++      for (let i = 0; i < hd.w; i += 1) f.put(hd.x + i, hd.y + 1, 'trim', sideLight(i, hd.w));
++      for (const [x, d, l] of [[hd.x - 1, -1, 1], [hd.x + hd.w, 1, 0.8]] as const) {
++        f.put(x, hd.y, 'bone', l);
++        f.put(x + d, hd.y - 1, 'bone', l);
++        f.put(x + d, hd.y - 2, 'bone', l);
++      }
++      if (g.back) return;
++      f.put(hd.x + 1, hd.y + 3, 'dark');
++      f.put(hd.x + 3, hd.y + 3, 'dark');
++      f.put(hd.x + 2, hd.y + 4, 'mouth');
++      f.put(hd.x + 3, hd.y + 4, 'bone');
++      // A gold torc, and ribs.
++      for (let i = 1; i < t.w - 1; i += 1) f.put(t.x + i, t.y, 'trim', sideLight(i, t.w));
++      for (let i = 1; i < t.w - 1; i += 2) f.put(t.x + i, t.y + 3, 'bone', sideLight(i, t.w) * 0.8);
++    },
++    kit(f, g, k) {
++      held(f, g, 'sword', k);
++    },
++  },
++  revenant: {
++    // The captain of the old field: a restless dead a size larger, in rusted mail and a notched helm, with an axe.
++    build: build({ headW: 6, headH: 6, torsoW: 8, torsoH: 7, legH: 7, legW: 3, armW: 1, armH: 7, hand: 2, hunch: 1 }),
++    colors: palette({ skin: 0xb8b8a0, glow: 0x9af070, mouth: 0x3a3a30, shirt: 0x5a5448, sleeve: 0x8a7460, pants: 0x4a4438, boot: 0x3a3228, bone: 0xd8d8c8, dark: 0x24221e, metal: 0xa8a89c, leather: 0x8a5a3a, cloak: 0x7a2a22, wood: 0x6a4a2e, belt: 0x3a2a1e, trim: 0xb0884a }),
++    eyeRole: 'glow',
++    eyeRow: 3,
++    shadow: 6,
++    behind(f, g) {
++      if (!g.back) cloak(f, g, 'cloak', 4);
++    },
++    front(f, g) {
++      const t = g.torso;
++      const hd = g.head;
++      if (g.back) cloak(f, g, 'cloak', 4);
++      else {
++        // Rusted mail, with a hole in it and the ribs behind.
++        mail(f, t, 'leather');
++        for (let j = 2; j < 5; j += 1) for (let i = 4; i < 7; i += 1) f.put(t.x + i, t.y + j, j === 3 ? 'dark' : 'bone', sideLight(i, t.w));
++      }
++      // The torn hem of the cloak and the mail.
++      for (let i = 0; i < t.w; i += 1) if (i % 2 === 0) f.put(t.x + i, t.y + t.h, g.back ? 'cloak' : 'leather', 0.85);
++      // An iron helm with a tall crest, a notch struck out of it.
++      for (let i = 0; i < hd.w; i += 1) for (let j = -1; j < 3; j += 1) if (j >= 0 || (i > 0 && i < hd.w - 1)) f.put(hd.x + i, hd.y + j, 'metal', sideLight(i, hd.w));
++      for (const i of [1, 2, 4]) f.put(hd.x + i, hd.y - 2, 'cloak');
++      f.put(hd.x + 1, hd.y - 3, 'cloak');
++      f.put(hd.x + 3, hd.y - 1, 'dark');
++      f.put(hd.x + 3, hd.y, 'dark');
++      if (g.back) return;
++      f.put(hd.x + 4, hd.y + 3, 'metal');
++      for (let i = 2; i < 6; i += 1) f.put(hd.x + i, hd.y + 5, i % 2 === 0 ? 'bone' : 'dark');
++    },
++    kit(f, g, k) {
++      held(f, g, 'axe', k);
++    },
++  },
++  gloam_bonecaller: gloam(0xc8bea2, { sleeve: 0xb0a68c, hood: 0xe0d8c0, skin: 0x1c1624, wood: 0x5a4030, bone: 0xf4eedc, dark: 0x1c1624, glow: 0xff5030, glow2: 0xff5030, trim: 0x8a2a2a, belt: 0x8a2a2a }, {
++    front(f, g) {
++      // A bone-pale robe to the ankles, a red sash; a horned skull over the hood.
++      const t = g.torso;
++      const a = g.anchor;
++      const hd = g.head;
++      for (let y = t.y + t.h; y < a.y; y += 1) {
++        const grow = y - (t.y + t.h) > 0 ? 1 : 0;
++        for (let x = t.x - grow; x < t.x + t.w + grow; x += 1) f.put(x, y, 'shirt', sideLight(x - t.x + grow, t.w + 2 * grow) * ((x + y) % 4 === 0 ? 0.8 : 0.92));
++      }
++      for (const [x, d, l] of [[hd.x, -1, 1], [hd.x + hd.w - 1, 1, 0.85]] as const) {
++        f.put(x, hd.y - 1, 'bone', l);
++        f.put(x + d, hd.y - 2, 'bone', l);
++        f.put(x + d, hd.y - 3, 'bone', l);
++      }
++      if (g.back) return;
++      // Finger bones on a cord.
++      for (let i = 1; i < t.w - 1; i += 2) f.put(t.x + i, t.y + 1, 'dark');
++    },
++    kit(f, g, k) {
++      held(f, g, 'rattle', k);
++    },
++  }),
+   stone_warden: {
+     build: build({ headW: 5, headH: 4, torsoW: 11, torsoH: 9, legH: 6, legW: 4, armW: 3, armH: 9, hand: 3, headDrop: 1 }),
+     colors: palette({ skin: 0x9a9aa0, shirt: 0x8a8a92, sleeve: 0x84848c, pants: 0x7a7a82, boot: 0x6a6a72, glow: 0x80e0ff, stone: 0x5a5a62, mouth: 0x5a5a62 }),
+@@ -1711,6 +1846,52 @@ export function chiselBite(facing: 0 | 3): Point {
+ 
+ // ---------- registration ----------
+ 
++/**
++ * T-1481: a dwarf's two eyes alone, in a colour of their own that the night does not dim: the red
++ * eyes of a dwarf raised by a bone-caller, over its layers. Nothing from behind, nor lying.
++ */
++function dwarfEyesDef(): SpriteDef {
++  const fr = DWARF_FRAME.adult;
++  return {
++    key: 'risen:eyes',
++    size: fr.size,
++    anchor: fr.anchor,
++    facings: 2,
++    frames: DWARF_FRAMES,
++    tint: 'none',
++    draw(r, ctx) {
++      if (ctx.facing !== 0) return;
++      const { g, pose } = dwarfFigures('adult', ctx.anim, ctx.frame, ctx.facing, anchorOf(ctx), r.width, r.height);
++      if (pose.lying) return;
++      const before = setPaint(ctx, 'glow');
++      for (const x of eyeCols(g)) r.set(x, eyeRowOf(DWARF_SPECIES.adult, g), RISEN_EYES);
++      setPaint(ctx, before);
++    },
++  };
++}
++
++/** The eyes of what a bone-caller has raised, and the one dead tone it is drawn toward. */
++const RISEN_EYES: Rgb = 0xff3020;
++const RISEN_TONE: Rgb = 0xa09c84;
++
++/** A colour gone dead: its light kept, three quarters of its hue lost to {@link RISEN_TONE}. */
++function deaden(c: Rgb): Rgb {
++  const l = (0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255)) / 255;
++  const out = [16, 8, 0].map((sh) => Math.round(((c >> sh) & 255) * 0.25 + Math.min(255, ((RISEN_TONE >> sh) & 255) * (0.35 + 1.1 * l)) * 0.75));
++  return ((out[0] as number) << 16) | ((out[1] as number) << 8) | (out[2] as number);
++}
++
++/** T-1481: a species as a bone-caller raises it: its own picture in dead tones, red eyes, empty hands. */
++function risenDef(id: string, sp: Species): SpriteDef {
++  const colors = Object.fromEntries(ROLES.map((r) => [r, GLOWS.includes(r) || (r === 'eye' && sp.eyeRole === undefined) ? RISEN_EYES : deaden(sp.colors[r])])) as Palette;
++  const { kit: _kit, ...rest } = sp;
++  void _kit;
++  return { ...defineSpecies(id, { ...rest, colors, reach: true }), key: `risen:${id}` };
++}
++
++/** The humanoids a bone-caller finds dead before a gate. */
++const RAISABLE: readonly string[] = ['gloam_archer', 'gloam_blaster', 'gloam_captain', 'gloam_driver', 'gloam_hexer', 'gloam_picklock', 'gloam_sapper', 'gloam_snatcher', 'gloam_warrior', 'hillfolk_bandit', 'troll', 'trollkin', 'human', 'elf'];
++
+ /** Every key this batch defines. */
+ export const HUMANOID_KEYS: string[] = [];
+ 
+@@ -1729,6 +1910,11 @@ for (const b of ['adult', 'child'] as const) {
+ /** The default dwarf, all layers coloured: what a dwarf shows when its layers are not composed. */
+ register(dwarfDef('creature:dwarf', 'adult', { kind: 'all', skin: DWARF_SKINS[1] as Rgb, clothes: DWARF_CLOTHES[2] as Rgb, hair: DWARF_HAIR[1] as Rgb, hairStyle: 1, beardStyle: 1 }, 'none'));
+ 
++/** T-1481: the keys of what a bone-caller raises: `risen:<species>`, and `risen:eyes` for a dwarf's own layers. */
++export const RISEN_KEYS: readonly string[] = ['risen:eyes', ...RAISABLE.map((id) => `risen:${id}`)];
++defineSprite(dwarfEyesDef());
++for (const id of RAISABLE) defineSprite(risenDef(id, SPECIES[id] as Species));
++
+ for (const id of Object.keys(SPECIES).sort()) register(defineSpecies(id, SPECIES[id] as Species));
+ 
+ /** The looks' choices this art draws: the appearance table's counts must match. */
+diff --git a/src/render/sprites/art/effects.ts b/src/render/sprites/art/effects.ts
+index dd4c93124..02e210016 100644
+--- a/src/render/sprites/art/effects.ts
++++ b/src/render/sprites/art/effects.ts
+@@ -142,6 +142,8 @@ const DREAD: Pal = { core: 0xd8ff90, hot: 0xa070f0, mid: 0x4838b0, edge: 0x241a5
+ const MEND: Pal = { core: 0xf0fff0, hot: 0xa0f4a8, mid: 0x30c060, edge: 0x10703c, smoke: 0x60a070 };
+ const WARD: Pal = { core: 0xf0ffff, hot: 0xa0f4f4, mid: 0x40c8d8, edge: 0x1e7898, smoke: 0x80c0c8 };
+ const CALL: Pal = { core: 0xfffff0, hot: 0xfff0a0, mid: 0xf0c040, edge: 0xb07818, smoke: 0x806030 };
++/** T-1481: Raise: bone light over a dull red. */
++const GRAVE: Pal = { core: 0xfffbea, hot: 0xe8e0c8, mid: 0xb8a47c, edge: 0x8a2a22, smoke: 0x4a4438 };
+ const RUNE: Pal = { core: 0xf0ffff, hot: 0x90f8ff, mid: 0x30c0e0, edge: 0x1a6890, smoke: 0x6a7078 };
+ 
+ const WHITE: Rgb = 0xffffff;
+@@ -848,6 +850,25 @@ function impactCall(r: Raster, at: Point, f: number, seed: number): void {
+   if (f === 2) star(r, at.x, at.y - 22, 7, WHITE, CALL.hot);
+ }
+ 
++/** T-1481: Raise. The ground cracks in a ring round the body, a cold bone light stands up out of it and what lay there is pulled up by it. */
++function impactRaise(r: Raster, at: Point, f: number, seed: number): void {
++  const a = [0.7, 0.9, 1, 1, 0.8, 0.45][f] as number;
++  const top = [4, 10, 18, 24, 22, 16][f] as number;
++  ring(r, at.x, at.y, 13, 9.75, GRAVE.edge, a);
++  ring(r, at.x, at.y, 10, 7.5, GRAVE.mid, a * 0.8);
++  // Cracks in the ground from the ring's middle.
++  for (let k = 0; k < 6; k += 1) {
++    const an = (k / 6) * 2 * Math.PI + hash01(seed, k);
++    for (let d = 3; d < 12; d += 1) put(r, at.x + Math.cos(an + (d % 3) * 0.12) * d, at.y + Math.sin(an + (d % 3) * 0.12) * d * FLOOR, GRAVE.edge, a);
++  }
++  // Wisps standing up out of it, bent as they climb.
++  for (let k = 0; k < 5; k += 1) {
++    const x = at.x - 8 + k * 4;
++    for (let j = 0; j < top - (k % 2) * 4; j += 1) put(r, x + Math.round(Math.sin(j / 4 + k + f) * 1.4), at.y - j, j > top - 7 ? GRAVE.core : GRAVE.hot, a * (1 - j / (top + 4)) * 0.85);
++  }
++  glow(r, at.x, at.y, 9, GRAVE, 0.5 * a, FLOOR);
++}
++
+ interface SpellArt {
+   readonly pal: Pal;
+   readonly motif: Motif;
+@@ -856,7 +877,7 @@ interface SpellArt {
+   impact(r: Raster, at: Point, f: number, seed: number): void;
+ }
+ 
+-/** The nine spells, by their row in `spells`. */
++/** The spells, by their row in `spells`. */
+ const SPELLS: Readonly<Record<string, SpellArt>> = {
+   call: { pal: CALL, motif: 'call', flies: false, impact: impactCall },
+   daze: { pal: DAZE, motif: 'daze', flies: false, impact: impactDaze },
+@@ -866,6 +887,7 @@ const SPELLS: Readonly<Record<string, SpellArt>> = {
+   firebloom: { pal: RUBY, motif: 'bloom', flies: true, big: true, impact: impactBloom },
+   frostbind: { pal: FROST, motif: 'frost', flies: true, impact: impactFrost },
+   mend: { pal: MEND, motif: 'mend', flies: false, impact: impactMend },
++  raise: { pal: GRAVE, motif: 'call', flies: false, impact: impactRaise },
+   ward: { pal: WARD, motif: 'ward', flies: false, impact: (r, at, f) => impactWard(r, at, f) },
+ };
+ 
+diff --git a/test/unit/render/sprites/art/t-951-art-creatures-humanoid.test.ts b/test/unit/render/sprites/art/t-951-art-creatures-humanoid.test.ts
+index b45be4ffe..54ceef370 100644
+--- a/test/unit/render/sprites/art/t-951-art-creatures-humanoid.test.ts
++++ b/test/unit/render/sprites/art/t-951-art-creatures-humanoid.test.ts
+@@ -14,7 +14,7 @@ import {
+   DWARF_FRAMES,
+   dwarfLayers,
+   HUMANOID_FRAMES,
+-  HUMANOID_KEYS,
++  HUMANOID_KEYS, RISEN_KEYS,
+   humanoidPose,
+ } from '@render/sprites/art/creatures-humanoid';
+ 
+@@ -89,6 +89,18 @@ describe('T-951 art: the dwarf body and the humanoids', () => {
+     }
+   });
+ 
++  it('draws the risen (T-1481) in their own colours inside the frame, the eyes from the front only', () => {
++    for (const key of RISEN_KEYS) {
++      const s = atlas.resolve(key);
++      expect(s.coverage, key).toBe('own');
++      expect(s.def?.tint, key).toBe('none');
++      const back = atlas.pixels(atlas.frame(s, 'idle', 0, 3));
++      expect(atlas.pixels(atlas.frame(s, 'idle', 0, 0)).empty(), key).toBe(false);
++      expect(back.empty(), key).toBe(key === 'risen:eyes');
++      for (let y = 0; y < back.height; y += 1) for (let x = 0; x < back.width; x += 1) if (x === 0 || y === 0 || x === back.width - 1 || y === back.height - 1) expect(back.get(x, y).a, `${key} edge at ${x},${y}`).toBe(0);
++    }
++  });
++
+   it('stacks a dwarf from its looks: body, clothes, beard and hair, all at one anchor', () => {
+     expect(DWARF_CHOICES).toEqual(APPEARANCE_CHOICES);
+     for (const name of ['Urist', 'Dolma', 'Kadol', 'Bomrek']) {
