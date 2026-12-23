@@ -159,6 +159,7 @@ interface SpeciesRow {
   readonly glyph: string;
   readonly namedGlyph?: string;
   readonly namedFg?: string;
+  readonly ground?: string;
   readonly fg: string;
   readonly flags?: { readonly ownColor?: boolean };
 }
@@ -205,6 +206,8 @@ export class Compositor {
   private readonly namedGlyph = new Map<number, number>();
   /** The colour of one that carries a name, where its row gives it one. */
   private readonly namedFg = new Map<number, Rgb>();
+  /** The ground a species stands on, where its row gives it one. */
+  private readonly ground = new Map<number, Rgb>();
   /** The species drawn in their own colour as foes too (`creatures.md` § Column key, `own colour`). */
   private readonly ownColor = new Set<number>();
   private readonly speciesFg: Rgb[] = [];
@@ -306,6 +309,7 @@ export class Compositor {
       if (row.namedGlyph !== undefined) this.namedGlyph.set(k, indexOf(Array.from(row.namedGlyph)[0] ?? '?'));
       this.speciesFg[k] = palette.has(row.fg) ? palette.color(row.fg) : this.noMaterial;
       if (row.namedFg !== undefined) this.namedFg.set(k, palette.color(row.namedFg));
+      if (row.ground !== undefined) this.ground.set(k, palette.color(row.ground));
       if (row.flags?.ownColor === true) this.ownColor.add(k);
     }
     const plants = options.registry.table<PlantGlyphRow>('plants');
@@ -715,7 +719,7 @@ export class Compositor {
     const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && !this.ownColor.has(cr.species) ? this.combatColors.hostile
       : ((cr.named === true ? this.namedFg.get(cr.species) : undefined) ?? this.speciesFg[cr.species] ?? this.noMaterial);
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
-    const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : cell.bg;
+    const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : this.ground.get(cr.species) ?? cell.bg;
     return { glyph, fg, bg };
   }
 

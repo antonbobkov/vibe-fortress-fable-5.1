@@ -79,6 +79,7 @@ interface SpeciesDef extends RowBase {
   remains?: { item: Id<ItemTypeDef>; count: number }[] /* creatures.md § Remains; made of the material of the item's id */;
   butcherParts?: { item: Id<ItemTypeDef>; material: Id<MaterialDef>; count: number }[] /* creatures.md § Butcher parts */;
   bones?: { item: Id<ItemTypeDef>; count: number } /* what a `dawnbound` dawn or a `noCorpse` death leaves, made of `bone` */;
+  ground?: Id<ColorDef> /* the background its glyph stands on (23), the second colour of its `fg` cell */;
   namedGlyph?: string /* the glyph of one that carries a name, in place of `glyph` (23) */;
   coldC?: number /* creatures.md § Cold tolerance: frostbite only below this °C, in place of 17's COLD_INJURY_C */;
 }

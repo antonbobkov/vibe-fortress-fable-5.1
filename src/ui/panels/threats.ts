@@ -18,7 +18,7 @@ import type { KeyPress } from '@platform/input';
 import type { EntityId } from '@core/types';
 import { hostilesSeen } from '../status';
 import { capitalize, listText, speciesPlural, withArticle } from '../messages';
-import { breakerLines, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
+import { bonecallerLines, breakerLines, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
 import { creatureNameOf } from '../creature-name';
@@ -251,6 +251,14 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
         row += markRaiderPortraits(s, ctx, col + 2, row, width - 2, p, rect.row + rect.rows);
         // 18 § Siege breakers: what each breaker is working, under the makeup.
         for (const line of breakerLines(ctx.strings, ctx.registry, ctx.readers, p)) {
+          for (const part of wrapHang(line, width, 2)) {
+            if (row >= rect.row + rect.rows) break;
+            label(s, col, row, part, { fg: t.bad, width, keys: false });
+            row += 1;
+          }
+        }
+        // 25 § Hexers, The bone-caller: what it can still raise, and the bodies it could find.
+        for (const line of bonecallerLines(ctx.strings, ctx.readers, p)) {
           for (const part of wrapHang(line, width, 2)) {
             if (row >= rect.row + rect.rows) break;
             label(s, col, row, part, { fg: t.bad, width, keys: false });

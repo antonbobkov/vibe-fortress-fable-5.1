@@ -731,3 +731,7 @@ Every new row of every table goes at the end of this table, including generated 
 | creatures | risen |
 | spells | raise |
 | palette | grave_red |
+| creatures | gloam_bonecaller |
+| palette | caller_ground |
+| thoughts | they_raised_my_friend |
+| thoughts | friend_is_still |

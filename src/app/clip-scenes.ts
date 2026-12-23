@@ -4,6 +4,7 @@
  *
  * - `raid`: {@link raidAtWagon}, a Gloam raid of six by the wagon;
  * - `hexers`: {@link hexersAtWagon}, the same raid with three of its members hexers;
+ * - `raising`: {@link raisingScene}, a raid with a bone-caller, whose fallen and a dwarf's it raises;
  * - `storm`: the weather held at `storm` and lightning struck on the trees nearest the clip's
  *   centre, one every `STORM_STRIKE_TICKS` (06's `LightningStrike`, which 05's fire hears: the
  *   struck trees burn while the rain lets them);
@@ -63,7 +64,7 @@ type Recast = (k: number, member: { species: string; role: string; gearTier: num
  * A Gloam raid party of `size` set down by the wagon, round the nearest free floor tiles of the
  * surface to the point `(dx, dy)` from it, each member recast by `recast` (null keeps it).
  */
-function partyAtWagon(game: HeadlessGame, size: number, offX: number, offY: number, recast: Recast): void {
+function partyAtWagon(game: HeadlessGame, size: number, offX: number, offY: number, recast: Recast): EntityId[] {
   const world = game.world;
   const map = game.map;
   const wagon = game.arrival?.wagon;
@@ -71,6 +72,7 @@ function partyAtWagon(game: HeadlessGame, size: number, offX: number, offY: numb
   const rng = world.rngFor('18');
   const { pendingSpawns } = arriveParty(world as never, game.registry, rng, 'raid', 'gloam', size, 'e', world.readers.calendar.tick, 0, 1, false);
   const taken = new Set<number>();
+  const members: EntityId[] = [];
   const gx = wagon.x + offX;
   const gy = wagon.y + offY;
   const z = wagon.z;
@@ -92,8 +94,9 @@ function partyAtWagon(game: HeadlessGame, size: number, offX: number, offY: numb
     if (tile < 0) throw new Error('raidAtWagon: no free ground by the wagon');
     taken.add(tile);
     const m = recast(k, p) ?? p;
-    spawnHostileMember(world as never, game.registry, rng, p.partyId, m.species, m.role, tile, m.gearTier, p.isCaptain);
+    members.push(spawnHostileMember(world as never, game.registry, rng, p.partyId, m.species, m.role, tile, m.gearTier, p.isCaptain));
   }
+  return members;
 }
 
 /** Hexers among the raid scene's party: these members of it are hexers. */
@@ -105,6 +108,30 @@ const HEXERS = 3;
  */
 export function hexersAtWagon(game: HeadlessGame): void {
   partyAtWagon(game, 6, 4, -5, (k, m) => (k < HEXERS ? { species: 'gloam_hexer', role: 'hexer', gearTier: Math.max(1, m.gearTier) } : null));
+}
+
+/** The raiders the raising scene strikes dead, besides the dwarf nearest the raid. */
+const RAISING_FALLEN = 1;
+/** The clip's tick at which they fall. */
+const RAISING_BLOW_TICK = 4;
+
+/**
+ * A raising (25 § Hexers, The bone-caller): the raid by the wagon with a bone-caller in place of its
+ * first member, and at `RAISING_BLOW_TICK` `RAISING_FALLEN` of its warriors and the dwarf nearest the
+ * raid struck dead, for it to get up again.
+ */
+export function raisingScene(game: HeadlessGame): ClipScene {
+  const world = game.world;
+  const wagon = game.arrival?.wagon;
+  if (wagon === undefined) throw new Error('raising: no wagon');
+  const members = partyAtWagon(game, 8, 4, -5, (k, m) => (k === 0 ? { species: 'gloam_bonecaller', role: 'bonecaller', gearTier: 3 } : { ...m, gearTier: 3 }));
+  const fallen = [...members.slice(1, 1 + RAISING_FALLEN), ...dwarvesNearest(game, { ...wagon, x: wagon.x + 4, y: wagon.y - 5 }).slice(0, 1)];
+  return {
+    beforeTick: (t) => {
+      if (t !== RAISING_BLOW_TICK) return;
+      for (const id of fallen) world.emit({ type: 'DamageDealt', defenderId: id, attackerId: 0, part: 'torso', damageType: 'blunt', amount: (world.entities.get(id, C.Body)?.parts[1]?.maxHp ?? 100) * 3 } as never);
+    },
+  };
 }
 
 /** Ticks between the storm scene's strikes. */
@@ -532,6 +559,7 @@ export const CLIP_SCENES: Readonly<Record<string, ClipSceneFn>> = Object.freeze(
     hexersAtWagon(game);
     return {};
   },
+  raising: raisingScene,
   storm: stormScene,
   fire: fireScene,
   snow: snowScene,

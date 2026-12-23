@@ -162,7 +162,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `NoMedic` | `id` | 17 | ui |
 | `Frostbitten` | `id` | 17 | ui |
 | `TreatmentDone` | `patientId, medicId, kind` | 17 | 10 (xp) |
-| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[]` | 18 | 24 (hint), ui |
+| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?` | 18 | 24 (hint), ui |
+| `BonecallerWarned` | `kind, edge, bodies` | 18 (with a `ThreatWarning` whose party brings a bone-caller; `bodies`: 13's `bodiesInTheOpen`) | ui |
 | `RaidArrived` | `partyId, kind, size, edge` | 18 | 15, 16, 20, 21, 25, ui |
 | `RaidEnded` | `partyId, outcome` | 18 | 15, 21, 24 (milestone), ui |
 | `ThiefSpotted` / `ThiefEscaped` | `id` / `id, partyId, itemId, ownerId, itemType, material, count` or `id, partyId, animalId, species` | 18 | 13 (wealth), 15, ui |

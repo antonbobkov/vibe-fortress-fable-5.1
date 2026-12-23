@@ -94,14 +94,14 @@ One row a kind of dead ([18](../02-systems/18-threats-monsters-and-raids.md) § 
 
 ## Party composition
 
-Fractions of `size` by role; the remainder after rounding goes to warriors. A captain is added on top of `size` for raids and sieges, and so are hexers (`gloam_hexer`, [25 Runecraft](../02-systems/25-runecraft.md) § Hexers): at schedule peril 3 from year 3 and at schedule peril 4 from year 2, never at a lower schedule peril or earlier. A siege's trollkin follow the schedule peril's row too.
+Fractions of `size` by role; the remainder after rounding goes to warriors. A captain is added on top of `size` for raids and sieges, and so are hexers (`gloam_hexer`, [25 Runecraft](../02-systems/25-runecraft.md) § Hexers): at schedule peril 3 from year 3 and at schedule peril 4 from year 2, never at a lower schedule peril or earlier. A bone-caller (`gloam_bonecaller`, § Hexers there) comes on top too, at schedule peril 4 from year 3, planned after everyone else. A siege's trollkin follow the schedule peril's row too.
 
-| Kind | Warriors | Archers | Captain | Trollkin | Hexers |
-|---|---|---|---|---|---|
-| ambush | 60% | 40% | 0 | 0 | 0 |
-| raid | 70% | 30% | 1 | 0 | 1 |
-| siege | 70% | 30% | 1 (+1 per 20 members) | per table | 2 |
-| bandits | 100% (`hillfolk_bandit`) | 0 | 0 | 0 | 0 |
+| Kind | Warriors | Archers | Captain | Trollkin | Hexers | Bone-callers |
+|---|---|---|---|---|---|---|
+| ambush | 60% | 40% | 0 | 0 | 0 | 0 |
+| raid | 70% | 30% | 1 | 0 | 1 | 1 |
+| siege | 70% | 30% | 1 (+1 per 20 members) | per table | 2 | 1 |
+| bandits | 100% (`hillfolk_bandit`) | 0 | 0 | 0 | 0 | 0 |
 
 ## Siege breakers
 
@@ -143,17 +143,17 @@ The powder crew (T-826): a `gloam_blaster` and a porter (a `gloam_warrior` of ro
 
 `tier = min(peril, 3)` for warriors and archers; sieges `+1`; captains `+1`; tier 0 exists only for restless dead and bandits.
 
-| Tier | Metal | Warrior kit | Archer kit | Captain extra | Hexer kit | Dread hexer kit | Picklock kit |
-|---|---|---|---|---|---|---|---|
-| 0 | wood/rusted iron (poor) | club or rusted short sword, cap | — | — | — | — | — |
-| 1 | copper | short sword or mace (50/50), cap, leather jerkin, buckler 50% | bow, 30 wooden arrows, dagger, cap, jerkin | helm, mail shirt | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
-| 2 | bronze | short sword, axe or mace, cap, leather jerkin, shield 50%, leggings | bow, 30 bone arrows, dagger, cap, jerkin | helm, mail shirt, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
-| 3 | iron | axe, mace or spear, helm 50%, mail shirt 50% else jerkin, shield 60%, leggings | bow, 30 iron arrows, short sword, cap, jerkin | helm, mail shirt, greaves, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
-| 4 | steel | axe, warhammer or spear, helm, mail shirt, shield 70%, greaves, gauntlets 50% | bow, 30 steel arrows, short sword, helm, mail shirt | helm, breastplate, greaves, gauntlets, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
+| Tier | Metal | Warrior kit | Archer kit | Captain extra | Hexer kit | Dread hexer kit | Picklock kit | Bone-caller kit |
+|---|---|---|---|---|---|---|---|---|
+| 0 | wood/rusted iron (poor) | club or rusted short sword, cap | — | — | — | — | — | — |
+| 1 | copper | short sword or mace (50/50), cap, leather jerkin, buckler 50% | bow, 30 wooden arrows, dagger, cap, jerkin | helm, mail shirt | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin | wand (stone bone), dagger, cap, leather jerkin |
+| 2 | bronze | short sword, axe or mace, cap, leather jerkin, shield 50%, leggings | bow, 30 bone arrows, dagger, cap, jerkin | helm, mail shirt, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin | wand (stone bone), dagger, cap, leather jerkin |
+| 3 | iron | axe, mace or spear, helm 50%, mail shirt 50% else jerkin, shield 60%, leggings | bow, 30 iron arrows, short sword, cap, jerkin | helm, mail shirt, greaves, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin | wand (stone bone), dagger, cap, leather jerkin |
+| 4 | steel | axe, warhammer or spear, helm, mail shirt, shield 70%, greaves, gauntlets 50% | bow, 30 steel arrows, short sword, helm, mail shirt | helm, breastplate, greaves, gauntlets, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin | wand (stone bone), dagger, cap, leather jerkin |
 
 Each comma-separated entry of a kit is one roll on 18's stream, at its percentage or 100%. "A, B or C" and "A or B (50/50)" are one entry: one of them, drawn uniformly, so every warrior wields exactly one weapon. "X 50% else Y" takes Y when the roll for X fails. A "jerkin" is a leather jerkin. Arrows are of what their entry names: wooden arrows of the bow's wood, bone arrows of bone, iron and steel arrows of that metal. The export reads every word of a kit as an item and fails on one it cannot name.
 
-Quality: common; captains fine. A picklock ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers) takes its kit whole, with no roll, as a hexer does. Restless dead carry a rusted (poor) iron weapon with 30% chance. A bow, a club and a wand are of wood (oak); a cap, a jerkin, leggings, boots and a quiver of leather; the rest of the tier's metal. `(stone amethyst)` sets that stone in the item when it is made, as a runeforge sets a channel's: a hexer's wand is a wand of frost (Frostbind), a dread hexer's a wand of dread (Dread). A hexer whose entity id is a multiple of `DREAD_HEXER_EVERY` (18 § Tuning constants) takes the dread hexer kit, every other hexer the hexer kit. A hexer holds no other stone, and its kit is taken whole, with no roll.
+Quality: common; captains fine. A picklock ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers) takes its kit whole, with no roll, as a hexer and a bone-caller do. Restless dead carry a rusted (poor) iron weapon with 30% chance. A bow, a club and a wand are of wood (oak); a cap, a jerkin, leggings, boots and a quiver of leather; the rest of the tier's metal. `(stone amethyst)` sets that stone in the item when it is made, as a runeforge sets a channel's: a hexer's wand is a wand of frost (Frostbind), a dread hexer's a wand of dread (Dread), a bone-caller's a wand of raising (Raise). A hexer whose entity id is a multiple of `DREAD_HEXER_EVERY` (18 § Tuning constants) takes the dread hexer kit, every other hexer the hexer kit. A hexer holds no other stone, and its kit is taken whole, with no roll.
 
 ## Cavern monsters
 

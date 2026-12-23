@@ -17,6 +17,8 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
 import { attacksFromRange } from '@systems/combat/threats';
 import type { ComingParty, ThreatsReader } from '@systems/threats';
+import type { ItemsReader } from '@systems/items/reader';
+import type { MagicReader } from '@systems/magic';
 import type { Said } from './announcements';
 import { capitalize, materialItemName, speciesPlural, withArticle } from './messages';
 import type { Strings } from './strings';
@@ -71,9 +73,31 @@ export function comingText(strings: Strings, registry: Registry, coming: ComingP
   const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
   const when = whenWords(strings, coming.arrivalTick, now);
   // The Coming line names only what the warning added to its kind: a siege's trollkin go unsaid.
-  const comes = withWords(strings, 'coming', coming.breakers ?? []);
+  const comes = withWords(strings, 'coming', bringing(coming));
   if (coming.kind === 'siege') return strings.get('ui.threats.coming_siege', { civ, band: sizeWords(strings, coming.sizeBand), edge, with: comes, when });
   return strings.get('ui.threats.coming', { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ }), edge, with: comes, when });
+}
+
+/** The roles a warning names: its breakers, then a bone-caller (25 § Hexers). */
+export function bringing(warned: { readonly breakers?: readonly string[]; readonly bonecaller?: unknown }): readonly string[] {
+  return [...(warned.breakers ?? []), ...(warned.bonecaller === true ? ['bonecaller'] : [])];
+}
+
+/**
+ * 25 § Hexers, The bone-caller: the Threats panel's lines under a party that has one in view: how many
+ * more its rune will raise and how many it has standing, and the bodies it could find.
+ */
+export function bonecallerLines(strings: Strings, readers: ReaderSet, party: Party): string[] {
+  if (!readers.has('25') || !readers.has('13')) return [];
+  const magic = readers.of<MagicReader>('25');
+  const callers = party.members.filter((m) => onMap(readers, m) && memberShown(readers, m) && readers.entities.get(m, C.Hostile)?.role === 'bonecaller');
+  if (callers.length === 0) return [];
+  const lines = callers.map((m) => {
+    const spell = magic.spellOf(readers.entities.get(m, C.Equipment)?.weapon ?? 0);
+    const left = spell === undefined ? 0 : Math.floor((magic.rune(m)?.current ?? 0) / (spell.cost * 1000));
+    return strings.get('ui.threats.bonecaller', { left, risen: magic.risenOf(m).length });
+  });
+  return [...lines, strings.get('ui.threats.bonecaller_bodies', { n: readers.of<ItemsReader>('13').bodiesInTheOpen() })];
 }
 
 /**
@@ -496,7 +520,7 @@ export function raidGoneLine(strings: Strings, registry: Registry, readers: Read
   const civ = civWords(registry, coming.civ);
   const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
   const when = whenWords(strings, coming.arrivalTick, readers.calendar.tick);
-  const comes = withWords(strings, 'coming', coming.breakers ?? []);
+  const comes = withWords(strings, 'coming', bringing(coming));
   if (coming.kind === 'siege') {
     const key = 'announce.raid_gone_coming_siege';
     return { text: strings.get(key, { civ, band: sizeWords(strings, coming.sizeBand), edge, with: comes, when }), key };

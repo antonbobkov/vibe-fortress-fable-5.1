@@ -96,6 +96,12 @@ export const HEXER_FIRST_YEAR: Readonly<Record<number, number>> = { 3: 3, 4: 2 }
 export const HEXERS_PER_RAID = 1;
 /** Hexers a siege brings on top of its size. */
 export const HEXERS_PER_SIEGE = 2;
+/** 25 § Hexers, The bone-caller: the schedule peril at which a raid or siege brings one, and the first year. */
+export const BONECALLER_PERIL = 4;
+export const BONECALLER_FIRST_YEAR = 3;
+/** Bone-callers a raid brings on top of its size, and a siege. */
+export const BONECALLERS_PER_RAID = 1;
+export const BONECALLERS_PER_SIEGE = 1;
 /** 25 § Hexers: a hexer whose entity id is a multiple of this carries the dread hexer kit; no draw. */
 export const DREAD_HEXER_EVERY = 3;
 export const RESTLESS_PER_NIGHT_MIN = 2;

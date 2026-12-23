@@ -9,7 +9,7 @@ Treat magic the way the game treats metal. Rune is a substance. It grows in a fu
 Three limits hold everywhere:
 
 - **The player never casts.** They choose the stone on the staff, who sits in the sanctum and what a squad carries. The dwarf casts by rules the player can read.
-- **Nothing is necromancy.** No raising, no undead, no curses, no vampires, no werebeasts, no mind control. A summon is a light, a stone or a shadow, and it fades.
+- **The hall raises no one.** Nothing a fortress creature casts, makes or orders raises the dead or commands them. No curses, no vampires, no werebeasts, no mind control. A fortress summon is a light, a stone or a shadow, and it fades. The Gloam's bone-caller raises the fresh dead of a fight under a summon's caps, and what it raises fades with it (§ Hexers).
 - **Magic trails steel.** A deepsilver axe out-damages the best staff. Runecraft's worth is reach and utility.
 
 A fortress that never touches runecraft plays as before (§ What no runecraft means).
@@ -379,7 +379,7 @@ Nothing raised stands more than an hour without a living caller at large. Each t
 
 **Wisp mishap.** `wisp_loose` (§ The sanctum) spawns the `call` row's `summon` beside the circle (the same free-tile order, around the circle's tile) with faction `wild` and `Summoned { summonerId: 0, fadesAt: tick + SUMMON_TICKS }`, so 08's wild brain wanders it; nothing spawns with no tile free or at `MAX_CREATURES`. The wisp is `neutral`: a `timid` one would run from the apprentice and, from a sanctum with no way to the map's edge, leave the map at once. 08's daily lifetime and cap check passes over it. The apprentice gets no thought of the mishap; it sees the wisp like anyone (`saw_wisp`).
 
-**Inspector.** In a creature's view, under the effects line: a caster's "Summons: stone warden (fades in 9 hours), wisp (fades in 3 hours)."; a summon's "Called by Urist Ironvein; fades in 9 hours.", or "Fades in 9 hours." for one with no caster. A Call channel's line reads "Call: brings a stone warden for a day, 2 at a time."
+**Inspector.** In a creature's view, under the effects line: a caster's "Summons: stone warden (fades in 9 hours), wisp (fades in 3 hours)."; a summon's "Called by Urist Ironvein; fades in 9 hours.", or "Fades in 9 hours." for one with no caster. A risen's reads "Raised by a bone-caller; falls in 19 hours, or within the hour of its caller's death. Was Orm Ashbrow, of this hall." ("Was a gloam warrior." for a stranger), and "Raised by a bone-caller; falls within the hour." once its caller is gone; a caller's list has it by its name. A Raise channel's line reads "Raise: gets a fresh body up for a day, 2 at a time, range 6. Ends with its caller.", and one whose stone is split "The bone in it is split. It casts nothing." A Call channel's line reads "Call: brings a stone warden for a day, 2 at a time."
 
 ### Rare materials
 
@@ -419,6 +419,15 @@ Casting is the ordinary loop: `canCastBolt` holds for any holder of a `Rune`. An
 The wand is `foreign`, as all hostile kit is, and becomes fortress stock only through `strip_corpse`. `scoreWeapon` gives a channel −1, so only a squad member with `runecraft` claims it: a common oak wand of frost.
 
 Measured ([hexers measured](../../reports/audits/2026-11-04-t479-hexers.md)): against six Novice soldiers in full iron kit in the open, a peril-4 raid of ten wins 23 of 24 fights with no hexer and 21 with one or two; a hexer casts in 9 fights of 24, 3.3 bolts a fight, mostly waiting while a warrior stands on its line, and never hits its own side. In five seeds of the three-year file at peril 4, the same code with and without hexers: 86 dwarf deaths and 132 living at year 3 with them, 77 and 191 without; 29 hexers cast 50 bolts and killed one dwarf, and one fortress more fell, two days after a year-2 siege with two hexers. In the fortress a hexer casts as rarely as the archers shoot: most raids loot outside a locked gate.
+
+**The bone-caller.** `gloam_bonecaller` ([creatures.md](../03-content/creatures.md) § Gloam): a hexer's body, faction and flight, `G` in `bone_white` on its own ground, `caller_ground`. Role `bonecaller`.
+
+- **Who comes** (`threats/parties.ts` `bonecallerCount`). One in a raid and one in a siege (`BONECALLERS_PER_RAID`, `BONECALLERS_PER_SIEGE`), on top of the party's size, at schedule peril `BONECALLER_PERIL` from year `BONECALLER_FIRST_YEAR` (18 § Tuning constants); never with an ambush, a thief or bandits, nor at a lower schedule peril. It is planned after every other member, the breakers too, and its kit is fixed, so every other member keeps its tile, its tick and its gear; it steps onto the map last, `ARRIVAL_TICKS` after the party's first, and nothing is drawn for it.
+- **Kit.** The tier's `bonecaller` kit: a wand set with bone, a dagger, a cap and a leather jerkin.
+- **Rune**: `Rune { current: BONECALLER_RUNE × 1000 }`, four raisings, which never come back.
+- **Targets**: as a hexer's. It holds `CASTER_HOLD_DISTANCE` from its target and casts Raise (§ Spells) as bodies come within its reach. With no body it stands back; with its rune spent it clubs.
+
+What it raises is § Summons, The risen. Kill it and they fall within the hour; clear the field before it comes, or bury and box the dead, and it has nothing to raise.
 
 ### Trade and value
 

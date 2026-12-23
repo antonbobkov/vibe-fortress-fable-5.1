@@ -275,9 +275,9 @@ export function findAdjacentLockedDoor(pos: TileIndex, ctx: TickContext, except:
   return 0;
 }
 
-/** 18 § Engage: an archer, and a hexer (25 § Hexers), prefers soldiers and shoots from range while loitering. */
+/** 18 § Engage: an archer, a hexer and a bone-caller (25 § Hexers) prefers soldiers and shoots from range while loitering. */
 export function shootsFromRange(role: string): boolean {
-  return role === 'archers' || role === 'hexer';
+  return role === 'archers' || role === 'hexer' || role === 'bonecaller';
 }
 
 export function findCombatTarget(

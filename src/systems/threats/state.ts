@@ -22,6 +22,8 @@ export interface PendingArrivalState {
   members?: number;
   /** 18 § Siege breakers: the breaker roles its warning named; absent: none (or an older save, decided at arrival). */
   breakers?: string[];
+  /** 25 § Hexers: its warning named a bone-caller; absent: none. */
+  bonecaller?: true;
 }
 
 export interface PendingSpawnState {

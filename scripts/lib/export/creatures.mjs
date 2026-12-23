@@ -331,7 +331,9 @@ export function exportCreatures() {
           glyph: glyph(row.glyph),
           namedGlyph: isBlank(row.named) ? undefined : glyph(row.named),
           namedFg: /`[^`]+`\s+`([a-z_]+)`/.exec(row.named ?? '')?.[1],
-          fg: plain(row.fg) === 'state color' ? 'dwarf_normal' : id(row.fg),
+          // "`bone_white` on `caller_ground`": the colour, and the ground it stands on.
+          fg: plain(row.fg) === 'state color' ? 'dwarf_normal' : id(row.fg.split(' on ')[0]),
+          ground: row.fg.includes(' on ') ? id(row.fg.split(' on ')[1]) : undefined,
         }),
       );
     }

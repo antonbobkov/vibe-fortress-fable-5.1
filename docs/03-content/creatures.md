@@ -32,7 +32,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 - `no corpse`: no death of it leaves a corpse; what it wore and carried, and its `bones`, lie on its tile (17 § Death and corpses).
 - `own colour`: as a foe it is drawn on the glyph map in its row's `fg` rather than in `hostile` ([23](../02-systems/23-rendering.md) § Compositor, step 6), so the dead are told from the Gloam at a glance.
 
-Two columns of the hostile table and of § Summons go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph`, and the colour it takes where that is not the row's `fg` (`—` the same glyph).
+Two columns of the hostile table and of § Summons go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph`, and the colour it takes where that is not the row's `fg` (`—` the same glyph). An `fg` cell may name a ground after the colour ("`bone_white` on `caller_ground`"): the background the glyph stands on.
 
 Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters and the restless dead are `wild`; Hollow-born are `deep`; the Gloam, trollkin and the risen are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
@@ -162,6 +162,7 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 | `gloam_archer` | gloam archer | humanoid | 50 | 0.18 | walker | punch blunt 5 size 3 | 0 | 50 | O | — | bow, 30 arrows, dagger, cap, jerkin | `G` | — | `hostile` |
 | `gloam_captain` | gloam captain | humanoid | 60 | 0.165 | walker | punch blunt 6 size 3 | 0 | 30 | O | — | best gear tier + 1, helm, mail, shield | `G` | — | `hostile_bright` |
 | `gloam_hexer` | gloam hexer | humanoid | 50 | 0.165 | walker | punch blunt 5 size 3 | 0 | 50 | O | — | wand of frost, dagger, cap, jerkin | `G` | — | `hostile` |
+| `gloam_bonecaller` | bone-caller | humanoid | 50 | 0.165 | walker | punch blunt 5 size 3 | 0 | 50 | O own colour | — | wand of raising, dagger, cap, jerkin | `G` | — | `bone_white` on `caller_ground` |
 | `gloam_picklock` | gloam picklock | humanoid | 45 | 0.18 | walker | dagger (carried) | 0 | 70 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
 | `gloam_sapper` | gloam sapper | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
 | `gloam_driver` | gloam driver | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
@@ -270,6 +271,7 @@ More than one of a species is named by the plural of its name's last word: a wor
 | `blind_fish` | blind fish |
 | `trollkin` | trollkin |
 | `restless_dead` | restless dead |
+| `gloam_bonecaller` | bone-callers |
 | `risen` | risen dead |
 
 ## Fish pools

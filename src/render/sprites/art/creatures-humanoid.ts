@@ -1235,6 +1235,29 @@ const SPECIES: Readonly<Record<string, Species>> = {
       for (let i = 0; i < 3; i += 1) f.put(ex + i, hd.y + 4, i % 2 === 0 ? 'bone' : 'dark');
     },
   },
+  gloam_bonecaller: gloam(0xc8bea2, { sleeve: 0xb0a68c, hood: 0xe0d8c0, skin: 0x1c1624, wood: 0x5a4030, bone: 0xf4eedc, dark: 0x1c1624, glow: 0xff5030, glow2: 0xff5030, trim: 0x8a2a2a, belt: 0x8a2a2a }, {
+    front(f, g) {
+      // A bone-pale robe to the ankles, a red sash; a horned skull over the hood.
+      const t = g.torso;
+      const a = g.anchor;
+      const hd = g.head;
+      for (let y = t.y + t.h; y < a.y; y += 1) {
+        const grow = y - (t.y + t.h) > 0 ? 1 : 0;
+        for (let x = t.x - grow; x < t.x + t.w + grow; x += 1) f.put(x, y, 'shirt', sideLight(x - t.x + grow, t.w + 2 * grow) * ((x + y) % 4 === 0 ? 0.8 : 0.92));
+      }
+      for (const [x, d, l] of [[hd.x, -1, 1], [hd.x + hd.w - 1, 1, 0.85]] as const) {
+        f.put(x, hd.y - 1, 'bone', l);
+        f.put(x + d, hd.y - 2, 'bone', l);
+        f.put(x + d, hd.y - 3, 'bone', l);
+      }
+      if (g.back) return;
+      // Finger bones on a cord.
+      for (let i = 1; i < t.w - 1; i += 2) f.put(t.x + i, t.y + 1, 'dark');
+    },
+    kit(f, g, k) {
+      held(f, g, 'rattle', k);
+    },
+  }),
   stone_warden: {
     build: build({ headW: 5, headH: 4, torsoW: 11, torsoH: 9, legH: 6, legW: 4, armW: 3, armH: 9, hand: 3, headDrop: 1 }),
     colors: palette({ skin: 0x9a9aa0, shirt: 0x8a8a92, sleeve: 0x84848c, pants: 0x7a7a82, boot: 0x6a6a72, glow: 0x80e0ff, stone: 0x5a5a62, mouth: 0x5a5a62 }),
@@ -1769,7 +1792,7 @@ function risenDef(id: string, sp: Species): SpriteDef {
 }
 
 /** The humanoids a bone-caller finds dead before a gate. */
-const RAISABLE: readonly string[] = ['gloam_archer', 'gloam_blaster', 'gloam_captain', 'gloam_driver', 'gloam_hexer', 'gloam_picklock', 'gloam_sapper', 'gloam_snatcher', 'gloam_warrior', 'hillfolk_bandit', 'troll', 'trollkin', 'human', 'elf'];
+const RAISABLE: readonly string[] = ['gloam_archer', 'gloam_blaster', 'gloam_bonecaller', 'gloam_captain', 'gloam_driver', 'gloam_hexer', 'gloam_picklock', 'gloam_sapper', 'gloam_snatcher', 'gloam_warrior', 'hillfolk_bandit', 'troll', 'trollkin', 'human', 'elf'];
 
 /** Every key this batch defines. */
 export const HUMANOID_KEYS: string[] = [];

@@ -39,7 +39,7 @@ import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
-import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { bringing, calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { huntAmmo } from './hunt-ammo';
@@ -358,7 +358,7 @@ export class AnnouncementLog {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
       // 18 § Siege breakers: ", with trollkin and a ram".
-      out['with'] = withWords(this.strings, String(e['kind'] ?? ''), Array.isArray(e['breakers']) ? (e['breakers'] as string[]) : []);
+      out['with'] = withWords(this.strings, String(e['kind'] ?? ''), bringing({ ...(Array.isArray(e['breakers']) ? { breakers: e['breakers'] as string[] } : {}), bonecaller: e['bonecaller'] }));
     }
     // 18 § Siege breakers: a broken door or wall by its side of the hearth and its material ("north door (granite)").
     if (event.type === 'DoorBroken' || event.type === 'WallBroken') {
