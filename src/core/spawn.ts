@@ -86,13 +86,18 @@ export function partMaxHp(size: number, hpFactor: number): number {
   return Math.floor((size * hpFactor) / 1000);
 }
 
+/**
+ * 17 § Tuning constants: blood per point of size. The body is made here, in core, so the value lives
+ * here and `systems/health/constants.ts` re-exports it (T-1416).
+ */
+export const BLOOD_PER_SIZE = 10;
+
 /** A `Body` from the plan: every part at full hp, no wounds (T-M1-11: "hp only"). */
 export function bodyFor(plan: PlanRow, size: number, tou?: number): Body {
   const parts: BodyPart[] = BODY_SLOTS.map((slot) => {
     const hp = partMaxHp(size, plan.parts[slot]?.hpFactor ?? 0);
     return { hp, maxHp: hp, wounds: [], destroyed: false };
   });
-  const BLOOD_PER_SIZE = 10;
   const maxBlood =
     tou !== undefined
       ? Math.floor((size * BLOOD_PER_SIZE * (50 + tou)) / 100)

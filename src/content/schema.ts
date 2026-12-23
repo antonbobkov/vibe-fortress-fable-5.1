@@ -917,7 +917,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
       obj({ match: itemMatch, count: oneOf(int, enumOf(['tiles'])), material: opt(materialConstraint) }),
     ),
     labor: ref('labors', { allowWords: ['by_material', 'none'] }),
-    buildTicks: int,
+    buildTicks: opt(int),
     tags: arr(str),
     roomValue: oneOf(enumOf(['item', 'item_x2']), int),
     passable: oneOf(bool, enumOf(['rules'])),

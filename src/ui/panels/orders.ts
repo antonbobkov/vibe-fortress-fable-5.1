@@ -28,7 +28,7 @@ import {
   ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX,
 } from '../constants';
 import { jobLabor, jobWait } from '../job-wait';
-import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -1424,7 +1424,7 @@ export class OrdersPanel {
     const lack = inputLack(ctx, recipe, reason, order);
     if (lack !== null && (lack.have > 0 || lackHeld(lack))) return { kind: 'waiting', short: lackText(s, lack), long };
     const waiting = waitingFor(ctx, reason);
-    if (waiting !== null) return { kind: 'waiting', short: s.get('ui.orders.status.waiting', { item: lack?.item ?? waiting.item, n: figure(lack?.have ?? waiting.n) }), long };
+    if (waiting !== null) return { kind: 'waiting', short: s.get('ui.orders.status.waiting', { item: lack === null ? waiting.item : lackItemName(ctx, lack), n: figure(lack?.have ?? waiting.n) }), long };
     if (reason === 'missing_input') return plain('fuel', long);
     if (reason === 'workshop_suspended') return plain('suspended', long);
     if (reason === 'no_magma') return plain('no_magma', long);

@@ -10,7 +10,8 @@ import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { ItemsApi } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { DREAD_HEXER_EVERY, HOSTILE_SKILL_PER_TIER } from './constants';
+import { HOSTILE_SKILL_PER_TIER } from '@systems/combat/constants';
+import { DREAD_HEXER_EVERY } from './constants';
 
 export interface GearKitItem {
   item: string;

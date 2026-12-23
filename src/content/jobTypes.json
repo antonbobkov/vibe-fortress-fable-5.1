@@ -423,7 +423,7 @@
     "skill": "mechanics",
     "target": "building pair",
     "workTile": "adjacent",
-    "baseTicks": 150,
+    "baseTicks": "LINK_WORK_TICKS each (14)",
     "tool": null,
     "xp": 12,
     "producer": "buildings",

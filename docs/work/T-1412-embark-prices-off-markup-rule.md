@@ -26,3 +26,12 @@ Decide per group: the seeds' price is deliberate (cheap seeds help a first farm)
 ## Tests
 
 A content test: every catalog entry's price equals the rule's, except the named exceptions; the four presets total within the base budget (t1250 already checks the budget).
+
+## Decision
+
+- **Seeds** stay cheap on purpose (a first farm): a seed entry is priced at its ten seeds alone, by the rule, and its bag is not charged (12, 24 or 36, down from 15, 27, 39). The bag was the "linen bag at 5" of an old cloth value; an empty linen bag costs 20.
+- **Splints** were a slip: 20, the rule's price.
+- **Containers**: the rule stays "rounded up"; the four container rows move to it (ale and dimcap ale 56, bellwine 104, flour 44).
+- **Animals**: the species' value with the same markup (they already were); a war-trained one costs twice that. Brightleaf (worth 0) is the one entry priced by hand.
+- The presets' totals move: Balanced 1,478, Miner's Guild 1,491, Farmstead 1,471, Warband 1,488 (all within 1,500).
+- `embarkRulePrice` (`src/systems/embark/price.ts`) reads `EMBARK_MARKUP_PERCENT`; a content test prices every entry by it.

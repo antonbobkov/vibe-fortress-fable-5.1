@@ -204,7 +204,8 @@ function buildingRow(row, category, extra = {}) {
     on: isBlank(row.on) ? '' : plain(row.on),
     inputs: parseInputs(row.inputs),
     labor: parseLabor(row.labor),
-    buildTicks: int(row.ticks ?? row.buildTicks),
+    // 14 § Tuning constants: a "—" build time is `BUILD_BASE_TICKS`, the default the game applies (T-1415).
+    buildTicks: isBlank(row.ticks ?? row.buildTicks) ? undefined : int(row.ticks ?? row.buildTicks),
     tags: words(row.tags)
       .map((t) => t.replace(/\([^)]*\)/g, '').trim())
       .filter((t) => t !== '—' && t.length > 0),

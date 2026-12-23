@@ -1177,6 +1177,24 @@ export interface InputLack {
   readonly mixed?: readonly string[];
   /** An input of items marked to melt: with none, the lack names where they are marked. */
   readonly melt?: boolean;
+  /**
+   * T-1443: the material property the input asks for (`brewable`), and the units of the item in
+   * stock whatever their material (98 plants, of which none brew); absent for an input with none.
+   */
+  readonly property?: string;
+  readonly plain?: number;
+}
+
+/** T-1443: a lack's input as the line names it, its material property first: "brewable plant". */
+export function lackItemName(env: MessageEnv, lack: Pick<InputLack, 'item' | 'property'>): string {
+  if (lack.property === undefined) return lack.item;
+  return env.strings.get('ui.block.property_item', { property: propertyWord(env.strings, lack.property), item: lack.item });
+}
+
+/** A recipe input's material property as a word: "brewable", "magma-safe". */
+export function propertyWord(s: Strings, property: string): string {
+  const key = `ui.material_property.${property}`;
+  return s.has(key) ? s.get(key) : property.replace(/_/g, ' ');
 }
 
 /** A recipe input's name with the materials its filter takes: "iron or steel bar", "glowstone rough gem", "metal bars". */
@@ -1207,7 +1225,12 @@ function inputName(env: MessageEnv, match: string, filter: ItemFilter, n: number
 export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: string | null, order?: WorkOrder): InputLack | null {
   const waiting = reason === null ? null : /^waiting for (.+)$/.exec(reason);
   const input = waiting === null ? undefined : recipe.inputs.find((i) => i.match === waiting[1]);
-  if (input === undefined || !env.readers.has('13')) return null;
+  return input === undefined ? null : inputLackOf(env, recipe, input, order);
+}
+
+/** {@link inputLack} of one input of the recipe (T-1443: the idle note's, by the input it names). */
+export function inputLackOf(env: MessageEnv, recipe: WorkshopRecipe, input: WorkshopRecipe['inputs'][number], order?: WorkOrder): InputLack | null {
+  if (!env.readers.has('13')) return null;
   const items = env.readers.of<ItemsReader>('13');
   // 12's input filter: the order's material filter binds only the input the first output takes its material from.
   const of: WorkOrder = order ?? { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null };
@@ -1243,7 +1266,9 @@ export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: strin
       break;
     }
   }
-  return { item: inputName(env, input.match, named, 1, input.flagged), need: input.count, have, depot, reserved, reservedAt, units, ...(input.flagged === 'melt' ? { melt: true } : {}) };
+  const property = input.materialProperty;
+  return { item: inputName(env, input.match, named, 1, input.flagged), need: input.count, have, depot, reserved, reservedAt, units, ...(input.flagged === 'melt' ? { melt: true } : {}),
+    ...(property === undefined ? {} : { property, plain: items.countAvailable(named) }) };
 }
 
 /**
@@ -1362,8 +1387,13 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
   const waiting = waitingFor(env, reason);
   if (waiting !== null) {
     const lack = recipe === undefined ? null : inputLack(env, recipe, reason, order);
+    // T-1443: the units the recipe can take (material property and order filter included), and the
+    // units of the item it cannot take for want of the property ("98 plants are not brewable").
+    const other = lack?.property === undefined ? 0 : (lack.plain ?? 0) - lack.have;
     const text = lack?.mixed !== undefined ? s.get('ui.block.one_material', { what: lack.units(lack.need), list: lack.mixed.join(', ') })
-      : s.get('ui.block.waiting_for', { item: waiting.item, n: waiting.n });
+      : lack?.property !== undefined && other > 0
+        ? s.get('ui.block.waiting_for_property', { item: lackItemName(env, lack), n: lack.have, other, others: matchName(env.registry, waiting.match, other, s), property: propertyWord(s, lack.property) })
+        : s.get('ui.block.waiting_for', { item: lack?.property === undefined ? waiting.item : lackItemName(env, lack), n: lack?.have ?? waiting.n });
     // Where it comes from, as a blocked job's line says it (jobBlockText): stone says where the rock is.
     const source = sourceOf(env, waiting.match.split('|'));
     if (source.advice !== '') return s.get('ui.block.advice', { text, advice: source.advice });

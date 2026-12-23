@@ -17,7 +17,7 @@ export const TERRITORY_RADIUS = 5;
 export const TERRITORY_AVOID_RADIUS = 16;
 export const FLEE_TICKS = 200;
 /** Default flee threshold; defined in 16; species override it with their `flee` column. */
-export const FLEE_BLOOD_PERCENT = 50;
+export { FLEE_BLOOD_PERCENT } from '@systems/combat/constants';
 export const PREDATOR_HUNGER_DAYS = 3;
 export const EAT_CORPSE_TICKS = 300;
 /** Consecutive unseen ticks before a held wild attack ends. */

@@ -171,14 +171,13 @@ The unburied dead: on each `DayPassed`, while some dwarf's body (a corpse or a s
 | `NEED_PRESSURE_CAP` | 20 | |
 | `MOOD_NEEDS_MET_FLOOR` | 20 | Mood floor while no need is neglected |
 | `FLOOR_MARGIN_SHARE` | 0.5 | Share of the way from a need's want threshold to its critical one before its thought lowers the floor (T-767; hunger, thirst, rest) |
-| `NEED_WEIGHT` | 40 | Per point of need over its want threshold, /100 |
 | `HEARTH_TIER_BONUS` | 2 | Per hearth hall tier index (bare 0 … royal 5) |
 | `SULK_DAYS` | 7 | Counted days before a sulk (*unmeasured*) |
 | `SULK_DAY_HOURS` | 6 | Miserable hours that make a day count toward a sulk (*unmeasured*) |
 | `UNBURIED_DAYS` | 3 | *unmeasured* |
 | `LAB_STINK_TILES` | 3 | A dwarf this close to a laboratory that spoiled a batch today (the larger axis distance to its footprint, on its level) gets `lab_stink` (*unmeasured*) |
 
-Thought values, durations and decay shapes are content; `MOOD_BASELINE` is global.
+Thought values, durations and decay shapes are content; `MOOD_BASELINE` is global. The weight of need pressure is the standing need thoughts' rows (`personality-and-thoughts.md` § Standing needs: "−(hunger − 50) / 5, min −10"), which the game reads: each row's threshold, the points over it per −1, and its cap.
 
 ## Extension points
 

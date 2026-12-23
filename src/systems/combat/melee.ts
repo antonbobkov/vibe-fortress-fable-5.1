@@ -4,6 +4,7 @@
  */
 
 import { C, type Attributes, type Body } from '@core/components';
+import { FLUID_DEEP_LEVEL } from '@core/constants';
 import { crowdTicks } from '@core/crowding';
 import { effectValue, hastedTicks, immuneToBurn } from '@core/effects';
 import { BODY_SLOTS } from '@core/types';
@@ -558,7 +559,7 @@ export function resolveMelee(
   const fleeing = isFleeing(entities, defenderId, tick);
   const posD = entities.get(defenderId, C.Position);
   const inDeepWater = posD !== undefined &&
-    ctx.world.map.fluidLevelAt(ctx.world.map.index(posD.x, posD.y, posD.z)) >= 4 &&
+    ctx.world.map.fluidLevelAt(ctx.world.map.index(posD.x, posD.y, posD.z)) >= FLUID_DEEP_LEVEL &&
     ctx.world.map.fluidTypeAt(ctx.world.map.index(posD.x, posD.y, posD.z)) === 0 &&
     !ctx.world.map.fluidFrozenAt(ctx.world.map.index(posD.x, posD.y, posD.z));
 

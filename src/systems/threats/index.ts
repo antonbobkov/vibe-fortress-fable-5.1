@@ -495,9 +495,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           const weather = ctx.readers.of<WeatherReader>('06');
           visMod = weather.visibilityModifier();
         }
-        const warningDays = entry.warningDays > 0 ? entry.warningDays : WARNING_DAYS;
+        // A kind with a warning (its rows' `warningDays` > 0: raids and sieges) is warned
+        // `WARNING_DAYS` ahead (18 § Arrival and warning, T-1416); fog shortens it.
         const leadTicks = entry.warningDays > 0
-          ? Math.floor((warningDays * TICKS_PER_DAY * visMod) / 100)
+          ? Math.floor((WARNING_DAYS * TICKS_PER_DAY * visMod) / 100)
           : 0;
 
         // Raids and sieges never come in winter at a region peril <= 2 (passes are closed), whatever

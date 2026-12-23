@@ -19,3 +19,7 @@ Export a "—" build time as `BUILD_BASE_TICKS` (or make the schema field option
 ## Tests
 
 A unit test: deconstructing the wagon takes `BUILD_BASE_TICKS / 2` work ticks at skill 0.
+
+## Decision
+
+The file's pick: a "—" build time exports as no `buildTicks` (the schema field is optional), and `buildTicksOf` gives such a row `BUILD_BASE_TICKS`. The wagon builds in 100 and takes 50 work ticks to take down. 14's tuning row says which types use the default.

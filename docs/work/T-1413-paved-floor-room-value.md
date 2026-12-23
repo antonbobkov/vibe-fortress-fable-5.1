@@ -19,3 +19,7 @@ Decide which document is right: paving adds its material's value (14's row loses
 ## Tests
 
 A unit test of a room's score with a natural, a smoothed, an engraved and a paved tile, and with the engraved tile paved over.
+
+## Decision
+
+The file's pick: paving adds nothing. `score()` skips a tile that holds a built `paved_floor` in the `Constructed` branch, so it scores as the floor it covers: its Smoothed and Engraved flags (which paving keeps) count as before, and a rough one counts as a rough floor of the paving's stone (1). 14's paved-floor row and § Rooms and quality's `tileScore`, and economy.md's `scoreRoom`, say so.

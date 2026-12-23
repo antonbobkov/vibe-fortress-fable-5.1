@@ -194,6 +194,7 @@ export function exportEmbarkPresets() {
 
 // ---------- threats ----------
 
+/** Each section's kind and whether it is warned (1) or not (0); the lead is 18's `WARNING_DAYS` (T-1416). */
 const SCHEDULE_SECTIONS = [
   ['Thieves', 'thief', 0],
   ['Bandits', 'bandits', 0],

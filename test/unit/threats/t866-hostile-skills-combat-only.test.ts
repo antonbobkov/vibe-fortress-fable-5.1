@@ -8,7 +8,7 @@ import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
-import { HOSTILE_SKILL_PER_TIER } from '@systems/threats/constants';
+import { HOSTILE_SKILL_PER_TIER } from '@systems/combat/constants';
 import { isCombatSkill } from '@systems/threats/gear';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { TestWorld } from '../../scenarios/test-world';

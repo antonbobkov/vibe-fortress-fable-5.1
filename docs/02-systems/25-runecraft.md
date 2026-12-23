@@ -258,7 +258,7 @@ Every kind is read where the table says.
 | `heal_rate` | percent | `health/tick.ts` healing: each wound's `healRemaining` decrement (after its own rate and suture) `× value / 100` while it lasts |
 | `pain_half` | 1 | `health/tick.ts` pain sum: the raw sum halved, rounded down, before Willpower |
 | `pain` | pain | `health/tick.ts` pain sum: added to the wounds' raw sum, before `pain_half` halves it and before Willpower. A creature under it stays in 17's `wounded` list until it ends, so its pain is summed once more without it. Several do not add: the largest counts. A `venomed` blow brings it (§ Enchantments in combat), and so does a giant cave spider's bite that does damage, its natural attack's `onHit` (creatures.md § Cavern monsters; 16 § Melee resolution) |
-| `haste` | percent | the step above; and every wait of an attack, after crowding: `resolveMelee`, `fireRanged`, a cast's cooldown (`setCastCooldown` in `magic/cast.ts`) and a vial's `DRINK_TICKS`: `× 100 / (100 + value)`, rounded down, at least 1 (`hastedTicks`) |
+| `haste` | percent | the step above; and every wait of an attack, after crowding: `resolveMelee`, `fireRanged`, a cast's cooldown (`setCastCooldown` in `magic/cast.ts`) and a vial's `VIAL_DRINK_TICKS`: `× 100 / (100 + value)`, rounded down, at least 1 (`hastedTicks`) |
 | `fire_immune` | 1 | `resolveMelee`, `resolveProjectileHit` and the second hit of `extra_damage` (`applyEnchantOnHit`), after Toughness: a hit whose wound type is `burn` (`ember`, or the wyrm's `burn`) does 0 (`immuneToBurn`) |
 | `spot_radius` | tiles | `threats/ai.ts` `fortressTargets`, where a fortress creature's `spotRadius` is set: the larger of its own and the effect's |
 
@@ -268,7 +268,7 @@ Every kind is read where the table says.
 
 A caster carries `CASTER_VIALS`. In `reequipSoldier`, after the weapon: a member holding a channel tops up by the ammunition logic, through `claimItemForSoldier`, taking available stacks with tag `rune_fuel` in the kit pool's order and splitting a larger stack so that only the missing vials are taken. `kitTypes` adds items with tag `rune_fuel`. `findAmmoForShooter` finds a carried vial by its item id, the item row with that tag.
 
-`drinkVial` in `magic/cast.ts`, called by 16's loop for a channel holder with its cooldown elapsed and a hostile target held (every target the loop keeps is hostile), before `castSupport` and `canCastBolt`: when `current < cost`, a vial is carried and `vialsToday < VIALS_PER_DAY`, it consumes one, adds `VIAL_RUNE` capped at `max`, the circlet's bonus included (§ Rune of one's own; never lowering the rune), counts `vialsToday`, emits `VialDrunk { id }` and sets the cooldown to `tick + DRINK_TICKS` (shortened by `haste`, § Effects). `DayPassed` clears `vialsToday`. A Proficient runecaster has 50 rune and 15 more in the pouch for a day.
+`drinkVial` in `magic/cast.ts`, called by 16's loop for a channel holder with its cooldown elapsed and a hostile target held (every target the loop keeps is hostile), before `castSupport` and `canCastBolt`: when `current < cost`, a vial is carried and `vialsToday < VIALS_PER_DAY`, it consumes one, adds `VIAL_RUNE` capped at `max`, the circlet's bonus included (§ Rune of one's own; never lowering the rune), counts `vialsToday`, emits `VialDrunk { id }` and sets the cooldown to `tick + VIAL_DRINK_TICKS` (shortened by `haste`, § Effects). `DayPassed` clears `vialsToday`. A Proficient runecaster has 50 rune and 15 more in the pouch for a day.
 
 **A desperate fourth.** With `VIALS_PER_DAY` drunk today and the foe it holds beside it (on its level, the larger axis distance 1; its target is 16's, `combat.targetOf`), a caster below cost drinks a fourth vial: it gives `SICK_VIAL_PERCENT` of `VIAL_RUNE` (2.5 rune), still capped, counts `vialsToday` to 4, and emits `VialDrunk { id, sick: true }`, which gives the thought `rune_sick` (§ Morale). Every other vial emits `sick: false`. There is never a fifth. The look panel then reads "4 of 3 drunk today".
 
@@ -518,7 +518,7 @@ All *unmeasured* unless the row says what was measured. They are in `src/systems
 | `MISHAP_BLACKOUT_TICKS` / `MISHAP_SURGE_RADIUS` | 200 / 3 | |
 | `FROSTBIND_SLOW_PERCENT` | 50 | |
 | `CASTER_HOLD_DISTANCE` | 4 | A caster whose spell is no bolt, with the rune for it, stands this far from its target |
-| `CASTER_VIALS` / `VIAL_RUNE` / `VIALS_PER_DAY` / `DRINK_TICKS` | 3 / 5 / 3 / 30 | |
+| `CASTER_VIALS` / `VIAL_RUNE` / `VIALS_PER_DAY` / `VIAL_DRINK_TICKS` | 3 / 5 / 3 / 30 | |
 | `SICK_VIAL_PERCENT` | 50 | A desperate fourth vial's share of `VIAL_RUNE` (§ Vials) |
 | `FIREBLOOM_DELAY_TICKS` | 20 | Between the cast and the bloom |
 | `DREAD_MAX_TARGETS` | 4 | |

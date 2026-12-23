@@ -29,13 +29,15 @@ describe('T-1270 the alert names the order that eats the food', () => {
     expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: still, order: { recipeId: 'brew', mode: 'maintain', threshold: 220 } })).toMatchObject({ ok: true });
     const done = log.foodOrderAlert(w.readers, w.tick);
     // 7 dwarves eat ceil(7 × 28 / 4) = 49 units a season.
-    expect(done?.line.text).toBe('Food is running low: 20 left, and the hall eats 49 a season. The brew drink order at Still #1 takes plants: [o] lower or remove it.');
+    expect(done?.line.text).toBe('Food is running low: 20 left, and the hall eats 49 a season. The brew drink order at Still #1 takes brewable plants: [o] lower or remove it.');
     expect(done?.severity).toBe('alert');
     expect(done?.focus).toBe(w.index(30, 30, Z));
-    // A second food-eating order is counted.
+    // A second food-eating order is counted, with the honey it takes in stock (T-1443: an order
+    // that can take none of the food takes no food).
+    w.spawnItem('honey', 'honey', w.index(41, 40, Z), 4);
     expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: still, order: { recipeId: 'brew_mead', mode: 'once', count: 2 } })).toMatchObject({ ok: true });
     expect(log.foodOrderAlert(w.readers, w.tick + 1300)?.line.text).toBe(
-      'Food is running low: 20 left, and the hall eats 49 a season. The brew drink order at Still #1 takes plants, and 1 other order takes food too: [o] lower or remove them.');
+      'Food is running low: 24 left, and the hall eats 49 a season. The brew drink order at Still #1 takes brewable plants, and 1 other order takes food too: [o] lower or remove them.');
   });
 
   it('no alert with a season of food, or with the still suspended', () => {

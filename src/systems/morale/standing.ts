@@ -6,7 +6,7 @@ import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
-import { CRITICAL } from '@systems/dwarves/needs';
+import { CRITICAL, type NeedName } from '@systems/dwarves/needs';
 import type { ItemsReader } from '@systems/items';
 import { baseValue, type ThoughtDef } from './thoughts';
 
@@ -25,11 +25,31 @@ export const NEED_PRESSURE_THOUGHTS: ReadonlySet<string> = new Set(['hungry', 't
  */
 export const FLOOR_MARGIN_SHARE = 0.5;
 
-const NEEDS = [
-  ['hungry', 'hunger', 50, 5, 10], ['thirsty', 'thirst', 50, 5, 10], ['tired', 'rest', 60, 5, 8],
-  ['lonely', 'social', 50, 10, 5], ['uncomfortable', 'comfort', 55, 10, 4],
-  ['restless', 'purpose', 60, 10, 4], ['bored', 'joy', 60, 10, 4],
-] as const;
+/** The standing need thoughts, in the order they are listed. */
+const NEED_THOUGHTS = ['hungry', 'thirsty', 'tired', 'lonely', 'uncomfortable', 'restless', 'bored'] as const;
+
+/** A standing need thought's terms: −(need − threshold) / divisor, at most `limit`. */
+export interface NeedTerm { readonly need: NeedName; readonly threshold: number; readonly divisor: number; readonly limit: number }
+
+const NEED_FORMULA = /^[−-]\((\w+) [−-] (\d+)\) \/ (\d+), min [−-](\d+)$/;
+const NEED_NAMES: readonly string[] = ['hunger', 'thirst', 'rest', 'social', 'comfort', 'purpose', 'joy'];
+const needTerms = new WeakMap<ThoughtDef, NeedTerm | null>();
+
+/**
+ * T-1416: a standing need thought's terms, read from its row's value in the thought table
+ * (`personality-and-thoughts.md` § Standing needs: "−(hunger − 50) / 5, min −10"), so the content
+ * row is the one number a tuner changes. Null for a row that is not of that shape.
+ */
+export function needTermOf(def: ThoughtDef): NeedTerm | null {
+  const known = needTerms.get(def);
+  if (known !== undefined) return known;
+  const formula = typeof def.value === 'number' ? '' : def.value.formula;
+  const m = NEED_FORMULA.exec(formula.trim());
+  const term = m === null || !NEED_NAMES.includes(m[1] as string) ? null
+    : { need: m[1] as NeedName, threshold: Number(m[2]), divisor: Number(m[3]), limit: Number(m[4]) };
+  needTerms.set(def, term);
+  return term;
+}
 
 /** A standing thought; `withinMargin` marks need pressure that leaves the needs-met floor at 20 (T-767). */
 export interface StandingThought { readonly id: string; readonly value: number; readonly withinMargin?: true }
@@ -44,8 +64,12 @@ export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: 
   const needs = entities.get(id, C.Needs);
   // A soldier on duty (a squad in training or active, or any squad under an alert) has something to do: no `restless`.
   const onDuty = ctx.readers.has('16') && ctx.readers.of<CombatReader>('16').onDuty(id);
-  if (needs !== undefined) for (const [name, need, threshold, divisor, limit] of NEEDS) {
+  if (needs !== undefined) for (const name of NEED_THOUGHTS) {
     if (name === 'restless' && onDuty) continue;
+    const def = defs.get(name);
+    const term = def === undefined ? null : needTermOf(def);
+    if (term === null) continue;
+    const { need, threshold, divisor, limit } = term;
     if (needs[need] < threshold) continue;
     const critical = CRITICAL[need];
     add(name, -Math.min(limit, (needs[need] - threshold) / divisor), critical !== undefined && needs[need] < threshold + (critical - threshold) * FLOOR_MARGIN_SHARE);
