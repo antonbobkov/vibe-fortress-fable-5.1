@@ -8,7 +8,7 @@ it('mist cadence', () => {
   const biome = process.env['BIOME'] ?? 'taiga';
   for (let k = 1; k <= Number(process.env['SEEDS'] ?? 5); k += 1) {
     const seed = `t1495-mist-${biome}-${k}`;
-    const w = new TestWorld({ seed, world: 'local', spec: regionSpec(seed, { biome, relief: 1, traits: ['black_mere'], peril: 2 }), embark: 'none', surfaceWildlife: 'none' });
+    const w = new TestWorld({ seed, world: 'local', spec: regionSpec(seed, { biome, relief: 1, traits: ['black_mere'], peril: 2 }), embark: 'none' });
     const m = w.readers.of<TerrainReader>('03').mere();
     const years: { rose: number; frozen: number; noWay: number; waits: number }[] = [0, 1, 2].map(() => ({ rose: 0, frozen: 0, noWay: 0, waits: 0 }));
     const nights: number[] = []; let surfaced = 0;
