@@ -1,5 +1,7 @@
 # T-1503 — A hostile slower than its quarry stands still for as long as the quarry walks
 
+**Closed:** 2026-12-23, in 100a1a4de.
+
 **Source:** play-test 33 (`reports/audits/2026-12-23-playtest-33.md`, finding 1) · **Severity:** major — the drowned and the revenant were seen to freeze in the open while the dwarf they hunt walked past · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## Why
@@ -21,3 +23,26 @@ Keep the part of a step already walked when a walk is pointed at a new target: g
 
 - Movement: a mover at speed 0.09 whose target moves one tile every 8 ticks steps at its own rate.
 - Combat: a `drowned_dead` ten tiles from a dwarf that walks along a wall follows it, and is never on one tile for two of its own steps while it has a way.
+
+## Decision
+
+- The rule is the movement helper's, for every `walkTo` caller, and turns on the target and not on the urgency: a target one step from the last is the same quarry walking. Then the mover goes on along the old path until the next one is found, and carries its part-step over. A target further off is another errand, and begins afresh as before, so a marksdwarf that turns from its target to a kiting tile, or a dwarf that turns to flee, takes no step toward what it leaves.
+- A new path that turns the mover round (its next tile neither the old one nor beside it) begins the step afresh. A blocked old path is dropped and the mover waits for the new one.
+- It held for more than the dead: against a dwarf at 0.15 every hunter up to 0.165 stood still (trollkin, bandits, the Gloam's warriors), and a faster one went at the dwarf's pace at best. A party's followers were caught by it too, behind their captain.
+
+Rate reached behind a quarry that walks a straight line at 0.15, as a share of the mover's own speed, over 300 ticks:
+
+| speed | who | before | after |
+|---|---|---|---|
+| 0.09 | restless and drowned dead, risen | 0 | 0.96 |
+| 0.105 | barrow wight, rockgnaw, stone warden | 0 | 0.98 |
+| 0.12 | revenant | 0 | 0.97 |
+| 0.135 | trollkin, troll | 0 | 0.99 |
+| 0.165 | Gloam warrior, captain; bandit | 0 | 0.99 |
+| 0.18 | Gloam archer, picklock | 0.56 | 0.98 |
+| 0.21 | cave crawler | 0.71 | 0.98 |
+| 0.225 | snatcher, hollow crawler | 0.67 | 0.99 |
+
+(What is missing after is the first tick and the part of a step still in hand.)
+
+A raid of 9 on the flat test map, 200 ticks after its captain came: he had walked 32 tiles, and the eight others were 31 to 32 tiles behind him before, 4 to 14 after. When he came to the walls they were 10 to 18 behind before, 4 after.

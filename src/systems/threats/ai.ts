@@ -1508,10 +1508,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
       } else {
         const distToLeader = chebyshevDist(pos, leaderPos, ctx.world.map);
         if (distToLeader > (breaksDoors ? 1 : FOLLOW_RADIUS)) {
-          const movement = ctx.world.services.movement;
-          // T-1503, step one of two: a follower still begins its walk again at each tile its leader takes.
-          if (movement !== null && movement.walkTarget(m) !== leaderPos) movement.stopWalking(m);
-          movement?.walkTo(m, leaderPos, 'combat', ctx);
+          ctx.world.services.movement?.walkTo(m, leaderPos, 'combat', ctx);
         }
       }
     } else {
