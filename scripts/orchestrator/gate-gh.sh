@@ -20,7 +20,7 @@ for spec in "$@"; do
   ls docs/work/T-NEW-*.md 2>/dev/null && { echo "UNNUMBERED T-NEW in $ID"; exit 1; }
   node scripts/close-task.mjs "$ID" "$CM"
   git add -A docs reports ':!reports/screenshots' 2>/dev/null
-  printf 'Merge %s: %s\n\nCloses: %s\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n' "$ID" "$TITLE" "$ID" | git commit -q -F -
+  printf 'Merge %s: %s\n\nCloses: %s\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n' "$ID" "$TITLE" "$ID" | git commit -q -F -
   echo "merged $ID"
 done
 for id in $UNBLOCK; do
@@ -32,7 +32,7 @@ io.open(p,'w',encoding='utf-8',newline='\n').write(s)
 E
   sed -i 's/\*\*Needs:\*\* [^·]*·/**Needs:** — ·/' docs/work/$id-*.md
 done
-if [ -n "$UNBLOCK" ]; then git add docs; printf 'Unblock %s\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n' "$UNBLOCK" | git commit -q -F -; fi
+if [ -n "$UNBLOCK" ]; then git add docs; printf 'Unblock %s\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n' "$UNBLOCK" | git commit -q -F -; fi
 [ "$(git grep -l '^<<<<<<< ' | wc -l)" = 0 ] || { echo "CONFLICT MARKERS"; exit 1; }
 for c in typecheck lint content:check strings:check interface:check docs:check; do
   npm run -s $c > "$LOG.$c" 2>&1 && echo "$c ok" || { echo "$c FAILED"; tail -5 "$LOG.$c"; echo "GATE FAILED; not pushed"; exit 1; }
