@@ -1,6 +1,7 @@
 /** T-M6-18 / T-M8-01: gate the played and full scripted reference fortresses. */
 import { describe, expect, it } from 'vitest';
 import { measureReference as measure } from './measure-reference';
+import { allocationRows, allocationTable } from './system-budget';
 
 /** T-393: the worst tick is taken from each tick's least time over three passes (`measure-reference.ts`). */
 const WORST_TICK_PASSES = 3;
@@ -20,13 +21,13 @@ const ALLOCATION_MS: Readonly<Record<string, number>> = {
 
 describe('T-M6-18 / T-M8-01 perf: perf_reference', () => {
   it('asserts per-system allocations on the 20-dwarf played fortress', async () => {
-    const { systems, pathing, core, worstTickMs, steadyWorstTickMs } = await measure('played', WORST_TICK_PASSES);
-    for (const [id, allocation] of Object.entries(ALLOCATION_MS)) {
-      if (systems[id] === undefined) continue;
-      expect(systems[id], `system ${id}: ${systems[id]?.toFixed(3)} ms > ${allocation.toFixed(3)} ms`).toBeLessThanOrEqual(allocation);
+    const { systems, pathing, core, worstTickMs, steadyWorstTickMs, runnerProbeMs } = await measure('played', WORST_TICK_PASSES);
+    // T-1440: on the figures normalised to the runner (`system-budget.ts`), the allocations themselves.
+    const rows = allocationRows({ ...systems, '22': pathing, core }, { ...ALLOCATION_MS, '22': 0.75, core: 0.30 }, runnerProbeMs);
+    console.log(allocationTable('Played fortress: each system against its allocation', runnerProbeMs, rows));
+    for (const row of rows) {
+      expect(row.within, `system ${row.id}: ${row.ms.toFixed(3)} ms, ${row.normalised.toFixed(3)} ms normalised > ${row.allocation.toFixed(3)} ms`).toBe(true);
     }
-    expect(pathing, 'system 22 pathing').toBeLessThanOrEqual(0.75);
-    expect(core, 'core').toBeLessThanOrEqual(0.30);
     expect(steadyWorstTickMs).toBeLessThanOrEqual(40);
     expect(worstTickMs, 'single-pass worst tick').toBeLessThanOrEqual(SINGLE_PASS_WORST_MS);
   }, 600_000);

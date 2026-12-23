@@ -30,8 +30,10 @@ export function fireLineTiles(ctx: TickContext): FireLine {
   const readers = ctx.readers;
   if (!readers.has('pathing')) return { tiles: [], heavy: [] };
   const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : undefined;
-  // How many shooters have a line to each tile, counted no further than heavy fire needs.
-  const out = new Map<TileIndex, number>();
+  // The shooters by tile and range (T-1438): shooters standing together trace the same lines, so each group is
+  // traced once and counts as many as it holds. Only whether a tile is under fire, and under heavy fire, is read.
+  const groups = new Map<number, { from: TileIndex; range: number; shooters: number }>();
+  const traced: { from: TileIndex; range: number; shooters: number }[] = [];
   for (const id of entities.with(C.Hostile)) {
     const hostile = entities.get(id, C.Hostile);
     if (hostile === undefined || (hostile.stealthed && hostile.spotted !== true) || !entities.alive(id)) continue;
@@ -43,6 +45,20 @@ export function fireLineTiles(ctx: TickContext): FireLine {
     const pos = entities.get(id, C.Position);
     if (pos === undefined || !map.inBounds(pos.x, pos.y, pos.z)) continue;
     const from = map.index(pos.x, pos.y, pos.z);
+    // A range past 1023 (none in the content) is a group of its own.
+    const key = range < 1024 ? from * 1024 + range : -1 - groups.size;
+    const group = groups.get(key);
+    if (group !== undefined) group.shooters += 1;
+    else {
+      const fresh = { from, range, shooters: 1 };
+      groups.set(key, fresh);
+      traced.push(fresh);
+    }
+  }
+  // How many shooters have a line to each tile, counted no further than heavy fire needs.
+  const out = new Map<TileIndex, number>();
+  for (const { from, range, shooters } of traced) {
+    const pos = map.unpack(from);
     // One level down only past a fortification beside the shooter (16 § Ranged resolution, the overlook).
     const levels = hasAdjacentFortification(map, from) && pos.z > 0 ? [pos.z, pos.z - 1] : [pos.z];
     for (const z of levels) {
@@ -54,7 +70,7 @@ export function fireLineTiles(ctx: TickContext): FireLine {
           if (seen > RESCUE_MAX_SHOOTERS) continue;
           const kind = map.kindAt(tile);
           if (kind === TileKind.Wall || kind === TileKind.Open || !readers.pathing.passable(tile, 'walker')) continue;
-          if (lineOfSightRanged(map, from, tile, range, buildings, false)) out.set(tile, seen + 1);
+          if (lineOfSightRanged(map, from, tile, range, buildings, false)) out.set(tile, seen + shooters);
         }
       }
     }

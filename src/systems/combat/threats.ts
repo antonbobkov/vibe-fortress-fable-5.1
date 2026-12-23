@@ -134,6 +134,19 @@ export function threatScan(
   const map = ctx.world.map;
   const spatial = ctx.readers.spatial;
   const tick = ctx.tick;
+  // T-1436: the fortress creatures on a hostile's level within `THREAT_RADIUS` of its tile, by tile: hostiles
+  // stand together (a band at a door), and nothing moves during the scan. Which of them a hostile reaches is
+  // still its own question.
+  const near = new Map<TileIndex, EntityId[]>();
+  const fortressNear = (tile: TileIndex): EntityId[] => {
+    let ids = near.get(tile);
+    if (ids === undefined) {
+      ids = spatial.onLevel(tile, THREAT_RADIUS, 'creature').filter((otherId) =>
+        entities.alive(otherId) && entities.get(otherId, C.Creature)?.faction === 'fortress' && entities.get(otherId, C.Position) !== undefined);
+      near.set(tile, ids);
+    }
+    return ids;
+  };
 
   for (const hostileId of entities.with(C.Creature)) {
     if (!entities.alive(hostileId)) continue;
@@ -168,13 +181,9 @@ export function threatScan(
     if (!posH) continue;
     const tileH = map.index(posH.x, posH.y, posH.z);
 
-    const nearby = spatial.inRadius(tileH, THREAT_RADIUS, 'creature').filter((otherId: EntityId) => {
-      if (otherId === hostileId || !entities.alive(otherId)) return false;
-      const c = entities.get(otherId, C.Creature);
-      if (c?.faction !== 'fortress') return false;
-      const p = entities.get(otherId, C.Position);
-      if (!p || p.z !== posH.z) return false;
-      if (Math.max(Math.abs(p.x - posH.x), Math.abs(p.y - posH.y)) > THREAT_RADIUS) return false;
+    const nearby = fortressNear(tileH).filter((otherId: EntityId) => {
+      if (otherId === hostileId) return false;
+      const p = entities.get(otherId, C.Position) as { x: number; y: number; z: number };
       // A threat must be able to come: a way for the hostile's class, or a line of fire for a shooter.
       return hostileReaches(ctx.readers, entities, ctx.registry, hostileId, tileH, map.index(p.x, p.y, p.z));
     });

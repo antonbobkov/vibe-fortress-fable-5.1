@@ -50,6 +50,8 @@ export interface ItemSource {
   countOf?(itemId: EntityId): number;
   /** A free tool of the kind (`tag: pick`, `axe`, …) near `from`, of that material when one is given (03's wardstone: a deepsilver pick), or 0. */
   findTool(tool: Tool, from: TileIndex, material?: number): EntityId;
+  /** 13's count of item placements (an item placed, lifted, contained, made or gone): no item has moved while it stands (T-1434). */
+  placeNotices?(): number;
   /** The worker already carries the tool in the weapon slot; for `ranged`, a launcher and its own ammunition. */
   hasTool(workerId: EntityId, tool: Tool): boolean;
   /** The item the worker holds as that tool (its `toolId`, else its weapon slot), or 0 (T-828: a pick's metal sets its pace). */

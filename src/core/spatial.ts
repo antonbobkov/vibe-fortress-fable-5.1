@@ -251,6 +251,20 @@ export class SpatialIndex {
   }
 
   /**
+   * Entities within Chebyshev radius `r` of tile `i` horizontally and `levels` levels of it (0: its own level),
+   * ascending by id: `inRadius` less the levels farther off, read from those levels' chunks alone (T-1436: the
+   * threat scan's, the soldiers' and the animals' questions, which look on a level or two).
+   */
+  onLevel(i: TileIndex, r: number, kind?: EntityKind, levels = 0): readonly EntityId[] {
+    if (!this.map.validIndex(i) || r < 0) return EMPTY;
+    const x = this.map.xOf(i);
+    const y = this.map.yOf(i);
+    const z = this.map.zOf(i);
+    const dz = Math.max(0, Math.min(levels, r));
+    return this.collect(x - r, y - r, z - dz, x + r, y + r, z + dz, undefined, kind, kind);
+  }
+
+  /**
    * The box's entities, ascending by id: the chunks the box touches, each list read by index, filtered by the real
    * position, `ofKind` and `predicate`. Allocates only the result.
    */
@@ -342,6 +356,7 @@ export class SpatialIndex {
       someAt: (i, predicate) => this.someAt(i, predicate),
       eachAt: (i, fn) => this.eachAt(i, fn),
       inRadius: (i, r, kind) => this.inRadius(i, r, undefined, kind, kind),
+      onLevel: (i, r, kind, levels) => this.onLevel(i, r, kind, levels),
       inBox: (a, b, kind) => this.inBox(a, b, undefined, kind),
       nearest: (i, predicate, maxRadius) => this.nearest(i, predicate, maxRadius),
       inRadiusWhere: (i, r, predicate) => this.inRadius(i, r, predicate),
@@ -358,6 +373,8 @@ export interface SpatialIndexReader {
   /** Each entity on the tile, in no set order, allocating nothing. */
   eachAt(i: TileIndex, fn: (id: EntityId) => void): void;
   inRadius(i: TileIndex, r: number, kind?: EntityKind): readonly EntityId[];
+  /** `inRadius` on `i`'s level only, or within `levels` levels of it. */
+  onLevel(i: TileIndex, r: number, kind?: EntityKind, levels?: number): readonly EntityId[];
   inBox(from: TileIndex, to: TileIndex, kind?: EntityKind): readonly EntityId[];
   nearest(i: TileIndex, predicate: EntityPredicate, maxRadius: number): EntityId;
   inRadiusWhere(i: TileIndex, r: number, predicate: EntityPredicate): readonly EntityId[];
