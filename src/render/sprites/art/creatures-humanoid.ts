@@ -1211,6 +1211,68 @@ const SPECIES: Readonly<Record<string, Species>> = {
       f.put(ex + 1, hd.y + 4, 'mouth');
     },
   },
+  barrow_wight: {
+    // A Hillfolk lord in his grave goods: tall and upright, a horned bronze helm, a shroud, a bronze sword.
+    build: build({ headW: 5, headH: 5, torsoW: 7, torsoH: 7, legH: 7, legW: 3, armH: 6, belt: true }),
+    colors: palette({ skin: 0xc8d8b0, sleeve: 0xa8b890, shirt: 0x6e7a5c, pants: 0x5a6450, boot: 0x4a5040, belt: 0xd8a040, mouth: 0x3c4632, glow: 0xf4ffd8, metal: 0xd89a48, trim: 0xf0c050, cloak: 0xa6b48c, bone: 0xe8e4cc, dark: 0x2a3024 }),
+    eyeRole: 'glow',
+    eyeRow: 3,
+    behind(f, g) {
+      if (!g.back) cloak(f, g, 'cloak', 5);
+    },
+    front(f, g) {
+      const t = g.torso;
+      const hd = g.head;
+      if (g.back) backCloak(f, g, 'cloak', 5);
+      // The shroud's hem, torn.
+      for (let i = 0; i < t.w; i += 1) if (i % 3 !== 1) f.put(t.x + i, t.y + t.h, 'shirt', sideLight(i, t.w) * 0.85);
+      // The helm, its brow band gold, and its horns.
+      for (let i = 0; i < hd.w; i += 1) for (let j = -1; j < 2; j += 1) if (j >= 0 || (i > 0 && i < hd.w - 1)) f.put(hd.x + i, hd.y + j, 'metal', sideLight(i, hd.w));
+      for (let i = 0; i < hd.w; i += 1) f.put(hd.x + i, hd.y + 1, 'trim', sideLight(i, hd.w));
+      for (const [x, d, l] of [[hd.x - 1, -1, 1], [hd.x + hd.w, 1, 0.8]] as const) {
+        f.put(x, hd.y, 'bone', l);
+        f.put(x + d, hd.y - 1, 'bone', l);
+        f.put(x + d, hd.y - 2, 'bone', l);
+      }
+      if (g.back) return;
+      f.put(hd.x + 1, hd.y + 3, 'dark');
+      f.put(hd.x + 3, hd.y + 3, 'dark');
+      f.put(hd.x + 2, hd.y + 4, 'mouth');
+      f.put(hd.x + 3, hd.y + 4, 'bone');
+      // A gold torc, and ribs.
+      for (let i = 1; i < t.w - 1; i += 1) f.put(t.x + i, t.y, 'trim', sideLight(i, t.w));
+      for (let i = 1; i < t.w - 1; i += 2) f.put(t.x + i, t.y + 3, 'bone', sideLight(i, t.w) * 0.8);
+    },
+    kit(f, g, k) {
+      held(f, g, 'sword', k);
+    },
+  },
+  drowned_dead: {
+    // Stooped, its long arms hanging: the restless dead hold theirs out.
+    build: build({ headW: 5, headH: 5, torsoW: 6, torsoH: 6, legH: 5, legW: 2, armH: 9, hunch: 2, headDrop: 2 }),
+    colors: palette({ skin: 0x7ab4a8, sleeve: 0x6ca49a, shirt: 0x35564f, pants: 0x28403c, boot: 0x5a8a82, mouth: 0x16302e, glow: 0xe8fff4, glow2: 0x9ae0e8, cloth: 0x16241f, rag: 0x4c7a34 }),
+    eyeRole: 'glow',
+    eyeRow: 3,
+    front(f, g, k) {
+      const t = g.torso;
+      const hd = g.head;
+      // Wet black hair to the shoulders.
+      plainHair(f, g, 'cloth', 4);
+      // Water weed over a shoulder and across the chest.
+      for (let j = 0; j < t.h; j += 1) f.put(t.x + Math.min(t.w - 1, Math.floor(j / 2) + (g.back ? 2 : 1)), t.y + j, 'rag', j % 2 === 0 ? 1 : 0.8);
+      f.put(t.x - 1, t.y + 1, 'rag');
+      f.put(t.x + t.w, t.y + 3, 'rag', 0.8);
+      if (g.lying) return;
+      // Water running off the hands and the hem.
+      const drop = (k.frame + (k.anim === 'walk' ? 1 : 0)) % 2;
+      f.put(g.handL.x, g.handL.y + 2 + drop, 'glow2');
+      f.put(t.x + 2, t.y + t.h + 1 - drop, 'glow2');
+      if (!g.back) f.put(hd.x + 1, hd.y + 4, 'mouth');
+    },
+    kit(f, g, k) {
+      f.put(g.handR.x, g.handR.y + 3 - ((k.frame + (k.anim === 'walk' ? 1 : 0)) % 2), 'glow2');
+    },
+  },
   restless_dead: {
     build: build({ headW: 5, headH: 5, torsoW: 5, torsoH: 6, legH: 6, legW: 2, armH: 6, hunch: 1 }),
     colors: palette({ skin: 0xb8b8a0, glow: 0x9af070, mouth: 0x3a3a30, shirt: 0x5a5448, sleeve: 0xb0b098, pants: 0x4a4438, boot: 0xa8a890, bone: 0xd8d8c8, dark: 0x24221e, rag: 0x8a8a80 }),

@@ -24,7 +24,7 @@
  *   one animation `m<mask>` per set of view sides ({@link SNOW_SIDE}), the variants as frames;
  * - ramps (`tile:ramp/rough`, `tile:ramp/grass`, `tile:ramp/constructed`): the animations `pu`, `pv`,
  *   `mu`, `mv`, a slope rising toward +u, +v, −u or −v of the view; `tile:stair/up`,
- *   `tile:stair/down`, `tile:stair/updown`; `tile:boulder/rough`; `tile:flowers/small`, a few flowers
+ *   `tile:stair/down`, `tile:stair/updown`; `tile:boulder/rough`, and `tile:boulder/barrow`, a barrow's stone; `tile:flowers/small`, a few flowers
  *   over grass in their colour;
  * - `fx:web`: a spider's web strung across a tile, drawn in its own pale grey (`tint: 'none'`).
  *
@@ -1203,6 +1203,26 @@ defineBoulder(refined('tile:boulder/rough', 'ore'), (face, a, b, px, py) => {
 defineBoulder(refined('tile:boulder/rough', 'gem'), (face, a, b, px, py) => {
   const m = gemMarks(face, a * 0.8 + 0.1, b, px, py, 2);
   return m >= 0 ? m * FACE_LIGHT[face] : boulderStone(face, a, b, px, py) * GEM_TONE;
+});
+
+// A barrow's stone (03 § Barrows): one tall slab set on end, narrower at its head, with a band of
+// three cut notches across its face. Provisional art.
+defineSprite({
+  key: 'tile:boulder/barrow',
+  size: { w: 40, h: 84 },
+  anchor: { x: 20, y: 70 },
+  facings: 1,
+  frames: { idle: 1 },
+  tint: 'material',
+  draw(r: Raster, ctx: SpriteDrawContext): void {
+    const slab = (grow: number, z: number, dz: number): void => drawBox(r, ctx.origin, ctx.basis, { u: 0.22 - grow, v: 0.34 - grow, z, du: 0.56 + grow * 2, dv: 0.32 + grow * 2, dz }, (face, a, b, px, py) => {
+      const notch = face !== 'top' && z === 0 && b > 0.2 && b < 0.3 && Math.floor(a * 7) % 2 === 1;
+      return lv(boulderStone(face, a, b, px, py) * (notch ? 0.6 : 1.25));
+    });
+    slab(0, 0, 1.4);
+    slab(-0.07, 1.4, 0.25);
+    outline(r);
+  },
 });
 
 // A boulder of bone: a pale heap, a skull on a few long bones.

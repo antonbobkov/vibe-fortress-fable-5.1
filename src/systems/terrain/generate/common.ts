@@ -9,6 +9,8 @@ import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
 import type { TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
+import type { BarrowRecord } from './barrows';
+import type { MereRecord, MereWork } from './mere';
 import type { VaultRecord } from './vaults';
 
 /** One layer of the rolled rock stack. */
@@ -102,6 +104,12 @@ export interface LocalGen {
   readonly roosts: TileIndex[];
   /** Stage 10a: the sealed vaults, in the order they were laid. */
   readonly vaults: VaultRecord[];
+  /** `barrow_downs`: the barrows, in the order they were laid. */
+  readonly barrows: BarrowRecord[];
+  /** `black_mere`: the mere's disc and its stream from stage 2d to the end of stage 10; null on any other map. */
+  mereWork: MereWork | null;
+  /** `black_mere`: the mere for 03's state; null until its bodies are drawn, and on any other map. */
+  mere: MereRecord | null;
   /** Centre column of the volcano pipe, or -1. */
   volcano: number;
 }

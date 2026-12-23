@@ -45,6 +45,8 @@ export interface SiteSummary {
     /** The river the local map carves, or null. */
     readonly river: { readonly class: string; readonly inflow: readonly Edge[]; readonly outflow: Edge | null } | null;
     readonly lake: boolean;
+    /** A `black_mere` map's second lake (03 stage 2d). */
+    readonly mere: boolean;
     /** A wetland's shallow marsh pools (03 stage 2b). */
     readonly marsh: boolean;
     /** The edges the sea lies along (03 stage 2c), in the order north, east, south, west; empty inland. */
@@ -282,12 +284,13 @@ function reachedLayers(registry: Registry, spec: LocalMapSpec, soil: number): st
 /**
  * The three essentials of a site (02 § What a site has and lacks): its surface soil (03 stage 3),
  * its trees (stage 9: only on soil) and its surface water (stage 2's river and lake, stage 2b's marsh,
- * stage 2c's sea, stage 10's `gemsprings` springs, which lie on soil).
+ * stage 2c's sea, stage 2d's black mere, stage 10's `gemsprings` springs, which lie on soil).
  */
 interface Essentials {
   readonly materials: string[];
   readonly river: boolean;
   readonly lake: boolean;
+  readonly mere: boolean;
   readonly marsh: boolean;
   readonly sea: readonly Edge[];
   readonly springs: boolean;
@@ -303,7 +306,7 @@ function essentialsOf(spec: LocalMapSpec, registry: Registry, biome: BiomeRow): 
   const treeDensity = surfaceTreeDensity(spec.traits, biome);
   const treeSpecies = hasSoil && treeDensity > 0 ? plantsOf(registry, 'tree', spec.biome) : [];
   if (hasSoil && treeDensity > 0 && river) for (const id of plantsOf(registry, 'tree', 'riverbank')) if (!treeSpecies.includes(id)) treeSpecies.push(id);
-  return { materials, river, lake: carvesLake(spec), marsh: marshBiome(spec.biome), sea: seaEdgesOfSpec(spec), springs: hasSoil && spec.traits.includes('gemsprings'), treeDensity, treeSpecies };
+  return { materials, river, lake: carvesLake(spec), mere: spec.traits.includes('black_mere'), marsh: marshBiome(spec.biome), sea: seaEdgesOfSpec(spec), springs: hasSoil && spec.traits.includes('gemsprings'), treeDensity, treeSpecies };
 }
 
 /** The missing essentials of a site, in the summary's order. */
@@ -311,7 +314,7 @@ function lacksOf(e: Essentials, spec: LocalMapSpec): SiteSummary['lacks'] {
   const lacks: ('soil' | 'trees' | 'water')[] = [];
   if (e.materials.length === 0) lacks.push('soil');
   if (e.treeSpecies.length === 0) lacks.push('trees');
-  if (!(e.river && spec.river !== null) && !e.lake && !e.marsh && e.sea.length === 0 && !e.springs) lacks.push('water');
+  if (!(e.river && spec.river !== null) && !e.lake && !e.mere && !e.marsh && e.sea.length === 0 && !e.springs) lacks.push('water');
   return lacks;
 }
 
@@ -353,7 +356,7 @@ export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary
   const shrubSpecies = hasSoil && biome.shrubDensity > 0 ? plantsOf(registry, 'shrub', spec.biome) : [];
   // 03 stage 10 conversions: the converted plants are listed after their kind's own species, and
   // the shrubs they add on open ground counted in.
-  const conversions = conversionsOf(registry, spec.biome, river || essentials.lake || essentials.marsh || essentials.sea.length > 0);
+  const conversions = conversionsOf(registry, spec.biome, river || essentials.lake || essentials.mere || essentials.marsh || essentials.sea.length > 0);
   for (const c of conversions) if (c.kind === 'tree' && trees !== null && !treeSpecies.includes(c.id)) treeSpecies.push(c.id);
   const baseShrubs = shrubSpecies.length > 0 ? Math.round(((FIXED_SCALE - treeDensity) * biome.shrubDensity * tiles) / (FIXED_SCALE * FIXED_SCALE)) : 0;
   const bareSoil = hasSoil ? ((FIXED_SCALE - treeDensity) * (FIXED_SCALE - biome.shrubDensity) * tiles) / (FIXED_SCALE * FIXED_SCALE) : 0;
@@ -376,6 +379,7 @@ export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary
   const water = {
     river: river && spec.river !== null ? { class: spec.river.class, inflow: spec.river.inflowEdges, outflow: spec.river.outflowEdge } : null,
     lake: essentials.lake,
+    mere: essentials.mere,
     marsh: essentials.marsh,
     sea: essentials.sea,
     springs: essentials.springs,

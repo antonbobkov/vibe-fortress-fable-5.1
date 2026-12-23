@@ -901,6 +901,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_study` | first `StudyCompleted` | "The hall first worked out a craft." |
 | `m_benches` | every workshop type known, in a fortress that studies | "The hall knew every workshop." |
 | `m_captain_rested` | first `RevenantRested` | "{name} was buried and rose no more." |
+| `m_mere_quiet` | `MereQuiet` | "The black mere went quiet." |
 
 ## Confirmations
 
@@ -937,6 +938,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_tutorial` | "Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?" | No |
 | `c_release_cage` | "Release {creature} from {cage}? It is set down beside the cage, as wild or hostile as it was." | No |
 | `c_first_ignite` | "Set a fire on purpose? Fire spreads to anything that burns, your own floors and fields too, and rain is the only thing that puts it out." | No |
+| `c_barrow` | "Open {graves}? It costs {cost} standing ({now}, then {then}), and so does each one after it.{limits} The keeper wakes: it stays within {night} tiles by night and {day} by day, and doors hold it. Put every good back and it sleeps, and {amends} standing returns." | No |
 | `c_lower_alert` | "{threat}. Lower the alert to {level}?" | No |
 | `c_lower_alert_coming` | "{threat} Lower the alert to {level}?" | No |
 | `c_move_all_grazers` | "Move all {n} grazers to {pasture}? It feeds {fed} of them, and the rest will go hungry there." | No |

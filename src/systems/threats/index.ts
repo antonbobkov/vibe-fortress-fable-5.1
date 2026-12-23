@@ -97,8 +97,10 @@ import {
   wakeCavernMonsters,
   wakeNearBlast,
 } from './caverns';
+import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
+import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, settleMist, startMist, type MistState } from './mist';
 import {
   type DeepState,
   checkHollowWave,
@@ -164,10 +166,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'CavernBreached',
     'Blasted',
     'VaultOpened',
+    'BarrowOpened',
+    'BarrowQuieted',
+    'BarrowDisturbed',
     'DeepsilverMined',
     'DeepsilverWorked',
     'SummonTurned',
-    // 18 § The revenant: his skull at embark, its burial, and what else becomes of it.
+    // 18 § The revenant: his skull at embark, its burial, and what else becomes of it (§ Mist nights: a bog body's too).
     'Embarked',
     'RemainsBuried',
     'ItemDestroyed',
@@ -207,6 +212,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private revenant: RevenantState | null = null;
   /** His skull left with the caravan whose `CaravanDeparted` comes next in this dispatch. */
   private skullSold = false;
+  /** 18 § Mist nights; null on a map without a black mere, and before its first hour. */
+  private mist: MistState | null = null;
   private hollowBorn = new Set<EntityId>();
   private deepState: DeepState = {
     pressure: 0,
@@ -240,6 +247,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.rockgnawYear = 0;
     this.renownParts = null;
     this.trades = [];
+    this.mist = null;
 
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
@@ -266,6 +274,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       // 18 § Siege breakers: the schedule preview's breakers, at the schedule peril.
       () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
       () => (this.revenant === null ? null : { ...this.revenant, due: revenantDue(this.revenant, ctx.world.calendar.tick, !this.wasDaylight) }),
+      () => mistSeen(this.mist),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -345,6 +354,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'danger',
       stringKey: 'announce.monster_emerged',
     });
+    ctx.register.announcement('BarrowUnkept', { severity: 'note', stringKey: 'announce.barrow.unkept' });
     ctx.register.announcement('RestlessRose', {
       severity: 'alert',
       stringKey: 'announce.restless_rose',
@@ -356,6 +366,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('RevenantFell', { severity: 'note', stringKey: 'announce.revenant.fell', keyField: 'by', oneOf: { field: 'by', values: ['dawn', 'slain'] } });
     ctx.register.announcement('RevenantRested', { severity: 'note', stringKey: 'announce.revenant.rested' });
     ctx.register.announcement('RevenantGone', { severity: 'note', stringKey: 'announce.revenant.gone', keyField: 'reason', oneOf: { field: 'reason', values: ['sold', 'stolen', 'destroyed'] } });
+    // 18 § Mist nights.
+    ctx.register.announcement('MistGathering', { severity: 'alert', stringKey: 'announce.mist.gathering' });
+    ctx.register.announcement('MistPassed', { severity: 'note', stringKey: 'announce.mist.passed', keyField: 'reason', oneOf: { field: 'reason', values: ['frozen', 'no_way'] } });
+    ctx.register.announcement('BogBodySurfaced', { severity: 'note', stringKey: 'announce.bog_body.surfaced' });
+    ctx.register.announcement('MereQuiet', { severity: 'note', stringKey: 'announce.mere.quiet' });
     ctx.register.announcement('PerilRose', {
       severity: 'alert',
       stringKey: 'announce.peril_rose',
@@ -606,18 +621,30 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.processArrivalsAndSpawns(ctx);
       const weather = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06') : undefined;
       const isDaylight = weather ? weather.isDaylight() : (ctx.readers.calendar.hour >= 6 && ctx.readers.calendar.hour < 18);
+      const night = { ctx, rng: this.rng, renown: this.renownVal };
+      this.mist ??= startMist(night);
+      const mist = this.mist;
+      if (mist !== null) settleMist(mist, ctx);
       handleRisingsHour(
-        { ctx, rng: this.rng, renown: this.renownVal, traits: this.traits, arrivalEdge: this.spec?.arrivalEdge ?? 'n' },
+        {
+          ...night, traits: this.traits, arrivalEdge: this.spec?.arrivalEdge ?? 'n',
+          ...(mist === null ? {} : { mist: () => mistRises(mist, night) }),
+        },
         this.wasDaylight, isDaylight,
       );
+      if (mist !== null && this.wasDaylight && !isDaylight) mistDusk(mist, night);
+      if (mist !== null && !this.wasDaylight && isDaylight) mistDawn(mist, night);
       if (this.revenant !== null) handleRevenantHour(ctx, this.revenant, this.wasDaylight, isDaylight);
       this.wasDaylight = isDaylight;
     } else if (event.type === 'Embarked') {
       this.revenant = meetRevenant(ctx, this.traits);
     } else if (event.type === 'RemainsBuried') {
       if (this.revenant?.state === 'unburied' && event['itemId'] === this.revenant.skullId) this.revenant.state = 'buried';
+      // 18 § Mist nights: a bog body buried is the mere's no more; one destroyed any other way is gone.
+      if (this.mist !== null) buryBody(this.mist, event['itemId'] as EntityId, ctx);
     } else if (event.type === 'ItemDestroyed') {
       if (event['id'] === this.revenant?.skullId) this.skullSold = skullLost(ctx, this.revenant as RevenantState, String(event['reason']));
+      if (this.mist !== null && event['reason'] !== 'buried') loseBody(this.mist, event['id'] as EntityId, ctx);
     } else if (event.type === 'CaravanDeparted') {
       if (this.skullSold && this.revenant !== null) ctx.emit({ type: 'RevenantGone', name: this.revenant.name, reason: 'sold', civ: event['civ'] });
       this.skullSold = false;
@@ -639,6 +666,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (event['kind'] === 'tomb' && typeof event['species'] === 'string') spawnVaultGuardian(ctx.world, ctx.registry, event['species'], centre, this.monsterInfo);
       // 18 § The Deep: a Hollow vault's pressure, and the Hollow coming up inside it.
       if (event['kind'] === 'hollow') openHollowVault(centre, ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
+    } else if (event.type === 'BarrowOpened') {
+      // 18 § Cavern monsters: a barrow's keeper wakes; it lies down when its goods are back, and is up again when they are not.
+      raiseKeeper(ctx, ctx.registry, event['barrow'] as number, event['centre'] as TileIndex, this.monsterInfo);
+    } else if (event.type === 'BarrowQuieted' || event.type === 'BarrowDisturbed') {
+      settleKeeper(ctx, event['barrow'] as number, event.type === 'BarrowQuieted');
     } else if (event.type === 'TradeCompleted') {
       // 18 § Renown: traders talk of what the fortress traded, both ways, for `RENOWN_TRADE_DAYS`.
       const marks = (event['givenValue'] as number) + (event['receivedValue'] as number);
@@ -665,6 +697,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             break;
           }
         }
+      }
+      if (event.type === 'CreatureDied' && H?.keeper !== undefined && H.home !== undefined) {
+        ctx.emit({ type: 'BarrowUnkept', barrow: H.keeper.barrow, tile: H.home });
       }
       // 18 § Siege breakers, the catapult: one smashed leaves its wreck.
       if (event.type === 'CreatureDied') engineSmashed(cId, H, event['tile'] as TileIndex, ctx);
@@ -726,6 +761,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         }
       }
     } else if (event.type === 'AttackResolved') {
+      rouseKeeper(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId);
       // 18 § Morale: a hit from one of its own (a careless archer's arrow) shakes the party.
       if (event['outcome'] !== 'hit') return;
       // T-826: a blow on a powder crew's packer at work may set its charge off.
@@ -846,6 +882,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.wasDaylight ? {} : { night: true as const }),
       ...(this.deepState.hollowWaveIndex > 0 ? { hollowWaveIndex: this.deepState.hollowWaveIndex } : {}),
       ...(this.revenant === null ? {} : { revenant: { ...this.revenant } }),
+      ...(this.mist !== null ? { mist: copyMist(this.mist) } : {}),
       rng: this.rng.state(),
     };
   }
@@ -863,6 +900,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.wasDaylight = state.night !== true;
     this.revenant = state.revenant === undefined ? null : { ...state.revenant };
     this.skullSold = false;
+    this.mist = state.mist === undefined ? null : copyMist(state.mist);
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
 
@@ -902,7 +940,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         const pos = ctx.world.entities.get(id, C.Position);
         const c = ctx.world.entities.get(id, C.Creature);
         // An older save's sleeping guardian (the halls' stalker) is a creature of the spawn list.
-        if (pos && c && H.home !== undefined && H.behaviorState === 'asleep' && H.wakesNear === undefined) H.wakesNear = true;
+        if (pos && c && H.home !== undefined && H.keeper === undefined && H.behaviorState === 'asleep' && H.wakesNear === undefined) H.wakesNear = true;
         if (pos && c && !this.monsterInfo.has(id)) {
           const tier = cavernAt(pos.z);
           const spRow = spTable.byIndex(c.species);

@@ -1613,7 +1613,7 @@ export class IsoRenderer {
   private outdoorTile(i: TileIndex, mask: number): boolean {
     const map = this.ctx.readers.map;
     if (map.isOutdoor(i)) return true;
-    if ((mask & (CUT_SECTION | CUT_UNDER_SEEN)) === 0) return false;
+    if ((mask & (CUT_SECTION | CUT_UNDER_SEEN)) === 0 && !this.scene.mound(i)) return false;
     const plane = map.w * map.h;
     const end = plane * map.d;
     let a = i;
@@ -1775,6 +1775,8 @@ export class IsoRenderer {
       ctx.ord = ord;
       layer(ctx, tile, 'moving');
       if (keyed.length === n) return;
+      // A film on its tile's own surface (a shaded diamond: the mere's mist) stands behind nothing, so nothing is drawn again over it.
+      if (keyed.slice(n).every((e) => e.op.kind === 'diamond' && e.op.shade !== undefined)) return;
       if (place < (firsts.get(ord) ?? Infinity)) firsts.set(ord, place);
       boxInto(keyed, n, runBox);
       const was = boxes.get(ord);

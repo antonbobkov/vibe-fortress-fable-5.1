@@ -84,7 +84,7 @@ export interface BlastOutcome {
 }
 
 /** The step of a burst rune's line, by its direction: north is toward y 0. */
-const LINE_STEP: Readonly<Record<BlastDirection, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+export const LINE_STEP: Readonly<Record<BlastDirection, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 
 /** The directions a burst rune is set in, in the order the tool turns through them. */
 export const BLAST_DIRECTIONS: readonly BlastDirection[] = ['n', 'e', 's', 'w'];
@@ -516,7 +516,7 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
 
   // Discovery: a breach first (it needs the undiscovered neighbours), then the changed tiles.
   for (const c of changes) core.checkBreach(c.tile);
-  for (const c of changes) core.discoverAround(c.tile);
+  for (const c of changes) core.discoverAround(c.tile, spec.byId);
 
   // Burnable ground the blast left, and beside it, catches fire (05 queues the ignition); a face
   // blast's shape is its one tile, so its ring is the 3×3×3 around it.

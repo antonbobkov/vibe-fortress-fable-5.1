@@ -176,7 +176,7 @@ describe('T-638 the end of a raid says what happened', () => {
     expect(done?.severity).toBe('note');
   });
 
-  it('wiped, withdrew, a thief and the restless dead', () => {
+  it('wiped, withdrew and a thief', () => {
     const w = world('t638-other');
     const log = announcer(w);
     expect(log.announce(ended(party(w, 'siege', goneIds(w, 22)), 'wiped'), w.readers, 1)?.line.text).toBe('The Gloam siege was destroyed: all 22 fell.');
@@ -185,7 +185,6 @@ describe('T-638 the end of a raid says what happened', () => {
     expect(log.announce(ended(party(w, 'thief', goneIds(w, 1), { despawnedCount: 1 }), 'withdrew'), w.readers, 3)?.line.text).toBe('The thief has gone empty-handed.');
     // A thief that got away with something has only its theft line.
     expect(log.announce(ended(party(w, 'thief', goneIds(w, 1), { despawnedCount: 1, escapedLootCount: 1 }), 'looted'), w.readers, 4)).toBeNull();
-    expect(log.announce(ended(party(w, 'restless', goneIds(w, 3)), 'wiped'), w.readers, 5)?.line.text).toBe('The restless dead have gone back to their rest.');
   });
 });
 

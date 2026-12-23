@@ -12,6 +12,7 @@
  */
 
 import type { ReaderSet } from '@core/readers';
+import { isQuietKeeper } from '@core/keeper';
 import { glyphOfCreature } from '@core/species-flags';
 import { weatherField, weatherGlyph, weatherOf } from './panels/calendar';
 import { creaturesAt } from './panels/look';
@@ -145,7 +146,7 @@ export function visibleHostileIds(readers: ReaderSet): readonly number[] {
  * The hostiles in view (on discovered tiles and not hidden, or spotted), in entity order, parted by
  * whether they are a threat now: one of a raiding party always is (its breakers dig and blast their
  * way in); any other only while it can walk to the fortress (18's reach rule, `reachesFortress`). The
- * rest, a cavern's crawlers cut off from the halls, have `noWayIn`: the threats panel shows them dim,
+ * rest, a cavern's crawlers cut off from the halls and a quiet barrow's keeper asleep, have `noWayIn`: the threats panel shows them dim,
  * and they are counted again the moment a way opens.
  */
 export function hostilesSeen(readers: ReaderSet): { readonly threat: readonly number[]; readonly noWayIn: readonly number[] } {
@@ -165,7 +166,10 @@ export function hostilesSeen(readers: ReaderSet): { readonly threat: readonly nu
   const labels = found !== null && found.size === 0 ? null : found;
   const threat: number[] = [];
   const noWayIn: number[] = [];
-  for (const id of seen) (threats.partyOf(id) !== undefined || reachesFortress(readers, id, labels) ? threat : noWayIn).push(id);
+  for (const id of seen) {
+    const comes = threats.partyOf(id) !== undefined || (!isQuietKeeper(readers.entities.get(id, C.Hostile)) && reachesFortress(readers, id, labels));
+    (comes ? threat : noWayIn).push(id);
+  }
   return { threat, noWayIn };
 }
 

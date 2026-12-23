@@ -28,6 +28,13 @@ export const RENOWN_TREASURE_VAULT = 10;
 export const VAULT_HOLLOW_TILES = 6;
 /** 18 § Cavern monsters, a king's tomb's guardian: it hunts fortress creatures this near its tomb (Chebyshev, every level), and walks home without one. */
 export const VAULT_GUARDIAN_REACH = 12;
+/** 18 § Cavern monsters, the keeper of a barrow: how far from home it goes by night and by day (Chebyshev, every level; unmeasured). */
+export const WIGHT_REACH_NIGHT = 12;
+export const WIGHT_REACH_DAY = 2;
+/** 18 § Cavern monsters, the keeper of a barrow: tiles beyond its reach within which it sees who brings a good back, and lets them be on their way out. */
+export const KEEPER_TRUCE_RING = 2;
+/** 18 § Cavern monsters, the keeper of a barrow: how long it turns back after a chase that would have taken it out of its reach. */
+export const KEEPER_BALK_TICKS = 40;
 /** 18 § Cavern monsters: a sleeping cavern monster wakes when a dwarf comes this near it (Chebyshev, every level, through rock). */
 export const MONSTER_WAKE_RADIUS = 12;
 /** The highest peril: the schedule never reads a row above it. */
@@ -35,6 +42,9 @@ export const PERIL_MAX = 4;
 /** `threat-schedules.md`: Hillfolk bandits appear only below reputation 50. */
 export const BANDIT_REPUTATION_LIMIT = 50;
 export const WARNING_DAYS = 1;
+/** 18 § Mist nights: days from the end of one mist night, or the mere's first hour, to the next mist night. */
+export const MIST_DAYS_MIN = 12;
+export const MIST_DAYS_MAX = 28;
 /** Keep ended raid data long enough for legend events to be recorded. */
 export const PARTY_HISTORY_DAYS = 1;
 export const ARRIVAL_SPREAD = 2;

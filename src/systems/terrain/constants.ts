@@ -285,3 +285,31 @@ export const BURST_RUNE_SET_TICKS = 300;
 export const RUNE_STOP_MATERIALS: readonly string[] = ['wardstone'];
 /** `03` § Blasting, blasting oil: the kegs one cask counts, in a charge, a chain and a jolt. */
 export const OIL_KEGS = 2;
+/** `03` § Barrows: how many barrows a `barrow_downs` map lays (*unmeasured*). */
+export const BARROWS_MIN = 3;
+export const BARROWS_MAX = 5;
+/** `03` § Barrows: least distance of a barrow's centre from every map edge, from another barrow's centre, and from the map's middle, where the wagon comes to stand (*unmeasured*). */
+export const BARROW_EDGE = 12;
+export const BARROW_APART = 14;
+export const BARROW_MIDDLE = 16;
+/** `03` § Barrows: a mound's half-width (5×5) and its chamber's (3×3). */
+export const BARROW_MOUND_REACH = 2;
+export const BARROW_CHAMBER_REACH = 1;
+/** `03` § Barrows: a grave good's quality is drawn between these (fine, superior). */
+export const BARROW_QUALITY_MIN = 2;
+export const BARROW_QUALITY_MAX = 3;
+/** `03` § The black mere: its radius, drawn uniformly (*unmeasured*). */
+export const MERE_RADIUS_MIN = 5;
+export const MERE_RADIUS_MAX = 8;
+/** `03` § The black mere: dry tiles between its disc and every map edge and other water, and the least they fall to where no place is so clear (*unmeasured*). */
+export const MERE_CLEARANCE = 8;
+export const MERE_CLEARANCE_MIN = 2;
+/** `03` § The black mere: least distance of its centre from the map's middle, where the wagon comes to stand (*unmeasured*). */
+export const MERE_MIDDLE = 20;
+/** `03` § The black mere: soil columns within this many tiles of the disc are its bank of bare peat. */
+export const MERE_PEAT_RING = 3;
+/** `03` § The black mere: how many bog bodies it holds (*unmeasured*). */
+export const MERE_BODIES_MIN = 4;
+export const MERE_BODIES_MAX = 6;
+/** `03` § The black mere: a find's quality (fine). */
+export const MERE_FIND_QUALITY = 2;

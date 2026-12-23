@@ -128,18 +128,20 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(rows).toContain('▒  rough wall');
     expect(rows).toContain('█  smoothed or block wall');
     expect(rows).toContain('▲  ramp');
+    expect(rows).toContain('∩  barrow stone, on a Hillfolk grave');
     expect(rows).toContain('<  stairs up');
     expect(rows).toContain('>  stairs down');
     expect(rows).toContain('♣  tree: maple, oak, willow, ironwood');
-    expect(rows[22]).toBe('Fluids');
+    expect(rows[23]).toBe('Fluids');
     expect(rows).toContain('~  water, levels 1-2');
     expect(rows).toContain('≈  water, levels 3-7');
-    expect(rows).toContain('^  fire');
     expect(rows[29]).toMatch(/^ *page 1\/\d+$/);
     game.fortress.help.scroll = 28;
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, game.fortress.help);
     const next = rowsOf(s.lines());
-    expect(next[1]).toBe('Creatures');
+    // The last row of the fluids runs over onto the second page.
+    expect(next[1]).toBe('^  fire');
+    expect(next).toContain('Creatures');
     expect(next).toContain('b  badger');
     expect(next).toContain('B  bear');
   });

@@ -720,6 +720,26 @@
     "hex": "#B03030"
   },
   {
+    "id": "mere_deep",
+    "hex": "#08161A"
+  },
+  {
+    "id": "mere_mist",
+    "hex": "#B8C8C8"
+  },
+  {
+    "id": "mere_teal",
+    "hex": "#30C0E8"
+  },
+  {
+    "id": "mere_tint",
+    "hex": "#16343A"
+  },
+  {
+    "id": "mere_water",
+    "hex": "#2C5C64"
+  },
+  {
     "id": "milk_white",
     "hex": "#F8F8F0"
   },
@@ -734,6 +754,10 @@
   {
     "id": "moss_teal",
     "hex": "#2E7A6E"
+  },
+  {
+    "id": "mound_green",
+    "hex": "#1E4A1E"
   },
   {
     "id": "mud_brown",
@@ -1118,6 +1142,10 @@
   {
     "id": "white",
     "hex": "#FFFFFF"
+  },
+  {
+    "id": "wight_pale",
+    "hex": "#F0F8C0"
   },
   {
     "id": "willow_green",

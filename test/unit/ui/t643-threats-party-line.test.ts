@@ -30,7 +30,7 @@ function setup(seed: string, purpose: Party['purpose'], n: number, state: string
   const partyId = w.game.world.entities.create('party');
   const members: number[] = [];
   for (let k = 0; k < n; k += 1) {
-    const id = w.spawnCreature('gloam_warrior', w.index(20 + k, 20, z), 'hostile:gloam');
+    const id = w.spawnCreature(purpose === 'restless' ? 'restless_dead' : 'gloam_warrior', w.index(20 + k, 20, z), 'hostile:gloam');
     w.game.world.entities.add(id, C.Hostile, { partyId, role: 'warriors', behaviorState: 'attack', stealthed: false, spotted: false, breakingDoorId: 0, breakingSince: 0 });
     members.push(id);
   }

@@ -284,6 +284,24 @@
     ]
   },
   {
+    "id": "bog_body",
+    "name": "bog body",
+    "plural": "bog bodies",
+    "category": "refuse/bog_body",
+    "mult": 0,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "light",
+    "materials": "any",
+    "glyph": "%",
+    "fg": "mere_teal",
+    "quality": false,
+    "tags": [
+      "remains"
+    ]
+  },
+  {
     "id": "bolt",
     "name": "bolt",
     "category": "ammo",

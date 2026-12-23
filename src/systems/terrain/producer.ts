@@ -434,7 +434,7 @@ export class TerrainProducer implements JobProducer {
 
     // Discovery: a breach first (it needs the undiscovered neighbours), then the changed tiles.
     for (const c of result.changes) core.checkBreach(c.tile);
-    for (const c of result.changes) core.discoverAround(c.tile);
+    for (const c of result.changes) core.discoverAround(c.tile, worker);
 
     // `03` § State `rockDug`: the fortress has dug a tile of rock (the workshops' stone advice reads it).
     if (mines && cls === 'stone') core.rockDug = true;
