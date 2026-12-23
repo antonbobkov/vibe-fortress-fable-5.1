@@ -1356,6 +1356,63 @@ const SPECIES: Readonly<Record<string, Species>> = {
       held(f, g, 'rattle', k);
     },
   }),
+  // T-1481's alternatives, not picked.
+  'revenant-b': {
+    build: build({ headW: 5, headH: 5, torsoW: 5, torsoH: 6, legH: 6, legW: 2, armH: 6, hunch: 1 }),
+    colors: palette({ skin: 0xb8b8a0, glow: 0x9af070, mouth: 0x3a3a30, shirt: 0x5a5448, sleeve: 0xb0b098, pants: 0x4a4438, boot: 0xa8a890, bone: 0xd8d8c8, dark: 0x24221e, rag: 0x8a8a80, metal: 0x9a9a94, wood: 0x6a4a2e }),
+    eyeRole: 'glow',
+    eyeRow: 2,
+    front(f, g) {
+      const t = g.torso;
+      const hd = g.head;
+      for (let i = 0; i < hd.w; i += 1) for (let j = -1; j < 1; j += 1) if (j >= 0 || (i > 0 && i < hd.w - 1)) f.put(hd.x + i, hd.y + j, 'metal', sideLight(i, hd.w));
+      if (!g.back) for (let j = 1; j < t.h - 1; j += 2) for (let i = 1; i < t.w - 1; i += 2) f.put(t.x + i, t.y + j, 'bone', sideLight(i, t.w));
+    },
+    kit(f, g, k) {
+      held(f, g, 'axe', k);
+    },
+  },
+  'gloam_bonecaller-b': gloam(0x5a2a6a, { glow2: 0xc080ff, wood: 0x5a4030, bone: 0xf4eedc, dark: 0x1c1624 }, {
+    front(f, g) {
+      const t = g.torso;
+      const a = g.anchor;
+      for (let y = t.y + t.h; y < a.y; y += 1) {
+        const grow = y - (t.y + t.h) > 0 ? 1 : 0;
+        for (let x = t.x - grow; x < t.x + t.w + grow; x += 1) f.put(x, y, 'shirt', sideLight(x - t.x + grow, t.w + 2 * grow) * 0.92);
+      }
+    },
+    kit(f, g, k) {
+      held(f, g, 'rattle', k);
+    },
+  }),
+  'drowned_dead-b': {
+    build: build({ headW: 5, headH: 5, torsoW: 5, torsoH: 6, legH: 6, legW: 2, armH: 6, hunch: 1 }),
+    colors: palette({ skin: 0x6fb0a6, glow: 0xe8fff4, mouth: 0x16302e, shirt: 0x2c4c48, sleeve: 0x64a49a, pants: 0x24403c, boot: 0x5a9a90, bone: 0xb0d8d0, dark: 0x14302c, rag: 0x4a8a80 }),
+    eyeRole: 'glow',
+    eyeRow: 2,
+    reach: true,
+    front(f, g) {
+      const t = g.torso;
+      const hd = g.head;
+      f.put(hd.x + 1, hd.y, 'rag', 0.9);
+      f.put(hd.x, hd.y + 1, 'rag', 0.8);
+      if (!g.back) for (let j = 1; j < t.h - 1; j += 2) for (let i = 1; i < t.w - 1; i += 2) f.put(t.x + i, t.y + j, 'bone', sideLight(i, t.w));
+    },
+  },
+  'barrow_wight-b': {
+    build: build({ headW: 5, headH: 5, torsoW: 5, torsoH: 6, legH: 6, legW: 2, armH: 6, hunch: 1 }),
+    colors: palette({ skin: 0xd0e0b8, glow: 0xffffff, mouth: 0x3c4632, shirt: 0x7e8c68, sleeve: 0xc8d8b0, pants: 0x66724e, boot: 0xb8c8a0, bone: 0xf0f8e0, dark: 0x2a3024, rag: 0x9aa888 }),
+    eyeRole: 'glow',
+    eyeRow: 2,
+    reach: true,
+    front(f, g) {
+      const t = g.torso;
+      const hd = g.head;
+      f.put(hd.x + 1, hd.y, 'rag', 0.9);
+      f.put(hd.x, hd.y + 1, 'rag', 0.8);
+      if (!g.back) for (let j = 1; j < t.h - 1; j += 2) for (let i = 1; i < t.w - 1; i += 2) f.put(t.x + i, t.y + j, 'bone', sideLight(i, t.w));
+    },
+  },
   stone_warden: {
     build: build({ headW: 5, headH: 4, torsoW: 11, torsoH: 9, legH: 6, legW: 4, armW: 3, armH: 9, hand: 3, headDrop: 1 }),
     colors: palette({ skin: 0x9a9aa0, shirt: 0x8a8a92, sleeve: 0x84848c, pants: 0x7a7a82, boot: 0x6a6a72, glow: 0x80e0ff, stone: 0x5a5a62, mouth: 0x5a5a62 }),

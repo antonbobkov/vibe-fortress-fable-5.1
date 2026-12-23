@@ -20,6 +20,7 @@
  * asks too; the compositor turns each scene record into a glyph and two colours.
  */
 
+import { MOCK } from './mock-looks';
 import { LEVELS_VISIBLE_BELOW } from '@core/constants';
 import { Designation, TileKind } from '@core/map3d';
 import type { GameEvent } from '@core/events';
@@ -461,7 +462,9 @@ export class Compositor {
     // does not dim it a second time (D-103).
     const marks = scene.overlays(i);
     cell = this.overlays(cell, marks, false, creature);
+    if (MOCK.cell !== null) cell = MOCK.cell(i, cell, (ch) => this.glyphOf(ch));
     if (!sky) cell = this.lighting(cell, i);
+    if (MOCK.cellLit !== null) cell = MOCK.cellLit(i, cell, (ch) => this.glyphOf(ch));
     if (!creature && marks.length > 0) cell = this.ladderOver(this.tunnelOver(cell, marks), marks);
     // A firebloom's 3×3 shows in `ember_orange` for the frame it blooms in, over light and dark alike.
     return scene.bloom(i) ? { ...cell, bg: this.emberOrange } : cell;
@@ -693,6 +696,13 @@ export class Compositor {
   /** Step 6, creatures (10, 08, 18): "species glyph, color by state". */
   private creatureCell(cell: Cell, cr: SceneCreature): Cell {
     const blink = ((this.scene.animFrame >> 1) & 1) === 1;
+    const look = MOCK.creatures.get(cr.entity);
+    if (look?.glyph !== undefined) {
+      if (look.alternate === true && blink) return cell;
+      const color = look.fg ?? this.noMaterial;
+      const ground = look.bg ?? cell.bg;
+      return { glyph: this.glyphOf(look.glyph), fg: look.fade === undefined ? color : blend(color, ground, look.fade), bg: ground };
+    }
     const glyph = cr.unconscious && blink ? this.glyphOf('_') : (this.speciesGlyph[cr.species] ?? GLYPH_NONE);
     const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile ? this.combatColors.hostile : (this.speciesFg[cr.species] ?? this.noMaterial);
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.

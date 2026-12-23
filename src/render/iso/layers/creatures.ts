@@ -56,6 +56,7 @@ import { rimColor, tintPixel } from '../../sprites/tint';
 import { DrawOrder, TileLayer } from '../order';
 import { pickSprite, type SpriteBox } from '../picking';
 import { viewDelta } from '../projection';
+import { MOCK } from '../../mock-looks';
 import type { Bounds, SpriteOp } from '../draw-list';
 import { fluidHeightPx } from '../../sprites/art/fluids';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
@@ -255,6 +256,7 @@ export function creatureTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
   const entities = readers.entities;
   const out = new Set<TileIndex>();
   const st = stateOf(ctx.scene);
+  for (const i of MOCK.tiles) out.add(i);
   for (const id of entities.with(C.Creature, C.Position)) {
     const p = entities.get(id, C.Position);
     if (p === undefined || !map.inBounds(p.x, p.y, p.z)) continue;
@@ -1161,10 +1163,15 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const facing0 = glance !== null ? facingOf(glance[0], glance[1], ctx.turn) : stall === null ? facingOf(m.fx, m.fy, ctx.turn) : facingOf(stall[0], stall[1], ctx.turn);
   // The twirl (owner, T-1343): a dwarf at rest now and then turns round on the spot, twice.
   const resting = awake && bend !== true && !atWork && !seated && !sliding(ctx, m) && (anim === 'idle' || (needy && TWIRL_POSES.has(need.pose)));
-  const facing = twirlFacing(ctx, m, c.entity, resting, needy && need.pose === 'chat', facing0);
+  const look = MOCK.creatures.get(c.entity);
+  const facing = look?.facing ?? twirlFacing(ctx, m, c.entity, resting, needy && need.pose === 'chat', facing0);
   // The weapon hand: the swung tool at a swing, empty at any other work, in the seat and at its needs.
   const hold = atWork ? (work.verb === 'swing' ? (work.item !== 0 ? work.item : null) : 0) : seated || needy ? 0 : null;
-  const layers = pictureOf(ctx, st, c, anim, hold);
+  let layers = look?.key !== undefined ? [{ key: look.key, tint: null, body: true }] : pictureOf(ctx, st, c, anim, hold);
+  const cold = look?.cold;
+  if (cold !== undefined) layers = layers.map((l) => ({ ...l, tint: cold.tint }));
+  if (look?.pale === true) layers = layers.map((l) => ({ ...l, tint: l.tint === null ? null : pale(l.tint) }));
+  if (look?.eyes !== undefined && facing < 2) layers = [...layers, { key: 'risen:eyes', tint: look.eyes, body: false }];
   // In a liquid: cut at its surface, or floating with its head and shoulders over it.
   const wade = anim === 'lying' || anim === 'asleep' ? null : wadeOf(ctx, st, tile, c, layers, anim, tMs, facing, floorY);
   const y = floorY + (wade?.dy ?? 0);
@@ -1173,8 +1180,8 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // The wounded limp: a pixel down on every other walking frame.
   const limp = c.state === 'wounded' && anim === 'walk' && Math.floor(tMs / ISO_FRAME_MS) % 2 === 1 ? 1 : 0;
   // T-1182: its ground shadow, at its own anchor, at less than whole (so not drawn as one picture with its layers); not lying, asleep or in a liquid.
-  if (wade === null && anim !== 'lying' && anim !== 'asleep' && !lookSwitch.off) ctx.push({ kind: 'sprite', frame: frameOf(ctx, ctx.atlas.resolve(SHADOW_KEY), small ? 'small' : 'idle', 0, 0), x, y: y + limp, tint: null, alpha: SHADOW_OP_ALPHA });
-  const ring = ringColor(ctx, c);
+  if (look?.shadow !== false && wade === null && anim !== 'lying' && anim !== 'asleep' && !lookSwitch.off) ctx.push({ kind: 'sprite', frame: frameOf(ctx, ctx.atlas.resolve(SHADOW_KEY), small ? 'small' : 'idle', 0, 0), x, y: y + limp, tint: null, alpha: SHADOW_OP_ALPHA });
+  const ring = look?.ring !== undefined ? look.ring : ringColor(ctx, c);
   if (ring !== null) {
     const color = tile.steps > 0 ? ctx.palette.dim(ring, tile.steps) : ring;
     const w = small ? 16 : 22;
@@ -1192,8 +1199,9 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const low = bend === true;
   if (carried !== null && lead !== null && behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip);
   for (const layer of layers) {
-    const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint, 1, clip);
+    const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint, cold?.alpha ?? 1, clip);
     if (layer.body) body.push(frame);
+    if (look?.wash !== undefined && layer.key !== 'risen:eyes') wash(ctx, frame, x, y + limp, look.wash.color, look.wash.alpha, clip);
   }
   // The work's own tool (a hammer, a mallet and chisel, a rod), over the held gear.
   if (atWork && work.tool !== null && WORK_TOOL_LAYERS.has(work.tool) && ctx.hasArt(toolKey(work.tool))) blit(ctx, tile, toolKey(work.tool), x, y + limp, anim, tMs, facing, null, 1, clip);
@@ -1225,7 +1233,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // A talker's puff over its head on the beat its hand is up (held there with Reduced motion); a sulker's cloud wins.
   if (needy && need.pose === 'chat' && !sulking && Math.floor(tMs / ISO_FRAME_MS) % 2 === 0) talkMark(ctx, tile, body, x, y + limp);
   const focused = ctx.focus === c.entity;
-  const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : c.rank === CreatureRank.Tame ? ctx.palette.color('text_dim') : null);
+  const outline = look !== undefined ? (look.ring ?? null) : silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : c.rank === CreatureRank.Tame ? ctx.palette.color('text_dim') : null);
   // T-1200: a sleeper is not drawn through what hides it (but the one Look shows): its whole `z` is, over it.
   if (outline !== null && body.length > 0 && (anim !== 'asleep' || focused)) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);
   if (outline !== null && anim === 'asleep' && !sleepers) {
@@ -1389,8 +1397,12 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
   const st = stateOf(ctx.scene);
   enterFrame(st, ctx, tile);
   drawGlow(ctx, tile);
+  if (MOCK.tile !== null) MOCK.tile(ctx as never, tile as never, true);
   const all = tileCreatures(ctx, st, tile);
-  if (all.length === 0) return;
+  if (all.length === 0) {
+    if (MOCK.tile !== null) MOCK.tile(ctx as never, tile as never, false);
+    return;
+  }
   const combat = combatOf(ctx);
   // Every creature of the tile is remembered, drawn or not, so one cycled out keeps its facing.
   const memory = all.map((c) => remember(st, ctx, st.away.get(c.entity) ?? tile.i, c, combat));
@@ -1426,6 +1438,7 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
       opaqueAt: (dx, dy) => frames.some((f) => pixelsOf(atlas, f).alphaAt(dx - first.anchor.x + f.anchor.x, dy - first.anchor.y + f.anchor.y) > 0),
     });
   }
+  if (MOCK.tile !== null) MOCK.tile(ctx as never, tile as never, false);
   if (top === Infinity) return;
   if (sleepers) sleepersMark(ctx, tile, all.length, top);
   else if (all.length > CREATURES_PER_TILE) drawCount(ctx, tile, all.length, top);

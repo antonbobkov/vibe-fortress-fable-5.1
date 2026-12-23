@@ -25,6 +25,7 @@
  *   comes with 03's `TilesChanged`, which dirties the chunk, so the mark comes and goes with the fire.
  */
 
+import { MOCK } from '../../mock-looks';
 import { TileFlag, TileKind } from '@core/map3d';
 import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL } from '@core/constants';
 import { ISO_DEEP_WATER_MIX, ISO_FRAME_MS, ISO_LEVEL_PX, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '../../constants';
@@ -208,10 +209,11 @@ function surface(ctx: LayerContext, tile: LayerTile, f: SceneFluid & { kind: 'wa
     ctx.sprite(tile, 'fluid:magma-top', tile.sx, tile.sy - h, { anim: 'top', variant: magmaTopVariant(ctx, tile), tint, steps: 0 });
     return;
   }
-  const { tint, alpha } = waterLook(ctx.palette, level);
+  const dark = MOCK.water.get(tile.i);
+  const { tint, alpha } = dark === undefined ? waterLook(ctx.palette, level) : { tint: dark, alpha: 1 };
   for (const face of sides) ctx.sprite(tile, 'fluid:water', tile.sx, tile.sy, { anim: `${face}${level}`, tint, alpha });
   ctx.sprite(tile, 'fluid:water-top', tile.sx, tile.sy - h, { anim: 'top', variant, tint, alpha });
-  ctx.sprite(tile, 'fluid:water-light', tile.sx, tile.sy - h, { anim: 'still', variant: glintOf(tile) });
+  ctx.sprite(tile, 'fluid:water-light', tile.sx, tile.sy - h, { anim: 'still', variant: glintOf(tile), alpha: dark === undefined ? 1 : 0.35 });
 }
 
 /**
