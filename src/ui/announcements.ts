@@ -29,7 +29,7 @@ import { UNBURIED_DAYS } from '@systems/morale/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { noDressingToBeHad } from './hospital';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
-import { capitalize, enchantedName, inputLack, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { capitalize, enchantedName, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
@@ -2153,8 +2153,9 @@ function propertyInputName(env: { readers: ReaderSet; registry: Registry; string
   for (const { workshopId: at, order } of workshops.allOrders()) {
     if (at !== workshopId && at !== 0) continue;
     const recipe = workshops.recipe(order.recipe);
-    if (recipe?.inputs.some((i) => i.match === input && i.materialProperty !== undefined) !== true) continue;
-    const lack = inputLack(env, recipe, `waiting for ${input}`, order);
+    const row = recipe?.inputs.find((i) => i.match === input && i.materialProperty !== undefined);
+    if (recipe === undefined || row === undefined) continue;
+    const lack = inputLackOf(env, recipe, row, order);
     if (lack?.property === undefined) continue;
     const item = lackItemName(env, lack);
     const other = (lack.plain ?? 0) - lack.have;

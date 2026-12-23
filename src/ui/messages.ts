@@ -1196,7 +1196,12 @@ function inputName(env: MessageEnv, match: string, filter: ItemFilter, n: number
 export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: string | null, order?: WorkOrder): InputLack | null {
   const waiting = reason === null ? null : /^waiting for (.+)$/.exec(reason);
   const input = waiting === null ? undefined : recipe.inputs.find((i) => i.match === waiting[1]);
-  if (input === undefined || !env.readers.has('13')) return null;
+  return input === undefined ? null : inputLackOf(env, recipe, input, order);
+}
+
+/** {@link inputLack} of one input of the recipe (T-1443: the idle note's, by the input it names). */
+export function inputLackOf(env: MessageEnv, recipe: WorkshopRecipe, input: WorkshopRecipe['inputs'][number], order?: WorkOrder): InputLack | null {
+  if (!env.readers.has('13')) return null;
   const items = env.readers.of<ItemsReader>('13');
   // 12's input filter: the order's material filter binds only the input the first output takes its material from.
   const of: WorkOrder = order ?? { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null };
