@@ -1,5 +1,7 @@
 # T-1509 — The mist and mere lines jump to the water's level, one below the shore they speak of
 
+**Closed:** 2026-12-23, in 67a842660.
+
 **Source:** play-test 33 (`reports/audits/2026-12-23-playtest-33.md`, finding 7) · **Severity:** minor — the click shows cut rock around the water and none of the shore · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## Why

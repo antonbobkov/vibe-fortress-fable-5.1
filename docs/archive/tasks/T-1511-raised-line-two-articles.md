@@ -1,5 +1,7 @@
 # T-1511 — "The bone-caller has raised a dead a gloam archer"
 
+**Closed:** 2026-12-23, in 67a842660.
+
 **Source:** play-test 33 (`reports/audits/2026-12-23-playtest-33.md`, finding 9) · **Severity:** minor — a doubled article in an alert · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## Why
