@@ -28,3 +28,11 @@ Either way, have `test/perf` check the size of the reference fixture's save agai
 ## Tests
 
 - A perf check that saves `reference-fortress.deepholm` and holds `rawBytes` to the budget line (and the save and load times to theirs).
+
+## Decision
+
+Raise the line (the file's first way): "Save (uncompressed) 16 MB", named as the save's sections before compression, a transient buffer, with the compressed size beside it. Shrinking the entity table is a format change with its own old-save tests and buys nothing a player sees: the stored file is 442 KB and the times keep their budgets. `test/perf/save_budget.test.ts` (in `measure.yml`'s `timing` suite) saves the reference fixture three times and holds the raw bytes to 16 MB, serialize-and-compress to 1 s and load to 1.5 s (least of three). Locally under `nice` on the shared machine: 11,554,938 raw bytes, 442,134 compressed, 614 ms save, 1,242 ms load.
+
+## Progress
+
+Done on t-save-1222: performance-budget.md § Memory budget, save-format.md § Size estimate, the perf test and the timing suite's file list.

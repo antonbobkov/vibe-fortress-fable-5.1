@@ -757,6 +757,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       }
     }
 
+    // T-1450: the monsters' cavern, lair and return clock in their own (spawn) order; the species is the creature's.
+    const cavernMonsters: [EntityId, number, TileIndex, number][] = [];
+    for (const [id, info] of this.monsterInfo) {
+      if (this.entities.alive(id)) cavernMonsters.push([id, info.tier, info.lairTile, info.noTargetTicks]);
+    }
+
     return {
       stateVersion: 1,
       schedule: schedEntries,
@@ -768,6 +774,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.trades.length > 0 ? { trades: this.trades.map(([d, m]): [number, number] => [d, m]) } : {}),
       deepsilverTiles: [...this.deepsilverTiles],
       cavernSpawnCounts,
+      ...(cavernMonsters.length > 0 ? { cavernMonsters } : {}),
       // A web gathered (09) is gone from the map; only the webs still spun are kept.
       webs: Array.from(this.webs.entries()).filter(([tile]) => this.webMap?.hasFlag(tile, TileFlag.Web) !== false),
       namedCaptains: [],
@@ -817,16 +824,23 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.monsterInfo.clear();
     this.hollowBorn.clear();
     const spTable = ctx.registry.table<{ id: string }>('creatures');
+    // T-1450: the saved monsters as they were, in their order; a monster the save does not name (an older save) is
+    // rebuilt below from where it stands.
+    for (const [id, tier, lairTile, noTargetTicks] of state.cavernMonsters ?? []) {
+      if (!ctx.world.entities.alive(id)) continue;
+      const species = ctx.world.entities.get(id, C.Creature)?.species;
+      this.monsterInfo.set(id, { tier, species: species === undefined ? '' : (spTable.byIndex(species)?.id ?? ''), lairTile, noTargetTicks });
+    }
     for (const id of ctx.world.entities.with(C.Hostile)) {
       const H = ctx.world.entities.get(id, C.Hostile);
       if (H && H.role === 'cavern_monster') {
         const pos = ctx.world.entities.get(id, C.Position);
         const c = ctx.world.entities.get(id, C.Creature);
-        if (pos && c) {
+        // An older save's sleeping guardian (the halls' stalker) is a creature of the spawn list.
+        if (pos && c && H.home !== undefined && H.behaviorState === 'asleep' && H.wakesNear === undefined) H.wakesNear = true;
+        if (pos && c && !this.monsterInfo.has(id)) {
           const tier = cavernAt(pos.z);
           const spRow = spTable.byIndex(c.species);
-          // An older save's sleeping guardian (the halls' stalker) is a creature of the spawn list.
-          if (H.home !== undefined && H.behaviorState === 'asleep' && H.wakesNear === undefined) H.wakesNear = true;
           // A king's tomb's guardian is of no cavern, and keeps its tomb.
           this.monsterInfo.set(id, {
             tier: H.home !== undefined ? 0 : tier > 0 ? tier : 1,

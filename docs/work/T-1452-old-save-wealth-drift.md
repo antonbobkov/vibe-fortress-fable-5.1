@@ -26,3 +26,11 @@
 
 - Load `played-halls.deepholm`: the cached wealth equals the recount at once.
 - A same-build round trip still gives the same world hash.
+
+## Decision
+
+Recount always, not only on a soft content match: every item and building value is an integer (`itemValue` floors; 14's `valueOf` sums integers), so a same-build save's recount equals its running sums to the mark (checked on all five fixtures: played-fortress, reference-fortress, reference-fortress-furniture and siege-late-p4 give the saved sums; played-halls 10473 → 10509). The item wealth is summed in `rebuildStockCounts`' walk; the furniture's from 14's `value(id)` over every `Building` entity (0 unless built), which is what `BuildingCompleted`/`BuildingRemoved` add and take. `wealthLastEmitted` and the fortress's `wealthCached` stay as saved; the next tick of 13 writes the latter.
+
+## Progress
+
+Done on t-save-1222: src/systems/items/api.ts (`rebuildStockCounts`), src/systems/items/index.ts (`deserialize`, `recountBuildingWealth`); test/unit/items/t1452-old-save-wealth.test.ts. Spec: save-format.md § Load procedure.

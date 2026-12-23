@@ -31,3 +31,11 @@ In the three-year probe this broke 7 of the 161 saves, all late (year 3 of `p0-3
 
 - A unit test with two cavern monsters spawned into slots in the opposite order of their spawning (a monster killed and its slot taken by a later one), awake and wandering, saved and loaded: the same moves in the same order, and the same 18 stream state, 200 ticks on.
 - A monster of cavern 2 standing on the level of cavern 1, with 500 ticks of no target, saved and loaded: it starts home 100 ticks later, to cavern 2's band.
+
+## Decision
+
+Save the map (the file's first way): `ThreatsState.cavernMonsters?: [id, tier, lairTile, noTargetTicks][]`, the living monsters in `monsterInfo`'s own (spawn) order, omitted when none. The species is read back from the creature. Absent (an older save), or for a living `cavern_monster` the list does not name, the load rebuilds as before. The unbroken game is unchanged; only the serialized state (and so the world hash of a game with cavern monsters) gains the field. `cavernMonsters(n)` still sorts. The older-save guardian migration (`wakesNear`) still runs on every cavern monster.
+
+## Progress
+
+Done on t-save-1222: `ThreatsSystem.serialize` and `deserialize` only (src/systems/threats/index.ts), the field in state.ts; test/unit/threats/t1450-cavern-monsters-saved.test.ts (two crawlers spawned against slot order, one of cavern 2 on cavern 1's level with 500 ticks waited: the same map after a load, and the same hash 200 ticks on). Spec: 18 § State, system-state.md, save-format.md § Optional fields.
