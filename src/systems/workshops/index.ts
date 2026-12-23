@@ -13,7 +13,7 @@ import type { WorkshopsStateV1 } from './state';
 import { bringWorkshops, fortressDwarves } from './bring';
 
 export { qualityForRoll, rollQuality } from './quality';
-export { civilianProfession, militaryTitle } from './professions';
+export { civilianProfession, isWeaponSkill, militaryTitle } from './professions';
 export { mealName } from './meals';
 export { brewByMaterial, CLOTH_KEPT, FOOD_KEPT, leaveNamed, MATERIAL_KEPT, recipeInputFilter, outputFilter, resolveMaterial, resolveOutputMaterial, WorkshopOperator, type RecipeRow } from './operate';
 export type { WorkshopsReader, StudyView } from './reader';

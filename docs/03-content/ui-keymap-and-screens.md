@@ -434,7 +434,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `[c]` | creature or item view: center on it |
 | `[f]` | creature or item view: follow on or off |
 | `[p]` | a tame grazer's view: choose its pasture |
-| `[b]` | the view of a stranger's remains: order them buried, or withdraw the order |
+| `[b]` | the view of a stranger's remains: order them buried; of a barrow's good: order it put back; again: withdraw the order |
 | `Backspace` | back to the view before |
 
 `[p]`, in the view of a tame grazer (an animal `AssignPasture` takes: 08 § Pastures and feeding), opens a picker in place of the view's sections: `Off pasture`, then every pasture with what its grass will feed with the animal on it (`Feeds 0 of 6 grazers`, in the alert colour when the grazers will be more than it feeds), the animal's pasture now chosen. `↑` `↓` move, `Enter` or a click on a row puts the animal there, `Esc` or `Backspace` (or `[p]` again) closes it; the status row says what it did as the Animals panel's `[p]` does. In any other view, and in the tile list, `p` keeps its other meaning (Population).
@@ -673,8 +673,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.plot_short_of_seeds` | "{plot} is short of {species} seeds: {planting} being planted, {waiting\|tile waits\|tiles wait}." |
 | `announce.crater_entered` | "{dwarf} stood where the star fell." |
 | `announce.ribs_entered` | "{dwarf} stood inside the ribs of something enormous." |
-| `announce.lingered` | "{name} has not left. {short} died on {date} and lies unburied at ({x},{y},z{z}). Look at {short} at night, or from Units [u], to read what would give rest; a coffin always will." |
-| `announce.lingered.lost` | "{name} has not left. {short} died on {date} and the body is lost. A memorial slab [b > Furniture] always gives rest." |
+| `announce.lingered` | "{name} has not left, unburied at ({x},{y},z{z}). A coffin gives rest; Look says what else would." |
+| `announce.lingered.lost` | "{name} has not left, body lost. A memorial slab [b > Furniture] or the wish in Look gives rest." |
 | `announce.lingerer_seen` | "{name} was seen last night at ({x},{y},z{z}), by {by}." |
 | `announce.laid_to_rest.a_grave` | "{name} has gone. The grave was enough." |
 | `announce.laid_to_rest.my_killer` | "{name} has gone. {victim} is dead." |
@@ -950,7 +950,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_tutorial` | "Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?" | No |
 | `c_release_cage` | "Release {creature} from {cage}? It is set down beside the cage, as wild or hostile as it was." | No |
 | `c_first_ignite` | "Set a fire on purpose? Fire spreads to anything that burns, your own floors and fields too, and rain is the only thing that puts it out." | No |
-| `c_barrow` | "Open {graves}? It costs {cost} standing ({now}, then {then}), and so does each one after it.{limits} The keeper wakes: it stays within {night} tiles by night and {day} by day, and doors hold it. Put every good back and it sleeps, and {amends} standing returns." | No |
+| `c_barrow` | "Open {graves}? It costs {cost} standing ({now}, then {then}), and so does each one after it.{limits} The keeper wakes: it stays within {night} tiles by night and {day} by day, and doors hold it. By daylight it lets pass whoever carries a good back: put every one back and it sleeps, and {amends} standing returns." | No |
 | `c_lower_alert` | "{threat}. Lower the alert to {level}?" | No |
 | `c_lower_alert_coming` | "{threat} Lower the alert to {level}?" | No |
 | `c_move_all_grazers` | "Move all {n} grazers to {pasture}? It feeds {fed} of them, and the rest will go hungry there." | No |

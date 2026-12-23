@@ -1,4 +1,5 @@
 /** Coffin reservations, corpse hauling, named memorials and strangers' remains (14 § Burial; 15 § Grief). */
+import { remainsBy } from '@core/remains';
 import { C, ItemFlag, type Building } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { GameEvent } from '@core/events';
@@ -18,10 +19,6 @@ export interface DeadDwarf {
   /** Its body is up and walking (25 § Summons, The risen): no slab names it until it lies still. Absent: it is not. */
   walking?: true;
 }
-
-/** 14 § Burial, Remains: an item type whose items are remains, and one whose items are remains once they carry a name. */
-const REMAINS_TAG = 'remains';
-const NAMED_REMAINS_TAG = 'named_remains';
 
 /** A coffin's `holds` setting (14 § Burial, Remains): the stranger in it, its item type's id and its name when it had one. */
 export interface StrangerHeld {
@@ -78,7 +75,8 @@ export class BurialStore {
         // A body a bone-caller raised is not lost: it walks, and its bones come back (13 § Corpses).
         if (event['reason'] === RAISED) dead.walking = true;
       }
-      this.assignments.delete(itemId);
+      // Raised, risen, burnt or eaten on its way to a coffin: no body, no burial job.
+      if (this.assignments.has(itemId)) this.release(itemId, ctx);
       this.dropOrder(itemId);
     } else if (event.type === 'BuildingCompleted') {
       const id = event['id'] as EntityId;
@@ -110,8 +108,7 @@ export class BurialStore {
   isRemains(itemId: EntityId): boolean {
     const item = this.buildings.host.entities.get(itemId, C.Item);
     if (item === undefined) return false;
-    const tags = this.buildings.host.registry.table<{ id: string; tags?: readonly string[] }>('items').byIndex(item.type)?.tags;
-    return tags !== undefined && (tags.includes(REMAINS_TAG) || (item.name !== undefined && tags.includes(NAMED_REMAINS_TAG)));
+    return remainsBy(this.buildings.host.registry.table<{ id: string; tags?: readonly string[] }>('items').byIndex(item.type)?.tags, item);
   }
 
   /** `buildings.remainsOrdered(itemId)`: how far the order to bury it has come, or null with none. */
@@ -147,6 +144,8 @@ export class BurialStore {
     if (!this.isRemains(itemId)) return reject('precondition_failed');
     if ((item.flags & ItemFlag.Merchant) !== 0) return reject('not_found');
     if (!this.remains.includes(itemId)) this.remains.push(itemId);
+    // The coffin is found with the order, not a tick later: the player reads the answer while the game is paused.
+    this.produce(ctx);
     return OK;
   }
 
@@ -205,9 +204,8 @@ export class BurialStore {
   produce(ctx: TickContext): void {
     const entities = ctx.world.entities;
     for (const [corpseId, coffinId] of this.assignments) {
-      if (!ctx.jobs.exists(buryKey(corpseId)) || !entities.alive(corpseId) || this.buildings.get(coffinId)?.state !== 'built') {
-        this.assignments.delete(corpseId);
-      }
+      if (!entities.alive(corpseId)) this.release(corpseId, ctx);
+      else if (!ctx.jobs.exists(buryKey(corpseId)) || this.buildings.get(coffinId)?.state !== 'built') this.assignments.delete(corpseId);
     }
     // A coffin the player has kept for a dwarf since is no stranger's, unless a dwarf already carries him to it.
     for (const itemId of this.remains) {

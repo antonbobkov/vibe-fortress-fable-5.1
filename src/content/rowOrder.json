@@ -3090,5 +3090,9 @@
   {
     "table": "wishes",
     "id": "a_grave"
+  },
+  {
+    "table": "jobTypes",
+    "id": "return_grave_good"
   }
 ]

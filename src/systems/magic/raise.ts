@@ -25,6 +25,9 @@ export const RISEN_ROLE = 'risen';
 /** The states of a party in which its bone-caller raises: at grips, or waiting before a shut hall. */
 const RAISING_STATES: ReadonlySet<string> = new Set(['engage', 'loiter']);
 
+/** Ticks since its death in which a body cannot be raised yet. */
+const RAISE_AFTER_DEATH = 1;
+
 /** What a Raise will get up, and where it will stand. */
 export interface RaisePlan {
   readonly corpseId: EntityId;
@@ -65,7 +68,8 @@ export function planRaise(ctx: TickContext, casterId: EntityId, spell: SpellDef,
     const p = entities.get(id, C.Position);
     if (p === undefined) continue;
     const dist = Math.max(Math.abs(p.x - pos.x), Math.abs(p.y - pos.y)) + Math.abs(p.z - pos.z) * 2;
-    if (dist > range) continue;
+    // 14 hears whose body it is (`CorpseCreated`) in the tick after the death: raised sooner, a dwarf would be no one.
+    if (dist > range || ctx.tick - (entities.get(id, C.Corpse)?.diedTick ?? 0) <= RAISE_AFTER_DEATH) continue;
     const tile = items.raisableAt(id);
     if (tile >= 0) near.push({ id, tile, dist });
   }

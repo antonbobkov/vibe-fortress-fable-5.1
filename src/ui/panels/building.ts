@@ -31,7 +31,7 @@ import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText, type GoodsWaitReason } from '../goods-wait';
 import { stocksCategory, stocksTopCategory, treeCategory } from '../stock-category';
 import { acceleratorLabel } from '../keymap';
-import { buildingName, capitalize, jobBlockText, matchName, materialItemName, whereMade, withArticle, wrapText, zoneName } from '../messages';
+import { buildingName, capitalize, jobBlockText, matchName, materialItemName, ownName, whereMade, withArticle, wrapText, zoneName } from '../messages';
 import type { Surface } from '../surface';
 import { label, type ListState } from '../widgets';
 import { accel, buildings, confirmThen, items, type PanelContext } from './context';
@@ -834,13 +834,17 @@ export class BuildingPanel {
     walk(this.id);
     if (view.itemId !== 0) walk(view.itemId);
     const groups = new Map<string, Map<number, number>>();
+    // A thing with a name of its own is listed by it, after its category's types ("the skull of Hrolf Notchbrow").
+    const named = new Map<string, string[]>();
     for (const id of held) {
       const rec = it.get(id);
       if (rec === undefined) continue;
       const top = stocksTopCategory(it.itemCategory(id));
       const types = groups.get(top) ?? new Map<number, number>();
-      types.set(rec.type, (types.get(rec.type) ?? 0) + rec.count);
       groups.set(top, types);
+      const own = ownName(ctx, id, this.heldName(ctx, id));
+      if (own === null) types.set(rec.type, (types.get(rec.type) ?? 0) + rec.count);
+      else named.set(top, [...(named.get(top) ?? []), own]);
     }
     if (groups.size === 0) return [{ id: 'contents', text: s.get('ui.building.contents_none'), tone: 'dim' }];
     const rank = (category: string): number => {
@@ -850,9 +854,10 @@ export class BuildingPanel {
     const out: BuildingLine[] = [{ id: 'contents', text: s.get('ui.building.contents'), tone: 'key' }];
     for (const top of [...groups.keys()].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0))) {
       const types = [...(groups.get(top) ?? new Map<number, number>())].sort((a, b) => a[0] - b[0]);
-      const n = types.reduce((sum, [, count]) => sum + count, 0);
-      const only = types.length === 1 && it.def(types[0]?.[0] ?? -1)?.name === top;
-      const list = types.map(([type, count]) => s.get('ui.building.contents_type', { name: it.def(type)?.name ?? '', n: count })).join(', ');
+      const own = named.get(top) ?? [];
+      const n = types.reduce((sum, [, count]) => sum + count, 0) + own.length;
+      const only = types.length === 1 && own.length === 0 && it.def(types[0]?.[0] ?? -1)?.name === top;
+      const list = [...types.map(([type, count]) => s.get('ui.building.contents_type', { name: it.def(type)?.name ?? '', n: count })), ...own].join(', ');
       out.push({ id: `contents:${top}`, text: only ? s.get('ui.building.contents_one', { category: top, n }) : s.get('ui.building.contents_row', { category: top, n, types: list }), entries: true,
         icon: categoryIcon(ctx.registry, treeCategory(top)) });
     }

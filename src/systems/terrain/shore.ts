@@ -4,7 +4,13 @@
  * for the fish of its water (09).
  */
 import type { Map3D } from '@core/map3d';
+import type { ReaderSetLike } from '@core/system';
 import type { Edge, TileIndex } from '@core/types';
+
+/** The wagon's tile of the arrival, by which the black mere's lines choose their side of its shore (03 § The black mere); -1 with none. */
+export function wagonTileOf(readers: Pick<ReaderSetLike, 'has' | 'of'>): TileIndex {
+  return readers.has('10') ? readers.of<{ wagonTile(): TileIndex }>('10').wagonTile() : -1;
+}
 
 /**
  * Whether the sea lies along a map edge: water stands over more than half of the edge's surface

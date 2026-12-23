@@ -252,6 +252,20 @@ describe('T-1488 wishes', () => {
     expect(w.events('Lingered').length).toBe(1);
   }, 60_000);
 
+  it("T-1513: my_killer: one that bleeds out of the hall's blows grants the wish, of another beast's does not", () => {
+    const { w, id } = wishing('t1513-bled', 'my_killer', (world) => ({ killerSpecies: wolf(world) }));
+    const soldier = w.spawnDwarf({ at: w.index(12, 12, Z) });
+    const beast = w.spawnCreature('bear', w.index(50, 50, Z), 'wild');
+    const bled = (killerId: EntityId): void => {
+      w.game.world.emit({ type: 'CreatureDied', id: 0, species: wolf(w), name: 'wolf', faction: 'wild', ageTicks: 0, wornItems: [], tile: w.index(40, 40, Z), noCorpse: true, cause: 'bled_out', killerId } as never);
+      w.step(2);
+    };
+    bled(beast);
+    expect(component(w, id).atRest).toBeUndefined();
+    bled(soldier);
+    expect(component(w, id)).toMatchObject({ atRest: 'wish', granted: 'wolf' });
+  }, 60_000);
+
   it('my_work is granted by a masterwork of its craft only', () => {
     const { w, id } = wishing('t1488-work', 'my_work', (world) => ({ wishSkill: world.game.registry.table('skills').index('masonry') }));
     const statue = w.spawnItem('statue', GRANITE, w.index(12, 12, Z));

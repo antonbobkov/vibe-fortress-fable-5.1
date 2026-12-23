@@ -2,7 +2,8 @@
  * The held shot: `02-systems/16-combat.md` § Ranged resolution.
  *
  * A shooter with a launcher, ammunition or a channel's bolt (25 § Casting), holds its shot while a
- * creature of its own faction stands on the projectile's ray before the target, and shoots the
+ * creature of its own faction stands on the projectile's ray before the target, or up to
+ * `HELD_SHOT_TILES_PAST` tiles behind it, where a miss would fly on into it, and shoots the
  * nearest other hostile it can reach with a clear line, or waits, unless it is careless this time:
  * below `CARELESS_SAFE_SKILL` in its shooting skill, one draw decides whether it fires through.
  * A soldier on duty that waits steps aside to a tile with a clear line (`clearLineTile` in
@@ -35,20 +36,20 @@ export function carelessThisTime(rng: RngStream, skill: number): { drew: boolean
   return { drew: true, careless: rng.int(0, 99) < percent };
 }
 
-/** A candidate's tile and 16's projectile ray toward it, or null when there is no line of sight. */
+/** A candidate's tile and 16's projectile ray toward it and `HELD_SHOT_TILES_PAST` tiles on, or null when there is no line of sight. */
 export type RayTo = (target: EntityId) => { tile: TileIndex; ray: readonly TileIndex[] } | null;
 
 /**
  * A creature of the shooter's own faction (for a fortress shooter, any fortress creature) stands on
- * a tile of `ray` before `targetTile`. `ray` is 16's projectile ray from the shooter toward the
- * target.
+ * a tile of `ray` other than `targetTile`, which a miss passes over. `ray` is 16's projectile ray
+ * from the shooter toward the target and a little past it ({@link RayTo}).
  */
 export function allyOnLine(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[]): boolean {
   const entities = ctx.world.entities;
   const faction = entities.get(shooterId, C.Creature)?.faction;
   if (faction === undefined) return false;
   for (const tile of ray) {
-    if (tile === targetTile) return false;
+    if (tile === targetTile) continue;
     for (const id of ctx.readers.spatial.at(tile)) {
       if (id === shooterId || isBodiless(entities, id)) continue;
       if (entities.get(id, C.Creature)?.faction === faction) return true;

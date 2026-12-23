@@ -9,8 +9,11 @@ import { roundTrip } from '@app/game-save';
 import { contentRegistry } from '@content/loader';
 import { C } from '@core/components';
 import { WORLD_SIZE_STANDARD } from '@core/constants';
+import { tilesApart } from '@core/keeper';
 import { Designation, TileFlag, TileKind, type Map3D } from '@core/map3d';
 import { StateHasher } from '@core/serialize';
+import type { TileIndex } from '@core/types';
+import type { DwarvesReader } from '@systems/dwarves';
 import type { LocalMapSpec } from '@systems/embark';
 import { siteSummary } from '@systems/embark/site';
 import type { ItemsReader } from '@systems/items';
@@ -235,8 +238,14 @@ describe('the black mere (03 § The black mere)', () => {
     w.step(2);
     expect(w.events('MereKnown')).toHaveLength(1);
     const mere = terrain().mere()!;
-    expect(w.events('MereKnown')[0]).toEqual(expect.objectContaining({ tile: mere.centre }));
     const shore = terrain().mereShore();
+    // T-1509: the line goes to the shore on the wagon's side, not to the water a level under it.
+    const told = w.events('MereKnown')[0]!['tile'] as TileIndex;
+    expect(shore).toContain(told);
+    expect(w.readers.pathing.passable(told, 'walker', { faction: 'fortress' })).toBe(true);
+    const from = w.readers.of<DwarvesReader>('10').wagonTile();
+    const apart = (t: TileIndex): number => tilesApart(w.game.map, t, from);
+    expect(apart(told)).toBe(Math.min(...shore.map(apart)));
     expect(shore.length).toBeGreaterThan(8);
     const { map } = w.game;
     for (const t of shore) {
