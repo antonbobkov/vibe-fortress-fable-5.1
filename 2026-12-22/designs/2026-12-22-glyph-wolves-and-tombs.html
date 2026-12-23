@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glyph mode: hunting wolves and grey tombs (T-1457, T-1458)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1700px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 28px 0 6px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; max-width: 1100px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 1100px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; max-width: 1400px; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0; }
+  .quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 18px; }
+  .quad figure { margin: 0; }
+  .quad img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .quad figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  img.px { image-rendering: pixelated; }
+  .sw { display: inline-block; width: 28px; height: 14px; border-radius: 3px; border: 1px solid var(--rule); vertical-align: -2px; margin-right: 6px; }
+  @media (max-width: 900px) { .grid, .quad { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-22 · T-1457, T-1458</div>
+<h1>Glyph mode: hunting wolves and grey tombs</h1>
+<p class="lede">Play-test 30 found two things glyph mode hides by colour. A wolf pack hunting the fort is grey <code>w</code>s among grey stumps (T-1457; wolves killed 7 of Grimdeep's 12 dead). A tomb is a flat grey block, its stone coffins grey on grey (T-1458). For each: the current look and three options, every picture drawn by the game's own renderer with that option's patch applied. I judged each option on readability first, then on what else it changes, then on cost. My pick is marked on its card.</p>
+<p class="meta">How: master <code>52be81a70</code>, glyph mode, <code>scripts/screenshot.mjs --screen --window 1920x1080</code> (the whole fortress screen at 16 px cells), each option's patch applied in a local worktree; the pictures are crops of the same view, enlarged with no smoothing (the wolves 2×, the tomb 3×). The saves are play-test 30's Grimdeep at Silentreach (taiga, peril 4) on Autumn 2 of Year 1, with the scene added by game commands, 13's spawn and a few direct writes (<a href="2026-12-22-glyph-wolves-and-tombs/scenes.mjs.txt"><code>scenes.mjs.txt</code></a>; <a href="2026-12-22-glyph-wolves-and-tombs/render.sh.txt"><code>render.sh.txt</code></a> takes the shots):</p>
+<ul class="meta">
+<li><b>Wolves</b> (13:00): the view is the fort's ground level, z29. The forest east of the clearing lies one level lower, so the map draws it dimmed, as in the play-test. Four wolves, 10 to 15 tiles east of a dwarf at the clearing's edge, are in <code>hunt</code> with her as their target. Two more of the pack sleep farther to the north-east. The red <code>Z</code> is a restless dead, a <code>hostile</code> drawn as now.</li>
+<li><b>Tomb</b>: a 4 × 5 tomb in the z22 hall, where the play-test's was. It holds six built coffins of the hall's grey andesite (two of them holding their dead), one coffin still planned, and three loose andesite stones. The hospital (pink) and a stockpile (olive) are above it.</li>
+</ul>
+</div>
+
+<h2>Picks at a glance</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Finding</th><th>Pick</th><th>What it does</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>T-1457 · a hunting wolf pack is grey <code>w</code>s in the forest</td><td><b>C, with <code>End</code> and the Animals panel changes</b></td><td>A wild beast hunting or attacking a fortress creature keeps its colour but stands on a red ground. <code>End</code> goes to the nearest such beast. The pack's arrival line carries a place. The Animals panel says "hunting".</td><td>S–M: one flag on the scene's creature and one ground colour in the compositor; the <code>End</code> fallback; the arrival line's focus; one word in the Doing column.</td></tr>
+<tr><td>T-1458 · a tomb is a flat grey block</td><td><b>C</b></td><td>The tomb gets a violet tint (<code>#2A2638</code>), lifted only to a dark ground, so its grey stone coffins and stones read light on dark.</td><td>S: one palette row, and the tomb's own lower floor in <code>zoneCell</code>. The glyph goldens that show a tomb change.</td></tr>
+</tbody></table></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">1</span>T-1457 · A hunting wolf pack in the forest</h2>
+<div class="prose">
+<p>23 § Map compositing step 6 draws a creature in its species colour unless its faction is <code>hostile*</code> or <code>deep</code>. A wolf is <code>wild</code>, so it is <code>wolf_gray</code> even while it hunts a dwarf. In the taiga that is the grey of stumps, boulders and dead trees on a dark green field, and one level down everything is dimmed again. B and C leave a grazing deer and a sleeping wolf or bear as they are; A turns every dangerous species red. All three change glyph mode only: the scene's creature record gets a <code>threat</code> flag that only the glyph compositor reads. The graphical map would get its own treatment in the build.</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">Six grey <code>w</code>s: four hunting, two asleep. They are no easier to see than the stumps.</p>
+    <p class="cost">The hint "A beast that hunts dwarves is near" fires once at the arrival. After that, only the Animals panel's row and the Inspector find the pack.</p>
+  </div>
+  <div class="card">
+    <div class="label">A · a beast that hunts dwarves is always <code>hostile</code></div>
+    <p class="what">A wild creature of a species 08 calls dangerous (the hint's rule: not timid, and a carnivore, aggressive or territorial) draws in <code>hostile</code> while it is on the map.</p>
+    <p class="cost">Cost: S. The pack reads as raiders do. But the sleeping pair far off is red too: on a taiga map there are always a few red letters, and red stops meaning "coming for you".</p>
+  </div>
+  <div class="card">
+    <div class="label">B · <code>hostile</code> only while it hunts</div>
+    <p class="what">The same colour, but only while the beast is in <code>hunt</code> or <code>attack</code> with a fortress creature as its combat target. A wolf hunting a deer stays grey.</p>
+    <p class="cost">Cost: S. Red means what it means for raiders. There is no warning before the pack turns. A level below, the dimmed red is a dark brick that reads less well than the raider on the level in view.</p>
+  </div>
+  <div class="card pick">
+    <div class="label">C · its colour, on a red ground, while it hunts<span class="tag">pick</span></div>
+    <p class="what">The same trigger as B. The beast keeps its species colour, and its tile's ground takes <code>hostile</code> at 0.6.</p>
+    <p class="cost">Cost: S. A whole red block is found at a glance even when dimmed a level down, and it says "a beast after you", not "a raider". It is a second red vocabulary, next to raiders' red letters, and it is louder than them.</p>
+  </div>
+</div>
+<div class="quad">
+<figure><a href="2026-12-22-glyph-wolves-and-tombs/t1457-wolves-now.webp"><img class="px" src="2026-12-22-glyph-wolves-and-tombs/t1457-wolves-now.webp" alt="Now: grey wolves among grey stumps east of the clearing" loading="lazy"></a><figcaption>Now</figcaption></figure>
+<figure><a href="2026-12-22-glyph-wolves-and-tombs/t1457-wolves-A.webp"><img class="px" src="2026-12-22-glyph-wolves-and-tombs/t1457-wolves-A.webp" alt="A: all six wolves red, the sleeping pair too" loading="lazy"></a><figcaption>A · every dangerous beast red (the sleeping pair top right too)</figcaption></figure>
+<figure><a href="2026-12-22-glyph-wolves-and-tombs/t1457-wolves-B.webp"><img class="px" src="2026-12-22-glyph-wolves-and-tombs/t1457-wolves-B.webp" alt="B: the four hunting wolves red, the sleeping pair grey" loading="lazy"></a><figcaption>B · red only while hunting a dwarf</figcaption></figure>
+<figure><a href="2026-12-22-glyph-wolves-and-tombs/t1457-wolves-C.webp"><img class="px" src="2026-12-22-glyph-wolves-and-tombs/t1457-wolves-C.webp" alt="C: the four hunting wolves on red ground" loading="lazy"></a><figcaption>C · a red ground while hunting a dwarf (pick)</figcaption></figure>
+</div>
+<p class="meta">The dwarf they hunt is the white face at the clearing's lower right edge. The whole 1920 × 1080 screen, now and with C: <a href="2026-12-22-glyph-wolves-and-tombs/t1457-screen-now.webp">now</a>, <a href="2026-12-22-glyph-wolves-and-tombs/t1457-screen-C.webp">C</a>.</p>
+
+<h3>Finding the pack: <code>End</code>, the arrival line and the Animals panel</h3>
+<div class="prose">
+<p>These are not colours, so they are described, not drawn. The work file asked for them as its option C.</p>
+<ul>
+<li><b><code>End</code> goes to the hunters.</b> Today <code>End</code> goes to the raid banner's party, else to the newest <code>danger</code> line that has a place. The pack's arrival is an <code>alert</code> with no place, so with six wolves on the map it said "No danger line has a place to go to." The change: after the raid banner, <code>End</code> goes to the nearest wild beast now hunting or attacking a fortress creature, <em>where it is now</em>, as it follows a raid party. After that come the danger lines. <b>Recommended.</b></li>
+<li><b>The arrival line has a place.</b> "6 wolves have come to the valley" carries the pack's tile at its arrival as its focus, so a click on the line goes there. A pack moves, so this place is where it came in, not where it is. <code>End</code> uses the live position above instead. <b>Recommended</b>: it is cheap.</li>
+<li><b>The Animals panel says "hunting".</b> The Wild tab's Doing column today shows the raw state of the group's first member ("idle", "sleep", "hunt"). With a pack, that one can be idle while the rest close in. The change: the column shows the group's most pressing state, "attacking" or "hunting" first when any member is after a fortress creature, in plain words. <b>Recommended.</b></li>
+</ul>
+</div>
+<div class="callout"><p><b>Pick: C, with all three above.</b> On readability, C is the only option where the pack is found at a glance one level down, where the play-test's wolves were. B's dimmed brick red is better than grey but still small, and A's red on sleeping beasts far off would teach the player to ignore red. On fit, C uses the same trigger as B, so nothing changes until a beast is after a dwarf. A red ground is already glyph mode's language for danger at a tile (the line of fire). On cost, it is one flag and one ground colour. <code>End</code> and the Animals word cover a player who isn't looking at the map. If you prefer one red vocabulary for every threat, B is the other good one, and <code>End</code> does the rest.</p></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">2</span>T-1458 · A tomb's coffins, grey on grey</h2>
+<div class="prose">
+<p>Step 8 tints a zone's ground with <code>blendWithFloor(…, 0.25, 0.18)</code>. That lifts the tint over a black floor until its luminance is at least 0.18. <code>zone_tomb</code> is a neutral grey, <code>#262626</code>, so it is lifted to <code>#797979</code>. The coffins of grey stone, the loose stones and the floor dots are the same grey. Every other zone has a hue, so its grey contents still show by hue. Note, though, that the floor lifts <em>every</em> zone to about the luminance of that grey: what tells them apart is hue alone.</p>
+</div>
+<div class="table-wrap" style="max-width:720px"><table>
+<thead><tr><th>Option</th><th>A built coffin's tile: ground</th><th>Its glyph</th><th>Contrast (WCAG)</th></tr></thead>
+<tbody>
+<tr><td>Now</td><td><span class="sw" style="background:#797979"></span><code>#797979</code></td><td><span class="sw" style="background:#7A7A7A"></span><code>#7A7A7A</code></td><td>1.01</td></tr>
+<tr><td>A</td><td><span class="sw" style="background:#7E72A8"></span><code>#7E72A8</code></td><td><code>#7A7A7A</code></td><td>1.01 (hue only)</td></tr>
+<tr><td>B</td><td><span class="sw" style="background:#5A5A5A"></span><code>#5A5A5A</code></td><td><code>#7A7A7A</code></td><td>1.61</td></tr>
+<tr><td>C</td><td><span class="sw" style="background:#433C59"></span><code>#433C59</code></td><td><code>#7A7A7A</code></td><td>2.41</td></tr>
+</tbody></table></div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">A flat light-grey block. Built coffins, stones and floor dots all vanish into it, and the planned coffin is a faint smudge.</p>
+    <p class="cost">The tomb's inspector lists its coffins. The map shows nothing.</p>
+  </div>
+  <div class="card">
+    <div class="label">A · give <code>zone_tomb</code> a hue</div>
+    <p class="what">The work file's pick: <code>zone_tomb</code> becomes a slate violet, <code>#2A2638</code>, lifted to a violet mid-tone like every other zone.</p>
+    <p class="cost">Cost: S, one palette row. The coffins read by hue, as the hospital's beds do, but at the same brightness. It would fail the work file's own proposed test (contrast 1.5 with <code>#7A7A7A</code>), because the 0.18 floor sets the luminance, not the colour.</p>
+  </div>
+  <div class="card">
+    <div class="label">B · keep contrast with the glyph</div>
+    <p class="what">For any zone, where the lifted ground's contrast with the glyph on it is under 1.5, darken it (else lighten it) until it clears.</p>
+    <p class="cost">Cost: S. The tomb becomes a darker grey with lighter coffins. It catches any zone and any material, but the ground varies tile by tile: see the hospital's right column and the tomb's planned-coffin tile. The tomb is still a grey like the rock walls.</p>
+  </div>
+  <div class="card pick">
+    <div class="label">C · a dark violet tomb<span class="tag">pick</span></div>
+    <p class="what">A's hue, but the tomb is lifted only to a luminance of 0.05 (other zones keep 0.18): a dark violet ground.</p>
+    <p class="cost">Cost: S, the palette row and a per-zone floor. Grey stone reads light on it (contrast 2.4), and the planned coffin shows. It is the only dark zone, which suits a tomb. A tomb of a dark stone (obsidian, basalt) would read less well; the build's test can check the darkest coffin stones.</p>
+  </div>
+</div>
+<div class="quad">
+<figure><a href="2026-12-22-glyph-wolves-and-tombs/t1458-tomb-now.webp"><img class="px" src="2026-12-22-glyph-wolves-and-tombs/t1458-tomb-now.webp" alt="Now: the tomb at right a flat grey block" loading="lazy"></a><figcaption>Now (the tomb is the block at the right)</figcaption></figure>
+<figure><a href="2026-12-22-glyph-wolves-and-tombs/t1458-tomb-A.webp"><img class="px" src="2026-12-22-glyph-wolves-and-tombs/t1458-tomb-A.webp" alt="A: a violet mid-tone tomb with grey coffins" loading="lazy"></a><figcaption>A · a violet hue</figcaption></figure>
+<figure><a href="2026-12-22-glyph-wolves-and-tombs/t1458-tomb-B.webp"><img class="px" src="2026-12-22-glyph-wolves-and-tombs/t1458-tomb-B.webp" alt="B: a darker grey tomb with lighter coffins" loading="lazy"></a><figcaption>B · contrast kept with the glyph</figcaption></figure>
+<figure><a href="2026-12-22-glyph-wolves-and-tombs/t1458-tomb-C.webp"><img class="px" src="2026-12-22-glyph-wolves-and-tombs/t1458-tomb-C.webp" alt="C: a dark violet tomb with light grey coffins" loading="lazy"></a><figcaption>C · a dark violet tomb (pick)</figcaption></figure>
+</div>
+<div class="callout"><p><b>Pick: C.</b> On readability, C is the only option where the coffins and stones stand out by brightness and not just by hue (contrast 2.4 against 1.0 now). The planned coffin shows too. On fit, the tomb still reads as a zone, the one dark one, and no other zone changes; B changes every zone tile by tile. On cost, it is a palette row and a floor per zone. Not drawn, and not in any option: glyph mode cannot tell an empty coffin from one holding its dead (the inspector counts them). A full coffin could be drawn in <code>bone</code>. I would leave that unless you want it.</p></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">3</span>The patches</h2>
+<div class="prose">
+<p>Each option is a patch against master <code>52be81a70</code> (<code>git apply</code> from the repository root). They are mock-up code: constants inline, no tests, no spec edits except A's palette table row, and no goldens re-recorded. The build of the picked one adds those: 23 § Map compositing steps 6 and 8, <code>glyphs-and-colors.md</code>, 24's <code>End</code>, <code>panels.md</code> § Animals, the tests the work files name, and the glyph goldens that show a tomb.</p>
+<ul>
+<li><a href="2026-12-22-glyph-wolves-and-tombs/t1457-A.diff"><code>t1457-A.diff</code></a>: the <code>threat</code> flag by 08's <code>isDangerous</code>, drawn in <code>hostile</code>.</li>
+<li><a href="2026-12-22-glyph-wolves-and-tombs/t1457-B.diff"><code>t1457-B.diff</code></a>: the <code>threat</code> flag while it hunts or attacks a fortress creature, drawn in <code>hostile</code>.</li>
+<li><a href="2026-12-22-glyph-wolves-and-tombs/t1457-C.diff"><code>t1457-C.diff</code></a> (my pick): B's flag, drawn as a red ground under the species colour.</li>
+<li><a href="2026-12-22-glyph-wolves-and-tombs/t1458-A.diff"><code>t1458-A.diff</code></a>: the <code>zone_tomb</code> row, in the palette and its table.</li>
+<li><a href="2026-12-22-glyph-wolves-and-tombs/t1458-B.diff"><code>t1458-B.diff</code></a>: the contrast guard in <code>zoneCell</code>.</li>
+<li><a href="2026-12-22-glyph-wolves-and-tombs/t1458-C.diff"><code>t1458-C.diff</code></a> (my pick): A's row and the tomb's own floor of 0.05.</li>
+</ul>
+<p class="meta">The T-1457 and T-1458 patches touch different files and apply together.</p>
+</div>
+</main>
+</body>
+</html>

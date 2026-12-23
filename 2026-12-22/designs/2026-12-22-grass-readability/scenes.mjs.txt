@@ -1,0 +1,173 @@
+// `node test/mockups/t-grass/scenes.mjs <outDir>` (mock-up tooling, not for master): the saves the
+// T-1397 / T-1398 mock-ups draw, made from the committed fixtures by commands and 13's spawn API:
+//
+// - grass.deepholm (played-fortress, z27, 17:00): every zone kind but fishing as a 3 x 3 block on the
+//   meadow, in a 5 x 3 grid with a tile of grass between (the zone sampler); a yard by the wagon with
+//   an 8 x 6 pasture, two farm plots, a stockpile and a meeting area, and every other tree round it
+//   marked to chop; the loose items of T-1398 on the meadow two tiles apart.
+// - grass-night.deepholm: the same at 23:00.
+// - stone.deepholm (played-halls): the same zone kinds packed as 3 x 3 blocks in the z25 hall, and
+//   the items on the z26 hall's floor.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createServer } from 'vite';
+
+const outDir = process.argv[2] ?? 'out/t-grass-mockups-shots/saves';
+mkdirSync(outDir, { recursive: true });
+
+export const KINDS = ['pasture', 'farm_plot', 'gather', 'compost', 'dump', 'archery_range', 'barracks', 'tomb', 'meeting_area', 'sanctum', 'stockpile', 'bedroom', 'dining_hall', 'hearth_hall', 'hospital'];
+export const ITEMS = [
+  ['brightleaf', 'stalk_fern'], ['calm_draught', 'ale'], ['mending_draught', 'ale'], ['spider_venom', 'spider_venom'],
+  ['ore', 'hematite'], ['ore', 'galena'], ['powder', 'blasting_powder'], ['plant_food', 'stalk_fern'],
+  ['peat_brick', 'peat'], ['murky_draught', 'ale'], ['raw_meat', 'meal'], ['guano', 'guano'],
+  ['mug', 'granite'], ['log', 'oak'], ['seed', 'stalk_fern'], ['cured_meat', 'meal'],
+];
+
+const server = await createServer({ root: process.cwd(), configFile: 'vite.config.ts', logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
+try {
+  const saves = await server.ssrLoadModule('/src/app/game-save.ts');
+  const { contentRegistry } = await server.ssrLoadModule('/src/content/loader.ts');
+  const registry = contentRegistry();
+  const itemsT = registry.table('items');
+  const matsT = registry.table('materials');
+
+  const load = async (f) => (await saves.loadGame(new Uint8Array(readFileSync(f)), { registry })).game;
+  const floorTiles = (game, x0, y0, w, h, z) => {
+    const map = game.world.readers.map;
+    const out = [];
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+      if (!map.inBounds(x, y, z)) continue;
+      const i = map.index(x, y, z);
+      if (map.kindAt(i) === 2) out.push(i);
+    }
+    return out;
+  };
+  const zone = (game, kind, tiles, log) => {
+    const r = game.world.applyCommand({ type: 'CreateZone', zoneType: kind, tiles });
+    log.push(`${kind} ${tiles.length} tiles: ${r.ok ? 'ok' : JSON.stringify(r.reason ?? r.error ?? r)}`);
+  };
+  const spawn = (game, type, mat, x, y, z, log) => {
+    const map = game.world.readers.map;
+    const i = map.index(x, y, z);
+    const id = game.world.services.spawn.item(itemsT.index(type), matsT.has(mat) ? matsT.index(mat) : 0, i, 1);
+    log.push(`item ${type}/${mat} at ${x},${y},${z}: ${id}`);
+  };
+  const write = async (game, name, log) => {
+    const blob = await saves.saveGame(game, { kind: 'manual' });
+    writeFileSync(`${outDir}/${name}`, blob);
+    writeFileSync(`${outDir}/${name}.log`, log.join('\n') + '\n');
+    console.log(`${outDir}/${name}: ${log.filter((l) => !l.includes(': ok') && !/: \d+$/.test(l)).join('; ') || 'all ok'}`);
+  };
+
+  // ---------- grass ----------
+  const grass = async (hour, name, doy) => {
+    const game = await load('test/fixtures/played-fortress.deepholm');
+    const log = [];
+    const z = 27;
+    // The zone sampler: 5 x 3 blocks of 3 x 3 from (20, 65), a tile apart.
+    KINDS.forEach((kind, n) => {
+      const bx = 20 + (n % 5) * 4;
+      const by = 65 + Math.floor(n / 5) * 4;
+      zone(game, kind, floorTiles(game, bx, by, 3, 3, z), log);
+    });
+    // The yard east of the wagon.
+    zone(game, 'pasture', floorTiles(game, 54, 80, 8, 6, z), log);
+    zone(game, 'farm_plot', floorTiles(game, 54, 87, 4, 3, z), log);
+    zone(game, 'farm_plot', floorTiles(game, 59, 87, 4, 3, z), log);
+    zone(game, 'stockpile', floorTiles(game, 64, 82, 3, 3, z), log);
+    zone(game, 'meeting_area', floorTiles(game, 64, 86, 3, 3, z), log);
+    // Every other tree round the yard and the sampler marked to chop.
+    const map = game.world.readers.map;
+    const chop = [];
+    let n = 0;
+    for (let y = 60; y < 96; y++) for (let x = 14; x < 80; x++) {
+      const i = map.index(x, y, z);
+      if (map.kindAt(i) !== 8) continue;
+      if (n++ % 2 === 0) chop.push(i);
+    }
+    const r = game.world.applyCommand({ type: 'Designate', kind: 'chop', tiles: chop });
+    log.push(`chop ${chop.length}: ${r.ok ? 'ok' : JSON.stringify(r)}`);
+    // The items, 4 x 4, two tiles apart, from (14, 84).
+    ITEMS.forEach(([type, mat], k) => {
+      let x = 14 + (k % 4) * 2;
+      let y = 84 + Math.floor(k / 4) * 2;
+      while (map.kindAt(map.index(x, y, z)) !== 2) x += 1;
+      spawn(game, type, mat, x, y, z, log);
+    });
+    const cal = game.world.calendar;
+    const day = doy === undefined ? Math.floor(cal.tick / 1200) : Math.floor(cal.tick / 1200 / 112) * 112 + doy - 1;
+    cal.current = day * 1200 + hour * 50;
+    game.world.scheduler.byId('06')?.refresh();
+    log.push(`tick ${cal.tick} hour ${cal.hour} daylight ${cal.isDaylight}`);
+    await write(game, name, log);
+  };
+  await grass(17, 'grass.deepholm');
+  await grass(23, 'grass-night.deepholm');
+
+  // ---------- green meadow (siege-late-p4, z31, summer, 13:00) ----------
+  {
+    const game = await load('test/fixtures/siege-late-p4.deepholm');
+    const log = [];
+    const z = 31;
+    KINDS.forEach((kind, n) => {
+      const bx = 27 + (n % 4) * 4;
+      const by = 22 + Math.floor(n / 4) * 4;
+      zone(game, kind, floorTiles(game, bx, by, 3, 3, z), log);
+    });
+    const map = game.world.readers.map;
+    const chop = [];
+    let n = 0;
+    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+      const i = map.index(x, y, z);
+      if (map.kindAt(i) !== 8 || map.designationAt?.(i)) continue;
+      if (n++ % 2 === 0) chop.push(i);
+    }
+    const r = game.world.applyCommand({ type: 'Designate', kind: 'chop', tiles: chop });
+    log.push(`chop ${chop.length}: ${r.ok ? 'ok' : JSON.stringify(r)}`);
+    ITEMS.forEach(([type, mat], k) => {
+      let x = 6 + (k % 4) * 2;
+      let y = 10 + Math.floor(k / 4) * 2;
+      while (map.kindAt(map.index(x, y, z)) !== 2) x += 1;
+      spawn(game, type, mat, x, y, z, log);
+    });
+    const cal = game.world.calendar;
+    cal.current = Math.floor(cal.tick / 1200) * 1200 + 13 * 50;
+    game.world.scheduler.byId('06')?.refresh();
+    log.push(`tick ${cal.tick} hour ${cal.hour} season ${cal.season} daylight ${cal.isDaylight}`);
+    await write(game, 'green.deepholm', log);
+  }
+
+  // ---------- stone (played-halls, z25: a smoothed room cut into the rock east of the halls) ----------
+  {
+    const game = await load('test/fixtures/played-halls.deepholm');
+    const log = [];
+    const map = game.world.map;
+    const z = 25;
+    let cut = 0;
+    for (let y = 6; y <= 33; y++) for (let x = 21; x <= 36; x++) {
+      const i = map.index(x, y, z);
+      if (map.kindAt(i) !== 1) continue;
+      map.setKind(i, 2, map.materialAt(i));
+      map.setFlag(i, 1, true);
+      map.setFlag(i, 4, true);
+      cut += 1;
+    }
+    // The walls round it discovered, so the room is drawn with its walls.
+    for (let y = 5; y <= 34; y++) for (let x = 20; x <= 37; x++) for (const zz of [z, z + 1]) {
+      if (map.inBounds(x, y, zz)) map.setFlag(map.index(x, y, zz), 1, true);
+    }
+    log.push(`cut ${cut}`);
+    KINDS.forEach((kind, n) => {
+      const bx = 22 + (n % 4) * 3;
+      const by = 7 + Math.floor(n / 4) * 3;
+      zone(game, kind, floorTiles(game, bx, by, 3, 3, z), log);
+    });
+    ITEMS.forEach(([type, mat], k) => {
+      const x = 29 + (k % 4) * 2;
+      const y = 23 + Math.floor(k / 4) * 2;
+      spawn(game, type, mat, x, y, z, log);
+    });
+    await write(game, 'stone.deepholm', log);
+  }
+} finally {
+  await server.close();
+}
