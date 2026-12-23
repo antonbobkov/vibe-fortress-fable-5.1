@@ -158,6 +158,16 @@ export function recipeInputFilter(registry: Registry, input: RecipeRow['inputs']
   return filter;
 }
 
+/**
+ * `12` § Operation: an item with a name of its own is no recipe's input, except a metal thing marked for melting (the
+ * player's order on that very item) and the item a transform recipe keeps. The filter says so only while a named item
+ * answers it, so it is the plain filter (and its kept counts) in every other case.
+ */
+export function leaveNamed(items: Pick<ItemsReader, 'takesNamed'>, recipe: RecipeRow, input: RecipeRow['inputs'][number], filter: ItemFilter): ItemFilter {
+  if (input.flagged === 'melt' || (recipe.transform === true && recipe.inputs.indexOf(input) === 0)) return filter;
+  return items.takesNamed(filter) ? { ...filter, unnamed: true } : filter;
+}
+
 /** Whether an input filter may take an item of the type, by its type, alternatives and tag (its material aside). */
 function takesType(items: RegistryTable<ItemRow>, filter: ItemFilter, type: number): boolean {
   if (filter.type !== undefined && filter.type !== type) return false;
@@ -632,7 +642,7 @@ export class WorkshopOperator {
     const targetIndex = firstOutput !== undefined && 'from' in firstOutput.material ? firstOutput.material.index : 0;
     const inputIndex = recipe.inputs.indexOf(input);
     const filterOrder = inputIndex === targetIndex ? order : { ...order, materialFilter: null };
-    const filter = recipeInputFilter(registry, input, filterOrder);
+    const filter = leaveNamed(this.items, recipe, input, recipeInputFilter(registry, input, filterOrder));
     if (keep) {
       // § Food kept for eating: a `maintain` order's food input takes none of the food kept for eating.
       if (this.foodKept(recipe, input, order)) return null;

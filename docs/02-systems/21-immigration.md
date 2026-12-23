@@ -23,7 +23,7 @@ On every `SeasonChanged` (the first evaluation is the change to summer of year 1
 2. If a battle is on the map, defer to the next day and re-check daily until clear (immigrants do not walk into a battle). A battle is an active raid or siege, or an ambush that has sprung (18 § Stealth); a hidden ambush, which nobody knows of, defers nothing.
 3. Guaranteed waves: at summer year 1 and autumn year 1, if `population < cap`, a wave of `GUARANTEED_SIZE_MIN..GUARANTEED_SIZE_MAX` arrives. These are "the cousins": their announcement says so.
 4. Otherwise, eligible if all hold: `hallSpirit ≥ IMMIGRATION_SPIRIT_MIN`, unless the hall is below a founding party (`population < KIN_POPULATION`: a hall that has lost its own calls its kin whatever its spirit, so the grief of a lost fight does not shut out the help that would end it); `population < cap`; `wealth ≥ WEALTH_PER_WAVE × wavesSoFar` (each wave asks a little more renown than the last; `wealth` is 13's, the figure Stocks shows: goods the fortress holds and its buildings, so loot carried off the map lowers it); not winter at temper ≥ 2 (the passes are closed). When eligible, a wave arrives with probability `IMMIGRATION_PERMILLE + reputation(mountainhome) × REP_PERMILLE_PER_POINT`. The season's roll is drawn on a stream of its own, `21.roll.<year>.<season>`, seeded from the world seed, the year and the season alone (`seasonRoll`): the first draw of that stream, `int(0, 999)`, brings the wave when it is under the chance. It is never drawn on 21's stream, which plans the waves (§ Composition) and draws a different number of times for a wave of another size, so no earlier wave, skip or deferral moves a later season's roll, and two versions of the code meet the same roll in every season both of them evaluate (T-652). A deferred evaluation rolls its own season's roll on the day it is made.
-5. `ImmigrationSkipped { reason }` is emitted when not eligible, so the panel can say why ("Hall spirit is Fine; immigrants come when it is Content"). A skip for wealth also carries `wealth` (the fortress's, rounded) and `need` (`WEALTH_PER_WAVE × wavesSoFar`), which are kept as `lastSkipWealth` until the next skip or wave.
+5. `ImmigrationSkipped { reason }` is emitted when not eligible, so the panel can say why ("hall spirit below 55": the bar is said as its number, since `IMMIGRATION_SPIRIT_MIN` is no mood tier's edge). A skip for spirit also carries `spirit`, the hall spirit rounded down. A skip for wealth also carries `wealth` (the fortress's, rounded) and `need` (`WEALTH_PER_WAVE × wavesSoFar`), which are kept as `lastSkipWealth` until the next skip or wave.
 
 ### Wave size
 
@@ -84,7 +84,7 @@ with `hallSpiritTierIndex` 0..4 for Miserable..Ecstatic and `FINE_INDEX = 2`. A 
 
 ### Events emitted
 
-`ImmigrantsArrived`, `ImmigrationSkipped { reason[, wealth, need] }`.
+`ImmigrantsArrived`, `ImmigrationSkipped { reason[, wealth, need, spirit] }`.
 
 ### Registrations
 
@@ -94,7 +94,8 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 
 - The population panel is the explanation of why immigrants do or do not come.
 - A skip for wealth names the bar and how far off it is: "No immigrants this season: the hall is not yet wealthy enough (4,100 of 6,000 ☼)." While the fortress's wealth is below what the evaluation to come asks, whatever else holds the wave back, the panel shows it under the eligibility line: "Next wave asks 6,000 ☼ of wealth (now 4,100 ☼)", the wealth being the figure Stocks shows. Its last skip for wealth keeps the figures it was made with, "Last skip: wealth (4,100 of 6,000 ☼)" (a skip from an older save reads "Last skip: wealth").
-- Hints: "Immigrants come at the turn of the season when hall spirit is Content", "Set a population cap in the population panel".
+- A skip for spirit names the bar and the spirit at the skip, rounded down: "No immigrants this season: hall spirit must reach 55 (now 54, Fine)." The panel's hall spirit is rounded down too, so 55 never stands beside "below 55".
+- Hints: "Immigrants come at the turn of the season when hall spirit is 55 or more", "Set a population cap in the population panel".
 
 ## Tuning constants
 

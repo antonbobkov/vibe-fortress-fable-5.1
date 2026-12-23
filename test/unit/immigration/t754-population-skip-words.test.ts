@@ -52,7 +52,7 @@ describe('T-754 the Population panel tells the truth about the next wave and the
     expect(skipped('cap')).toContain('Last skip: population cap reached');
     expect(skipped('raid')).toContain('Last skip: a raid was under way');
     expect(skipped('winter')).toContain('Last skip: winter pass closed');
-    expect(skipped('spirit')).toContain('Last skip: hall spirit below Content');
+    expect(skipped('spirit')).toContain('Last skip: hall spirit below 55');
     expect(skipped('something_new')).toContain('Last skip: something_new');
   });
 });

@@ -6,7 +6,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import type { MoraleReader } from '@systems/morale';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
-import { KIN_POPULATION } from '@systems/immigration/constants';
+import { IMMIGRATION_SPIRIT_MIN, KIN_POPULATION } from '@systems/immigration/constants';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { keyCells, label, wrapLabel } from '../widgets';
@@ -56,14 +56,14 @@ export function eligibilityText(reasons: readonly string[], strings: Strings, gu
   if (!reason && !guaranteed && population < KIN_POPULATION) return strings.get('ui.population.eligible_kin', { n: KIN_POPULATION });
   if (!reason) return strings.get(guaranteed ? 'ui.population.eligible_guaranteed' : 'ui.population.eligible_yes');
   if (reason === 'cap') return strings.get('ui.population.paused_cap');
-  const words = strings.has(`ui.population.reason.${reason}`) ? strings.get(`ui.population.reason.${reason}`) : reason;
+  const words = strings.has(`ui.population.reason.${reason}`) ? strings.get(`ui.population.reason.${reason}`, { min: IMMIGRATION_SPIRIT_MIN }) : reason;
   return strings.get('ui.population.eligible_no', { reason: words });
 }
 
 /** The last skip's reason in words (`ui.population.skip.<code>`); an unknown code as it is. */
 export function skipWords(reason: string, strings: Strings): string {
   const key = `ui.population.skip.${reason}`;
-  return strings.has(key) ? strings.get(key) : reason;
+  return strings.has(key) ? strings.get(key, { min: IMMIGRATION_SPIRIT_MIN }) : reason;
 }
 
 export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): void {
@@ -86,7 +86,8 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   }
   if (ctx.readers.has('15')) {
     const morale = ctx.readers.of<MoraleReader>('15');
-    label(s, col, top + 2, strings.get('ui.population.hall_spirit', { tier: moodTierName(strings, morale.hallSpiritTier()), value: Math.round(morale.hallSpirit()) }), { width });
+    // Rounded down, so the bar's own figure never stands beside "below" it (T-1479).
+    label(s, col, top + 2, strings.get('ui.population.hall_spirit', { tier: moodTierName(strings, morale.hallSpiritTier()), value: Math.floor(morale.hallSpirit()) }), { width });
   }
   const next = immigration.nextEvaluation();
   label(s, col, top + 3, strings.get('ui.population.next', { season: seasonName(strings, next) }), { width });

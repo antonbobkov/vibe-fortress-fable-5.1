@@ -55,7 +55,8 @@ interface Position { x: number; y: number; z: number }              // SoA: Int1
 interface Motion { pathId: number; stepIndex: number; progress: Fixed; speed: Fixed;
                    movementClass: MovementClass /* SoA Uint8 code, decoded on get */; repathCount: number; waitUntil: Tick }
 interface Creature { species: Idx<SpeciesDef>; name: string; sex: 0|1; ageTicks: number;
-                     faction: Faction; sizeClass: number /* species.size */; bodyPlan: Idx<BodyPlanDef> }
+                     faction: Faction; sizeClass: number /* species.size */; bodyPlan: Idx<BodyPlanDef>;
+                     bodiless?: true /* its species' word (creatures.md § Column key): it has no Body; absent: it has one */ }
 interface Wound { type: WoundType; severity: Severity; bleed: Fixed; pain: number; healRemaining: number;
                   bandaged: boolean; sutured: boolean; splinted: boolean; cleaned: boolean; dressed: boolean;
                   infected: boolean; infectedSince: Tick; createdTick: Tick;
@@ -103,7 +104,7 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
                  cellarDays?: number /* days aged in a working cellar toward the next stage (13 § Aging in a cellar); absent: 0 */;
                  age?: 1|2 /* aged, vintage; absent: young */;
                  compostAt?: Tick /* the tick it turns to compost on a compost heap (13 § The compost heap); absent: no count */;
-                 name?: string /* its own name: a king's tomb's relic (03 § Sealed vaults); absent: none */;
+                 name?: string /* its own name: a king's tomb's relic (03 § Sealed vaults), or whose a stranger's remains are (14 § Burial, Remains); absent: none *;
                  graveOf?: number /* the barrow it was laid in, by its place in 03's `barrows` (03 § Barrows); absent: no grave good */ }
 interface ItemEnchant { id: Idx<EnchantDef>; tier: Quality /* the setting's quality roll; scales the row's numbers */ }
 interface Container { contents: EntityId[]; capacity: number; classId: 'barrel'|'bag'|'bin'|'chest'|'bucket'|'cage'|'wagon' }

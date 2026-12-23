@@ -74,6 +74,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'WallBroken', severity: 'danger', doc: '14' },
   { event: 'FortressShutOut', severity: 'danger', doc: '14' },
   { event: 'Buried', severity: 'note', doc: '14' },
+  { event: 'RemainsBuried', severity: 'note', doc: '14' },
   { event: 'RoomQualityChanged', severity: 'note', doc: '14' },
   // `15` § Registrations ("`SulkHappened` (note or alert per kind)": the registry carries both).
   { event: 'SulkHappened', severity: 'note', doc: '15' },
@@ -211,7 +212,7 @@ describe('T-M7-10 announcement registry and the strings audit', () => {
       if (keys === null) {
         // A `keyField` spec has one line per value; at least one must exist.
         const prefix = `${spec.stringKey}.`;
-        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure']
+        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure']
           .some((value) => strings.has(`${prefix}${value}`));
         expect(any, `${type}: no line under ${spec.stringKey}`).toBe(true);
         continue;

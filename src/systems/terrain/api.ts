@@ -738,7 +738,7 @@ export class TerrainCore implements TerrainApi {
       if (c.name === undefined) continue;
       relic = c;
       const item = id === 0 ? undefined : this.host.entities.get(id, C.Item);
-      if (item !== undefined) this.host.entities.add(id, C.Item, { ...item, name: c.name });
+      if (item !== undefined) this.host.services.items?.setName?.(id, c.name);
     }
     v.contents = [];
     v.blasted = [];

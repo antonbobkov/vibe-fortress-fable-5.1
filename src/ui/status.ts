@@ -12,6 +12,7 @@
  */
 
 import type { ReaderSet } from '@core/readers';
+import { glyphOfCreature } from '@core/species-flags';
 import { weatherField, weatherGlyph, weatherOf } from './panels/calendar';
 import { creaturesAt } from './panels/look';
 import type { Registry } from '@core/registry';
@@ -257,7 +258,7 @@ export function statusIcon(readers: ReaderSet, strings: Strings, field: string, 
   }
   if (field.startsWith('♥')) {
     const morale = readers.of<MoraleReader>('15');
-    return { sprite: 'icon:status/spirit', tip: strings.get('ui.mood.hall_spirit', { tier: moodTierName(strings, morale.hallSpiritTier()), value: Math.round(morale.hallSpirit()) }) };
+    return { sprite: 'icon:status/spirit', tip: strings.get('ui.mood.hall_spirit', { tier: moodTierName(strings, morale.hallSpiritTier()), value: Math.floor(morale.hallSpirit()) }) };
   }
   if (field.startsWith('+')) return { sprite: 'icon:status/patients', tip: null };
   if (field.startsWith('!')) return { sprite: 'icon:status/hostiles', tip: null };
@@ -364,9 +365,10 @@ export function hoverPicture(readers: ReaderSet, registry: Registry, glyphs: Gly
   if ((readers.map.flagsAt(i) & TileFlag.Discovered) === 0) return null;
   const creature = creaturesAt(readers, i)[0];
   if (creature !== undefined) {
-    const species = registry.table<{ id: string; glyph: string; fg: string }>('creatures').byIndex(readers.entities.get(creature, C.Creature)?.species ?? -1);
+    const c = readers.entities.get(creature, C.Creature);
+    const species = registry.table<{ id: string; glyph: string; fg: string }>('creatures').byIndex(c?.species ?? -1);
     if (species === undefined) return null;
-    return { sprite: `creature:${species.id}`, glyph: glyphs.index(Array.from(species.glyph)[0] ?? '?'), fg: species.fg };
+    return { sprite: `creature:${species.id}`, glyph: glyphs.index(glyphOfCreature(registry, c)), fg: species.fg };
   }
   const kind = readers.map.kindAt(i);
   if (kind === TileKind.Open) return null;

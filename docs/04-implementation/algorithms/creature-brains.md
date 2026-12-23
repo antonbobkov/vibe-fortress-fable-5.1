@@ -216,18 +216,18 @@ partyThink(P):
     approach: for a thief, chooseGoal each threats tick; if no quarry, wait hidden at arrival, then retreat with withdrew at THIEF_WAIT_DAYS after arrival; reaching an empty goal never counts as theft; return
               goal = chooseGoal(P); if goal unreachable: P.goalTile = pathing.nearestReachable(leaderPos, hearthTile, cls, 3000); P.state = 'loiter'? (only after reaching the nearest tile)
               if not P.stalled and any revealed ambush member (or any member of another non-thief party) perceives a reachable fortress creature: clear goalIdleSince; P.state = 'engage'; P.stateSince = tick
-              else if leader on or adjacent to goal (except thieves and restless dead): begin goalIdleSince if absent; after ENGAGE_IDLE_TICKS enter loiter
+              else if leader on or adjacent to goal (except thieves and a mindless party): begin goalIdleSince if absent; after ENGAGE_IDLE_TICKS enter loiter
               else: clear goalIdleSince
     engage:   P.foughtSince ??= tick   // moved on to the tick of each casualty of the fight, either side (18 § Morale's count); never cleared
-              if not the restless dead and tick - P.foughtSince >= ENGAGE_STALEMATE_TICKS: P.state = 'loiter'; P.stalled = true; return   // a stalemate
+              if the party is not mindless and tick - P.foughtSince >= ENGAGE_STALEMATE_TICKS: P.state = 'loiter'; P.stalled = true; return   // a stalemate
               if no member has a target for ENGAGE_IDLE_TICKS: P.state = 'approach'
-              else (not the restless dead): P.blowSince = max(P.blowSince ?? tick, each member's 16 lastEngagementTick, tick if a member breaks a door)
+              else (if the party is not mindless): P.blowSince = max(P.blowSince ?? tick, each member's 16 lastEngagementTick, tick if a member breaks a door)
                 if tick - P.blowSince >= ENGAGE_STALL_TICKS: P.state = 'loiter'; P.stalled = true   // it sees what it cannot strike
               (out of engage, P.blowSince is cleared)
     loiter:   if not P.stalled and a member perceives a reachable fortress creature: P.state = 'engage'
               if tick - P.stateSince > LOITER_DAYS(P.purpose) * TICKS_PER_DAY: P.state = 'retreat'; outcome = P.loot.length ? 'looted' : 'withdrew'
     retreat:  if all members despawned or dead: P.state='gone'; emit RaidEnded{outcome}
-chooseGoal(P): thief → most valuable reachable unattended item / small tame animal (outdoors preferred); bandits → nearest stockpile tile; ambush → nearest outdoor dwarf; raid/siege → hearth tile (or wagon, or nearest fortress building)
+chooseGoal(P): thief → most valuable reachable unattended item / small tame animal (outdoors preferred); bandits → nearest stockpile tile; ambush → nearest outdoor dwarf; raid/siege → hearth tile (or wagon, or nearest fortress building); a mindless party (every living member's species `mindless`: mindlessParty) → nearest fortress creature, chosen again after ENGAGE_IDLE_TICKS at an empty goal or one it cannot come at, never loiter
 memberThink(m): P = party(m); H = Hostile[m]
   if m is a rockgnaw: loose, turn on the nearest creature within ROCKGNAW_LOOSE_RADIUS, and at ROCKGNAW_LOOSE_TICKS emit RockgnawGone and leave; chained with no standing driver (its party not retreating), slip its chain (RockgnawLoose); return either way (18 § Siege breakers, the rockgnaw)
   if H.stealthed and spotted(m): for an ambush, spring the whole party once; otherwise H.stealthed = false; H.spotted = true; emit ThiefSpotted for a thief
@@ -236,8 +236,8 @@ memberThink(m): P = party(m); H = Hostile[m]
                            if distance improves: save bestDistance and progressSince
                            after RETREAT_STUCK_TICKS without improvement: choose nearest reachable passable tile on any edge by own movement class, distance, then tile index
                            if at any edge: despawn (loot goes with them: ThiefEscaped per item); otherwise walk to the selected exit; return
-  if P has morale and P.state != 'retreat' and not H.nerveLost and P.morale < nerve(m): H.nerveLost = true; drop m's loot on its tile; emit HostileFled{nerve: true}; morale -= the fled share; check the party
-  if (H.nerveLost or blood(m) < fleeBlood(species)) and P.purpose != 'restless' and faction != 'deep': flee to edge (a flight's first tick costs the fled share); emit HostileFled; return
+  if P has morale and is not mindless and P.state != 'retreat' and not H.nerveLost and P.morale < nerve(m): H.nerveLost = true; drop m's loot on its tile; emit HostileFled{nerve: true}; morale -= the fled share; check the party
+  if (H.nerveLost or blood(m) < fleeBlood(species)) and not (P is a mindless party) and faction != 'deep': flee to edge (a flight's first tick costs the fled share); emit HostileFled; return
   if P's powder charge's fuse burns and m stands within POWDER_STEP_BACK of its face: walk to the step-back tile; return (18 § Siege breakers, the powder crew)
   target = nearest fortress creature within perception (archers prefer soldiers; reachability by m's own movement class); keep combat.targetOf(m) instead while it is still a valid choice no farther than target (an archer still trades a non-soldier for a soldier); if target: combat.setTarget(m, target); a reachable target takes an approaching or (non-archer) loitering party that has not stalled into engage; return
   if combat.targetOf(m) != 0: return        // a held target survives losing sight of it; 16 drops it
@@ -259,11 +259,11 @@ An unrelated `TilesChanged` does not restart loiter at a reachable empty goal; o
 
 Each threat step builds one ascending-id snapshot of the living, conscious fortress creatures (position, soldier status, spotting radius) and shares it across the member decisions; the party cadence step builds its own, and a direct target or spotting query builds a fresh one. Each hostile's own distance, line-of-sight and tie rules are unchanged by the sharing.
 
-Only a departing item holder emits its ThiefEscaped; other members' held items stay. Unconscious survivors trigger retreat (except the restless dead, which never retreat), not a wiped ending. On a member escaping with loot, add to the party's saved escapedLootCount when emitting ThiefEscaped: the item's stack count (at least 1), or 1 for a stolen animal. At party end, any recorded loot escape makes the outcome looted even if remaining members die. Held loot that never left does not qualify; otherwise resolve wiped, repelled or withdrew from the actual ending and retreat reason. Missing escape counts in older saves mean zero.
+Only a departing item holder emits its ThiefEscaped; other members' held items stay. Unconscious survivors trigger retreat (except a mindless party, which never retreats), not a wiped ending. On a member escaping with loot, add to the party's saved escapedLootCount when emitting ThiefEscaped: the item's stack count (at least 1), or 1 for a stolen animal. At party end, any recorded loot escape makes the outcome looted even if remaining members die. Held loot that never left does not qualify; otherwise resolve wiped, repelled or withdrew from the actual ending and retreat reason. Missing escape counts in older saves mean zero.
 
 Ambush arrival emits no `RaidArrived`; all members start stealthed, independent of species. Creature and trap spotting share one reveal: save `ambushSprung`, clear stealth and set spotted on every living member, enter engage, then emit one `AmbushSprung`. Trap triggering may clear the victim's stealth before its queued event is delivered; the party reveal guard uses `ambushSprung`, independent of that victim flag. Late spawns read the reveal flag and arrive already visible; a restored flag prevents another reveal announcement. Hidden ambush members cannot start an engagement by perception alone, including during loiter.
 
-Thief specifics: on reaching the goal item: pick up (`P.loot`), `P.state = 'retreat'`; if spotted before pickup: retreat empty. Restless dead: `approach` target = nearest fortress creature; never retreat; at dawn (`HourPassed` hour == sunrise) all `restless_dead` collapse: each dies by 17's `killCreature` with `cause: dawn` and `noCorpse`, so 13 makes no corpse (a `bone_pile` item instead).
+Thief specifics: on reaching the goal item: pick up (`P.loot`), `P.state = 'retreat'`; if spotted before pickup: retreat empty. The dead who rise (`threats/risings.ts`): at dusk each row of `risings` whose trait the map has and whose night it is raises its count on random tiles of its ground; at sunrise (`HourPassed`) every `dawnbound` creature, but one whose rows are all of another season, dies by 17's `killCreature` with `cause: dawn` and `noCorpse`, so 13 makes no corpse, and leaves its row's `bones`.
 
 On `CavernBreached`, change each living sleeping monster of that cavern to `wander` and emit `MonsterSpawned { id, cavern }` once for it; leave already-awake monsters and other caverns unchanged, except an `unheralded` one that can now walk to the fortress. Each `MonsterSpawned` of a monster that cannot walk to the fortress then (no fortress dwarf's walker label is its own) sets `unheralded`; on `TilesChanged`, each `unheralded` monster that now can emits its `MonsterSpawned` and clears the flag (18 § Cavern monsters).
 

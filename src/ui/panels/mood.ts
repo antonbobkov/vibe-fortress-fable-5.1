@@ -262,7 +262,7 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
   if (!ctx.readers.has('15')) return;
   const t = s.theme;
   const r = ctx.readers.of<MoraleReader>('15'); const col = rect.col + 1; const width = rect.cols - 2;
-  label(s, col, rect.row, ctx.strings.get('ui.mood.hall_spirit', { tier: moodTierName(ctx.strings, r.hallSpiritTier()), value: Math.round(r.hallSpirit()) }), { fg: t.value, width });
+  label(s, col, rect.row, ctx.strings.get('ui.mood.hall_spirit', { tier: moodTierName(ctx.strings, r.hallSpiritTier()), value: Math.floor(r.hallSpirit()) }), { fg: t.value, width });
   // Graphics mode: the hall spirit's picture, as the status bar shows it, before its line.
   cellIcon(s, rect.col, rect.row, 'icon:status/spirit');
 

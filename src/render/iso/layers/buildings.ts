@@ -76,7 +76,7 @@ registerDirtyRule((e, m) => {
   else if (e.type === 'JobClaimed' && e['jobType'] === 'build') m.building(Number(e['target']));
   else if (CHARGE_EVENTS.has(e.type) && typeof e['tile'] === 'number') m.tile(e['tile']);
   // A coffin shut over its dead (14 § Burial).
-  else if (e.type === 'Buried') m.building(Number(e['coffinId']));
+  else if (e.type === 'Buried' || e.type === 'RemainsBuried') m.building(Number(e['coffinId']));
 });
 
 /**

@@ -43,6 +43,8 @@ export interface ItemFilter {
   requiredFlags?: number;
   /** Only an item with no enchantment: a transform recipe's input 0 (`12` § Work orders). */
   noEnchant?: boolean;
+  /** Only an item without a name of its own (`12` § Operation). */
+  unnamed?: boolean;
 }
 
 export interface JobInput {

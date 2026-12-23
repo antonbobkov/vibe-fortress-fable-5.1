@@ -161,7 +161,7 @@ A basket is a container of class `bin` that holds 15 items, woven of reeds at th
 | `leather_piece` | leather | textile/leather | 1 | 10 | bin | 0 | | `≈` | `leather_brown` | |
 | `bone_pile` | bones | textile/bone | 1 | 10 | bin | 0 | | `%` | `bone_white` | |
 | `shell_piece` | shell | textile/shell | 1 | 10 | bin | 0 | | `%` | `shell_pink` | |
-| `skull` | skull | textile/skull | 1 | 1 | bin | 0 | | `☻` | `bone_white` | |
+| `skull` | skull | textile/skull | 1 | 1 | bin | 0 | | `☻` | `bone_white` | `named_remains` |
 | `horn` | horn | textile/horn | 1 | 10 | bin | 0 | light | `%` | `horn_gray` | |
 | `tusk` | tusk | textile/tusk | 1 | 5 | bin | 0 | medium | `(` | `ivory_cream` | |
 | `feather` | feather | textile/feather | 1 | 20 | bin | 0 | light | `'` | `feather_white` | `stuffing` |
@@ -171,7 +171,7 @@ A basket is a container of class `bin` that holds 15 items, woven of reeds at th
 
 A `horn` is of `horn`, a `tusk` of `ivory`, a `feather` of `feather`: the butcher parts of [creatures.md](creatures.md) § Butcher parts. A `salted_hide` keeps its raw hide's material: a hide salted on a drying rack, which never rots and tans as a raw hide does.
 
-`straw` is dropped by a grain harvest in its crop's material (`plants.md` § Surface crops, `straw`); `reed` is gathered from reed beds, of `reed`. The tag `stuffing` marks what fills a bed or a pallet.
+`straw` is dropped by a grain harvest in its crop's material (`plants.md` § Surface crops, `straw`); `reed` is gathered from reed beds, of `reed`. The tag `stuffing` marks what fills a bed or a pallet. The tag `named_remains` marks what is a stranger's remains once it carries a name of its own, `Item.name`, the dead one's name; an item type tagged `remains` is a stranger's remains always, named or not ([14](../02-systems/14-buildings-and-rooms.md) § Burial, Remains). Such an item is called after whose it is: "the skull of Hrolf Notchbrow".
 
 ## Clothing
 

@@ -153,7 +153,7 @@ Command ownership by system (the full list is `04-implementation/command-catalog
 | 11 jobs | `SetLabor`, `SetLaborPriority`, `CancelJob`, `SetJobPriority`, `SetStandingOrder` |
 | 12 workshops | `AddWorkOrder`, `EditWorkOrder`, `RemoveWorkOrder`, `ReorderWorkOrder`, `SetWorkshopWorker`, `SuspendWorkshop` |
 | 13 items | `ForbidItem`, `ClaimItem`, `DumpItem`, `MeltItem`, `SetStockpileFilter`, `SetStockpileContainers`, `SetStockpilePriority`, `LinkStockpile` |
-| 14 buildings | `PlaceBuilding`, `CancelBuilding`, `DeconstructBuilding`, `SetBuildingPriority`, `CreateZone`, `ResizeZone`, `RemoveZone`, `SetZoneSetting`, `AssignRoom`, `LinkMechanism`, `UnlinkMechanism`, `SetDoorMode`, `SetHatchMode`, `SetPlateTrigger`, `ReleaseCage`, `AssignCoffin` |
+| 14 buildings | `PlaceBuilding`, `CancelBuilding`, `DeconstructBuilding`, `SetBuildingPriority`, `CreateZone`, `ResizeZone`, `RemoveZone`, `SetZoneSetting`, `AssignRoom`, `LinkMechanism`, `UnlinkMechanism`, `SetDoorMode`, `SetHatchMode`, `SetPlateTrigger`, `ReleaseCage`, `AssignCoffin`, `BuryRemains` |
 | 15 morale | none |
 | 16 combat | `CreateSquad`, `DisbandSquad`, `RenameSquad`, `SetSquadMembers`, `SetSquadLeader`, `SetSquadMode`, `SetSquadEquipment`, `SetSquadStation`, `SetSquadPatrol`, `SquadOrder` (kill, station, patrol, follow, cancel), `SetSquadStance`, `SetAlert` |
 | 17 health | `SetHospitalSupplies` (stored as a zone setting) |

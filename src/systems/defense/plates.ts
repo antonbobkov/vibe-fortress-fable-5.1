@@ -16,7 +16,7 @@ export function plateCondition(ctx: TickContext, id: EntityId): boolean {
   }
   for (const occupant of ctx.readers.entities.at(tile)) {
     const creature = ctx.world.entities.get(occupant, C.Creature);
-    if (creature === undefined || creature.sizeClass < (trigger?.minSize ?? 0)) continue;
+    if (creature === undefined || creature.bodiless === true || creature.sizeClass < (trigger?.minSize ?? 0)) continue;
     if (creature.faction === 'fortress') { if (trigger?.includeFortress) return true; }
     else if (creature.faction === 'wild' || creature.faction === 'deep' || creature.faction.startsWith('hostile:')) return true;
   }

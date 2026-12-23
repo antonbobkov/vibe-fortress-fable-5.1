@@ -22,7 +22,16 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 
 ## Column key
 
-`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). The word `construct` marks a machine, not a body (the Gloam catapult): it neither bleeds, nor feels pain, nor falls unconscious, so only its parts' hit points end it; it leaves no corpse (18 drops its wreck), and is never butchered, caged or named.
+`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
+
+- `bloodless`: it neither bleeds, nor feels pain, nor falls unconscious of its wounds, and none of them festers, so only a destroyed head or torso ends it. A stun still holds it ([17](../02-systems/17-health-and-medicine.md) § Bleeding, pain, consciousness).
+- `construct`: a machine, not a body (the Gloam catapult). It is `bloodless`; it leaves no corpse (18 drops its wreck), and is never butchered, caged or named.
+- `dawnbound`: at sunrise it goes back to its rest, by 17's death with the cause `dawn` and no killer, and leaves its `bones` ([18](../02-systems/18-threats-monsters-and-raids.md) § Party composition, the dead who rise).
+- `mindless`: a party of none but the mindless has no morale, and never loots, loiters, stalls or retreats, and no member of it flees (18 § Party AI).
+- `bodiless`: it has no body. Nothing targets, wounds, cages, wards or mends it, no foe sees it, it holds no tile and springs no trap, and fluid, fire, cold and miasma do nothing to it; it carries and wears nothing (16, 17, 19, 22, 25).
+- `no corpse`: no death of it leaves a corpse; what it wore and carried, and its `bones`, lie on its tile (17 § Death and corpses).
+
+Two columns of the hostile table go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph` (`—` the same).
 
 Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters and the restless dead are `wild`; Hollow-born are `deep`; the Gloam and trollkin are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
@@ -145,21 +154,21 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 
 ## Gloam, Hillfolk bandits, the restless dead (owned by 18)
 
-| id | name | plan | size | speed | class | attacks (unarmed) | armor | flee | flags | gear (see caravan-goods and threat-schedules) | glyph | fg |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| `gloam_snatcher` | gloam snatcher | humanoid | 45 | 0.225 | walker | dagger (carried) | 0 | 80 | S O | dagger, cap, leather jerkin | `G` | `hostile` |
-| `gloam_warrior` | gloam warrior | humanoid | 55 | 0.165 | walker | punch blunt 5 size 3 | 0 | 40 | O | weapon by gear tier, cap or helm, jerkin or mail, shield 50% | `G` | `hostile` |
-| `gloam_archer` | gloam archer | humanoid | 50 | 0.18 | walker | punch blunt 5 size 3 | 0 | 50 | O | bow, 30 arrows, dagger, cap, jerkin | `G` | `hostile` |
-| `gloam_captain` | gloam captain | humanoid | 60 | 0.165 | walker | punch blunt 6 size 3 | 0 | 30 | O | best gear tier + 1, helm, mail, shield | `G` | `hostile_bright` |
-| `gloam_hexer` | gloam hexer | humanoid | 50 | 0.165 | walker | punch blunt 5 size 3 | 0 | 50 | O | wand of frost, dagger, cap, jerkin | `G` | `hostile` |
-| `gloam_picklock` | gloam picklock | humanoid | 45 | 0.18 | walker | dagger (carried) | 0 | 70 | O | dagger, cap, leather jerkin | `G` | `hostile` |
-| `gloam_sapper` | gloam sapper | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
-| `gloam_driver` | gloam driver | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
-| `gloam_blaster` | gloam blaster | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
-| `gloam_catapult` | gloam catapult | engine | 200 | 0.045 | large | — | 6 | — | construct | — | `¥` | `hostile` |
-| `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | club | `T` | `hostile` |
-| `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | club or dagger, cap, jerkin | `B` | `hostile` |
-| `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N; collapses at dawn; not butcherable | rusted weapon 30% | `Z` | `undead_gray` |
+| id | name | plan | size | speed | class | attacks (unarmed) | armor | flee | flags | bones | gear (see caravan-goods and threat-schedules) | glyph | named | fg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `gloam_snatcher` | gloam snatcher | humanoid | 45 | 0.225 | walker | dagger (carried) | 0 | 80 | S O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
+| `gloam_warrior` | gloam warrior | humanoid | 55 | 0.165 | walker | punch blunt 5 size 3 | 0 | 40 | O | — | weapon by gear tier, cap or helm, jerkin or mail, shield 50% | `G` | — | `hostile` |
+| `gloam_archer` | gloam archer | humanoid | 50 | 0.18 | walker | punch blunt 5 size 3 | 0 | 50 | O | — | bow, 30 arrows, dagger, cap, jerkin | `G` | — | `hostile` |
+| `gloam_captain` | gloam captain | humanoid | 60 | 0.165 | walker | punch blunt 6 size 3 | 0 | 30 | O | — | best gear tier + 1, helm, mail, shield | `G` | — | `hostile_bright` |
+| `gloam_hexer` | gloam hexer | humanoid | 50 | 0.165 | walker | punch blunt 5 size 3 | 0 | 50 | O | — | wand of frost, dagger, cap, jerkin | `G` | — | `hostile` |
+| `gloam_picklock` | gloam picklock | humanoid | 45 | 0.18 | walker | dagger (carried) | 0 | 70 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
+| `gloam_sapper` | gloam sapper | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
+| `gloam_driver` | gloam driver | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
+| `gloam_blaster` | gloam blaster | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
+| `gloam_catapult` | gloam catapult | engine | 200 | 0.045 | large | — | 6 | — | construct | — | — | `¥` | — | `hostile` |
+| `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | — | club | `T` | — | `hostile` |
+| `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | — | club or dagger, cap, jerkin | `B` | — | `hostile` |
+| `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N dawnbound mindless | 1 `bone_pile` | rusted weapon 30% | `Z` | — | `undead_gray` |
 
 Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 3 iron), sieges +1 (steel at peril 4). Captains +1.
 

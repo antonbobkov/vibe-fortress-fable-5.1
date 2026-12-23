@@ -36,7 +36,7 @@ describe('T-M7-05 population panel', () => {
   it('explains current eligibility reasons', () => {
     expect(eligibilityText([], strings)).toBe('Eligible: yes');
     expect(eligibilityText(['cap'], strings)).toBe('Immigration paused by cap');
-    expect(eligibilityText(['spirit'], strings)).toContain('Content');
+    expect(eligibilityText(['spirit'], strings)).toBe('Eligible: no · hall spirit below 55');
   });
 
   it('says a hall below a founding party calls its kin (play-test 32)', () => {

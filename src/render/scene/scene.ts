@@ -11,6 +11,7 @@
  * into sprites. Nothing here reads a palette or a glyph.
  */
 
+import { carriesName } from '@core/species-flags';
 import { effectValue } from '@core/effects';
 import { C, type Item } from '@core/components';
 import { CHUNK_SIZE } from '@core/constants';
@@ -217,6 +218,8 @@ export class SceneLayers {
   private readonly patternIds = new Set<string>();
   private readonly itemRows: (ItemRowLike | undefined)[] = [];
   private readonly speciesIds: string[] = [];
+  /** The species whose named ones have a glyph of their own (`creatures.md`, the `named` column). */
+  private readonly namedSpecies = new Set<number>();
   private readonly plantByMaterial = new Map<number, string>();
   private readonly dwarfSpecies: number;
   private readonly registry: Registry;
@@ -290,8 +293,11 @@ export class SceneLayers {
     for (const id of registry.table<{ id: string }>('patterns').ids()) this.patternIds.add(id);
     const items = registry.table<ItemRowLike>('items');
     for (const id of items.ids()) this.itemRows[items.index(id)] = items.byId(id) as ItemRowLike;
-    const species = registry.table<{ id: string }>('creatures');
-    for (const id of species.ids()) this.speciesIds[species.index(id)] = id;
+    const species = registry.table<{ id: string; namedGlyph?: string }>('creatures');
+    for (const id of species.ids()) {
+      this.speciesIds[species.index(id)] = id;
+      if (species.byId(id)?.namedGlyph !== undefined) this.namedSpecies.add(species.index(id));
+    }
     this.dwarfSpecies = species.has('dwarf') ? species.index('dwarf') : -1;
     const materials = registry.table<{ id: string }>('materials');
     for (const id of registry.table<{ id: string }>('plants').ids()) {
@@ -835,6 +841,7 @@ export class SceneLayers {
       entity: id,
       species,
       speciesId: this.speciesIds[species] ?? '',
+      ...(c !== undefined && this.namedSpecies.has(species) && carriesName(c.name, this.speciesIds[species] ?? '') ? { named: true as const } : {}),
       rank,
       state: rank === CreatureRank.Dwarf ? this.stateKey(readers, id) : null,
       hostile: rank === CreatureRank.Hostile,

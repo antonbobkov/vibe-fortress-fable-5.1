@@ -1,6 +1,6 @@
 # T-1481 — Unquiet dead: mock-ups of its ten look items, in both modes
 
-**Source:** [the unquiet dead, detailed](../../reports/designs/2026-12-23-the-unquiet-dead-detailed.html#look) · **Size:** M · **Needs:** — · **Status:** open
+**Source:** [the unquiet dead, detailed](../../reports/designs/2026-12-23-the-unquiet-dead-detailed.html#look) · **Size:** M · **Needs:** — · **Status:** blocked (owner's picks: asked 2026-12-23)
 
 ## What to do
 
@@ -17,3 +17,22 @@ The documents the design's section 8 names for this part ([by document](../../re
 ## Done when
 
 - The page is on master and the owner has been asked for the picks.
+
+## Mock-ups
+
+The page: [the unquiet dead, ten look items](../../reports/designs/2026-12-23-the-unquiet-dead-mockups.html). For the owner to pick; what follows is my pick for each, and what changes from the provisional look.
+
+| # | Item | Pick | Change |
+|---|------|------|--------|
+| 1 | Lingerer | B: ice blue, alternating as designed | `lingerer_pale` `#A8C0C8` → `#6CE2F0`; graphics opacity 0.6, no ground shadow |
+| 2 | Named dead | C: `☻`, brighter; own sprite | new `undead_named` `#D0E060` (revenant); `hostile_bright` (risen dwarf) |
+| 3 | Four Z | B: one letter, colours set apart; an outline each | `mere_teal` → `#30C0E8`, `wight_pale` → `#F0F8C0` |
+| 4 | Bone-caller | B: bone `G` on dark red; pale robe, horned skull | new `caller_ground` `#7A0C0C`, one line in the compositor |
+| 5 | Barrow | a green mound with its stone, seen from the ground level | a drawing rule in each renderer; `barrow:mound`, `barrow:mound-stone` |
+| 6 | Mere | black water, an even haze, fog banks | new `mere_water` `#2C5C64`, `mere_deep` `#08161A`; `░` on one cell in five |
+| 7 | Tomb panel | B: worth first, list last, newest first | row order |
+| 8 | Look | as designed | none |
+| 9 | Threats | B: each row under what it belongs to | row order |
+| 10 | Units, `c_barrow` | the lingering last; the shorter dialog | the dialog's text |
+
+The sprites are the first two commits of `t-dead-mockups-code` (also `sprites.diff` beside the page) and apply to master without the mock-up code. The scenes are on the same branch under `test/mockups/T-1481/`, not for master.

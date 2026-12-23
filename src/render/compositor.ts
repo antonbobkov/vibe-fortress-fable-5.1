@@ -159,6 +159,7 @@ export const DESIGNATION_TINTS: Readonly<Partial<Record<Designation, string>>> =
 interface SpeciesRow {
   readonly id: string;
   readonly glyph: string;
+  readonly namedGlyph?: string;
   readonly fg: string;
 }
 
@@ -201,6 +202,8 @@ export class Compositor {
   private readonly snowFg: Rgb;
   private readonly ash: Rgb;
   private readonly speciesGlyph: number[] = [];
+  /** The glyph of one that carries a name, for the species that have one. */
+  private readonly namedGlyph = new Map<number, number>();
   private readonly speciesFg: Rgb[] = [];
   private readonly plantGlyphs = new Map<string, { glyph: number; fg: Rgb }>();
   private readonly cropGreen: Rgb;
@@ -294,6 +297,7 @@ export class Compositor {
       const row = species.byId(id) as SpeciesRow;
       const k = species.index(id);
       this.speciesGlyph[k] = indexOf(Array.from(row.glyph)[0] ?? '?');
+      if (row.namedGlyph !== undefined) this.namedGlyph.set(k, indexOf(Array.from(row.namedGlyph)[0] ?? '?'));
       this.speciesFg[k] = palette.has(row.fg) ? palette.color(row.fg) : this.noMaterial;
     }
     const plants = options.registry.table<PlantGlyphRow>('plants');
@@ -698,7 +702,7 @@ export class Compositor {
   /** Step 6, creatures (10, 08, 18): "species glyph, color by state". */
   private creatureCell(cell: Cell, cr: SceneCreature): Cell {
     const blink = ((this.scene.animFrame >> 1) & 1) === 1;
-    const glyph = cr.unconscious && blink ? this.glyphOf('_') : (this.speciesGlyph[cr.species] ?? GLYPH_NONE);
+    const glyph = cr.unconscious && blink ? this.glyphOf('_') : ((cr.named === true ? this.namedGlyph.get(cr.species) : undefined) ?? this.speciesGlyph[cr.species] ?? GLYPH_NONE);
     const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile ? this.combatColors.hostile : (this.speciesFg[cr.species] ?? this.noMaterial);
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : cell.bg;

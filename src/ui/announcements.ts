@@ -26,6 +26,8 @@ import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS,
 import type { DwarvesReader } from '@systems/dwarves';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
+import { tierOf } from '@systems/morale/mood';
+import { IMMIGRATION_SPIRIT_MIN } from '@systems/immigration/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { noDressingToBeHad } from './hospital';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
@@ -540,15 +542,17 @@ export class AnnouncementLog {
     } else if (typeof killerId === 'number' && killerId !== 0) {
       out['killer'] = this.creatureLabel(readers, killerId, false);
     }
-    // §4.5: a reason code reads as words ("No immigrants this season: hall spirit must be
-    // Content (now Unhappy)", "…fallen: they were offered wooden goods"); a stockpile by name.
+    // §4.5: a reason code reads as words ("No immigrants this season: hall spirit must
+    // reach 55 (now 38, Unhappy)", "…fallen: they were offered wooden goods"); a stockpile by name.
     if (event.type === 'ImmigrationSkipped' || event.type === 'ReputationChanged') {
       const reason = String(e['reason'] ?? '');
-      const tier = readers.has('15') ? moodTierName(this.strings, readers.of<{ hallSpiritTier(): number }>('15').hallSpiritTier()) : '';
+      // The spirit as it was at the skip (21): the hour's mood may have moved it since.
+      const spirit = typeof e['spirit'] === 'number' ? e['spirit'] : readers.has('15') ? Math.floor(readers.of<MoraleReader>('15').hallSpirit()) : 0;
+      const spiritWords = { min: IMMIGRATION_SPIRIT_MIN, spirit, tier: moodTierName(this.strings, tierOf(spirit)) };
       const keyOf = (code: string): string => event.type === 'ImmigrationSkipped' ? `announce.immigration_skipped.reason.${code}` : `announce.reputation_changed.reason.${code}`;
       // A wealth skip names the fortress's wealth and the bar the wave asked (21 § Player-facing behavior).
       const figures = { wealth: markFigure(Number(e['wealth'] ?? 0)), need: markFigure(Number(e['need'] ?? 0)) };
-      out['reason'] = this.strings.has(keyOf(reason)) ? this.strings.get(keyOf(reason), { tier, ...figures }) : this.strings.get(keyOf('other'));
+      out['reason'] = this.strings.has(keyOf(reason)) ? this.strings.get(keyOf(reason), { ...spiritWords, ...figures }) : this.strings.get(keyOf('other'));
     }
     if (event.type === 'StockpileFull' && typeof deadId === 'number') out['zone'] = stockpileName({ readers, strings: this.strings }, deadId) || this.strings.get('ui.zone.type.stockpile');
     // 16 § Combat log: a civilian that gives up a fight it cannot win names the foe it leaves (10 § Behavior selection).
@@ -783,6 +787,10 @@ export class AnnouncementLog {
     if (event.type === 'ThreatWarning') {
       const which = fields['kind'] === 'siege' ? 'siege' : fields['kind'] === 'raid' ? String(fields['sizeBand']) : '';
       if (this.strings.has(`announce.threat_warning.${which}`)) key = `announce.threat_warning.${which}`;
+    }
+    // 18 § Party composition: the dead who rise, each kind by its row's line.
+    if (event.type === 'RestlessRose' && typeof fields['rising'] === 'string') {
+      key = this.registry.derived<readonly { id: string; line: string }[]>('risings').find((r) => r.id === fields['rising'])?.line ?? key;
     }
     // 18 § Siege breakers: a door broken at a known tile says which, and the ram's says so.
     if (event.type === 'DoorBroken' && typeof fields['tile'] === 'number' && fields['tile'] >= 0) {

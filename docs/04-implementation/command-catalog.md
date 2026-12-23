@@ -51,6 +51,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `SetPlateTrigger` | `plateId, trigger` | 14 | valid trigger: `{ kind: 'creatures', minSize, includeFortress }` or `{ kind: 'water' or 'magma', level }` with level 1 to 7 | — |
 | `ReleaseCage` | `cageBuildingId` | 14 | occupied | `CreatureCaged` reverse (creature spawned adjacent) |
 | `AssignCoffin` | `coffinId, dwarfId \| 0` | 14 | coffin free | — |
+| `BuryRemains` | `itemId, cancel?` | 14 | a stranger's remains (14 § Burial, Remains); with `cancel`, an order whose job no dwarf has begun | — |
 | `ReleaseHeld` | `buildingId` | 14 | built and holding items (`precondition_failed` otherwise); every held item drops on the building's tile, unflagged (14 § Building wants) | — |
 | `SetRackDrying` | `buildingId, rows[]` | 14 | a built drying rack (`not_found` otherwise); every row an id of `items.md` § Drying (`bad_setting`); sets which rows it takes; a held item no row of it takes drops on its tile (14 § The drying rack) | — |
 | `CreateSquad` | `name` | 16 | fewer than `SQUAD_MAX_COUNT` squads | — |

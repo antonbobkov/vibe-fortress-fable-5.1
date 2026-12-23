@@ -6,6 +6,7 @@
  * 13's item, 14's building and zone, and a creature's 10, 11, 15, 16, 17 and 25 sections.
  */
 
+import { glyphOfCreature } from '@core/species-flags';
 import { C, ItemFlag } from '@core/components';
 import { FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
@@ -15,7 +16,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { patternCell } from '@render/things';
-import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, skillMakesText, wrapHang, zoneName } from '../messages';
+import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, remainsWhose, skillMakesText, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
@@ -560,7 +561,6 @@ function itemRow(readers: ReaderSet, registry: Registry, strings: Strings, id: E
 export function tileListRows(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): TileListRow[] {
   if (!discovered(readers, i)) return [];
   const rows: TileListRow[] = [];
-  const species = registry.table<{ id: string; glyph?: string }>('creatures');
   for (const id of creaturesAt(readers, i)) {
     const c = readers.entities.get(id, C.Creature);
     // A title holder is named with its titles: "Ulrik Bearfist, Thane".
@@ -568,7 +568,7 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
     const name = creatureName(registry, c);
     rows.push({
       target: { kind: 'creature', id },
-      glyph: firstGlyph(species.byIndex(c?.species ?? -1)?.glyph),
+      glyph: glyphOfCreature(registry, c),
       name: titles === null ? name : strings.get('ui.look.list_titled', { name, titles }),
       fact: creatureActivity({ readers, registry, strings }, id),
       inner: false,
@@ -1171,11 +1171,14 @@ export function drawItemView(
     const others = readers.entities.has(holder, C.Creature) ? 0 : creaturesAt(readers, tile).length + looseItemsAt(readers, tile).filter((other) => other !== id && other !== holder).length;
     pinned(placeLine(readers, strings, tile, others, viewZ), t.value);
   }
+  // 14 § Burial, Remains: how far the order to bury them has come.
+  const order = has(readers, '14') ? readers.of<BuildingsReader>('14').remainsOrdered(id) : null;
+  if (order !== null) pinned(strings.get(`ui.look.remains.${order}`), order === 'waiting' ? t.alert : t.value);
   if (row < bottom) {
     separator(s, rect.col + 1, row, width);
     row += 1;
   }
-  const feet = footRows(bottom - row);
+  const feet = footRows(bottom - row, foot?.action === undefined ? 0 : 1);
   if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false);
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   scrolled(s, region, view, `item:${id}`, (pen) => itemFields(s, pen, readers, registry, strings, id), sink);
@@ -1473,6 +1476,9 @@ function itemName(readers: ReaderSet, registry: Registry, strings: Strings, id: 
   // 13 § Corpses: a corpse is named after whose it is ("gloam warrior corpse"), never its material.
   const name = enchantedName(readers, id, corpseName({ readers, registry, strings }, id) ?? meal ?? materialItemName(material, def ?? { name: '' }));
   const full = suffix === undefined ? name : `${name} ${suffix}`;
+  // 14 § Burial, Remains: a stranger's are called after whose they are ("the skull of Hrolf Notchbrow").
+  const whose = remainsWhose({ readers, registry, strings }, id);
+  if (whose !== null) return strings.get('ui.item.remains_of', { item: def?.name ?? '', name: whose });
   // 03 § Sealed vaults: a relic says its own name first ("Grimsong, deepsilver warhammer").
   return `${rec.count} ${rec.name === undefined ? full : strings.get('ui.item.named', { name: rec.name, item: full })}`.trim();
 }

@@ -779,7 +779,9 @@ export class BuildingPanel {
       const owner = this.owner(ctx);
       const zone = coffin ? 0 : this.bedroom(ctx);
       let text: string;
-      if (coffin && this.coffinTaken(ctx)) text = s.get('ui.building.coffin_holds');
+      const stranger = coffin ? buildings(ctx)?.strangerIn(this.id) ?? null : null;
+      if (stranger !== null) text = stranger.name === undefined ? s.get('ui.building.coffin_stranger_nameless') : s.get('ui.building.coffin_stranger', { name: stranger.name });
+      else if (coffin && this.coffinTaken(ctx)) text = s.get('ui.building.coffin_holds');
       else if (!coffin && zone === 0) text = s.get('ui.building.owner_no_bedroom');
       else if (owner === 0) text = s.get(coffin ? 'ui.building.coffin_anyone' : 'ui.building.owner_none', { zone: zoneName(ctx, zone) });
       else text = s.get(coffin ? 'ui.building.coffin_for' : 'ui.building.owner_is', { dwarf: nameOf(ctx, owner), zone: zoneName(ctx, zone) });

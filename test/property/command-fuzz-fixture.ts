@@ -36,6 +36,7 @@ function completeTargets(w: TestWorld): void {
   entities.add(boar, C.Creature, { ...creature, cagedIn: cage });
   w.game.world.services.items!.setOccupant!(cage, boar);
   w.game.world.emit({ type: 'CreatureCaged', creatureId: boar, cageItemId: cage });
+  w.game.world.services.items!.setName!(w.spawnItem('skull', 'skull_bone', w.index(64, 70, Z)), 'Hrolf Notchbrow');
   const cageBuilding = w.build('cage_building', w.index(80, 70, Z), 'iron');
   const fox = w.spawnCreature('fox', w.index(81, 71, Z), 'wild');
   const foxCreature = entities.get(fox, C.Creature)!;
@@ -57,6 +58,7 @@ const previouslyUnaccepted = [
   'SetHatchMode',
   'ReleaseCage',
   'AssignCoffin',
+  'BuryRemains',
   'SetTrapMode',
   'ReleaseHeld',
   'SetRackDrying',
@@ -155,6 +157,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, cageBuildingId: b.byType('cage_building')[0] };
     case 'AssignCoffin':
       return { type, coffinId: b.byType('coffin')[0], dwarfId: dwarf };
+    case 'BuryRemains':
+      return { type, itemId: e.with(C.Item).find((id) => b.isRemains(id)) };
     case 'SetTrapMode':
       return { type, trapId: b.byType('stone_fall_trap')[0], mode: 'all' };
     case 'ReleaseHeld':
@@ -305,6 +309,7 @@ const OWN: Record<string, string[]> = {
   SetPlateTrigger: ['plateId', 'trigger'],
   ReleaseCage: ['cageBuildingId'],
   AssignCoffin: ['coffinId', 'dwarfId'],
+  BuryRemains: ['itemId', 'cancel'],
   ReleaseHeld: ['buildingId'],
   SetRackDrying: ['buildingId', 'rows'],
   CreateSquad: ['name'],

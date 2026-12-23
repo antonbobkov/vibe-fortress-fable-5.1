@@ -59,7 +59,7 @@ describe('T-709 panel texts are in the strings table', () => {
 
   it('keeps the words the panels drew from their code', () => {
     const strings = new Strings();
-    expect(eligibilityText(['spirit'], strings)).toBe('Eligible: no · hall spirit below Content');
+    expect(eligibilityText(['spirit'], strings)).toBe('Eligible: no · hall spirit below 55');
     expect(eligibilityText(['winter'], strings)).toBe('Eligible: no · winter pass closed');
     expect(eligibilityText(['something_new'], strings)).toBe('Eligible: no · something_new');
     expect(deepQuote(1, strings)).toBe('The Deep stirs. Something has noticed the pale metal being taken.');

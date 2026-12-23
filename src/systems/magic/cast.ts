@@ -11,6 +11,7 @@
  * A channel is a launcher with no ammunition. Code tests that, never an id.
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C, type ActiveEffect, type Item, type Position, type Rune, type Spellbound } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { crowdTicks } from '@core/crowding';
@@ -220,7 +221,7 @@ function squareCreatures(ctx: TickContext, centre: Position): EntityId[] {
       const y = centre.y + dy;
       if (!map.inBounds(x, y, centre.z)) continue;
       for (const id of ctx.readers.spatial.at(map.index(x, y, centre.z))) {
-        if (ctx.world.entities.alive(id) && ctx.world.entities.has(id, C.Creature)) out.push(id);
+        if (ctx.world.entities.alive(id) && ctx.world.entities.has(id, C.Creature) && !isBodiless(ctx.world.entities, id)) out.push(id);
       }
     }
   }
@@ -433,7 +434,7 @@ function wardTargets(ctx: TickContext, casterId: EntityId, pos: Position, range:
   const out: EntityId[] = [];
   for (const id of ctx.readers.spatial.inRadius(ctx.world.map.index(pos.x, pos.y, pos.z), range, 'creature')) {
     const p = entities.get(id, C.Position);
-    if (!entities.alive(id) || p === undefined || p.z !== pos.z) continue;
+    if (!entities.alive(id) || p === undefined || p.z !== pos.z || isBodiless(entities, id)) continue;
     if (id === casterId || entities.get(id, C.Creature)?.faction === faction) out.push(id);
   }
   return out;

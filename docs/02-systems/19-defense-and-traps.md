@@ -20,7 +20,7 @@ Let the map be a weapon. Own the behavior of traps, the detection side of mechan
 
 ### Trap targeting
 
-Every trap has a `mode`: `enemies` (default) or `all`. Under `enemies`, a trap triggers for creatures whose faction is `hostile:*` or `deep`, for `wild` creatures, and for stealthed creatures (which are spotted by the trigger); never for `fortress` or `trader:*` creatures. Under `all` it triggers for anything but the fortress's tame animals. Under `anyone`, the mode of a ruin's armed old trap (02 § Ruins, 14 § Wrecks), which no faction owns, it triggers for every creature, the fortress's dwarves and tame animals too: the new expedition's first miner into the old gate as surely as the first goblin. The player cannot set `anyone`; choosing `enemies` or `all` (`SetTrapMode`) makes the old trap the fortress's, and from then on it is one of the fortress's traps. No one keeps a trap under `anyone`: it gets no `rearm_trap` or `clean_trap` job, so a spent or jammed old trap waits until its mode is chosen. Triggering is evaluated from the batched `EntitiesMoved` event each tick, against the `trapTiles` index; a creature that enters a trap tile by falling or by being pushed also triggers it.
+Every trap has a `mode`: `enemies` (default) or `all`. Under `enemies`, a trap triggers for creatures whose faction is `hostile:*` or `deep`, for `wild` creatures, and for stealthed creatures (which are spotted by the trigger); never for `fortress` or `trader:*` creatures. Under `all` it triggers for anything but the fortress's tame animals. Under `anyone`, the mode of a ruin's armed old trap (02 § Ruins, 14 § Wrecks), which no faction owns, it triggers for every creature, the fortress's dwarves and tame animals too: the new expedition's first miner into the old gate as surely as the first goblin. The player cannot set `anyone`; choosing `enemies` or `all` (`SetTrapMode`) makes the old trap the fortress's, and from then on it is one of the fortress's traps. No one keeps a trap under `anyone`: it gets no `rearm_trap` or `clean_trap` job, so a spent or jammed old trap waits until its mode is chosen. A `bodiless` creature springs no trap in any mode, and no pressure plate. Triggering is evaluated from the batched `EntitiesMoved` event each tick, against the `trapTiles` index; a creature that enters a trap tile by falling or by being pushed also triggers it.
 
 ### Trap kinds
 
@@ -38,7 +38,7 @@ A trap's load is installed, not consumed (14 § Placement): it is the trap's `lo
 
 `TrapTriggered { trapId, creatureId, kind, outcome }` is emitted for every trigger. A trap tile is walkable; dwarves cross their own traps safely under `enemies`.
 
-Caged creatures: the cage item with an occupant can be hauled to a stockpile accepting `furniture/cage`, placed as a `cage` building (14), sold to a caravan (20 values exotic creatures), tamed (08), or released (`ReleaseCage`: the creature reappears adjacent; hostile creatures resume hostility).
+Caged creatures: the cage item with an occupant can be hauled to a stockpile accepting `furniture/cage`, placed as a `cage` building (14), sold to a caravan (20 values exotic creatures), tamed (08), or released (`ReleaseCage`: the creature reappears adjacent; hostile creatures resume hostility). A `dawnbound` creature does not outlast the sunrise in its cage (18 § Party composition, Dawn); the cage still counts as occupied after it.
 
 ### Pressure plates
 
