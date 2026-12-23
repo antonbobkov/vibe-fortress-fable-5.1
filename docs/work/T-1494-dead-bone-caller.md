@@ -29,4 +29,5 @@ The documents the design's section 8 names for this part ([by document](../../re
 ## Progress
 
 - Tests: `test/unit/threats/t1494-bonecaller.test.ts`; the scene in `gfx-playtest-3-clip-scenes.test.ts`.
+- `ci.yml` run 51418770143 is green on the finished code, for T-1493 too; no golden moved.
 - Sweep: skipped (light-testing week).
