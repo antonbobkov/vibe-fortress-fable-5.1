@@ -712,3 +712,15 @@ Every new row of every table goes at the end of this table, including generated 
 | palette | eagle_brown |
 | bodyPlans | engine |
 | creatures | gloam_catapult |
+| sounds | ladder |
+| sounds | rungs |
+| sounds | timber_fall |
+| sounds | engine_set |
+| sounds | catapult |
+| sounds | stone_strike |
+| sounds | stone_thud |
+| sounds | wall_break |
+| sounds | screech |
+| sounds | bite |
+| sounds | flutter |
+| sounds | squeak |

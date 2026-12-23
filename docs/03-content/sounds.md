@@ -18,15 +18,15 @@ A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a
 
 - `work:<job type>`: a dwarf working a job of that type, one strike every `Cadence`, while the game runs;
 - `done:<job type>`: a job of that type completed (`JobCompleted`), where its worker stands;
-- `event:<event type>`, or `event:<event type>.<field>=<value>` for those of that event whose field has that value: the event, at its `tile`, or where its creature stands (the `defenderId`, the `crafterId`, the `workerId` or the `id`, the first the event has);
+- `event:<event type>`, or `event:<event type>.<field>=<value>` for those of that event whose field has that value: the event, at its `tile`, or where its creature stands (the `defenderId`, the `crafterId`, the `workerId` or the `id`, the first the event has); with `@<field>` after it, at the tile of that field instead (`event:EngineShot@from`, the catapult's own tile, not the face it strikes), or as before when the event has none. A `species` value is the creature row's id; a creature's field (one ending in `Id`) with a creature row's id for its value is matched when that creature is of that species (`event:DamageDealt.attackerId=blood_bat`, a blood bat's blow);
 - `door`: a creature stepping into a doorway;
 - `water`, `magma`: that fluid moving (`FluidsChanged`) on a tile of the chunk;
 - `work:craft@<building type>`: a dwarf working a `craft` job at a workshop of that type, in place of the plain `work:craft` row (26 § Workshop sounds);
 - `moment:<event type>`, or `moment:<event type>.<field>=<value>`: the event wherever it happens, heard in the middle at full level while a fortress runs (26 § Moments); a `species` value is the creature row's id;
 - `ui:click`, `ui:toggle`: the interface's click and switch (26 § Interface sounds);
-- `ambient:<layer>`: a cue of an ambience layer (`birds`, `night`, `cave`, `magma`), played at random while the layer sounds, its `Cadence` the mean wait at the layer's full level (26 § Ambience).
+- `ambient:<layer>`: a cue of an ambience layer (`birds`, `night`, `cave`, `magma`, `roost`), played at random while the layer sounds, its `Cadence` the mean wait at the layer's full level (26 § Ambience).
 
-`Gap` is the least time between two plays of the sound anywhere; a sound asked for sooner is not played. The routine sounds (`eat`, `drink`, `door`, `haul_drop`, 24 `SOUND_GAME_GAPS`) count it in game time, so at 4× it lasts four times as long on the clock; the others count it in wall-clock time.
+`Gap` is the least time between two plays of the sound anywhere; a sound asked for sooner is not played. The routine sounds (`eat`, `drink`, `door`, `haul_drop`, and a siege's `ladder`, `rungs`, `catapult`, `stone_strike` and `stone_thud`, 24 `SOUND_GAME_GAPS`) count it in game time, so at 4× it lasts four times as long on the clock; the others count it in wall-clock time.
 
 | id | name | Plays on | Cadence (ms) | Gap (ms) | Level (%) | Tone (Hz) | Partials | Tone (%) | Tone decay (ms) | Glide (%) | Thud (Hz) | Thud (%) | Thud decay (ms) | Noise (Hz) | Noise Q | Noise (%) | Noise decay (ms) | Hits | Hit gap (ms) | Vary (%) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -57,6 +57,16 @@ A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a
 | `chisel` | a chisel on stone | `work:craft@mason` `work:craft@jeweler` `work:craft@mechanic` | 950 | 60 | 35 | 4200 | 1 1.7 | 50 | 30 | 0 | 0 | 0 | 0 | 6000 | 1.2 | 50 | 12 | 2 | 90 | 10 |
 | `bubble` | a pot bubbling | `work:craft@still` `work:craft@kitchen` `work:craft@alchemist` | 1400 | 60 | 25 | 400 | 1 | 100 | 40 | -80 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 70 | 20 |
 | `loom` | a loom's clack | `work:craft@loom` `work:craft@clothier` | 1300 | 60 | 30 | 0 | — | 0 | 0 | 0 | 260 | 60 | 25 | 3000 | 1.5 | 40 | 15 | 2 | 200 | 8 |
+| `ladder` | a ladder thrown up | `event:LadderRaised` | 0 | 600 | 45 | 0 | — | 0 | 0 | 0 | 180 | 55 | 40 | 1100 | 2 | 50 | 35 | 3 | 90 | 10 |
+| `rungs` | a ladder climbed | `event:LadderClimbed` | 0 | 600 | 35 | 0 | — | 0 | 0 | 0 | 240 | 45 | 25 | 1600 | 2.5 | 45 | 20 | 4 | 140 | 12 |
+| `timber_fall` | timbers come down | `event:LadderPushed` `event:LadderDropped` `event:EngineSmashed` | 0 | 600 | 55 | 0 | — | 0 | 0 | 0 | 90 | 65 | 160 | 700 | 0.9 | 50 | 140 | 2 | 130 | 10 |
+| `engine_set` | a catapult wound | `event:EngineSet@from` | 0 | 2000 | 40 | 150 | 1 2 3 | 40 | 90 | -20 | 0 | 0 | 0 | 2000 | 3 | 50 | 25 | 4 | 110 | 8 |
+| `catapult` | a catapult throws | `event:EngineShot@from` | 0 | 1500 | 60 | 120 | 1 2 3 | 30 | 200 | 30 | 75 | 70 | 160 | 600 | 0.8 | 35 | 120 | 1 | 0 | 8 |
+| `stone_strike` | a stone strikes the face | `event:EngineShot.hit=true` | 0 | 1500 | 60 | 0 | — | 0 | 0 | 0 | 70 | 70 | 220 | 1800 | 0.6 | 60 | 90 | 3 | 50 | 10 |
+| `stone_thud` | a stone lands short | `event:EngineShot.hit=false` | 0 | 1500 | 45 | 0 | — | 0 | 0 | 0 | 60 | 60 | 180 | 500 | 0.7 | 45 | 150 | 2 | 110 | 12 |
+| `wall_break` | a wall comes down | `event:WallBroken` | 0 | 2000 | 65 | 0 | — | 0 | 0 | 0 | 55 | 70 | 400 | 700 | 0.6 | 60 | 350 | 3 | 120 | 8 |
+| `screech` | an eagle's cry | `event:FlierSwooped.species=crag_eagle` `event:DamageDealt.attackerId=crag_eagle` | 0 | 3000 | 45 | 2600 | 1 2 | 100 | 380 | 35 | 0 | 0 | 0 | 3200 | 1.5 | 15 | 200 | 1 | 0 | 10 |
+| `bite` | a blood bat bites | `event:DamageDealt.attackerId=blood_bat` | 0 | 400 | 40 | 3600 | 1 | 40 | 30 | -20 | 0 | 0 | 0 | 3000 | 1.2 | 60 | 25 | 2 | 50 | 15 |
 | `alarm` | the alarm bell | `moment:AlertChanged.to=hearth` | 0 | 4000 | 60 | 880 | 1 2.76 5.4 | 100 | 600 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 300 | 0 |
 | `war_horn` | a war horn | `moment:RaidArrived` `moment:AmbushSprung` | 0 | 6000 | 60 | 147 | 1 2 3 4 5 | 100 | 900 | -4 | 0 | 0 | 0 | 600 | 1 | 15 | 500 | 2 | 520 | 0 |
 | `distant_horn` | a horn far off | `moment:ThreatWarning` | 0 | 6000 | 35 | 196 | 1 2 3 | 100 | 800 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
@@ -71,3 +81,5 @@ A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a
 | `cricket` | insects at night | `ambient:night` | 1500 | 300 | 12 | 3700 | 1 | 100 | 8 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 5 | 35 | 6 |
 | `drip` | a drip | `ambient:cave` | 3000 | 300 | 30 | 1400 | 1 | 100 | 35 | -70 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 20 |
 | `blurp` | magma blurps | `ambient:magma` | 4000 | 600 | 40 | 90 | 1 | 40 | 150 | -40 | 60 | 60 | 220 | 220 | 0.8 | 40 | 200 | 1 | 0 | 15 |
+| `flutter` | bats' wings | `ambient:roost` | 2200 | 300 | 22 | 0 | — | 0 | 0 | 0 | 140 | 30 | 15 | 900 | 0.9 | 70 | 18 | 6 | 45 | 20 |
+| `squeak` | bats chittering | `ambient:roost` | 3000 | 300 | 14 | 3800 | 1 | 100 | 12 | -15 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 4 | 60 | 15 |
