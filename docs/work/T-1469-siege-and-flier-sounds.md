@@ -33,3 +33,7 @@ Rows of `03-content/sounds.md` (a recipe each, no code: an `event:` row is heard
 - **Game-time gaps.** `ladder`, `rungs`, `catapult`, `stone_strike`, `stone_thud` joined 24's `SOUND_GAME_GAPS` (T-1165), as the plan asked, so 4× does not make a drumroll; `timber_fall`, `wall_break`, the fliers' and `engine_set` are rare enough to keep wall-clock gaps.
 - **Pitches under 4 kHz.** The render test draws at 8 kHz, where a partial over 4 kHz is dropped; the squeak (3800 Hz) and the bite (3600 Hz) sit under it.
 - Not done: `DoorBroken` has no row either (a ram's or a raider's door), left as it was; the frame-rate glance with a siege in view and the 4× listening check were not run (light-testing week, no browser listening here).
+
+## Progress
+
+2026-12-22, t-siege-sounds: done. Local gates: lint, typecheck, docs:check, strings:check, interface:check, content:check, `test/unit/ui` (396 files) green; ci.yml on the branch head. Sweep: skipped (light-testing week; audio is presentation, world hashes unchanged).
