@@ -8,7 +8,7 @@
  * T-1466: `TRACE_COLUMN=x,y` adds, each game hour of the window, the column of tiles at (x, y) from
  * `TRACE_TOP` down to `TRACE_FOOT` (kind and building, state and mode), every hatch on the map, the
  * hatches in hand, and each hostile party's members' tiles; and the first tile below `TRACE_TOP` each
- * hostile stands on, with the tile it stood on before.
+ * hostile stands on, with the tile it stood on before; `TRACE_HOURLY_TO` ends the hourly lines on that day.
  *
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1399_trace_probe.test.ts \
  *     -f perf_env="T1399_TRACE=1" -f perf_filter="T-1399 trace"
@@ -28,6 +28,8 @@ const RUNS = (process.env['TRACE_RUNS'] ?? 'three-years-p4-4@0:150-190;three-yea
 const COLUMN = (process.env['TRACE_COLUMN'] ?? '').split(',').filter((v) => v !== '').map(Number);
 const TOP = Number(process.env['TRACE_TOP'] ?? 33);
 const FOOT = Number(process.env['TRACE_FOOT'] ?? 27);
+/** The last day of the hourly lines (default: the window's end). */
+const HOURLY_TO = Number(process.env['TRACE_HOURLY_TO'] ?? Number.POSITIVE_INFINITY);
 
 class StopTrace extends Error {}
 
@@ -97,7 +99,7 @@ describe('T-1399 trace: the largest movers of the paired sweep', () => {
                 }
                 lastTile.set(id, here);
               }
-              if (w.tick - hourly >= TICKS_PER_HOUR) {
+              if (w.tick - hourly >= TICKS_PER_HOUR && day() <= HOURLY_TO) {
                 hourly = w.tick;
                 const b = w.readers.of<BuildingsReader>('14');
                 const column: string[] = [];
