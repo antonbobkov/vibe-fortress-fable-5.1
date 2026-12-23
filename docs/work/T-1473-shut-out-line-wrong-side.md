@@ -44,3 +44,7 @@ My pick: **A**, with C's fallback when the regions do not decide.
   - **Fallback** (no hearth, a way round the door, the search's limit, a door not in a straight corridor): today's rule, but the x/y rule only when the hearth is on the door's level (option C); otherwise the indoor side, or the `outdoor`-neighbour rule for hold-open. A courtyard gate falling back is then not judged at all, never judged wrongly.
 - One consequence, kept: with two gates both open, a dwarf outside either holds both until it is in or the grace ends (both outer tiles share the surface's region). Before, each door held only for dwarves beyond its own line on its level. Recorded as a trade-off, not a T-NEW.
 - Not done: the play-test's saves were gone with its worktree, so the fix is checked by a unit test built like Pinegate's layout (`test/unit/buildings/t1473-courtyard-gate-sides.test.ts`), not on the save.
+
+## Progress
+
+- 2026-12-23, branch `t-shut-out-1223`: fixed in a74d4b9ef (`src/systems/buildings/gate-sides.ts`, `build.ts`), test `test/unit/buildings/t1473-courtyard-gate-sides.test.ts` (five cases, each fails without the fix), spec 14 § Doors and hatches and 19 § Hearth alert retreat. Goldens and world hashes unchanged. ci.yml 51317168251 green (e2e 64 passed). Paired sweep 51317238139 against base 51274741427: **pass**, deaths −22.75 (−1.78 noises, a gain: the courtyard-style gates of the three-year script now wait for every dwarf outside and lock on those in their yards), living +27.5 (+0.76), rises 14 against falls 33. Left for the orchestrator: merge and close.
