@@ -336,8 +336,10 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       // with how many can walk to the halls: "5 monsters, 1 can reach the halls".
       const tile = breaches.find(([cavern]) => cavern === c)?.[1];
       const at = tile === undefined ? null : ctx.readers.map.unpack(tile);
+      // 03 § Discovery: one seen beside a dig past rock is not open until a walker can cross.
+      const open = terrain?.cavernOpen(c) ?? true;
       label(s, col, row, at === null ? ctx.strings.get('ui.threats.cavern_breached', { n: c })
-        : ctx.strings.get('ui.threats.cavern_breached_at', { n: c, x: at.x, y: at.y, z: at.z }), { width });
+        : ctx.strings.get(open ? 'ui.threats.cavern_breached_at' : 'ui.threats.cavern_seen_at', { n: c, x: at.x, y: at.y, z: at.z }), { width });
       row += 1;
       if (row >= rect.row + rect.rows) break;
       // A fact: it wraps under itself rather than being cut (24 § Input model).

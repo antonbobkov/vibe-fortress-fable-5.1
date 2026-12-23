@@ -33,3 +33,7 @@ My pick: **B**. A player digging to a cavern wants to know it is there, and the 
 ## Tests
 
 - A system test: a stair dug down a pillar whose four sides are rock, beside a cavern only at a corner, gives no "can walk in" line (B, C) or no `CavernBreached` (A); digging one side tile gives it.
+
+## Decision
+
+(2026-12-22, build agent, owner away.) **B**, the file's pick. `CavernBreached` keeps its moment and its effects (discovery, 18's monsters and spawns, 08's animals), and gains `open`: whether a walker steps (22's `edges`, either way) between the dug tile and one of its cavern neighbours. When not, the line is a note, "Cavern 1 lies beside the dig at (53,46,z18): dig into it to enter.", the threats row reads "1: seen at (…), not open", and 03 watches the cavern (`cavernWatch`, saved): at the start of each tick it compares the walker labels of the dug tile and the floor under the breach tile, and the first time they match it emits `CavernOpened { cavern, tile }`, the alert "Cavern 1 is open at …" with the floor tile. `hint_breach` waits for an open breach or `CavernOpened`. No other system reads `open` or `CavernOpened`: only the fortress's lines change. Left as it is: the glowcap patch hint, which still comes when a patch is seen (gathering it says "out of reach" until the cavern opens), and 18's heralding, which already waits for a monster that can reach the halls.

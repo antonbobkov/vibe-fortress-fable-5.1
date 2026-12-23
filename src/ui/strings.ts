@@ -821,6 +821,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.caverns': 'Caverns',
   'ui.threats.cavern_breached': '{n}: open',
   'ui.threats.cavern_sealed': '{n}: sealed',
+  'ui.threats.cavern_seen_at': '{n}: seen at ({x},{y},z{z}), not open',
   'ui.threats.vaults': 'Sealed vaults',
   'ui.threats.vault_unread': '({x},{y},z{z}): its carving unread',
   'ui.threats.vault_sealed': '({x},{y},z{z}): {kind}, sealed',
@@ -1261,6 +1262,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.farm_seeds_tip': '{n|seed|seeds} of it in stock',
   // No-break spaces keep each count with its word when the line wraps.
   'ui.zone.farm_crops': '{growing}\u00a0growing · {ripe}\u00a0ripe · {empty}\u00a0empty',
+  // The plot's tiles that cannot be sown, by why (07 § Farm plots), after the crop counts.
+  'ui.zone.farm_unplantable_water': ' · {n}\u00a0under water (a crop drowns at depth {depth})',
+  'ui.zone.farm_unplantable_built': ' · {n}\u00a0built over',
+  'ui.zone.farm_unplantable_soil': ' · {n}\u00a0no longer soil',
   'ui.zone.farm_cold': 'Too cold to grow: {n} of {m} tiles are under {min}°C for {name}.',
   'ui.zone.farm_cold_help': 'Rock {depth} levels below the surface stays warm all year.',
   'ui.zone.farm_hot': 'Too hot to grow: {n} of {m} tiles are over {max}°C for {name}.',
@@ -3101,6 +3106,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.blast_trap_dud': 'A blast trap was set off, but it holds no dry powder. Nothing happened.',
   'announce.cavern_breached': 'Cavern {cavern} is open at ({x},{y},z{z}). What lives there can walk in.',
   'announce.cavern_breached_unplaced': 'A cavern has been breached.',
+  'announce.cavern_seen': 'Cavern {cavern} lies beside the dig at ({x},{y},z{z}): dig into it to enter.',
   'announce.deepsilver_mined': 'Deepsilver has been mined.',
   'announce.construction_collapsed': 'A construction has collapsed.',
   'announce.obsidian_formed': 'Obsidian has formed: {n|tile|tiles} near ({x},{y},z{z}).',

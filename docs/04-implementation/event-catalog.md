@@ -23,7 +23,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MineralMined` | `tile, material, minerId` | 03 (an ore, gem or bone tile dug) | 13 (item spawn is done by 03 via spawn API; 13 counts) |
 | `FossilFound` | `dwarfId, tile` | 03 (the first tile of class `bone` dug in a fortress, once) | 15, ui |
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
-| `CavernBreached` | `cavern, tile` | 03 | 08, 18, 24 (milestone), ui |
+| `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
+| `CavernOpened` | `cavern, tile` | 03 | ui |
 | `ConstructionCollapsed` | `tiles[]` | 03 | 14, 13, ui |
 | `TreeFelled` | `tile, species` | 03 | 07, ui (none) |
 | `ChargePacked` | `tile, dwarfId, kegs` | 03 (a `pack_charge` job done: the charge laid, its fuse zone closed) | ui |

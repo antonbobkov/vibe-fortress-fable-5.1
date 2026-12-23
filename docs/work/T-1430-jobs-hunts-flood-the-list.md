@@ -21,3 +21,7 @@ The rows follow the spec: "A claimed job never batches …, nor a job on a creat
 ## Tests
 
 - A UI test: a fortress with 15 deer and 14 foxes marked to hunt and no hunter shows two hunt rows, `Hunt deer ×15` and `Hunt fox ×14`, each with `no worker`. A claimed hunt shows its own row with the hunter's name.
+
+## Decision
+
+(2026-12-22, build agent, owner away.) As the file says, with the rule worded by name rather than by job type: a job on a creature batches with like jobs when the list names its creature by its species (`Hunt deer ×15`), and never when it names it by its own name (a dwarf a patient's carry is for, a named animal): "nor a job on a creature the list names by its own name". So a patient's carry, which always names a dwarf, stays one row, and so does a hunt of a named animal. `[x]` on a batch of hunts of one species sends `SetHuntable { species, on: false }` before the cancels, as `[h]` in Animals › Wild does; otherwise 09's producer would make the hunts again at its next scan. A single hunt row's `[x]` is unchanged.

@@ -386,7 +386,8 @@ export class HintEngine {
     if (event.type === 'CavernBreached' && fields['cavern'] === 2) this.markId('hint_magma');
     // 03 stage 7: deepsilver lies within two tiles of magma, at z6 and below; the third cavern is the way there.
     if (event.type === 'CavernBreached' && fields['cavern'] === 3) this.markId('hint_deep_cavern');
-    if (event.type === 'CavernBreached') this.markId('hint_breach');
+    // 03 § Discovery: the walling advice waits until something can walk in.
+    if ((event.type === 'CavernBreached' && fields['open'] !== false) || event.type === 'CavernOpened') this.markId('hint_breach');
     // 25 § Player-facing behavior: the first glowcap patch seen says what it gives.
     if (event.type === 'TilesDiscovered' && Array.isArray(fields['tiles']) && readers.has('07') &&
       (fields['tiles'] as unknown[]).some((tile) => typeof tile === 'number' && readers.of<PlantsReader>('07').speciesAt(tile) === 'glowcap_patch')) this.markId('hint_glowcap_patch');
