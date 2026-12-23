@@ -16,6 +16,8 @@ export interface MoraleReader {
   thoughts(id: EntityId): ThoughtView[];
   hallSpirit(): number;
   hallSpiritTier(): MoodTier;
+  /** `15` § Grief and burial: the dead whose `friend_died` the dwarf still holds, 0 for one that names nobody. */
+  mourned(id: EntityId): EntityId[];
   def(thoughtId: string): ThoughtDef | undefined;
   dayOff(id: EntityId): boolean;
 }

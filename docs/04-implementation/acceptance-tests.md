@@ -242,6 +242,12 @@ Invalid hospital supplies and zone values, including non-finite numbers, reject 
 | `mo_misery_needs` | 7 dwarves, no food, loose ale only, no beds or furniture, 14 days | mood < 20 for some dwarf by day 7; each dwarf sulks exactly on the days the sulk rule gives for its daily tiers (never twice within `SULK_DAYS`); ≥ 1 sulk; no dwarf dies |
 | `mo_caps` | 20 positive thoughts | positives contribute ≤ 40 |
 | `mo_hall_spirit` | good fortress (decent rooms, meals, ale, hearth hall decent) | hall spirit ≥ 65 within 7 days |
+| `mem_tomb_tier` | a friend's `Buried` with no tomb, and in a tomb of each tier | `buried_friend` +8, then +8, +8, +9, +10, +11, +12 |
+| `mem_epitaph` | a mason of 84 dies of a blow and is buried in a tomb; its coffin is then taken apart and a slab names it | the coffin's line, the tomb's "Who lies here", the legend's list and the slab's line say the same; between the two nothing does; a save keeps it; every cause and trait has words |
+| `mem_wake` | a burial by day of a dwarf with two friends, one critically thirsty; one `gregarious` dwarf and one not | at sunset `WakeHeld { came: 2 }`; the two finish a sit with `kept_the_wake`; the others do not |
+| `mem_visit` | a friend with no work, and `friend_died` with 300 hours left | an hour beside the coffin, `SatWithTheDead`, 150 hours left, another death's grief unchanged; no second visit |
+| `mem_ancestors` | a tomb with five occupied coffins, bare, then scored grand | no `ancestors_near`; then +2 for everyone |
+| `mem_names` | four remembered dwarves at the last sunset of autumn; the same with none | `NamesRead { count: 4 }` and `night_of_names`; no event |
 | `mo_grief` | a friend dies; buried within a day | `friend_died` −15 halving every ~4.7 days; `buried_friend` +8 |
 
 ## 16 Combat

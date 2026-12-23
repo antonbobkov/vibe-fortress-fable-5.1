@@ -29,6 +29,7 @@ import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMar
 import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
 import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand } from './activities';
+import { Mourning } from './mourning';
 import { wagonOutOfCold } from './shelter';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
@@ -85,7 +86,7 @@ interface JobTypeRow {
 export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly id = DWARVES_ID;
   readonly order = 10;
-  override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved', 'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'SeasonChanged', 'TrainingSession'];
+  override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved', 'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'SeasonChanged', 'TrainingSession', 'Buried'];
   override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule'];
 
   private world: WorldLike | null = null;
@@ -115,6 +116,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly thirstMaxSince = new Map<EntityId, number>();
   readonly starvingAnnounced = new Map<EntityId, number>();
   readonly activities = new Activities();
+  /** `10` § Mourning: the wake to hold and the graves visited. */
+  readonly mourning = new Mourning(this.activities, (id) => this.threatened.get(id)?.hostileId ?? 0);
   readonly idleAnnounced = new Set<EntityId>();
   readonly sawMasterworks = new Set<string>();
   /** `10` § Movement: a fortress dwarf has stood in the `starfall` crater (saved; absent while false). */
@@ -468,6 +471,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         - Math.max(Math.abs(map.xOf(from) - map.xOf(b)), Math.abs(map.yOf(from) - map.yOf(b))) || a - b);
       return hall[0] ?? wagon();
     };
+    this.activities.satWith = (tick, id, dead, at) => { this.mourning.satWith(tick, id, dead, at); };
     this.host = {
       get hasJobs(): boolean {
         return ctx.readers.has('11');
@@ -486,6 +490,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         return t === undefined ? '' : (jobTypes.byIndex(t.type)?.name ?? '');
       },
       activities: this.activities,
+      visitGrave: (tick, id, b, safeTarget) => this.mourning.visit(tick, id, b, safeTarget),
       dayOff: (id) => ctx.readers.has('15') && ctx.readers.of<{ dayOff(id: EntityId): boolean }>('15').dayOff(id),
       takeInterrupt: (id) => this.takeInterrupt(id),
       dwarfIds: () => this.reader().list(),
@@ -524,6 +529,9 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('WhimSet', { severity: 'note', stringKey: 'announce.thane_whim' });
     ctx.register.announcement('WhimJudged', { severity: 'note', stringKey: 'announce.thane_whim_met', oneOf: { field: 'met', values: [true] } });
     ctx.register.announcement('WhimJudged', { severity: 'note', stringKey: 'announce.thane_whim_missed', oneOf: { field: 'met', values: [false] } });
+    // `10` § Mourning: the wake and the Night of Names are notes.
+    ctx.register.announcement('WakeHeld', { severity: 'note', stringKey: 'announce.wake' });
+    ctx.register.announcement('NamesRead', { severity: 'note', stringKey: 'announce.names_read' });
     // `10` § Behavior selection: a civilian giving up a fight it cannot win is a note of the Combat tab (16 § Combat log).
     ctx.register.announcement('FightGivenUp', { severity: 'note', stringKey: 'announce.fight_given_up', category: 'combat' });
     // `15` § Thoughts: relationship-dependent triggers are facts of 10, not inferred from event ids.
@@ -612,7 +620,12 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {
-    if (event.type === 'HourPassed') { this.hourly(ctx, event['hour'] as number); return; }
+    if (event.type === 'HourPassed') {
+      this.hourly(ctx, event['hour'] as number);
+      this.mourning.hour(ctx, event['hour'] as number, this.reader());
+      return;
+    }
+    if (event.type === 'Buried') { this.mourning.buried(event['dwarfId'] as EntityId, event['coffinId'] as EntityId); return; }
     if (event.type === 'DayPassed') { this.daily(ctx); return; }
     if (event.type === 'YearPassed') { this.yearly(ctx); return; }
     if (event.type === 'SeasonChanged') { this.seasonWhim(ctx); return; }
@@ -706,6 +719,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       }
       this.activities.cancel(ctx, id);
       this.activities.forget(id);
+      this.mourning.forget(id);
       this.idleAnnounced.delete(id);
       this.interruptFlags.delete(id);
       this.shutOut.delete(id);
@@ -894,6 +908,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         .map((key) => key.split(':').map(Number) as [EntityId, EntityId]) } : {}),
       ...(this.craterEntered ? { craterEntered: true } : {}),
       ...(this.whim !== null ? { whim: { ...this.whim } } : {}),
+      ...this.mourning.serialize(),
       ...(this.activities.serializeRetryUntil().length > 0 ? { needRetryUntil: this.activities.serializeRetryUntil() } : {}),
       ...(this.activities.talks.size > 0 ? { talks: this.activities.serializeTalks() } : {}),
       ...(this.activities.hearthTicks.size > 0 ? { hearthTicks: Array.from(this.activities.hearthTicks).sort((a, b) => a[0] - b[0]) } : {}),
@@ -938,6 +953,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     for (const [id, itemId] of state.sawMasterworks ?? []) this.sawMasterworks.add(`${id}:${itemId}`);
     this.craterEntered = state.craterEntered === true;
     this.whim = state.whim === undefined ? null : { ...state.whim };
+    this.mourning.restore(state.wake ?? [], state.visited ?? []);
     this.activities.retryUntil.clear();
     for (const [id, need, until] of state.needRetryUntil ?? []) {
       this.activities.setRetryUntil(id, need, until);

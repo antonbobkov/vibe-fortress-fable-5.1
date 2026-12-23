@@ -81,6 +81,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `in_pain` | "It hurts." | −(pain / 10), min −8 | none | pain ≥ 20 |
 | `bedridden` | "I cannot leave my bed." | −6 | none | bedridden |
 | `slept_on_floor_last_night` | "Slept on the floor last night." | 0 | room | (no thought: `slept_on_floor` carries the floor, T-572) |
+| `ancestors_near` | "The old ones are close by." | +1 / +2 / +3 by tomb tier fine, grand, royal | pride | some tomb has ancestors in it (14's `buildings.ancestorTier()`), by the best such tomb's tier (everyone) |
 
 ### Food and drink
 
@@ -220,8 +221,11 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `killed_hostile` | "I struck down an enemy." | +4 | 72 | linear | 3 | pride | `KillRecorded` killer, hostile victim |
 | `caravan_arrived` | "Traders have come." | +2 | 48 | linear | 1 | none | `CaravanArrived` (everyone) |
 | `immigrants_arrived` | "New faces in the hall." | +3 | 48 | linear | 1 | social | `ImmigrantsArrived` (everyone) |
-| `buried_friend` | "Laid a friend to rest." | +8 | 96 | linear | 1 | loss | `Buried` friend of the dead |
+| `buried_friend` | "Laid a friend to rest." | +8 / +8 / +8 / +9 / +10 / +11 / +12 by `tombTier` none, bare, modest, decent, fine, grand, royal | 96 | linear | 1 | loss | `Buried` friend of the dead |
 | `memorial_placed` | "A memorial was placed." | +4 | 96 | linear | 1 | loss | `Buried` with `tombTier: none`, friends |
+| `kept_the_wake` | "Kept the wake for {name}." | +4 | 96 | linear | 1 | loss | `Sat` with `wake`, the name of the dead the wake is kept for |
+| `sat_with_the_dead` | "Sat with {name} a while. Did most of the talking." | +2 | 48 | linear | 1 | loss | `SatWithTheDead` the dwarf |
+| `night_of_names` | "Heard the names read." | +3 | 48 | linear | 1 | pride | `NamesRead` (everyone) |
 | `got_it_out` | "Feel better after that." | +10 | 72 | linear | 1 | none | `SulkHappened` the dwarf |
 | `wept` | "Had a good cry." | +5 | 48 | linear | 1 | none | sulk weep |
 | `healed` | "Back on my feet." | +5 (+2 per hospital tier above bare) | 96 | linear | 1 | none | `PatientHealed` |

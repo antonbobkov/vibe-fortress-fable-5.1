@@ -205,6 +205,8 @@ export interface ActiveThought {
   baseValue: number;
   /** The word the thought's text names (`smelled_smokehouse`'s `{meat}`: "boar"); absent: none. */
   detail?: string;
+  /** Whom the thought is about: `friend_died`'s dead dwarf (15 § Grief and burial); absent: nobody named. */
+  subject?: EntityId;
 }
 
 export interface Mood {

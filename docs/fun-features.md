@@ -146,6 +146,9 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | Shot down over the chasm | A flier killed over a chasm, a lake or a shaft falls to the floor below it, and its meat and feathers lie there: an eagle shot over the river is a butcher's swim (flying creatures) | [22](02-systems/22-pathfinding-and-spatial.md) § Flight | Kept |
 | Gloomy dwarves loiter at the hearth | An Unhappy or Miserable dwarf takes a sit in the hearth hall before work as soon as its social, comfort or joy reaches want, not 75: an unhappy fortress works a little less while it cheers up (T-1402) | [10](02-systems/10-dwarves.md) § Social, comfort, joy (Hall errand); 15 § Tiers and effects | `leisureMark` (`dwarves/activities.ts`) returns `LEISURE_MARK` for every tier |
 | Charming company, warm feet | A talk with a charming dwarf relieves more (Charm 100: a quarter again as much), and a dwarf whose walk to the river passes a warm spring gets its joy there (T-1402, T-1403) | 10 § Social, comfort, joy | The Charm factor in `talkRelief`; `WARM_SPRING_JOY` in 10's movement handler |
+| Epitaphs with a last word | A dead dwarf's coffin or slab says who it was, how it died, and one dry sentence by its first trait: "Told the one about the cat.", "Went last, and said so." | 24 § Inspection, Epitaphs; 14 § Burial, The remembered | The `ui.epitaph.tail.*` strings and the last lines of `epitaph` in `ui/epitaph.ts` |
+| "It took a while." | The Night of Names with ten names or more says so | 10 § Mourning | `announce.names_read.long` and `NAMES_LONG` |
+| The old ones are not particular | Any body in a fine tomb's coffin, a stranger's too, counts toward the five dead that make the ancestors near | 14 § Burial, Ancestors | Count `restingIn` in place of `deadIn` in `ancestorTier` (`buildings/remembered.ts`) |
 
 ## Candidates, not yet planned
 

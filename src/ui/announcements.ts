@@ -34,6 +34,7 @@ import { noDressingToBeHad } from './hospital';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { capitalize, enchantedName, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
+import { NAMES_LONG } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
@@ -166,6 +167,11 @@ export interface Announced {
   readonly focus: TileIndex | undefined;
   /** A standing alert folded into its line of the day before (T-741): it neither flashes the strip nor pauses. */
   readonly folded?: true;
+}
+
+/** An event field's list of names. */
+function stringsOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
 }
 
 /** 18 § Siege breakers, the powder crew (T-826): its lines, each naming its face. */
@@ -756,6 +762,8 @@ export class AnnouncementLog {
       return this.announceBleedingAnimal(event, fields['id'], readers, tick, spec);
     }
     if (event.type === 'MiasmaSpread') return this.announceMiasma(fields, readers, tick, spec);
+    if (event.type === 'WakeHeld') return this.announceWake(fields, tick, spec);
+    if (event.type === 'NamesRead') return this.announceNames(fields, readers, tick, spec);
     if (event.type === 'Buried') return this.announceBuried(fields, readers, tick, spec);
     if (event.type === 'ThiefEscaped') return this.announceTheft(fields, readers, tick, spec);
     if (event.type === 'RaidEnded') return this.announceRaidEnded(fields, readers, tick, spec);
@@ -1131,6 +1139,28 @@ export class AnnouncementLog {
     const line = this.append(spec.severity, text, tick, focus, spec.category, spec.stringKey);
     this.obsidianLine = { line, n };
     return { line, severity: spec.severity, focus };
+  }
+
+  /** 10 § Mourning: a wake names the first of its dead and counts the others. */
+  private announceWake(fields: Record<string, unknown>, tick: number, spec: AnnouncementSpec): Announced | null {
+    const names = stringsOf(fields['names']);
+    if (names.length === 0) return null;
+    const key = names.length > 1 ? 'announce.wake.more' : spec.stringKey;
+    const text = this.strings.get(key, { name: names[0] as string, n: names.length - 1, came: Number(fields['came'] ?? 0) });
+    return { line: this.append(spec.severity, text, tick, undefined, spec.category, key), severity: spec.severity, focus: undefined };
+  }
+
+  /** 10 § Mourning: the Night of Names tells its reader, how many names were read and the latest of them. */
+  private announceNames(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
+    const n = Number(fields['count'] ?? 0);
+    const names = stringsOf(fields['names']);
+    if (names.length === 0) return null;
+    const listed = n > names.length ? [...names, this.strings.get('announce.names_read.more', { n: n - names.length })] : names;
+    const last = listed[listed.length - 1] as string;
+    const list = listed.length === 1 ? last : this.strings.get('announce.list_and', { list: listed.slice(0, -1).join(', '), last });
+    const key = n >= NAMES_LONG ? 'announce.names_read.long' : spec.stringKey;
+    const reader = readers.entities.get(fields['readerId'] as number, C.Creature)?.name ?? '';
+    return { line: this.append(spec.severity, this.strings.get(key, { reader, n, names: list }), tick, undefined, spec.category, key), severity: spec.severity, focus: undefined };
   }
 
   /**

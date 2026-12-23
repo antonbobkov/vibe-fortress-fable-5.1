@@ -6,6 +6,7 @@
 import type { RngState } from '@core/rng';
 import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { DeadDwarf } from './burial';
+import type { DeathFacts, Remembered } from './remembered';
 
 export interface BuildingsStateV1 {
   stateVersion: 1;
@@ -32,6 +33,10 @@ export interface BuildingsStateV1 {
   remainsOrders?: EntityId[];
   /** 14 § The drying rack: the day's weather so far (not clear at some hour; wet), kept while a rack is built. */
   rackDay?: { notClear: boolean; wet: boolean };
+  /** 14 § Burial, The remembered: the hall's dead whose coffin or slab stands, in the order they were buried. */
+  remembered?: Remembered[];
+  /** The epitaph facts of the dead who are not remembered (no coffin or slab yet, or none any more), ascending id. */
+  deathFacts?: [EntityId, DeathFacts][];
 }
 
 /** Binary search: the insertion point of `value` in an ascending array. */

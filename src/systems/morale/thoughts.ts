@@ -54,10 +54,22 @@ export function triggerEvent(def: ThoughtDef): EventType | null {
   return (def.trigger.event ?? ALIAS_EVENT[def.id] ?? null) as EventType | null;
 }
 
+/**
+ * `15` § Grief and burial: a value by tier is its row's list ("+1 / +2 / +3 by tomb tier fine, grand,
+ * royal"); `step` is the place in it, from 0. The one number of a row that is no list, else 0.
+ */
+export function tierValue(def: ThoughtDef, step: number): number {
+  if (typeof def.value === 'number') return def.value;
+  const values = def.value.formula.match(/\+\d+/gu) ?? [];
+  return Number(values[Math.max(0, Math.min(values.length - 1, step))] ?? 0);
+}
+
 export function baseValue(def: ThoughtDef, event?: GameEvent): number {
   // 25 § Draughts: a calming draught within the week of the last eases by half.
   if (def.id === 'eased' && event?.['again'] === true && typeof def.value === 'number') return Math.trunc(def.value / 2);
   if (typeof def.value === 'number') return def.value;
+  // 15 § Grief and burial: a friend's burial by the tomb's tier, no tomb first.
+  if (def.id === 'buried_friend') return tierValue(def, typeof event?.['tombTier'] === 'number' ? event['tombTier'] + 1 : 0);
   // T-1422: `healed`'s row, "+5 (+2 per hospital tier above bare)": the base and the step per tier.
   const healed = /^\+(\d+) \(\+(\d+) per hospital tier above bare\)$/u.exec(def.value.formula.trim());
   if (healed !== null) return Number(healed[1]) + Number(healed[2]) * Math.max(0, Number(event?.['hospitalTier'] ?? 0));
@@ -142,6 +154,8 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'talked_with_friend': return event['friends'] === true;
     case 'talked_with_someone': return event['friends'] !== true;
     case 'sat_in_fine_room': return tier(event) >= 3;
+    // 10 § Mourning: a hall errand at a wake.
+    case 'kept_the_wake': return s(event, 'wake') !== '';
     case 'new_hearth_hall_tier': return n(event, 'tier') > n(event, 'oldTier') && event['roomType'] === 'hearth_hall';
     case 'made_fine_item': return n(event, 'quality') >= 3;
     // `10` § Skills and experience: levels 5, 10, 15 and 20 (T-1414).
@@ -237,9 +251,12 @@ function workshopCentre(ctx: TickContext, workshopId: number): number {
 
 /**
  * A thought's detail, the word its text names: `smelled_smokehouse`'s `{meat}`, the species of the
- * smoked meat ("boar"), or the material's name when it is no species' meat; undefined for any other.
+ * smoked meat ("boar"), or the material's name when it is no species' meat; the dead's name of a wake
+ * and a visit (10 § Mourning); undefined for any other.
  */
 export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContext): string | undefined {
+  if (def.id === 'kept_the_wake') return s(event, 'wake');
+  if (def.id === 'sat_with_the_dead') return s(event, 'name');
   if (def.id !== 'smelled_smokehouse') return undefined;
   const material = ctx.world.entities.get(n(event, 'itemId'), C.Item)?.material;
   const row = material === undefined ? undefined : ctx.registry.table<{ id: string; name: string }>('materials').byIndex(material);
@@ -266,7 +283,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
-    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'saw_wisp', 'held_a_feast', 'thane_pleased'].includes(def.id)) return all;
+    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'night_of_names'].includes(def.id)) return all;
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.
   if (def.id === 'thane_grumbled') return all.includes(n(event, 'thaneId')) ? [n(event, 'thaneId')] : [];
   if (def.id === 'saw_death') return all.filter((id) => id !== dead);

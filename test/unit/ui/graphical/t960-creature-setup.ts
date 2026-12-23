@@ -11,6 +11,7 @@ import { C, type Wound } from '@core/components';
 import type { EntityId } from '@core/types';
 import { TICKS_PER_HOUR } from '@core/constants';
 import { cumulativeXp, xpToNext } from '@systems/dwarves';
+import { tierValue, type ThoughtDef } from '@systems/morale/thoughts';
 
 function wound(): Wound {
   return { type: 'cut', severity: 'light', bleed: 0, pain: 2, healRemaining: 1000, damage: 9, bandaged: true, sutured: false, splinted: false, cleaned: false, dressed: false, infected: false, infectedSince: 0, createdTick: 0 };
@@ -44,15 +45,15 @@ export function dressDwarf(game: Game): EntityId {
   needs.social = 92;
   needs.comfort = 74;
   needs.hunger = 71;
-  const thoughts = game.fortress.ctx.registry.table<{ id: string; value: number; decay: string; hours: number }>('thoughts');
+  const thoughts = game.fortress.ctx.registry.table<ThoughtDef>('thoughts');
   const picks = thoughts.ids().filter((id) => {
     const def = thoughts.byId(id);
-    return def !== undefined && def.decay === 'linear' && def.hours >= 48 && def.value !== 0;
+    return def !== undefined && def.decay === 'linear' && (def.hours ?? 0) >= 48 && def.value !== 0;
   }).slice(0, 3);
   const mood = world.get(dwarf, C.Mood);
   if (mood === undefined) throw new Error('no mood');
   const tick = game.host.readers.calendar.tick;
-  mood.thoughts = [...mood.thoughts, ...picks.map((id) => ({ thought: thoughts.index(id), startTick: tick, baseValue: thoughts.byId(id)?.value ?? 0 }))];
+  mood.thoughts = [...mood.thoughts, ...picks.map((id) => ({ thought: thoughts.index(id), startTick: tick, baseValue: tierValue(thoughts.byId(id)!, 0) }))];
   // A game hour, so the morale system writes the state thoughts of those needs.
   game.host.step(TICKS_PER_HOUR);
   return dwarf;
