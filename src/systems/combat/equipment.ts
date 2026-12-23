@@ -109,26 +109,26 @@ export function dropWhatArmsCannotHold(ctx: TickContext, id: EntityId): void {
 const ARMOR_SLOTS = ['head', 'body', 'arms', 'legs', 'feet'] as const;
 
 /**
- * A worn piece's weight by its item type and material, kept per registry (T-1434: the dwarves' speed asks it
- * for every dwarf every tick). Null for a type with no armour row. Content is fixed for a registry's life.
+ * A worn piece's weight by its armour row and material (T-1434: the dwarves' speed asks it for every dwarf every
+ * tick). Kept on the row object and checked against its `weight`, so a row replaced or changed is read afresh;
+ * what is skipped is the material's multiplier, three table reads.
  */
-const pieceWeights = new WeakMap<Registry, Map<number, number | null>>();
+const pieceWeights = new WeakMap<ArmorDefRow, Map<number, { readonly of: number; readonly weight: number }>>();
 
 function wornWeight(entities: EntityStore, registry: Registry, itemId: EntityId): number {
   if (itemId === 0 || !entities.alive(itemId)) return 0;
   const item = entities.get(itemId, C.Item);
   if (!item) return 0;
-  let kept = pieceWeights.get(registry);
-  if (kept === undefined) { kept = new Map(); pieceWeights.set(registry, kept); }
-  const key = item.type * 0x10000 + item.material;
-  let weight = kept.get(key);
-  if (weight === undefined) {
-    const itemRow = registry.table<ItemDefRow>('items').byIndex(item.type);
-    const row = itemRow ? registry.table<ArmorDefRow>('armor').byId(itemRow.id) : undefined;
-    weight = row && typeof row.weight === 'number' ? row.weight * armorWeightMult(registry, item.material) / 1000 : null;
-    kept.set(key, weight);
-  }
-  return weight ?? 0;
+  const itemRow = registry.table<ItemDefRow>('items').byIndex(item.type);
+  const row = itemRow ? registry.table<ArmorDefRow>('armor').byId(itemRow.id) : undefined;
+  if (!row || typeof row.weight !== 'number') return 0;
+  let kept = pieceWeights.get(row);
+  if (kept === undefined) { kept = new Map(); pieceWeights.set(row, kept); }
+  const known = kept.get(item.material);
+  if (known !== undefined && known.of === row.weight) return known.weight;
+  const weight = row.weight * armorWeightMult(registry, item.material) / 1000;
+  kept.set(item.material, { of: row.weight, weight });
+  return weight;
 }
 
 /**
