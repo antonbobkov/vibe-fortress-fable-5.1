@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One of a Kind: things with names (Deepholm design, 2026-12-22)</title>
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --fg: #23201c;
+    --muted: #6b645a;
+    --rule: #ddd5c8;
+    --panel: #fffdf9;
+    --panel-2: #efe9df;
+    --accent: #9a4a1c;
+    --accent-soft: #f3e2d6;
+    --ok: #3f6b3a;
+    --warn: #8a5a00;
+    --danger: #a3302a;
+    --code-bg: #ece5d9;
+    --screen: #1b1814;
+    --screen-fg: #d9d2c4;
+    --screen-dim: #8c8475;
+    --screen-key: #e0a252;
+    --screen-new: #8cc083;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f;
+      --fg: #ebe5da;
+      --muted: #a69d8f;
+      --rule: #3a352c;
+      --panel: #1f1c16;
+      --panel-2: #29251d;
+      --accent: #e08a52;
+      --accent-soft: #3a2517;
+      --ok: #8cc083;
+      --warn: #e0b45a;
+      --danger: #f07b72;
+      --code-bg: #2c2820;
+      --screen: #0f0d0a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17150f;
+    --fg: #ebe5da;
+    --muted: #a69d8f;
+    --rule: #3a352c;
+    --panel: #1f1c16;
+    --panel-2: #29251d;
+    --accent: #e08a52;
+    --accent-soft: #3a2517;
+    --ok: #8cc083;
+    --warn: #e0b45a;
+    --danger: #f07b72;
+    --code-bg: #2c2820;
+    --screen: #0f0d0a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .mono, .eyebrow {
+    font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 26px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code {
+    font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .callout {
+    background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 14px 16px; margin: 16px 0;
+  }
+  .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+  .ask { background: var(--accent-soft); }
+  .toc { columns: 2; column-gap: 28px; font-size: 14px; padding-left: 20px; margin: 10px 0 0; }
+  .toc li { break-inside: avoid; margin-bottom: 4px; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .option { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px 6px; margin: 16px 0; }
+  .option h3 { margin: 0 0 6px; font-size: 16px; }
+  .option h3 .letter { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); margin-right: 8px; font-size: 14px; }
+  .option h4 { margin: 14px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .option .one { font-size: 15px; }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; margin: 8px 0 10px; font-size: 14px; }
+  .pc h4 { margin: 0 0 4px; }
+  .pc ul { padding-left: 18px; margin: 0 0 8px; }
+  .hooks { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--rule); padding: 8px 0 10px; }
+  .pick { font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
+  .pick.yes { background: var(--ok); color: var(--panel); }
+  .pick.later { border: 1px solid var(--warn); color: var(--warn); }
+  .pick.no { border: 1px solid var(--muted); color: var(--muted); }
+  .goofy { font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+  .guess { font-size: 12px; color: var(--warn); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(262px, 1fr)); gap: 12px; margin: 14px 0 10px; align-items: start; }
+  .screens.two { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px 12px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 4px; color: var(--ok); }
+  .rec::before { content: "Suggested: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 14px; }
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pc { grid-template-columns: 1fr; }
+    .toc { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-22 · options, nothing decided</div>
+  <h1>One of a Kind</h1>
+  <p class="lede">Seven ways the game could hold things that exist once and matter: how such a thing comes to be, what sets it apart, what the hall does with it, and who comes for it. The recommendation is to start with names that things <b>earn by deeds</b>, give them a place to stand and a way back when stolen, and then add <b>the calling</b>: one work in a dwarf's life, with one power no workshop makes.</p>
+  <p class="meta">Owner's request: designs for one-of-a-kind artifacts and rare or unique items, with multiple ideas, options, approaches and mechanics. This page read the specification only (<code>docs/</code>). No code, spec or backlog is changed. Every number marked <span class="guess">guess</span> is unmeasured.</p>
+
+  <ol class="toc">
+    <li><a href="#fantasy">The fantasy and the problem</a></li>
+    <li><a href="#today">What exists today</a></li>
+    <li><a href="#spine">The spine every option shares</a></li>
+    <li><a href="#options">Seven options</a>
+      (<a href="#opt-a">A</a> <a href="#opt-b">B</a> <a href="#opt-c">C</a> <a href="#opt-d">D</a> <a href="#opt-e">E</a> <a href="#opt-f">F</a> <a href="#opt-g">G</a>)</li>
+    <li><a href="#menu">A menu of single mechanics</a></li>
+    <li><a href="#side">Side by side</a></li>
+    <li><a href="#rec">Recommendation and phasing</a></li>
+    <li><a href="#rails">Guard rails</a></li>
+    <li><a href="#sisters">Where it meets the two sister designs</a></li>
+    <li><a href="#questions">Questions for the owner</a></li>
+  </ol>
+
+  <h2 id="fantasy"><span class="num">1</span>The fantasy and the problem</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">1</div><div class="k">kind of named item in the game: a king's tomb's relic</div></div>
+    <div class="tile"><div class="v">51%</div><div class="k">of wealth 2–3 maps hold a king's tomb at all (two vaults, 3 in 10 each)</div></div>
+    <div class="tile"><div class="v">daily</div><div class="k">a Legendary jeweller's masterworks in one play-test, for four years</div></div>
+    <div class="tile"><div class="v">0</div><div class="k">commands that give one exact item to one dwarf</div></div>
+  </div>
+  <p>The third fantasy of the vision is stories worth retelling, and stories need nouns. Dwarves have names. So do fortresses, squads, pets and a Gloam captain who comes back. Things do not. The best a workshop can do is a masterwork, and by year four a legend turns one out every day: the log folds them into one line. The top tier of quality stops being an event.</p>
+  <p>The one named thing the game has is the old king's relic. It is well made: a carving tells of it, a guardian sleeps on it, and its opening is an alert. But after that week it is a warhammer with a large number. The dwarves who like warhammers are glad of it once. Any soldier whose squad prefers hammers may pick it up at the next re-equip, and the player cannot say who. If a raider carries it off, the log names a deepsilver warhammer, not Grimsong.</p>
+  <p>So four things are missing, and each option below answers some of them:</p>
+  <ul>
+    <li><b>More ways to be singular.</b> Today the only way is to have been buried with a king.</li>
+    <li><b>Something only it does.</b> Today a relic is singular by its marks, and marks are exactly what brings the Gloam.</li>
+    <li><b>A place in the hall and in the dwarves' heads.</b> Who carries it, where it stands, who is proud, who is sore.</li>
+    <li><b>Trouble with a road back.</b> Someone should want it. Losing it should be a chapter, not the end of the book.</li>
+  </ul>
+  <p>The danger on the other side is the stat stick: a list of plus-fives that the player sorts by number. The test for every idea here is the retelling. "The door Emberward caught the thief" is a story. "The axe has +12" is not.</p>
+
+  <h2 id="today"><span class="num">2</span>What exists today</h2>
+  <p>The spec already holds most of the hooks. Each row is something an option stands on.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Hook</th><th>What the spec says</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">Item.name</b></td><td>A relic carries its own name, and the look panel says it before the material and type: "Grimsong, deepsilver warhammer". No other item has one.</td><td class="cite">13 § Concepts; 03 § Sealed vaults (Opening)</td></tr>
+        <tr><td>The relic</td><td>A masterwork deepsilver great axe, warhammer, short sword, maul or pike, or a masterwork gold crown, on a coffin. Named from the hall-name lists (40 first words × 32 second words: 1,280 names). About 15,000 marks, "the fortress's richest item". A blind stalker or a vault warden wakes on it.</td><td class="cite">03 § Sealed vaults (the king's tomb); <code>names.md</code> § Hall-names; 18 § Cavern monsters</td></tr>
+        <tr><td>How many</td><td>1 vault at wealth 0–1, 2 at wealth 2–3, 3 at wealth 4. Kind weights 4 : 3 : 2 : 1, so a vault is a tomb 3 times in 10. That is 0.3, 0.6 or 0.9 relics a map, and the player must still find the wardstone and open it.</td><td class="cite">03 § Local map generation (stage 10a), <code>VAULT_KINDS</code></td></tr>
+        <tr><td>The crown</td><td>A craft item no recipe makes. Dwarves can like crowns. In the graphical mode the Thane is drawn wearing a crown from zoom 2, whatever the hall owns.</td><td class="cite"><code>items.md</code> (<code>crown</code>); <code>personality-and-thoughts.md</code> § Likes; 23 (<code>ISO_CROWN_MIN_ZOOM</code>)</td></tr>
+        <tr><td>Quality</td><td>Six tiers. A masterwork needs a roll of 105: impossible below skill 13, "common for legends". <code>MasterworkCreated</code>; the maker's <code>made_masterwork</code> (+15, a week); <code>saw_masterwork</code> (+4, cap 3); <code>masterwork_lost</code> (−8).</td><td class="cite">12 § Quality; <code>personality-and-thoughts.md</code> § Thoughts</td></tr>
+        <tr><td>Likes</td><td>24 rows: 12 materials and 12 item types. A dwarf who likes a relic's kind or metal gets <code>glad_of_relic</code> (+6, a week, names it) when it is first stored; the <code>welcomed</code> list stops a second gladness. "Likes make dwarves glad and nothing else."</td><td class="cite">15 § Likes</td></tr>
+        <tr><td>Maker and owner</td><td>The item view shows <code>Made by</code> and <code>Owner</code> as links. Owned things lose their owner at death. A robbed owner thinks <code>thief_escaped_with_my_things</code> (−5).</td><td class="cite">24 § Inspection; 13 § Forbid, dump, melt, claim; 15 § Thoughts</td></tr>
+        <tr><td>Marks, wealth, renown</td><td>Value is material × type × quality. Renown's goods part is portable wealth over 700. By that sum a 15,000-mark relic alone is about 21 renown, a third of the 60 that lifts the schedule one peril (my arithmetic).</td><td class="cite">13 § Value, § Portable value; 18 § Renown, § Schedule peril</td></tr>
+        <tr><td>Thieves and looters</td><td>A thief goes for "the most valuable reachable item … not inside a locked area". Raiders waiting at a goal pick up unattended items within 6 tiles. <code>ThiefEscaped</code> carries the item's type and material, not its name.</td><td class="cite">18 § Party AI; 18 § Events emitted</td></tr>
+        <tr><td>Who carries it</td><td>Squad members claim the best item by score at each re-equip. "There is no 'this exact item' order."</td><td class="cite">16 § Equipment; 25 § Setting stones</td></tr>
+        <tr><td>Furniture that holds</td><td>A building row may have <code>wants</code>: a table holds mugs, a bed its bedding, a candle stand candles. Held items add value / 10 to the room's score. A statue counts double and is admired (<code>admired_statue</code>, +3). A weapon rack and an armor stand hold nothing: "room value only".</td><td class="cite">14 § Building wants, § Special buildings, § Rooms and quality</td></tr>
+        <tr><td>Room tiers</td><td>Royal begins at a score of 1,000. A held 15,000-mark item would add 1,500 by the held-item rule: any room it stood in would be royal at once.</td><td class="cite">14 § Rooms and quality</td></tr>
+        <tr><td>Stones</td><td>27 rows of <code>enchants</code> over 17 effect kinds, one per item, permanent, valued by stone and vials. "The resolution reads rows, never ids."</td><td class="cite">25 § Setting stones, § Enchantments in combat; <code>weapons-and-armor.md</code> § Enchantments</td></tr>
+        <tr><td>Things already finite</td><td>4 wyrmscale from a map's one wyrm. One hollow ichor from a stalker or the Maw. One star-iron boulder on a Starfall map: three bars of star steel, never sold. One giant skull to a skeleton, mounted as a statue of bone. One dead runecaster's channel on a third of old battlefields.</td><td class="cite">25 § Rare materials; <code>minerals-and-metals.md</code>; <code>workshops-and-recipes.md</code> (<code>mount_skull</code>); 03 stage 10</td></tr>
+        <tr><td>A foe with a name</td><td>"A gloam captain who survives a raid and returns in a later one is named … 'Gnashvein the captain, returned'; the legend records them."</td><td class="cite"><code>names.md</code> § Caravan and hostile names</td></tr>
+        <tr><td>A wish that cannot hurt</td><td>The Thane's whim: one seasonal wish drawn only from what the hall could make, with "All face, no spiral" as its rule. One row is "a masterwork, any masterwork".</td><td class="cite">10 § The Thane's whim; <code>personality-and-thoughts.md</code> § Whims</td></tr>
+        <tr><td>A long job in stages</td><td>A study gathers points from trials until its size is reached. Points belong to the fortress and outlive the worker.</td><td class="cite">12 § Studies</td></tr>
+        <tr><td>Gifts and standing</td><td>A gift gives +1 reputation per 100 marks, at most +10 a caravan. A never-sold list exists.</td><td class="cite">20 § The session, § Never sold</td></tr>
+        <tr><td>Arrivals</td><td>An immigrant brings clothing and a tool for the trade, "nothing else".</td><td class="cite">21 § Composition (step 6)</td></tr>
+        <tr><td>Burial</td><td>A dwarf is buried in its clothing. Its weapon and armor drop on the coffin's tile. Mourners think by the tomb's tier.</td><td class="cite">14 § Burial; 13 § Forbid, dump, melt, claim</td></tr>
+        <tr><td>The greedy sulk</td><td>A greedy dwarf who sulks "takes one craft item to their bedroom", with no announcement.</td><td class="cite">15 § Sulks</td></tr>
+        <tr><td>The legend</td><td>22 milestones, kills of note, the dwarves lost, the last words. No line is about an item.</td><td class="cite">24 § The legend record; <code>ui-keymap-and-screens.md</code> § Milestones</td></tr>
+        <tr><td>Ruins</td><td>A later embark on a site finds the earlier fortress's ruin. Valuables are kept with a chance, one quality worse, and an item "loses an enchantment, a set stone and a memorial's name".</td><td class="cite">02 § Ruins</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="spine"><span class="num">3</span>The spine every option shares</h2>
+  <p>Whatever the source, a named thing needs the same few rules. They are small, and they fix today's relic on their own.</p>
+  <ul>
+    <li><b>A named thing is an item with <code>Item.name</code>.</b> It gains two optional fields: a <b>tale</b> (dated lines, at most eight, each a string key with its names) and an <b>origin</b> (old folk, deed, calling, heirloom). A <b>power</b>, where an option adds one, is a row id in a new <code>powers</code> table.</li>
+    <li><b>It never stacks, and a scope command never marks it.</b> Melt, dump and trade-all skip named things. Marking one by hand asks first (default No), as mining deepsilver does.</li>
+    <li><b>It has a bearer when the player says so.</b> One new command gives one named thing to one dwarf, who keeps it through every re-equip. This is the first "this exact item" order, and it is for named things only.</li>
+    <li><b>Its events carry its name.</b> <code>ThiefEscaped</code>, the death line of whoever it killed, the burial that lays it down.</li>
+    <li><b>It is listed.</b> Stocks gains a first row, <span class="line">Named things (4)</span>: each by name, with where it is and who holds it. The legend gains a section, "Things of note".</li>
+    <li><b>It reads the same in both modes.</b> In glyphs it keeps its type's glyph and its material's colour, because the material tells one from another, and its cell takes a steady dim-gold background (a new palette row, <code>named_bg</code>). In graphics its sprite takes a two-pixel glint on the animation clock. The hover line says the name first, as the look panel already does.</li>
+    <li><b>Old saves and determinism.</b> Names are drawn on a stream of their own, so no other draw moves. New rows number after old ones. A relic from an older save has an empty tale.</li>
+  </ul>
+  <div class="screens two">
+    <div class="screen">
+      <div class="cap">Item view, with a tale</div>
+<pre><span class="k">Grimsong</span>
+Weapon · masterwork · 15,120 ☼
+Carried by <span class="k">Brynja Coldhammer</span>
+At (41, 62, z19)
+<span class="d">────────────────────────────────────</span>
+<span class="d">Type      </span>warhammer
+<span class="d">Material  </span>deepsilver
+<span class="d">Made by   </span>the old folk
+<span class="d">Bearer    </span><span class="k">Brynja Coldhammer</span> <span class="d">(by your word)</span>
+<span class="d">Tale</span>
+ Lay with a king under wardstone.
+ Taken from the tomb at (31,40,z12)
+   on Day 9 of Autumn, Year 4. Its
+   warden killed Roald Deephelm.
+ Killed the trollkin at the east
+   gate, Year 5.
+<span class="g"> Stolen by a gloam snatcher, Year 6.</span>
+<span class="g"> Brought home from the body of</span>
+<span class="g">   Gnashvein the captain, Year 7.</span>
+<span class="d">[c] center  [f] follow  [b] bearer</span></pre>
+    </div>
+    <div class="screen">
+      <div class="cap">Stocks, first row open</div>
+<pre>Stocks                           [x]
+<span class="k">▼ Named things (4)</span>
+  Grimsong      warhammer  <span class="d">carried,</span>
+                <span class="d">Brynja Coldhammer</span>
+  Ashspark      great axe  <span class="d">on a plinth,</span>
+                <span class="d">Hearth hall #1</span>
+  Emberward     door       <span class="d">built,</span>
+                <span class="d">East gate</span>
+  Gorm's pick   pick       <span class="d">owned,</span>
+                <span class="d">Ketil Ironvein</span>
+<span class="d">  Lost (1)</span>
+  Coldmark      crown      <span class="d">with the Gloam</span>
+                <span class="d">since Year 6</span>
+► Food                    412  3,950 ☼
+► Drink                   260  1,040 ☼</pre>
+    </div>
+  </div>
+
+  <h2 id="options"><span class="num">4</span>Seven options</h2>
+  <p>They run from small and safe to bold. A, B and C add no power at all. D and E add powers. F and G are the odd ones. Most can be mixed: the side-by-side table in section 6 says which lean on which.</p>
+
+  <div class="option" id="opt-a">
+    <h3><span class="letter">A</span>Deeds make names <span class="pick yes">recommended first</span></h3>
+    <p class="one">Nothing new is made. An ordinary item that was there when something happened takes a name and remembers it.</p>
+    <h4>Rules</h4>
+    <ul>
+      <li>A <code>deeds</code> table has one row per deed: an event the game already emits, which item it points at, and how often it must happen.</li>
+      <li>When a row is met, the item takes a name from the hall-name lists and its first tale line. A later deed adds a line, never a second name.</li>
+      <li>A row fires once per fortress: the axe that killed the first wyrm is named, the axe that kills the second is not. Counted rows (25 kills) fire once per item.</li>
+      <li>A named thing is worth a flat 150 marks more for each tale line, to five lines. <span class="guess">guess</span></li>
+      <li>Its bearer or owner holds a small standing thought, and its living maker a one-time one.</li>
+      <li>It does nothing else. No power.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Deed row</th><th>Met when</th><th>The thing named</th><th>First tale line</th></tr></thead>
+        <tbody>
+          <tr><td><b class="name">d_wyrm</b></td><td>a magma wyrm, the Hollow Maw or a vault warden dies to a dwarf's blow</td><td>the weapon of the last blow</td><td>"Killed the magma wyrm in Brynja Coldhammer's hand."</td></tr>
+          <tr><td><b class="name">d_captain</b></td><td>a returned, named Gloam captain dies</td><td>the weapon of the last blow</td><td>"Ended Gnashvein the captain at the east gate."</td></tr>
+          <tr><td><b class="name">d_many</b></td><td>one weapon's 25th kill</td><td>that weapon</td><td>"Twenty-five have fallen to it."</td></tr>
+          <tr><td><b class="name">d_pale</b></td><td>the first <code>DeepsilverMined</code></td><td>the miner's pick</td><td>"Struck the pale metal first. The Deep stirred."</td></tr>
+          <tr><td><b class="name">d_ward</b></td><td>a <code>VaultOpened</code> by a dig</td><td>the deepsilver pick that cut the wardstone</td><td>"Cut through wardstone at (31,40,z12)."</td></tr>
+          <tr><td><b class="name">d_gate</b></td><td>a siege ends with a door worked at and not broken</td><td>that door</td><td>"A siege broke on it."</td></tr>
+          <tr><td><b class="name">d_trap</b></td><td>one trap's 10th kill</td><td>the trap's weapon or stone</td><td>"Ten have walked under it."</td></tr>
+          <tr><td><b class="name">d_cage</b></td><td>the first trollkin caged alive</td><td>the cage</td><td>"Held a trollkin, which was not pleased."</td></tr>
+          <tr><td><b class="name">d_anvil</b></td><td>the first masterwork arm or armour forged</td><td>the forge's anvil</td><td>"The hall's first masterwork was struck on it."</td></tr>
+          <tr><td><b class="name">d_mug</b> <span class="goofy">goofy</span></td><td>the Thane has eaten at one seat for three years</td><td>the mug that table holds for that seat</td><td>"The Thane has drunk from it for three years. Nobody else dares."</td></tr>
+          <tr><td><b class="name">d_chair</b> <span class="goofy">goofy</span></td><td>a sulking dwarf "found nothing to smash" in a room with one chair of fine quality or better</td><td>the chair that was spared</td><td>"Frode Ravencrown looked at it for a long time, and left."</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h4>What the player sees</h4>
+    <p><span class="line">Brynja Coldhammer's steel great axe has a name now: Ashspark. It killed the magma wyrm.</span> (alert, once). Her thought, standing: <span class="line">I carry Ashspark. It earned its name.</span> (+2). The smith's, for a season: <span class="line">A thing I made has a name.</span> (+5). The legend: <span class="line">Ashspark, a steel great axe by Tova Forgemantle. Killed the magma wyrm in Year 6.</span></p>
+    <h4>Numbers <span class="guess">guesses</span></h4>
+    <p>Eleven rows give three to seven names in a ten-year hall. A cap, <code>NAMED_BY_DEED_MAX</code> 12, is there for mods and long games. A steel great axe gains at most 750 marks, so wealth and renown barely move.</p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>Every name is a story the player watched happen.</li>
+        <li>Nothing can be lost that was not an ordinary item the day before.</li>
+        <li>It is all rows: a new deed is one line of a table.</li>
+        <li>It makes the hall's own work singular, and not only the old folk's.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>With no power, some players will shrug.</li>
+        <li>Counted deeds invite a grind: "send the axe for its 25th".</li>
+        <li><code>KillRecorded</code> does not carry the weapon; 16's <code>DamageDealt</code> does. The kill needs it. A door and a trap are buildings, so their linked items take the name.</li>
+        <li>The mug row needs the table to know which mug is whose.</li>
+      </ul></div>
+    </div>
+    <div class="hooks">Touches: 13 (name, tale, value), 15 (three thought rows), 16 (weapon on the kill), 24 (inspector, legend), a new <code>deeds</code> table. Cost: <b>S to M</b>. Forgiving and legible: a deed row is one sentence, and the inspector shows the tale.</div>
+  </div>
+
+  <div class="option" id="opt-b">
+    <h3><span class="letter">B</span>Heirlooms: every family brings one thing <span class="pick later">cheap, personal</span></h3>
+    <p class="one">One newcomer in three arrives with a small named thing of their own: a grandfather's pick, a ladle, a ring. It is worth little and does almost nothing, and its owner cares about it more than about the hall's gold.</p>
+    <h4>Rules</h4>
+    <ul>
+      <li>An arriving adult (the embark seven too) carries an heirloom with <code>HEIRLOOM_PERMILLE</code> 300, drawn from an <code>heirlooms</code> table by trade, on a stream of its own. <span class="guess">guess</span></li>
+      <li>It is an ordinary item of its type, owned, of fine or superior quality, named after a forebear: "Gorm's pick". It works as any pick works.</li>
+      <li>While it is carried, worn, or in a chest in the owner's bedroom, the owner holds <code>has_my_keepsake</code> (+2, standing). Without it, nothing.</li>
+      <li>A soldier who owns an heirloom weapon keeps it over a better issued one. The squad's equipment line gains a switch, "issue only", that overrules this.</li>
+      <li>At the owner's death it passes to the spouse, else a child, else the closest friend. With none, it is laid in the coffin, and that burial counts one tomb tier higher for its mourners.</li>
+      <li>After three owners it is <i>old</i>: its tale lists three names and its value triples.</li>
+      <li>Stolen, it costs its owner the thought that exists today (<code>thief_escaped_with_my_things</code>, −5, three days), and no more.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Heirloom row</th><th>Comes with</th><th>What it adds</th></tr></thead>
+        <tbody>
+          <tr><td>a forebear's pick, axe or crossbow</td><td>miner, woodcutter, hunter</td><td>Nothing but the thought. It fills the tool the wave would have brought.</td></tr>
+          <tr><td>a copper axe "that stood at the Mountainhome's gate" <span class="goofy">goofy</span></td><td>soldier</td><td>The owner will not put it down for steel. A trade-off, like fearsome.</td></tr>
+          <tr><td>a dented helm</td><td>soldier</td><td>The same, for the head.</td></tr>
+          <tr><td>a mug <span class="goofy">goofy</span></td><td>anyone</td><td>The owner drinks only from it. A table that holds it serves that dwarf's seat first.</td></tr>
+          <tr><td>a ladle</td><td>cook</td><td><span class="line">Stirred it with my grandmother's ladle.</span> on a lavish meal cooked.</td></tr>
+          <tr><td>a ring, an amulet</td><td>anyone</td><td>Worn. A greedy dwarf's keepsake thought is doubled.</td></tr>
+          <tr><td>a jar of the Mountainhome's soil <span class="goofy">goofy</span></td><td>farmer</td><td>Poured on the hall's first farm plot, once. The jar is kept, empty, and still named.</td></tr>
+          <tr><td>a wooden dwarf, hand-carved</td><td>a child</td><td>Carried until grown, then kept in the chest for life.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h4>What the player sees</h4>
+    <p>In the dwarf's view: <span class="line">Keepsake  Gorm's pick (carried)</span>. In the log, as a note: <span class="line">Gorm's pick passes to Tova Ironvein, Ketil's daughter.</span> A soldier's line in the squad panel: <span class="line">Orm Ashbrow · copper axe (his own; will not change it)</span>.</p>
+    <h4>Numbers <span class="guess">guesses</span></h4>
+    <p>A hall of 80 holds about 25 heirlooms, worth 20 to 200 marks each. Stocks folds them under one line so they do not crowd the hall's few great things.</p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>Makes dwarves people. The player learns a name through a thing.</li>
+        <li>Only pluses, and the one minus is a thought already in the game.</li>
+        <li>Seeds the other options: Gorm's pick may strike the pale metal (A).</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>Twenty-five small names can drown four great ones unless kept apart.</li>
+        <li>Passing to a child needs kinship kept after arrival; today the wave plan keeps it "by index".</li>
+        <li>Crosses 21's "nothing else" on purpose: a wave's items change.</li>
+      </ul></div>
+    </div>
+    <div class="hooks">Touches: 21 § Composition, 02 (the seven), 13 (owned), 14 § Burial, 15, 16 § Equipment (the claim), a new <code>heirlooms</code> table. Cost: <b>S to M</b>. Opt-in: the draw is on its own stream, so a wave's dwarves are who they were; only their packs differ.</div>
+  </div>
+
+  <div class="option" id="opt-c">
+    <h3><span class="letter">C</span>Fame: a plinth, and those who come for what stands on it <span class="pick yes">recommended second</span></h3>
+    <p class="one">A named thing counts by its fame, not its marks. Fame is shown, it lifts the hall, and it brings visitors one at a time who want the thing. What is taken can come back.</p>
+    <p>This option makes no new items. It works on today's one relic, and better with any other option.</p>
+    <h4>Rules: showing</h4>
+    <ul>
+      <li>A <code>plinth</code> is a 1×1 piece of furniture that wants one named thing and holds it, as a table holds its mugs.</li>
+      <li>Each named thing has <b>Fame</b>: 2 for each tale line, 1 for each year in the hall to 10, and 5 while it stands on a plinth. <span class="guess">guess</span></li>
+      <li>A plinth adds its thing's Fame × 20 to the room's score, and not value / 10, which would make any room royal at once.</li>
+      <li>A dwarf who passes a plinth thinks <code>stood_before</code> (+4, two days), once a season for each thing, as statues are admired. One who likes its kind thinks it twice as strongly.</li>
+      <li>A thing in a locked room gives none of this. Locked away is safe, and silent.</li>
+    </ul>
+    <h4>Rules: wanting</h4>
+    <ul>
+      <li>For renown, a named thing counts by Fame and not by marks. The Threats panel lists it as a fourth part: <span class="line">Named things 9</span>.</li>
+      <li>Each time the hall's Fame passes 10, 20 and 30, one <b>claimant</b> is drawn from a table and comes within the year. The Threats panel says who is expected.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Claimant</th><th>What happens</th><th>Saying no</th></tr></thead>
+        <tbody>
+          <tr><td>A snatcher who knows its name</td><td>An ordinary thief whose quarry is that thing wherever it can be reached. Caught or not, the line names it.</td><td>Candles at the gate, a dog, a lock.</td></tr>
+          <tr><td>A Gloam captain</td><td>A raid whose goal is the plinth, not the hearth: <span class="line">Gnashvein has come for Grimsong.</span> Warned a day ahead like any raid.</td><td>The usual: the gate.</td></tr>
+          <tr><td>A Hillfolk collector</td><td>At the summer depot, an offer of three times its marks.</td><td>Free. <span class="line">He kept looking at it.</span></td></tr>
+          <tr><td>The Mountainhome's reeve</td><td>With the spring caravan: the old king's hall would be honoured by it. Given, +25 reputation and a milestone.</td><td>Free. No thought, no standing lost.</td></tr>
+          <tr><td>A Wildwood elder <span class="goofy">goofy</span></td><td>Only for a wooden thing: asks that it be buried under a tree. Given, the Wildwood forgive every felled tree to date.</td><td>Free. They grumble, as they do.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h4>Rules: losing and getting back</h4>
+    <ul>
+      <li>A named thing that leaves the map with a thief or a looter is <b>taken</b>, not destroyed. It moves to the Lost list with who has it.</li>
+      <li><b>The taker returns.</b> The next Gloam raid of that kind has a captain who carries or wields it, and fights with it. Kill or cage him and it is stripped from him like any gear, with two new tale lines and 3 more Fame.</li>
+      <li><b>Ransom.</b> If a year passes first, the Hillfolk caravan brings it at twice its marks: <span class="line">Bought from a Gloam pedlar, who did not say where he had it.</span></li>
+      <li><b>Out of knowledge.</b> After three years it is gone for good. The legend says who had it last.</li>
+    </ul>
+    <div class="screens two">
+      <div class="screen">
+        <div class="cap">The hearth hall, glyphs: two plinths</div>
+<pre>█████████████████
+█ . . . . . . . █
+█ . <span class="k">/</span> . . . <span class="k">¤</span> . █   <span class="d">/  Ashspark, on its plinth</span>
+█ . . . . . . . █   <span class="d">¤  Coldmark, the old crown</span>
+█ . . ╤ <span class="k">☼</span> ╤ . . █   <span class="d">☼  the hearth</span>
+█ . . . ☺ . . . █   <span class="d">☺  "Stood before Ashspark."</span>
+█ . Ω . . . Ω . █
+████████+████████</pre>
+      </div>
+      <div class="screen">
+        <div class="cap">Threats panel, new lines</div>
+<pre>Renown 47   <span class="d">goods 22 · trade 6 ·</span>
+            <span class="d">people 10 ·</span> <span class="k">named things 9</span>
+Fame 18     <span class="d">next visitor at 20</span>
+<span class="d">Expected:</span>   a Hillfolk collector,
+            this summer
+<span class="d">Lost:</span>       <span class="k">Coldmark</span> <span class="d">(crown)</span>
+            Gnashvein has it.
+            Gloam raids come every
+            40 to 80 days.
+            <span class="d">Ransom from summer, Year 7.</span></pre>
+      </div>
+    </div>
+    <h4>Numbers <span class="guess">guesses</span></h4>
+    <p>A relic of two tale lines, three years old, on a plinth has Fame 12: about 240 room score and, at one renown a point of Fame, 12 renown where its marks gave 21. Recovery should land between four and seven times in ten.</p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>Answers "what do I do with it" and "what trouble does it bring" in one loop: show it, or lock it.</li>
+        <li>Theft becomes a story with a second act, and no adventure mode.</li>
+        <li>Fixes a real fault: marks as renown punish owning the one fine thing.</li>
+        <li>The captain who returns is already promised by <code>names.md</code>.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>A second number beside renown. It must stay small and visible.</li>
+        <li>A raid that goes for a plinth near the gate is easier to bait. That is also the fun.</li>
+        <li>The reeve leans on the line "It asks for nothing" (below).</li>
+        <li>The taken list is new state held outside the map.</li>
+      </ul></div>
+    </div>
+    <div class="callout">
+      <p><b>Where the spec says no.</b> The vision's lore primer says of the Mountainhome: "It asks for nothing." The scope leaves out "Nobles, mandates, justice" as a "source of unforgiving spirals", and "Trade beyond the depot (embassies, tribute)". <b>Inside the line:</b> the reeve and the collector make offers at the depot, and a refusal costs nothing at all. <b>Across it:</b> a refusal costs 5 reputation, and a third refusal ends the asking. That would be the game's first demand from outside, and I would not cross it for this.</p>
+    </div>
+    <div class="hooks">Touches: 14 (plinth, room score), 15 (<code>stood_before</code>), 18 (renown part, claimants, a raid's goal, the captain's kit), 20 (offers, ransom), 24 (Threats, Stocks). Cost: <b>M</b>. Forgiving: every claimant is announced, every refusal is free, and a lock always works.</div>
+  </div>
+
+  <div class="option" id="opt-d">
+    <h3><span class="letter">D</span>The calling: one work in a lifetime <span class="pick yes">recommended third</span></h3>
+    <p class="one">Once in a life a skilled dwarf is taken by a calling. They ask for three things, hold a workshop, and make one named work with one power no recipe gives. If the hall cannot supply it, the calling passes, and nothing breaks.</p>
+    <p>This is the inspiration's strange mood with the teeth drawn. The second pillar says no to "instant death with no warning", and sulks are "the ceiling of misbehavior", so a failed calling is a shrug.</p>
+    <h4>Rules</h4>
+    <ul>
+      <li>Each season, at most one adult whose best craft skill is 10 or more, and who has not been called, is called with a chance of 250‰, on a stream of its own. Never before year 2, and never while a battle is on the map. <span class="guess">guess</span></li>
+      <li>The game asks first: <span class="line">Brynja Coldhammer feels a calling. Let her take Forge #2? [y] yes  [n] not this year</span>. "Not this year" is free. So a hall that never says yes plays as before.</li>
+      <li>She asks for three things, each drawn from what is at hand by the Thane's-whim rule (in stock, or one known recipe away): a base stuff of her craft, something she likes if the hall has it, and one rare thing the hall holds (a cut gem, a wyrmscale, a bar of star steel, a giant skull, a vintage barrel).</li>
+      <li>She holds the workshop. Its other orders wait, and its panel says why. Haulers bring her wants as ordinary inputs. A want the player forbids is drawn again the next day.</li>
+      <li>With all three there she works seven days, stopping only for her needs, and makes one item: of her craft, of a type she likes when her craft makes it, named, masterwork, with one row of <code>powers</code>.</li>
+      <li>If the wants are not there at the season's end, the calling passes: one small thought for her alone, the workshop freed. She may be called once more in a later year.</li>
+      <li>A dwarf who has made her work is <code>fulfilled</code> (+8 for a year) and is never called again.</li>
+    </ul>
+    <h4>Powers</h4>
+    <p>A power is one row and one sentence. The table leans on furniture and tools, so the result is a place or a habit in the hall, not a bigger hit. No power adds damage or armour: runecraft's third limit, "Magic trails steel", holds for names too.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Power row</th><th>On</th><th>The line in the item view</th></tr></thead>
+        <tbody>
+          <tr><td><b class="name">p_threshold</b></td><td>a door</td><td>"No thief passes it unseen." A stealthed creature in its doorway is spotted.</td></tr>
+          <tr><td><b class="name">p_true_anvil</b></td><td>an anvil</td><td>"Work struck on it rolls 5 higher."</td></tr>
+          <tr><td><b class="name">p_long_rest</b></td><td>a bed</td><td>"Its sleeper wakes rested in half the time."</td></tr>
+          <tr><td><b class="name">p_keeping</b></td><td>a cabinet or barrel</td><td>"Nothing in it rots."</td></tr>
+          <tr><td><b class="name">p_good_table</b></td><td>a table</td><td>"Meals at it count one hall tier higher."</td></tr>
+          <tr><td><b class="name">p_far_sight</b></td><td>a helm</td><td>"Its wearer spots a hidden foe at 12 tiles." (<code>spot_radius</code> 6, a kind that exists.)</td></tr>
+          <tr><td><b class="name">p_steady</b></td><td>a statue</td><td>"No dwarf in its hall is put to flight." (<code>flee_immune</code>, as an aura.)</td></tr>
+          <tr><td><b class="name">p_ward_cut</b></td><td>a pick</td><td>"It cuts wardstone." A fourth way into a vault, with no deepsilver in it.</td></tr>
+          <tr><td><b class="name">p_homing</b></td><td>a crossbow</td><td>"Its bolts are never lost." Each lands whole on its target's tile.</td></tr>
+          <tr><td><b class="name">p_everfull</b> <span class="goofy">goofy</span></td><td>a mug</td><td>"It is never quite empty." Its owner's thirst is slaked by it once a day, from nothing.</td></tr>
+          <tr><td><b class="name">p_loud</b> <span class="goofy">goofy</span></td><td>a lever</td><td>"Everyone hears it pulled." Pulling it raises the hearth alert.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="screens two">
+      <div class="screen">
+        <div class="cap">Workshop panel during a calling</div>
+<pre><span class="k">Forge #2</span>            held by a calling
+Brynja Coldhammer asks for:
+ <span class="g">•</span> 3 steel bars            <span class="g">3 of 3</span>
+ <span class="g">•</span> a cut garnet            <span class="g">1 of 1</span>
+ ○ a wyrmscale             0 of 1
+   <span class="d">in Stockpile #4: forbidden</span>
+By the end of autumn <span class="d">(19 days)</span>.
+She would make: <span class="k">a steel door</span>
+<span class="d">(she likes doors, and steel)</span>
+<span class="d">Other orders wait: 2</span>
+<span class="d">[w] ask her to wait a season</span></pre>
+      </div>
+      <div class="screen">
+        <div class="cap">The log, three ways it can end</div>
+<pre><span class="k">!</span> Brynja Coldhammer has made
+  Emberward, a steel door. No thief
+  passes it unseen.
+<span class="d">  Brynja Coldhammer: "That was the</span>
+<span class="d">  one. I will not make another."</span>
+
+<span class="d">· Brynja Coldhammer's calling has</span>
+<span class="d">  passed. She says it does not</span>
+<span class="d">  matter. Forge #2 is free.</span>
+
+<span class="d">· Brynja Coldhammer will wait. The</span>
+<span class="d">  wyrmscale is not going anywhere.</span></pre>
+      </div>
+    </div>
+    <h4>Numbers <span class="guess">guesses</span></h4>
+    <p>A crafter reaches skill 10 in about year 2 to 3. One roll a season at 250‰ is about one calling a year. Some pass, so a ten-year hall ends with four to seven works. <code>calling_passed</code> is −4 for three days, the size of the Thane's grumble.</p>
+    <div class="pc">
+      <div><h4>For</h4><ul>
+        <li>The moment the genre is known for, kept, with the cruelty removed.</li>
+        <li>The player can read it ahead: the dwarf's view says what she would make.</li>
+        <li>Rare stuff gets a second use: the wyrmscale is a draught, a setting, or a wonder.</li>
+        <li>Likes begin to matter, and 15's rule still holds: no job reads a like.</li>
+      </ul></div>
+      <div><h4>Against</h4><ul>
+        <li>The work may be a cabinet. That is character, and some will call it a waste of a wyrmscale.</li>
+        <li>A held forge in a bad season hurts. "Ask her to wait" must be free.</li>
+        <li>Eleven powers are eleven seams to test. Three use kinds that exist; eight are new.</li>
+        <li><code>p_ward_cut</code> undercuts the vaults' rule that every way in has a price.</li>
+      </ul></div>
+    </div>
+    <div class="hooks">Touches: 10 (the called state), 11, 12 (the held workshop, the trial-like job), 13, 15 (three thoughts), 24 (the question, the panel), a new <code>powers</code> table read by 14, 16, 17 and 18 as the <code>enchants</code> rows are. Cost: <b>M to L</b>. Legible: a power is one sentence in the item view, as a stone's line is.</div>
+  </div>
+
+<!--PART3-->
+</main>
+</body>
+</html>

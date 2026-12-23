@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the Old Folk Shut In</title>
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --fg: #23201c;
+    --muted: #6b645a;
+    --rule: #ddd5c8;
+    --panel: #fffdf9;
+    --panel-2: #efe9df;
+    --accent: #9a4a1c;
+    --accent-soft: #f3e2d6;
+    --ok: #3f6b3a;
+    --warn: #8a5a00;
+    --danger: #a3302a;
+    --code-bg: #ece5d9;
+    --screen: #1b1814;
+    --screen-fg: #d9d2c4;
+    --screen-dim: #8c8475;
+    --screen-key: #e0a252;
+    --screen-new: #8cc083;
+    --screen-rune: #5ad8e0;
+    --screen-ward: #a98ad6;
+    --screen-bad: #f07b72;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f;
+      --fg: #ebe5da;
+      --muted: #a69d8f;
+      --rule: #3a352c;
+      --panel: #1f1c16;
+      --panel-2: #29251d;
+      --accent: #e08a52;
+      --accent-soft: #3a2517;
+      --ok: #8cc083;
+      --warn: #e0b45a;
+      --danger: #f07b72;
+      --code-bg: #2c2820;
+      --screen: #0f0d0a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17150f;
+    --fg: #ebe5da;
+    --muted: #a69d8f;
+    --rule: #3a352c;
+    --panel: #1f1c16;
+    --panel-2: #29251d;
+    --accent: #e08a52;
+    --accent-soft: #3a2517;
+    --ok: #8cc083;
+    --warn: #e0b45a;
+    --danger: #f07b72;
+    --code-bg: #2c2820;
+    --screen: #0f0d0a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .mono, .eyebrow {
+    font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 26px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code {
+    font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  blockquote { margin: 10px 0 12px; padding: 2px 14px; border-left: 3px solid var(--rule); color: var(--muted); }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .toc { columns: 2; column-gap: 28px; font-size: 14px; padding-left: 20px; }
+  .toc li { break-inside: avoid; margin-bottom: 3px; }
+  .callout {
+    background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 14px 16px; margin: 16px 0;
+  }
+  .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+  .ask { background: var(--accent-soft); }
+  .cross { border-left-color: var(--danger); }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .option { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px 6px; margin: 16px 0; }
+  .option h3 { margin: 0 0 6px; font-size: 16px; }
+  .option h3 .letter { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); margin-right: 8px; font-size: 14px; }
+  .option h4 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .option .one { font-size: 15px; }
+  .option ul { font-size: 14.5px; }
+  .hooks { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--rule); padding: 8px 0 10px; margin-top: 10px; }
+  .pick { font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
+  .pick.yes { background: var(--ok); color: var(--panel); }
+  .pick.later { border: 1px solid var(--warn); color: var(--warn); }
+  .pick.no { border: 1px solid var(--muted); color: var(--muted); }
+  .goofy { font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(262px, 1fr)); gap: 12px; margin: 14px 0 6px; align-items: start; }
+  .screens.two { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .screen .r { color: var(--screen-rune); }
+  .screen .w { color: var(--screen-ward); }
+  .screen .b { color: var(--screen-bad); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px 12px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 4px; color: var(--ok); }
+  .rec::before { content: "Suggested: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 14px; }
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .toc { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-22 · options, nothing decided</div>
+  <h1>What the Old Folk Shut In</h1>
+  <p class="lede">Seven ways the game could hold knowledge and magic that is rare, old, hidden, forbidden or dangerous: where a fortress finds it, what it pays to learn and to use it, what it gets, who minds, and what goes wrong.</p>
+  <p class="meta">Written from the specification only (<code>docs/00-vision</code> to <code>04-implementation</code>, <code>docs/fun-features.md</code>). No code, spec or backlog is changed. Every number marked as a guess is unmeasured. Sister pages of the same day: <code>2026-12-22-one-of-a-kind.html</code> (unique items) and <code>2026-12-22-the-unquiet-dead.html</code> (the dead); § 10 says where this page meets them.</p>
+
+  <ol class="toc">
+    <li><a href="#fantasy">The fantasy and the problem</a></li>
+    <li><a href="#today">What exists today</a></li>
+    <li><a href="#legible">Secret and still legible: three forms</a></li>
+    <li><a href="#dials">Three dials</a></li>
+    <li><a href="#options">Seven options</a>
+      (<a href="#opt-a">A</a> <a href="#opt-b">B</a> <a href="#opt-c">C</a> <a href="#opt-d">D</a> <a href="#opt-e">E</a> <a href="#opt-f">F</a> <a href="#opt-g">G</a>)</li>
+    <li><a href="#menu">A menu of single mechanics</a></li>
+    <li><a href="#side">Side by side</a></li>
+    <li><a href="#rec">Recommendation and phasing</a></li>
+    <li><a href="#rails">Guard rails, and how to measure them</a></li>
+    <li><a href="#sisters">Where it meets the sister designs</a></li>
+    <li><a href="#questions">Questions for the owner</a></li>
+  </ol>
+
+  <h2 id="fantasy"><span class="num">1</span>The fantasy and the problem</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">9</div><div class="k">spells, every one a common stone set at a bench</div></div>
+    <div class="tile"><div class="v">66</div><div class="k">studies, all on the list from the first day</div></div>
+    <div class="tile"><div class="v">4</div><div class="k">sentences a vault's carving can say</div></div>
+    <div class="tile"><div class="v">0</div><div class="k">things one hall can know that another cannot</div></div>
+  </div>
+  <p>Deepholm's knowledge is honest to a fault. A fortress knows exactly what it does not know, because the list is on screen. Its magic is a substance with a recipe. The oldest writing in the mountain tells the player which of four boxes a vault is. No hall learns a thing another hall could not learn the same way, and no hall holds a thing it is unsure it should use.</p>
+  <p>The theme adds three moments the game lacks:</p>
+  <ul>
+    <li><b>The find.</b> An engraver sent to tidy a dead end comes back knowing something. The world had a secret and this hall has it.</li>
+    <li><b>The price read aloud.</b> The hall decides with the cost in front of it, as it does before the first deepsilver vein, and then lives with what it chose.</li>
+    <li><b>The thing on the shelf.</b> Knowledge the hall owns, is uneasy about, and may or may not use. Somebody minds that it is there.</li>
+  </ul>
+  <p>Three parts of the spec pull the other way, and they are the design problem. Pillar 1 forbids "content that behaves specially for reasons the player cannot discover", so a secret needs a form the player can read. Pillar 2 forbids spirals and unannounced harm, so danger must be named, bounded and told first. Runecraft's three limits (the player never casts; nothing is necromancy; magic trails steel) say what magic may be. <span class="cite">(00 vision § Pillars; 25 § Purpose)</span></p>
+
+  <h2 id="today"><span class="num">2</span>What exists today</h2>
+  <p>The hooks this theme can stand on, each with its place in the spec. Counts are from the content tables as they stand.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Hook</th><th>What the spec says</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>Spells are rows keyed by a stone</td><td>The <code>spells</code> table has 9 rows. All 8 gems have one (garnet, amethyst, quartz, emerald, sapphire, ruby, diamond, glowstone) and brimstone ore has the ninth. A new spell therefore needs a stone that is not a gem. "More stones: a row in <code>spells</code> and <code>enchants</code>" is the named extension point.</td><td class="cite">03 weapons-and-armor § Spells; 03 materials § Gems; 25 § Extension points</td></tr>
+        <tr><td>Stones that no bench cuts already exist</td><td>Four come off dead creatures (<code>wyrmscale</code>, <code>hollow_ichor</code>, <code>spider_venom</code>, <code>ember_gland</code>) and are set as enchantments. "Nothing new is placed in the rock."</td><td class="cite">25 § Rare materials, § Setting stones</td></tr>
+        <tr><td>One spell already works on the place, by designation</td><td>The burst rune: the player marks a face with the <code>blast</code> designation and a direction; a dwarf sets it; it cuts a line of rock. Its price is the Deep: each rune spent wakes the Hollow as one worked bar (10).</td><td class="cite">25 § The burst rune; 03 § Blasting</td></tr>
+        <tr><td>Named, bounded mishaps</td><td>Six kinds at the sanctum, about 6 sessions in 100 for a new apprentice. "None kills a dwarf, takes a limb or touches a stockpile." A deep shade turns on its caller 50 times in 1,000, with a danger announcement.</td><td class="cite">25 § The sanctum, § Summons</td></tr>
+        <tr><td>The Gloam bring magic</td><td>One hexer in a raid and two in a siege, at peril 3 from year 3 and peril 4 from year 2. They hold only amethyst and sapphire, the fortress's own stones. A hexer's wand becomes stock through <code>strip_corpse</code>: "a common oak wand of frost". It teaches nothing.</td><td class="cite">25 § Hexers</td></tr>
+        <tr><td>Found magic</td><td>About one <code>old_battlefield</code> map in three holds a dead runecaster's wand with its stone.</td><td class="cite">25 § Channels; fun-features.md</td></tr>
+        <tr><td>A price paid to the Deep, shown first</td><td>Deep pressure rises 10 a tile mined or bar worked, never decays, and crosses thresholds at 50, 150, 300 and 500. The gauge shows the next one. The first deepsilver designation asks once (<code>c_deepsilver</code>).</td><td class="cite">18 § The Deep, § Tuning constants; 25 § Deepsilver</td></tr>
+        <tr><td>Studies</td><td>18 workshop studies and 48 recipe studies; 106 of 277 recipes need none. 12 of the 66 belong to the runeforge and the laboratory. Every row is listed from the start; the only prerequisite is <code>after</code>, used by 5 rows. "Nothing known becomes unknown." Points "belong to the fortress: they stay when the worker dies". A dwarf with a craft at level 5 brings its workshop (<code>WorkshopBrought</code>).</td><td class="cite">12 § Studies; 03 workshops-and-recipes § Studies</td></tr>
+        <tr><td>Sealed vaults and their carvings</td><td>1 to 3 a map by wealth, of four kinds (treasure 4, king's tomb 3, drowned 2, Hollow 1 by weight). A dwarf with engraving 3 standing by the wardstone reads the carving (<code>VaultCarvingRead</code>). Until then the Threats panel lists the vault with its kind unknown. The Hollow vault's carving "is a warning".</td><td class="cite">03 § Sealed vaults, § Local map generation stage 10a</td></tr>
+        <tr><td>Engravings have an unused slot</td><td>Each engraved tile stores <code>{ quality, engraverId, motifId }</code>, and every engraving is made "with motif 0".</td><td class="cite">03 § Tile transitions, § State</td></tr>
+        <tr><td>Old things in the ground</td><td>14 region traits: <code>old_battlefield</code>, <code>sunken_halls</code> (six rooms and a vault with a sleeping stalker), <code>starfall</code> (one boulder, three bars of star steel in the world; merchants ask "Where did you get this?"). Fossils (<code>FossilFound</code>, the giant skull). Ruins of the player's own earlier fortresses, with their items.</td><td class="cite">03 regions-biomes-and-traits § Region traits; 20 § The session; 03 § Digging; 02 § Ruins</td></tr>
+        <tr><td>Who could mind</td><td>Reputation per civilization: at −50 no caravan; a grudge fades by 3 a year. The Wildwood already take offence at a wand or a staff (−2 each). The Mountainhome sells rune vials only at reputation 50. Nine reputation events are rows; one is "Hillfolk bandit caged: +3".</td><td class="cite">20 § Reputation effects, § The session; 03 caravan-goods § Reputation events; 25 § Trade and value</td></tr>
+        <tr><td>What the Gloam hear</td><td>Renown has a part "earned … kept for good": a treasure vault opened adds 10. Each 60 of renown lifts the raid schedule a peril.</td><td class="cite">18 § Renown, § Schedule peril</td></tr>
+        <tr><td>What a dwarf can feel</td><td>Thoughts sum to at most +40 and −35; a fed, rested dwarf does not fall below 20; the worst act is a sulk. Traits scale thought groups: <code>brave</code> halves fear, <code>timid</code> doubles it.</td><td class="cite">15 § Mood, § Sulks; 03 personality-and-thoughts</td></tr>
+        <tr><td>Forbidden is already a word</td><td>An item the player forbids is ignored by every job.</td><td class="cite">13 § Forbid, dump, melt, claim</td></tr>
+        <tr><td>Rooms and people</td><td>16 zone types; the <code>sanctum</code> (a rune circle, up to 4 apprentices) is the one magic room. Four positions, "No other titles". The Thane has a seasonal whim that is "all face, no spiral".</td><td class="cite">03 buildings-and-furniture § Zone types; 00 scope § Design foundations; 10 § The Thane's whim</td></tr>
+        <tr><td>A raider can be kept</td><td>A cage trap holds a creature of size 150 or less; a hexer is 50. A caged creature can be placed as a building, sold, tamed or released.</td><td class="cite">19 § Tuning constants and its cage rules; 25 § Hexers</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Two lines of the spec already do what this theme wants, and are worth copying. A vault is "announced as soon as its wall is seen, so the player chooses when to open one and how". And of the Deep: "This is the player's choice, and the game tells them so before the first vein is cut." <span class="cite">(03 § Sealed vaults; 00 player-experience § The late game and the Deep)</span></p>
+
+  <h2 id="legible"><span class="num">3</span>Secret and still legible: three forms</h2>
+  <p>"Hidden" and "every number visible" cannot both be taken at their word. The game already shows three ways out, and each option below picks one or mixes them.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Form</th><th>What is hidden</th><th>What is always shown</th><th>Already in the game as</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">Sealed, not secret</b></td><td>Nothing. The row is on the list from day one and cannot be used.</td><td>What it gives, what unseals it, what it costs.</td><td>A study waiting on its <code>after</code>; a recipe row with <code>○</code> and the input it lacks.</td></tr>
+        <tr><td><b class="name">The counted unknown</b></td><td>Which thing it is.</td><td>That it exists, how many remain, and a lead that names a place or a people.</td><td>A found vault whose carving is not read; undiscovered rock drawn blank, where the player "can plan blind".</td></tr>
+        <tr><td><b class="name">The price on the door</b></td><td>That it exists at all, until it is met.</td><td>Its cost, in full, before any of it is paid.</td><td>The Hollow vault's carving; the deepsilver confirmation.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <p><b>The rule that keeps Pillar 1.</b> A secret may hide that it exists, or which thing it is. It may never hide what it costs. A reader learns the warning before the secret, as the Hollow vault's carving gives its warning in the same line as its kind. Once found, a thing is as open as any other row: its numbers are in the inspector and the way it was found is written beside it.</p>
+  </div>
+  <p>One panel can carry all three. The mock-up below is the one new screen most options need: a Lore panel on a free letter (<code>g</code>, <code>h</code>, <code>q</code> and <code>v</code> are unused in 03 ui-keymap § Fortress panels). In the graphical mode the same rows are cards: a sealed one "grey with a lock", as an unmakeable recipe card is today. <span class="cite">(04 ui-screens/panels § Workshop)</span></p>
+  <div class="screens two">
+    <div class="screen">
+      <div class="cap">Lore panel · glyph mode</div>
+<pre>Lore                                   [x]
+This world lost 3 words. The hall holds 1.
+<span class="d">── Held ────────────────────────────────</span>
+<span class="r">∞</span> Stonemend     5 of 7 castings left
+   Raises a wall on a floor tile.
+   The caster sleeps 200 ticks after.
+   Found in the vault at (31,40,z12).
+<span class="d">── Leads ───────────────────────────────</span>
+ ? A word the old folk kept.
+   <span class="w">▓</span> Wardstone at (12,55,z9): not read.
+ ? A word the Gloam carry.
+   A hexer comes with a siege.
+   Sieges from Spring, Y4.
+<span class="d">── Sealed studies ──────────────────────</span>
+ ◌ Ward-sign   mason · read a carving <span class="g">✓</span>
+ ◌ Unsetting   runeforge · take a hexer's
+               wand from its corpse
+<span class="d">── Seals ─────── Thane: Ketil Ironvein</span>
+ old lore    open    nobody minds
+ Gloam lore  open    <span class="b">Mountainhome −2</span>
+                     <span class="b">each spring</span>
+ deep lore   <span class="k">sealed</span>  <span class="k">[Enter]</span> open</pre>
+    </div>
+    <div class="screen">
+      <div class="cap">The log, over three years</div>
+<pre><span class="d">Y2 Sum 14</span> A wall of wardstone at
+          (31,40,z12): something was
+          sealed in here.
+<span class="d">Y2 Sum 19</span> Kadol Ironhand has read the
+          carving: the old folk boasted
+          of what they shut in here. It
+          is a treasure vault. One line
+          is not a boast. It is a word.
+<span class="d">Y2 Aut 02</span> The vault is open. Among the
+          gold lies a shard of its own
+          wall, cut with one word:
+          Stonemend. 7 castings.
+<span class="d">Y3 Spr 06</span> Solveig Deephand spoke the
+          Stonemend at the east breach.
+          The cavern is shut. Solveig
+          is asleep on the floor.
+<span class="d">Y4 Win 21</span> The seventh casting cracked
+          the shard. The Stonemend is
+          gone from the world. The
+          wall it made is still there.</pre>
+    </div>
+  </div>
+
+  <h2 id="dials"><span class="num">4</span>Three dials</h2>
+  <p>Every option is a setting of three dials. Keeping them apart makes the options easier to mix.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Dial</th><th>Settings</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">Carrier</b>: where the knowledge lives</td><td>A row the hall unseals (A) · a stone with a counted life (B) · an item on a shelf (C) · a dwarf's head (D) · a place and a night (E) · the Deep itself (F). G is a layer over any of them.</td></tr>
+        <tr><td><b class="name">Price</b>: what is paid</td><td>Rune and rare materials · castings, used up for good · Deep pressure · reputation with a people · renown, and so raids · a standing thought · a stun or a light, clean burn · time and a skilled dwarf's days.</td></tr>
+        <tr><td><b class="name">Reach</b>: what the magic touches</td><td>A fight (all nine spells today) · the place: rock, water, fire, growth, weather · the hall's dealings: trade, threat, the Deep.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>This page leans the third dial toward <b>the place</b>. Deepholm is a game about a hall and the ground under it; the nine bench spells already cover a fight; and "magic trails steel" is easiest to keep when rare magic does not do damage at all. Runecraft's own words: its "worth is reach and utility". <span class="cite">(25 § Purpose)</span></p>
+
+<!--PART2-->
+</main>
+</body>
+</html>

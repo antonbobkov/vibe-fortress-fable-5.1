@@ -63,6 +63,11 @@ export interface GalleryHost {
 /** T-835: where no site fits, one is looked for again this many days later (a tree felled, a workshop moved below). */
 const GALLERY_LOOK_DAYS = 7;
 /**
+ * T-1468: the most days the gallery's stair waits, once the shell stands, for a hatch in the fortress's
+ * hands (*unmeasured*): a fortress with nothing to make one of still joins its gallery.
+ */
+export const GALLERY_HATCH_WAIT_DAYS = 8;
+/**
  * T-835: the zones the gallery's ground is taken from, as a player moves a stockpile's edge or a
  * meeting area aside: the general stockpile lies west of the gate, the meeting area south, the
  * gatherers' zone over every shrub. A farm plot, a pasture and the wagon are not moved.
@@ -103,6 +108,8 @@ export interface Gallery {
   phase: 'build' | 'stair' | 'close' | 'done';
   /** The day the stairwell was asked for, to ask again should it be lost. */
   stairAsked?: number;
+  /** T-1468: the day the shell stood (the phase `stair` began), from which the stair waits `GALLERY_HATCH_WAIT_DAYS` for a hatch. */
+  shellDay?: number;
   /** T-898: the wall tiles placed again of whatever there is, once their wall of stone or metal stalled. */
   anyWall?: number[];
 }
@@ -404,8 +411,9 @@ export function keepGallery(w: TestWorld, host: GalleryHost, wanted: boolean, ca
   const shell = walls.every((t) => builtAt(t, 'wall')) && slits.every((t) => builtAt(t, 'fortification')) &&
     [...g.room, ...g.opening].every(dug);
   if (g.phase === 'build') {
-    if (shell) g.phase = 'stair';
-    else return;
+    if (!shell) return;
+    g.phase = 'stair';
+    g.shellDay = day;
   }
   if (g.phase === 'stair') {
     const column: number[] = [];
@@ -414,8 +422,11 @@ export function keepGallery(w: TestWorld, host: GalleryHost, wanted: boolean, ca
     if (done) {
       g.phase = 'close';
       note('three_years_gallery', { day, joined: true });
-    } else if (calm && (g.stairAsked === undefined || day - g.stairAsked >= 2) && column.every((t) => w.map.designationAt(t) === 0)) {
+    } else if (calm && (g.stairAsked === undefined || day - g.stairAsked >= 2) && column.every((t) => w.map.designationAt(t) === 0) &&
+      (hatchInHand(w) || day - (g.shellDay ?? day) >= GALLERY_HATCH_WAIT_DAYS)) {
       // Asked for while calm, as the room opens to the halls once its foot is dug and its way in is not closed.
+      // T-1468: and with a hatch in hand (asked for from the gallery's planning, `askGalleryHatch`), so it goes
+      // over the stair as soon as the stair is through, or after GALLERY_HATCH_WAIT_DAYS without one.
       g.stairAsked = day;
       command(w, { type: 'DesignateStairwell', x: w.map.xOf(g.stair), y: w.map.yOf(g.stair), zTop: host.z, zBottom: host.hallZ, priority: KIT_FIRST }, ['precondition_failed']);
       return;
@@ -435,7 +446,10 @@ export function keepGallery(w: TestWorld, host: GalleryHost, wanted: boolean, ca
   // does not pass it (18 § Siege breakers): without it, once a siege had broken the gate and found the
   // second line below a stair, its ram took the gallery's built wall as the face, broke in and came down
   // the stair into the halls (the second paired sweep, `three-years-p4-5` at shift 50: 28 killed).
-  if (g.phase === 'done' && w.map.kindAt(g.stair) === TileKind.StairsDown && buildings.at(g.stair) === 0 && buildings.ghost('hatch', g.stair, 0).reason === null) {
+  // T-1468: placed from the stair's joining (phase `close`), not once the way in is closed: until then the
+  // room was open to the halls by the stair, and on `three-years-p4-4` at shift 100 (master `25ef4c79c`)
+  // the gallery closed on day 182, its hatch ordered that day, and the siege of day 184 came down the stair.
+  if ((g.phase === 'close' || g.phase === 'done') && w.map.kindAt(g.stair) === TileKind.StairsDown && buildings.at(g.stair) === 0 && buildings.ghost('hatch', g.stair, 0).reason === null) {
     command(w, { type: 'PlaceBuilding', buildingType: 'hatch', origin: g.stair, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied', 'no_material']);
   }
 }
@@ -458,10 +472,10 @@ export function galleryShut(w: TestWorld, host: GalleryHost): boolean {
   return g.walls.every((t) => built(t, 'wall')) && g.slits.every((t) => built(t, 'fortification'));
 }
 
-/** T-835: the gallery's hatch, built, or 0. */
+/** T-835: the gallery's hatch, built, or 0 (T-1468: from the stair's joining, phase `close`). */
 export function galleryHatch(w: TestWorld, host: GalleryHost): number {
   const g = host.gallery;
-  if (g === undefined || g === null || g.phase !== 'done') return 0;
+  if (g === undefined || g === null || (g.phase !== 'close' && g.phase !== 'done')) return 0;
   const buildings = w.readers.of<BuildingsReader>('14');
   const id = buildings.at(g.stair);
   const b = buildings.get(id);
@@ -474,6 +488,16 @@ const HATCH_RECIPES: readonly (readonly [keyof HatchShops, string, string | null
   ['forge', 'forge_hatch', 'iron'], ['mason', 'make_hatch_stone', null], ['carpenter', 'make_hatch_wood', null],
 ];
 
+/** T-1468: a hatch in the fortress's hands that is not built in somewhere (nor a merchant's or a foreigner's). */
+export function hatchInHand(w: TestWorld): boolean {
+  const ent = w.game.world.entities;
+  const hatch = w.game.registry.table('items').index('hatch');
+  return ent.with(C.Item).some((id) => {
+    const it = ent.get(id, C.Item)!;
+    return it.type === hatch && (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed)) === 0;
+  });
+}
+
 /**
  * T-898: the gallery's hatch is asked for while it is owed: the gallery closed, no hatch built over
  * its stair, no hatch in the fortress's hands that is not built in somewhere. It is asked of the first
@@ -485,17 +509,13 @@ const HATCH_RECIPES: readonly (readonly [keyof HatchShops, string, string | null
  * `three-years-p4-2` the script asked the mason once, on the gallery's closing (day 323); the mason had
  * no raw stone, and the order stood unmade, sixth in its list, until a siege came down the stair
  * on day 373. True when an order was added.
+ * T-1468: owed from the gallery's planning (phase `build`), not its closing, so that one is in hand when
+ * the stair is dug (`keepGallery`).
  */
 export function askGalleryHatch(w: TestWorld, host: GalleryHost, shops: HatchShops): boolean {
   const g = host.gallery;
-  if (g === undefined || g === null || g.phase !== 'done' || galleryHatch(w, host) !== 0) return false;
-  const ent = w.game.world.entities;
+  if (g === undefined || g === null || galleryHatch(w, host) !== 0 || hatchInHand(w)) return false;
   const itemTypes = w.game.registry.table('items');
-  const hatch = itemTypes.index('hatch');
-  for (const id of ent.with(C.Item)) {
-    const it = ent.get(id, C.Item)!;
-    if (it.type === hatch && (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed)) === 0) return false;
-  }
   const buildings = w.readers.of<BuildingsReader>('14');
   const workshops = w.readers.of<WorkshopsReader>('12');
   const items = w.readers.of<ItemsReader>('13');

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import { contentRegistry } from '@content/loader';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
+import type { TerrainReader } from '@systems/terrain/reader';
 import { TestWorld } from '../scenarios/test-world';
-import { HALL_Z, Z, checkFortressDefense, liningLevels, shaftTops, type FortressState } from '../scenarios/three_years_fortress';
+import { HALL_Z, Z, checkFortressDefense, liningLevels, shaftTops, tunnelStillOpen, type FortressState } from '../scenarios/three_years_fortress';
 
 /**
  * T-893: on `three-years-p4-1` at peril 4 the sapper of day 324 started its tunnel at the foot of an
@@ -169,6 +170,37 @@ describe('T-893 the three-year script fills in a tunnel\'s stairs from the groun
     checkFortressDefense(w, state);
     const buildings = w.readers.of<BuildingsReader>('14');
     expect(buildings.get(buildings.at(top))?.typeId).toBe('wall');
+  });
+
+  // T-1471: on `three-years-p4-3` at shift 150 the sapper of day 243 dug from the hillside's ramp a step in and down into
+  // the gatehouse shaft; walled beside its mouth with one side kept, its stair was not filled, and the raid of day 290 walked in.
+  it('fills in the stair of a tunnel a step in from a hollow and down onto the tile it broke into, and counts it open until then', () => {
+    const { w, state, loam } = gatehouse('t1471-short');
+    const hollow = w.index(sx + 5, sy - 5, Z - 1);
+    w.carve(w.index(sx + 5, sy - 5, Z), TileKind.Open, 0);
+    w.carve(hollow, TileKind.Ramp, loam);
+    w.map.setFlag(hollow, TileFlag.Outdoor, true);
+    const top = w.index(sx + 4, sy - 5, Z - 1);
+    const into = w.index(sx + 4, sy - 5, Z - 2);
+    w.carve(top, TileKind.StairsDown, loam);
+    w.carve(into, TileKind.StairsUp, loam);
+    // A drift of the fortress beside the mouth, kept open (its wall would part the fortress).
+    w.carve(w.index(sx + 4, sy - 4, Z - 2), TileKind.Floor, loam);
+    w.step(1);
+    const tunnel = { tile: top, into, route: [hollow, top, into], walled: true, sealed: true, insideEnd: 3 };
+    // Its inside was forbidden when it was walled beside its mouth, its stair with it.
+    expect(w.game.world.applyCommand({ type: 'SetTraffic', tiles: [top, into], mode: 'forbidden' }).ok).toBe(true);
+    state.tunnels = [tunnel];
+    expect(shaftTops(w, state), 'its stair, cut down onto the tile it broke into').toEqual([top]);
+    expect(tunnelStillOpen(w, tunnel), 'a way in while its stair stands').toBe(true);
+    checkFortressDefense(w, state);
+    expect(w.map.designationAt(top), 'channelled out').toBe(Designation.Channel);
+    expect(w.readers.of<TerrainReader>('03').isForbidden(top), 'and let again, as a channel is dug standing on it').toBe(false);
+    // Filled: channelled, and a wall over the hole (under the ground's soil).
+    w.carve(top, TileKind.Open, 0);
+    w.build('wall', top);
+    w.step(1);
+    expect(tunnelStillOpen(w, tunnel), 'shut once its top is walled').toBe(false);
   });
 
   it('fills in the stairs of a tunnel heard and not through, and leaves the gate\'s own stair', () => {
