@@ -3124,9 +3124,15 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
     for (let b = map.below(t); b >= 0 && STAIR_KINDS.includes(map.kindAt(b)); b = map.below(b)) if (standing.has(b)) return true;
     return false;
   };
+  // T-1471: a top the tunnel's inside was forbidden with (`forbidInside`, before it was a top) is let again: a
+  // channel is dug standing on its tile (`jobTypes` workTile `at`), and a forbidden tile is no stand tile. On
+  // `three-years-p4-3` at shift 150 the short tunnel's stair, forbidden on day 245, stood designated and undug.
+  const terrain = w.readers.of<TerrainReader>('03');
+  const unforbid: number[] = [];
   for (const t of tops) {
     if (occupiedBelow(t)) continue;
     if (map.kindAt(t) === TileKind.StairsDown) {
+      if (terrain.isForbidden(t)) unforbid.push(t);
       if (map.designationAt(t) !== Designation.Channel) channel.push(t);
       continue;
     }
@@ -3173,6 +3179,7 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
     } else if (buildings.ghost('wall', n, 0).reason === null &&
         command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) side.push(n);
   }
+  if (unforbid.length > 0) command(w, { type: 'SetTraffic', tiles: unforbid, mode: 'normal' });
   if (channel.length > 0) command(w, { type: 'Designate', kind: 'channel', priority: KIT_FIRST, tiles: channel }, ['precondition_failed']);
   if (channel.length + floors.length + walls.length + leftover.length + side.length > 0) {
     const at = (ts: number[]): number[][] => ts.map((p) => [map.xOf(p), map.yOf(p), map.zOf(p)]);

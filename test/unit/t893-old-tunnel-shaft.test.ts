@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import { contentRegistry } from '@content/loader';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
+import type { TerrainReader } from '@systems/terrain/reader';
 import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, Z, checkFortressDefense, liningLevels, shaftTops, tunnelStillOpen, type FortressState } from '../scenarios/three_years_fortress';
 
@@ -186,9 +187,15 @@ describe('T-893 the three-year script fills in a tunnel\'s stairs from the groun
     // A drift of the fortress beside the mouth, kept open (its wall would part the fortress).
     w.carve(w.index(sx + 4, sy - 4, Z - 2), TileKind.Floor, loam);
     w.step(1);
-    const tunnel = { tile: top, into, route: [hollow, top, into], walled: true, sealed: true };
-    expect(shaftTops(w, { ...state, tunnels: [tunnel] }), 'its stair, cut down onto the tile it broke into').toEqual([top]);
+    const tunnel = { tile: top, into, route: [hollow, top, into], walled: true, sealed: true, insideEnd: 3 };
+    // Its inside was forbidden when it was walled beside its mouth, its stair with it.
+    expect(w.game.world.applyCommand({ type: 'SetTraffic', tiles: [top, into], mode: 'forbidden' }).ok).toBe(true);
+    state.tunnels = [tunnel];
+    expect(shaftTops(w, state), 'its stair, cut down onto the tile it broke into').toEqual([top]);
     expect(tunnelStillOpen(w, tunnel), 'a way in while its stair stands').toBe(true);
+    checkFortressDefense(w, state);
+    expect(w.map.designationAt(top), 'channelled out').toBe(Designation.Channel);
+    expect(w.readers.of<TerrainReader>('03').isForbidden(top), 'and let again, as a channel is dug standing on it').toBe(false);
     // Filled: channelled, and a wall over the hole (under the ground's soil).
     w.carve(top, TileKind.Open, 0);
     w.build('wall', top);
