@@ -755,6 +755,272 @@
     "varyPercent": 8
   },
   {
+    "id": "ladder",
+    "name": "a ladder thrown up",
+    "plays": [
+      "event:LadderRaised"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 600,
+    "levelPercent": 45,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 180,
+    "thudPercent": 55,
+    "thudDecayMs": 40,
+    "noiseHz": 1100,
+    "noiseQ": 2,
+    "noisePercent": 50,
+    "noiseDecayMs": 35,
+    "hits": 3,
+    "hitGapMs": 90,
+    "varyPercent": 10
+  },
+  {
+    "id": "rungs",
+    "name": "a ladder climbed",
+    "plays": [
+      "event:LadderClimbed"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 600,
+    "levelPercent": 35,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 240,
+    "thudPercent": 45,
+    "thudDecayMs": 25,
+    "noiseHz": 1600,
+    "noiseQ": 2.5,
+    "noisePercent": 45,
+    "noiseDecayMs": 20,
+    "hits": 4,
+    "hitGapMs": 140,
+    "varyPercent": 12
+  },
+  {
+    "id": "timber_fall",
+    "name": "timbers come down",
+    "plays": [
+      "event:LadderPushed",
+      "event:LadderDropped",
+      "event:EngineSmashed"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 600,
+    "levelPercent": 55,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 90,
+    "thudPercent": 65,
+    "thudDecayMs": 160,
+    "noiseHz": 700,
+    "noiseQ": 0.9,
+    "noisePercent": 50,
+    "noiseDecayMs": 140,
+    "hits": 2,
+    "hitGapMs": 130,
+    "varyPercent": 10
+  },
+  {
+    "id": "engine_set",
+    "name": "a catapult wound",
+    "plays": [
+      "event:EngineSet@from"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 2000,
+    "levelPercent": 40,
+    "toneHz": 150,
+    "partials": [
+      1,
+      2,
+      3
+    ],
+    "tonePercent": 40,
+    "toneDecayMs": 90,
+    "glidePercent": -20,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 2000,
+    "noiseQ": 3,
+    "noisePercent": 50,
+    "noiseDecayMs": 25,
+    "hits": 4,
+    "hitGapMs": 110,
+    "varyPercent": 8
+  },
+  {
+    "id": "catapult",
+    "name": "a catapult throws",
+    "plays": [
+      "event:EngineShot@from"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 1500,
+    "levelPercent": 60,
+    "toneHz": 120,
+    "partials": [
+      1,
+      2,
+      3
+    ],
+    "tonePercent": 30,
+    "toneDecayMs": 200,
+    "glidePercent": 30,
+    "thudHz": 75,
+    "thudPercent": 70,
+    "thudDecayMs": 160,
+    "noiseHz": 600,
+    "noiseQ": 0.8,
+    "noisePercent": 35,
+    "noiseDecayMs": 120,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 8
+  },
+  {
+    "id": "stone_strike",
+    "name": "a stone strikes the face",
+    "plays": [
+      "event:EngineShot.hit=true"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 1500,
+    "levelPercent": 60,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 70,
+    "thudPercent": 70,
+    "thudDecayMs": 220,
+    "noiseHz": 1800,
+    "noiseQ": 0.6,
+    "noisePercent": 60,
+    "noiseDecayMs": 90,
+    "hits": 3,
+    "hitGapMs": 50,
+    "varyPercent": 10
+  },
+  {
+    "id": "stone_thud",
+    "name": "a stone lands short",
+    "plays": [
+      "event:EngineShot.hit=false"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 1500,
+    "levelPercent": 45,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 60,
+    "thudPercent": 60,
+    "thudDecayMs": 180,
+    "noiseHz": 500,
+    "noiseQ": 0.7,
+    "noisePercent": 45,
+    "noiseDecayMs": 150,
+    "hits": 2,
+    "hitGapMs": 110,
+    "varyPercent": 12
+  },
+  {
+    "id": "wall_break",
+    "name": "a wall comes down",
+    "plays": [
+      "event:WallBroken"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 2000,
+    "levelPercent": 65,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 55,
+    "thudPercent": 70,
+    "thudDecayMs": 400,
+    "noiseHz": 700,
+    "noiseQ": 0.6,
+    "noisePercent": 60,
+    "noiseDecayMs": 350,
+    "hits": 3,
+    "hitGapMs": 120,
+    "varyPercent": 8
+  },
+  {
+    "id": "screech",
+    "name": "an eagle's cry",
+    "plays": [
+      "event:FlierSwooped.species=crag_eagle",
+      "event:DamageDealt.attackerId=crag_eagle"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 3000,
+    "levelPercent": 45,
+    "toneHz": 2600,
+    "partials": [
+      1,
+      2
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 380,
+    "glidePercent": 35,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 3200,
+    "noiseQ": 1.5,
+    "noisePercent": 15,
+    "noiseDecayMs": 200,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 10
+  },
+  {
+    "id": "bite",
+    "name": "a blood bat bites",
+    "plays": [
+      "event:DamageDealt.attackerId=blood_bat"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 400,
+    "levelPercent": 40,
+    "toneHz": 3600,
+    "partials": [
+      1
+    ],
+    "tonePercent": 40,
+    "toneDecayMs": 30,
+    "glidePercent": -20,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 3000,
+    "noiseQ": 1.2,
+    "noisePercent": 60,
+    "noiseDecayMs": 25,
+    "hits": 2,
+    "hitGapMs": 50,
+    "varyPercent": 15
+  },
+  {
     "id": "alarm",
     "name": "the alarm bell",
     "plays": [
@@ -1150,6 +1416,58 @@
     "noiseDecayMs": 200,
     "hits": 1,
     "hitGapMs": 0,
+    "varyPercent": 15
+  },
+  {
+    "id": "flutter",
+    "name": "bats' wings",
+    "plays": [
+      "ambient:roost"
+    ],
+    "cadenceMs": 2200,
+    "gapMs": 300,
+    "levelPercent": 22,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 140,
+    "thudPercent": 30,
+    "thudDecayMs": 15,
+    "noiseHz": 900,
+    "noiseQ": 0.9,
+    "noisePercent": 70,
+    "noiseDecayMs": 18,
+    "hits": 6,
+    "hitGapMs": 45,
+    "varyPercent": 20
+  },
+  {
+    "id": "squeak",
+    "name": "bats chittering",
+    "plays": [
+      "ambient:roost"
+    ],
+    "cadenceMs": 3000,
+    "gapMs": 300,
+    "levelPercent": 14,
+    "toneHz": 3800,
+    "partials": [
+      1
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 12,
+    "glidePercent": -15,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 4,
+    "hitGapMs": 60,
     "varyPercent": 15
   }
 ]

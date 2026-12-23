@@ -353,7 +353,7 @@ describe('T-1165 the routine sounds count their gap in game time', () => {
   }
 
   it('a busy hall at 4× eats no more often a second than at 1×; a blow keeps its wall-clock gap', () => {
-    expect(SOUND_GAME_GAPS).toEqual(['eat', 'drink', 'door', 'haul_drop']);
+    expect(SOUND_GAME_GAPS).toEqual(['eat', 'drink', 'door', 'haul_drop', 'ladder', 'rungs', 'catapult', 'stone_strike', 'stone_thud']);
     // Forty meals in ten seconds at 1×; the same hall at 4× eats four times as often a second.
     const slow = hall(1, 10, { eat: 4 }).get('eat') ?? 0;
     const fast = hall(4, 10, { eat: 4 }).get('eat') ?? 0;

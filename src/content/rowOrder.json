@@ -2814,5 +2814,53 @@
   {
     "table": "creatures",
     "id": "gloam_catapult"
+  },
+  {
+    "table": "sounds",
+    "id": "ladder"
+  },
+  {
+    "table": "sounds",
+    "id": "rungs"
+  },
+  {
+    "table": "sounds",
+    "id": "timber_fall"
+  },
+  {
+    "table": "sounds",
+    "id": "engine_set"
+  },
+  {
+    "table": "sounds",
+    "id": "catapult"
+  },
+  {
+    "table": "sounds",
+    "id": "stone_strike"
+  },
+  {
+    "table": "sounds",
+    "id": "stone_thud"
+  },
+  {
+    "table": "sounds",
+    "id": "wall_break"
+  },
+  {
+    "table": "sounds",
+    "id": "screech"
+  },
+  {
+    "table": "sounds",
+    "id": "bite"
+  },
+  {
+    "table": "sounds",
+    "id": "flutter"
+  },
+  {
+    "table": "sounds",
+    "id": "squeak"
   }
 ]
