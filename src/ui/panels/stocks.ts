@@ -20,6 +20,7 @@ import { buildings, confirmThen, items, marks, type PanelContext } from './conte
 import { buildingName, zoneName } from '../messages';
 import { nextSowings, seedsHeld } from '../farm-seeds';
 import { categoryIcon, itemIcon, type IconCell } from './building';
+import { stocksCategory, treeCategory } from '../stock-category';
 import { graphics, listIcons } from './gfx';
 import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, remainsWhose, rotText, wrapHang } from '../messages';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -53,16 +54,6 @@ export function unusableReason(rec: { flags: number; carriedBy: EntityId; occupa
   if ((rec.flags & ItemFlag.Reserved) !== 0) return 'reserved';
   if ((rec.flags & ItemFlag.Foreign) !== 0) return 'foreign';
   return null;
-}
-
-/** 13's soil node: soil loads, which Stocks shows as a row of their own (`STOCKS_SOIL`). */
-const SOIL_NODE = 'stone/soil';
-/** The top-level row Stocks files soil loads under, so the stone row counts only what a mason can cut. */
-export const STOCKS_SOIL = 'soil';
-
-/** The row a category path files under in Stocks (`panels.md` § Stocks): 13's, with soil loads lifted out of stone. */
-export function stocksCategory(category: string): string {
-  return category === SOIL_NODE || category.startsWith(`${SOIL_NODE}/`) ? `${STOCKS_SOIL}${category.slice(SOIL_NODE.length)}` : category;
 }
 
 /** The id prefix of a row of like stacks under a type: `stacks:<type>:<what they share>`. */
@@ -119,7 +110,7 @@ export class StocksPanel {
   private readonly folded = new Set<string>();
 
   categories(): TreeNode[] {
-    // The soil row comes right after stone, whose other rows its path order keeps together.
+    // The soil row comes right after stone, and the bone row after textile, whose other rows path order keeps together.
     if (this.forest === null) this.forest = buildTree(CATEGORY_TREE.map(stocksCategory));
     return this.forest;
   }
@@ -764,7 +755,7 @@ export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx:
 }
 
 /**
- * A Stocks row's picture in graphics mode: a category's (`item-cat:<path>`, the soil row's 13 path),
+ * A Stocks row's picture in graphics mode: a category's (`item-cat:<path>`, a lifted row's 13 path),
  * a type's or a row of like stacks' item, a stack's item in its material's colour.
  */
 export function stockIcon(ctx: PanelContext, id: string): IconCell | null {
@@ -780,6 +771,5 @@ export function stockIcon(ctx: PanelContext, id: string): IconCell | null {
     return type === undefined ? null : itemIcon(ctx.registry, type);
   }
   if (id === '') return null;
-  const path = id === STOCKS_SOIL || id.startsWith(`${STOCKS_SOIL}/`) ? `${SOIL_NODE}${id.slice(STOCKS_SOIL.length)}` : id;
-  return categoryIcon(ctx.registry, path);
+  return categoryIcon(ctx.registry, treeCategory(id));
 }

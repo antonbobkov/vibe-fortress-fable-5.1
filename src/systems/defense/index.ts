@@ -91,7 +91,11 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
     const fire = this.fireSet.size === 0 ? undefined : (tile: TileIndex): boolean => this.fireSet.has(tile);
     if (ctx.world.fortress.alert !== 'hearth') return retreatTile(ctx, id, -1, fire);
     const kept = this.retreats.get(id) ?? -1;
-    const tile = retreatTile(ctx, id, kept, fire);
+    const taken = (at: TileIndex): boolean => {
+      for (const [other, shelter] of this.retreats) if (shelter === at && other !== id) return true;
+      return false;
+    };
+    const tile = retreatTile(ctx, id, kept, fire, taken);
     if (tile !== kept) {
       if (tile >= 0) this.retreats.set(id, tile);
       else this.retreats.delete(id);
