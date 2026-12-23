@@ -10,6 +10,7 @@ import { C, type BreachPlan, type Hostile, type Party } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
+import { isBodiless } from '@core/species-flags';
 import type { TickContext } from '@core/system';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import { pickTicksOf, RAM_BREAKS } from '@systems/buildings/breaking';
@@ -1225,7 +1226,7 @@ function looseThink(m: EntityId, H: Hostile, pos: TileIndex, ctx: TickContext): 
   const map = ctx.world.map;
   const pathing = ctx.readers.pathing;
   const prey = (id: EntityId): number => {
-    if (id === m || !entities.alive(id)) return -1;
+    if (id === m || !entities.alive(id) || isBodiless(entities, id)) return -1;
     if ((entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0 || entities.get(id, C.Body)?.conscious === false) return -1;
     const at = positionOf(id, ctx);
     if (at < 0 || Math.abs(map.zOf(at) - map.zOf(pos)) > 1) return -1;

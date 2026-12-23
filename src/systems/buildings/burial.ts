@@ -78,7 +78,8 @@ export class BurialStore {
         // A body a bone-caller raised is not lost: it walks, and its bones come back (13 § Corpses).
         if (event['reason'] === RAISED) dead.walking = true;
       }
-      this.assignments.delete(itemId);
+      // Raised, risen, burnt or eaten on its way to a coffin: no body, no burial job.
+      if (this.assignments.has(itemId)) this.release(itemId, ctx);
       this.dropOrder(itemId);
     } else if (event.type === 'BuildingCompleted') {
       const id = event['id'] as EntityId;
@@ -205,9 +206,8 @@ export class BurialStore {
   produce(ctx: TickContext): void {
     const entities = ctx.world.entities;
     for (const [corpseId, coffinId] of this.assignments) {
-      if (!ctx.jobs.exists(buryKey(corpseId)) || !entities.alive(corpseId) || this.buildings.get(coffinId)?.state !== 'built') {
-        this.assignments.delete(corpseId);
-      }
+      if (!entities.alive(corpseId)) this.release(corpseId, ctx);
+      else if (!ctx.jobs.exists(buryKey(corpseId)) || this.buildings.get(coffinId)?.state !== 'built') this.assignments.delete(corpseId);
     }
     // A coffin the player has kept for a dwarf since is no stranger's, unless a dwarf already carries him to it.
     for (const itemId of this.remains) {

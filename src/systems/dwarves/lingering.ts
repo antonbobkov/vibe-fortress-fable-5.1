@@ -5,6 +5,7 @@
 import { C, type Brain, type LingerPlace, type Lingering, type Relationships } from '@core/components';
 import { MAX_CREATURES, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import { TileFlag } from '@core/map3d';
 import { liesAsleep } from '@core/movement';
 import type { Registry } from '@core/registry';
 import type { TickContext } from '@core/system';
@@ -205,12 +206,12 @@ export class Lingerers {
     }
   }
 
-  /** `Buried`: a coffin or a slab always lets it go, at the next sunrise. */
+  /** `Buried`: a coffin or a slab always lets it go, at the next sunrise. One whose wish is granted goes by its wish. */
   buried(dwarfId: EntityId, ctx: TickContext): void {
     this.unlaid = this.unlaid.filter((d) => d.dwarfId !== dwarfId);
     for (const id of this.list(ctx)) {
       const l = ctx.world.entities.get(id, C.Lingering) as Lingering;
-      if (l.dwarfId === dwarfId) ctx.world.entities.add(id, C.Lingering, { ...l, atRest: 'grave' });
+      if (l.dwarfId === dwarfId && l.atRest === undefined) ctx.world.entities.add(id, C.Lingering, { ...l, atRest: 'grave' });
     }
   }
 
@@ -363,7 +364,7 @@ export class Lingerers {
     }
   }
 
-  /** The tile, or the nearest within `HAUNT_SHIFT` on its level that can be stood on (the lowest index of equals); -1 for none. */
+  /** The tile, or the nearest seen one within `HAUNT_SHIFT` on its level that can be stood on (the lowest index of equals); -1 for none. */
   private standNear(ctx: TickContext, tile: TileIndex): TileIndex {
     const map = ctx.world.map;
     const stands = (t: TileIndex): boolean => t >= 0 && ctx.readers.pathing.passable(t, 'walker');
@@ -372,7 +373,7 @@ export class Lingerers {
       for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         const t = map.offset(tile, dx, dy, 0);
-        if (stands(t)) return t;
+        if (stands(t) && map.hasFlag(t, TileFlag.Discovered)) return t;
       }
     }
     return -1;

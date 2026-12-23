@@ -75,4 +75,31 @@ describe('play-test 32: a hall under fire and its lock-on-alert cavern door', ()
     expect(hall).toContain(defense.retreatTile(out));
     expect(hall).toContain(defense.retreatTile(inside));
   });
+
+  it('a lingerer holds no hall tile: the dwarf that stands with it shelters where it is', () => {
+    const { w } = fort('shelter-lingerer');
+    const at = w.readers.of<BuildingsReader>('14').hearthHallTiles()[5] as TileIndex;
+    const id = w.spawnDwarf({ at });
+    w.spawnCreature('lingerer', at, 'fortress');
+    expect(retreatTile({ world: w.game.world, readers: w.readers } as never, id)).toBe(at);
+  });
+
+  it('goes through the shelters of the others once an ask, however many tiles it tests, and gives a tile of its own', () => {
+    const { w, hall, inSide } = fort('shelter-one-pass');
+    const ids = Array.from({ length: 12 }, (_, k) => w.spawnDwarf({ at: w.index(21 + (k % 6), 24 + Math.floor(k / 6), z) }));
+    w.step(1);
+    w.game.world.fortress.alert = 'hearth';
+    const system = w.game.world.scheduler.byId('19') as unknown as { retreats: Map<number, TileIndex>; fireSet: Set<TileIndex> };
+    system.fireSet = new Set(hall);
+    let passes = 0;
+    class Counted extends Map<number, TileIndex> {
+      override [Symbol.iterator](): MapIterator<[number, TileIndex]> { passes += 1; return super[Symbol.iterator](); }
+    }
+    system.retreats = new Counted();
+    const defense = w.readers.of<DefenseReader>('19');
+    const given = ids.map((id) => defense.retreatTile(id));
+    expect(given.every(inSide)).toBe(true);
+    expect(new Set(given).size).toBe(ids.length);
+    expect(passes).toBeLessThanOrEqual(ids.length);
+  });
 });

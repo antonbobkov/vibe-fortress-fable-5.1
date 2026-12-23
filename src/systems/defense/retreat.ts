@@ -1,5 +1,6 @@
 import { C } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
+import { isBodiless } from '@core/species-flags';
 import type { InitContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
@@ -37,7 +38,7 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   const order = new Float64Array(hall.length);
   for (let k = 0; k < hall.length; k += 1) order[k] = distance(hall[k] as TileIndex) * TILE_KEY + (hall[k] as TileIndex);
   order.sort();
-  const other = (id: EntityId): boolean => id !== dwarfId && ctx.readers.entities.has(id, C.Creature);
+  const other = (id: EntityId): boolean => id !== dwarfId && ctx.readers.entities.has(id, C.Creature) && !isBodiless(ctx.readers.entities, id);
   for (const key of order) {
     const tile = key % TILE_KEY;
     if (!underFire(tile) && !ctx.readers.spatial.someAt(tile, other) && path.passable(tile, 'walker') && path.reachable(from, tile, 'walker')) return tile;
