@@ -64,6 +64,8 @@ export interface BrainHost {
   /** The display name of the dwarf's current job, or ''. */
   jobName(id: EntityId): string;
   activities: Activities;
+  /** § Mourning: sets out to sit with a dead friend it has not sat with yet; whether it did. */
+  visitGrave?(ctx: TickContext, id: EntityId, b: Brain, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean;
   dayOff(id: EntityId): boolean;
   takeInterrupt(id: EntityId): boolean;
   dwarfIds(): EntityId[];
@@ -346,6 +348,7 @@ function leisureOrIdle(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
   const n = ctx.world.entities.get(id, C.Needs);
   if (n !== undefined && !workOpen) {
     if (host.activities.linger(ctx, id, b)) return;
+    if (host.visitGrave?.(ctx, id, b, safeTarget) === true) return;
     for (const want of ranked(n, false)) {
       if (LEISURE.includes(want) && host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) return;
     }

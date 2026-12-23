@@ -676,6 +676,11 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thane_whim` | "{dwarf}, Thane, wishes for {whim} by the end of the season: {progress}." |
 | `announce.thane_whim_met` | "The Thane's wish was met: {whim}." |
 | `announce.thane_whim_missed` | "The Thane wished for {whim}, and did not get it." |
+| `announce.wake` | "The hall keeps a wake for {name}. {came} came." |
+| `announce.wake.more` | "The hall keeps a wake for {name} and {n} more. {came} came." |
+| `announce.names_read` | "The Night of Names. {reader} read {n\|name\|names} at the hearth: {names}." |
+| `announce.names_read.long` | "The Night of Names. {reader} read {n\|name\|names} at the hearth: {names}. It took a while." |
+| `announce.names_read.more` | "{n} more" |
 | `announce.spat_on` | "The camel spat on {dwarf}." |
 | `announce.ice_melted` | "The ice walls of {place} have melted." |
 | `announce.roost_found` | "Bats. Hundreds of them. {dwarf} counted." |

@@ -2862,5 +2862,21 @@
   {
     "table": "sounds",
     "id": "squeak"
+  },
+  {
+    "table": "thoughts",
+    "id": "ancestors_near"
+  },
+  {
+    "table": "thoughts",
+    "id": "kept_the_wake"
+  },
+  {
+    "table": "thoughts",
+    "id": "sat_with_the_dead"
+  },
+  {
+    "table": "thoughts",
+    "id": "night_of_names"
   }
 ]

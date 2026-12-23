@@ -14,6 +14,22 @@
     "announce": false
   },
   {
+    "id": "ancestors_near",
+    "name": "ancestors near",
+    "text": "The old ones are close by.",
+    "value": {
+      "formula": "+1 / +2 / +3 by tomb tier fine, grand, royal"
+    },
+    "hours": null,
+    "decay": "standing",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "condition": "some tomb has ancestors in it (14's buildings.ancestorTier()), by the best such tomb's tier (everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "argued",
     "name": "argued",
     "text": "Had an argument.",
@@ -322,7 +338,9 @@
     "id": "buried_friend",
     "name": "buried friend",
     "text": "Laid a friend to rest.",
-    "value": 8,
+    "value": {
+      "formula": "+8 / +8 / +8 / +9 / +10 / +11 / +12 by tombTier none, bare, modest, decent, fine, grand, royal"
+    },
     "hours": 96,
     "decay": "linear",
     "cap": 1,
@@ -956,6 +974,21 @@
     "announce": false
   },
   {
+    "id": "kept_the_wake",
+    "name": "kept the wake",
+    "text": "Kept the wake for {name}.",
+    "value": 4,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "Sat",
+      "target": "with wake, the name of the dead the wake is kept for"
+    },
+    "announce": false
+  },
+  {
     "id": "killed_hostile",
     "name": "killed hostile",
     "text": "I struck down an enemy.",
@@ -1159,6 +1192,21 @@
     "announce": false
   },
   {
+    "id": "night_of_names",
+    "name": "night of names",
+    "text": "Heard the names read.",
+    "value": 3,
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "NamesRead",
+      "target": "(everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "no_bedroom",
     "name": "no bedroom",
     "text": "I have no room of my own.",
@@ -1285,6 +1333,21 @@
     "trigger": {
       "event": "Sat",
       "target": "tier ≥ fine"
+    },
+    "announce": false
+  },
+  {
+    "id": "sat_with_the_dead",
+    "name": "sat with the dead",
+    "text": "Sat with {name} a while. Did most of the talking.",
+    "value": 2,
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "SatWithTheDead",
+      "target": "the dwarf"
     },
     "announce": false
   },
