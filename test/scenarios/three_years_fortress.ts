@@ -138,7 +138,7 @@ export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none
   biome = 'temperate_forest'): TestWorld {
   const registry = contentRegistry();
   // `biome`: the fixture's temperate forest, or another for a probe (T-1314's stone site on grassland).
-  const spec = regionSpec(seed, { peril, wealth: 2, biome, geology: 'mixed', traits: peril === 0 ? ['serene_vale'] : [], relief,
+  const spec = regionSpec(seed, { peril, wealth: 2, biome, geology: 'mixed', traits: peril === 0 ? ['serene_vale'] : (process.env['THREE_YEARS_TRAITS'] ?? '').split(',').filter((t) => t !== ''), relief,
     river: { class: 'brook', inflow: ['w'], outflow: 's' } }, registry);
   const map = new Map3D(48, 48, LOCAL_MAP_Z);
   const local = generateLocal(spec, map, registry);
@@ -1711,7 +1711,18 @@ export function keepTheDead(w: TestWorld, state: FortressState): void {
     const e = events[burial.eventsRead]!;
     if (e.type === 'CreatureDied' && e['species'] === dwarf) burial.dead.push(e['id'] as number);
   }
-  if (burial.dead.length === 0) return;
+  // Branch t-dead-measure-sweeps-tr only: four dwarves die on day DEAD_KILL_DAY; DEAD_NEGLECT=1 buries nobody; DEAD_MERE=1 buries what the mere gives up.
+  const env = process.env;
+  if (env['DEAD_KILL_DAY'] !== undefined && day === Number(env['DEAD_KILL_DAY'])) {
+    const adults = w.readers.of<{ adults(): number[] }>('10').adults().slice(-4);
+    for (const id of adults) w.game.world.emit({ type: 'DamageDealt', defenderId: id, attackerId: 0, part: 'torso', damageType: 'blunt', amount: 400 });
+    note('dead_killed', { day, adults: adults.length });
+  }
+  if (env['DEAD_NEGLECT'] === '1') return;
+  const mere = env['DEAD_MERE'] === '1' ? w.readers.of<{ mist(): { bodies: readonly number[]; buried: number; total: number; state: string } | null }>('18').mist() : null;
+  const strangers = mere === null ? 0 : mere.bodies.length;
+  for (const itemId of mere?.bodies ?? []) command(w, { type: 'BuryRemains', itemId });
+  if (burial.dead.length === 0 && (mere === null || mere.state === 'quiet')) return;
   const ent = w.game.world.entities;
   const map = w.map;
   const buildings = w.readers.of<BuildingsReader>('14');
@@ -1744,6 +1755,7 @@ export function keepTheDead(w: TestWorld, state: FortressState): void {
     const corpse = ent.get(id, C.Corpse)!;
     if (corpse.dwarfName !== null && corpse.memorialized !== true) bodies += 1;
   }
+  bodies += strangers;
   const coffins = buildings.byType('coffin');
   const placed = coffins.filter((id) => buildings.get(id)?.state !== 'built').length;
   const free = buildings.freeCoffins().length;

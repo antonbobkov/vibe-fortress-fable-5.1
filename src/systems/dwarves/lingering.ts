@@ -2,6 +2,7 @@
  * `10` § The lingering: a dead dwarf that no one lays to rest does not leave. It stands at a place of
  * its own life from sunset to sunrise, until a grave (or its wish) lets it go.
  */
+import { DEAD_OFF } from '@core/dead-off';
 import { C, type Brain, type LingerPlace, type Lingering, type Relationships } from '@core/components';
 import { MAX_CREATURES, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
@@ -168,6 +169,7 @@ export class Lingerers {
 
   /** `CreatureDied` of a dwarf, while 10 still holds it: keep who it was and where its places are. */
   died(event: GameEvent, ctx: TickContext): void {
+    if (DEAD_OFF.has('B')) return;
     const id = event['id'] as EntityId;
     const entities = ctx.world.entities;
     const creature = entities.get(id, C.Creature);

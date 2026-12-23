@@ -1,6 +1,7 @@
 /**
  * `10` § Mourning: the wake on the evening of a burial, sitting with the dead, and the Night of Names.
  */
+import { DEAD_OFF } from '@core/dead-off';
 import { dayOfSeasonOf, hourOf, seasonOf } from '@core/calendar';
 import { C, type Brain } from '@core/components';
 import { DAYS_PER_SEASON } from '@core/constants';
@@ -55,6 +56,7 @@ export class Mourning {
 
   /** `HourPassed` at sunset: the wake, and on autumn's last day the Night of Names. */
   hour(ctx: TickContext, hour: number, dwarves: DwarvesReader): void {
+    if (DEAD_OFF.has('A')) return;
     if (!ctx.readers.has('14') || hour !== sunset(ctx)) return;
     // Under an alert the wake waits for the next calm sunset.
     if (this.wake.length > 0 && calm(ctx)) this.holdWake(ctx, dwarves);
@@ -132,7 +134,7 @@ export class Mourning {
    * for (15's `friend_died`) and has not sat with, the first buried first. Returns whether it set out.
    */
   visit(ctx: TickContext, id: EntityId, b: Brain, allowed: ((tile: TileIndex) => boolean) | undefined): boolean {
-    if (!ctx.readers.has('14') || !ctx.readers.has('15') || !calm(ctx) || this.activities.isBlocked(id, 'comfort', ctx.tick)) return false;
+    if (DEAD_OFF.has('A') || !ctx.readers.has('14') || !ctx.readers.has('15') || !calm(ctx) || this.activities.isBlocked(id, 'comfort', ctx.tick)) return false;
     const buildings = ctx.readers.of<BuildingsReader>('14');
     const remembered = buildings.remembered();
     if (remembered.length === 0) return false;

@@ -1,4 +1,5 @@
 /** `15` § Standing thoughts; condition values come from the authored thought table. */
+import { DEAD_OFF } from '@core/dead-off';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { TickContext } from '@core/system';
@@ -159,7 +160,7 @@ export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: 
   // 15 § Grief and burial, Ancestors: the row's values from the lowest tier whose tomb has them.
   const ancestors = defs.get('ancestors_near');
   const near = ancestors === undefined ? null : buildings.ancestorTier?.() ?? null;
-  if (ancestors !== undefined && near !== null) add('ancestors_near', tierValue(ancestors, near - ANCESTORS_MIN_TIER));
+  if (ancestors !== undefined && near !== null && !DEAD_OFF.has('A')) add('ancestors_near', tierValue(ancestors, near - ANCESTORS_MIN_TIER));
   // 10 § The lingering: a point for each of the dead who has not left, down to the row's floor.
   const lingering = dwarves.lingerers().length;
   const linger = lingering === 0 ? undefined : defs.get('the_dead_linger');

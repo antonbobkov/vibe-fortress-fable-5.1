@@ -1,4 +1,5 @@
 /** `15` § Thoughts, driven by `03-content/personality-and-thoughts.md` / `thoughts.json`. */
+import { DEAD_OFF } from '@core/dead-off';
 import { C } from '@core/components';
 import { ATTRIBUTE_BASELINE, TICKS_PER_YEAR } from '@core/constants';
 import type { EventType } from '@core/event-types';
@@ -69,7 +70,7 @@ export function baseValue(def: ThoughtDef, event?: GameEvent): number {
   if (def.id === 'eased' && event?.['again'] === true && typeof def.value === 'number') return Math.trunc(def.value / 2);
   if (typeof def.value === 'number') return def.value;
   // 15 § Grief and burial: a friend's burial by the tomb's tier, no tomb first.
-  if (def.id === 'buried_friend') return tierValue(def, typeof event?.['tombTier'] === 'number' ? event['tombTier'] + 1 : 0);
+  if (def.id === 'buried_friend') return tierValue(def, !DEAD_OFF.has('A') && typeof event?.['tombTier'] === 'number' ? event['tombTier'] + 1 : 0);
   // T-1422: `healed`'s row, "+5 (+2 per hospital tier above bare)": the base and the step per tier.
   const healed = /^\+(\d+) \(\+(\d+) per hospital tier above bare\)$/u.exec(def.value.formula.trim());
   if (healed !== null) return Number(healed[1]) + Number(healed[2]) * Math.max(0, Number(event?.['hospitalTier'] ?? 0));

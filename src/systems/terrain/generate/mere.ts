@@ -6,6 +6,7 @@
  * level of its own, so the map's river, lake and sea are what they would be without it.
  */
 
+import { envNumber } from '@core/dead-off';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import type { TileIndex } from '@core/types';
@@ -131,7 +132,7 @@ function centres(g: LocalGen, dist: Int16Array, r: number, clear: number): numbe
   for (let y = m; y < g.h - m; y += 1) {
     for (let x = m; x < g.w - m; x += 1) {
       const c = y * g.w + x;
-      if (Math.max(Math.abs(x - (g.w >> 1)), Math.abs(y - (g.h >> 1))) < MERE_MIDDLE) continue;
+      if (Math.max(Math.abs(x - (g.w >> 1)), Math.abs(y - (g.h >> 1))) < envNumber('MERE_MIDDLE', MERE_MIDDLE)) continue;
       if (farHalf(g, x, y) && (dist[c] as number) > m) out.push(c);
     }
   }

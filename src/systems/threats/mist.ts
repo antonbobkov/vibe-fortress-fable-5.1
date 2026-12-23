@@ -7,6 +7,7 @@
  * The rising itself is the `drowned_dead` row of the risings table (`risings.ts`), whose schedule and
  * ground are the ones named here. A map without a mere has no {@link MistState} and draws nothing.
  */
+import { DEAD_OFF } from '@core/dead-off';
 import { C, ItemFlag } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { Registry } from '@core/registry';
@@ -87,6 +88,7 @@ function drawNight(m: MistState, host: MistHost): void {
 
 /** The first hour on a map with a mere that has dead in it: its schedule, the first night drawn. Null on any other map. */
 export function startMist(host: MistHost): MistState | null {
+  if (DEAD_OFF.has('M')) return null;
   const mere = terrainOf(host.ctx)?.mere?.() ?? null;
   if (mere === null || mere.bodies.length === 0) return null;
   const m: MistState = { nextDay: 0, queue: mere.bodies.map((b) => ({ tile: b.tile, find: { ...b.find } })), out: [], buried: 0, gone: 0 };

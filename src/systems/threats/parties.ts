@@ -4,6 +4,7 @@
  * `03-content/threat-schedules.md` § Party composition.
  */
 
+import { DEAD_OFF } from '@core/dead-off';
 import { yearOf } from '@core/calendar';
 import { C, ItemFlag, type Rune } from '@core/components';
 import type { EntityStore } from '@core/entities';
@@ -74,7 +75,7 @@ export function hexerCount(kind: string, peril: number, year: number): number {
  * schedule peril `BONECALLER_PERIL` from year `BONECALLER_FIRST_YEAR`; none otherwise. No draw.
  */
 export function bonecallerCount(kind: string, peril: number, year: number): number {
-  if (peril < BONECALLER_PERIL || year < BONECALLER_FIRST_YEAR) return 0;
+  if (DEAD_OFF.has('E') || peril < BONECALLER_PERIL || year < BONECALLER_FIRST_YEAR) return 0;
   return kind === 'raid' ? BONECALLERS_PER_RAID : kind === 'siege' ? BONECALLERS_PER_SIEGE : 0;
 }
 
