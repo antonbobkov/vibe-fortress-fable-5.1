@@ -100,7 +100,7 @@ Columns: `labor`; `profession` title when this is the highest skill; `military` 
 | `metalcrafting` | Metalcrafting | smithing | Metalcrafter | — | Agility, Wits | forge: furniture, chains, cages, anvils, crafts, blocks |
 | `medicine` | Medicine | medicine | Medic | — | Wits, Charm | all treatment jobs |
 | `trading` | Trading | trading | Trader | — | Charm, Wits | trade session margin |
-| `axe` | Axe | — | Axedwarf (civilian title: Woodcutter is separate) | Axedwarf | Strength, Agility | melee |
+| `axe` | Axe | — | Axedwarf | Axedwarf | Strength, Agility | melee |
 | `sword` | Sword | — | Swordsdwarf | Swordsdwarf | Agility | melee |
 | `mace` | Mace | — | Macedwarf | Macedwarf | Strength | melee |
 | `hammer` | Hammer | — | Hammerdwarf | Hammerdwarf | Strength | melee |
@@ -115,7 +115,7 @@ Columns: `labor`; `profession` title when this is the highest skill; `military` 
 | `dodge` | Dodge | — | — | — | Agility | dodge |
 | `armor_use` | Armor use | — | — | — | Endurance, Strength | armor speed penalty reduction |
 
-Combat skills have no labor; they are used when a creature fights. Weapon skills raise the military title; `shield`, `dodge` and `armor_use` never give a title. A dwarf whose highest skill is a weapon skill but who is not in a squad shows the civilian title of their highest *civilian* skill, or `Settler`.
+Combat skills have no labor; they are used when a creature fights. Weapon skills raise the military title; `shield`, `dodge` and `armor_use` never give a title. An axe fighter is an Axedwarf; Woodcutter is woodcutting's title. A dwarf whose highest skill is a weapon skill but who is not in a squad shows the civilian title of their highest *civilian* skill, or `Settler`.
 
 ## Profession colors (units panel)
 

@@ -2118,6 +2118,7 @@ export const GOODS_CATEGORIES: Readonly<Record<string, string>> = {
   seed: 'seed',
   stone: 'raw_stone',
   textile: 'cloth',
+  'textile/bone': 'bone_pile',
   wood: 'log',
 };
 

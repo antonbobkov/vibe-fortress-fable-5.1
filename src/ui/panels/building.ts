@@ -29,6 +29,7 @@ import { LINKABLE_TAGS, PLATE_LEVEL_MAX, PLATE_SIZE_MAX, PLATE_SIZE_STEP } from 
 import { hasOwnName } from '../creature-name';
 import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText, type GoodsWaitReason } from '../goods-wait';
+import { stocksCategory, stocksTopCategory, treeCategory } from '../stock-category';
 import { acceleratorLabel } from '../keymap';
 import { buildingName, capitalize, jobBlockText, matchName, materialItemName, whereMade, withArticle, wrapText, zoneName } from '../messages';
 import type { Surface } from '../surface';
@@ -836,14 +837,14 @@ export class BuildingPanel {
     for (const id of held) {
       const rec = it.get(id);
       if (rec === undefined) continue;
-      const top = it.itemCategory(id).split('/')[0] ?? '';
+      const top = stocksTopCategory(it.itemCategory(id));
       const types = groups.get(top) ?? new Map<number, number>();
       types.set(rec.type, (types.get(rec.type) ?? 0) + rec.count);
       groups.set(top, types);
     }
     if (groups.size === 0) return [{ id: 'contents', text: s.get('ui.building.contents_none'), tone: 'dim' }];
     const rank = (category: string): number => {
-      const k = CATEGORY_TREE.indexOf(category);
+      const k = CATEGORY_TREE.findIndex((node) => stocksCategory(node) === category);
       return k < 0 ? CATEGORY_TREE.length : k;
     };
     const out: BuildingLine[] = [{ id: 'contents', text: s.get('ui.building.contents'), tone: 'key' }];
@@ -853,7 +854,7 @@ export class BuildingPanel {
       const only = types.length === 1 && it.def(types[0]?.[0] ?? -1)?.name === top;
       const list = types.map(([type, count]) => s.get('ui.building.contents_type', { name: it.def(type)?.name ?? '', n: count })).join(', ');
       out.push({ id: `contents:${top}`, text: only ? s.get('ui.building.contents_one', { category: top, n }) : s.get('ui.building.contents_row', { category: top, n, types: list }), entries: true,
-        icon: categoryIcon(ctx.registry, top) });
+        icon: categoryIcon(ctx.registry, treeCategory(top)) });
     }
     // Why goods still wait in it (T-681).
     const wait = goodsWaiting(ctx.readers, this.id, view.itemId);
