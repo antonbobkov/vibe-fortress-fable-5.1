@@ -15,7 +15,7 @@ import type { EntityId, Priority, TileIndex } from '@core/types';
 import { hostileReaches } from '@systems/combat/threats';
 import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
-import { shelterArea } from '@systems/dwarves/shelter';
+import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
 import { choose, effectivePriority, estDistance, type Candidate } from './assign';
 import {
@@ -99,6 +99,17 @@ export class JobBoard implements JobsApi, JobSink {
    */
   private readonly mayCall: number[] = [];
   /**
+   * T-1467: a count of the board's writes that move what `hasUrgent` passes over by a job's anchor alone: a
+   * job made, a job's anchor moved (`moveAnchor`), the board loaded. Derived; not saved.
+   */
+  private anchorWrites = 0;
+  /**
+   * T-1467: per shared shelter area (`ShelterArea.shared`; `null`: no shelter), at `anchorWrites`, the ids,
+   * ascending, of the jobs a civilian sheltering there might be offered under the alert: every job but
+   * those `mayBeWorkedInside` turns down by an anchor that only `anchorWrites` moves. Derived; not saved.
+   */
+  private readonly shelterCandidates = new Map<ShelterArea | null, { writes: number; ids: number[] }>();
+  /**
    * By reason, the id of every job blocked for it, and perhaps some that have since left the state or
    * the reason (dropped when {@link trigger} meets them): what a trigger looks through, as an item
    * created triggers once a stack (T-1161). Derived from the jobs; rebuilt on load, never saved.
@@ -177,7 +188,7 @@ export class JobBoard implements JobsApi, JobSink {
         job.data['animal'] = target;
         // `HuntKill` names the quarry's species after the quarry is gone.
         job.data['preySpecies'] = world.entities.get(target, C.Creature)?.species ?? 0;
-        job.data['anchorTile'] = world.map.index(pos.x, pos.y, pos.z);
+        this.moveAnchor(job, world.map.index(pos.x, pos.y, pos.z));
         job.target = { kind: 'tile', ref: job.data['anchorTile'] as TileIndex };
         this.invalidateWorkAvailability();
       }
@@ -396,6 +407,12 @@ export class JobBoard implements JobsApi, JobSink {
       if (!out.includes(extra) && this.readers.pathing.passable(extra, 'walker', FORTRESS_WALKER)) out.push(extra);
     }
     return out.sort((a, b) => a - b);
+  }
+
+  /** T-1467: a job's `data.anchorTile` is moved here only, so `hasUrgent`'s kept candidates know of it. */
+  moveAnchor(job: Job, tile: TileIndex): void {
+    job.data['anchorTile'] = tile;
+    this.anchorWrites += 1;
   }
 
   /**
@@ -650,6 +667,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.indexTarget(job);
     this.invalidateWorkAvailability();
     this.ids.push(id);
+    this.anchorWrites += 1;
     if (this.mayCallOf(job)) this.mayCall.push(id);
     this.byKeyMap.set(key, id);
     this.notify(job, { type: 'JobCreated', jobId: id, jobType: row.id, target: job.target.ref });
@@ -1231,20 +1249,62 @@ export class JobBoard implements JobsApi, JobSink {
     // once here, and a job that lies nowhere near the shelter is passed over without `eligible`, which would
     // turn it down at its first test. The shelter is asked at the first job that is not patient care, as
     // `eligible` asks it, and every job that may pass still goes through `eligible`, in the same order.
+    // T-1467: from there, with a shelter area shared by many civilians (the hearth hall), only the jobs kept
+    // for that area are read (`shelterCandidatesOf`), in the same order, with the same tests.
     const sheltering = this.sheltersWorker(workerId);
-    let inside: ((tile: TileIndex) => boolean) | null | undefined;
-    for (const id of this.ids) {
+    let inside: ShelterArea | null | undefined;
+    const ids = this.ids;
+    for (let k = 0; k < ids.length; k += 1) {
+      const id = ids[k] as number;
       const job = this.jobs.get(id) as Job;
       if (job.state !== 'open') continue;
       const eff = effectivePriority(job.priority, this.laborPriorities[this.jobLabor(job)] ?? PRIORITY_DEFAULT);
       if (eff > priority) continue;
       if (sheltering && !this.isPatientCare(job)) {
-        if (inside === undefined) inside = this.shelterInside(workerId);
+        if (inside === undefined) {
+          inside = this.shelterInside(workerId);
+          if (inside === null || inside.shared === true) return this.hasUrgentAmong(this.shelterCandidatesOf(inside), id, workerId, priority, inside);
+        }
         if (inside === null || !this.mayBeWorkedInside(job, inside)) continue;
       }
       if (this.eligible(job, workerId)) return true;
     }
     return false;
+  }
+
+  /** T-1467: `hasUrgent`'s walk for a sheltering civilian, over `candidates` from the job `from` on. */
+  private hasUrgentAmong(candidates: readonly number[], from: number, workerId: EntityId, priority: number, inside: ShelterArea | null): boolean {
+    for (let k = ascendingFrom(candidates, from); k < candidates.length; k += 1) {
+      const job = this.jobs.get(candidates[k] as number);
+      if (job === undefined || job.state !== 'open') continue;
+      const eff = effectivePriority(job.priority, this.laborPriorities[this.jobLabor(job)] ?? PRIORITY_DEFAULT);
+      if (eff > priority) continue;
+      if (!this.isPatientCare(job) && (inside === null || !this.mayBeWorkedInside(job, inside))) continue;
+      if (this.eligible(job, workerId)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * T-1467: the jobs `hasUrgent` reads for a civilian sheltering in `inside` (null: none), ascending, kept
+   * while `anchorWrites` stands. A job is left out only when `mayBeWorkedInside` turns it down by an anchor
+   * fixed by the job's own fields (`data.anchorTile`, a numeric work tile, a target that is no creature or
+   * item) and it may not be patient care. State, priority and patient status are read in the walk.
+   */
+  private shelterCandidatesOf(inside: ShelterArea | null): number[] {
+    const kept = this.shelterCandidates.get(inside);
+    if (kept !== undefined && kept.writes === this.anchorWrites) return kept.ids;
+    if (kept === undefined && this.shelterCandidates.size >= 8) this.shelterCandidates.clear();
+    const ids: number[] = [];
+    for (const id of this.ids) {
+      const job = this.jobs.get(id) as Job;
+      const entity = job.target.kind === 'entity';
+      const mayBePatient = entity && job.producer === 'health';
+      const moving = entity && typeof job.data['anchorTile'] !== 'number' && typeof job.workTile !== 'number';
+      if (mayBePatient || moving || (inside !== null && this.mayBeWorkedInside(job, inside))) ids.push(id);
+    }
+    this.shelterCandidates.set(inside, { writes: this.anchorWrites, ids });
+    return ids;
   }
 
   /** `shelteredFrom`'s facts of the worker alone: the `hearth` alert, the worker off duty and given a shelter. */
@@ -1439,10 +1499,10 @@ export class JobBoard implements JobsApi, JobSink {
     return this.readers.has('10') && this.readers.of<{ isUnsheltered?(id: EntityId): boolean }>('10').isUnsheltered?.(workerId) === true;
   }
 
-  private shelterMemo = { tick: -1, byWorker: new Map<EntityId, ((tile: TileIndex) => boolean) | null>() };
+  private shelterMemo = { tick: -1, byWorker: new Map<EntityId, ShelterArea | null>() };
 
   /** The area a civilian shelters in under the alert (19 `retreatTile`, 10's `shelterArea`), or null with no shelter. */
-  private shelterInside(workerId: EntityId): ((tile: TileIndex) => boolean) | null {
+  private shelterInside(workerId: EntityId): ShelterArea | null {
     if (!this.readers.has('19')) return null;
     const memo = this.shelterMemo;
     if (memo.tick !== this.now) {
@@ -2007,6 +2067,8 @@ export class JobBoard implements JobsApi, JobSink {
     }
     this.ids.sort((a, b) => a - b);
     this.mayCall.sort((a, b) => a - b);
+    this.anchorWrites += 1;
+    this.shelterCandidates.clear();
     this.nextJobId = state.nextJobId;
     for (let k = 0; k < state.laborPriorities.length; k += 1) this.laborPriorities[k] = state.laborPriorities[k] as number;
     Object.assign(this.standingOrders, state.standingOrders);

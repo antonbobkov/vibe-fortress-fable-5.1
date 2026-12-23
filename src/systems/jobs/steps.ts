@@ -419,7 +419,7 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
   if (posT === undefined) return;
 
   const targetTile = map.index(posT.x, posT.y, posT.z);
-  job.data['anchorTile'] = targetTile;
+  board.moveAnchor(job, targetTile);
 
   const workerTile = board.workerTile(workerId);
   const equip = entities.get(workerId, C.Equipment);
