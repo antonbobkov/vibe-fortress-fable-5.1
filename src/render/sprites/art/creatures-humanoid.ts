@@ -22,7 +22,7 @@
 
 import { APPEARANCE_CHOICES, type Appearance, DWARF_BEARD_STYLES, DWARF_CLOTHES, DWARF_HAIR, DWARF_HAIR_STYLES, DWARF_SKINS, dwarfColors } from '../appearance';
 import { grey, hash01, OUTLINE_COLOR, type Point, Raster, type Rgb, shade, type SpriteBasis } from '../raster';
-import { defineSprite, type SpriteDef, type SpriteDrawContext } from '../registry';
+import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
 
 // ---------- roles ----------
 
@@ -680,7 +680,7 @@ function defineSpecies(id: string, sp: Species): SpriteDef {
 
 // ---------- kit ----------
 
-type Weapon = 'sword' | 'axe' | 'club' | 'staff' | 'glaive' | 'shovel' | 'whip' | 'bomb' | 'pick' | 'knife';
+type Weapon = 'sword' | 'axe' | 'club' | 'staff' | 'glaive' | 'shovel' | 'whip' | 'bomb' | 'pick' | 'knife' | 'rattle';
 
 /** A weapon in the weapon hand, pointing along the pose's angle. */
 function held(f: Figure, g: HumanoidGeom, w: Weapon, k: FrameKey): void {
@@ -754,6 +754,20 @@ function held(f: Figure, g: HumanoidGeom, w: Weapon, k: FrameKey): void {
       } else {
         for (let j = 1; j <= 5; j += 1) f.put(e.x + (j > 3 ? 1 : 0), e.y + j, 'leather');
         f.put(e.x + 2, e.y + 5, 'leather');
+      }
+      break;
+    }
+    case 'rattle': {
+      // A staff with a skull on it, and bones hung under the skull, swinging.
+      shaft(-4, 7, 'wood');
+      const o = at(9);
+      for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) f.put(o.x + i, o.y + j, 'bone', i > 0 ? 0.85 : 1);
+      f.put(o.x - 1, o.y, 'dark');
+      f.put(o.x + 1, o.y, 'dark');
+      const swing = (k.frame + (k.anim === 'walk' ? 1 : 0)) % 2;
+      for (let j = 2; j <= 4; j += 1) {
+        f.put(o.x + 2, o.y + j - swing, 'bone', j === 3 ? 0.7 : 1);
+        if (j < 4) f.put(o.x - 2, o.y + j - 1 + swing, 'bone', 0.85);
       }
       break;
     }
@@ -1711,6 +1725,52 @@ export function chiselBite(facing: 0 | 3): Point {
 
 // ---------- registration ----------
 
+/**
+ * a dwarf's two eyes alone, in a colour of their own that the night does not dim: the red
+ * eyes of a dwarf raised by a bone-caller, over its layers. Nothing from behind, nor lying.
+ */
+function dwarfEyesDef(): SpriteDef {
+  const fr = DWARF_FRAME.adult;
+  return {
+    key: 'risen:eyes',
+    size: fr.size,
+    anchor: fr.anchor,
+    facings: 2,
+    frames: DWARF_FRAMES,
+    tint: 'none',
+    draw(r, ctx) {
+      if (ctx.facing !== 0) return;
+      const { g, pose } = dwarfFigures('adult', ctx.anim, ctx.frame, ctx.facing, anchorOf(ctx), r.width, r.height);
+      if (pose.lying) return;
+      const before = setPaint(ctx, 'glow');
+      for (const x of eyeCols(g)) r.set(x, eyeRowOf(DWARF_SPECIES.adult, g), RISEN_EYES);
+      setPaint(ctx, before);
+    },
+  };
+}
+
+/** The eyes of what a bone-caller has raised, and the one dead tone it is drawn toward. */
+const RISEN_EYES: Rgb = 0xff3020;
+const RISEN_TONE: Rgb = 0xa09c84;
+
+/** A colour gone dead: its light kept, three quarters of its hue lost to {@link RISEN_TONE}. */
+function deaden(c: Rgb): Rgb {
+  const l = (0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255)) / 255;
+  const out = [16, 8, 0].map((sh) => Math.round(((c >> sh) & 255) * 0.25 + Math.min(255, ((RISEN_TONE >> sh) & 255) * (0.35 + 1.1 * l)) * 0.75));
+  return ((out[0] as number) << 16) | ((out[1] as number) << 8) | (out[2] as number);
+}
+
+/** a species as a bone-caller raises it: its own picture in dead tones, red eyes, empty hands. */
+function risenDef(id: string, sp: Species): SpriteDef {
+  const colors = Object.fromEntries(ROLES.map((r) => [r, GLOWS.includes(r) || (r === 'eye' && sp.eyeRole === undefined) ? RISEN_EYES : deaden(sp.colors[r])])) as Palette;
+  const { kit: _kit, ...rest } = sp;
+  void _kit;
+  return { ...defineSpecies(id, { ...rest, colors, reach: true }), key: `risen:${id}` };
+}
+
+/** The humanoids a bone-caller finds dead before a gate. */
+const RAISABLE: readonly string[] = ['gloam_archer', 'gloam_blaster', 'gloam_captain', 'gloam_driver', 'gloam_hexer', 'gloam_picklock', 'gloam_sapper', 'gloam_snatcher', 'gloam_warrior', 'hillfolk_bandit', 'troll', 'trollkin', 'human', 'elf'];
+
 /** Every key this batch defines. */
 export const HUMANOID_KEYS: string[] = [];
 
@@ -1728,6 +1788,13 @@ for (const b of ['adult', 'child'] as const) {
 
 /** The default dwarf, all layers coloured: what a dwarf shows when its layers are not composed. */
 register(dwarfDef('creature:dwarf', 'adult', { kind: 'all', skin: DWARF_SKINS[1] as Rgb, clothes: DWARF_CLOTHES[2] as Rgb, hair: DWARF_HAIR[1] as Rgb, hairStyle: 1, beardStyle: 1 }, 'none'));
+
+/** the keys of what a bone-caller raises: `risen:<species>`, and `risen:eyes` for a dwarf's own layers. */
+export const RISEN_KEYS: readonly string[] = ['risen:eyes', ...RAISABLE.map((id) => `risen:${id}`)];
+defineSprite(dwarfEyesDef());
+for (const id of RAISABLE) defineSprite(risenDef(id, SPECIES[id] as Species));
+/** What a risen shows with no word of whose body it was. */
+register({ ...risenDef('gloam_warrior', SPECIES['gloam_warrior'] as Species), key: 'creature:risen' });
 
 for (const id of Object.keys(SPECIES).sort()) register(defineSpecies(id, SPECIES[id] as Species));
 

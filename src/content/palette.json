@@ -488,6 +488,10 @@
     "hex": "#8FA070"
   },
   {
+    "id": "grave_red",
+    "hex": "#5A0C0C"
+  },
+  {
     "id": "gray",
     "hex": "#AAAAAA"
   },

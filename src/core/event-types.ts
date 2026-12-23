@@ -261,6 +261,9 @@ export const EVENT_TYPES = [
   'WispAppeared',
   'PutToFlight',
   'FlierSwooped',
+  'Raised',
+  'RisenFell',
+  'RisenReleased',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -524,6 +527,9 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   WispAppeared: "id, tile",
   PutToFlight: "id, sourceId",
   FlierSwooped: "id, dwarfId, species",
+  Raised: "id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first",
+  RisenFell: "id, dwarfId, name, tile, cause, itemId",
+  RisenReleased: "casterId, count, reason",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

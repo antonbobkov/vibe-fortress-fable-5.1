@@ -31,12 +31,14 @@ import {
 import { StockpileStore } from './stockpiles';
 import { Hauling, type HolderWant, type JobsView } from './hauling';
 import { WEALTH_EVENT_STEP } from './constants';
-import { TICKS_PER_DAY } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
+import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import { speciesHas } from '@core/species-flags';
 import { C, ItemFlag } from '@core/components';
 import type { MaterialsReader } from '@systems/materials/reader';
 import { RotQueue } from './rot';
 import { PowderHazards } from './powder';
+import { bodiesInTheOpen, foeStones, outdoorTile, raisableAt, raisableBodies, risenRemains } from './bodies';
 import { cellarDay, judgeCellar, type CellarHost } from './cellar';
 import { compostHour } from './compost';
 import { ItemFacts } from './facts';
@@ -219,7 +221,12 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
           return corpse?.dwarfName !== null && corpse?.dwarfName !== undefined && corpse.memorialized !== true && tick - corpse.diedTick > UNBURIED_DAYS * TICKS_PER_DAY;
       }),
       (id) => this.rotRef?.outlook(id, world.calendar.tick) ?? null,
-      (id) => this.hauling.haulState(id));
+      (id) => this.hauling.haulState(id),
+      {
+        raisableAt: (id) => raisableAt(core, ctx.registry, world.entities, id),
+        raisableBodies: () => raisableBodies(core, ctx.registry, world.entities),
+        bodiesInTheOpen: () => bodiesInTheOpen(core, ctx.registry, world.entities, (tile) => outdoorTile(world.map, tile)),
+      });
     type BuildingsView = {
       zoneAt(i: TileIndex): number;
       zone(id: number): { readonly type: string; readonly tiles: readonly TileIndex[] } | undefined;
@@ -396,6 +403,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     }
   }
 
+  /** The stones that split at a holder's death (derived from content, never saved). */
+  private foeStones: ReadonlySet<number> | null = null;
   /** The `fragile` material indices (derived from content, never saved). */
   private fragile: ReadonlySet<number> | null = null;
 
@@ -430,6 +439,14 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
           }
         }
       }
+      // § Corpses: a foe's stone in what it held splits (`spells.wielder`), and a risen leaves its own remains.
+      if (typeof id === 'number') {
+        const held = Array.isArray(event['wornItems']) ? (event['wornItems'] as number[]) : [];
+        this.foeStones ??= foeStones(ctx.registry);
+        for (const itemId of new Set([...held, ...core.carriedItems(id)])) if (this.foeStones.has(core.get(itemId)?.stone ?? -1)) core.splitStone(itemId);
+        const risen = core.host.entities.get(id, C.Risen);
+        if (risen !== undefined && typeof tile === 'number' && typeof species === 'number') risenRemains(ctx, core, id, risen, species, tile, held, String(event['cause'] ?? ''));
+      }
       // § Corpses: a species of the word `noCorpse` lays down what it bore and its row's bones. At a dawn (18) it is already done.
       if (typeof id === 'number' && typeof tile === 'number' && typeof species === 'number' && event['cause'] !== 'dawn' && speciesHas(ctx.registry, species, 'noCorpse')) {
         this.layDown(ctx, id, species, tile, Array.isArray(event['wornItems']) ? (event['wornItems'] as number[]) : []);
@@ -455,11 +472,13 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         const death = { id, tile, species, name: typeof event['name'] === 'string' ? event['name'] : core.host.entities.get(id, C.Creature)?.name ?? null,
           wornItems: Array.from(new Set(wornItems)).sort((a, b) => a - b),
           ...(typeof faction === 'string' && faction !== 'fortress' ? { foreign: true } : {}) };
+        // 13 § Corpses: a dwarf's child is never raised, so its body says it is one's.
+        const child = species === ctx.registry.table('creatures').index('dwarf') && Number(event['ageTicks'] ?? Infinity) < ADULT_AGE_YEARS * TICKS_PER_YEAR;
         // A removed creature cannot remain the carrier until the next items cadence.
         // Keep queued deaths readable for older saves and initialization-only callers.
         if (this.rotRef !== null && ctx.world.map.validIndex(tile)) {
           this.pendingDeaths.delete(id);
-          this.rotRef.createCorpse(ctx, id, species, tile, death.name, death.wornItems, death.foreign);
+          this.rotRef.createCorpse(ctx, id, species, tile, death.name, death.wornItems, death.foreign, child);
         } else this.pendingDeaths.set(id, death);
       }
     } else if (event.type === 'AttackResolved') {

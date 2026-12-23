@@ -308,6 +308,7 @@ export function exportSpells() {
       ticks: cell(row.ticks) === undefined ? undefined : int(row.ticks),
       suffix: plain(row.suffix),
       summon: cell(row.summon) === undefined ? undefined : id(row.summon),
+      wielder: cell(row.wielder) === undefined ? undefined : plain(row.wielder),
     })),
   );
 }

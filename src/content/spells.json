@@ -80,6 +80,17 @@
     "suffix": "of mending"
   },
   {
+    "id": "raise",
+    "name": "Raise",
+    "stone": "bone",
+    "kind": "raise",
+    "cost": 3,
+    "range": 6,
+    "suffix": "of raising",
+    "summon": "risen",
+    "wielder": "hostile"
+  },
+  {
     "id": "ward",
     "name": "Ward",
     "stone": "quartz",

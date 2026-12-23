@@ -96,7 +96,7 @@ function parseFlags(cell, sid) {
   const war = letters.has('W');
   const hunting = letters.has('H');
   // Words beside the letters: `summoned` and `turns` (§ Summons, 25-runecraft.md § Summons), `construct`,
-  // and the words of the dead: `dawnbound`, `mindless`, `bloodless`, `bodiless`, `no corpse`.
+  // and the words of the dead: `dawnbound`, `mindless`, `bloodless`, `bodiless`, `no corpse`, `own colour`.
   const words = new Set(plain(cell).split(/[\s;,]+/));
   return {
     flags: compact({
@@ -117,6 +117,7 @@ function parseFlags(cell, sid) {
       bloodless: words.has('bloodless') ? true : undefined,
       bodiless: words.has('bodiless') ? true : undefined,
       noCorpse: /\bno corpse\b/.test(plain(cell)) ? true : undefined,
+      ownColor: /\bown colour\b/.test(plain(cell)) ? true : undefined,
     }),
     nocturnal: letters.has('N'),
   };
@@ -190,7 +191,8 @@ const FACTION_BY_SECTION = {
     sid === 'hillfolk_bandit' ? 'hostile:hillfolk' : sid === 'restless_dead' ? 'wild' : 'hostile:gloam',
   // T-825: beasts a Gloam party drives (the rockgnaw), members of the party while chained.
   'Beasts of the Gloam (owned by 18)': () => 'hostile:gloam',
-  'Summons (owned by 25)': () => 'fortress',
+  // The risen are the Gloam's: what a bone-caller raises (25 § Summons).
+  'Summons (owned by 25)': (sid) => (sid === 'risen' ? 'hostile:gloam' : 'fortress'),
 };
 
 const SECTIONS = Object.keys(FACTION_BY_SECTION);
@@ -328,6 +330,7 @@ export function exportCreatures() {
           coldC: coldC.get(sid),
           glyph: glyph(row.glyph),
           namedGlyph: isBlank(row.named) ? undefined : glyph(row.named),
+          namedFg: /`[^`]+`\s+`([a-z_]+)`/.exec(row.named ?? '')?.[1],
           fg: plain(row.fg) === 'state color' ? 'dwarf_normal' : id(row.fg),
         }),
       );

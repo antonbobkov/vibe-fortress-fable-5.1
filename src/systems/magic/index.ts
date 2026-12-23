@@ -3,8 +3,8 @@
  * own), the sanctum and its apprentices, the `attune` job and its mishaps (§ The sanctum).
  *
  * Casting rides in 16's creature loop (`cast.ts`). Order 25, last, and nearly idle: its tick only
- * blooms the Fireblooms that are due, and returns at once when none is queued; rune, vials and
- * sessions move on `HourPassed` and `DayPassed`. Every draw is on stream `25` (`ctx.rng` is
+ * blooms the Fireblooms that are due and looks to the risen's callers, and returns at once when none
+ * is queued and none stands; rune, vials and sessions move on `HourPassed` and `DayPassed`. Every draw is on stream `25` (`ctx.rng` is
  * `world.rngFor('25')`), which 20's caravan extras share, so the stream is saved in the `rng`
  * section and not in this state.
  */
@@ -24,7 +24,9 @@ import type { ItemsReader } from '@systems/items';
 import { DEEP_DRAUGHT_LEVEL, SANCTUM_APPRENTICES } from './constants';
 import { MagicProducer, type MagicHost } from './producer';
 import type { MagicReader, RuneView, SpellView } from './reader';
-import { dropExpiredEffects, spellOfItem } from './cast';
+import type { SpellDef } from '@content/generate';
+import { dropExpiredEffects, mayWield, spellOfItem } from './cast';
+import { releaseRisen, risenOf } from './raise';
 import { summonSpecies, summonsOf } from './summon';
 import { enchantOfItem } from './enchant';
 import { breathesFire, draughtRestLeft, soldierDrinks, soldiersOnDuty } from './draughts';
@@ -108,6 +110,12 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
     ctx.register.announcement('StoneSet', { severity: 'note', stringKey: 'announce.stone_set', oneOf: { field: 'tier', values: [5] } });
     ctx.register.announcement('RuneSpent', { severity: 'note', stringKey: 'announce.rune_spent' });
     ctx.register.announcement('SpellCast', { severity: 'alert', stringKey: 'announce.firebloom_burned', oneOf: { field: 'burned', values: [true] } });
+    // § Hexers, The bone-caller: a dwarf raised and a caller's first raising are alerts.
+    ctx.register.announcement('Raised', { severity: 'alert', stringKey: 'announce.raised.dwarf', atLeast: { field: 'dwarfId', value: 1 } });
+    ctx.register.announcement('Raised', { severity: 'alert', stringKey: 'announce.raised', oneOf: { field: 'first', values: [true] } });
+    ctx.register.announcement('Raised', { severity: 'note', stringKey: 'announce.raised' });
+    ctx.register.announcement('RisenFell', { severity: 'note', stringKey: 'announce.risen.fell.dwarf', atLeast: { field: 'dwarfId', value: 1 } });
+    ctx.register.announcement('RisenReleased', { severity: 'note', stringKey: 'announce.risen.released', keyField: 'reason' });
     ctx.register.announcement('SummonTurned', { severity: 'danger', stringKey: 'announce.summon_turned' });
   }
 
@@ -124,6 +132,7 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
    * faction emits `SpellCast { burned: true }`, once a day per caster.
    */
   override tick(ctx: TickContext): void {
+    releaseRisen(ctx);
     if (this.pendingBlooms.length === 0) return;
     const due = this.pendingBlooms.filter((b) => b.at <= ctx.tick);
     if (due.length === 0) return;
@@ -283,6 +292,7 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
     } else if (event.type === 'CreatureDied') {
       this.sessions.delete(event['id'] as EntityId);
       this.sweepDue = true;
+      releaseRisen(ctx, event['id'] as EntityId);
       bringFadeForward(ctx, event['id'] as EntityId);
     } else if (event.type === 'ZoneChanged' && event['zoneType'] === SANCTUM) {
       const zoneId = event['zoneId'] as EntityId;
@@ -400,6 +410,7 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
       },
       spellOf: (itemId) => this.spellOf(itemId),
       summonsOf: (id) => (this.worldRef === null ? [] : summonsOf(this.worldRef.entities, id)),
+      risenOf: (id) => (this.worldRef === null ? [] : risenOf(this.worldRef.entities, id)),
       effects: (id) => {
         const world = this.worldRef;
         const bound = world === null ? undefined : world.entities.get(id, C.Spellbound);
@@ -451,7 +462,8 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
     const weapon = world.entities.get(id, C.Equipment)?.weapon ?? 0;
     if (rune === undefined || weapon === 0) return false;
     const spell = this.spellOf(weapon);
-    return spell !== undefined && rune.current >= spell.cost * MILLI;
+    const row = spell === undefined ? undefined : this.registryRef?.table<SpellDef>('spells').byId(spell.id);
+    return spell !== undefined && row !== undefined && mayWield(world.entities, id, row) && rune.current >= spell.cost * MILLI;
   }
 
   serialize(): MagicStateV1 {

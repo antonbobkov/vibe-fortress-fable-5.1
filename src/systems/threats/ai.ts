@@ -20,6 +20,7 @@ import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { CANDLE_SPOT_BONUS } from '@systems/buildings/constants';
 import type { CombatReader } from '@systems/combat/reader';
 import { wornSpotRadius } from '@systems/magic/enchant';
+import { RISEN_ROLE } from '@systems/magic/raise';
 import {
   ENGAGE_IDLE_TICKS,
   ENGAGE_STALEMATE_TICKS,
@@ -31,6 +32,9 @@ import {
   RETREAT_LOSS_PERCENT,
   RETREAT_STUCK_TICKS,
   RETREAT_GIVE_UP_DAYS,
+  RISEN_FOLLOW_TILES,
+  RISEN_LOOK_TICKS,
+  RISEN_WAYS,
   SPOT_RADIUS,
   SPOT_RADIUS_DOG,
   STEAL_MAX_SIZE,
@@ -1203,6 +1207,30 @@ export function loseNerve(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx
   checkPartyCasualties(H.partyId, P, ctx);
 }
 
+/**
+ * 25 § Summons, The risen: a raised body with nobody in sight walks for the fortress's nearest. Slower
+ * than a dwarf, it keeps to the way it is on while anyone is still about its end; else, every
+ * `RISEN_LOOK_TICKS`, it sets out for one of the `RISEN_WAYS` nearest it could walk to, another at each
+ * look, so a shut door before the nearest does not hold it there for good.
+ */
+function risenWalk(m: EntityId, pos: TileIndex, ctx: TickContext, targets: readonly FortressTarget[] = fortressTargets(ctx)): void {
+  const movement = ctx.world.services.movement;
+  if (movement === null) return;
+  const map = ctx.world.map;
+  const cls = ctx.world.entities.get(m, C.Motion)?.movementClass ?? 'walker';
+  const far = (t: FortressTarget, tile: TileIndex): number =>
+    Math.max(Math.abs(t.x - map.xOf(tile)), Math.abs(t.y - map.yOf(tile))) + Math.abs(t.z - map.zOf(tile)) * 2;
+  const going = movement.walkTarget(m);
+  if (going >= 0 && targets.some((t) => far(t, going) <= RISEN_FOLLOW_TILES)) {
+    movement.walkTo(m, going, 'combat', ctx);
+    return;
+  }
+  if (ctx.tick % RISEN_LOOK_TICKS !== m % RISEN_LOOK_TICKS) return;
+  const near = targets.filter((t) => ctx.readers.pathing.reachable(pos, t.tile, cls)).sort((a, b) => far(a, pos) - far(b, pos) || a.id - b.id).slice(0, RISEN_WAYS);
+  const to = near[Math.floor(ctx.tick / RISEN_LOOK_TICKS) % Math.max(1, near.length)];
+  if (to !== undefined) movement.walkTo(m, to.tile, 'combat', ctx);
+}
+
 export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: TickContext, targets?: readonly FortressTarget[]): void {
   const entities = ctx.world.entities;
   if (!entities.alive(m)) return;
@@ -1360,6 +1388,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   }
 
   // 6. Movement / following leader
+  if (H.role === RISEN_ROLE) { risenWalk(m, pos, ctx, targets); return; }
   if (!P) return;
 
   if (P.state === 'approach' && P.goalTile === 0) {

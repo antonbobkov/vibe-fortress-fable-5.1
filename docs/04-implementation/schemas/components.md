@@ -98,6 +98,7 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
                  containerId: EntityId; ownerId: EntityId; flags: number; crafterId: EntityId;
                  rotStart: Tick; rotStage: 0|1|2|3; reservedBy: number /* jobId or eating/drinking dwarfId */; carriedBy: EntityId;
                  stone?: Idx<MaterialDef> /* the gem set in a channel (25); absent: none */;
+                 stoneSplit?: true /* a channel whose stone split at its holder's death (13 § Corpses); absent: no */;
                  enchant?: ItemEnchant /* the stone set in a weapon, armor piece or ammunition (25); absent: none */;
                  seasoned?: Idx<MaterialDef>[] /* a meal's seasonings, ascending (12 § Operation); absent: none */;
                  stuffing?: Idx<MaterialDef> /* a `stuffed` item's stuffing, the material of its last input (12 § Operation); absent: none */;
@@ -184,6 +185,8 @@ interface Spellbound { effects: ActiveEffect[] /* timed effects (25 § Effects);
 interface Spellbound { effects: ActiveEffect[] /* timed effects (25 § Effects); read by comparing until with the tick */ }
 interface Summoned { summonerId: EntityId /* the caster; 0 for one that came loose or turned */; fadesAt: Tick /* 25 kills it on the first HourPassed at or after this tick */;
                      turnedFrom?: EntityId /* a turned shade's caster, who never spots it (18 § Stealth); absent otherwise */ }
+interface Risen { fromSpecies: Idx<SpeciesDef>; diedTick: Tick /* when the body died, before it was raised */;
+                  dwarfId?: EntityId; name?: string /* the dwarf of the fortress it was (25 § Summons, The risen); absent: a stranger */ }
 ```
 
 ## Component ownership table
@@ -207,7 +210,7 @@ interface Summoned { summonerId: EntityId /* the caster; 0 for one that came loo
 | `Wild` | 08 | — |
 | `Crop` | 07 | — |
 | `Merchant` | 20 | — |
-| `Rune`, `Spellbound`, `Summoned` | 25 | — |
+| `Rune`, `Spellbound`, `Summoned`, `Risen` | 25 | — |
 
 ## Fortress state
 

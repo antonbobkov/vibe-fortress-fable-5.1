@@ -51,6 +51,12 @@ export function summonSpecies(registry: Registry, spell: SpellDef, material: num
   return id === undefined ? 0 : Math.max(0, creatures.index(id));
 }
 
+/** A living creature holds the tile (one with no body holds none). */
+export function livingAt(ctx: TickContext, tile: TileIndex): boolean {
+  const entities = ctx.world.entities;
+  return ctx.readers.spatial.at(tile).some((id) => entities.alive(id) && entities.has(id, C.Creature) && !isBodiless(entities, id));
+}
+
 /**
  * The first tile beside `at`, on its level, that a creature of the species can stand on and that no
  * living creature holds; -1 when there is none.
@@ -61,7 +67,7 @@ export function freeTileBeside(ctx: TickContext, at: TileIndex, species: number)
   for (const [dx, dy] of BESIDE) {
     const tile = map.offset(at, dx, dy, 0);
     if (tile < 0 || !ctx.readers.pathing.passable(tile, cls as Parameters<typeof ctx.readers.pathing.passable>[1])) continue;
-    if (ctx.readers.spatial.at(tile).some((id) => ctx.world.entities.alive(id) && ctx.world.entities.has(id, C.Creature) && !isBodiless(ctx.world.entities, id))) continue;
+    if (livingAt(ctx, tile)) continue;
     return tile;
   }
   return -1;

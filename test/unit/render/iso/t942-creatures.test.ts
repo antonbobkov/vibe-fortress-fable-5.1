@@ -132,6 +132,25 @@ function spritesOf(list: DrawList, key: string): SpriteOp[] {
   return moving(list).filter((op): op is SpriteOp => op.kind === 'sprite' && ids.has(op.frame.id) && op.alpha === 1);
 }
 
+describe('T-1493 the risen on the graphical map', () => {
+  it('a stranger is its species gone dead, a dwarf its own layers washed under the red eyes', () => {
+    const s = new Scene();
+    const raise = (x: number, from: string, name?: string): void => {
+      const id = s.add('risen', x, 3, 'hostile:gloam', name);
+      s.world.entities.add(id, C.Hostile, { partyId: 0, role: 'risen', behaviorState: 'attack', stealthed: false, spotted: false, breakingDoorId: 0, breakingSince: 0 });
+      s.world.entities.add(id, C.Risen, { fromSpecies: species.index(from), diedTick: 0, ...(name === undefined ? {} : { name }) });
+    };
+    raise(2, 'gloam_warrior');
+    raise(3, 'wolf');
+    raise(5, 'dwarf', 'Orm Ashbrow');
+    const list = s.build(0);
+    expect(spritesOf(list, 'risen:gloam_warrior')).toHaveLength(1);
+    expect(spritesOf(list, 'creature:risen'), 'a body with no picture of its own').toHaveLength(1);
+    expect(spritesOf(list, 'risen:eyes')).toHaveLength(1);
+    expect(moving(list).filter((op) => op.kind === 'sprite' && op.tint === 0xa09c84 && op.alpha === 0.72).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('T-942 the creatures layer', () => {
   it('draws a creature facing the way it last stepped: east faces east at every turn', () => {
     // East is world +x: under turns 0, 1, 2 and 3 it is the view's +u, +v, −u and −v, facings 0 … 3.

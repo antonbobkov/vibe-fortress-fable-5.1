@@ -463,6 +463,11 @@ export class AnnouncementLog {
       out['y'] = at.y;
       out['z'] = at.z;
     }
+    // 25 § Hexers, The bone-caller: a raising and a risen's fall name the body and the place.
+    if (RISEN_PLACED[event.type] === true && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+      Object.assign(out, readers.map.unpack(e['tile']));
+      if (typeof e['fromSpecies'] === 'number') out['body'] = this.formatCreatureName(undefined, e['fromSpecies']);
+    }
     // 03 § Sealed vaults: a king's tomb's relic by its material and type ("deepsilver warhammer").
     if (event.type === 'VaultOpened' && typeof e['relicType'] === 'string') {
       const material = this.registry.table<NamedRow>('materials').byId(String(e['relicMaterial'] ?? ''))?.name ?? '';
@@ -779,6 +784,8 @@ export class AnnouncementLog {
       this.registry.table<{ id: string; flags?: { construct?: boolean } }>('creatures').byIndex(fields['species'])?.flags?.construct === true) return null;
     // A creature that dies on a tile the player has not discovered (a cavern nobody has found) has no line.
     if (event.type === 'CreatureDied' && !dwarfDeath && !petDeath && typeof fields['tile'] === 'number' && !discovered(readers, fields['tile'])) return null;
+    // 25 § Summons, The risen: the end of a raised dwarf is `RisenFell`'s line, however it fell.
+    if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, fields)) return null;
     if (spec.once === true) {
       if (this.seen.has(event.type)) return null;
       this.seen.add(event.type);
@@ -2163,6 +2170,8 @@ export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | unde
  * blow's, the victim's, the subject's (a creature, then an item), then whoever else it names, then the
  * building (T-679).
  */
+/** 25 § Hexers: the lines of a raising that name the body and its tile. */
+const RISEN_PLACED: Readonly<Record<string, true>> = { Raised: true, RisenFell: true };
 /** 03 § Blasting: the charge's lines name its tile; these are the lines for one with no tile. */
 const BLAST_UNPLACED: Readonly<Record<string, string>> = {
   ChargePacked: 'announce.charge_packed_unplaced',
@@ -2260,6 +2269,12 @@ export function subjectOf(event: GameEvent, readers: ReaderSet): EntityId | unde
     if (readers.entities.has(id, C.Item)) return id;
   }
   return undefined;
+}
+
+/** Whether a `CreatureDied` is a risen that bore a dwarf's name. */
+function isRisenDwarf(registry: Registry, fields: Readonly<Record<string, unknown>>): boolean {
+  const row = typeof fields['species'] === 'number' ? registry.table<NamedRow>('creatures').byIndex(fields['species']) : undefined;
+  return row?.id === 'risen' && typeof fields['name'] === 'string' && fields['name'] !== '' && fields['name'] !== row.id && fields['name'] !== row.name;
 }
 
 function escapeRegExp(text: string): string {

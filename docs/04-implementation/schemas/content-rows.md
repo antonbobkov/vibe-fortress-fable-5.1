@@ -48,9 +48,10 @@ interface ArmorDef extends ItemTypeDef {
   rune?: { regenPercent?: Percent; maxBonus?: number } /* a runed robe, a circlet (25); never counts toward the metal penalty */;
 }
 interface DamageVsLayerDef { type: DamageType; padding: Fixed; leather: Fixed; scale: Fixed; mail: Fixed; plate: Fixed; ward: Fixed }
-interface SpellDef { id: string; name: string; stone: Id<MaterialDef>; kind: 'bolt'|'burst'|'single'|'ward'|'mend'|'dread'|'call';
+interface SpellDef { id: string; name: string; stone: Id<MaterialDef>; kind: 'bolt'|'burst'|'single'|'ward'|'mend'|'dread'|'call'|'raise';
                      cost: number /* whole rune */; range?: number /* absent: the channel's */; base?: number; type?: DamageType;
-                     ticks?: number; suffix: string }
+                     ticks?: number; suffix: string; summon?: Id<CreatureDef>;
+                     wielder?: 'hostile' /* only a foe of the hall casts it, and no recipe makes it (25 § Channels) */ }
 interface EnchantDef { id: string; slot: 'weapon'|'armor'|'ammo'; stone: Id<MaterialDef> | Id<ItemTypeDef> /* a gem, set as a cut_gem of it; a metal, as a bar of it; or an item */;
                        vials: number; suffix: string /* "of …" follows the name, any other goes before it */;
                        effects: { kind: string; value: number; type?: DamageType; chance?: Percent; ticks?: number; scales: 'value'|'ticks'|'none' }[] /* at least 1 */;

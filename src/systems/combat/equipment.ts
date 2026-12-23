@@ -783,7 +783,9 @@ function channelScore(ctx: TickContext, itemId: EntityId): number {
   const row = item && ctx.registry.table<ItemDefRow>('items').byIndex(item.type);
   const weapon = row ? ctx.registry.table<WeaponDefRow>('weapons').byId(row.id) : undefined;
   if (item === undefined || weapon === undefined || !isChannelRow(weapon)) return -1;
-  if (spellOfItem(ctx.world.entities, ctx.registry, itemId) === undefined) return -1;
+  // 25 § Channels: nor one set with a stone only the hall's foes may use (`spells.wielder`).
+  const cs = spellOfItem(ctx.world.entities, ctx.registry, itemId);
+  if (cs === undefined || cs.spell.wielder === 'hostile') return -1;
   return channelPower(ctx.registry, weapon, item.material, item.quality);
 }
 

@@ -30,10 +30,11 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 - `mindless`: a party of none but the mindless has no morale, and never loots, loiters, stalls or retreats, and no member of it flees (18 § Party AI).
 - `bodiless`: it has no body. Nothing targets, wounds, cages, wards or mends it, no foe sees it, it holds no tile and springs no trap, and fluid, fire, cold and miasma do nothing to it; it carries and wears nothing (16, 17, 19, 22, 25).
 - `no corpse`: no death of it leaves a corpse; what it wore and carried, and its `bones`, lie on its tile (17 § Death and corpses).
+- `own colour`: as a foe it is drawn on the glyph map in its row's `fg` rather than in `hostile` ([23](../02-systems/23-rendering.md) § Compositor, step 6), so the dead are told from the Gloam at a glance.
 
-Two columns of the hostile table go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph` (`—` the same).
+Two columns of the hostile table and of § Summons go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph`, and the colour it takes where that is not the row's `fg` (`—` the same glyph).
 
-Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters and the restless dead are `wild`; Hollow-born are `deep`; the Gloam and trollkin are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
+Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters and the restless dead are `wild`; Hollow-born are `deep`; the Gloam, trollkin and the risen are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
 ## Dwarves and traders
 
@@ -198,13 +199,16 @@ Beasts a Gloam party drives, as members of the party (faction `hostile:gloam`), 
 
 What a runecaster's Call brings ([25-runecraft.md](../02-systems/25-runecraft.md) § Summons). A summon is called war-trained, which adds 50% to its attacks and 1 to its armor, so the rows hold the lower numbers. `summoned` in the flags column marks a summoned species: it leaves no corpse, is never butchered, named, assigned or trained, gives no grief, and fades. `turns` marks the species that may come through the call turned. Every number is *unmeasured*.
 
-| id | name | plan | size | speed | temper | class | attacks | armor | flee | flags | glyph | fg |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `wisp` | wisp | crawler | 10 | 0.24 | neutral | walker | touch ember 4 size 2 | 0 | — | summoned | `*` | `rune_cyan` |
-| `stone_warden` | stone warden | humanoid | 90 | 0.105 | aggressive | walker | slam blunt 15 size 8 | 7 | — | summoned | `Φ` | `granite_gray` |
-| `deep_shade` | deep shade | humanoid | 60 | 0.21 | aggressive | walker | claw edge 12 size 3 | 1 | — | summoned turns | `δ` | `hollow_violet` |
+| id | name | plan | size | speed | temper | class | attacks | armor | flee | flags | bones | glyph | named | fg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `wisp` | wisp | crawler | 10 | 0.24 | neutral | walker | touch ember 4 size 2 | 0 | — | summoned | — | `*` | — | `rune_cyan` |
+| `stone_warden` | stone warden | humanoid | 90 | 0.105 | aggressive | walker | slam blunt 15 size 8 | 7 | — | summoned | — | `Φ` | — | `granite_gray` |
+| `deep_shade` | deep shade | humanoid | 60 | 0.21 | aggressive | walker | claw edge 12 size 3 | 1 | — | summoned turns | — | `δ` | — | `hollow_violet` |
+| `risen` | risen dead | humanoid | 60 | 0.09 | aggressive | walker | claw edge 8 size 4 | 0 | — | N summoned mindless bloodless own colour | 1 `bone_pile` | `Z` | `☻` `hostile_bright` | `hostile` |
 
 A wisp is `neutral`: called, it fights as any war animal does, and below `FLEE_BLOOD_PERCENT` of its blood it runs; loose from a mishap, 08's wild brain wanders it, and it turns only on what strikes it. (A `timid` wisp would run from the apprentice beside it and, in a sanctum with no way to the map's edge, leave the map at once.) A warden and a shade are `aggressive`, so they never run.
+
+A risen is what a bone-caller's Raise makes of any body ([25-runecraft.md](../02-systems/25-runecraft.md) § Summons, The risen). It is called by a foe and trained for nothing, so its numbers are as fought; its armor is what the body wore. Its `bones` are what a stranger leaves: a dwarf leaves its own ([13](../02-systems/13-items-and-storage.md) § Corpses).
 ## Remains
 
 What a dead creature leaves on its corpse besides its gear: items made of the material that shares their id, which the `strip_corpse` job recovers like worn gear ([13](../02-systems/13-items-and-storage.md) § Corpses). A species not listed leaves none.
@@ -266,6 +270,7 @@ More than one of a species is named by the plural of its name's last word: a wor
 | `blind_fish` | blind fish |
 | `trollkin` | trollkin |
 | `restless_dead` | restless dead |
+| `risen` | risen dead |
 
 ## Fish pools
 

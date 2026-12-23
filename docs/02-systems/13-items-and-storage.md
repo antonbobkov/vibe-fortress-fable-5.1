@@ -182,6 +182,12 @@ A corpse is an item of type `refuse/corpse` with `Corpse { species, diedTick, wo
 
 A species with the words `no corpse` ([creatures.md](../03-content/creatures.md) § Column key) leaves no corpse by any death: what it wore and carried and still holds drops on the death tile as unowned stock, and its row's `bones` are made there, in `bone`. A death at dawn (18) has laid them down already. A `bodiless` creature carries nothing: `attachToCarrier` leaves the item where it is.
 
+**Bodies a bone-caller can raise** (25 § Summons, The risen). A corpse is raisable while it is a corpse and not yet bones, lies loose on a tile (nobody carries it, no container or coffin holds it), and is the body of a species of the `humanoid` plan of size `RAISE_MAX_SIZE` or less that is neither `mindless` nor `summoned`. A dwarf's child is never raised: the corpse of a fortress dwarf under `ADULT_AGE_YEARS` is marked `juvenile`. `items.bodiesInTheOpen()` counts those that lie under the sky: what the warning and the Threats panel say (18).
+
+`raiseBody(corpseId, risenId)` passes what the body wore and carried to the risen and destroys the corpse with the reason `raised`. No dwarf's body is lost to it: when a risen dies or fades, what it bore drops on its tile and its remains are made there. A dwarf leaves a `skeleton` with its name and the tick it first died, and `CorpseCreated` names the dwarf again, so 14 buries it as it would have; anyone else leaves the `bones` of the risen's row. `RisenFell { id, dwarfId, name, tile, cause, itemId }` says so.
+
+**A split stone.** At a creature's death, the stone of every channel it held or carried whose spell answers only a foe (`spells.wielder`, 25 § Channels) splits: `Item.stoneSplit`. Such a channel casts nothing again, and stacks with none that is whole.
+
 ### Stock counts and the stocks panel
 
 `counts: Map<typeIndex, { total, byMaterialClass, byQuality, available (not forbidden, not reserved, not owned, not carried, not installed, not taken to the trade depot; a cage that holds a creature is not available) }>` maintained incrementally. On load, rebuild every stock dimension once from the restored item records, excluding merchant goods and unrecovered foreign items as usual; preserve the saved dirty-type queue. This heals stale counts in older saves and leaves valid counts unchanged. `StocksChanged { types[] }` is emitted batched each 13 tick for types whose counts changed. Beside `counts`, 13 keeps, derived and never saved (rebuilt on load), the available units by type and material and, of those, the units that are empty containers of their type's class, and the units of every item that nobody carries and no flag keeps from a reservable search (forbidden, reserved, owned, at the depot, a merchant's, installed; an unrecovered foreign item counts) by type and material, with the part that holds no creature. Each is kept as `counts` is, every change to an item and every change to a container's contents taking the old contribution out and putting the new one in (T-1433). The stocks panel groups by category with expanders, shows counts and total value, and allows forbid, dump and melt on a type or a selected item.
@@ -233,6 +239,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - `items.itemCategory(id)` — the category path an item files under (a drink by its material's group)
 - `items.takesNamed(filter)` — some item with a name of its own answers the filter (12 § Operation)
 - `items.unburiedDead(tick)` — some dwarf's remains have lain unburied longer than 15's `UNBURIED_DAYS`
+- `items.raisableAt(itemId)` — the tile a raisable body lies on, or −1; `items.raisableBodies()` — all of them, ascending; `items.bodiesInTheOpen()` — how many lie under the sky (§ Corpses)
 - `items.carriedItems(carrierId)` — the items a creature carries directly, in entity-table order (held ammunition is read from it)
 - `items.bestUnattendedItems(from?, radius?)` — the highest-valued unattended, unforbidden item of each tile, by descending value and then entity slot. With `from` and `radius`, only the tiles of the same-z Chebyshev square are visited. Thief and loot goals read it; a caller that excludes some items itself (a party's own loot) searches in full when an excluded item could be hiding a tile's next best
 - `items.renderChangesSince(generation)` — `{ generation, chunks }`: the chunks (`(z * chunksPerCol + cy) * chunksPerRow + cx`, a chunk of one level) where something lying on a tile changed after `generation` (an item placed, lifted, put in or taken out of a container, created, destroyed, merged or split; its row, material, units, quality, age, stuffing or rune changed; a container on the ground filled or emptied; a dead dwarf's worn gear changed), and the generation now. Each change counts the generation up by one and stamps its chunk; a load stamps every chunk. Derived, never saved and read by no rule, so no world hash sees it: the graphical map's render-dirty signal for its cached items (23 § Graphical mode › Performance). Presentation only
@@ -253,7 +260,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 
 ### Events emitted
 
-`ItemCreated { id, itemType, material, count }`, `ItemDestroyed { id, itemType, reason, crafterId }` (type and material are content ids), `ItemMerged { id, into, count }` when `items.merge` ends stack `id` in stack `into` (`count` units joined; no `ItemDestroyed`, T-684), `ItemRotStage { id, stage }`, `ItemRotted { id }`, `PowderSpoiled { tile, itemType, count }`, `ItemAged { id, stage }`, `ItemDestroyed { reason: 'composted' }` for an item turned on a compost heap, `MiasmaSpread { tiles[] }`, `StocksChanged { types[] }`, `StockpileFull { id }`, `WealthChanged { wealth }`, `CorpseCreated { itemId, creatureId }`, and `ItemReleased { itemId, jobId }` when creature-removal cleanup releases a personal reservation.
+`ItemCreated { id, itemType, material, count }`, `ItemDestroyed { id, itemType, reason, crafterId }` (type and material are content ids), `ItemMerged { id, into, count }` when `items.merge` ends stack `id` in stack `into` (`count` units joined; no `ItemDestroyed`, T-684), `RisenFell { id, dwarfId, name, tile, cause, itemId }` (what a raised body left, § Corpses), `ItemRotStage { id, stage }`, `ItemRotted { id }`, `PowderSpoiled { tile, itemType, count }`, `ItemAged { id, stage }`, `ItemDestroyed { reason: 'composted' }` for an item turned on a compost heap, `MiasmaSpread { tiles[] }`, `StocksChanged { types[] }`, `StockpileFull { id }`, `WealthChanged { wealth }`, `CorpseCreated { itemId, creatureId }`, and `ItemReleased { itemId, jobId }` when creature-removal cleanup releases a personal reservation.
 
 ### Registrations
 
@@ -292,6 +299,7 @@ Job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`); pane
 | `MIASMA_DURATION` | 300 | Ticks (*unmeasured*) |
 | `FIND_RADIUS_MAX` | 48 | Tiles (*unmeasured*) |
 | `WEALTH_EVENT_STEP` | 250 | Marks (*unmeasured*) |
+| `RAISE_MAX_SIZE` | 99 | The largest species a bone-caller raises (§ Corpses): a dwarf, a human or a gloam, never a troll |
 | `CORPSE_ROT_DAYS` | 14 | Every corpse, whatever its species (*unmeasured*) |
 | `ENCHANT_STONE_VALUE_MULT` | 3 | An enchanted item's value adds its stone's value times this (*unmeasured*) |
 | `ENCHANT_VIAL_VALUE` | 15 | An enchanted item's value adds this per rune vial of its setting (*unmeasured*) |

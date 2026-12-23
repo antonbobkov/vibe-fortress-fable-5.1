@@ -187,3 +187,9 @@ export const ENGINE_MIN_SIZE = 16;
 /** 18 § Siege breakers, the catapult: oak logs a catapult the fortress takes gives, and one smashed leaves. */
 export const ENGINE_TAKEN_LOGS = 6;
 export const ENGINE_WRECK_LOGS = 2;
+/** 18 § Party AI, the risen: ticks between two looks for someone to walk to. */
+export const RISEN_LOOK_TICKS = 25;
+/** 18 § Party AI, the risen: it goes on its way while a fortress creature is this near its end. */
+export const RISEN_FOLLOW_TILES = 8;
+/** 18 § Party AI, the risen: how many of the nearest it takes in turn. */
+export const RISEN_WAYS = 3;

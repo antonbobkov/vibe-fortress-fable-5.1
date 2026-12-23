@@ -2878,5 +2878,17 @@
   {
     "table": "thoughts",
     "id": "night_of_names"
+  },
+  {
+    "table": "creatures",
+    "id": "risen"
+  },
+  {
+    "table": "spells",
+    "id": "raise"
+  },
+  {
+    "table": "palette",
+    "id": "grave_red"
   }
 ]

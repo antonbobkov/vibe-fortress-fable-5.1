@@ -758,7 +758,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     id: nonEmptyStr,
     name: str,
     stone: materialRef,
-    kind: enumOf(['bolt', 'burst', 'single', 'ward', 'mend', 'dread', 'call']),
+    kind: enumOf(['bolt', 'burst', 'single', 'ward', 'mend', 'dread', 'call', 'raise']),
     cost: int,
     range: opt(int),
     base: opt(int),
@@ -766,6 +766,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     ticks: opt(int),
     suffix: str,
     summon: opt(ref('creatures')),
+    wielder: opt(enumOf(['hostile'])),
   }),
 
   enchants: rows({
@@ -850,6 +851,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
       bloodless: opt(bool),
       bodiless: opt(bool),
       noCorpse: opt(bool),
+      ownColor: opt(bool),
     }),
     breeding: opt(
       obj({ gestationDays: int, litter: tupleOf(2, int), growDays: int, hatch: opt(bool) }),
@@ -861,6 +863,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     bones: opt(obj({ item: itemRef, count: int })),
     /** The glyph of one that carries a name, in place of the row's `glyph` (23). */
     namedGlyph: opt(nonEmptyStr),
+    /** Its colour, where that is not the row's `fg`. */
+    namedFg: opt(colorRef),
     remains: opt(arr(obj({ item: itemRef, count: int }), 1)),
     butcherParts: opt(arr(obj({ item: itemRef, material: materialRef, count: int }), 1)),
     herd: opt(obj({ biomes: arr(obj({ biome: biomeRef, weight: int }), 1), group: tupleOf(2, int), season: opt(arr(int)) })),

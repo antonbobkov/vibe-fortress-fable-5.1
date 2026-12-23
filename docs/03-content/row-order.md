@@ -728,3 +728,6 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | kept_the_wake |
 | thoughts | sat_with_the_dead |
 | thoughts | night_of_names |
+| creatures | risen |
+| spells | raise |
+| palette | grave_red |
