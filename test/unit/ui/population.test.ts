@@ -38,4 +38,12 @@ describe('T-M7-05 population panel', () => {
     expect(eligibilityText(['cap'], strings)).toBe('Immigration paused by cap');
     expect(eligibilityText(['spirit'], strings)).toContain('Content');
   });
+
+  it('says a hall below a founding party calls its kin (play-test 32)', () => {
+    expect(eligibilityText([], strings, false, 6)).toBe('Eligible: yes · below 7 dwarves, kin come whatever the spirit');
+    expect(eligibilityText([], strings, false, 7)).toBe('Eligible: yes');
+    // The cousins and a held-back wave keep their own words.
+    expect(eligibilityText([], strings, true, 6)).toBe('Eligible: yes · the cousins are coming');
+    expect(eligibilityText(['raid'], strings, false, 6)).toBe('Eligible: no · raid underway');
+  });
 });

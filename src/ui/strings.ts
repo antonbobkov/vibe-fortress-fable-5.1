@@ -641,6 +641,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.population.last_wave_none': 'Last wave: none',
   'ui.population.waves': 'Waves so far: {n}',
   'ui.population.eligible_guaranteed': 'Eligible: yes · the cousins are coming',
+  // Play-test 32: a hall below a founding party calls its kin whatever its spirit (21 § Evaluation).
+  'ui.population.eligible_kin': 'Eligible: yes · below {n} dwarves, kin come whatever the spirit',
   'ui.population.last_skip': 'Last skip: {reason}',
   // The last skip's reason (21's codes), by code.
   'ui.population.skip.luck': 'no one set out',
