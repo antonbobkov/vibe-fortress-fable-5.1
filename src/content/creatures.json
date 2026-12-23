@@ -72,7 +72,7 @@
       {
         "name": "blade",
         "type": "edge",
-        "damage": 15,
+        "damage": 14,
         "size": 6
       }
     ],
