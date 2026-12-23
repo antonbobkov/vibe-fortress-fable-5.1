@@ -1,5 +1,7 @@
 # T-1473 — "Every dwarf is outside the locked gate" while every dwarf is inside: a courtyard gate is judged by the hearth's x and y alone
 
+**Closed:** 2026-12-23, in 81c42b4f6.
+
 **Source:** play-test 31 (`reports/audits/2026-12-23-playtest-31.md`, finding 1) · **Severity:** major — in a siege, a danger line tells the player to open the only gate, and the player who obeys lets the siege in · **Size:** M · **Needs:** a decision (which rule finds a door's inner side) · **Status:** open
 
 ## Why
@@ -35,3 +37,16 @@ My pick: **A**, with C's fallback when the regions do not decide.
 
 - A world test: a walled courtyard on the surface with a stair down to a hall whose hearth lies past the door's far side; all dwarves in the hall; Hearth alert: the door locks and no `FortressShutOut` comes.
 - The same with one dwarf out on the hillside: the door waits for him, and once he is shut out the line comes.
+
+## Decision
+
+- **A, done by the walker graph, with C's fallback** (decided without asking, as the owner wants). A door's inner side is the side the hearth reaches with the alert's doors shut, on any level, not the side toward the hearth's x and y.
+  - **Hold-open** (`civilianOutsideDoor`, before the lock, when both sides are still one region): one breadth-first search over the walker graph (`pathing.searchEdges('walker')`, the labels' graph) from the walkable tiles beside the hearth, never stepping onto a built `lock_on_alert` door, in layers (`src/systems/buildings/gate-sides.ts`). At a layer's end a door with exactly one of its two passage tiles reached has that one for its inner side; its other tile begins the next layer. So an airlock's inner door has the hall's side and its outer door the vestibule's, as before. A fortress dwarf (not tame) holds the door when it is not in the door's inner layer or an earlier one and stands in the doorway or in the walker region of the door's outer tile as the labels stand, on any level (the old rule counted only the door's own level). One search a tick serves every door (kept for the tick and the same doors and hearth; derived, never saved, so a load searches afresh and the result does not depend on when the game was saved). The search stops at `GATE_SEARCH_LIMIT` = 65536 tiles (new 14 constant).
+  - **Shut-out line** (`noteShutOut`, after the lock, when the labels already part the sides): the same layering done on the walker regions, which is cheap enough for every door tick of an alert: rounds from the hearth's region; a door with exactly one side in a region reached so far has that side's region for its inner side, and the other side's region is reached next round.
+  - **Fallback** (no hearth, a way round the door, the search's limit, a door not in a straight corridor): today's rule, but the x/y rule only when the hearth is on the door's level (option C); otherwise the indoor side, or the `outdoor`-neighbour rule for hold-open. A courtyard gate falling back is then not judged at all, never judged wrongly.
+- One consequence, kept: with two gates both open, a dwarf outside either holds both until it is in or the grace ends (both outer tiles share the surface's region). Before, each door held only for dwarves beyond its own line on its level. Recorded as a trade-off, not a T-NEW.
+- Not done: the play-test's saves were gone with its worktree, so the fix is checked by a unit test built like Pinegate's layout (`test/unit/buildings/t1473-courtyard-gate-sides.test.ts`), not on the save.
+
+## Progress
+
+- 2026-12-23, branch `t-shut-out-1223`: fixed in a74d4b9ef (`src/systems/buildings/gate-sides.ts`, `build.ts`), test `test/unit/buildings/t1473-courtyard-gate-sides.test.ts` (five cases, each fails without the fix), spec 14 § Doors and hatches and 19 § Hearth alert retreat. Goldens and world hashes unchanged. ci.yml 51317168251 green (e2e 64 passed). Paired sweep 51317238139 against base 51274741427: **pass**, deaths −22.75 (−1.78 noises, a gain: the courtyard-style gates of the three-year script now wait for every dwarf outside and lock on those in their yards), living +27.5 (+0.76), rises 14 against falls 33. Left for the orchestrator: merge and close.

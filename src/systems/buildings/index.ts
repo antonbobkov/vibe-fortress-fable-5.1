@@ -157,6 +157,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       walkable: (i) => readers.pathing.passable(i, 'walker'),
       shrubReady: (i) => readers.has('07') && readers.of<{ shrubReady(i: number): boolean }>('07').shrubReady(i),
       regionOf: (i) => readers.pathing.labelOf(i, 'walker'),
+      searchSteps: () => readers.pathing.searchEdges('walker'),
       dwarvesAlive: () => world.entities.with(C.Labors).some((id) => world.entities.get(id, C.Creature)?.faction === 'fortress'),
       alert: () => world.fortress.alert,
       tick: () => world.calendar.tick,

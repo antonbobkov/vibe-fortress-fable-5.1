@@ -31,6 +31,8 @@ export const BRIDGE_MAX = 5;
 /** Damage units to a random part (17). */
 export const BRIDGE_CRUSH_DAMAGE = 60;
 export const WELL_DEPTH = 10;
+/** 19 § Hearth alert retreat (T-1473): the most tiles one search of the alert's doors' sides from the hearth visits. */
+export const GATE_SEARCH_LIMIT = 65536;
 /** Tiles that count toward size. */
 export const ROOM_SIZE_CAP = 40;
 /** Score multiplier for enclosed rooms. */
