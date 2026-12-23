@@ -58,7 +58,9 @@ export function baseValue(def: ThoughtDef, event?: GameEvent): number {
   // 25 § Draughts: a calming draught within the week of the last eases by half.
   if (def.id === 'eased' && event?.['again'] === true && typeof def.value === 'number') return Math.trunc(def.value / 2);
   if (typeof def.value === 'number') return def.value;
-  if (def.id === 'healed') return 5 + 2 * Math.max(0, Number(event?.['hospitalTier'] ?? 0));
+  // T-1422: `healed`'s row, "+5 (+2 per hospital tier above bare)": the base and the step per tier.
+  const healed = /^\+(\d+) \(\+(\d+) per hospital tier above bare\)$/u.exec(def.value.formula.trim());
+  if (healed !== null) return Number(healed[1]) + Number(healed[2]) * Math.max(0, Number(event?.['hospitalTier'] ?? 0));
   const match = /([+\-−]\d+)/u.exec(def.value.formula);
   return match === null ? 0 : Number(match[1]?.replace('−', '-'));
 }
@@ -288,10 +290,10 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
 }
 
 /** How far a dwarf sees a death or a wisp, in tiles on its level, with line of sight. */
-const SIGHT_TILES = 8;
+export const SIGHT_TILES = 8;
 
 /** The dwarf stands within `tiles` of `to` on its level, with line of sight. */
-function sees(ctx: TickContext, dwarf: EntityId, to: number, tiles: number): boolean {
+export function sees(ctx: TickContext, dwarf: EntityId, to: number, tiles: number): boolean {
   const witness = ctx.world.entities.get(dwarf, C.Position);
   const map = ctx.world.map;
   const from = witness === undefined ? -1 : map.index(witness.x, witness.y, witness.z);

@@ -45,6 +45,11 @@ fi
 [ -n "$nums" ] && [ -n "$src" ] && python3 "$HERE/addrows.py" "$src" $nums | tail -1
 npm run -s docs:check | tail -1
 git add -A docs reports test src scripts
+# Leave out new files the branch does not carry: other sessions (the owner's
+# own) may be writing in this checkout (2026-12-22, design pages swept in).
+for f in $(git diff --cached --name-only --diff-filter=A -- reports test src scripts); do
+  git cat-file -e "origin/$br:$f" 2>/dev/null || { git rm -q --cached "$f"; echo "left out (not the branch's): $f"; }
+done
 msg=$(git log -1 --format=%B "origin/$br" | sed '1s/^/Merge /')
 for p in "$@"; do slug=${p%:*}; n=${p#*:}; msg=$(echo "$msg" | sed "s/T-NEW-$slug/T-$n-$slug/g"); done
 out="$NOTES/tmp/m-$br.txt"
