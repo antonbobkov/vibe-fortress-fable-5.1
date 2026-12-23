@@ -740,3 +740,10 @@ Every new row of every table goes at the end of this table, including generated 
 | palette | caller_ground |
 | thoughts | they_raised_my_friend |
 | thoughts | friend_is_still |
+| regionTraits | barrow_downs |
+| regionTraits | black_mere |
+| creatures | barrow_wight |
+| palette | wight_pale |
+| palette | mound_green |
+| thoughts | opened_a_grave |
+| confirmations | c_barrow |

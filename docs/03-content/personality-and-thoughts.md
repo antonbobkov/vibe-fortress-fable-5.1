@@ -211,6 +211,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `put_to_flight` | "Fear took my legs, and I ran." | −2 | 12 | halflife | 1 | fear | `PutToFlight` |
 | `heard_a_blast` | "Heard a great blast. The whole hall shook." | −1 | 12 | halflife | 1 | fear | `Blasted` farther than `BLAST_NEAR_RADIUS` (everyone) |
 | `blast_beside_me` | "A blast went off right beside me. My ears are still ringing." | −4 | 24 | halflife | 1 | fear | `Blasted` within `BLAST_NEAR_RADIUS` |
+| `opened_a_grave` | "Dug into a grave. It was somebody's." | −2 | 48 | linear | 1 | fear | `BarrowOpened`, the dwarf who opened it (`byId`) |
 | `argued` | "Had an argument." | −5 | 48 | halflife | 1 | social | sulk argument, both |
 
 ### Pride and relief

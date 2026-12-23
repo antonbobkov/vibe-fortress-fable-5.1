@@ -31,6 +31,7 @@ import type { JobsReader } from '@systems/jobs';
 import { wearsLight } from '@systems/magic/enchant';
 import type { PlantsReader } from '@systems/plants';
 import type { TerrainReader } from '@systems/terrain';
+import { BARROW_MOUND_REACH } from '@systems/terrain/constants';
 import type { ThreatsReader } from '@systems/threats';
 import { ISO_HEARTH_REACH, ISO_TALK_REACH } from '../constants';
 import {
@@ -99,6 +100,8 @@ const TK_TREE = TileKind.Tree;
 const TK_SAPLING = TileKind.Sapling;
 const TK_SHRUB = TileKind.Shrub;
 const TK_RAMP = TileKind.Ramp;
+const TK_BOULDER = TileKind.Boulder;
+const TK_MOUND = TileKind.Wall;
 /** The tile flags that set a terrain flag of their own. */
 const TERRAIN_BITS = TileFlag.Mud | TileFlag.Snow | TileFlag.Ash | TileFlag.Lit | TileFlag.Web;
 
@@ -257,6 +260,10 @@ export class SceneLayers {
   private fireFrom: readonly TileIndex[] | null = null;
   /** 03 § Blasting (T-837): the packed charges, by face tile, as the items row id packed there. */
   private readonly charges = new Map<TileIndex, string>();
+  /** 03 § Barrows: the tiles their stones were set on. */
+  private readonly barrowStones = new Set<TileIndex>();
+  /** 03 § Barrows: the soil of the mounds nobody has opened, on the ground's level. */
+  private readonly mounds = new Set<TileIndex>();
   private readonly stations = new Set<TileIndex>();
   private readonly patrols = new Set<TileIndex>();
   /** Target tiles of claimed jobs, and the tiles of their workers' paths (`jobs`). */
@@ -350,6 +357,7 @@ export class SceneLayers {
     this.indexLadders(readers);
     this.indexFire(readers);
     this.indexCharges(readers);
+    this.indexBarrows(readers);
     this.indexSquads(readers);
     this.indexJobs(readers);
   }
@@ -449,6 +457,7 @@ export class SceneLayers {
       if (kind === TK_FLOOR) flags |= SF_PAVED;
       if (map.isGlass(i)) flags |= SF_GLASS;
     }
+    if (kind === TK_BOULDER && this.barrowStones.size > 0 && this.barrowStones.has(i)) flags |= SceneTerrainFlag.BarrowStone;
     out.kind = kind;
     out.material = material;
     out.finish = (raw & TF_CONSTRUCTED) !== 0 ? 'constructed'
@@ -459,6 +468,17 @@ export class SceneLayers {
     out.ramp = kind === TK_RAMP ? rampSide(map, i) : null;
     out.variant = variant ? this.variant(map, i) : 0;
     return out;
+  }
+
+  /**
+   * 23 § Compositor, step 2: whether a tile is the soil of a barrow's mound nobody has opened, which
+   * both modes draw as the ground on top of it, a level up, though its inner tiles are undiscovered:
+   * a barrow is known from the first tick, and only its chamber is not.
+   */
+  mound(i: TileIndex): boolean {
+    if (this.mounds.size === 0 || !this.mounds.has(i)) return false;
+    const map = this.frameReaders?.map;
+    return map !== undefined && map.kindAt(i) === TK_MOUND && (map.flagsAt(i) & (TF_CONSTRUCTED | TF_SMOOTHED)) === 0;
   }
 
   /** The per-tile variant hash of step 2's surface variety (`SceneTerrain.variant`). */
@@ -1366,6 +1386,22 @@ export class SceneLayers {
     this.charges.clear();
     if (!readers.has('03')) return;
     for (const charge of readers.of<TerrainReader>('03').charges()) this.charges.set(charge.tile, charge.item);
+  }
+
+  /** 03 § Barrows: the stones, which stand where generation set them for good, and the mounds still shut: the 5×5 a level under each stone. */
+  private indexBarrows(readers: ReaderSet): void {
+    this.barrowStones.clear();
+    this.mounds.clear();
+    if (!readers.has('03')) return;
+    for (const barrow of readers.of<TerrainReader>('03').barrows?.() ?? []) {
+      this.barrowStones.add(barrow.stone);
+      if (barrow.opened) continue;
+      const { w, h } = readers.map;
+      const middle = barrow.stone - w * h;
+      for (let dy = -BARROW_MOUND_REACH; dy <= BARROW_MOUND_REACH; dy += 1) {
+        for (let dx = -BARROW_MOUND_REACH; dx <= BARROW_MOUND_REACH; dx += 1) this.mounds.add(middle + dy * w + dx);
+      }
+    }
   }
 
   private indexSquads(readers: ReaderSet): void {

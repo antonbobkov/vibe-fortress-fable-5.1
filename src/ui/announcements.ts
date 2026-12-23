@@ -29,6 +29,7 @@ import { UNBURIED_DAYS } from '@systems/morale/constants';
 import { tierOf } from '@systems/morale/mood';
 import { IMMIGRATION_SPIRIT_MIN } from '@systems/immigration/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
+import { barrowLineParams, toldByBarrow } from './barrows';
 import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
@@ -755,6 +756,8 @@ export class AnnouncementLog {
     // 17 § Registrations: a patient gone before its line is made (it died in the same frame's ticks, at 4x) has
     // no line; its death line names it.
     if (event.type === 'PatientAdmitted' && typeof fields['id'] === 'number' && !readers.entities.has(fields['id'], C.Creature)) return null;
+    // 03 § Barrows: a barrow's own line tells the standing it cost.
+    if (event.type === 'ReputationChanged' && toldByBarrow(fields['reason'])) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
     if (event.type === 'ObsidianFormed') return this.announceObsidian(fields, readers, tick, spec);
     if (event.type === 'MistProduced') return this.announceMist(fields, readers, tick, spec);
@@ -831,6 +834,8 @@ export class AnnouncementLog {
         : petDeath ? 'announce.pet_died' : 'announce.creature_died';
     }
     const params = this.params(event, readers);
+    // 03 § Barrows: a barrow's line names its place, what its keeper does and the Hillfolk's standing.
+    if (typeof fields['barrow'] === 'number') Object.assign(params, barrowLineParams(readers, this.strings, event.type, fields['barrow'], tick) ?? {});
     // 17 § Registrations: a death says how it came, by its cause ("Ketil Ironvein has bled to death.").
     // T-1364: a dwarf that bled to death unbandaged says why: no dressing, no medic, no way to it.
     if (event.type === 'CreatureDied' && key !== 'announce.summon_faded') key = this.deathKey(fields['cause'], params['killer'], dwarfDeath ? fields['untreated'] : undefined) ?? key;
@@ -847,6 +852,7 @@ export class AnnouncementLog {
     if (BLAST_UNPLACED[event.type] !== undefined && params['x'] === undefined) key = BLAST_UNPLACED[event.type] as string;
     // 03 § Sealed vaults: a vault's lines name its tile; one with no tile keeps the plain line.
     if (event.type === 'VaultFound' && params['x'] === undefined) key = 'announce.vault_found_unplaced';
+    if (event.type === 'MereKnown' && params['x'] === undefined) key = 'announce.mere.known_unplaced';
     if ((event.type === 'VaultCarvingRead' || event.type === 'VaultOpened') && params['x'] === undefined) key = `${event.type === 'VaultOpened' ? 'announce.vault_opened_unplaced' : 'announce.vault_read_unplaced'}.${String(fields['kind'])}`;
     // 03 § Discovery: a vein seen when its tiles were discovered has no finder.
     if (event.type === 'VeinFound' && fields['finderId'] === 0 && params['x'] !== undefined) key = 'announce.vein_seen';

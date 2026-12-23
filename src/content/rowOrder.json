@@ -2926,5 +2926,33 @@
   {
     "table": "thoughts",
     "id": "friend_is_still"
+  },
+  {
+    "table": "regionTraits",
+    "id": "barrow_downs"
+  },
+  {
+    "table": "regionTraits",
+    "id": "black_mere"
+  },
+  {
+    "table": "creatures",
+    "id": "barrow_wight"
+  },
+  {
+    "table": "palette",
+    "id": "wight_pale"
+  },
+  {
+    "table": "palette",
+    "id": "mound_green"
+  },
+  {
+    "table": "thoughts",
+    "id": "opened_a_grave"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_barrow"
   }
 ]

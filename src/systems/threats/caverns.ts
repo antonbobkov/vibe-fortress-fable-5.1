@@ -26,6 +26,7 @@ import {
 } from './constants';
 import { SPAWN_MIN_DISTANCE } from '@systems/animals/constants';
 import { findAdjacentLockedDoor } from './ai';
+import { stepKeeper } from './barrow-keeper';
 import { fortressLabels, reachesFortress } from './reach';
 
 export interface CavernMonsterInfo {
@@ -794,7 +795,14 @@ export function stepCavernMonsters(
   for (const [m, info] of monsterInfo) {
     if (!entities.alive(m)) continue;
     const H = entities.get(m, C.Hostile);
-    if (!H || H.behaviorState === 'asleep') continue;
+    if (!H) continue;
+    // The keeper of a barrow has a step of its own.
+    if (H.keeper !== undefined) {
+      const at = entities.get(m, C.Position);
+      if (at !== undefined) stepKeeper(ctx, m, H, info, at, fortress);
+      continue;
+    }
+    if (H.behaviorState === 'asleep') continue;
 
     const pos = entities.get(m, C.Position);
     if (!pos) continue;

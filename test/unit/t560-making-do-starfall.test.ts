@@ -23,6 +23,7 @@ import { preferencePercent } from '@systems/trade/valuation';
 import type { TradeReader } from '@systems/trade';
 import type { TerrainReader } from '@systems/terrain';
 import { generate } from '@systems/worldgen';
+import { LATE_TRAITS } from '@systems/worldgen/stages/traits';
 import { TestWorld } from '../scenarios/test-world';
 import { roundTrip } from '@app/game-save';
 
@@ -49,10 +50,11 @@ describe('T-560 starfall is rolled on its own stream (01 § Traits)', () => {
       for (const r of starfall) {
         expect(['ocean', 'glacier']).not.toContain(r.biome);
         expect(r.traits.length).toBeLessThanOrEqual(2);
-        expect(r.traits[r.traits.length - 1]).toBe('starfall');
+        // T-1489, T-1491: the late traits that came after it are rolled after it.
+        expect(r.traits.filter((t) => t !== 'barrow_downs' && t !== 'black_mere').at(-1)).toBe('starfall');
         for (const t of r.traits) expect(companion.get(t), t).toBe(true);
       }
-      const stripped = { ...world, regions: world.regions.map((r) => ({ ...r, traits: r.traits.filter((t) => t !== 'starfall') })) };
+      const stripped = { ...world, regions: world.regions.map((r) => ({ ...r, traits: r.traits.filter((t) => !LATE_TRAITS.includes(t)) })) };
       expect(new StateHasher().value(stripped).digest()).toBe(BEFORE[seed]);
     });
   }

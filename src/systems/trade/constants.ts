@@ -67,6 +67,9 @@ export const REP_BANDIT_KILLED = -1;
 export const REP_BANDIT_CAGED = 3;
 /** 20 § The session: each disliked good offered (wood to the Wildwood), once per item per session. */
 export const REP_DISLIKED_GOOD = -2;
+/** 20 § Reputation effects: a Hillfolk barrow opened (03 § Barrows), and what they give back, once a barrow, when its goods are (unmeasured). */
+export const BARROW_REP = -10;
+export const BARROW_AMENDS = 5;
 /** 20 § The session: the most disliked goods one offer is charged for, so an offer costs at most −6. */
 export const REP_DISLIKED_OFFER_STACKS = 3;
 

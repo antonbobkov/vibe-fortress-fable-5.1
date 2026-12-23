@@ -40,6 +40,13 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
   step(p, d): from p along d to the first dry tile, then k = 0, 1, ...: rise = waterSurface + k; stop at the tile with h <= rise; off the map or at water: no step
        h[lane k] = min(rise, h[end] + end - k); from relief 1 lane tiles and the end grow nothing and hold no boulder
   wander(st, from, to): walk with steps toward `to` 70% / perpendicular 30%, never leaving the map, until reaching `to`
+  // 2d. the black mere, on a black_mere map, after the water above is carved and before the marsh (2b)
+  if black_mere: mt = stream(S, 'terrain.mere'); drawn = mt.int(MERE_RADIUS_MIN, MERE_RADIUS_MAX)
+    for clear = MERE_CLEARANCE down to MERE_CLEARANCE_MIN, r = drawn down to MERE_RADIUS_MIN, until some place fits:
+      places = columns r + clear inside every edge, in the half far from the arrival edge, Chebyshev distance >= MERE_MIDDLE from (W/2, H/2), more than r + clear Chebyshev steps from a wet column
+    none: no mere; rank places by sum(h - min h) over the disc of r + 1, then column; c = places[mt.int(0, ceil(n / 4) - 1)]
+    disc of r at c: carved as a lake to its own waterSurface (min h over its dry cardinal neighbours); step(c, each cardinal way)
+    after 3: the bed of the disc, and in every dry column within MERE_PEAT_RING (Euclid) of it the surface tile and the soil under it, = peat; after the grass is laid, those surface tiles lose it
   // 3. columns: soil, rock layers, magma sea
   st = stream(S, 'terrain.layers')
   stack = rollStack(spec.geology, st)                      // [{material, thickness}], repeats until it covers D
@@ -152,6 +159,16 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
     contents (treasure): vt.chance(500) ? one stack of vt.int(VAULT_BARS_MIN, VAULT_BARS_MAX) deepsilver bars : vt.int(VAULT_ITEMS_MIN, VAULT_ITEMS_MAX) deepsilver axe/helm/breastplate (vt.pick);
       vt.int(VAULT_GEMS_MIN, VAULT_GEMS_MAX) cut gems of vt.pick(gems but glowstone); vt.int(VAULT_GOLD_MIN, VAULT_GOLD_MAX) gold ring/amulet/figurine; each on vt.pick(chamber floor tiles)
     vaults.push({ kind, shell, contents })   // not spawned: laid when the vault opens
+  // 03 stage 10a: the barrows, after the vaults, before the ruins
+  if barrow_downs: bt = stream(S, 'terrain.barrows'); n = bt.int(BARROWS_MIN, BARROWS_MAX)
+    repeat n times:
+      places = columns in column order that fit (03 stage 10a) with the ring level; none left: with the ring a level higher or lower; none: stop
+      c = places[bt.int(0, places.length - 1)]; z = surface(c)
+      5x5: z = Wall of the column's soil, z + 1 = Floor of it (Grass where the 7x7 had any, Snow kept); surface = z + 1
+      3x3: z - 1 = Floor; the 20 tiles cardinally beside the 5x5, where surface == z: Ramp; (c, z + 1) = Boulder of the stack's first rock
+      goods, each: type (bt.pick), quality bt.int(BARROW_QUALITY_MIN, BARROW_QUALITY_MAX), tile = one of the chamber's 8 outer tiles not yet taken (bt.int)
+      barrows.push({ centre: (c, z - 1), stone: (c, z + 1), goods })   // not spawned: laid when the barrow opens
+  if the mere was laid: n = mt.int(MERE_BODIES_MIN, MERE_BODIES_MAX); each: tile = one not yet taken of the dry Floor and Ramp tiles beside the disc (mt.int), find = mt.pick(gold ring, gold amulet, bronze ring, bronze amulet)
   // 9. discovery, outdoor, lit
   for x,y: top = highest non-Open z; for z: outdoor = z >= top ... (outdoor is true for tiles at or above the surface: the surface Floor tile and open tiles above it)
   discovered = outdoor tiles and their 26 neighbors; lit = outdoor or within LIGHT_SPREAD horizontally of an outdoor open tile on the same level with no wall between

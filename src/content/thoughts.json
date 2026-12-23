@@ -1253,6 +1253,23 @@
     "announce": false
   },
   {
+    "id": "opened_a_grave",
+    "name": "opened a grave",
+    "text": "Dug into a grave. It was somebody's.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "event": "BarrowOpened",
+      "target": ", the dwarf who opened it (byId)"
+    },
+    "announce": false
+  },
+  {
     "id": "pet_died",
     "name": "pet died",
     "text": "My pet died.",

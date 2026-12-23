@@ -29,6 +29,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { glyphChars } from './atlas';
 import { CellBuffer, computeLayout, GLYPH_MAP_HOLE, type Cell, type Layout } from './cellbuffer';
 import {
+  GLYPH_BARROW_STONE,
   GLYPH_BOULDER,
   GLYPH_DESIGNATION_OUTLINE,
   GLYPH_DIGIT_0,
@@ -72,6 +73,7 @@ import {
 
 // The scene's terrain flags as module constants, read per tile.
 const SF_WEB = SceneTerrainFlag.Web;
+const SF_BARROW = SceneTerrainFlag.BarrowStone;
 const SF_GLASS = SceneTerrainFlag.Glass;
 const SF_SNOW = SceneTerrainFlag.Snow;
 const SF_ASH = SceneTerrainFlag.Ash;
@@ -197,6 +199,8 @@ export class Compositor {
   private readonly abyss: Rgb;
   private readonly grass: Rgb;
   private readonly moss: Rgb;
+  private readonly barrowStone: Rgb;
+  private readonly moundGreen: Rgb;
   private readonly mud: Rgb;
   private readonly snowBg: Rgb;
   private readonly snowFg: Rgb;
@@ -282,6 +286,8 @@ export class Compositor {
     this.cropGreen = palette.color('grass_green');
     this.cropFlash = palette.color('green');
     this.moss = palette.color('moss_teal');
+    this.barrowStone = palette.color('bone_white');
+    this.moundGreen = palette.color('mound_green');
     this.mud = palette.color('mud_brown');
     this.snowBg = palette.color('snow_white');
     this.snowFg = palette.color('gray');
@@ -449,13 +455,17 @@ export class Compositor {
       this.startFrame();
     }
     // Step 1: undiscovered tiles show nothing but the overlays the player placed.
-    if (!scene.discovered(i)) {
+    const mound = scene.mound(i);
+    if (!mound && !scene.discovered(i)) {
       const marks = scene.overlays(i);
       return this.tunnelOver(this.overlays({ glyph: GLYPH_NONE, fg: this.undiscovered, bg: this.undiscovered }, marks, true, false), marks);
     }
 
     // Step 2: the terrain base, and the look-down through open tiles.
-    let cell = this.cropOver(this.terrainCell(map, i), i);
+    // A barrow's mound still shut shows the ground on top of it: its grass, and the stone at its middle.
+    const shown = mound ? i + map.w * map.h : i;
+    let cell = this.cropOver(this.terrainCell(map, shown), i);
+    if (mound) cell = { ...cell, bg: this.moundGreen };
     let sky = false;
     if (map.kindAt(i) === TileKind.Open) {
       const before = this.skyCell;
@@ -481,7 +491,7 @@ export class Compositor {
     // does not dim it a second time (D-103).
     const marks = scene.overlays(i);
     cell = this.overlays(cell, marks, false, creature);
-    if (!sky) cell = this.lighting(cell, i);
+    if (!sky) cell = this.lighting(cell, shown);
     if (!creature && marks.length > 0) cell = this.ladderOver(this.tunnelOver(cell, marks), marks);
     // A firebloom's 3×3 shows in `ember_orange` for the frame it blooms in, over light and dark alike.
     // A raising's: the body's tile in bone with its glyph in dark red, for that frame.
@@ -555,6 +565,7 @@ export class Compositor {
       case TileKind.Shrub:
         return this.shaded(map, i, this.wildPlantCell(t, GLYPH_GRASS, material));
       case TileKind.Boulder:
+        if ((t.flags & SF_BARROW) !== 0) return { glyph: GLYPH_BARROW_STONE, fg: this.barrowStone, bg: this.black };
         // 23 § Compositor step 2: a boulder of bone (a boneyard's spine) draws `•`.
         return { glyph: this.boneMaterial[t.material] === 1 ? this.boneGlyph : GLYPH_BOULDER, fg: material, bg: this.black };
       case TileKind.Open:

@@ -1,0 +1,140 @@
+/**
+ * What the player is told of a barrow and its keeper (`03-terrain-and-mining.md` § Barrows,
+ * `18-threats-monsters-and-raids.md` § Cavern monsters, the keeper of a barrow; 24 § Confirmations,
+ * § Inspection): the dialog's figures, the log lines' endings and the Look panel's lines.
+ */
+
+import { C } from '@core/components';
+import type { Command } from '@core/commands';
+import type { ReaderSet } from '@core/readers';
+import type { EntityId, TileIndex } from '@core/types';
+import { barrowsOpenedBy } from '@systems/terrain/barrow-cuts';
+import type { TerrainReader } from '@systems/terrain/reader';
+import { BANDIT_REPUTATION_LIMIT, WIGHT_REACH_DAY, WIGHT_REACH_NIGHT } from '@systems/threats/constants';
+import type { TradeReader } from '@systems/trade';
+import { BARROW_AMENDS, BARROW_REP, CARAVAN_BAN_REP, REPUTATION_MIN } from '@systems/trade/constants';
+import type { Strings } from './strings';
+
+type Params = Record<string, string | number>;
+
+function terrainOf(readers: ReaderSet): TerrainReader | null {
+  return readers.has('03') ? readers.of<TerrainReader>('03') : null;
+}
+
+function standingOf(readers: ReaderSet): number {
+  return readers.has('20') ? readers.of<TradeReader>('20').reputation('hillfolk') : 0;
+}
+
+/** Whether a barrow's keeper stands (or lies) free: alive, and in no cage. */
+export function barrowKept(readers: ReaderSet, barrow: number): boolean {
+  const id = terrainOf(readers)?.barrows()[barrow]?.keeperId ?? 0;
+  return id !== 0 && readers.entities.alive(id) && (readers.entities.get(id, C.Creature)?.cagedIn ?? 0) === 0;
+}
+
+/** Where a barrow is, as every line names it: its chamber's middle. */
+function placeOf(readers: ReaderSet, barrow: number): Params | null {
+  const centre = terrainOf(readers)?.barrows()[barrow]?.centre;
+  if (centre === undefined) return null;
+  const { x, y, z } = readers.map.unpack(centre);
+  return { x, y, z };
+}
+
+/** The barrows that a batch of designation commands would open, by the commands' tiles. */
+export function barrowOrders(readers: ReaderSet, commands: readonly Command[]): { readonly opens: ReadonlySet<number>; readonly tiles: ReadonlySet<TileIndex> } {
+  const opens = new Set<number>();
+  const tiles = new Set<TileIndex>();
+  const barrows = terrainOf(readers)?.barrows?.() ?? [];
+  if (barrows.length > 0) {
+    for (const cmd of commands) {
+      for (const [tile, which] of barrowsOpenedBy(readers.map, barrows, cmd)) {
+        tiles.add(tile);
+        for (const k of which) opens.add(k);
+      }
+    }
+  }
+  return { opens, tiles };
+}
+
+/** The commands less the tiles that would open a barrow; a stairwell that would is left out whole. */
+export function sparingBarrows(readers: ReaderSet, commands: readonly Command[]): Command[] {
+  const barrows = terrainOf(readers)?.barrows?.() ?? [];
+  return commands.flatMap((cmd) => {
+    const cut = barrowsOpenedBy(readers.map, barrows, cmd);
+    if (cut.size === 0) return [cmd];
+    if (cmd.type !== 'Designate') return [];
+    const tiles = (cmd['tiles'] as readonly TileIndex[]).filter((t) => !cut.has(t));
+    return tiles.length === 0 ? [] : [{ ...cmd, tiles }];
+  });
+}
+
+/**
+ * `c_barrow`'s figures: what opening `n` graves costs, and each mark of the Hillfolk's standing that
+ * this takes it below (20 § Reputation effects; 18 § Schedule).
+ */
+export function barrowDialog(readers: ReaderSet, strings: Strings, n: number): Params {
+  const now = standingOf(readers);
+  const then = Math.max(REPUTATION_MIN, now + BARROW_REP * n);
+  const limits = [
+    now >= BANDIT_REPUTATION_LIMIT && then < BANDIT_REPUTATION_LIMIT ? strings.get('ui.barrow.bandits', { limit: BANDIT_REPUTATION_LIMIT }) : '',
+    now >= 0 && then < 0 ? strings.get('ui.barrow.trade') : '',
+    now > CARAVAN_BAN_REP && then <= CARAVAN_BAN_REP ? strings.get('ui.barrow.caravans', { limit: CARAVAN_BAN_REP }) : '',
+  ].filter((text) => text !== '');
+  return {
+    graves: strings.get(n === 1 ? 'ui.barrow.grave' : 'ui.barrow.graves', { n }),
+    cost: -BARROW_REP * n, now, then, night: WIGHT_REACH_NIGHT, day: WIGHT_REACH_DAY, amends: BARROW_AMENDS,
+    limits: limits.map((text) => ` ${text}`).join(''),
+  };
+}
+
+/** The designation's status line for a grave the player has been warned of before. */
+export function barrowNotice(strings: Strings): string {
+  return strings.get('ui.designate.barrow', { cost: -BARROW_REP });
+}
+
+/** The reason 20 logs for each of a barrow's events, and what the line says of a keeper that stands. */
+const LINES: Readonly<Record<string, { readonly reason: string; readonly keeper: string }>> = {
+  BarrowOpened: { reason: 'barrow_opened', keeper: 'announce.barrow.wakes' },
+  BarrowQuieted: { reason: 'barrow_amends', keeper: 'announce.barrow.lies_down' },
+  BarrowDisturbed: { reason: 'barrow_disturbed', keeper: 'announce.barrow.up' },
+};
+
+/** Whether a fall of the Hillfolk's standing is told by its barrow's own line. */
+export function toldByBarrow(reason: unknown): boolean {
+  return Object.values(LINES).some((line) => line.reason === reason);
+}
+
+/**
+ * A barrow's line in the log: where it is, what its keeper does if one stands, and the Hillfolk's
+ * standing before and after when this changed it. A line is made once its tick's systems are done, so
+ * the standing is read from 20's log.
+ */
+export function barrowLineParams(readers: ReaderSet, strings: Strings, type: string, barrow: number, tick: number): Params | null {
+  const at = placeOf(readers, barrow);
+  if (at === null) return null;
+  const line = LINES[type];
+  if (line === undefined) return at;
+  const entries = readers.has('20') ? readers.of<TradeReader>('20').reputationLog('hillfolk') : [];
+  const last = entries[entries.length - 1];
+  const now = standingOf(readers);
+  const changed = last !== undefined && last.reason === line.reason && tick - last.tick <= 1;
+  return {
+    ...at,
+    keeper: barrowKept(readers, barrow) ? ` ${strings.get(line.keeper)}` : '',
+    standing: changed ? ` ${strings.get('announce.barrow.standing', { was: now - last.delta, now })}` : '',
+  };
+}
+
+/** Look's line on a keeper: what it keeps and how far it goes; null for any other creature. */
+export function keeperLine(readers: ReaderSet, strings: Strings, id: EntityId): string | null {
+  const keeper = readers.entities.get(id, C.Hostile)?.keeper;
+  const at = keeper === undefined ? null : placeOf(readers, keeper.barrow);
+  return at === null ? null : strings.get('ui.look.wight', { ...at, night: WIGHT_REACH_NIGHT, day: WIGHT_REACH_DAY });
+}
+
+/** Look's line on a grave good: its barrow, and whether something wants it back; null for any other item. */
+export function graveGoodLine(readers: ReaderSet, strings: Strings, id: EntityId): string | null {
+  const barrow = readers.entities.get(id, C.Item)?.graveOf;
+  const at = barrow === undefined ? null : placeOf(readers, barrow);
+  if (barrow === undefined || at === null) return null;
+  return strings.get(barrowKept(readers, barrow) ? 'ui.look.grave_good' : 'ui.look.grave_good_unkept', at);
+}

@@ -74,6 +74,8 @@ export interface TerrainApi {
   layCharge?(charge: { readonly tile: TileIndex; readonly kegs: number; readonly byId: EntityId; readonly material: number; litAt: number; readonly hostile?: true }): void;
   /** `03` § Blasting: take a laid charge away (its zone opens); its charge, or undefined where none lies. */
   removeCharge?(tile: TileIndex): unknown;
+  /** `03` § Barrows: record the creature 18 has set to keep a barrow. Optional as the M0 core implementation has none. */
+  setBarrowKeeper?(barrow: number, id: EntityId): void;
 }
 
 /** `03` § Blasting, the burst rune: the direction its line runs, on its level. */

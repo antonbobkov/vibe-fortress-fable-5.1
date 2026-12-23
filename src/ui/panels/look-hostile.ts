@@ -74,7 +74,7 @@ export function hostileFields(ctx: HostileContext, id: EntityId): HostileField[]
     const morale = party.state === 'retreat' ? '' : threats.moraleWord(hostile.partyId);
     if (morale !== '') row('morale', text(morale));
   }
-  const role = roleWords(strings, hostile.role);
+  const role = roleWords(strings, hostile.keeper === undefined ? hostile.role : 'keeper');
   const leads = party !== undefined && party.leaderId === id;
   row('role', text(leads ? strings.get('ui.look.hostile.leads', { role }) : role));
   if (party !== undefined && !leads && party.leaderId !== 0 && readers.entities.alive(party.leaderId) && ctx.shown(party.leaderId)) {

@@ -56,6 +56,48 @@
     "fg": "badger_gray"
   },
   {
+    "id": "barrow_wight",
+    "name": "barrow wight",
+    "plan": "humanoid",
+    "size": 90,
+    "speed": 105,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": true,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "blade",
+        "type": "edge",
+        "damage": 14,
+        "size": 6
+      }
+    ],
+    "naturalArmor": 6,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none",
+      "bloodless": true,
+      "noCorpse": true,
+      "ownColor": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "bones": {
+      "item": "bone_pile",
+      "count": 1
+    },
+    "glyph": "Z",
+    "fg": "wight_pale"
+  },
+  {
     "id": "bear",
     "name": "bear",
     "plan": "quadruped",

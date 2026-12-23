@@ -284,6 +284,14 @@ describe('T-M1-14 announcements', () => {
       // T-830: a charge's blast is a note, powder set off by fire an alert (the later row of the type).
       Blasted: 'alert',
       ChargeDrowned: 'alert',
+      // T-1489, T-1491: 03 § Registrations, the arrival's notes.
+      BarrowsKnown: 'note',
+      BarrowOpened: 'alert',
+      // T-1490: 03 and 18 § Registrations, the barrow's lines.
+      BarrowQuieted: 'note',
+      BarrowDisturbed: 'alert',
+      BarrowUnkept: 'note',
+      MereKnown: 'note',
       VaultFound: 'note',
       VaultCarvingRead: 'note',
       VaultOpened: 'alert',

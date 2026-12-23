@@ -736,6 +736,10 @@
     "hex": "#2E7A6E"
   },
   {
+    "id": "mound_green",
+    "hex": "#1E4A1E"
+  },
+  {
     "id": "mud_brown",
     "hex": "#5A3E1E"
   },
@@ -1118,6 +1122,10 @@
   {
     "id": "white",
     "hex": "#FFFFFF"
+  },
+  {
+    "id": "wight_pale",
+    "hex": "#F0F8C0"
   },
   {
     "id": "willow_green",

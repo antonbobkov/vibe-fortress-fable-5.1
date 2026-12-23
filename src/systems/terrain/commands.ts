@@ -1,6 +1,7 @@
 /**
  * 03's commands: `04-implementation/command-catalog.md` rows `Designate`, `UndoDesignation`,
- * `SetDesignationPriority`, `SetTraffic`, `DesignateStairwell`, `ConfirmDeepsilver`, `ConfirmIgnite`, and
+ * `SetDesignationPriority`, `SetTraffic`, `DesignateStairwell`, `ConfirmDeepsilver`, `ConfirmIgnite`,
+ * `ConfirmBarrow`, and
  * `02-systems/03-terrain-and-mining.md` § Interfaces › Commands, § Restricted traffic.
  *
  * A command is validated as a whole before anything changes, so a rejected command changes nothing
@@ -242,6 +243,12 @@ export function applyTraffic(host: CommandHost, cmd: Command): CommandResult {
 /** `ConfirmIgnite`: sets the fortress's `igniteConfirmed` (`03` § Setting a fire). */
 export function applyConfirmIgnite(host: CommandHost): CommandResult {
   host.fortress.igniteConfirmed = true;
+  return OK;
+}
+
+/** `ConfirmBarrow`: sets the fortress's `barrowConfirmed` (`03` § Barrows). */
+export function applyConfirmBarrow(host: CommandHost): CommandResult {
+  host.fortress.barrowConfirmed = true;
   return OK;
 }
 

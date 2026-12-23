@@ -13,7 +13,7 @@
  * going staggered tile by tile (`snow-stagger.ts`); a glass floor at
  * half opacity); a ramp rising toward its wall, outdoors grassed as its grassy neighbours
  * ({@link rampGrass}); stairs; the ground under a plant or a boulder, and the
- * boulder; a web over the terrain of a tile that has one; and, where an open column runs below the
+ * boulder; the top of a barrow's mound nobody has opened, as the ground on it ({@link moundTop}); a web over the terrain of a tile that has one; and, where an open column runs below the
  * lowest level drawn, the sky outdoors. Floors, the ground and the sky lie flat (`flat`); every other
  * picture stands. Every picture but the web is tinted by
  * its material's colour, and every one is dimmed by the tile's lighting steps. The cut leans
@@ -31,7 +31,7 @@
  */
 
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, TileFlag, TileKind } from '@core/map3d';
-import { ISO_FIRE_LIGHT_ADD, ISO_FIRE_LIGHT_COLOR, ISO_LIP_ALPHA, ISO_LIP_COLOR, ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_TILE_H, ISO_TILE_W, ISO_WET_GRASS_DARK } from '../../constants';
+import { ISO_FIRE_LIGHT_ADD, ISO_FIRE_LIGHT_COLOR, ISO_LEVEL_PX, ISO_LIP_ALPHA, ISO_LIP_COLOR, ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_TILE_H, ISO_TILE_W, ISO_WET_GRASS_DARK } from '../../constants';
 import type { Registry } from '@core/registry';
 import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import type { Mutable } from '../../scene/scene';
@@ -43,6 +43,7 @@ import { shownTerrain, shownTileFlags } from '../snow-stagger';
 import { ISO_MUD_PUDDLE_ONE_IN, ISO_PUDDLE_ALPHA, ISO_PUDDLE_GLINT_LIGHT, ISO_PUDDLE_WATER_MIX } from '../../constants';
 import { CUT_COLOR, CUT_TINT, CUT_TINT_VEIN, CUT_VEIN_LIGHT, mix } from '../../sprites/raster';
 import { blockAbove, CUT_BLOCK, CUT_SECTION, CUT_SEEN, CUT_TOP, CUT_U_FACE, CUT_UNDER_SEEN, CUT_UNDISCOVERED, CUT_V_FACE } from '../cut';
+import { registerDirtyRule } from '../layer-cache';
 import { viewDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
@@ -253,9 +254,10 @@ const NEAR: readonly (readonly [number, number])[][] = [0, 1, 2, 3].map((turn) =
  * The lip (23 § Graphical mode › The cut): where a tile's ground meets, across its near +u or +v
  * edge, a discovered open tile on its level over a discovered tile that is not a block (a floor a
  * level down, water, more open air), a pale line `ISO_LIP_COLOR` along that edge a pixel inside it,
- * dimmed by the tile's light, so the ground's edge reads as a drop and not as a hedge.
+ * dimmed by the tile's light, so the ground's edge reads as a drop and not as a hedge. It lies flat with its ground; on a mound's
+ * top (`flat` false) it stands with it.
  */
-function lip(ctx: LayerContext, tile: LayerTile, kind: TileKind): void {
+function lip(ctx: LayerContext, tile: LayerTile, kind: TileKind, flat = true): void {
   if (!groundKind(kind) || tile.z < 1) return;
   const map = ctx.readers.map;
   const near = NEAR[ctx.turn] as readonly (readonly [number, number])[];
@@ -271,7 +273,7 @@ function lip(ctx: LayerContext, tile: LayerTile, kind: TileKind): void {
     const below = map.kindAt(under);
     if (below === TileKind.Wall || below === TileKind.Fortification) continue;
     color ??= ctx.palette.dim(ISO_LIP_COLOR, tile.steps);
-    ctx.flat(true);
+    ctx.flat(flat);
     // The near +u edge is the diamond's lower right, the +v edge its lower left.
     if (k === 0) ctx.push({ kind: 'line', x0: tile.sx, y0: tile.sy + ISO_TILE_H / 2 - 1, x1: tile.sx + ISO_TILE_W / 2 - 1, y1: tile.sy, color, alpha: ISO_LIP_ALPHA, dash: 0 });
     else ctx.push({ kind: 'line', x0: tile.sx - ISO_TILE_W / 2 + 1, y0: tile.sy, x1: tile.sx, y1: tile.sy + ISO_TILE_H / 2 - 1, color, alpha: ISO_LIP_ALPHA, dash: 0 });
@@ -320,13 +322,19 @@ function terrain(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
       ctx.flat(true);
       ground(ctx, tile, t);
       ctx.flat(false);
-      ctx.sprite(tile, refinedKey(ctx, 'tile:boulder/rough', t.material), tile.sx, tile.sy, { tint: ctx.materialColor(t.material) });
+      boulder(ctx, tile, t);
       return;
     case TileKind.Wall:
     case TileKind.Fortification:
       // Blocks: drawn above, by the cut's block bits.
       return;
   }
+}
+
+/** A boulder standing on its ground: a barrow's stone, or a rough one. */
+function boulder(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
+  const key = (t.flags & SceneTerrainFlag.BarrowStone) !== 0 && ctx.hasArt('tile:boulder/barrow') ? 'tile:boulder/barrow' : refinedKey(ctx, 'tile:boulder/rough', t.material);
+  ctx.sprite(tile, key, tile.sx, tile.sy, { tint: ctx.materialColor(t.material) });
 }
 
 /**
@@ -341,7 +349,8 @@ function block(ctx: LayerContext, tile: LayerTile): void {
   let variant = 0;
   let section = false;
   let material = 0;
-  const shown = (m & CUT_UNDISCOVERED) === 0 ? tile.i : (m & CUT_UNDER_SEEN) !== 0 ? blockAbove(ctx.readers.map, tile.x, tile.y, tile.z) : null;
+  const mound = (m & CUT_TOP) !== 0 && ctx.scene.mound(tile.i);
+  const shown = mound || (m & CUT_UNDISCOVERED) === 0 ? tile.i : (m & CUT_UNDER_SEEN) !== 0 ? blockAbove(ctx.readers.map, tile.x, tile.y, tile.z) : null;
   if (shown !== null) {
     const t = ctx.scene.terrainAt(ctx.readers.map, shown);
     material = t.material;
@@ -351,7 +360,8 @@ function block(ctx: LayerContext, tile: LayerTile): void {
     section = (m & (CUT_SECTION | CUT_UNDER_SEEN)) !== 0;
   }
   if ((m & CUT_TOP) !== 0) {
-    if (section) {
+    if (mound) moundTop(ctx, tile);
+    else if (section) {
       // The cut keeps the rock's shade: no fire light on it (`cutSteps`). An ore or gem vein leans further toward its colour,
       // its hatching drawn over in that colour lightened.
       const steps = tile.cutSteps ?? tile.steps;
@@ -363,6 +373,26 @@ function block(ctx: LayerContext, tile: LayerTile): void {
   if ((m & CUT_U_FACE) !== 0) ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'u', variant, tint });
   if ((m & CUT_V_FACE) !== 0) ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'v', variant, tint });
 }
+
+/**
+ * The top of a barrow's mound still shut (03 § Barrows): the ground on it, a level up, with the
+ * stone at its middle, in place of the cut. Drawn as a standing picture, over the blocks behind it.
+ */
+function moundTop(ctx: LayerContext, tile: LayerTile): void {
+  const map = ctx.readers.map;
+  const i = tile.i + map.w * map.h;
+  const t = shownTerrain(ctx.scene, map, i, ctx.readers.calendar.tick, ctx.scene.terrainAt(map, i));
+  const top: LayerTile = { ...tile, i, z: tile.z + 1, sy: tile.sy - ISO_LEVEL_PX };
+  if (t.kind === TileKind.Floor) feathered(ctx, top, t);
+  else ground(ctx, top, t);
+  if (t.kind === TileKind.Boulder) boulder(ctx, top, t);
+  lip(ctx, top, t.kind, false);
+}
+
+// Opened, a mound draws as it is, over as many as four chunks: seldom enough to build them all again, as for a season.
+registerDirtyRule((e, marks) => {
+  if (e.type === 'BarrowOpened') marks.all();
+});
 
 /** An open tile on the lowest level drawn: below it the column goes on, so it shows the sky outdoors (the abyss is the background). */
 function sky(ctx: LayerContext, tile: LayerTile): void {

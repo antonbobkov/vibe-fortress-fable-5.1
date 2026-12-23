@@ -113,7 +113,7 @@ Each is computed as an integer score then bucketed into 0–4 by fixed threshold
 
 ### Traits
 
-For each region whose biome is embarkable (neither ocean nor glacier), in id order, roll once for a trait from the trait table filtered by requirements (biome list, rating ranges, river or volcano requirements). Each trait has a permille frequency. A region gets at most two traits; a second roll happens only if the first succeeded and the trait allows a companion. `starfall` is not rolled with the others: after them, each embarkable region that has fewer than `TRAIT_MAX_PER_REGION` traits, all of which allow a companion, and that meets its requirements, rolls once more for it, in id order, with its permille, on a stream of its own (`worldgen.starfall`). No other stream draws for it, so every other trait of every region is what it would be without it, and about one region in seventy gains a crater. The trait list, fixed here with its intent (effects are specified in the systems that implement them and quantified in `03-content/regions-biomes-and-traits.md`):
+For each region whose biome is embarkable (neither ocean nor glacier), in id order, roll once for a trait from the trait table filtered by requirements (biome list, rating ranges, river or volcano requirements). Each trait has a permille frequency. A region gets at most two traits; a second roll happens only if the first succeeded and the trait allows a companion. The *late traits*, `starfall`, `barrow_downs` and `black_mere`, are not rolled with the others: after them, for each late trait in that order, each embarkable region that has fewer than `TRAIT_MAX_PER_REGION` traits, all of which allow a companion, and that meets its requirements, rolls once more for it, in id order, with its permille, on a stream of its own (`worldgen.<trait>`). No other stream draws for them, so every other trait of every region is what it would be without them, and a trait added later goes last. About one region in seventy gains a crater, and about one in eighteen of those that may have it a trait of barrows or a mere. The trait list, fixed here with its intent (effects are specified in the systems that implement them and quantified in `03-content/regions-biomes-and-traits.md`):
 
 | Trait | Requirement | Effect summary |
 |---|---|---|
@@ -131,6 +131,8 @@ For each region whose biome is embarkable (neither ocean nor glacier), in id ord
 | `twilight_pass` | peril ≥ 3 | On the Gloam road: raids twice as frequent, thieves constant |
 | `deep_well` | deepness ≥ 120 | Cavern one is mostly a lake; water is everywhere below |
 | `starfall` | any land biome; rolled last, on its own stream | A crater of ash where a star fell, wild wyrmtongue in it, and under its centre one boulder of star iron: three bars of star steel |
+| `barrow_downs` | grassland, hills, cold steppe or tundra; rolled after `starfall`, on its own stream | Old Hillfolk graves under green mounds, a stone on each: bronze arms and a gold ring in every one, and a keeper that wakes when it is opened |
+| `black_mere` | peril ≥ 1, wetland, taiga, dark forest or tundra; rolled after `barrow_downs`, on its own stream | A second lake, black in banks of bare peat, and it keeps its dead |
 
 ### Names
 
