@@ -33,6 +33,8 @@ export interface LegendRecord {
   readonly finalWealth: number;
   /** The fortress's dwarves who died in its life; absent when none did, or the journal did not count them. */
   readonly dwarvesLost?: number;
+  /** The epitaphs of the remembered dead (14 § Burial), the latest first; absent when none is remembered. */
+  readonly epitaphs?: readonly string[];
   readonly milestones: readonly { id: string; date: string; text: string }[];
   readonly killsOfNote: readonly string[];
   /**
@@ -133,6 +135,8 @@ function legendEntries(record: LegendRecord, strings: Strings): LegendLine[] {
     ...causeLines(record.cause).map((text) => top(text)),
     top(strings.get('ui.legend.stats', { years: record.yearsSurvived, days: record.daysSurvived, peak: record.peakPopulation, deepest: record.deepestLevel, wealth: record.finalWealth.toLocaleString('en-US') })),
     ...(record.dwarvesLost === undefined ? [] : [top(strings.get('ui.legend.lost', { n: record.dwarvesLost }))]),
+    ...(record.epitaphs === undefined || record.epitaphs.length === 0 ? [] : [top(strings.get('ui.legend.remembered'), 'heading'),
+      ...record.epitaphs.map((entry): LegendLine => ({ text: `${INDENT}${entry}`, hang: INDENT.length * 2, kind: 'line' }))]),
     top(strings.get(testing ? 'ui.legend.milestones_testing' : 'ui.legend.milestones'), 'heading'),
     ...record.milestones.map((entry): LegendLine => ({ text: `${INDENT}${entry.date}${INDENT}${entry.text}`, hang: INDENT.length * 2 + Array.from(entry.date).length, kind: 'milestone', part: entry.date })),
     top(strings.get('ui.legend.notable'), 'heading'),

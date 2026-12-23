@@ -35,6 +35,10 @@ export interface ActivityPlan {
   hall?: true;
   /** A thirsty dwarf's last resort: a drinkable plant (a cactus) eaten for its water. Absent on every other plan. */
   plant?: true;
+  /** 10 § Mourning: a hall errand at a wake: the name of the dead it is kept for. Absent on every other plan. */
+  wake?: string;
+  /** 10 § Mourning: a visit to this dead dwarf's coffin or slab. Absent on every other plan. */
+  visit?: EntityId;
   /**
    * 10 § Eating and drinking, § Sleeping: the tiles walked on the errand's way, before its `use`
    * phase, and the tile last counted from. Absent on a plan of an older save (counted from its next step).
@@ -81,4 +85,8 @@ export interface DwarvesStateV1 {
   hallRetryUntil?: [EntityId, number][];
   /** `10` § Tipsy: per tipsy dwarf, the tick its tipsiness ends. Absent means none. */
   tipsyUntil?: [EntityId, number][];
+  /** 10 § Mourning: the dead buried in a coffin since the last wake. Absent: none. */
+  wake?: EntityId[];
+  /** 10 § Mourning: the dead each dwarf has sat with. Absent: none. */
+  visited?: [EntityId, EntityId[]][];
 }

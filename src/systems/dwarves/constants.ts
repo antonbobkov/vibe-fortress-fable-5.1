@@ -114,3 +114,14 @@ export const CACTUS_THIRST_RELIEF = 40;
 
 /** `10` § Concepts, likes (`15` § Likes): the chance a dwarf likes two things, not one, in thousandths. */
 export const LIKES_TWO_PERMILLE = 500;
+
+/** `10` § Mourning: the mourners a wake calls at most (*unmeasured*). */
+export const WAKE_MAX = 12;
+/** `10` § Mourning: ticks a dwarf stands by a coffin or slab (*unmeasured*). */
+export const GRAVE_VISIT_TICKS = 50;
+/** `10` § Mourning: hours of daylight that must be left for a visit to a grave outdoors (*unmeasured*). */
+export const GRAVE_DAYLIGHT_HOURS = 2;
+/** `10` § Mourning: the names the Night of Names' line tells, the latest first. */
+export const NAMES_READ = 3;
+/** `10` § Mourning: names from which the reading "took a while". */
+export const NAMES_LONG = 10;

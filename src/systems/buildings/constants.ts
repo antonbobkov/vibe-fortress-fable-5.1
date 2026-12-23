@@ -60,6 +60,10 @@ export const WAGON_CAPACITY = Number.MAX_SAFE_INTEGER;
 
 /** 14 § Burial: the free coffins a tomb keeps standing until the player sets its `coffins ready`. */
 export const TOMB_COFFINS_READY = 2;
+/** 14 § Burial, Ancestors: the built coffins with a body a tomb needs. */
+export const ANCESTORS_MIN_DEAD = 5;
+/** 14 § Burial, Ancestors: the least tier of a tomb with ancestors (fine). */
+export const ANCESTORS_MIN_TIER = 3;
 
 /** 14 § The drying rack: the units a rack holds over its drying rows. */
 export const RACK_CAPACITY = 5;

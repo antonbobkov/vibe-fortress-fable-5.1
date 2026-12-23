@@ -724,3 +724,7 @@ Every new row of every table goes at the end of this table, including generated 
 | sounds | bite |
 | sounds | flutter |
 | sounds | squeak |
+| thoughts | ancestors_near |
+| thoughts | kept_the_wake |
+| thoughts | sat_with_the_dead |
+| thoughts | night_of_names |

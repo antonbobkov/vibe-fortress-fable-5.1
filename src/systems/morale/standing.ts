@@ -4,11 +4,12 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import { ANCESTORS_MIN_TIER } from '@systems/buildings/constants';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import { CRITICAL, type NeedName } from '@systems/dwarves/needs';
 import type { ItemsReader } from '@systems/items';
-import { baseValue, type ThoughtDef } from './thoughts';
+import { baseValue, tierValue, type ThoughtDef } from './thoughts';
 
 /**
  * `15` § Mood: the survival needs, whose standing thoughts count twice. T-766: `lonely` counts once,
@@ -155,6 +156,10 @@ export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: 
       if (def !== undefined && rule !== null && (rule.atLeast ? tier >= rule.tier : tier <= rule.tier)) add(name, baseValue(def));
     }
   }
+  // 15 § Grief and burial, Ancestors: the row's values from the lowest tier whose tomb has them.
+  const ancestors = defs.get('ancestors_near');
+  const near = ancestors === undefined ? null : buildings.ancestorTier?.() ?? null;
+  if (ancestors !== undefined && near !== null) add('ancestors_near', tierValue(ancestors, near - ANCESTORS_MIN_TIER));
   if (items.unburiedDead(ctx.tick)) add('unburied_dead', baseValue(defs.get('unburied_dead') as ThoughtDef));
   const position = entities.get(id, C.Position);
   if (position !== undefined && items.isMiasma(ctx.world.map.index(position.x, position.y, position.z))) add('in_miasma', baseValue(defs.get('in_miasma') as ThoughtDef));

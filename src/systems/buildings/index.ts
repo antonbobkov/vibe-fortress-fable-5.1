@@ -26,6 +26,7 @@ import { RoomStore } from './rooms';
 import { RackStore } from './racks';
 import { CandleStore } from './candles';
 import { TombKeeper } from './tombs';
+import { RememberedStore } from './remembered';
 import { MOOD_BASELINE } from '@core/constants';
 import { breakTicksOf } from './breaking';
 import { LINK_DELAY_TICKS, RAM_STRIKES } from './constants';
@@ -38,6 +39,7 @@ export { RoomStore, ROOM_TYPES, type RoomScore, type RoomDiagnostics } from './r
 export type { BuildingsReader, ZoneView, BuildingView } from './reader';
 export { RackStore, RACK_TAG, type DryingRow, type HolderWantView, type RackItemView } from './racks';
 export { CandleStore, CANDLE_STAND, LANTERN, type StandView } from './candles';
+export type { DeathFacts, Remembered } from './remembered';
 export { COFFINS_READY_SETTING, TombKeeper, type TombShortfall } from './tombs';
 
 export const BUILDINGS_ID = '14';
@@ -63,6 +65,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'BuildingCompleted',
     'Mishap',
     'WeatherChanged',
+    'Buried',
+    'BuildingRemoved',
   ];
   override readonly ownsCommands: readonly CommandType[] = [
     'CreateZone',
@@ -92,6 +96,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
   private readerRef: BuildingsReader | null = null;
   private rng: RngStream | null = null;
   private burialRef: BurialStore | null = null;
+  private rememberedRef: RememberedStore | null = null;
   private racksRef: RackStore | null = null;
   private candlesRef: CandleStore | null = null;
   private tombsRef: TombKeeper | null = null;
@@ -115,6 +120,11 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
   get burial(): BurialStore {
     if (this.burialRef === null) throw new Error('14 buildings: burial before init');
     return this.burialRef;
+  }
+
+  get remembered(): RememberedStore {
+    if (this.rememberedRef === null) throw new Error('14 buildings: remembered before init');
+    return this.rememberedRef;
   }
 
   get racks(): RackStore {
@@ -202,6 +212,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       sleepingBedHolder: (id) => readers.has('10') ? readers.of<{ bedHolder(id: EntityId): EntityId }>('10').bedHolder(id) : 0,
     });
     this.burialRef = new BurialStore(store, this.roomsRef, this.zones);
+    this.rememberedRef = new RememberedStore(store, this.roomsRef, this.zones, this.burialRef);
     this.racksRef = new RackStore(store, () => (readers.has('06') ? readers.of<{ state(): string }>('06').state() : null));
     const racks = this.racksRef;
     this.candlesRef = new CandleStore(store);
@@ -231,12 +242,13 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       const b = store.get(id);
       const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, true, ctx.registry) * RAM_STRIKES;
       return need === 0 ? null : { done: this.doorBreakProgress.get(id) ?? 0, need };
-    });
+    }, this.rememberedRef);
   }
 
   override handle(event: GameEvent, _ctx: TickContext): void {
     const rooms = this.rooms;
     this.burial.handle(event, _ctx);
+    this.remembered.handle(event, _ctx);
     if (event.type === 'CreatureDied') {
       rooms.ownerDied(event['id'] as EntityId);
     } else if (event.type === 'TilesChanged') {
@@ -410,6 +422,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       ...(this.burial.dead.size > 0 ? { deadDwarves: this.burial.serialize() } : {}),
       ...(this.burial.assignments.size > 0 ? { burialAssignments: Array.from(this.burial.assignments.entries()).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.racks.day === null ? {} : { rackDay: { ...this.racks.day } }),
+      ...this.remembered.serialize(),
     };
   }
 
@@ -424,6 +437,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     this.rooms.dirty.splice(0, this.rooms.dirty.length, ...state.dirtyRooms);
     this.pendingToggles.splice(0, this.pendingToggles.length, ...state.pendingToggles);
     this.burial.restore(state.deadDwarves ?? [], state.burialAssignments ?? []);
+    this.remembered.restore(state.remembered ?? [], state.deathFacts ?? []);
     this.buildings.pending.length = 0;
     this.buildings.pending.push(...state.pendingJobs);
     this.buildings.magmaPending.length = 0;

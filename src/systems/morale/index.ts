@@ -31,6 +31,7 @@ const SUBSCRIBES = Array.from(new Set<EventType>([
   'HourPassed', 'DayPassed', 'Slept', 'RoomQualityChanged', 'MasterworkCreated', 'JobCompleted',
   ...AUTHORED.map(triggerEvent).filter((e): e is EventType => e !== null),
 ]));
+const FRIEND_DIED = 'friend_died';
 const SOURCE_IDS = new Set(['friend_died', 'pet_died', 'buried_friend', 'memorial_placed']);
 /** 15 § Thoughts, Wyrmtongue keeps out the cold. */
 const WYRMTONGUE_THOUGHT = 'ate_wyrmtongue';
@@ -93,6 +94,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
       thoughts: (id) => this.views(id, ctx.world.calendar.tick),
       hallSpirit: () => this.spirit,
       hallSpiritTier: () => this.spiritTier,
+      mourned: (id) => this.griefs(id, ctx.world.calendar.tick).map((thought) => thought.subject ?? 0),
       def: (id) => defs.get(id),
       dayOff: (id) => (this.dayOffUntil.get(id) ?? 0) > ctx.world.calendar.tick,
     };
@@ -137,6 +139,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
   }
 
   private give(id: EntityId, def: ThoughtDef, ctx: TickContext, event?: GameEvent, detail?: string): void {
+    const subject = def.id === FRIEND_DIED ? Number(event?.['id'] ?? 0) : 0;
     const entities = ctx.world.entities;
     if (!entities.alive(id) || !entities.has(id, C.Brain)) return;
     const mood = this.ensure(id);
@@ -158,12 +161,37 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
       const oldest = owned[0] as ActiveThought;
       thoughts.splice(thoughts.indexOf(oldest), 1);
     }
-    thoughts.push({ thought: index, startTick: ctx.tick, baseValue: value, ...(detail === undefined ? {} : { detail }) });
+    thoughts.push({ thought: index, startTick: ctx.tick, baseValue: value, ...(detail === undefined ? {} : { detail }), ...(subject === 0 ? {} : { subject }) });
     entities.add(id, C.Mood, { ...mood, thoughts });
     if (def.announce) ctx.emit({ type: 'ThoughtGained', id, thoughtId: def.id, value, ...(detail === undefined ? {} : { detail }) });
   }
 
+  /** The dwarf's `friend_died` thoughts that have not run out, the oldest first. */
+  private griefs(id: EntityId, tick: number): ActiveThought[] {
+    const def = this.definitions.get(FRIEND_DIED);
+    const index = this.indices.get(FRIEND_DIED);
+    if (def === undefined) return [];
+    return (this.world?.entities.get(id, C.Mood)?.thoughts ?? []).filter((t) => t.thought === index && currentValue(t, def, tick) !== 0);
+  }
+
+  /**
+   * 15 § Grief and burial, Sitting with the dead: the hours left of the visitor's grief for this dead
+   * are halved, rounded down. A grief that names nobody (an older save's) is this one when it is the only one.
+   */
+  private easeGrief(id: EntityId, dead: EntityId, ctx: TickContext): void {
+    const hours = this.definitions.get(FRIEND_DIED)?.hours ?? null;
+    const mood = ctx.world.entities.get(id, C.Mood);
+    if (mood === undefined || hours === null) return;
+    const griefs = this.griefs(id, ctx.tick);
+    const grief = griefs.find((t) => t.subject === dead) ?? (griefs.length === 1 && griefs[0]?.subject === undefined ? griefs[0] : undefined);
+    if (grief === undefined) return;
+    const left = Math.floor((hours - (ctx.tick - grief.startTick) / TICKS_PER_HOUR) / 2);
+    const eased: ActiveThought = { ...grief, startTick: ctx.tick - (hours - left) * TICKS_PER_HOUR };
+    ctx.world.entities.add(id, C.Mood, { ...mood, thoughts: mood.thoughts.map((t) => (t === grief ? eased : t)) });
+  }
+
   override handle(event: GameEvent, ctx: TickContext): void {
+    if (event.type === 'SatWithTheDead') this.easeGrief(event['id'] as EntityId, event['dwarfId'] as EntityId, ctx);
     if (event.type === 'HourPassed') { this.hourDue = true; this.hourPassed = true; }
     if (event.type === 'DayPassed') this.dayDue = true;
     if (event.type === 'Buried' && !ctx.readers.of<ItemsReader>('13').unburiedDead(ctx.tick)) this.hourDue = true;
