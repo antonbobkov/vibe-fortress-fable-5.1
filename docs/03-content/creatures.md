@@ -33,7 +33,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 
 Two columns of the hostile table go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph` (`—` the same).
 
-Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters and the restless dead are `wild`; Hollow-born are `deep`; the Gloam and trollkin are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
+Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters, the restless dead and the barrow wight are `wild`; Hollow-born are `deep`; the Gloam and trollkin are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
 ## Dwarves and traders
 
@@ -169,8 +169,11 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | — | club | `T` | — | `hostile` |
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | — | club or dagger, cap, jerkin | `B` | — | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N dawnbound mindless | 1 `bone_pile` | rusted weapon 30% | `Z` | — | `undead_gray` |
+| `barrow_wight` | barrow wight | humanoid | 90 | 0.105 | walker | blade edge 14 size 6 | 6 | — | N bloodless, no corpse | 1 `bone_pile` | — | `Z` | — | `wight_pale` |
 
 Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 3 iron), sieges +1 (steel at peril 4). Captains +1.
+
+The barrow wight ([18](../02-systems/18-threats-monsters-and-raids.md) § Cavern monsters, the keeper of a barrow) is the Hillfolk lord a `barrow_downs` map's barrow was raised over (03 § Barrows). It rises when its barrow is opened and minds only what comes near it. It is meant to beat one dwarf in bronze and to lose to three (*unmeasured*).
 
 The ram ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; `threat-schedules.md` § Siege breakers) is a role (`ram`) for two `trollkin`, not a species: drawn as `T` like any trollkin; while both stand it breaks doors and built walls in a time set by their material, a door in half the time a trollkin alone takes, and when one falls the other drops it, leaving a log of oak.
 

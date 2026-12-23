@@ -19,7 +19,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { TerrainCore, type BlastCharge } from './api';
 import {
-  applyConfirmDeepsilver, applyConfirmIgnite,
+  applyConfirmBarrow, applyConfirmDeepsilver, applyConfirmIgnite,
   applyDesignate,
   applyPriority,
   applyStairwell,
@@ -92,12 +92,13 @@ const COMMAND_HANDLERS: Partial<Record<CommandType, (host: CommandHost, cmd: Com
   DesignateStairwell: applyStairwell,
   ConfirmDeepsilver: (host) => applyConfirmDeepsilver(host),
   ConfirmIgnite: (host) => applyConfirmIgnite(host),
+  ConfirmBarrow: (host) => applyConfirmBarrow(host),
 };
 
 export class TerrainSystem extends BaseSystem<TerrainStateV1> {
   readonly id = TERRAIN_ID;
   readonly order = 3;
-  override readonly subscribes: readonly EventType[] = ['JobCompleted', 'JobCancelled', 'JobStarted', 'EntitiesMoved', 'BuildingPlaced', 'BuildingCompleted', 'RibsEntered', 'Embarked'];
+  override readonly subscribes: readonly EventType[] = ['JobCompleted', 'JobCancelled', 'JobStarted', 'EntitiesMoved', 'BuildingPlaced', 'BuildingCompleted', 'RibsEntered', 'Embarked', 'HourPassed'];
   override readonly ownsCommands: readonly CommandType[] = [
     'Designate',
     'UndoDesignation',
@@ -106,6 +107,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     'DesignateStairwell',
     'ConfirmDeepsilver',
     'ConfirmIgnite',
+    'ConfirmBarrow',
   ];
 
   private readonly options: TerrainOptions;
@@ -161,6 +163,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
         if (quality === undefined) return world.services.spawn.item(items.index(type), m, tile, count);
         return world.services.spawn.item(items.index(type), m, tile, count, quality);
       },
+      itemTile: (id) => (ctx.readers.has('13') ? ctx.readers.of<{ tileOf(id: EntityId): TileIndex }>('13').tileOf(id) : -1),
       blastRng: () => world.rngFor(BLAST_STREAM),
     });
     this.coreRef = core;
@@ -216,6 +219,10 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('VaultOpened', { severity: 'alert', stringKey: 'announce.vault_opened', keyField: 'kind', oneOf: { field: 'kind', values: kinds } });
     // `03` § Barrows, § The black mere: the first tick's notes that name them.
     ctx.register.announcement('BarrowsKnown', { severity: 'note', stringKey: 'announce.barrows.known' });
+    // Its opening, its goods put back, and its robbing again, each with the Hillfolk's standing.
+    ctx.register.announcement('BarrowOpened', { severity: 'alert', stringKey: 'announce.barrow.opened' });
+    ctx.register.announcement('BarrowQuieted', { severity: 'note', stringKey: 'announce.barrow.quiet' });
+    ctx.register.announcement('BarrowDisturbed', { severity: 'alert', stringKey: 'announce.barrow.disturbed' });
     ctx.register.announcement('MereKnown', { severity: 'note', stringKey: 'announce.mere.known' });
     // § Blasting, the burst rune and blasting oil: a rune's line, and oil set off by a jolt to its carrier.
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.rune_burst', oneOf: { field: 'cause', values: ['rune'] } });
@@ -400,6 +407,11 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       // `03` § State: 10 found the first dwarf in this boneyard's ribs; the record is marked.
       const b = Number(event['boneyard']);
       if (b >= 0 && b < this.core.boneyards.length) this.core.boneyardsEntered[b] = true;
+    } else if (event.type === 'HourPassed') {
+      // `03` § Barrows: sunrise finds the goods put back, sunset finds them taken again.
+      if (!this.core.barrows.some((b) => b.opened)) return;
+      const [sunrise, sunset] = ctx.readers.has('06') ? ctx.readers.of<{ daylightHours(): readonly [number, number] }>('06').daylightHours() : [6, 18];
+      if (event['hour'] === sunrise || event['hour'] === sunset) this.core.settleBarrows(event['hour'] === sunrise);
     } else if (event.type === 'Embarked') {
       // `03` § Barrows, § The black mere: the arrival's notes tell the player what this land holds.
       const sealed = this.core.barrows.filter((b) => !b.opened);
@@ -555,7 +567,7 @@ export function barrowState(b: BarrowRecord): BarrowState {
 }
 
 function copyBarrow(b: BarrowState): BarrowState {
-  return { ...b, goods: b.goods.map((g) => ({ ...g })) };
+  return { ...b, goods: b.goods.map((g) => ({ ...g })), ...(b.laid === undefined ? {} : { laid: [...b.laid] }) };
 }
 
 /** A vault generation laid, as 03 keeps it: not yet seen, read or opened. */

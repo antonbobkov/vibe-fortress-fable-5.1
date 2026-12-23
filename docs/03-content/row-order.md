@@ -726,3 +726,7 @@ Every new row of every table goes at the end of this table, including generated 
 | sounds | squeak |
 | regionTraits | barrow_downs |
 | regionTraits | black_mere |
+| creatures | barrow_wight |
+| palette | wight_pale |
+| thoughts | opened_a_grave |
+| confirmations | c_barrow |

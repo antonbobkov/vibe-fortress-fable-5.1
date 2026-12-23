@@ -97,6 +97,7 @@ import {
   wakeCavernMonsters,
   wakeNearBlast,
 } from './caverns';
+import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
 import {
   type DeepState,
@@ -163,6 +164,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'CavernBreached',
     'Blasted',
     'VaultOpened',
+    'BarrowOpened',
+    'BarrowQuieted',
+    'BarrowDisturbed',
     'DeepsilverMined',
     'DeepsilverWorked',
     'SummonTurned',
@@ -332,6 +336,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'danger',
       stringKey: 'announce.monster_emerged',
     });
+    ctx.register.announcement('BarrowUnkept', { severity: 'note', stringKey: 'announce.barrow.unkept' });
     ctx.register.announcement('RestlessRose', {
       severity: 'alert',
       stringKey: 'announce.restless_rose',
@@ -604,6 +609,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (event['kind'] === 'tomb' && typeof event['species'] === 'string') spawnVaultGuardian(ctx.world, ctx.registry, event['species'], centre, this.monsterInfo);
       // 18 § The Deep: a Hollow vault's pressure, and the Hollow coming up inside it.
       if (event['kind'] === 'hollow') openHollowVault(centre, ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
+    } else if (event.type === 'BarrowOpened') {
+      // 18 § Cavern monsters: a barrow's keeper wakes; it lies down when its goods are back, and is up again when they are not.
+      raiseKeeper(ctx, ctx.registry, event['barrow'] as number, event['centre'] as TileIndex, this.monsterInfo);
+    } else if (event.type === 'BarrowQuieted' || event.type === 'BarrowDisturbed') {
+      settleKeeper(ctx, event['barrow'] as number, event.type === 'BarrowQuieted');
     } else if (event.type === 'TradeCompleted') {
       // 18 § Renown: traders talk of what the fortress traded, both ways, for `RENOWN_TRADE_DAYS`.
       const marks = (event['givenValue'] as number) + (event['receivedValue'] as number);
@@ -629,6 +639,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             break;
           }
         }
+      }
+      if (event.type === 'CreatureDied' && H?.keeper !== undefined && H.home !== undefined) {
+        ctx.emit({ type: 'BarrowUnkept', barrow: H.keeper.barrow, tile: H.home });
       }
       // 18 § Siege breakers, the catapult: one smashed leaves its wreck.
       if (event.type === 'CreatureDied') engineSmashed(cId, H, event['tile'] as TileIndex, ctx);
@@ -690,6 +703,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         }
       }
     } else if (event.type === 'AttackResolved') {
+      rouseKeeper(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId);
       // 18 § Morale: a hit from one of its own (a careless archer's arrow) shakes the party.
       if (event['outcome'] !== 'hit') return;
       // T-826: a blow on a powder crew's packer at work may set its charge off.
@@ -862,7 +876,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         const pos = ctx.world.entities.get(id, C.Position);
         const c = ctx.world.entities.get(id, C.Creature);
         // An older save's sleeping guardian (the halls' stalker) is a creature of the spawn list.
-        if (pos && c && H.home !== undefined && H.behaviorState === 'asleep' && H.wakesNear === undefined) H.wakesNear = true;
+        if (pos && c && H.home !== undefined && H.keeper === undefined && H.behaviorState === 'asleep' && H.wakesNear === undefined) H.wakesNear = true;
         if (pos && c && !this.monsterInfo.has(id)) {
           const tier = cavernAt(pos.z);
           const spRow = spTable.byIndex(c.species);

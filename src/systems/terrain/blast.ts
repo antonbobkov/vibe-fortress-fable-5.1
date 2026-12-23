@@ -84,7 +84,7 @@ export interface BlastOutcome {
 }
 
 /** The step of a burst rune's line, by its direction: north is toward y 0. */
-const LINE_STEP: Readonly<Record<BlastDirection, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+export const LINE_STEP: Readonly<Record<BlastDirection, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 
 /** The directions a burst rune is set in, in the order the tool turns through them. */
 export const BLAST_DIRECTIONS: readonly BlastDirection[] = ['n', 'e', 's', 'w'];

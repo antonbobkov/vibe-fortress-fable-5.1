@@ -262,7 +262,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
     const near = def.id === 'blast_beside_me';
     return all.filter((id) => withinOf(ctx, id, n(event, 'tile'), BLAST_NEAR_RADIUS) === near);
   }
-  if (def.id === 'lit_the_fuse') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
+  if (def.id === 'lit_the_fuse' || def.id === 'opened_a_grave') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',

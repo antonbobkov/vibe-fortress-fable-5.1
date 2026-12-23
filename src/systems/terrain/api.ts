@@ -8,7 +8,7 @@
  * flushed once per tick by the world, after every system has run.
  */
 
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN } from '@core/constants';
 import { Designation, FluidType, Map3D, TileFlag, TileKind, isSolidBottomed } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
@@ -16,6 +16,7 @@ import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import type { BlastDirection, CoreServices, TerrainApi, TickContext } from '@core/system';
 import type { EntityId, Priority, TileIndex } from '@core/types';
+import { goodsBack } from './barrows';
 import { detonate, fuseZone, type BlastOutcome, type BlastSpec } from './blast';
 import { BLAST_CAP_KEGS, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
 import { barrowIndexAt, inBarrowChamber } from './generate/barrows';
@@ -69,6 +70,8 @@ export interface TerrainHost {
   entitiesAt(i: TileIndex): readonly EntityId[];
   /** `ctx.spawn.item` for a dropped item, by content ids (T-M1-11); `quality` absent is the spawn API's. */
   spawnItem?(type: string, material: number | string, count: number, tile: TileIndex, quality?: number): EntityId | void;
+  /** The tile an item is on, its own, its container's or its carrier's (13's `tileOf`); -1 when nowhere. */
+  itemTile?(id: EntityId): TileIndex;
   /** `03` § Blasting: the stream every blast rolls on (`03.blast`), asked for only when one goes off. */
   blastRng?(): RngStream;
 }
@@ -639,7 +642,8 @@ export class TerrainCore implements TerrainApi {
 
   /**
    * `03` § Barrows: the barrow is open. Its goods are laid on their tiles (on the first floor below
-   * one that has none), each marked with the barrow it came from (`Item.graveOf`). Emits `BarrowOpened`.
+   * one that has none), each marked with the barrow it came from (`Item.graveOf`) and forbidden, so that
+   * nobody robs it unasked. Emits `BarrowOpened`.
    */
   openBarrow(index: number): void {
     const b = this.barrows[index];
@@ -649,10 +653,46 @@ export class TerrainCore implements TerrainApi {
       const at = isSolidBottomed(this.map.kindAt(g.tile)) ? g.tile : this.landingTile(g.tile);
       const id = this.drop(g.type, g.material, 1, at, 'barrow', g.quality);
       const item = id === 0 ? undefined : this.host.entities.get(id, C.Item);
-      if (item !== undefined) this.host.entities.add(id, C.Item, { ...item, graveOf: index });
+      if (item === undefined) continue;
+      this.host.entities.add(id, C.Item, { ...item, graveOf: index });
+      this.host.services.items?.setFlag(id, ItemFlag.Forbidden, true);
+      (b.laid ??= []).push(id);
     }
     b.goods = [];
     this.host.emit({ type: 'BarrowOpened', barrow: index, tile: b.openAt, centre: b.centre, byId: b.byId });
+  }
+
+  /** `03` § Barrows: 18 has set a keeper in the barrow. */
+  setBarrowKeeper(index: number, id: EntityId): void {
+    const b = this.barrows[index];
+    if (b !== undefined) b.keeperId = id;
+  }
+
+  /**
+   * `03` § Barrows, Put it back and Robbed again: at sunrise every open barrow with all its goods in its
+   * chamber falls quiet, and they are forbidden again (`BarrowQuieted`, `amends` the first time); at
+   * sunset a quiet one that lacks a good is robbed again (`BarrowDisturbed`, `amends` when that takes
+   * the amends back).
+   */
+  settleBarrows(sunrise: boolean): void {
+    const { entities } = this.host;
+    this.barrows.forEach((b, barrow) => {
+      if (!b.opened || (b.quiet === true) === sunrise) return;
+      const back = goodsBack(this.map, b, { entities, tileOf: (id) => this.host.itemTile?.(id) ?? -1 });
+      if (back !== sunrise) return;
+      if (sunrise) {
+        b.quiet = true;
+        const amends = b.amends === undefined;
+        if (amends) b.amends = 'given';
+        for (const id of b.laid ?? []) this.host.services.items?.setFlag(id, ItemFlag.Forbidden, true);
+        this.host.emit({ type: 'BarrowQuieted', barrow, tile: b.centre, amends });
+      } else {
+        delete b.quiet;
+        const amends = b.amends === 'given';
+        if (amends) b.amends = 'spent';
+        this.host.emit({ type: 'BarrowDisturbed', barrow, tile: b.centre, amends });
+      }
+    });
   }
 
   // ---------- the black mere ----------

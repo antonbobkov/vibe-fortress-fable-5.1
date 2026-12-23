@@ -80,6 +80,12 @@ export interface BarrowState {
   opened: boolean;
   /** The creature that keeps it; absent: no keeper has been set in it. */
   keeperId?: EntityId;
+  /** The items its goods were laid as when it opened; absent: shut, or found robbed. */
+  laid?: EntityId[];
+  /** Its goods are all back and its keeper lies down (§ Barrows, Put it back); absent: no. */
+  quiet?: boolean;
+  /** Whether the Hillfolk have made their amends for it, `given` until it is robbed again, then `spent` for good; absent: never. */
+  amends?: 'given' | 'spent';
 }
 
 /** `03` § The black mere, § State `mere`: the mere's water and the dead still in it. */

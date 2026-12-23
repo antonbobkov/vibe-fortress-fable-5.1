@@ -18,6 +18,7 @@ import type { Rgb } from '@render/palette';
 import { patternCell } from '@render/things';
 import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, remainsWhose, skillMakesText, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
+import { graveGoodLine, keeperLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
 import { noDressingToBeHad } from '../hospital';
@@ -541,6 +542,8 @@ function itemRow(readers: ReaderSet, registry: Registry, strings: Strings, id: E
   if (spell !== null) notes.push({ text: spell, tone: 'dim' });
   const enchant = enchantLine(readers, strings, id);
   if (enchant !== null) notes.push({ text: enchant, tone: 'dim' });
+  const grave = graveGoodLine(readers, strings, id);
+  if (grave !== null) notes.push({ text: grave, tone: 'dim' });
   const items = registry.table<{ id: string; glyph?: string }>('items');
   return {
     target: opens ? { kind: 'item', id } : null,
@@ -845,6 +848,8 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     for (const f of hostileFields({ readers, registry, strings, shown: (other) => creatureShown(readers, other) }, id)) {
       pen.spans([{ text: strings.get(`ui.look.hostile.field.${f.name}`).padEnd(pad), fg: t.dim }, ...f.value], t.text, pad);
     }
+    const keeps = keeperLine(readers, strings, id);
+    if (keeps !== null) wrapped('', keeps, t.text);
   }
   const skills = registry.table<{ id: string; name: string }>('skills');
   if (has(readers, '10')) {
@@ -1226,6 +1231,8 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   if (enchant !== null) pen.wrapped('', enchant, t.dim);
   const pace = toolPaceLine(readers, registry, strings, id);
   if (pace !== null) pen.wrapped('', pace, t.dim);
+  const grave = graveGoodLine(readers, strings, id);
+  if (grave !== null) pen.wrapped('', grave, t.text);
 }
 
 /** Milli-rune as the inspector shows it: "0.6", "1", "0.36". */

@@ -2870,5 +2870,21 @@
   {
     "table": "regionTraits",
     "id": "black_mere"
+  },
+  {
+    "table": "creatures",
+    "id": "barrow_wight"
+  },
+  {
+    "table": "palette",
+    "id": "wight_pale"
+  },
+  {
+    "table": "thoughts",
+    "id": "opened_a_grave"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_barrow"
   }
 ]

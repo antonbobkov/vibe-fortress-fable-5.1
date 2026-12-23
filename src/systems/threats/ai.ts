@@ -1213,6 +1213,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
 
   const body = entities.get(m, C.Body);
   if (body !== undefined && !body.conscious) return;
+  // The keeper of a barrow minds only what 18 § Cavern monsters gives it.
+  if (H.keeper !== undefined) return;
 
   const pos = positionOf(m, ctx);
   if (pos < 0) return;
