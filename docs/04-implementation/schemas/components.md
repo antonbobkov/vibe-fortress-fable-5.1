@@ -104,7 +104,7 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
                  cellarDays?: number /* days aged in a working cellar toward the next stage (13 § Aging in a cellar); absent: 0 */;
                  age?: 1|2 /* aged, vintage; absent: young */;
                  compostAt?: Tick /* the tick it turns to compost on a compost heap (13 § The compost heap); absent: no count */;
-                 name?: string /* its own name: a king's tomb's relic (03 § Sealed vaults), or whose a stranger's remains are (14 § Burial, Remains); absent: none *;
+                 name?: string /* its own name: a king's tomb's relic (03 § Sealed vaults), or whose a stranger's remains are (14 § Burial, Remains); absent: none */;
                  graveOf?: number /* the barrow it was laid in, by its place in 03's `barrows` (03 § Barrows); absent: no grave good */ }
 interface ItemEnchant { id: Idx<EnchantDef>; tier: Quality /* the setting's quality roll; scales the row's numbers */ }
 interface Container { contents: EntityId[]; capacity: number; classId: 'barrel'|'bag'|'bin'|'chest'|'bucket'|'cage'|'wagon' }
