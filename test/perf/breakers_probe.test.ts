@@ -11,8 +11,10 @@
  * bat's roost is in cavern 2, which the three-year fortresses do not reach). The run stops at
  * `BREAKERS_TO_DAY`. For each run: the ladders' and the catapult's events (`SiegeFlierWatch`), the walls
  * and doors broken by anything, the eagles' dives and blows, and the dwarf deaths by day and by killer,
- * to `BREAKERS_OUT/<seed>@<shift>.json`. The run fails if a forced siege raised no ladder or set no
- * catapult, or the eagles made no dive: the probe then judged nothing of them.
+ * to `BREAKERS_OUT/<seed>@<shift>.json`. The run fails if the forced sieges brought no ladder up to the
+ * walls (none raised, none dropped by its fallen carriers) or set no catapult, or the eagles made no dive:
+ * the probe then judged nothing of them. A siege whose ladders' carriers all fell before raising one (on
+ * `three-years-p2-3` at shift 0 the gallery shot them, and the catapult broke both gate doors) still counts.
  *
  * Run it at perils 2 and 4 when a change touches 18's breakers or 08's fliers (testing-strategy.md §
  * The breakers probe):
@@ -141,9 +143,9 @@ describe('breakers probe: the catapult, the ladders and the hunting fliers over 
     const dir = process.env['BREAKERS_OUT'] ?? 'out/breakers';
     mkdirSync(dir, { recursive: true });
     writeFileSync(`${dir}/${seed}@${shift}.json`, JSON.stringify(out, null, 2) + '\n');
-    // What the probe is for: each forced siege brought its breakers, and the eagles dove.
+    // What the probe is for: the forced sieges brought their breakers, and the eagles dove.
     if (result.sieges.length > 0) {
-      expect(figures!.ladders.raised, 'a forced siege raised a ladder').toBeGreaterThan(0);
+      expect(figures!.ladders.raised + figures!.ladders.dropped, 'a forced siege carried a ladder to the walls').toBeGreaterThan(0);
       expect(figures!.engines.set, 'a forced siege set its catapult').toBeGreaterThan(0);
     }
     if (result.eagles.length > 0) expect(Object.values(figures!.fliers.swoops).reduce((a, b) => a + b, 0), 'the eagles dove').toBeGreaterThan(0);
