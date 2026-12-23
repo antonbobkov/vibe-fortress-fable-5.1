@@ -38,3 +38,5 @@ My pick: **A** for the eagle's cry, **B** for the catapult.
 - **A, the eagle's cry.** `screech`'s `FlierSwooped` trigger is `@dwarfId`: an `@<field>` ending in `Id` is heard where that creature stands (sounds.md § Recipes). Its blows (`DamageDealt`) were heard at the quarry already.
 - Audio only: no system, content number or random stream of the simulation moves.
 - Test: `test/unit/ui/t-1474-open-sky-sounds.test.ts`.
+
+Verified 2026-12-23: ci.yml run 51319666959 green on 02fad5803 (e2e: 64 passed); world hashes unchanged; paired sweep measure.yml run 51319671109 against base 51274741427: pass (deaths +2.5, ± 2.06; living +4.25, ± 5.53; 11 of 80 timelines moved).

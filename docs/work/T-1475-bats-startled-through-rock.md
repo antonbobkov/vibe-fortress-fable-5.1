@@ -34,3 +34,5 @@ My pick: **A** (a level of rock is a wall to a bat's ears too).
 Also (noted in play-test 31, unfiled): a crag eagle's count of dives (`Wild.swoops`, "made since it was last fed") was never reset by a kill, so a fed eagle that grew hungry again left after fewer than `SWOOPS_BEFORE_LEAVING` dives unfed. A kill that feeds a predator now clears it (and a roost predator's blood-drawing bite, which feeds it, too). 08 § Fliers says so.
 
 Test: `test/unit/animals/t-1475-bats-startle.test.ts` (both fail without the fixes).
+
+Verified 2026-12-23: ci.yml run 51319666959 green on 02fad5803 (e2e: 64 passed); world hashes unchanged; paired sweep measure.yml run 51319671109 against base 51274741427: pass (deaths +2.5, ± 2.06; living +4.25, ± 5.53; 11 of 80 timelines moved).
