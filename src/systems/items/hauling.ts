@@ -355,7 +355,7 @@ export class Hauling {
     // the wagon (a building's container) is unloaded like anything on the ground (D-074).
     if (it.carriedBy !== 0) return 0;
     if (it.containerId !== 0 && this.core.isItem(it.containerId)) return this.wantsDecanting(id) ? 2 : 0;
-    if ((it.flags & ItemFlag.Installed) !== 0) return 0;
+    if ((it.flags & ItemFlag.Installed) !== 0 || it.returning === true) return 0;
     if ((it.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.AtDepot)) !== 0) return 0;
     const t = this.core.tileOf(id);
     if (t < 0) return 0;

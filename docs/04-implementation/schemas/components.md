@@ -106,7 +106,8 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
                  age?: 1|2 /* aged, vintage; absent: young */;
                  compostAt?: Tick /* the tick it turns to compost on a compost heap (13 § The compost heap); absent: no count */;
                  name?: string /* its own name: a king's tomb's relic (03 § Sealed vaults), or whose a stranger's remains are (14 § Burial, Remains); absent: none */;
-                 graveOf?: number /* the barrow it was laid in, by its place in 03's `barrows` (03 § Barrows); absent: no grave good */ }
+                 graveOf?: number /* the barrow it was laid in, by its place in 03's `barrows` (03 § Barrows); absent: no grave good */;
+                 returning?: true /* ordered put back in its barrow (13 § Putting a grave good back); absent: no */ }
 interface ItemEnchant { id: Idx<EnchantDef>; tier: Quality /* the setting's quality roll; scales the row's numbers */ }
 interface Container { contents: EntityId[]; capacity: number; classId: 'barrel'|'bag'|'bin'|'chest'|'bucket'|'cage'|'wagon' }
 interface Corpse { species: Idx<SpeciesDef>; diedTick: Tick; wornItems: EntityId[]; dwarfName: string | null; juvenile?: boolean }

@@ -39,7 +39,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BarrowDisturbed` | `barrow, tile, amends` | 03 (at sunset, a quiet barrow that lacks a good; `amends` true when the amends are taken back) | 18 (its keeper is up), 20, ui |
 | `BarrowUnkept` | `barrow, tile` | 18 (a barrow's keeper is dead; `tile` where it fell) | ui |
 | `BarrowsKnown` | `count, tile` | 03 (at arrival, on a map with barrows still shut; `tile` the first one's stone) | ui |
-| `MereKnown` | `tile` | 03 (at arrival, on a map with the black mere; `tile` its middle) | ui |
+| `MereKnown` | `tile` | 03 (at arrival, on a map with the black mere; `tile` its shore's nearest the wagon, 03 § The black mere) | ui |
 | `VaultOpened` | `vault, kind, tile, centre, species, relic, relicType, relicMaterial` | 03 (the first chamber tile of a found vault discovered: what it holds is laid, a drowned vault's water let in; `centre` the chamber's middle floor tile; a king's tomb's alone carry `species`, its guardian, and `relic`, `relicType`, `relicMaterial`) | 18 (a treasure vault's renown, a tomb's guardian, a Hollow vault's pressure and emergence), ui |
 | `FluidsChanged` | `chunks[]` | 04 | 05, 09, 11, 19, 22, 23 |
 | `ObsidianFormed` | `tile` | 04 | ui |
@@ -213,7 +213,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RevenantFell` | `name, by, killerId, tile, times, again` | 18 (`by` `dawn` or `slain`; `times` he has been struck down; `again` while his skull is unburied; `killerName` and `killerSpecies` as `CreatureDied` has them) | ui |
 | `RevenantRested` | `name, tile, itemId` | 18 (`itemId` his axe) | 15, 24 (milestone), ui |
 | `RevenantGone` | `name, reason[, civ]` | 18 (`sold`, `stolen` or `destroyed`; `civ` the caravan's that left with his skull) | ui |
-| `MistGathering` | `day, count, tile, bodies` | 18 § Mist nights (at dusk the day before; `day` the mist night's, `count` how many come up out of the mere, `tile` its middle, `bodies` the bog bodies on the map, `[{ itemId, tile }]`) | ui |
+| `MistGathering` | `day, count, tile, bodies` | 18 § Mist nights (at dusk the day before; `day` the mist night's, `count` how many come up out of the mere, `tile` its shore's nearest the wagon, `bodies` the bog bodies on the map, `[{ itemId, tile }]`) | ui |
 | `MistPassed` | `reason` | 18 § Mist nights (a mist night on which nothing walked: `frozen` or `no_way`) | ui |
 | `BogBodySurfaced` | `itemId, tile, buried, total[, findType, findMaterial]` | 18 § Mist nights (at the sunrise after a mist night; the find's type and material the first time a body comes up) | ui |
 | `MereQuiet` | `buried, total` | 18 § Mist nights (the mere has no more dead, in it or on the map) | 15, legend, ui |

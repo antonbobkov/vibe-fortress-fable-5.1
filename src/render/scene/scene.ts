@@ -20,6 +20,7 @@ import { Designation, FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFl
 import { liesAsleep } from '@core/movement';
 import type { GameEvent } from '@core/events';
 import type { MapReader, ReaderSet } from '@core/readers';
+import { remainsBy } from '@core/remains';
 import type { Registry } from '@core/registry';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
@@ -148,6 +149,12 @@ interface ItemRowLike {
   readonly category: string;
   /** `light`, `medium` or `heavy`: which of several carried things is drawn (the largest). */
   readonly weight?: string;
+  readonly tags?: readonly string[];
+}
+
+/** What wins over the other things on a tile (step 5): a corpse, and a stranger's remains (14 § Burial, Remains). */
+function isBody(row: ItemRowLike | undefined, item: Pick<Item, 'name'>): boolean {
+  return row?.category === 'refuse/corpse' || remainsBy(row?.tags, item);
 }
 
 /** An items row's weight class as a rank: the largest carried thing is drawn. */
@@ -176,7 +183,7 @@ export interface ItemCandidate {
   readonly value: number;
 }
 
-/** "the top item (highest value; corpses win over other items …)", ties by the lowest id. */
+/** "the top item (highest value; bodies win over other items …)", ties by the lowest id. */
 export function topItem(items: readonly ItemCandidate[]): ItemCandidate | null {
   let best: ItemCandidate | null = null;
   for (const it of items) {
@@ -699,7 +706,7 @@ export class SceneLayers {
         const item = entities.get(id, C.Item);
         if (item === undefined) continue;
         count += 1;
-        const corpse = this.itemRows[item.type]?.category === 'refuse/corpse';
+        const corpse = isBody(this.itemRows[item.type], item);
         if (top === null) {
           top = id;
           topCorpse = corpse;
@@ -763,7 +770,7 @@ export class SceneLayers {
     for (const id of entities.at(i)) {
       const item = entities.get(id, C.Item);
       if (item === undefined || id === topThing || (item.containerId !== 0 && item.containerId === topThing)) continue;
-      const corpse = this.itemRows[item.type]?.category === 'refuse/corpse';
+      const corpse = isBody(this.itemRows[item.type], item);
       if (best === null) {
         best = id;
         bestCorpse = corpse;
