@@ -72,7 +72,7 @@ interface SpeciesDef extends RowBase {
   group: [number, number]; biomes?: { biome: Id<BiomeDef>; weight: number }[]; cavern?: { tier: 1|2|3; weight: number; cap: number; initial: number; respawnPermille: Permille };
   season?: Season[]; flags: { stealth?: boolean; breaksDoors?: boolean; opensDoors?: boolean; magmaSafe?: boolean;
                             butcherable?: boolean; tameable?: boolean; trainable?: 'none'|'war'|'hunting'|'both'; summoned?: boolean; turns?: boolean; construct?: boolean;
-                            dawnbound?: boolean; mindless?: boolean; bloodless?: boolean; bodiless?: boolean; noCorpse?: boolean };
+                            dawnbound?: boolean; mindless?: boolean; bloodless?: boolean; bodiless?: boolean; noCorpse?: boolean; ownColor?: boolean };
   breeding?: { gestationDays: number; litter: [number, number]; growDays: number; hatch?: boolean };
   factionDefault: Faction; perception: number; gear?: string /* gear table key */;
   remains?: { item: Id<ItemTypeDef>; count: number }[] /* creatures.md § Remains; made of the material of the item's id */;

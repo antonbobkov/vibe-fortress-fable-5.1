@@ -8,6 +8,7 @@ import { regionSpec } from '@app/headless';
 import { C, ItemFlag } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
+import type { ForagingReader } from '@systems/foraging';
 import type { ItemsReader } from '@systems/items';
 import type { TerrainReader } from '@systems/terrain';
 import type { ThreatsReader } from '@systems/threats';
@@ -93,6 +94,7 @@ describe('T-1492 the mist nights', () => {
     expect(w.events('RestlessRose').map((e) => [e['count'], e['rising']])).toEqual([[3, 'drowned_dead']]);
     expect(seen(w).state).toBe('night');
     const dead = drowned(w);
+    expect(w.readers.of<ForagingReader>('09').isHuntable('drowned_dead'), 'no game for the hunters').toBe(false);
     expect(dead).toHaveLength(3);
     expect(new Set(dead.map((id) => tileOf(w, id))).size).toBe(3);
     for (const id of dead) expect(shore).toContain(tileOf(w, id));

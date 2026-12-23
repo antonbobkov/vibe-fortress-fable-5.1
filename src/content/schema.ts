@@ -850,6 +850,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
       bloodless: opt(bool),
       bodiless: opt(bool),
       noCorpse: opt(bool),
+      ownColor: opt(bool),
     }),
     breeding: opt(
       obj({ gestationDays: int, litter: tupleOf(2, int), growDays: int, hatch: opt(bool) }),

@@ -1079,7 +1079,8 @@
       "dawnbound": true,
       "mindless": true,
       "bloodless": true,
-      "noCorpse": true
+      "noCorpse": true,
+      "ownColor": true
     },
     "factionDefault": "wild",
     "perception": 12,
@@ -2672,7 +2673,8 @@
     "flags": {
       "trainable": "none",
       "dawnbound": true,
-      "mindless": true
+      "mindless": true,
+      "ownColor": true
     },
     "factionDefault": "wild",
     "perception": 12,
