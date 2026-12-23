@@ -37,8 +37,8 @@ The restless dead's three faults (T-1482's list):
 
 - One caged at dawn falls on the cage's tile, bones and weapon, and the cage is free (`cageTile`, `freeCage` in `threats/risings.ts`).
 - The dawn lays every `dawnbound` creature to rest in any season, so autumn's last night's dead fall at winter's first sunrise.
-- A mindless creature never flees, with a party or without (`ai.ts` § 3b).
+- A mindless creature never flees, with a party or without. Two rules sent it off: 18's flight to the edge (`ai.ts` § 3b) and 16's own blood rule in the combat loop, which drops the target.
 
-`th_restless_columns`, md5 of its 53 hashes: `31cdb3110d3b0bff74bb8e0051523b55` at T-1482; `618605588f12a2219ce34ad0db0ad48f` with the wake (T-1484), from the 35th on; `56f7106d2f7c35bfd93e21ebac1a046f` now, from the 37th on (02:00 of the first night): the wounded dead of the first night fight on where they ran for the edge, and at the dawn the caged one's bones and sword lie by a free cage. Without the trait's nights nothing moves: the 36 before are the same.
+`th_restless_columns`, md5 of its 53 hashes: `31cdb3110d3b0bff74bb8e0051523b55` at T-1482; `618605588f12a2219ce34ad0db0ad48f` with the wake (T-1484), from the 35th on; `56f7106d2f7c35bfd93e21ebac1a046f` now, from the 37th on (02:00 of the first night): the wounded dead of the first night no longer run for the edge, and at the dawn the caged one's bones and sword lie by a free cage. Without the trait's nights nothing moves: the 36 before are the same.
 
 Sweep: skipped (light-testing week).
