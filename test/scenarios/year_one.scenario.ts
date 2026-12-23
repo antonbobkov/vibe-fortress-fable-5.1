@@ -286,6 +286,17 @@ export function playYearOne(registry: Registry, shift = 0): YearOneResult {
     }
 
     // Orders as soon as each workshop is built
+    // T-1441: the wagon's food waits for a barrel, so on day 1 the stockpile fills the party's two
+    // empty barrels with it, and the still (whose build takes a barrel) waits for one. The player
+    // answers as the stockpile's line says, "order barrels at the carpenter's": one, once it stands.
+    if (!ordered.has('carpenter') && builtTicks['carpenter'] !== null) {
+      ordered.add('carpenter');
+      command(w, {
+        type: 'AddWorkOrder',
+        workshopId: placedIds['carpenter'],
+        order: { recipeId: 'make_barrel', mode: 'once', remaining: 1 },
+      });
+    }
     if (!ordered.has('mason') && builtTicks['mason'] !== null) {
       ordered.add('mason');
       command(w, {

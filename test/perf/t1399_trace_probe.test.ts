@@ -61,9 +61,16 @@ describe('T-1399 trace: the largest movers of the paired sweep', () => {
               if (seen?.onDuty !== true && lowRecent) tally.civiliansLowFight += 1;
               const k = `${krole} with ${kw}`;
               tally.killers[k] = (tally.killers[k] ?? 0) + 1;
-              out({ death: id, day: day(), tick: w.tick, cause: e['cause'], seen, heldTargetBelowHalfWithin600: lowRecent, killer: krole, weapon: kw });
+              const tile = Number(e['tile'] ?? -1);
+              const at = tile >= 0 ? [w.map.xOf(tile), w.map.yOf(tile), w.map.zOf(tile)] : null;
+              out({ death: id, day: day(), tick: w.tick, cause: e['cause'], at, seen, heldTargetBelowHalfWithin600: lowRecent, killer: krole, weapon: kw });
             }
             for (const e of events) if (e.type === 'RaidArrived') out({ arrived: e['kind'], size: e['size'], day: day(), partyId: e['partyId'] });
+            // The breach and the fortress's answer: doors and walls broken, alerts, the locks (T-batch-1222's trace).
+            for (const e of events) {
+              if (day() < run.from) break;
+              if (['DoorBroken', 'WallBroken', 'AlertChanged', 'AlertLocksHeld', 'AlertLocksCleared', 'FortressShutOut', 'RamDropped', 'TunnelBroke', 'LockPicked', 'BuildingStateChanged'].includes(e.type)) out({ event: e, day: day(), tick: w.tick });
+            }
             if (day() > run.to) throw new StopTrace('window over');
             if (day() < run.from || w.tick - sampled < 20) return;
             sampled = w.tick;
