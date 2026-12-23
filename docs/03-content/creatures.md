@@ -172,12 +172,12 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | — | club or dagger, cap, jerkin | `B` | — | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N dawnbound mindless own colour | 1 `bone_pile` | rusted weapon 30% | `Z` | — | `undead_gray` |
 | `revenant` | revenant | humanoid | 70 | 0.12 | walker | axe edge 14 size 6 | 3 | — | N dawnbound mindless bloodless no corpse own colour | — | — | `Z` | `☻` `undead_named` | `undead_gray` |
-| `barrow_wight` | barrow wight | humanoid | 90 | 0.105 | walker | blade edge 14 size 6 | 6 | — | N bloodless, no corpse, own colour | 1 `bone_pile` | — | `Z` | — | `wight_pale` |
+| `barrow_wight` | barrow wight | humanoid | 90 | 0.105 | walker | blade edge 15 size 6 | 6 | — | N bloodless, no corpse, own colour | 1 `bone_pile` | — | `Z` | — | `wight_pale` |
 | `drowned_dead` | drowned dead | humanoid | 60 | 0.09 | amphibious | claw edge 8 size 4 | 1 | — | N dawnbound mindless bloodless no corpse own colour | — | — | `Z` | — | `mere_teal` |
 
 Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 3 iron), sieges +1 (steel at peril 4). Captains +1.
 
-The barrow wight ([18](../02-systems/18-threats-monsters-and-raids.md) § Cavern monsters, the keeper of a barrow) is the Hillfolk lord a `barrow_downs` map's barrow was raised over (03 § Barrows). It rises when its barrow is opened and minds only what comes near it. It is meant to beat one dwarf in bronze and to lose to three (*unmeasured*).
+The barrow wight ([18](../02-systems/18-threats-monsters-and-raids.md) § Cavern monsters, the keeper of a barrow) is the Hillfolk lord a `barrow_downs` map's barrow was raised over (03 § Barrows). It rises when its barrow is opened and minds only what comes near it. It beats one Novice soldier in bronze four times in five, and loses to three.
 
 The drowned (`drowned_dead`; 18 § Mist nights) are the restless dead's match in a fight, but they do not bleed, cross water as easily as ground, and carry nothing.
 
