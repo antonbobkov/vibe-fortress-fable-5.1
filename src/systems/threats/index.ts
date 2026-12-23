@@ -546,7 +546,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             breakers,
             ...caller,
           });
-          if (caller.bonecaller === true) ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies: ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() });
+          if (caller.bonecaller === true) ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies: ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() : 0 });
 
           entry.pendingSpawnTick = ctx.tick + leadTicks + 1;
           this.pendingArrivals.push({

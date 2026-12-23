@@ -362,6 +362,7 @@ describe('T-M1-14 announcements', () => {
       CreatureCaged: 'alert',
       // T-M6-16: 18 § Registrations and 24 § Announcements.
       ThreatWarning: 'alert',
+      BonecallerWarned: 'alert',
       RaidArrived: 'danger',
       RaidEnded: 'note',
       ThiefSpotted: 'alert',
@@ -432,6 +433,10 @@ describe('T-M1-14 announcements', () => {
       StoneSet: 'note',
       // T-475: a shade that came through the call turned.
       SummonTurned: 'danger',
+      // T-1493: a raising (a dwarf's, and a caller's first, an alert), its end, and a caller gone.
+      Raised: 'note',
+      RisenFell: 'note',
+      RisenReleased: 'note',
     });
   });
 

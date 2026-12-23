@@ -28,6 +28,8 @@ function sample(type: EventType, ids: { dwarf: number; beast: number; item: numb
     const name = raw.replace(/[[\]\s]/g, '').replace(/\{.*$/, '');
     if (name === '') continue;
     if (name === 'itemId') event[name] = ids.item;
+    // A raising and a risen's fall name their place (T-1493).
+    else if (name === 'tile' && (type === 'Raised' || type === 'RisenFell')) event[name] = 1;
     else if (name === 'thoughtId') event[name] = registry.table<{ id: string }>('thoughts').ids()[0];
     else if (name === 'id' || /Id$/.test(name)) event[name] = name === 'targetId' || name === 'victimId' || name === 'creatureId' ? ids.beast : ids.dwarf;
     else if (name === 'species' || /Species$/.test(name)) event[name] = 'wolf';

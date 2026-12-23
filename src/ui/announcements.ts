@@ -466,7 +466,7 @@ export class AnnouncementLog {
     // 25 § Hexers, The bone-caller: a raising and a risen's fall name the body and the place.
     if (RISEN_PLACED[event.type] === true && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       Object.assign(out, readers.map.unpack(e['tile']));
-      if (typeof e['fromSpecies'] === 'number') out['body'] = this.formatCreatureName(undefined, e['fromSpecies']);
+      out['body'] = this.formatCreatureName(undefined, Number(e['fromSpecies'] ?? 0));
     }
     // 03 § Sealed vaults: a king's tomb's relic by its material and type ("deepsilver warhammer").
     if (event.type === 'VaultOpened' && typeof e['relicType'] === 'string') {

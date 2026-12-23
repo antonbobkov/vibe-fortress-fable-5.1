@@ -115,7 +115,7 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
     ctx.register.announcement('Raised', { severity: 'alert', stringKey: 'announce.raised', oneOf: { field: 'first', values: [true] } });
     ctx.register.announcement('Raised', { severity: 'note', stringKey: 'announce.raised' });
     ctx.register.announcement('RisenFell', { severity: 'note', stringKey: 'announce.risen.fell.dwarf', atLeast: { field: 'dwarfId', value: 1 } });
-    ctx.register.announcement('RisenReleased', { severity: 'note', stringKey: 'announce.risen.released', keyField: 'reason' });
+    ctx.register.announcement('RisenReleased', { severity: 'note', stringKey: 'announce.risen.released', keyField: 'reason', oneOf: { field: 'reason', values: ['caller_died', 'caller_caged', 'caller_left'] } });
     ctx.register.announcement('SummonTurned', { severity: 'danger', stringKey: 'announce.summon_turned' });
   }
 
