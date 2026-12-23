@@ -11,8 +11,8 @@ import { DAYS_PER_SEASON, MAX_CREATURES } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { REVENANT_SHIFT } from './constants';
-import { nearestDwarf } from './risings';
+import { isFleeing } from '@systems/combat/melee';
+import { REVENANT_SEARCH, REVENANT_SHIFT, THREATS_CADENCE } from './constants';
 
 export const REVENANT_SPECIES = 'revenant';
 const REVENANT_TRAIT = 'old_battlefield';
@@ -42,6 +42,9 @@ export interface RevenantState {
   felled: number;
   /** The year he last rose in; 0: never. */
   risenYear: number;
+  /** While he walks: himself, and where he is going (`prowl`). */
+  walks?: EntityId;
+  goal?: TileIndex;
 }
 
 /** `Embarked`: the named skull of an old battlefield, told at once; null where no skull has a name. */
@@ -97,11 +100,44 @@ function raiseRevenant(ctx: TickContext, r: RevenantState): void {
   ctx.world.entities.add(id, C.Hostile, {
     partyId: 0, role: 'restless', behaviorState: 'attack', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0,
   });
-  const target = nearestDwarf(ctx, tile);
-  if (target !== 0) ctx.world.services.combat?.setTarget(id, target);
+  r.walks = id;
+  r.goal = dwarfwards(ctx, tile);
   r.risen += 1;
   r.risenYear = yearOf(ctx.tick);
   ctx.emit({ type: 'RevenantRose', id, name: r.name, tile, times: r.risen });
+}
+
+/**
+ * Each tick he walks, after the hostiles' own thinking: with no one in his sight to fight he goes for the
+ * nearest dwarf, chosen again every `THREATS_CADENCE` ticks.
+ */
+export function prowl(ctx: TickContext, r: RevenantState): void {
+  const id = r.walks;
+  if (id === undefined || (ctx.world.services.combat?.targetOf(id) ?? 0) !== 0) return;
+  const movement = ctx.world.services.movement;
+  const at = movement?.tileOf(id) ?? -1;
+  if (at < 0 || ctx.world.entities.get(id, C.Body)?.conscious === false || isFleeing(ctx.world.entities, id, ctx.tick)) return;
+  if (r.goal === undefined || ctx.tick % THREATS_CADENCE === 0) r.goal = dwarfwards(ctx, at);
+  if (movement?.walkTo(id, r.goal, 'combat', ctx) === 'unreachable') r.goal = at;
+}
+
+/** The tile of the nearest dwarf he can walk to; else the tile he can walk to nearest the nearest dwarf; else his own. */
+function dwarfwards(ctx: TickContext, from: TileIndex): TileIndex {
+  const map = ctx.world.map;
+  const { pathing } = ctx.readers;
+  let [walked, walkedAway, any, anyAway] = [-1, Infinity, -1, Infinity];
+  for (const d of ctx.world.entities.with(C.Brain, C.Position)) {
+    const p = ctx.world.entities.get(d, C.Position);
+    if (p === undefined) continue;
+    const away = Math.max(Math.abs(p.x - map.xOf(from)), Math.abs(p.y - map.yOf(from)), Math.abs(p.z - map.zOf(from)));
+    if (away >= walkedAway) continue;
+    const tile = map.index(p.x, p.y, p.z);
+    if (pathing.reachable(from, tile, 'walker')) [walked, walkedAway] = [tile, away];
+    else if (away < anyAway) [any, anyAway] = [tile, away];
+  }
+  if (walked >= 0) return walked;
+  const near = any >= 0 ? pathing.nearestReachable(from, any, 'walker', REVENANT_SEARCH) : -1;
+  return near >= 0 ? near : from;
 }
 
 /** The first night of autumn, and he does not rise: his axe lies where he would have stood. */
@@ -144,6 +180,8 @@ function groundNear(ctx: TickContext, home: TileIndex, dry: boolean): TileIndex 
 /** `CreatureDied` of him: `dawn`, or struck down (`slain`), which counts. */
 export function revenantDied(ctx: TickContext, r: RevenantState, event: GameEvent): void {
   if (event['species'] !== ctx.registry.table<{ id: string }>('creatures').index(REVENANT_SPECIES) || event['name'] !== r.name) return;
+  delete r.walks;
+  delete r.goal;
   const dawn = event['cause'] === 'dawn';
   if (!dawn) r.felled += 1;
   ctx.emit({

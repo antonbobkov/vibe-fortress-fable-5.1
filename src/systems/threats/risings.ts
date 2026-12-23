@@ -155,7 +155,7 @@ function giveRustedWeapon(ctx: TickContext, id: EntityId, tile: TileIndex): void
 }
 
 /** The nearest dwarf to a tile, levels counted as tiles; 0 for none. */
-export function nearestDwarf(ctx: TickContext, tile: TileIndex): EntityId {
+function nearestDwarf(ctx: TickContext, tile: TileIndex): EntityId {
   const map = ctx.world.map;
   let nearest = 0;
   let minDist = Infinity;

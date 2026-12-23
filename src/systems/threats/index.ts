@@ -98,7 +98,7 @@ import {
   wakeNearBlast,
 } from './caverns';
 import { handleRisingsHour } from './risings';
-import { handleRevenantHour, meetRevenant, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
+import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import {
   type DeepState,
   checkHollowWave,
@@ -780,6 +780,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § Siege breakers, ladders: a fortress dwarf at a raised ladder's head pushes it down.
     watchLadders(ctx);
     stepThreatMembers(ctx);
+    if (this.revenant !== null) prowl(ctx, this.revenant);
     stepCavernMonsters(ctx, this.rng, this.monsterInfo);
     stepHollowBorn(ctx, this.hollowBorn);
     checkHollowWave(ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);

@@ -5,11 +5,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
-import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
+import { FLAT_TEST_SURFACE_Z as Z, regionSpec } from '@app/headless';
 import { contentRegistry } from '@content/loader';
 import { C } from '@core/components';
 import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import { TileKind } from '@core/map3d';
 import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { computeLayout } from '@render/cellbuffer';
@@ -80,6 +81,37 @@ describe('T-1486 the revenant\'s years', () => {
     expect([dusk(DAYS_PER_YEAR + 60), dusk(2 * DAYS_PER_YEAR + 56), dusk(3 * DAYS_PER_YEAR + 56)]).toEqual([0, 0, 0]);
     expect(r).toMatchObject({ state: 'rested', risen: 2 });
     expect(lying(w, home)).toEqual(['axe', 'skull']);
+  });
+
+  it('a wagon come to an old battlefield hears of him on the first day, by the name on the skull that lies there', () => {
+    const w = new TestWorld({ seed: 't1486-embark', world: 'local', spec: regionSpec('t1486-embark', { traits: ['old_battlefield'], temper: 2 }), embark: { preset: 'balanced' } });
+    w.step(2);
+    const known = w.events('RevenantKnown');
+    expect(known).toHaveLength(1);
+    const { name, tile, itemId } = known[0] as unknown as { name: string; tile: TileIndex; itemId: EntityId };
+    expect(w.game.world.entities.get(itemId, C.Item)?.name).toBe(name);
+    expect(w.readers.of<ItemsReader>('13').tileOf(itemId)).toBe(tile);
+    expect(w.readers.of<ThreatsReader>('18').revenant()).toMatchObject({ name, skullId: itemId, home: tile, state: 'unburied', risen: 0, due: null });
+  });
+
+  it('walks to a dwarf beyond his sight, and to the gate of one shut in', () => {
+    const w = flat('t1486-walks', at(56, 18));
+    const r = withRevenant(w);
+    const granite = w.game.registry.table('materials').index('granite');
+    const dwarf = w.spawnDwarf({ at: w.index(60, 30, Z) });
+    // A cell of granite with a locked door, and the dwarf inside it.
+    for (let x = 59; x <= 61; x++) for (let y = 29; y <= 31; y++) for (const z of [Z, Z + 1]) if (z > Z || ((x !== 60 || y !== 30) && (x !== 59 || y !== 30))) w.game.world.services.terrain.setKind(w.index(x, y, z), TileKind.Wall, granite);
+    const door = w.build('door', w.index(59, 30, Z), 'granite');
+    expect(w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' })).toEqual({ ok: true });
+    w.step(1);
+    handleRevenantHour(ctxOf(w), r, true, false);
+    const away = (): number => {
+      const [a, b] = [w.game.world.entities.get(r.walks!, C.Position)!, w.game.world.entities.get(dwarf, C.Position)!];
+      return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z));
+    };
+    expect(away()).toBe(30);
+    w.until(() => away() <= 2, 600);
+    expect(r.goal).toBeDefined();
   });
 
   it('is kept by a save', () => {

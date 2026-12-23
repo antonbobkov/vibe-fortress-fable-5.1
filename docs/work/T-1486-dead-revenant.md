@@ -20,6 +20,8 @@ The documents the design's section 8 names for this part ([by document](../../re
 
 - The rules are 18 § The revenant. He is his own small file (`threats/revenant.ts`) and no row of the risings table: he comes one night a year, by name, on one tile.
 - He walks alone, as the restless dead do, and not as a party of one (the design's table says `party`: no); a party's morale, goal and end mean nothing for one man.
+- He walks to the nearest dwarf himself (`prowl`): a target handed to him at his rising is let go at once by 16 when it is beyond `PERCEPTION_RADIUS` (14), and he would stand on his grave until dawn.
+- The restless dead have that same fault: those that rise with nobody within 14 tiles stand there all night. It is written down in 18 and left alone, since mending it makes every Old Battlefield autumn harder: it wants a measurement (T-1495).
 - `Item.name` is the bare name; the UI words "the skull of".
 - His events carry `tile` and, where the skull is meant, `itemId`, so [Enter] goes to the place and [v] opens the skull. The design had a `skullTile`.
 - His name is drawn from the men's list, since every line says "he".
