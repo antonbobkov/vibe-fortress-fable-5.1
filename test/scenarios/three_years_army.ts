@@ -541,6 +541,34 @@ export function askGalleryHatch(w: TestWorld, host: GalleryHost, shops: HatchSho
  * alert, thirst 100 from tick 278100, with 700 drinks in the halls below.
  */
 export const GALLERY_HATCH_TICKS = 600;
+/**
+ * T-1466: the hatch stays locked, relief or no relief, while a hostile the fortress can see stands
+ * within this many tiles (horizontally, a level up or down) of the gallery's room: a siege's ladder
+ * (18 § Siege breakers, ladders) lands in the room over its one-course walls. On `three-years-p4-4` at
+ * shift 100 (master `f5ecd92b`, run 51244392392) the hatch, locked under the alert, was opened for a
+ * thirsty marksdwarf (T-1224) as a siege of 33 came (day 184); its ladder crews came over the
+ * gallery's wall and down the open stair (31, 16) into the halls behind the locked second line, and
+ * 44 died there in two days (*unmeasured*: a ladder's foot is two tiles from the room, and its raising
+ * takes an hour).
+ */
+export const GALLERY_HATCH_REACH = 6;
+
+/** T-1466: a living hostile, not stealthed, within `GALLERY_HATCH_REACH` of the gallery's room. */
+export function hostileNearGallery(w: TestWorld, host: GalleryHost): boolean {
+  const g = host.gallery;
+  if (g === undefined || g === null || g.room.length === 0) return false;
+  const xs = g.room.map((t) => w.map.xOf(t)), ys = g.room.map((t) => w.map.yOf(t));
+  const x0 = Math.min(...xs) - GALLERY_HATCH_REACH, x1 = Math.max(...xs) + GALLERY_HATCH_REACH;
+  const y0 = Math.min(...ys) - GALLERY_HATCH_REACH, y1 = Math.max(...ys) + GALLERY_HATCH_REACH;
+  const ent = w.game.world.entities;
+  return ent.with(C.Hostile).some((id) => {
+    const h = ent.get(id, C.Hostile);
+    const p = ent.get(id, C.Position);
+    return ent.alive(id) && h !== undefined && !h.stealthed && p !== undefined && Math.abs(p.z - host.z) <= 1 &&
+      p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1;
+  });
+}
+
 export function keepGalleryHatch(w: TestWorld, host: GalleryHost, alert: boolean, manned: boolean, marks: readonly number[], since: number): void {
   const id = galleryHatch(w, host);
   if (id === 0) return;
@@ -556,10 +584,12 @@ export function keepGalleryHatch(w: TestWorld, host: GalleryHost, alert: boolean
     const n = ent.get(m, C.Needs);
     return n !== undefined && (pastHoldMark(n, 'thirst') || pastHoldMark(n, 'hunger'));
   };
-  const relief = alert && manned && marks.some((m) => ent.alive(m) && at(m) && wanting(m));
+  // T-1466: no relief while a hostile is near the room, and a hatch open for one is locked again at once.
+  const near = hostileNearGallery(w, host);
+  const relief = alert && manned && !near && marks.some((m) => ent.alive(m) && at(m) && wanting(m));
   if (relief) host.galleryRelief = w.tick;
   const opened = Math.max(since, host.galleryRelief ?? since);
-  const lock = alert && !relief && (manned ? inRoom || w.tick - opened >= GALLERY_HATCH_TICKS : nobodyIn());
+  const lock = near || (alert && !relief && (manned ? inRoom || w.tick - opened >= GALLERY_HATCH_TICKS : nobodyIn()));
   const buildings = w.readers.of<BuildingsReader>('14');
   const mode = lock ? 'locked' : 'open';
   if (buildings.get(id)?.mode !== mode) command(w, { type: 'SetHatchMode', buildingId: id, mode }, ['occupied']);
