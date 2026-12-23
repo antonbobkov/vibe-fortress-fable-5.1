@@ -6,7 +6,7 @@ import { contentRegistry } from '@content/loader';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, Z } from '../scenarios/three_years_fortress';
-import { GALLERY_HATCH_TICKS, GALLERY_WALL_WAIT_TICKS, askGalleryHatch, fireproofWallMaterial, galleryHatch, galleryShut, keepGallery, keepGalleryHatch, type GalleryHost, type HatchShops } from '../scenarios/three_years_army';
+import { GALLERY_HATCH_REACH, GALLERY_HATCH_TICKS, GALLERY_WALL_WAIT_TICKS, askGalleryHatch, fireproofWallMaterial, galleryHatch, galleryShut, keepGallery, keepGalleryHatch, type GalleryHost, type HatchShops } from '../scenarios/three_years_army';
 import type { WorkshopsReader } from '@systems/workshops';
 
 /**
@@ -238,5 +238,44 @@ describe('T-1224 the gallery lets a thirsty marksdwarf down', () => {
     keepGalleryHatch(w, host, true, true, [mark], since);
     w.step(1);
     expect(buildings.get(hatch)?.mode, 'away past the time: locked').toBe('locked');
+  });
+});
+
+/**
+ * T-1466: a siege's ladder lands in the gallery's room over its one-course walls (18 § Siege breakers,
+ * ladders). On `three-years-p4-4` at shift 100 the hatch stood open for a thirsty marksdwarf (T-1224)
+ * as the siege came, and its ladder crews came down the stair into the halls behind the locked second
+ * line (43 dead). The relief waits while a hostile is near the room, and an open hatch locks at once.
+ */
+describe('T-1466 the gallery\'s hatch stays locked with a hostile near the room', () => {
+  it('gives a thirsty marksdwarf no relief while a raider stands near, locks an open hatch when one comes, and opens again once it is gone', () => {
+    const { w, host } = closedGallery('t1466-near');
+    const item = w.spawnItem('hatch', 'granite', w.index(sx + 4, sy - 2, Z));
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const system = w.game.world.scheduler.byId('14') as BuildingsSystem;
+    system.completeNow(buildings.at(host.gallery!.stair), 0, item);
+    const hatch = galleryHatch(w, host);
+    const mark = w.spawnDwarf({ at: w.index(sx + 4, sy - 1, Z) });
+    w.setNeed(mark, 'thirst', 70);
+    w.step(1);
+    const since = w.tick - 2 * GALLERY_HATCH_TICKS;
+    // Thirst past his hold mark, nobody near: open (T-1224).
+    keepGalleryHatch(w, host, true, true, [mark], since);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'relief, nobody near: open').toBe('open');
+    // A raider comes within reach of the room, outside its walls: locked at once, relief or not.
+    const room = host.gallery!.room;
+    const xs = room.map((t) => w.map.xOf(t));
+    const raider = w.spawnCreature('gloam_warrior', w.index(Math.max(...xs) + GALLERY_HATCH_REACH - 1, w.map.yOf(room[0]!), Z), 'hostile:gloam');
+    w.game.world.entities.add(raider, C.Hostile, { partyId: 0, role: 'ladder', behaviorState: 'wait', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 });
+    keepGalleryHatch(w, host, true, true, [mark], since);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'raider near: locked').toBe('locked');
+    // Gone again: the relief opens it.
+    w.game.world.entities.destroy(raider);
+    w.step(1);
+    keepGalleryHatch(w, host, true, true, [mark], since);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'raider gone: open').toBe('open');
   });
 });

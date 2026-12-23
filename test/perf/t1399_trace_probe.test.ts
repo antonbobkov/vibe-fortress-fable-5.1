@@ -5,6 +5,10 @@
  * 600 ticks (T-1400's case: the old code dropped that target), and who killed it with what; and each raider's
  * weapon and body armour (T-1399). The trace stops at the window's end. Runs with `T1399_TRACE=1` and
  * `-t "T-1399 trace"`; `TRACE_RUNS` = `seed@shift:fromDay-toDay;...`. Not part of `npm test`.
+ * T-1466: `TRACE_COLUMN=x,y` adds, each game hour of the window, the column of tiles at (x, y) from
+ * `TRACE_TOP` down to `TRACE_FOOT` (kind and building, state and mode), every hatch on the map, the
+ * hatches in hand, and each hostile party's members' tiles; and the first tile below `TRACE_TOP` each
+ * hostile stands on, with the tile it stood on before; `TRACE_HOURLY_TO` ends the hourly lines on that day.
  *
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1399_trace_probe.test.ts \
  *     -f perf_env="T1399_TRACE=1" -f perf_filter="T-1399 trace"
@@ -12,13 +16,20 @@
 import { describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { C } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import type { BuildingsReader } from '@systems/buildings/reader';
 import { runThreeYearsSeed } from './three_years_seeds.test';
 
 const RUNS = (process.env['TRACE_RUNS'] ?? 'three-years-p4-4@0:150-190;three-years-p4-3@100:290-326').split(';').map((r) => {
   const m = /^(.+)@(\d+):(\d+)-(\d+)$/.exec(r)!;
   return { seed: m[1]!, shift: Number(m[2]), from: Number(m[3]), to: Number(m[4]) };
 });
+
+const COLUMN = (process.env['TRACE_COLUMN'] ?? '').split(',').filter((v) => v !== '').map(Number);
+const TOP = Number(process.env['TRACE_TOP'] ?? 33);
+const FOOT = Number(process.env['TRACE_FOOT'] ?? 27);
+/** The last day of the hourly lines (default: the window's end). */
+const HOURLY_TO = Number(process.env['TRACE_HOURLY_TO'] ?? Number.POSITIVE_INFINITY);
 
 class StopTrace extends Error {}
 
@@ -43,6 +54,9 @@ describe('T-1399 trace: the largest movers of the paired sweep', () => {
           const lastSeen = new Map<number, { behavior: string; activity: string; onDuty: boolean; target: number; bloodPct: number }>();
           const kitSeen = new Set<number>();
           let sampled = -1;
+          let hourly = -1;
+          const lastTile = new Map<number, string>();
+          const below = new Set<number>();
           w.game.world.onEvents((events) => {
             for (const e of events) {
               // The dead are gone from the store by now: the event names the species (as the sweep counts them).
@@ -69,9 +83,43 @@ describe('T-1399 trace: the largest movers of the paired sweep', () => {
             // The breach and the fortress's answer: doors and walls broken, alerts, the locks (T-batch-1222's trace).
             for (const e of events) {
               if (day() < run.from) break;
-              if (['DoorBroken', 'WallBroken', 'AlertChanged', 'AlertLocksHeld', 'AlertLocksCleared', 'FortressShutOut', 'RamDropped', 'TunnelBroke', 'LockPicked', 'BuildingStateChanged'].includes(e.type)) out({ event: e, day: day(), tick: w.tick });
+              if (['DoorBroken', 'WallBroken', 'AlertChanged', 'AlertLocksHeld', 'AlertLocksCleared', 'FortressShutOut', 'RamDropped', 'TunnelBroke', 'LockPicked', 'BuildingStateChanged', 'LadderRaised', 'LadderClimbed', 'LadderPushed'].includes(e.type)) out({ event: e, day: day(), tick: w.tick });
             }
             if (day() > run.to) throw new StopTrace('window over');
+            if (day() >= run.from && COLUMN.length === 2) {
+              // T-1466: the first step of each hostile below the surface, every tick.
+              for (const id of ent.with(C.Hostile)) {
+                const p = ent.get(id, C.Position);
+                if (p === undefined) continue;
+                const here = `${p.x},${p.y},${p.z}`;
+                if (p.z < TOP && !below.has(id)) {
+                  below.add(id);
+                  const h = ent.get(id, C.Hostile)!;
+                  out({ below: id, party: h.partyId, role: h.role, species: species(id), stealthed: h.stealthed, at: here, from: lastTile.get(id) ?? null, day: day(), tick: w.tick });
+                }
+                lastTile.set(id, here);
+              }
+              if (w.tick - hourly >= TICKS_PER_HOUR && day() <= HOURLY_TO) {
+                hourly = w.tick;
+                const b = w.readers.of<BuildingsReader>('14');
+                const column: string[] = [];
+                for (let z = TOP; z >= FOOT; z -= 1) {
+                  const t = w.index(COLUMN[0]!, COLUMN[1]!, z);
+                  const v = b.get(b.at(t));
+                  column.push(`${z}:${w.map.kindAt(t)}${v === undefined ? '' : `/${v.typeId}#${b.at(t)}:${v.state}:${v.mode}`}`);
+                }
+                const hatches = b.byType('hatch').map((id) => { const v = b.get(id)!; return `${id}@${w.map.xOf(v.origin)},${w.map.yOf(v.origin)},${w.map.zOf(v.origin)}:${v.state}:${v.mode}`; });
+                const hatchType = reg.table('items').index('hatch');
+                const inHand = ent.with(C.Item).filter((id) => ent.get(id, C.Item)!.type === hatchType).length;
+                const parties: Record<string, string[]> = {};
+                for (const id of ent.with(C.Hostile)) {
+                  const p = ent.get(id, C.Position);
+                  if (p === undefined || !ent.alive(id)) continue;
+                  (parties[String(ent.get(id, C.Hostile)!.partyId)] ??= []).push(`${p.x},${p.y},${p.z}`);
+                }
+                out({ hour: w.tick, day: day(), alert: w.game.world.fortress.alert, column, hatches, hatchItems: inHand, parties });
+              }
+            }
             if (day() < run.from || w.tick - sampled < 20) return;
             sampled = w.tick;
             for (const id of ent.with(C.Brain)) {

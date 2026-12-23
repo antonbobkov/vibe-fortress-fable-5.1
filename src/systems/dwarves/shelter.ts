@@ -20,15 +20,33 @@ export function isShelterBarrier(buildings: BuildingsReader | undefined, tile: T
 }
 
 /**
+ * A shelter's area as a test of tiles. `shared`: the hearth hall's, one function for every civilian
+ * sheltering in the same hall, so 11 may key what it works out for one of them by it (T-1467).
+ */
+export type ShelterArea = ((tile: TileIndex) => boolean) & { shared?: true };
+
+/** The last hearth hall's area, by its tiles: the same tiles give the same function. Derived; not saved. */
+let hallMemo: { tiles: readonly TileIndex[]; set: ReadonlySet<TileIndex>; inside: ShelterArea } | null = null;
+
+/**
  * The tiles a civilian sheltering at `shelter` is sheltered by: the hearth hall when `shelter` is
  * one of its tiles, else the indoor tiles around `shelter` that a dwarf walks to along the walker
  * graph (a level changes only by stairs or a ramp) without passing a door, hatch, floodgate or
  * drawbridge, within `CIVILIAN_FLEE_NODE_LIMIT` tiles.
  */
-export function shelterArea(map: Map3D, readers: ReaderSetLike, shelter: TileIndex): (tile: TileIndex) => boolean {
+export function shelterArea(map: Map3D, readers: ReaderSetLike, shelter: TileIndex): ShelterArea {
   const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : undefined;
-  const hall = new Set<TileIndex>(buildings?.hearthHallTiles() ?? []);
-  if (hall.has(shelter)) return (tile) => hall.has(tile);
+  const hallTiles = buildings?.hearthHallTiles() ?? [];
+  const known = hallMemo;
+  if (known !== null && known.tiles.length === hallTiles.length && known.tiles.every((t, k) => t === hallTiles[k])) {
+    if (known.set.has(shelter)) return known.inside;
+  } else {
+    const set = new Set<TileIndex>(hallTiles);
+    const inside: ShelterArea = (tile) => set.has(tile);
+    inside.shared = true;
+    hallMemo = { tiles: hallTiles, set, inside };
+    if (set.has(shelter)) return inside;
+  }
   const barrier = (tile: TileIndex): boolean => isShelterBarrier(buildings, tile);
   const area = new Set<TileIndex>([shelter]);
   const queue = [shelter];

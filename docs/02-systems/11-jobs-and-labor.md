@@ -179,7 +179,7 @@ Priority 1 jobs are done before a want-level need; priority ≥ 3 jobs yield to 
 - `jobs.holdsShelterWork(dwarfId)` — the dwarf holds a job that a sheltering civilian works under a `hearth` alert: patient care, the pull of a lever inside its shelter, or a job done wholly inside its shelter (the dwarf brain's test for work under the alert)
 - `jobs.isHuntQuarry(creatureId)` — a claimed hunt job has this creature as its quarry after the quarry has died (combat's test for a kill that `HuntKill` announces)
 - `jobs.hasWork(dwarfId)` — an open job exists that this worker could take
-- `jobs.hasUrgent(dwarfId, priority)` — an open job of that priority or more urgent exists that this worker could take (the dwarf brain's interrupt check)
+- `jobs.hasUrgent(dwarfId, priority)` — an open job of that priority or more urgent exists that this worker could take (the dwarf brain's interrupt check). For the civilians sheltering in the hearth hall under a `hearth` alert the board keeps one list of the jobs they might be offered there (T-1467): every job but those whose anchor, fixed by the job itself, lies neither inside the hall nor beside it, and that cannot be patient care. The list is kept until a job is made, a job's anchor moves or the board is loaded; the check reads it in id order with the same tests, so its answer is the one a walk over every job gives
 - `jobs.keptByThreat(jobId, dwarfId)` — the dwarf's remembered threat keeps it from the job (§ Assignment; the Jobs panel names the hostile)
 - `jobs.leavesForTool(jobId, dwarfId)` — the dwarf, without the job's tool, leaves the job to another worker with the labor who carries one, no free one being within its reach (§ Assignment; the Jobs panel's "the only axe is with Dis")
 
