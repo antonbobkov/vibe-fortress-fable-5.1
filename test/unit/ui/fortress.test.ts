@@ -297,7 +297,7 @@ describe('T-M1-14 announcements', () => {
       FortressShutOut: 'danger',
       AlertLocksHeld: 'note',
       AlertLocksCleared: 'note',
-      Buried: 'note',
+      Buried: 'note', RemainsBuried: 'note',
       RoomQualityChanged: 'note',
       // T-M4-01: 07 § Registrations ("announcement `PlotNeedsSeeds` as a note").
       PlotNeedsSeeds: 'note',
@@ -371,8 +371,7 @@ describe('T-M1-14 announcements', () => {
       DeepStirred: 'danger',
       MonsterEmerged: 'danger',
       RestlessRose: 'alert',
-      // T-1485: 14 § Registrations; T-1486: 18 § The revenant.
-      RemainsBuried: 'note',
+      // T-1486: 18 § The revenant.
       RevenantKnown: 'alert', RevenantStirs: 'alert', RevenantRose: 'alert', RevenantFell: 'note', RevenantRested: 'note', RevenantGone: 'note',
       // T-802: 18 § Schedule peril (renown lifts the schedule a peril).
       PerilRose: 'alert',
