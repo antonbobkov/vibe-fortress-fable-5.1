@@ -7,6 +7,7 @@
  */
 
 import { SKILL_MAX_LEVEL } from '@core/constants';
+import { HEAVY_ITEM_DENSITY } from '../constants';
 
 /** `xpToNext(level) = 100 + level × 60`. */
 export function xpToNext(level: number): number {
@@ -70,4 +71,12 @@ export const THOUGHT_LEVELS: readonly number[] = [5, 10, 15, 20];
  */
 export function dwarfSpeed(speciesSpeed: number, agility: number, woundPercent = 100, carryPercent = 100): number {
   return Math.floor((((Math.floor((speciesSpeed * (50 + agility)) / 100) * woundPercent) / 100) * carryPercent) / 100);
+}
+
+/**
+ * `10` § Movement, the carry modifier: a carried corpse heavier than `HEAVY_ITEM_DENSITY × size ×
+ * (50 + Strength) / 100` halves speed, so a strong hauler carries a heavier body at full pace.
+ */
+export function heavyCarry(weight: number, size: number, strength: number): boolean {
+  return weight * 100 > HEAVY_ITEM_DENSITY * size * (50 + strength);
 }

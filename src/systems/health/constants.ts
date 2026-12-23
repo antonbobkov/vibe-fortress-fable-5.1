@@ -26,6 +26,10 @@ export const FALL_DAMAGE_PER_LEVEL_SQ = 6;
 /** The damage of one hour's heat stroke or frostbite on a limb (§ Wound creation, Heat and cold). */
 export const TEMPERATURE_INJURY_DAMAGE = 5;
 export const STARVE_PERCENT = 8;
+/** § Permanent injuries: the share of its maximum blood a creature loses for a badly healed torso. */
+export const BADLY_HEALED_TORSO_BLOOD_PERCENT = 10;
+/** A lightning strike's burn to head and to torso, in percent of each part's hit points (§ Wound creation). */
+export const LIGHTNING_BURN_PERCENT = 60;
 export const PRODUCTIVITY_FLOOR = 30;
 export const TREAT_TICKS = 200;
 /** T-576: the work of `stop_bleeding`, first aid: a bandage is put on in an hour, not in the four of a suture. */

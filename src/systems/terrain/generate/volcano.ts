@@ -16,7 +16,7 @@ import {
 import { magmaPool } from './caverns';
 import { hasTrait, materialIndex, stageStream, type LocalGen } from './common';
 import { soilDepthOf } from './layers';
-import { edgePoint } from './rivers';
+import type { Edge } from '@core/types';
 import { SEA_RIM } from './sea';
 
 /** Pipe radius 1–2, or 3 on `glasslands`. */
@@ -25,6 +25,11 @@ export const PIPE_RADIUS_MAX = 2;
 /** The obsidian ring around the pipe: "ring r+1..r+2". */
 export const PIPE_RING = 2;
 
+/** A column's distance to the nearest tile of the map edge `edge` (Chebyshev, which is the axis distance). */
+export function edgeDistance(w: number, h: number, edge: Edge, x: number, y: number): number {
+  return edge === 'n' ? y : edge === 's' ? h - 1 - y : edge === 'w' ? x : w - 1 - x;
+}
+
 export function stageVolcano(g: LocalGen): void {
   if (!g.spec.volcano) return;
   const st = stageStream(g.s, 'terrain.volcano');
@@ -32,14 +37,15 @@ export function stageVolcano(g: LocalGen): void {
   const glass = hasTrait(g, 'glasslands');
   const r = glass ? GLASSLANDS_PIPE_RADIUS : st.int(PIPE_RADIUS_MIN, PIPE_RADIUS_MAX);
   const margin = SEA_RIM + r + PIPE_RING;
-  const mid = edgePoint(g.w, g.h, g.spec.arrivalEdge);
-  // "a random location at least 20 tiles from the arrival edge": Chebyshev from the edge's midpoint.
+  const edge = g.spec.arrivalEdge;
+  // "a random location at least 20 tiles from the arrival edge": from every tile of the edge, so
+  // a volcano near a corner stands as far from the arrival as one at the middle.
   let cx = -1;
   let cy = -1;
   for (let k = 0; k < 1000 && cx < 0; k += 1) {
     const x = st.int(margin, g.w - 1 - margin);
     const y = st.int(margin, g.h - 1 - margin);
-    if (Math.max(Math.abs(x - mid.x), Math.abs(y - mid.y)) >= VOLCANO_EDGE_DISTANCE) {
+    if (edgeDistance(g.w, g.h, edge, x, y) >= VOLCANO_EDGE_DISTANCE) {
       cx = x;
       cy = y;
     }

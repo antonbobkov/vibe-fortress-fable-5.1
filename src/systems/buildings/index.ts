@@ -416,6 +416,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     if (this.zonesRef === null) this.init(ctx);
     this.zones.deserialize(state.zoneAt);
     this.buildings.numberOlder();
+    this.buildings.rebuildCovered();
     this.buildings.hearthId = state.hearthId;
     this.buildings.depots.splice(0, this.buildings.depots.length, ...state.depots);
     this.buildings.coffins.splice(0, this.buildings.coffins.length, ...state.coffins);

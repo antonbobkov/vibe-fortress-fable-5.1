@@ -504,6 +504,11 @@ export function checkProximityWake(
   }
 }
 
+/** A cavern species' cap on this map: `fungal_depths` multiplies it by 1.5, rounded up as every cap multiplier is (08). */
+export function cavernCap(cap: number, traits: readonly string[]): number {
+  return traits.includes('fungal_depths') ? Math.ceil(cap * 1.5) : cap;
+}
+
 /**
  * Daily respawn for breached caverns toward species caps.
  */
@@ -540,10 +545,7 @@ export function dailyCavernRespawn(
     for (const r of rows) {
       if (r.respawnPermille <= 0) continue;
 
-      let cap = r.cap;
-      if (traits.includes('fungal_depths')) {
-        cap = Math.floor(cap * 1.5);
-      }
+      const cap = cavernCap(r.cap, traits);
 
       // Count living monsters of this species in this tier
       let currentCount = 0;

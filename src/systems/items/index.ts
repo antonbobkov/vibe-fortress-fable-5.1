@@ -462,6 +462,9 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       }
     } else if (event.type === 'DayPassed') {
       if (this.cellarRef !== null) cellarDay(this.cellarRef);
+      // 13 § Rot: rot speeds are sampled again each day, so a larder that warms or cools (a forge
+      // beside it, its fire gone out) rots at its new speed from the next day.
+      this.rotRef?.resampleMoved();
     } else if (event.type === 'HourPassed') {
       compostHour(core, this.stockpiles, ctx);
       this.hauling.restockHospitals();
