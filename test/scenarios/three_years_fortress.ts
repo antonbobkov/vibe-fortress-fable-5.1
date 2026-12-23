@@ -2113,7 +2113,8 @@ function shutBetween(w: TestWorld, state: FortressState): boolean {
   if (threatOnMap(w)) {
     between = (q) => inFrontOfLine(w, state, w.index(q.x, q.y, q.z));
     if (starvingInFront(w, state)) return true;
-    if (!(tunnelInFront(w, state) || state.belowAlert === state.alertSince) || hostileInFront(w, state)) return false;
+    // The features check of 2026-12-22: a scaling ladder up with its landing in front of the line, as a tunnel.
+    if (!(tunnelInFront(w, state) || ladderInFront(w, state) || state.belowAlert === state.alertSince) || hostileInFront(w, state)) return false;
   }
   return ent.with(C.Labors).some((id) => {
     if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') return false;
@@ -2171,6 +2172,25 @@ function tunnelInFront(w: TestWorld, state: FortressState, broken = false): bool
       const end = dig?.route?.[dig.route.length - 1];
       return dig?.heard === true && (broken || (dig.broke !== true && dig.loose !== true)) && end !== undefined && inFrontOfLine(w, state, end);
     });
+  });
+}
+
+/**
+ * The features check of 2026-12-22: a Gloam scaling ladder raised (18 § Siege breakers, ladders) whose
+ * landing is in front of the second line, its party on the map. The gate's gatehouse is open to the sky,
+ * so a ladder against its wall lands on the gatehouse stair, between the gate's locked doors. The player
+ * who reads "The Gloam are coming over the north wall (granite) by a ladder!" locks the inner doors, as
+ * for a tunnel heard coming in (`tunnelInFront`). Set to lock on the alert, a door waits its grace for
+ * a dwarf outside it: on `three-years-p4-3` at shift 50 (day 225) the raid's captain came down the stair
+ * 160 ticks after the first climber, walked through the line on its grace, and killed 38 in the halls.
+ */
+function ladderInFront(w: TestWorld, state: FortressState): boolean {
+  const ent = w.game.world.entities;
+  return ent.with(C.Party).some((pId) => {
+    const p = ent.get(pId, C.Party);
+    if (p === undefined || p.purpose === 'caravan' || p.state === 'gone') return false;
+    return Object.entries(p.breach ?? {}).some(([role, plan]) =>
+      role.startsWith('ladder') && plan.ladder === 'up' && (plan.landing ?? -1) >= 0 && inFrontOfLine(w, state, plan.landing!));
   });
 }
 
@@ -2314,7 +2334,8 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
       foundShut = true;
     }
   }
-  const shut = foundShut || (!letIn && hearth && (state.looking !== undefined ? !lookOut : tunnelInFront(w, state, true) || oldTunnel));
+  // The features check of 2026-12-22: and with a scaling ladder up that lands in front of it (`ladderInFront`).
+  const shut = foundShut || (!letIn && hearth && (state.looking !== undefined ? !lookOut : tunnelInFront(w, state, true) || oldTunnel || ladderInFront(w, state)));
   const mode = lookOut || letIn || foundOpen ? 'open' : shut ? 'locked' : state.looking !== undefined ? 'open' : 'lock_on_alert';
   for (const [k, origin] of doors.entries()) {
     const id = ids[k] ?? 0;

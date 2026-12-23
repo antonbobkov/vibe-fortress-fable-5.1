@@ -99,6 +99,34 @@ describe('08 § Fliers: cave bats', () => {
   });
 });
 
+describe('08 § Fliers: on the wing (the 2026-12-22 features check)', () => {
+  // A flier's flit, circle and flight from a fright are walks it must keep asking for: once asked, a
+  // walk is followed only while its brain asks for it again (the ground brain's wander does).
+  it('a cave bat flits about its roost by night, and an eagle circles by day', () => {
+    const w = arena('fliers-on-the-wing');
+    w.until((t) => !t.readers.calendar.isDaylight, 3000);
+    const hang = w.index(20, 20, Z + 1);
+    const bat = w.spawnCreature('cave_bat', hang, 'wild');
+    w.game.world.entities.add(bat, C.Wild, { ...w.game.world.entities.get(bat, C.Wild)!, roost: hang, state: 'idle', stateUntil: 0 });
+    const flown = new Set<TileIndex>();
+    for (let k = 0; k < 400; k += 1) {
+      w.step(1);
+      flown.add(w.movement.tileOf(bat));
+    }
+    expect(flown.size).toBeGreaterThan(10);
+    for (const t of flown) expect(Math.max(Math.abs(w.map.xOf(t) - 20), Math.abs(w.map.yOf(t) - 20))).toBeLessThanOrEqual(8);
+
+    w.until((t) => t.readers.calendar.isDaylight, 3000);
+    const eagle = w.spawnCreature('crag_eagle', w.index(30, 30, Z + 2), 'wild');
+    const circled = new Set<TileIndex>();
+    for (let k = 0; k < 400; k += 1) {
+      w.step(1);
+      circled.add(w.movement.tileOf(eagle));
+    }
+    expect(circled.size).toBeGreaterThan(10);
+  });
+});
+
 describe('08 § Fliers: the crag eagle', () => {
   it('swoops at a dwarf in the open, and an archer on duty shoots up at it', () => {
     const w = arena('fliers-eagle');

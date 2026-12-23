@@ -68,6 +68,16 @@ describe('sieges that breach', () => {
     expect(p.x > 20 && p.x < 28 && p.y > 20 && p.y < 28).toBe(true);
   });
 
+  it('a siege\'s two ladders go up at two places on its wall', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 'siege-two-ladders', embark: 'none' });
+    walledHearth(w);
+    siege(w, [...ladderCrew, ...ladderCrew]);
+    w.until((tw) => tw.events('LadderRaised').length >= 2, 3000);
+    const [a, b] = w.events('LadderRaised');
+    expect(a!['foot']).not.toBe(b!['foot']);
+    expect(a!['tile']).not.toBe(b!['tile']);
+  });
+
   it('a soldier at its head pushes the ladder down', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 'siege-ladder-push', embark: 'none' });
     walledHearth(w);
