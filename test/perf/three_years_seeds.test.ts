@@ -45,6 +45,7 @@ import { TimberWatch, type TimberFigures } from './timber_watch';
 import { DressingsWatch, type DressingsFigures } from './dressings_watch';
 import { DepotWatch, type DepotFigures } from './depot_watch';
 import { StudyWatch, type StudyFigures } from './study_watch';
+import { SiegeFlierWatch, type SiegeFlierFigures } from './siege_flier_watch';
 
 export interface SeedConfig {
   readonly seed: string;
@@ -133,6 +134,8 @@ export interface ThreeYearsSeedResult {
   readonly depot?: DepotFigures;
   /** T-1229: the workshops and recipes worked out and brought, and what the trials cost (`study_watch.ts`). */
   readonly studies?: StudyFigures;
+  /** The 2026-12-22 features check: the ladders, the catapult and the fliers (`siege_flier_watch.ts`). */
+  readonly siegeFliers?: SiegeFlierFigures;
 }
 
 /** `observe`: a read-only look at the world as it is made (a trace of a seed, T-1399); it must not change it. */
@@ -141,6 +144,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   observe?.(w);
   // T-1229: from the arrival, so the party's brought workshops are seen.
   const studyWatch = new StudyWatch(w);
+  const siegeFlierWatch = new SiegeFlierWatch(w);
   // Kept (T-334): the T-176 invariants hold in every state of the game, whatever the order of jobs.
   // T-513: a finding is kept, with its tick, and asserted once the seed's figures are written, so a
   // fortress that breaks one still counts in the sweep's verdict as what it was.
@@ -293,6 +297,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   dressingsWatch.stop();
   depotWatch.stop();
   studyWatch.stop();
+  siegeFlierWatch.stop();
   stopInvariants();
   stuck.stop();
   if (peril === 2 || peril === 4) keepFindings(checkInvariants(w.game));
@@ -399,6 +404,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     dressings: dressingsWatch.figures,
     depot: depotWatch.figures,
     studies: studyWatch.figures,
+    siegeFliers: siegeFlierWatch.figures,
   };
   // Preserve the measurement even when a deterministic guarantee fails.
   console.log(`[three_years_seeds_detail] ${JSON.stringify(result)}`);
