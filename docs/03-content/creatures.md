@@ -28,7 +28,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 - `construct`: a machine, not a body (the Gloam catapult). It is `bloodless`; it leaves no corpse (18 drops its wreck), and is never butchered, caged or named.
 - `dawnbound`: at sunrise it goes back to its rest, by 17's death with the cause `dawn` and no killer, and leaves its `bones` ([18](../02-systems/18-threats-monsters-and-raids.md) § Party composition, the dead who rise).
 - `mindless`: it never flees, and a party of none but the mindless has no morale, and never loots, loiters, stalls or retreats (18 § Party AI).
-- `bodiless`: it has no body. Nothing targets, wounds, cages, wards or mends it, no foe sees it, it holds no tile and springs no trap, and fluid, fire, cold and miasma do nothing to it; it carries and wears nothing (16, 17, 19, 22, 25).
+- `bodiless`: it has no body. Nothing targets, wounds, cages, wards or mends it, no foe sees it, it holds no tile, discovers none and springs no trap, and fluid, fire, cold and miasma do nothing to it; it carries and wears nothing (16, 17, 19, 22, 25).
 - `no corpse`: no death of it leaves a corpse; what it wore and carried, and its `bones`, lie on its tile (17 § Death and corpses).
 - `own colour`: as a foe it is drawn on the glyph map in its row's `fg` rather than in `hostile` ([23](../02-systems/23-rendering.md) § Compositor, step 6), so the dead are told from the Gloam at a glance.
 

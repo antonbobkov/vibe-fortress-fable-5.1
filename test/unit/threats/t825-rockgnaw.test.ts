@@ -178,6 +178,18 @@ describe('T-825 the rockgnaw', () => {
     expect(entities.alive(gnaw)).toBe(false);
   });
 
+  it('loose, passes by a lingerer beside it for the nearest creature with a body', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 't825-lingerer', embark: 'none' });
+    const { driver, captain, gnaw } = raid(w);
+    w.game.world.entities.destroy(driver);
+    w.until((tw) => tw.events('RockgnawLoose').length > 0, 200);
+    const put = (id: EntityId, x: number): void => { w.game.world.services.movement?.teleport(id, w.index(x, 50, Z)); };
+    put(gnaw, 50);
+    w.spawnCreature('lingerer', w.index(51, 50, Z), 'fortress');
+    const targets = Array.from({ length: 10 }, () => { put(captain, 53); w.step(1); return w.readers.of<{ targetOf(id: EntityId): EntityId }>('16').targetOf(gnaw); });
+    expect(targets).toContain(captain);
+  });
+
   it('gnaws in only from outside: a party already under a roof sets it to no tunnel, so a second line holds', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't825-inside', embark: 'none' });
     rockFort(w);

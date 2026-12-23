@@ -977,10 +977,10 @@ export class TerrainCore implements TerrainApi {
     return this.map.designationPriorityAt(i) as Priority;
   }
 
-  /** True for a fortress creature (discovery follows only the fortress's own creatures). */
+  /** True for a fortress creature with a body (discovery follows only the fortress's own; a lingerer shows nothing). */
   isFortressCreature(id: EntityId): boolean {
     if (!this.host.entities.alive(id)) return false;
     const creature = this.host.entities.get(id, C.Creature);
-    return creature?.faction === 'fortress';
+    return creature?.faction === 'fortress' && creature.bodiless !== true;
   }
 }

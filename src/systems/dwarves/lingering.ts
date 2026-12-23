@@ -5,6 +5,7 @@
 import { C, type Brain, type LingerPlace, type Lingering, type Relationships } from '@core/components';
 import { MAX_CREATURES, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import { TileFlag } from '@core/map3d';
 import { liesAsleep } from '@core/movement';
 import type { Registry } from '@core/registry';
 import type { TickContext } from '@core/system';
@@ -157,6 +158,9 @@ function ofTheHall(ctx: TickContext, event: GameEvent): boolean {
   return ctx.world.entities.get(killer, C.Creature)?.faction === 'fortress' || ctx.world.entities.has(killer, C.Building);
 }
 
+/** The causes of a death by somebody's hand: a foe that bleeds out of the hall's blows is the hall's kill (`killerId`), as the legend counts it. */
+const BY_A_BLOW: ReadonlySet<unknown> = new Set(['killed', 'bled_out']);
+
 export class Lingerers {
   /** The dead not laid to rest and not lingering, oldest death first (saved). */
   unlaid: UnlaidDead[] = [];
@@ -205,12 +209,12 @@ export class Lingerers {
     }
   }
 
-  /** `Buried`: a coffin or a slab always lets it go, at the next sunrise. */
+  /** `Buried`: a coffin or a slab always lets it go, at the next sunrise. One whose wish is granted goes by its wish. */
   buried(dwarfId: EntityId, ctx: TickContext): void {
     this.unlaid = this.unlaid.filter((d) => d.dwarfId !== dwarfId);
     for (const id of this.list(ctx)) {
       const l = ctx.world.entities.get(id, C.Lingering) as Lingering;
-      if (l.dwarfId === dwarfId) ctx.world.entities.add(id, C.Lingering, { ...l, atRest: 'grave' });
+      if (l.dwarfId === dwarfId && l.atRest === undefined) ctx.world.entities.add(id, C.Lingering, { ...l, atRest: 'grave' });
     }
   }
 
@@ -228,7 +232,7 @@ export class Lingerers {
   /** `CreatureDied`: the fortress killed one of its killer's kind; or the one it waits for is dead, and a grave must do. */
   creatureDied(event: GameEvent, ctx: TickContext): void {
     for (const [id, l] of this.waiting(ctx, 'my_killer')) {
-      if (event['species'] !== l.killerSpecies || event['cause'] !== 'killed' || event['faction'] === 'fortress' || !ofTheHall(ctx, event)) continue;
+      if (event['species'] !== l.killerSpecies || !BY_A_BLOW.has(event['cause']) || event['faction'] === 'fortress' || !ofTheHall(ctx, event)) continue;
       this.grant(ctx, id, l, ctx.registry.table<{ id: string }>('creatures').byIndex(l.killerSpecies as number)?.id ?? '');
     }
     for (const [id, l] of this.waiting(ctx, 'my_friend', 'my_grudge')) {
@@ -363,7 +367,7 @@ export class Lingerers {
     }
   }
 
-  /** The tile, or the nearest within `HAUNT_SHIFT` on its level that can be stood on (the lowest index of equals); -1 for none. */
+  /** The tile, or the nearest seen one within `HAUNT_SHIFT` on its level that can be stood on (the lowest index of equals); -1 for none. */
   private standNear(ctx: TickContext, tile: TileIndex): TileIndex {
     const map = ctx.world.map;
     const stands = (t: TileIndex): boolean => t >= 0 && ctx.readers.pathing.passable(t, 'walker');
@@ -372,7 +376,7 @@ export class Lingerers {
       for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         const t = map.offset(tile, dx, dy, 0);
-        if (stands(t)) return t;
+        if (stands(t) && map.hasFlag(t, TileFlag.Discovered)) return t;
       }
     }
     return -1;
