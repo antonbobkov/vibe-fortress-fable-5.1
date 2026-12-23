@@ -18,8 +18,7 @@ const LIFTED: readonly (readonly [node: string, shown: string])[] = [
   ['textile/skull', 'bone/skull'],
   ['textile/horn', 'bone/horn'],
   ['textile/tusk', 'bone/tusk'],
-  // Named as its one item type is, so the row is that type's (`panels.md` § Stocks).
-  ['refuse/bog_body', 'bone/bog body'],
+  ['refuse/bog_body', 'bone/bog_body'],
 ];
 
 function moved(path: string, from: string, to: string): string | null {

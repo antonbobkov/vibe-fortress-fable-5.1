@@ -59,7 +59,7 @@ describe('a skull is no textile', () => {
     w.step(1);
     expect(itemSummary(w.readers, strings, body)).toMatch(/^Bone · /);
     expect(f.stocks.visibleForest(f.ctx).at(-1)?.children.map((n) => n.name)).toEqual(['skull', 'bog body', 'bones']);
-    expect(stockIcon(f.ctx, 'bone/bog body')?.sprite).toBe('item-cat:refuse/bog_body');
+    expect(stockIcon(f.ctx, 'bone/bog_body')?.sprite).toBe('item-cat:refuse/bog_body');
     expect(w.readers.of<ItemsReader>('13').itemCategory(body)).toBe('refuse/bog_body');
   });
 
