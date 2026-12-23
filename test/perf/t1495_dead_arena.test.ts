@@ -14,11 +14,13 @@
  * does, so the row alone is judged), or after 4,800 ticks;
  * then a day passes with no medic. Run on GitHub:
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1495_dead_arena.test.ts -f perf_env="T1495_ARENA=revenant,keeper,four,raid"
- * `T1495_N` trials (24), `T1495_FROM` the first seed, `T1495_OUT` the JSON lines.
+ * `T1495_N` trials (24), `T1495_FROM` the first seed, `T1495_SIZES` the soldiers of `revenant` and `keeper` (1,3,6), `T1495_OUT` the JSON lines.
+ * `T1495_ROWS` plays the arenas once with each changed row, `<species>:<armor>:<damage>:<size>`, a slash between them (`revenant:3:16:6/revenant:2:14:6`).
  */
-import { describe, it } from 'vitest';
+import { describe, it, vi } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import creaturesJson from '@content/creatures.json';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
@@ -33,9 +35,30 @@ import { raise, risingRows } from '@systems/threats/risings';
 import { equip, makeSquad, standing, type Kit } from '../scenarios/wild-squad-arena';
 import { TestWorld } from '../scenarios/test-world';
 
+/** A trial of a changed row: the content is loaded again with it, for the worlds made from then on. */
+const content = vi.hoisted(() => ({ use: (_row: string): void => undefined }));
+vi.mock('@content/loader', async (original) => {
+  const real = await original<typeof import('@content/loader')>();
+  let registry = real.contentRegistry();
+  content.use = (row: string): void => {
+    if (row === '') { registry = real.contentRegistry(); return; }
+    const [id, armor, damage, size] = row.split(':');
+    const rows = JSON.parse(JSON.stringify(creaturesJson)) as { id: string; naturalArmor: number; attacks: { damage: number; size: number }[] }[];
+    const at = rows.find((r) => r.id === id);
+    if (at === undefined) throw new Error(`no creature ${id}`);
+    at.naturalArmor = Number(armor);
+    at.attacks[0]!.damage = Number(damage);
+    at.attacks[0]!.size = Number(size);
+    registry = real.loadContent({ overrides: { creatures: rows } });
+  };
+  return { ...real, contentRegistry: () => registry };
+});
+
+const ROWS = (process.env['T1495_ROWS'] ?? '').split('/');
 const KINDS = (process.env['T1495_ARENA'] ?? '').split(',').filter((k) => k !== '');
 const N = Number(process.env['T1495_N'] ?? 24);
 const FROM = Number(process.env['T1495_FROM'] ?? 0);
+const SIZES = (process.env['T1495_SIZES'] ?? '1,3,6').split(',').map(Number);
 const OUT = process.env['T1495_OUT'] ?? 'out/t1495-arena.jsonl';
 const MAX_TICKS = 4800;
 const NOVICE = { axe: 2, shield: 2, dodge: 2, armor_use: 2, hammer: 2 };
@@ -253,16 +276,22 @@ describe('T-1495 the unquiet dead in arenas', () => {
       appendFileSync(OUT, JSON.stringify(row) + '\n');
       return row;
     });
-    const say = (row: Record<string, unknown>): void => {
+    let changed = '';
+    const say = (result: Record<string, unknown>): void => {
+      const row = changed === '' ? result : { row: changed, ...result };
       console.log(`[t1495_arena] ${JSON.stringify(row)}`);
       appendFileSync(OUT, JSON.stringify({ summary: row }) + '\n');
     };
-    for (const foe of ['revenant', 'keeper'] as const) {
-      if (KINDS.includes(foe)) for (const n of [1, 3, 6]) for (const dawn of foe === 'keeper' ? [true] : [true, false]) say(summary(trials((seed) => deadTrial(foe, n, 'bronze', seed, dawn))));
-    }
-    if (KINDS.includes('four')) for (const metal of ['bronze', 'iron']) for (const foe of ['restless', 'drowned'] as const) for (const dawn of [true, false]) say(summary(trials((seed) => deadTrial(foe, 3, metal, seed, dawn))));
-    if (KINDS.includes('raid')) {
-      for (const trickle of [false, true]) for (const kind of ['plain', 'caller'] as const) say(raidSummary(trials((seed) => raidTrial(kind, trickle, seed))));
+    for (const row of ROWS) {
+      content.use(row);
+      changed = row;
+      for (const foe of ['revenant', 'keeper'] as const) {
+        if (KINDS.includes(foe)) for (const n of SIZES) for (const dawn of foe === 'keeper' ? [true] : [true, false]) say(summary(trials((seed) => deadTrial(foe, n, 'bronze', seed, dawn))));
+      }
+      if (KINDS.includes('four')) for (const metal of ['bronze', 'iron']) for (const foe of ['restless', 'drowned'] as const) for (const dawn of [true, false]) say(summary(trials((seed) => deadTrial(foe, 3, metal, seed, dawn))));
+      if (KINDS.includes('raid')) {
+        for (const trickle of [false, true]) for (const kind of ['plain', 'caller'] as const) say(raidSummary(trials((seed) => raidTrial(kind, trickle, seed))));
+      }
     }
   }, 4 * 60 * 60_000);
 });
