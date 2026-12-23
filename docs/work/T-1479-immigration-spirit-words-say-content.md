@@ -27,3 +27,9 @@ Say the bar the game uses, from the constant, not a tier name: "hall spirit belo
 ## Tests
 
 - `test/unit/ui/t709-panel-literals.test.ts`, `test/unit/immigration/t754-population-skip-words.test.ts`, `test/unit/ui/u01-noops.test.ts` expect the Content wording today; move them to the new words, and add a case at a spirit of 60 (Fine, eligible) that says nothing about the spirit.
+
+## Decision
+
+- The bar is said as its number, from `IMMIGRATION_SPIRIT_MIN`: the panel's "hall spirit below 55" (the figure stands two lines above it, so it is not said again), the log's "hall spirit must reach 55 (now 54, Fine)". The hint is a content text with 55 written in it; a test holds it to the constant.
+- `ImmigrationSkipped` carries `spirit`, rounded down, when the reason is `spirit`: the hour's mood can move the spirit between the skip and its line.
+- The Population panel rounds the hall spirit down. The Mood panel and the status bar's tooltip still round to the nearest (15's display, another task's files this week), so at 54.6 they say 55 where Population says 54.

@@ -26,3 +26,8 @@ The first matches the designation rule and what the player expects; it needs a l
 ## Tests
 
 - A UI test: a planned wall's build job selected in Jobs, `[x]`: the plan is gone (no `planned` building on the tile, no build job); a workshop recipe job's `[x]` still cancels just the job.
+
+## Decision
+
+- Option 1. `[x]` on a build job, or on a batch of them, sends `CancelBuilding` for each building still planned or being built, with no question asked, as the building panel's own `[x] cancel the plan` does. Any other job keeps `CancelJob`.
+- Not touched: a `deconstruct` job's `[x]` has the same shape (14 makes it again while the building is marked to be taken apart), and no command takes that mark back.

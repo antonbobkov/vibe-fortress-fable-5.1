@@ -632,7 +632,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.population.eligible_yes': 'Eligible: yes',
   'ui.population.eligible_no': 'Eligible: no · {reason}',
   'ui.population.paused_cap': 'Immigration paused by cap',
-  'ui.population.reason.spirit': 'hall spirit below Content',
+  'ui.population.reason.spirit': 'hall spirit below {min}',
   'ui.population.reason.wealth': 'wealth too low',
   'ui.population.reason.winter': 'winter pass closed',
   'ui.population.reason.raid': 'raid underway',
@@ -646,7 +646,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.population.last_skip': 'Last skip: {reason}',
   // The last skip's reason (21's codes), by code.
   'ui.population.skip.luck': 'no one set out',
-  'ui.population.skip.spirit': 'hall spirit below Content',
+  'ui.population.skip.spirit': 'hall spirit below {min}',
   'ui.population.skip.cap': 'population cap reached',
   'ui.population.skip.winter': 'winter pass closed',
   'ui.population.skip.raid': 'a raid was under way',
@@ -3251,7 +3251,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.crop_frost': 'Frost killed {n|plant|plants} of {crop} on {plot}.',
   // 21 and 20: the reason of a skipped wave or a fallen standing, in words (§4.5).
   'announce.immigrants_arrived_adults': '{count} dwarves have come to join the hall.',
-  'announce.immigration_skipped.reason.spirit': 'hall spirit must be Content (now {tier})',
+  'announce.immigration_skipped.reason.spirit': 'hall spirit must reach {min} (now {spirit}, {tier})',
   'announce.immigration_skipped.reason.wealth': 'the hall is not yet wealthy enough ({wealth} of {need} ☼)',
   'announce.immigration_skipped.reason.winter': 'winter here is too harsh to travel',
   'announce.immigration_skipped.reason.cap': 'the population cap is reached',

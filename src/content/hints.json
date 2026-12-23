@@ -77,7 +77,7 @@
   {
     "id": "hint_immigration",
     "trigger": "first ImmigrationSkipped",
-    "text": "Immigrants come at the turn of the season when hall spirit is Content. Good rooms, meals and drink raise it."
+    "text": "Immigrants come at the turn of the season when hall spirit is 55 or more. Good rooms, meals and drink raise it."
   },
   {
     "id": "hint_gate",

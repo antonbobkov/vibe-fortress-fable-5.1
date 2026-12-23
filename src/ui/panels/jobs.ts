@@ -1,8 +1,9 @@
 /**
  * The jobs panel: `ui-screens/panels.md` § Jobs and `11` § Player-facing behavior (open, claimed
  * and blocked jobs with their reasons; labor priorities 1–9). `[p]` steps the selected job's
- * priority (`SetJobPriority`, wrapping 1–9), `[x]` cancels it (`CancelJob`), `[Enter]` centres on
- * its target; `[o] standing orders` belongs to the orders panel (M4/M5) and is dim.
+ * priority (`SetJobPriority`, wrapping 1–9), `[x]` cancels it (`CancelJob`; a build
+ * job by its plan, `CancelBuilding`), `[Enter]` centres on its target; `[o] standing orders` belongs
+ * to the orders panel (M4/M5) and is dim.
  */
 
 import { C } from '@core/components';
@@ -202,12 +203,15 @@ export class JobsPanel {
 
   /**
    * `[x]`: cancel the job, or every job of a batch. A batch of hunts of one species also stops the
-   * species' hunting, as `[h]` in Animals › Wild does, so the hunts are not made again.
+   * species' hunting, as `[h]` in Animals › Wild does, so the hunts are not made again. A build job's
+   * plan is cancelled, as its own panel's `[x]` does: 14 makes the job again while the plan stands (T-1478).
    */
   cancel(ctx: PanelContext): Command[] | null {
     const row = this.selectedRow(ctx);
     if (row === undefined) return null;
-    const cancels: Command[] = row.jobs.map((job) => ({ type: 'CancelJob', jobId: job.id }));
+    const cancels: Command[] = row.jobs.map((job) => plannedBuilding(ctx, job)
+      ? { type: 'CancelBuilding', buildingId: job.target.ref }
+      : { type: 'CancelJob', jobId: job.id });
     const species = row.jobs.length > 1 ? huntedSpecies(ctx, row) : null;
     return species === null ? cancels : [{ type: 'SetHuntable', species, on: false }, ...cancels];
   }
@@ -222,6 +226,13 @@ export class JobsPanel {
     const p = ctx.readers.entities.get(j.target.ref as EntityId, C.Position);
     return p === undefined ? null : ctx.readers.map.index(p.x, p.y, p.z);
   }
+}
+
+/** Whether a job builds a building still planned or being built. */
+function plannedBuilding(ctx: PanelContext, j: JobLike): boolean {
+  if (j.target.kind === 'tile' || ctx.readers.of<JobsReader>('11').typeOf(j.id) !== 'build') return false;
+  const state = buildings(ctx)?.get(j.target.ref)?.state;
+  return state === 'planned' || state === 'constructing';
 }
 
 /** The species a row's jobs all hunt, or null when they are not all hunts of one species. */
