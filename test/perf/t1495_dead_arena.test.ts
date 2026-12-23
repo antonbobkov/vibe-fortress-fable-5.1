@@ -10,6 +10,8 @@
  *    ten in the open, with its bone-caller and without it (`plain`), all arriving at once as in T-479
  *    (the bone-caller `ARRIVAL_TICKS` later) and, `-trickle`, as 18 trickles them in.
  *
+ *  - `squads`: the same raid against `T1495_SQUADS` (`<soldiers>:<skill level>`), with it and without.
+ *
  * A fight ends when one side is down, at the sunrise that lays the dead to rest (`-nodawn`: no sunrise
  * does, so the row alone is judged), or after 4,800 ticks;
  * then a day passes with no medic. Run on GitHub:
@@ -59,9 +61,9 @@ const KINDS = (process.env['T1495_ARENA'] ?? '').split(',').filter((k) => k !== 
 const N = Number(process.env['T1495_N'] ?? 24);
 const FROM = Number(process.env['T1495_FROM'] ?? 0);
 const SIZES = (process.env['T1495_SIZES'] ?? '1,3,6').split(',').map(Number);
+const SQUADS = (process.env['T1495_SQUADS'] ?? '6:6,9:2,9:6,12:6').split(',').map((q) => q.split(':').map(Number) as [number, number]);
 const OUT = process.env['T1495_OUT'] ?? 'out/t1495-arena.jsonl';
 const MAX_TICKS = 4800;
-const NOVICE = { axe: 2, shield: 2, dodge: 2, armor_use: 2, hammer: 2 };
 /** The first dusk of autumn: 19:00 of day 57, and an hour for the soldiers to fall in. */
 const AUTUMN_NIGHT = 56 * TICKS_PER_DAY + 19 * TICKS_PER_HOUR;
 const SX = 46;
@@ -71,9 +73,9 @@ const fullKit = (metal: string): Kit => ({ weapon: ['axe', metal], shield: ['shi
 const ctxOf = (w: TestWorld): TickContext =>
   (w.game.world as unknown as { tickContext(s: GameSystem): TickContext }).tickContext(w.game.world.scheduler.byId('18') as GameSystem);
 
-function soldiers(w: TestWorld, n: number, metal: string): { ids: EntityId[]; squad: number } {
+function soldiers(w: TestWorld, n: number, metal: string, level = 2): { ids: EntityId[]; squad: number } {
   const ids: EntityId[] = [];
-  for (let k = 0; k < n; k += 1) ids.push(w.spawnDwarf({ at: w.index(SX + k, SY, Z), skills: NOVICE }));
+  for (let k = 0; k < n; k += 1) ids.push(w.spawnDwarf({ at: w.index(SX + k, SY, Z), skills: { axe: level, shield: level, dodge: level, armor_use: level, hammer: level } }));
   const squad = makeSquad(w, 'Guard', ids, false, w.index(SX, SY, Z));
   w.step(1);
   ids.forEach((id, k) => equip(w, id, w.index(SX + k, SY, Z), fullKit(metal)));
@@ -183,11 +185,11 @@ interface RaidTrial {
   nearestBody: number; bodies: number;
 }
 
-function raidTrial(kind: 'plain' | 'caller', trickle: boolean, seed: number): RaidTrial {
+function raidTrial(kind: 'plain' | 'caller', trickle: boolean, seed: number, n = 6, level = 2): RaidTrial {
   const w = new TestWorld({ seed: `t479-arena-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: 2 * TICKS_PER_YEAR });
   const reg = w.game.registry;
   const ent = w.game.world.entities;
-  const { ids } = soldiers(w, 6, 'iron');
+  const { ids } = soldiers(w, n, 'iron', level);
   const rng = w.game.world.rngFor('t366');
   const { partyId, pendingSpawns } = arriveParty(w.game.world, reg, rng, 'raid', 'gloam', 10, 'n', w.tick, 15, 4, false);
   let waiting = pendingSpawns.filter((p) => kind === 'caller' || p.role !== 'bonecaller')
@@ -246,7 +248,7 @@ function raidTrial(kind: 'plain' | 'caller', trickle: boolean, seed: number): Ra
   const tally = { ...t };
   w.step(TICKS_PER_DAY);
   return {
-    arena: `raid-${kind}${trickle ? '-trickle' : ''}`, seed, outcome, endTick, soldiersDead, soldiersDeadDayAfter: ids.filter((d) => !ent.alive(d)).length, raidersDead,
+    arena: `raid-${kind}${trickle ? '-trickle' : ''}${n === 6 && level === 2 ? '' : `-${n}x${level}`}`, seed, outcome, endTick, soldiersDead, soldiersDeadDayAfter: ids.filter((d) => !ent.alive(d)).length, raidersDead,
     ...tally, callerDead, callerRune, ...watch,
   };
 }
@@ -289,6 +291,8 @@ describe('T-1495 the unquiet dead in arenas', () => {
         if (KINDS.includes(foe)) for (const n of SIZES) for (const dawn of foe === 'keeper' ? [true] : [true, false]) say(summary(trials((seed) => deadTrial(foe, n, 'bronze', seed, dawn))));
       }
       if (KINDS.includes('four')) for (const metal of ['bronze', 'iron']) for (const foe of ['restless', 'drowned'] as const) for (const dawn of [true, false]) say(summary(trials((seed) => deadTrial(foe, 3, metal, seed, dawn))));
+      // Row 11 where the raid does not always win: stronger squads, so that a tilt either way can show.
+      if (KINDS.includes('squads')) for (const [n, level] of SQUADS) for (const kind of ['plain', 'caller'] as const) say(raidSummary(trials((seed) => raidTrial(kind, false, seed, n, level))));
       if (KINDS.includes('raid')) {
         for (const trickle of [false, true]) for (const kind of ['plain', 'caller'] as const) say(raidSummary(trials((seed) => raidTrial(kind, trickle, seed))));
       }
