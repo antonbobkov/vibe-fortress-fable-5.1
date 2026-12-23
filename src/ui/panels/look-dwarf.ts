@@ -6,6 +6,7 @@
  * portrait, the bars, the mood gauge, the hint card and the gear icons (any creature's view).
  */
 
+import { glyphOfCreature } from '@core/species-flags';
 import { C } from '@core/components';
 import { MOOD_MAX, NEED_MAX, SKILL_MAX_LEVEL } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
@@ -343,8 +344,8 @@ export class CreatureGraphics {
     const r: Rect = { col: rect.col + 1, row: rect.row, cols: PORTRAIT_COLS, rows: PORTRAIT_ROWS };
     const name = creatureNameOf(this.readers, this.registry, this.id);
     markPortrait(s, { readers: this.readers, registry: this.registry }, r, this.id);
-    const species = this.registry.table<{ id: string; glyph?: string; fg?: string }>('creatures').byIndex(this.readers.entities.get(this.id, C.Creature)?.species ?? -1);
-    const glyph = Array.from(species?.glyph ?? '?')[0] ?? '?';
+    const species = this.registry.table<{ id: string; fg?: string }>('creatures').byIndex(this.readers.entities.get(this.id, C.Creature)?.species ?? -1);
+    const glyph = glyphOfCreature(this.registry, this.readers.entities.get(this.id, C.Creature));
     s.text(r.col + 1, r.row, glyph, species?.fg === undefined ? s.theme.text : s.color(species.fg));
     if (name !== '') s.tooltip(r, name);
     return PORTRAIT_COLS + 1;

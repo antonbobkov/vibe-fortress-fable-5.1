@@ -5,6 +5,7 @@
  * the dead are not creatures any more.
  */
 
+import { glyphOfCreature } from '@core/species-flags';
 import { C, type BreachPlan } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -83,8 +84,7 @@ export function kindCounts(rows: readonly CreatureRow[]): Map<CreatureKind, numb
 
 /** The species glyph the map draws for a creature. */
 export function creatureGlyph(readers: ReaderSet, registry: Registry, id: EntityId): string {
-  const c = readers.entities.get(id, C.Creature);
-  return Array.from(registry.table<SpeciesRow>('creatures').byIndex(c?.species ?? -1)?.glyph ?? '?')[0] ?? '?';
+  return glyphOfCreature(registry, readers.entities.get(id, C.Creature));
 }
 
 /** A creature's state in words: "grazing", "attacking"; the raw state, spaced, when it has no words. */

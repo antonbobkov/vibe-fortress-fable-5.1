@@ -11,6 +11,7 @@
  * See docs/02-systems/22-pathfinding-and-spatial.md § Movement helper.
  */
 
+import { isBodiless } from './species-flags';
 import { C, type ComponentType, type Motion, type Position } from './components';
 import { crowdEffort, crowdPercent } from './crowding';
 import { effortUnderEffects } from './effects';
@@ -384,7 +385,7 @@ export class MovementHelper implements MovementApi {
     return crowdPercent(joining + this.spatial.countAt(tile, this.standing));
   }
 
-  private readonly standing = (id: EntityId): boolean => this.entities.kind(id) === 'creature' && !liesDown(this.entities, this.map, id);
+  private readonly standing = (id: EntityId): boolean => this.entities.kind(id) === 'creature' && !isBodiless(this.entities, id) && !liesDown(this.entities, this.map, id);
 
   /**
    * `fall(id)`: drop to the first solid-bottomed tile below (or the surface of a full fluid),

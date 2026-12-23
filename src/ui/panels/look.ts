@@ -6,6 +6,7 @@
  * 13's item, 14's building and zone, and a creature's 10, 11, 15, 16, 17 and 25 sections.
  */
 
+import { glyphOfCreature } from '@core/species-flags';
 import { C, ItemFlag } from '@core/components';
 import { FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
@@ -557,7 +558,6 @@ function itemRow(readers: ReaderSet, registry: Registry, strings: Strings, id: E
 export function tileListRows(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): TileListRow[] {
   if (!discovered(readers, i)) return [];
   const rows: TileListRow[] = [];
-  const species = registry.table<{ id: string; glyph?: string }>('creatures');
   for (const id of creaturesAt(readers, i)) {
     const c = readers.entities.get(id, C.Creature);
     // A title holder is named with its titles: "Ulrik Bearfist, Thane".
@@ -565,7 +565,7 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
     const name = creatureName(registry, c);
     rows.push({
       target: { kind: 'creature', id },
-      glyph: firstGlyph(species.byIndex(c?.species ?? -1)?.glyph),
+      glyph: glyphOfCreature(registry, c),
       name: titles === null ? name : strings.get('ui.look.list_titled', { name, titles }),
       fact: creatureActivity({ readers, registry, strings }, id),
       inner: false,

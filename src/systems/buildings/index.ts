@@ -8,6 +8,7 @@
  * through the terrain API, `buildingAt`, passability for 22, `BuildingPlaced/Completed/Removed`.
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
 import { reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
@@ -154,7 +155,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       registry: ctx.registry,
       services: world.services,
       emit: (event) => world.emit(event),
-      creaturesAt: (i) => readers.entities.at(i).filter((id) => world.entities.kind(id) === 'creature'),
+      creaturesAt: (i) => readers.entities.at(i).filter((id) => world.entities.kind(id) === 'creature' && !isBodiless(world.entities, id)),
       itemsAt: (i) => readers.entities.at(i).filter((id) => world.entities.has(id, C.Item) && world.entities.has(id, C.Position)),
       walkable: (i) => readers.pathing.passable(i, 'walker'),
       shrubReady: (i) => readers.has('07') && readers.of<{ shrubReady(i: number): boolean }>('07').shrubReady(i),

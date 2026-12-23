@@ -155,7 +155,7 @@ export function findNearestFortressTarget(
   for (const c of entities.with(C.Creature, C.Position)) {
     if (!entities.alive(c)) continue;
     const comp = entities.get(c, C.Creature);
-    if (!comp || comp.faction !== 'fortress') continue;
+    if (!comp || comp.faction !== 'fortress' || comp.bodiless === true) continue;
 
     const pos = entities.get(c, C.Position);
     if (!pos) continue;

@@ -8,6 +8,7 @@
  * equal a recount (property `item accounting`).
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C, ItemFlag, type Container, type Item, type ItemEnchant, type Position } from '@core/components';
 import { FLUID_MAX_LEVEL } from '@core/path-constants';
 import { CHUNK_SIZE } from '@core/constants';
@@ -774,6 +775,8 @@ export class ItemCore implements ItemsApi {
 
   /** `items.attachToCarrier(itemId, carrierId)`: out of its container or off the ground, into hands. */
   attachToCarrier(itemId: EntityId, carrierId: EntityId): void {
+    // A creature with no body carries nothing.
+    if (isBodiless(this.entities, carrierId)) return;
     this.detach(itemId, carrierId);
     this.mutate(itemId, { carriedBy: carrierId });
     if (this.entities.get(carrierId, C.Creature)?.faction === 'fortress') this.recoverLoot(itemId);

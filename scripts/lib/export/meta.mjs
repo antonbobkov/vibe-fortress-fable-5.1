@@ -1,6 +1,6 @@
 // docs/03-content/{embark-catalog,threat-schedules,caravan-goods}.md ->
 // embarkCatalog, embarkPresets, threatSchedules, partyCompositions, gearTiers, cavernSpawns,
-// deepThresholds, caravanGoods, preferences, reputationEvents, siegeBreakers.
+// deepThresholds, caravanGoods, preferences, reputationEvents, siegeBreakers, risings.
 
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -305,6 +305,31 @@ export function exportSiegeBreakers() {
     from: [0, 1, 2, 3, 4].map((peril) => parseEarliest(row[`Peril ${peril}`])),
     renown: int(row.Renown),
   }));
+}
+
+/** `threat-schedules.md` § The dead who rise: one row per kind of dead, in the order they rise. */
+export function exportRisings() {
+  const tables = readTables(join(CONTENT_DIR, 'threat-schedules.md'));
+  return asObjects(findTable(tables, 'The dead who rise', 'trait')).map((row) => {
+    const rid = id(row.id);
+    const bad = (column) => new Error(`threat-schedules.md § The dead who rise: ${rid}: cannot read ${column} "${row[column]}"`);
+    const when = /^(season|schedule): ([a-z_]+)$/.exec(plain(row.when));
+    const season = when === null || when[1] !== 'season' ? -1 : ['spring', 'summer', 'autumn', 'winter'].indexOf(when[2]);
+    if (when === null || (when[1] === 'season' && season < 0)) throw bad('when');
+    const count = /^clamp\((\d+), (\d+), (\d+) \+ renown \/ (\d+)\)$/.exec(plain(row.count));
+    if (count === null) throw bad('count');
+    return {
+      id: rid,
+      trait: id(row.trait),
+      species: id(row.species),
+      when: when[1] === 'season' ? { season } : { schedule: when[2] },
+      where: id(row.where),
+      count: { min: Number(count[1]), max: Number(count[2]), base: Number(count[3]), divisor: Number(count[4]) },
+      warningDays: isBlank(row.warned) ? 0 : int(row.warned),
+      party: plain(row.party) === 'yes',
+      line: id(row.line),
+    };
+  });
 }
 
 /** Build a display-name -> item id map so the gear kits can name items in prose. */

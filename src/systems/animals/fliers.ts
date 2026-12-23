@@ -112,7 +112,7 @@ export function startledBy(host: BrainHost, id: EntityId): EntityId {
   for (const other of host.readers.spatial.inRadius(at, BAT_STARTLE_RADIUS, 'creature')) {
     if (other === id || !host.entities.alive(other)) continue;
     const creature = host.entities.get(other, C.Creature);
-    if (creature === undefined || host.entities.get(other, C.Body)?.conscious === false) continue;
+    if (creature === undefined || creature.bodiless === true || host.entities.get(other, C.Body)?.conscious === false) continue;
     const scary = (host.entities.has(other, C.Brain) && creature.faction === 'fortress') || creature.faction.startsWith('hostile') ||
       creature.faction === 'deep' || (host.facts.dietOf(creature.species) === 'carnivore' && !isFlier(host, other));
     if (!scary) continue;
@@ -164,7 +164,7 @@ export function findQuarry(host: BrainHost, id: EntityId): EntityId {
 function quarryFor(host: BrainHost, id: EntityId, other: EntityId, surface: boolean, limit: number): boolean {
   if (other === id || !host.entities.alive(other)) return false;
   const creature = host.entities.get(other, C.Creature);
-  if (creature === undefined || (creature.cagedIn ?? 0) !== 0) return false;
+  if (creature === undefined || creature.bodiless === true || (creature.cagedIn ?? 0) !== 0) return false;
   if (creature.faction !== 'fortress' && creature.faction !== 'wild') return false;
   if (host.entities.get(other, C.Body)?.conscious === false || isFlier(host, other)) return false;
   if (host.facts.sizeOf(creature.species) > limit) return false;

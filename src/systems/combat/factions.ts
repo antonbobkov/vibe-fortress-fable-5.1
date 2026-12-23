@@ -2,6 +2,7 @@
  * Combat factions and hostility rules: `02-systems/16-combat.md` § Concepts.
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { EntityId } from '@core/types';
@@ -48,6 +49,8 @@ export function isCreatureHostile(
 ): boolean {
   if (a === b || a === 0 || b === 0) return false;
   if (!entities.alive(a) || !entities.alive(b)) return false;
+  // Nothing is an enemy of what has no body, nor it of anything.
+  if (isBodiless(entities, a) || isBodiless(entities, b)) return false;
 
   // Explicit target check
   if (targetOfFn) {

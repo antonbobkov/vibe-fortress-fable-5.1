@@ -1,0 +1,238 @@
+/**
+ * The dead who rise: 18 § Party composition, `threat-schedules.md` § The dead who rise.
+ *
+ * Each kind of dead is a row of the `risings` table: the trait of the maps it walks, its nights, its
+ * ground, its count. A row's night and ground are named, and each name has one function here
+ * ({@link RISING_SCHEDULES}, {@link RISING_PLACES}); a new kind that needs neither is a row alone.
+ */
+import { seasonOf } from '@core/calendar';
+import { C } from '@core/components';
+import { TileFlag, TileKind, type Map3D } from '@core/map3d';
+import type { Registry } from '@core/registry';
+import type { RngStream } from '@core/rng';
+import { speciesHas } from '@core/species-flags';
+import type { TickContext } from '@core/system';
+import type { Edge, EntityId, TileIndex } from '@core/types';
+import { killCreature } from '@systems/health/tick';
+import { BATTLEFIELD_BAND_MAX, BATTLEFIELD_BAND_MIN } from '@systems/terrain/constants';
+
+/** One row of the `risings` table. */
+export interface RisingRow {
+  readonly id: string;
+  readonly trait: string;
+  readonly species: string;
+  /** Every night of a season (0 spring to 3 winter), or the nights a schedule names. */
+  readonly when: { readonly season?: number; readonly schedule?: string };
+  readonly where: string;
+  readonly count: { readonly min: number; readonly max: number; readonly base: number; readonly divisor: number };
+  readonly warningDays: number;
+  /** Its members form one party of purpose `restless`; else each walks alone (`partyId` 0). */
+  readonly party: boolean;
+  /** The string key of its line. */
+  readonly line: string;
+}
+
+/** What a rising reads of 18. */
+export interface RisingHost {
+  readonly ctx: TickContext;
+  /** 18's stream, drawn on only when a row rises. */
+  readonly rng: RngStream;
+  readonly renown: number;
+  readonly traits: readonly string[];
+  readonly arrivalEdge: Edge;
+}
+
+/** The nights a row's `schedule` names: whether this dusk is one. */
+export const RISING_SCHEDULES = new Map<string, (host: RisingHost, row: RisingRow) => boolean>();
+
+/** The ground a row's `where` names: the tiles its dead stand up on. */
+export const RISING_PLACES = new Map<string, (host: RisingHost, row: RisingRow) => TileIndex[]>([
+  ['band', (host) => battlefieldBandTiles(host.ctx.world.map, host.arrivalEdge)],
+]);
+
+export function risingRows(registry: Registry): readonly RisingRow[] {
+  return registry.derived<readonly RisingRow[]>('risings');
+}
+
+/** `clamp(min, max, base + renown / divisor)`, the division rounded down (T-1401). */
+export function risingCount(row: Pick<RisingRow, 'count'>, renown: number): number {
+  const { min, max, base, divisor } = row.count;
+  return Math.min(max, Math.max(min, base + Math.floor(Math.max(0, renown) / divisor)));
+}
+
+/** Each hour: at dusk the rows whose night it is rise, at dawn the `dawnbound` are laid to rest. */
+export function handleRisingsHour(host: RisingHost, wasDaylight: boolean, isDaylight: boolean, rows = risingRows(host.ctx.registry)): void {
+  if (wasDaylight && !isDaylight) {
+    for (const row of rows) if (host.traits.includes(row.trait) && risesTonight(host, row)) raise(host, row);
+  } else if (!wasDaylight && isDaylight) {
+    layToRest(host.ctx, rows);
+  }
+}
+
+function risesTonight(host: RisingHost, row: RisingRow): boolean {
+  if (row.when.season !== undefined) return seasonOf(host.ctx.tick) === row.when.season;
+  const schedule = RISING_SCHEDULES.get(row.when.schedule ?? '');
+  if (schedule === undefined) throw new Error(`risings: ${row.id}: no schedule "${row.when.schedule ?? ''}"`);
+  return schedule(host, row);
+}
+
+/**
+ * The battlefield band of 03's `old_battlefield` (regions-biomes-and-traits.md § Region traits): the
+ * dry outdoor surface floors `BATTLEFIELD_BAND_MIN`–`BATTLEFIELD_BAND_MAX` tiles inward from the
+ * arrival edge, in column order (T-1401).
+ */
+export function battlefieldBandTiles(map: Map3D, arrivalEdge: Edge): TileIndex[] {
+  const tiles: TileIndex[] = [];
+  for (let y = 0; y < map.h; y++) {
+    for (let x = 0; x < map.w; x++) {
+      const d = arrivalEdge === 'n' ? y : arrivalEdge === 's' ? map.h - 1 - y : arrivalEdge === 'w' ? x : map.w - 1 - x;
+      if (d < BATTLEFIELD_BAND_MIN || d > BATTLEFIELD_BAND_MAX) continue;
+      const z = map.columnSurfaceZ(x, y);
+      if (z < 0) continue;
+      const i = map.index(x, y, z);
+      if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && map.hasFlag(i, TileFlag.Outdoor)) {
+        tiles.push(i);
+      }
+    }
+  }
+  return tiles;
+}
+
+/**
+ * Raises a row's dead: its count ({@link risingCount}) from random tiles of its ground; with no such tile
+ * that night, none rise. The ids that stood up.
+ */
+export function raise(host: RisingHost, row: RisingRow): EntityId[] {
+  const { ctx, rng } = host;
+  const place = RISING_PLACES.get(row.where);
+  if (place === undefined) throw new Error(`risings: ${row.id}: no ground "${row.where}"`);
+  const count = risingCount(row, host.renown);
+  const tiles = place(host, row);
+  if (tiles.length === 0) return [];
+  const species = ctx.registry.table<{ id: string; gear?: string | null }>('creatures');
+  const weaponPercent = Number(/^rusted weapon (\d+)%$/.exec(species.byId(row.species)?.gear ?? '')?.[1] ?? 0);
+
+  const risen: EntityId[] = [];
+  for (let k = 0; k < count; k++) {
+    const tile = tiles[rng.int(0, tiles.length - 1)] ?? tiles[0] ?? 0;
+    const id = ctx.world.services.spawn.creature(species.index(row.species), tile, 'hostile:undead');
+    if (id === 0) continue;
+    risen.push(id);
+    ctx.world.entities.add(id, C.Hostile, {
+      partyId: 0,
+      role: 'restless',
+      behaviorState: 'attack',
+      stealthed: false,
+      spotted: true,
+      breakingDoorId: 0,
+      breakingSince: 0,
+    });
+    if (weaponPercent > 0 && rng.chance(weaponPercent * 10)) giveRustedWeapon(ctx, id, tile);
+    const target = nearestDwarf(ctx, tile);
+    if (target !== 0) ctx.world.services.combat?.setTarget(id, target);
+  }
+  if (row.party && risen.length > 0) formParty(host, risen);
+
+  // The first kind of dead is the event's own; every other names its row.
+  ctx.emit({ type: 'RestlessRose', count, ...(row.id === 'restless_dead' ? {} : { rising: row.id }) });
+  return risen;
+}
+
+function giveRustedWeapon(ctx: TickContext, id: EntityId, tile: TileIndex): void {
+  const sword = ctx.registry.table<{ id: string }>('items').index('short_sword');
+  const iron = ctx.registry.table<{ id: string }>('materials').index('iron');
+  if (sword < 0 || iron < 0) return;
+  const weapon = ctx.world.services.spawn.item(sword, iron, tile, 1, 0);
+  if (weapon === 0) return;
+  ctx.world.entities.add(id, C.Equipment, {
+    weapon,
+    shield: 0,
+    armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 },
+    clothing: { body: 0, legs: 0, feet: 0, over: 0 },
+    quiver: 0,
+  });
+  ctx.world.services.items?.attachToCarrier(weapon, id);
+}
+
+/** The nearest dwarf to a tile, levels counted as tiles; 0 for none. */
+function nearestDwarf(ctx: TickContext, tile: TileIndex): EntityId {
+  const map = ctx.world.map;
+  let nearest = 0;
+  let minDist = Infinity;
+  for (const d of ctx.world.entities.with(C.Brain, C.Position)) {
+    const p = ctx.world.entities.get(d, C.Position);
+    if (p === undefined) continue;
+    const dist = Math.max(Math.abs(p.x - map.xOf(tile)), Math.abs(p.y - map.yOf(tile)), Math.abs(p.z - map.zOf(tile)));
+    if (dist < minDist) {
+      minDist = dist;
+      nearest = d;
+    }
+  }
+  return nearest;
+}
+
+/** One party of purpose `restless`, already on the map: 18 § Party AI runs it by the rules of a mindless one. */
+function formParty(host: RisingHost, members: readonly EntityId[]): void {
+  const { ctx } = host;
+  const entities = ctx.world.entities;
+  const partyId = entities.create('party');
+  entities.add(partyId, C.Party, {
+    civ: 'none',
+    purpose: 'restless',
+    members: members.slice(),
+    leaderId: members[0] ?? 0,
+    state: 'approach',
+    goalTile: 0,
+    goalEntity: 0,
+    arrivedTick: ctx.tick,
+    stateSince: ctx.tick,
+    loot: [],
+    edge: host.arrivalEdge,
+    size: members.length,
+  });
+  for (const id of members) {
+    const H = entities.get(id, C.Hostile);
+    if (H !== undefined) H.partyId = partyId;
+  }
+}
+
+/**
+ * Sunrise: every `dawnbound` creature goes back to its rest by 17's death with the cause `dawn` and no
+ * killer; its row's `bones` are its remains, so 13 makes no corpse, and what it wore and carried drops on
+ * its tile. One already slain this tick dies of its blow.
+ *
+ * A species that rises only in one season is laid to rest only in that season: the dead of autumn's last
+ * night walk on past winter's first sunrise, as they always have (18 § Party composition).
+ */
+export function layToRest(ctx: TickContext, rows = risingRows(ctx.registry)): void {
+  const season = seasonOf(ctx.tick);
+  const species = ctx.registry.table<{ id: string; bones?: { item: string; count: number } }>('creatures');
+  const resting = ctx.world.entities.with(C.Creature).filter((id) => {
+    const kind = ctx.world.entities.get(id, C.Creature)?.species;
+    if (!speciesHas(ctx.registry, kind, 'dawnbound')) return false;
+    const nights = rows.filter((r) => r.species === species.byIndex(kind ?? -1)?.id);
+    return nights.length === 0 || nights.some((r) => r.when.season === undefined || r.when.season === season);
+  });
+  const bone = ctx.registry.table<{ id: string }>('materials').index('bone');
+
+  for (const id of resting) {
+    const kind = ctx.world.entities.get(id, C.Creature)?.species ?? -1;
+    if (!killCreature(ctx, id, 'dawn', 0, { noCorpse: true })) continue;
+    const pos = ctx.world.entities.get(id, C.Position);
+    // One in a cage stands on no tile: its bones fall at tile 0 and its things stay its own (18 § Party composition).
+    const tile = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : 0;
+    const bones = species.byIndex(kind)?.bones;
+    if (tile >= 0 && bones !== undefined) {
+      ctx.world.services.spawn.item(ctx.registry.table<{ id: string }>('items').index(bones.item), bone, tile, bones.count, 0);
+    }
+    const items = ctx.world.services.items;
+    if (items !== null && items !== undefined && pos !== undefined) {
+      const equip = ctx.world.entities.get(id, C.Equipment);
+      const worn = equip === undefined ? [] :
+        [equip.weapon, equip.shield, equip.quiver, ...Object.values(equip.armor), ...Object.values(equip.clothing)];
+      const carried = ctx.readers.has('13') ? ctx.readers.of<{ carriedItems(id: EntityId): EntityId[] }>('13').carriedItems(id) : [];
+      for (const itemId of new Set([...worn, ...carried])) if (itemId !== 0) items.dropAt(itemId, tile);
+    }
+    ctx.world.entities.destroy(id);
+  }
+}

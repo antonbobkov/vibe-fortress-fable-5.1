@@ -246,7 +246,7 @@ Worked numbers, at Toughness 50 (5%). All round as 16 rounds. Every row is pinne
 
 ### Effects
 
-Every kind is read where the table says.
+Every kind is read where the table says. No spell is cast at, warded on or felt by a `bodiless` creature (creatures.md § Column key).
 
 `Spellbound` component (§ State). `src/core/effects.ts`: `effectValue(entities, id, kind, tick)`, the largest value among unexpired entries of a kind, 0 if none; `effortUnderEffects`, the step's effort below; `hastedTicks`, a wait under `haste`; and `immuneToBurn`. 25 adds entries through `addEffect` in `magic/cast.ts` (and a draught through `drinkDraught`, § Draughts) and, on `HourPassed`, drops expired entries and the draught rests that have run out, and the component when nothing is left. Readers compare `until` with the tick, so expiry needs no tick of its own.
 

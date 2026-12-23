@@ -191,7 +191,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `EngineShot` | `partyId, id, tile, from, hit` | 18 (a catapult's stone; `hit` false where it missed its face) | render |
 | `EngineSmashed` | `partyId, id, tile` | 18 (a catapult smashed by the fortress: its frame or its arm destroyed) | ui |
 | `EngineTaken` | `partyId, id, tile, logs` | 18 (a catapult whose crew is gone, or whose party leaves, taken by the fortress) | ui |
-| `RestlessRose` | `count` | 18 | ui |
+| `RestlessRose` | `count[, rising]` | 18 | ui (`rising`, the risings row's id; absent for `restless_dead`) |
 | `PerilRose` | `peril` | 18 | ui |
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |
 | `TrapTriggered` / `TrapSpent` / `TrapJammed` / `TrapRearmed` | `trapId[, creatureId, kind, outcome]` | 19 | 08 (cage), 18 (spotting, morale), ui |

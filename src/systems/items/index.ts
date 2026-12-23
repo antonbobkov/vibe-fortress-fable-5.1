@@ -32,6 +32,7 @@ import { StockpileStore } from './stockpiles';
 import { Hauling, type HolderWant, type JobsView } from './hauling';
 import { WEALTH_EVENT_STEP } from './constants';
 import { TICKS_PER_DAY } from '@core/constants';
+import { speciesHas } from '@core/species-flags';
 import { C, ItemFlag } from '@core/components';
 import type { MaterialsReader } from '@systems/materials/reader';
 import { RotQueue } from './rot';
@@ -361,6 +362,18 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     return out;
   }
 
+  /** § Corpses: a death with no corpse by its species: what it wore and carried, and its row's `bones`, lie on its tile as unowned stock. */
+  private layDown(ctx: TickContext, id: EntityId, species: number, tile: TileIndex, worn: readonly EntityId[]): void {
+    const core = this.core;
+    if (core === null || !ctx.world.map.validIndex(tile)) return;
+    for (const itemId of new Set([...worn, ...core.carriedItems(id)])) {
+      const it = core.get(itemId);
+      if (it !== undefined && (it.carriedBy === 0 || it.carriedBy === id) && it.containerId === 0) core.dropAt(itemId, tile);
+    }
+    const bones = ctx.registry.table<{ id: string; bones?: { item: string; count: number } }>('creatures').byIndex(species)?.bones;
+    if (bones !== undefined) ctx.world.services.spawn.item(ctx.registry.table('items').index(bones.item), ctx.registry.table('materials').index('bone'), tile, bones.count);
+  }
+
   /**
    * 13 § Containers in play (T-579): a creature that holds a load in its own `Container` (a caravan's
    * pack animal, 20) and dies drops it on its death tile, where it lies as unowned stock that is no
@@ -416,6 +429,10 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
             ctx.emit({ type: 'ItemReleased', itemId, jobId: id });
           }
         }
+      }
+      // § Corpses: a species of the word `noCorpse` lays down what it bore and its row's bones. At a dawn (18) it is already done.
+      if (typeof id === 'number' && typeof tile === 'number' && typeof species === 'number' && event['cause'] !== 'dawn' && speciesHas(ctx.registry, species, 'noCorpse')) {
+        this.layDown(ctx, id, species, tile, Array.isArray(event['wornItems']) ? (event['wornItems'] as number[]) : []);
       }
       // 25 § Summons: a summoned species leaves no corpse. Nor does a death whose emitter left its own
       // remains (`noCorpse`: 08's slaughter made its corpse, 18's restless dead collapsed to bones).

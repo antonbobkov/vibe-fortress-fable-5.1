@@ -4,6 +4,7 @@
  * `04-implementation/algorithms/creature-brains.md` § Hostile party AI.
  */
 
+import { speciesHas } from '@core/species-flags';
 import { C, type Hostile, type Party } from '@core/components';
 import { effectValue } from '@core/effects';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
@@ -63,7 +64,7 @@ export function fortressTargets(ctx: TickContext): FortressTarget[] {
   for (const id of entities.with(C.Creature)) {
     if (!entities.alive(id)) continue;
     const creature = entities.get(id, C.Creature);
-    if (creature?.faction !== 'fortress') continue;
+    if (creature?.faction !== 'fortress' || creature.bodiless === true) continue;
     const body = entities.get(id, C.Body);
     if (body !== undefined && !body.conscious) continue;
     const p = entities.get(id, C.Position);
@@ -720,7 +721,7 @@ export function chooseGoal(P: Party, ctx: TickContext): void {
       // A summon cannot be carried off (25 § Summons).
       if (!entities.alive(aId) || entities.has(aId, C.Summoned)) continue;
       const c = entities.get(aId, C.Creature);
-      if (!c || c.faction !== 'fortress') continue;
+      if (!c || c.faction !== 'fortress' || c.bodiless === true) continue;
       const sp = spTable.byIndex(c.species);
       if (!sp || sp.size >= STEAL_MAX_SIZE) continue;
 
@@ -791,7 +792,7 @@ export function chooseGoal(P: Party, ctx: TickContext): void {
     for (const cId of entities.with(C.Creature, C.Attributes)) {
       if (!entities.alive(cId)) continue;
       const c = entities.get(cId, C.Creature);
-      if (!c || c.faction !== 'fortress') continue;
+      if (!c || c.faction !== 'fortress' || c.bodiless === true) continue;
 
       const cTile = positionOf(cId, ctx);
       if (cTile < 0) continue;
@@ -814,7 +815,7 @@ export function chooseGoal(P: Party, ctx: TickContext): void {
     } else {
       setHearthOrWagonGoal(P, leaderPos, buildingsReader, ctx);
     }
-  } else if (P.purpose === 'restless') {
+  } else if (mindlessParty(P, ctx)) {
     let nearestCreature: EntityId = 0;
     let nearestTile = -1;
     let nearestDist = Infinity;
@@ -822,7 +823,7 @@ export function chooseGoal(P: Party, ctx: TickContext): void {
     for (const cId of entities.with(C.Creature)) {
       if (!entities.alive(cId)) continue;
       const c = entities.get(cId, C.Creature);
-      if (!c || c.faction !== 'fortress') continue;
+      if (!c || c.faction !== 'fortress' || c.bodiless === true) continue;
 
       const cTile = positionOf(cId, ctx);
       if (cTile < 0) continue;
@@ -883,10 +884,41 @@ function threatParty(P: Party): boolean {
   return P.purpose !== 'caravan';
 }
 
+/**
+ * 18 § Party AI: a party whose every living member's species is `mindless` (`creatures.md` § Column key).
+ * It has no morale, and never loots, loiters, stalls or retreats. Asked of the members as they stand, so
+ * nothing is saved and a loaded party is what it was.
+ */
+export function mindlessParty(P: Party, ctx: Pick<TickContext, 'world' | 'registry'>): boolean {
+  let any = false;
+  for (const m of P.members) {
+    const species = ctx.world.entities.get(m, C.Creature)?.species;
+    if (species === undefined) continue;
+    if (!speciesHas(ctx.registry, species, 'mindless')) return false;
+    any = true;
+  }
+  return any;
+}
+
+/** A leader with nothing to do at its goal: the party loiters; a mindless one looks for the nearest again. */
+function waitAtGoal(P: Party, mindless: boolean, ctx: TickContext): void {
+  if (!mindless) {
+    P.state = 'loiter';
+    P.stateSince = ctx.tick;
+    return;
+  }
+  P.goalIdleSince ??= ctx.tick;
+  if (ctx.tick - P.goalIdleSince < ENGAGE_IDLE_TICKS) return;
+  delete P.goalIdleSince;
+  delete P.walkUnreachable;
+  P.goalUnreachable = false;
+  chooseGoal(P, ctx);
+}
+
 /** Unconscious casualties are still living members; only actual deaths can wipe a party. */
 function retreatSurvivors(P: Party, ctx: TickContext): boolean {
   if (!P.members.some((id) => inParty(ctx.world.entities, id))) return false;
-  if (P.purpose !== 'restless' && P.state !== 'retreat') {
+  if (P.state !== 'retreat' && !mindlessParty(P, ctx)) {
     P.state = 'retreat';
     P.stateSince = ctx.tick;
     P.outcome = P.loot.length > 0 ? 'looted' : 'repelled';
@@ -907,12 +939,12 @@ export function checkPartyCasualties(partyId: EntityId, P: Party, ctx: TickConte
   if (!threatParty(P) || P.state === 'gone') return;
   const entities = ctx.world.entities;
   // T-523: a party with no member left ends on that casualty, in every state, as its next think
-  // would end it; a retreating or restless party no longer lingers until then.
+  // would end it; a retreating or mindless party no longer lingers until then.
   if (!P.members.some((id) => inParty(entities, id))) {
     endParty(partyId, P, ctx);
     return;
   }
-  if (P.state === 'retreat' || P.purpose === 'restless') return;
+  if (P.state === 'retreat' || mindlessParty(P, ctx)) return;
   const alive = P.members.filter((m) => {
     if (!inParty(entities, m)) return false;
     const body = entities.get(m, C.Body);
@@ -983,7 +1015,8 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
     }
   }
 
-  if (P.state !== 'retreat' && P.state !== 'gone' && P.purpose !== 'restless' && broken(P, alive, ctx)) {
+  const mindless = mindlessParty(P, ctx);
+  if (P.state !== 'retreat' && P.state !== 'gone' && !mindless && broken(P, alive, ctx)) {
     P.state = 'retreat';
     P.stateSince = ctx.tick;
     P.outcome = P.loot.length > 0 ? 'looted' : 'repelled';
@@ -1019,7 +1052,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
         delete P.goalIdleSince;
         P.state = 'engage';
         P.stateSince = ctx.tick;
-      } else if (P.purpose !== 'restless') {
+      } else if (!mindless) {
         const leaderPos = positionOf(P.leaderId, ctx);
         const arrived = leaderPos >= 0 && P.goalTile !== 0 && chebyshevDist(leaderPos, P.goalTile, ctx.world.map) <= 1;
         if (arrived) {
@@ -1039,7 +1072,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
       // A stalemate: no one on either side has fallen since its first think in engage, through
       // every return to approach or loiter and back. It stalls as a party that strikes nothing does.
       P.foughtSince ??= ctx.tick;
-      if (P.purpose !== 'restless' && ctx.tick - P.foughtSince >= ENGAGE_STALEMATE_TICKS) {
+      if (!mindless && ctx.tick - P.foughtSince >= ENGAGE_STALEMATE_TICKS) {
         P.state = 'loiter';
         P.stateSince = ctx.tick;
         P.stalled = true;
@@ -1060,7 +1093,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
           P.stateSince = ctx.tick;
           chooseGoal(P, ctx);
         }
-      } else if (P.purpose !== 'restless' && stalledInEngage(P, alive, ctx)) {
+      } else if (!mindless && stalledInEngage(P, alive, ctx)) {
         // It sees what it cannot strike: it loiters, and only its loiter time ends it.
         P.state = 'loiter';
         P.stateSince = ctx.tick;
@@ -1213,12 +1246,14 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   }
 
   // 3. Losing its nerve (18 § Morale, Nerve): below its nerve the raider runs on its own, for good.
-  if (P !== undefined && H.nerveLost !== true && P.state !== 'retreat' && hasMorale(P) && moraleOf(P) < nerveOf(m, H, ctx)) {
+  const mindless = P !== undefined && mindlessParty(P, ctx);
+  if (P !== undefined && !mindless && H.nerveLost !== true && P.state !== 'retreat' && hasMorale(P) && moraleOf(P) < nerveOf(m, H, ctx)) {
     loseNerve(m, H, P, pos, ctx);
   }
 
-  // 3b. Fleeing on low blood, or with its nerve lost
-  if (P?.purpose !== 'restless' && body && body.maxBlood > 0) {
+  // 3b. Fleeing on low blood, or with its nerve lost: never one of a mindless party. A mindless creature of
+  // no party (the restless dead of `old_battlefield`) runs on low blood as any other (18 § Party AI).
+  if (!mindless && body && body.maxBlood > 0) {
     const creature = entities.get(m, C.Creature);
     if (creature && creature.faction !== 'deep') {
       const spTable = ctx.registry.table<{ id: string; temper: string; fleeBloodPercent: number | null }>('creatures');
@@ -1366,11 +1401,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     const leaderArrivedAtGoal = pos === P.goalTile || (sameZ && distToGoal <= 1);
 
     if (leaderArrivedAtGoal) {
-      if (P.goalUnreachable) {
-        if (P.state === 'approach') {
-          P.state = 'loiter';
-          P.stateSince = ctx.tick;
-        }
+      // Whoever a mindless party came for may have walked on.
+      if (P.goalUnreachable || mindless) {
+        if (P.state === 'approach') waitAtGoal(P, mindless, ctx);
       } else if (P.purpose === 'bandits') {
         if (P.state === 'approach') {
           banditPartyLootStockpile(P, ctx);
@@ -1390,13 +1423,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
           const posAfter = positionOf(m, ctx);
           const sameZNew = posAfter >= 0 && map.zOf(posAfter) === map.zOf(P.goalTile);
           const distNew = sameZNew ? chebyshevDist(posAfter, P.goalTile, map) : Infinity;
-          if (posAfter === P.goalTile || (sameZNew && distNew <= 1)) {
-            P.state = 'loiter';
-            P.stateSince = ctx.tick;
-          }
+          if (posAfter === P.goalTile || (sameZNew && distNew <= 1)) waitAtGoal(P, mindless, ctx);
         } else {
-          P.state = 'loiter';
-          P.stateSince = ctx.tick;
+          waitAtGoal(P, mindless, ctx);
         }
       }
     } else {
@@ -1407,10 +1436,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
 
       if (arrivedAfter) {
         if (P.goalUnreachable) {
-          if (P.state === 'approach') {
-            P.state = 'loiter';
-            P.stateSince = ctx.tick;
-          }
+          if (P.state === 'approach') waitAtGoal(P, mindless, ctx);
         } else if (P.purpose === 'bandits') {
           if (P.state === 'approach') {
             banditPartyLootStockpile(P, ctx);

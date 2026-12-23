@@ -788,6 +788,10 @@ export class AnnouncementLog {
       const which = fields['kind'] === 'siege' ? 'siege' : fields['kind'] === 'raid' ? String(fields['sizeBand']) : '';
       if (this.strings.has(`announce.threat_warning.${which}`)) key = `announce.threat_warning.${which}`;
     }
+    // 18 § Party composition: the dead who rise, each kind by its row's line.
+    if (event.type === 'RestlessRose' && typeof fields['rising'] === 'string') {
+      key = this.registry.derived<readonly { id: string; line: string }[]>('risings').find((r) => r.id === fields['rising'])?.line ?? key;
+    }
     // 18 § Siege breakers: a door broken at a known tile says which, and the ram's says so.
     if (event.type === 'DoorBroken' && typeof fields['tile'] === 'number' && fields['tile'] >= 0) {
       key = fields['by'] === 'ram' ? 'announce.door_broken_ram' : fields['by'] === 'engine' ? 'announce.door_broken_engine' : 'announce.door_broken_at';

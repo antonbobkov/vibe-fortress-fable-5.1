@@ -69,6 +69,7 @@ interface SpeciesRow {
   readonly size: number;
   readonly speed: number;
   readonly movementClass: MovementClass;
+  readonly flags?: { readonly bodiless?: boolean };
 }
 
 interface PlanRow {
@@ -137,6 +138,7 @@ export class CoreSpawn implements SpawnApi {
       faction,
       sizeClass: row.size,
       bodyPlan: plans.index(row.plan),
+      ...(row.flags?.bodiless === true ? { bodiless: true as const } : {}),
     });
     e.add(id, C.Motion, {
       pathId: 0,
@@ -148,7 +150,7 @@ export class CoreSpawn implements SpawnApi {
       waitUntil: 0,
     });
     const dwarf = overrides.dwarf;
-    e.add(id, C.Body, bodyFor(plan, row.size, dwarf?.attributes.tou));
+    if (row.flags?.bodiless !== true) e.add(id, C.Body, bodyFor(plan, row.size, dwarf?.attributes.tou));
     if (dwarf !== undefined) {
       e.add(id, C.Attributes, { ...dwarf.attributes });
       e.add(id, C.Skills, { level: dwarf.skills.level.slice(), xp: dwarf.skills.xp.slice(), lastRaised: dwarf.skills.lastRaised });

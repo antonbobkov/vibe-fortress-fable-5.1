@@ -473,7 +473,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   EngineShot: "partyId, id, tile, from, hit",
   EngineSmashed: "partyId, id, tile",
   EngineTaken: "partyId, id, tile, logs",
-  RestlessRose: "count",
+  RestlessRose: "count[, rising]",
   PerilRose: "peril",
   WebSpun: "tiles[]",
   TrapTriggered: "trapId[, creatureId, kind, outcome]",
