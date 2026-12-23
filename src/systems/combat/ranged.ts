@@ -31,6 +31,7 @@ import {
   getAttribute,
   getSkill,
   isConscious,
+  isAsleep,
   isFleeing,
   shieldIsBuckler,
   shieldOf,
@@ -447,7 +448,8 @@ export function resolveProjectileHit(
   const defConscious = isConscious(entities, defenderId);
   const defFleeing = isFleeing(entities, defenderId, ctx.tick);
 
-  if (shieldId !== 0 && defConscious && !defFleeing) {
+  // 16 § Ranged resolution (T-1407): a sleeper, like the unconscious and the fleeing, does not block.
+  if (shieldId !== 0 && defConscious && !defFleeing && !isAsleep(entities, ctx.world.map, defenderId)) {
     const isBuckler = shieldIsBuckler(registry, entities, shieldId);
     if (rng.int(0, 99) < blockChance(isBuckler, getSkill(entities, registry, defenderId, 'shield'))) {
       ctx.emit({

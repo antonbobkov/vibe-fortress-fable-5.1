@@ -553,7 +553,8 @@ export function resolveMelee(
   const agiA = getAttribute(entities, attackerId, 'agi');
   const agiD = getAttribute(entities, defenderId, 'agi');
 
-  const unconOrAsleep = !isConscious(entities, defenderId) || isAsleep(entities, ctx.world.map, defenderId);
+  const unconscious = !isConscious(entities, defenderId);
+  const unconOrAsleep = unconscious || isAsleep(entities, ctx.world.map, defenderId);
   const fleeing = isFleeing(entities, defenderId, tick);
   const posD = entities.get(defenderId, C.Position);
   const inDeepWater = posD !== undefined &&
@@ -651,7 +652,9 @@ export function resolveMelee(
     const plan = spD ? plansTable.byId(spD.plan) : undefined;
     const bodyD = entities.get(defenderId, C.Body);
     if (plan !== undefined) {
-      part = weightedPickPart(rng, plan, bodyD, unconOrAsleep);
+      // 16 § Melee resolution (T-1407): the head weight is doubled for the unconscious only; a sleeper
+      // is hit at +40 and does not defend, but is struck where an awake creature is.
+      part = weightedPickPart(rng, plan, bodyD, unconscious);
     }
   }
 
