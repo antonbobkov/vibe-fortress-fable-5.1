@@ -338,7 +338,7 @@ export function updatePatient(
   const anyInfected = allWounds.some((w) => w.infected);
   // A stun (25's `CreatureStunned`) leaves the body unconscious with wounds that allow consciousness:
   // it admits no one.
-  const unconscious = !b.conscious && !(b.pain < PAIN_UNCONSCIOUS && b.blood >= Math.floor((b.maxBlood * BLOOD_UNCONSCIOUS_PERCENT) / 100));
+  const unconscious = !b.conscious && !(b.pain < PAIN_UNCONSCIOUS && b.blood >= bloodCutoff(b.maxBlood, BLOOD_UNCONSCIOUS_PERCENT));
 
   const shouldBePatient =
     anyBleeds || anyUnsplintedFracture || anyUndressedBurn || anyInfected || unconscious;
@@ -594,7 +594,7 @@ export function tickHealth(
 
     // Consciousness
     const wasConscious = b.conscious;
-    const unconsciousBloodThreshold = Math.floor((b.maxBlood * BLOOD_UNCONSCIOUS_PERCENT) / 100);
+    const unconsciousBloodThreshold = bloodCutoff(b.maxBlood, BLOOD_UNCONSCIOUS_PERCENT);
     // 17 § Consciousness: a stun holds it down until its tick (25's daze and blackout).
     const stunEnd = stunnedUntil?.get(id) ?? 0;
     const stunned = ctx.tick < stunEnd;
@@ -608,7 +608,7 @@ export function tickHealth(
     }
 
     // Death from blood loss
-    const deathBloodThreshold = Math.floor((b.maxBlood * BLOOD_DEATH_PERCENT) / 100);
+    const deathBloodThreshold = bloodCutoff(b.maxBlood, BLOOD_DEATH_PERCENT);
     if (b.blood < deathBloodThreshold) {
       const untreated = untreatedReason(ctx, id, allWounds);
       killCreature(ctx, id, 'bled_out', lastAttacker.get(id) ?? 0, untreated === undefined ? {} : { untreated });
@@ -696,6 +696,19 @@ export function tickHealth(
 }
 
 /**
+ * 17 § Bleeding, pain, consciousness (T-1421): the blood under which a creature faints
+ * (`BLOOD_UNCONSCIOUS_PERCENT`) or dies (`BLOOD_DEATH_PERCENT`): that percent of its most, rounded down.
+ */
+export function bloodCutoff(maxBlood: number, percent: number): number {
+  return Math.floor((maxBlood * percent) / 100);
+}
+
+/** 17 § Wound creation, Falls (T-1421): a fall of `levels` does `levels² × FALL_DAMAGE_PER_LEVEL_SQ`. */
+export function fallDamage(levels: number): number {
+  return levels * levels * FALL_DAMAGE_PER_LEVEL_SQ;
+}
+
+/**
  * Handle falling damage: `Fell { id, levels, landedOn }`
  */
 export function handleFell(
@@ -713,7 +726,7 @@ export function handleFell(
   const b = entities.get(id, C.Body);
   if (b === undefined) return;
 
-  const rawAmount = levels * levels * FALL_DAMAGE_PER_LEVEL_SQ;
+  const rawAmount = fallDamage(levels);
   const roll = rng.int(0, 99);
 
   // 60% leg, 40% torso

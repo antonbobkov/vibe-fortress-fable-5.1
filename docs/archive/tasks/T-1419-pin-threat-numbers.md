@@ -1,6 +1,8 @@
 # T-1419 — Pin the threat numbers: 18's table, the schedule rows, cavern monsters and morale
 
-**Source:** [the spec numbers audit of 2026-12-22](../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § In the code, no test pins it · **Severity:** tests · **Size:** M · **Status:** open
+**Closed:** 2026-12-23, in 97bfa0ed4.
+
+**Source:** [the spec numbers audit of 2026-12-22](../../../reports/audits/2026-12-22-unmeasured-spec-numbers-2.md) § In the code, no test pins it · **Severity:** tests · **Size:** M · **Status:** open
 
 ## Why
 
@@ -29,3 +31,18 @@
 ## Tests
 
 As above; none should change a world hash.
+
+## Decision
+
+The code and the spec agree on every number this task names; no rule changes. Where they could drift apart:
+
+- **Cavern initial counts**: `caverns.ts` held them as literals and never read the table's `initial` column. The spec is right: `spawnInitialCavernMonsters` now reads each row's cell through `initialSpawns` ("2", "2 packs of 3–5"; any other cell, the roost wyrm's, is none), with the same draws, so the world hashes stand.
+- **Morale break**: the rule is `morale ≤ MORALE_BREAK` (20 breaks; 21 holds), as § Morale's "falls to" says; pinned at 21, 20 and 19.
+- **`twilight_pass`**: the work file's "anything but raids" is a slip; 18 and the content say every Gloam interval (bandits are not Gloam), and so does the code.
+- The trollkin formula and the archers' shares are literals in `parties.ts`; the test holds them to the content cells and to the composition table, rather than making the code parse a prose cell.
+
+## Progress
+
+Done on t-pins-1222a: `test/unit/threats/t1419-pin-threat-numbers.test.ts` (18's table, 93 rows plus the list and pair rows by hand; each schedule and cavern row of `threat-schedules.md` parsed apart from the exporter; morale, spotting at 5/6/7 and 9/10/11, loitering, renown, trollkin at renown 0 to 120). `loiterDays` and `initialSpawns` named for the tests. Not pinned by value: the party-AI timers, breakers and the Deep beyond the mirror (their tests use the names).
+
+Gates: ci.yml 51284617898 green on dc9379b2c (e2e: 64 passed; full-year failed once on the trade offer and passed on the job's re-run). Sweep of master da86ead69: run 51274741427, paired with 51237477345, pass.

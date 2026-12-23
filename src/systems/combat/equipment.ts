@@ -148,9 +148,15 @@ export function armorSpeedModifier(
   for (const slot of ARMOR_SLOTS) totalWeight += wornWeight(entities, registry, equip.armor[slot]);
   totalWeight += wornWeight(entities, registry, equip.shield);
 
-  const basePenalty = Math.floor(totalWeight / 4);
-  const armorUseSkill = getSkill(entities, registry, id, 'armor_use');
-  const penalty = Math.max(0, basePenalty - armorUseSkill);
+  return armorSpeedPercent(totalWeight, getSkill(entities, registry, id, 'armor_use'));
+}
+
+/**
+ * 16 § Equipment (T-1420): the speed percent armour of this worn weight leaves: `100 − weight / 4`
+ * (rounded down), each `armor_use` level giving back 1% of it, at least `ARMOR_MIN_SPEED_PERCENT`.
+ */
+export function armorSpeedPercent(totalWeight: number, armorUse: number): number {
+  const penalty = Math.max(0, Math.floor(totalWeight / 4) - armorUse);
   return Math.max(ARMOR_MIN_SPEED_PERCENT, 100 - penalty);
 }
 

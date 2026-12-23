@@ -96,6 +96,18 @@ export function getWalkableCavernTiles(
 }
 
 /**
+ * 18 § Cavern monsters (T-1419): a row's `initial` cell as packs of a size range: "2" is two of one,
+ * "2 packs of 3–5" two packs of 3 to 5. Any other cell (the wyrm's "1 with wyrm_roost, else 0",
+ * whose creature the spawn list places) is none.
+ */
+export function initialSpawns(initial: string | undefined): { packs: number; min: number; max: number } {
+  const cell = (initial ?? '').trim();
+  const packs = /^(\d+) packs of (\d+)[–-](\d+)$/.exec(cell);
+  if (packs !== null) return { packs: Number(packs[1]), min: Number(packs[2]), max: Number(packs[3]) };
+  return /^\d+$/.test(cell) ? { packs: Number(cell), min: 1, max: 1 } : { packs: 0, min: 1, max: 1 };
+}
+
+/**
  * Spawns initial cavern spawns placed asleep at random walkable tiles in each cavern band.
  */
 export function spawnInitialCavernMonsters(
@@ -120,9 +132,10 @@ export function spawnInitialCavernMonsters(
     for (const r of rows) {
       if (r.species === 'cave_crawler') {
         // "2 packs of 3–5"
-        for (let p = 0; p < 2; p++) {
+        const pack = initialSpawns(r.initial);
+        for (let p = 0; p < pack.packs; p++) {
           const center = tiles[rng.int(0, tiles.length - 1)] ?? tiles[0] ?? 0;
-          const packSize = rng.int(3, 5);
+          const packSize = rng.int(pack.min, pack.max);
           const neighbors =
             typeof world.map.neighbors8 === 'function' ? world.map.neighbors8(center) : [];
           const packTiles = [center, ...neighbors].filter((t) => {
@@ -149,7 +162,7 @@ export function spawnInitialCavernMonsters(
         }
       } else if (r.species === 'giant_cave_spider') {
         // "2"
-        for (let k = 0; k < 2; k++) {
+        for (let k = 0; k < initialSpawns(r.initial).packs; k++) {
           const tile = tiles[rng.int(0, tiles.length - 1)] ?? tiles[0] ?? 0;
           const spIdx = speciesTable.index(r.species);
           const id = world.services.spawn.creature(spIdx, tile, 'hostile:cavern');
@@ -180,7 +193,7 @@ export function spawnInitialCavernMonsters(
         }
       } else if (r.species === 'blind_stalker') {
         // "3"
-        for (let k = 0; k < 3; k++) {
+        for (let k = 0; k < initialSpawns(r.initial).packs; k++) {
           const tile = tiles[rng.int(0, tiles.length - 1)] ?? tiles[0] ?? 0;
           const spIdx = speciesTable.index(r.species);
           const id = world.services.spawn.creature(spIdx, tile, 'hostile:cavern');
@@ -199,7 +212,7 @@ export function spawnInitialCavernMonsters(
         }
       } else if (r.species === 'troll') {
         // "2"
-        for (let k = 0; k < 2; k++) {
+        for (let k = 0; k < initialSpawns(r.initial).packs; k++) {
           const tile = tiles[rng.int(0, tiles.length - 1)] ?? tiles[0] ?? 0;
           const spIdx = speciesTable.index(r.species);
           const id = world.services.spawn.creature(spIdx, tile, 'hostile:cavern');

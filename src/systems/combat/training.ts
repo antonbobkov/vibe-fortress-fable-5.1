@@ -121,6 +121,18 @@ function grantTrainingXp(ctx: TickContext, m: EntityId, skill: string, amount: n
 }
 
 /**
+ * 16 § Training (T-1420): a sparring session's experience per skill, `TRAIN_XP`, or 25% more under a
+ * Warden (10 § Titles), rounded down; a solo drill grants half of it, rounded down.
+ */
+export function sessionXp(warden: boolean, solo = false): number {
+  const xp = warden ? Math.floor((TRAIN_XP * (100 + WARDEN_TRAINING_BONUS_PERCENT)) / 100) : TRAIN_XP;
+  return solo ? Math.floor(xp / 2) : xp;
+}
+
+/** 16 § Training (T-1420): the damage of a sparring session's light bruise. */
+export const SPAR_BRUISE_DAMAGE = 2;
+
+/**
  * Step training for squads in 'train' mode.
  */
 export function stepTraining(
@@ -136,9 +148,7 @@ export function stepTraining(
   // Training only happens in 'calm' alert (watchful and hearth force active duty)
   if (alert !== 'calm') return;
 
-  const wardenBonus = hasWarden(ctx)
-    ? Math.floor((TRAIN_XP * (100 + WARDEN_TRAINING_BONUS_PERCENT)) / 100)
-    : TRAIN_XP;
+  const wardenBonus = sessionXp(hasWarden(ctx));
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
@@ -296,7 +306,7 @@ export function stepTraining(
                   defenderId: defender,
                   part: slotName,
                   damageType: 'blunt',
-                  amount: 2, // light bruise
+                  amount: SPAR_BRUISE_DAMAGE, // light bruise
                   attackerId: attacker,
                   weaponId: weaponEntityId,
                 });
@@ -314,7 +324,7 @@ export function stepTraining(
       const nextTick = sessionEnds.get(m) ?? 0;
       if (ctx.tick >= nextTick) {
         sessionEnds.set(m, ctx.tick + SPAR_TICKS);
-        const soloXp = Math.floor(wardenBonus / 2);
+        const soloXp = sessionXp(hasWarden(ctx), true);
 
         const w = weaponOf(entities, registry, m);
         if (w) {

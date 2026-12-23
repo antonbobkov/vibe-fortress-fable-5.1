@@ -30,6 +30,32 @@ import { DRESSING_TREATMENTS, updatePatient } from './tick';
 import { awaitsBandage, needsCleaning, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
 
 /** The cloth `stop_bleeding`, `dress_burn` and `bandage_animal` take when no bandage is to be had. */
+/**
+ * 17 § Patients and hospitals (T-1421): the ticks of a treatment's work, before skill: a bandage
+ * `BANDAGE_TICKS`, a suture, cleaning, dressing or wash `TREAT_TICKS`, setting a bone half as long
+ * again and a diagnosis half as long, rounded down.
+ */
+export function treatmentTicks(kind: string): number | undefined {
+  switch (kind) {
+    case 'stop_bleeding': return BANDAGE_TICKS;
+    case 'suture':
+    case 'clean_wound':
+    case 'dress_burn':
+    case 'wash_patient': return TREAT_TICKS;
+    case 'set_bone': return Math.floor(TREAT_TICKS * 1.5);
+    case 'diagnose': return Math.floor(TREAT_TICKS / 2);
+    default: return undefined;
+  }
+}
+
+/** 17 § Patients and hospitals (T-1421): the chance in 1000 that a treatment fails, `TREAT_FAIL_PERMILLE − skill × 10`, at least 0. */
+export function treatFailPermille(skill: number): number {
+  return Math.max(0, TREAT_FAIL_PERMILLE - skill * 10);
+}
+
+/** 17 § Patients and hospitals (T-1421): a patient's hunger or thirst from which it is fed or given water in bed. */
+export const PATIENT_NEED_LEVEL = 60;
+
 const CLOTH_FILTER = { category: 'textile/cloth' } as const;
 /** 17 § Patients and hospitals: the bandage those treatments take first, one a treatment as one cloth. */
 const BANDAGE_FILTER = { category: 'medical/bandage' } as const;
@@ -101,16 +127,13 @@ export class HealthProducer implements JobProducer {
         return typeof ticks === 'number' ? ticks * 100 : undefined;
       }
       case 'stop_bleeding':
-        return BANDAGE_TICKS * 100;
       case 'suture':
       case 'clean_wound':
       case 'dress_burn':
       case 'wash_patient':
-        return TREAT_TICKS * 100;
       case 'set_bone':
-        return Math.floor(TREAT_TICKS * 1.5) * 100;
       case 'diagnose':
-        return Math.floor(TREAT_TICKS / 2) * 100;
+        return (treatmentTicks(typeStr) ?? 0) * 100;
       case 'give_crutch':
       case 'water_patient':
         return 30 * 100;
@@ -297,7 +320,7 @@ export class HealthProducer implements JobProducer {
         const feedKey = `feed_patient:${patientId}`;
         const waterKey = `water_patient:${patientId}`;
         if (needs) {
-          if (needs.hunger >= 60) {
+          if (needs.hunger >= PATIENT_NEED_LEVEL) {
             // T-664: a job waiting for a meal while none is to be had and other food is gives way
             // to one that takes that food; it is made again on the next pass.
             const fed = sink.byKey(feedKey);
@@ -319,7 +342,7 @@ export class HealthProducer implements JobProducer {
             sink.cancelKey(feedKey, 'not_hungry');
           }
 
-          if (needs.thirst >= 60) {
+          if (needs.thirst >= PATIENT_NEED_LEVEL) {
             // T-666: a job waiting for a drink while none is to be had gives way to one that brings
             // water in a bucket, when there are a bucket and water; it is made again on the next pass.
             const watered = sink.byKey(waterKey);
@@ -619,7 +642,7 @@ export class HealthProducer implements JobProducer {
       const skillId = isAnimalCare ? 'animal_care' : 'medicine';
       const skillIdx = skillDef.index(skillId);
       const skillLevel = skills && skillIdx > 0 ? skills.level[skillIdx] ?? 0 : 0;
-      const failPermille = Math.max(0, TREAT_FAIL_PERMILLE - skillLevel * 10);
+      const failPermille = treatFailPermille(skillLevel);
       const roll = this.host.rng.int(0, 999);
       if (roll < failPermille) {
         // Failed: consume inputs without effect
