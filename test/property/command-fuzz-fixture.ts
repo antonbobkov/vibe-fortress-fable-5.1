@@ -311,6 +311,7 @@ const OWN: Record<string, string[]> = {
   ReleaseCage: ['cageBuildingId'],
   AssignCoffin: ['coffinId', 'dwarfId'],
   BuryRemains: ['itemId', 'cancel'],
+  ReturnGraveGood: ['itemId', 'cancel'],
   ReleaseHeld: ['buildingId'],
   SetRackDrying: ['buildingId', 'rows'],
   CreateSquad: ['name'],

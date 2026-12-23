@@ -6,7 +6,7 @@
  * 13's item, 14's building and zone, and a creature's 10, 11, 15, 16, 17 and 25 sections.
  */
 
-import { glyphOfCreature } from '@core/species-flags';
+import { glyphOfCreature, isBloodless } from '@core/species-flags';
 import type { ThreatsReader } from '@systems/threats';
 import { C, ItemFlag, type Risen, type Summoned } from '@core/components';
 import { FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
@@ -154,19 +154,22 @@ export function creaturesAt(readers: ReaderSet, i: TileIndex): EntityId[] {
 }
 
 /**
- * The loose items on a tile, ascending: those lying on it, a barrel counting as one. The goods a
- * building holds there and what lies inside a container are not loose (24 § Inspection).
+ * The loose items on a tile, a stranger's remains first, as the map draws them, then ascending: those
+ * lying on it, a barrel counting as one. The goods a building holds there and what lies inside a
+ * container are not loose (24 § Inspection).
  */
 export function looseItemsAt(readers: ReaderSet, i: TileIndex): EntityId[] {
   if (!has(readers, '13') || !discovered(readers, i)) return [];
   const it = readers.of<ItemsReaderLike>('13');
+  const buildings = has(readers, '14') ? readers.of<BuildingsReader>('14') : null;
+  const last = (id: EntityId): number => (buildings?.isRemains(id) === true ? 0 : 1);
   return readers.entities
     .at(i)
     .filter((id) => {
       const rec = it.get(id);
       return rec !== undefined && rec.containerId === 0;
     })
-    .sort((a, b) => a - b);
+    .sort((a, b) => last(a) - last(b) || a - b);
 }
 
 export type { LookTarget } from './look-links';
@@ -1010,10 +1013,11 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
           if (gfx === null) hp.line(text);
           else gfx.part(hp, col, text, part.hp, part.maxHp);
           // Wounds whose lines read the same are one line with their count ("light frost ×14"), where the first stood.
+          const bloodless = isBloodless(registry, readers.entities.get(id, C.Creature)?.species);
           const woundLines = new Map<string, { n: number; bleeding: boolean }>();
           for (const w of part.wounds) {
-            // A wound that bleeds unbandaged says so first, in the alert colour; a long line wraps, never cut.
-            const bleeding = w.bleed > 0 && !w.bandaged;
+            // A wound that bleeds unbandaged says so first, in the alert colour (never a bloodless creature's, 17 § Bloodless); a long line wraps, never cut.
+            const bleeding = w.bleed > 0 && !w.bandaged && !bloodless;
             const flags = [...(bleeding ? ['bleeding'] : []), ...WOUND_FLAGS.filter((flag) => w[flag])].map((flag) => strings.get(`ui.look.wound.${flag}`));
             const flagStr = flags.length > 0 ? ` (${flags.join(', ')})` : '';
             const text = `${w.severity} ${w.type}${flagStr}`;
@@ -1220,6 +1224,9 @@ export function drawItemView(
   // 14 § Burial, Remains: how far the order to bury them has come.
   const order = has(readers, '14') ? readers.of<BuildingsReader>('14').remainsOrdered(id) : null;
   if (order !== null) pinned(strings.get(`ui.look.remains.${order}`), order === 'waiting' ? t.alert : t.value);
+  // 13 § Putting a grave good back: how far the order has come.
+  const back = it.returnOrdered(id);
+  if (back !== null) pinned(strings.get(`ui.look.return.${back}`), back === 'no_way' ? t.alert : t.value);
   if (row < bottom) {
     separator(s, rect.col + 1, row, width);
     row += 1;

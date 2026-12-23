@@ -12,7 +12,7 @@ import { registry, strings } from './ui-fixture';
 
 // Audited handler paths returning this reason, excluding World's malformed-command fallback.
 const PRECONDITION_COMMANDS = ['Designate', 'UndoDesignation', 'DesignateStairwell', 'SetTraffic', 'DesignateHarvest',
-  'TrainAnimal', 'TameCaged', 'ReleaseCaged', 'ReleaseCage', 'DeconstructBuilding', 'SetBuildingPriority', 'AssignCoffin', 'BuryRemains',
+  'TrainAnimal', 'TameCaged', 'ReleaseCaged', 'ReleaseCage', 'DeconstructBuilding', 'SetBuildingPriority', 'AssignCoffin', 'BuryRemains', 'ReturnGraveGood',
   'AssignRoom', 'SetHospitalSupplies', 'ForbidItem', 'DumpItem', 'MeltItem', 'ClaimItem', 'SetJobPriority', 'TradeOffer',
   'MoveToDepot', 'RemoveFromDepot', 'AddWorkOrder', 'EditWorkOrder', 'SuspendWorkshop', 'SetWorkshopWorker'] as const;
 

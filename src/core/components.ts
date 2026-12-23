@@ -310,6 +310,8 @@ export interface Item {
   name?: string;
   /** The barrow it was laid in, by its place in 03's `barrows` (`03` § Barrows); absent: no grave good. */
   graveOf?: number;
+  /** Ordered put back in its barrow (`13` § Putting a grave good back); absent: no. */
+  returning?: true;
 }
 
 /** An item's enchantment: the `enchants` row and the runesmith's quality roll, which scales its numbers. */

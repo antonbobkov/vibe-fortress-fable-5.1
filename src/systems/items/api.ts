@@ -1145,6 +1145,15 @@ export class ItemCore implements ItemsApi {
     this.entities.add(itemId, C.Item, tick > 0 ? { ...rest, compostAt: tick as Tick } : rest);
   }
 
+  /** `items.setReturning(itemId, on)`: whether a grave good is ordered put back (`13` § Putting a grave good back). */
+  setReturning(itemId: EntityId, on: boolean): void {
+    const it = this.get(itemId);
+    if (it === undefined || (it.returning === true) === on) return;
+    const { returning: _was, ...rest } = it;
+    this.entities.add(itemId, C.Item, on ? { ...rest, returning: true } : rest);
+    this.notify(itemId, 'flags');
+  }
+
   setRot(itemId: EntityId, stage: 0 | 1 | 2 | 3, type?: number, material?: number): void {
     if (!this.isItem(itemId)) return;
     this.mutate(itemId, { rotStage: stage, ...(type === undefined ? {} : { type }), ...(material === undefined ? {} : { material }) });
