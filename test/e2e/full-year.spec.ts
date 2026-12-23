@@ -24,6 +24,7 @@ interface FullYearHook extends Hook {
   screenshotName(name: string): string;
   hash(): string;
   lastSaveId(): string | null;
+  settled(): Promise<void>;
   dwarves(): { id: number; x: number; y: number; z: number }[];
   readers: {
     calendar: { tick: number };
@@ -301,6 +302,8 @@ async function playTo(page: Page, clock: ReturnType<typeof playClock>, target: n
           const tile = h.host.headless.movement.tileOf(id);
           return Math.max(Math.abs((tile % map.w) - wx), Math.abs((Math.floor(tile / map.w) % map.h) - wy)) <= near;
         }));
+      // The year's listener hears the world that is played: one left on a world a load replaced would hear nothing.
+      if ((window as unknown as { __eventsWorld: unknown }).__eventsWorld !== h.host.world) return 'stale';
       while (h.readers.calendar.tick < target) {
         const before = h.readers.calendar.tick;
         h.step(Math.min(every, target - before));
@@ -330,6 +333,7 @@ async function playTo(page: Page, clock: ReturnType<typeof playClock>, target: n
       return 'done';
     }, { target, every: LOOK_EVERY_TICKS, calm: ALERT_CALM_TICKS, hold: HEARTH_HOLD_TICKS, holdMax: HEARTH_HOLD_MAX_TICKS, near: PREDATOR_NEAR_TILES, aggressive: aggressiveSpecies });
 
+    expect(outcome, 'the year\'s event listener is on the world being played').not.toBe('stale');
     if (outcome === 'done' || outcome === 'stalled') break;
     if (outcome === 'dig') {
       await digPendingRoom(page);
@@ -558,6 +562,7 @@ test('full-year', async ({ page }) => {
     const spawnedSpecies = new Map<number, string>();
     // The listener is attached again to the world that a quick load builds.
     const attach = (): void => {
+      (window as unknown as { __eventsWorld: unknown }).__eventsWorld = h.host.world;
       h.host.world.onEvents((events) => {
         const day = Math.floor(h.readers.calendar.tick / 1200) + 1;
         for (const event of events) {
@@ -1036,6 +1041,10 @@ test('full-year', async ({ page }) => {
   await expect.poll(() => screenOf(page)).toBe('confirm');
   await page.keyboard.press('y');
   await expect.poll(() => screenOf(page)).toBe('fortress');
+  // The confirmation pops at once and the load reads the save and builds its world after it: until
+  // `settled()`, the fortress on screen is the old world, whose hash is the saved one too, and the
+  // year's listener would go on it and hear nothing more (the trade below then counts no offer).
+  await page.evaluate(() => (window as unknown as { __deepholm: FullYearHook }).__deepholm.settled());
   expect(await page.evaluate(() => (window as unknown as { __deepholm: FullYearHook }).__deepholm.hash()), 'the quick load restored the saved world').toBe(hashBefore);
   await page.evaluate(() => (window as unknown as { __attachEvents: () => void }).__attachEvents());
   await clock.sync();
