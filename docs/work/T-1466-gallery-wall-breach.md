@@ -36,3 +36,7 @@ The second line held, so the party came another way. The likeliest: down the gal
 - **After** (run 51247129916, the same seed-shift to the end of the run): the hatch locked at 219750, before the ladder went up (219848), and stood locked through the siege. One raider came over by the ladder and a marksdwarf pushed the ladder down (`LadderPushed`, 219910); one soldier died at the gallery. The raiders that got in below stood in the gate's shaft and killed nobody. The fortress lives: 20 deaths from day 180 to the end (1 on day 184), 54 living at day 336, against extinction.
 - **Trade-off, kept:** a thirsty or hungry marksdwarf in the gallery gets no relief while raiders are near it, and a marksdwarf below is locked out until they go. T-1224's two-day thirst can come back during a long siege beside the gallery; the halls behind the line are worth more.
 - **Not done, filed:** on `25ef4c79c` (run 51204158619) the hatch never changed state in days 175–190, so it was likely not built yet: the gallery closed on day 182 and its hatch is placed only then, a day before the alert. Building the hatch before the room is joined to the halls is [T-NEW](T-NEW-gallery-hatch-before-the-stair.md); no seed on today's master shows that case to trace.
+
+## Progress
+
+2026-12-22: done in t-followups-1222; ci.yml run 51249025546 green on 7ffa1a6c0 (e2e: 64 passed).

@@ -42,3 +42,7 @@ Done in t-followups-1222 (2026-12-22). World hashes are identical to master's (`
 | Played | 0.39 → 0.38 | 0.96 → 0.96 |
 
 The siege's 10 is still about 2.8 times its 0.50 ms; what is left is the rest of its siege behaviour (retreat, flight, the per-dwarf facts), not the urgent check. Tests: `test/unit/t1467-urgent-shelter-candidates.test.ts` (fails without the counts of a job made and of an anchor moved).
+
+## Progress
+
+2026-12-22: done in t-followups-1222; ci.yml run 51249025546 green on 7ffa1a6c0 (e2e: 64 passed).
