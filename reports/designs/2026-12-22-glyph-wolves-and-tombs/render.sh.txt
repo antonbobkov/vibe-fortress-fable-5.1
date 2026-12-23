@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# render.sh <label>: the T-1457 / T-1458 mock-up shots of the renderer as it stands in the worktree
+# (apply one option's .diff first; "now" is master as it is). Glyph mode, the whole fortress screen at
+# 1920 x 1080 (16 px cells), then cropped: the wolves to px 800,224..1312,640 at 2x, the tomb to
+# px 816,368..1104,672 at 3x (nearest neighbour), saved as lossless WebP.
+#
+# The saves are made once by scenes.mjs.txt (run as test/mockups/t-glyph-looks/scenes.mjs) from
+# play-test 30's Grimdeep save peril-au2-y1-before-gloam.deepholm.
+set -u
+cd "$(dirname "$0")/../../.."
+S=out/t-glyph-looks-mockups-shots
+L=$1
+mkdir -p $S/$L
+node scripts/screenshot.mjs $S/saves/wolves.deepholm --screen --window 1920x1080 --at 60,46 --z 29 --out $S/$L/wolves-full.png
+node scripts/screenshot.mjs $S/saves/tomb.deepholm --screen --window 1920x1080 --at 60,46 --z 22 --out $S/$L/tomb-full.png
+python3 - "$S/$L" <<'EOF'
+import sys
+from PIL import Image
+d = sys.argv[1]
+w = Image.open(f'{d}/wolves-full.png').crop((800, 224, 1312, 640)); w.resize((w.width * 2, w.height * 2), Image.NEAREST).save(f'{d}/wolves-crop.webp', lossless=True)
+t = Image.open(f'{d}/tomb-full.png').crop((816, 368, 1104, 672)); t.resize((t.width * 3, t.height * 3), Image.NEAREST).save(f'{d}/tomb-crop.webp', lossless=True)
+EOF

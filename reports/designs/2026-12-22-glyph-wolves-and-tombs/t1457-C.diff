@@ -1,0 +1,63 @@
+diff --git a/src/render/compositor.ts b/src/render/compositor.ts
+index 181b39675..fd92b786c 100644
+--- a/src/render/compositor.ts
++++ b/src/render/compositor.ts
+@@ -76,6 +76,8 @@ const SF_GLASS = SceneTerrainFlag.Glass;
+ const SF_SNOW = SceneTerrainFlag.Snow;
+ const SF_ASH = SceneTerrainFlag.Ash;
+ const SF_OUTDOOR = SceneTerrainFlag.Outdoor;
++/** T-1457 mock-up (C): how strongly a hunting beast's ground takes `hostile`. */
++const THREAT_GROUND_ALPHA = 0.6;
+ const SF_MUD = SceneTerrainFlag.Mud;
+ const SF_GRASS = SceneTerrainFlag.Grass;
+ const SF_MOSS = SceneTerrainFlag.Moss;
+@@ -697,6 +699,8 @@ export class Compositor {
+     const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile ? this.combatColors.hostile : (this.speciesFg[cr.species] ?? this.noMaterial);
+     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
+     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : cell.bg;
++    // T-1457 mock-up (C): a wild beast hunting a fortress creature keeps its colour, on a red ground.
++    if (cr.threat === true) return { glyph, fg, bg: blend(cell.bg, this.combatColors.hostile, THREAT_GROUND_ALPHA) };
+     return { glyph, fg, bg };
+   }
+ 
+diff --git a/src/render/scene/scene.ts b/src/render/scene/scene.ts
+index 64871b4c5..72d1e02c4 100644
+--- a/src/render/scene/scene.ts
++++ b/src/render/scene/scene.ts
+@@ -815,6 +815,15 @@ export class SceneLayers {
+     return turn <= 0 || this.reduced || count < 2 ? 0 : turn % count;
+   }
+ 
++  /** T-1457 mock-up: a wild beast that hunts or attacks a fortress creature. */
++  private threatens(readers: ReaderSet, id: EntityId): boolean {
++    const state = readers.entities.get(id, C.Wild)?.state;
++    if (state !== 'hunt' && state !== 'attack') return false;
++    if (!readers.has('16')) return false;
++    const target = readers.of<CombatReader>('16').targetOf(id);
++    return target !== 0 && readers.entities.get(target, C.Creature)?.faction === 'fortress';
++  }
++
+   private creatureRecord(readers: ReaderSet, at: { id: EntityId; rank: CreatureRank }): SceneCreature {
+     const { id, rank } = at;
+     const entities = readers.entities;
+@@ -828,6 +837,7 @@ export class SceneLayers {
+       rank,
+       state: rank === CreatureRank.Dwarf ? this.stateKey(readers, id) : null,
+       hostile: rank === CreatureRank.Hostile,
++      threat: rank === CreatureRank.Wild && this.threatens(readers, id),
+       unconscious: entities.get(id, C.Body)?.conscious === false,
+       asleep: this.sleeping(readers, id),
+       ward: effectValue(entities, id, 'ward', readers.calendar.tick) > 0,
+diff --git a/src/render/scene/types.ts b/src/render/scene/types.ts
+index 0d44c4377..d58cd37d5 100644
+--- a/src/render/scene/types.ts
++++ b/src/render/scene/types.ts
+@@ -177,6 +177,8 @@ export interface SceneCreature {
+   /** A fortress dwarf's state colour key; null for every other creature. */
+   readonly state: SceneStateKey | null;
+   readonly hostile: boolean;
++  /** A wild beast drawn as a threat in glyph mode (T-1457 mock-up). */
++  readonly threat?: boolean;
+   readonly unconscious: boolean;
+   /** Asleep where it sleeps: a dwarf on its way to bed is not (its state colour is `asleep` from the start). */
+   readonly asleep: boolean;

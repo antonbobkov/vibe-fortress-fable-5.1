@@ -1,6 +1,8 @@
 # T-1457 — In glyph mode a wolf pack hunting the fort is grey `W`s in the forest, and nothing finds it
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 3) · **Severity:** minor (decide) — wolves killed 7 of Silentreach's 12 dead, and in glyph mode I could not see them coming · **Size:** S–M · **Needs:** a decision · **Status:** open
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 3) · **Severity:** minor (decide) — wolves killed 7 of Silentreach's 12 dead, and in glyph mode I could not see them coming · **Size:** S–M · **Needs:** a decision · **Status:** open; waiting for the owner's pick
+
+Mock-ups: [the glyph wolves and tombs page](../../reports/designs/2026-12-22-glyph-wolves-and-tombs.html) (2026-12-22; my pick C: a beast hunting or attacking a fortress creature keeps its colour on a red ground, with `End` going to the nearest such beast, a place on the arrival line, and "hunting" in the Animals panel; patches in its folder)
 
 ## Why
 

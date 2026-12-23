@@ -112,6 +112,20 @@ export function setupDescentSurface(w: TestWorld): void {
   // Surface forge and smelter on clear 3x3 floor
   w.build('forge', map.index(16, 46, hz), 'granite');
   w.build('smelter', map.index(16, 49, hz), 'granite');
+
+  // The deepsilver vein the descent mines (steps 13-15), beside the Sea of Fire under the shaft. Stage 7
+  // starts a vein on a random rock tile near magma, and T-1456 (cavern lakes on a bed, which no magma
+  // pool takes) changed the tiles near magma, so the map's own vein moved to (27, 56, 4). The rock here
+  // is as it was; the vein is laid where the map had it before T-1456.
+  const ore = w.game.registry.table('materials').index('deepsilver_ore');
+  const vein = ['22,46,4', '21,47,4', '22,47,4', '23,47,4', '21,48,4', '22,48,4', '23,48,4', '24,48,4', '22,49,4', '23,49,4',
+    '22,46,5', '21,47,5', '22,47,5', '23,47,5', '22,48,5', '23,48,5'];
+  for (const at of vein) {
+    const [x, y, z] = at.split(',').map(Number) as [number, number, number];
+    const t = map.index(x, y, z);
+    expect(map.kindAt(t), `rock at ${at} for the vein`).toBe(TileKind.Wall);
+    map.material[t] = ore;
+  }
 }
 
 export function runDescent(w: TestWorld): void {

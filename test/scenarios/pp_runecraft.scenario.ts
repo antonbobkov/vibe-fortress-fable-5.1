@@ -38,8 +38,12 @@ import { built, cmd, day, dug, expectNoInvariantFindings, fortressDwarves, pathW
 import { snapshot, snapshotsOn } from './snapshot';
 import type { TestWorld } from './test-world';
 
-/** The seeds the loop is played on. */
-export const RUNECRAFT_SEEDS = ['pp-runecraft', 'pp-runecraft-3'] as const;
+/**
+ * The seeds the loop is played on. T-1399 (every raider armed, archers in jerkins) re-rolled the
+ * raid: on `pp-runecraft` it came while the apprentice slept and the axedwarf met its four alone,
+ * so no bolt was thrown; `pp-runecraft-2` plays the loop through.
+ */
+export const RUNECRAFT_SEEDS = ['pp-runecraft-2', 'pp-runecraft-3'] as const;
 /** Long enough for one glowcap harvest (24 days), the vials, an apprenticeship and a raid. */
 const MAX_DAYS = 48;
 

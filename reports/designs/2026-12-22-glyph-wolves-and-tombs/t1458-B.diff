@@ -1,0 +1,53 @@
+diff --git a/src/render/things.ts b/src/render/things.ts
+index a839ba637..38dd846ed 100644
+--- a/src/render/things.ts
++++ b/src/render/things.ts
+@@ -29,7 +29,7 @@ import type { Cell } from './cellbuffer';
+ import { SceneLayers } from './scene/scene';
+ import type { SceneBuilding, SceneItem } from './scene/types';
+ import { ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA, ZONE_TINT_MIN_LUMA } from './constants';
+-import { blend, blendWithFloor, brighten, parseHex, type Palette, type Rgb } from './palette';
++import { blend, blendWithFloor, brighten, parseHex, relativeLuminance, type Palette, type Rgb } from './palette';
+ 
+ interface BuildingRowLike {
+   readonly id: string;
+@@ -57,6 +57,30 @@ interface MaterialRowLike {
+   readonly color: string;
+ }
+ 
++/** T-1458 mock-up (B): the least WCAG contrast a zone's ground keeps with the glyph drawn on it. */
++const ZONE_MIN_CONTRAST = 1.5;
++
++/** WCAG contrast ratio of two colours, 1 to 21. */
++function contrast(a: Rgb, b: Rgb): number {
++  const la = relativeLuminance(a);
++  const lb = relativeLuminance(b);
++  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
++}
++
++/** T-1458 mock-up (B): a zone ground darkened, else lightened, until the glyph on it keeps {@link ZONE_MIN_CONTRAST}. */
++function keepContrast(bg: Rgb, fg: Rgb): Rgb {
++  if (contrast(bg, fg) >= ZONE_MIN_CONTRAST) return bg;
++  for (let k = 0.9; k > 0.2; k -= 0.05) {
++    const darker = brighten(bg, k);
++    if (contrast(darker, fg) >= ZONE_MIN_CONTRAST) return darker;
++  }
++  for (let k = 1.1; k < 4; k += 0.05) {
++    const lighter = brighten(bg, k);
++    if (contrast(lighter, fg) >= ZONE_MIN_CONTRAST) return lighter;
++  }
++  return bg;
++}
++
+ /** `glyphs-and-colors.md` § Designation and zone tints: the palette id of each zone type. */
+ export const ZONE_TINTS: Readonly<Record<string, string>> = Object.freeze({
+   stockpile: 'zone_stockpile',
+@@ -245,7 +269,7 @@ export class ThingLayers {
+   zoneCell(cell: Cell, zone: { readonly type: string; readonly selected: boolean }): Cell {
+     const tint = this.zoneTints.get(zone.type);
+     if (tint === undefined) return cell;
+-    const plain = blendWithFloor(cell.bg, tint, ZONE_TINT_ALPHA, ZONE_TINT_MIN_LUMA);
++    const plain = keepContrast(blendWithFloor(cell.bg, tint, ZONE_TINT_ALPHA, ZONE_TINT_MIN_LUMA), cell.fg);
+     if (!zone.selected) return { glyph: cell.glyph, fg: cell.fg, bg: plain };
+     // The selected zone: twice the alpha, with the same floor; where the floor made it the same as an unselected zone, a quarter brighter.
+     const strong = blendWithFloor(cell.bg, tint, Math.min(1, ZONE_TINT_ALPHA * ZONE_SELECTED_ALPHA_FACTOR), ZONE_TINT_MIN_LUMA);
