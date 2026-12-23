@@ -8,7 +8,9 @@
  * levels down to a hall and a dormitory with a bed for everyone, with no door, no squad and no alert;
  * the hall is stocked with food and drink each week, and each week some trees near the wagon are marked
  * for felling and some rock for digging, so the dwarves have work out of doors and in. It plays from
- * day 1 to autumn's last dawn (`T1495_DAYS`, 85), with migrants, animals and parties as they come.
+ * day 1 to autumn's last dawn (`T1495_DAYS`, 85), with migrants and animals as they come. No party comes:
+ * with no door and no squad an ambush kills everyone in the first autumn, dead or no dead (`T1495_PARTIES=1`
+ * lets them come). A death is laid to the last that hit the dwarf. A site with no ground for the hall is passed over.
  *
  * Variants (`T1495_VARIANTS`):
  *  - `asis`: the game as it is;
@@ -39,6 +41,7 @@ const SITES = (process.env['T1495_SITES'] ?? '0').split(',').map(Number);
 const VARIANTS = (process.env['T1495_VARIANTS'] ?? 'asis,none,walk,chase,walkchase').split(',');
 const DAYS = Number(process.env['T1495_DAYS'] ?? 85);
 const OUT = process.env['T1495_OUT'] ?? 'out/t1495-standing-dead.jsonl';
+const PARTIES = process.env['T1495_PARTIES'] === '1';
 const DEPTH = 4;
 /** A dead within this of the stair's head, or below ground, has come to the hall. */
 const AT_HALL = 2;
@@ -60,7 +63,7 @@ function siteOf(n: number): Site {
 interface Hall { stair: TileIndex; x: number; y: number; z: number; floor: number; beds: TileIndex[]; pile: TileIndex }
 
 /** The stair by the wagon, the hall of 7 × 5 at its foot and the dormitory of 7 × 5 beyond it. */
-function layHall(w: TestWorld): Hall {
+function layHall(w: TestWorld): Hall | null {
   const wagon = w.game.arrival!.wagon;
   const map = w.map;
   for (let r = 3; r < 20; r += 1) {
@@ -88,7 +91,7 @@ function layHall(w: TestWorld): Hall {
       return { stair: w.index(x, y, z), x, y, z, floor, beds, pile: w.index(x + 5, y + 2, floor) };
     }
   }
-  throw new Error('no ground for the hall by the wagon');
+  return null;
 }
 
 interface DeadRecord {
@@ -108,16 +111,18 @@ interface Row {
   revenantReached: boolean | null; meanToHall: number; minutes: number;
 }
 
-function play(site: Site, variant: string): Row {
+function play(site: Site, variant: string): Row | null {
   const w = new TestWorld({ seed: site.seed, world: 'local', spec: site.spec, embark: 'default' });
   const ent = w.game.world.entities;
   const creatures = w.game.registry.table<{ id: string }>('creatures');
   const [dead, revenant, dwarf] = ['restless_dead', 'revenant', 'dwarf'].map((id) => creatures.index(id)) as [number, number, number];
   const map = w.map;
   const hall = layHall(w);
+  if (hall === null) return null;
   const dwarves = (): EntityId[] => ent.with(C.Labors).filter((id) => ent.alive(id) && ent.get(id, C.Creature)?.faction === 'fortress');
 
   const threats = w.game.world.scheduler.byId('18') as unknown as { traits: readonly string[]; revenant: RevenantState | null; tick(ctx: TickContext): void };
+  if (!PARTIES) Object.defineProperty(threats, 'pendingArrivals', { get: () => [], set: () => undefined });
   const goals = new Map<EntityId, RevenantState>();
   const walks = variant.startsWith('walk');
   const tickThreats = threats.tick.bind(threats);
@@ -154,6 +159,8 @@ function play(site: Site, variant: string): Row {
   const records = new Map<EntityId, DeadRecord>();
   const apart = (a: TileIndex, b: TileIndex): number => Math.max(Math.abs(map.xOf(a) - map.xOf(b)), Math.abs(map.yOf(a) - map.yOf(b)), Math.abs(map.zOf(a) - map.zOf(b)));
   const deaths: { day: number; cause: string; killer: string }[] = [];
+  /** The species whose blow last wounded each of the fortress's. */
+  const lastHit = new Map<EntityId, number>();
   const nights = new Set<number>();
   let revenantNearest = Infinity;
   const day = (): number => Math.floor(w.tick / TICKS_PER_DAY) + 1;
@@ -164,12 +171,16 @@ function play(site: Site, variant: string): Row {
         const rec = records.get(id);
         if (rec !== undefined) rec.end = String(e['cause']);
         if (e['species'] === dwarf) {
-          const k = Number(e['killerSpecies'] ?? -1);
-          deaths.push({ day: day(), cause: String(e['cause']), killer: k >= 0 ? creatures.byIndex(k)?.id ?? '?' : 'none' });
+          const k = lastHit.get(id) ?? Number(e['killerSpecies'] ?? -1);
+          deaths.push({ day: day(), cause: String(e['cause']), killer: k > 0 ? creatures.byIndex(k)?.id ?? '?' : 'none' });
         }
       } else if (e.type === 'AttackResolved' && e['outcome'] === 'hit') {
         const rec = records.get(Number(e['attackerId']));
-        if (rec !== undefined && ent.get(Number(e['defenderId']), C.Creature)?.faction === 'fortress') rec.hits += 1;
+        const struck = Number(e['defenderId']);
+        if (ent.get(struck, C.Creature)?.faction !== 'fortress') continue;
+        if (rec !== undefined) rec.hits += 1;
+        const by = ent.get(Number(e['attackerId']), C.Creature)?.species;
+        if (by !== undefined && Number(e['amount'] ?? 0) > 0) lastHit.set(struck, by);
       }
     }
   });
@@ -257,6 +268,7 @@ describe('T-1495 the standing dead', () => {
       const site = siteOf(n);
       for (const variant of VARIANTS) {
         const row = play(site, variant);
+        if (row === null) { console.log(`[t1495_stand] ${site.seed}: no ground for the hall`); break; }
         console.log(`[t1495_stand] ${JSON.stringify(row)}`);
         appendFileSync(OUT, JSON.stringify(row) + '\n');
       }
