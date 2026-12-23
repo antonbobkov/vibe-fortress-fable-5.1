@@ -16,6 +16,7 @@ import { seasonName } from './calendar';
 import type { PanelContext } from './context';
 import type { KeyPress } from '@platform/input';
 import type { EntityId } from '@core/types';
+import { dayIndexOf } from '@core/calendar';
 import { hostilesSeen } from '../status';
 import { capitalize, listText, speciesPlural, withArticle } from '../messages';
 import { bonecallerLines, breakerLines, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
@@ -143,6 +144,28 @@ export function hostilesText(ctx: PanelContext, ids: readonly EntityId[]): strin
   if (rest > 0) return ctx.strings.get('announce.list_and', { list: shown.join(', '), last: ctx.strings.get('announce.theft.more', { n: rest }) });
   if (shown.length <= 1) return shown[0] ?? '';
   return ctx.strings.get('announce.list_and', { list: shown.slice(0, -1).join(', '), last: shown[shown.length - 1] as string });
+}
+
+/**
+ * The black mere's rows (18 § Mist nights): from the warning to the night's dusk the night's heading and what
+ * comes under it, "Coming tomorrow night:" and "mist on the mere: 2 drowned, 1 bog body (2 of 5 buried)";
+ * else "The mere: 2 of 5 buried."; none on a map without a mere.
+ */
+export function mistLines(ctx: Pick<PanelContext, 'strings' | 'readers'>, threats: ThreatsReader | null): { text: string; indent: number; alert: boolean }[] {
+  const mist = threats?.mist() ?? null;
+  if (mist === null) return [];
+  const { count, buried, total } = mist;
+  const bodies = mist.bodies.length;
+  const params = { count, buried, total, bodies };
+  if (mist.state === 'gathering') {
+    const tonight = dayIndexOf(mist.night) <= dayIndexOf(ctx.readers.calendar.tick);
+    return [
+      { text: ctx.strings.get(tonight ? 'ui.threats.night_tonight' : 'ui.threats.night_tomorrow'), indent: 0, alert: true },
+      { text: ctx.strings.get(bodies === 0 ? 'ui.threats.mist' : 'ui.threats.mist_bodies', params), indent: 2, alert: true },
+    ];
+  }
+  const key = mist.state === 'quiet' ? 'ui.threats.mere_quiet' : bodies === 0 ? 'ui.threats.mere' : 'ui.threats.mere_bodies';
+  return [{ text: ctx.strings.get(key, params), indent: 0, alert: false }];
 }
 
 /** The tile of a creature, for a click that centres on it. */
@@ -302,6 +325,14 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     for (const part of wrapHang(ctx.strings.get(`ui.threats.revenant.${revenant.due}`, { name: revenant.name }), width, 2)) {
       if (row >= rect.row + rect.rows) break;
       label(s, col, row, part, { fg: t.alert, width, keys: false });
+      row += 1;
+    }
+  }
+  // 18 § Mist nights: the mist night announced, and how far the mere's dead have come.
+  for (const line of mistLines(ctx, threats)) {
+    for (const part of wrapHang(line.text, width - line.indent, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col + line.indent, row, part, { fg: line.alert ? t.alert : t.text, width: width - line.indent, keys: false });
       row += 1;
     }
   }

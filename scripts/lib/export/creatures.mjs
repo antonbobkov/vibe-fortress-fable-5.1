@@ -188,7 +188,7 @@ const FACTION_BY_SECTION = {
   'Cavern monsters (owned by 18)': () => 'wild',
   'Hollow-born (faction `deep`; never flee; never loot)': () => 'deep',
   'Gloam, Hillfolk bandits, the restless dead (owned by 18)': (sid) =>
-    sid === 'hillfolk_bandit' ? 'hostile:hillfolk' : sid === 'restless_dead' || sid === 'revenant' || sid === 'barrow_wight' ? 'wild' : 'hostile:gloam',
+    sid === 'hillfolk_bandit' ? 'hostile:hillfolk' : sid === 'restless_dead' || sid === 'revenant' || sid === 'drowned_dead' || sid === 'barrow_wight' ? 'wild' : 'hostile:gloam',
   // T-825: beasts a Gloam party drives (the rockgnaw), members of the party while chained.
   'Beasts of the Gloam (owned by 18)': () => 'hostile:gloam',
   // The risen are the Gloam's: what a bone-caller raises (25 § Summons).

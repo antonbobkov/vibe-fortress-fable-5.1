@@ -33,6 +33,7 @@ import type { PlantsReader } from '@systems/plants';
 import type { TerrainReader } from '@systems/terrain';
 import { BARROW_MOUND_REACH } from '@systems/terrain/constants';
 import type { ThreatsReader } from '@systems/threats';
+import { MERE_PEAT_RING } from '@systems/terrain/constants';
 import { ISO_HEARTH_REACH, ISO_TALK_REACH } from '../constants';
 import {
   CreatureRank,
@@ -56,6 +57,7 @@ import {
   type SceneCrop,
   type SceneFluid,
   type SceneItem,
+  type SceneMist,
   type SceneLighting,
   type SceneLadder,
   type SceneNeed,
@@ -211,7 +213,19 @@ const REFUSE: Readonly<Record<string, SceneRefuse>> = Object.freeze({
   'refuse/part': 'part',
   'refuse/skeleton': 'skeleton',
   'refuse/rotten': 'rotten',
+  'refuse/bog_body': 'bog_body',
 });
+
+/** The black mere on a map: see `SceneLayers.mere`. */
+interface MereColumns {
+  readonly map: MapReader;
+  readonly centre: TileIndex;
+  readonly z: number;
+  readonly columns: Uint8Array;
+}
+
+/** The levels over the mere's water whose tiles show its mist. */
+const MERE_MIST_ABOVE = 2;
 
 const TRAP_STATE: Readonly<Record<string, SceneBuildingState>> = Object.freeze({ armed: 'armed', spent: 'sprung', jammed: 'jammed' });
 
@@ -264,6 +278,10 @@ export class SceneLayers {
   private readonly barrowStones = new Set<TileIndex>();
   /** 03 § Barrows: the soil of the mounds nobody has opened, on the ground's level. */
   private readonly mounds = new Set<TileIndex>();
+  /** 03 § The black mere: its middle, its level, and each column its water (1) or its bank (2); null on a map without one. */
+  private mere: MereColumns | null = null;
+  /** 18 § Mist nights: what lies on the mere this frame. */
+  private mereMist: SceneMist | null = null;
   private readonly stations = new Set<TileIndex>();
   private readonly patrols = new Set<TileIndex>();
   /** Target tiles of claimed jobs, and the tiles of their workers' paths (`jobs`). */
@@ -358,6 +376,7 @@ export class SceneLayers {
     this.indexFire(readers);
     this.indexCharges(readers);
     this.indexBarrows(readers);
+    this.indexMere(readers);
     this.indexSquads(readers);
     this.indexJobs(readers);
   }
@@ -541,6 +560,7 @@ export class SceneLayers {
       mist,
       smoke,
       burning,
+      ...(this.mere !== null && (f & FLUID_TYPE_BIT) === 0 && this.mereWater(this.mere, i) ? { black: true as const } : {}),
     };
   }
 
@@ -1402,6 +1422,56 @@ export class SceneLayers {
         for (let dx = -BARROW_MOUND_REACH; dx <= BARROW_MOUND_REACH; dx += 1) this.mounds.add(middle + dy * w + dx);
       }
     }
+  }
+
+  /** 03 § The black mere, which lies where generation left it, and 18's mist on it. */
+  private indexMere(readers: ReaderSet): void {
+    const record = readers.has('03') ? readers.of<TerrainReader>('03').mere?.() ?? null : null;
+    if (record === null) {
+      this.mere = null;
+      this.mereMist = null;
+      return;
+    }
+    const { map } = readers;
+    if (this.mere === null || this.mere.map !== map || this.mere.centre !== record.centre) {
+      const columns = new Uint8Array(map.w * map.h);
+      const spots = record.tiles.map((t) => map.unpack(t));
+      for (const { x, y } of spots) {
+        for (let v = Math.max(0, y - MERE_PEAT_RING); v <= Math.min(map.h - 1, y + MERE_PEAT_RING); v += 1) {
+          for (let u = Math.max(0, x - MERE_PEAT_RING); u <= Math.min(map.w - 1, x + MERE_PEAT_RING); u += 1) {
+            if (Math.hypot(u - x, v - y) <= MERE_PEAT_RING) columns[v * map.w + u] = 2;
+          }
+        }
+      }
+      for (const { x, y } of spots) columns[y * map.w + x] = 1;
+      this.mere = { map, centre: record.centre, z: map.unpack(record.centre).z, columns };
+    }
+    const state = readers.has('18') ? readers.of<ThreatsReader>('18').mist?.()?.state : undefined;
+    this.mereMist = state === 'gathering' ? 'wisps' : state === 'night' ? 'haze' : null;
+  }
+
+  /** Whether a tile is of the mere's water: its surface or the level under it. */
+  private mereWater(mere: MereColumns, i: TileIndex): boolean {
+    const area = mere.map.w * mere.map.h;
+    const z = Math.floor(i / area);
+    return (z === mere.z || z === mere.z - 1) && mere.columns[i % area] === 1;
+  }
+
+  /** The mist over an outdoor tile of the mere or its bank, from the level under its water to {@link MERE_MIST_ABOVE} above it, or null. */
+  mist(i: TileIndex): SceneMist | null {
+    const mere = this.mere;
+    if (mere === null || this.mereMist === null) return null;
+    const area = mere.map.w * mere.map.h;
+    const z = Math.floor(i / area);
+    if (z < mere.z - 1 || z > mere.z + MERE_MIST_ABOVE) return null;
+    const column = mere.columns[i % area];
+    if (column === 0 || (column === 2 && this.mereMist === 'wisps') || !mere.map.isOutdoor(i)) return null;
+    return this.mereMist;
+  }
+
+  /** Whether mist lies anywhere on the mere this frame. */
+  get misty(): boolean {
+    return this.mereMist !== null;
   }
 
   private indexSquads(readers: ReaderSet): void {

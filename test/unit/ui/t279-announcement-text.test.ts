@@ -31,6 +31,7 @@ function sample(type: EventType, ids: { dwarf: number; beast: number; item: numb
     if (name === 'itemId') event[name] = ids.item;
     else if (name === 'tile') event[name] = ids.tile;
     else if (name === 'barrow') event[name] = 0;
+    else if (name === 'bodies') event[name] = type === 'MistGathering' ? [{ itemId: ids.item, tile: 100 }] : 2;
     else if (name === 'thoughtId') event[name] = registry.table<{ id: string }>('thoughts').ids()[0];
     else if (name === 'id' || /Id$/.test(name)) event[name] = name === 'targetId' || name === 'victimId' || name === 'creatureId' ? ids.beast : ids.dwarf;
     else if (name === 'species' || /Species$/.test(name)) event[name] = 'wolf';

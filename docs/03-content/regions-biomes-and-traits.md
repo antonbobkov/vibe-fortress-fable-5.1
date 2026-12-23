@@ -95,7 +95,7 @@ Columns: `freq` permille among eligible regions; `companion` whether a second tr
 | `deep_well` | Deep Well | deepness ≥ 120 | 80 | yes | 03: cavern 1 open fraction 0.7 with 60% of its floor as lake; 09: cavern 1 lake fish ×2 |
 | `starfall` | Starfall | any land biome; not `ocean`, `glacier` | 15 | yes | 01: rolled on its own stream after the other traits; 03: a crater of radius 3–5, its floor one level down and of `ash_soil`, wild wyrmtongue on it, one `star_iron` boulder one level below its centre |
 | `barrow_downs` | Barrow Downs | `temperate_grassland`, `temperate_hills`, `cold_steppe`, `tundra` | 60 | yes | 01: rolled on its own stream after `starfall`; 03: `BARROWS_MIN`–`BARROWS_MAX` barrows, each a mound with a stone on it, a sealed chamber under it and three grave goods (a bronze weapon, a bronze helm or shield, a gold ring); 18: a `barrow_wight` wakes when one is opened; 20: the Hillfolk's standing falls for it |
-| `black_mere` | Black Mere | peril ≥ 1; `wetland`, `taiga`, `dark_forest`, `tundra` | 60 | yes | 01: rolled on its own stream after `barrow_downs`; 03: a second lake on the half of the map far from the arrival edge, in banks of bare `peat`, holding `MERE_BODIES_MIN`–`MERE_BODIES_MAX` bog bodies |
+| `black_mere` | Black Mere | peril ≥ 1; `wetland`, `taiga`, `dark_forest`, `tundra` | 60 | yes | 01: rolled on its own stream after `barrow_downs`; 03: a second lake on the half of the map far from the arrival edge, in banks of bare `peat`, holding `MERE_BODIES_MIN`–`MERE_BODIES_MAX` bog bodies; 18: `drowned_dead` on mist nights, warned a day ahead, until the mere has given up its dead and they are buried |
 
 ## Civilizations
 

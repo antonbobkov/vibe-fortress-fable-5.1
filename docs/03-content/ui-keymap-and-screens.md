@@ -901,6 +901,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_study` | first `StudyCompleted` | "The hall first worked out a craft." |
 | `m_benches` | every workshop type known, in a fortress that studies | "The hall knew every workshop." |
 | `m_captain_rested` | first `RevenantRested` | "{name} was buried and rose no more." |
+| `m_mere_quiet` | `MereQuiet` | "The black mere went quiet." |
 
 ## Confirmations
 

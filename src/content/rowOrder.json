@@ -2954,5 +2954,41 @@
   {
     "table": "confirmations",
     "id": "c_barrow"
+  },
+  {
+    "table": "creatures",
+    "id": "drowned_dead"
+  },
+  {
+    "table": "items",
+    "id": "bog_body"
+  },
+  {
+    "table": "palette",
+    "id": "mere_teal"
+  },
+  {
+    "table": "palette",
+    "id": "mere_mist"
+  },
+  {
+    "table": "palette",
+    "id": "mere_water"
+  },
+  {
+    "table": "palette",
+    "id": "mere_deep"
+  },
+  {
+    "table": "palette",
+    "id": "mere_tint"
+  },
+  {
+    "table": "thoughts",
+    "id": "the_mere_is_quiet"
+  },
+  {
+    "table": "milestones",
+    "id": "m_mere_quiet"
   }
 ]

@@ -27,7 +27,7 @@
 
 import { TileFlag, TileKind } from '@core/map3d';
 import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL } from '@core/constants';
-import { ISO_DEEP_WATER_MIX, ISO_FRAME_MS, ISO_LEVEL_PX, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '../../constants';
+import { ISO_DEEP_WATER_MIX, ISO_FRAME_MS, ISO_LEVEL_PX, ISO_MERE_ALPHA, ISO_MERE_GLINT_ALPHA, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '../../constants';
 import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import { hash01, mix } from '../../sprites/raster';
 import type { SceneFluid } from '../../scene/types';
@@ -208,10 +208,11 @@ function surface(ctx: LayerContext, tile: LayerTile, f: SceneFluid & { kind: 'wa
     ctx.sprite(tile, 'fluid:magma-top', tile.sx, tile.sy - h, { anim: 'top', variant: magmaTopVariant(ctx, tile), tint, steps: 0 });
     return;
   }
-  const { tint, alpha } = waterLook(ctx.palette, level);
+  // 03 § The black mere: one black at any level, its glints faint.
+  const { tint, alpha } = f.black === true ? { tint: ctx.palette.color('mere_tint'), alpha: ISO_MERE_ALPHA } : waterLook(ctx.palette, level);
   for (const face of sides) ctx.sprite(tile, 'fluid:water', tile.sx, tile.sy, { anim: `${face}${level}`, tint, alpha });
   ctx.sprite(tile, 'fluid:water-top', tile.sx, tile.sy - h, { anim: 'top', variant, tint, alpha });
-  ctx.sprite(tile, 'fluid:water-light', tile.sx, tile.sy - h, { anim: 'still', variant: glintOf(tile) });
+  ctx.sprite(tile, 'fluid:water-light', tile.sx, tile.sy - h, { anim: 'still', variant: glintOf(tile), ...(f.black === true ? { alpha: ISO_MERE_GLINT_ALPHA } : {}) });
 }
 
 /**

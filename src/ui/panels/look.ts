@@ -1192,6 +1192,9 @@ export function drawItemView(
     const others = readers.entities.has(holder, C.Creature) ? 0 : creaturesAt(readers, tile).length + looseItemsAt(readers, tile).filter((other) => other !== id && other !== holder).length;
     pinned(placeLine(readers, strings, tile, others, viewZ), t.value);
   }
+  // 14 § Burial, Remains: what they are, where their kind has more to say than its name.
+  const about = `ui.look.remains.about.${registry.table<{ id: string }>('items').byIndex(it.get(id)?.type ?? -1)?.id ?? ''}`;
+  if (strings.has(about)) for (const line of wrapHang(strings.get(about), width, 0)) pinned(line, t.value);
   // 18 § The revenant: what his skull is, until it is buried.
   const revenant = has(readers, '18') ? readers.of<ThreatsReader>('18').revenant?.() ?? null : null;
   if (revenant !== null && revenant.skullId === id && revenant.state === 'unburied') {

@@ -82,6 +82,11 @@ Hex values for the light-on-dark default. The colorblind palette replaces every 
 | `caller_ground` | #7A0C0C | |
 | `wight_pale` | #F0F8C0 | |
 | `mound_green` | #1E4A1E | |
+| `mere_teal` | #30C0E8 | |
+| `mere_mist` | #B8C8C8 | |
+| `mere_water` | #2C5C64 | |
+| `mere_deep` | #08161A | |
+| `mere_tint` | #16343A | |
 | `hollow_violet` | #B266FF | |
 | `wyrm_red` | #FF2A00 | #E64500 |
 | `trader_mountainhome` | #FFD700 | |

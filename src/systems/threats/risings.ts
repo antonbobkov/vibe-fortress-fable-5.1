@@ -40,14 +40,33 @@ export interface RisingHost {
   readonly renown: number;
   readonly traits: readonly string[];
   readonly arrivalEdge: Edge;
+  /** The mist night of this dusk (18 § Mist nights), on a map with a mere. */
+  readonly mist?: () => RisingNight | false;
 }
 
-/** The nights a row's `schedule` names: whether this dusk is one. */
-export const RISING_SCHEDULES = new Map<string, (host: RisingHost, row: RisingRow) => boolean>();
+/** How a night a schedule names departs from its row's: absent fields keep the row's. */
+export interface RisingNight {
+  /** The count, when it was fixed before the night. */
+  readonly count?: number;
+  /** Tiles on which one stands up each, before the count and wherever they lie. */
+  readonly first?: readonly TileIndex[];
+  /** The `k`th of `first` stood up. */
+  readonly rose?: (k: number) => void;
+  /** No two of the count on one tile: no more of them than the ground has tiles. */
+  readonly apart?: boolean;
+  /** None stood up. */
+  readonly none?: () => void;
+}
+
+/** The nights a row's `schedule` names: whether this dusk is one, and how it departs from the row. */
+export const RISING_SCHEDULES = new Map<string, (host: RisingHost, row: RisingRow) => boolean | RisingNight>([
+  ['mist', (host) => host.mist?.() ?? false],
+]);
 
 /** The ground a row's `where` names: the tiles its dead stand up on. */
 export const RISING_PLACES = new Map<string, (host: RisingHost, row: RisingRow) => TileIndex[]>([
   ['band', (host) => battlefieldBandTiles(host.ctx.world.map, host.arrivalEdge)],
+  ['shore', (host) => (host.ctx.readers.has('03') ? host.ctx.readers.of<{ mereShore(): TileIndex[] }>('03').mereShore() : [])],
 ]);
 
 export function risingRows(registry: Registry): readonly RisingRow[] {
@@ -63,13 +82,16 @@ export function risingCount(row: Pick<RisingRow, 'count'>, renown: number): numb
 /** Each hour: at dusk the rows whose night it is rise, at dawn the `dawnbound` are laid to rest. */
 export function handleRisingsHour(host: RisingHost, wasDaylight: boolean, isDaylight: boolean, rows = risingRows(host.ctx.registry)): void {
   if (wasDaylight && !isDaylight) {
-    for (const row of rows) if (host.traits.includes(row.trait) && risesTonight(host, row)) raise(host, row);
+    for (const row of rows) {
+      const night = host.traits.includes(row.trait) && risesTonight(host, row);
+      if (night !== false) raise(host, row, night === true ? {} : night);
+    }
   } else if (!wasDaylight && isDaylight) {
     layToRest(host.ctx);
   }
 }
 
-function risesTonight(host: RisingHost, row: RisingRow): boolean {
+function risesTonight(host: RisingHost, row: RisingRow): boolean | RisingNight {
   if (row.when.season !== undefined) return seasonOf(host.ctx.tick) === row.when.season;
   const schedule = RISING_SCHEDULES.get(row.when.schedule ?? '');
   if (schedule === undefined) throw new Error(`risings: ${row.id}: no schedule "${row.when.schedule ?? ''}"`);
@@ -99,43 +121,60 @@ export function battlefieldBandTiles(map: Map3D, arrivalEdge: Edge): TileIndex[]
 }
 
 /**
- * Raises a row's dead: its count ({@link risingCount}) from random tiles of its ground; with no such tile
- * that night, none rise. The ids that stood up.
+ * Raises a row's dead: its count ({@link risingCount}, or the night's) from random tiles of its ground, after
+ * those the night names a tile for; with no tile that night, none rise. The ids that stood up.
  */
-export function raise(host: RisingHost, row: RisingRow): EntityId[] {
+export function raise(host: RisingHost, row: RisingRow, night: RisingNight = {}): EntityId[] {
   const { ctx, rng } = host;
   const place = RISING_PLACES.get(row.where);
   if (place === undefined) throw new Error(`risings: ${row.id}: no ground "${row.where}"`);
-  const count = risingCount(row, host.renown);
+  const count = night.count ?? risingCount(row, host.renown);
   const tiles = place(host, row);
-  if (tiles.length === 0) return [];
-  const species = ctx.registry.table<{ id: string; gear?: string | null }>('creatures');
-  const weaponPercent = Number(/^rusted weapon (\d+)%$/.exec(species.byId(row.species)?.gear ?? '')?.[1] ?? 0);
 
   const risen: EntityId[] = [];
-  for (let k = 0; k < count; k++) {
-    const tile = tiles[rng.int(0, tiles.length - 1)] ?? tiles[0] ?? 0;
-    const id = ctx.world.services.spawn.creature(species.index(row.species), tile, 'hostile:undead');
-    if (id === 0) continue;
+  (night.first ?? []).forEach((tile, k) => {
+    const id = standUp(host, row, tile);
+    if (id === 0) return;
     risen.push(id);
-    ctx.world.entities.add(id, C.Hostile, {
-      partyId: 0,
-      role: 'restless',
-      behaviorState: 'attack',
-      stealthed: false,
-      spotted: true,
-      breakingDoorId: 0,
-      breakingSince: 0,
-    });
-    if (weaponPercent > 0 && rng.chance(weaponPercent * 10)) giveRustedWeapon(ctx, id, tile);
-    const target = nearestDwarf(ctx, tile);
-    if (target !== 0) ctx.world.services.combat?.setTarget(id, target);
+    night.rose?.(k);
+  });
+  for (let k = 0; k < count && tiles.length > 0; k++) {
+    const at = rng.int(0, tiles.length - 1);
+    const id = standUp(host, row, tiles[at] ?? tiles[0] ?? 0);
+    if (night.apart === true) tiles.splice(at, 1);
+    if (id !== 0) risen.push(id);
+  }
+  if (risen.length === 0 && (night.none !== undefined || tiles.length === 0)) {
+    night.none?.();
+    return risen;
   }
   if (row.party && risen.length > 0) formParty(host, risen);
 
   // The first kind of dead is the event's own; every other names its row.
-  ctx.emit({ type: 'RestlessRose', count, ...(row.id === 'restless_dead' ? {} : { rising: row.id }) });
+  ctx.emit({ type: 'RestlessRose', count: night.apart === true ? risen.length : count, ...(row.id === 'restless_dead' ? {} : { rising: row.id }) });
   return risen;
+}
+
+/** One of a row's dead stands up on a tile and goes for the nearest dwarf; 0 when no creature can (the map holds its most). */
+function standUp(host: RisingHost, row: RisingRow, tile: TileIndex): EntityId {
+  const { ctx, rng } = host;
+  const species = ctx.registry.table<{ id: string; gear?: string | null }>('creatures');
+  const weaponPercent = Number(/^rusted weapon (\d+)%$/.exec(species.byId(row.species)?.gear ?? '')?.[1] ?? 0);
+  const id = ctx.world.services.spawn.creature(species.index(row.species), tile, 'hostile:undead');
+  if (id === 0) return 0;
+  ctx.world.entities.add(id, C.Hostile, {
+    partyId: 0,
+    role: 'restless',
+    behaviorState: 'attack',
+    stealthed: false,
+    spotted: true,
+    breakingDoorId: 0,
+    breakingSince: 0,
+  });
+  if (weaponPercent > 0 && rng.chance(weaponPercent * 10)) giveRustedWeapon(ctx, id, tile);
+  const target = nearestDwarf(ctx, tile);
+  if (target !== 0) ctx.world.services.combat?.setTarget(id, target);
+  return id;
 }
 
 function giveRustedWeapon(ctx: TickContext, id: EntityId, tile: TileIndex): void {

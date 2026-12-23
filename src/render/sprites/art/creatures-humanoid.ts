@@ -1247,6 +1247,32 @@ const SPECIES: Readonly<Record<string, Species>> = {
       held(f, g, 'sword', k);
     },
   },
+  drowned_dead: {
+    // Stooped, its long arms hanging: the restless dead hold theirs out.
+    build: build({ headW: 5, headH: 5, torsoW: 6, torsoH: 6, legH: 5, legW: 2, armH: 9, hunch: 2, headDrop: 2 }),
+    colors: palette({ skin: 0x7ab4a8, sleeve: 0x6ca49a, shirt: 0x35564f, pants: 0x28403c, boot: 0x5a8a82, mouth: 0x16302e, glow: 0xe8fff4, glow2: 0x9ae0e8, cloth: 0x16241f, rag: 0x4c7a34 }),
+    eyeRole: 'glow',
+    eyeRow: 3,
+    front(f, g, k) {
+      const t = g.torso;
+      const hd = g.head;
+      // Wet black hair to the shoulders.
+      plainHair(f, g, 'cloth', 4);
+      // Water weed over a shoulder and across the chest.
+      for (let j = 0; j < t.h; j += 1) f.put(t.x + Math.min(t.w - 1, Math.floor(j / 2) + (g.back ? 2 : 1)), t.y + j, 'rag', j % 2 === 0 ? 1 : 0.8);
+      f.put(t.x - 1, t.y + 1, 'rag');
+      f.put(t.x + t.w, t.y + 3, 'rag', 0.8);
+      if (g.lying) return;
+      // Water running off the hands and the hem.
+      const drop = (k.frame + (k.anim === 'walk' ? 1 : 0)) % 2;
+      f.put(g.handL.x, g.handL.y + 2 + drop, 'glow2');
+      f.put(t.x + 2, t.y + t.h + 1 - drop, 'glow2');
+      if (!g.back) f.put(hd.x + 1, hd.y + 4, 'mouth');
+    },
+    kit(f, g, k) {
+      f.put(g.handR.x, g.handR.y + 3 - ((k.frame + (k.anim === 'walk' ? 1 : 0)) % 2), 'glow2');
+    },
+  },
   restless_dead: {
     build: build({ headW: 5, headH: 5, torsoW: 5, torsoH: 6, legH: 6, legW: 2, armH: 6, hunch: 1 }),
     colors: palette({ skin: 0xb8b8a0, glow: 0x9af070, mouth: 0x3a3a30, shirt: 0x5a5448, sleeve: 0xb0b098, pants: 0x4a4438, boot: 0xa8a890, bone: 0xd8d8c8, dark: 0x24221e, rag: 0x8a8a80 }),

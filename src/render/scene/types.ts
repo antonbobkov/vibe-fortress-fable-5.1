@@ -109,6 +109,8 @@ export interface SceneFluid {
   readonly active: boolean;
   /** Frozen water: ice, which step 2 draws as terrain. */
   readonly frozen: boolean;
+  /** Water of the black mere (03 § The black mere), drawn black; absent for any other fluid. */
+  readonly black?: true;
   readonly mist: boolean;
   /** 05 § Smoke. */
   readonly smoke: boolean;
@@ -146,7 +148,10 @@ export interface SceneBuilding {
 }
 
 /** The refuse an item is, which wins over its own row's look. */
-export type SceneRefuse = 'corpse' | 'part' | 'skeleton' | 'rotten';
+export type SceneRefuse = 'corpse' | 'part' | 'skeleton' | 'rotten' | 'bog_body';
+
+/** 18 § Mist nights, over a tile of the black mere or its bank: `wisps` over its water on the evening of the warning, `haze` over both on the night. */
+export type SceneMist = 'wisps' | 'haze';
 
 export interface SceneItem {
   /** The top item (23 step 5: corpses first, then the highest value, ties to the lowest id); null when only a charge lies here. */

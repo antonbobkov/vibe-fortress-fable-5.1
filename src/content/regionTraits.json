@@ -57,6 +57,7 @@
     "freq": 60,
     "companion": true,
     "hooks": {
+      "18": "drowned_dead on mist nights, warned a day ahead, until the mere has given up its dead and they are buried",
       "01": "rolled on its own stream after barrow_downs",
       "03": "a second lake on the half of the map far from the arrival edge, in banks of bare peat, holding MERE_BODIES_MIN–MERE_BODIES_MAX bog bodies"
     }

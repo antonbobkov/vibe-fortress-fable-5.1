@@ -234,6 +234,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `came_of_age` | "The child has grown." | +3 | 72 | linear | 1 | social | `DwarfBecameAdult` family |
 | `hoarded` | "Got something nice for my room." | +3 | 48 | linear | 1 | none | sulk hoard |
 | `first_runecaster` | "We have a runecaster in the hall." | +4 | 72 | linear | 1 | pride | `FirstRunecaster` (everyone) |
+| `the_mere_is_quiet` | "The mere has its dead back, in better beds." | +3 | 96 | linear | 1 | pride | `MereQuiet` with one or more of its dead buried (everyone) |
 | `mended_by_rune` | "The rune closed my wound." | +3 | 48 | linear | 1 | none | `Mended` |
 | `eased` | "The draught quieted me." | +8 | 72 | linear | 1 | none | `DraughtDrunk` of a calming draught; half, +4, for one within 7 days of the last |
 | `dosed_again` | "Another draught. I am tired of draughts." | −4 | 72 | halflife | 1 | none | `DraughtDrunk` of a calming draught within 7 days of the last |

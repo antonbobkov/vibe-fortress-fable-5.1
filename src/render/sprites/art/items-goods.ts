@@ -19,7 +19,7 @@
  * - **Tints.** Every row is drawn in neutral greys and coloured by its material, or by its row's
  *   own colour where the row names one (a draught, a meal, cheese), its brightest pixel white. The
  *   rows whose own colour is too dark for a multiply to show their shape (coal, charcoal, peat,
- *   black powder, the powder keg, a corpse) are drawn in colour (`tint: 'none'`), near the row's
+ *   black powder, the powder keg, a corpse, a bog body) are drawn in colour (`tint: 'none'`), near the row's
  *   colour.
  * - **Facings and frames.** An item lies as it was dropped: one drawing, mirrored for the facings
  *   to the left, and one frame, except the rotten heap's flies (two frames).
@@ -1658,6 +1658,22 @@ const ROWS: Readonly<Record<string, Row>> = {
         const e = pt(0.22, 0.06, 0.09);
         r.set(e.x, e.y, 0x1a0c0a);
       });
+    },
+  },
+  bog_body: {
+    // One of the drowned on its side, the knees drawn up, on a smear of peat: in the colours it walks in.
+    head: 9,
+    colour: true,
+    draw: (k) => {
+      k.add(pSlab([[-0.3, 0.02], [-0.16, -0.16], [0.14, -0.18], [0.32, 0.0], [0.16, 0.17], [-0.16, 0.18]], 0, 0.01, 0.004), 0x2a2018);
+      const q = k.at(0, 0, 0, -20);
+      const skin = 0x7ab4a8;
+      q.add(pEll(0.02, 0, 0.07, 0.12, 0.085, 0.07), 0x35564f);
+      q.add(pEll(0.22, 0, 0.075, 0.07, 0.065, 0.065), skin);
+      q.add(pEll(0.25, -0.03, 0.1, 0.055, 0.05, 0.05), 0x16241f);
+      q.add(pTube([[-0.08, 0.0, 0.07], [-0.16, 0.12, 0.08]], [0.045, 0.036]), 0x28403c);
+      q.add(pTube([[-0.16, 0.12, 0.08], [-0.28, 0.02, 0.05]], [0.034, 0.024]), skin);
+      q.add(pTube([[0.1, 0.05, 0.12], [0.03, 0.15, 0.1], [0.13, 0.15, 0.07]], [0.026, 0.022, 0.02]), skin);
     },
   },
   rotten: {

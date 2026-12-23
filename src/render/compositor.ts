@@ -212,9 +212,9 @@ export class Compositor {
   private readonly namedFg = new Map<number, Rgb>();
   /** The ground a species stands on, where its row gives it one. */
   private readonly ground = new Map<number, Rgb>();
+  private readonly speciesFg: Rgb[] = [];
   /** The species drawn in their own colour as foes too (`creatures.md` § Column key, `own colour`). */
   private readonly ownColor = new Set<number>();
-  private readonly speciesFg: Rgb[] = [];
   private readonly plantGlyphs = new Map<string, { glyph: number; fg: Rgb }>();
   private readonly cropGreen: Rgb;
   private readonly cropFlash: Rgb;
@@ -492,6 +492,8 @@ export class Compositor {
     const marks = scene.overlays(i);
     cell = this.overlays(cell, marks, false, creature);
     if (!sky) cell = this.lighting(cell, shown);
+    const mist = sky || !scene.misty ? null : scene.mist(i);
+    if (mist !== null) cell = this.env.mereMistOver(cell, mist, i, !creature && scene.items(i) === null);
     if (!creature && marks.length > 0) cell = this.ladderOver(this.tunnelOver(cell, marks), marks);
     // A firebloom's 3×3 shows in `ember_orange` for the frame it blooms in, over light and dark alike.
     // A raising's: the body's tile in bone with its glyph in dark red, for that frame.

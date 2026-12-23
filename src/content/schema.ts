@@ -1243,7 +1243,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     /** Every night of a season (0 spring to 3 winter), or the nights a schedule of 18's names. */
     when: obj({ season: opt(int), schedule: opt(nonEmptyStr) }),
     /** The grounds 18 knows (`RISING_PLACES`). */
-    where: enumOf(['band']),
+    where: enumOf(['band', 'shore']),
     count: obj({ min: int, max: int, base: int, divisor: int }),
     warningDays: int,
     party: bool,

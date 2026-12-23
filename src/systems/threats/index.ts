@@ -100,6 +100,7 @@ import {
 import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
+import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, settleMist, startMist, type MistState } from './mist';
 import {
   type DeepState,
   checkHollowWave,
@@ -171,7 +172,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'DeepsilverMined',
     'DeepsilverWorked',
     'SummonTurned',
-    // 18 § The revenant: his skull at embark, its burial, and what else becomes of it.
+    // 18 § The revenant: his skull at embark, its burial, and what else becomes of it (§ Mist nights: a bog body's too).
     'Embarked',
     'RemainsBuried',
     'ItemDestroyed',
@@ -211,6 +212,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private revenant: RevenantState | null = null;
   /** His skull left with the caravan whose `CaravanDeparted` comes next in this dispatch. */
   private skullSold = false;
+  /** 18 § Mist nights; null on a map without a black mere, and before its first hour. */
+  private mist: MistState | null = null;
   private hollowBorn = new Set<EntityId>();
   private deepState: DeepState = {
     pressure: 0,
@@ -244,6 +247,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.rockgnawYear = 0;
     this.renownParts = null;
     this.trades = [];
+    this.mist = null;
 
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
@@ -270,6 +274,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       // 18 § Siege breakers: the schedule preview's breakers, at the schedule peril.
       () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
       () => (this.revenant === null ? null : { ...this.revenant, due: revenantDue(this.revenant, ctx.world.calendar.tick, !this.wasDaylight) }),
+      () => mistSeen(this.mist),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -361,6 +366,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('RevenantFell', { severity: 'note', stringKey: 'announce.revenant.fell', keyField: 'by', oneOf: { field: 'by', values: ['dawn', 'slain'] } });
     ctx.register.announcement('RevenantRested', { severity: 'note', stringKey: 'announce.revenant.rested' });
     ctx.register.announcement('RevenantGone', { severity: 'note', stringKey: 'announce.revenant.gone', keyField: 'reason', oneOf: { field: 'reason', values: ['sold', 'stolen', 'destroyed'] } });
+    // 18 § Mist nights.
+    ctx.register.announcement('MistGathering', { severity: 'alert', stringKey: 'announce.mist.gathering' });
+    ctx.register.announcement('MistPassed', { severity: 'note', stringKey: 'announce.mist.passed', keyField: 'reason', oneOf: { field: 'reason', values: ['frozen', 'no_way'] } });
+    ctx.register.announcement('BogBodySurfaced', { severity: 'note', stringKey: 'announce.bog_body.surfaced' });
+    ctx.register.announcement('MereQuiet', { severity: 'note', stringKey: 'announce.mere.quiet' });
     ctx.register.announcement('PerilRose', {
       severity: 'alert',
       stringKey: 'announce.peril_rose',
@@ -611,18 +621,30 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.processArrivalsAndSpawns(ctx);
       const weather = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06') : undefined;
       const isDaylight = weather ? weather.isDaylight() : (ctx.readers.calendar.hour >= 6 && ctx.readers.calendar.hour < 18);
+      const night = { ctx, rng: this.rng, renown: this.renownVal };
+      this.mist ??= startMist(night);
+      const mist = this.mist;
+      if (mist !== null) settleMist(mist, ctx);
       handleRisingsHour(
-        { ctx, rng: this.rng, renown: this.renownVal, traits: this.traits, arrivalEdge: this.spec?.arrivalEdge ?? 'n' },
+        {
+          ...night, traits: this.traits, arrivalEdge: this.spec?.arrivalEdge ?? 'n',
+          ...(mist === null ? {} : { mist: () => mistRises(mist, night) }),
+        },
         this.wasDaylight, isDaylight,
       );
+      if (mist !== null && this.wasDaylight && !isDaylight) mistDusk(mist, night);
+      if (mist !== null && !this.wasDaylight && isDaylight) mistDawn(mist, night);
       if (this.revenant !== null) handleRevenantHour(ctx, this.revenant, this.wasDaylight, isDaylight);
       this.wasDaylight = isDaylight;
     } else if (event.type === 'Embarked') {
       this.revenant = meetRevenant(ctx, this.traits);
     } else if (event.type === 'RemainsBuried') {
       if (this.revenant?.state === 'unburied' && event['itemId'] === this.revenant.skullId) this.revenant.state = 'buried';
+      // 18 § Mist nights: a bog body buried is the mere's no more; one destroyed any other way is gone.
+      if (this.mist !== null) buryBody(this.mist, event['itemId'] as EntityId, ctx);
     } else if (event.type === 'ItemDestroyed') {
       if (event['id'] === this.revenant?.skullId) this.skullSold = skullLost(ctx, this.revenant as RevenantState, String(event['reason']));
+      if (this.mist !== null && event['reason'] !== 'buried') loseBody(this.mist, event['id'] as EntityId, ctx);
     } else if (event.type === 'CaravanDeparted') {
       if (this.skullSold && this.revenant !== null) ctx.emit({ type: 'RevenantGone', name: this.revenant.name, reason: 'sold', civ: event['civ'] });
       this.skullSold = false;
@@ -860,6 +882,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.wasDaylight ? {} : { night: true as const }),
       ...(this.deepState.hollowWaveIndex > 0 ? { hollowWaveIndex: this.deepState.hollowWaveIndex } : {}),
       ...(this.revenant === null ? {} : { revenant: { ...this.revenant } }),
+      ...(this.mist !== null ? { mist: copyMist(this.mist) } : {}),
       rng: this.rng.state(),
     };
   }
@@ -877,6 +900,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.wasDaylight = state.night !== true;
     this.revenant = state.revenant === undefined ? null : { ...state.revenant };
     this.skullSold = false;
+    this.mist = state.mist === undefined ? null : copyMist(state.mist);
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
 

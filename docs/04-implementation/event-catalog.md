@@ -119,7 +119,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `StudyCompleted` | `studyId, workshopId, dwarfId, opens, workshopType` | 12 (a study reached its size; `opens` `workshop` or `recipes`, `workshopType` the workshop it opens, else the one it was done at) | 15, 24 (legend), ui |
 | `WorkshopBrought` | `workshopType, dwarfId, skill` | 12 (a dwarf of the fortress has a bringing craft at `CRAFT_KNOWN_LEVEL`) | 24 (legend), ui |
 | `ItemCreated` | `id, itemType, material, count` | 13 | 11, 12, 16, 17 |
-| `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 11, 12, 15, 18 (the revenant's skull) |
+| `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 11, 12, 15, 18 (the revenant's skull, a bog body) |
 | `ItemMerged` | `id, into, count` | 13 (`items.merge`: stack `id` joined stack `into` and is gone, with no `ItemDestroyed`) | 11, ui |
 | `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
 | `PowderSpoiled` | `tile, itemType, count` | 13 (water or rain spoiled blasting powder or a keg to wet powder), 19 (water spoiled a blast trap's keg) | ui |
@@ -143,7 +143,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `AlertLocksHeld` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksCleared` | `id, doors[], tile` | 14 | ui |
 | `Buried` | `dwarfId, name, coffinId, tombTier` | 14 | 10 (the wake), 14 (the remembered), 15, ui |
-| `RemainsBuried` | `itemId, kind[, name], coffinId, tombTier, byId` | 14 | 15, 18 (the revenant's skull), ui |
+| `RemainsBuried` | `itemId, kind[, name], coffinId, tombTier, byId` | 14 | 15, 18 (the revenant's skull, a bog body), ui |
 | `MechanismToggled` | `id, newState` | 14 (`newState` `fired`: a blast trap's link sent it a signal) | 19 (fires the blast trap), ui (none) |
 | `MoodTierChanged` | `id, from, to` | 15 | 10, ui |
 | `ThoughtGained` | `id, thoughtId, value[, detail]` | 15 (`detail`, the word its text names, when it has one: a relic's name, 15 § Likes) | ui |
@@ -208,6 +208,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RevenantFell` | `name, by, killerId, tile, times, again` | 18 (`by` `dawn` or `slain`; `times` he has been struck down; `again` while his skull is unburied; `killerName` and `killerSpecies` as `CreatureDied` has them) | ui |
 | `RevenantRested` | `name, tile, itemId` | 18 (`itemId` his axe) | 15, 24 (milestone), ui |
 | `RevenantGone` | `name, reason[, civ]` | 18 (`sold`, `stolen` or `destroyed`; `civ` the caravan's that left with his skull) | ui |
+| `MistGathering` | `day, count, tile, bodies` | 18 § Mist nights (at dusk the day before; `day` the mist night's, `count` how many come up out of the mere, `tile` its middle, `bodies` the bog bodies on the map, `[{ itemId, tile }]`) | ui |
+| `MistPassed` | `reason` | 18 § Mist nights (a mist night on which nothing walked: `frozen` or `no_way`) | ui |
+| `BogBodySurfaced` | `itemId, tile, buried, total[, findType, findMaterial]` | 18 § Mist nights (at the sunrise after a mist night; the find's type and material the first time a body comes up) | ui |
+| `MereQuiet` | `buried, total` | 18 § Mist nights (the mere has no more dead, in it or on the map) | 15, legend, ui |
 | `PerilRose` | `peril` | 18 | ui |
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |
 | `TrapTriggered` / `TrapSpent` / `TrapJammed` / `TrapRearmed` | `trapId[, creatureId, kind, outcome]` | 19 | 08 (cage), 18 (spotting, morale), ui |

@@ -358,6 +358,9 @@ export function itemName(registry: Registry, strings: Strings, id: string, n = 1
   return n === 1 ? row.name : row.plural ?? itemPlural(row.name);
 }
 
+/** Items whose material says nothing of what they are, by category: a bog body is no "bone bog body" (`items.md` § Refuse). */
+const NAMED_BY_TYPE: readonly string[] = ['refuse/bog_body'];
+
 /** The first words of an item type in a cured or salted form (`items.md` § Food). */
 const CURED_WORDS: readonly string[] = ['cured', 'salted'];
 
@@ -383,7 +386,7 @@ function namedByMaterial(category: string | undefined): boolean {
 export function materialItemName(material: string, type: { readonly name: string; readonly plural?: string | undefined; readonly category?: string | undefined }, n = 1): string {
   // A name that already ends in s ("boots") is its own plural when the table gives none.
   const typeName = n === 1 ? type.name : type.plural ?? itemPlural(type.name);
-  if (material === '') return typeName;
+  if (material === '' || (type.category !== undefined && NAMED_BY_TYPE.includes(type.category))) return typeName;
   if (namedByMaterial(type.category)) return material;
   const m = material.split(' ');
   const t = type.name.split(' ');

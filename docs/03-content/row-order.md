@@ -747,3 +747,12 @@ Every new row of every table goes at the end of this table, including generated 
 | palette | mound_green |
 | thoughts | opened_a_grave |
 | confirmations | c_barrow |
+| creatures | drowned_dead |
+| items | bog_body |
+| palette | mere_teal |
+| palette | mere_mist |
+| palette | mere_water |
+| palette | mere_deep |
+| palette | mere_tint |
+| thoughts | the_mere_is_quiet |
+| milestones | m_mere_quiet |

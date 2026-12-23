@@ -113,5 +113,10 @@
     "id": "m_captain_rested",
     "trigger": "first RevenantRested",
     "text": "{name} was buried and rose no more."
+  },
+  {
+    "id": "m_mere_quiet",
+    "trigger": "MereQuiet",
+    "text": "The black mere went quiet."
   }
 ]
