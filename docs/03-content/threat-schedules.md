@@ -34,13 +34,13 @@ The rows are read at the **schedule peril** ([18 § Schedule peril](../02-system
 
 A thief's size follows the formula above like every kind's; at perils 0 to 3 it is always 1, and at peril 4 a fortress of renown 50 or more draws thieves in pairs (T-1410). `twilight_pass` sends a pair at any peril and renown.
 
-| Peril | earliest | interval | size |
-|---|---|---|---|
-| 0 | year 2 spring | 60–120 | 1 |
-| 1 | year 1 autumn | 40–80 | 1 |
-| 2 | year 1 summer | 30–60 | 1 |
-| 3 | year 1 summer | 20–40 | 1 |
-| 4 | year 1 spring day 14 | 14–28 | 1–2: a pair from renown 50 (base 1, perRenown 0.01, max 2) |
+| Peril | earliest | interval | base | perRenown | max |
+|---|---|---|---|---|---|
+| 0 | year 2 spring | 60–120 | 1 | 0 | 1 |
+| 1 | year 1 autumn | 40–80 | 1 | 0 | 1 |
+| 2 | year 1 summer | 30–60 | 1 | 0 | 1 |
+| 3 | year 1 summer | 20–40 | 1 | 0 | 1 |
+| 4 | year 1 spring day 14 | 14–28 | 1 | 0.01 | 2 |
 
 ### Bandits (`hillfolk_bandit`; only when Hillfolk reputation < 50)
 
