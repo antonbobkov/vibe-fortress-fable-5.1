@@ -549,6 +549,14 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     };
   }
 
+  /** 14 § Value: the built buildings' sum, as `BuildingCompleted` and `BuildingRemoved` keep it (T-1452). */
+  private recountBuildingWealth(ctx: InitContext): number {
+    const buildings = ctx.readers.of<{ value(id: EntityId): number }>('14');
+    let sum = 0;
+    for (const id of ctx.world.entities.with(C.Building)) sum += buildings.value(id);
+    return sum;
+  }
+
   deserialize(state: ItemsStateV1, ctx: InitContext): void {
     if (this.coreRef === null) this.init(ctx);
     const core = this.core;
@@ -559,8 +567,10 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     core.resetSearchIndex();
     core.counts.dirty.length = 0;
     core.counts.dirty.push(...state.dirtyTypes);
-    core.wealth = state.wealthCached;
-    core.buildingWealth = state.buildingWealth;
+    // T-1452: the item wealth is recounted above and the furniture's here, at this build's values (a save from before
+    // a value change kept the old ones for good); a same-build save gives the saved sums. The last emitted stays as
+    // saved, so the next `WealthChanged` reports the step.
+    core.buildingWealth = ctx.readers.has('14') ? this.recountBuildingWealth(ctx) : state.buildingWealth;
     this.wealthLastEmitted = state.wealthLastEmitted;
     const hauling = this.hauling;
     hauling.forgetParked();

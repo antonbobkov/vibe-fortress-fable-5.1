@@ -146,7 +146,9 @@ interface ThreatsState { stateVersion: 1; schedule: [string, { nextTick: Tick; e
   rockgnawYear?: number /* 18 § Siege breakers, the rockgnaw: the year a party was last named with one (at most one a year); omitted at 0, absent in older saves means none */;
   night?: true /* 18 § Party composition, restless dead: the last hour seen was night, so the next night hour is no dusk; omitted by day, absent in older saves means day */;
   renownStep?: number /* 18 § Schedule peril: the perils renown lifts the schedule; omitted at 0, absent in older saves means 0; a load reads that peril's rows, then the saved ticks */;
-  deepsilverTiles: TileIndex[]; cavernSpawnCounts: [Idx<SpeciesDef>, number][]; webs: [TileIndex, EntityId][]; namedCaptains: [string, EntityId][];
+  deepsilverTiles: TileIndex[]; cavernSpawnCounts: [Idx<SpeciesDef>, number][];
+  cavernMonsters?: [EntityId, number, TileIndex, number][] /* 18 § State (T-1450): each living cavern monster's [id, cavern tier (0: a tomb's guardian), lair tile, ticks with no target] in the order they spawned, the order they wander and draw on 18's stream; its species is its creature's; omitted when none, absent in older saves means rebuilt from the Hostile components (slot order, the cavern from the level it stands on, the clock at 0) */;
+  webs: [TileIndex, EntityId][]; namedCaptains: [string, EntityId][];
   pendingArrivals?: { kind: string; civ: Civ; size: number; arrivalTick: Tick; edge: Edge; warningEmitted: boolean; breakers?: string[] /* 18 § Siege breakers: the roles its warning named; absent: decided at arrival */ }[] /* parties warned of and not yet arrived (18 § Arrival and warning) */;
   pendingSpawns?: { partyId: EntityId; species: Id<SpeciesDef>; role: string; tile: TileIndex; tick: Tick; gearTier: number; isCaptain: boolean }[] /* members of an arriving party still to step onto the map */;
   nextHollowWaveTick?: Tick; hollowWaveIndex?: number /* 18 § The Deep: the next Hollow wave and how many have come */; rng: RngState }
