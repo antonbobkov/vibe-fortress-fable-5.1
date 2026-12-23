@@ -68,6 +68,8 @@ export interface TerrainStateV1 {
   engravings: [TileIndex, Engraving][];
   forbiddenTiles: TileIndex[];
   cavernBreached: [boolean, boolean, boolean];
+  /** Each breached cavern no walker can enter yet, `[cavern, fortress tile, cavern floor tile]` (`03` § Discovery). Absent in older saves and while empty. */
+  cavernWatch?: [number, TileIndex, TileIndex][];
   layerStack: { material: number; thickness: number }[];
   rng: RngState;
   bigDigCounter: number;

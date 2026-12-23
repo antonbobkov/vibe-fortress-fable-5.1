@@ -15,12 +15,14 @@ Every plan maps its parts onto the six slots `head, torso, left_arm, right_arm, 
 | `serpent` | hit 20, hp 0.6, see | hit 50, hp 1.0 | "left foreclaw" hit 10, hp 0.5, walk | "right foreclaw" hit 10, hp 0.5, walk | "tail" hit 5, hp 0.5 | "tail" hit 5, hp 0.5 | wyrms and lizards |
 | `fish` | hit 20, hp 0.5, see | hit 70, hp 1.0 | — 0 | — 0 | "tail" hit 5, hp 0.5, walk | "tail" hit 5, hp 0.5, walk | aquatic |
 | `amorphous` | "maw" hit 30, hp 0.8, see | hit 70, hp 1.0 | — 0 | — 0 | — 0 | — 0 | the Hollow Maw; nothing to lose but the whole |
+| `winged` | hit 12, hp 0.5, see | hit 40, hp 1.0 | "left wing" hit 15, hp 0.4, walk | "right wing" hit 15, hp 0.4, walk | "left talon" hit 9, hp 0.3 | "right talon" hit 9, hp 0.3 | the fliers: bats and the crag eagle; the wings carry it, so a lost wing halves its speed and two leave it where it is |
+| `engine` | "throwing arm" hit 25, hp 0.6 | "frame" hit 45, hp 1.0 | — 0 | — 0 | "left wheels" hit 15, hp 0.5, walk | "right wheels" hit 15, hp 0.5, walk | the Gloam catapult; a machine: its arm or its frame smashed wrecks it |
 
 Parts with hit weight 0 are never hit. Head and torso destruction kill every plan.
 
 ## Column key
 
-`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth).
+`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). The word `construct` marks a machine, not a body (the Gloam catapult): it neither bleeds, nor feels pain, nor falls unconscious, so only its parts' hit points end it; it leaves no corpse (18 drops its wreck), and is never butchered, caged or named.
 
 Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters and the restless dead are `wild`; Hollow-born are `deep`; the Gloam and trollkin are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
@@ -102,6 +104,26 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 | `mole_hound` | mole hound | quadruped | 30 | 0.18 | omnivore | territorial | walker | 2 | 5 | 40 | bite edge 10 size 3 | 1 | 45 | 1–3 | 2 (25, cap 6) | B T W | `h` | `hound_umber` |
 | `ember_newt` | ember newt | serpent | 8 | 0.135 | none | timid | walker | 1 | 0 | 40 | — | 0 | 80 | 1–3 | 3 (30, cap 8) | M; lives within 5 of magma; sold to the Mountainhome | `n` | `ember_orange` |
 
+## Fliers (owned by 08)
+
+The creatures of the `flier` movement class ([22](../02-systems/22-pathfinding-and-spatial.md) § Flight): they fly through open air over chasms, water and the tops of walls, and are stopped by rock, doors and roofs. Wild, as the other animals; 08 drives them by its fliers' rules ([08](../02-systems/08-animals-and-domestication.md) § Fliers). The cave bat and the blood bat live in the bat roosts' colonies (§ Roost colonies below) and so have no biomes and no cavern weight; the crag eagle comes to the surface by the ordinary wild spawning, a dangerous species, its group and cap growing with the schedule peril (08 § Fliers). Every number is *unmeasured*.
+
+| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | biomes (weight) | season | flags | glyph | fg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `cave_bat` | cave bat | winged | 3 | 0.27 | none | timid | flier | 0 | 0 | 2 | bite pierce 1 size 1 | 0 | 90 | 1 | — | all | N | `v` | `bat_brown` |
+| `blood_bat` | blood bat | winged | 10 | 0.24 | carnivore | aggressive | flier | 0 | 0 | 0 | bite edge 5 size 2 (venom: pain +10 for 200 ticks) | 0 | 50 | 1 | — | all | N | `v` | `blood_red` |
+| `crag_eagle` | crag eagle | winged | 25 | 0.27 | carnivore | aggressive | flier | 1 | 0 | 30 | talons edge 9 size 3; beak pierce 7 size 2 | 0 | 50 | 1 | mountain 10, alpine 10, temperate_hills 6, cold_steppe 5, tundra 5, badlands 5 | spring–autumn | B | `e` | `eagle_brown` |
+
+### Roost colonies
+
+The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestication.md) § Bat roosts): a roost's colony is laid when its drop tile is first discovered, each row of the roost's cavern in this order, `count` drawn on the animals' stream, plus one for every `perPeril` steps of the schedule peril ([18](../02-systems/18-threats-monsters-and-raids.md) § Schedule peril; `—` adds none). Every number is *unmeasured*.
+
+| cavern | species | count | perPeril |
+|---|---|---|---|
+| 1 | `cave_bat` | 3–6 | — |
+| 2 | `cave_bat` | 2–4 | — |
+| 2 | `blood_bat` | 0–1 | 2 |
+
 ## Cavern monsters (owned by 18)
 
 | id | name | plan | size | speed | temper | class | attacks | armor | flee | group | cavern (initial, cap, respawn) | flags | glyph | fg |
@@ -134,6 +156,7 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 | `gloam_sapper` | gloam sapper | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
 | `gloam_driver` | gloam driver | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
 | `gloam_blaster` | gloam blaster | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
+| `gloam_catapult` | gloam catapult | engine | 200 | 0.045 | large | — | 6 | — | construct | — | `¥` | `hostile` |
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | club | `T` | `hostile` |
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | club or dagger, cap, jerkin | `B` | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N; collapses at dawn; not butcherable | rusted weapon 30% | `Z` | `undead_gray` |
@@ -149,6 +172,10 @@ The sapper (`gloam_sapper`, role `sapper`, T-824; 18 § Siege breakers) is a wea
 The driver (`gloam_driver`, role `driver`, T-825; 18 § Siege breakers) walks behind the rockgnaw in its tunnel and goads it on. It is a weak fighter (flee 60), and when it falls, is caged or runs, the rockgnaw slips its chain.
 
 The blaster (`gloam_blaster`, role `blaster`, T-826; 18 § Siege breakers) packs and wires the powder crew's charge against a door, a built wall, a raised drawbridge's span or thin rock, for a day, while its porter (an ordinary `gloam_warrior` of role `porter`) stands by with the keg. It is a weak fighter (flee 60), and a blow that hits it at work may set the charge off early.
+
+The catapult (`gloam_catapult`, role `engine`; 18 § Siege breakers, siege engines) is a machine a siege drags to the walls, not a creature: a `construct` on the `engine` plan. Two warriors of role `engineer` work it, and it throws a stone at a door, a built wall or a fortification every three hours from up to 14 tiles off. It cannot fight, never flees, and is slow (0.045, a tile in 22 ticks); soldiers smash it as they would strike any foe, its arm and its frame its weak points, and a catapult whose crew is gone is taken by the fortress for its timbers. Every number is *unmeasured*.
+
+The ladder crews (role `ladder`; 18 § Siege breakers, ladders) are ordinary `gloam_warrior`s, two to a scaling ladder, who carry no shield.
 
 ## Beasts of the Gloam (owned by 18)
 
@@ -197,6 +224,7 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `chicken` | `feather` | `feather` | 2 |
 | `cave_crawler` | `shell_piece` | `chitin` | 2 |
 | `rockgnaw` | `tusk` | `ivory` | 2 |
+| `crag_eagle` | `feather` | `feather` | 4 |
 
 ## Cold tolerance
 

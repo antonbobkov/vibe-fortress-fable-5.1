@@ -1,7 +1,7 @@
 /** `15` Happiness and morale: thoughts, hourly mood, hall spirit, and daily sulks. */
 import authoredThoughts from '@content/thoughts.json';
 import { C, type ActiveThought, type Mood } from '@core/components';
-import { DAYS_PER_SEASON, QUALITY_TIER_COUNT, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { ATTRIBUTE_BASELINE, DAYS_PER_SEASON, QUALITY_TIER_COUNT, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
@@ -12,7 +12,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { TileFlag } from '@core/map3d';
 import { currentValue, moodValue, productivity, tierOf } from './mood';
-import { baseValue, eventPredicate, eventTargets, personalityBase, personalityMultiplier, thoughtDetail, triggerEvent, worldPredicate, type ThoughtDef } from './thoughts';
+import { baseValue, eventPredicate, eventTargets, griefFactor, personalityBase, personalityMultiplier, thoughtDetail, triggerEvent, worldPredicate, type ThoughtDef } from './thoughts';
 import { NEED_PRESSURE_THOUGHTS, standingThoughts } from './standing';
 import { advanceSulkCounter, doSulk, sulkKind } from './sulks';
 import type { MoraleReader, ThoughtView } from './reader';
@@ -141,7 +141,8 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     if (!entities.alive(id) || !entities.has(id, C.Brain)) return;
     const mood = this.ensure(id);
     const traits = entities.get(id, C.Personality)?.traits ?? [];
-    const value = baseValue(def, event) * personalityMultiplier(ctx.registry, traits, def, baseValue(def, event));
+    const value = baseValue(def, event) * personalityMultiplier(ctx.registry, traits, def, baseValue(def, event)) *
+      griefFactor(def, baseValue(def, event), entities.get(id, C.Attributes)?.wil ?? ATTRIBUTE_BASELINE);
     if (value === 0) return;
     const index = this.indices.get(def.id);
     if (index === undefined) return;
@@ -399,11 +400,12 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
         return def !== undefined && def.decay !== 'standing' && currentValue(t, def, ctx.tick) !== 0;
       });
       const traits = entities.get(id, C.Personality)?.traits ?? [];
+      const willpower = entities.get(id, C.Attributes)?.wil ?? ATTRIBUTE_BASELINE;
       const withinMargin = new Set<number>();
       for (const stand of standingThoughts(id, ctx, this.floorSleepers, this.definitions)) {
         const def = this.definitions.get(stand.id) as ThoughtDef;
         if (stand.withinMargin === true) withinMargin.add(this.indices.get(stand.id) as number);
-        const scaled = stand.value * personalityMultiplier(ctx.registry, traits, def, stand.value);
+        const scaled = stand.value * personalityMultiplier(ctx.registry, traits, def, stand.value) * griefFactor(def, stand.value, willpower);
         next.push({ thought: this.indices.get(stand.id) as number, startTick: ctx.tick, baseValue: scaled });
       }
       const values = next.map((thought) => {

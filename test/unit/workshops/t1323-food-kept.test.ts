@@ -105,7 +105,7 @@ describe('T-1323 a brew order keeps a season of food for eating', () => {
     expect(log.foodOrderAlert(h.w.readers, h.w.tick)).toBeNull();
     expect(h.w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: h.still, order: { recipeId: 'brew', mode: 'once', count: 10 } })).toMatchObject({ ok: true });
     expect(log.foodOrderAlert(h.w.readers, h.w.tick)?.line.text).toBe(
-      'The brew drink order at Still #1 will take 40 plants of the 69 food, and the hall eats 49 a season: [o] lower or remove it.');
+      'The brew drink order at Still #1 will take 40 brewable plants of the 69 food, and the hall eats 49 a season: [o] lower or remove it.');
     // A keep order is held at the season's food: it is not named.
     const k = hall('t1323-alert-keep', 52, 100);
     const keepLog = new AnnouncementLog(strings, k.w.game.registry);

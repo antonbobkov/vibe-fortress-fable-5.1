@@ -158,6 +158,11 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       blastRng: () => world.rngFor(BLAST_STREAM),
     });
     this.coreRef = core;
+    // `03` § Discovery: whether a breach lets a walker in, by 22's steps as they stand now.
+    core.walkerStep = (from, to) => {
+      if (!ctx.readers.has('pathing')) return true;
+      return ctx.readers.pathing.edges(from, 'walker').some(([m]) => m === to);
+    };
     core.craterTiles.push(...[...(this.options.craterTiles ?? [])].sort((a, b) => a - b));
     for (const group of this.options.giantSkulls ?? []) if (group.length > 0) core.giantSkulls.push([...group].sort((a, b) => a - b));
     for (const cage of this.options.boneyards ?? []) core.boneyards.push([...cage].sort((a, b) => a - b));
@@ -177,7 +182,11 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     // material; `CavernBreached` as an alert; `DeepsilverMined` first occurrence as a
     // danger-severity announcement that pauses; `ConstructionCollapsed` as an alert."
     ctx.register.announcement('VeinFound', { severity: 'note', stringKey: 'announce.vein_found' });
+    // § Discovery: a cavern seen beside a dig that no walker can cross into is a note; it is an alert
+    // when it opens, then or later (`CavernOpened`).
+    ctx.register.announcement('CavernBreached', { severity: 'note', stringKey: 'announce.cavern_seen', oneOf: { field: 'open', values: [false] } });
     ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_breached' });
+    ctx.register.announcement('CavernOpened', { severity: 'alert', stringKey: 'announce.cavern_breached' });
     ctx.register.announcement('DeepsilverMined', { severity: 'danger', stringKey: 'announce.deepsilver_mined', once: true });
     ctx.register.announcement('ConstructionCollapsed', { severity: 'alert', stringKey: 'announce.construction_collapsed' });
     // "`FossilFound`: note, string key `announce.first_fossil`".
@@ -211,6 +220,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     if (core.misfires.size > 0) this.checkMisfires(ctx);
     if (core.charges.length > 0) this.burnFuses(ctx);
     if (core.vaults.length > 0) this.watchVaults(ctx);
+    if (core.cavernWatch.length > 0) this.watchCaverns(ctx);
     if (this.pendingMoves.length === 0) return;
     const moves = this.pendingMoves;
     this.pendingMoves = [];
@@ -332,6 +342,21 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
   }
 
   /**
+   * `03` § Discovery: a breached cavern no walker could enter is open once its floor shares a walker
+   * label with the tile dug beside it (22's labels, exact at the start of the tick): `CavernOpened`.
+   */
+  private watchCaverns(ctx: TickContext): void {
+    const core = this.core;
+    if (!ctx.readers.has('pathing')) return;
+    const pathing = ctx.readers.pathing;
+    for (const [cavern, from, to] of core.cavernWatch.slice()) {
+      if (!pathing.reachable(from, to, 'walker')) continue;
+      core.cavernWatch.splice(core.cavernWatch.findIndex(([c]) => c === cavern), 1);
+      ctx.emit({ type: 'CavernOpened', cavern, tile: to });
+    }
+  }
+
+  /**
    * `03` § Blasting, the misfire: rolled once, when the packing first starts, by the miner's mining
    * skill. Powder kegs only: blasting oil and a burst rune never misfire, and draw nothing.
    */
@@ -420,6 +445,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       engravings,
       forbiddenTiles: core.forbidden.slice(),
       cavernBreached: [core.cavernBreached[0], core.cavernBreached[1], core.cavernBreached[2]],
+      ...(core.cavernWatch.length > 0 ? { cavernWatch: core.cavernWatch.map((w): [number, TileIndex, TileIndex] => [w[0], w[1], w[2]]) } : {}),
       layerStack: this.layerStack.map((l) => ({ ...l })),
       rng: (this.rng as RngStream).state(),
       bigDigCounter: this.bigDigCounter,
@@ -457,6 +483,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     core.cavernBreached[0] = state.cavernBreached[0];
     core.cavernBreached[1] = state.cavernBreached[1];
     core.cavernBreached[2] = state.cavernBreached[2];
+    core.cavernWatch.length = 0;
+    for (const w of state.cavernWatch ?? []) core.cavernWatch.push([w[0], w[1], w[2]]);
     core.veinsFound.length = 0;
     core.veinsFound.push(...state.veinsFound);
     core.fossilFound = state.fossilFound === true;

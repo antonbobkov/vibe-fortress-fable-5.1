@@ -144,6 +144,52 @@
     }
   },
   {
+    "id": "engine",
+    "name": "engine",
+    "parts": {
+      "head": {
+        "name": "throwing arm",
+        "hit": 25,
+        "hpFactor": 600,
+        "functions": []
+      },
+      "torso": {
+        "name": "frame",
+        "hit": 45,
+        "hpFactor": 1000,
+        "functions": []
+      },
+      "left_arm": {
+        "name": "left arm",
+        "hit": 0,
+        "hpFactor": 0,
+        "functions": []
+      },
+      "right_arm": {
+        "name": "right arm",
+        "hit": 0,
+        "hpFactor": 0,
+        "functions": []
+      },
+      "left_leg": {
+        "name": "left wheels",
+        "hit": 15,
+        "hpFactor": 500,
+        "functions": [
+          "walk"
+        ]
+      },
+      "right_leg": {
+        "name": "right wheels",
+        "hit": 15,
+        "hpFactor": 500,
+        "functions": [
+          "walk"
+        ]
+      }
+    }
+  },
+  {
     "id": "fish",
     "name": "fish",
     "parts": {
@@ -339,6 +385,54 @@
         "name": "tail",
         "hit": 5,
         "hpFactor": 500,
+        "functions": []
+      }
+    }
+  },
+  {
+    "id": "winged",
+    "name": "winged",
+    "parts": {
+      "head": {
+        "name": "head",
+        "hit": 12,
+        "hpFactor": 500,
+        "functions": [
+          "see"
+        ]
+      },
+      "torso": {
+        "name": "torso",
+        "hit": 40,
+        "hpFactor": 1000,
+        "functions": []
+      },
+      "left_arm": {
+        "name": "left wing",
+        "hit": 15,
+        "hpFactor": 400,
+        "functions": [
+          "walk"
+        ]
+      },
+      "right_arm": {
+        "name": "right wing",
+        "hit": 15,
+        "hpFactor": 400,
+        "functions": [
+          "walk"
+        ]
+      },
+      "left_leg": {
+        "name": "left talon",
+        "hit": 9,
+        "hpFactor": 300,
+        "functions": []
+      },
+      "right_leg": {
+        "name": "right talon",
+        "hit": 9,
+        "hpFactor": 300,
         "functions": []
       }
     }

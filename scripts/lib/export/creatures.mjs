@@ -95,7 +95,7 @@ function parseFlags(cell, sid) {
   );
   const war = letters.has('W');
   const hunting = letters.has('H');
-  // Words beside the letters: `summoned` and `turns` (§ Summons, 25-runecraft.md § Summons).
+  // Words beside the letters: `summoned` and `turns` (§ Summons, 25-runecraft.md § Summons), `construct`.
   const words = new Set(plain(cell).split(/[\s;,]+/));
   return {
     flags: compact({
@@ -109,6 +109,8 @@ function parseFlags(cell, sid) {
       tameable: letters.has('T') || sid === 'boar' ? true : undefined,
       trainable: war && hunting ? 'both' : war ? 'war' : hunting ? 'hunting' : 'none',
       glows: letters.has('G') ? true : undefined,
+      // A machine, not a body (18 § Siege breakers, the catapult): no blood, no pain, no corpse.
+      construct: words.has('construct') ? true : undefined,
     }),
     nocturnal: letters.has('N'),
   };
@@ -174,6 +176,8 @@ const FACTION_BY_SECTION = {
   'Domestic animals': () => 'fortress',
   'Wild surface animals': () => 'wild',
   'Cavern fauna (non-hostile; owned by 08)': () => 'wild',
+  // 22 § Flight: the bats of the roosts and the crag eagle.
+  'Fliers (owned by 08)': () => 'wild',
   'Cavern monsters (owned by 18)': () => 'wild',
   'Hollow-born (faction `deep`; never flee; never loot)': () => 'deep',
   'Gloam, Hillfolk bandits, the restless dead (owned by 18)': (sid) =>
@@ -224,6 +228,18 @@ function exportHerds(tables) {
   return bySpecies;
 }
 
+/** creatures.md § Roost colonies: one row per cavern and species -> { species: [{ cavern, count, perPeril? }] }. */
+function exportRoostColonies(tables) {
+  const bySpecies = new Map();
+  for (const row of asObjects(findTable(tables, 'Roost colonies', 'perPeril'))) {
+    const sid = id(row.species);
+    const list = bySpecies.get(sid) ?? [];
+    list.push(compact({ cavern: int(row.cavern), count: range(row.count) ?? [1, 1], perPeril: isBlank(row.perPeril) ? undefined : int(row.perPeril) }));
+    bySpecies.set(sid, list);
+  }
+  return bySpecies;
+}
+
 /** creatures.md § Cold tolerance: the species that take frostbite only below their own °C -> { species: coldC }. */
 function exportColdTolerance(tables) {
   const bySpecies = new Map();
@@ -245,6 +261,7 @@ export function exportCreatures() {
   const herds = exportHerds(tables);
   const plurals = exportPlurals(tables);
   const coldC = exportColdTolerance(tables);
+  const roosts = exportRoostColonies(tables);
   const out = [];
   for (const section of SECTIONS) {
     const table = findTable(tables, section, 'plan');
@@ -292,6 +309,7 @@ export function exportCreatures() {
           remains: remains.get(sid),
           butcherParts: butcherParts.get(sid),
           herd: herds.get(sid),
+          roost: roosts.get(sid),
           coldC: coldC.get(sid),
           glyph: glyph(row.glyph),
           fg: plain(row.fg) === 'state color' ? 'dwarf_normal' : id(row.fg),
@@ -301,6 +319,9 @@ export function exportCreatures() {
   }
   for (const sid of plurals.keys()) {
     if (!out.some((c) => c.id === sid)) throw new Error(`creatures.md § Plurals: unknown species ${sid}`);
+  }
+  for (const sid of roosts.keys()) {
+    if (!out.some((c) => c.id === sid)) throw new Error(`creatures.md § Roost colonies: unknown species ${sid}`);
   }
   for (const sid of coldC.keys()) {
     if (!out.some((c) => c.id === sid)) throw new Error(`creatures.md § Cold tolerance: unknown species ${sid}`);

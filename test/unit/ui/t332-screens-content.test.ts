@@ -169,14 +169,16 @@ describe('T-332 screens: what each outside screen says', () => {
       'Snapshots kept              [4]',
       'Combat log                  [hits only]',
       'Keybindings ►',
+      // 26 § The mix: the master volume and Mute all lead the audio rows, the ambience ends them;
+      // the rows below (Intro at launch on) scroll into view on this 25-row grid.
+      'Master volume               [80%]',
+      'Mute all                    [off]',
       'Music volume                [50%]',
       'Music                       [on]',
       'Sound volume                [50%]',
       'Sounds                      [on]',
-      'Intro at launch             [first time]',
-      'Intro style                 [deep]',
-      'Reduced motion              [off]',
-      'Wheel up goes               [down a level]',
+      'Ambience volume             [50%]',
+      'Ambience                    [on]',
     ]);
     expect(r[22]).toBe('Auto: a larger cell on a large window. A fixed zoom keeps the old look.');
     expect(r[24]).toBe('[d] Reset to defaults    [Esc] Back');
@@ -193,14 +195,15 @@ describe('T-332 screens: what each outside screen says', () => {
     expect(r[9]).toMatch(/^quick save +F5$/);
     // D-253: the calendar is a panel letter (`y`), no longer a global row.
     expect(r[16]).toMatch(/^music on \/ off +Ctrl\+M$/);
+    // 26 § The mix: the mute key.
+    expect(r[17]).toMatch(/^all sound on \/ off \(mute\) +Ctrl\+Shift\+M$/);
     // T-929: the display key.
-    expect(r[17]).toMatch(/^glyphs \/ graphics display +F6$/);
+    expect(r[18]).toMatch(/^glyphs \/ graphics display +F6$/);
     // T-439: the tutorial's two keys.
-    expect(r[18]).toMatch(/^skip the tutorial step +F1$/);
-    expect(r[19]).toMatch(/^end the tutorial +Shift\+F1$/);
-    // 24 § Playground: its two clock keys end the first page; the map's rows follow below it.
-    expect(r[20]).toMatch(/^playground: an hour later +Shift\+F3$/);
-    expect(r[21]).toMatch(/^playground: the next season +Shift\+F4$/);
+    expect(r[19]).toMatch(/^skip the tutorial step +F1$/);
+    expect(r[20]).toMatch(/^end the tutorial +Shift\+F1$/);
+    // 24 § Playground: its first clock key ends the first page; the rest follow below it.
+    expect(r[21]).toMatch(/^playground: an hour later +Shift\+F3$/);
     for (const row of r.slice(5, 22)) expect(row).toMatch(/^\S.* {2,}\S+$/);
     expect(r[23]).toBe('[Enter] rebind  [Del] default  [d] all defaults  [Esc] Back');
   });

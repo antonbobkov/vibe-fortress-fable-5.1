@@ -36,7 +36,8 @@ export interface SettingsHost {
 const SETTING_ROWS = [
   'auto_pause_danger', 'auto_pause_alert', 'hints', 'colorblind', 'zoom',
   'display', 'edge_scrolling', 'autosave', 'snapshots', 'combat_log', 'keybindings',
-  'music_volume', 'music', 'sound_volume', 'sounds', 'intro', 'intro_style', 'reduced_motion',
+  'master_volume', 'mute', 'music_volume', 'music', 'sound_volume', 'sounds', 'ambience_volume', 'ambience',
+  'intro', 'intro_style', 'reduced_motion',
   'wheel_up', 'graphics_zoom', 'minimap',
 ] as const;
 
@@ -46,7 +47,7 @@ type SettingRow = typeof SETTING_ROWS[number];
 /** The row of {@link SETTING_ROWS} that opens the keybinding editor, and has no value. */
 const KEYBINDINGS_ROW = SETTING_ROWS.indexOf('keybindings');
 
-/** The music and sound volumes, 0 to 100. */
+/** The master, music, sound and ambience volumes, 0 to 100. */
 const VOLUME_OPTIONS: readonly number[] = Array.from({ length: 100 / SETTINGS_VOLUME_STEP + 1 }, (_, k) => k * SETTINGS_VOLUME_STEP);
 
 /** A setting's value: its first cell and the cells it may take. */
@@ -115,6 +116,10 @@ export class SettingsScreen implements Screen {
       case 'autosave': return onOff(settings.autosave);
       case 'snapshots': return String(settings.snapshotsKept);
       case 'combat_log': return this.word(settings.combatLog);
+      case 'master_volume': return `${settings.masterVolume}%`;
+      case 'mute': return onOff(settings.mute);
+      case 'ambience_volume': return `${settings.ambienceVolume}%`;
+      case 'ambience': return onOff(settings.ambience);
       case 'music_volume': return `${settings.musicVolume}%`;
       case 'music': return onOff(settings.music);
       case 'sound_volume': return `${settings.soundVolume}%`;
@@ -144,6 +149,10 @@ export class SettingsScreen implements Screen {
       case 'snapshots': this.host.change({ snapshotsKept: cycle(SETTINGS_SNAPSHOT_OPTIONS, current.snapshotsKept) }); break;
       case 'combat_log': this.host.change({ combatLog: cycle(SETTINGS_COMBAT_LOG_OPTIONS, current.combatLog) }); break;
       case 'keybindings': this.openKeybindings(); break;
+      case 'master_volume': this.host.change({ masterVolume: cycle(VOLUME_OPTIONS, current.masterVolume) }); break;
+      case 'mute': this.host.change({ mute: !current.mute }); break;
+      case 'ambience_volume': this.host.change({ ambienceVolume: cycle(VOLUME_OPTIONS, current.ambienceVolume) }); break;
+      case 'ambience': this.host.change({ ambience: !current.ambience }); break;
       case 'music_volume': this.host.change({ musicVolume: cycle(VOLUME_OPTIONS, current.musicVolume) }); break;
       case 'music': this.host.change({ music: !current.music }); break;
       case 'sound_volume': this.host.change({ soundVolume: cycle(VOLUME_OPTIONS, current.soundVolume) }); break;
@@ -412,11 +421,13 @@ export class SettingsScreen implements Screen {
       case 'colorblind': return settings.colorblind;
       case 'edge_scrolling': return settings.edgeScrolling;
       case 'autosave': return settings.autosave;
+      case 'mute': return settings.mute;
       case 'music': return settings.music;
       case 'sounds': return settings.sounds;
+      case 'ambience': return settings.ambience;
       case 'reduced_motion': return settings.reducedMotion;
       case 'minimap': return settings.minimap;
-      case 'zoom': case 'display': case 'snapshots': case 'combat_log': case 'keybindings': case 'music_volume': case 'sound_volume':
+      case 'zoom': case 'display': case 'snapshots': case 'combat_log': case 'keybindings': case 'master_volume': case 'music_volume': case 'sound_volume': case 'ambience_volume':
       case 'intro': case 'intro_style': case 'wheel_up': case 'graphics_zoom': return null;
     }
   }

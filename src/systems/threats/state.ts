@@ -18,6 +18,8 @@ export interface PendingArrivalState {
   arrivalTick: number;
   edge: 'n' | 'e' | 's' | 'w';
   warningEmitted: boolean;
+  /** 18 § Arrival and warning: the members its warning counted for its band; absent (an older save): `size`. */
+  members?: number;
   /** 18 § Siege breakers: the breaker roles its warning named; absent: none (or an older save, decided at arrival). */
   breakers?: string[];
 }
@@ -48,6 +50,12 @@ export interface ThreatsStateV1 {
   trades?: [number, number][];
   deepsilverTiles: TileIndex[];
   cavernSpawnCounts: [number, number][];
+  /**
+   * 18 § State, the cavern monsters (T-1450): `[id, tier, lairTile, noTargetTicks]` of each living one in the order
+   * they spawned, which is the order they wander and draw on 18's stream; tier 0 is a tomb's guardian. Omitted when
+   * none; absent in an older save: rebuilt from the `Hostile` components (the cavern from where each stands).
+   */
+  cavernMonsters?: [EntityId, number, TileIndex, number][];
   webs: [TileIndex, EntityId][];
   namedCaptains: [string, EntityId][];
   pendingArrivals?: PendingArrivalState[];

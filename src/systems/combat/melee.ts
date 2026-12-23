@@ -4,6 +4,7 @@
  */
 
 import { C, type Attributes, type Body } from '@core/components';
+import { FLUID_DEEP_LEVEL } from '@core/constants';
 import { crowdTicks } from '@core/crowding';
 import { effectValue, hastedTicks, immuneToBurn } from '@core/effects';
 import { BODY_SLOTS } from '@core/types';
@@ -553,11 +554,12 @@ export function resolveMelee(
   const agiA = getAttribute(entities, attackerId, 'agi');
   const agiD = getAttribute(entities, defenderId, 'agi');
 
-  const unconOrAsleep = !isConscious(entities, defenderId) || isAsleep(entities, ctx.world.map, defenderId);
+  const unconscious = !isConscious(entities, defenderId);
+  const unconOrAsleep = unconscious || isAsleep(entities, ctx.world.map, defenderId);
   const fleeing = isFleeing(entities, defenderId, tick);
   const posD = entities.get(defenderId, C.Position);
   const inDeepWater = posD !== undefined &&
-    ctx.world.map.fluidLevelAt(ctx.world.map.index(posD.x, posD.y, posD.z)) >= 4 &&
+    ctx.world.map.fluidLevelAt(ctx.world.map.index(posD.x, posD.y, posD.z)) >= FLUID_DEEP_LEVEL &&
     ctx.world.map.fluidTypeAt(ctx.world.map.index(posD.x, posD.y, posD.z)) === 0 &&
     !ctx.world.map.fluidFrozenAt(ctx.world.map.index(posD.x, posD.y, posD.z));
 
@@ -651,7 +653,9 @@ export function resolveMelee(
     const plan = spD ? plansTable.byId(spD.plan) : undefined;
     const bodyD = entities.get(defenderId, C.Body);
     if (plan !== undefined) {
-      part = weightedPickPart(rng, plan, bodyD, unconOrAsleep);
+      // 16 § Melee resolution (T-1407): the head weight is doubled for the unconscious only; a sleeper
+      // is hit at +40 and does not defend, but is struck where an awake creature is.
+      part = weightedPickPart(rng, plan, bodyD, unconscious);
     }
   }
 

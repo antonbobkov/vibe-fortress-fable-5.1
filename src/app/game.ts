@@ -86,9 +86,10 @@ import { SettingsStore } from '@app/settings-store';
 import { LoadoutStore } from '@app/loadout-store';
 import { Music, NO_PLACE, type MusicPlace, type MusicScene } from '@ui/music';
 import { Sounds, type SoundView } from '@ui/sounds';
+import { Ambience, placeOfView, type AmbiencePlace } from '@ui/ambience';
 import { MUSIC_DEEP_LEVELS, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S, TUTORIAL_CHECK_MS, TUTORIAL_WORLD_SEED } from '@ui/constants';
 import { readTutorialFacts, Tutorial, tutorialRegion, type TutorialStep } from '@ui/tutorial';
-import { AudioGate, browserAudioContext } from '@platform/audio';
+import { AudioGate, browserAudioContext, type MixOut, type WebAudioSynth } from '@platform/audio';
 import type { CombatReader } from '@systems/combat';
 import type { ThreatsReader } from '@systems/threats';
 import { DEFAULT_USER_SETTINGS, type UserSettings } from '@ui/settings';
@@ -171,6 +172,9 @@ const START_Z = 32;
 /** The built-in fortress screen of the stack (its keys and drawing live on {@link Game}). */
 const FORTRESS = 'fortress' as const;
 
+/** Settings the game keeps for itself, not switched by the player: changing them makes no sound (26 § Interface sounds). */
+const UNHEARD_SETTINGS: ReadonlySet<string> = new Set(['introSeen', 'tutorialOffered', 'embarkPreset', 'interfaceSizeReset']);
+
 /** The panels that show one thing the save does not name (24 § State): a load closes them. */
 const SUBJECT_PANELS: readonly string[] = ['look', 'workshop', 'building', 'depot'];
 
@@ -236,6 +240,12 @@ export class Game {
   readonly music: Music;
   /** The sound effects (24 § Sound effects): they play once {@link boot} gives them an output. */
   readonly sounds: Sounds;
+  /** 26 § Ambience: the bed of the place in view. */
+  readonly ambience: Ambience;
+  /** The audio output for the mix (26 § The mix), once the app gave one. */
+  private audioOut: (() => (MixOut & { readonly now: number }) | null) | null = null;
+  /** Whether the game was paused at the last frame, for the switch's sound; null before a fortress's first frame. */
+  private lastPaused: boolean | null = null;
   /**
    * What paints the map rect in graphics mode (23 § Graphical mode); null in glyph mode, where the
    * compositor's cells are the map. Presentation only: switching it touches no world state.
@@ -363,6 +373,7 @@ export class Game {
     this.fortress.settings.reducedMotion = this.userSettings.reducedMotion || this.forceReducedMotion;
     this.music = new Music(this.registry, options.musicRandom ?? Math.random);
     this.sounds = new Sounds(this.registry, options.musicRandom ?? Math.random);
+    this.ambience = new Ambience(this.registry, options.musicRandom ?? Math.random);
     this.resize(options.width, options.height, options.devicePixelRatio ?? 1);
   }
 
@@ -471,6 +482,7 @@ export class Game {
     this.finished = false;
     this.music.reset(this.tenseState());
     this.sounds.reset();
+    this.lastPaused = null;
     this.unsubscribe = this.host.onEvents((events) => {
       this.fortress.onEvents(events);
       this.music.onEvents(events);
@@ -520,17 +532,70 @@ export class Game {
     return { deep: ground >= 0 && ground - centre.z >= MUSIC_DEEP_LEVELS, winter: readers.calendar.season === 3 };
   }
 
+  /**
+   * The settings as the parts of audio hear them (26 § The mix): Mute all, or a master volume of 0,
+   * turns the music, the sounds and the ambience off without changing their own settings.
+   */
+  get heardSettings(): UserSettings {
+    const settings = this.userSettings;
+    const live = !settings.mute && settings.masterVolume > 0;
+    return live ? settings : { ...settings, music: false, sounds: false, ambience: false };
+  }
+
+  /**
+   * Give every part of audio its output: the audio gate's synthesizer (24 § Music, 26 § The mix).
+   * The tests may attach the parts one by one instead.
+   */
+  attachAudio(output: () => WebAudioSynth | null): void {
+    this.audioOut = output;
+    this.music.attach(output);
+    this.sounds.attach(output);
+    this.ambience.attach(output);
+  }
+
+  /** Once a frame: the master volume, and the switch's sound when the game is paused or resumed (26 § The mix, § Interface sounds). */
+  updateMix(): void {
+    const synth = this.audioOut?.() ?? null;
+    if (synth !== null) {
+      const settings = this.userSettings;
+      const share = settings.mute ? 0 : Math.max(0, Math.min(100, settings.masterVolume)) / 100;
+      synth.setMasterVolume(share * share);
+    }
+    const paused = this.host.started && this.stack[0] === FORTRESS ? this.host.speed() === 0 : null;
+    if (paused !== null && this.lastPaused !== null && paused !== this.lastPaused) this.uiSound('toggle');
+    this.lastPaused = paused;
+  }
+
+  /** An interface sound (26 § Interface sounds): nothing without an output, off or muted. */
+  uiSound(name: 'click' | 'toggle'): void {
+    this.sounds.ui(name, this.heardSettings);
+  }
+
   /** Once a frame: the music chooses and plays (nothing without an audio output). */
   updateMusic(): void {
-    this.music.update(this.musicScene, this.userSettings, this.music.attached ? this.musicPlace() : NO_PLACE);
+    this.music.update(this.musicScene, this.heardSettings, this.music.attached ? this.musicPlace() : NO_PLACE);
+  }
+
+  /** The place of the fortress view for the ambience (26 § Ambience), or null when no fortress runs. */
+  private ambiencePlace(): AmbiencePlace | null {
+    if (this.musicScene !== 'fortress') return null;
+    const map = this.fortress.mapView();
+    return placeOfView(this.host.readers, map.centre(), map.columns());
+  }
+
+  /** Once a frame: the ambience follows the place in view (nothing without an audio output). */
+  updateAmbience(): void {
+    this.ambience.update(() => this.ambiencePlace(), this.heardSettings);
   }
 
   /**
    * What the sound effects hear from (24 § Sound effects): the fortress map's view while the fortress
    * screen shows it, or null.
    */
-  private soundView(): { readers: ReaderSet; view: SoundView; speed: number } | null {
-    if (this.top() !== FORTRESS || !this.host.started) return null;
+  private soundView(): { readers: ReaderSet; view: SoundView | null; speed: number } | null {
+    if (this.musicScene !== 'fortress') return null;
+    // A screen over the map: only the moments play (26 § Moments).
+    if (this.top() !== FORTRESS) return { readers: this.host.readers, view: null, speed: this.host.speed() };
     const map = this.fortress.mapView();
     const centre = map.centre();
     const box = map.columns();
@@ -552,7 +617,7 @@ export class Game {
 
   /** Once a frame: the sound effects of what happened in view (nothing without an audio output). */
   updateSounds(): void {
-    this.sounds.update(() => this.soundView(), this.userSettings);
+    this.sounds.update(() => this.soundView(), this.heardSettings);
   }
 
   /** The display mode the game draws in now (23 § Graphical mode). */
@@ -566,6 +631,7 @@ export class Game {
     // The switch first: the notice's seconds start once the new mode can draw it, however long the switch took.
     this.applySettings({ ...this.userSettings, display: next });
     this.persistSettings();
+    this.uiSound('toggle');
     this.displayNotice(next);
     this.render();
   }
@@ -575,7 +641,14 @@ export class Game {
     if (this.top() === FORTRESS && this.host.started) this.fortress.notice(this.strings.get(mode === 'graphics' ? 'ui.display.graphics' : 'ui.display.glyphs'));
   }
 
-  /** The mute key: music on or off, saved with the settings. */
+  /** The mute key (26 § The mix): every sound off or on, saved with the settings. */
+  toggleMute(): void {
+    const mute = !this.userSettings.mute;
+    if (this.top() === FORTRESS && this.host.started) this.fortress.notice(this.strings.get(mute ? 'ui.mute.on' : 'ui.mute.off'));
+    this.changeSettings({ mute });
+  }
+
+  /** The music key: music on or off, saved with the settings. */
   toggleMusic(): void {
     const on = !this.userSettings.music;
     if (this.top() === FORTRESS && this.host.started) this.fortress.notice(this.strings.get(on ? 'ui.music.on' : 'ui.music.off'));
@@ -821,6 +894,8 @@ export class Game {
   changeSettings(patch: Partial<UserSettings>): void {
     this.applySettings({ ...this.userSettings, ...patch });
     this.persistSettings();
+    // 26 § Interface sounds: a preference switched or stepped (not the remembered facts).
+    if (Object.keys(patch).some((key) => !UNHEARD_SETTINGS.has(key))) this.uiSound('toggle');
     this.render();
   }
 
@@ -2247,6 +2322,11 @@ export class Game {
       this.toggleMusic();
       return true;
     }
+    // So does the mute key (26 § The mix).
+    if (!used && this.keymap.resolve('global', key)?.id === 'mute') {
+      this.toggleMute();
+      return true;
+    }
     // So does the display key (24 § Graphical interface).
     if (!used && this.keymap.resolve('global', key)?.id === 'toggle_display') {
       this.toggleDisplay();
@@ -2330,6 +2410,8 @@ export class Game {
       this.redraw();
       return;
     }
+    // 26 § Interface sounds: a press on something drawn as clickable, not on the map.
+    if (p.button === 0 && (this.lastSurface?.hitAt(p.col, p.row) ?? null) !== null) this.uiSound('click');
     this.inputScreen()?.pointerDown?.(p);
     this.redraw();
   }
@@ -2707,13 +2789,12 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   // 24 § Music, § Sound effects: audio waits for the first key press or click, and a test build makes none.
   if (!testBuild) {
     const wanted = (): boolean => {
-      const settings = game.userSettings;
-      return (settings.music && settings.musicVolume > 0) || (settings.sounds && settings.soundVolume > 0);
+      const settings = game.heardSettings;
+      return (settings.music && settings.musicVolume > 0) || (settings.sounds && settings.soundVolume > 0) || (settings.ambience && settings.ambienceVolume > 0);
     };
     const gate = new AudioGate(wanted, browserAudioContext, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S);
     gate.attach(window as unknown as EventTargetLike);
-    game.music.attach(() => gate.output());
-    game.sounds.attach(() => gate.output());
+    game.attachAudio(() => gate.output());
   }
   const start = query?.get('start') ?? null;
   // 24 § Playground: `?playground` (or `?playground=forest`, `=rock`) opens one at launch, in any build.
@@ -2764,17 +2845,21 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     // § Sound effects: no sound plays while it is hidden.
     game.music.setHidden(document.hidden === true);
     game.sounds.setHidden(document.hidden === true);
+    game.ambience.setHidden(document.hidden === true);
   });
   game.music.setHidden(document.hidden === true);
   game.sounds.setHidden(document.hidden === true);
+  game.ambience.setHidden(document.hidden === true);
   const loop = new FrameLoop({
     scheduler: options.scheduler ?? browserFrameScheduler(),
     hidden: browserHidden(),
   });
   loop.start((nowMs, hidden) => {
     game.driver.onFrame(nowMs, hidden);
+    game.updateMix();
     game.updateMusic();
     game.updateSounds();
+    game.updateAmbience();
   });
 
   game.drawOnFrames();

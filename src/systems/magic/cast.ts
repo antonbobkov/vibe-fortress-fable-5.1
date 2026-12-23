@@ -30,7 +30,7 @@ import type { MaterialsReader } from '@systems/materials/reader';
 import {
   CALM_REST_DAYS,
   DRAUGHT_REST_DAYS,
-  DRINK_TICKS,
+  VIAL_DRINK_TICKS,
   DREAD_MAX_TARGETS,
   FIREBLOOM_DELAY_TICKS,
   FROSTBIND_SLOW_PERCENT,
@@ -514,7 +514,7 @@ function desperate(ctx: TickContext, casterId: EntityId, vialsToday: number): bo
 /**
  * § Vials: a channel holder below its spell's cost, holding a hostile target, with a vial carried
  * and fewer than `VIALS_PER_DAY` drunk today, drinks one: `VIAL_RUNE` back, capped at its maximum,
- * `VialDrunk`, and its next attack waits `DRINK_TICKS` (shortened by `haste`). With three drunk and
+ * `VialDrunk`, and its next attack waits `VIAL_DRINK_TICKS` (shortened by `haste`). With three drunk and
  * its foe beside it, it drinks a fourth for `SICK_VIAL_PERCENT` of the rune, and `VialDrunk` says
  * `sick` (the thought `rune_sick`). True when it drank.
  */
@@ -537,7 +537,7 @@ export function drinkVial(ctx: TickContext, casterId: EntityId, held: Held | nul
   const gain = sick ? (VIAL_RUNE * MILLI * SICK_VIAL_PERCENT) / 100 : VIAL_RUNE * MILLI;
   entities.add<Rune>(casterId, C.Rune, { ...rune, current: Math.max(rune.current, Math.min(max, rune.current + gain)), vialsToday: today + 1 });
   ctx.emit({ type: 'VialDrunk', id: casterId, sick });
-  cooldownUntil.set(casterId, ctx.tick + hastedTicks(entities, casterId, DRINK_TICKS, ctx.tick));
+  cooldownUntil.set(casterId, ctx.tick + hastedTicks(entities, casterId, VIAL_DRINK_TICKS, ctx.tick));
   return true;
 }
 

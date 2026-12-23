@@ -20,6 +20,7 @@ export interface ThreatScheduleRow {
   base: number;
   perRenown: number;
   max: number;
+  /** Whether the kind is warned (> 0: raids and sieges); the lead is `WARNING_DAYS` (18, T-1416). */
   warningDays: number;
   extra?: Record<string, unknown>;
 }

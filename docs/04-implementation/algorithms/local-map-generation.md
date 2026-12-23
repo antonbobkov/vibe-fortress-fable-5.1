@@ -91,7 +91,7 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
   for mineral in the appended rows (index order): as above, on its own st = stream(S, 'terrain.minerals.' + mineral.id)
   progress('minerals')
   // 6. volcano
-  if spec.volcano: c = randomSurfacePoint(st) at chebyshev >= 20 from arrivalEdge midpoint; r = glasslands ? 3 : st.int(1,2)
+  if spec.volcano: c = randomSurfacePoint(st) at distance >= 20 from every tile of the arrivalEdge (its axis distance to that edge); r = glasslands ? 3 : st.int(1,2)
     for z in 0..h[c]: tiles within r of c: kind=Open, fluid = 7|MAGMA|SOURCE; ring r+1..r+2: Wall obsidian below each column’s surface, Floor obsidian at its surface; surface within 6: soil replaced by obsidian, no vegetation
   // 7. slopes, boulders, vegetation, snow
   for dry surface Floor (x,y,z) with Open above: if a cardinal neighbour has Wall at z and a dry Floor at z+1: kind = Ramp

@@ -60,7 +60,6 @@ These are deliberately excluded. Where a hook is cheap it is noted so that later
 | Necromancy, vampires, werebeasts | Tone | None |
 | Procedurally generated creature anatomy | Cost; legibility | Body plans are content tables; new plans are rows |
 | Blood vessels, organs, nerves | Legibility | Six body parts with wound types |
-| Flying creatures and flight pathfinding | Pathfinding complexity | Movement flags include a `fly` bit reserved but unused |
 | Swimming as a skill | Complexity | Water ≥ `FLUID_DEEP_LEVEL` is impassable; creatures in it take drowning damage |
 | Siege engines, ladders, digging enemies | Defense would need rework | Raider AI has a `breach` behavior slot, unused in v1 |
 | Cave-ins of natural rock | Punishing and opaque | Constructions require support; natural rock never collapses |
@@ -68,7 +67,6 @@ These are deliberately excluded. Where a hook is cheap it is noted so that later
 | Wind, humidity, erosion | No visible gameplay | None |
 | Diseases beyond wound infection | Scope | Health has a `condition` list that infection uses |
 | Trade beyond the depot (embassies, tribute) | Scope | Reputation exists |
-| Audio | Scope; can be added as a presentation-layer listener on events | Event bus |
 | Mod loading from external files | Scope | All content is already in data tables; a loader is the only missing piece |
 | Localization | Scope | All player-facing strings live in content tables and UI string tables |
 | Mobile and touch controls | PC target | UI actions are input-agnostic |
@@ -78,10 +76,10 @@ These are deliberately excluded. Where a hook is cheap it is noted so that later
 Ordered by expected value. Each names the seam it plugs into.
 
 1. **Simulation in a Web Worker** — implement `SimulationHost` over a worker; presentation already reads snapshots.
-2. **Audio** — a presentation-layer subscriber to the event bus.
+2. **Audio** — built (2026-12-22): a presentation-layer subscriber to the event bus, [`../02-systems/26-audio.md`](../02-systems/26-audio.md) with 24 § Music and § Sound effects.
 3. **Mods** — a loader that merges external tables into the registry before `init`.
 4. **Nobles and demands** — a morale extension using positions and thoughts.
-5. **Flying creatures** — enable the `fly` movement bit and add an aerial cost table to pathfinding.
+5. **Flying creatures** — built (2026-12-22): 22's `flier` class and § Flight, 08 § Fliers (cave bats, blood bats, the crag eagle).
 6. **Sieges with breaching** — fill the raider `breach` behavior slot.
 7. **Adventure mode** — reuse the world, registry and local map with a different app screen flow.
 

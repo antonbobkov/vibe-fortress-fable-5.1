@@ -454,6 +454,8 @@ export function restoreGame(save: LoadedSave, registryIn?: Registry, now?: () =>
   const queues = save.section('queues') === undefined ? { events: [], commands: [] } : json<QueuesSection>(save, 'queues');
   world.events.clear();
   for (const event of queues.events) world.events.emit(event);
+  // T-1452: 13 recounted the furniture's wealth before the queue was back; a building step still queued is taken out.
+  (world.scheduler.byId('13') as { queuedAtLoad?(events: readonly GameEvent[]): void } | undefined)?.queuedAtLoad?.(queues.events);
   world.commands.clear();
   for (const command of queues.commands) world.commands.submit(command);
 

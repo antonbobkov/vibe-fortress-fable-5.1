@@ -54,7 +54,7 @@ The pathfinding budget is the one that stretches: if the budget is exhausted in 
 | Pathfinding | 8 MB | connectivity labels (`Uint16Array` per movement class), open and closed sets reused |
 | Registry | 4 MB | tables and derived indices |
 | Presentation | 20 MB | atlases per zoom, cell buffers |
-| Save (uncompressed) | 8 MB | |
+| Save (uncompressed) | 16 MB | The save's sections before compression, a buffer held for the few hundred milliseconds of a save, not steady state; the stored file is compressed (measured on the reference fortress 2026-12-22: 11.55 MB raw, 442 KB compressed; held by `test/perf/save_budget.test.ts` in `measure.yml`'s `timing` suite, with the save and load times of § Generation budgets) |
 | Total steady state | ≤ 300 MB | including JavaScript heap overhead |
 
 ## Rendering budget

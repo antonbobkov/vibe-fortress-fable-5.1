@@ -32,10 +32,12 @@ import {
   RENOWN_TRADE_DAYS,
   RENOWN_TREASURE_VAULT,
   POWDER_WITH_ROCKGNAW_YEAR,
+  ENGINE_MIN_SIZE,
 } from './constants';
-import { arriveParty, forgetDestroyedLoot, spawnHostileMember } from './parties';
+import { arriveParty, calculatePartyComposition, forgetDestroyedLoot, spawnHostileMember } from './parties';
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
+import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
 import { countCasualty, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
 import {
@@ -292,6 +294,14 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('PowderBlown', { severity: 'danger', stringKey: 'announce.powder_blown' });
     ctx.register.announcement('PowderMisfired', { severity: 'alert', stringKey: 'announce.powder_misfired' });
     ctx.register.announcement('PowderDrowned', { severity: 'alert', stringKey: 'announce.powder_drowned' });
+    // 18 § Siege breakers, ladders and the catapult.
+    ctx.register.announcement('LadderRaised', { severity: 'danger', stringKey: 'announce.ladder_raised' });
+    ctx.register.announcement('LadderClimbed', { severity: 'danger', stringKey: 'announce.ladder_climbed' });
+    ctx.register.announcement('LadderPushed', { severity: 'alert', stringKey: 'announce.ladder_pushed' });
+    ctx.register.announcement('LadderDropped', { severity: 'note', stringKey: 'announce.ladder_dropped' });
+    ctx.register.announcement('EngineSet', { severity: 'danger', stringKey: 'announce.engine_set' });
+    ctx.register.announcement('EngineSmashed', { severity: 'alert', stringKey: 'announce.engine_smashed' });
+    ctx.register.announcement('EngineTaken', { severity: 'alert', stringKey: 'announce.engine_taken' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',
@@ -365,13 +375,15 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
    * 18 § Siege breakers: the breaker roles a party of `kind` brings at `tick` (`breakersFor`). A
    * rockgnaw comes at most once a year: the first party named with one marks its year (T-825).
    */
-  private breakersFor(kind: string, tick: number): string[] {
+  private breakersFor(kind: string, tick: number, size: number): string[] {
     const sieges = (this.schedule.get('siege')?.earliestTick ?? -1) >= 0;
     const year = yearOf(tick);
     // The schedule peril (§ Schedule peril), as trollkin and hexers read it.
     const out = breakersFor(this.registry, kind, this.peril + this.renownStep, tick, this.renownVal, this.traits, sieges,
       this.rockgnawYear === year ? [ROCKGNAW_ROLE] : []);
     if (out.includes(ROCKGNAW_ROLE)) this.rockgnawYear = year;
+    // 18 § Siege breakers, the catapult: only a horde drags one.
+    if (size < ENGINE_MIN_SIZE && out.includes(ENGINE_ROLE)) out.splice(out.indexOf(ENGINE_ROLE), 1);
     // T-826: a party never brings both a rockgnaw and a powder crew before POWDER_WITH_ROCKGNAW_YEAR.
     if (out.includes(ROCKGNAW_ROLE) && year < POWDER_WITH_ROCKGNAW_YEAR) return out.filter((r) => r !== POWDER_ROLE);
     return out;
@@ -434,7 +446,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         this.peril,
         this.traits.includes('twilight_pass'),
         this.peril + this.renownStep,
-        a.breakers ?? this.breakersFor(a.kind, ctx.tick),
+        a.breakers ?? this.breakersFor(a.kind, ctx.tick, a.size),
       );
       this.pendingSpawns.push(...pendingSpawns);
       const entry = this.schedule.get(a.kind);
@@ -495,9 +507,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           const weather = ctx.readers.of<WeatherReader>('06');
           visMod = weather.visibilityModifier();
         }
-        const warningDays = entry.warningDays > 0 ? entry.warningDays : WARNING_DAYS;
+        // A kind with a warning (its rows' `warningDays` > 0: raids and sieges) is warned
+        // `WARNING_DAYS` ahead (18 § Arrival and warning, T-1416); fog shortens it.
         const leadTicks = entry.warningDays > 0
-          ? Math.floor((warningDays * TICKS_PER_DAY * visMod) / 100)
+          ? Math.floor((WARNING_DAYS * TICKS_PER_DAY * visMod) / 100)
           : 0;
 
         // Raids and sieges never come in winter at a region peril <= 2 (passes are closed), whatever
@@ -512,9 +525,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         const size = calculatePartySize(entry.base, entry.perRenown, entry.max, this.renownVal);
 
         if (entry.warningDays > 0) {
-          const sizeBand = sizeBandOf(size);
           // 18 § Siege breakers: the roles that come are fixed when the warning names them.
-          const breakers = this.breakersFor(kind, ctx.tick);
+          const breakers = this.breakersFor(kind, ctx.tick, size);
+          // 18 § Arrival and warning: the band counts every member that comes, those on top of
+          // `size` (captains, trollkin, hexers, breakers) too.
+          const members = calculatePartyComposition(kind, size, this.renownVal, this.peril + this.renownStep,
+            this.traits.includes('twilight_pass'), yearOf(ctx.tick + leadTicks + 1), breakers).length;
+          const sizeBand = sizeBandOf(members);
           // The edge as its id (`n`); the announcement words it (`ui.edge.side.<edge>`).
           ctx.emit({
             type: 'ThreatWarning',
@@ -533,6 +550,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             arrivalTick: entry.pendingSpawnTick,
             edge,
             warningEmitted: true,
+            members,
             ...(breakers.length > 0 ? { breakers } : {}),
           });
 
@@ -609,6 +627,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           }
         }
       }
+      // 18 § Siege breakers, the catapult: one smashed leaves its wreck.
+      if (event.type === 'CreatureDied') engineSmashed(cId, H, event['tile'] as TileIndex, ctx);
       if (event.type === 'CreatureDied' && ctx.world.entities.alive(cId) &&
           ctx.world.entities.has(cId, C.Creature) &&
           !ctx.world.entities.has(cId, C.Attributes) &&
@@ -725,6 +745,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       const party = ctx.world.entities.get(id, C.Party);
       if (party?.breach?.[POWDER_ROLE] !== undefined) powderWatch(id, party, ctx);
     }
+    // 18 § Siege breakers, ladders: a fortress dwarf at a raised ladder's head pushes it down.
+    watchLadders(ctx);
     stepThreatMembers(ctx);
     stepCavernMonsters(ctx, this.rng, this.monsterInfo);
     stepHollowBorn(ctx, this.hollowBorn);
@@ -757,6 +779,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       }
     }
 
+    // T-1450: the monsters' cavern, lair and return clock in their own (spawn) order; the species is the creature's.
+    const cavernMonsters: [EntityId, number, TileIndex, number][] = [];
+    for (const [id, info] of this.monsterInfo) {
+      if (this.entities.alive(id)) cavernMonsters.push([id, info.tier, info.lairTile, info.noTargetTicks]);
+    }
+
     return {
       stateVersion: 1,
       schedule: schedEntries,
@@ -768,6 +796,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.trades.length > 0 ? { trades: this.trades.map(([d, m]): [number, number] => [d, m]) } : {}),
       deepsilverTiles: [...this.deepsilverTiles],
       cavernSpawnCounts,
+      ...(cavernMonsters.length > 0 ? { cavernMonsters } : {}),
       // A web gathered (09) is gone from the map; only the webs still spun are kept.
       webs: Array.from(this.webs.entries()).filter(([tile]) => this.webMap?.hasFlag(tile, TileFlag.Web) !== false),
       namedCaptains: [],
@@ -817,16 +846,23 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.monsterInfo.clear();
     this.hollowBorn.clear();
     const spTable = ctx.registry.table<{ id: string }>('creatures');
+    // T-1450: the saved monsters as they were, in their order; a monster the save does not name (an older save) is
+    // rebuilt below from where it stands.
+    for (const [id, tier, lairTile, noTargetTicks] of state.cavernMonsters ?? []) {
+      if (!ctx.world.entities.alive(id)) continue;
+      const species = ctx.world.entities.get(id, C.Creature)?.species;
+      this.monsterInfo.set(id, { tier, species: species === undefined ? '' : (spTable.byIndex(species)?.id ?? ''), lairTile, noTargetTicks });
+    }
     for (const id of ctx.world.entities.with(C.Hostile)) {
       const H = ctx.world.entities.get(id, C.Hostile);
       if (H && H.role === 'cavern_monster') {
         const pos = ctx.world.entities.get(id, C.Position);
         const c = ctx.world.entities.get(id, C.Creature);
-        if (pos && c) {
+        // An older save's sleeping guardian (the halls' stalker) is a creature of the spawn list.
+        if (pos && c && H.home !== undefined && H.behaviorState === 'asleep' && H.wakesNear === undefined) H.wakesNear = true;
+        if (pos && c && !this.monsterInfo.has(id)) {
           const tier = cavernAt(pos.z);
           const spRow = spTable.byIndex(c.species);
-          // An older save's sleeping guardian (the halls' stalker) is a creature of the spawn list.
-          if (H.home !== undefined && H.behaviorState === 'asleep' && H.wakesNear === undefined) H.wakesNear = true;
           // A king's tomb's guardian is of no cavern, and keeps its tomb.
           this.monsterInfo.set(id, {
             tier: H.home !== undefined ? 0 : tier > 0 ? tier : 1,

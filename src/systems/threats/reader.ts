@@ -54,9 +54,9 @@ export interface RenownBreakdown {
 /** A warned party's size band (18 § Arrival and warning): fewer than 6, 6 to 15, more. */
 export type SizeBand = 'few' | 'band' | 'horde';
 
-/** The warning's size band of a party of `size` (18 § Arrival and warning). */
-export function sizeBandOf(size: number): SizeBand {
-  return size < 6 ? 'few' : size <= 15 ? 'band' : 'horde';
+/** The warning's size band of a party of `members` members, every one that comes (18 § Arrival and warning). */
+export function sizeBandOf(members: number): SizeBand {
+  return members < 6 ? 'few' : members <= 15 ? 'band' : 'horde';
 }
 
 export interface ThreatsReader {
@@ -151,7 +151,7 @@ export function makeThreatsReader(
     emergenceBase: () => getEmergenceBase?.() ?? -1,
     coming: () => (getPendingArrivals?.() ?? [])
       .filter((a) => a.warningEmitted)
-      .map((a) => ({ kind: a.kind, civ: a.civ, sizeBand: sizeBandOf(a.size), edge: a.edge, arrivalTick: a.arrivalTick, ...(a.breakers !== undefined && a.breakers.length > 0 ? { breakers: a.breakers } : {}) }))
+      .map((a) => ({ kind: a.kind, civ: a.civ, sizeBand: sizeBandOf(a.members ?? a.size), edge: a.edge, arrivalTick: a.arrivalTick, ...(a.breakers !== undefined && a.breakers.length > 0 ? { breakers: a.breakers } : {}) }))
       .sort((a, b) => a.arrivalTick - b.arrivalTick),
   };
 }

@@ -24,6 +24,14 @@ export interface UserSettings {
   sounds: boolean;
   /** Sound effects volume, 0 to 100 in steps of {@link SETTINGS_VOLUME_STEP}. */
   soundVolume: number;
+  /** The loudness of every sound, over music, sounds and ambience (26 § The mix), 0 to 100 in steps of {@link SETTINGS_VOLUME_STEP}. */
+  masterVolume: number;
+  /** Every sound silenced at once (26 § The mix; the mute key toggles it). */
+  mute: boolean;
+  /** The ambience on or off (26 § Ambience). */
+  ambience: boolean;
+  /** Ambience volume, 0 to 100 in steps of {@link SETTINGS_VOLUME_STEP}. */
+  ambienceVolume: number;
   /** When the intro plays at launch (`menus-and-world.md` § Intro). */
   intro: 'first time' | 'always' | 'off';
   /** Whether the intro has played at a launch; saved, not shown, and kept by Reset to defaults. */
@@ -81,6 +89,10 @@ export function readSettings(value: unknown): UserSettings {
     musicVolume: volume(row['musicVolume'], DEFAULT_USER_SETTINGS.musicVolume),
     sounds: bool('sounds'),
     soundVolume: volume(row['soundVolume'], DEFAULT_USER_SETTINGS.soundVolume),
+    masterVolume: volume(row['masterVolume'], DEFAULT_USER_SETTINGS.masterVolume),
+    mute: bool('mute'),
+    ambience: bool('ambience'),
+    ambienceVolume: volume(row['ambienceVolume'], DEFAULT_USER_SETTINGS.ambienceVolume),
     intro: SETTINGS_INTRO_OPTIONS.includes(row['intro'] as typeof SETTINGS_INTRO_OPTIONS[number]) ? row['intro'] as UserSettings['intro'] : DEFAULT_USER_SETTINGS.intro,
     introSeen: bool('introSeen'),
     tutorialOffered: bool('tutorialOffered'),

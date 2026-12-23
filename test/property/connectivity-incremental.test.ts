@@ -118,7 +118,8 @@ describe('T-M3-09 property: incremental relabel (D-100)', () => {
             core.onTickEnd();
           }
           const fresh = new PathingCore(scratch);
-          for (const cls of MOVEMENT_CLASSES as readonly MovementClass[]) {
+          // `flier` has no labels (22 § Flight: its bounded search decides), so it is not among them.
+          for (const cls of (MOVEMENT_CLASSES as readonly MovementClass[]).filter((c) => c !== 'flier')) {
             for (let i = 0; i < TILES; i += 1) {
               if (core.connectivity.label(i, cls) !== fresh.connectivity.label(i, cls)) {
                 expect(core.connectivity.label(i, cls), `${cls} tile ${i}`).toBe(fresh.connectivity.label(i, cls));

@@ -2,7 +2,7 @@
 
 **Owner:** content (`embarkCatalog`) · **Depends on:** [`../02-systems/02-embark-and-loadout.md`](../02-systems/02-embark-and-loadout.md), [items.md](items.md), [creatures.md](creatures.md), [`../01-architecture/constants.md`](../01-architecture/constants.md)
 
-Price = item value × (100 + `EMBARK_MARKUP_PERCENT`) / 100, rounded up, for common quality. Quantities are per unit unless the entry is a stack. `max` is the most that can be bought of an entry.
+Price = value × (100 + `EMBARK_MARKUP_PERCENT`) / 100, rounded up, at common quality (13 § Value). An item entry's value is its items' and its container's (a barrel of ale is the ale and the pine barrel; flour's bag is linen); a seed entry counts its seeds alone (§ Seeds); an animal entry is its species' value per animal ([creatures.md](creatures.md)), twice that for a war-trained one. One entry is priced by hand: brightleaf, worth nothing in the fortress (13), costs 24 for 5. A content test prices every entry by this rule (`embarkRulePrice`). Quantities are per unit unless the entry is a stack. `max` is the most that can be bought of an entry.
 
 ## Tools and weapons
 
@@ -26,7 +26,7 @@ Price = item value × (100 + `EMBARK_MARKUP_PERCENT`) / 100, rounded up, for com
 | `e_leather_jerkin` | leather jerkin | `leather_jerkin` | leather | 44 | 7 |
 | `e_cap` | leather cap | `cap` | leather | 22 | 7 |
 | `e_bucket` | bucket | `bucket` | pine | 5 | 6 |
-| `e_splints` | 4 splints | `splint` ×4 | pine | 10 | 3 |
+| `e_splints` | 4 splints | `splint` ×4 | pine | 20 | 3 |
 | `e_crutch` | crutch | `crutch` | pine | 8 | 2 |
 
 ## Food
@@ -40,35 +40,35 @@ Price = item value × (100 + `EMBARK_MARKUP_PERCENT`) / 100, rounded up, for com
 | `e_cabbages` | 20 cabbages | `plant_food` ×20 | cabbage | 24 | 6 |
 | `e_dimcaps` | 20 dimcaps | `plant_food` ×20 | dimcap | 24 | 6 |
 | `e_cheese` | 5 cheese | `cheese` ×5 | cheese | 30 | 4 |
-| `e_flour` | 10 flour (in a bag) | `flour` ×10 + `bag` | flour, flax_cloth | 43 | 4 |
+| `e_flour` | 10 flour (in a bag) | `flour` ×10 + `bag` | flour, flax_cloth | 44 | 4 |
 
 ## Drink (each entry is a barrel with 20 units)
 
 | id | entry | item | material | price | max |
 |---|---|---|---|---|---|
-| `e_ale` | barrel of ale | `drink` ×20 in `barrel` | ale, pine | 55 | 8 |
-| `e_dimcap_ale` | barrel of dimcap ale | `drink` ×20 in `barrel` | dimcap_ale, pine | 55 | 8 |
-| `e_bellwine` | barrel of bellwine | `drink` ×20 in `barrel` | bellwine, pine | 103 | 4 |
+| `e_ale` | barrel of ale | `drink` ×20 in `barrel` | ale, pine | 56 | 8 |
+| `e_dimcap_ale` | barrel of dimcap ale | `drink` ×20 in `barrel` | dimcap_ale, pine | 56 | 8 |
+| `e_bellwine` | barrel of bellwine | `drink` ×20 in `barrel` | bellwine, pine | 104 | 4 |
 | `e_empty_barrel` | empty barrel | `barrel` | pine | 8 | 10 |
 
 ## Seeds (bags of 10)
 
 | id | entry | material | price | max |
 |---|---|---|---|---|
-| `e_seed_dimcap` | 10 dimcap seeds | dimcap | 15 | 6 |
-| `e_seed_cavewheat` | 10 cavewheat seeds | cavewheat | 15 | 6 |
-| `e_seed_sweetroot` | 10 sweetroot seeds | sweetroot | 27 | 6 |
-| `e_seed_pale_bell` | 10 pale bell seeds | pale_bell | 39 | 4 |
-| `e_seed_sporecloth` | 10 sporecloth seeds | sporecloth | 39 | 4 |
-| `e_seed_barley` | 10 barley seeds | barley | 15 | 6 |
-| `e_seed_turnip` | 10 turnip seeds | turnip | 15 | 6 |
-| `e_seed_cabbage` | 10 cabbage seeds | cabbage | 15 | 6 |
-| `e_seed_strawberry` | 10 strawberry seeds | strawberry | 27 | 4 |
-| `e_seed_flax` | 10 flax seeds | flax | 27 | 4 |
-| `e_seed_pumpkin` | 10 pumpkin seeds | pumpkin | 27 | 4 |
-| `e_seed_hops` | 10 hops seeds | hops | 27 | 4 |
+| `e_seed_dimcap` | 10 dimcap seeds | dimcap | 12 | 6 |
+| `e_seed_cavewheat` | 10 cavewheat seeds | cavewheat | 12 | 6 |
+| `e_seed_sweetroot` | 10 sweetroot seeds | sweetroot | 24 | 6 |
+| `e_seed_pale_bell` | 10 pale bell seeds | pale_bell | 36 | 4 |
+| `e_seed_sporecloth` | 10 sporecloth seeds | sporecloth | 36 | 4 |
+| `e_seed_barley` | 10 barley seeds | barley | 12 | 6 |
+| `e_seed_turnip` | 10 turnip seeds | turnip | 12 | 6 |
+| `e_seed_cabbage` | 10 cabbage seeds | cabbage | 12 | 6 |
+| `e_seed_strawberry` | 10 strawberry seeds | strawberry | 24 | 4 |
+| `e_seed_flax` | 10 flax seeds | flax | 24 | 4 |
+| `e_seed_pumpkin` | 10 pumpkin seeds | pumpkin | 24 | 4 |
+| `e_seed_hops` | 10 hops seeds | hops | 24 | 4 |
 
-Seed bag prices include a linen bag (value 2 × 2 = 4 → 5) plus 10 × species value × 1.2.
+A seed entry is priced at its ten seeds alone, 10 × the species' value × (100 + `EMBARK_MARKUP_PERCENT`) / 100, rounded up: the bag they come in is not charged, so seeds are cheap for a first farm (a linen bag bought empty, `e_bag`, is 20).
 
 ## Materials
 
@@ -122,33 +122,33 @@ Catalog entries retain their section as `category` and any non-condition note as
 
 Preset supplies are matched to catalog entries by their unit count and exact price. Among valid candidates, the entry sharing the most words with the phrase wins, then the one with the fewest extra words; no match or an unresolved tie fails export. Each preset's parsed supplies must sum to its stated total.
 
-### Balanced (1,480)
+### Balanced (1,478)
 
 Skills: two dwarves mining 5 + building 3 + axe 2; one woodcutting 5 + carpentry 5; one masonry 5 + mechanics 3 + building 2; one farming 5 + brewing 5; one cooking 5 + herbalism 3 + fishing 2; one medicine 4 + crossbow 3 + hunting 3.
 
-Supplies: 2 iron picks (216), 1 iron axe (144), 1 crossbow (36), 25 copper bolts (60), 1 quiver (22), 1 iron spear (108), 10 easy meals (120), 40 turnips (48), 40 dimcaps (48), 2 barrels of dimcap ale (110), 1 barrel of ale (55), 2 empty barrels (16), dimcap seeds ×2 (30), cavewheat seeds (15), barley seeds (15), turnip seeds (15), strawberry seeds (27), flax seeds (27), 5 pine logs (12), 5 charcoal (18), 1 mechanism (12), 5 leather (36), 5 linen (48), 5 thread (18), 5 brightleaf (24), 4 splints (10), 2 buckets (10), 2 linen bags (40), 3 pine beds (36), 1 pine table (10), 2 pine chairs (16), 2 dogs (72), 1 cat (12); **total 1,486**.
+Supplies: 2 iron picks (216), 1 iron axe (144), 1 crossbow (36), 25 copper bolts (60), 1 quiver (22), 1 iron spear (108), 10 easy meals (120), 40 turnips (48), 40 dimcaps (48), 2 barrels of dimcap ale (112), 1 barrel of ale (56), 2 empty barrels (16), dimcap seeds ×2 (24), cavewheat seeds (12), barley seeds (12), turnip seeds (12), strawberry seeds (24), flax seeds (24), 5 pine logs (12), 5 charcoal (18), 1 mechanism (12), 5 leather (36), 5 linen (48), 5 thread (18), 5 brightleaf (24), 4 splints (20), 2 buckets (10), 2 linen bags (40), 3 pine beds (36), 1 pine table (10), 2 pine chairs (16), 2 dogs (72), 1 cat (12); **total 1,478**.
 
 The spear arms the first soldier, since clubs lose to boars. It is paid for with the five iron bars, which wait for an anvil Balanced does not bring: a spear is what a forge would make of one. The food is 90 units that keep 20 days or more on the ground (14 days for the meals): seven dwarves eat about a third of it before it would rot on the ground, and all of it in about 54 days with the food in barrels (*unmeasured*); the alert before food rots warns before it goes.
 
-### Miner's Guild (1,490)
+### Miner's Guild (1,491)
 
 Skills: three dwarves mining 5 + pick 3 + building 2; one smelting 5 + weaponsmithing 3 + armorsmithing 2; one masonry 5 + mechanics 5; one brewing 5 + cooking 3 + farming 2; one farming 5 + herbalism 3 + medicine 2.
 
-Supplies: 3 iron picks (324), 1 copper axe (96), 1 iron anvil (270), 5 iron bars (90), 5 charcoal (18), 10 easy meals (120), 20 dimcaps (24), 20 turnips (24), 3 barrels of dimcap ale (165), 2 empty barrels (16), dimcap seeds ×2 (30), cavewheat seeds (15), sweetroot seeds (27), 5 pine logs (12), 5 leather (36), 5 linen (48), 5 brightleaf (24), 4 splints (10), 1 bucket (5), 2 linen bags (40), 1 mechanism (12), 2 dogs (72), 1 cat (12); **total 1,490**.
+Supplies: 3 iron picks (324), 1 copper axe (96), 1 iron anvil (270), 5 iron bars (90), 5 charcoal (18), 10 easy meals (120), 20 dimcaps (24), 20 turnips (24), 3 barrels of dimcap ale (168), 2 empty barrels (16), dimcap seeds ×2 (24), cavewheat seeds (12), sweetroot seeds (24), 5 pine logs (12), 5 leather (36), 5 linen (48), 5 brightleaf (24), 4 splints (20), 1 bucket (5), 2 linen bags (40), 1 mechanism (12), 2 dogs (72), 1 cat (12); **total 1,491**.
 
-### Farmstead (1,482)
+### Farmstead (1,471)
 
 Skills: two farming 5 + animal_care 3 + herbalism 2; one herbalism 5 + fishing 3 + hunting 2; one cooking 5 + brewing 5; one brewing 5 + carpentry 3 + farming 2; one carpentry 5 + woodcutting 5; one mining 5 + building 3 + masonry 2.
 
-Supplies: 1 iron pick (108), 1 copper pick (72), 1 iron axe (144), 1 crossbow (36), 25 copper bolts (60), 10 easy meals (120), 20 turnips (24), 20 cabbages (24), 20 dimcaps (24), 2 barrels of ale (110), 1 barrel of dimcap ale (55), 2 empty barrels (16), seeds: dimcap (15), cavewheat (15), sweetroot (27), barley (15), turnip (15), cabbage (15), strawberry (27), flax (27), 2 cows (144), 2 sheep (72), 2 goats (60), 3 chickens and a rooster (29), 2 dogs (72), 1 cat (12), 5 pine logs (12), 2 linen bags (40), 5 linen (48), 4 splints (10), 5 brightleaf (24), 2 buckets (10); **total 1,482**.
+Supplies: 1 iron pick (108), 1 copper pick (72), 1 iron axe (144), 1 crossbow (36), 25 copper bolts (60), 10 easy meals (120), 20 turnips (24), 20 cabbages (24), 20 dimcaps (24), 2 barrels of ale (112), 1 barrel of dimcap ale (56), 2 empty barrels (16), seeds: dimcap (12), cavewheat (12), sweetroot (24), barley (12), turnip (12), cabbage (12), strawberry (24), flax (24), 2 cows (144), 2 sheep (72), 2 goats (60), 3 chickens and a rooster (29), 2 dogs (72), 1 cat (12), 5 pine logs (12), 2 linen bags (40), 5 linen (48), 4 splints (20), 5 brightleaf (24), 2 buckets (10); **total 1,471**.
 
 The second pick, which the rule of thumb asks of every start, is a copper one, paid for with the cheese and a third linen bag.
 
-### Warband (1,485)
+### Warband (1,488)
 
 Skills: two axe 5 + shield 3 + dodge 2; one crossbow 5 + hunting 3 + dodge 2; one armorsmithing 5 + smelting 3 + weaponsmithing 2; one mining 5 + building 3 + mechanics 2; one farming 5 + brewing 3 + cooking 2; one medicine 5 + herbalism 3 + animal_care 2.
 
-Supplies: 2 iron axes (288), 2 leather caps (44), 2 leather jerkins (88), 2 wooden shields (44), 1 crossbow (36), 25 copper bolts (60), 1 quiver (22), 1 iron pick (108), 1 copper pick (72), 1 iron anvil (270), 20 dimcaps (24), 40 turnips (48), 20 cabbages (24), 2 barrels of dimcap ale (110), dimcap seeds ×2 (30), turnip seeds (15), 1 war dog (72), 1 dog (36), 5 linen (48), 5 brightleaf (24), 4 splints (10), 5 pine logs (12); **total 1,485**.
+Supplies: 2 iron axes (288), 2 leather caps (44), 2 leather jerkins (88), 2 wooden shields (44), 1 crossbow (36), 25 copper bolts (60), 1 quiver (22), 1 iron pick (108), 1 copper pick (72), 1 iron anvil (270), 20 dimcaps (24), 40 turnips (48), 20 cabbages (24), 2 barrels of dimcap ale (112), dimcap seeds ×2 (24), turnip seeds (12), 1 war dog (72), 1 dog (36), 5 linen (48), 5 brightleaf (24), 4 splints (20), 5 pine logs (12); **total 1,488**.
 
 The armorsmith brings the forge (12 § Studies), and the anvil lets it stand: a forge is built from an anvil and three blocks, and only an anvil bought or traded for starts one. The anvil is paid for with the iron helms, which are what that forge makes (leather caps in their place), the iron bolts (copper ones in their place), one of the two war dogs (a dog in its place) and the easy meals, whose price buys 40 turnips and cabbages: 80 units of food in place of 50, with no meal ready to eat. The second pick is a copper one.
 

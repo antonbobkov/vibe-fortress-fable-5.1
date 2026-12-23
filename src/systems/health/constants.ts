@@ -5,7 +5,8 @@
 export const HEALTH_CADENCE = 5;
 export const HEALTH_PHASE = 2;
 
-export const BLOOD_PER_SIZE = 10;
+/** 17's row; the body is made in core (`bodyFor`), which holds the value (T-1416). */
+export { BLOOD_PER_SIZE } from '@core/spawn';
 export const LIGHT_MAX = 0.2;
 export const SERIOUS_MAX = 0.5;
 export const HEAL_BASE_TICKS = 6000;
@@ -25,6 +26,10 @@ export const FALL_DAMAGE_PER_LEVEL_SQ = 6;
 /** The damage of one hour's heat stroke or frostbite on a limb (§ Wound creation, Heat and cold). */
 export const TEMPERATURE_INJURY_DAMAGE = 5;
 export const STARVE_PERCENT = 8;
+/** § Permanent injuries: the share of its maximum blood a creature loses for a badly healed torso. */
+export const BADLY_HEALED_TORSO_BLOOD_PERCENT = 10;
+/** A lightning strike's burn to head and to torso, in percent of each part's hit points (§ Wound creation). */
+export const LIGHTNING_BURN_PERCENT = 60;
 export const PRODUCTIVITY_FLOOR = 30;
 export const TREAT_TICKS = 200;
 /** T-576: the work of `stop_bleeding`, first aid: a bandage is put on in an hour, not in the four of a suture. */
@@ -32,7 +37,6 @@ export const BANDAGE_TICKS = 50;
 export const TREAT_FAIL_PERMILLE = 200;
 export const DIAGNOSE_XP = 20;
 export const PAIN_DISCHARGE = 30;
-export const FRACTURE_PERCENT = 30;
 
 export const HOSPITAL_SUPPLY_MAX = 999;
 /** 17 § Player-facing behavior: a hospital bed for this many living dwarves; fewer, and the Beds line is in the alert colour. */

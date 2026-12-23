@@ -275,20 +275,23 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       // ram's strike counts RAM_STRIKES of them (T-841), so a lone trollkin takes twice the ram's time.
       const doorId = event['doorId'] as EntityId;
       const b = this.buildings.get(doorId);
-      const ram = event['ram'] === true;
+      // 18 § Siege breakers, the catapult: a stone that hits counts its `strikes`, and breaks walls as a ram does.
+      const engine = event['engine'] === true;
+      const ram = event['ram'] === true || engine;
+      const strikes = typeof event['strikes'] === 'number' && event['strikes'] > 0 ? event['strikes'] : ram ? RAM_STRIKES : 1;
       const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, ram, _ctx.registry) * RAM_STRIKES;
       if (b !== undefined && need > 0) {
-        const progress = (this.doorBreakProgress.get(doorId) ?? 0) + (ram ? RAM_STRIKES : 1);
+        const progress = (this.doorBreakProgress.get(doorId) ?? 0) + strikes;
         if (progress >= need) {
           this.doorBreakProgress.delete(doorId);
           const tile = b.footprint[0] ?? -1;
           const material = _ctx.registry.table<{ id: string }>('materials').byIndex(b.material)?.id ?? '';
           if (this.buildings.typeIdOf(doorId) === 'door') {
             this.buildings.remove(doorId);
-            _ctx.emit({ type: 'DoorBroken', id: doorId, tile, material, by: ram ? 'ram' : 'breaker' });
+            _ctx.emit({ type: 'DoorBroken', id: doorId, tile, material, by: engine ? 'engine' : ram ? 'ram' : 'breaker' });
           } else if (_ctx.world.services.terrain.breakConstruction?.(tile) === true) {
             // The construction's building goes on the `TilesChanged` that shows its tile changed (§ Constructions).
-            _ctx.emit({ type: 'WallBroken', id: doorId, tile, material });
+            _ctx.emit({ type: 'WallBroken', id: doorId, tile, material, ...(engine ? { by: 'engine' } : {}) });
           }
         } else {
           this.doorBreakProgress.set(doorId, progress);
@@ -413,6 +416,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     if (this.zonesRef === null) this.init(ctx);
     this.zones.deserialize(state.zoneAt);
     this.buildings.numberOlder();
+    this.buildings.rebuildCovered();
     this.buildings.hearthId = state.hearthId;
     this.buildings.depots.splice(0, this.buildings.depots.length, ...state.depots);
     this.buildings.coffins.splice(0, this.buildings.coffins.length, ...state.coffins);

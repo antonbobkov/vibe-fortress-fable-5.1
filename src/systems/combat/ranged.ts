@@ -9,6 +9,7 @@ import { crowdTicks } from '@core/crowding';
 import { hastedTicks, immuneToBurn } from '@core/effects';
 import type { EntityStore } from '@core/entities';
 import { TileKind, type Map3D } from '@core/map3d';
+import { skyFoot } from '@core/pathfinding';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
@@ -31,6 +32,7 @@ import {
   getAttribute,
   getSkill,
   isConscious,
+  isAsleep,
   isFleeing,
   shieldIsBuckler,
   shieldOf,
@@ -217,6 +219,21 @@ export function lineOfSightRanged(
     return true;
   }
 
+  // 22 § Line of sight, the sky: up to a flier in the open air over a shooter with nothing roofing it, the line
+  // runs on the flier's level from the tile above the shooter.
+  const foot = skyFoot(map, from, to);
+  if (foot >= 0) {
+    const high = zTo > zFrom ? to : from;
+    const line = bresenham2D(map.xOf(foot), map.yOf(foot), map.xOf(high), map.yOf(high));
+    const z = map.zOf(high);
+    for (let i = 1; i < line.length - 1; i += 1) {
+      const pt = line[i];
+      if (!pt) continue;
+      if (blocksProjectile(map, map.index(pt.x, pt.y, z), from, to, buildings, throughGlass)) return false;
+    }
+    return true;
+  }
+
   // Cross-level overlook rule:
   // Shooter must be exactly 1 level above target
   if (zFrom !== zTo + 1) return false;
@@ -283,7 +300,8 @@ export function bresenhamRay(
     currentDist += 1;
 
     // Determine z for this tile (step down to zTo if cross-level overlook)
-    const z = zFrom === zTo ? zFrom : currentDist === 1 ? zFrom : zTo;
+    // (a shot up into the sky flies on the target's level from the first tile: 22 § Line of sight, the sky)
+    const z = zFrom === zTo || zTo > zFrom ? zTo : currentDist === 1 ? zFrom : zTo;
     if (!map.inBounds(x, y, z)) break;
     const tile = map.index(x, y, z);
     tiles.push(tile);
@@ -447,7 +465,8 @@ export function resolveProjectileHit(
   const defConscious = isConscious(entities, defenderId);
   const defFleeing = isFleeing(entities, defenderId, ctx.tick);
 
-  if (shieldId !== 0 && defConscious && !defFleeing) {
+  // 16 § Ranged resolution (T-1407): a sleeper, like the unconscious and the fleeing, does not block.
+  if (shieldId !== 0 && defConscious && !defFleeing && !isAsleep(entities, ctx.world.map, defenderId)) {
     const isBuckler = shieldIsBuckler(registry, entities, shieldId);
     if (rng.int(0, 99) < blockChance(isBuckler, getSkill(entities, registry, defenderId, 'shield'))) {
       ctx.emit({

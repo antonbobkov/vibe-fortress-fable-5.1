@@ -17,7 +17,7 @@ export const TERRITORY_RADIUS = 5;
 export const TERRITORY_AVOID_RADIUS = 16;
 export const FLEE_TICKS = 200;
 /** Default flee threshold; defined in 16; species override it with their `flee` column. */
-export const FLEE_BLOOD_PERCENT = 50;
+export { FLEE_BLOOD_PERCENT } from '@systems/combat/constants';
 export const PREDATOR_HUNGER_DAYS = 3;
 export const EAT_CORPSE_TICKS = 300;
 /** Consecutive unseen ticks before a held wild attack ends. */
@@ -65,6 +65,31 @@ export const TRAIN_PER_SKILL = 35;
 export const WAR_ANIMAL_RADIUS = 8;
 /** Per cat per season. */
 export const ADOPT_PERMILLE = 250;
+
+/** `08` § Fliers: tiles from its roost a roost flier flits by night (*unmeasured*). */
+export const FLIT_RADIUS = 8;
+/** `08` § Fliers: tiles from its home a crag eagle circles (*unmeasured*). */
+export const CIRCLE_RADIUS = 14;
+/** `08` § Fliers: levels over the ground a crag eagle circles at (*unmeasured*). */
+export const SOAR_LEVELS = 2;
+/** `08` § Fliers: a dwarf, a hostile or a carnivore this near (Chebyshev, any level) startles a cave bat (*unmeasured*). */
+export const BAT_STARTLE_RADIUS = 4;
+/** `08` § Fliers: how long a startled colony flits before it settles again (*unmeasured*). */
+export const BAT_STARTLE_TICKS = 300;
+/** `08` § Fliers: a flitting bat fouls the floor under it at the end of a flit this often (*unmeasured*). */
+export const BAT_GUANO_PERMILLE = 20;
+/** `08` § Fliers: tiles (Chebyshev, any level) within which a hungry predator flier picks a quarry it sees (*unmeasured*). */
+export const SWOOP_RADIUS = 10;
+/** `08` § Fliers: the largest quarry, in percent of the flier's own size (*unmeasured*). */
+export const SWOOP_SIZE_PERCENT = 600;
+/** `08` § Fliers: a swoop's longest; it ends at its first blow that lands (*unmeasured*). */
+export const SWOOP_TICKS = 240;
+/** `08` § Fliers: ticks a predator flier circles between swoops (*unmeasured*). */
+export const SWOOP_REST_TICKS = 600;
+/** `08` § Fliers: swoops a crag eagle makes unfed before it gives up and leaves (*unmeasured*). */
+export const SWOOPS_BEFORE_LEAVING = 6;
+/** `08` § Fliers: schedule peril steps for each crag eagle more in a group, and in the cap (*unmeasured*). */
+export const FLIER_PERIL_STEP = 3;
 
 /** The workshop tag/type used for training and taming animals (`08` § Taming and training). */
 export const KENNEL_WORKSHOP = 'kennel';

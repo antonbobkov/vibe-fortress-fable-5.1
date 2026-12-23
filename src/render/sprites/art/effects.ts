@@ -1210,7 +1210,7 @@ function sockets(r: Raster, x: number, y: number, w: number): void {
   put(r, x - w / 4, y + 1, shade(eye, 1.4));
 }
 
-type Plan = 'amorphous' | 'bird' | 'crawler' | 'fish' | 'humanoid' | 'quadruped' | 'serpent';
+type Plan = 'amorphous' | 'bird' | 'crawler' | 'engine' | 'fish' | 'humanoid' | 'quadruped' | 'serpent' | 'winged';
 
 /** The plans' bones, lying on the floor with the head to the left. */
 function drawSkeleton(r: Raster, at: Point, plan: Plan): void {
@@ -1249,7 +1249,9 @@ function drawSkeleton(r: Raster, at: Point, plan: Plan): void {
       bone(m, x + 9, y + 1, x + 13, y - 1, 1, false);
       break;
     }
-    case 'bird': {
+    // A flier's bones are a bird's, small and light (08 § Fliers).
+    case 'bird':
+    case 'winged': {
       skull(m, x - 6, y - 1, 4, 3, 4, true);
       skullAt = { x: x - 6, y: y - 1, w: 4 };
       bone(m, x - 4, y, x + 3, y + 1, 1, false);
@@ -1314,8 +1316,16 @@ function drawSkeleton(r: Raster, at: Point, plan: Plan): void {
       blob(m, x, y, 11, 6, WHITE);
       break;
     }
+    case 'engine': {
+      // A machine has no bones (18 § Siege breakers, the catapult): broken timbers, crossed, and a wheel.
+      bone(m, x - 11, y - 2, x + 8, y + 3, 1, false);
+      bone(m, x - 9, y + 4, x + 10, y - 3, 1, false);
+      bone(m, x - 3, y - 6, x + 2, y + 6, 1, false);
+      blob(m, x + 7, y + 3, 3, 2, WHITE);
+      break;
+    }
   }
-  const color = plan === 'crawler' ? 0xb8a888 : plan === 'amorphous' ? 0xa8b090 : BONE;
+  const color = plan === 'crawler' ? 0xb8a888 : plan === 'amorphous' ? 0xa8b090 : plan === 'engine' ? 0x8a6a48 : BONE;
   litMask(r, m, color);
   if (plan === 'amorphous') {
     for (let k = 0; k < 5; k += 1) {
@@ -1331,12 +1341,12 @@ function drawSkeleton(r: Raster, at: Point, plan: Plan): void {
   if (skullAt !== null) sockets(r, skullAt.x, skullAt.y, skullAt.w);
 }
 
-for (const plan of ['amorphous', 'bird', 'crawler', 'fish', 'humanoid', 'quadruped', 'serpent'] as Plan[]) {
+for (const plan of ['amorphous', 'bird', 'crawler', 'engine', 'fish', 'humanoid', 'quadruped', 'serpent', 'winged'] as Plan[]) {
   define({ key: skeletonKey(plan), w: 36, h: 28, ax: 18, ay: 14, frames: { idle: 1 }, outline: true, draw: (r, at) => drawSkeleton(r, at, plan) });
 }
 
 /** The body plans drawn, for the tests: every row of `bodyPlans` must be here. */
-export const SKELETON_PLANS: readonly string[] = ['amorphous', 'bird', 'crawler', 'fish', 'humanoid', 'quadruped', 'serpent'];
+export const SKELETON_PLANS: readonly string[] = ['amorphous', 'bird', 'crawler', 'engine', 'fish', 'humanoid', 'quadruped', 'serpent', 'winged'];
 
 // ---------- weather ----------
 

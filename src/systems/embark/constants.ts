@@ -9,7 +9,7 @@ export const EMBARK_AGE_MIN = 18;
 export const EMBARK_AGE_MAX = 65;
 /** Marks. */
 export const EMBARK_REROLL_COST = 25;
-/** Added to item value for catalog price. */
+/** Added to an item's or animal's value for its catalog price (`embarkRulePrice`). */
 export const EMBARK_MARKUP_PERCENT = 20;
 /** Tiles from the map's centre within which a clear wagon site is preferred to clearing trees (T-1191). */
 export const ARRIVAL_SEARCH_RADIUS = 20;

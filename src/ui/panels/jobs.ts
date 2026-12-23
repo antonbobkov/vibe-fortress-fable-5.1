@@ -33,12 +33,13 @@ export interface JobRow {
 
 /**
  * What a job batches by: its type, priority, state, its reason when blocked (the words its row
- * shows) and its target's kind (a bare tile, or the target's name: "bed", "straw"); null for a job
- * that never batches, claimed or on a creature (its worker, or its creature, is its fact).
+ * shows) and its target's kind (a bare tile, or the target's name: "bed", "straw", a creature's
+ * species: "deer"); null for a job that never batches: claimed (its worker is its fact), or on a
+ * creature the list names by its own name (a dwarf a patient's carry is for, a named animal).
  */
 function batchKey(ctx: PanelContext, panel: JobsPanel, j: JobLike): string | null {
   if (j.state !== 'open' && !(j.state === 'blocked' && j.blockedReason !== null)) return null;
-  if (j.target.kind !== 'tile' && ctx.readers.entities.get(j.target.ref, C.Creature) !== undefined) return null;
+  if (j.target.kind !== 'tile' && ownNamed(ctx, j.target.ref)) return null;
   const reason = j.state === 'blocked' ? `${j.blockedReason ?? ''}:${jobBlockText(ctx, j).short}` : '';
   const target = j.target.kind === 'tile' ? '' : jobText(ctx, panel, j);
   return `${j.type}|${j.priority}|${j.state}|${reason}|${j.target.kind}|${target}`;
@@ -199,10 +200,16 @@ export class JobsPanel {
     return row.jobs.map((job) => ({ type: 'SetJobPriority', jobId: job.id, priority: next }));
   }
 
-  /** `[x]`: cancel the job, or every job of a batch. */
+  /**
+   * `[x]`: cancel the job, or every job of a batch. A batch of hunts of one species also stops the
+   * species' hunting, as `[h]` in Animals › Wild does, so the hunts are not made again.
+   */
   cancel(ctx: PanelContext): Command[] | null {
     const row = this.selectedRow(ctx);
-    return row === undefined ? null : row.jobs.map((job) => ({ type: 'CancelJob', jobId: job.id }));
+    if (row === undefined) return null;
+    const cancels: Command[] = row.jobs.map((job) => ({ type: 'CancelJob', jobId: job.id }));
+    const species = row.jobs.length > 1 ? huntedSpecies(ctx, row) : null;
+    return species === null ? cancels : [{ type: 'SetHuntable', species, on: false }, ...cancels];
   }
 
   /** The tile a job is at: its target tile, or its target entity's tile. */
@@ -215,6 +222,19 @@ export class JobsPanel {
     const p = ctx.readers.entities.get(j.target.ref as EntityId, C.Position);
     return p === undefined ? null : ctx.readers.map.index(p.x, p.y, p.z);
   }
+}
+
+/** The species a row's jobs all hunt, or null when they are not all hunts of one species. */
+function huntedSpecies(ctx: PanelContext, row: JobRow): number | null {
+  const jobs = ctx.readers.of<JobsReader>('11');
+  let species: number | null = null;
+  for (const j of row.jobs) {
+    if (jobs.typeOf(j.id) !== 'hunt' || j.target.kind === 'tile') return null;
+    const s = ctx.readers.entities.get(j.target.ref, C.Creature)?.species;
+    if (s === undefined || (species !== null && s !== species)) return null;
+    species = s;
+  }
+  return species;
 }
 
 /** A job made by a recipe, named as Orders names the recipe ("Craft bed", "Brew drink"); null for any other job. */
@@ -289,8 +309,15 @@ export function creatureTargetName(ctx: PanelContext, id: EntityId): string | un
   const creature = ctx.readers.entities.get(id, C.Creature);
   if (creature === undefined) return undefined;
   const species = ctx.registry.table<{ id: string; name: string }>('creatures').byIndex(creature.species);
-  const own = creature.name !== '' && creature.name !== species?.id && creature.name !== species?.name;
-  return own ? creature.name : species?.name ?? creature.name;
+  return ownNamed(ctx, id) ? creature.name : species?.name ?? creature.name;
+}
+
+/** Whether a job's target is a creature with a name of its own (a dwarf, a named animal), not its species'. */
+function ownNamed(ctx: PanelContext, id: EntityId): boolean {
+  const creature = ctx.readers.entities.get(id, C.Creature);
+  if (creature === undefined) return false;
+  const species = ctx.registry.table<{ id: string; name: string }>('creatures').byIndex(creature.species);
+  return creature.name !== '' && creature.name !== species?.id && creature.name !== species?.name;
 }
 
 /**

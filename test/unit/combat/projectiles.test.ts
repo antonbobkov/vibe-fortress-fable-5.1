@@ -152,6 +152,8 @@ describe('T-M6-03 projectiles unit tests', () => {
     map.kind[adjTargetFort] = TileKind.Floor;
     const shooterAbove = map.index(10, 10, z + 1);
     const overlookFort = map.index(11, 10, z + 1);
+    // The shooter stands on a ledge: in open air it would be a flier, whom 22's sky rule lets see down.
+    map.kind[shooterAbove] = TileKind.Floor;
 
     // Without fortification on shooter's level -> false
     expect(lineOfSightRanged(map, shooterAbove, targetTile, 12)).toBe(false);

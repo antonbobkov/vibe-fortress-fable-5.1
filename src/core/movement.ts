@@ -51,6 +51,41 @@ export function liesDown(entities: ComponentGetter, map: TileIndexer, id: Entity
   return liesAsleep(entities, map, id);
 }
 
+/** What {@link landingTile} reads of a map: a `Map3D`, or 03's map reader. */
+export interface FallMap {
+  kindAt(i: TileIndex): TileKind;
+  fluidLevelAt(i: TileIndex): number;
+  index(x: number, y: number, z: number): TileIndex;
+  unpack(i: TileIndex): { x: number; y: number; z: number };
+}
+
+/**
+ * `fall(id)`'s landing: from `start`, down to the first solid-bottomed tile below (or the surface of a full
+ * fluid). Also where a flier that dies in the air lands (22 § Flight).
+ */
+export function landingTile(map: FallMap, start: TileIndex): TileIndex {
+  let cur = start;
+  for (;;) {
+    const p = map.unpack(cur);
+    if (p.z <= 0) break;
+    const below = map.index(p.x, p.y, p.z - 1);
+    const kind = map.kindAt(below);
+    if (isSolidBottomed(kind)) {
+      cur = below;
+      break;
+    }
+    if (kind !== TileKind.Open) break;
+    cur = below;
+    if (map.fluidLevelAt(cur) === FLUID_MAX_LEVEL) break;
+  }
+  return cur;
+}
+
+/** The ground under a tile: where a fall from it ends when it is open air, else the tile itself (22 § Flight). */
+export function groundUnder(map: FallMap, at: TileIndex): TileIndex {
+  return map.kindAt(at) === TileKind.Open ? landingTile(map, at) : at;
+}
+
 /** What one call to {@link MovementHelper.moveAlongPath} did. */
 export type MoveOutcome = 'idle' | 'moving' | 'arrived' | 'blocked' | 'fell';
 
@@ -312,7 +347,8 @@ export class MovementHelper implements MovementApi {
         return this.blocked(id, m);
       }
       this.place(id, prev, next);
-      if (this.map.kindAt(next) === TileKind.Open) {
+      // 22 § Flight: a flier is borne up by open air; anything else falls through it.
+      if (this.map.kindAt(next) === TileKind.Open && m.movementClass !== 'flier') {
         this.write(id, { ...m, pathId: 0, stepIndex: 0, progress: 0 });
         return this.fall(id, ctx);
       }
@@ -358,19 +394,7 @@ export class MovementHelper implements MovementApi {
     const start = this.tileOf(id);
     if (start < 0) return 'idle';
     const z0 = this.map.zOf(start);
-    let cur = start;
-    for (;;) {
-      const below = this.map.below(cur);
-      if (below < 0) break;
-      const kind = this.map.kindAt(below);
-      if (isSolidBottomed(kind)) {
-        cur = below;
-        break;
-      }
-      if (kind !== TileKind.Open) break;
-      cur = below;
-      if (this.map.fluidLevelAt(cur) === FLUID_MAX_LEVEL) break;
-    }
+    const cur = landingTile(this.map, start);
     if (cur !== start) this.place(id, start, cur);
     this.clearPath(id);
     ctx.emit({ type: 'Fell', id, levels: z0 - this.map.zOf(cur), landedOn: cur });

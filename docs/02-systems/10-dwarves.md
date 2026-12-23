@@ -23,12 +23,12 @@ Make dwarves people. A dwarf has a body with attributes, a mind with skills, nee
 
 - Rolled at creation (02 for the party; 21 for immigrants) around `ATTRIBUTE_BASELINE`.
 - Drift: every `SkillLevelUp` adds `ATTRIBUTE_DRIFT` to the attribute linked to that skill in the skill table (mining → Strength and Endurance; crafts → Agility and Wits; combat → per weapon; social → Charm), capped at `ATTRIBUTE_MAX`. Nothing lowers attributes.
-- Uses: Strength scales melee damage and carry speed; Agility scales hit and dodge and movement; Toughness scales max blood and wound resistance; Endurance slows rest and hunger growth; Willpower resists pain and grief; Wits scales skill experience; Charm scales social relief and trade.
+- Uses: Strength scales melee damage and the weight a dwarf carries at full speed (§ Movement); Agility scales hit and dodge and movement; Toughness scales max blood and wound resistance; Endurance slows rest and hunger growth; Willpower resists pain (17) and grief (15 § Grief and burial); Wits scales skill experience; Charm scales social relief (§ Social, comfort, joy). A trade's figures read the Broker's `trading` skill, not an attribute (20).
 
 ### Skills and experience
 
 - Each completed job grants `xp = jobDef.xp × (100 + Wits) / 150` to the job's skill; sparring and training grant per session (16); medicine per treatment (17).
-- Level thresholds: `xpToNext(level) = 100 + level × 60` (level 0→1 needs 100, 19→20 needs 1240; the full ladder is 1,900 + 11,400 = about 13,000 xp).
+- Level thresholds: `xpToNext(level) = 100 + level × 60` (level 0→1 needs 100, 19→20 needs 1240; the full ladder is 2,000 + 11,400 = 13,400 xp).
 - Tier names by level (content): Dabbling 1, Novice 2–3, Adequate 4–5, Competent 6–7, Skilled 8–9, Proficient 10–11, Talented 12–13, Adept 14–15, Expert 16–17, Master 18–19, Legendary 20.
 - No skill rust.
 - `SkillLevelUp { id, skill, level }` fires at every gained level; 15 gives a happy thought at levels 5, 10, 15 and 20; reaching 20 emits `LegendaryReached`.
@@ -150,7 +150,7 @@ Every target a need activity walks to must be reachable (connectivity labels). I
 
 ### Movement
 
-Dwarves move with the movement helper at `speedFixed = species speed × (50 + Agility) / 100 × wound modifier (17) × tipsy modifier (§ Tipsy) × carry modifier (a carried item heavier than `HEAVY_ITEM_DENSITY × size` halves speed)`. They avoid `restricted` tiles when a path without them exists (22 cost) and never enter `forbidden` tiles. A dwarf entering a misty tile emits `DwarfFeltMist` (once per `MIST_THOUGHT_COOLDOWN`); entering an outdoor tile during rain, storm, snow, heatwave or cold snap emits `DwarfOutdoorsIn { weather }` once per hour.
+Dwarves move with the movement helper at `speedFixed = species speed × (50 + Agility) / 100 × wound modifier (17) × tipsy modifier (§ Tipsy) × carry modifier (a carried corpse whose weight is above `HEAVY_ITEM_DENSITY × size × (50 + Strength) / 100` halves speed, so at Strength 50 one heavier than three times the carrier's size; every other item a dwarf carries leaves its speed as it is)`. They avoid `restricted` tiles when a path without them exists (22 cost) and never enter `forbidden` tiles. A dwarf entering a misty tile emits `DwarfFeltMist` (once per `MIST_THOUGHT_COOLDOWN`); entering an outdoor tile during rain, storm, snow, heatwave or cold snap emits `DwarfOutdoorsIn { weather }` once per hour.
 
 The `EntitiesMoved` handler observes entries using the batch’s from/to tiles. It writes the dwarf’s `Brain` for mist and outdoor thought memory, and `Needs` for the joy relief of mist, a warm spring and a masterwork; it never changes a tile. A zero `lastMistTick` means mist has never been felt; otherwise the cooldown must have elapsed. `lastOutdoorThoughtHour` stores the hour index so the weather thought fires only once per hour. `DwarfNearSpring` fires when the destination is on or 8-adjacent to a spring on the same level and the origin was not. `CraterEntered { id, first }` fires when the destination is one of a `starfall` crater's tiles and the origin was not, checked against 03's sorted `craterTiles` (`terrain.isCrater`), as a spring is; `first` is true for the fortress's first such entry (the saved flag `craterEntered`), whose note is "{dwarf} stood where the star fell." (`announce.crater_entered`); 15's `saw_the_star` keeps itself from repeating while it lasts. `RibsEntered { id, boneyard }` fires when the destination is one of a boneyard's cage tiles (03 § Local map generation, stage 9b), checked against 03's sorted `boneyards` (`terrain.boneyardAt`), and no fortress dwarf has stood in that boneyard's ribs (`terrain.boneyardEntered`): once a boneyard, the first dwarf there. Two dwarves entering one boneyard in the same batch make one event; 03 marks its record (`boneyardsEntered`) when the event is delivered, before the next batch. Its note is "{dwarf} stood inside the ribs of something enormous." (`announce.ribs_entered`), and 15 gives the dwarf `stood_in_the_ribs`. Miasma is a standing thought checked by 15, rather than a movement event.
 
@@ -192,7 +192,7 @@ Only close friends feel `friend_died` (15 § Grief and burial): a death grieves 
 
 ### Children and aging
 
-- Age advances yearly on `YearPassed`. A child becomes an adult at `ADULT_AGE_YEARS` (`DwarfBecameAdult`; labors all enabled; a "came of age" thought for the family).
+- Age advances yearly on `YearPassed`. A child becomes an adult at `ADULT_AGE_YEARS` (`DwarfBecameAdult`; labors all enabled; the "came of age" note). Dwarves keep no family links, so the `came_of_age` thought of the family reaches no one.
 - No births in version 1. No death by age.
 
 ### Clothing
@@ -306,7 +306,7 @@ Panel `units`; inspector sections `creature › dwarf` (attributes, skills with 
 | `THANE_SOCIAL_BONUS` | 20 | Social relief added to a talk in the hearth hall while the Thane stands there (§ Titles) (*unmeasured*) |
 | `ECSTATIC_SOCIAL_BONUS` | 10 | Social relief added to an Ecstatic dwarf's talk (15 § Tiers and effects) (*unmeasured*) |
 | `WARDEN_TRAINING_BONUS_PERCENT` | 25 | *unmeasured* |
-| `HEAVY_ITEM_DENSITY` | 3 | Items heavier than 3 × the carrier's size units halve speed (*unmeasured*) |
+| `HEAVY_ITEM_DENSITY` | 3 | A carried corpse heavier than 3 × the carrier's size units, at Strength 50, halves speed (*unmeasured*) |
 | `MIST_THOUGHT_COOLDOWN` | 1200 | Ticks (*unmeasured*) |
 | `LIKES_TWO_PERMILLE` | 500 | The chance a dwarf likes two things, not one, in thousandths (15 § Likes) (*unmeasured*) |
 | `TIPSY_TICKS` | 100 | Ticks a dwarf stays tipsy after a drink of spirits: two hours (*unmeasured*) |

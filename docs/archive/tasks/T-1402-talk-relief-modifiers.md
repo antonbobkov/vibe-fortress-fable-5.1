@@ -43,7 +43,7 @@ Unit tests of a talk's relief: plain 40, friends 60, tipsy ×2, in the hall with
 - **Ecstatic:** `ECSTATIC_SOCIAL_BONUS` = 10 more for an Ecstatic dwarf's own relief (its partner's is unchanged); a tuning row in 10.
 - **Charm:** the sum is scaled by the *partner's* Charm, × (150 + Charm) / 200 rounded down (the suggested `(75 + cha / 2) / 100`), so Charm 50 keeps today's figures and a charming dwarf is good company: 35 at Charm 25, 45 at 75, 50 at 100. Order: (base + Thane + Ecstatic) × Charm, then × 2 while tipsy.
 - **Unhappy:** kept, made concrete: an Unhappy or Miserable dwarf takes the hall errand (one sit in the hearth hall before work) when social, comfort or joy reaches its *want threshold* (50 / 55 / 60) instead of `LEISURE_MARK` (75); the errand's no-repeat check uses the same mark. Miserable gets it too, since it is the worse tier. It costs some work time and helps the mood climb back.
-- **Strength's carry speed, Willpower's grief, Charm's trade:** left in the spec and filed as [T-NEW attribute uses unread](../../work/T-1463-attribute-uses-unread.md): each is its own small mechanic with a balance cost, not part of the talk.
+- **Strength's carry speed, Willpower's grief, Charm's trade:** left in the spec and filed as [T-NEW attribute uses unread](T-1463-attribute-uses-unread.md): each is its own small mechanic with a balance cost, not part of the talk.
 
 ## Progress
 

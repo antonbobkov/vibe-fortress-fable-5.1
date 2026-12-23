@@ -55,6 +55,7 @@ import {
   type SceneFluid,
   type SceneItem,
   type SceneLighting,
+  type SceneLadder,
   type SceneNeed,
   type SceneOverlay,
   type SceneProjectile,
@@ -245,6 +246,9 @@ export class SceneLayers {
   private readonly glowing = new Set<EntityId>();
   /** 18 § Siege breakers (T-824): heard tunnels' tiles, 2 dug and 1 still to dig. */
   private readonly tunnels = new Map<TileIndex, number>();
+  /** 18 § Siege breakers, ladders: the ladders raised or lying this frame, and their overlays by tile. */
+  private ladderList: SceneLadder[] = [];
+  private readonly ladderTiles = new Map<TileIndex, boolean>();
   /** 19 § Hearth alert retreat: the tiles hostile shooters can shoot into, and the reader's list they were read from. */
   private readonly fireTiles = new Set<TileIndex>();
   private fireFrom: readonly TileIndex[] | null = null;
@@ -335,6 +339,7 @@ export class SceneLayers {
     this.indexProjectiles(readers);
     this.indexGlow(readers);
     this.indexTunnels(readers);
+    this.indexLadders(readers);
     this.indexFire(readers);
     this.indexCharges(readers);
     this.indexSquads(readers);
@@ -1198,6 +1203,8 @@ export class SceneLayers {
     if (discovered && this.fireTiles.size > 0 && this.fireTiles.has(i)) (out ??= []).push({ kind: 'fire_line' });
     const tunnel = this.tunnels.size === 0 ? undefined : this.tunnels.get(i);
     if (tunnel !== undefined) (out ??= []).push({ kind: 'tunnel', dug: tunnel === 2 });
+    const ladder = this.ladderTiles.size === 0 ? undefined : this.ladderTiles.get(i);
+    if (discovered && ladder !== undefined) (out ??= []).push({ kind: 'ladder', up: ladder });
     return out ?? NO_OVERLAYS;
   }
 
@@ -1301,6 +1308,32 @@ export class SceneLayers {
         }
       }
     }
+  }
+
+  /**
+   * 18 § Siege breakers, ladders: every party's ladders raised (marked on their wall) or pushed down
+   * and lying (marked on their foot); a carried, broken or dropped one is not shown.
+   */
+  private indexLadders(readers: ReaderSet): void {
+    this.ladderTiles.clear();
+    if (this.ladderList.length > 0) this.ladderList = [];
+    if (!readers.has('18')) return;
+    const threats = readers.of<ThreatsReader>('18');
+    for (const id of threats.activeParties()) {
+      for (const plan of Object.values(threats.party(id)?.breach ?? {})) {
+        if (plan.ladder !== 'up' && plan.ladder !== 'down') continue;
+        const foot = plan.stands[0];
+        if (foot === undefined || plan.tile < 0) continue;
+        const up = plan.ladder === 'up';
+        this.ladderList.push({ foot, wall: plan.tile, up });
+        this.ladderTiles.set(up ? plan.tile : foot, up);
+      }
+    }
+  }
+
+  /** 18 § Siege breakers, ladders: the ladders this frame shows (the graphical map draws them standing or lying). */
+  ladders(): readonly SceneLadder[] {
+    return this.ladderList;
   }
 
   /** 19 § Hearth alert retreat: the tiles in a hostile shooter's line of fire, read again only when 19's list is another. */

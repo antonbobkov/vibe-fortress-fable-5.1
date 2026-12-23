@@ -32,13 +32,15 @@ The rows are read at the **schedule peril** ([18 § Schedule peril](../02-system
 
 ### Thieves (`gloam_snatcher`; `twilight_pass`: two per event)
 
-| Peril | earliest | interval | size |
-|---|---|---|---|
-| 0 | year 2 spring | 60–120 | 1 |
-| 1 | year 1 autumn | 40–80 | 1 |
-| 2 | year 1 summer | 30–60 | 1 |
-| 3 | year 1 summer | 20–40 | 1 |
-| 4 | year 1 spring day 14 | 14–28 | 1–2 |
+A thief's size follows the formula above like every kind's; at perils 0 to 3 it is always 1, and at peril 4 a fortress of renown 50 or more draws thieves in pairs (T-1410). `twilight_pass` sends a pair at any peril and renown.
+
+| Peril | earliest | interval | base | perRenown | max |
+|---|---|---|---|---|---|
+| 0 | year 2 spring | 60–120 | 1 | 0 | 1 |
+| 1 | year 1 autumn | 40–80 | 1 | 0 | 1 |
+| 2 | year 1 summer | 30–60 | 1 | 0 | 1 |
+| 3 | year 1 summer | 20–40 | 1 | 0 | 1 |
+| 4 | year 1 spring day 14 | 14–28 | 1 | 0.01 | 2 |
 
 ### Bandits (`hillfolk_bandit`; only when Hillfolk reputation < 50)
 
@@ -91,7 +93,7 @@ Fractions of `size` by role; the remainder after rounding goes to warriors. A ca
 |---|---|---|---|---|---|
 | ambush | 60% | 40% | 0 | 0 | 0 |
 | raid | 70% | 30% | 1 | 0 | 1 |
-| siege | 60% | 30% | 1 (+1 per 20 members) | per table | 2 |
+| siege | 70% | 30% | 1 (+1 per 20 members) | per table | 2 |
 | bandits | 100% (`hillfolk_bandit`) | 0 | 0 | 0 | 0 |
 
 ## Siege breakers
@@ -105,6 +107,8 @@ Specialists that open, break or dig through what the fortress hides behind ([18]
 | `sapper` | `gloam_sapper` | 2 | raid, siege | — | year 6 spring | year 5 spring | year 4 spring | year 3 spring | 20 |
 | `rockgnaw` | `rockgnaw` | 1 | siege, late raid | — | year 7 spring | year 6 spring | year 5 spring | year 4 spring | 30 |
 | `powder` | `gloam_blaster` | 2 | raid, siege | — | year 6 spring | year 5 spring | year 4 spring | year 3 autumn | 25 |
+| `ladder` | `gloam_warrior` | 2 | raid, siege | — | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 10 |
+| `engine` | `gloam_catapult` | 1 | siege | — | — | — | year 4 spring | year 3 spring | 30 |
 
 Peril 0 has no column: a schedule peril of 0 brings no raid or siege for a breaker to come with. A plain peril-0 fortress meets breakers once renown steps it to peril 1, on peril 1's calendar (picklocks from year 4), and a `serene_vale` never does.
 
@@ -146,7 +150,7 @@ Quality: common; captains fine. A picklock ([18](../02-systems/18-threats-monste
 
 ## Cavern monsters
 
-From [creatures.md](creatures.md): initial spawns and caps per cavern; daily respawn chance per species when below cap and the cavern is breached. `fungal_depths` multiplies caps by 1.5. Monsters wake on breach; `blind_stalker` and `giant_cave_spider` ambush from stealth.
+From [creatures.md](creatures.md): initial spawns and caps per cavern; daily respawn chance per species when below cap and the cavern is breached. `fungal_depths` multiplies caps by 1.5, rounded up (a cap of 3 becomes 5). Monsters wake on breach; `blind_stalker` and `giant_cave_spider` ambush from stealth.
 
 | Cavern | Species | Initial | Cap | Daily respawn ‰ |
 |---|---|---|---|---|

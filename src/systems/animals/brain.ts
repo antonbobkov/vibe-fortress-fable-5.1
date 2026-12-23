@@ -129,6 +129,10 @@ export interface BrainHost {
   homeAwayFromFortress?(chunk: number): number;
   /** T-540: whether the creature wears any armour piece or shield of a `metal` material (a loud walker). */
   wearsMetal?(id: EntityId): boolean;
+  /** 08 § Fliers: a flitting bat fouls the floor (one `guano` on the tile). */
+  foul?(ctx: TickContext, tile: TileIndex): void;
+  /** 22's `fall(id)`: a flier knocked senseless in the air drops. */
+  fall?(ctx: TickContext, id: EntityId): void;
 }
 
 export function tileOf(host: BrainHost, id: EntityId): TileIndex {
@@ -722,7 +726,7 @@ export function strikeBack(host: BrainHost, ctx: TickContext, id: EntityId, w: W
  * `08` § Wild behavior: wounded animals (blood below the species' `flee` percent, defaulting to
  * 16's `FLEE_BLOOD_PERCENT`) flee unless `aggressive` (a species percent applies to any temper).
  */
-function woundedToFlee(host: BrainHost, id: EntityId): boolean {
+export function woundedToFlee(host: BrainHost, id: EntityId): boolean {
   const species = speciesOf(host, id);
   const body = host.entities.get(id, C.Body);
   const fleeThresh = host.facts.fleeBloodPercentOf(species) ?? (host.facts.temperOf(species) === 'aggressive' ? null : FLEE_BLOOD_PERCENT);

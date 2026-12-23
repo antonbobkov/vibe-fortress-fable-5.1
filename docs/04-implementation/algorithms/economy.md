@@ -43,7 +43,7 @@ Profession: `professionOf(d) = child ? 'Child' : (inSquadOnDuty ? militaryTitle(
 scoreRoom(zone):
   tiles = zone.tiles; score = 0
   for t in tiles: f = flags[t]; m = material[t]
-     score += (f & Constructed) ? constructedFloorValue(m) : (f & Engraved) ? 3 + engravingQuality(t) : (f & Smoothed) ? 3 : class(m)=='stone' ? 1 : 0
+     score += (f & Constructed) && !paved(t) ? constructedFloorValue(m) : (f & Engraved) ? 3 + engravingQuality(t) : (f & Smoothed) ? 3 : class(m)=='stone' ? 1 : 0
   border = tiles' 8-neighbors not in tiles (same z); enclosed = every border tile is Wall/Fortification or has a door/hatch building
   for b in border: if kind[b]==Wall: score += (flags[b]&Engraved) ? 2 + engravingQuality(b)/2 : (flags[b]&Smoothed) ? 2 : 0
   for bld in buildings within tiles: if bld.itemId and quality(item) > 0: score += value(item)/10 * (bld.type.roomValue == 'item_x2' ? 2 : 1); else if bld.type.roomValue is number: score += it
@@ -53,6 +53,7 @@ scoreRoom(zone):
   requirementsMet per zone type (bed; table+adjacent chair; hearth inside; bed+chest; coffin)
   if tier changed: emit RoomQualityChanged
 constructedFloorValue(m) = value(m) (blocks: 1 for common stone, 2 granite, 3 marble; metal blocks value(bar)/5)
+paved(t) = a built paved_floor stands on t (14 § Constructions: no room value; the floor's own Smoothed and Engraved count)
 ```
 
 ## Trade valuation and offer check (20)
