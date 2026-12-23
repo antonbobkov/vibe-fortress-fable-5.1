@@ -1,9 +1,9 @@
 import { expect } from 'vitest';
 import { C } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
+import { ATTRIBUTE_BASELINE, TICKS_PER_DAY } from '@core/constants';
 import type { ItemsReader } from '@systems/items';
 import type { MoraleReader } from '@systems/morale';
-import { baseValue, personalityMultiplier, type ThoughtDef } from '@systems/morale';
+import { baseValue, griefFactor, personalityMultiplier, type ThoughtDef } from '@systems/morale';
 import type { Scenario } from './runner';
 
 /** T-M6-14: a friend's real death causes grief; an unburied body causes a standing thought until burial. */
@@ -23,8 +23,10 @@ const scenario: Scenario = {
     const morale = w.readers.of<MoraleReader>('15');
     const def = w.game.registry.table<ThoughtDef>('thoughts').byId('friend_died')!;
     const traits = w.game.world.entities.get(friend, C.Personality)?.traits ?? [];
+    // T-1463: Willpower resists grief (10 § Attributes).
+    const wil = w.game.world.entities.get(friend, C.Attributes)?.wil ?? ATTRIBUTE_BASELINE;
     expect(morale.thoughts(friend).find((t) => t.id === 'friend_died')?.value)
-      .toBeCloseTo(baseValue(def) * personalityMultiplier(w.game.registry, traits, def, baseValue(def)), 2);
+      .toBeCloseTo(baseValue(def) * personalityMultiplier(w.game.registry, traits, def, baseValue(def)) * griefFactor(def, baseValue(def), wil), 2);
     w.until(() => w.events('CorpseCreated').some((e) => e['creatureId'] === dead), 30);
     const items = w.readers.of<ItemsReader>('13');
     w.until(() => items.unburiedDead(w.tick), 4 * TICKS_PER_DAY);
