@@ -23,12 +23,10 @@ import {
   COMBAT_CADENCE,
   COMBAT_PHASE,
   FLEE_BLOOD_PERCENT,
-  PERCEPTION_RADIUS,
   REEQUIP_CHECK_DAYS,
-  TARGET_LOSE_TICKS,
 } from './constants';
 import { isCreatureHostile, isFactionHostile } from './factions';
-import { getSkill, resolveMelee, weaponOf } from './melee';
+import { bloodBelowPercent, getSkill, outOfPerception, resolveMelee, targetLost, weaponOf } from './melee';
 import { advanceProjectiles, bresenhamRay, findAmmoForShooter, fireRanged, lineOfSightRanged, shotCooldownTicks } from './ranged';
 import { makeCombatReader, type CombatReader } from './reader';
 import {
@@ -538,7 +536,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           const sp = spTable.byIndex(creature.species);
           const fleeThresh =
             sp?.fleeBloodPercent ?? (sp?.temper === 'aggressive' ? null : FLEE_BLOOD_PERCENT);
-          if (fleeThresh !== null && (bodyA.blood / bodyA.maxBlood) * 100 < fleeThresh) {
+          if (fleeThresh !== null && bloodBelowPercent(bodyA.blood, bodyA.maxBlood, fleeThresh)) {
             this.targets.clearTarget(id);
             ctx.emit({ type: 'CreatureFled', id, from: target });
             const wild = entities.get(id, C.Wild);
@@ -569,7 +567,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       const dy = Math.abs(yA - yT);
       const dz = Math.abs(zA - zT);
       // 08 owns a wild attack's species perception and saved loss-of-sight grace.
-      if (entities.get(id, C.Wild)?.state !== 'attack' && (Math.max(dx, dy) > PERCEPTION_RADIUS || dz > 2)) {
+      if (entities.get(id, C.Wild)?.state !== 'attack' && outOfPerception(dx, dy, dz)) {
         this.targets.clearTarget(id);
         continue;
       }
@@ -699,7 +697,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           // A pending retry does not prove recovery. Count elapsed ticks from the failure,
           // resetting only on an actual step or an attack opportunity.
           const since = this.targets.unreachableSince.get(id);
-          if (since !== undefined && tick - since + 1 >= TARGET_LOSE_TICKS) {
+          if (since !== undefined && targetLost(tick, since)) {
             this.targets.clearTarget(id);
             ctx.world.services.movement?.stopWalking(id);
           }

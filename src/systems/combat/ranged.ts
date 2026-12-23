@@ -23,11 +23,12 @@ import {
   AMMO_BREAK_PERMILLE,
   BLUNT_THROUGH_PERCENT,
   FORTIFICATION_COVER_PERCENT,
-  MIN_ATTACK_COOLDOWN,
   PROJECTILE_SPEED,
 } from './constants';
 import {
+  afterToughness,
   armorReduction,
+  attackCooldownTicks,
   blockChance,
   getAttribute,
   getSkill,
@@ -321,8 +322,14 @@ export function getCreatureSize(entities: EntityStore, registry: Registry, id: E
   return sp?.size ?? 60;
 }
 
+/** 16 § Ranged resolution (T-1420): a creature other than the target on the path is hit at half the chance, rounded down. */
+export function bystanderChance(hit: number): number {
+  return Math.floor(hit / 2);
+}
+
 /**
- * Multiplier for ammunition material.
+ * Multiplier for ammunition material (16 § Ranged resolution): a metal's `weaponMult`; any wood 0.4
+ * and any bone 0.5, whatever its sharpness (ironwood arrows too); another material its sharpness.
  */
 export function getAmmoMaterialMult(registry: Registry, materialIndex: number): number {
   const matRow = registry.table<MaterialRow>('materials').byIndex(materialIndex);
@@ -509,9 +516,7 @@ export function resolveProjectileHit(
   damage = throughEnchantedArmor(entities, registry, defenderId, part, damageType, damage);
 
   // Toughness reduction
-  const touD = getAttribute(entities, defenderId, 'tou');
-  const touReduction = Math.min(10, touD / 10);
-  damage = Math.round((damage * (100 - touReduction)) / 100);
+  damage = afterToughness(damage, getAttribute(entities, defenderId, 'tou'));
   // 25 § Effects: under `fire_immune` a burn does nothing.
   if (immuneToBurn(entities, defenderId, damageType, ctx.tick)) damage = 0;
   if (options?.out !== undefined) options.out.part = part;
@@ -555,10 +560,7 @@ export function shotCooldownTicks(ctx: TickContext, shooterId: EntityId, weaponS
   const agiS = getAttribute(entities, shooterId, 'agi');
   const movement = ctx.world.services.movement;
   const crowd = movement === null ? 100 : movement.crowdPercentAt(movement.tileOf(shooterId));
-  return hastedTicks(entities, shooterId, crowdTicks(Math.max(
-    MIN_ATTACK_COOLDOWN,
-    Math.floor(weaponSize * 3 + 10 - agiS / 10),
-  ), crowd), ctx.tick);
+  return hastedTicks(entities, shooterId, crowdTicks(attackCooldownTicks(weaponSize, agiS), crowd), ctx.tick);
 }
 
 /**
@@ -863,7 +865,7 @@ function advanceSingleProjectile(
         wDef.skill,
         chebyshevBetween(map, proj.from, nextTile),
       );
-      const bystanderHitChance = Math.floor(hit / 2);
+      const bystanderHitChance = bystanderChance(hit);
       if (rng.int(0, 99) < bystanderHitChance) {
         // Hit bystander! A bolt hits an ally in the way as surely as a bolt from a crossbow.
         const out: { part: BodySlot | null } = { part: null };

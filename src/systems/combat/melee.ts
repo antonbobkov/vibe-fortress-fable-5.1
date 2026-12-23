@@ -24,7 +24,9 @@ import {
   CREATURE_ATTRIBUTE_DEFAULT,
   CREATURE_BASE_SKILL,
   MIN_ATTACK_COOLDOWN,
+  PERCEPTION_RADIUS,
   QUALITY_COMBAT_MULT,
+  TARGET_LOSE_TICKS,
 } from './constants';
 
 export type MeleeOutcome = 'hit' | 'miss' | 'parried' | 'blocked';
@@ -271,6 +273,86 @@ export function shieldOf(entities: EntityStore, id: EntityId): EntityId {
   return 0;
 }
 
+/**
+ * 16 § Attack cooldown (T-1420): `size × 3 + 10 − Agility / 10`, rounded down, at least
+ * `MIN_ATTACK_COOLDOWN`; before a crowd (22) and `haste` (25). A blow's and a shot's alike.
+ */
+export function attackCooldownTicks(size: number, agi: number): number {
+  return Math.max(MIN_ATTACK_COOLDOWN, Math.floor(size * 3 + 10 - agi / 10));
+}
+
+/**
+ * 16 § Fleeing and morale in combat (T-1420): an animal or hostile breaks off its fight when its blood
+ * is strictly below `percent` of its most (`FLEE_BLOOD_PERCENT` unless its species sets one).
+ */
+export function bloodBelowPercent(blood: number, maxBlood: number, percent: number): boolean {
+  return (blood / maxBlood) * 100 < percent;
+}
+
+/**
+ * 16 § Targeting (T-1420): a target leaves perception beyond `PERCEPTION_RADIUS` (Chebyshev on the
+ * level) or more than two levels away.
+ */
+export function outOfPerception(dx: number, dy: number, dz: number): boolean {
+  return Math.max(dx, dy) > PERCEPTION_RADIUS || dz > 2;
+}
+
+/**
+ * 16 § Targeting (T-1420): a target unreachable since `since` is dropped once it has been so for
+ * `TARGET_LOSE_TICKS` ticks, counting the tick of the first failed approach as the first.
+ */
+export function targetLost(tick: number, since: number): boolean {
+  return tick - since + 1 >= TARGET_LOSE_TICKS;
+}
+
+/** 16 § Melee resolution (T-1420): the chance in 100 that a defender's melee weapon parries. */
+export function parryChance(skill: number): number {
+  return Math.min(30, skill * 2);
+}
+
+/** The terms of a blow's hit chance (16 § Melee resolution). */
+export interface MeleeHitTerms {
+  readonly skill: number;
+  readonly dodge: number;
+  readonly agiAttacker: number;
+  readonly agiDefender: number;
+  /** Unconscious or asleep: +40. */
+  readonly helpless: boolean;
+  /** In flight (a brain or wild animal fleeing, or under a `flee` effect): +10. */
+  readonly fleeing: boolean;
+  /** In deep, unfrozen water: +20. */
+  readonly deepWater: boolean;
+  /** The weapon's enchanted `to_hit` (25). */
+  readonly bonus: number;
+}
+
+/**
+ * 16 § Melee resolution (T-1420): `50 + (skill − dodge) × 3 + (Agility(att) − Agility(def)) / 4`
+ * (rounded down) `+ 40` helpless `+ 10` fleeing `+ 20` in deep water, clamped to 5..95.
+ */
+export function meleeHitChance(t: MeleeHitTerms): number {
+  const hit = 50 + (t.skill - t.dodge) * 3 + Math.floor((t.agiAttacker - t.agiDefender) / 4) +
+    (t.helpless ? 40 : 0) + (t.fleeing ? 10 : 0) + (t.deepWater ? 20 : 0) + t.bonus;
+  return Math.max(5, Math.min(95, hit));
+}
+
+/** 16 § Melee resolution (T-1420): a launcher used in melee strikes as a club at half damage. */
+export const LAUNCHER_MELEE = { damage: 6, size: 5, skill: 'hammer' } as const;
+
+/** 16 § Melee resolution, 08 (T-1420): a war-trained animal's natural attacks deal this much more. */
+export const WAR_TRAINED_DAMAGE_MULT = 1.5;
+/** 08 (T-1420): natural armour a war-trained animal gains. */
+export const WAR_TRAINED_ARMOR = 1;
+
+/**
+ * 16 § Melee resolution, 17 (T-1420): Toughness takes `min(10, Toughness / 10)` percent off a hit,
+ * rounded to the nearest; a blow's and a missile's alike.
+ */
+export function afterToughness(damage: number, tou: number): number {
+  const touReduction = Math.min(10, tou / 10);
+  return Math.round((damage * (100 - touReduction)) / 100);
+}
+
 /** The chance in 100 that a held shield stops a hit, blow or missile (`weapons-and-armor.md` § Shields). */
 export function blockChance(isBuckler: boolean, shieldSkill: number): number {
   return isBuckler ? Math.min(30, 5 + shieldSkill * 2) : Math.min(40, 10 + shieldSkill * 2);
@@ -393,7 +475,7 @@ export function armorReduction(
   const creature = entities.get(defenderId, C.Creature);
   if (creature !== undefined) {
     const sp = registry.table<SpeciesRow>('creatures').byIndex(creature.species);
-    const naturalArmor = (sp?.naturalArmor ?? 0) + (isWarTrained(entities, defenderId) ? 1 : 0);
+    const naturalArmor = (sp?.naturalArmor ?? 0) + (isWarTrained(entities, defenderId) ? WAR_TRAINED_ARMOR : 0);
     red += naturalArmor * getDamageVsLayer(type, 'plate');
   }
   // 25 § Effects: a ward covers every part. With no `Spellbound` this adds nothing.
@@ -516,10 +598,10 @@ export function resolveMelee(
     const def = w.weaponDef;
     if (def.damageType === null && def.launcher !== undefined) {
       // Launcher in melee attacks as club at half damage (damage 6, size 5, hammer skill, blunt)
-      atkDamage = 6;
-      atkSize = 5;
+      atkDamage = LAUNCHER_MELEE.damage;
+      atkSize = LAUNCHER_MELEE.size;
       atkType = 'blunt';
-      atkSkill = 'hammer';
+      atkSkill = LAUNCHER_MELEE.skill;
       isLauncherMelee = true;
     } else {
       atkDamage = def.damage;
@@ -563,16 +645,15 @@ export function resolveMelee(
     ctx.world.map.fluidTypeAt(ctx.world.map.index(posD.x, posD.y, posD.z)) === 0 &&
     !ctx.world.map.fluidFrozenAt(ctx.world.map.index(posD.x, posD.y, posD.z));
 
-  let hit = 50 + (skillA - dodgeSkill) * 3 + Math.floor((agiA - agiD) / 4) +
-    (unconOrAsleep ? 40 : 0) + (fleeing ? 10 : 0) + (inDeepWater ? 20 : 0) + effectSum(enchant, 'to_hit');
-  hit = Math.max(5, Math.min(95, hit));
+  const hit = meleeHitChance({ skill: skillA, dodge: dodgeSkill, agiAttacker: agiA, agiDefender: agiD,
+    helpless: unconOrAsleep, fleeing, deepWater: inDeepWater, bonus: effectSum(enchant, 'to_hit') });
 
   // Cooldown
   // 22 § Crowding: a crowd on the attacker's tile slows its attacks.
   const movement = ctx.world.services.movement;
   const crowd = movement === null ? 100 : movement.crowdPercentAt(movement.tileOf(attackerId));
   // 25 § Effects: `haste` shortens the wait.
-  const cooldownTicks = hastedTicks(entities, attackerId, crowdTicks(Math.max(MIN_ATTACK_COOLDOWN, Math.floor(atkSize * 3 + 10 - agiA / 10)), crowd), tick);
+  const cooldownTicks = hastedTicks(entities, attackerId, crowdTicks(attackCooldownTicks(atkSize, agiA), crowd), tick);
   cooldownUntilMap.set(attackerId, tick + cooldownTicks);
 
   // Roll hit
@@ -601,8 +682,7 @@ export function resolveMelee(
     const defW = weaponOf(entities, registry, defenderId);
     if (defW && defW.weaponDef.damageType !== null) {
       const defSkill = getSkill(entities, registry, defenderId, defW.weaponDef.skill);
-      const parryChance = Math.min(30, defSkill * 2);
-      if (rng.int(0, 99) < parryChance) {
+      if (rng.int(0, 99) < parryChance(defSkill)) {
         ctx.emit({
           type: 'AttackResolved',
           attackerId,
@@ -676,7 +756,7 @@ export function resolveMelee(
     }
   } else {
     // Natural attack or launcher in melee
-    const warBonus = isWarTrained(entities, attackerId) ? 1.5 : 1.0;
+    const warBonus = isWarTrained(entities, attackerId) ? WAR_TRAINED_DAMAGE_MULT : 1.0;
     raw = atkDamage * strengthFactor * warBonus;
   }
 
@@ -699,9 +779,7 @@ export function resolveMelee(
   damage = throughEnchantedArmor(entities, registry, defenderId, part, atkType, damage);
 
   // Toughness reduction
-  const touD = getAttribute(entities, defenderId, 'tou');
-  const touReduction = Math.min(10, touD / 10);
-  damage = Math.round((damage * (100 - touReduction)) / 100);
+  damage = afterToughness(damage, getAttribute(entities, defenderId, 'tou'));
   // 25 § Effects: under `fire_immune` a burn does nothing.
   if (immuneToBurn(entities, defenderId, atkType, tick)) damage = 0;
 
