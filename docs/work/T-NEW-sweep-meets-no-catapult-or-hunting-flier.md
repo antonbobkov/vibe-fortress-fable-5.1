@@ -12,4 +12,4 @@ A long probe that does, beside the sweep (not in its verdict): `test/perf/t_feat
 
 ## Decision
 
-2026-12-22, t-features-1222-check: the check covered these by unit tests (two ladders at two places, catapult saves mid-throw, fliers on the wing), a local probe of soldiers and archers against crag eagles and blood bats, and one forced-siege run of the probe (see its hand-back). A standing probe is left open as above.
+2026-12-22, t-features-1222-check: the check covered these by unit tests (two ladders at two places, catapult saves mid-throw, fliers on the wing), a local probe of soldiers and archers against crag eagles and blood bats, and one run of the probe (measure.yml 51238679020: `three-years-p4-1`, `p4-4`, `p2-7` and `p2-3` at shift 0, sieges forced on days 250 and 300): each siege's catapult was set and threw, ladders went up, were climbed and pushed down, and every load run beside the game at those moments played on equal. A standing probe is left open as above.
