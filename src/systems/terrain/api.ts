@@ -8,7 +8,7 @@
  * flushed once per tick by the world, after every system has run.
  */
 
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN } from '@core/constants';
 import { Designation, FluidType, Map3D, TileFlag, TileKind, isSolidBottomed } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
@@ -16,13 +16,15 @@ import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import type { BlastDirection, CoreServices, TerrainApi, TickContext } from '@core/system';
 import type { EntityId, Priority, TileIndex } from '@core/types';
+import { goodsBack } from './barrows';
 import { detonate, fuseZone, type BlastOutcome, type BlastSpec } from './blast';
 import { BLAST_CAP_KEGS, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
+import { barrowIndexAt, inBarrowChamber } from './generate/barrows';
 import type { VaultContent } from './generate/vaults';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
 import type { TerrainFacts } from './facts';
 import { constructionItem, floorUnderConstruction, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
-import { sortedIndexOf, sortedInsert, sortedRemove, type PendingTerrain, type VaultState } from './state';
+import { sortedIndexOf, sortedInsert, sortedRemove, type BarrowState, type MereState, type PendingTerrain, type VaultState } from './state';
 
 /** The cavern bands of `constants.md`, index 1-3. */
 export const CAVERN_BANDS: readonly (readonly [number, number])[] = [
@@ -68,6 +70,8 @@ export interface TerrainHost {
   entitiesAt(i: TileIndex): readonly EntityId[];
   /** `ctx.spawn.item` for a dropped item, by content ids (T-M1-11); `quality` absent is the spawn API's. */
   spawnItem?(type: string, material: number | string, count: number, tile: TileIndex, quality?: number): EntityId | void;
+  /** The tile an item is on, its own, its container's or its carrier's (13's `tileOf`); -1 when nowhere. */
+  itemTile?(id: EntityId): TileIndex;
   /** `03` § Blasting: the stream every blast rolls on (`03.blast`), asked for only when one goes off. */
   blastRng?(): RngStream;
 }
@@ -120,6 +124,8 @@ export class TerrainCore implements TerrainApi {
   readonly cavernWatch: [number, TileIndex, TileIndex][] = [];
   /** Whether a walker steps from one tile to the other now (22's `edges`); installed by the system. */
   walkerStep: ((from: TileIndex, to: TileIndex) => boolean) | null = null;
+  /** Whether a walker can stand on a tile now (22); installed by the system, else by the tile's kind. */
+  walkable: (i: TileIndex) => boolean = (i) => isSolidBottomed(this.map.kindAt(i));
   readonly veinsFound: number[] = [];
   /** `03` § State: the first tile of class `bone` has been dug (`FossilFound` is emitted once). */
   fossilFound = false;
@@ -147,6 +153,10 @@ export class TerrainCore implements TerrainApi {
   readonly charges: Charge[] = [];
   /** `03` § State `vaults`: the map's sealed vaults, in the order generation laid them. */
   readonly vaults: VaultState[] = [];
+  /** `03` § State `barrows`: the map's barrows, in the order generation laid them. */
+  readonly barrows: BarrowState[] = [];
+  /** `03` § State `mere`: the black mere, or null on a map without one. */
+  mere: MereState | null = null;
   /** The fuse zones: tile → the key of the charge whose zone holds it (its tile + 1). */
   private readonly zones = new Map<TileIndex, number>();
 
@@ -455,12 +465,12 @@ export class TerrainCore implements TerrainApi {
 
   // ---------- discovery ----------
 
-  /** Mark a tile and its 26 neighbours discovered (`03` § Discovery). */
-  discoverAround(i: TileIndex): void {
+  /** Mark a tile and its 26 neighbours discovered (`03` § Discovery); `byId`, the creature that does, when one does. */
+  discoverAround(i: TileIndex, byId: EntityId = 0): void {
     const map = this.map;
-    this.discoverOne(i);
+    this.discoverOne(i, byId);
     const ns = map.neighbors26(i);
-    for (let k = 0; k < ns.length; k += 1) this.discoverOne(ns[k] as TileIndex);
+    for (let k = 0; k < ns.length; k += 1) this.discoverOne(ns[k] as TileIndex, byId);
   }
 
   /** True when a tile and all its neighbours are already discovered. */
@@ -472,13 +482,19 @@ export class TerrainCore implements TerrainApi {
     return true;
   }
 
-  private discoverOne(i: TileIndex): void {
+  private discoverOne(i: TileIndex, byId: EntityId): void {
     if (this.map.hasFlag(i, TileFlag.Discovered)) return;
     this.map.setFlag(i, TileFlag.Discovered, true);
     this.discovered.push(i);
     // `03` § Tile transitions: a designation planned blind on a tile that turns out not to match
     // its precondition (a dig over a cave's open air) is cleared silently when the tile is seen.
     if (this.map.designationAt(i) !== Designation.None) this.revalidateDesignation(i);
+    // `03` § Barrows: a chamber tile seen opens its barrow on 03's next tick (`openAt`, saved).
+    if (this.barrows.length === 0) return;
+    const b = this.barrows[barrowIndexAt(this.barrows, this.map, i)];
+    if (b === undefined || b.opened || b.openAt >= 0 || !inBarrowChamber(this.map, b, i)) return;
+    b.openAt = i;
+    b.byId = byId;
   }
 
   /**
@@ -615,6 +631,94 @@ export class TerrainCore implements TerrainApi {
       return true;
     }
     return false;
+  }
+
+  // ---------- barrows ----------
+
+  /** `03` § Barrows: the barrow whose mound or chamber holds the tile, or -1. */
+  barrowAt(i: TileIndex): number {
+    return this.barrows.length === 0 || !this.map.validIndex(i) ? -1 : barrowIndexAt(this.barrows, this.map, i);
+  }
+
+  /**
+   * `03` § Barrows: the barrow is open. Its goods are laid on their tiles (on the first floor below
+   * one that has none), each marked with the barrow it came from (`Item.graveOf`) and forbidden, so that
+   * nobody robs it unasked. Emits `BarrowOpened`.
+   */
+  openBarrow(index: number): void {
+    const b = this.barrows[index];
+    if (b === undefined || b.opened || b.openAt < 0) return;
+    b.opened = true;
+    for (const g of b.goods) {
+      const at = isSolidBottomed(this.map.kindAt(g.tile)) ? g.tile : this.landingTile(g.tile);
+      const id = this.drop(g.type, g.material, 1, at, 'barrow', g.quality);
+      const item = id === 0 ? undefined : this.host.entities.get(id, C.Item);
+      if (item === undefined) continue;
+      this.host.entities.add(id, C.Item, { ...item, graveOf: index });
+      this.host.services.items?.setFlag(id, ItemFlag.Forbidden, true);
+      (b.laid ??= []).push(id);
+    }
+    b.goods = [];
+    this.host.emit({ type: 'BarrowOpened', barrow: index, tile: b.openAt, centre: b.centre, byId: b.byId });
+  }
+
+  /** `03` § Barrows: 18 has set a keeper in the barrow. */
+  setBarrowKeeper(index: number, id: EntityId): void {
+    const b = this.barrows[index];
+    if (b !== undefined) b.keeperId = id;
+  }
+
+  /**
+   * `03` § Barrows, Put it back and Robbed again: at sunrise every open barrow with all its goods in its
+   * chamber falls quiet, and they are forbidden again (`BarrowQuieted`, `amends` the first time); at
+   * sunset a quiet one that lacks a good is robbed again (`BarrowDisturbed`, `amends` when that takes
+   * the amends back).
+   */
+  settleBarrows(sunrise: boolean): void {
+    const { entities } = this.host;
+    this.barrows.forEach((b, barrow) => {
+      if (!b.opened || (b.quiet === true) === sunrise) return;
+      const back = goodsBack(this.map, b, { entities, tileOf: (id) => this.host.itemTile?.(id) ?? -1 });
+      if (back !== sunrise) return;
+      if (sunrise) {
+        b.quiet = true;
+        const amends = b.amends === undefined;
+        if (amends) b.amends = 'given';
+        for (const id of b.laid ?? []) this.host.services.items?.setFlag(id, ItemFlag.Forbidden, true);
+        this.host.emit({ type: 'BarrowQuieted', barrow, tile: b.centre, amends });
+      } else {
+        delete b.quiet;
+        const amends = b.amends === 'given';
+        if (amends) b.amends = 'spent';
+        this.host.emit({ type: 'BarrowDisturbed', barrow, tile: b.centre, amends });
+      }
+    });
+  }
+
+  // ---------- the black mere ----------
+
+  /**
+   * `03` § The black mere: its shore, ascending: the dry outdoor walkable tiles beside (four ways)
+   * unfrozen water of the mere's surface, on the water's level or the bank a level above it.
+   */
+  mereShore(): TileIndex[] {
+    if (this.mere === null) return [];
+    const { map } = this;
+    const out = new Set<TileIndex>();
+    for (const t of this.mere.tiles) {
+      if (map.fluidLevelAt(t) === 0 || map.fluidFrozenAt(t)) continue;
+      const x = map.xOf(t);
+      const y = map.yOf(t);
+      const z = map.zOf(t);
+      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+        for (let up = 0; up <= 1; up += 1) {
+          if (!map.inBounds(x + dx, y + dy, z + up)) continue;
+          const i = map.index(x + dx, y + dy, z + up);
+          if (this.walkable(i) && map.hasFlag(i, TileFlag.Outdoor) && map.fluidLevelAt(i) === 0) out.add(i);
+        }
+      }
+    }
+    return [...out].sort((a, b) => a - b);
   }
 
   // ---------- sealed vaults ----------

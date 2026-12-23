@@ -253,6 +253,7 @@ const OWN: Record<string, string[]> = {
   DesignateHarvest: ['tiles'],
   ConfirmDeepsilver: [],
   ConfirmIgnite: [],
+  ConfirmBarrow: [],
   SetPlotCrop: ['zoneId', 'season', 'speciesId'],
   AssignPasture: ['animalId', 'zoneId'],
   MarkSlaughter: ['animalId'],

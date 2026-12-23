@@ -300,6 +300,7 @@ const SETTING_VALUES = ['hits only', 'first time', 'down a level', 'up a level']
 /** Literals that read as text but are not drawn for the player, by file: `file` → texts. */
 export const LITERAL_ALLOWED = new Map([
   // The command type `Designate` (command-catalog.md), one word with one capital.
+  ['src/ui/barrows.ts', ['Designate']],
   ['src/ui/panels/designate.ts', ['Designate']],
   ['src/app/playground.ts', ['Designate']],
   ['src/ui/screens/fortress.ts', ['Designate', ...SETTING_VALUES]],

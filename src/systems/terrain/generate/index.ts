@@ -29,10 +29,14 @@ import { stageStarfall } from './starfall';
 import { stageBoneyards } from './boneyards';
 import { stageRuins } from './ruins';
 import { stageVaults, type VaultRecord } from './vaults';
+import { robbedBarrows, stageBarrows, type BarrowRecord } from './barrows';
+import { bareMereBank, layMereBodies, layPeat, stageMere, type MereRecord } from './mere';
 import type { RuinBuilding, RuinRecord, RuinWreck } from '@systems/worldgen';
 
 export type { SpawnEntry, StackLayer, VeinRecord } from './common';
 export type { VaultContent, VaultKind, VaultRecord } from './vaults';
+export type { BarrowGood, BarrowRecord } from './barrows';
+export type { MereBody, MereFind, MereRecord } from './mere';
 
 /** The stages in order (`03` § Local map generation 1-11; 12, connectivity, is the pathing core's). */
 export const LOCAL_STAGES = [
@@ -88,6 +92,10 @@ export interface LocalMapResult {
   readonly roosts: readonly TileIndex[];
   /** Stage 10a: the sealed vaults (03 § Sealed vaults), for 03's state (`vaults`); empty when the wealth row lays none. */
   readonly vaults: readonly VaultRecord[];
+  /** Stage 10a: a `barrow_downs` map's barrows (03 § Barrows), for 03's state; empty on any other map. */
+  readonly barrows: readonly BarrowRecord[];
+  /** Stages 2d and 10: a `black_mere` map's mere (03 § The black mere), for 03's state; null on any other map. */
+  readonly mere: MereRecord | null;
   /** Centre column of the volcano pipe, or -1. */
   readonly volcano: number;
   /** Stage 10b: the last ruin's furniture that still has its tiles, for 14 at arrival (02 § Ruins, T-690); absent: none. */
@@ -126,6 +134,9 @@ export function newLocalGen(spec: LocalMapSpec, map: Map3D, registry: Registry):
     boneyards: [],
     roosts: [],
     vaults: [],
+    barrows: [],
+    mereWork: null,
+    mere: null,
     volcano: -1,
   };
 }
@@ -158,11 +169,14 @@ export function generateLocal(
     height: () => stageHeight(g),
     rivers: () => {
       stageRivers(g);
+      // Stage 2d: the black mere, on its own stream, before the marsh so that a pool keeps off it.
+      stageMere(g);
       // 03 § Local map generation, stage 2b: a wetland's marsh pools, on their own stream.
       stageMarshPools(g);
     },
     layers: () => {
       stageColumns(g);
+      layPeat(g);
       fillWater(g);
       fillMarshPools(g);
     },
@@ -184,6 +198,7 @@ export function generateLocal(
       stageVegetation(g);
       // Stage 9a: the marsh's mud, drawing nothing.
       stageMarshBanks(g);
+      bareMereBank(g);
       stageRarePatches(g);
       stageSnow(g);
       // 03 § Local map generation, stage 9b: the boneyards, on their own stream.
@@ -199,11 +214,15 @@ export function generateLocal(
       stageStarfall(g);
       // Stage 10a: the sealed vaults, on their own stream, after every other feature and before the ruins.
       stageVaults(g);
+      // And after the vaults, each on its own stream: the barrows, and the bodies in the black mere.
+      stageBarrows(g);
+      layMereBodies(g);
     },
     light: () => {
       // Stage 10b: an ended fortress's ruins, drawing nothing, so a site without any is unchanged.
       if (options.ruins !== undefined && options.ruins.length > 0) stageRuins(map, options.ruins, registry, g.spawns, standing, wrecks);
       stageLight(map);
+      robbedBarrows(g);
     },
   };
   for (const stage of LOCAL_STAGES) {
@@ -229,6 +248,8 @@ export function generateLocal(
     boneyards: g.boneyards,
     roosts: g.roosts,
     vaults: g.vaults,
+    barrows: g.barrows,
+    mere: g.mere,
     volcano: g.volcano,
     ...(standing.length === 0 ? {} : { ruinFurniture: standing }),
     ...(wrecks.length === 0 ? {} : { ruinWrecks: wrecks }),

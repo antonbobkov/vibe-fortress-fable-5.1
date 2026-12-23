@@ -12,6 +12,7 @@ import { drawLogPanel, logDate } from '@ui/panels/log';
 import { defaultUiState, type UiState } from '@ui/ui-state';
 import { Strings, UI_STRINGS } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
+import type { TerrainSystem } from '@systems/terrain';
 import { registry, strings, surface } from './ui-fixture';
 
 function world(seed: string): { w: TestWorld; log: AnnouncementLog } {
@@ -29,6 +30,8 @@ function sample(type: EventType, ids: { dwarf: number; beast: number; item: numb
     if (name === '') continue;
     if (name === 'itemId') event[name] = ids.item;
     else if (name === 'tile') event[name] = ids.tile;
+    else if (name === 'barrow') event[name] = 0;
+    else if (name === 'bodies') event[name] = type === 'MistGathering' ? [{ itemId: ids.item, tile: 100 }] : 2;
     else if (name === 'thoughtId') event[name] = registry.table<{ id: string }>('thoughts').ids()[0];
     else if (name === 'id' || /Id$/.test(name)) event[name] = name === 'targetId' || name === 'victimId' || name === 'creatureId' ? ids.beast : ids.dwarf;
     else if (name === 'species' || /Species$/.test(name)) event[name] = 'wolf';
@@ -45,6 +48,8 @@ describe('T-279 no announcement prints a raw placeholder, an empty hole or a dou
     const dwarf = w.spawnDwarf({ at: w.index(10, 10, Z) });
     const beast = w.spawnCreature('deer', w.index(11, 10, Z), 'wild');
     const item = w.spawnItem('log', 'pine', w.index(12, 10, Z), 1);
+    // A barrow's lines name its place, which is read from 03's record of it.
+    (w.game.world.scheduler.byId('03') as TerrainSystem).core.barrows.push({ centre: w.index(20, 20, Z - 1), stone: w.index(20, 20, Z + 1), openAt: -1, byId: 0, opened: false, goods: [] });
     const checked = new Set<string>();
     for (const { type, spec } of w.game.world.registrations.announcements) {
       const values: (string | undefined)[] = spec.keyField === undefined ? [undefined]

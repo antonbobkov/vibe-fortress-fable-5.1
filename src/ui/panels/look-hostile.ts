@@ -70,11 +70,11 @@ export function hostileFields(ctx: HostileContext, id: EntityId): HostileField[]
   if (party !== undefined && threats !== null) {
     // The Threats panel's words, counting only the members the map does not hide.
     const count = partyCountWords(strings, readers, party, (m) => !hidden(readers, m));
-    row('party', text(strings.get('ui.look.hostile.party', { party: partyWords(strings, ctx.registry, party), count, doing: partyDoingWords(strings, readers, party, ctx.registry) })));
+    row('party', text(strings.get('ui.look.hostile.party', { party: partyWords(strings, ctx.registry, party, readers), count, doing: partyDoingWords(strings, readers, party, ctx.registry) })));
     const morale = party.state === 'retreat' ? '' : threats.moraleWord(hostile.partyId);
     if (morale !== '') row('morale', text(morale));
   }
-  const role = roleWords(strings, hostile.role);
+  const role = roleWords(strings, hostile.keeper === undefined ? hostile.role : 'keeper');
   const leads = party !== undefined && party.leaderId === id;
   row('role', text(leads ? strings.get('ui.look.hostile.leads', { role }) : role));
   if (party !== undefined && !leads && party.leaderId !== 0 && readers.entities.alive(party.leaderId) && ctx.shown(party.leaderId)) {

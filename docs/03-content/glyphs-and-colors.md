@@ -30,7 +30,7 @@ The atlas holds CP437 (256 glyphs, indices 0–255) followed by these extras (in
 | 275 | `╪` | U+256A | floodgate |
 | 276 | `¤` | U+00A4 | hatch |
 | 277 | `§` | U+00A7 | chain |
-| 278 | `∩` | U+2229 | nest box, hills |
+| 278 | `∩` | U+2229 | nest box, hills, a barrow's stone |
 | 279 | `▓` | U+2593 | raised bridge |
 
 CP437 already provides `☺`, `☻`, `♣`, `♠`, `♀`, `≈`, `≡`, `▒`, `█`, `▲`, `╬`, `╥`, `╫`, `╨`, `╧`, `╤`, `▄`, `▬`, `■`, `║`, `▐`, `•`, `○`, `∙`, `≡`, `"`, `'`, `%`, `*`, `^`, `,`, `.`, `+`, `/`, `\`, `<`, `>`, `X`, `_`, `~`, `-`, `|`, letters and digits.
@@ -80,6 +80,13 @@ Hex values for the light-on-dark default. The colorblind palette replaces every 
 | `undead_named` | #D0E060 | |
 | `grave_red` | #5A0C0C | |
 | `caller_ground` | #7A0C0C | |
+| `wight_pale` | #F0F8C0 | |
+| `mound_green` | #1E4A1E | |
+| `mere_teal` | #30C0E8 | |
+| `mere_mist` | #B8C8C8 | |
+| `mere_water` | #2C5C64 | |
+| `mere_deep` | #08161A | |
+| `mere_tint` | #16343A | |
 | `hollow_violet` | #B266FF | |
 | `wyrm_red` | #FF2A00 | #E64500 |
 | `trader_mountainhome` | #FFD700 | |
@@ -304,6 +311,8 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | sapling | `τ` | species color | `black` |
 | shrub | `"` (species may override) | species color | `black` |
 | boulder | `○` (`•` of class `bone`) | material | `black` |
+| a barrow's stone | `∩` | `bone_white` | `black` |
+| a barrow's mound nobody has opened, on its own level | the ground on top of it: grass, or the stone | its own | `mound_green` |
 | higher ground (a natural wall under the outdoor surface, 1–3 levels up) | the surface's glyph | the surface's | the surface's, blended toward the ground's tone (23 § Compositor step 2) |
 | open, floor visible below | below's glyph | dimmed | dimmed |
 | open sky | ` ` | — | `sky_day` / `sky_night` |

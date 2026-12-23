@@ -49,6 +49,9 @@ import type { TileIndex } from '@core/types';
 import {
   ISO_FLASH_FRAME,
   ISO_FOG_ALPHA,
+  ISO_MERE_BANK_ALPHA,
+  ISO_MERE_MIST_ALPHA,
+  ISO_MERE_WISP_ALPHA,
   ISO_FOG_BANK_TILES,
   ISO_FOG_DRIFT,
   ISO_FRAME_MS,
@@ -67,11 +70,14 @@ import {
   ISO_TILE_W,
   ISO_VEIL_SLOW,
 } from '../../constants';
+import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { WEATHER_FX } from '../../sprites/art/effects';
 import { fluidHeightPx } from '../../sprites/art/fluids';
 import { registerEventRule } from '../layer-events';
+import { shadeOf } from '../draw-list';
 import { pass8Switch } from '../look-switch';
+import { worldDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile, TileSet } from '../renderer';
 import { veil } from './fluids';
 
@@ -185,6 +191,7 @@ export function weatherTiles(ctx: LayerContext): TileSet | null {
   const sky = strikesNow(ctx);
   const state = ctx.scene.weather;
   const keys = state === null ? undefined : WEATHER_FX[state];
+  if ((keys === undefined || keys.length === 0) && sky.strikes.size === 0 && ctx.scene.misty) return { has: (i) => ctx.scene.mist(i) !== null };
   return (keys === undefined || keys.length === 0) && sky.strikes.size === 0 ? (pass8Switch.keysOff ? NOWHERE_ASKED : NOWHERE) : null;
 }
 
@@ -194,18 +201,24 @@ export function drawWeather(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
   const state = ctx.scene.weather;
   const keys = state === null ? undefined : WEATHER_FX[state];
   const heard = sky.strikes.size > 0;
-  if ((keys === undefined || keys.length === 0) && !heard) return;
+  const mist = ctx.scene.misty ? ctx.scene.mist(tile.i) : null;
+  if ((keys === undefined || keys.length === 0) && !heard && mist === null) return;
   if (!isGround(ctx, tile.i)) return;
   const gx = tile.sx;
   const gy = groundY(ctx, tile);
   const frame = Math.floor(ctx.animMs / ISO_FRAME_MS);
+  // 18 § Mist nights: the mist on the black mere, in banks as the fog's.
+  if (mist !== null) {
+    if (gy !== tile.sy) mistOver(ctx, tile, gy, mist === 'haze' ? ISO_MERE_MIST_ALPHA : ISO_MERE_WISP_ALPHA);
+    else if (mist === 'haze') fogBank(ctx, tile, gx, gy, ctx.palette.color('mere_mist'), ISO_MERE_BANK_ALPHA, MERE_MIST_LIFT);
+  }
   for (const key of keys ?? []) {
     if (key === 'fx:weather/rain') {
       if (!ctx.reducedMotion) rain(ctx, tile, gx, gy, frame, state === 'storm' ? ISO_STORM_RAIN_ONE_IN : ISO_RAIN_ONE_IN);
     } else if (key === 'fx:weather/snow') {
       if (!ctx.reducedMotion) snow(ctx, tile, gx, gy, frame);
     } else if (key === 'fx:fog/bank') {
-      fogBank(ctx, tile, gx, gy);
+      fogBank(ctx, tile, gx, gy, FOG, ISO_FOG_ALPHA, 1);
     } else if (key === 'fx:weather/storm') {
       if (!ctx.reducedMotion) storm(ctx, tile, gx, gy, frame);
     } else {
@@ -299,13 +312,40 @@ export function fogDensity(x: number, y: number, z: number, d: number): number {
   return Math.min(1, Math.max(0, (n - 0.15) / 0.7));
 }
 
-/** The fog over one ground tile: a puff at its place, as thick as the field is there (none where the air is clear). */
-function fogBank(ctx: LayerContext, tile: LayerTile, gx: number, gy: number): void {
-  const d = ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / (ISO_FRAME_MS * ISO_VEIL_SLOW)) * ISO_FOG_DRIFT;
-  const [lo, hi] = ISO_FOG_ALPHA;
+/** How many lighting steps the mere's mist stands out of the dark by. */
+const MERE_MIST_LIFT = 2;
+
+/** The tile's corners from its middle, in view tiles: top, right, bottom, left as drawn. */
+const CORNERS: readonly (readonly [number, number])[] = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+
+/**
+ * The mere's mist over one tile of its water: the fog's field laid on the surface and blended from
+ * the tile's corners, so the water lies under one mist with no seam, and none of it reaches past the
+ * tile (what overlaps a puff is drawn again over it, the bank's walls over the raised water before them).
+ */
+function mistOver(ctx: LayerContext, tile: LayerTile, gy: number, [lo, hi]: readonly [number, number]): void {
+  const d = fogDrift(ctx);
+  const at = (k: number): number => {
+    const [du, dv] = CORNERS[k] as readonly [number, number];
+    const { dx, dy } = worldDelta(du, dv, ctx.turn);
+    return Math.max(0, lo + (hi - lo) * fogDensity(tile.x + 0.5 + dx, tile.y + 0.5 + dy, tile.z, d)) / hi;
+  };
+  const shade = shadeOf(at(0), at(1), at(2), at(3));
+  if (shade === null) return;
+  ctx.push({ kind: 'diamond', x: tile.sx, y: gy, w: ISO_TILE_W, h: ISO_TILE_H, color: ctx.palette.dim(ctx.palette.color('mere_mist'), Math.max(0, tile.steps - MERE_MIST_LIFT)), alpha: hi, fill: true, shade });
+}
+
+/** How far the fog's field has drifted, tiles; 0 with Reduced motion. */
+function fogDrift(ctx: LayerContext): number {
+  return ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / (ISO_FRAME_MS * ISO_VEIL_SLOW)) * ISO_FOG_DRIFT;
+}
+
+/** The fog or the mere's mist over one ground tile, `lit` steps out of the dark: a puff at its place, as thick as the field is there (none where the air is clear). */
+function fogBank(ctx: LayerContext, tile: LayerTile, gx: number, gy: number, tint: Rgb, [lo, hi]: readonly [number, number], lit: number): void {
+  const d = fogDrift(ctx);
   // Whole 32nds, so a frame whose field has not moved draws the same ops.
   const alpha = Math.round((lo + (hi - lo) * fogDensity(tile.x + 0.5, tile.y + 0.5, tile.z, d)) * 32) / 32;
   if (alpha <= 0) return;
   // The puff is darkened by the night and a gloomy day, not by the fog's own step.
-  ctx.sprite(tile, 'fx:fog/bank', gx, gy, { tint: FOG, alpha, steps: Math.max(0, tile.steps - 1) });
+  ctx.sprite(tile, 'fx:fog/bank', gx, gy, { tint, alpha, steps: Math.max(0, tile.steps - lit) });
 }

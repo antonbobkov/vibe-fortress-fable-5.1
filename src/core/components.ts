@@ -308,6 +308,8 @@ export interface Item {
   compostAt?: Tick;
   /** Its own name: a king's tomb's relic (`03` § Sealed vaults); absent: none. */
   name?: string;
+  /** The barrow it was laid in, by its place in 03's `barrows` (`03` § Barrows); absent: no grave good. */
+  graveOf?: number;
 }
 
 /** An item's enchantment: the `enchants` row and the runesmith's quality roll, which scales its numbers. */
@@ -664,6 +666,20 @@ export interface Hostile {
    * none (every other hostile, and older saves).
    */
   leftFaceId?: EntityId;
+  /** 18 § Cavern monsters, the keeper of a barrow; absent for every other hostile. */
+  keeper?: Keeper;
+}
+
+/** 18 § Cavern monsters: a barrow's keeper, whose `home` is the barrow's middle. */
+export interface Keeper {
+  /** The barrow it keeps, by its place in 03's `barrows`. */
+  barrow: number;
+  /** Tiles from its home (Chebyshev, levels counted) that it minds and never leaves now: set by the clock. */
+  reach: number;
+  /** Its barrow is quiet: it sleeps at home, and lies down again there when woken with nothing to mind. Absent: no. */
+  quiet?: boolean;
+  /** Who it lets be: they came into its reach by day with a good of its barrow. Ascending; absent: nobody. */
+  spares?: EntityId[];
 }
 
 export interface Tame {
@@ -870,6 +886,8 @@ export interface FortressState {
   deepsilverConfirmed: boolean;
   /** The first `ignite` designation was confirmed (`03` § Setting a fire); absent is false. */
   igniteConfirmed?: boolean;
+  /** The first order that would open a barrow was confirmed (`03` § Barrows); absent is false. */
+  barrowConfirmed?: boolean;
   /** Started in the embark's testing mode (`02` § Testing mode); absent is a normal fortress. */
   testing?: boolean;
 }

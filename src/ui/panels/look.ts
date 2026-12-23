@@ -19,6 +19,7 @@ import type { Rgb } from '@render/palette';
 import { patternCell } from '@render/things';
 import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, remainsWhose, skillMakesText, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
+import { graveGoodLine, keeperLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
@@ -64,6 +65,11 @@ interface TerrainReaderLike {
   inspect(i: TileIndex): TileInspection;
   /** 03 § Sealed vaults: the tile is wardstone. */
   isWardstone?(i: TileIndex): boolean;
+  /** 03 § Barrows: the barrow whose stone stands on the tile, or -1, and the barrows. */
+  barrowStoneAt?(i: TileIndex): number;
+  barrows?(): readonly { readonly stone: TileIndex; readonly opened: boolean }[];
+  /** The barrow whose mound or chamber holds the tile, or -1. */
+  barrowAt?(i: TileIndex): number;
   /** 03 § Blasting: the charges packed and waiting. */
   charges?(): readonly ChargeSeen[];
 }
@@ -541,6 +547,8 @@ function itemRow(readers: ReaderSet, registry: Registry, strings: Strings, id: E
   if (spell !== null) notes.push({ text: spell, tone: 'dim' });
   const enchant = enchantLine(readers, strings, id);
   if (enchant !== null) notes.push({ text: enchant, tone: 'dim' });
+  const grave = graveGoodLine(readers, strings, id);
+  if (grave !== null) notes.push({ text: grave, tone: 'dim' });
   const items = registry.table<{ id: string; glyph?: string }>('items');
   return {
     target: opens ? { kind: 'item', id } : null,
@@ -618,6 +626,14 @@ export function chargeLine(strings: Strings, charge: ChargeSeen): string {
   return strings.get(charge.litAt >= 0 ? 'ui.look.charge.lit' : 'ui.look.charge.waits', { charge: what });
 }
 
+/** 03 § Barrows: whether the tile is the soil of a shut barrow's mound, a level under its stone, which the map draws as the mound whether or not it is discovered. */
+function shutMound(readers: ReaderSet, terrain: TerrainReaderLike, i: TileIndex): boolean {
+  const barrow = terrain.barrows?.()[terrain.barrowAt?.(i) ?? -1];
+  if (barrow === undefined || barrow.opened) return false;
+  const map = readers.map;
+  return map.unpack(i).z === map.unpack(barrow.stone).z - 1 && map.kindAt(i) === TileKind.Wall;
+}
+
 /** The tile's own lines under its list: the fluid, the charge, the designation and the traffic. */
 function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[] {
   const out: string[] = [];
@@ -628,6 +644,10 @@ function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[]
     const info = terrain.inspect(i);
     // 03 § Sealed vaults: what wardstone is, on any discovered tile of it.
     if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone'));
+    // 03 § Barrows: what a barrow stone marks, and whether the grave under it is still shut.
+    const barrow = info.discovered ? terrain.barrowStoneAt?.(i) ?? -1 : -1;
+    if (barrow >= 0) out.push(strings.get(terrain.barrows?.()[barrow]?.opened === true ? 'ui.look.barrow_stone_opened' : 'ui.look.barrow_stone'));
+    else if (shutMound(readers, terrain, i)) out.push(strings.get('ui.look.barrow_mound'));
     // 16 § Ranged resolution, Cover: how a fortification shields, on the tile of one.
     if (info.discovered && info.kind === TileKind.Fortification) out.push(strings.get('ui.build.note.fortification'));
     // 19 § Hearth alert retreat: a tile a hostile shooter can shoot into says so.
@@ -859,6 +879,8 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     for (const f of hostileFields({ readers, registry, strings, shown: (other) => creatureShown(readers, other) }, id)) {
       pen.spans([{ text: strings.get(`ui.look.hostile.field.${f.name}`).padEnd(pad), fg: t.dim }, ...f.value], t.text, pad);
     }
+    const keeps = keeperLine(readers, strings, id);
+    if (keeps !== null) wrapped('', keeps, t.text);
   }
   const skills = registry.table<{ id: string; name: string }>('skills');
   if (has(readers, '10')) {
@@ -1185,6 +1207,9 @@ export function drawItemView(
     const others = readers.entities.has(holder, C.Creature) ? 0 : creaturesAt(readers, tile).length + looseItemsAt(readers, tile).filter((other) => other !== id && other !== holder).length;
     pinned(placeLine(readers, strings, tile, others, viewZ), t.value);
   }
+  // 14 § Burial, Remains: what they are, where their kind has more to say than its name.
+  const about = `ui.look.remains.about.${registry.table<{ id: string }>('items').byIndex(it.get(id)?.type ?? -1)?.id ?? ''}`;
+  if (strings.has(about)) for (const line of wrapHang(strings.get(about), width, 0)) pinned(line, t.value);
   // 18 § The revenant: what his skull is, until it is buried.
   const revenant = has(readers, '18') ? readers.of<ThreatsReader>('18').revenant?.() ?? null : null;
   if (revenant !== null && revenant.skullId === id && revenant.state === 'unburied') {
@@ -1246,6 +1271,8 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   if (enchant !== null) pen.wrapped('', enchant, t.dim);
   const pace = toolPaceLine(readers, registry, strings, id);
   if (pace !== null) pen.wrapped('', pace, t.dim);
+  const grave = graveGoodLine(readers, strings, id);
+  if (grave !== null) pen.wrapped('', grave, t.text);
 }
 
 /** Milli-rune as the inspector shows it: "0.6", "1", "0.36". */

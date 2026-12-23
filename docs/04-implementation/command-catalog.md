@@ -14,6 +14,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `DesignateHarvest` | `tiles[]` | 07 | crops at stage 3 | `JobCreated` |
 | `ConfirmDeepsilver` | — | 03 | — | — (sets `deepsilverConfirmed`) |
 | `ConfirmIgnite` | — | 03 | — | — (sets `igniteConfirmed`) |
+| `ConfirmBarrow` | — | 03 | — | — (sets `barrowConfirmed`) |
 | `SetPlotCrop` | `zoneId, season, speciesId \| 0` | 07 | zone is a farm plot; species is 0 or a known farmed plant id/integer index (`not_found` otherwise); light matches the plot kind (`light_mismatch`); a crop sown only on ash (wyrmtongue) needs every plot tile an ash tile (`not_on_ash`) | — |
 | `AssignPasture` | `animalId, zoneId \| 0` | 08 | tame grazer, not a summon (`not_found`); zone is a pasture | — |
 | `MarkSlaughter` / `UnmarkSlaughter` | `animalId` | 08 | tame, not a summon (`not_found`); not assigned as war or hunting animal (`assigned`) | `JobCreated` |

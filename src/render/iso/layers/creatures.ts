@@ -922,6 +922,7 @@ function carriedLayersOf(ctx: LayerContext, itemId: EntityId): CarriedMemo {
   }
   if (row.category === 'refuse/skeleton') return one(CARRY_BUNDLE_KEY, p.color('bone_white'));
   if (row.category === 'refuse/rotten') return one(CARRY_BUNDLE_KEY, p.color('rot_green'));
+  if (row.category === 'refuse/bog_body') return one(CARRY_CARCASS_KEY, p.color('mere_teal'));
   if (row.category.startsWith('refuse')) return one(CARRY_BUNDLE_KEY, p.color('corpse_red'));
   return one(carryKeyOf(row.category), ctx.atlas.resolve(`item:${row.id}`).fg ?? ctx.materialColor(item.material));
 }

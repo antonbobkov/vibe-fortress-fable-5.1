@@ -9,6 +9,7 @@
 
 import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
+import { mayMind } from '@core/keeper';
 import { groundUnder } from '@core/movement';
 import type { EntityStore } from '@core/entities';
 import type { ReaderSetLike, TickContext } from '@core/system';
@@ -185,6 +186,7 @@ export function threatScan(
     const nearby = fortressNear(tileH).filter((otherId: EntityId) => {
       if (otherId === hostileId) return false;
       const p = entities.get(otherId, C.Position) as { x: number; y: number; z: number };
+      if (!mayMind(map, hostileComp, otherId, map.index(p.x, p.y, p.z))) return false;
       // A threat must be able to come: a way for the hostile's class, or a line of fire for a shooter.
       return hostileReaches(ctx.readers, entities, ctx.registry, hostileId, tileH, map.index(p.x, p.y, p.z));
     });

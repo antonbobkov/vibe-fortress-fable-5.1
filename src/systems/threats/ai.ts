@@ -942,13 +942,14 @@ function retreatSurvivors(P: Party, ctx: TickContext): boolean {
   return true;
 }
 
-/** The party's end once no member is left in it: gone, with its final outcome and RaidEnded. */
+/** The party's end once no member is left in it: gone, with its final outcome and RaidEnded (none for the dead who rise). */
 function endParty(partyId: EntityId, P: Party, ctx: TickContext): void {
   P.state = 'gone';
   P.stateSince = ctx.tick;
   const outcome = finalPartyOutcome(P);
   P.outcome = outcome;
-  ctx.emit({ type: 'RaidEnded', partyId, outcome });
+  // The dead who rise are no raid: they came with no `RaidArrived`, and their deaths or the sunrise tell their end.
+  if (P.purpose !== 'restless') ctx.emit({ type: 'RaidEnded', partyId, outcome });
 }
 
 export function checkPartyCasualties(partyId: EntityId, P: Party, ctx: TickContext): void {
@@ -1253,6 +1254,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
 
   const body = entities.get(m, C.Body);
   if (body !== undefined && !body.conscious) return;
+  // The keeper of a barrow minds only what 18 § Cavern monsters gives it.
+  if (H.keeper !== undefined) return;
 
   const pos = positionOf(m, ctx);
   if (pos < 0) return;

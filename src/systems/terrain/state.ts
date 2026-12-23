@@ -9,6 +9,8 @@ import type { Designation } from '@core/map3d';
 import type { RngState } from '@core/rng';
 import type { EntityId, Priority, Quality, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
+import type { BarrowGood } from './generate/barrows';
+import type { MereBody } from './generate/mere';
 import type { VaultContent, VaultKind } from './generate/vaults';
 import type { BlastDirection } from '@core/system';
 import type { BlastCharge } from './api';
@@ -62,6 +64,40 @@ export interface VaultState {
   guardian?: string;
 }
 
+/** `03` § Barrows, § State `barrows`: a Hillfolk grave generation laid, and whether the fortress has opened it. */
+export interface BarrowState {
+  /** The chamber's middle floor tile, where its keeper lies. */
+  centre: TileIndex;
+  /** The tile the barrow stone was set on, the middle of the mound's top. */
+  stone: TileIndex;
+  /** What lies in it, laid when it opens; emptied then. */
+  goods: BarrowGood[];
+  /** The first chamber tile discovered while it was shut (it opens on 03's next tick), else -1. */
+  openAt: TileIndex;
+  /** Who discovered it, or 0. */
+  byId: EntityId;
+  /** Its chamber has been opened (`BarrowOpened`). */
+  opened: boolean;
+  /** The creature that keeps it; absent: no keeper has been set in it. */
+  keeperId?: EntityId;
+  /** The items its goods were laid as when it opened; absent: shut, or found robbed. */
+  laid?: EntityId[];
+  /** Its goods are all back and its keeper lies down (§ Barrows, Put it back); absent: no. */
+  quiet?: boolean;
+  /** Whether the Hillfolk have made their amends for it, `given` until it is robbed again, then `spent` for good; absent: never. */
+  amends?: 'given' | 'spent';
+}
+
+/** `03` § The black mere, § State `mere`: the mere's water and the dead still in it. */
+export interface MereState {
+  /** The surface water tile of its middle column. */
+  centre: TileIndex;
+  /** The surface water tile of each of its columns as generation left them, ascending. */
+  tiles: TileIndex[];
+  /** The bog bodies it has yet to give up, each with the bank tile it comes up on and its find. */
+  bodies: MereBody[];
+}
+
 export interface TerrainStateV1 {
   stateVersion: 1;
   designations: DesignationEntry[];
@@ -99,6 +135,10 @@ export interface TerrainStateV1 {
   charges?: { tile: TileIndex; kegs: number; byId: EntityId; material: number; litAt: number; item?: string; count?: number; rune?: BlastDirection; hostile?: true }[];
   /** `03` § Sealed vaults: the map's vaults, in the order generation laid them. Absent on a map with none (and in older saves). */
   vaults?: VaultState[];
+  /** `03` § Barrows: the map's barrows, in the order generation laid them. Absent on a map with none (and in older saves). */
+  barrows?: BarrowState[];
+  /** `03` § The black mere. Absent on a map without one (and in older saves). */
+  mere?: MereState;
   /** The `LocalMapSpec` of the map, for the legend and regeneration in tests (`03` § State). */
   spec: LocalMapSpec | null;
   /** `EntitiesMoved` batches handled but not yet ticked (discovery runs next tick; D-082). */

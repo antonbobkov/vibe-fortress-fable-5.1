@@ -19,7 +19,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { TerrainCore, type BlastCharge } from './api';
 import {
-  applyConfirmDeepsilver, applyConfirmIgnite,
+  applyConfirmBarrow, applyConfirmDeepsilver, applyConfirmIgnite,
   applyDesignate,
   applyPriority,
   applyStairwell,
@@ -29,9 +29,11 @@ import {
 } from './commands';
 import { TerrainFacts } from './facts';
 import { TerrainProducer } from './producer';
-import { makeReader, type TerrainReader } from './reader';
+import { copyMere, makeReader, type TerrainReader } from './reader';
 import { cutsUnderBuilding, precondition } from './rules/transitions';
-import type { Engraving, TerrainStateV1, VaultState } from './state';
+import type { BarrowState, Engraving, TerrainStateV1, VaultState } from './state';
+import type { BarrowRecord } from './generate/barrows';
+import type { MereRecord } from './generate/mere';
 import { VAULT_KINDS, type VaultRecord } from './generate/vaults';
 import type { StackLayer } from './generate/common';
 import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
@@ -73,6 +75,10 @@ export interface TerrainOptions {
   readonly boneyards?: readonly (readonly TileIndex[])[];
   /** The map's sealed vaults (`LocalMapResult.vaults`, 03 § Sealed vaults). */
   readonly vaults?: readonly VaultRecord[];
+  /** A `barrow_downs` map's barrows (`LocalMapResult.barrows`, 03 § Barrows). */
+  readonly barrows?: readonly BarrowRecord[];
+  /** A `black_mere` map's mere (`LocalMapResult.mere`, 03 § The black mere). */
+  readonly mere?: MereRecord | null;
 }
 
 type Move = readonly [EntityId, TileIndex, TileIndex];
@@ -86,12 +92,13 @@ const COMMAND_HANDLERS: Partial<Record<CommandType, (host: CommandHost, cmd: Com
   DesignateStairwell: applyStairwell,
   ConfirmDeepsilver: (host) => applyConfirmDeepsilver(host),
   ConfirmIgnite: (host) => applyConfirmIgnite(host),
+  ConfirmBarrow: (host) => applyConfirmBarrow(host),
 };
 
 export class TerrainSystem extends BaseSystem<TerrainStateV1> {
   readonly id = TERRAIN_ID;
   readonly order = 3;
-  override readonly subscribes: readonly EventType[] = ['JobCompleted', 'JobCancelled', 'JobStarted', 'EntitiesMoved', 'BuildingPlaced', 'BuildingCompleted', 'RibsEntered'];
+  override readonly subscribes: readonly EventType[] = ['JobCompleted', 'JobCancelled', 'JobStarted', 'EntitiesMoved', 'BuildingPlaced', 'BuildingCompleted', 'RibsEntered', 'Embarked', 'HourPassed'];
   override readonly ownsCommands: readonly CommandType[] = [
     'Designate',
     'UndoDesignation',
@@ -100,6 +107,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     'DesignateStairwell',
     'ConfirmDeepsilver',
     'ConfirmIgnite',
+    'ConfirmBarrow',
   ];
 
   private readonly options: TerrainOptions;
@@ -155,6 +163,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
         if (quality === undefined) return world.services.spawn.item(items.index(type), m, tile, count);
         return world.services.spawn.item(items.index(type), m, tile, count, quality);
       },
+      itemTile: (id) => (ctx.readers.has('13') ? ctx.readers.of<{ tileOf(id: EntityId): TileIndex }>('13').tileOf(id) : -1),
       blastRng: () => world.rngFor(BLAST_STREAM),
     });
     this.coreRef = core;
@@ -163,10 +172,14 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       if (!ctx.readers.has('pathing')) return true;
       return ctx.readers.pathing.edges(from, 'walker').some(([m]) => m === to);
     };
+    const byKind = core.walkable;
+    core.walkable = (i) => (ctx.readers.has('pathing') ? ctx.readers.pathing.passable(i, 'walker') : byKind(i));
     core.craterTiles.push(...[...(this.options.craterTiles ?? [])].sort((a, b) => a - b));
     for (const group of this.options.giantSkulls ?? []) if (group.length > 0) core.giantSkulls.push([...group].sort((a, b) => a - b));
     for (const cage of this.options.boneyards ?? []) core.boneyards.push([...cage].sort((a, b) => a - b));
     for (const v of this.options.vaults ?? []) core.vaults.push(vaultState(v));
+    for (const b of this.options.barrows ?? []) core.barrows.push(barrowState(b));
+    core.mere = this.options.mere ? copyMere(this.options.mere) : null;
     world.services.terrain = core;
     this.commandHost = { core, fortress: world.fortress, progressOf: (tile) => this.progressOf(tile), now: () => world.calendar.tick };
     this.readerRef = makeReader(core, () => this.specValue, (tile) => this.progressOf(tile), (tile) => this.producer?.workOf(tile) ?? null);
@@ -204,6 +217,13 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     const kinds = VAULT_KINDS.map(([kind]) => kind);
     ctx.register.announcement('VaultCarvingRead', { severity: 'note', stringKey: 'announce.vault_read', keyField: 'kind', oneOf: { field: 'kind', values: kinds } });
     ctx.register.announcement('VaultOpened', { severity: 'alert', stringKey: 'announce.vault_opened', keyField: 'kind', oneOf: { field: 'kind', values: kinds } });
+    // `03` § Barrows, § The black mere: the first tick's notes that name them.
+    ctx.register.announcement('BarrowsKnown', { severity: 'note', stringKey: 'announce.barrows.known' });
+    // Its opening, its goods put back, and its robbing again, each with the Hillfolk's standing.
+    ctx.register.announcement('BarrowOpened', { severity: 'alert', stringKey: 'announce.barrow.opened' });
+    ctx.register.announcement('BarrowQuieted', { severity: 'note', stringKey: 'announce.barrow.quiet' });
+    ctx.register.announcement('BarrowDisturbed', { severity: 'alert', stringKey: 'announce.barrow.disturbed' });
+    ctx.register.announcement('MereKnown', { severity: 'note', stringKey: 'announce.mere.known' });
     // § Blasting, the burst rune and blasting oil: a rune's line, and oil set off by a jolt to its carrier.
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.rune_burst', oneOf: { field: 'cause', values: ['rune'] } });
     ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.oil_jolted', oneOf: { field: 'cause', values: ['jolt'] } });
@@ -220,13 +240,14 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     if (core.misfires.size > 0) this.checkMisfires(ctx);
     if (core.charges.length > 0) this.burnFuses(ctx);
     if (core.vaults.length > 0) this.watchVaults(ctx);
+    core.barrows.forEach((b, k) => { if (!b.opened && b.openAt >= 0) core.openBarrow(k); });
     if (core.cavernWatch.length > 0) this.watchCaverns(ctx);
     if (this.pendingMoves.length === 0) return;
     const moves = this.pendingMoves;
     this.pendingMoves = [];
     for (const [id, , to] of moves) {
       if (to < 0 || !core.isFortressCreature(id)) continue;
-      if (!core.allDiscoveredAround(to)) core.discoverAround(to);
+      if (!core.allDiscoveredAround(to)) core.discoverAround(to, id);
     }
   }
 
@@ -386,6 +407,16 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       // `03` § State: 10 found the first dwarf in this boneyard's ribs; the record is marked.
       const b = Number(event['boneyard']);
       if (b >= 0 && b < this.core.boneyards.length) this.core.boneyardsEntered[b] = true;
+    } else if (event.type === 'HourPassed') {
+      // `03` § Barrows: sunrise finds the goods put back, sunset finds them taken again.
+      if (!this.core.barrows.some((b) => b.opened)) return;
+      const [sunrise, sunset] = ctx.readers.has('06') ? ctx.readers.of<{ daylightHours(): readonly [number, number] }>('06').daylightHours() : [6, 18];
+      if (event['hour'] === sunrise || event['hour'] === sunset) this.core.settleBarrows(event['hour'] === sunrise);
+    } else if (event.type === 'Embarked') {
+      // `03` § Barrows, § The black mere: the arrival's notes tell the player what this land holds.
+      const sealed = this.core.barrows.filter((b) => !b.opened);
+      if (sealed.length > 0) ctx.emit({ type: 'BarrowsKnown', count: sealed.length, tile: (sealed[0] as BarrowState).stone });
+      if (this.core.mere !== null) ctx.emit({ type: 'MereKnown', tile: this.core.mere.centre });
     }
     // `JobCompleted` and `JobCancelled` reach 03's job producer (T-M1-10) through the jobs system;
     // `BuildingCompleted` re-checks support once 14 builds constructions (M2).
@@ -462,6 +493,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.misfires.size > 0 ? { misfires: Array.from(core.misfires).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.charges.length > 0 ? { charges: core.charges.map((c) => ({ ...c })) } : {}),
       ...(core.vaults.length > 0 ? { vaults: core.vaults.map((v) => ({ ...v, contents: v.contents.map((c) => ({ ...c })), blasted: v.blasted.slice() })) } : {}),
+      ...(core.barrows.length > 0 ? { barrows: core.barrows.map(copyBarrow) } : {}),
+      ...(core.mere !== null ? { mere: copyMere(core.mere) } : {}),
       spec: this.specValue,
       pendingMoves: this.pendingMoves.map((m) => [m[0], m[1], m[2]] as [EntityId, TileIndex, TileIndex]),
       producerCurrent: this.producer?.current ?? false,
@@ -509,6 +542,9 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const c of state.charges ?? []) core.charges.push({ ...c });
     core.vaults.length = 0;
     for (const v of state.vaults ?? []) core.vaults.push({ ...v, contents: v.contents.map((c) => ({ ...c })), blasted: v.blasted.slice() });
+    core.barrows.length = 0;
+    for (const b of state.barrows ?? []) core.barrows.push(copyBarrow(b));
+    core.mere = state.mere === undefined ? null : copyMere(state.mere);
     core.rebuildZones();
     this.layerStack = state.layerStack.map((l) => ({ ...l }));
     this.bigDigCounter = state.bigDigCounter;
@@ -523,6 +559,15 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     if (this.registryMaterials === null) throw new Error('03 terrain: used before init');
     return this.registryMaterials(id);
   }
+}
+
+/** A barrow generation laid, as 03 keeps it: shut, and with no keeper set in it. */
+export function barrowState(b: BarrowRecord): BarrowState {
+  return { centre: b.centre, stone: b.stone, goods: b.goods.map((g) => ({ ...g })), openAt: -1, byId: 0, opened: b.opened === true };
+}
+
+function copyBarrow(b: BarrowState): BarrowState {
+  return { ...b, goods: b.goods.map((g) => ({ ...g })), ...(b.laid === undefined ? {} : { laid: [...b.laid] }) };
 }
 
 /** A vault generation laid, as 03 keeps it: not yet seen, read or opened. */

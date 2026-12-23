@@ -28,6 +28,7 @@ import type { MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
+import { barrowDialog, barrowNotice, barrowOrders, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
@@ -3161,6 +3162,20 @@ export class FortressScreen implements Screen {
       this.tool.end = null;
       return [];
     }
+    // 24 § Confirmations: the first order that would open a barrow asks first (`c_barrow`, default No); No
+    // leaves out the tiles that would. A later one says so on the status row.
+    const { opens } = barrowOrders(this.host.readers, commands);
+    if (opens.size > 0 && this.host.readers.fortress.state.barrowConfirmed !== true && this.host.confirm !== undefined) {
+      this.host.confirm('c_barrow', barrowDialog(this.host.readers, this.strings, opens.size), (yes) => {
+        const sent = yes ? commands : sparingBarrows(this.host.readers, commands);
+        if (yes) this.host.submit({ type: 'ConfirmBarrow' });
+        for (const c of sent) this.host.submit(c);
+        this.tool.remember(sent);
+      });
+      this.tool.anchor = null;
+      this.tool.end = null;
+      return [];
+    }
     if (commands.length === 0) {
       this.notice(plan.already > 0 && plan.skipped.length === 0 ? this.strings.get('ui.status.stairs_already')
         : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText() + this.groundBelowBox(a, b));
@@ -3178,6 +3193,7 @@ export class FortressScreen implements Screen {
       this.notice(said === null ? text : `${said} ${text}`);
       this.log.append('note', text, this.host.readers.calendar.tick, overAir);
     }
+    if (opens.size > 0) this.notice(barrowNotice(this.strings));
     this.tool.rememberBox(map, this.tool.name(this.strings), a, b, commands);
     for (const c of commands) this.host.submit(c);
     this.tool.remember(commands);
