@@ -377,10 +377,10 @@ describe('T-719 the lines the second playtest found cut', () => {
     f.screen.openPanel('orders');
     // The glyph set draws `×` as `x`.
     let text = side(f).rows.join('\n');
-    expect(text).toMatch(/x1 Brew drink · waiting for\n +plant \(0\)/);
+    expect(text).toMatch(/x1 Brew drink · waiting for\n +brewable plant \(0\)/);
     f.screen.openPanel('jobs');
     text = side(f).rows.join('\n');
-    expect(text).toMatch(/x1 Brew drink · waiting for\n +plant \(0\)/);
+    expect(text).toMatch(/x1 Brew drink · waiting for\n +brewable plant \(0\)/);
   });
 
   it('Jobs: the table keeps its columns; a job too long for its column is named by its kind, the whole in its tooltip', () => {

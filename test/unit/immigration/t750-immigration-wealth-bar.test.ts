@@ -83,8 +83,11 @@ describe('T-750 a wealth skip names the bar the next wave asks', () => {
 
   it('a save and load keep the last skip\'s figures; an older save shows the skip without them', () => {
     const w = fortress('t750-save');
+    const real = w.readers.of<ItemsReader>('13').wealth();
     setWealth(w, 4100);
     w.until((world) => world.events('ImmigrationSkipped').length > 0, 10);
+    // A load recounts the wealth from the items and buildings (T-1452): the stand-in step is taken back first.
+    setWealth(w, real);
     const loaded = roundTrip(w.game).game;
     expect(loaded.hash()).toBe(w.hash());
     expect(loaded.world.readers.of<ImmigrationReader>('21').lastSkipWealth()).toEqual({ wealth: 4100, need: 6000 });

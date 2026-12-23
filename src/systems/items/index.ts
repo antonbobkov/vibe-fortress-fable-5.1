@@ -560,6 +560,20 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     return sum;
   }
 
+  /**
+   * T-1452, at a load once the saved queue is back (save-format.md § Load procedure): a `BuildingCompleted` or
+   * `BuildingRemoved` still queued had not yet reached the running sum the save kept, while the recount above sees
+   * the building as it now stands; this takes each such step back out, so a same-build save keeps its sum to the
+   * mark and the queued event moves it as it would have.
+   */
+  queuedAtLoad(events: readonly GameEvent[]): void {
+    for (const event of events) {
+      const value = typeof event['value'] === 'number' ? (event['value'] as number) : 0;
+      if (event.type === 'BuildingCompleted') this.core.buildingWealth -= value;
+      else if (event.type === 'BuildingRemoved') this.core.buildingWealth += value;
+    }
+  }
+
   deserialize(state: ItemsStateV1, ctx: InitContext): void {
     if (this.coreRef === null) this.init(ctx);
     const core = this.core;
