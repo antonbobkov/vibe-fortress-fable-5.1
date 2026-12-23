@@ -76,6 +76,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 |---|---|---|---|---|
 | `no_bedroom` | "I have no room of my own." | −2 | room | no assigned bedroom (checked daily; after the first 14 days) |
 | `unburied_dead` | "The dead lie unburied." | −4 | loss | any dwarf corpse unburied > `UNBURIED_DAYS` |
+| `the_dead_linger` | "Someone has not left." | −1 for each lingerer, min −4 | loss | `dwarves.lingerers()` is not empty (everyone) |
 | `unclothed` | "I have no proper clothes." | −3 | comfort | missing any clothing slot |
 | `in_miasma` | "The stench is unbearable." | −5 | comfort | standing in miasma |
 | `in_pain` | "It hurts." | −(pain / 10), min −8 | none | pain ≥ 20 |
@@ -211,6 +212,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `heard_a_blast` | "Heard a great blast. The whole hall shook." | −1 | 12 | halflife | 1 | fear | `Blasted` farther than `BLAST_NEAR_RADIUS` (everyone) |
 | `blast_beside_me` | "A blast went off right beside me. My ears are still ringing." | −4 | 24 | halflife | 1 | fear | `Blasted` within `BLAST_NEAR_RADIUS` |
 | `argued` | "Had an argument." | −5 | 48 | halflife | 1 | social | sulk argument, both |
+| `saw_a_lingerer` | "Saw {name} last night. {name} is dead." | −2 | 24 | halflife | 1 | fear | `LingererSeen` the dwarf, no friend of the dead (10 source); `{name}` is the dead |
+| `saw_my_friend_again` | "Saw {name} last night, at the old place. Said nothing." | +1 | 24 | linear | 1 | loss | `LingererSeen` the dwarf, a friend of the dead (10 source); `{name}` is the dead |
 
 ### Pride and relief
 
@@ -225,6 +228,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `kept_the_wake` | "Kept the wake for {name}." | +4 | 96 | linear | 1 | loss | `Sat` with `wake`, the name of the dead the wake is kept for |
 | `sat_with_the_dead` | "Sat with {name} a while. Did most of the talking." | +2 | 48 | linear | 1 | loss | `SatWithTheDead` the dwarf |
 | `night_of_names` | "Heard the names read." | +3 | 48 | linear | 1 | pride | `NamesRead` (everyone) |
+| `friend_at_rest` | "{name} can rest now." | +6 | 96 | linear | 1 | loss | `LaidToRest` friend of the dead (10 source); `{name}` is the dead |
+| `laid_to_rest` | "The hall is quieter. Good." | +2 | 72 | linear | 1 | pride | `LaidToRest` (everyone) |
 | `got_it_out` | "Feel better after that." | +10 | 72 | linear | 1 | none | `SulkHappened` the dwarf |
 | `wept` | "Had a good cry." | +5 | 48 | linear | 1 | none | sulk weep |
 | `healed` | "Back on my feet." | +5 (+2 per hospital tier above bare) | 96 | linear | 1 | none | `PatientHealed` |

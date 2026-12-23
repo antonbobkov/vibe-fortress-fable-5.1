@@ -184,6 +184,13 @@ interface Spellbound { effects: ActiveEffect[] /* timed effects (25 § Effects);
 interface Spellbound { effects: ActiveEffect[] /* timed effects (25 § Effects); read by comparing until with the tick */ }
 interface Summoned { summonerId: EntityId /* the caster; 0 for one that came loose or turned */; fadesAt: Tick /* 25 kills it on the first HourPassed at or after this tick */;
                      turnedFrom?: EntityId /* a turned shade's caster, who never spots it (18 § Stealth); absent otherwise */ }
+interface LingerPlace { kind: 'work' | 'bed' | 'death'; tile: TileIndex; buildingId?: EntityId /* the workshop of a `work` place */ }
+interface Lingering { dwarfId: EntityId /* the dead dwarf (10 § The lingering); a Position only from sunset to sunrise */; corpseId: EntityId /* 0: it never had one */;
+                      traits: Idx<TraitDef>[]; profession: string; diedTick: Tick; cause: string /* the death, as CreatureDied gave it */;
+                      killerName?: string; killerSpecies?: Idx<SpeciesDef>;
+                      places: LingerPlace[]; haunt: number /* index of places */; wish: string /* a row of the wishes table */; since: Tick;
+                      seen?: true /* a dwarf has seen it */; tonight?: EntityId[] /* who has seen it tonight */;
+                      atRest?: 'grave' | 'wish' /* laid to rest: it goes at the next sunrise */ }
 ```
 
 ## Component ownership table
@@ -208,6 +215,7 @@ interface Summoned { summonerId: EntityId /* the caster; 0 for one that came loo
 | `Crop` | 07 | — |
 | `Merchant` | 20 | — |
 | `Rune`, `Spellbound`, `Summoned` | 25 | — |
+| `Lingering` | 10 | — |
 
 ## Fortress state
 

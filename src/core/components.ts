@@ -785,6 +785,40 @@ export interface Summoned {
   turnedFrom?: EntityId;
 }
 
+/** `10` § The lingering: a place a lingerer may stand, of its own life: its trade's workshop, its bed, where it died. */
+export interface LingerPlace {
+  kind: 'work' | 'bed' | 'death';
+  tile: TileIndex;
+  /** The workshop of a `work` place; absent on the others. */
+  buildingId?: EntityId;
+}
+
+/** `10` § The lingering: a dead dwarf that has not left. It has a `Position` only from sunset to sunrise. */
+export interface Lingering {
+  dwarfId: EntityId;
+  /** Its corpse; 0 when it never had one. */
+  corpseId: EntityId;
+  traits: Idx<'TraitDef'>[];
+  profession: string;
+  diedTick: Tick;
+  /** Its death as `CreatureDied` gave it. */
+  cause: string;
+  killerName?: string;
+  killerSpecies?: Idx<'SpeciesDef'>;
+  places: LingerPlace[];
+  /** The place it haunts, an index of `places`. */
+  haunt: number;
+  /** A row of the wishes table. */
+  wish: string;
+  since: Tick;
+  /** A dwarf has seen it (`LingererSeen` with `first` was sent). Absent: not yet. */
+  seen?: true;
+  /** The dwarves who have seen it tonight. Absent: none. */
+  tonight?: EntityId[];
+  /** Laid to rest by its grave or its wish: it goes at the next sunrise. Absent: no. */
+  atRest?: 'grave' | 'wish';
+}
+
 /**
  * `Kind` is a component in the ownership table; the store keeps it in its own slot table
  * (`EntityStore.create(kind)` / `EntityStore.kind(id)`), so its component value is just the tag.
@@ -1007,6 +1041,7 @@ const SPECS: Spec[] = [
   { name: 'Rune', owner: '25' },
   { name: 'Spellbound', owner: '25' },
   { name: 'Summoned', owner: '25' },
+  { name: 'Lingering', owner: '10' },
 ];
 
 function define<T>(spec: Spec, id: number): ComponentType<T> {
@@ -1072,6 +1107,7 @@ export const C = {
   Rune: typed<Rune>('Rune'),
   Spellbound: typed<Spellbound>('Spellbound'),
   Summoned: typed<Summoned>('Summoned'),
+  Lingering: typed<Lingering>('Lingering'),
 } as const;
 
 /** An entity store that knows every component type. `entities.ts` stays free of this module. */

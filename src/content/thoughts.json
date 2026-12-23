@@ -743,6 +743,21 @@
     "announce": false
   },
   {
+    "id": "friend_at_rest",
+    "name": "friend at rest",
+    "text": "{name} can rest now.",
+    "value": 6,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "LaidToRest",
+      "target": "friend of the dead (10 source); {name} is the dead"
+    },
+    "announce": false
+  },
+  {
     "id": "friend_died",
     "name": "friend died",
     "text": "My friend is dead.",
@@ -1016,6 +1031,21 @@
     "group": "comfort",
     "trigger": {
       "condition": "passing within 3 tiles of a laboratory that spoiled a batch today"
+    },
+    "announce": false
+  },
+  {
+    "id": "laid_to_rest",
+    "name": "laid to rest",
+    "text": "The hall is quieter. Good.",
+    "value": 2,
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "LaidToRest",
+      "target": "(everyone)"
     },
     "announce": false
   },
@@ -1352,6 +1382,23 @@
     "announce": false
   },
   {
+    "id": "saw_a_lingerer",
+    "name": "saw a lingerer",
+    "text": "Saw {name} last night. {name} is dead.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 24,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "event": "LingererSeen",
+      "target": "the dwarf, no friend of the dead (10 source); {name} is the dead"
+    },
+    "announce": false
+  },
+  {
     "id": "saw_death",
     "name": "saw death",
     "text": "Watched someone die.",
@@ -1397,6 +1444,21 @@
     "trigger": {
       "event": "SawMasterwork",
       "target": "self"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_my_friend_again",
+    "name": "saw my friend again",
+    "text": "Saw {name} last night, at the old place. Said nothing.",
+    "value": 1,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "LingererSeen",
+      "target": "the dwarf, a friend of the dead (10 source); {name} is the dead"
     },
     "announce": false
   },
@@ -1938,6 +2000,22 @@
     "trigger": {
       "event": "WhimJudged",
       "target": "met (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "the_dead_linger",
+    "name": "the dead linger",
+    "text": "Someone has not left.",
+    "value": {
+      "formula": "−1 for each lingerer, min −4"
+    },
+    "hours": null,
+    "decay": "standing",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "condition": "dwarves.lingerers() is not empty (everyone)"
     },
     "announce": false
   },

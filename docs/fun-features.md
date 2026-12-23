@@ -149,6 +149,7 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | Epitaphs with a last word | A dead dwarf's coffin or slab says who it was, how it died, and one dry sentence by its first trait: "Told the one about the cat.", "Went last, and said so." | 24 § Inspection, Epitaphs; 14 § Burial, The remembered | The `ui.epitaph.tail.*` strings and the last lines of `epitaph` in `ui/epitaph.ts` |
 | "It took a while." | The Night of Names with ten names or more says so | 10 § Mourning | `announce.names_read.long` and `NAMES_LONG` |
 | The old ones are not particular | Any body in a fine tomb's coffin, a stranger's too, counts toward the five dead that make the ancestors near | 14 § Burial, Ancestors | Count `restingIn` in place of `deadIn` in `ancestorTier` (`buildings/remembered.ts`) |
+| Still at the bench | A dwarf no one buries stands at night at the workshop of its trade, and the hall sees it there | 10 § The lingering, Its haunt | Put the death tile first in `Lingerers.died` (`dwarves/lingering.ts`) |
 
 ## Candidates, not yet planned
 

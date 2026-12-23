@@ -673,6 +673,10 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.plot_short_of_seeds` | "{plot} is short of {species} seeds: {planting} being planted, {waiting\|tile waits\|tiles wait}." |
 | `announce.crater_entered` | "{dwarf} stood where the star fell." |
 | `announce.ribs_entered` | "{dwarf} stood inside the ribs of something enormous." |
+| `announce.lingered` | "{name} has not left. {short} died on {date} and lies unburied at ({x},{y},z{z}). Look at {short} at night, or from Units [u], to read what would give rest; a coffin always will." |
+| `announce.lingered.lost` | "{name} has not left. {short} died on {date} and the body is lost. A memorial slab [b > Furniture] always gives rest." |
+| `announce.lingerer_seen` | "{name} was seen last night at ({x},{y},z{z}), by {by}." |
+| `announce.laid_to_rest.a_grave` | "{name} has gone. The grave was enough." |
 | `announce.thane_whim` | "{dwarf}, Thane, wishes for {whim} by the end of the season: {progress}." |
 | `announce.thane_whim_met` | "The Thane's wish was met: {whim}." |
 | `announce.thane_whim_missed` | "The Thane wished for {whim}, and did not get it." |

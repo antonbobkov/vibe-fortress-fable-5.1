@@ -45,6 +45,7 @@ import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
 import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleNames, wearingSpans } from './look-dwarf';
 import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
+import { LINGERER_FIELDS, lingererRows } from './look-lingerer';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 
 interface TileInspection {
@@ -789,8 +790,10 @@ export function drawCreatureView(
   const dwarf = isDwarf(readers, id);
   // 10 § Registrations, `creature › dwarf`: the identity line, then the activity. With a squad and
   // titles it can outgrow its row: it wraps under itself, so the titles at its end are read.
+  const lingers = readers.entities.has(id, C.Lingering);
+  if (lingers) pinned(strings.get('ui.look.lingerer.title'), t.value);
   if (dwarf && row < bottom) row += wrapLabel(s, rect.col + 1 + inset(row), row, identityLine(readers, registry, strings, id), { width: width - inset(row), indent: 2, maxRows: Math.max(1, bottom - row) });
-  if (has(readers, '10')) {
+  if (has(readers, '10') && !lingers) {
     const dwarves = readers.of<DwarvesReaderLike>('10');
     // 10 § Tipsy: the inspector says "Tipsy" beside the activity. A fighter's foe is a link to its view.
     const words = creatureActivitySpans({ readers, registry, strings }, id);
@@ -808,7 +811,8 @@ export function drawCreatureView(
       }
     }
   }
-  pinned(atLine(readers, strings, id, viewZ), t.value);
+  if (lingers && !readers.entities.has(id, C.Position)) pinned(strings.get('ui.look.lingerer.by_night'), t.dim);
+  else pinned(atLine(readers, strings, id, viewZ), t.value);
   if (portraitCols > 0) row = Math.min(bottom, Math.max(row, rect.row + PORTRAIT_ROWS));
   if (row < bottom) {
     separator(s, rect.col + 1, row, width);
@@ -830,6 +834,17 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
   const t = s.theme;
   const { line, wrapped, put } = pen;
   const col = rect.col + 1;
+  // 10 § The lingering: who it was, its haunt, what lets it go and what it costs. It has nothing else to read.
+  const lingerer = lingererRows({ readers, registry, strings }, id);
+  if (lingerer.length > 0) {
+    const pad = Math.max(...LINGERER_FIELDS.map((f) => Array.from(strings.get(`ui.look.lingerer.field.${f}`)).length)) + 2;
+    for (const r of lingerer) {
+      const fg = r.tone === 'bad' ? t.bad : r.tone === 'dim' ? t.dim : t.text;
+      if (r.name === null) wrapped('', r.text, fg);
+      else pen.spans([{ text: strings.get(`ui.look.lingerer.field.${r.name}`).padEnd(pad), fg: t.dim }, { text: r.text }], fg, pad);
+    }
+    return;
+  }
   // 08's `creature › animal` (species, state, owner, pasture, condition, training) and 18's
   // `creature › hostile` (party, role, state): a dim label and a value a row, the values in one column.
   const labels = [...ANIMAL_FIELDS.map((f) => `ui.look.animal.field.${f}`), ...HOSTILE_FIELDS.map((f) => `ui.look.hostile.field.${f}`)];

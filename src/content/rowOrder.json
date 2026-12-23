@@ -2878,5 +2878,33 @@
   {
     "table": "thoughts",
     "id": "night_of_names"
+  },
+  {
+    "table": "palette",
+    "id": "lingerer_pale"
+  },
+  {
+    "table": "creatures",
+    "id": "lingerer"
+  },
+  {
+    "table": "thoughts",
+    "id": "the_dead_linger"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_a_lingerer"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_my_friend_again"
+  },
+  {
+    "table": "thoughts",
+    "id": "friend_at_rest"
+  },
+  {
+    "table": "thoughts",
+    "id": "laid_to_rest"
   }
 ]

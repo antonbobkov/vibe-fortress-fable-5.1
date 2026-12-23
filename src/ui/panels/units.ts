@@ -41,7 +41,9 @@ import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
 import { shutInNeed } from '../shut-in';
+import { LINGERERS_MAX } from '@systems/dwarves/constants';
 import { accel, type PanelContext } from './context';
+import { nightsOf } from './look-lingerer';
 import { allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREATURE_KINDS, type CreatureKind, type CreatureRow } from './units-all';
 
 type TitleId = (typeof TITLE_IDS)[number];
@@ -55,6 +57,7 @@ interface DwarvesReaderLike {
   isChild?(id: EntityId): boolean;
   holder?(title: TitleId): EntityId;
   unsheltered?(): EntityId[];
+  lingerers?(): EntityId[];
 }
 
 interface SkillRow {
@@ -756,6 +759,25 @@ function drawAllTab(s: Surface, rect: Rect, panel: UnitsPanel, ctx: PanelContext
   ]);
 }
 
+/** 10 § The lingering: "The lingering (2 of 4)" and a row for each: its name and how many nights it has been here; a click opens its view. */
+function drawLingering(s: Surface, rect: Rect, ids: readonly EntityId[], ctx: PanelContext): void {
+  if (ids.length === 0) return;
+  const t = s.theme;
+  const gfx = s.mode === 'graphics';
+  label(s, rect.col, rect.row, ctx.strings.get('ui.units.lingering', { n: ids.length, max: LINGERERS_MAX }), { fg: t.key, width: rect.cols, keys: false });
+  ids.forEach((id, k) => {
+    const row = rect.row + 1 + k;
+    if (k + 1 >= rect.rows) return;
+    const l = ctx.readers.entities.get(id, C.Lingering);
+    const nights = l === undefined ? '' : ctx.strings.get('ui.units.lingering_nights', { n: nightsOf(l, ctx.readers.calendar.tick) });
+    label(s, rect.col + 1, row, creatureGlyph(ctx.readers, ctx.registry, id), { fg: s.color('lingerer_pale'), width: 1, keys: false });
+    if (gfx) markPortrait(s, ctx, { col: rect.col + 1, row, cols: 1, rows: 1 }, id);
+    label(s, rect.col + 3, row, nameOf(ctx, id), { width: Math.max(1, rect.cols - 4 - nights.length), keys: false });
+    label(s, rect.col + rect.cols - nights.length, row, nights, { fg: t.dim, width: nights.length, keys: false });
+    s.hit({ col: rect.col, row, cols: rect.cols, rows: 1 }, () => ctx.inspect?.(id));
+  });
+}
+
 export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: PanelContext): void {
   const t = s.theme;
   const strings = ctx.strings;
@@ -789,7 +811,10 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   whimRows.forEach((text, k) => {
     label(s, rect.col + 1, rect.row + 1 + k, text, { fg: whim?.met === true ? t.value : t.dim, width: rect.cols - 2, keys: false });
   });
-  const height = Math.max(2, rect.rows - 2 - ACTION_ROWS - top);
+  // 10 § The lingering: the dead who have not left, under the dwarves; no row is taken while none has.
+  const lingerers = dwarves?.lingerers?.() ?? [];
+  const lingering = lingerers.length === 0 ? 0 : lingerers.length + 2;
+  const height = Math.max(2, rect.rows - 2 - ACTION_ROWS - top - lingering);
   const area = { col: rect.col + 1, row: rect.row + 1 + top, cols: rect.cols - 2, rows: height };
   // The name column widens to the longest name shown (with its title mark), as far as the activity
   // keeps `UNITS_ACTIVITY_MIN_COLS`; a name that still does not fit is shortened, told apart from the others.
@@ -826,6 +851,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     (index) => panel.clickRow(ctx, index),
     (index) => panel.marks.has(rows[index] as EntityId),
   );
+  drawLingering(s, { col: area.col, row: area.row + Math.min(height, rows.length + 1) + 1, cols: area.cols, rows: lingering - 1 }, lingerers, ctx);
   // An empty idle list says so, under the header, as Jobs and the Log do.
   if (rows.length === 0 && panel.idleOnly) label(s, area.col, area.row + 1, strings.get('ui.units.no_idle'), { fg: t.dim, width: area.cols, keys: false });
   // The mood tier glyph after the name, in its tier's colour (inverted with the cursor's row).
@@ -868,7 +894,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
       label(s, activityCol, cells.row, shown, { fg: t.alert, width: activityCols, keys: false });
     }
   }
-  const row = rect.row + 1 + top + height;
+  const row = rect.row + 1 + top + height + lingering;
   const col = rect.col + 1;
   const width = rect.cols - 2;
   separator(s, col, row, width);

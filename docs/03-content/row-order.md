@@ -728,3 +728,10 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | kept_the_wake |
 | thoughts | sat_with_the_dead |
 | thoughts | night_of_names |
+| palette | lingerer_pale |
+| creatures | lingerer |
+| thoughts | the_dead_linger |
+| thoughts | saw_a_lingerer |
+| thoughts | saw_my_friend_again |
+| thoughts | friend_at_rest |
+| thoughts | laid_to_rest |

@@ -5,6 +5,7 @@
 
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
+import type { UnlaidDead } from './lingering';
 import type { NeedName } from './needs';
 
 export type TitleName = 'thane' | 'warden' | 'broker' | 'chief_medic';
@@ -71,6 +72,8 @@ export interface DwarvesStateV1 {
   craterEntered?: true;
   /** `10` § The Thane's whim: the whim of the season (its row id, the tick it was set, and a `tier` whim's tier). Absent: none. */
   whim?: { id: string; setTick: number; target?: number };
+  /** `10` § The lingering: the dead not laid to rest and not lingering yet, oldest first. Absent: none; a save from before the lingering keeps none of its old dead. */
+  unlaid?: UnlaidDead[];
   needRetryUntil?: [EntityId, NeedName, number][];
   shutOut?: EntityId[];
   shelterCheckPending?: boolean;

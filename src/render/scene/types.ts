@@ -41,6 +41,8 @@ export enum CreatureRank {
   Tame = 2,
   Wild = 3,
   Vermin = 4,
+  /** 10 § The lingering: the dead who have not left give way to all the living. */
+  Lingerer = 5,
 }
 
 /** The `ViewState` fields the scene reads; 23's `ViewState` is one. */

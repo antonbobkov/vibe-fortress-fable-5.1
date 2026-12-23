@@ -191,6 +191,8 @@ const FACTION_BY_SECTION = {
   // T-825: beasts a Gloam party drives (the rockgnaw), members of the party while chained.
   'Beasts of the Gloam (owned by 18)': () => 'hostile:gloam',
   'Summons (owned by 25)': () => 'fortress',
+  // 10 § The lingering: the dead who have not left.
+  'The lingering (owned by 10)': () => 'fortress',
 };
 
 const SECTIONS = Object.keys(FACTION_BY_SECTION);

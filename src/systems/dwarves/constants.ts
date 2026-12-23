@@ -125,3 +125,9 @@ export const GRAVE_DAYLIGHT_HOURS = 2;
 export const NAMES_READ = 3;
 /** `10` § Mourning: names from which the reading "took a while". */
 export const NAMES_LONG = 10;
+/** `10` § The lingering: the most dead that linger at once; the others wait (the price never passes `unburied_dead`'s). */
+export const LINGERERS_MAX = 4;
+/** `10` § The lingering: how far a dwarf sees a lingerer, in tiles on its level, with line of sight. */
+export const LINGER_SEE_RADIUS = 8;
+/** `10` § The lingering: tiles a haunt that cannot be stood on may move. */
+export const HAUNT_SHIFT = 3;

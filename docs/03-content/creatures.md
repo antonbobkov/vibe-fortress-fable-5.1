@@ -33,7 +33,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 
 Two columns of the hostile table go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph` (`—` the same).
 
-Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters and the restless dead are `wild`; Hollow-born are `deep`; the Gloam and trollkin are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
+Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters and the restless dead are `wild`; Hollow-born are `deep`; the Gloam and trollkin are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`; a lingerer is `fortress`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
 ## Dwarves and traders
 
@@ -205,6 +205,15 @@ What a runecaster's Call brings ([25-runecraft.md](../02-systems/25-runecraft.md
 | `deep_shade` | deep shade | humanoid | 60 | 0.21 | aggressive | walker | claw edge 12 size 3 | 1 | — | summoned turns | `δ` | `hollow_violet` |
 
 A wisp is `neutral`: called, it fights as any war animal does, and below `FLEE_BLOOD_PERCENT` of its blood it runs; loose from a mishap, 08's wild brain wanders it, and it turns only on what strikes it. (A `timid` wisp would run from the apprentice beside it and, in a sanctum with no way to the map's edge, leave the map at once.) A warden and a shade are `aggressive`, so they never run.
+
+## The lingering (owned by 10)
+
+A dead dwarf that no one has laid to rest ([10-dwarves.md](../02-systems/10-dwarves.md) § The lingering). It carries the dead dwarf's name and look, stands in one place from sunset to sunrise, and is no dwarf, no soldier and no one's enemy. Its size and speed are never used: it does not walk.
+
+| id | name | plan | size | speed | temper | class | attacks | armor | flee | flags | glyph | fg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `lingerer` | lingerer | humanoid | 60 | 0.15 | neutral | walker | — | 0 | — | bodiless | `☺` | `lingerer_pale` |
+
 ## Remains
 
 What a dead creature leaves on its corpse besides its gear: items made of the material that shares their id, which the `strip_corpse` job recovers like worn gear ([13](../02-systems/13-items-and-storage.md) § Corpses). A species not listed leaves none.

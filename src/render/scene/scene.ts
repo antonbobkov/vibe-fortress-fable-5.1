@@ -769,6 +769,7 @@ export class SceneLayers {
     if (c.faction.startsWith('hostile') || c.faction === 'deep') return CreatureRank.Hostile;
     if (readers.entities.has(id, C.Tame)) return CreatureRank.Tame;
     if (readers.entities.has(id, C.Wild) || c.faction === 'wild') return CreatureRank.Wild;
+    if (readers.entities.has(id, C.Lingering)) return CreatureRank.Lingerer;
     return c.faction === 'fortress' ? CreatureRank.Tame : CreatureRank.Wild;
   }
 

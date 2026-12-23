@@ -57,6 +57,7 @@ import { C } from '@core/components';
 import { blockedTiles, sealedBy } from '../seal-check';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
+import { lingererTile } from '../panels/look-lingerer';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
 import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
 import type { ItemsReader } from '@systems/items';
@@ -878,8 +879,10 @@ export class FortressScreen implements Screen {
   /** Inspect a creature (24 § Inspection): centre on it once and open its view. */
   inspectCreature(id: EntityId): void {
     const p = id === 0 ? undefined : this.host.readers.entities.get(id, C.Position);
-    if (p === undefined) return;
-    this.focusOn(this.host.readers.map.index(p.x, p.y, p.z));
+    // 10 § The lingering: by day a lingerer's view opens over its haunt.
+    const tile = p === undefined ? lingererTile(this.host.readers, id) : this.host.readers.map.index(p.x, p.y, p.z);
+    if (tile < 0) return;
+    this.focusOn(tile);
     this.showCreature(id, 'fresh');
   }
 
@@ -949,7 +952,7 @@ export class FortressScreen implements Screen {
     const readers = this.host.readers;
     const creature = readers.entities.get(id, C.Creature);
     if (creature !== undefined) {
-      if (!readers.entities.has(id, C.Position) || !creatureShown(readers, id)) return null;
+      if (!readers.entities.has(id, C.Lingering) && (!readers.entities.has(id, C.Position) || !creatureShown(readers, id))) return null;
       return { id, kind: 'creature', name: creatureWords(this.strings, this.host.registry, creature.name, creature.species) };
     }
     if (readers.entities.has(id, C.Item) && itemShown(readers, id)) return { id, kind: 'item', name: itemTitle(readers, this.host.registry, this.strings, id) };
@@ -2663,6 +2666,8 @@ export class FortressScreen implements Screen {
     const id = Number(event['id'] ?? 0);
     if (event.type === 'CreatureDied' && this.watched(id)) {
       this.lookEnds.set(id, { kind: 'died', cause: String(event['cause'] ?? ''), killer: deathKiller(this.strings, this.host.registry, event), tick: this.host.readers.calendar.tick, corpse: 0, ...(typeof event['untreated'] === 'string' ? { untreated: event['untreated'] } : {}) });
+    } else if (event.type === 'LaidToRest' && this.watched(id)) {
+      this.lookEnds.set(id, { kind: 'rested', wish: String(event['wish'] ?? '') });
     } else if (event.type === 'CorpseCreated') {
       const end = this.lookEnds.get(Number(event['creatureId'] ?? 0));
       if (end?.kind === 'died') end.corpse = id;
@@ -2703,7 +2708,7 @@ export class FortressScreen implements Screen {
       if (p !== undefined && creatureShown(readers, at.id)) {
         tile = readers.map.index(p.x, p.y, p.z);
         at.sub = isDwarf(readers, at.id) ? identityLine(readers, this.host.registry, this.strings, at.id) : this.speciesName(at.id);
-      }
+      } else tile = lingererTile(readers, at.id);
     }
     if (tile < 0) return;
     at.last = tile;

@@ -32,7 +32,9 @@ const SUBSCRIBES = Array.from(new Set<EventType>([
   ...AUTHORED.map(triggerEvent).filter((e): e is EventType => e !== null),
 ]));
 const FRIEND_DIED = 'friend_died';
-const SOURCE_IDS = new Set(['friend_died', 'pet_died', 'buried_friend', 'memorial_placed']);
+const SOURCE_IDS = new Set(['friend_died', 'pet_died', 'buried_friend', 'memorial_placed',
+  // 10 § The lingering: a friend of the dead sees and grieves otherwise than the rest.
+  'saw_a_lingerer', 'saw_my_friend_again', 'friend_at_rest']);
 /** 15 § Thoughts, Wyrmtongue keeps out the cold. */
 const WYRMTONGUE_THOUGHT = 'ate_wyrmtongue';
 const BITTER_COLD_THOUGHT = 'bitter_cold';
@@ -119,7 +121,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
       if (value === 0) return [];
       const remainingHours = def.hours === null ? null : Math.max(0, def.hours - (tick - thought.startTick) / TICKS_PER_HOUR);
       // A thought's detail fills its text's word: "Smells of smoked {meat}." (`smelled_smokehouse`).
-      const text = thought.detail === undefined ? def.text : def.text.replace(/\{[a-z]+\}/, thought.detail);
+      const text = thought.detail === undefined ? def.text : def.text.replace(/\{[a-z]+\}/g, thought.detail);
       return [{ id: def.id, text, value, remainingHours }];
     }).sort((a, b) => Math.abs(b.value) - Math.abs(a.value) || a.id.localeCompare(b.id));
   }

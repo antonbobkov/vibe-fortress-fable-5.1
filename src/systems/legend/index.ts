@@ -4,7 +4,7 @@ import type { GameEvent } from '@core/events';
 import type { EventType } from '@core/event-types';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import { dayIndexOf } from '@core/calendar';
-import { LEGEND_DECADE_YEAR, LEGEND_FIFTY_POPULATION } from './constants';
+import { LEGEND_DECADE_YEAR, LEGEND_FIFTY_POPULATION, LEGEND_LINGERED } from './constants';
 
 /**
  * A doer's kill tally: its name, its count, and the doer as of its latest kill: its species' content
@@ -24,6 +24,13 @@ export interface LegendBlackDay {
   readonly deaths: number;
 }
 
+/** A lingerer laid to rest (10 § The lingering): how many days it stayed, and the wish or the grave that let it go. */
+export interface LegendLingered {
+  readonly name: string;
+  readonly days: number;
+  readonly why: string;
+}
+
 export interface LegendStateV1 {
   readonly stateVersion: 1;
   readonly peakPopulation: number;
@@ -38,6 +45,8 @@ export interface LegendStateV1 {
   readonly lost?: number;
   readonly deathDay?: readonly [day: number, deaths: number];
   readonly blackDay?: LegendBlackDay;
+  /** The lingerers laid to rest, the latest `LEGEND_LINGERED` of them; absent while there is none. */
+  readonly lingered?: readonly LegendLingered[];
 }
 
 export interface LegendReader {
@@ -48,6 +57,8 @@ export interface LegendReader {
   dwarvesLost?(): number;
   /** The day the most fortress dwarves died, null when none has. */
   blackDay?(): LegendBlackDay | null;
+  /** The lingerers laid to rest, oldest first. */
+  lingered?(): readonly LegendLingered[];
 }
 
 interface MilestoneRow { readonly id: string; readonly trigger: string; readonly text: string }
@@ -60,7 +71,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     'HearthLit', 'ItemCrafted', 'CavernBreached', 'DeepsilverMined', 'CreatureDied',
     'RaidEnded', 'BuildingCompleted', 'RoomQualityChanged', 'YearPassed',
     'LegendaryReached', 'ImmigrantsArrived', 'EntitiesMoved', 'StoneSet', 'FirstRunecaster', 'SummonCalled',
-    'StudyCompleted', 'WorkshopBrought',
+    'StudyCompleted', 'WorkshopBrought', 'LaidToRest',
   ];
   private peak = 0;
   private seeded = false;
@@ -69,6 +80,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
   private lost = 0;
   private deathDay: [number, number] | null = null;
   private worst: LegendBlackDay | null = null;
+  private lingered: LegendLingered[] = [];
   private registry!: InitContext['registry'];
   private rows: readonly MilestoneRow[] = [];
   /** Every workshop type of the content, for `m_benches`. */
@@ -90,6 +102,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
         .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
       dwarvesLost: () => this.lost,
       blackDay: () => this.worst,
+      lingered: () => this.lingered,
     };
   }
 
@@ -150,6 +163,9 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       case 'SummonCalled': this.award('m_summon', ctx); break;
       case 'StudyCompleted': this.studied(ctx, true); break;
       case 'WorkshopBrought': this.studied(ctx, false); break;
+      case 'LaidToRest':
+        this.lingered = [...this.lingered, { name: String(event['name']), days: Number(event['days']), why: event['by'] === 'grave' ? 'a_grave' : String(event['wish']) }].slice(-LEGEND_LINGERED);
+        break;
       case 'RaidEnded': {
         const outcome = event['outcome'];
         if (outcome === 'repelled' || outcome === 'wiped') this.award('m_raid', ctx);
@@ -237,6 +253,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       ...(this.lost > 0 ? { lost: this.lost } : {}),
       ...(this.deathDay === null ? {} : { deathDay: [this.deathDay[0], this.deathDay[1]] as const }),
       ...(this.worst === null ? {} : { blackDay: { tick: this.worst.tick, deaths: this.worst.deaths } }),
+      ...(this.lingered.length === 0 ? {} : { lingered: this.lingered.map((entry) => ({ ...entry })) }),
     };
   }
 
@@ -248,6 +265,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     this.lost = state.lost ?? 0;
     this.deathDay = state.deathDay === undefined ? null : [state.deathDay[0], state.deathDay[1]];
     this.worst = state.blackDay === undefined ? null : { tick: state.blackDay.tick, deaths: state.blackDay.deaths };
+    this.lingered = (state.lingered ?? []).map((entry) => ({ ...entry }));
     this.killCounts.clear();
     for (const entry of state.kills) {
       this.killCounts.set(entry.name, {

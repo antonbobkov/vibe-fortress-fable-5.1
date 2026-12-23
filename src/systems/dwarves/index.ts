@@ -37,8 +37,10 @@ import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
 import { SMOKEHOUSE_RECIPES, dwarvesNear } from '@systems/morale/thoughts';
 import { WHIMS_STREAM, whimFacts, whimHad, whimMet, whimPossible, whimProgress, whimRows, type Whim } from './whims';
 import type { WhimView } from './reader';
+import { Lingerers } from './lingering';
 
 export { makeReader, type DwarvesReader, type WhimView } from './reader';
+export { GRAVE_WISH, LINGERER_SPECIES, type BodyState } from './lingering';
 export { CARRIED_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, NO_JOB, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
 export { grantXp } from './skills';
 export {
@@ -86,7 +88,8 @@ interface JobTypeRow {
 export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly id = DWARVES_ID;
   readonly order = 10;
-  override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved', 'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'SeasonChanged', 'TrainingSession', 'Buried'];
+  override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved',
+    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'Buried'];
   override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule'];
 
   private world: WorldLike | null = null;
@@ -118,6 +121,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly activities = new Activities();
   /** `10` § Mourning: the wake to hold and the graves visited. */
   readonly mourning = new Mourning(this.activities, (id) => this.threatened.get(id)?.hostileId ?? 0);
+  /** `10` § The lingering. */
+  readonly lingerers = new Lingerers();
   readonly idleAnnounced = new Set<EntityId>();
   readonly sawMasterworks = new Set<string>();
   /** `10` § Movement: a fortress dwarf has stood in the `starfall` crater (saved; absent while false). */
@@ -449,7 +454,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         const carry = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11').byKey(`carry_patient:${id}`) : undefined;
         return carry !== undefined && carry.workerId !== 0 ? CARRIED_ACTIVITY : UNCONSCIOUS_ACTIVITY;
       },
-      (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.threatened.get(id)?.hostileId ?? 0));
+      (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.threatened.get(id)?.hostileId ?? 0),
+      { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId) });
     const jobTypes = ctx.registry.table<JobTypeRow>('jobTypes');
     // § Behavior selection, step 9: the hearth hall tile nearest the dwarf, else the wagon (or its stand-in out of the cold).
     const idleGoal = (id: EntityId): TileIndex => {
@@ -534,9 +540,14 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('NamesRead', { severity: 'note', stringKey: 'announce.names_read' });
     // `10` § Behavior selection: a civilian giving up a fight it cannot win is a note of the Combat tab (16 § Combat log).
     ctx.register.announcement('FightGivenUp', { severity: 'note', stringKey: 'announce.fight_given_up', category: 'combat' });
+    // `10` § The lingering: who has not left, the first sighting and the going.
+    ctx.register.announcement('Lingered', { severity: 'alert', stringKey: 'announce.lingered', oneOf: { field: 'body', values: ['present'] } });
+    ctx.register.announcement('Lingered', { severity: 'alert', stringKey: 'announce.lingered.lost', oneOf: { field: 'body', values: ['lost'] } });
+    ctx.register.announcement('LingererSeen', { severity: 'note', stringKey: 'announce.lingerer_seen', oneOf: { field: 'first', values: [true] } });
+    ctx.register.announcement('LaidToRest', { severity: 'note', stringKey: 'announce.laid_to_rest.a_grave' });
     // `15` § Thoughts: relationship-dependent triggers are facts of 10, not inferred from event ids.
     const source: ThoughtSource = {
-      on: ['CreatureDied', 'Buried'],
+      on: ['CreatureDied', 'Buried', 'LingererSeen', 'LaidToRest'],
       trigger: (event, tick) => {
         const dead = Number(event['dwarfId'] ?? event['id'] ?? 0);
         const all = this.reader().list().filter((id) => id !== dead);
@@ -547,7 +558,12 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
             : all.filter((id) => tick.world.entities.get(id, C.Relationships)?.pets.includes(dead) === true)
               .map((id) => ({ thoughtId: 'pet_died', id }));
         }
+        if (event.type === 'LingererSeen') {
+          const by = Number(event['byId']);
+          return all.includes(by) ? [{ thoughtId: this.reader().isFriend(by, dead) ? 'saw_my_friend_again' : 'saw_a_lingerer', id: by }] : [];
+        }
         const friends = all.filter((id) => this.reader().isFriend(id, dead));
+        if (event.type === 'LaidToRest') return friends.map((id) => ({ thoughtId: 'friend_at_rest', id }));
         return friends.flatMap((id) => event['coffinId'] === 0
           ? [{ thoughtId: 'buried_friend', id }, { thoughtId: 'memorial_placed', id }]
           : [{ thoughtId: 'buried_friend', id }]);
@@ -623,9 +639,9 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     if (event.type === 'HourPassed') {
       this.hourly(ctx, event['hour'] as number);
       this.mourning.hour(ctx, event['hour'] as number, this.reader());
+      this.lingerers.hour(ctx, event['hour'] as number, this.reader().list());
       return;
     }
-    if (event.type === 'Buried') { this.mourning.buried(event['dwarfId'] as EntityId, event['coffinId'] as EntityId); return; }
     if (event.type === 'DayPassed') { this.daily(ctx); return; }
     if (event.type === 'YearPassed') { this.yearly(ctx); return; }
     if (event.type === 'SeasonChanged') { this.seasonWhim(ctx); return; }
@@ -699,8 +715,15 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       this.activities.cancel(ctx, event['id'] as EntityId);
       return;
     }
+    if (event.type === 'CorpseCreated') { this.lingerers.corpse(event['id'] as EntityId, event['creatureId'] as EntityId); return; }
+    if (event.type === 'Buried') {
+      this.mourning.buried(event['dwarfId'] as EntityId, event['coffinId'] as EntityId);
+      this.lingerers.buried(event['dwarfId'] as EntityId, ctx);
+      return;
+    }
     if (event.type === 'CreatureDied') {
       const id = event['id'] as EntityId;
+      this.lingerers.died(event, ctx);
       if (ctx.world.entities.has(id, C.Worker)) {
         ctx.jobs.workerDied?.(id, typeof event['tile'] === 'number' ? event['tile'] : undefined);
       }
@@ -909,6 +932,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       ...(this.craterEntered ? { craterEntered: true } : {}),
       ...(this.whim !== null ? { whim: { ...this.whim } } : {}),
       ...this.mourning.serialize(),
+      ...(this.lingerers.unlaid.length > 0 ? { unlaid: this.lingerers.serialize() } : {}),
       ...(this.activities.serializeRetryUntil().length > 0 ? { needRetryUntil: this.activities.serializeRetryUntil() } : {}),
       ...(this.activities.talks.size > 0 ? { talks: this.activities.serializeTalks() } : {}),
       ...(this.activities.hearthTicks.size > 0 ? { hearthTicks: Array.from(this.activities.hearthTicks).sort((a, b) => a[0] - b[0]) } : {}),
@@ -954,6 +978,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     this.craterEntered = state.craterEntered === true;
     this.whim = state.whim === undefined ? null : { ...state.whim };
     this.mourning.restore(state.wake ?? [], state.visited ?? []);
+    this.lingerers.restore(state.unlaid ?? []);
     this.activities.retryUntil.clear();
     for (const [id, need, until] of state.needRetryUntil ?? []) {
       this.activities.setRetryUntil(id, need, until);

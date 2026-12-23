@@ -103,6 +103,8 @@ export function portraitLook(readers: ReaderSet, registry: Registry, color: (row
   if (species === PORTRAIT_DWARF_SPECIES && c.name !== '') {
     return { kind: 'dwarf', appearance: appearanceOf(c.name, species), child: isChild(readers, id, c.ageTicks), helm: helmColor(readers, registry, color, id) };
   }
+  // 10 § The lingering: a lingerer is the dwarf it was.
+  if (readers.entities.has(id, C.Lingering)) return { kind: 'dwarf', appearance: appearanceOf(c.name, PORTRAIT_DWARF_SPECIES), child: false, helm: null };
   return { kind: 'species', species, color: color(row?.fg ?? 'text'), hostile: readers.entities.has(id, C.Hostile) };
 }
 

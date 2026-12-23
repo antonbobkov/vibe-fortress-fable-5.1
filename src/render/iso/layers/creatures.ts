@@ -774,6 +774,23 @@ function dwarfPicture(ctx: LayerContext, st: LayerState, c: SceneCreature, hold:
   return layers;
 }
 
+/** The species whose looks a lingerer keeps: it is the dwarf it was, by its name (10 § The lingering). */
+const LINGERER_LOOKS = 'dwarf';
+/** How much of a lingerer shows (23 › Creatures). */
+const LINGERER_ALPHA = 0.6;
+
+/** A lingerer: the dead dwarf's own body, clothes, beard and hair in one cold tone, with no gear; null without the art. */
+function lingererPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Layer[] | null {
+  const name = ctx.readers.entities.get(c.entity, C.Creature)?.name ?? '';
+  const kept = st.pictures.get(c.entity);
+  if (kept !== undefined && kept.name === name && kept.species === c.speciesId) return kept.layers;
+  const cold = ctx.palette.color('lingerer_pale');
+  const looks = dwarfLayers(appearanceOf(name, LINGERER_LOOKS), false);
+  const layers = looks.every((l) => ctx.hasArt(l.key)) ? looks.map((l): Layer => ({ key: l.key, tint: cold, body: true })) : null;
+  st.pictures.set(c.entity, { name, species: c.speciesId, child: false, gear: [], layers });
+  return layers;
+}
+
 function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
   if (a.length !== b.length) return false;
   for (let n = 0; n < a.length; n += 1) if (a[n] !== b[n]) return false;
@@ -822,6 +839,10 @@ function pictureOf(ctx: LayerContext, st: LayerState, c: SceneCreature, anim: st
   if (c.rank === CreatureRank.Dwarf) {
     const dwarf = dwarfPicture(ctx, st, c, hold);
     if (dwarf !== null) return dwarf;
+  }
+  if (c.rank === CreatureRank.Lingerer) {
+    const ghost = lingererPicture(ctx, st, c);
+    if (ghost !== null) return ghost;
   }
   const own = `creature:${c.speciesId}`;
   if (juvenile(ctx, c.entity)) {
@@ -1166,14 +1187,16 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const hold = atWork ? (work.verb === 'swing' ? (work.item !== 0 ? work.item : null) : 0) : seated || needy ? 0 : null;
   const layers = pictureOf(ctx, st, c, anim, hold);
   // In a liquid: cut at its surface, or floating with its head and shoulders over it.
-  const wade = anim === 'lying' || anim === 'asleep' ? null : wadeOf(ctx, st, tile, c, layers, anim, tMs, facing, floorY);
+  // A lingerer has no body: the water neither floats nor cuts it, and it casts no shadow.
+  const ghost = c.rank === CreatureRank.Lingerer;
+  const wade = ghost || anim === 'lying' || anim === 'asleep' ? null : wadeOf(ctx, st, tile, c, layers, anim, tMs, facing, floorY);
   const y = floorY + (wade?.dy ?? 0);
   const clip = wade?.clip;
   const ringY = wade === null ? y : wade.clip.y1;
   // The wounded limp: a pixel down on every other walking frame.
   const limp = c.state === 'wounded' && anim === 'walk' && Math.floor(tMs / ISO_FRAME_MS) % 2 === 1 ? 1 : 0;
   // T-1182: its ground shadow, at its own anchor, at less than whole (so not drawn as one picture with its layers); not lying, asleep or in a liquid.
-  if (wade === null && anim !== 'lying' && anim !== 'asleep' && !lookSwitch.off) ctx.push({ kind: 'sprite', frame: frameOf(ctx, ctx.atlas.resolve(SHADOW_KEY), small ? 'small' : 'idle', 0, 0), x, y: y + limp, tint: null, alpha: SHADOW_OP_ALPHA });
+  if (wade === null && !ghost && anim !== 'lying' && anim !== 'asleep' && !lookSwitch.off) ctx.push({ kind: 'sprite', frame: frameOf(ctx, ctx.atlas.resolve(SHADOW_KEY), small ? 'small' : 'idle', 0, 0), x, y: y + limp, tint: null, alpha: SHADOW_OP_ALPHA });
   const ring = ringColor(ctx, c);
   if (ring !== null) {
     const color = tile.steps > 0 ? ctx.palette.dim(ring, tile.steps) : ring;
@@ -1192,7 +1215,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const low = bend === true;
   if (carried !== null && lead !== null && behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip);
   for (const layer of layers) {
-    const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint, 1, clip);
+    const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint, ghost ? LINGERER_ALPHA : 1, clip);
     if (layer.body) body.push(frame);
   }
   // The work's own tool (a hammer, a mallet and chisel, a rod), over the held gear.
