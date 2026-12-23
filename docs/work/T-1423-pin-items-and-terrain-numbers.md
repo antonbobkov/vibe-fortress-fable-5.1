@@ -24,3 +24,14 @@ Unit tests at literal values: a perishable at 31 °C and at 4 °C rots at double
 ## Tests
 
 As above; none should change a world hash.
+
+## Decision
+
+- **A blast lights burnable tiles, not buildings.** 03 § Blasting lights "every burnable tile" (05's rule: wood built as a tile, grass, trees, burnable soil) in the shape and its ring; a wooden door is a building and is not one, so the test lights a wall built of oak in the ring and not one two tiles out. Spec and code agree.
+- **The cellar's bounds are taken in** ("from `CELLAR_MIN_C` to `CELLAR_MAX_C`"), as the code's `>`/`<` does: 2 and 14 work.
+- **Portable wealth leaves out every `Installed` item**, a bed's bedding and pillow and what dries on a rack as well as furniture: written into 13 § Portable value and its interface line.
+- The volcano's 20 tiles were pinned by T-1417; the vein search's 4,096 tiles is left to the world hashes (a vein that large is not a unit test).
+
+## Progress
+
+Done on t-pins-1222b: `test/unit/t1423-items-and-terrain-numbers.test.ts` (13 tests): rot at 1, 4, 5, 20, 30 and 31 °C; stale and rotten an hour either side of half and the whole time; miasma on the 8 neighbours and clearing `MIASMA_DURATION` after; the cellar at 1.9, 2, 14 and 14.1 °C; portable wealth without installed goods; a charge's 70% (torso 42) and a slab's 35% (21), a knock-down's 15% and 50 ticks; wood lit in the ring; on 20 seeds the pipe's radius 1 and 2, its obsidian ring and obsidian ground to 6 and not 7; the cavern's open share by deepness and trait; the pillars, lakes and magma pools' numbers.

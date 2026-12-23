@@ -51,8 +51,65 @@ export function needTermOf(def: ThoughtDef): NeedTerm | null {
   return term;
 }
 
+/** `in_pain`'s terms: from `pain ≥ threshold`, −pain / divisor, at most `limit`. */
+export interface PainTerm { readonly threshold: number; readonly divisor: number; readonly limit: number }
+
+const PAIN_FORMULA = /^[−-]\(pain \/ (\d+)\), min [−-](\d+)$/;
+const PAIN_TRIGGER = /^pain ≥ (\d+)$/;
+const painTerms = new WeakMap<ThoughtDef, PainTerm | null>();
+
+/**
+ * T-1422: `in_pain`'s terms, read from its row (`personality-and-thoughts.md` § Standing conditions:
+ * "−(pain / 10), min −8", trigger "pain ≥ 20"). Null for a row not of that shape.
+ */
+export function painTermOf(def: ThoughtDef): PainTerm | null {
+  const known = painTerms.get(def);
+  if (known !== undefined) return known;
+  const v = typeof def.value === 'number' ? null : PAIN_FORMULA.exec(def.value.formula.trim());
+  const t = PAIN_TRIGGER.exec((def.trigger.condition ?? '').trim());
+  const term = v === null || t === null ? null : { threshold: Number(t[1]), divisor: Number(v[1]), limit: Number(v[2]) };
+  painTerms.set(def, term);
+  return term;
+}
+
+const AFTER_DAYS = /after the first (\d+) days/;
+
+/** T-1422: the days from the start before `no_bedroom` is felt, read from its trigger ("after the first 14 days"); 0 for none. */
+export function graceDaysOf(def: ThoughtDef): number {
+  const m = AFTER_DAYS.exec(def.trigger.condition ?? '');
+  return m === null ? 0 : Number(m[1]);
+}
+
+/** A Thane's hall thought's rule: the Thane's bedroom tier at least, or at most, `tier`. */
+export interface TierRule { readonly atLeast: boolean; readonly tier: number }
+
+const TIER_TRIGGER = /^bedroom tier ([≥≤]) (\w+)$/;
+
+/**
+ * T-1422: `thane_hall_grand`'s and `thane_hall_bare`'s rule, read from the row's trigger ("bedroom
+ * tier ≥ grand", "≤ modest") with the tier's index from the room tiers' ids. Null for no such row.
+ */
+export function tierRuleOf(def: ThoughtDef, tierIds: readonly string[]): TierRule | null {
+  const m = TIER_TRIGGER.exec((def.trigger.target ?? def.trigger.condition ?? '').trim());
+  const tier = m === null ? -1 : tierIds.indexOf(m[2] as string);
+  return m === null || tier < 0 ? null : { atLeast: m[1] === '≥', tier };
+}
+
 /** A standing thought; `withinMargin` marks need pressure that leaves the needs-met floor at 20 (T-767). */
 export interface StandingThought { readonly id: string; readonly value: number; readonly withinMargin?: true }
+
+const tierIdsOf = new WeakMap<object, readonly string[]>();
+
+/** The room tiers' ids by tier index (`roomTiers`: bare 0 … royal 5). */
+function roomTierIds(ctx: TickContext): readonly string[] {
+  const table = ctx.registry.table<{ id: string; tier: number }>('roomTiers');
+  const known = tierIdsOf.get(table);
+  if (known !== undefined) return known;
+  const ids: string[] = [];
+  for (const id of table.ids()) { const row = table.byId(id); if (row !== undefined) ids[row.tier] = row.id; }
+  tierIdsOf.set(table, ids);
+  return ids;
+}
 
 export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: ReadonlySet<EntityId>, defs: ReadonlyMap<string, ThoughtDef>): StandingThought[] {
   const entities = ctx.world.entities;
@@ -74,19 +131,29 @@ export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: 
     const critical = CRITICAL[need];
     add(name, -Math.min(limit, (needs[need] - threshold) / divisor), critical !== undefined && needs[need] < threshold + (critical - threshold) * FLOOR_MARGIN_SHARE);
   }
-  if (ctx.tick >= 14 * TICKS_PER_DAY && buildings.bedroomOf(id) === 0) add('no_bedroom', -2);
-  if (dwarves.isUnclothed(id)) add('unclothed', -3);
+  // T-1422: each condition's value and bounds are its row's (personality-and-thoughts.md § Standing conditions).
+  const noBedroom = defs.get('no_bedroom');
+  if (noBedroom !== undefined && ctx.tick >= graceDaysOf(noBedroom) * TICKS_PER_DAY && buildings.bedroomOf(id) === 0) add('no_bedroom', baseValue(noBedroom));
+  const unclothed = defs.get('unclothed');
+  if (unclothed !== undefined && dwarves.isUnclothed(id)) add('unclothed', baseValue(unclothed));
   // T-572: the row is 0 (no thought): the floor's thought is `slept_on_floor`, as a pallet's and a bed's are.
   if (floorSleepers.has(id)) { const def = defs.get('slept_on_floor_last_night'); if (def !== undefined) add('slept_on_floor_last_night', baseValue(def)); }
   const body = entities.get(id, C.Body);
-  if (body !== undefined && body.pain >= 20) add('in_pain', -Math.min(8, body.pain / 10));
-  if (entities.get(id, C.Patient)?.bedId) add('bedridden', -6);
+  const painDef = defs.get('in_pain');
+  const pain = painDef === undefined ? null : painTermOf(painDef);
+  if (body !== undefined && pain !== null && body.pain >= pain.threshold) add('in_pain', -Math.min(pain.limit, body.pain / pain.divisor));
+  const bedridden = defs.get('bedridden');
+  if (bedridden !== undefined && entities.get(id, C.Patient)?.bedId) add('bedridden', baseValue(bedridden));
   const thane = dwarves.holder('thane');
   if (thane !== 0) {
     const bedroom = buildings.bedroomOf(thane);
     const tier = bedroom === 0 ? 0 : (buildings.room(bedroom)?.tier ?? 0);
-    if (tier >= 4) add('thane_hall_grand', 2);
-    else if (tier <= 1) add('thane_hall_bare', -1);
+    const tierIds = roomTierIds(ctx);
+    for (const name of ['thane_hall_grand', 'thane_hall_bare'] as const) {
+      const def = defs.get(name);
+      const rule = def === undefined ? null : tierRuleOf(def, tierIds);
+      if (def !== undefined && rule !== null && (rule.atLeast ? tier >= rule.tier : tier <= rule.tier)) add(name, baseValue(def));
+    }
   }
   if (items.unburiedDead(ctx.tick)) add('unburied_dead', baseValue(defs.get('unburied_dead') as ThoughtDef));
   const position = entities.get(id, C.Position);

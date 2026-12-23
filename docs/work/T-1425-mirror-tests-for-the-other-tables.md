@@ -26,3 +26,11 @@ The trade margin and the wave size are the ones a player feels most: every purch
 ## Tests
 
 As above; none should change a world hash.
+
+## Decision
+
+- Every numeric row of 09, 19, 20, 21 and 22 agrees with its constant, and the word rows (`BUTCHER_ROT_LIMIT` "stage 2", `RAIDING`, `OIL_STREAM`, `IMMIGRANT_TOOL_METAL`) with theirs; no fix was needed.
+
+## Progress
+
+Done on t-pins-1222b: `test/unit/t1425-tuning-mirrors.test.ts` (13 tests): the five mirrors and the word rows; the margin at skill 0 and 10 and reputation −20, 0, 60 and its 3% floor; the merchants' price and a trade's required value; guards by peril and the pass; pack animals per 800; a trade's and a gift's reputation; the wave size from wealth, spirit tier, reputation, the cap and winter; butchery's yields at sizes 8 to 150, a juvenile's, a rotten corpse's and the field's 60%.

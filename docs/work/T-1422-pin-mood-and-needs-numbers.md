@@ -27,3 +27,13 @@
 ## Tests
 
 As above; reading the thoughts from content must leave every world hash unchanged.
+
+## Decision
+
+- **The standing conditions read their rows.** `no_bedroom`, `unclothed`, `bedridden`, `thane_hall_grand` and `thane_hall_bare` take their row's value; `in_pain`'s divisor, cap and threshold are parsed from its row ("−(pain / 10), min −8", "pain ≥ 20"), `no_bedroom`'s 14 days from its trigger, the Thane's hall tiers from the triggers with the tier index from `roomTiers`, and `healed`'s 5 and 2 a tier from its formula. Parsed from the authored text, as T-1416 reads the need thoughts, rather than a new divisor column: no content schema change, and every value is the one the code had, so no world hash moves.
+- **The want thresholds** stay 10's `WANT`; a test ties each need thought's threshold to it.
+- Code and spec agree on every number pinned; no mismatch found. The talk relief was already pinned by T-1402, the skill milestone levels by T-1414.
+
+## Progress
+
+Done on t-pins-1222b: `test/unit/t1422-mood-and-needs-numbers.test.ts` (15 tests): 15's mirror; tiers and productivity at 19/20, 39/40, 64/65, 84/85; the three caps; the floor's margin at 67/68; each need thought's terms; the conditions at their bounds; healed at tiers 0–5 and eased; saw_sunlight at 6 and 7 days; a statue at 1 and 2 tiles and of common quality; talk and witness reach; the sulks' day off, hoard and break targets; meal 100, raw 70, alcohol 100, water 80, a decent room's sit 40.

@@ -18,6 +18,7 @@ import { judgeCellar, type CellarHost } from '@systems/items/cellar';
 import type { ItemsReader } from '@systems/items';
 import { MIASMA_DURATION } from '@systems/items/constants';
 import type { BlastSpec, TerrainSystem } from '@systems/terrain';
+import { CAVERN_LAKE_PERCENT, DEEP_WELL_LAKE_PERCENT, MAGMA_POOL_PERMILLE, MAGMA_POOL_RADIUS_MAX, MAGMA_POOL_RADIUS_MIN } from '@systems/terrain/constants';
 import { generateLocalMap } from '@systems/terrain/generate';
 import { cavernOpenTarget, lowestFraction } from '@systems/terrain/generate/caverns';
 import { PILLAR_PERIOD, PILLAR_THRESHOLD, SEA_RIM } from '@systems/terrain/generate/sea';
@@ -261,5 +262,10 @@ describe('T-1423 caverns and the Sea of Fire (03 § Local map generation, stages
 
   it('the Sea of Fire\'s pillars: noise of period 6 above 92; a rim of 2', () => {
     expect([PILLAR_PERIOD, PILLAR_THRESHOLD, SEA_RIM]).toEqual([6, 92, 2]);
+  });
+
+  it('lakes take 18% of a cavern\'s floors, 60% in a deep well\'s cavern one; magma pools 2‰ of radius 2 to 4', () => {
+    expect([CAVERN_LAKE_PERCENT, DEEP_WELL_LAKE_PERCENT]).toEqual([18, 60]);
+    expect([MAGMA_POOL_PERMILLE, MAGMA_POOL_RADIUS_MIN, MAGMA_POOL_RADIUS_MAX]).toEqual([2, 2, 4]);
   });
 });

@@ -214,3 +214,32 @@ describe('T-1424 a work order\'s quantity and threshold run 1 to 999 (12 § Work
     expect(add({ mode: 'maintain', threshold: 0 })).toBe(false);
   });
 });
+
+describe('T-1424 a raised drawbridge drops what stands over a shaft of 3 open levels (14 § Mechanisms)', () => {
+  /** Where a goblin on the deck's open tile ends when the bridge raises over a shaft `depth` levels deep. */
+  function raisedOver(depth: number): { z: number; fell: boolean } {
+    const w = new TestWorld({ seed: `t1424-shaft-${depth}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const terrain = w.game.world.services.terrain;
+    for (let k = 0; k <= depth; k += 1) terrain.setKind(w.index(51, 40, 32 - k), TileKind.Open, 0);
+    const placed = w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'drawbridge', origin: w.index(50, 40, 32),
+      width: 2, height: 1, orientation: 0, materialChoice: 'granite' });
+    expect(placed.ok).toBe(true);
+    const system = w.game.world.scheduler.byId('14') as BuildingsSystem;
+    const bridge = system.lastPlacedBuilding;
+    system.completeNow(bridge, w.game.registry.table('materials').index('granite'));
+    const goblin = w.spawnCreature('gloam_warrior', w.index(51, 40, 32), 'hostile:gloam');
+    const plate = w.build('pressure_plate', w.index(40, 40, 32), 'granite');
+    const p = w.game.world.entities.get(plate, C.Building)!;
+    w.game.world.entities.add(plate, C.Building, { ...p, linkedIds: [bridge] });
+    w.game.world.emit({ type: 'MechanismTriggered', sourceId: plate, on: true });
+    w.until(() => w.readers.of<BuildingsReader>('14').mechanismState(bridge) === 'raised', 130);
+    w.step(5);
+    const at = w.game.world.entities.get(goblin, C.Position);
+    return { z: at?.z ?? -1, fell: (at?.z ?? 32) < 32 };
+  }
+
+  it('2 open levels below: moved aside; 3: it falls', () => {
+    expect(raisedOver(2)).toEqual({ z: 32, fell: false });
+    expect(raisedOver(3).fell).toBe(true);
+  });
+});
