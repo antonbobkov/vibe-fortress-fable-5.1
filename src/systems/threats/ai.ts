@@ -82,6 +82,11 @@ export function fortressTargets(ctx: TickContext): FortressTarget[] {
   return out;
 }
 
+/** 18 § Party AI, Loiter (T-1419): the days a party loiters before it withdraws: a siege 5, any other 2. */
+export function loiterDays(purpose: string): number {
+  return purpose === 'siege' ? LOITER_DAYS_SIEGE : LOITER_DAYS_RAID;
+}
+
 export function positionOf(id: EntityId, ctx: TickContext): TileIndex {
   const p = ctx.world.entities.get(id, C.Position);
   if (!p) return -1;
@@ -1094,9 +1099,8 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
       }
       // 18 § Party AI, Loiter: a loiter at a goal it can reach goes on with its first loiter's clock (T-861).
       loiterAtGoal(P);
-      const loiterDays = P.purpose === 'siege' ? LOITER_DAYS_SIEGE : LOITER_DAYS_RAID;
       // 18 § Siege breakers: breaker work that makes progress holds the clock, up to BREAKER_HOLD_DAYS.
-      if (ctx.tick - P.stateSince >= loiterDays * TICKS_PER_DAY + loiterHeld(P)) {
+      if (ctx.tick - P.stateSince >= loiterDays(P.purpose) * TICKS_PER_DAY + loiterHeld(P)) {
         P.state = 'retreat';
         P.stateSince = ctx.tick;
         P.outcome = P.loot.length > 0 ? 'looted' : 'withdrew';

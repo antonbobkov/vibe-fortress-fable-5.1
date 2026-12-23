@@ -34,3 +34,16 @@
 ## Tests
 
 As above; none should change a world hash.
+
+## Decision
+
+The code agrees with 16 at every number; two rules the spec did not state are now written into it from the code (no world hash moves):
+
+- **Ammunition material** (item 14): the code counts any wood 0.4 and any bone 0.5 whatever its sharpness (ironwood arrows as oak, giant bone as bone), a metal its `weaponMult`, another material its sharpness; the raw missile damage is rounded before Toughness and again after. Written into 16 § Ranged resolution as the rule. A weapon reads the material's sharpness instead (an ironwood club 0.6); unifying them would re-roll every hunter's and archer's timeline and wants its own sweep, for a small gain, so it is left as a trade-off.
+- **`TARGET_LOSE_TICKS`** (item 7): counted inclusive, the first failed approach being its first tick, so a target is dropped 199 ticks after it. Written into § Targeting.
+
+The formulas are now named functions the tests call: `attackCooldownTicks`, `parryChance`, `meleeHitChance`, `afterToughness`, `bloodBelowPercent`, `outOfPerception`, `targetLost`, `LAUNCHER_MELEE`, `WAR_TRAINED_*` (`melee.ts`), `bystanderChance` (`ranged.ts`), `sessionXp`, `SPAR_BRUISE_DAMAGE` (`training.ts`), `armorSpeedPercent` (`equipment.ts`).
+
+## Progress
+
+Done on t-pins-1222a: `test/unit/combat/t1420-pin-combat-numbers.test.ts` (16's table, 30 rows; items 1–6 and 9–14 at literal values, the cooldown and the launcher's blow also through `resolveMelee`).
