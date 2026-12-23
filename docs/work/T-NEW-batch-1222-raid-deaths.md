@@ -31,4 +31,4 @@ Two fortresses died out (none in the base):
 
 ## Progress
 
-2026-12-22: swept (run 51190283923), traced p4-4@100 (run 51204158619), decided as above; the kin call is in this branch with its own paired sweep against 51190283923.
+2026-12-22: swept (run 51190283923), traced p4-4@100 (run 51204158619), decided as above; the kin call is in this branch; its paired sweep against 51190283923 (run 51207146260) passes, moving only `three-years-p2-5` at shift 0 (extinct → 50 living). The remaining batch movement (deaths +19.25, 1.46 noises; nearly all the armed raids at perils 2 and 4, and p4-4@100's breach) is explained above and accepted.
