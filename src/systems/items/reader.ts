@@ -95,6 +95,8 @@ export interface ItemsReader {
   countAvailable(filter: ItemFilter): number;
   /** Units of matching items whatever their flags. */
   countMatching(filter: ItemFilter): number;
+  /** `items.takesNamed(filter)`: some item with a name of its own matches (12 passes over it). */
+  takesNamed(filter: ItemFilter): boolean;
   /** No fewer units than a reservable search under the filter could find (kept counts, no item read); Infinity when unknown. */
   reservableUnits(filter: ItemFilter): number;
   /** The stockpile a tile belongs to, or 0. */
@@ -180,6 +182,7 @@ export function makeReader(
     findItems: (filter, count, from, cls, opts) => search.findItems(filter, count, from, cls, opts),
     countAvailable: (filter) => search.countAvailable(filter),
     countMatching: (filter) => search.countAll(filter),
+    takesNamed: (filter) => search.takesNamed(filter),
     reservableUnits: (filter) => search.reservableUnits(filter),
     stockpileAt: (i) => store.stockpileAt(i),
     stockpile: (id) => {

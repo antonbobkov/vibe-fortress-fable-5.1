@@ -59,6 +59,8 @@ export interface ItemFilter {
   requiredFlags?: number;
   /** Only an item with no enchantment: a transform recipe's input 0 (`12` § Work orders). */
   noEnchant?: boolean;
+  /** Only an item without a name of its own (`12` § Operation: a named item is no recipe's input). */
+  unnamed?: boolean;
 }
 
 export interface SearchOptions {
@@ -123,6 +125,7 @@ export function matches(core: ItemCore, id: EntityId, it: Item, filter: ItemFilt
   }
   if (filter.unoccupied === true && (it.occupantId ?? 0) !== 0) return false;
   if (filter.noEnchant === true && it.enchant !== undefined) return false;
+  if (filter.unnamed === true && it.name !== undefined) return false;
   return true;
 }
 
@@ -481,6 +484,16 @@ export class ItemSearch {
     return (m) => (materialId === undefined || m === materialId) && (materialIds === undefined || materialIds.includes(m))
       && (excludeMaterialIds === undefined || !excludeMaterialIds.includes(m))
       && (materialClass === undefined || facts.materialClass(m) === materialClass);
+  }
+
+  /** Whether some item with a name of its own matches the filter, whatever its flags (few items have one). */
+  takesNamed(filter: ItemFilter): boolean {
+    const core = this.host.core;
+    for (const id of core.namedItems()) {
+      const it = core.get(id);
+      if (it !== undefined && matches(core, id, it, filter)) return true;
+    }
+    return false;
   }
 
   /** Units of matching items of any state (the `no_tool` shim of D-070 asks whether any exist). */

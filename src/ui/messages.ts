@@ -28,7 +28,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
-import { CLOTH_KEPT, FOOD_KEPT, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
+import { CLOTH_KEPT, FOOD_KEPT, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
 import type { ItemsReader, RotOutlook } from '@systems/items';
@@ -464,6 +464,12 @@ export function corpseName(env: MessageEnv, id: EntityId): string | null {
   return env.strings.get(proper ? 'ui.item.corpse_of' : 'ui.item.corpse', { whose });
 }
 
+/** 14 § Burial, Remains: whose a named stranger's remains are; null for any other item. */
+export function remainsWhose(env: MessageEnv, id: EntityId): string | null {
+  const name = env.readers.has('13') ? env.readers.of<ItemsReader>('13').get(id)?.name : undefined;
+  return name !== undefined && buildingsOf(env.readers)?.isRemains?.(id) === true ? name : null;
+}
+
 /**
  * An item's name with its enchantment's suffix (`25` § Setting stones): a suffix that begins with
  * "of" follows the name ("iron axe of embers"), any other goes before it ("keen iron axe").
@@ -856,7 +862,7 @@ const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
   PlaceBuilding: 'building_type', CancelBuilding: 'building', DeconstructBuilding: 'building',
   SetBuildingPriority: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
   LinkMechanism: 'building', UnlinkMechanism: 'building', SetDoorMode: 'building', SetHatchMode: 'building',
-  SetPlateTrigger: 'building', ReleaseCage: 'building', AssignCoffin: 'building', ReleaseHeld: 'building', DisbandSquad: 'squad',
+  SetPlateTrigger: 'building', ReleaseCage: 'building', AssignCoffin: 'building', BuryRemains: 'items', ReleaseHeld: 'building', DisbandSquad: 'squad',
   SetSquadMembers: 'squad', SetSquadLeader: 'squad', SetSquadMode: 'squad', SetSquadEquipment: 'squad',
   SetSquadStation: 'squad', SetSquadPatrol: 'squad', SquadOrder: 'squad', SetHospitalSupplies: 'zone',
   SetTrapMode: 'building', PullLever: 'building', MoveToDepot: 'items', RemoveFromDepot: 'items',
@@ -1257,7 +1263,7 @@ export function inputLackOf(env: MessageEnv, recipe: WorkshopRecipe, input: Work
   const first = recipe.outputs[0];
   const target = first !== undefined && 'from' in first.material ? first.material.index : 0;
   const bound = recipe.inputs.indexOf(input) === target ? of : { ...of, materialFilter: null };
-  const filter = recipeInputFilter(env.registry, input, bound);
+  const filter = leaveNamed(items, recipe, input, recipeInputFilter(env.registry, input, bound));
   // The name gives the materials the recipe or the order names, not those a property picks (brewable, flux).
   const { materialProperty: _property, ...plainInput } = input;
   const named = recipeInputFilter(env.registry, input.material === 'flux' ? { ...plainInput, material: 'any' } : plainInput, bound);

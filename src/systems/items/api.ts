@@ -558,8 +558,20 @@ export class ItemCore implements ItemsApi {
     return Array.from(this.occupied).sort((a, b) => entityIndex(a) - entityIndex(b));
   }
 
+  /** The items with a name of their own (`Item.name`), of any holder. Derived from the items; rebuilt after load. */
+  private readonly named = new Set<EntityId>();
+
+  /** The items with a name of their own; the order means nothing. */
+  namedItems(): ReadonlySet<EntityId> {
+    return this.named;
+  }
+
   private account(id: EntityId, it: Item, sign: 1 | -1): void {
     if ((it.flags & ItemFlag.Melt) !== 0) this.meltMarked += sign;
+    if (it.name !== undefined) {
+      if (sign > 0) this.named.add(id);
+      else this.named.delete(id);
+    }
     if ((it.occupantId ?? 0) !== 0) {
       if (sign > 0) this.occupied.add(id);
       else this.occupied.delete(id);
@@ -1050,6 +1062,11 @@ export class ItemCore implements ItemsApi {
     if (this.isItem(itemId)) this.mutate(itemId, { occupantId: creatureId });
   }
 
+  /** `items.setName(itemId, name)`: a name of its own (a relic's, `03` § Sealed vaults; the dead one's on remains, `14` § Burial). */
+  setName(itemId: EntityId, name: string): void {
+    if (this.isItem(itemId)) this.mutate(itemId, { name });
+  }
+
   /**
    * `items.setEnchant(itemId, enchant)`: the stone a runesmith set (`25` § Setting stones). The value
    * and the wealth are re-accounted, as every mutation is.
@@ -1132,11 +1149,13 @@ export class ItemCore implements ItemsApi {
     this.availableUnits.clear();
     this.meltMarked = 0;
     this.occupied.clear();
+    this.named.clear();
     this.portableKind.fill(PORTABLE_NONE);
     for (const id of this.entities.with(C.Item)) {
       const item = this.item(id);
       if ((item.flags & ItemFlag.Melt) !== 0) this.meltMarked += 1;
       if ((item.occupantId ?? 0) !== 0) this.occupied.add(id);
+      if (item.name !== undefined) this.named.add(id);
       if ((item.flags & UNRESERVABLE) === 0 && item.carriedBy === 0) this.availableUnits.addReservable(item.type, item.material, item.count, (item.occupantId ?? 0) === 0, 1);
       if (this.counted(item)) {
         this.counts.add(this.contribution(item), 1);

@@ -184,7 +184,7 @@ function sameRect(a: Rect, b: Rect): boolean {
  */
 export function lookViewLetter(keymap: Keymap, press: KeyPress): boolean {
   const id = keymap.resolve('look_panel', press)?.id;
-  return id === 'centre' || id === 'follow_view' || id === 'pasture';
+  return id === 'centre' || id === 'follow_view' || id === 'pasture' || id === 'bury';
 }
 
 export interface FortressSettings {
@@ -2824,10 +2824,36 @@ export class FortressScreen implements Screen {
     return true;
   }
 
-  /** The keys at the foot of a creature's or an item's view, each a button; a tame grazer's adds its pasture. */
+  /**
+   * `BuryRemains` for the remains whose view is open (14 § Burial, Remains): order them buried, or withdraw the order.
+   * Null for any other view, and while a dwarf carries them to their coffin.
+   */
+  private lookBurial(): Command | null {
+    const itemId = this.lookRemains();
+    const order = itemId === 0 ? null : this.host.readers.of<BuildingsReader>('14').remainsOrdered(itemId);
+    if (itemId === 0 || order === 'begun') return null;
+    return { type: 'BuryRemains', itemId, ...(order === null ? {} : { cancel: true }) };
+  }
+
+  /** The stranger's remains whose view is open, or 0. */
+  private lookRemains(): EntityId {
+    const at = this.lookAt;
+    return at.kind === 'item' && this.lookGone() === null && this.host.readers.has('14') &&
+      this.host.readers.of<BuildingsReader>('14').isRemains(at.id) ? at.id : 0;
+  }
+
+  /** `[b]` in the view of a stranger's remains (nothing once a dwarf has begun). False in any other view, where the letter keeps its other meaning. */
+  private lookBury(): boolean {
+    const cmd = this.lookBurial();
+    if (cmd !== null) this.host.submit(cmd);
+    return this.lookRemains() !== 0;
+  }
+
+  /** The keys at the foot of a creature's or an item's view, each a button; a tame grazer's adds its pasture, a stranger's remains their burial. */
   private lookFoot(): LookFoot {
     const at = this.lookAt;
     const grazer = at.kind === 'creature' && pastureGrazer(this.host.readers, at.id);
+    const burial = this.lookBurial();
     return {
       following: this.lookFollow,
       centre: () => void this.lookCentre(),
@@ -2836,6 +2862,7 @@ export class FortressScreen implements Screen {
       back: () => void this.lookBackStep(),
       link: () => void this.lookView.cycle(1),
       ...(grazer ? { action: { text: pastureFootText(this.ctx, at.id), run: () => void this.lookPastureToggle() } } : {}),
+      ...(burial === null ? {} : { action: { text: this.strings.get(burial['cancel'] === true ? 'ui.look.remains.withdraw' : 'ui.look.remains.bury'), run: () => void this.lookBury() } }),
     };
   }
 
@@ -3738,12 +3765,14 @@ export class FortressScreen implements Screen {
 
   /**
    * Whether Look's binding of `press` acts in what Look shows (24 § Inspection): centre and follow in a
-   * creature's or an item's view, pasture in a tame grazer's; its other keys always. Where one does not
+   * creature's or an item's view, pasture in a tame grazer's, bury in the view of a stranger's remains; its other keys always. Where one does not
    * act, its letter keeps its other meaning (a panel letter: `p` Population in a dwarf's view).
    */
   private lookViewOwns(press: KeyPress): boolean {
     if (!lookViewLetter(this.keymap, press)) return true;
-    if (this.keymap.resolve('look_panel', press)?.id !== 'pasture') return this.lookAt.kind !== 'tile';
+    const id = this.keymap.resolve('look_panel', press)?.id;
+    if (id === 'bury') return this.lookRemains() !== 0;
+    if (id !== 'pasture') return this.lookAt.kind !== 'tile';
     return this.lookAt.kind === 'creature' && this.lookGone() === null && pastureGrazer(this.host.readers, this.lookAt.id);
   }
 
@@ -3797,6 +3826,7 @@ export class FortressScreen implements Screen {
       if (letter === 'c') return this.lookCentre();
       if (letter === 'f') return this.lookFollowToggle();
       if (letter === 'p') return this.lookPastureToggle();
+      if (letter === 'b' && this.lookBury()) return true;
       return letter === 'h' && this.lookHere();
     }
     const tile = this.cursorTile();
