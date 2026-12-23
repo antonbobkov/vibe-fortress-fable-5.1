@@ -39,6 +39,7 @@ import {
   SOUND_MASTER_GAIN,
   SOUND_MAX_PER_S,
   SOUND_MAX_S,
+  SOUND_OPEN_LEVELS,
   SOUND_PAN,
   SOUND_QUEUE_MAX,
   SOUND_SCAN_S,
@@ -64,18 +65,37 @@ export function soundGain(volume: number): number {
 /**
  * How a sound at `p` is heard from `view`: its loudness, a share of one, and its place from -1
  * (left) to 1 (right); null when it is not heard (too many levels off the view's, or outside the
- * columns in view by more than {@link SOUND_EDGE_TILES}).
+ * columns in view by more than {@link SOUND_EDGE_TILES}). `open`: the tile is under the open sky,
+ * so below the view's level the view looks down on it, and it is heard down to
+ * {@link SOUND_OPEN_LEVELS}, as one {@link SOUND_LEVELS} off (T-1474).
  */
-export function placeOf(p: TilePoint, view: SoundView): { readonly gain: number; readonly pan: number } | null {
+export function placeOf(p: TilePoint, view: SoundView, open = false): { readonly gain: number; readonly pan: number } | null {
   const dz = Math.abs(p.z - view.centre.z);
-  if (dz > SOUND_LEVELS) return null;
+  const seen = open && p.z < view.centre.z && dz <= SOUND_OPEN_LEVELS;
+  if (dz > SOUND_LEVELS && !seen) return null;
   const { x0, y0, x1, y1 } = view.box;
   if (p.x < x0 - SOUND_EDGE_TILES || p.x > x1 + SOUND_EDGE_TILES || p.y < y0 - SOUND_EDGE_TILES || p.y > y1 + SOUND_EDGE_TILES) return null;
   const radius = Math.max(1, Math.hypot(x1 - x0, y1 - y0) / 2);
   const distance = Math.hypot(p.x - view.centre.x, p.y - view.centre.y);
-  const gain = (1 - SOUND_FALLOFF * Math.min(1, distance / radius)) * Math.pow(SOUND_LEVEL_GAIN, dz);
+  const levels = seen ? Math.min(dz, SOUND_LEVELS) : dz;
+  const gain = (1 - SOUND_FALLOFF * Math.min(1, distance / radius)) * Math.pow(SOUND_LEVEL_GAIN, levels);
   const across = view.across?.(p) ?? (p.x - view.centre.x) / Math.max(1, (x1 - x0) / 2);
   return { gain, pan: Math.max(-1, Math.min(1, across)) * SOUND_PAN };
+}
+
+/**
+ * Whether a sound at `p` is under the open sky more than {@link SOUND_LEVELS} below the view's level
+ * and within {@link SOUND_OPEN_LEVELS} of it: the only tiles {@link placeOf}'s `open` changes, so the
+ * map is read for those alone.
+ */
+function openBelow(readers: ReaderSet, view: SoundView, p: TilePoint): boolean {
+  const below = view.centre.z - p.z;
+  return below > SOUND_LEVELS && below <= SOUND_OPEN_LEVELS && readers.map.isOutdoor(readers.map.index(p.x, p.y, p.z));
+}
+
+/** {@link placeOf} with the open sky read from the map. */
+function placeIn(readers: ReaderSet, view: SoundView, p: TilePoint): { readonly gain: number; readonly pan: number } | null {
+  return placeOf(p, view, openBelow(readers, view, p));
 }
 
 /**
@@ -248,7 +268,7 @@ export class SoundBoard {
     const moments: SoundDef[] = [];
     const hear = (def: SoundDef, p: TilePoint | null): void => {
       if (p === null || view === null) return;
-      const place = placeOf(p, view);
+      const place = placeIn(readers, view, p);
       if (place !== null && place.gain > 0) heard.push({ def, gain: place.gain, pan: place.pan });
     };
     const events = this.pending.splice(0, this.pending.length);
@@ -308,7 +328,7 @@ export class SoundBoard {
       const [id, , to] = move;
       if (to < 0) continue;
       const p = readers.map.unpack(to);
-      if (placeOf(p, view) === null || !buildings.doorAt(to) || readers.entities.kind(id) !== 'creature') continue;
+      if (placeIn(readers, view, p) === null || !buildings.doorAt(to) || readers.entities.kind(id) !== 'creature') continue;
       hear(def, p);
       return;
     }
@@ -327,7 +347,9 @@ export class SoundBoard {
     const { x0, y0, x1, y1 } = view.box;
     for (const chunk of (event['chunks'] ?? []) as readonly number[]) {
       const z = Math.floor(chunk / (cols * rows));
-      if (Math.abs(z - view.centre.z) > SOUND_LEVELS) continue;
+      // A level farther down than SOUND_LEVELS is heard on its tiles under the open sky only (T-1474).
+      const deep = view.centre.z - z > SOUND_LEVELS;
+      if (z - view.centre.z > SOUND_LEVELS || view.centre.z - z > SOUND_OPEN_LEVELS) continue;
       const column = chunk % (cols * rows);
       const cx = (column % cols) * CHUNK_SIZE;
       const cy = Math.floor(column / cols) * CHUNK_SIZE;
@@ -337,8 +359,10 @@ export class SoundBoard {
       const toY = Math.min(cy + CHUNK_SIZE - 1, y1 + SOUND_EDGE_TILES, map.h - 1);
       for (let y = fromY; y <= toY && (want.water || want.magma); y += 1) {
         for (let x = fromX; x <= toX; x += 1) {
-          const fluid = map.fluidAt(map.index(x, y, z));
+          const i = map.index(x, y, z);
+          const fluid = map.fluidAt(i);
           if ((fluid & FLUID_LEVEL_MASK) === 0 || (fluid & (FLUID_SETTLED_BIT | FLUID_FROZEN_BIT)) !== 0) continue;
+          if (deep && !map.isOutdoor(i)) continue;
           const kind = (fluid & FLUID_TYPE_BIT) !== 0 ? 'magma' : 'water';
           if (!want[kind]) continue;
           want[kind] = false;
@@ -371,7 +395,7 @@ export class SoundBoard {
     const jobs = new Set<number>();
     for (const dwarf of readers.of<DwarvesReader>('10').list()) {
       const p = readers.entities.get(dwarf, C.Position);
-      if (p === undefined || placeOf(p, view) === null) continue;
+      if (p === undefined || placeIn(readers, view, p) === null) continue;
       const job = board.forWorker(dwarf);
       if (job === undefined || job.state !== 'working') continue;
       const type = board.typeOf(job.id) ?? '';
@@ -429,12 +453,16 @@ function matches(trigger: EventTrigger, event: GameEvent, readers: ReaderSet): b
 }
 
 /**
- * Where an event happens (sounds.md § Recipes): the tile of the trigger's `at` field (a catapult's
- * `from`), else its `tile`, or where its creature stands.
+ * Where an event happens (sounds.md § Recipes): at the trigger's `at` field, the tile it names (a
+ * catapult's `from`) or, a creature's field (`dwarfId`), where that creature stands (an eagle's
+ * dive heard at its quarry, T-1474); else its `tile`, or where its creature stands.
  */
 function whereOf(event: GameEvent, readers: ReaderSet, at: string | null = null): TilePoint | null {
   const from = at === null ? undefined : event[at];
-  if (typeof from === 'number' && from >= 0) return readers.map.unpack(from);
+  if (at !== null && CREATURE_FIELD.test(at) && typeof from === 'number' && from > 0) {
+    const p = standing(readers, from);
+    if (p !== null) return p;
+  } else if (typeof from === 'number' && from >= 0) return readers.map.unpack(from);
   const tile = event['tile'];
   if (typeof tile === 'number' && tile >= 0) return readers.map.unpack(tile);
   for (const field of WHO_FIELDS) {

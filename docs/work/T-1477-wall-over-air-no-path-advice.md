@@ -22,3 +22,9 @@ When every reason the job is unreachable is that its site has no standable tile 
 ## Tests
 
 - A UI test: a wall planned over open air with only open air beside it on its level: the Jobs line names "nothing to stand on"; a wall behind a locked door keeps the water/door/rock line.
+
+## Decision
+
+2026-12-23 (t-pt31-minors): a new reader `jobs.standTiles(id)` (11 § Reader). A blocked `unreachable` job with no stand tile, whose place and its eight neighbours on its level hold no tile a walker could stand on (forbidden traffic aside, so a job shut in by forbidden tiles keeps the old line), says "No path: nothing to stand on beside it. Build a floor next to it first, or plan it on the ground." (`ui.jobs.reason_long.unreachable_footing`). Such a plan can be built: a floor laid beside it from the ground is a place to stand, which the line says; so no "never" is needed. Whether a builder may build from a level down stays 14's question (not changed). `panels.md` § Jobs.
+
+Test: `test/unit/ui/t1477-wall-over-air-advice.test.ts`.

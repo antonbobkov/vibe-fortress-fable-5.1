@@ -26,3 +26,11 @@ My pick: **A** (a level of rock is a wall to a bat's ears too).
 
 - A world test: a roost colony at rest with a cave crawler in a sealed pocket within four tiles a level below: after a day the bats are at their roost, asleep by day.
 - The same crawler in the roost's open cavern within four tiles: the colony flees.
+
+## Decision
+
+2026-12-23 (t-pt31-minors): **A**, as the work file picked. A startler within `BAT_STARTLE_RADIUS` counts only if it could reach the bat or the bat sees it: it may walk, by its own movement class, to the ground under the bat (22's connectivity labels; fliers have none, so a flier counts wherever it may be), or it is in the bat's line of sight (22). A crawler sealed in a pocket under the roost leaves the colony be; one in the roost's cave still flushes it. 08 § Fliers.
+
+Also (noted in play-test 31, unfiled): a crag eagle's count of dives (`Wild.swoops`, "made since it was last fed") was never reset by a kill, so a fed eagle that grew hungry again left after fewer than `SWOOPS_BEFORE_LEAVING` dives unfed. A kill that feeds a predator now clears it (and a roost predator's blood-drawing bite, which feeds it, too). 08 § Fliers says so.
+
+Test: `test/unit/animals/t-1475-bats-startle.test.ts` (both fail without the fixes).

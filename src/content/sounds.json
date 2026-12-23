@@ -968,7 +968,7 @@
     "id": "screech",
     "name": "an eagle's cry",
     "plays": [
-      "event:FlierSwooped.species=crag_eagle",
+      "event:FlierSwooped.species=crag_eagle@dwarfId",
       "event:DamageDealt.attackerId=crag_eagle"
     ],
     "cadenceMs": 0,

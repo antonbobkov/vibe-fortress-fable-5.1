@@ -1533,7 +1533,10 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         for (const member of [killer, ...packOf(this.brain, killer)]) {
           const w = ctx.world.entities.get(member, C.Wild);
           if (w?.hungry !== true) continue;
-          ctx.world.entities.add(member, C.Wild, { ...w, hungry: false });
+          // A crag eagle's dives are counted unfed (08 § Fliers): a kill starts the count again (T-1475).
+          const full = { ...w, hungry: false };
+          delete full.swoops;
+          ctx.world.entities.add(member, C.Wild, full);
           // A fed hunting attack must not become a territorial defence on its next think.
           // Keep genuine defending attacks; only the hunt's quarry and path end here.
           if (w.state === 'hunt' || (w.state === 'attack' && w.defendFrom === undefined)) {

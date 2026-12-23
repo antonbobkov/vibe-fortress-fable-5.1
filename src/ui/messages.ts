@@ -1032,6 +1032,25 @@ function jobPlace(env: MessageEnv, job: BlockedJob): TileIndex {
 }
 
 /**
+ * T-1477: a job with no stand tile (11 `jobs.standTiles`) whose place and its eight neighbours on its
+ * level hold nothing a walker could stand on, forbidden traffic aside: a wall planned over the drop
+ * of a slope, open air all round it. Its no-path help names that, not water, a door or rock.
+ */
+function nothingToStandOn(env: MessageEnv, job: BlockedJob): boolean {
+  if (job.id === undefined || !env.readers.has('11') || env.readers.of<JobsReader>('11').standTiles(job.id).length > 0) return false;
+  const place = jobPlace(env, job);
+  if (place < 0) return false;
+  const map = env.readers.map;
+  const { x, y, z } = map.unpack(place);
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      if (map.inBounds(x + dx, y + dy, z) && env.readers.pathing.passable(map.index(x + dx, y + dy, z), 'walker')) return false;
+    }
+  }
+  return true;
+}
+
+/**
  * The hostile a job remembers and where it stood, in words: "a cave crawler at (18,29,z21)"; '' when
  * the job remembers none (11 § Job steps: a threat's interruption).
  */
@@ -1126,6 +1145,7 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
     return {
       short,
       get long(): string {
+        if (nothingToStandOn(env, job)) return s.get('ui.jobs.reason_long.unreachable_footing');
         const landing = bridgeBlocking(env.registry, env.readers, jobPlace(env, job));
         if (landing === null) return s.get('ui.jobs.reason_long.unreachable');
         const { x, y } = env.readers.map.unpack(landing.floor);
