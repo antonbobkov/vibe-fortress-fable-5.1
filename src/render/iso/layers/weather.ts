@@ -321,7 +321,7 @@ const CORNERS: readonly (readonly [number, number])[] = [[-0.5, -0.5], [0.5, -0.
 /**
  * The mere's mist over one tile of its water: the fog's field laid on the surface and blended from
  * the tile's corners, so the water lies under one mist with no seam, and none of it reaches past the
- * tile (a puff over the raised surface would have the bank's walls drawn again over the water).
+ * tile (what overlaps a puff is drawn again over it, the bank's walls over the raised water before them).
  */
 function mistOver(ctx: LayerContext, tile: LayerTile, gy: number, [lo, hi]: readonly [number, number]): void {
   const d = fogDrift(ctx);

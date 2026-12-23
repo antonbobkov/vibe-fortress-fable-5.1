@@ -194,7 +194,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     ctx.register.announcement('AlertLocksHeld', { severity: 'note', stringKey: 'announce.alert_locks_held' });
     ctx.register.announcement('AlertLocksCleared', { severity: 'note', stringKey: 'announce.alert_locks_cleared' });
     ctx.register.announcement('Buried', { severity: 'note', stringKey: 'announce.buried' });
-    ctx.register.announcement('RemainsBuried', { severity: 'note', stringKey: 'announce.remains_buried', keyField: 'kind' });
+    ctx.register.announcement('RemainsBuried', { severity: 'note', stringKey: 'announce.remains_buried', keyField: 'kind', oneOf: { field: 'kind', values: ['skull', 'bog_body'] } });
     ctx.register.announcement('RoomQualityChanged', { severity: 'note', stringKey: 'announce.room_quality', atLeast: { field: 'tier', value: 4 } });
     const items = (): { value(id: number): number; get(id: number): { quality: number } | undefined } | null =>
       readers.has('13') ? readers.of('13') : null;

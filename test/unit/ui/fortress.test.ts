@@ -287,8 +287,6 @@ describe('T-M1-14 announcements', () => {
       // T-1489, T-1491: 03 § Registrations, the arrival's notes.
       BarrowsKnown: 'note',
       MereKnown: 'note',
-      // T-1485: 14 § Burial.
-      RemainsBuried: 'note',
       VaultFound: 'note',
       VaultCarvingRead: 'note',
       VaultOpened: 'alert',
@@ -302,7 +300,7 @@ describe('T-M1-14 announcements', () => {
       FortressShutOut: 'danger',
       AlertLocksHeld: 'note',
       AlertLocksCleared: 'note',
-      Buried: 'note',
+      Buried: 'note', RemainsBuried: 'note',
       RoomQualityChanged: 'note',
       // T-M4-01: 07 § Registrations ("announcement `PlotNeedsSeeds` as a note").
       PlotNeedsSeeds: 'note',
