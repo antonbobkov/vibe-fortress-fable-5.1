@@ -16,8 +16,10 @@ import { killCreature } from '@systems/health/tick';
 import type { MagicReader } from '@systems/magic';
 import { BONECALLER_RUNE } from '@systems/magic/constants';
 import type { MoraleReader } from '@systems/morale/reader';
+import type { ThreatsReader } from '@systems/threats';
 import { ARRIVAL_TICKS } from '@systems/threats/constants';
 import { arriveParty, bonecallerCount, calculatePartyComposition, spawnHostileMember } from '@systems/threats/parties';
+import type { ThreatScheduleEntry } from '@systems/threats/schedule';
 import { AnnouncementLog } from '@ui/announcements';
 import { channelLine, summonsLine } from '@ui/panels/look';
 import { bonecallerLines, comingText, partyMakeupText } from '@ui/raid-lines';
@@ -108,6 +110,19 @@ describe('T-1494 the warning and the panel', () => {
     expect(say({ type: 'BonecallerWarned', kind: 'raid', edge: 'n', bodies: 1 })).toMatch(/1 body lies in the open\.$/);
     expect(comingText(strings, registry, { kind: 'raid', civ: 'gloam', sizeBand: 'horde', edge: 'n', arrivalTick: TICKS_PER_DAY + 10, bonecaller: true }, 10))
       .toBe('Coming: a horde of Gloam from the north, with a bone-caller, tomorrow.');
+  });
+
+  it('a raid of year 3 at schedule peril 4 is warned with its bone-caller, through the stepped schedule', () => {
+    const w = new TestWorld({ seed: 't1494-stepped', world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: 2 * TICKS_PER_YEAR + 30 * TICKS_PER_DAY - 1 });
+    w.spawnItem('log', 'oak', w.index(12, 10, Z));
+    const sys = w.game.world.scheduler.byId('18') as unknown as { peril: number; schedule: Map<string, ThreatScheduleEntry> };
+    sys.peril = 4;
+    const raid = sys.schedule.get('raid')!;
+    Object.assign(raid, { base: 10, max: 20, warningDays: 1, earliestTick: 0, nextTick: 0, intervalMin: 20, intervalMax: 30 });
+    w.until(() => w.events('ThreatWarning').some((e) => e['kind'] === 'raid'), 3);
+    expect(w.events('ThreatWarning').find((e) => e['kind'] === 'raid')).toMatchObject({ bonecaller: true });
+    expect(w.events('BonecallerWarned')).toEqual([expect.objectContaining({ kind: 'raid', bodies: 0 })]);
+    expect(w.readers.of<ThreatsReader>('18').coming().find((c) => c.kind === 'raid')).toMatchObject({ bonecaller: true });
   });
 
   it('a raising: the rows under its party, Look, and the thoughts of the dead one\'s friend', () => {
