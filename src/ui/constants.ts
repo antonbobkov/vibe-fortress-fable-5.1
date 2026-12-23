@@ -317,6 +317,11 @@ export const SOUND_MASTER_GAIN = 0.8;
 export const SOUND_MAX_S = 2.5;
 /** 24 § Sound effects: a sound this many levels above or below the view's level is still heard. */
 export const SOUND_LEVELS = 1;
+/**
+ * 24 § Sound effects (T-1474): a sound under the open sky below the view's level, which the view
+ * looks down on through the open air, is heard this many levels down, as one `SOUND_LEVELS` off.
+ */
+export const SOUND_OPEN_LEVELS = 4;
 /** 24 § Sound effects: a sound is this much quieter for each level it is off the view's level. */
 export const SOUND_LEVEL_GAIN = 0.4;
 /** 24 § Sound effects: a sound this many tiles outside the columns in view is still heard. */

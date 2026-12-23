@@ -10,7 +10,7 @@
  *   attack: a dive (16 drives it to its target and strikes); it ends at its first blow that lands, at
  *           swoopUntil, or when the target is down, gone indoors (a surface flier) or out of sight:
  *           then it circles again (wander) and rests SWOOP_REST_TICKS before the next
- *   sleep:  a cave bat startles (the colony with it) when a threat comes within BAT_STARTLE_RADIUS;
+ *   sleep:  a cave bat startles (the colony with it) when a threat it could reach or sees comes within BAT_STARTLE_RADIUS;
  *           at the end of its rest time it wakes; a roost flier wakes hungry
  *   else:   rest time: a roost flier flies to its roost and sleeps there; a surface one sleeps where it is.
  *           A timid flier startled flees. A hungry predator rested from its last swoop picks the
@@ -98,7 +98,12 @@ export function flightTile(host: BrainHost, id: EntityId, w: Wild): TileIndex {
   return -1;
 }
 
-/** What frightens a timid flier: a dwarf, a hostile or a carnivore within `BAT_STARTLE_RADIUS` (any level; it hears them). */
+/**
+ * What frightens a timid flier: a dwarf, a hostile or a carnivore within `BAT_STARTLE_RADIUS` (any
+ * level) that could reach it or that it sees: one that may walk to the ground under it, or in its line
+ * of sight (22). Rock between them is a wall to its ears too: a creature sealed in a pocket under the
+ * roost does not stir it (T-1475).
+ */
 export function startledBy(host: BrainHost, id: EntityId): EntityId {
   const at = tileOf(host, id);
   if (at < 0) return 0;
@@ -111,13 +116,24 @@ export function startledBy(host: BrainHost, id: EntityId): EntityId {
     const scary = (host.entities.has(other, C.Brain) && creature.faction === 'fortress') || creature.faction.startsWith('hostile') ||
       creature.faction === 'deep' || (host.facts.dietOf(creature.species) === 'carnivore' && !isFlier(host, other));
     if (!scary) continue;
-    const d = chebyshev3(host, at, tileOf(host, other));
+    const there = tileOf(host, other);
+    if (there < 0 || !couldReach(host, at, other, there)) continue;
+    const d = chebyshev3(host, at, there);
     if (d < bestD || (d === bestD && other < best)) {
       best = other;
       bestD = d;
     }
   }
   return best;
+}
+
+/**
+ * T-1475: whether a creature at `there` could reach a timid flier at `at` or is seen by it: it may
+ * walk (by its own class) to the ground under the flier, or the flier has it in its line of sight.
+ */
+function couldReach(host: BrainHost, at: TileIndex, other: EntityId, there: TileIndex): boolean {
+  const pathing = host.readers.pathing;
+  return pathing.reachable(there, groundUnder(host.map, at), movementClassOf(host, other)) || pathing.lineOfSight(at, there);
 }
 
 /**
@@ -391,7 +407,10 @@ export function flierLanded(host: BrainHost, ctx: TickContext, id: EntityId, w: 
   if (w.state !== 'attack') return w;
   const next: Wild = { ...w };
   delete next.swoopUntil;
-  if (drewBlood && roostsAt(host, speciesOf(host, id))) next.hungry = false;
+  if (drewBlood && roostsAt(host, speciesOf(host, id))) {
+    next.hungry = false;
+    delete next.swoops;
+  }
   endSwoop(host, ctx, id, next);
   return next;
 }

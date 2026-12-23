@@ -3,7 +3,7 @@
  * returned are fresh copies.
  */
 
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { JobBoard } from './board';
 import type { Job, JobState } from './state';
 
@@ -32,6 +32,12 @@ export interface JobsReader {
    * found or there is no such job. An input counted available but not found is out of reach.
    */
   unfoundInput(id: number): number;
+  /**
+   * The tiles a worker may stand on for a job (§ The job record: its target, its walkable neighbours on
+   * the target's level, its work tile, and its producer's own), a fresh array; empty when there are
+   * none or no such job (T-1477: the Jobs line's "nothing to stand on beside it").
+   */
+  standTiles(id: number): TileIndex[];
   counts(): JobCounts;
   /** `labor` is a labor id or registry index. */
   laborEnabled(dwarfId: EntityId, labor: string | number): boolean;
@@ -91,6 +97,10 @@ export function makeReader(board: JobBoard): JobsReader {
     unfoundInput: (id) => {
       const job = board.jobs.get(id);
       return job === undefined ? -1 : board.unfoundInput(job);
+    },
+    standTiles: (id) => {
+      const job = board.jobs.get(id);
+      return job === undefined ? [] : board.standTiles(job);
     },
     counts: () => {
       let open = 0;

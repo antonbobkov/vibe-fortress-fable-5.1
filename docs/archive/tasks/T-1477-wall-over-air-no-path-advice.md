@@ -1,5 +1,7 @@
 # T-1477 — Walls planned over the drop of a slope wait "no path", and the advice blames water, a locked door or undug rock
 
+**Closed:** 2026-12-23, in 60f946c3f.
+
 **Source:** play-test 31 (`reports/audits/2026-12-23-playtest-31.md`, finding 5) · **Severity:** minor — the job sits forever and the advice sends the player looking for the wrong cure · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## Why
@@ -22,3 +24,11 @@ When every reason the job is unreachable is that its site has no standable tile 
 ## Tests
 
 - A UI test: a wall planned over open air with only open air beside it on its level: the Jobs line names "nothing to stand on"; a wall behind a locked door keeps the water/door/rock line.
+
+## Decision
+
+2026-12-23 (t-pt31-minors): a new reader `jobs.standTiles(id)` (11 § Reader). A blocked `unreachable` job with no stand tile, whose place and its eight neighbours on its level hold no tile a walker could stand on (forbidden traffic aside, so a job shut in by forbidden tiles keeps the old line), says "No path: nothing to stand on beside it. Build a floor next to it first, or plan it on the ground." (`ui.jobs.reason_long.unreachable_footing`). Such a plan can be built: a floor laid beside it from the ground is a place to stand, which the line says; so no "never" is needed. Whether a builder may build from a level down stays 14's question (not changed). `panels.md` § Jobs.
+
+Test: `test/unit/ui/t1477-wall-over-air-advice.test.ts`.
+
+Verified 2026-12-23: ci.yml run 51319666959 green on 02fad5803 (e2e: 64 passed); world hashes unchanged; paired sweep measure.yml run 51319671109 against base 51274741427: pass (deaths +2.5, ± 2.06; living +4.25, ± 5.53; 11 of 80 timelines moved).
