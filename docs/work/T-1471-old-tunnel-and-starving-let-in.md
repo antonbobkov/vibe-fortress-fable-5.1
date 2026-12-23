@@ -15,3 +15,32 @@ In `test/scenarios/three_years_fortress.ts`: (0) confirm the reason with the jou
 ## Decision
 
 2026-12-22, t-features-1222-check: not done in the check. The rule is T-1306's, older than the batch, and changing who is let in moves many timelines; it wants its own paired sweep and trace. Left open as above.
+
+2026-12-22, t-siege-tail-1222: traced and fixed in the script (`test/scenarios/three_years_fortress.ts`; no rule of the game changes, so `sweep: batched`).
+
+**The trace** (branch `t-siege-tail-1222-trace`, not for master: a journal line at each change of the line's mode under an alert with its reasons, and each tunnel's tiles day by day; run 51255455855 on master `a12f1b774`, which still dies out on day 293, 65 deaths):
+
+- The opening is T-1306's rule, as suspected: at tick 348420 (day 291) the line opened for one dwarf at thirst 86 on the gatehouse stair's top (33, 18, 33), with the captain at the stair's foot (33, 18, 27) and 26 more of the raid two levels up the stair. The raid came in behind her. The later openings (day 291 to 292) were T-1175's let-in of the squads brought below, with the raid already in the halls.
+- The tunnel was walled, but not shut. It was three tiles long: from the hillside's ramp at (34, 16, 32), a step in to a stair cut down at (34, 17, 32), down onto the shaft's level at (34, 17, 31). It was walled beside its mouth on day 245: walls went on three sides, and the fourth (34, 18, 31) was kept, because a wall there would part the fortress (`besideWalls`). So it counted as `sealed`, and `oldTunnel` left it out. Its stair should then have been filled from the top (`keepShaftsFilled`). But `shaftTops` looked for a route's first stair down only before the route's last step, so a stair cut down onto the very tile the tunnel broke into was never a top. The raid of day 290 walked down it.
+
+**The fixes:**
+
+1. `hostileAtLine`: `starvingInFront` lets nobody in while a hostile the fortress can see stands on the stair's foot, on the stair up to `LINE_HOSTILE_LEVELS` (2, *unmeasured*) over it, or in a doorway of the line. T-1306's case, an archer higher up the shaft, still lets the dwarf in.
+2. `shaftTops` now takes the route down to its end, so the short tunnel's stair is a top and is filled.
+3. That stair had been forbidden with the tunnel's inside on day 245, before it was a top. A channel is dug standing on its tile (`jobTypes` workTile `at`), and a forbidden tile is no stand tile, so the first re-run left the channel designated and undug for 90 days. `keepShaftsFilled` now lets a forbidden top again before it channels it.
+4. `oldTunnel` also counts a walled tunnel that is still a way in (`tunnelStillOpen`): its route and its mouth are passable to a Gloam walker, its steps up and down are still stairs, and a side of its mouth is open. It does so until the top is filled, so the line locks outright against it in the meantime.
+
+**Targeted re-runs** (perf suite, `three_years_seeds.test.ts`, the trace branch with the fixes):
+
+| Run | Seed-shift | Code | Deaths | Living at year 3 | Extinct |
+|---|---|---|---|---|---|
+| 51255455855 | `p4-3` @ 150 | master | 65 | 0 | day 293 |
+| 51257894697 | `p4-3` @ 150 | fixes 1, 2, 4 | 25 | 40 | no |
+| 51259386603 | `p4-3` @ 150 | all four | 19 | 46 | no |
+| 51261033164 | `p4-5` @ 0 | all four | 11 | 43 | no |
+
+- In the second run the channel stood undug and `oldTunnel` held the line `locked` for the raid of day 290, which again came down the old stair. The line opened once, at day 292, for a dwarf at thirst 98 with the raid four levels up: nobody died of it.
+- In the third run the stair was channelled on day 245 and walled by day 250. The raid of day 290's sapper dug a new tunnel from the same ramp into the gate's stair (4 dead).
+- In the `p4-5` run (T-1306's seed; the sweep base `a0143060` had 12 deaths and 42 living) there are no need deaths, and T-1306's case does not come back.
+
+Tests: `test/unit/t1306-shut-in-thirst.test.ts` (locked with a captain at the foot and at two levels up, let in with it higher), `test/unit/t893-old-tunnel-shaft.test.ts` (the three-tile tunnel's stair is a top, let and channelled; open until its top is walled); each fails without its fix.

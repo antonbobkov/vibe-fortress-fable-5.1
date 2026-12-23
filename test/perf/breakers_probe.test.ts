@@ -20,7 +20,8 @@
  *   gh workflow run measure.yml --ref <branch> -f suite=breakers
  *   gh workflow run measure.yml --ref <branch> -f suite=breakers -f probe_seeds='"three-years-p4-2@50"'
  *
- * Locally: `BREAKERS=1 BREAKERS_RUN=three-years-p4-1@0 npx vitest run -c vitest.perf.config.ts test/perf/breakers_probe.test.ts`.
+ * Locally: `BREAKERS=1 BREAKERS_RUN=three-years-p4-1@0 npx vitest run -c vitest.perf.config.ts test/perf/breakers_probe.test.ts -t "breakers probe"`
+ * (the `-t`: importing `three_years_seeds.test.ts` registers its twenty seeds in this file too).
  */
 import { describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';

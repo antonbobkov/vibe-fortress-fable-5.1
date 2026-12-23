@@ -499,7 +499,7 @@ jobs:
           BREAKERS: '1'
           BREAKERS_RUN: ${{ matrix.run }}
           BREAKERS_OUT: out/breakers
-        run: mkdir -p out/breakers && npx vitest run -c vitest.perf.config.ts test/perf/breakers_probe.test.ts 2>&1 | tee out/${{ matrix.run }}.log; exit ${PIPESTATUS[0]}
+        run: mkdir -p out/breakers && npx vitest run -c vitest.perf.config.ts test/perf/breakers_probe.test.ts -t "breakers probe" 2>&1 | tee out/${{ matrix.run }}.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: always()
         uses: actions/upload-artifact@v4

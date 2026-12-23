@@ -11,3 +11,12 @@ The three-year script asks for the gallery's hatch (`askGalleryHatch`) and place
 1. Ask for the hatch from the gallery's planning (phase `build`), so one is in hand when the stair is dug.
 2. Dig the stair (phase `stair`) only with a hatch in hand, and place the hatch as soon as the stair's top is cut (phase `close`), with `galleryHatch` and `keepGalleryHatch` reading it from then. A fallback after some days without a hatch, so a fortress with nothing to make one of still joins its gallery.
 3. A unit test, and a trace of a seed-shift that shows the gap, before and after; `sweep: batched`.
+
+## Decision
+
+2026-12-22, t-siege-tail-1222: done as the work file says, in `test/scenarios/three_years_army.ts` (script only, `sweep: batched`).
+
+- `askGalleryHatch` owes the hatch from the gallery's planning (any phase), not its closing: no hatch built over the stair and none in the fortress's hands (`hatchInHand`, split out of it).
+- `keepGallery` records the day the shell stands (`shellDay`, the start of phase `stair`) and asks for the stairwell only with a hatch in hand, or `GALLERY_HATCH_WAIT_DAYS` (8, *unmeasured*) after the shell stood without one, so a fortress with nothing to make one of still joins its gallery.
+- The hatch is placed over the stair once the stair joins (phase `close`), and `galleryHatch` (so `keepGalleryHatch`) reads it from `close` on, before the way in is closed.
+- Not traced before and after on a seed: the work file's case (`three-years-p4-4` at shift 100 on `25ef4c79c`) no longer shows the gap on master, as it says. Test: `test/unit/t1468-gallery-hatch-before-stair.test.ts` (asked from the planning; the stair waits for a hatch, then is dug; the hatch goes on at the joining and is held in phase `close`; the stair is dug without one after the wait). The re-runs of T-1471 (`three-years-p4-3` at shift 150) and the breakers probe ran with it.
