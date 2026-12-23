@@ -14,6 +14,10 @@
  * a raisable body within its reach, the dwarves dead while it was on the map, and how it ended. Raids the
  * schedule brought besides are listed too.
  *
+ * `T1495_LEVER` plays a changed rule: `walk`, a bone-caller with no body in reach walks to the nearest
+ * raisable one within 12 tiles; `idle`, it raises while its party waits with nobody in its sight too (a
+ * channel casts only for a held target); `walkidle`, both.
+ *
  * `T1495_FIELD=1 T1495_SEED=three-years-p4-1 T1495_SETUP=strewn,cleared`; `T1495_OUT` the JSON. Not part of `npm test`.
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1495_field_probe.test.ts -f perf_filter="field probe" -f perf_env="T1495_FIELD=1 T1495_SEED=three-years-p4-1"
  * (the filter: importing `three_years_seeds.test.ts` registers its twenty seeds in this file too).
@@ -26,12 +30,17 @@ import { TileFlag, TileKind } from '@core/map3d';
 import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import { castSupport } from '@systems/magic/cast';
+import { MAX_SUMMONS_PER_CASTER } from '@systems/magic/constants';
+import { risenOf } from '@systems/magic/raise';
+import { weaponOf } from '@systems/combat/melee';
 import { killCreature } from '@systems/health/tick';
 import type { ItemsReader } from '@systems/items';
 import { fortressGate } from '../scenarios/three_years_fortress';
 import { runThreeYearsSeed } from './three_years_seeds.test';
 
-const SEED = process.env['T1495_SEED'] ?? 'three-years-p4-1';
+const SEEDS = (process.env['T1495_SEED'] ?? 'three-years-p4-1').split(',');
+const LEVER = process.env['T1495_LEVER'] ?? '';
 const SETUPS = (process.env['T1495_SETUP'] ?? 'strewn,cleared').split(',') as ('strewn' | 'cleared')[];
 const DAYS = (process.env['T1495_RAID_DAYS'] ?? '250,300').split(',').map(Number);
 const TO_DAY = Number(process.env['T1495_TO_DAY'] ?? 330);
@@ -66,6 +75,19 @@ function run(seed: string, setup: 'strewn' | 'cleared'): { rows: RaidRow[]; exti
       const dwarves = (): number => ent.with(C.Labors).filter((id) => ent.alive(id) && ent.get(id, C.Creature)?.faction === 'fortress').length;
       const open = (): { id: EntityId; tile: TileIndex }[] => ent.with(C.Corpse).map((id) => ({ id, tile: items().raisableAt(id) }))
         .filter((b) => b.tile >= 0 && map.hasFlag(b.tile, TileFlag.Outdoor));
+      let toBody = (_id: EntityId, _tile: TileIndex): string => '';
+      const combat = world.scheduler.byId('16') as unknown as {
+        targets: { targetOf(id: EntityId): EntityId; cooldownUntil: Map<EntityId, number> }; castHost(c: TickContext): Parameters<typeof castSupport>[4];
+      };
+      /** Bone-callers on their way to a body: the party's and the fight's own walks and halts wait. */
+      const bound = new Set<EntityId>();
+      const [walkTo, stopWalking] = [w.movement.walkTo.bind(w.movement), w.movement.stopWalking.bind(w.movement)];
+      if (LEVER.startsWith('walk')) {
+        let mine = false;
+        w.movement.walkTo = (id, ...rest) => (bound.has(id) && !mine ? 'moving' : walkTo(id, ...rest));
+        w.movement.stopWalking = (id) => { if (!bound.has(id) || mine) stopWalking(id); };
+        toBody = (id, t) => { mine = true; const out = w.movement.walkTo(id, t, 'combat', ctx()); mine = false; return out; };
+      }
       const live = new Map<EntityId, RaidRow>();
       const callers = new Map<EntityId, RaidRow>();
       const risen = new Map<EntityId, RaidRow>();
@@ -135,6 +157,21 @@ function run(seed: string, setup: 'strewn' | 'cleared'): { rows: RaidRow[]; exti
           }
         }
         base.call(world);
+        if (LEVER !== '') for (const [id, row] of callers) {
+          const state = ent.get(row.partyId, C.Party)?.state;
+          const p = ent.get(id, C.Position);
+          if (!ent.alive(id) || p === undefined || (state !== 'engage' && state !== 'loiter')) { bound.delete(id); continue; }
+          const held = weaponOf(ent, w.game.registry, id);
+          const none = combat.targets.targetOf(id) === 0;
+          if (LEVER.endsWith('idle') && none && held !== null && (combat.targets.cooldownUntil.get(id) ?? 0) <= w.tick) castSupport(ctx(), id, held as Parameters<typeof castSupport>[2], 0, combat.castHost(ctx()));
+          if (!LEVER.startsWith('walk')) continue;
+          const by = ent.with(C.Corpse).map((c) => items().raisableAt(c)).filter((t) => t >= 0 && map.zOf(t) === p.z)
+            .map((t) => ({ t, d: Math.max(Math.abs(map.xOf(t) - p.x), Math.abs(map.yOf(t) - p.y)) })).sort((a, b) => a.d - b.d || a.t - b.t)[0];
+          if (by !== undefined && by.d > 5 && by.d <= 12 && risenOf(ent, id).length < MAX_SUMMONS_PER_CASTER) {
+            bound.add(id);
+            if (toBody(id, by.t) === 'unreachable') bound.delete(id);
+          } else if (bound.delete(id)) w.movement.stopWalking(id);
+        }
         for (const row of live.values()) {
           const party = ent.get(row.partyId, C.Party) as Party | undefined;
           if (party === undefined) continue;
@@ -167,12 +204,14 @@ function run(seed: string, setup: 'strewn' | 'cleared'): { rows: RaidRow[]; exti
 describe('T-1495 field probe', () => {
   it.runIf(process.env['T1495_FIELD'] === '1')('field probe', () => {
     mkdirSync(OUT, { recursive: true });
-    for (const setup of SETUPS) {
-      const { rows, extinct } = run(SEED, setup);
-      for (const row of rows) console.log(`[t1495_field] ${SEED} ${setup} ${JSON.stringify(row)}`);
-      if (extinct) console.log(`[t1495_field] ${SEED} ${setup} extinct before a forced raid`);
-      writeFileSync(`${OUT}/${SEED}-${setup}.json`, JSON.stringify({ seed: SEED, setup, extinct, rows }, null, 2) + '\n');
-      if (!extinct) expect(rows.filter((r) => r.forced && r.callers > 0).length, 'the forced raids brought their bone-callers').toBeGreaterThan(0);
+    for (const seed of SEEDS) {
+      for (const setup of SETUPS) {
+        const { rows, extinct } = run(seed, setup);
+        for (const row of rows) console.log(`[t1495_field] ${LEVER} ${seed} ${setup} ${JSON.stringify(row)}`);
+        if (extinct) console.log(`[t1495_field] ${seed} ${setup} extinct before a forced raid`);
+        writeFileSync(`${OUT}/${seed}-${setup}.json`, JSON.stringify({ seed, setup, lever: LEVER, extinct, rows }, null, 2) + '\n');
+        if (!extinct) expect(rows.filter((r) => r.forced && r.callers > 0).length, 'the forced raids brought their bone-callers').toBeGreaterThan(0);
+      }
     }
   }, 4 * 60 * 60_000);
 });
