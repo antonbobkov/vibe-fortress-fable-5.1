@@ -183,6 +183,7 @@ export const EVENT_TYPES = [
   'Frostbitten',
   'TreatmentDone',
   'ThreatWarning',
+  'BonecallerWarned',
   'RaidArrived',
   'RaidEnded',
   'ThiefSpotted',
@@ -267,6 +268,9 @@ export const EVENT_TYPES = [
   'WispAppeared',
   'PutToFlight',
   'FlierSwooped',
+  'Raised',
+  'RisenFell',
+  'RisenReleased',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -451,7 +455,8 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   NoMedic: "id",
   Frostbitten: "id",
   TreatmentDone: "patientId, medicId, kind",
-  ThreatWarning: "kind, civ, sizeBand, edge, breakers[]",
+  ThreatWarning: "kind, civ, sizeBand, edge, breakers[], bonecaller?",
+  BonecallerWarned: "kind, edge, bodies",
   RaidArrived: "partyId, kind, size, edge",
   RaidEnded: "partyId, outcome",
   ThiefSpotted: "id / id, partyId, itemId, ownerId, itemType, material, count or id, partyId, animalId, species",
@@ -536,6 +541,9 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   WispAppeared: "id, tile",
   PutToFlight: "id, sourceId",
   FlierSwooped: "id, dwarfId, species",
+  Raised: "id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first",
+  RisenFell: "id, dwarfId, name, tile, cause, itemId",
+  RisenReleased: "casterId, count, reason",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

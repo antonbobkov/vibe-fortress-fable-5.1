@@ -650,12 +650,12 @@ function playGlances(st: LayerState, ctx: LayerContext): void {
   }
 }
 
-/** The spells whose impact its `SpellCast` places: at the event's tile, the target's or the patient's. */
-const IMPACT_AT_TILE: ReadonlySet<string> = new Set(['single', 'dread', 'mend']);
+/** The spells whose impact its `SpellCast` places: at the event's tile, the target's, the patient's or the body's. */
+const IMPACT_AT_TILE: ReadonlySet<string> = new Set(['single', 'dread', 'mend', 'raise']);
 
 /**
  * The events heard since the last frame: a blast at every `Blasted`'s tile (a burst rune's in its
- * own colours); Daze's, Dread's and Mend's impact at its `SpellCast`'s tile, and Ward's on each
+ * own colours); Daze's, Dread's, Mend's and Raise's impact at its `SpellCast`'s tile, and Ward's on each
  * creature it wards, each once its cast is done; a ward's glance on each creature whose ward stopped
  * a hit. A spell with no art, or a tile off the map, plays nothing.
  */

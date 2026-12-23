@@ -99,7 +99,8 @@ describe('T-824 the sapper', () => {
     const plain = calculatePartyComposition('raid', 10, 20, 4, false, 3, ['picklock']);
     const withSappers = calculatePartyComposition('raid', 10, 20, 4, false, 3, ['picklock', 'sapper']);
     expect(withSappers.length).toBe(plain.length + 2);
-    expect(withSappers.slice(-2).map((m) => m.species)).toEqual(['gloam_sapper', 'gloam_sapper']);
+    // A bone-caller comes after everyone from year 3 (T-1494).
+    expect(withSappers.slice(-3, -1).map((m) => m.species)).toEqual(['gloam_sapper', 'gloam_sapper']);
   });
 
   it('digs round a gate cut into soil, and the raid goes in through its tunnel', () => {

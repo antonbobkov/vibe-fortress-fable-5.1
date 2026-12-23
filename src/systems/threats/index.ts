@@ -34,7 +34,7 @@ import {
   POWDER_WITH_ROCKGNAW_YEAR,
   ENGINE_MIN_SIZE,
 } from './constants';
-import { arriveParty, calculatePartyComposition, forgetDestroyedLoot, spawnHostileMember } from './parties';
+import { arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroyedLoot, spawnHostileMember } from './parties';
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
@@ -272,6 +272,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'alert',
       stringKey: 'announce.threat_warning',
     });
+    // 25 § Hexers, The bone-caller: said under the warning, with the bodies it could raise.
+    ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller' });
     // A raid, a siege or bandits say who came and from where; a thief comes unseen and is
     // announced when spotted (`ThiefSpotted`), an ambush when sprung.
     ctx.register.announcement('RaidArrived', {
@@ -547,8 +549,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           const breakers = this.breakersFor(kind, ctx.tick, size);
           // 18 § Arrival and warning: the band counts every member that comes, those on top of
           // `size` (captains, trollkin, hexers, breakers) too.
+          const year = yearOf(ctx.tick + leadTicks + 1);
+          const caller = bonecallerCount(kind, this.peril + this.renownStep, year) > 0 ? { bonecaller: true as const } : {};
           const members = calculatePartyComposition(kind, size, this.renownVal, this.peril + this.renownStep,
-            this.traits.includes('twilight_pass'), yearOf(ctx.tick + leadTicks + 1), breakers).length;
+            this.traits.includes('twilight_pass'), year, breakers).length;
           const sizeBand = sizeBandOf(members);
           // The edge as its id (`n`); the announcement words it (`ui.edge.side.<edge>`).
           ctx.emit({
@@ -558,7 +562,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             sizeBand,
             edge,
             breakers,
+            ...caller,
           });
+          if (caller.bonecaller === true) ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies: ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() : 0 });
 
           entry.pendingSpawnTick = ctx.tick + leadTicks + 1;
           this.pendingArrivals.push({
@@ -570,6 +576,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             warningEmitted: true,
             members,
             ...(breakers.length > 0 ? { breakers } : {}),
+            ...caller,
           });
 
           // Roll next interval

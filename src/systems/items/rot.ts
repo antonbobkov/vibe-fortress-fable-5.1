@@ -243,7 +243,7 @@ export class RotQueue {
     return item !== undefined && this.core.host.facts.row(item.type).category.startsWith('clothing/');
   }
 
-  createCorpse(ctx: TickContext, creatureId: EntityId, species: number, tile: TileIndex, name: string | null, wornItems: EntityId[] = [], foreign = false): EntityId {
+  createCorpse(ctx: TickContext, creatureId: EntityId, species: number, tile: TileIndex, name: string | null, wornItems: EntityId[] = [], foreign = false, child = false): EntityId {
     const speciesId = ctx.registry.table('creatures').idOf(species);
     const materials = ctx.registry.table('materials');
     const material = materials.has(`${speciesId}_meat`) ? materials.index(`${speciesId}_meat`) : materials.index('skull_bone');
@@ -255,7 +255,7 @@ export class RotQueue {
     const dwarf = speciesId === 'dwarf';
     const kept = dwarf ? wornItems.filter((worn) => !this.core.isItem(worn) || this.isClothing(worn)) : wornItems;
     const corpse: Corpse = { species, diedTick: ctx.tick, wornItems: kept.slice(), dwarfName: dwarf ? name : null,
-      weight: ctx.registry.table<{ id: string; size: number }>('creatures').byIndex(species)?.size ?? 0 };
+      weight: ctx.registry.table<{ id: string; size: number }>('creatures').byIndex(species)?.size ?? 0, ...(child ? { juvenile: true } : {}) };
     ctx.world.entities.add(id, C.Corpse, corpse);
     for (const worn of wornItems) {
       if (!this.core.isItem(worn)) continue;

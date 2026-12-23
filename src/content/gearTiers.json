@@ -21,7 +21,8 @@
       "captain": [],
       "hexer": [],
       "hexerDread": [],
-      "picklock": []
+      "picklock": [],
+      "bonecaller": []
     }
   },
   {
@@ -123,6 +124,25 @@
         }
       ],
       "picklock": [
+        {
+          "item": "dagger",
+          "chance": 1000
+        },
+        {
+          "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
+          "chance": 1000
+        }
+      ],
+      "bonecaller": [
+        {
+          "item": "wand",
+          "chance": 1000,
+          "stone": "bone"
+        },
         {
           "item": "dagger",
           "chance": 1000
@@ -246,6 +266,25 @@
         }
       ],
       "picklock": [
+        {
+          "item": "dagger",
+          "chance": 1000
+        },
+        {
+          "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
+          "chance": 1000
+        }
+      ],
+      "bonecaller": [
+        {
+          "item": "wand",
+          "chance": 1000,
+          "stone": "bone"
+        },
         {
           "item": "dagger",
           "chance": 1000
@@ -386,6 +425,25 @@
           "item": "leather_jerkin",
           "chance": 1000
         }
+      ],
+      "bonecaller": [
+        {
+          "item": "wand",
+          "chance": 1000,
+          "stone": "bone"
+        },
+        {
+          "item": "dagger",
+          "chance": 1000
+        },
+        {
+          "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
+          "chance": 1000
+        }
       ]
     }
   },
@@ -509,6 +567,25 @@
         }
       ],
       "picklock": [
+        {
+          "item": "dagger",
+          "chance": 1000
+        },
+        {
+          "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
+          "chance": 1000
+        }
+      ],
+      "bonecaller": [
+        {
+          "item": "wand",
+          "chance": 1000,
+          "stone": "bone"
+        },
         {
           "item": "dagger",
           "chance": 1000

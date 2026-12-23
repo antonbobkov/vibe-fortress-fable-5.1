@@ -292,6 +292,8 @@ export interface Item {
   memorialDwarfId?: EntityId;
   /** The gem set in a channel (`25` § Channels); absent: none. */
   stone?: Idx<'MaterialDef'>;
+  /** A channel whose stone split at its holder's death (`13` § Corpses): it casts nothing; absent: no. */
+  stoneSplit?: true;
   /** The stone set in a weapon, armor piece or ammunition (`25` § Setting stones); absent: none. */
   enchant?: ItemEnchant;
   /** Days aged in a working cellar toward the next stage (`13` § Aging in a cellar); absent: 0. */
@@ -785,6 +787,17 @@ export interface Summoned {
   turnedFrom?: EntityId;
 }
 
+/** A body a bone-caller raised (`25` § Summons, The risen): whose it was, kept for what it leaves when it falls. */
+export interface Risen {
+  fromSpecies: Idx<'SpeciesDef'>;
+  /** The tick the body died, before it was raised. */
+  diedTick: Tick;
+  /** The dwarf it was, whose bones 14 buries; absent for a stranger. */
+  dwarfId?: EntityId;
+  /** The dwarf's name. */
+  name?: string;
+}
+
 /**
  * `Kind` is a component in the ownership table; the store keeps it in its own slot table
  * (`EntityStore.create(kind)` / `EntityStore.kind(id)`), so its component value is just the tag.
@@ -1008,6 +1021,7 @@ const SPECS: Spec[] = [
   { name: 'Rune', owner: '25' },
   { name: 'Spellbound', owner: '25' },
   { name: 'Summoned', owner: '25' },
+  { name: 'Risen', owner: '25' },
 ];
 
 function define<T>(spec: Spec, id: number): ComponentType<T> {
@@ -1073,6 +1087,7 @@ export const C = {
   Rune: typed<Rune>('Rune'),
   Spellbound: typed<Spellbound>('Spellbound'),
   Summoned: typed<Summoned>('Summoned'),
+  Risen: typed<Risen>('Risen'),
 } as const;
 
 /** An entity store that knows every component type. `entities.ts` stays free of this module. */

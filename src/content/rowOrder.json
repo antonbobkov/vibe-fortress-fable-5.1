@@ -2898,5 +2898,33 @@
   {
     "table": "milestones",
     "id": "m_captain_rested"
+  },
+  {
+    "table": "creatures",
+    "id": "risen"
+  },
+  {
+    "table": "spells",
+    "id": "raise"
+  },
+  {
+    "table": "palette",
+    "id": "grave_red"
+  },
+  {
+    "table": "creatures",
+    "id": "gloam_bonecaller"
+  },
+  {
+    "table": "palette",
+    "id": "caller_ground"
+  },
+  {
+    "table": "thoughts",
+    "id": "they_raised_my_friend"
+  },
+  {
+    "table": "thoughts",
+    "id": "friend_is_still"
   }
 ]

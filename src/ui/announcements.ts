@@ -41,7 +41,7 @@ import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
-import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { bringing, calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { huntAmmo } from './hunt-ammo';
@@ -360,7 +360,7 @@ export class AnnouncementLog {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
       // 18 § Siege breakers: ", with trollkin and a ram".
-      out['with'] = withWords(this.strings, String(e['kind'] ?? ''), Array.isArray(e['breakers']) ? (e['breakers'] as string[]) : []);
+      out['with'] = withWords(this.strings, String(e['kind'] ?? ''), bringing({ ...(Array.isArray(e['breakers']) ? { breakers: e['breakers'] as string[] } : {}), bonecaller: e['bonecaller'] }));
     }
     // 18 § Siege breakers: a broken door or wall by its side of the hearth and its material ("north door (granite)").
     if (event.type === 'DoorBroken' || event.type === 'WallBroken') {
@@ -464,6 +464,11 @@ export class AnnouncementLog {
       out['x'] = at.x;
       out['y'] = at.y;
       out['z'] = at.z;
+    }
+    // 25 § Hexers, The bone-caller: a raising and a risen's fall name the body and the place.
+    if (RISEN_PLACED[event.type] === true && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+      Object.assign(out, readers.map.unpack(e['tile']));
+      out['body'] = this.formatCreatureName(undefined, Number(e['fromSpecies'] ?? 0));
     }
     // 03 § Sealed vaults: a king's tomb's relic by its material and type ("deepsilver warhammer").
     if (event.type === 'VaultOpened' && typeof e['relicType'] === 'string') {
@@ -784,6 +789,8 @@ export class AnnouncementLog {
       this.registry.table<{ id: string }>('creatures').byIndex(fields['species'])?.id === REVENANT_SPECIES) return null;
     // A creature that dies on a tile the player has not discovered (a cavern nobody has found) has no line.
     if (event.type === 'CreatureDied' && !dwarfDeath && !petDeath && typeof fields['tile'] === 'number' && !discovered(readers, fields['tile'])) return null;
+    // 25 § Summons, The risen: the end of a raised dwarf is `RisenFell`'s line, however it fell.
+    if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, fields)) return null;
     if (spec.once === true) {
       if (this.seen.has(event.type)) return null;
       this.seen.add(event.type);
@@ -2189,6 +2196,8 @@ export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | unde
  * blow's, the victim's, the subject's (a creature, then an item), then whoever else it names, then the
  * building (T-679).
  */
+/** 25 § Hexers: the lines of a raising that name the body and its tile. */
+const RISEN_PLACED: Readonly<Record<string, true>> = { Raised: true, RisenFell: true };
 /** 03 § Blasting: the charge's lines name its tile; these are the lines for one with no tile. */
 const BLAST_UNPLACED: Readonly<Record<string, string>> = {
   ChargePacked: 'announce.charge_packed_unplaced',
@@ -2289,6 +2298,12 @@ export function subjectOf(event: GameEvent, readers: ReaderSet): EntityId | unde
     if (readers.entities.has(id, C.Item)) return id;
   }
   return undefined;
+}
+
+/** Whether a `CreatureDied` is a risen that bore a dwarf's name. */
+function isRisenDwarf(registry: Registry, fields: Readonly<Record<string, unknown>>): boolean {
+  const row = typeof fields['species'] === 'number' ? registry.table<NamedRow>('creatures').byIndex(fields['species']) : undefined;
+  return row?.id === 'risen' && typeof fields['name'] === 'string' && fields['name'] !== '' && fields['name'] !== row.id && fields['name'] !== row.name;
 }
 
 function escapeRegExp(text: string): string {

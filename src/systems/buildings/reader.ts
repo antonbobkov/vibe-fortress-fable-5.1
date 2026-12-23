@@ -78,6 +78,10 @@ export interface BuildingsReader {
   memorialEligible(id: EntityId): boolean;
   /** 14 § Burial, Remains: an item a dwarf can be ordered to bury (`BuryRemains`). */
   isRemains(itemId: EntityId): boolean;
+  /** § Burial: the dead dwarf whose body an item is, or 0. */
+  deadOf(itemId: EntityId): EntityId;
+  /** § Burial: a bone-caller has the dead dwarf's body up and walking (25 § Summons, The risen). */
+  walks(dwarfId: EntityId): boolean;
   /** How far the order to bury remains has come: no free coffin yet, a coffin found, a dwarf at it; null with no order. */
   remainsOrdered(itemId: EntityId): RemainsOrder | null;
   /** The stranger a coffin holds, or null (an empty coffin, a dwarf's). */
@@ -192,7 +196,7 @@ export interface BuildingsReader {
 const CARDINALS: readonly (readonly [number, number])[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: RoomStore,
-  burial: Pick<BurialStore, 'eligible' | 'isRemains' | 'remainsOrdered'> | null = null,
+  burial: Pick<BurialStore, 'eligible' | 'isRemains' | 'remainsOrdered' | 'deadOf' | 'dead'> | null = null,
   /** The items on their way to a building that holds items (13's hauls to it). */
   coming: (id: EntityId) => readonly EntityId[] = () => [],
   racks: RackStore | null = null,
@@ -258,6 +262,8 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     freeCoffins: () => buildings.coffins.filter((id) => ((buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0) === 0),
     memorialEligible: (id) => burial?.eligible(id) ?? false,
     isRemains: (id) => burial?.isRemains(id) ?? false,
+    deadOf: (id) => burial?.deadOf(id) ?? 0,
+    walks: (id) => burial?.dead.get(id)?.walking === true,
     remainsOrdered: (id) => burial?.remainsOrdered(id) ?? null,
     strangerIn: (id) => (buildings.get(id)?.settings['holds'] as StrangerHeld | undefined) ?? null,
     tombCoffins: (zoneId) => ({ ready: tombs?.ready(zoneId) ?? 0, wanted: tombs?.wanted(zoneId) ?? 0 }),

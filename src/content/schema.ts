@@ -758,7 +758,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     id: nonEmptyStr,
     name: str,
     stone: materialRef,
-    kind: enumOf(['bolt', 'burst', 'single', 'ward', 'mend', 'dread', 'call']),
+    kind: enumOf(['bolt', 'burst', 'single', 'ward', 'mend', 'dread', 'call', 'raise']),
     cost: int,
     range: opt(int),
     base: opt(int),
@@ -766,6 +766,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     ticks: opt(int),
     suffix: str,
     summon: opt(ref('creatures')),
+    wielder: opt(enumOf(['hostile'])),
   }),
 
   enchants: rows({
@@ -864,6 +865,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     namedGlyph: opt(nonEmptyStr),
     /** Its colour, where that is not the row's `fg`. */
     namedFg: opt(colorRef),
+    /** The ground it stands on, on the glyph map (23 § Compositor, step 6). */
+    ground: opt(colorRef),
     remains: opt(arr(obj({ item: itemRef, count: int }), 1)),
     butcherParts: opt(arr(obj({ item: itemRef, material: materialRef, count: int }), 1)),
     herd: opt(obj({ biomes: arr(obj({ biome: biomeRef, weight: int }), 1), group: tupleOf(2, int), season: opt(arr(int)) })),

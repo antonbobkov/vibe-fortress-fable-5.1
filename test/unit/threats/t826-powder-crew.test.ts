@@ -127,8 +127,9 @@ describe('T-826 the Gloam powder crew', () => {
     const plain = calculatePartyComposition('raid', 10, 60, 4, false, 3, ['picklock']);
     const withCrew = calculatePartyComposition('raid', 10, 60, 4, false, 3, ['picklock', 'powder']);
     expect(withCrew.length).toBe(plain.length + 2);
-    expect(withCrew.slice(0, plain.length)).toEqual(plain);
-    expect(withCrew.slice(-2)).toEqual([
+    // A bone-caller comes after everyone from year 3 (T-1494).
+    expect(withCrew.slice(0, plain.length - 1)).toEqual(plain.slice(0, -1));
+    expect(withCrew.slice(-3, -1)).toEqual([
       { role: 'blaster', species: 'gloam_blaster', isCaptain: false },
       { role: 'porter', species: 'gloam_warrior', isCaptain: false },
     ]);

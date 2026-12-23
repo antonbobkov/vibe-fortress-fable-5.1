@@ -56,7 +56,7 @@ We say no to: pictures or tiles that need a legend to decode, colors that mean t
 
 Kept, in simplified form: the 3D map viewed by z-level; seven-level fluids with pressure; caverns and the magma sea; indirect control through designations and labors; job priorities; workshops and reactions; body-part combat with bleeding; hospitals; stockpiles and containers; rooms with quality; caravans; immigration; the sense that the world does not care about you.
 
-Left out on purpose: adventure mode; world history and legends; nobles and mandates; vampires, werebeasts and necromancers; procedurally generated anatomy; blood-vessel-level combat; the seven-hundred-item stockpile filter tree; a keyboard-only interface.
+Left out on purpose: adventure mode; world history and legends; nobles and mandates; vampires and werebeasts; necromancy by the hall (the dead may rise against it, and it raises no one); procedurally generated anatomy; blood-vessel-level combat; the seven-hundred-item stockpile filter tree; a keyboard-only interface.
 
 Added: region selection as the difficulty setting, with a wealth axis and a peril axis the player can read; a hearth at the heart of every fortress whose quality lifts every dwarf; the Deep as a late-game arc that the player opts into by mining deepsilver; mouse-first controls with full keyboard parity; a browser-native game that saves itself.
 

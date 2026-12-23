@@ -127,7 +127,7 @@ export interface SpellDef {
   name: string;
   /** The gem material that carries the spell. */
   stone: string;
-  kind: 'bolt' | 'burst' | 'single' | 'ward' | 'mend' | 'dread' | 'call';
+  kind: 'bolt' | 'burst' | 'single' | 'ward' | 'mend' | 'dread' | 'call' | 'raise';
   /** Whole rune spent at the cast. */
   cost: number;
   /** Tiles; absent: the channel's own range. */
@@ -137,8 +137,10 @@ export interface SpellDef {
   ticks?: number;
   /** The channel's name suffix ("of embers"). */
   suffix: string;
-  /** A `call` row's species for a wand or a metal with no `summon` of its own. */
+  /** A `call` row's species for a wand or a metal with no `summon` of its own; a `raise` row's risen. */
   summon?: string;
+  /** Who may cast it: `hostile`, only a creature with `Hostile`, and no recipe sets its stone. Absent: anyone. */
+  wielder?: 'hostile';
 }
 
 /** One effect of an enchantment, at the common tier (`03-content/weapons-and-armor.md` § Enchantments). */
@@ -435,6 +437,8 @@ export function generatedRecipes(
   // is the stone. A suffix an earlier row has names its stone too: "Wand of embers (brimstone)".
   const suffixes = new Set<string>();
   for (const spell of spells) {
+    // A spell of the hall's foes: the runeforge makes no channel of it.
+    if (spell.wielder === 'hostile') continue;
     const suffix = suffixes.has(spell.suffix) ? `${spell.suffix} (${spell.stone.replace(/_/g, ' ')})` : spell.suffix;
     suffixes.add(spell.suffix);
     const stone = stoneInput(spell.stone, materialClass(spell.stone));

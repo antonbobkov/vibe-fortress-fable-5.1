@@ -113,7 +113,8 @@ describe('T-825 the rockgnaw', () => {
     const plain = calculatePartyComposition('siege', 20, 60, 4, false, 4, ['picklock']);
     const withGnaw = calculatePartyComposition('siege', 20, 60, 4, false, 4, ['picklock', 'rockgnaw']);
     expect(withGnaw.length).toBe(plain.length + 2);
-    expect(withGnaw.slice(-2).map((m) => m.species)).toEqual(['gloam_driver', 'rockgnaw']);
+    // A bone-caller comes after everyone from year 3 (T-1494).
+    expect(withGnaw.slice(-3, -1).map((m) => m.species)).toEqual(['gloam_driver', 'rockgnaw']);
   });
 
   it('gnaws three to six hours a tile by hardness, granite slowest', () => {

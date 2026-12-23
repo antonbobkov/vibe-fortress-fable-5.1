@@ -196,6 +196,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 |---|---|---|---|---|---|---|---|
 | `dwarf_died` | "One of us died." | −5 | 168 | halflife | 3 | loss | `CreatureDied` (everyone) |
 | `friend_died` | "My friend is dead." | −15 | 336 | halflife | 2 | loss | `CreatureDied` friend (10 source) |
+| `they_raised_my_friend` | "They got {name} up again. That was not {name}." | −4 | 48 | halflife | 1 | loss | `Raised` a dead dwarf, friends of the dead |
 | `pet_died` | "My pet died." | −10 | 168 | halflife | 1 | loss | `CreatureDied` pet owner |
 | `child_died` | "A child died." | −10 | 336 | halflife | 1 | loss | `CreatureDied` child (everyone) |
 | `saw_death` | "Watched someone die." | −4 | 72 | halflife | 2 | fear | `CreatureDied` within 8 tiles and line of sight, fortress creature |
@@ -222,6 +223,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `immigrants_arrived` | "New faces in the hall." | +3 | 48 | linear | 1 | social | `ImmigrantsArrived` (everyone) |
 | `buried_friend` | "Laid a friend to rest." | +8 / +8 / +8 / +9 / +10 / +11 / +12 by `tombTier` none, bare, modest, decent, fine, grand, royal | 96 | linear | 1 | loss | `Buried` friend of the dead |
 | `memorial_placed` | "A memorial was placed." | +4 | 96 | linear | 1 | loss | `Buried` with `tombTier: none`, friends |
+| `friend_is_still` | "{name} is still again." | +2 | 48 | linear | 1 | loss | `RisenFell` a dead dwarf, friends of the dead |
 | `kept_the_wake` | "Kept the wake for {name}." | +4 | 96 | linear | 1 | loss | `Sat` with `wake`, the name of the dead the wake is kept for |
 | `sat_with_the_dead` | "Sat with {name} a while. Did most of the talking." | +2 | 48 | linear | 1 | loss | `SatWithTheDead` the dwarf |
 | `night_of_names` | "Heard the names read." | +3 | 48 | linear | 1 | pride | `NamesRead` (everyone) |

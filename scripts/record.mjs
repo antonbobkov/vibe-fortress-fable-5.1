@@ -12,7 +12,7 @@
 // Options:
 //   --save FILE        the save to load (or the first bare argument)
 //   --fixture NAME     a save under test/fixtures/ (`.deepholm` may be left off)
-//   --scene NAME       a scene set down after the load (`src/app/clip-scenes.ts`): raid, hexers, storm,
+//   --scene NAME       a scene set down after the load (`src/app/clip-scenes.ts`): raid, hexers, raising, storm,
 //                      fire, snow, caravan, flood, dig, sulk, funeral, blast, ward, trade
 //   --skip N           ticks played after the load, before the scene and the first frame (default 0)
 //   --ticks N          ticks played over the clip (default 80)

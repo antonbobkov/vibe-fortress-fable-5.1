@@ -191,7 +191,8 @@ const FACTION_BY_SECTION = {
     sid === 'hillfolk_bandit' ? 'hostile:hillfolk' : sid === 'restless_dead' || sid === 'revenant' ? 'wild' : 'hostile:gloam',
   // T-825: beasts a Gloam party drives (the rockgnaw), members of the party while chained.
   'Beasts of the Gloam (owned by 18)': () => 'hostile:gloam',
-  'Summons (owned by 25)': () => 'fortress',
+  // The risen are the Gloam's: what a bone-caller raises (25 § Summons).
+  'Summons (owned by 25)': (sid) => (sid === 'risen' ? 'hostile:gloam' : 'fortress'),
 };
 
 const SECTIONS = Object.keys(FACTION_BY_SECTION);
@@ -330,7 +331,9 @@ export function exportCreatures() {
           glyph: glyph(row.glyph),
           namedGlyph: isBlank(row.named) ? undefined : glyph(row.named),
           namedFg: /`[^`]+`\s+`([a-z_]+)`/.exec(row.named ?? '')?.[1],
-          fg: plain(row.fg) === 'state color' ? 'dwarf_normal' : id(row.fg),
+          // "`bone_white` on `caller_ground`": the colour, and the ground it stands on.
+          fg: plain(row.fg) === 'state color' ? 'dwarf_normal' : id(row.fg.split(' on ')[0]),
+          ground: row.fg.includes(' on ') ? id(row.fg.split(' on ')[1]) : undefined,
         }),
       );
     }

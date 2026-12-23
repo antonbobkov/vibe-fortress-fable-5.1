@@ -432,6 +432,7 @@ export function exportGearTiers(items) {
       hexer: parseKit(row['Hexer kit'], names, items),
       hexerDread: parseKit(row['Dread hexer kit'], names, items),
       picklock: parseKit(row['Picklock kit'], names, items),
+      bonecaller: parseKit(row['Bone-caller kit'], names, items),
     },
   }));
 }

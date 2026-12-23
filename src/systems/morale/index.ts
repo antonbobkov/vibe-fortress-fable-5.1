@@ -119,7 +119,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
       if (value === 0) return [];
       const remainingHours = def.hours === null ? null : Math.max(0, def.hours - (tick - thought.startTick) / TICKS_PER_HOUR);
       // A thought's detail fills its text's word: "Smells of smoked {meat}." (`smelled_smokehouse`).
-      const text = thought.detail === undefined ? def.text : def.text.replace(/\{[a-z]+\}/, thought.detail);
+      const text = thought.detail === undefined ? def.text : def.text.replaceAll(/\{[a-z]+\}/g, thought.detail);
       return [{ id: def.id, text, value, remainingHours }];
     }).sort((a, b) => Math.abs(b.value) - Math.abs(a.value) || a.id.localeCompare(b.id));
   }

@@ -72,6 +72,8 @@ export interface MagicReader {
   enchantOf(itemId: EntityId): EnchantView | undefined;
   /** `magic.summonsOf(id)`: the living summons this caster has called, ascending. */
   summonsOf(id: EntityId): EntityId[];
+  /** `magic.risenOf(id)`: the bodies this bone-caller has raised that still stand, ascending (§ Summons, The risen). */
+  risenOf(id: EntityId): EntityId[];
   /** `magic.effects(id)`: the creature's unexpired timed effects, in the order they were added. */
   effects(id: EntityId): readonly ActiveEffect[];
   /** `magic.draughtRest(id)`: ticks until the creature may take a draught again (§ Draughts); 0 when it may now. */
