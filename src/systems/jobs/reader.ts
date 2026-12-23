@@ -139,7 +139,7 @@ export function makeReader(board: JobBoard): JobsReader {
     keptByThreat: (jobId, dwarfId) => {
       const job = board.jobs.get(jobId);
       const threat = board.avoidedThreatTileOf(dwarfId);
-      return job !== undefined && threat >= 0 && board.avoidsThreat(job, threat);
+      return job !== undefined && threat >= 0 && board.avoidsThreat(job, threat, board.avoidedThreat(dwarfId));
     },
     holdsPatientCare: (dwarfId) => {
       const job = board.jobs.get(board.workerOf(dwarfId).jobId);

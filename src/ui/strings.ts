@@ -1664,6 +1664,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.reason.animal_away': 'waiting: the animal cannot come',
   'ui.jobs.reason.no_footing': 'waiting: nowhere to step off',
   'ui.jobs.reason_long.threatened': 'Threatened: {what}. Nobody works here until it is gone.',
+  'ui.jobs.reason_long.threatened_fetch': 'Threatened: {what}. Nobody goes to fetch from there until it is gone.',
   'ui.jobs.reason_long.threatened_any': 'Threatened: nobody works here until the danger is gone.',
   'ui.jobs.threat_at': '{creature} at ({x},{y},z{z})',
   'ui.jobs.reason_long.unreachable': 'No path: blocked by water, a locked door or undug rock. A Floor over water is a bridge: [b] Constructions.',
