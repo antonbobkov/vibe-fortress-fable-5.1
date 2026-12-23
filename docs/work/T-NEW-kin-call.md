@@ -27,4 +27,4 @@
 
 ## Progress
 
-2026-12-22: built, unit-tested; paired sweep run 51207146260 (e5c2dd9e) against 51190283923: **pass**, deaths +0.25 (± 0.25), living +12.5 (± 12.5). One timeline of 80 moved, the one it was made for: `three-years-p2-5` at shift 0, 14 → 15 deaths and 0 → 50 living (no longer extinct).
+2026-12-22: built, unit-tested; paired sweep run 51207146260 (e5c2dd9e) against 51190283923: **pass**, deaths +0.25 (± 0.25), living +12.5 (± 12.5). One timeline of 80 moved, the one it was made for: `three-years-p2-5` at shift 0, 14 → 15 deaths and 0 → 50 living (no longer extinct). ci.yml 51220908063 green on 9f1b0dd7 (e2e: 64 passed).
