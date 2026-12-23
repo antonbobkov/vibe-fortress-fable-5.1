@@ -210,6 +210,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.item.category.tool': 'tool',
   'ui.item.category.craft': 'craft',
   'ui.item.category.textile': 'textile',
+  'ui.item.category.bone': 'bone',
+  'ui.item.category.soil': 'soil',
   'ui.item.category.medical': 'medical',
   'ui.item.category.farm': 'farm',
   'ui.item.category.refuse': 'refuse',

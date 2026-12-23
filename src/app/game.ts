@@ -2663,6 +2663,8 @@ export function testHook(game: Game): TestHook {
         return game.host.readers.fortress;
       },
       get ui() {
+        // The camera as the screen shows it: a panel an input opened moves it when its frame is drawn.
+        game.drawOwedFrame();
         return game.ui;
       },
       get world() {
