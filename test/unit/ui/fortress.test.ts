@@ -325,6 +325,8 @@ describe('T-M1-14 announcements', () => {
       WorkshopBrought: 'alert',
       FishPoolDepleted: 'note',
       MoodTierChanged: 'note',
+      WakeHeld: 'note',
+      NamesRead: 'note',
       SulkHappened: 'alert',
       ThoughtGained: 'note',
       // T-M6-01: 17 § Registrations (announcements for health, hospital, wounds)

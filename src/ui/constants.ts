@@ -69,6 +69,9 @@ export const LOG_BURIED_NAMES = 3;
 /** 08 § Player-facing behavior: a pasture whose grass lasts fewer days than this at its grazers is told of (an alert, its panel line in the alert colour). */
 export const PASTURE_BARE_WARN_DAYS = 7;
 
+/** `ui-screens/panels.md` § Zones: the dead a tomb's panel names, the latest first; the rest are counted. */
+export const TOMB_NAMES = 5;
+
 /** 08 § Player-facing behavior: the days before winter that the winter-feeding note comes, for a herd on surface pastures. */
 export const HERD_WINTER_NOTE_DAYS = 20;
 

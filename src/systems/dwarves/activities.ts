@@ -10,7 +10,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
-import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
+import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ActivityPlan } from './state';
 import { talkedTogether } from './ties';
@@ -543,6 +543,9 @@ export class Activities {
     this.talks.delete(talk.partner);
   }
 
+  /** § Mourning: called when a visit's hour is over. */
+  satWith: ((ctx: TickContext, id: EntityId, dead: EntityId, tile: TileIndex) => void) | undefined;
+
   /** A dead dwarf keeps no talk and no hearth time. */
   forget(id: EntityId): void {
     this.endTalk(id);
@@ -555,21 +558,38 @@ export class Activities {
    * `10` § Behavior selection step 6: one sit in the hearth hall for a dwarf with social, comfort or
    * joy at `LEISURE_MARK`. The seat is the nearest free chair on a hall tile, else a hall stand (`hallStand`).
    */
-  startHallErrand(ctx: TickContext, id: EntityId, b: Brain, allowTarget?: (tile: TileIndex) => boolean): boolean {
-    if (ctx.tick < (this.hallRetryUntil.get(id) ?? 0)) return false;
+  startHallErrand(ctx: TickContext, id: EntityId, b: Brain, allowTarget?: (tile: TileIndex) => boolean, wake?: string): boolean {
+    if (wake === undefined && ctx.tick < (this.hallRetryUntil.get(id) ?? 0)) return false;
+    const target = this.hallSeat(ctx, id, allowTarget);
+    if (target < 0) return false;
+    this.plans.set(id, plan('comfort', target, { roomTier: roomTier(ctx, target), hall: true, ...(wake === undefined ? {} : { wake }) }));
+    b.behavior = 'need'; b.activity = wake === undefined ? 'comfort' : 'wake';
+    b.targetTile = target;
+    return true;
+  }
+
+  /** § Mourning: whether the hearth hall has a place this dwarf can reach. */
+  canStartHallErrand(ctx: TickContext, id: EntityId): boolean {
+    return this.hallSeat(ctx, id) >= 0;
+  }
+
+  /** § Mourning: sets out to stand at `target`, beside the grave of the dead dwarf `dead`. */
+  startVisit(id: EntityId, b: Brain, dead: EntityId, target: TileIndex): void {
+    this.plans.set(id, plan('comfort', target, { visit: dead }));
+    b.behavior = 'need'; b.activity = 'grave';
+    b.targetTile = target;
+  }
+
+  /** The nearest free chair on a hall tile, else a hall stand; -1 for none. */
+  private hallSeat(ctx: TickContext, id: EntityId, allowTarget?: (tile: TileIndex) => boolean): TileIndex {
     const from = tile(ctx, id);
-    if (from < 0) return false;
+    if (from < 0) return -1;
     const allowed = allowTarget ?? (() => true);
     const targets = activityTargets(ctx);
     const usable = (to: TileIndex): boolean => reachable(ctx, from, to) && allowed(to);
     const free = (to: TileIndex): boolean => !ctx.readers.entities.at(to).some((occupant) => occupant !== id && ctx.world.entities.has(occupant, C.Brain));
     const chairs = targets.comfort.filter((s) => targets.hallSet.has(s.tile) && usable(s.tile) && free(s.tile)).map((s) => s.tile);
-    const target = chairs.length > 0 ? nearest(ctx, from, chairs) : hallStand(ctx, id, allowed);
-    if (target < 0) return false;
-    this.plans.set(id, plan('comfort', target, { roomTier: roomTier(ctx, target), hall: true }));
-    b.behavior = 'need'; b.activity = 'comfort';
-    b.targetTile = target;
-    return true;
+    return chairs.length > 0 ? nearest(ctx, from, chairs) : hallStand(ctx, id, allowed);
   }
 
   /** Awake and not walking. */
@@ -988,13 +1008,18 @@ export class Activities {
       // 22 § Crowding: eating and drinking take longer on a crowded tile.
       const slowed = (ticks: number): number => crowdTicks(ticks, ctx.world.services.movement?.crowdPercentAt(at) ?? 100);
       p.until = ctx.tick + (p.need === 'hunger' ? slowed(EAT_TICKS) : p.need === 'thirst' ? slowed(DRINK_TICKS)
-        : p.need === 'comfort' ? SIT_TICKS
+        : p.visit !== undefined ? GRAVE_VISIT_TICKS : p.need === 'comfort' ? SIT_TICKS
         : p.need === 'joy' ? HEARTH_VISIT_TICKS : Math.floor(SLEEP_HOURS * TICKS_PER_HOUR * 100 / this.restPercent(ctx, id)));
       p.startedRest = ctx.world.entities.get(id, C.Needs)?.rest ?? 0;
     }
     if (p.need === 'rest' && (ctx.world.entities.get(id, C.Needs)?.rest ?? 0) <= 0) p.until = ctx.tick;
     if (p.hall === true && p.partner === 0 && ctx.tick % TALK_CHECK_TICKS === 0 && !this.talks.has(id)) p.partner = this.hallPartner(ctx, id, at);
     if (ctx.tick < p.until) return false;
+    if (p.visit !== undefined) {
+      this.plans.delete(id);
+      this.satWith?.(ctx, id, p.visit, at);
+      return true;
+    }
     const n = ctx.world.entities.get(id, C.Needs);
     if (n === undefined) { this.cancel(ctx, id); return true; }
     const change = (name: NeedName, relief: number): void => {
@@ -1078,7 +1103,7 @@ export class Activities {
       if (partner !== 0 && ctx.world.entities.alive(partner)) this.talked(ctx, id, partner);
     } else if (p.need === 'comfort') {
       change('comfort', p.roomTier >= 2 ? 40 : 20);
-      ctx.emit({ type: 'Sat', id, roomTier: p.roomTier });
+      ctx.emit({ type: 'Sat', id, roomTier: p.roomTier, ...(p.wake === undefined ? {} : { wake: p.wake }) });
       hearthTime(SIT_TICKS);
       // The sit was also the talk, with the partner found from the seat, as on a social errand.
       if (p.hall === true && p.partner !== 0 && !this.talks.has(id) && ctx.world.entities.alive(p.partner)) this.talked(ctx, id, p.partner);
