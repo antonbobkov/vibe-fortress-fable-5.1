@@ -1,9 +1,10 @@
 /**
- * Cavern monsters, webs, and restless dead implementation.
+ * Cavern monsters and webs.
  * `02-systems/18-threats-monsters-and-raids.md` § Cavern monsters,
  * `03-content/creatures.md` cavern monster rows.
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
@@ -12,23 +13,19 @@ import type { TickContext, WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { CAVERN_BANDS, cavernAt } from '@systems/terrain/api';
-import { BATTLEFIELD_BAND_MAX, BATTLEFIELD_BAND_MIN, BLAST_WAKE_RADIUS } from '@systems/terrain/constants';
+import { BLAST_WAKE_RADIUS } from '@systems/terrain/constants';
 import type { TerrainReader } from '@systems/terrain/reader';
 import type { PathingReader } from '@core/readers';
 import type { BuildingsReader } from '@systems/buildings/reader';
-import { SEASON_NAMES, seasonOf } from '@core/calendar';
 import {
   CAVE_RETURN_TICKS,
   CAVE_SEEK_RADIUS,
   MONSTER_WAKE_RADIUS,
-  RESTLESS_PER_NIGHT_MAX,
-  RESTLESS_PER_NIGHT_MIN,
   VAULT_GUARDIAN_REACH,
   WEB_TICKS,
 } from './constants';
 import { SPAWN_MIN_DISTANCE } from '@systems/animals/constants';
 import { findAdjacentLockedDoor } from './ai';
-import { killCreature } from '@systems/health/tick';
 import { fortressLabels, reachesFortress } from './reach';
 
 export interface CavernMonsterInfo {
@@ -687,182 +684,6 @@ export function handleWebEntangle(
 }
 
 /**
- * Restless dead dusk rising and dawn collapse on old_battlefield autumn nights.
- */
-export function handleRestlessDeadHour(
-  ctx: TickContext,
-  rng: RngStream,
-  renown: number,
-  traits: readonly string[],
-  wasDaylight: boolean,
-  isDaylight: boolean,
-  arrivalEdge: 'n' | 'e' | 's' | 'w' = 'n',
-): void {
-  if (!traits.includes('old_battlefield')) return;
-
-  const season = SEASON_NAMES[seasonOf(ctx.tick)];
-  if (season !== 'autumn') return;
-
-  // Dusk: was daylight, now night
-  if (wasDaylight && !isDaylight) {
-    riseRestlessDead(ctx, rng, renown, arrivalEdge);
-  }
-  // Dawn: was night, now daylight
-  else if (!wasDaylight && isDaylight) {
-    collapseRestlessDead(ctx);
-  }
-}
-
-/** threat-schedules.md § Schedule by peril, Restless dead: `clamp(2, 8, 2 + renown / 12)` (T-1401). */
-export function restlessPerNight(renown: number): number {
-  return Math.min(RESTLESS_PER_NIGHT_MAX, Math.max(RESTLESS_PER_NIGHT_MIN, 2 + Math.floor(Math.max(0, renown) / 12)));
-}
-
-/**
- * The battlefield band of 03's `old_battlefield` (regions-biomes-and-traits.md § Region traits): the
- * dry outdoor surface floors `BATTLEFIELD_BAND_MIN`–`BATTLEFIELD_BAND_MAX` tiles inward from the
- * arrival edge, in column order (T-1401).
- */
-export function battlefieldBandTiles(map: Map3D, arrivalEdge: 'n' | 'e' | 's' | 'w'): TileIndex[] {
-  const tiles: TileIndex[] = [];
-  for (let y = 0; y < map.h; y++) {
-    for (let x = 0; x < map.w; x++) {
-      const d = arrivalEdge === 'n' ? y : arrivalEdge === 's' ? map.h - 1 - y : arrivalEdge === 'w' ? x : map.w - 1 - x;
-      if (d < BATTLEFIELD_BAND_MIN || d > BATTLEFIELD_BAND_MAX) continue;
-      const z = map.columnSurfaceZ(x, y);
-      if (z < 0) continue;
-      const i = map.index(x, y, z);
-      if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && map.hasFlag(i, TileFlag.Outdoor)) {
-        tiles.push(i);
-      }
-    }
-  }
-  return tiles;
-}
-
-/**
- * 18 § Party composition: the restless dead rise from random battlefield-band tiles, `RESTLESS_PER_NIGHT`
- * of them ({@link restlessPerNight}); with no free band tile that night, none rise.
- */
-export function riseRestlessDead(
-  ctx: TickContext,
-  rng: RngStream,
-  renown: number,
-  arrivalEdge: 'n' | 'e' | 's' | 'w' = 'n',
-): void {
-  const count = restlessPerNight(renown);
-
-  const map = ctx.world.map;
-  const outdoorTiles = battlefieldBandTiles(map, arrivalEdge);
-
-  if (outdoorTiles.length === 0) return;
-
-  const spTable = ctx.registry.table<{ id: string }>('creatures');
-  const spIdx = spTable.index('restless_dead');
-
-  for (let k = 0; k < count; k++) {
-    const tile = outdoorTiles[rng.int(0, outdoorTiles.length - 1)] ?? outdoorTiles[0] ?? 0;
-    const id = ctx.world.services.spawn.creature(spIdx, tile, 'hostile:undead');
-    if (id !== 0) {
-      ctx.world.entities.add(id, C.Hostile, {
-        partyId: 0,
-        role: 'restless',
-        behaviorState: 'attack',
-        stealthed: false,
-        spotted: true,
-        breakingDoorId: 0,
-        breakingSince: 0,
-      });
-
-      // 30% chance of rusted weapon
-      if (rng.chance(300)) {
-        const itemsTable = ctx.registry.table<{ id: string }>('items');
-        const materialsTable = ctx.registry.table<{ id: string }>('materials');
-        const swordIdx = itemsTable.index('short_sword');
-        const ironIdx = materialsTable.index('iron');
-        if (swordIdx >= 0 && ironIdx >= 0) {
-          const weaponId = ctx.world.services.spawn.item(swordIdx, ironIdx, tile, 1, 0);
-          if (weaponId !== 0) {
-            ctx.world.entities.add(id, C.Equipment, {
-              weapon: weaponId,
-              shield: 0,
-              armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 },
-              clothing: { body: 0, legs: 0, feet: 0, over: 0 },
-              quiver: 0,
-            });
-            ctx.world.services.items?.attachToCarrier(weaponId, id);
-          }
-        }
-      }
-
-      // Target nearest fortress creature
-      let nearestTarget = 0;
-      let minDist = Infinity;
-      for (const d of ctx.world.entities.with(C.Brain, C.Position)) {
-        const p = ctx.world.entities.get(d, C.Position);
-        if (p) {
-          const dist = Math.max(
-            Math.abs(p.x - map.xOf(tile)),
-            Math.abs(p.y - map.yOf(tile)),
-            Math.abs(p.z - map.zOf(tile)),
-          );
-          if (dist < minDist) {
-            minDist = dist;
-            nearestTarget = d;
-          }
-        }
-      }
-      if (nearestTarget !== 0) {
-        ctx.world.services.combat?.setTarget(id, nearestTarget);
-      }
-    }
-  }
-
-  ctx.emit({ type: 'RestlessRose', count });
-}
-
-export function collapseRestlessDead(ctx: TickContext): void {
-  const toDestroy: EntityId[] = [];
-  const spTable = ctx.registry.table<{ id: string }>('creatures');
-
-  for (const id of ctx.world.entities.with(C.Creature)) {
-    const c = ctx.world.entities.get(id, C.Creature);
-    if (!c) continue;
-    const spRow = spTable.byIndex(c.species);
-    const H = ctx.world.entities.get(id, C.Hostile);
-    if (spRow?.id === 'restless_dead' || H?.role === 'restless') {
-      toDestroy.push(id);
-    }
-  }
-
-  const itemsTable = ctx.registry.table<{ id: string }>('items');
-  const materialsTable = ctx.registry.table<{ id: string }>('materials');
-  const boneIdx = itemsTable.index('bone_pile');
-  const matIdx = materialsTable.index('bone');
-
-  for (const id of toDestroy) {
-    // 18 § Restless dead: it returns to rest by 17's death, with every field a death carries; its
-    // bones are its remains, so 13 makes no corpse. One already slain this tick dies of its blow.
-    if (!killCreature(ctx, id, 'dawn', 0, { noCorpse: true })) continue;
-    const pos = ctx.world.entities.get(id, C.Position);
-    const tile = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : 0;
-    if (tile >= 0 && boneIdx >= 0 && matIdx >= 0) {
-      ctx.world.services.spawn.item(boneIdx, matIdx, tile, 1, 0);
-    }
-    // 18 § Party composition: what it wears and carries drops on its tile, as at any other death.
-    const items = ctx.world.services.items;
-    if (items !== null && items !== undefined && pos !== undefined) {
-      const equip = ctx.world.entities.get(id, C.Equipment);
-      const worn = equip === undefined ? [] :
-        [equip.weapon, equip.shield, equip.quiver, ...Object.values(equip.armor), ...Object.values(equip.clothing)];
-      const carried = ctx.readers.has('13') ? ctx.readers.of<{ carriedItems(id: EntityId): EntityId[] }>('13').carriedItems(id) : [];
-      for (const itemId of new Set([...worn, ...carried])) if (itemId !== 0) items.dropAt(itemId, tile);
-    }
-    ctx.world.entities.destroy(id);
-  }
-}
-
-/**
  * Finds the nearest walkable tile in the cavern band to return to.
  */
 function findNearestWalkableTileInBand(
@@ -960,7 +781,7 @@ export function stepCavernMonsters(
   // Monster movement cannot move fortress targets: share their stable positions for this pass.
   const fortress = new Map<number, { id: EntityId; pos: { x: number; y: number; z: number } }[]>();
   for (const id of entities.with(C.Position, C.Creature)) {
-    if (entities.get(id, C.Creature)?.faction !== 'fortress') continue;
+    if (entities.get(id, C.Creature)?.faction !== 'fortress' || isBodiless(entities, id)) continue;
     const pos = entities.get(id, C.Position);
     if (pos === undefined) continue;
     const label = ctx.readers.pathing.labelOf(map.index(pos.x, pos.y, pos.z), 'walker');

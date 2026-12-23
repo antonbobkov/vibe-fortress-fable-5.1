@@ -71,11 +71,14 @@ interface SpeciesDef extends RowBase {
   value: number; attacks: AttackDef[]; naturalArmor: number; fleeBloodPercent: number | null;
   group: [number, number]; biomes?: { biome: Id<BiomeDef>; weight: number }[]; cavern?: { tier: 1|2|3; weight: number; cap: number; initial: number; respawnPermille: Permille };
   season?: Season[]; flags: { stealth?: boolean; breaksDoors?: boolean; opensDoors?: boolean; magmaSafe?: boolean;
-                            butcherable?: boolean; tameable?: boolean; trainable?: 'none'|'war'|'hunting'|'both' };
+                            butcherable?: boolean; tameable?: boolean; trainable?: 'none'|'war'|'hunting'|'both'; summoned?: boolean; turns?: boolean; construct?: boolean;
+                            dawnbound?: boolean; mindless?: boolean; bloodless?: boolean; bodiless?: boolean; noCorpse?: boolean };
   breeding?: { gestationDays: number; litter: [number, number]; growDays: number; hatch?: boolean };
   factionDefault: Faction; perception: number; gear?: string /* gear table key */;
   remains?: { item: Id<ItemTypeDef>; count: number }[] /* creatures.md § Remains; made of the material of the item's id */;
   butcherParts?: { item: Id<ItemTypeDef>; material: Id<MaterialDef>; count: number }[] /* creatures.md § Butcher parts */;
+  bones?: { item: Id<ItemTypeDef>; count: number } /* what a `dawnbound` dawn or a `noCorpse` death leaves, made of `bone` */;
+  namedGlyph?: string /* the glyph of one that carries a name, in place of `glyph` (23) */;
   coldC?: number /* creatures.md § Cold tolerance: frostbite only below this °C, in place of 17's COLD_INJURY_C */;
 }
 
@@ -170,6 +173,8 @@ interface EmbarkPresetDef { id: string; name: string; skills: { dwarf: number; s
 interface ThreatScheduleDef { kind: string; peril: 0|1|2|3|4; earliest: { year: number; season: Season; day?: number } | null;
   intervalDays: [number, number]; base: number; perRenown: Fixed; max: number; warningDays: number; extra?: Record<string, unknown> }
 interface PartyCompositionDef { kind: string; roles: { role: string; species: Id<SpeciesDef>; fraction: Fixed }[]; captain: boolean }
+interface RisingDef { id: string; trait: Id<RegionTraitDef>; species: Id<SpeciesDef>; when: { season?: Season; schedule?: string };
+  where: 'band'; count: { min: number; max: number; base: number; divisor: number }; warningDays: number; party: boolean; line: string } /* threat-schedules.md § The dead who rise */
 interface GearTierDef { tier: number; metal: Id<MetalDef> | null; kits: Record<string, { item: Id<ItemTypeDef>; chance: Permille; count?: number }[]> }
 interface CavernSpawnDef { tier: 1|2|3; species: Id<SpeciesDef>; initial: string; cap: number; respawnPermille: Permille }
 interface DeepThresholdDef { level: number; pressure: number; emergence: { species: Id<SpeciesDef>; count: number }[]; text: string }

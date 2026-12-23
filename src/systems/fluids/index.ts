@@ -8,6 +8,7 @@ import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
+import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
 import type { TileIndex } from '@core/types';
 import { FLUID_TICK_CADENCE_WATER } from '@core/constants';
@@ -89,7 +90,7 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       // `04` § Water and magma contact names the material.
       obsidian: materials.has('obsidian') ? materials.index('obsidian') : 0,
       entitiesAt: (i) => readers.entities.at(i),
-      creatureSize: (id) => (world.entities.kind(id) === 'creature' ? (world.entities.get(id, C.Creature)?.sizeClass ?? 0) : -1),
+      creatureSize: (id) => (world.entities.kind(id) === 'creature' && !isBodiless(world.entities, id) ? (world.entities.get(id, C.Creature)?.sizeClass ?? 0) : -1),
       emit: (event) => world.emit(event),
     });
     sim.scanSources();
@@ -102,7 +103,7 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       isWarmSpring: (i) => materialsReader()?.isWarmSpring(i) === true,
       // `04` § Freezing and thawing names the material.
       ice: materials.has('ice') ? materials.index('ice') : 0,
-      creaturesAt: (i) => readers.entities.at(i).filter((id) => world.entities.kind(id) === 'creature'),
+      creaturesAt: (i) => readers.entities.at(i).filter((id) => world.entities.kind(id) === 'creature' && !isBodiless(world.entities, id)),
       movementClassOf: (id) => (world.entities.get(id, C.Motion)?.movementClass ?? 'walker') as MovementClass,
       walkable: (i, cls) => readers.map.isWalkable(i, cls),
       movement: () => world.services.movement,

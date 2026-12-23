@@ -20,6 +20,7 @@
  * Presentation only: no random stream, nothing saved; the looks come from the readers.
  */
 
+import { glyphOfCreature } from '@core/species-flags';
 import { C } from '@core/components';
 import { TICKS_PER_YEAR } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
@@ -125,8 +126,7 @@ export interface PortraitContext {
 
 /** The cell a portrait stands on before a name: its creature's glyph, then a no-break space. */
 function portraitCell(ctx: PortraitContext, id: EntityId): string {
-  const c = ctx.readers.entities.get(id, C.Creature);
-  const glyph = Array.from(ctx.registry.table<{ id: string; glyph?: string }>('creatures').byIndex(c?.species ?? -1)?.glyph ?? '?')[0] ?? '?';
+  const glyph = glyphOfCreature(ctx.registry, ctx.readers.entities.get(id, C.Creature));
   return `${glyph}\u00a0`;
 }
 

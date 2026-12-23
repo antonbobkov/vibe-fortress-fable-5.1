@@ -2,6 +2,7 @@
  * Combat targeting management: `02-systems/16-combat.md` § Targeting.
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { EntityId, Tick } from '@core/types';
@@ -26,7 +27,9 @@ export class TargetManager {
     return this.targets.get(id) ?? 0;
   }
 
-  setTarget(id: EntityId, targetId: EntityId): void {
+  setTarget(id: EntityId, wanted: EntityId): void {
+    // § Concepts: a creature with no body is no one's target.
+    const targetId = wanted !== 0 && isBodiless(this.entities, wanted) ? 0 : wanted;
     if (this.targetOf(id) !== targetId || targetId === 0) this.unreachableSince.delete(id);
     const soldier = this.entities.get(id, C.Soldier);
     if (soldier !== undefined) {

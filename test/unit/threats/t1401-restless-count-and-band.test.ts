@@ -8,14 +8,16 @@ import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z, regionSpec } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { restlessPerNight } from '@systems/threats/caverns';
+import { contentRegistry } from '@content/loader';
+import { risingCount, risingRows } from '@systems/threats/risings';
 import { BATTLEFIELD_BAND_MAX, BATTLEFIELD_BAND_MIN } from '@systems/terrain/constants';
 import type { RegionRecord } from '@systems/worldgen';
 import { TestWorld } from '../../scenarios/test-world';
 
 describe('T-1401 the restless dead: their count and where they rise', () => {
   it('counts clamp(2, 8, 2 + renown / 12)', () => {
-    expect([0, 12, 30, 60, 72, 100].map(restlessPerNight)).toEqual([2, 3, 4, 7, 8, 8]);
+    const row = risingRows(contentRegistry())[0]!;
+    expect([0, 12, 30, 60, 72, 100].map((renown) => risingCount(row, renown))).toEqual([2, 3, 4, 7, 8, 8]);
   });
 
   it('every risen dead stands on a dry outdoor floor of the battlefield band, 15-40 tiles from the arrival edge', () => {

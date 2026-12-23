@@ -77,9 +77,16 @@ A thief's size follows the formula above like every kind's; at perils 0 to 3 it 
 | 3 | year 3 spring | 224–336 | 14 | 0.45 | 32 | 2 + renown / 15, max 6 |
 | 4 | year 2 autumn | 168–224 | 18 | 0.50 | 40 | 3 + renown / 12, max 8 |
 
-### Restless dead (`old_battlefield` only)
+### The dead who rise
 
-Every autumn night at dusk: `count = clamp(2, 8, 2 + renown / 12)` (renown / 12 rounded down: 2 at renown 0, 4 at 30, 8 from 72) rise from random battlefield-band tiles, the dry outdoor surface floors `BATTLEFIELD_BAND_MIN`–`BATTLEFIELD_BAND_MAX` (15–40) tiles in from the arrival edge where 03 lays the old battle's arms; with no such tile free that night, none rise. They collapse at dawn. Any that reach a dwarf fight; they never loot or retreat.
+One row a kind of dead ([18](../02-systems/18-threats-monsters-and-raids.md) § Party composition, the dead who rise). A row rises at the dusk of a night its `when` names, on a map whose region has its `trait`: `season` is every night of that season, `schedule` the nights that a schedule of 18's names. `count` is read with renown at that dusk, the division rounded down, and `where` is the ground they stand up on, each on a random tile of it; with no such tile that night, none rise. `warned` is the days of warning (`—` none). With `party` `yes` they come as one party of purpose `restless`; with `no` each walks alone. `line` is the string of its announcement.
+
+| id | trait | species | when | where | count | warned | party | line |
+|---|---|---|---|---|---|---|---|---|
+| `restless_dead` | `old_battlefield` | `restless_dead` | season: autumn | `band` | clamp(2, 8, 2 + renown / 12) | — | no | `announce.restless_rose` |
+
+- The restless dead's count is 2 at renown 0, 4 at 30 and 8 from 72. They go for the nearest dwarf and fight whoever they reach; they never loot, and all are laid to rest at dawn.
+- `band`: the battlefield band, the dry outdoor surface floors `BATTLEFIELD_BAND_MIN`–`BATTLEFIELD_BAND_MAX` (15–40) tiles in from the arrival edge, where 03 lays the old battle's arms.
 
 ### Trait modifiers
 

@@ -7,6 +7,7 @@
  * 10 reacts for civilians; war animals (08) react by attacking."
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
 import { groundUnder } from '@core/movement';
 import type { EntityStore } from '@core/entities';
@@ -142,7 +143,7 @@ export function threatScan(
     let ids = near.get(tile);
     if (ids === undefined) {
       ids = spatial.onLevel(tile, THREAT_RADIUS, 'creature').filter((otherId) =>
-        entities.alive(otherId) && entities.get(otherId, C.Creature)?.faction === 'fortress' && entities.get(otherId, C.Position) !== undefined);
+        entities.alive(otherId) && entities.get(otherId, C.Creature)?.faction === 'fortress' && !isBodiless(entities, otherId) && entities.get(otherId, C.Position) !== undefined);
       near.set(tile, ids);
     }
     return ids;
@@ -151,7 +152,7 @@ export function threatScan(
   for (const hostileId of entities.with(C.Creature)) {
     if (!entities.alive(hostileId)) continue;
     const creature = entities.get(hostileId, C.Creature);
-    if (!creature) continue;
+    if (!creature || creature.bodiless === true) continue;
 
     // Check if stealthed (18)
     const hostileComp = entities.get(hostileId, C.Hostile);

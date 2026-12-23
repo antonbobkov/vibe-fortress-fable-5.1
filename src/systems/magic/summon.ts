@@ -8,6 +8,7 @@
  * Hollow-born on `SummonTurned`. Only a turning species draws, on stream 25.
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C, type Summoned, type Tame } from '@core/components';
 import { MAX_CREATURES } from '@core/constants';
 import type { EntityStore } from '@core/entities';
@@ -60,7 +61,7 @@ export function freeTileBeside(ctx: TickContext, at: TileIndex, species: number)
   for (const [dx, dy] of BESIDE) {
     const tile = map.offset(at, dx, dy, 0);
     if (tile < 0 || !ctx.readers.pathing.passable(tile, cls as Parameters<typeof ctx.readers.pathing.passable>[1])) continue;
-    if (ctx.readers.spatial.at(tile).some((id) => ctx.world.entities.alive(id) && ctx.world.entities.has(id, C.Creature))) continue;
+    if (ctx.readers.spatial.at(tile).some((id) => ctx.world.entities.alive(id) && ctx.world.entities.has(id, C.Creature) && !isBodiless(ctx.world.entities, id))) continue;
     return tile;
   }
   return -1;

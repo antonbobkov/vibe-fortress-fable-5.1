@@ -95,7 +95,8 @@ function parseFlags(cell, sid) {
   );
   const war = letters.has('W');
   const hunting = letters.has('H');
-  // Words beside the letters: `summoned` and `turns` (§ Summons, 25-runecraft.md § Summons), `construct`.
+  // Words beside the letters: `summoned` and `turns` (§ Summons, 25-runecraft.md § Summons), `construct`,
+  // and the words of the dead: `dawnbound`, `mindless`, `bloodless`, `bodiless`, `no corpse`.
   const words = new Set(plain(cell).split(/[\s;,]+/));
   return {
     flags: compact({
@@ -111,6 +112,11 @@ function parseFlags(cell, sid) {
       glows: letters.has('G') ? true : undefined,
       // A machine, not a body (18 § Siege breakers, the catapult): no blood, no pain, no corpse.
       construct: words.has('construct') ? true : undefined,
+      dawnbound: words.has('dawnbound') ? true : undefined,
+      mindless: words.has('mindless') ? true : undefined,
+      bloodless: words.has('bloodless') ? true : undefined,
+      bodiless: words.has('bodiless') ? true : undefined,
+      noCorpse: /\bno corpse\b/.test(plain(cell)) ? true : undefined,
     }),
     nocturnal: letters.has('N'),
   };
@@ -188,6 +194,14 @@ const FACTION_BY_SECTION = {
 };
 
 const SECTIONS = Object.keys(FACTION_BY_SECTION);
+
+/** "1 `bone_pile`" -> { item, count }: the `bones` column, what a `no corpse` or `dawnbound` death leaves. */
+function parseBones(cell) {
+  if (isBlank(cell)) return undefined;
+  const m = /^(\d+)\s+([a-z_]+)$/.exec(plain(cell));
+  if (m === null) throw new Error(`creatures.md: a bones cell reads "N item", not "${cell}"`);
+  return { item: m[2], count: Number(m[1]) };
+}
 
 /** creatures.md § Remains: "4 `wyrmscale`" -> { species: [{ item, count }] }. */
 function exportRemains(tables) {
@@ -306,12 +320,14 @@ export function exportCreatures() {
           gear: isBlank(row['gear (see caravan-goods and threat-schedules)'])
             ? undefined
             : plain(row['gear (see caravan-goods and threat-schedules)']),
+          bones: parseBones(row.bones),
           remains: remains.get(sid),
           butcherParts: butcherParts.get(sid),
           herd: herds.get(sid),
           roost: roosts.get(sid),
           coldC: coldC.get(sid),
           glyph: glyph(row.glyph),
+          namedGlyph: isBlank(row.named) ? undefined : glyph(row.named),
           fg: plain(row.fg) === 'state color' ? 'dwarf_normal' : id(row.fg),
         }),
       );

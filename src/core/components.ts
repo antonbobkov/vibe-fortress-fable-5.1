@@ -70,6 +70,8 @@ export interface Creature {
   bodyPlan: Idx<'BodyPlanDef'>;
   /** Installed cage item holding this dormant creature (19). */
   cagedIn?: EntityId;
+  /** Its species' `bodiless` word (`creatures.md` § Column key): it has no `Body`. Absent: it has one. */
+  bodiless?: true;
 }
 
 export interface Wound {

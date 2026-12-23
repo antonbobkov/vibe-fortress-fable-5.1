@@ -9,6 +9,7 @@
  * `kiting.ts`). The line check itself draws nothing, so friendly fire after the shot stays real.
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
@@ -49,7 +50,7 @@ export function allyOnLine(ctx: TickContext, shooterId: EntityId, targetTile: Ti
   for (const tile of ray) {
     if (tile === targetTile) return false;
     for (const id of ctx.readers.spatial.at(tile)) {
-      if (id === shooterId) continue;
+      if (id === shooterId || isBodiless(entities, id)) continue;
       if (entities.get(id, C.Creature)?.faction === faction) return true;
     }
   }

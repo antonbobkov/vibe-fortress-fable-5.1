@@ -2630,11 +2630,17 @@
       1
     ],
     "flags": {
-      "trainable": "none"
+      "trainable": "none",
+      "dawnbound": true,
+      "mindless": true
     },
     "factionDefault": "wild",
     "perception": 12,
     "gear": "rusted weapon 30%",
+    "bones": {
+      "item": "bone_pile",
+      "count": 1
+    },
     "glyph": "Z",
     "fg": "undead_gray"
   },

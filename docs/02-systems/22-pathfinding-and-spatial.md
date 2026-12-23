@@ -105,7 +105,7 @@ The corner check catches a path found before a door beside its diagonal was lock
 
 ### Crowding
 
-A tile's **crowd** is the number of standing creatures on it, the mover or actor included, hostile and friendly alike. A creature lying down does not count: one that is unconscious (17), one asleep (10 § Sleeping: lying where it sleeps, on its bed or floor tile with no path to walk; one on its way to bed stands), or a pet curled in the heap by the hearth with no path to walk (08 § Tame behavior, T-482). Items do not count.
+A tile's **crowd** is the number of standing creatures on it, the mover or actor included, hostile and friendly alike. A creature lying down does not count: one that is unconscious (17), one asleep (10 § Sleeping: lying where it sleeps, on its bed or floor tile with no path to walk; one on its way to bed stands), or a pet curled in the heap by the hearth with no path to walk (08 § Tame behavior, T-482). A `bodiless` creature (creatures.md § Column key) holds no tile: it does not count, and a building, a crop or a summon is placed on its tile as on an empty one. Items do not count.
 
 `crowdPercent(crowd) = 100 + min(CROWD_MAX_PERCENT, max(0, crowd − CROWD_FREE) × CROWD_STEP_PERCENT)`
 

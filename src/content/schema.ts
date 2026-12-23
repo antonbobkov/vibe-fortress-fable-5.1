@@ -845,6 +845,11 @@ export const SCHEMAS: Record<string, TableSchema> = {
       turns: opt(bool),
       glows: opt(bool),
       construct: opt(bool),
+      dawnbound: opt(bool),
+      mindless: opt(bool),
+      bloodless: opt(bool),
+      bodiless: opt(bool),
+      noCorpse: opt(bool),
     }),
     breeding: opt(
       obj({ gestationDays: int, litter: tupleOf(2, int), growDays: int, hatch: opt(bool) }),
@@ -852,6 +857,10 @@ export const SCHEMAS: Record<string, TableSchema> = {
     factionDefault: nonEmptyStr,
     perception: int,
     gear: opt(str),
+    /** What a `noCorpse` or `dawnbound` death leaves on its tile (17 § Death and corpses). */
+    bones: opt(obj({ item: itemRef, count: int })),
+    /** The glyph of one that carries a name, in place of the row's `glyph` (23). */
+    namedGlyph: opt(nonEmptyStr),
     remains: opt(arr(obj({ item: itemRef, count: int }), 1)),
     butcherParts: opt(arr(obj({ item: itemRef, material: materialRef, count: int }), 1)),
     herd: opt(obj({ biomes: arr(obj({ biome: biomeRef, weight: int }), 1), group: tupleOf(2, int), season: opt(arr(int)) })),
@@ -1219,6 +1228,20 @@ export const SCHEMAS: Record<string, TableSchema> = {
     kinds: arr(enumOf(['siege', 'raid', 'late_raid']), 1),
     from: arr(nullable(obj({ year: int, season: int, day: opt(int) })), 5),
     renown: int,
+  }),
+
+  risings: list({
+    id: nonEmptyStr,
+    trait: ref('regionTraits'),
+    species: speciesRef,
+    /** Every night of a season (0 spring to 3 winter), or the nights a schedule of 18's names. */
+    when: obj({ season: opt(int), schedule: opt(nonEmptyStr) }),
+    /** The grounds 18 knows (`RISING_PLACES`). */
+    where: enumOf(['band']),
+    count: obj({ min: int, max: int, base: int, divisor: int }),
+    warningDays: int,
+    party: bool,
+    line: nonEmptyStr,
   }),
 
   gearTiers: list({

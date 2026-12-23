@@ -8,6 +8,7 @@
  * saved shape already carries their fields so the format does not move.
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C, type Tame } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
@@ -519,7 +520,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     if (heading >= 0 && heading !== at && near.has(heading)) return heading;
     const entities = movement === null ? null : this.world?.entities;
     if (!entities) return this.homeTile();
-    const creaturesOn = (tile: TileIndex): EntityId[] => this.readers.entities.at(tile).filter((other) => other !== id && entities.kind(other) === 'creature');
+    const creaturesOn = (tile: TileIndex): EntityId[] => this.readers.entities.at(tile).filter((other) => other !== id && entities.kind(other) === 'creature' && !isBodiless(entities, other));
     const standing = (other: EntityId): boolean => movement.walkTarget(other) < 0 || movement.walkTarget(other) === movement.tileOf(other);
     const headed = new Map<TileIndex, number>();
     for (const other of entities.with(C.Tame)) {

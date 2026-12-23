@@ -1,5 +1,6 @@
 /** `10-dwarves.md` §§ Eating and drinking, Sleeping, Social, comfort, joy;
  * `algorithms/creature-brains.md` § startNeed. Plans are saved by 10. */
+import { isBodiless } from '@core/species-flags';
 import { C, type Brain, type Needs } from '@core/components';
 import { crowdTicks } from '@core/crowding';
 import { ATTRIBUTE_BASELINE, CHUNK_SIZE, FLUID_WADE_LEVEL, NEED_MAX, TICKS_PER_HOUR } from '@core/constants';
@@ -230,7 +231,7 @@ function standAmong(ctx: Pick<TickContext, 'world' | 'readers'>, id: EntityId, f
     return brain?.behavior === 'idle' || brain?.behavior === 'need' ? brain.targetTile : movement.walkTarget(other);
   };
   const standing = (other: EntityId): boolean => goalOf(other) < 0 || goalOf(other) === movement.tileOf(other);
-  const creaturesOn = (tile: TileIndex): EntityId[] => ctx.readers.entities.at(tile).filter((other) => other !== id && entities.kind(other) === 'creature');
+  const creaturesOn = (tile: TileIndex): EntityId[] => ctx.readers.entities.at(tile).filter((other) => other !== id && entities.kind(other) === 'creature' && !isBodiless(entities, other));
   const inArea = new Set(area);
   if (inArea.has(from) && !creaturesOn(from).some((other) => standing(other) && !(entities.has(other, C.Brain) && other > id))) return from;
   const headed = new Map<TileIndex, number>();

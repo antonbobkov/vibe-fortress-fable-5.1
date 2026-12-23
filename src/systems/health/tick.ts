@@ -3,6 +3,7 @@
  * `02-systems/17-health-and-medicine.md` and `04-implementation/algorithms/combat-and-health.md`.
  */
 
+import { isBloodless, isBodiless, speciesHas } from '@core/species-flags';
 import { C, type Wound } from '@core/components';
 import { effectValue } from '@core/effects';
 import {
@@ -59,6 +60,8 @@ export function killCreature(
 ): boolean {
   const entities = ctx.world.entities;
   if (!entities.alive(id)) return false;
+  // What has no body dies of nothing that kills one: a freeze, a bridge, a hunger. It fades, or its dawn comes.
+  if (isBodiless(entities, id) && cause !== 'faded' && cause !== 'dawn') return false;
   let emitted = emittedDeaths.get(entities);
   if (emitted?.has(id)) return false;
   if (emitted === undefined) {
@@ -104,7 +107,8 @@ export function killCreature(
     ageTicks: creature?.ageTicks,
     wornItems,
     // 18 § Siege breakers, the catapult: a machine (`construct`) leaves its wreck, which 18 drops, and no corpse.
-    ...(options.noCorpse === true || isConstruct(ctx, creature?.species) ? { noCorpse: true } : {}),
+    // A species of the word `noCorpse` leaves none by any death; 13 lays down its bones and what it bore.
+    ...(options.noCorpse === true || isConstruct(ctx, creature?.species) || speciesHas(ctx.registry, creature?.species, 'noCorpse') ? { noCorpse: true } : {}),
     ...(options.untreated !== undefined ? { untreated: options.untreated } : {}),
   });
   return true;
@@ -504,7 +508,7 @@ function checkSubmersion(
     if (level < FLUID_DEEP_LEVEL) continue;
 
     const creature = entities.get(id, C.Creature);
-    if (!creature) continue;
+    if (!creature || creature.bodiless === true) continue;
     const speciesRow = speciesTable.byIndex(creature.species);
     if (!speciesRow) continue;
 
@@ -547,8 +551,9 @@ export function tickHealth(
     }
 
     const allWounds = b.parts.flatMap((p) => p.wounds);
-    // A machine (`construct`, the Gloam catapult) neither bleeds, nor hurts, nor faints: only its parts' hit points end it.
-    if (isConstruct(ctx, entities.get(id, C.Creature)?.species)) {
+    // The `bloodless` (a machine is one) neither bleed, nor hurt, nor faint of wounds: only a destroyed head or torso ends them.
+    const bloodless = isBloodless(ctx.registry, entities.get(id, C.Creature)?.species);
+    if (bloodless) {
       for (const w of allWounds) {
         w.bleed = 0;
         w.pain = 0;
@@ -586,7 +591,9 @@ export function tickHealth(
     if (effectValue(entities, id, 'pain_half', ctx.tick) > 0) rawPain = Math.floor(rawPain / 2);
 
     const attrs = entities.get(id, C.Attributes);
-    if (attrs !== undefined) {
+    if (bloodless) {
+      b.pain = 0;
+    } else if (attrs !== undefined) {
       b.pain = Math.floor((rawPain * (100 - attrs.wil / 2)) / 100);
     } else {
       b.pain = rawPain;
@@ -762,7 +769,7 @@ export function handleHourlyTemperature(
   const species = ctx.registry.table<{ id: string; coldC?: number }>('creatures');
 
   for (const id of entities.with(C.Creature, C.Position)) {
-    if (!entities.alive(id)) continue;
+    if (!entities.alive(id) || isBodiless(entities, id)) continue;
     const pos = entities.get(id, C.Position);
     if (!pos) continue;
     const tile = map.index(pos.x, pos.y, pos.z);
@@ -819,6 +826,7 @@ export function handleDailyInfection(
   for (const id of Array.from(woundedSet).sort((a, b) => a - b)) {
     if (!entities.alive(id)) continue;
     if (entities.get(id, C.Creature)?.cagedIn) continue;
+    if (speciesHas(ctx.registry, entities.get(id, C.Creature)?.species, 'bloodless')) continue;
     const b = entities.get(id, C.Body);
     if (b === undefined) continue;
 

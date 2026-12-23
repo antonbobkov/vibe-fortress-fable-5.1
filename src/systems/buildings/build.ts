@@ -22,6 +22,7 @@
  * cage occupant, the wagon's container). D-074.
  */
 
+import { isBodiless } from '@core/species-flags';
 import { C, type Building } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import { FLUID_MAX_LEVEL, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
@@ -2082,7 +2083,7 @@ export class BuildingStore {
     const map = this.map;
     const tile = door.origin;
     const entities = this.host.entities;
-    const holds = (id: EntityId): boolean => entities.get(id, C.Creature)?.faction === 'fortress' && !entities.has(id, C.Tame);
+    const holds = (id: EntityId): boolean => entities.get(id, C.Creature)?.faction === 'fortress' && !entities.has(id, C.Tame) && !isBodiless(entities, id);
     const axis = corridorAxis(map, tile);
     if (axis !== null) {
       const sides = this.alertGateSides(door);

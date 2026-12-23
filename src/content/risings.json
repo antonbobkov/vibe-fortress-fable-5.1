@@ -1,0 +1,20 @@
+[
+  {
+    "id": "restless_dead",
+    "trait": "old_battlefield",
+    "species": "restless_dead",
+    "when": {
+      "season": 2
+    },
+    "where": "band",
+    "count": {
+      "min": 2,
+      "max": 8,
+      "base": 2,
+      "divisor": 12
+    },
+    "warningDays": 0,
+    "party": false,
+    "line": "announce.restless_rose"
+  }
+]

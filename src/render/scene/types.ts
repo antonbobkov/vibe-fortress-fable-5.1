@@ -173,6 +173,8 @@ export interface SceneCreature {
   /** The species' registry index and id. */
   readonly species: number;
   readonly speciesId: string;
+  /** It carries a name and its species has a `namedGlyph` for one that does (absent otherwise). */
+  readonly named?: true;
   readonly rank: CreatureRank;
   /** A fortress dwarf's state colour key; null for every other creature. */
   readonly state: SceneStateKey | null;
