@@ -20,7 +20,7 @@ it('trace siege', () => {
         const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
         for (const e of events) {
           if (e.type === 'CreatureDied' && e['species'] === dwarfSpecies && e['faction'] === 'fortress') { deaths += 1; byDay[day] = (byDay[day] ?? 0) + 1; }
-          if (/^(AlertChanged|DoorBroken|LockPicked|RaidArrived|RaidEnded|AmbushSprung|FortressShutOut|WakeHeld|SatWithTheDead|Buried|RemainsBuried|NamesRead|ImmigrantsArrived|LingererArose)/.test(e.type) ||
+          if (/^(AlertChanged|DoorBroken|LockPicked|RaidArrived|RaidEnded|AmbushSprung|FortressShutOut|WakeHeld|SatWithTheDead|Buried|RemainsBuried|NamesRead|ImmigrantsArrived|Lingered|LaidToRest|BogBodySurfaced|Mist|RestlessRose|MereQuiet|Raised|RisenFell)/.test(e.type) ||
             (w.tick >= FROM && (e.type === 'BuildingStateChanged' && /locked|open|destroyed|broken/.test(String(e['state'])) || e.type === 'BuildingDestroyed')) ||
             (e.type === 'CreatureDied' && (e['species'] === dwarfSpecies || w.tick >= FROM))) console.log(`[ev] t${w.tick} d${day} ${typeof e['tile'] === 'number' ? st(e['tile'] as number) : ''} ${JSON.stringify(e).slice(0, 210)}`);
         }
