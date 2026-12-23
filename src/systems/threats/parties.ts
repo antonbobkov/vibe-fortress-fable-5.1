@@ -13,11 +13,11 @@ import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { ItemsApi } from '@core/system';
 import type { Edge, EntityId, TileIndex } from '@core/types';
-import { HEXER_RUNE } from '@systems/magic/constants';
+import { BONECALLER_RUNE, HEXER_RUNE } from '@systems/magic/constants';
 import { MILLI } from '@systems/magic/rune';
 import { POWDER_KEG_ITEM } from '@systems/terrain/api';
 import { seaAlongEdge } from '@systems/terrain/shore';
-import { ARRIVAL_SPREAD, ARRIVAL_TICKS, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, LADDERS_RAID, LADDERS_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
+import { ARRIVAL_SPREAD, ARRIVAL_TICKS, BONECALLER_FIRST_YEAR, BONECALLER_PERIL, BONECALLERS_PER_RAID, BONECALLERS_PER_SIEGE, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, LADDERS_RAID, LADDERS_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
 import { assignHostileSkills, calculateGearTier, equipHostileCreature } from './gear';
 import type { PendingSpawnState } from './state';
 
@@ -70,9 +70,19 @@ export function hexerCount(kind: string, peril: number, year: number): number {
 }
 
 /**
+ * 25 § Hexers, The bone-caller: how many come on top of a party's size: with a raid or a siege, at
+ * schedule peril `BONECALLER_PERIL` from year `BONECALLER_FIRST_YEAR`; none otherwise. No draw.
+ */
+export function bonecallerCount(kind: string, peril: number, year: number): number {
+  if (peril < BONECALLER_PERIL || year < BONECALLER_FIRST_YEAR) return 0;
+  return kind === 'raid' ? BONECALLERS_PER_RAID : kind === 'siege' ? BONECALLERS_PER_SIEGE : 0;
+}
+
+/**
  * Calculates composition of party members:
  * Fractions of size by role; remainder after rounding goes to warriors.
- * Captain is added on top of size for raids and sieges, and so are hexers (last, `hexerCount`).
+ * Captain is added on top of size for raids and sieges, and so are hexers (`hexerCount`), the breakers and,
+ * after every other, a bone-caller (`bonecallerCount`).
  */
 export function calculatePartyComposition(
   kind: string,
@@ -133,6 +143,7 @@ export function calculatePartyComposition(
     pushRockgnaw(members, breakers);
     pushPowder(members, breakers);
     pushSiegeKit(members, breakers, LADDERS_RAID);
+    pushBonecallers(members, kind, peril, year);
     return members;
   }
 
@@ -164,6 +175,7 @@ export function calculatePartyComposition(
     pushRockgnaw(members, breakers);
     pushPowder(members, breakers);
     pushSiegeKit(members, breakers, LADDERS_SIEGE);
+    pushBonecallers(members, kind, peril, year);
     return members;
   }
 
@@ -209,6 +221,13 @@ function pushPicklock(members: PlannedMember[], breakers: readonly string[]): vo
 function pushHexers(members: PlannedMember[], kind: string, peril: number, year: number): void {
   for (let i = 0; i < hexerCount(kind, peril, year); i++) {
     members.push({ role: 'hexer', species: 'gloam_hexer', isCaptain: false });
+  }
+}
+
+/** Bone-callers come after everyone, breakers too, so every other member comes when and as it would without them. */
+function pushBonecallers(members: PlannedMember[], kind: string, peril: number, year: number): void {
+  for (let i = 0; i < bonecallerCount(kind, peril, year); i++) {
+    members.push({ role: 'bonecaller', species: 'gloam_bonecaller', isCaptain: false });
   }
 }
 
@@ -349,6 +368,7 @@ export function spawnHostileMember(
   equipHostileCreature(world, registry, rng, creatureId, tile, role, gearTier, isCaptain);
   // 25 § Hexers: a hexer carries `HEXER_RUNE` and no vials, and its rune never comes back.
   if (role === 'hexer') world.entities.add<Rune>(creatureId, C.Rune, { current: HEXER_RUNE * MILLI });
+  if (role === 'bonecaller') world.entities.add<Rune>(creatureId, C.Rune, { current: BONECALLER_RUNE * MILLI });
   // 18 § Siege breakers (T-826): the powder crew's porter carries its kegs, a raid's one and a siege's two.
   if (role === 'porter') carryKegs(world, registry, creatureId, tile, partyComp?.purpose === 'siege' ? POWDER_KEGS_SIEGE : POWDER_KEGS_RAID);
 
@@ -424,12 +444,14 @@ export function arriveParty(
   }
 
   const pendingSpawns: PendingSpawnState[] = [];
+  // A bone-caller comes last of all and is not counted in the others' trickle.
+  const trickling = planned.filter((p) => p.role !== 'bonecaller').length;
 
   for (let i = 0; i < planned.length; i++) {
     const p = planned[i];
     const tile = tiles[i];
     if (!p || tile === undefined) continue;
-    const delay = planned.length > 1 ? Math.floor((i * ARRIVAL_TICKS) / planned.length) : 0;
+    const delay = p.role === 'bonecaller' ? ARRIVAL_TICKS : trickling > 1 ? Math.floor((i * ARRIVAL_TICKS) / trickling) : 0;
     const gearTier = calculateGearTier(peril, kind, p.isCaptain);
 
     if (delay === 0) {

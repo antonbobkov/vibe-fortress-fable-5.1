@@ -26,7 +26,7 @@ The documents the design's section 8 names for this part ([by document](../../re
 - The friend or grudge comes to the haunt beside the lingerer, by night under a `calm` alert, by part A's visit (`SatWithTheDead`); who comes for the grudge pours one drink of the stocks, when there is any.
 - Look adds an `or` row, the grave, under any other wish.
 - The watchman's line gives the season of its death, not its year.
-- `raised` in `dwarves/lingering.ts` is the one place for 14's `buildings.walks(dwarfId)` (T-1493): it makes `bodyState` `walking`, and such a dwarf neither begins to linger nor is seen.
+- `raised` in `dwarves/lingering.ts` is the one place for a body that walks (14's `buildings.walks`, and the `Risen` itself, a tick sooner): such a dwarf neither begins to linger nor is seen, and does again by the same rules when the risen has fallen, its days counted from its death. One that lingered before keeps its place in the list and its price meanwhile.
 
 ## Progress
 

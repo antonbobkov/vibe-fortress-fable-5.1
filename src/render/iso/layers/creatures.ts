@@ -729,6 +729,8 @@ interface Layer {
   readonly tint: Rgb | null;
   /** Part of the body for picking (a dwarf's held pike is not). */
   readonly body: boolean;
+  /** Washed in the tone of the dead (a raised dwarf's own layers); absent: not. */
+  readonly dead?: true;
 }
 
 /** The equipment's pieces in the order {@link dwarfLayersOf} reads them, `hand` in the weapon's place. */
@@ -828,6 +830,24 @@ function dwarfLayersOf(ctx: LayerContext, c: SceneCreature, name: string, child:
   return [skin as Layer, clothes as Layer, ...gear.filter((g) => g.group === 'worn').map(layer), ...hair, ...gear.filter((g) => g.group === 'helm').map(layer), ...gear.filter((g) => g.group === 'held').map(layer)];
 }
 
+/** The tone a raised dwarf's own layers are washed in, and how far. */
+const RISEN_WASH: Rgb = 0xa09c84;
+const RISEN_WASH_ALPHA = 0.72;
+
+/**
+ * A body a bone-caller raised (25 § Summons, The risen): a dwarf in its own looks, washed in the tone
+ * of the dead, with the risen's red eyes; anyone else its species' picture gone dead. Null for a
+ * creature that is no risen, or a body with no such picture.
+ */
+function risenPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Layer[] | null {
+  const risen = c.hostile ? ctx.readers.entities.get(c.entity, C.Risen) : undefined;
+  if (risen === undefined) return null;
+  const from = ctx.registry.table<{ id: string }>('creatures').byIndex(risen.fromSpecies)?.id ?? '';
+  if (risen.name === undefined) return ctx.hasArt(`risen:${from}`) ? [{ key: `risen:${from}`, tint: null, body: true }] : null;
+  const own = dwarfPicture(ctx, st, { ...c, speciesId: from }, null);
+  return own === null ? null : [...own.map((l): Layer => ({ ...l, dead: true })), { key: 'risen:eyes', tint: null, body: false }];
+}
+
 /** A juvenile of a tame species. */
 function juvenile(ctx: LayerContext, id: EntityId): boolean {
   const tame = ctx.readers.entities.get(id, C.Tame);
@@ -840,6 +860,8 @@ function pictureOf(ctx: LayerContext, st: LayerState, c: SceneCreature, anim: st
     const dwarf = dwarfPicture(ctx, st, c, hold);
     if (dwarf !== null) return dwarf;
   }
+  const raised = risenPicture(ctx, st, c);
+  if (raised !== null) return raised;
   if (c.rank === CreatureRank.Lingerer) {
     const ghost = lingererPicture(ctx, st, c);
     if (ghost !== null) return ghost;
@@ -1217,6 +1239,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   for (const layer of layers) {
     const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint, ghost ? LINGERER_ALPHA : 1, clip);
     if (layer.body) body.push(frame);
+    if (layer.dead === true) wash(ctx, frame, x, y + limp, RISEN_WASH, RISEN_WASH_ALPHA, clip);
   }
   // The work's own tool (a hammer, a mallet and chisel, a rod), over the held gear.
   if (atWork && work.tool !== null && WORK_TOOL_LAYERS.has(work.tool) && ctx.hasArt(toolKey(work.tool))) blit(ctx, tile, toolKey(work.tool), x, y + limp, anim, tMs, facing, null, 1, clip);

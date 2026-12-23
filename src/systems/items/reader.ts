@@ -42,6 +42,12 @@ export interface ItemsReader {
   isMiasma(i: TileIndex): boolean;
   /** Any unburied dwarf remains older than 15's UNBURIED_DAYS. */
   unburiedDead(tick: number): boolean;
+  /** 13 § Corpses: the tile a body that can be raised lies on (25 § Summons, The risen); -1 for any other item, and for one that is carried or put away. */
+  raisableAt(itemId: EntityId): TileIndex;
+  /** The bodies that can be raised and lie on the ground, ascending. */
+  raisableBodies(): EntityId[];
+  /** How many of them lie under the sky: what a warning and the Threats panel count. */
+  bodiesInTheOpen(): number;
   /** The items lying on a tile, ascending. */
   at(i: TileIndex): EntityId[];
   /** A container's contents, ascending. */
@@ -140,6 +146,7 @@ export function makeReader(
   unburiedDead: (tick: number) => boolean = () => false,
   rotOutlook: (id: EntityId) => RotOutlook | null = () => null,
   haulState: (id: EntityId) => HaulState = () => 'none',
+  bodies: Pick<ItemsReader, 'raisableAt' | 'raisableBodies' | 'bodiesInTheOpen'> = { raisableAt: () => -1, raisableBodies: () => [], bodiesInTheOpen: () => 0 },
 ): ItemsReader {
   const facts = core.host.facts;
   const typeOf = (typeId: string | number): number => (typeof typeId === 'number' ? typeId : facts.typeIndex(typeId));
@@ -153,6 +160,7 @@ export function makeReader(
     rotOutlook,
     isMiasma,
     unburiedDead,
+    ...bodies,
     at: (i) => entities.at(i).filter((id) => core.isItem(id)),
     inContainer: (id) => (core.container(id)?.contents ?? []).slice(),
     carriedItems: (id) => core.carriedItems(id),

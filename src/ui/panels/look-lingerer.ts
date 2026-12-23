@@ -53,7 +53,9 @@ function hauntWords(env: Env, l: Lingering): string {
 /** Where its body is: "lies at (54,49,z17)", or lost. */
 function bodyWords(env: Env, l: Lingering): string {
   const { readers, strings } = env;
-  const tile = readers.of<DwarvesReader>('10').bodyState(l.dwarfId) === 'present' && readers.has('13') ? readers.of<ItemsReader>('13').tileOf(l.corpseId) : -1;
+  const body = readers.of<DwarvesReader>('10').bodyState(l.dwarfId);
+  if (body === 'walking') return strings.get('ui.look.lingerer.body_walks');
+  const tile = body === 'present' && readers.has('13') ? readers.of<ItemsReader>('13').tileOf(l.corpseId) : -1;
   return tile < 0 ? strings.get('ui.look.lingerer.body_lost') : strings.get('ui.look.lingerer.body_lies', { ...readers.map.unpack(tile) });
 }
 

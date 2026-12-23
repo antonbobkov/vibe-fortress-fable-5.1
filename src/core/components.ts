@@ -292,6 +292,8 @@ export interface Item {
   memorialDwarfId?: EntityId;
   /** The gem set in a channel (`25` § Channels); absent: none. */
   stone?: Idx<'MaterialDef'>;
+  /** A channel whose stone split at its holder's death (`13` § Corpses): it casts nothing; absent: no. */
+  stoneSplit?: true;
   /** The stone set in a weapon, armor piece or ammunition (`25` § Setting stones); absent: none. */
   enchant?: ItemEnchant;
   /** Days aged in a working cellar toward the next stage (`13` § Aging in a cellar); absent: 0. */
@@ -785,6 +787,17 @@ export interface Summoned {
   turnedFrom?: EntityId;
 }
 
+/** A body a bone-caller raised (`25` § Summons, The risen): whose it was, kept for what it leaves when it falls. */
+export interface Risen {
+  fromSpecies: Idx<'SpeciesDef'>;
+  /** The tick the body died, before it was raised. */
+  diedTick: Tick;
+  /** The dwarf it was, whose bones 14 buries; absent for a stranger. */
+  dwarfId?: EntityId;
+  /** The dwarf's name. */
+  name?: string;
+}
+
 /** `10` § The lingering: a place a lingerer may stand, of its own life: its trade's workshop, its bed, where it died. */
 export interface LingerPlace {
   kind: 'work' | 'bed' | 'death';
@@ -1053,6 +1066,7 @@ const SPECS: Spec[] = [
   { name: 'Rune', owner: '25' },
   { name: 'Spellbound', owner: '25' },
   { name: 'Summoned', owner: '25' },
+  { name: 'Risen', owner: '25' },
   { name: 'Lingering', owner: '10' },
 ];
 
@@ -1119,6 +1133,7 @@ export const C = {
   Rune: typed<Rune>('Rune'),
   Spellbound: typed<Spellbound>('Spellbound'),
   Summoned: typed<Summoned>('Summoned'),
+  Risen: typed<Risen>('Risen'),
   Lingering: typed<Lingering>('Lingering'),
 } as const;
 

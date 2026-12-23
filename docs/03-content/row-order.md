@@ -733,6 +733,13 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | buried_a_stranger |
 | thoughts | the_captain_rests |
 | milestones | m_captain_rested |
+| creatures | risen |
+| spells | raise |
+| palette | grave_red |
+| creatures | gloam_bonecaller |
+| palette | caller_ground |
+| thoughts | they_raised_my_friend |
+| thoughts | friend_is_still |
 | palette | lingerer_pale |
 | creatures | lingerer |
 | thoughts | the_dead_linger |

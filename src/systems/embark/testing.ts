@@ -201,11 +201,11 @@ export function testingItemSlot(registry: Registry, itemId: string): TestingItem
   return null;
 }
 
-/** The stones a channel takes: each spell's stone, in spell order (25 § Channels). */
+/** The stones a channel takes: each spell's stone, in spell order, but none only a foe may use (25 § Channels). */
 export function channelStones(registry: Registry): string[] {
   if (!registry.hasTable('spells')) return [];
-  const spells = registry.table<{ id: string; stone: string }>('spells');
-  return spells.ids().map((id) => (spells.byId(id) as { stone: string }).stone);
+  const spells = registry.table<{ id: string; stone: string; wielder?: string }>('spells');
+  return spells.rows.filter((row) => row !== undefined && row.wielder !== 'hostile').map((row) => (row as { stone: string }).stone);
 }
 
 /** The enchantments an item of a slot takes (25 § Setting stones). */

@@ -96,6 +96,12 @@ export const HEXER_FIRST_YEAR: Readonly<Record<number, number>> = { 3: 3, 4: 2 }
 export const HEXERS_PER_RAID = 1;
 /** Hexers a siege brings on top of its size. */
 export const HEXERS_PER_SIEGE = 2;
+/** 25 § Hexers, The bone-caller: the schedule peril at which a raid or siege brings one, and the first year. */
+export const BONECALLER_PERIL = 4;
+export const BONECALLER_FIRST_YEAR = 3;
+/** Bone-callers a raid brings on top of its size, and a siege. */
+export const BONECALLERS_PER_RAID = 1;
+export const BONECALLERS_PER_SIEGE = 1;
 /** 25 § Hexers: a hexer whose entity id is a multiple of this carries the dread hexer kit; no draw. */
 export const DREAD_HEXER_EVERY = 3;
 export const RESTLESS_PER_NIGHT_MIN = 2;
@@ -191,3 +197,9 @@ export const ENGINE_MIN_SIZE = 16;
 /** 18 § Siege breakers, the catapult: oak logs a catapult the fortress takes gives, and one smashed leaves. */
 export const ENGINE_TAKEN_LOGS = 6;
 export const ENGINE_WRECK_LOGS = 2;
+/** 18 § Party AI, the risen: ticks between two looks for someone to walk to. */
+export const RISEN_LOOK_TICKS = 25;
+/** 18 § Party AI, the risen: it goes on its way while a fortress creature is this near its end. */
+export const RISEN_FOLLOW_TILES = 8;
+/** 18 § Party AI, the risen: how many of the nearest it takes in turn. */
+export const RISEN_WAYS = 3;

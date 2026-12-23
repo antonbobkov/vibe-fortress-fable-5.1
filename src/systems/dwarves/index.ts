@@ -722,7 +722,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       return;
     }
     if (event.type === 'Sat') { keepCompany(ctx, this.lingerers.list(ctx), event['id'] as EntityId); return; }
-    if (event.type === 'CorpseCreated') { this.lingerers.corpse(event['id'] as EntityId, event['creatureId'] as EntityId); return; }
+    if (event.type === 'CorpseCreated') { this.lingerers.corpse(event['id'] as EntityId, event['creatureId'] as EntityId, ctx); return; }
     if (event.type === 'Buried') {
       this.mourning.buried(event['dwarfId'] as EntityId, event['coffinId'] as EntityId);
       this.lingerers.buried(event['dwarfId'] as EntityId, ctx);

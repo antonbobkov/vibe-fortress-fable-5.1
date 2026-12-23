@@ -20,6 +20,7 @@ import type { EntityId, Idx, Quality, Tick, TileIndex } from '@core/types';
 import { AvailableUnits, StockCounts, UNRESERVABLE, isAvailable, type Contribution } from './counts';
 import type { ItemFacts } from './facts';
 import { CONTAINED_MEMO_KEPT } from './constants';
+import { raiseBody } from './bodies';
 import { isCraftCategory, itemValue, portableValue, weightUnits } from './value';
 
 /** 13 § Value: the stuffing that makes a featherbed (`items.md` § Furniture, `stuffed`). */
@@ -905,6 +906,7 @@ export class ItemCore implements ItemsApi {
       x.material === y.material &&
       x.quality === y.quality &&
       x.stone === y.stone &&
+      x.stoneSplit === y.stoneSplit &&
       (x.seasoned ?? []).join(',') === (y.seasoned ?? []).join(',') &&
       x.stuffing === y.stuffing &&
       x.enchant?.id === y.enchant?.id &&
@@ -997,6 +999,22 @@ export class ItemCore implements ItemsApi {
     this.host.emit({ type: 'ItemDestroyed', id: itemId, itemType: this.host.facts.row(last.type).id, reason, crafterId: last.crafterId, quality: last.quality });
     this.notify(itemId, 'destroyed');
     this.host.destroyed?.(itemId);
+  }
+
+  /** 25's Raise: {@link raiseBody}. */
+  raiseBody(corpseId: EntityId, risenId: EntityId): EntityId[] {
+    return raiseBody(this, this.entities, corpseId, risenId);
+  }
+
+  /** 13 § Corpses: a stone only the hall's foes may use splits when its holder dies: the channel's stone is gone. */
+  splitStone(itemId: EntityId): void {
+    const it = this.get(itemId);
+    if (it?.stone === undefined) return;
+    const { stone: _split, ...rest } = it;
+    this.account(itemId, it, -1);
+    this.entities.add<Item>(itemId, C.Item, { ...rest, stoneSplit: true });
+    this.account(itemId, this.item(itemId), 1);
+    this.notify(itemId, 'flags');
   }
 
   /** `items.setFlag(itemId, flag, on)`. */

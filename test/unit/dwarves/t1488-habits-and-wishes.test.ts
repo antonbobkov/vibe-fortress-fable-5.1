@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { C, ItemFlag, type Lingering } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileKind } from '@core/map3d';
+import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import { LINGER_HABIT_DAYS } from '@systems/dwarves/constants';
 import { habitOf } from '@systems/dwarves/habits';
+import { killCreature } from '@systems/health/tick';
 import type { ItemsReader } from '@systems/items';
+import { answerRaise } from '@systems/magic/raise';
 import type { MoraleReader } from '@systems/morale';
 import type { WeatherReader } from '@systems/weather';
 import { AnnouncementLog } from '@ui/announcements';
@@ -290,5 +293,53 @@ describe('T-1488 wishes', () => {
       w.step(2);
       expect(w.events('LaidToRest').map((e) => e['by']), wish).toEqual(['grave']);
     }
+  }, 60_000);
+});
+
+describe('T-1488 a body a bone-caller has raised', () => {
+  it('ling_raised: no lingering while it walks; again by the same rules when the risen has fallen', () => {
+    const w = flat('t1488-raised');
+    const ent = w.game.world.entities;
+    const ctx = (): TickContext => (w.game.world as unknown as { tickContext(s: GameSystem): TickContext }).tickContext(w.game.world.scheduler.byId('17') as GameSystem);
+    const dead = w.spawnDwarf({ at: w.index(30, 30, Z), name: 'Orm Ashbrow' });
+    w.step(2);
+    let corpseId = kill(w, dead);
+    const callerId = w.spawnCreature('gloam_hexer', w.index(60, 60, Z), 'hostile:gloam');
+    const raise = (): EntityId => {
+      const tile = w.index(30, 30, Z);
+      const id = answerRaise(ctx(), callerId, { corpseId, species: w.game.registry.table('creatures').index('risen'), from: tile, tile, first: false });
+      expect(id).toBeGreaterThan(0);
+      return id;
+    };
+    const fall = (id: EntityId): void => {
+      killCreature(ctx(), id, 'killed');
+      w.step(2);
+      corpseId = w.events('CorpseCreated').at(-1)!['id'] as EntityId;
+      expect(ent.get(corpseId, C.Corpse)?.dwarfName).toBe('Orm Ashbrow');
+    };
+    const [, set] = light(w);
+    // Three days it lies; on the day it would begin to linger, it is raised.
+    for (let k = 0; k < 3; k += 1) toHour(w, set);
+    toHour(w, set - 1);
+    const first = raise();
+    expect(dwarves(w).bodyState(dead)).toBe('walking');
+    toHour(w, set);
+    expect(ent.alive(first)).toBe(true);
+    expect(dwarves(w).lingerers()).toEqual([]);
+    fall(first);
+    expect(dwarves(w).bodyState(dead)).toBe('present');
+    toHour(w, set);
+    const id = lingererOf(w, dead);
+    expect(component(w, id)).toMatchObject({ dwarfId: dead, corpseId });
+    expect(ent.has(id, C.Position)).toBe(true);
+    // Raised in the night, it is gone from its haunt; the sunset after the fall it stands there again.
+    const second = raise();
+    toHour(w, set + 1);
+    expect(ent.has(id, C.Position)).toBe(false);
+    if (ent.alive(second)) fall(second);
+    expect(component(w, id).corpseId).toBe(corpseId);
+    toHour(w, set);
+    expect(ent.has(id, C.Position)).toBe(true);
+    expect(w.events('Lingered').length).toBe(1);
   }, 60_000);
 });

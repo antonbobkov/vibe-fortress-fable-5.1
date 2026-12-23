@@ -62,6 +62,8 @@ export const RUNE_SPOIL_PERMILLE = 500;
 export const SUMMON_TICKS = 1200;
 /** Summons one caster has alive at most; a Call is not cast at this many. */
 export const MAX_SUMMONS_PER_CASTER = 2;
+/** The rune a bone-caller comes with (§ Hexers): four raisings at the `raise` row's cost. */
+export const BONECALLER_RUNE = 12;
 /** A species that `turns` comes through turned with this chance per mille, on stream 25. */
 export const SHADE_TURN_PERMILLE = 50;
 /** The `deep` draughts are drunk when the Deep stirs or emerges at this level or above. */

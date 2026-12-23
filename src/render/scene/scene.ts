@@ -282,6 +282,8 @@ export class SceneLayers {
   private readonly flashUntil = new Map<EntityId, number>();
   /** 25 § Player-facing behavior: a firebloom's 3×3, by its centre tile, shown until this frame. */
   private readonly bloomUntil = new Map<TileIndex, number>();
+  /** 25 § Player-facing behavior: a raised body's tile, shown until this frame. */
+  private readonly raiseUntil = new Map<TileIndex, number>();
 
   constructor(registry: Registry) {
     this.registry = registry;
@@ -389,11 +391,13 @@ export class SceneLayers {
     return this.overlayIds.includes(id);
   }
 
-  /** Presentation events: one flash for the first attack of an attacker/defender pair; a firebloom for one frame. */
+  /** Presentation events: one flash for the first attack of an attacker/defender pair; a firebloom and a raising for one frame. */
   onEvents(events: readonly GameEvent[], animFrame: number): void {
     for (const [centre, until] of this.bloomUntil) if (until <= animFrame) this.bloomUntil.delete(centre);
+    for (const [tile, until] of this.raiseUntil) if (until <= animFrame) this.raiseUntil.delete(tile);
     for (const event of events) {
       if (event.type === 'SpellBloomed' && typeof event['tile'] === 'number') this.bloomUntil.set(event['tile'] as TileIndex, animFrame + 1);
+      if (event.type === 'Raised' && typeof event['tile'] === 'number') this.raiseUntil.set(event['tile'] as TileIndex, animFrame + 1);
       if (event.type !== 'AttackResolved') continue;
       if (typeof event.attackerId !== 'number' || typeof event.defenderId !== 'number') continue;
       const pair = `${event.attackerId}:${event.defenderId}`;
@@ -1261,6 +1265,11 @@ export class SceneLayers {
       if (c.z === z && Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) <= 1) return true;
     }
     return false;
+  }
+
+  /** A body raised here this frame (25 § Player-facing behavior). */
+  raising(i: TileIndex): boolean {
+    return this.raiseUntil.size > 0 && (this.raiseUntil.get(i) ?? 0) > this.frame;
   }
 
   // ---------- the per-frame indexes ----------

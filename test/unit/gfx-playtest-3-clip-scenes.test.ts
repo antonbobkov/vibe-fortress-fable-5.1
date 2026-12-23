@@ -75,6 +75,12 @@ describe('graphics play-test 3, 2026-12-10: clip scenes', () => {
     expect(events.filter((e) => e.type === 'Warded').length).toBeGreaterThan(1);
   });
 
+  it('raising: the bone-caller gets the fallen up', async () => {
+    const game = await fixture('played-fortress');
+    const events = play(game, CLIP_SCENES['raising']!(game, undefined), 120, ['Raised', 'CreatureDied']);
+    expect(events.filter((e) => e.type === 'Raised').length).toBe(2);
+  });
+
   it('trade: a caravan comes to the depot, goods are sent there and a trader walks in', async () => {
     const game = await fixture('played-halls');
     game.step(450);

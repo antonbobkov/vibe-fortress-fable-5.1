@@ -43,6 +43,7 @@ import {
 } from './constants';
 import { itemEnchantEffects, wearsFleeImmune, wearsSlowImmune, wornDazeResist, type EnchantEffectView } from './enchant';
 import { MILLI, runeGear, runeMaxMilli, skillLevel } from './rune';
+import { answerRaise, planRaise } from './raise';
 import { answerCall, planCall } from './summon';
 
 /** The slice of a weapon row casting reads. */
@@ -122,7 +123,7 @@ function weaponRowOf(registry: Registry, item: Item): ChannelRow | undefined {
  */
 export function spellOfItem(entities: EntityStore, registry: Registry, itemId: EntityId): ChannelSpell | undefined {
   const item = entities.get(itemId, C.Item);
-  if (item === undefined || item.stone === undefined) return undefined;
+  if (item === undefined || item.stone === undefined || item.stoneSplit === true) return undefined;
   const row = weaponRowOf(registry, item);
   if (row === undefined || !isChannelRow(row)) return undefined;
   return channelSpell(registry, row, item.material, item.quality, item.stone);
@@ -150,7 +151,7 @@ function channelSpell(registry: Registry, row: ChannelRow, material: number, qua
 function heldSpell(entities: EntityStore, registry: Registry, held: Held | null | undefined): ChannelSpell | undefined {
   if (held === null || held === undefined || !isChannelRow(held.weaponDef)) return undefined;
   const item = entities.get(held.item, C.Item);
-  if (item?.stone === undefined) return undefined;
+  if (item?.stone === undefined || item.stoneSplit === true) return undefined;
   return channelSpell(registry, held.weaponDef, held.material, held.quality, item.stone);
 }
 
@@ -174,11 +175,16 @@ function tileOf(ctx: TickContext, id: EntityId): TileIndex {
   return p === undefined ? -1 : ctx.world.map.index(p.x, p.y, p.z);
 }
 
+/** § Channels: whether a creature may cast a spell: one of a `hostile` wielder only with a `Hostile`. */
+export function mayWield(entities: EntityStore, id: EntityId, spell: SpellDef): boolean {
+  return spell.wielder !== 'hostile' || entities.has(id, C.Hostile);
+}
+
 /** The holder's rune covers the held channel's spell now. */
 export function runeCovers(ctx: TickContext, casterId: EntityId, held: Held | null | undefined): boolean {
   const rune = ctx.world.entities.get(casterId, C.Rune);
   const cs = heldSpell(ctx.world.entities, ctx.registry, held);
-  return rune !== undefined && cs !== undefined && rune.current >= cs.costMilli;
+  return rune !== undefined && cs !== undefined && rune.current >= cs.costMilli && mayWield(ctx.world.entities, casterId, cs.spell);
 }
 
 /**
@@ -369,7 +375,7 @@ export function castAtTarget(ctx: TickContext, casterId: EntityId, held: Held | 
 }
 
 /**
- * `castSupport` (§ Spells): a ward, mend, dread or call staff, for a held target and with the cooldown
+ * `castSupport` (§ Spells): a ward, mend, dread, call or raise channel, for a held target and with the cooldown
  * elapsed, casts when its row's condition holds. It spends the rune, emits `SpellCast` and sets the
  * cooldown by 16's rule. False when the spell is no support spell or its condition does not hold.
  */
@@ -379,6 +385,7 @@ export function castSupport(ctx: TickContext, casterId: EntityId, held: Held | n
   const cs = heldSpell(entities, ctx.registry, held);
   const pos = entities.get(casterId, C.Position);
   if (rune === undefined || cs === undefined || pos === undefined || held === null || rune.current < cs.costMilli) return false;
+  if (!mayWield(entities, casterId, cs.spell)) return false;
   const kind = cs.spell.kind;
   let castAt = 0;
   let after: (() => void) | null = null;
@@ -417,6 +424,15 @@ export function castSupport(ctx: TickContext, casterId: EntityId, held: Held | n
     if (plan === null) return false;
     castAt = casterId;
     after = () => void answerCall(ctx, casterId, plan);
+  } else if (kind === 'raise') {
+    // § Summons, The risen: a body in sight stands up.
+    const plan = planRaise(ctx, casterId, cs.spell, cs.range, (from, to) => host.lineOfSight(from, to));
+    if (plan === null) return false;
+    spendRune(ctx, casterId, rune, cs);
+    emitCast(ctx, casterId, cs, 0, plan.from);
+    setCastCooldown(ctx, casterId, held.weaponDef.size, host.cooldownUntil);
+    answerRaise(ctx, casterId, plan);
+    return true;
   } else {
     return false;
   }

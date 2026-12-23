@@ -50,7 +50,9 @@ describe('sieges that breach', () => {
     const plain = calculatePartyComposition('siege', 20, 30, 4, false, 4);
     const kit = calculatePartyComposition('siege', 20, 30, 4, false, 4, ['ladder', 'engine']);
     expect(kit.length).toBe(plain.length + 7);
-    expect(kit.slice(-7).map((m) => m.role)).toEqual(['ladder', 'ladder', 'ladder', 'ladder', 'engine', 'engineer', 'engineer']);
+    // A bone-caller comes after everyone from year 3 (T-1494).
+    expect(kit.at(-1)?.role).toBe('bonecaller');
+    expect(kit.slice(-8, -1).map((m) => m.role)).toEqual(['ladder', 'ladder', 'ladder', 'ladder', 'engine', 'engineer', 'engineer']);
   });
 
   it('raises a ladder against a built wall and its party climbs over', () => {

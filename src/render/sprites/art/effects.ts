@@ -142,6 +142,8 @@ const DREAD: Pal = { core: 0xd8ff90, hot: 0xa070f0, mid: 0x4838b0, edge: 0x241a5
 const MEND: Pal = { core: 0xf0fff0, hot: 0xa0f4a8, mid: 0x30c060, edge: 0x10703c, smoke: 0x60a070 };
 const WARD: Pal = { core: 0xf0ffff, hot: 0xa0f4f4, mid: 0x40c8d8, edge: 0x1e7898, smoke: 0x80c0c8 };
 const CALL: Pal = { core: 0xfffff0, hot: 0xfff0a0, mid: 0xf0c040, edge: 0xb07818, smoke: 0x806030 };
+/** T-1481: Raise: bone light over a dull red. */
+const GRAVE: Pal = { core: 0xfffbea, hot: 0xe8e0c8, mid: 0xb8a47c, edge: 0x8a2a22, smoke: 0x4a4438 };
 const RUNE: Pal = { core: 0xf0ffff, hot: 0x90f8ff, mid: 0x30c0e0, edge: 0x1a6890, smoke: 0x6a7078 };
 
 const WHITE: Rgb = 0xffffff;
@@ -848,6 +850,25 @@ function impactCall(r: Raster, at: Point, f: number, seed: number): void {
   if (f === 2) star(r, at.x, at.y - 22, 7, WHITE, CALL.hot);
 }
 
+/** T-1481: Raise. The ground cracks in a ring round the body, a cold bone light stands up out of it and what lay there is pulled up by it. */
+function impactRaise(r: Raster, at: Point, f: number, seed: number): void {
+  const a = [0.7, 0.9, 1, 1, 0.8, 0.45][f] as number;
+  const top = [4, 10, 18, 24, 22, 16][f] as number;
+  ring(r, at.x, at.y, 13, 9.75, GRAVE.edge, a);
+  ring(r, at.x, at.y, 10, 7.5, GRAVE.mid, a * 0.8);
+  // Cracks in the ground from the ring's middle.
+  for (let k = 0; k < 6; k += 1) {
+    const an = (k / 6) * 2 * Math.PI + hash01(seed, k);
+    for (let d = 3; d < 12; d += 1) put(r, at.x + Math.cos(an + (d % 3) * 0.12) * d, at.y + Math.sin(an + (d % 3) * 0.12) * d * FLOOR, GRAVE.edge, a);
+  }
+  // Wisps standing up out of it, bent as they climb.
+  for (let k = 0; k < 5; k += 1) {
+    const x = at.x - 8 + k * 4;
+    for (let j = 0; j < top - (k % 2) * 4; j += 1) put(r, x + Math.round(Math.sin(j / 4 + k + f) * 1.4), at.y - j, j > top - 7 ? GRAVE.core : GRAVE.hot, a * (1 - j / (top + 4)) * 0.85);
+  }
+  glow(r, at.x, at.y, 9, GRAVE, 0.5 * a, FLOOR);
+}
+
 interface SpellArt {
   readonly pal: Pal;
   readonly motif: Motif;
@@ -856,7 +877,7 @@ interface SpellArt {
   impact(r: Raster, at: Point, f: number, seed: number): void;
 }
 
-/** The nine spells, by their row in `spells`. */
+/** The spells, by their row in `spells`. */
 const SPELLS: Readonly<Record<string, SpellArt>> = {
   call: { pal: CALL, motif: 'call', flies: false, impact: impactCall },
   daze: { pal: DAZE, motif: 'daze', flies: false, impact: impactDaze },
@@ -866,6 +887,7 @@ const SPELLS: Readonly<Record<string, SpellArt>> = {
   firebloom: { pal: RUBY, motif: 'bloom', flies: true, big: true, impact: impactBloom },
   frostbind: { pal: FROST, motif: 'frost', flies: true, impact: impactFrost },
   mend: { pal: MEND, motif: 'mend', flies: false, impact: impactMend },
+  raise: { pal: GRAVE, motif: 'call', flies: false, impact: impactRaise },
   ward: { pal: WARD, motif: 'ward', flies: false, impact: (r, at, f) => impactWard(r, at, f) },
 };
 

@@ -30,7 +30,8 @@ Every feature in the original brief maps to at least one document in `02-systems
 | Browser, PC controls, mouse | 24 UI & Input, 23 Rendering | glyphs-and-colors | Full keyboard and mouse parity |
 | Colored ASCII graphics | 23 Rendering | glyphs-and-colors | Canvas glyph atlas |
 | A graphical mode beside the ASCII one, with a graphical UI and graphics for everything in the game (an owner request after version 1) | 23 Rendering § Graphical mode, 24 UI & Input § Graphical interface | every drawable row, by id; glyphs-and-colors for colours and the fallback | Code-drawn pixel art in a steep diagonal cut view; the player picks the mode; ASCII stays first-class |
-| Magic, as runecraft (an owner request after version 1) | 25 Runecraft | their rows in the `03-content` tables 25 names | A substance grown, distilled and spent. The player never casts; nothing is necromancy; magic trails steel |
+| Magic, as runecraft (an owner request after version 1) | 25 Runecraft | their rows in the `03-content` tables 25 names | A substance grown, distilled and spent. The player never casts; the hall raises no one; magic trails steel |
+| The unquiet dead (an owner request after version 1) | 10, 14, 15, 18, 25 | their rows in the `03-content` tables | Burial that counts, the dead who linger, old ground, a Gloam bone-caller. The hall raises no one; a grave ends every haunting |
 
 ## In scope for version 1
 
@@ -41,7 +42,7 @@ Everything in the table above, plus the things needed to make them coherent:
 - Fishing, as a small third source of food alongside hunting and farming.
 - Fire, in a simple form: burnable tiles ignite from magma or lightning, burn for a time, spread to neighbors with a chance, and leave ash.
 - Freezing and thawing of surface water with the seasons.
-- Burial: coffins, tombs, and the grief thought that burial softens.
+- Burial: coffins, tombs, wakes, the grief thought that burial softens, and the dead who stay when it is neglected.
 - Children who arrive with immigrant families and grow up.
 - Animal training: war dogs and hunting dogs; taming of caged wild animals.
 - Positions: Thane, Warden, Broker, Chief Medic.
@@ -57,7 +58,7 @@ These are deliberately excluded. Where a hook is cheap it is noted so that later
 | World history and legends simulation | Cost far exceeds value for a fortress game | Civilizations have fixed personalities in content tables |
 | Multiplayer | A different architecture | Deterministic simulation with a command log makes lockstep possible later |
 | Nobles, mandates, justice | Source of unforgiving spirals | Positions exist; adding demands is a morale-system extension |
-| Necromancy, vampires, werebeasts | Tone | None |
+| Necromancy by the hall, vampires, werebeasts | Tone | None. The one raising spell is the Gloam's: `spells.wielder` keeps it out of the hall's hands, and no recipe or command touches the dead |
 | Procedurally generated creature anatomy | Cost; legibility | Body plans are content tables; new plans are rows |
 | Blood vessels, organs, nerves | Legibility | Six body parts with wound types |
 | Swimming as a skill | Complexity | Water ≥ `FLUID_DEEP_LEVEL` is impassable; creatures in it take drowning damage |

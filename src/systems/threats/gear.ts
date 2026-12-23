@@ -38,6 +38,8 @@ export interface GearTierRow {
     hexerDread?: GearKitItem[];
     /** 18 § Siege breakers: the picklock's kit (T-823). */
     picklock?: GearKitItem[];
+    /** 25 § Hexers, The bone-caller. */
+    bonecaller?: GearKitItem[];
   };
 }
 
@@ -149,6 +151,8 @@ export function equipHostileCreature(
   } else if (role === 'hexer') {
     // 25 § Hexers: the kit is chosen by the hexer's id, so the choice draws nothing.
     kitItemsToRoll.push(...((carriesDread(creatureId) ? tierRow.kits.hexerDread : tierRow.kits.hexer) ?? []));
+  } else if (role === 'bonecaller') {
+    kitItemsToRoll.push(...(tierRow.kits.bonecaller ?? []));
   } else if (role === 'picklock' || role === 'sapper' || role === 'driver' || role === 'blaster' || role === 'porter' || role === 'engineer') {
     // 18 § Siege breakers (T-823, T-824, T-825, T-826): a dagger, a cap and a jerkin, whole, with no roll.
     kitItemsToRoll.push(...(tierRow.kits.picklock ?? []));
@@ -161,8 +165,8 @@ export function equipHostileCreature(
     kitItemsToRoll.push(...tierRow.kits.captain);
   }
 
-  // 25 § Hexers: a hexer's kit is fixed and draws nothing, so 18's stream runs as it would without hexers.
-  const fixedKit = role === 'hexer' || role === 'picklock' || role === 'sapper' || role === 'driver' || role === 'rockgnaw' || role === 'blaster' || role === 'porter' ||
+  // 25 § Hexers: a hexer's kit is fixed and draws nothing, so 18's stream runs as it would without hexers; a bone-caller's too.
+  const fixedKit = role === 'hexer' || role === 'bonecaller' || role === 'picklock' || role === 'sapper' || role === 'driver' || role === 'rockgnaw' || role === 'blaster' || role === 'porter' ||
     role === 'engineer' || role === 'engine';
   for (const kitItem of kitItemsToRoll) {
     // threat-schedules.md § Hostile gear by tier: a row rolls its chance; "A, B or C" then draws one of

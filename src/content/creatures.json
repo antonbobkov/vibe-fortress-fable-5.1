@@ -1472,6 +1472,46 @@
     "fg": "hostile"
   },
   {
+    "id": "gloam_bonecaller",
+    "name": "bone-caller",
+    "plural": "bone-callers",
+    "plan": "humanoid",
+    "size": 50,
+    "speed": 165,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "punch",
+        "type": "blunt",
+        "damage": 5,
+        "size": 3
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "opensDoors": true,
+      "trainable": "none",
+      "ownColor": true
+    },
+    "factionDefault": "hostile:gloam",
+    "perception": 12,
+    "gear": "wand of raising, dagger, cap, jerkin",
+    "glyph": "G",
+    "fg": "bone_white",
+    "ground": "caller_ground"
+  },
+  {
     "id": "gloam_captain",
     "name": "gloam captain",
     "plan": "humanoid",
@@ -2715,6 +2755,52 @@
     "namedGlyph": "☻",
     "namedFg": "undead_named",
     "fg": "undead_gray"
+  },
+  {
+    "id": "risen",
+    "name": "risen dead",
+    "plural": "risen dead",
+    "plan": "humanoid",
+    "size": 60,
+    "speed": 90,
+    "diet": "none",
+    "temper": "aggressive",
+    "movementClass": "walker",
+    "nocturnal": true,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "claw",
+        "type": "edge",
+        "damage": 8,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "summoned": true,
+      "trainable": "none",
+      "mindless": true,
+      "bloodless": true,
+      "ownColor": true
+    },
+    "factionDefault": "hostile:gloam",
+    "perception": 12,
+    "bones": {
+      "item": "bone_pile",
+      "count": 1
+    },
+    "glyph": "Z",
+    "namedGlyph": "☻",
+    "namedFg": "hostile_bright",
+    "fg": "hostile"
   },
   {
     "id": "rockgnaw",

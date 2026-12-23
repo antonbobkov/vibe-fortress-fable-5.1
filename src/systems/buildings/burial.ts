@@ -3,6 +3,7 @@ import { C, ItemFlag, type Building } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import type { TickContext } from '@core/system';
+import { RAISED } from '@systems/items/bodies';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Job } from '@systems/jobs';
 import type { BuildingStore } from './build';
@@ -14,6 +15,8 @@ export interface DeadDwarf {
   name: string;
   corpseId: EntityId;
   buried: boolean;
+  /** Its body is up and walking (25 § Summons, The risen): no slab names it until it lies still. Absent: it is not. */
+  walking?: true;
 }
 
 /** 14 § Burial, Remains: an item type whose items are remains, and one whose items are remains once they carry a name. */
@@ -48,9 +51,15 @@ export class BurialStore {
 
   eligible(id: EntityId): boolean {
     const dead = this.dead.get(id);
-    if (dead === undefined || dead.buried) return false;
+    if (dead === undefined || dead.buried || dead.walking === true) return false;
     const item = this.buildings.host.entities.get(dead.corpseId, C.Item);
     return item === undefined || item.rotStage >= 3;
+  }
+
+  /** `buildings.deadOf(itemId)`: the dead dwarf whose body an item is, or 0. */
+  deadOf(itemId: EntityId): EntityId {
+    if (itemId === 0) return 0;
+    return Array.from(this.dead.values()).filter((dead) => dead.corpseId === itemId).sort((a, b) => a.id - b.id)[0]?.id ?? 0;
   }
 
   handle(event: GameEvent, ctx: TickContext): void {
@@ -64,7 +73,10 @@ export class BurialStore {
     } else if (event.type === 'ItemDestroyed') {
       const itemId = event['id'] as EntityId;
       for (const dead of Array.from(this.dead.values()).sort((a, b) => a.id - b.id)) {
-        if (dead.corpseId === itemId) dead.corpseId = 0;
+        if (dead.corpseId !== itemId) continue;
+        dead.corpseId = 0;
+        // A body a bone-caller raised is not lost: it walks, and its bones come back (13 § Corpses).
+        if (event['reason'] === RAISED) dead.walking = true;
       }
       this.assignments.delete(itemId);
       this.dropOrder(itemId);

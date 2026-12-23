@@ -8,7 +8,7 @@
 
 import { glyphOfCreature } from '@core/species-flags';
 import type { ThreatsReader } from '@systems/threats';
-import { C, ItemFlag } from '@core/components';
+import { C, ItemFlag, type Risen, type Summoned } from '@core/components';
 import { FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
@@ -17,7 +17,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { patternCell } from '@render/things';
-import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, remainsWhose, skillMakesText, wrapHang, zoneName } from '../messages';
+import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, remainsWhose, skillMakesText, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
@@ -1331,6 +1331,8 @@ export function summonsLine(readers: ReaderSet, registry: Registry, strings: Str
   const tick = readers.calendar.tick;
   const hours = (fadesAt: number): number => Math.max(0, Math.ceil((fadesAt - tick) / TICKS_PER_HOUR));
   const own = readers.entities.get(id, C.Summoned);
+  const risen = readers.entities.get(id, C.Risen);
+  if (own !== undefined && risen !== undefined) return risenLine(readers, registry, strings, own, risen, hours(own.fadesAt));
   if (own !== undefined) {
     const caster = own.summonerId === 0 ? undefined : readers.entities.get(own.summonerId, C.Creature);
     return caster === undefined
@@ -1341,10 +1343,23 @@ export function summonsLine(readers: ReaderSet, registry: Registry, strings: Str
   if (called.length === 0) return null;
   const creatures = registry.table<{ id: string; name: string }>('creatures');
   const list = called.map((s) => strings.get('ui.look.summon_entry', {
-    name: creatures.byIndex(readers.entities.get(s, C.Creature)?.species ?? 0)?.name ?? '',
+    name: readers.entities.get(s, C.Risen)?.name ?? creatures.byIndex(readers.entities.get(s, C.Creature)?.species ?? 0)?.name ?? '',
     hours: hours(readers.entities.get(s, C.Summoned)?.fadesAt ?? tick),
   }));
   return strings.get('ui.look.summons', { list: list.join(', ') });
+}
+
+/**
+ * 25 § Summons, The risen: "Raised by a bone-caller; falls in 19 hours, or within the hour of its
+ * caller's death. Was Orm Ashbrow, of this hall."
+ */
+function risenLine(readers: ReaderSet, registry: Registry, strings: Strings, own: Summoned, risen: Risen, hours: number): string {
+  const loosed = own.fadesAt <= readers.calendar.tick;
+  const falls = loosed ? strings.get('ui.look.risen_loose') : strings.get('ui.look.risen', { hours });
+  const was = risen.name === undefined
+    ? strings.get('ui.look.risen_was', { who: withArticle(strings, registry.table<{ id: string; name: string }>('creatures').byIndex(risen.fromSpecies)?.name ?? '') })
+    : strings.get('ui.look.risen_was_ours', { who: risen.name });
+  return `${falls} ${was}`;
 }
 
 /**
@@ -1354,9 +1369,10 @@ export function summonsLine(readers: ReaderSet, registry: Registry, strings: Str
 export function spellLine(readers: ReaderSet, strings: Strings, itemId: EntityId, needs: boolean): string | null {
   if (!has(readers, '25')) return null;
   const spell = readers.of<MagicReader>('25').spellOf(itemId);
-  if (spell === undefined) return null;
+  // A foe's channel whose holder died (13 § Corpses, A split stone).
+  if (spell === undefined) return readers.entities.get(itemId, C.Item)?.stoneSplit === true ? strings.get('ui.look.channel_split') : null;
   const text = spellText(strings, spell);
-  return needs ? `${text} ${strings.get('ui.look.spell_needs')}` : text;
+  return needs && spell.kind !== 'raise' ? `${text} ${strings.get('ui.look.spell_needs')}` : text;
 }
 
 /** One spell's numbers in words, by its kind (25 § Spells). */
@@ -1369,6 +1385,7 @@ function spellText(strings: Strings, spell: SpellView): string {
     case 'burst': return strings.get('ui.look.spell_burst', { ...base, delay: FIREBLOOM_DELAY_TICKS });
     case 'single': return strings.get('ui.look.spell_single', base);
     case 'call': return strings.get('ui.look.spell_call', { ...base, summon: spell.summon, n: MAX_SUMMONS_PER_CASTER });
+    case 'raise': return strings.get('ui.look.spell_raise', { ...base, n: MAX_SUMMONS_PER_CASTER });
     default: {
       const effect = spell.type === 'frost' && spell.ticks > 0
         ? strings.get('ui.look.spell_slow', { percent: FROSTBIND_SLOW_PERCENT, ticks: spell.ticks }) : '';

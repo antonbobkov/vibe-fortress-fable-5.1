@@ -242,6 +242,8 @@ export interface ItemsApi {
   /** A name of its own (`Item.name`): a relic's (`03` § Sealed vaults), or the dead one's on remains (`14` § Burial). */
   setName?(itemId: EntityId, name: string): void;
   destroy(itemId: EntityId, reason: string): void;
+  /** 25's Raise: the body's gear passes to the risen and the body is gone (13 § Corpses); the items passed. */
+  raiseBody?(corpseId: EntityId, risenId: EntityId): EntityId[];
   setFlag(itemId: EntityId, flag: number, on: boolean): void;
   setOwner(itemId: EntityId, dwarfId: EntityId): void;
   reserve(itemId: EntityId, jobId: number): void;

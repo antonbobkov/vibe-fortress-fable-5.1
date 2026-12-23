@@ -14,7 +14,7 @@ import {
   DWARF_FRAMES,
   dwarfLayers,
   HUMANOID_FRAMES,
-  HUMANOID_KEYS,
+  HUMANOID_KEYS, RISEN_KEYS,
   humanoidPose,
 } from '@render/sprites/art/creatures-humanoid';
 
@@ -87,6 +87,18 @@ describe('T-951 art: the dwarf body and the humanoids', () => {
     for (const key of HUMANOID_KEYS) {
       const def = SPRITES.get(key);
       expect(def?.tint, key).toBe(key.startsWith('creature:') ? 'none' : 'material');
+    }
+  });
+
+  it('draws the risen (T-1481) in their own colours inside the frame, the eyes from the front only', () => {
+    for (const key of RISEN_KEYS) {
+      const s = atlas.resolve(key);
+      expect(s.coverage, key).toBe('own');
+      expect(s.def?.tint, key).toBe('none');
+      const back = atlas.pixels(atlas.frame(s, 'idle', 0, 3));
+      expect(atlas.pixels(atlas.frame(s, 'idle', 0, 0)).empty(), key).toBe(false);
+      expect(back.empty(), key).toBe(key === 'risen:eyes');
+      for (let y = 0; y < back.height; y += 1) for (let x = 0; x < back.width; x += 1) if (x === 0 || y === 0 || x === back.width - 1 || y === back.height - 1) expect(back.get(x, y).a, `${key} edge at ${x},${y}`).toBe(0);
     }
   });
 

@@ -152,6 +152,7 @@ Step in batches of 100 ticks until day 20. As each workshop completes, order onc
 | `ling_grave_always` | one lingerer of each wish; `Buried` | each goes at the next sunrise, `by: 'grave'` |
 | `ling_wish` | a lingerer that wishes for its killer; a wolf starves, then a soldier kills one | nothing for the first; for the second `LaidToRest { by: 'wish', what: 'wolf' }` at the next sunrise, and no `Lingered` again |
 | `ling_habit_ends` | a `tidy` lingerer among loose statues, with a stockpile, for thirty nights | one statue is put away each night for `LINGER_HABIT_DAYS` nights, then none; the log says it once |
+| `ling_raised` | a dwarf unburied four days is raised before sunset, and falls; later the skeleton of the lingerer is raised too | no `Lingered` while it walks, then at the next sunset; the lingerer is not seen while its body walks, and is again the sunset after it falls |
 
 The bootstrap has at most 200 `missing_input` blocks and at least ten `Talked` events. Checkpoint days count from the opening orders. Checkpoint bounds are calibrated on `year-one` and suffixes `-b`, `-c`, `-d`, `-e`: `ceil(latest day × 1.25)`, never later than day 20. They are functional bounds, separate from the balance targets.
 
@@ -382,6 +383,20 @@ Long fortress fixtures select trade quantities against the integer available off
 | `ui_keymap_parity` | every UI action | reachable by a key and by a mouse path (checklist in the keymap table) |
 | `ui_danger_pause` | `RaidArrived` | speed 0; view centered on the edge |
 | `ui_hints_once` | trigger `hint_still` twice | shown once; saved as shown |
+
+## 25 Runecraft
+
+| id | Scenario | Expected |
+|---|---|---|
+| `bone_raise` | a caller of an engaged raid with a wand of raising, a dead gloam warrior in its cap 4 tiles off, a fortress dwarf far to the east | one `Raised` with `first`; the corpse is gone and the risen wears the cap, holds no weapon, has no party and fades within a day; 3 rune spent; it walks east; struck down it leaves one `bone_pile` and the cap, and no corpse. A party in `loiter` raises too, one in `approach` does not |
+| `bone_caps` | six bodies about one caller, its risen killed as they stand | never more than `MAX_SUMMONS_PER_CASTER` at once; four raisings, then its rune is spent |
+| `bone_not_raisable` | the bodies of a dog, a troll and a restless dead, a dwarf's child, a warrior in a box, a warrior left to rot | none can be raised; a warrior on the ground can, until it is bones |
+| `bone_caller_dies` | the caller dies; is caged; is gone from the map | its risen has faded within the hour each time, and one `RisenReleased` gives the reason; the dead caller's wand carries no spell |
+| `bone_dwarf` | a dead dwarf is raised and its caller killed | no slab can name it while it walks; its skeleton bears its name and the tick it died; it is buried in a coffin and its epitaph is of its own death |
+| `bone_hall_cannot` | a dwarf with runecraft 10 and rune to spare holds a whole wand of raising | `magic.canCast` is false; no recipe makes one |
+| `bone_who_comes` | the makeup of raids and sieges by schedule peril and year; a bone-caller spawned | one bone-caller, the last member, at schedule peril 4 from year 3; none at a lower peril, earlier, or in an ambush, a thief's party or bandits'; it carries a wand of raising, a dagger, a cap and a jerkin and `BONECALLER_RUNE` |
+| `bone_no_draw` | the same siege planned in year 2 and in year 3 at schedule peril 4, and in years 3 and 9 at schedule peril 3 | every other member keeps its tile and its tick, and the random streams stand alike; the bone-caller comes `ARRIVAL_TICKS` after the first; at schedule peril 3 the two plans are the same |
+| `bone_save` | a save and a load with a risen dwarf walking | the same world hash 200 ticks on |
 
 ## Performance
 

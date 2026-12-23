@@ -140,12 +140,14 @@ function bedTile(ctx: TickContext, id: EntityId): TileIndex {
 }
 
 /**
- * Whether a bone-caller has raised the dead dwarf and it walks: the one place of this rule. None is raised yet;
- * the check is 14's `buildings.walks(dwarfId)` (T-1493). While it holds, `bodyState` is `walking`, the dwarf does
- * not begin to linger, and one that lingers already is not seen.
+ * Whether a bone-caller has the dead dwarf's body up and walking (25 § Summons, The risen): the one place of
+ * this rule. The `Risen` itself is read besides 14's `walks`, which hears of the raising a tick later.
  */
-function raised(_ctx: Pick<TickContext, 'world'>, _dwarfId: EntityId): boolean {
-  return false;
+function raised(ctx: Pick<TickContext, 'world' | 'readers'>, dwarfId: EntityId): boolean {
+  const { entities } = ctx.world;
+  const readers = ctx.readers;
+  return entities.with(C.Risen).some((id) => entities.get(id, C.Risen)?.dwarfId === dwarfId) ||
+    (readers.has('14') && readers.of<BuildingsReader>('14').walks(dwarfId));
 }
 
 /** Whether a death's killer was the fortress's: one of its creatures, or one of its traps. */
@@ -193,10 +195,14 @@ export class Lingerers {
     });
   }
 
-  /** `CorpseCreated`: the body to watch. */
-  corpse(corpseId: EntityId, dwarfId: EntityId): void {
+  /** `CorpseCreated`: the body to watch, of its death or of the fall of what a bone-caller made of it. */
+  corpse(corpseId: EntityId, dwarfId: EntityId, ctx: TickContext): void {
     const dead = this.unlaid.find((d) => d.dwarfId === dwarfId);
     if (dead !== undefined) dead.corpseId = corpseId;
+    for (const id of this.list(ctx)) {
+      const l = ctx.world.entities.get(id, C.Lingering) as Lingering;
+      if (l.dwarfId === dwarfId) ctx.world.entities.add(id, C.Lingering, { ...l, corpseId });
+    }
   }
 
   /** `Buried`: a coffin or a slab always lets it go, at the next sunrise. */
@@ -283,7 +289,7 @@ export class Lingerers {
   }
 
   /** The body of a dead dwarf that lingers or may; `lost` when nothing is known of it. */
-  bodyState(ctx: Pick<TickContext, 'world'>, dwarfId: EntityId): BodyState {
+  bodyState(ctx: Pick<TickContext, 'world' | 'readers'>, dwarfId: EntityId): BodyState {
     if (raised(ctx, dwarfId)) return 'walking';
     const entities = ctx.world.entities;
     const lingerer = this.list(ctx).map((id) => entities.get(id, C.Lingering) as Lingering).find((l) => l.dwarfId === dwarfId);
@@ -306,6 +312,8 @@ export class Lingerers {
       for (const id of ids) this.appear(ctx, id);
       this.newcomers(ctx);
     }
+    // Raised in the night, it is gone from its haunt within the hour.
+    for (const id of ids) if (this.bodyState(ctx, (ctx.world.entities.get(id, C.Lingering) as Lingering).dwarfId) === 'walking') this.hide(ctx, id);
     if (hour === 0) for (const id of ids) keepHabit(ctx, id, dwarves);
     for (const id of this.list(ctx)) this.sightings(ctx, id, dwarves);
   }
@@ -323,15 +331,21 @@ export class Lingerers {
       entities.destroy(id);
       return;
     }
-    if (at >= 0) {
-      services.movement?.stopWalking(id);
-      services.spatial?.remove(id, at);
-      entities.remove(id, C.Position);
-    }
+    this.hide(ctx, id);
     if (l.tonight !== undefined || l.company !== undefined) {
       const { tonight: _tonight, company: _company, ...rest } = l;
       entities.add(id, C.Lingering, rest);
     }
+  }
+
+  /** It loses its place on the map; the creature stays. */
+  private hide(ctx: TickContext, id: EntityId): void {
+    const { entities, services } = ctx.world;
+    const at = services.movement?.tileOf(id) ?? -1;
+    if (at < 0) return;
+    services.movement?.stopWalking(id);
+    services.spatial?.remove(id, at);
+    entities.remove(id, C.Position);
   }
 
   /** At sunset it stands at its haunt, or near it, or at its next place; else it is not seen tonight. */
