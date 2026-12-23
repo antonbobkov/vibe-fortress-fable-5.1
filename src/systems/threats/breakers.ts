@@ -255,7 +255,9 @@ function faceAt(t: TileIndex, walls: boolean, faces: BreachFaces, buildings: Bui
 
 /**
  * A face that shuts the party (walker region `want`) out of somewhere: beside it on its level is a
- * passable tile of another walker region; for a hatch, the hatch's own tile or the stair below it is.
+ * passable tile of another walker region that a walker could step to from the face once it is
+ * broken (a diagonal not past a corner that blocks); for a hatch, the hatch's own tile or the stair
+ * below it is.
  * A raised bridge's tile always does: the search came to it from the goal's side, over its span, and
  * its outer tile has only the channel and the party's bank beside it.
  */
@@ -269,10 +271,14 @@ function shutsAway(face: TileIndex, want: number, ctx: TickContext, kind: Breach
     return other(pathing.labelOf(face, 'walker')) || (below >= 0 && other(pathing.labelOf(below, 'walker')));
   }
   const z = map.zOf(face);
+  const fx = map.xOf(face), fy = map.yOf(face);
   for (let dy = -1; dy <= 1; dy += 1) {
     for (let dx = -1; dx <= 1; dx += 1) {
-      const x = map.xOf(face) + dx, y = map.yOf(face) + dy;
+      const x = fx + dx, y = fy + dy;
       if ((dx === 0 && dy === 0) || !map.inBounds(x, y, z)) continue;
+      // Play-test 32: a diagonal the broken face would not let a walker take (past a corner
+      // that blocks, 22 § Edges) opens nothing: a walled yard's corner once took a day of stones.
+      if (dx !== 0 && dy !== 0 && (pathing.cornerBlocks(map.index(x, fy, z), 'walker') || pathing.cornerBlocks(map.index(fx, y, z), 'walker'))) continue;
       const label = pathing.labelOf(map.index(x, y, z), 'walker');
       if (label !== 0 && label !== want) return true;
     }

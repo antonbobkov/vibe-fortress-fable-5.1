@@ -6,6 +6,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import type { MoraleReader } from '@systems/morale';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
+import { KIN_POPULATION } from '@systems/immigration/constants';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { keyCells, label, wrapLabel } from '../widgets';
@@ -49,8 +50,10 @@ export function changePopulationCap(ctx: PanelContext, delta: number): void {
  * Whether the evaluation to come can bring a wave (21 § Eligibility), the first reason in words; one
  * of Year 1's guaranteed waves says the cousins are coming.
  */
-export function eligibilityText(reasons: readonly string[], strings: Strings, guaranteed = false): string {
+export function eligibilityText(reasons: readonly string[], strings: Strings, guaranteed = false, population = KIN_POPULATION): string {
   const reason = reasons[0];
+  // 21 § Evaluation: a hall below a founding party calls its kin whatever its spirit (play-test 32).
+  if (!reason && !guaranteed && population < KIN_POPULATION) return strings.get('ui.population.eligible_kin', { n: KIN_POPULATION });
   if (!reason) return strings.get(guaranteed ? 'ui.population.eligible_guaranteed' : 'ui.population.eligible_yes');
   if (reason === 'cap') return strings.get('ui.population.paused_cap');
   const words = strings.has(`ui.population.reason.${reason}`) ? strings.get(`ui.population.reason.${reason}`) : reason;
@@ -90,7 +93,7 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   // Why no wave comes is the line's fact: it wraps under itself rather than being cut.
   let row = top + 4;
   const eligibility = immigration.eligibility();
-  row += wrapLabel(s, col, row, eligibilityText(eligibility.reasons, strings, eligibility.guaranteed), { width, indent: 2 });
+  row += wrapLabel(s, col, row, eligibilityText(eligibility.reasons, strings, eligibility.guaranteed, ids.length), { width, indent: 2 });
   // While wealth holds the next wave back, its bar and the wealth (Stocks' figure), whatever the first reason.
   const bar = immigration.wealthBar();
   if (bar.wealth < bar.need) {

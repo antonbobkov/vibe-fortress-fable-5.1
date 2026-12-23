@@ -115,6 +115,18 @@ describe('sieges that breach', () => {
     expect(w.game.world.entities.alive(ids[0]!)).toBe(true);
   });
 
+  it('a catapult does not throw at a corner, whose breach opens no way in (play-test 32)', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 'siege-engine', embark: 'none' });
+    walledHearth(w);
+    siege(w, engineCrew);
+    w.until((tw) => tw.events('EngineSet').length > 0, 6000);
+    const map = w.map;
+    const face = w.events('EngineSet')[0]!['tile'] as TileIndex;
+    const x = map.xOf(face), y = map.yOf(face);
+    // A corner of the ring: a diagonal past two walls is no step (22 § Edges).
+    expect((x === 20 || x === 28) && (y === 20 || y === 28)).toBe(false);
+  });
+
   it('a catapult smashed leaves its wreck and no corpse', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 'siege-engine-smashed', embark: 'none' });
     walledHearth(w);
