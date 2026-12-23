@@ -64,7 +64,7 @@ describe('T-1422 the mood tiers at their bounds (15 § Tiers and effects)', () =
 function standingCtx(w: TestWorld, tick: number, stand: { unclothed?: boolean; thane?: EntityId; thaneTier?: number; bedroom?: boolean }): TickContext {
   const real = w.game.world.readers;
   const fakes: Record<string, unknown> = {
-    '10': { isUnclothed: () => stand.unclothed === true, holder: () => stand.thane ?? 0 },
+    '10': { isUnclothed: () => stand.unclothed === true, holder: () => stand.thane ?? 0, lingerers: () => [] },
     '13': { unburiedDead: () => false, isMiasma: () => false },
     '14': { bedroomOf: (id: EntityId) => (id === stand.thane ? 99 : stand.bedroom === true ? 98 : 0), room: () => ({ tier: stand.thaneTier ?? 0 }) },
   };

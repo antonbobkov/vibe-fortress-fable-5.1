@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { C, ItemFlag, type Lingering } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { TileKind } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -71,7 +72,7 @@ describe('T-1488 habits', () => {
     const { w, id } = lingering('t1488-tidy', 'tidy');
     const items = w.readers.of<ItemsReader>('13');
     const zoneId = w.zone('stockpile', Array.from({ length: 49 }, (_, k) => w.index(40 + (k % 7), 40 + Math.floor(k / 7), Z)));
-    w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId, filter: 'everything' });
+    w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId, filter: { categories: ['furniture'], materialClasses: 'any', minQuality: 0, maxQuality: 5, allowRot: true } } as never);
     const loose = Array.from({ length: LINGER_HABIT_DAYS + 4 }, (_, k) => w.spawnItem('statue', GRANITE, w.index(27 + (k % 7), 27 + Math.floor(k / 7), Z)));
     expect(habitOf(w.game.registry, component(w, id), w.tick)).toMatchObject({ row: { id: 'puts_away' }, left: LINGER_HABIT_DAYS });
     toHour(w, 0);
@@ -107,7 +108,10 @@ describe('T-1488 habits', () => {
   it('company, its room, a door and weeping: each gives its thought to those it touches', () => {
     const cases: [string, string, boolean, number, (w: TestWorld) => void][] = [
       ['solitary', 'slept_by_the_dead', true, 1, () => {}],
-      ['timid', 'heard_the_door', false, 1, (w) => { w.build('door', w.index(34, 30, Z), GRANITE); }],
+      ['timid', 'heard_the_door', false, 1, (w) => {
+        for (const dy of [-1, 1]) w.carve(w.index(34, 30 + dy, Z), TileKind.Wall);
+        w.build('door', w.index(34, 30, Z), GRANITE);
+      }],
       ['sensitive', 'heard_weeping', false, 1, () => {}],
     ];
     for (const [trait, thought, asleep, beside, before] of cases) {

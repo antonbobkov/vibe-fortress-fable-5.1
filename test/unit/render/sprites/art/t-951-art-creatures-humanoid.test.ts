@@ -28,7 +28,8 @@ interface CreatureRow {
   readonly plan: string;
 }
 const creatures = registry.table<CreatureRow>('creatures');
-const humanoids = creatures.ids().filter((id) => (creatures.byId(id) as CreatureRow).plan === 'humanoid');
+// A lingerer is drawn with the parts of the dwarf it was (23 › Creatures), so its row has no art.
+const humanoids = creatures.ids().filter((id) => (creatures.byId(id) as CreatureRow).plan === 'humanoid' && id !== 'lingerer');
 
 describe('T-951 art: the dwarf body and the humanoids', () => {
   it('gives every humanoid row art of its own', () => {
