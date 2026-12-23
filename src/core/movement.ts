@@ -104,15 +104,22 @@ interface Walk {
   request: number;
   following: boolean;
   attempts: number;
+  /** Where `request` leads, while that is not `target`: the target has stepped on since it was asked for (T-1503). */
+  goal?: TileIndex;
+  /** The path asked for meanwhile, from the tile the mover stood on; the mover goes on along `request`'s. */
+  ahead?: { request: number; goal: TileIndex; from: TileIndex };
 }
+
+/** A walk after a target that moved, saved: where the path in hand leads, and the request, goal and start of the next. */
+type SavedChase = [TileIndex] | [TileIndex, number, TileIndex, TileIndex];
 
 /** One entry of the tick's `EntitiesMoved` batch. */
 export type MoveRecord = [EntityId, TileIndex, TileIndex];
 
 /** The movement helper's saved state (D-081). */
 export interface MovementState {
-  /** `[mover, target, request, following, attempts]`, in the order the walks began. */
-  walks: [EntityId, TileIndex, number, boolean, number][];
+  /** `[mover, target, request, following, attempts]`, in the order the walks began, and a chase's own part. */
+  walks: [EntityId, TileIndex, number, boolean, number, SavedChase?][];
   moves: MoveRecord[];
 }
 
@@ -141,15 +148,23 @@ export class MovementHelper implements MovementApi {
    * follow (docs/04-implementation/save-format.md § Load procedure).
    */
   saveState(): MovementState {
-    const walks: [EntityId, TileIndex, number, boolean, number][] = [];
-    this.walks.forEach((w, id) => walks.push([id, w.target, w.request, w.following, w.attempts]));
+    const walks: MovementState['walks'] = [];
+    this.walks.forEach((w, id) => {
+      if (w.goal === undefined) walks.push([id, w.target, w.request, w.following, w.attempts]);
+      else walks.push([id, w.target, w.request, w.following, w.attempts, w.ahead === undefined ? [w.goal] : [w.goal, w.ahead.request, w.ahead.goal, w.ahead.from]]);
+    });
     return { walks, moves: this.moves.map((m) => [m[0], m[1], m[2]] as MoveRecord) };
   }
 
   loadState(state: MovementState): void {
     this.walks.clear();
-    for (const [id, target, request, following, attempts] of state.walks) {
-      this.walks.set(id, { target, request, following, attempts });
+    for (const [id, target, request, following, attempts, chase] of state.walks) {
+      const walk: Walk = { target, request, following, attempts };
+      if (chase !== undefined) {
+        walk.goal = chase[0];
+        if (chase.length === 4) walk.ahead = { request: chase[1], goal: chase[2], from: chase[3] };
+      }
+      this.walks.set(id, walk);
     }
     this.moves.length = 0;
     for (const m of state.moves) this.moves.push([m[0], m[1], m[2]]);
@@ -236,6 +251,10 @@ export class MovementHelper implements MovementApi {
    * brain: request a path to `target` (served in the core pathing pass, so it is ready the next
    * tick), follow it with {@link moveAlongPath}, and re-request when the route is blocked, up to
    * `REPATH_LIMIT` times (D-022). Returns `arrived` once the mover stands on `target`.
+   *
+   * A target one step from the last one is the same quarry walking (T-1503): the mover goes on along
+   * the path it has, `pending`, until the new one is found, and keeps the part of a step it has taken.
+   * Any other target is a new walk.
    */
   walkTo(id: EntityId, target: TileIndex, urgency: PathUrgency, ctx: MovementContext): WalkOutcome {
     const at = this.tileOf(id);
@@ -245,6 +264,12 @@ export class MovementHelper implements MovementApi {
       return 'arrived';
     }
     let walk = this.walks.get(id);
+    if (walk !== undefined && walk.target !== target && this.beside(walk.target, target)) {
+      walk.goal ??= walk.target;
+      if (walk.goal === target) delete walk.goal;
+      walk.target = target;
+      walk.attempts = 0;
+    }
     if (walk === undefined || walk.target !== target) {
       this.stopWalking(id);
       walk = { target, request: this.request(id, at, target, urgency), following: false, attempts: 0 };
@@ -255,18 +280,25 @@ export class MovementHelper implements MovementApi {
       const result = this.pathing.pathfinder.pathResult(walk.request);
       if (result.state === 'pending') return 'pending';
       if (result.state === 'failed') {
+        if (walk.goal !== undefined) return this.askAgain(id, walk, urgency);
         this.stopWalking(id);
         return 'unreachable';
       }
       this.follow(id, walk.request);
       walk.following = true;
     }
+    if (walk.goal !== undefined && !this.turnToward(id, at, walk, walk.goal, urgency)) {
+      this.stopWalking(id);
+      return 'unreachable';
+    }
     const r = this.moveAlongPath(id, ctx);
-    if (r === 'moving') return 'moving';
+    if (r === 'moving') return walk.goal === undefined ? 'moving' : 'pending';
     if (this.tileOf(id) === target) {
       this.stopWalking(id);
       return 'arrived';
     }
+    // The end of a path to where the target was, or a block on it: the path asked for meanwhile, if it begins here.
+    if (walk.goal !== undefined) return this.askAgain(id, walk, urgency);
     // Blocked, fell, or the path ran out short of the target: ask again, a bounded number of times.
     walk.attempts += 1;
     if (walk.attempts > REPATH_LIMIT) {
@@ -279,11 +311,79 @@ export class MovementHelper implements MovementApi {
     return 'pending';
   }
 
+  /**
+   * The part of {@link walkTo} for a target that has stepped on since the path in hand was asked for: ask for
+   * the next path, one at a time, and change over to it once it is found. False when no path leads to the target.
+   */
+  private turnToward(id: EntityId, at: TileIndex, walk: Walk, goal: TileIndex, urgency: PathUrgency): boolean {
+    const { pathfinder } = this.pathing;
+    const { ahead, target } = walk;
+    if (ahead !== undefined) {
+      const result = pathfinder.pathResult(ahead.request);
+      if (result.state === 'pending') return true;
+      delete walk.ahead;
+      if (result.state === 'failed') {
+        pathfinder.release(ahead.request);
+        if (ahead.goal === target) return false;
+      } else {
+        // The mover may have stepped on since it asked: along the same tiles, or off the new path, which is then no use.
+        const next = at === ahead.from ? 0 : result.path.indexOf(at) + 1;
+        if (next < result.path.length && (next > 0 || at === ahead.from)) {
+          this.changeOver(id, walk.request, ahead.request, result.path[next] as TileIndex, next);
+          pathfinder.release(walk.request);
+          walk.request = ahead.request;
+          walk.goal = goal = ahead.goal;
+          if (goal === target) {
+            delete walk.goal;
+            return true;
+          }
+        } else pathfinder.release(ahead.request);
+      }
+    }
+    walk.ahead = { request: this.request(id, at, target, urgency), goal: target, from: at };
+    return true;
+  }
+
+  /** Follow the path `to` from its step `stepIndex` on, with the part of a step taken unless it turns the mover round. */
+  private changeOver(id: EntityId, from: number, to: number, next: TileIndex, stepIndex: number): void {
+    const m = this.entities.get<Motion>(id, C.Motion);
+    if (m === undefined) return;
+    const before = m.pathId === from ? this.pathing.pathfinder.path(from)?.[m.stepIndex] : undefined;
+    const progress = before !== undefined && this.beside(before, next) ? m.progress : 0;
+    this.write(id, { ...m, pathId: to, stepIndex, progress });
+  }
+
+  /** The path in hand is of no more use: wait for the one asked for from this tile, or ask for one. */
+  private askAgain(id: EntityId, walk: Walk, urgency: PathUrgency): WalkOutcome {
+    const { pathfinder } = this.pathing;
+    const at = this.tileOf(id);
+    pathfinder.release(walk.request);
+    const ahead = walk.ahead;
+    delete walk.ahead;
+    delete walk.goal;
+    walk.following = false;
+    if (ahead !== undefined && ahead.from === at) {
+      walk.request = ahead.request;
+      if (ahead.goal !== walk.target) walk.goal = ahead.goal;
+    } else {
+      if (ahead !== undefined) pathfinder.release(ahead.request);
+      walk.request = this.request(id, at, walk.target, urgency);
+    }
+    return 'pending';
+  }
+
+  /** Whether two tiles are one, or one step apart. */
+  private beside(a: TileIndex, b: TileIndex): boolean {
+    const [p, q] = [this.map.unpack(a), this.map.unpack(b)];
+    return Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y), Math.abs(p.z - q.z)) <= 1;
+  }
+
   /** Forget a mover's walk and its path request. */
   stopWalking(id: EntityId): void {
     const walk = this.walks.get(id);
     if (walk === undefined) return;
     this.pathing.pathfinder.release(walk.request);
+    if (walk.ahead !== undefined) this.pathing.pathfinder.release(walk.ahead.request);
     this.walks.delete(id);
     this.clearPath(id);
   }

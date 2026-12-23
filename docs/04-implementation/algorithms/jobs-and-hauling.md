@@ -108,6 +108,7 @@ stepWorker(w, ctx):
       job.state = 'done'; Worker[w].jobId = 0; emit JobCompleted; remove job
 walkTo(w, t, urgency): if Motion[w].pathId targets t: r = movement.moveAlongPath(w); if r == 'blocked': re-request; return r
                        else: req = pathing.requestPath(w, position(w), t, 'walker', urgency); when ready: Motion[w].pathId = path; when failed: return 'unreachable'
+                       // t beside the last target: go on along the old path until the new one is ready, progress kept (22 § Movement helper, A target that moves)
 interrupt(w, keepProgress): job = current; if job.state == 'working' and keepProgress: job.state = 'open' (progress kept, undelivered reservations kept for RESERVE_KEEP_TICKS, or released at once when data.releaseOnInterrupt; delivered build/workshop inputs stay reserved until completion or cancellation) else job.state='open'
                             if Worker[w].carrying: items.dropAt(carrying, position(w)); Worker[w].jobId = 0; emit JobCancelled? (no: JobReleased is a JobBlocked with reason 'interrupted' not emitted; the job simply returns to open)
 ```
