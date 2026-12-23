@@ -114,6 +114,11 @@ describe('T-1486 the revenant\'s years', () => {
     expect(r.goal).toBeDefined();
   });
 
+  it('is no game: his row does not put him on the hunters\' list, which every world saves', () => {
+    const w = flat('t1486-hunt');
+    expect(w.readers.of<{ isHuntable(species: string): boolean }>('09').isHuntable('revenant')).toBe(false);
+  });
+
   it('is kept by a save', () => {
     const w = flat('t1486-save');
     withRevenant(w, { risen: 2, felled: 1, risenYear: 2 });
