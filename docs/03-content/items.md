@@ -277,7 +277,7 @@ What a drying rack, or a nitre bed, turns its items into ([14](../02-systems/14-
 | `corpse` | corpse | refuse/corpse | | 1 | 14 | `%` | `corpse_red` | | material = species meat material, or skull_bone for dwarves; carries worn items |
 | `skeleton` | skeleton | refuse/skeleton | | 1 | 0 | `%` | `bone_white` | | from a rotted corpse; animal skeletons yield `bone_pile` when butchered |
 | `rotten` | rotten food | refuse/rotten | | 10 | 0 | `%` | `rot_green` | | any food past rotting; destroyed at "gone" |
-| `bog_body` | bog body | refuse/bog_body | 0 | 1 | 0 | `%` | `mere_teal` | `remains` | one of the black mere's dead, given up by it (18 § Mist nights); peat-tanned, so it never rots and gives no miasma; worth nothing; buried by the order |
+| `bog_body` | bog body | refuse/bog_body | 0 | 1 | 0 | `%` | `mere_teal` | `remains` | one of the black mere's dead, given up by it (18 § Mist nights); peat-tanned, so it never rots and gives no miasma; worth nothing; buried by the order; named without its material |
 
 ## Plurals
 

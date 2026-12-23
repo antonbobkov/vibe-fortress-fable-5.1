@@ -14,6 +14,7 @@ import type { ThreatsReader } from '@systems/threats';
 import { MIST_DAYS_MAX, MIST_DAYS_MIN } from '@systems/threats/constants';
 import type { MistState } from '@systems/threats/mist';
 import { AnnouncementLog } from '@ui/announcements';
+import { materialItemName } from '@ui/messages';
 import { mistLines } from '@ui/panels/threats';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from '../ui/ui-fixture';
@@ -107,6 +108,7 @@ describe('T-1492 the mist nights', () => {
     const [body] = seen(w).bodies;
     const items = w.readers.of<ItemsReader>('13');
     expect(items.tileOf(body!)).toBe(first.tile);
+    expect(materialItemName('bone', items.def(items.get(body!)!.type)!), 'no bone bog body').toBe('bog body');
     const find = w.game.world.entities.with(C.Item).filter((id) => items.tileOf(id) === first.tile && id !== body);
     expect(find.map((id) => w.game.registry.table<{ id: string }>('items').byIndex(items.get(id)!.type)?.id)).toEqual([first.find!.type]);
     const at = w.game.world.map.unpack(first.tile);
