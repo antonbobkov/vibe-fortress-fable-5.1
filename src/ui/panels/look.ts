@@ -19,6 +19,7 @@ import { patternCell } from '@render/things';
 import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, remainsWhose, skillMakesText, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { creatureName, creatureNameOf } from '../creature-name';
+import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
 import { noDressingToBeHad } from '../hospital';
 import { locksHold } from '../shut-in';
@@ -590,7 +591,10 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
       const goods = (it?.inContainer(id) ?? []).filter((g) => it?.tileOf(g) === i && it.get(g) !== undefined).sort((x, y) => x - y);
       const mode = bld.mode === '' ? '' : ` · ${bld.mode.replace(/_/g, ' ')}`;
       const inside = goods.length === 0 ? '' : strings.get('ui.look.inside', { n: goods.length });
-      rows.push({ target: { kind: 'building', id }, glyph: buildingGlyph(readers, registry, id, i), name: buildingName({ readers, registry }, id), fact: `${bld.state}${mode}${inside}`, inner: false, notes: [] });
+      // 24 § Inspection, Epitaphs: under a coffin or a slab, the epitaph of the dwarf it is for.
+      const said = epitaphAt(readers, registry, strings, id);
+      rows.push({ target: { kind: 'building', id }, glyph: buildingGlyph(readers, registry, id, i), name: buildingName({ readers, registry }, id), fact: `${bld.state}${mode}${inside}`, inner: false,
+        notes: said === '' ? [] : [{ text: said, tone: 'text' }] });
       for (const g of goods) withContents(g, true);
     }
     const zoneId = b.zoneAt(i);

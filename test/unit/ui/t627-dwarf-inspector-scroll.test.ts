@@ -12,6 +12,7 @@ import { Game } from '@app/game';
 import { C, type Wound } from '@core/components';
 import type { EntityId } from '@core/types';
 import type { MoraleReader } from '@systems/morale';
+import { tierValue, type ThoughtDef } from '@systems/morale/thoughts';
 import { drawCreatureView, LookScroll } from '@ui/panels/look';
 import { MockCanvas, mockCanvasFactory } from '../render/canvas-mock';
 import type { Surface } from '@ui/surface';
@@ -55,15 +56,15 @@ describe('T-627 the dwarf inspector scrolls, and its attributes, personality and
     if (body === undefined) throw new Error('no body');
     for (const part of [0, 1, 4]) body.parts[part]?.wounds.push(wound(), wound());
     body.diagnosed = true;
-    const thoughts = game.fortress.ctx.registry.table<{ id: string; value: number; decay: string; hours: number }>('thoughts');
+    const thoughts = game.fortress.ctx.registry.table<ThoughtDef>('thoughts');
     const picks = thoughts.ids().filter((id) => {
       const def = thoughts.byId(id);
-      return def !== undefined && def.decay === 'linear' && def.hours >= 48 && def.value !== 0;
+      return def !== undefined && def.decay === 'linear' && (def.hours ?? 0) >= 48 && def.value !== 0;
     }).slice(0, 5);
     const mood = game.host.world.entities.get(dwarf, C.Mood);
     if (mood === undefined) throw new Error('no mood');
     const tick = game.host.readers.calendar.tick;
-    mood.thoughts = [...mood.thoughts, ...picks.map((id) => ({ thought: thoughts.index(id), startTick: tick, baseValue: thoughts.byId(id)?.value ?? 0 }))];
+    mood.thoughts = [...mood.thoughts, ...picks.map((id) => ({ thought: thoughts.index(id), startTick: tick, baseValue: tierValue(thoughts.byId(id)!, 0) }))];
     expect(game.host.readers.of<MoraleReader>('15').thoughts(dwarf).length).toBeGreaterThanOrEqual(5);
   });
 

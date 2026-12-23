@@ -146,6 +146,9 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | Shot down over the chasm | A flier killed over a chasm, a lake or a shaft falls to the floor below it, and its meat and feathers lie there: an eagle shot over the river is a butcher's swim (flying creatures) | [22](02-systems/22-pathfinding-and-spatial.md) § Flight | Kept |
 | Gloomy dwarves loiter at the hearth | An Unhappy or Miserable dwarf takes a sit in the hearth hall before work as soon as its social, comfort or joy reaches want, not 75: an unhappy fortress works a little less while it cheers up (T-1402) | [10](02-systems/10-dwarves.md) § Social, comfort, joy (Hall errand); 15 § Tiers and effects | `leisureMark` (`dwarves/activities.ts`) returns `LEISURE_MARK` for every tier |
 | Charming company, warm feet | A talk with a charming dwarf relieves more (Charm 100: a quarter again as much), and a dwarf whose walk to the river passes a warm spring gets its joy there (T-1402, T-1403) | 10 § Social, comfort, joy | The Charm factor in `talkRelief`; `WARM_SPRING_JOY` in 10's movement handler |
+| Epitaphs with a last word | A dead dwarf's coffin or slab says who it was, how it died, and one dry sentence by its first trait: "Told the one about the cat.", "Went last, and said so." | 24 § Inspection, Epitaphs; 14 § Burial, The remembered | The `ui.epitaph.tail.*` strings and the last lines of `epitaph` in `ui/epitaph.ts` |
+| "It took a while." | The Night of Names with ten names or more says so | 10 § Mourning | `announce.names_read.long` and `NAMES_LONG` |
+| The old ones are not particular | Any body in a fine tomb's coffin, a stranger's too, counts toward the five dead that make the ancestors near | 14 § Burial, Ancestors | Count `restingIn` in place of `deadIn` in `ancestorTier` (`buildings/remembered.ts`) |
 
 ## Candidates, not yet planned
 
@@ -315,6 +318,9 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | 52 degrees at noon | A desert farm at 52 °C in summer, -14 °C in a winter cold snap | Weather | Keep |
 | A raider knocked off the ladder | A squad at a ladder's head pushes it down with a Gloam halfway up: it falls a level, and one time in two the ladder breaks under it; one that holds, its crew carries back and raises again, so the same ladder can go up three times | 18 § Siege breakers, ladders | `fell` and the break in `pushDown` (`threats/siege.ts`) |
 | Stranded over the wall | Raiders over a ladder that is then pushed down are shut in with the fortress: they fight to the last or wait for their crew to raise it again to go home | 18 § Siege breakers, ladders | The climb back in `ladderClimb` (`threats/siege.ts`) |
+| Wall the mere | With every shore tile walled, or the mere drained, the drowned find no way out: "Mist lies on the mere, and nothing finds a way out." Its bodies still come up, one a mist night | [18](02-systems/18-threats-monsters-and-raids.md) § Mist nights | Letting the drowned stand up in the water where the shore has no tile |
+| Among the barrels | A bog body hauled into a stockpile of everything gets up there on the next mist night, in the middle of the hall. The warning said where | 18 § Mist nights | Raising only the bog bodies that lie outdoors (`mistRises`, `threats/mist.ts`) |
+| Sell the dead | A bog body is worth nothing, but a trader will take it away, and the mere's last can leave by wagon: "The mere has no more dead to give up." | 18 § Mist nights | `settleMist` (`threats/mist.ts`) |
 | Free timber from a siege | Chase off or kill a catapult's two engineers and the machine is the fortress's: six oak logs lying in the field, the Gloam's gift | 18 § Siege breakers, the catapult | `takeEngine` (`threats/siege.ts`), `ENGINE_TAKEN_LOGS` |
 
 ## Declined

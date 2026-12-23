@@ -173,6 +173,7 @@ A `black_mere` map has a second lake, laid in stage 2d: water like any other, th
 
 - **Its dead** lie in the record until the mere gives them up: each a tile of the bank it comes up on, and its find, one ring or amulet of gold or of bronze (uniformly among the four), of `MERE_FIND_QUALITY`. They are no items and stand on no list.
 - **Its shore** is every dry, outdoor tile a walker can stand on beside (four ways) an unfrozen tile of its surface, on the water's level or the level above it, where a bank lies. A bank that is walled, roofed over or beside drained water is no shore. Read as it stands now, never saved.
+- Its water is drawn black, and mist lies on it before and on a mist night (23). How it gives up its dead, and the nights they walk, are 18's (§ Mist nights); the record here stays as generation left it.
 - **The first note.** At arrival, a map with the mere emits `MereKnown { tile }`, the tile its middle.
 
 ### Support and collapse
@@ -287,7 +288,7 @@ Job producer `terrain` (designation jobs); overlay `designations`; inspector sec
 - `CavernBreached`: alert, string key `announce.cavern_breached`, which names the cavern and the breach tile ("Cavern 2 is open at (2,14,z13). What lives there can walk in."; an event without them reads "A cavern has been breached.", `announce.cavern_breached_unplaced`); its focus is the breach tile, which the map marks as it marks a log line's focus, and the threats panel's cavern row names it (24 § Announcements and the log). A breach no walker can cross (`open` false, § Discovery) is a note instead, `announce.cavern_seen` ("Cavern 1 lies beside the dig at (53,46,z18): dig into it to enter."), and the threats row reads "1: seen at (53,46,z18), not open"
 - `CavernOpened`: alert, `announce.cavern_breached` as above, naming the cavern's floor tile; its focus and the threats row move to that tile
 - `VaultFound`: note, `announce.vault_found`; `VaultCarvingRead`: note, `announce.vault_read.<kind>`; `VaultOpened`: alert, `announce.vault_opened.<kind>` ("The king's tomb at (31,40,z12) is open: Grimsong, a masterwork deepsilver warhammer, lies on the coffin, and its guardian, a vault warden, wakes.") (§ Sealed vaults)
-- `BarrowsKnown`: note, `announce.barrows.known` ("This land has 4 barrows, each marked by a stone. They are Hillfolk graves."); `MereKnown`: note, `announce.mere.known` ("A black mere lies at (21,74,z29). They say it keeps its dead."); `BarrowOpened` has no line of its own yet
+- `BarrowsKnown`: note, `announce.barrows.known` ("This land has 4 barrows, each marked by a stone. They are Hillfolk graves."); `MereKnown`: note, `announce.mere.known` ("A black mere lies at (21,74,z29). They say it keeps its dead. Mist on it means the drowned walk the next night: watch for the warning."); `BarrowOpened` has no line of its own yet
 - `DeepsilverMined`: danger, string key `announce.deepsilver_mined` ("Deepsilver has been mined."), first occurrence only (`once: true`)
 - `ConstructionCollapsed`: alert, string key `announce.construction_collapsed` ("A construction has collapsed.")
 - `ChargePacked`: note, `announce.charge_packed` ("Olav Amberhand has packed a charge at (31,40,z22). The fuse waits until everyone is clear.")

@@ -175,7 +175,9 @@ export function isIdle(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** The need errands whose activity is the need's own name, read as verbs (10 § Player-facing behavior). */
-const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy']);
+const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave']);
+/** The picture of a mourner's errand (10 § Mourning): company's at a wake, rest's by a grave. */
+const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort' };
 /** Rest's errand, by the activity 10 gives it. */
 const SLEEP_ACTIVITY = 'sleep';
 
@@ -267,7 +269,7 @@ export function activityIcon(ctx: Pick<PanelContext, 'readers' | 'registry'>, id
   if (!readers.has('10')) return 'icon:activity/other';
   const raw = readers.of<DwarvesReaderLike>('10').activityText(id);
   if (raw === '' || raw === NO_JOB) return 'icon:activity/idle';
-  if (NEED_ACTIVITIES.has(raw)) return `icon:need/${raw}`;
+  if (NEED_ACTIVITIES.has(raw)) return `icon:need/${MOURNING_ICON[raw] ?? raw}`;
   const job = readers.has('11') ? readers.of<JobsReader>('11').forWorker(id) : undefined;
   const type = job === undefined ? undefined : registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type);
   if (type !== undefined) return type.labor !== undefined && registry.table<{ id: string }>('labors').byId(type.labor) !== undefined ? `icon:labor/${type.labor}` : `icon:job/${type.id}`;

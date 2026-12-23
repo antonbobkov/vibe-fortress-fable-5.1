@@ -106,12 +106,25 @@ export function killCreature(
     petOf: entities.get(id, C.Tame)?.petOf ?? 0,
     ageTicks: creature?.ageTicks,
     wornItems,
+    ...epitaphFacts(ctx, id, creature?.faction),
     // 18 § Siege breakers, the catapult: a machine (`construct`) leaves its wreck, which 18 drops, and no corpse.
     // A species of the word `noCorpse` leaves none by any death; 13 lays down its bones and what it bore.
     ...(options.noCorpse === true || isConstruct(ctx, creature?.species) || speciesHas(ctx.registry, creature?.species, 'noCorpse') ? { noCorpse: true } : {}),
     ...(options.untreated !== undefined ? { untreated: options.untreated } : {}),
   });
   return true;
+}
+
+/**
+ * A fortress dwarf's profession and first trait, which 14 keeps for its epitaph (14 § Burial, The
+ * remembered): the dwarf is gone when 14 hears of its death.
+ */
+function epitaphFacts(ctx: TickContext, id: EntityId, faction: string | undefined): { profession?: string; trait?: string } {
+  const traits = ctx.world.entities.get(id, C.Personality)?.traits;
+  if (faction !== 'fortress' || traits === undefined) return {};
+  const profession = ctx.readers.has('12') ? ctx.readers.of<{ professionOf(id: EntityId): string }>('12').professionOf(id) : '';
+  const trait = ctx.registry.table<{ id: string }>('personality').byIndex(traits[0] ?? 0)?.id;
+  return { ...(profession === '' ? {} : { profession }), ...(trait === undefined ? {} : { trait }) };
 }
 
 /** A machine, not a body (`creatures.md` § Column key, `construct`: the Gloam catapult). */

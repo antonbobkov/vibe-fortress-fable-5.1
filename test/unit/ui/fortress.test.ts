@@ -287,6 +287,8 @@ describe('T-M1-14 announcements', () => {
       // T-1489, T-1491: 03 § Registrations, the arrival's notes.
       BarrowsKnown: 'note',
       MereKnown: 'note',
+      // T-1485: 14 § Burial.
+      RemainsBuried: 'note',
       VaultFound: 'note',
       VaultCarvingRead: 'note',
       VaultOpened: 'alert',
@@ -328,6 +330,8 @@ describe('T-M1-14 announcements', () => {
       WorkshopBrought: 'alert',
       FishPoolDepleted: 'note',
       MoodTierChanged: 'note',
+      WakeHeld: 'note',
+      NamesRead: 'note',
       SulkHappened: 'alert',
       ThoughtGained: 'note',
       // T-M6-01: 17 § Registrations (announcements for health, hospital, wounds)
@@ -372,6 +376,11 @@ describe('T-M1-14 announcements', () => {
       DeepStirred: 'danger',
       MonsterEmerged: 'danger',
       RestlessRose: 'alert',
+      // T-1492: 18 § Mist nights.
+      MistGathering: 'alert',
+      MistPassed: 'note',
+      BogBodySurfaced: 'note',
+      MereQuiet: 'note',
       // T-802: 18 § Schedule peril (renown lifts the schedule a peril).
       PerilRose: 'alert',
       // T-504: 18 § Registrations (a raider that lost its nerve; a flight on blood is not announced).

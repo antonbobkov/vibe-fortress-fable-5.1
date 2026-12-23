@@ -80,6 +80,7 @@ select(id):
 leisureOrIdle(id, workOpen):                                      // also from tickDwarf when 11 answered nothing, with workOpen = jobs.hasWork(id)
   if not workOpen:
     if talks[id] and tick < talks[id].until: plan = stay here until talks[id].until; b.behavior = 'need'; return
+    if alert == 'calm': for entry in buildings.remembered(), oldest first: if mourns(id, entry.dwarfId) and not visited: plan = stand beside entry's coffin or slab GRAVE_VISIT_TICKS, then emit SatWithTheDead; b.behavior = 'need'; return   // 10 § Mourning
     leisure = highest of social, comfort, joy over its want threshold
     if leisure:                                                 startNeed(id, leisure, targets outside remembered danger); return
   b.behavior = 'idle'; goal = hallStand(id), else wagonStand(id) when idleGoal(id) is the saved wagonTile, else idleGoal(id) (hearthHallTile(id) or the wagon's stand-in out of the cold or saved wagonTile) or currentTile(id); activityEnd = tick + IDLE_TICKS; emit DwarfIdle once per stretch without a job (clear after real work)

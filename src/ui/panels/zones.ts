@@ -21,9 +21,10 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { BuildingsReader, RoomDiagnostics, RoomScore, ZoneView } from '@systems/buildings';
 import { COFFINS_READY_SETTING } from '@systems/buildings/tombs';
-import { ENCLOSED_PERCENT, ROOM_SIZE_CAP } from '@systems/buildings/constants';
+import { ANCESTORS_MIN_DEAD, ANCESTORS_MIN_TIER, ENCLOSED_PERCENT, ROOM_SIZE_CAP } from '@systems/buildings/constants';
+import { tierValue, type ThoughtDef } from '@systems/morale/thoughts';
 import type { PlantsReader } from '@systems/plants';
-import { SEASON_NAMES } from '@core/calendar';
+import { SEASON_NAMES, yearOf } from '@core/calendar';
 import type { PlantRow } from '@systems/plants';
 import { ripeningOutlook, seasonAllows } from '@systems/plants/growth';
 import { FARM_PLOT, lightMatches } from '@systems/plants/plots';
@@ -51,7 +52,7 @@ import { accel, buildings, items, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
 import { buildingName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle, zoneNumber, zonesByNumber } from '../messages';
 import { breedingStoppedText, feedDetailText, feedsText, grassOutlook, grassOutlookText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
-import { PASTURE_BARE_WARN_DAYS } from '../constants';
+import { PASTURE_BARE_WARN_DAYS, TOMB_NAMES } from '../constants';
 import { fishingTrouble } from '../fishing';
 import type { ForagingReader } from '@systems/foraging';
 import { FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, MIN_FISHING_TILES } from '@systems/foraging/constants';
@@ -1241,6 +1242,37 @@ export function tombLines(ctx: PanelContext, zone: ZoneView): { readonly ready: 
   return { ready, wanted, full, lines };
 }
 
+/**
+ * 14 § Burial, The remembered and Ancestors: how many of the hall's dead rest in the tomb, whether its
+ * ancestors steady the hall or what they lack, what a burial in it is worth to the friends of the
+ * dead, and who lies here, the latest first, up to `TOMB_NAMES` rows.
+ */
+export function tombDeadLines(ctx: PanelContext, zone: ZoneView): { readonly facts: readonly string[]; readonly who: readonly string[] } {
+  const b = buildings(ctx);
+  if (b === null) return { facts: [], who: [] };
+  const s = ctx.strings;
+  const facts: string[] = [];
+  const thoughts = ctx.registry.table<ThoughtDef>('thoughts');
+  const resting = b.restingIn(zone.id).slice().reverse();
+  const tier = b.room(zone.id)?.tier ?? 0;
+  const dead = b.deadIn(zone.id);
+  const near = thoughts.byId('ancestors_near');
+  const buried = thoughts.byId('buried_friend');
+  if (resting.length > 0) facts.push(s.get('ui.zone.tomb.rest', { n: resting.length }));
+  if (dead < ANCESTORS_MIN_DEAD) facts.push(s.get('ui.zone.tomb.ancestors_few', { n: dead, min: ANCESTORS_MIN_DEAD }));
+  else if (tier < ANCESTORS_MIN_TIER) facts.push(s.get('ui.zone.tomb.ancestors_tier', { min: ANCESTORS_MIN_DEAD }));
+  else if (near !== undefined) facts.push(s.get('ui.zone.tomb.ancestors', { n: tierValue(near, (b.ancestorTier() ?? tier) - ANCESTORS_MIN_TIER) }));
+  if (buried !== undefined) facts.push(s.get('ui.zone.tomb.burial_worth', { n: tierValue(buried, tier + 1) }));
+  const who = resting.slice(0, TOMB_NAMES).map((entry) => {
+    const year = yearOf(entry.facts?.tick ?? entry.tick);
+    const profession = entry.facts?.profession;
+    return profession === undefined ? s.get('ui.zone.tomb.who_row_plain', { name: entry.name, year })
+      : s.get('ui.zone.tomb.who_row', { name: entry.name, profession: profession.toLowerCase(), year });
+  });
+  if (resting.length > TOMB_NAMES) who.push(s.get('ui.zone.tomb.who_more', { n: resting.length - TOMB_NAMES }));
+  return { facts, who };
+}
+
 function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView): number {
   const t = s.theme;
   let row = drawRoomSettings(s, rect, tool, ctx, zone);
@@ -1268,6 +1300,17 @@ function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   for (const line of lines.flatMap((l) => wrapText(l, rect.cols - 2, 2))) {
     if (row >= bottom) break;
     label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });
+    row += 1;
+  }
+  const { facts, who } = tombDeadLines(ctx, zone);
+  for (const line of facts) {
+    if (row >= bottom) return row;
+    row += wrapLabel(s, rect.col + 1, row, line, { width: rect.cols - 2, indent: 2, fg: t.text, maxRows: bottom - row });
+  }
+  if (who.length > 0 && row < bottom) separator(s, rect.col + 1, row++, rect.cols - 2, ctx.strings.get('ui.zone.tomb.who'));
+  for (const line of who) {
+    if (row >= bottom) break;
+    label(s, rect.col + 1, row, line, { fg: t.text, width: rect.cols - 2, keys: false });
     row += 1;
   }
   return row;

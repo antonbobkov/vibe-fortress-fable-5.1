@@ -434,10 +434,13 @@ export const ISO_FOG_BANK_TILES = 8;
 /** A fog puff's opacity, where the banks are thinnest and thickest (neighbouring puffs overlap, so each is thin). */
 export const ISO_FOG_ALPHA: readonly [number, number] = [0.03, 0.3];
 
-/** A puff of the black mere's mist at its thinnest and thickest: the evening of the warning, over the water, and the mist night. */
-export const ISO_MERE_WISP_ALPHA: readonly [number, number] = [-0.1, 0.16];
-export const ISO_MERE_MIST_ALPHA: readonly [number, number] = [0.06, 0.32];
+/** The black mere's mist at its thinnest and thickest: over its water on the evening of the warning and on the mist night, and a puff of it over the bank on the night. */
+export const ISO_MERE_WISP_ALPHA: readonly [number, number] = [-0.15, 0.32];
+export const ISO_MERE_MIST_ALPHA: readonly [number, number] = [0.15, 0.55];
+export const ISO_MERE_BANK_ALPHA: readonly [number, number] = [0.06, 0.32];
 
+/** The black mere's water, at any level: next to opaque, but a see-through picture as other water is (23 › Draw order). */
+export const ISO_MERE_ALPHA = 0.97;
 /** The still light on the black mere's water. */
 export const ISO_MERE_GLINT_ALPHA = 0.35;
 

@@ -63,7 +63,7 @@ describe('T-1482 the restless dead\'s row', () => {
   it('bears dawnbound, mindless and one bone pile, and no other word of the dead', () => {
     expect(dead.flags).toEqual({ trainable: 'none', dawnbound: true, mindless: true });
     expect(dead['bones']).toEqual({ item: 'bone_pile', count: 1 });
-    expect(risingRows(contentRegistry()).map((r) => r.id)).toEqual(['restless_dead']);
+    expect(risingRows(contentRegistry()).map((r) => r.id)).toEqual(['restless_dead', 'drowned_dead']);
   });
 });
 
@@ -236,7 +236,8 @@ describe('T-1482 a second row of the risings', () => {
     w.until(() => husks().length === 0, 15 * TICKS_PER_HOUR);
     expect(husks()).toEqual([]);
     w.step(TICKS_PER_HOUR);
-    expect(w.events('RaidEnded').filter((x) => x['partyId'] === partyId)).toHaveLength(1);
+    expect(e.get(partyId, C.Party)).toMatchObject({ state: 'gone', outcome: 'wiped' });
+    expect(w.events('RaidEnded').filter((x) => x['partyId'] === partyId), 'no raid beaten').toHaveLength(0);
   });
 
   it('with no tile of its ground free, none rise', () => {

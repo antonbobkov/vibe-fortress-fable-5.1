@@ -14,6 +14,7 @@ import type { RoomStore, RoomScore, RoomDiagnostics } from './rooms';
 import type { ZoneStore } from './zones';
 import type { BurialStore, RemainsOrder, StrangerHeld } from './burial';
 import type { TombKeeper, TombShortfall } from './tombs';
+import type { Remembered, RememberedStore } from './remembered';
 
 export interface BuildingView extends Building {
   readonly id: EntityId;
@@ -90,6 +91,14 @@ export interface BuildingsReader {
   tombShortfalls(): TombShortfall[];
   /** 14 § Burial, Coffins ready: no tile of the tomb can take another coffin (each holds one or keeps the way in). */
   tombFull(zoneId: EntityId): boolean;
+  /** 14 § Burial, The remembered: the hall's dead whose coffin or slab stands, in the order they were buried. */
+  remembered(): readonly Readonly<Remembered>[];
+  /** The remembered whose coffin or slab stands on a tile of the zone, in the order they were buried. */
+  restingIn(zoneId: EntityId): readonly Readonly<Remembered>[];
+  /** 14 § Burial, Ancestors: the built coffins with a body on the zone's tiles. */
+  deadIn(zoneId: EntityId): number;
+  /** The tier of the best tomb with ancestors in it (15's `ancestors_near`), or null for none. */
+  ancestorTier(): number | null;
   /** The creature held in a cage building, or 0. */
   cageOccupant(id: EntityId): EntityId;
   /** The tile a building's container contents lie on (the wagon), or -1. */
@@ -189,7 +198,8 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
   racks: RackStore | null = null,
   candles: CandleStore | null = null,
   tombs: TombKeeper | null = null,
-  breaking: ((id: EntityId) => { done: number; need: number } | null) | null = null): BuildingsReader {
+  breaking: ((id: EntityId) => { done: number; need: number } | null) | null = null,
+  remembered: RememberedStore | null = null): BuildingsReader {
   let wantsCache: { revision: number; ids: EntityId[] } | null = null;
   const view = (id: EntityId): ZoneView | undefined => {
     const z = zones.zone(id);
@@ -253,6 +263,10 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     tombCoffins: (zoneId) => ({ ready: tombs?.ready(zoneId) ?? 0, wanted: tombs?.wanted(zoneId) ?? 0 }),
     tombShortfalls: () => tombs?.shortfalls() ?? [],
     tombFull: (zoneId) => tombs?.full(zoneId) ?? false,
+    remembered: () => remembered?.entries.slice() ?? [],
+    restingIn: (zoneId) => remembered?.restingIn(zoneId) ?? [],
+    deadIn: (zoneId) => remembered?.deadIn(zoneId) ?? 0,
+    ancestorTier: () => remembered?.ancestorTier() ?? null,
     cageOccupant: (id) => (buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0,
     holderTile: (id) => buildings.holderTile(id),
     wagon: () => buildings.byType('wagon')[0] ?? 0,

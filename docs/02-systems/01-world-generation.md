@@ -132,7 +132,7 @@ For each region whose biome is embarkable (neither ocean nor glacier), in id ord
 | `deep_well` | deepness ≥ 120 | Cavern one is mostly a lake; water is everywhere below |
 | `starfall` | any land biome; rolled last, on its own stream | A crater of ash where a star fell, wild wyrmtongue in it, and under its centre one boulder of star iron: three bars of star steel |
 | `barrow_downs` | grassland, hills, cold steppe or tundra; rolled after `starfall`, on its own stream | Old Hillfolk graves under green mounds, a stone on each: bronze arms and a gold ring in every one |
-| `black_mere` | peril ≥ 1, wetland, taiga, dark forest or tundra; rolled after `barrow_downs`, on its own stream | A second lake, black in banks of bare peat, and it keeps its dead |
+| `black_mere` | peril ≥ 1, wetland, taiga, dark forest or tundra; rolled after `barrow_downs`, on its own stream | A second lake, black in banks of bare peat, and it keeps its dead, which walk out of it on mist nights warned a day ahead (18 § Mist nights) |
 
 ### Names
 

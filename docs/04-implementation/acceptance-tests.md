@@ -242,6 +242,12 @@ Invalid hospital supplies and zone values, including non-finite numbers, reject 
 | `mo_misery_needs` | 7 dwarves, no food, loose ale only, no beds or furniture, 14 days | mood < 20 for some dwarf by day 7; each dwarf sulks exactly on the days the sulk rule gives for its daily tiers (never twice within `SULK_DAYS`); ≥ 1 sulk; no dwarf dies |
 | `mo_caps` | 20 positive thoughts | positives contribute ≤ 40 |
 | `mo_hall_spirit` | good fortress (decent rooms, meals, ale, hearth hall decent) | hall spirit ≥ 65 within 7 days |
+| `mem_tomb_tier` | a friend's `Buried` with no tomb, and in a tomb of each tier | `buried_friend` +8, then +8, +8, +9, +10, +11, +12 |
+| `mem_epitaph` | a mason of 84 dies of a blow and is buried in a tomb; its coffin is then taken apart and a slab names it | the coffin's line, the tomb's "Who lies here", the legend's list and the slab's line say the same; between the two nothing does; a save keeps it; every cause and trait has words |
+| `mem_wake` | a burial by day of a dwarf with two friends, one critically thirsty; one `gregarious` dwarf and one not | at sunset `WakeHeld { came: 2 }`; the two finish a sit with `kept_the_wake`; the others do not |
+| `mem_visit` | a friend with no work, and `friend_died` with 300 hours left | an hour beside the coffin, `SatWithTheDead`, 150 hours left, another death's grief unchanged; no second visit |
+| `mem_ancestors` | a tomb with five occupied coffins, bare, then scored grand | no `ancestors_near`; then +2 for everyone |
+| `mem_names` | four remembered dwarves at the last sunset of autumn; the same with none | `NamesRead { count: 4 }` and `night_of_names`; no event |
 | `mo_grief` | a friend dies; buried within a day | `friend_died` −15 halving every ~4.7 days; `buried_friend` +8 |
 
 ## 16 Combat
@@ -296,6 +302,12 @@ A loaded ranged soldier on duty steps to a legal adjacent tile at its keep dista
 | `th_deep` | mine 5 deepsilver tiles | `DeepStirred { 1 }`; 3 `hollow_crawler` emerge adjacent to the last mined tile |
 | `th_restless` | `old_battlefield`, autumn night | `RestlessRose`; all collapse at dawn |
 | `th_restless_columns` | `old_battlefield`, peril 2, summer day 27 through two autumn nights at renown 72; a squad of three, a cage trap, a weapon trap and a door in the open | eight rise each night; one is caged, the weapon trap strikes, some are slain, the rest fall to dust; none is left by day |
+| `mere_warned` | `black_mere`, to the first mist night | `MistGathering` one day before the rising, with the count that then rises |
+| `mere_rises` | the mist night, a count of 3 | 3 `drowned_dead` on three shore tiles, one party; none after sunrise, no `RaidEnded`; one bog body on its bank tile with its find |
+| `mere_frozen`, `mere_walled` | the mere frozen since the warning; no shore tile free | `MistPassed` with `frozen`, with `no_way`; no creature; a frozen mere is not announced |
+| `mere_body_walks` | a bog body carried elsewhere and left | the next warning names its tile; on the night one stands there, the item is gone, and it is back in the mere without its find |
+| `mere_quiet` | the last of the mere's dead buried or sold, a night announced | `MereQuiet`; no mist night after |
+| `mere_no_draw` | a map without the mere | no `mist` in 18's state; its stream not drawn |
 | `descent` | standard-size igneous map, descend to Cavern 1, Cavern 2, deepsilver, magma sea | CavernBreached 1 and 2; shaft sealed by doors; squad on duty; DeepsilverMined ≥ 5; DeepStirred 1; MonsterEmerged; surface smelt and forge; channel over magma; magma_smelter, magma_forge, magma_kiln built; magma work orders without fuel; no dwarf burned; magma fluid total unchanged |
 | `defence_year` | the three-year economy fortress at peril 2 (seed `defence-year`) for two years, with a defence added by command: a kill corridor before the gate's north door with a cage, a weapon and a stone-fall trap, a drawbridge at its mouth on a lever in the hearth hall, raised behind a raid in the corridor, a barracks and an archery range for the squad | the works built; the lever linked, the bridge raised and lowered; a squad of three kept, a soldier fallen in a fight counting; `TrainingSession` and a soldier's weapon skill risen; a trap triggered, a creature caged or killed by a trap; over eight seeds (`defence_year_seeds`, performance tier, judged on the mean over eight cadences of the script), the announced raid `repelled` or `wiped` on at least five, and a hostile killed by a soldier on at least four; the gate locked under every hearth alert; a trap rearmed, and a jammed trap cleaned; no script command rejected; no dwarf death but in a fight (fight deaths printed) |
 

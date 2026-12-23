@@ -83,7 +83,7 @@ interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | '
                   shelterLeft?: boolean /* left its shelter for a need or a job since shelterSince: its return begins a new stretch; absent: no */ }
 interface Labors { enabled: Uint8Array /* bitset over labor indices */ }
 interface Worker { jobId: number; phase: number; carrying: EntityId; toolId: EntityId }
-interface ActiveThought { thought: Idx<ThoughtDef>; startTick: Tick; baseValue: number; detail?: string /* the word the thought's text names: `smelled_smokehouse`'s `{meat}` (15); absent: none */ }
+interface ActiveThought { thought: Idx<ThoughtDef>; startTick: Tick; baseValue: number; detail?: string /* the word the thought's text names: `smelled_smokehouse`'s `{meat}` (15); absent: none */; subject?: EntityId /* whom the thought is about: `friend_died`'s dead dwarf (15 § Grief and burial); absent: nobody named */ }
 interface Mood { value: number; tier: MoodTier; thoughts: ActiveThought[]; sulkCounterDays: number; miserableHours?: number /* 15 § Sulks: hours Miserable since the last DayPassed; absent: 0 */ }
 interface Equipment { weapon: EntityId; shield: EntityId; armor: Record<'head'|'body'|'arms'|'legs'|'feet', EntityId>;
                       clothing: Record<'body'|'legs'|'feet'|'over', EntityId>; quiver: EntityId }

@@ -60,6 +60,8 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'drank_from_a_mug') e.mug = true;
   if (id === 'held_a_feast') e.recipeId = 'cook_feast';
   if (id === 'thane_pleased') e.met = true;
+  if (id === 'kept_the_wake') e.wake = 'Orm Ashbrow';
+  if (id === 'the_mere_is_quiet') e.buried = 5;
   if (id === 'thane_grumbled') e.met = false;
   if (id === 'lit_the_fuse') e.cause = 'charge';
   if (id === 'smelled_smokehouse') e.recipeId = 'smoke_meat';

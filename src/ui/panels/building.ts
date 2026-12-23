@@ -27,6 +27,7 @@ import { CATEGORY_TREE } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import { LINKABLE_TAGS, PLATE_LEVEL_MAX, PLATE_SIZE_MAX, PLATE_SIZE_STEP } from '../constants';
 import { hasOwnName } from '../creature-name';
+import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText, type GoodsWaitReason } from '../goods-wait';
 import { acceleratorLabel } from '../keymap';
 import { buildingName, capitalize, jobBlockText, matchName, materialItemName, whereMade, withArticle, wrapText, zoneName } from '../messages';
@@ -787,6 +788,10 @@ export class BuildingPanel {
       else text = s.get(coffin ? 'ui.building.coffin_for' : 'ui.building.owner_is', { dwarf: nameOf(ctx, owner), zone: zoneName(ctx, zone) });
       out.push({ id: 'owner', text, tone: owner === 0 ? 'dim' : 'value' });
       out.push({ id: 'choose', text: key('w', s.get(coffin ? 'ui.building.coffin_caption' : 'ui.building.owner_caption')), key: 'w', run: () => void this.startOwner(ctx), help: s.get(coffin ? 'ui.building.coffin_help' : 'ui.building.owner_caption_help') });
+    }
+    if (tags.includes('coffin') || tags.includes('memorial')) {
+      const said = epitaphAt(ctx.readers, ctx.registry, s, this.id);
+      if (said !== '') out.push({ id: 'epitaph', text: said });
     }
     // 14 § Special buildings: a built statue of glowstone is a lamp, and says what it lights.
     if (isLamp(view.typeId, ctx.registry.table<{ id: string }>('materials').byIndex(view.material)?.id)) out.push({ id: 'lamp', text: s.get('ui.building.lamp'), tone: 'good' });

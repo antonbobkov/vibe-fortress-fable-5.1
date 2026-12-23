@@ -82,7 +82,7 @@ const KINDS: readonly [string, string, number][] = [
 describe('T-1419 18 § Tuning constants', () => {
   it('every number row of 18 § Tuning constants is the constant in threats/constants.ts', () => {
     const rows = tuningConstants('02-systems/18-threats-monsters-and-raids.md');
-    expect(rows.length).toBe(93);
+    expect(rows.length).toBe(95);
     const values: Record<string, number> = { ...(K as unknown as Record<string, number>), CANDLE_SPOT_BONUS };
     for (const row of rows) expect([row.name, values[row.name]]).toEqual([row.name, row.value]);
   });
