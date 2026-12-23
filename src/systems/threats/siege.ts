@@ -155,10 +155,16 @@ function ensureLadders(P: Party, ctx: TickContext): void {
   }
 }
 
-/** The wall a ladder is raised against: § The face's search over built walls and fortifications, with a landing. */
-function planLadder(P: Party, pos: TileIndex, ctx: TickContext): Omit<BreachPlan, 'plannedTick' | 'working'> | null {
-  const faces: BreachFaces = { walls: true, door: () => false, standFor: (face, stand) => ladderLanding(face, stand, ctx) >= 0 };
-  return planBreach(P, pos, 'walker', faces, ctx);
+/**
+ * The wall a ladder is raised against: § The face's search over built walls and fortifications, with a
+ * landing, passing over the faces and the feet the party's other ladders hold; the same as another's
+ * when there is no other.
+ */
+function planLadder(P: Party, plan: BreachPlan, pos: TileIndex, ctx: TickContext): Omit<BreachPlan, 'plannedTick' | 'working'> | null {
+  const others = laddersOf(P).filter((p) => p !== plan && p.targetId !== 0 && p.ladder !== 'dropped' && p.ladder !== 'broken');
+  const free = (face: TileIndex, stand: TileIndex): boolean => others.every((p) => p.tile !== face && p.stands[0] !== stand);
+  const faces = (apart: boolean): BreachFaces => ({ walls: true, door: () => false, standFor: (face, stand) => (!apart || free(face, stand)) && ladderLanding(face, stand, ctx) >= 0 });
+  return (others.length > 0 ? planBreach(P, pos, 'walker', faces(true), ctx) : null) ?? planBreach(P, pos, 'walker', faces(false), ctx);
 }
 
 /** Its carriers fell while it was carried (or lay pushed down): the ladder is dropped, a log of oak where it lies. */
@@ -191,7 +197,7 @@ export function ladderThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, c
   }
   const lead = crew[0] as EntityId;
   if (m === lead && (plan.targetId !== 0 ? !ladderHolds(plan, ctx) : ctx.tick - plan.plannedTick >= BREACH_REPLAN_TICKS)) {
-    const found = planLadder(P, pos, ctx);
+    const found = planLadder(P, plan, pos, ctx);
     const foot = found?.stands[0];
     const b = found === null || !ctx.readers.has('14') ? undefined : ctx.readers.of<BuildingsReader>('14').get(found.targetId);
     Object.assign(plan, found === null || foot === undefined
