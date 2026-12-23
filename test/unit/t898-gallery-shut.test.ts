@@ -245,7 +245,7 @@ describe('T-1224 the gallery lets a thirsty marksdwarf down', () => {
  * T-1466: a siege's ladder lands in the gallery's room over its one-course walls (18 § Siege breakers,
  * ladders). On `three-years-p4-4` at shift 100 the hatch stood open for a thirsty marksdwarf (T-1224)
  * as the siege came, and its ladder crews came down the stair into the halls behind the locked second
- * line (44 dead). The relief waits while a hostile is near the room, and an open hatch locks at once.
+ * line (43 dead). The relief waits while a hostile is near the room, and an open hatch locks at once.
  */
 describe('T-1466 the gallery\'s hatch stays locked with a hostile near the room', () => {
   it('gives a thirsty marksdwarf no relief while a raider stands near, locks an open hatch when one comes, and opens again once it is gone', () => {
