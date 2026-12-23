@@ -16,6 +16,12 @@
  *  - `asis`: the game as it is;
  *  - `none`: no dead rise (the trait is taken from 18 on the first day);
  *  - `walk`: a restless dead with nobody to fight walks to the nearest dwarf, as the revenant does (`prowl`);
+ *  - `careful`: as it is, for a careful start: a closed door between the stair and the hall, which a dwarf
+ *    goes through and the dead do not, and two of the party with axe 2 on duty behind it, each with an iron
+ *    axe and helm and a wooden shield. `careful-none`: that with no dead; `careful-old`: that with walks as
+ *    before T-1503; `careful-in`: and everyone called in (the hearth alert) from 18:00 to 7:00 in autumn;
+ *    `careful-letgo`: a restless dead lets go of a quarry out of its sight, or more than `LEASH` tiles from
+ *    where it rose, and stands.
  *
  * `T1495_STAND=1`; `T1495_SITES=0,1,2` the sites; `T1495_OUT` the JSON lines. Not part of `npm test`.
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1495_standing_dead_probe.test.ts -f perf_env="T1495_STAND=1 T1495_SITES=0,1"
@@ -25,13 +31,14 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { contentRegistry } from '@content/loader';
 import { C } from '@core/components';
-import { TICKS_PER_DAY, WORLD_SIZE_STANDARD } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR, WORLD_SIZE_STANDARD } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { localMapSpec } from '@systems/embark/spec';
 import { prowl, type RevenantState } from '@systems/threats/revenant';
 import { generate } from '@systems/worldgen';
+import { equip, makeSquad } from '../scenarios/wild-squad-arena';
 import { TestWorld } from '../scenarios/test-world';
 
 const SITES = (process.env['T1495_SITES'] ?? '0').split(',').map(Number);
@@ -40,6 +47,8 @@ const DAYS = Number(process.env['T1495_DAYS'] ?? 85);
 const OUT = process.env['T1495_OUT'] ?? 'out/t1495-standing-dead.jsonl';
 const PARTIES = process.env['T1495_PARTIES'] === '1';
 const DEPTH = 4;
+/** `-letgo`: a quarry this far from where the dead rose is let go. */
+const LEASH = 14;
 /** A dead within this of the stair's head, or below ground, has come to the hall. */
 const AT_HALL = 2;
 
@@ -60,7 +69,7 @@ function siteOf(n: number): Site {
 interface Hall { stair: TileIndex; x: number; y: number; z: number; floor: number; beds: TileIndex[]; pile: TileIndex }
 
 /** The stair by the wagon, the hall of 7 × 5 at its foot and the dormitory of 7 × 5 beyond it. */
-function layHall(w: TestWorld): Hall | null {
+function layHall(w: TestWorld, careful: boolean): Hall | null {
   const wagon = w.game.arrival!.wagon;
   const map = w.map;
   for (let r = 3; r < 20; r += 1) {
@@ -75,7 +84,8 @@ function layHall(w: TestWorld): Hall | null {
       }
       if (!rock) continue;
       const floor = z - DEPTH;
-      w.digRoom(x, y - 2, floor, 7, 5);
+      // A careful start's stair comes down before a door; the hall begins behind it.
+      if (careful) { w.digRoom(x, y, floor, 2, 1); w.digRoom(x + 2, y - 2, floor, 5, 5); } else w.digRoom(x, y - 2, floor, 7, 5);
       w.digRoom(x + 7, y, floor, 1, 1);
       w.digRoom(x + 8, y - 2, floor, 7, 5);
       w.carve(w.index(x, y, z), TileKind.StairsDown);
@@ -114,17 +124,44 @@ function play(site: Site, variant: string): Row | null {
   const creatures = w.game.registry.table<{ id: string }>('creatures');
   const [dead, revenant, dwarf] = ['restless_dead', 'revenant', 'dwarf'].map((id) => creatures.index(id)) as [number, number, number];
   const map = w.map;
-  const hall = layHall(w);
+  const careful = variant.startsWith('careful');
+  const hall = layHall(w, careful);
   if (hall === null) return null;
   const dwarves = (): EntityId[] => ent.with(C.Labors).filter((id) => ent.alive(id) && ent.get(id, C.Creature)?.faction === 'fortress');
 
   const threats = w.game.world.scheduler.byId('18') as unknown as { traits: readonly string[]; revenant: RevenantState | null; tick(ctx: TickContext): void };
   if (!PARTIES) Object.defineProperty(threats, 'pendingArrivals', { get: () => [], set: () => undefined });
   const goals = new Map<EntityId, RevenantState>();
+  if (careful) {
+    w.build('door', w.index(hall.x + 1, hall.y, hall.floor), 'oak');
+    const guards = dwarves().slice(0, 2);
+    for (const id of guards) equip(w, id, w.movement.tileOf(id), { weapon: ['axe', 'iron'], shield: ['shield', 'oak'], head: ['helm', 'iron'] });
+    makeSquad(w, 'Guard', guards, false, w.index(hall.x + 2, hall.y, hall.floor));
+  }
+  if (variant.endsWith('-old')) {
+    // As before T-1503: a new target drops the walk, and the part of a step with it.
+    const walkTo = w.movement.walkTo.bind(w.movement);
+    w.movement.walkTo = (id, target, ...rest) => {
+      const to = w.movement.walkTarget(id);
+      if (to !== undefined && to !== target) w.movement.stopWalking(id);
+      return walkTo(id, target, ...rest);
+    };
+  }
+  const combat = w.game.world.scheduler.byId('16') as unknown as { targets: { targetOf(id: EntityId): EntityId; clearTarget(id: EntityId): void }; lineOfSight(from: TileIndex, to: TileIndex): boolean };
+  const letGo = (): void => {
+    for (const [id, rec] of records) {
+      const target = ent.alive(id) && ent.get(id, C.Creature)?.species === dead ? combat.targets.targetOf(id) : 0;
+      const [at, to] = [w.movement.tileOf(id), target === 0 ? -1 : w.movement.tileOf(target)];
+      if (at < 0 || to < 0 || (apart(to, rec.rose) <= LEASH && combat.lineOfSight(at, to))) continue;
+      combat.targets.clearTarget(id);
+      w.movement.stopWalking(id);
+    }
+  };
   const walks = variant === 'walk';
   const tickThreats = threats.tick.bind(threats);
   threats.tick = (ctx: TickContext): void => {
     tickThreats(ctx);
+    if (variant.endsWith('-letgo')) letGo();
     if (!walks) return;
     for (const id of records.keys()) {
       if (!ent.alive(id) || ent.get(id, C.Creature)?.species !== dead || ent.get(id, C.Position) === undefined) continue;
@@ -194,7 +231,11 @@ function play(site: Site, variant: string): Row | null {
   const began = Date.now();
   while (w.tick < DAYS * TICKS_PER_DAY) {
     if (w.tick % (7 * TICKS_PER_DAY) === 0) week();
-    if (w.tick === TICKS_PER_DAY && variant === 'none') { threats.traits = threats.traits.filter((t) => t !== 'old_battlefield'); threats.revenant = null; }
+    if (w.tick === TICKS_PER_DAY && variant.endsWith('none')) { threats.traits = threats.traits.filter((t) => t !== 'old_battlefield'); threats.revenant = null; }
+    if (variant === 'careful-in' && w.tick >= 56 * TICKS_PER_DAY) {
+      const hour = Math.floor((w.tick % TICKS_PER_DAY) / TICKS_PER_HOUR);
+      if (w.tick % TICKS_PER_HOUR === 0 && (hour === 18 || hour === 7)) w.game.world.applyCommand({ type: 'SetAlert', level: hour === 18 ? 'hearth' : 'calm' });
+    }
     if (w.tick === 56 * TICKS_PER_DAY) popAutumn = dwarves().length;
     w.step(1);
     if (w.tick < 56 * TICKS_PER_DAY) continue;
