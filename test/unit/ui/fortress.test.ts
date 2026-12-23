@@ -271,7 +271,9 @@ describe('T-M1-14 announcements', () => {
       VeinFound: 'note',
       ObsidianFormed: 'note',
       FireStarted: 'alert',
+      // T-1459: a breach no walker can cross is a note (the earlier row); its opening an alert.
       CavernBreached: 'alert',
+      CavernOpened: 'alert',
       DeepsilverMined: 'danger',
       ConstructionCollapsed: 'alert',
       FossilFound: 'note',
