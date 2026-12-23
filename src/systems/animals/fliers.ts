@@ -259,8 +259,10 @@ export function thinkFlier(host: BrainHost, ctx: TickContext, id: EntityId, w: W
         toIdle(host, ctx, id, next);
         return next;
       }
+      // Fly on along the way (a walk is followed only while it is asked for), and on again from its end.
       const going = host.movement?.walkTarget(id) ?? -1;
-      if (going < 0) walk(host, ctx, id, flightTile(host, id, next), 'flee');
+      const outcome = going < 0 ? 'arrived' : walk(host, ctx, id, going, 'flee');
+      if (outcome === 'arrived' || outcome === 'unreachable') walk(host, ctx, id, flightTile(host, id, next), 'flee');
       return next;
     }
     case 'attack': {
@@ -343,8 +345,9 @@ export function thinkFlier(host: BrainHost, ctx: TickContext, id: EntityId, w: W
     }
   }
   if (next.state === 'wander') {
-    const outcome = host.movement?.walkTarget(id) ?? -1;
-    if (outcome >= 0 && ctx.tick < next.stateUntil) return next;
+    const target = host.movement?.walkTarget(id) ?? -1;
+    const outcome = target < 0 || ctx.tick >= next.stateUntil ? 'arrived' : walk(host, ctx, id, target);
+    if (outcome === 'pending' || outcome === 'moving') return next;
     // Arrived (or the way failed): a flitting bat may foul the floor below it.
     if (dweller && temper === 'timid' && host.rng.chance(BAT_GUANO_PERMILLE)) host.foul?.(ctx, groundUnder(host.map, at));
     toIdle(host, ctx, id, next);
