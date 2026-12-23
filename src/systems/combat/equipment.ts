@@ -106,6 +106,31 @@ export function dropWhatArmsCannotHold(ctx: TickContext, id: EntityId): void {
   }
 }
 
+const ARMOR_SLOTS = ['head', 'body', 'arms', 'legs', 'feet'] as const;
+
+/**
+ * A worn piece's weight by its armour row and material (T-1434: the dwarves' speed asks it for every dwarf every
+ * tick). Kept on the row object and checked against its `weight`, so a row replaced or changed is read afresh;
+ * what is skipped is the material's multiplier, three table reads.
+ */
+const pieceWeights = new WeakMap<ArmorDefRow, Map<number, { readonly of: number; readonly weight: number }>>();
+
+function wornWeight(entities: EntityStore, registry: Registry, itemId: EntityId): number {
+  if (itemId === 0 || !entities.alive(itemId)) return 0;
+  const item = entities.get(itemId, C.Item);
+  if (!item) return 0;
+  const itemRow = registry.table<ItemDefRow>('items').byIndex(item.type);
+  const row = itemRow ? registry.table<ArmorDefRow>('armor').byId(itemRow.id) : undefined;
+  if (!row || typeof row.weight !== 'number') return 0;
+  let kept = pieceWeights.get(row);
+  if (kept === undefined) { kept = new Map(); pieceWeights.set(row, kept); }
+  const known = kept.get(item.material);
+  if (known !== undefined && known.of === row.weight) return known.weight;
+  const weight = row.weight * armorWeightMult(registry, item.material) / 1000;
+  kept.set(item.material, { of: row.weight, weight });
+  return weight;
+}
+
 /**
  * Calculates armor movement speed modifier:
  * Armor slows: movement * (100 - sum(armor.weight) / 4)% minimum ARMOR_MIN_SPEED_PERCENT,
@@ -119,34 +144,9 @@ export function armorSpeedModifier(
   const equip = entities.get(id, C.Equipment);
   if (!equip) return 100;
 
-  const itemsTable = registry.table<ItemDefRow>('items');
-  const armorTable = registry.table<ArmorDefRow>('armor');
   let totalWeight = 0;
-
-  for (const slot of ['head', 'body', 'arms', 'legs', 'feet'] as const) {
-    const itemId = equip.armor[slot];
-    if (itemId !== 0 && entities.alive(itemId)) {
-      const item = entities.get(itemId, C.Item);
-      if (item) {
-        const itemRow = itemsTable.byIndex(item.type);
-        const row = itemRow ? armorTable.byId(itemRow.id) : undefined;
-        if (row && typeof row.weight === 'number') {
-          totalWeight += row.weight * armorWeightMult(registry, item.material) / 1000;
-        }
-      }
-    }
-  }
-
-  if (equip.shield !== 0 && entities.alive(equip.shield)) {
-    const item = entities.get(equip.shield, C.Item);
-    if (item) {
-      const itemRow = itemsTable.byIndex(item.type);
-      const row = itemRow ? armorTable.byId(itemRow.id) : undefined;
-      if (row && typeof row.weight === 'number') {
-        totalWeight += row.weight * armorWeightMult(registry, item.material) / 1000;
-      }
-    }
-  }
+  for (const slot of ARMOR_SLOTS) totalWeight += wornWeight(entities, registry, equip.armor[slot]);
+  totalWeight += wornWeight(entities, registry, equip.shield);
 
   const basePenalty = Math.floor(totalWeight / 4);
   const armorUseSkill = getSkill(entities, registry, id, 'armor_use');

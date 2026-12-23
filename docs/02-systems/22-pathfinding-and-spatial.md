@@ -167,6 +167,7 @@ When a command has dirtied connectivity and its normal pass has not run, a save 
 - `pathing.requestsPending()`, `pathing.requestsServed()` — the requests waiting or in progress, and the requests settled so far (the debug panel)
 - `pathing.connectivityRevision()` — a counter that changes whenever the connectivity labels are rebuilt. It is derived and not saved; 10 uses it to recheck the shelter of shut-out civilians only when connectivity has changed
 - `spatial.inRadius`, `spatial.inBox`, `spatial.at`, `spatial.nearest`
+- `spatial.onLevel(i, r, kind?, levels = 0)` — `inRadius` within `levels` levels of `i` (its own level alone by default), reading those levels' chunks only (T-1436)
 - `spatial.inRadiusWhere(i, r, predicate)`, `spatial.inBoxWhere(from, to, predicate)` — the same searches with a caller's predicate in place of an entity kind
 - `spatial.someAt(i, predicate)`, `spatial.eachAt(i, fn)` — whether an entity on a tile passes a predicate, and each entity on a tile, without building a list
 

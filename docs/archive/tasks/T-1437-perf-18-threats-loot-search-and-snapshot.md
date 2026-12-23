@@ -1,5 +1,7 @@
 # T-1437 — System 18 is at its 0.20 ms on the furniture fixture and 12x it in a siege: the loot search per member and the fortress snapshot
 
+**Closed:** 2026-12-22, in t-perf-1222.
+
 **Source:** the system-allocation audit (`reports/audits/2026-12-22-system-allocations.md`, t-perf-alloc) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -41,3 +43,15 @@ Same machine, interleaved (local i5-9400F): furniture 0.20 ms at 2026-10-22's ma
 
 - A unit test: a party of N looters on one stockpile makes one item search a tick, not N.
 - Hash equality on the siege save and the furniture fixture.
+
+## Decision
+
+Done in t-perf-1222 (2026-12-22); world hashes identical on six saves (see T-1434). Edits to t-siege-breach's 18 kept to the loot search.
+
+- Loot: with 13's ranked index, `findUnattendedItemWithinRadius` takes the first passing stockpiled candidate, else the first passing loose one, in the index's rank order, with no `value()` calls. 13 keeps each (tile, radius) square's ranked list until an item changes (`looseSquares`, cleared with the index). The members of a party on one tile read it once.
+- Not done: steps 2 (`fortressTargets`' spot radius kept) and 3 (cavern tiles per band). The furniture fixture's 18 is 0.157 ms normalised (79%, timing run 51200935646), under the 0.17 goal, and the rest is in many small reads.
+
+| GitHub, ms a tick (base → new) | 7763, run 51200907033 | 9V45, run 51196313269 |
+|---|---|---|
+| Siege | 2.66 → 0.93 | 1.41 → 0.55 |
+| Furniture | 0.22 → 0.23 | 0.14 → 0.14 |

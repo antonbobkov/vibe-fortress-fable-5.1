@@ -639,7 +639,8 @@ export function stepSquads(
       let closestHostile = 0;
       let closestDist = Infinity;
 
-      const nearby = ctx.readers.spatial.inRadius(tileM, PERCEPTION_RADIUS, 'creature').filter((otherId) => {
+      // Two levels up and down at most (below): those levels alone are read (T-1436).
+      const nearby = ctx.readers.spatial.onLevel(tileM, PERCEPTION_RADIUS, 'creature', 2).filter((otherId) => {
         if (otherId === m || !entities.alive(otherId)) return false;
         const c = entities.get(otherId, C.Creature);
         if (!c) return false;
