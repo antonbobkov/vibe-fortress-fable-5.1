@@ -55,10 +55,18 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   let nearKey = Infinity;
   // A shelter is never farther out from the hearth than the dwarf, counted in the alert's doors: those doors are
   // about to lock, and once sent every dwarf of a hall under fire out to the cavern side of one, where it shut them.
-  const layers = buildings.alertLayers();
+  // Looked up only once a tile passes every other test (one search a tick, 14's).
+  let layers: ReadonlyMap<TileIndex, number> | null | undefined;
+  let mine = Infinity;
   const layerOf = (tile: TileIndex): number => layers?.get(tile) ?? Infinity;
-  // In an alert door's own doorway, the inner side's.
-  const layer = buildings.doorAt(from) ? Math.min(...map.neighbors(from).map(layerOf)) : layerOf(from);
+  const notFartherOut = (tile: TileIndex): boolean => {
+    if (layers === undefined) {
+      layers = buildings.alertLayers();
+      // In an alert door's own doorway the dwarf has the inner side's count.
+      mine = buildings.doorAt(from) ? Math.min(...map.neighbors(from).map(layerOf)) : layerOf(from);
+    }
+    return layers === null || layerOf(tile) <= mine;
+  };
   // The search steps between face neighbours, through a floor or a roof as well as by stairs, so a tile it
   // finds is taken only when a walker reaches it: a dwarf shut out by a locked gate found the halls under
   // its feet and stood outside the gate "Retreating" toward them, sheltered by nothing (T-883). A dwarf on a
@@ -68,7 +76,7 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   for (let cursor = 0; cursor < queue.length && cursor < RETREAT_SEARCH_LIMIT; cursor += 1) {
     const node = queue[cursor] as { tile: TileIndex; doors: number };
     if ((hallReached || (node.doors > 0 && node.tile !== from)) && !map.hasFlag(node.tile, TileFlag.Outdoor) && !isShelterBarrier(buildings, node.tile) &&
-        !underFire(node.tile) && (region === 0 || path.labelOf(node.tile, 'walker') === region) && layerOf(node.tile) <= layer) {
+        !underFire(node.tile) && (region === 0 || path.labelOf(node.tile, 'walker') === region) && notFartherOut(node.tile)) {
       const d = distance(node.tile);
       if (node.doors > 0 && node.tile !== from && (d < bestDistance || (d === bestDistance && node.tile < best))) { best = node.tile; bestDistance = d; }
       const key = (taken(node.tile) ? 2 ** 20 : 0) + d;

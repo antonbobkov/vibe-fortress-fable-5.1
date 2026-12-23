@@ -981,6 +981,8 @@ export class BuildingPanel {
     }
     const letter = accel(ctx, press);
     if (letter === '') return false;
+    // A coffin that holds a body does not offer the key, and says why to a player who presses it.
+    if (letter === 'w' && view?.state === 'built' && this.tags(ctx).includes('coffin') && this.coffinTaken(ctx)) return this.startOwner(ctx) || true;
     const line = lines.find((l) => l.key === letter && l.run !== undefined);
     if (line === undefined) return false;
     line.run?.();
