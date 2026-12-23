@@ -227,7 +227,7 @@ partyThink(P):
     loiter:   if not P.stalled and a member perceives a reachable fortress creature: P.state = 'engage'
               if tick - P.stateSince > LOITER_DAYS(P.purpose) * TICKS_PER_DAY: P.state = 'retreat'; outcome = P.loot.length ? 'looted' : 'withdrew'
     retreat:  if all members despawned or dead: P.state='gone'; emit RaidEnded{outcome}
-chooseGoal(P): thief → most valuable reachable unattended item / small tame animal (outdoors preferred); bandits → nearest stockpile tile; ambush → nearest outdoor dwarf; raid/siege → hearth tile (or wagon, or nearest fortress building); a mindless party (every living member's species `mindless`: mindlessParty) → nearest fortress creature, chosen again after ENGAGE_IDLE_TICKS at a goal it cannot come at, never loiter
+chooseGoal(P): thief → most valuable reachable unattended item / small tame animal (outdoors preferred); bandits → nearest stockpile tile; ambush → nearest outdoor dwarf; raid/siege → hearth tile (or wagon, or nearest fortress building); a mindless party (every living member's species `mindless`: mindlessParty) → nearest fortress creature, chosen again after ENGAGE_IDLE_TICKS at an empty goal or one it cannot come at, never loiter
 memberThink(m): P = party(m); H = Hostile[m]
   if m is a rockgnaw: loose, turn on the nearest creature within ROCKGNAW_LOOSE_RADIUS, and at ROCKGNAW_LOOSE_TICKS emit RockgnawGone and leave; chained with no standing driver (its party not retreating), slip its chain (RockgnawLoose); return either way (18 § Siege breakers, the rockgnaw)
   if H.stealthed and spotted(m): for an ambush, spring the whole party once; otherwise H.stealthed = false; H.spotted = true; emit ThiefSpotted for a thief

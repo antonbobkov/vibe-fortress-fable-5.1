@@ -900,7 +900,7 @@ export function mindlessParty(P: Party, ctx: Pick<TickContext, 'world' | 'regist
   return any;
 }
 
-/** A leader at a goal it cannot come at: the party loiters; a mindless one looks for the nearest again. */
+/** A leader with nothing to do at its goal: the party loiters; a mindless one looks for the nearest again. */
 function waitAtGoal(P: Party, mindless: boolean, ctx: TickContext): void {
   if (!mindless) {
     P.state = 'loiter';
@@ -1401,7 +1401,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     const leaderArrivedAtGoal = pos === P.goalTile || (sameZ && distToGoal <= 1);
 
     if (leaderArrivedAtGoal) {
-      if (P.goalUnreachable) {
+      // Whoever a mindless party came for may have walked on.
+      if (P.goalUnreachable || mindless) {
         if (P.state === 'approach') waitAtGoal(P, mindless, ctx);
       } else if (P.purpose === 'bandits') {
         if (P.state === 'approach') {

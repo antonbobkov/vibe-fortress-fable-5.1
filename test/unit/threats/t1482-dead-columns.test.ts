@@ -186,6 +186,16 @@ describe('T-1482 the mindless party', () => {
     }
   });
 
+  it('at a goal whose creature has walked on, it looks for the nearest again', () => {
+    const w = flat('t1482-gone');
+    const dwarf = w.spawnDwarf({ at: w.index(60, 60, Z) });
+    const { P } = party(w, ['restless_dead']);
+    const stale = w.index(20, 21, Z);
+    P.goalTile = stale;
+    for (let k = 0; k < 2 * ENGAGE_IDLE_TICKS && P.goalTile === stale; k += 10) w.step(10);
+    expect([P.goalEntity, P.state]).toEqual([dwarf, 'approach']);
+  });
+
   it('shut off from everyone it never loiters: it looks for the nearest again', () => {
     const w = flat('t1482-shut');
     const granite = registry.table('materials').index('granite');
