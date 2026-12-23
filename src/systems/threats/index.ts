@@ -351,9 +351,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('RevenantKnown', { severity: 'alert', stringKey: 'announce.revenant.known' });
     ctx.register.announcement('RevenantStirs', { severity: 'alert', stringKey: 'announce.revenant.stirs' });
     ctx.register.announcement('RevenantRose', { severity: 'alert', stringKey: 'announce.revenant.rose' });
-    ctx.register.announcement('RevenantFell', { severity: 'note', stringKey: 'announce.revenant.fell', keyField: 'by' });
+    ctx.register.announcement('RevenantFell', { severity: 'note', stringKey: 'announce.revenant.fell', keyField: 'by', oneOf: { field: 'by', values: ['dawn', 'slain'] } });
     ctx.register.announcement('RevenantRested', { severity: 'note', stringKey: 'announce.revenant.rested' });
-    ctx.register.announcement('RevenantGone', { severity: 'note', stringKey: 'announce.revenant.gone', keyField: 'reason' });
+    ctx.register.announcement('RevenantGone', { severity: 'note', stringKey: 'announce.revenant.gone', keyField: 'reason', oneOf: { field: 'reason', values: ['sold', 'stolen', 'destroyed'] } });
     ctx.register.announcement('PerilRose', {
       severity: 'alert',
       stringKey: 'announce.peril_rose',
