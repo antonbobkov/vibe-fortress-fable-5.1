@@ -30,13 +30,12 @@ import {
   afterToughness,
   armorReduction,
   attackCooldownTicks,
-  blockChance,
+  shieldBlocks,
   getAttribute,
   getSkill,
   isConscious,
   isAsleep,
   isFleeing,
-  shieldIsBuckler,
   shieldOf,
   throughEnchantedArmor,
   weaponOf,
@@ -383,16 +382,26 @@ export function calculateRangedHit(
   const targetSize = getCreatureSize(entities, registry, targetId);
   const targetUnconscious = !isConscious(entities, targetId);
 
+  return shotHitChance(launcherSkill, distance, targetSize, dodgeSkill, targetUnconscious, bonus);
+}
+
+/** The formula of {@link calculateRangedHit} from its terms. */
+export function shotHitChance(skill: number, distance: number, targetSize: number, dodge: number, helpless: boolean, bonus: number): number {
   const hit =
     40 +
-    launcherSkill * 3 -
+    skill * 3 -
     distance * 2 +
     Math.floor((targetSize - 60) / 4) -
-    dodgeSkill * 2 +
-    (targetUnconscious ? 40 : 0) +
+    dodge * 2 +
+    (helpless ? 40 : 0) +
     bonus;
 
   return Math.max(3, Math.min(95, hit));
+}
+
+/** A shot's damage before the armor: the missile's own × the launcher's power × the missile's material, rounded. */
+export function rawShot(ammoDamage: number, power: number, ammoMult: number): number {
+  return Math.round(ammoDamage * power * ammoMult);
 }
 
 /**
@@ -482,9 +491,7 @@ export function resolveProjectileHit(
 
   // 16 § Ranged resolution (T-1407): a sleeper, like the unconscious and the fleeing, does not block.
   if (shieldId !== 0 && defConscious && !defFleeing && !isAsleep(entities, ctx.world.map, defenderId)) {
-    const isBuckler = shieldIsBuckler(registry, entities, shieldId);
-    const usual = blockChance(isBuckler, getSkill(entities, registry, defenderId, 'shield'));
-    const block = options?.missile === true ? Math.max(usual, itemEffect(entities, registry, shieldId, 'block_missile')) : usual;
+    const block = shieldBlocks(entities, registry, defenderId, shieldId, options?.missile === true);
     if (rng.int(0, 99) < block) {
       ctx.emit({
         type: 'AttackResolved',
@@ -674,7 +681,7 @@ export function fireRanged(
     ammoDamageType = ammoRow?.damageType ?? 'pierce';
     const launcherPower = getLauncherPower(registry, w);
     const ammoMatMult = ammoItem ? getAmmoMaterialMult(registry, ammoItem.material) : 1.0;
-    rawDamage = Math.round(ammoBaseDamage * launcherPower * ammoMatMult);
+    rawDamage = rawShot(ammoBaseDamage, launcherPower, ammoMatMult);
     weaponSkill = w.weaponDef.skill;
     weaponSize = w.weaponDef.size;
   }

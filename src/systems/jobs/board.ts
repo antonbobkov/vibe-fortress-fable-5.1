@@ -18,7 +18,6 @@ import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
-import { itemEffect } from '@systems/items/item-effects';
 import { choose, effectivePriority, estDistance, type Candidate } from './assign';
 import {
   ASSIGN_WORKERS_PER_TICK,
@@ -35,7 +34,7 @@ import {
 import { NO_ITEMS, type ItemSource, type JobSink, type JobSpec } from './producers';
 import type { ItemFilter, Job, JobInput, JobsStateV1, Tool } from './state';
 import { stepWorker } from './steps';
-import { IRON_TOOL_PERMILLE, PACED_TOOLS, toolPermilleOf } from './tool-pace';
+import { IRON_TOOL_PERMILLE, PACED_TOOLS, toolPaceOf } from './tool-pace';
 import { applySetLabor } from './commands';
 
 export interface JobTypeRow {
@@ -317,9 +316,7 @@ export class JobBoard implements JobsApi, JobSink {
     const item = this.items.heldTool(workerId, tool);
     const material = item === 0 ? undefined : this.world.entities.get(item, C.Item)?.material;
     if (material === undefined) return IRON_TOOL_PERMILLE;
-    const pace = toolPermilleOf(this.registry, material);
-    const percent = itemEffect(this.world.entities, this.registry, item, 'tool_percent');
-    return percent === 0 ? pace : Math.floor((pace * (100 + percent)) / 100);
+    return toolPaceOf(this.world.entities, this.registry, item, material);
   }
 
   /** `dwarves.productivity(id)` (15 × 17) when 10 is present; 100 otherwise. */

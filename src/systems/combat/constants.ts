@@ -9,6 +9,8 @@ export const COMBAT_PHASE = 0;
 export const PERCEPTION_RADIUS = 14;
 export const TARGET_LOSE_TICKS = 200;
 export const RANGED_KEEP_DISTANCE = 3;
+/** § Bearing an artifact, What it is worth to them: the tiles at which a launcher's shot is reckoned. */
+export const SHOT_RECKON_TILES = 6;
 export const RANGED_KITE_TRIGGER_DISTANCE = 2;
 export const MIN_ATTACK_COOLDOWN = 12; // Ticks
 export const BLUNT_THROUGH_PERCENT = 30;

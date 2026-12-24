@@ -374,6 +374,12 @@ export function blockChance(isBuckler: boolean, shieldSkill: number): number {
   return isBuckler ? Math.min(30, 5 + shieldSkill * 2) : Math.min(40, 10 + shieldSkill * 2);
 }
 
+/** The chance in 100 that this shield in this creature's hand stops a blow, or a missile, which `block_missile` may turn better (25 § Enchantments in combat). */
+export function shieldBlocks(entities: EntityStore, registry: Registry, id: EntityId, shieldId: EntityId, missile: boolean): number {
+  const usual = blockChance(shieldIsBuckler(registry, entities, shieldId), getSkill(entities, registry, id, 'shield'));
+  return missile ? Math.max(usual, itemEffect(entities, registry, shieldId, 'block_missile')) : usual;
+}
+
 export function shieldIsBuckler(registry: Registry, entities: EntityStore, shieldId: EntityId): boolean {
   if (shieldId === 0 || !entities.alive(shieldId)) return false;
   const item = entities.get(shieldId, C.Item);
@@ -583,10 +589,47 @@ export interface MeleeOptions {
 }
 
 /** 25 § Enchantments in combat, `melee_as`: hand to hand it is the named weapon, of its own metal and quality; any other weapon is itself. */
-function strikesAs(registry: Registry, held: WieldedWeapon | null, art: readonly ItemArtEffect[]): WieldedWeapon | null {
+export function strikesAs(registry: Registry, held: WieldedWeapon | null, art: readonly ItemArtEffect[]): WieldedWeapon | null {
   const as = held === null ? undefined : art.find((e) => e.kind === 'melee_as')?.item;
   const row = as === undefined ? undefined : registry.table<WeaponRow>('weapons').byId(as);
   return held === null || row === undefined ? held : { ...held, weaponDef: row };
+}
+
+/** What a held weapon strikes with: its row's own, or, for a launcher, a club's at half damage (`LAUNCHER_MELEE`). */
+export interface BlowProfile {
+  readonly damage: number;
+  readonly size: number;
+  readonly type: DamageType;
+  readonly skill: string;
+  /** A launcher used hand to hand: its metal and quality add nothing. */
+  readonly launcher: boolean;
+}
+
+export function blowProfile(w: WieldedWeapon): BlowProfile {
+  const def = w.weaponDef;
+  if (def.damageType === null && def.launcher !== undefined) {
+    return { damage: LAUNCHER_MELEE.damage, size: LAUNCHER_MELEE.size, type: 'blunt', skill: LAUNCHER_MELEE.skill, launcher: true };
+  }
+  return { damage: def.damage, size: def.size, type: def.damageType ?? 'blunt', skill: def.skill, launcher: false };
+}
+
+/** A blow's damage before the weapon's own effects and the armor: base × metal × quality × strength, and a heavy metal's share for a blunt one; without a weapon, base × strength, more for a war-trained animal. */
+export function rawBlow(entities: EntityStore, registry: Registry, attackerId: EntityId, w: WieldedWeapon | null, damage: number, type: DamageType): number {
+  const strA = getAttribute(entities, attackerId, 'str');
+  const strengthFactor = (50 + strA) / 100;
+  if (w === null) {
+    // Natural attack or launcher in melee
+    const warBonus = isWarTrained(entities, attackerId) ? WAR_TRAINED_DAMAGE_MULT : 1.0;
+    return damage * strengthFactor * warBonus;
+  }
+  const metalMult = getMetalWeaponMult(registry, w.material);
+  const qualMult = QUALITY_COMBAT_MULT[w.quality] ?? 1.0;
+  let raw = damage * metalMult * qualMult * strengthFactor;
+  if (type === 'blunt') {
+    const bluntBonus = getBluntBonus(registry, w.material);
+    if (bluntBonus > 0) raw *= (100 + bluntBonus) / 100;
+  }
+  return raw;
 }
 
 /**
@@ -623,20 +666,12 @@ export function resolveMelee(
   let atkOnHit: AttackDef['onHit'];
 
   if (w !== null) {
-    const def = w.weaponDef;
-    if (def.damageType === null && def.launcher !== undefined) {
-      // Launcher in melee attacks as club at half damage (damage 6, size 5, hammer skill, blunt)
-      atkDamage = LAUNCHER_MELEE.damage;
-      atkSize = LAUNCHER_MELEE.size;
-      atkType = 'blunt';
-      atkSkill = LAUNCHER_MELEE.skill;
-      isLauncherMelee = true;
-    } else {
-      atkDamage = def.damage;
-      atkSize = def.size;
-      atkType = def.damageType ?? 'blunt';
-      atkSkill = def.skill;
-    }
+    const blow = blowProfile(w);
+    atkDamage = blow.damage;
+    atkSize = blow.size;
+    atkType = blow.type;
+    atkSkill = blow.skill;
+    isLauncherMelee = blow.launcher;
   } else {
     // Natural attack
     const sp = creatureA ? speciesTable.byIndex(creatureA.species) : undefined;
@@ -732,9 +767,7 @@ export function resolveMelee(
     const isTwoHanded = defW !== null && defW.weaponDef.hands === 2;
     const defShield = isTwoHanded ? 0 : shieldOf(entities, registry, defenderId);
     if (defShield !== 0) {
-      const isBuckler = shieldIsBuckler(registry, entities, defShield);
-      const shieldSkill = getSkill(entities, registry, defenderId, 'shield');
-      if (rng.int(0, 99) < blockChance(isBuckler, shieldSkill)) {
+      if (rng.int(0, 99) < shieldBlocks(entities, registry, defenderId, defShield, false)) {
         ctx.emit({
           type: 'AttackResolved',
           attackerId,
@@ -769,25 +802,7 @@ export function resolveMelee(
   }
 
   // Raw damage calculation
-  const strA = getAttribute(entities, attackerId, 'str');
-  const strengthFactor = (50 + strA) / 100;
-  let raw = 0;
-
-  if (w !== null && !isLauncherMelee) {
-    const metalMult = getMetalWeaponMult(registry, w.material);
-    const qualMult = QUALITY_COMBAT_MULT[w.quality] ?? 1.0;
-    raw = atkDamage * metalMult * qualMult * strengthFactor;
-    if (atkType === 'blunt') {
-      const bluntBonus = getBluntBonus(registry, w.material);
-      if (bluntBonus > 0) {
-        raw *= (100 + bluntBonus) / 100;
-      }
-    }
-  } else {
-    // Natural attack or launcher in melee
-    const warBonus = isWarTrained(entities, attackerId) ? WAR_TRAINED_DAMAGE_MULT : 1.0;
-    raw = atkDamage * strengthFactor * warBonus;
-  }
+  let raw = rawBlow(entities, registry, attackerId, isLauncherMelee ? null : w, atkDamage, atkType);
 
   // 25 § Enchantments in combat: `damage_percent`, and what the weapon has against the target's kind
   // (`vs_deep_percent`, a killer's `vs_kind_percent`), add to the blow before armor; `armor_percent`
