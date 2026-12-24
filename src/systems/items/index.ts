@@ -322,6 +322,13 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     ctx.register.panel({ id: 'stocks', title: 'Stocks', hotkey: 's' });
     ctx.register.announcement('StockpileFull', { severity: 'note', stringKey: 'announce.stockpile_full' });
     ctx.register.announcement('MiasmaSpread', { severity: 'alert', stringKey: 'announce.miasma' });
+    // § Artifacts: how one came or went is its line's key; `made` has 10's line.
+    const artifactLine = (event: 'ArtifactGained' | 'ArtifactLost', severity: 'note' | 'alert', values: readonly string[]): void =>
+      ctx.register.announcement(event, { severity, stringKey: event === 'ArtifactGained' ? 'announce.artifact.gained' : 'announce.artifact.lost', keyField: 'how', oneOf: { field: 'how', values } });
+    artifactLine('ArtifactGained', 'alert', ['vault', 'taken', 'regained']);
+    artifactLine('ArtifactGained', 'note', ['bought', 'found']);
+    artifactLine('ArtifactLost', 'alert', ['stolen', 'looted', 'carried_off', 'destroyed']);
+    artifactLine('ArtifactLost', 'note', ['sold', 'gifted']);
     // 03 § Blasting, the hazards: water or rain spoiled powder or a keg.
     ctx.register.announcement('PowderSpoiled', { severity: 'note', stringKey: 'announce.powder_spoiled' });
     // `13` § Registrations: job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`, `return_grave_good`).
@@ -511,6 +518,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     } else if (event.type === 'ThiefEscaped') {
       const itemId = event['itemId'] as number | undefined;
       if (typeof itemId === 'number' && core.host.entities.alive(itemId)) {
+        const party = ctx.world.entities.get(Number(event['partyId'] ?? 0), C.Party);
+        if (party !== undefined && party.purpose !== 'thief') core.loseArtifact(itemId, 'looted');
         core.destroy(itemId, 'stolen');
       }
     } else if (event.type === 'DayPassed') {

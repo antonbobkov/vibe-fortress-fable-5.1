@@ -28,7 +28,7 @@ export type { MoraleReader, ThoughtView } from './reader';
 export const MORALE_ID = '15';
 const AUTHORED = authoredThoughts as ThoughtDef[];
 const SUBSCRIBES = Array.from(new Set<EventType>([
-  'HourPassed', 'DayPassed', 'Slept', 'RoomQualityChanged', 'MasterworkCreated', 'JobCompleted',
+  'HourPassed', 'DayPassed', 'Slept', 'RoomQualityChanged', 'MasterworkCreated', 'ArtifactGained', 'ArtifactLost', 'JobCompleted',
   ...AUTHORED.map(triggerEvent).filter((e): e is EventType => e !== null),
 ]));
 const FRIEND_DIED = 'friend_died';
@@ -209,6 +209,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     if (event.type === 'ItemCrafted') this.spoiledBatch(event, ctx);
     if (event.type === 'EntitiesMoved') this.movementThoughts(event, ctx);
     if (event.type === 'MasterworkCreated' && Number(event['itemId'] ?? 0) !== 0) this.arrived(Number(event['itemId']), ctx);
+    if (event.type === 'ArtifactGained') this.arrived(Number(event['itemId']), ctx);
     if (event.type === 'JobCompleted' && event['jobType'] === HAUL_JOB) this.stored(Number(event['target'] ?? 0), ctx);
     if (event.type === 'Slept' && event['ownBed'] === true && event['onFloor'] !== true) this.sleptNearLiked(Number(event['id']), ctx);
     if (event.type === 'MealEaten' && event['atTable'] === true && Number(event['seat'] ?? 0) !== 0) this.ateAtLikedTable(Number(event['id']), Number(event['seat']), ctx);
@@ -256,8 +257,8 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
   private arrived(itemId: EntityId, ctx: TickContext): void {
     const item = ctx.world.entities.get(itemId, C.Item);
     if (item === undefined || this.welcomed.has(itemId)) return;
-    // A relic is a masterwork with a name; a stranger's skull and a revenant's axe have names, and are neither.
-    if (item.quality !== MASTERWORK) return;
+    // A relic is a masterwork with a name, or an artifact; a stranger's skull and a revenant's axe have names, and are neither.
+    if (item.quality !== MASTERWORK && item.art === undefined) return;
     const relic = item.name !== undefined;
     this.welcomed.add(itemId);
     const def = this.definitions.get(relic ? GLAD_OF_RELIC : GLAD_OF_MASTERWORK);

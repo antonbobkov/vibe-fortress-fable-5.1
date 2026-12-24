@@ -24,6 +24,10 @@ Two lists, one per sex: sex 0 (Male) uses list A and sex 1 (Female) list B, with
 
 Examples: Ironvein, Coldhammer, Ashbrow, Deephand, Grimshield, Emberheart, Ravensong, Marblegate, Hollowborn.
 
+## Artifact names
+
+An artifact is named as a hall is, by one first and one second word (Stormfell). A captain's takes its first word from the Gloam prefixes below (Mirebrow). The draws are 13's (§ Artifacts); the king's relic keeps the name 03 gave it.
+
 ## Fortress names (default suggestion at embark)
 
 `prefix + suffix`; the player may overwrite. A name a fortress of the same world already bore is drawn again (`02-systems/02-embark-and-loadout.md` § Fortress name).
