@@ -395,7 +395,7 @@ export class AnnouncementLog {
     }
     if (event.type === 'BeastFed') out['list'] = beastTookText(this.strings, this.registry, (e['took'] as readonly BeastTook[] | undefined) ?? []);
     // 08 § Habits and § Vermin (T-1566): the kind as a plural, its voice, the place, and the thing.
-    if (event.type === 'SentryCalled' || event.type === 'HeraldGathered' || event.type === 'HabitActed' || event.type === 'VerminSeen') {
+    if (event.type === 'SentryCalled' || event.type === 'HeraldGathered' || event.type === 'HabitActed' || event.type === 'VerminSeen' || event.type === 'HerdMoved' || event.type === 'HerdPassage') {
       Object.assign(out, habitParams({ readers, registry: this.registry, strings: this.strings }, e));
     }
     // A warning words its size band ("a horde") and the day its party comes, as the Coming line does.

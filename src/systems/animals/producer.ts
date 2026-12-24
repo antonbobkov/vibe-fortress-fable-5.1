@@ -69,6 +69,8 @@ export interface AnimalsProducerHost {
   readonly eggs: Map<EntityId, { readonly box: EntityId }>;
   /** Animals marked for slaughter, ascending id. */
   marked(): readonly EntityId[];
+  /** The material of an animal's wool (`creatures.md` § Column key, `products`). */
+  woolOf(id: EntityId): string;
   readonly pendingTrain: Map<EntityId, 'war' | 'hunting'>;
   readonly pendingTame: Map<EntityId, EntityId>;
   clearPendingTrain(animalId: EntityId): void;
@@ -321,7 +323,7 @@ export class AnimalsProducer implements JobProducer {
       const tile = job.data['anchorTile'];
       if (typeof tile === 'number' && this.host.animalNear(animal, tile)) {
         const item = product === 'milk' ? 'milk' : product === 'wool' ? 'wool_raw' : '';
-        const material = product === 'milk' ? 'milk' : product === 'wool' ? 'wool' : '';
+        const material = product === 'milk' ? 'milk' : product === 'wool' ? this.host.woolOf(animal) : '';
         if (item !== '' && material !== '') ctx.spawn.item(ctx.registry.table('items').index(item),
           ctx.registry.table('materials').index(material), tile, 1);
         this.host.ready.delete(productKey(animal, product));

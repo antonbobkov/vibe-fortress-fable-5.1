@@ -1315,6 +1315,32 @@
     "burnTicks": 0
   },
   {
+    "id": "nosehorn_hide",
+    "name": "nosehorn hide",
+    "class": "leather",
+    "value": 12,
+    "density": 110,
+    "hardness": 100,
+    "color": "slate_gray",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "nextStage": "nosehorn_leather"
+  },
+  {
+    "id": "nosehorn_leather",
+    "name": "nosehorn leather",
+    "class": "leather",
+    "value": 18,
+    "density": 110,
+    "hardness": 100,
+    "color": "slate_gray",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "armorBonus": 1
+  },
+  {
     "id": "oak",
     "name": "oak",
     "class": "wood",
@@ -1421,6 +1447,44 @@
     "meltsAtC": 1300,
     "burnable": false,
     "burnTicks": 0
+  },
+  {
+    "id": "qiviut",
+    "name": "qiviut",
+    "class": "cloth",
+    "value": 12,
+    "density": 20,
+    "hardness": 100,
+    "color": "dung_brown",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "nextStage": "qiviut_thread"
+  },
+  {
+    "id": "qiviut_cloth",
+    "name": "qiviut cloth",
+    "class": "cloth",
+    "value": 30,
+    "density": 20,
+    "hardness": 100,
+    "color": "dung_brown",
+    "meltsAtC": 300,
+    "burnable": true,
+    "burnTicks": 300
+  },
+  {
+    "id": "qiviut_thread",
+    "name": "qiviut thread",
+    "class": "cloth",
+    "value": 12,
+    "density": 20,
+    "hardness": 100,
+    "color": "dung_brown",
+    "meltsAtC": 300,
+    "burnable": true,
+    "burnTicks": 300,
+    "nextStage": "qiviut_cloth"
   },
   {
     "id": "quartz",

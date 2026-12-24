@@ -6,9 +6,11 @@
 
 import type { Registry } from '@core/registry';
 
-export type HabitHook = 'forage' | 'signal' | 'infest' | 'attack_trait';
-export type ForageTarget = 'loose_food' | 'shiny' | 'meat' | 'body' | 'refuse' | 'metal_bar' | 'metal_door';
-export type ForageAct = 'eat' | 'nest' | 'carry_off' | 'strip';
+export type HabitHook = 'forage' | 'signal' | 'infest' | 'attack_trait' | 'herd_response' | 'quarry_order' | 'works_terrain' | 'passage';
+export type ForageTarget = 'loose_food' | 'shiny' | 'meat' | 'body' | 'refuse' | 'metal_bar' | 'metal_door' | 'fish' | 'smell' | 'food' | 'goods';
+export type ForageAct = 'eat' | 'nest' | 'carry_off' | 'strip' | 'pilfer';
+export type Quarry = 'dwarves' | 'tame' | 'game';
+export type SeasonWord = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** `habits.md` § Creature habits, the parameters: every one a hook may read. */
 export interface HabitParams {
@@ -29,9 +31,26 @@ export interface HabitParams {
   readonly trigger?: 'hidden' | 'war_party';
   readonly radius?: number;
   readonly days?: number;
-  readonly tells?: readonly ('wild' | 'tame')[];
+  readonly tells?: readonly ('wild' | 'tame' | 'caged')[];
   readonly strangers?: boolean;
   readonly ground?: number;
+  readonly reach?: number;
+  readonly water?: 'brook' | 'any';
+  readonly peril?: number;
+  readonly brings?: boolean;
+  readonly scatters?: number;
+  readonly startles?: readonly ('struck' | 'blast' | 'foe')[];
+  readonly response?: 'run' | 'ring';
+  readonly run?: number;
+  readonly trample?: number;
+  readonly holds?: number;
+  readonly order?: readonly Quarry[];
+  readonly every?: number;
+  readonly fells?: number;
+  readonly most?: number;
+  readonly seasons?: readonly SeasonWord[];
+  readonly crossing?: number;
+  readonly follower?: string;
 }
 
 interface HabitRow {

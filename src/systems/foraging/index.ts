@@ -17,7 +17,7 @@ import type { PlantsReader } from '@systems/plants';
 import { butcherParts, butcherYields, fieldYields } from './butcher';
 import { cardinal, waterOfBank, floodBodies, type WaterBody } from './fishing';
 import { BUTCHER_ROT_LIMIT, BUTCHER_TICKS, FIELD_BUTCHER_PERCENT, FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, FISH_REGEN_PERCENT,
-  FISH_RETRY_TICKS, FISH_TICKS, HUNT_MIN_SIZE, MIN_FISHING_TILES, NETTLE_STING_PERMILLE } from './constants';
+  FISH_RETRY_TICKS, FISH_TICKS, HUNT_MIN_SIZE, MIN_FISHING_TILES, NETTLE_STING_PERMILLE, FISH_ITEM, FISH_MATERIAL } from './constants';
 
 /** `09` § Gathering: the stream of the nettle's sting, its own so no other draw moves. */
 export const STINGS_STREAM = '09.stings';
@@ -30,12 +30,11 @@ export { floodBodies, fishingWater, type WaterBody } from './fishing';
 export type { ForagingReader } from './reader';
 export const FORAGING_ID = '09';
 
-const FISH_MATERIAL: Readonly<Record<WaterBody['kind'], string>> = Object.freeze({ river: 'trout_meat', lake: 'perch_meat', cavern: 'blindfish_meat', sea: 'herring_meat' });
 
 export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   readonly id = FORAGING_ID;
   readonly order = 9;
-  override readonly subscribes: readonly EventType[] = ['DayPassed', 'TilesChanged', 'FluidsChanged', 'ZoneChanged', 'CreatureDied', 'JobStarted', 'JobCompleted', 'JobCancelled', 'HuntKill', 'AnimalLeft'];
+  override readonly subscribes: readonly EventType[] = ['DayPassed', 'TilesChanged', 'FluidsChanged', 'ZoneChanged', 'CreatureDied', 'JobStarted', 'JobCompleted', 'JobCancelled', 'HuntKill', 'AnimalLeft', 'HabitActed'];
   override readonly ownsCommands: readonly CommandType[] = ['SetHuntable'];
   private world: WorldLike | null = null;
   private initCtx: InitContext | null = null;
@@ -182,7 +181,11 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
 
   override handle(event: GameEvent, ctx?: TickContext): void {
     if (event.type === 'JobCompleted' && event['jobType'] === 'gather' && ctx !== undefined) this.sting(event, ctx);
-    if (event.type === 'DayPassed') this.dailyDue = true;
+    if (event.type === 'HabitActed') {
+      // 08 § Habits, `fish`: an animal's catch comes out of its water's pool.
+      const body = typeof event['bodyId'] === 'number' ? this.body(event['bodyId']) : undefined;
+      if (body !== undefined) body.fishPool = Math.max(0, body.fishPool - 1);
+    } else if (event.type === 'DayPassed') this.dailyDue = true;
     else if (event.type === 'TilesChanged' || event.type === 'FluidsChanged' || event.type === 'ZoneChanged') this.bodiesStale = true;
     else if (event.type === 'JobStarted' && event['jobType'] === 'fish') this.ensureBodies();
     else if (event.type === 'JobStarted' && event['jobType'] === 'hunt') this.hunterAssignments.set(event['target'] as number, event['workerId'] as number);
@@ -300,7 +303,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     }
     body.fishPool -= 1;
     const material = ctx.registry.table('materials').index(FISH_MATERIAL[body.kind]);
-    ctx.spawn.item(ctx.registry.table('items').index('raw_fish'), material, bank, 1);
+    ctx.spawn.item(ctx.registry.table('items').index(FISH_ITEM), material, bank, 1);
     ctx.emit({ type: 'FishCaught', fisherId: job.workerId, bodyId: body.id, species: FISH_MATERIAL[body.kind].replace('_meat', '') });
     if (body.fishPool < 1) ctx.emit({ type: 'FishPoolDepleted', bodyId: body.id });
   }

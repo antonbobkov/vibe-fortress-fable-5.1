@@ -314,6 +314,8 @@ export const EVENT_TYPES = [
   'SentryCalled',
   'HeraldGathered',
   'HabitActed',
+  'HerdMoved',
+  'HerdPassage',
   'VerminSeen',
   'VerminKilled',
 ] as const;
@@ -535,7 +537,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   BeastEngaged: "partyId, id, species, by",
   BeastFed: "partyId, id, species, took[]",
   BeastLeft: "partyId, species, outcome, took[], engaged, owners[], killed",
-  CropEaten: "tile, id",
+  CropEaten: "tile, id[, how]",
   ThiefSpotted: "id[, byId] / id, partyId, itemId, ownerId, itemType, material, count[, whose] or id, partyId, animalId, species",
   ThiefEscaped: "id[, byId] / id, partyId, itemId, ownerId, itemType, material, count[, whose] or id, partyId, animalId, species",
   AmbushSprung: "partyId",
@@ -631,7 +633,9 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   RisenReleased: "casterId, count, reason",
   SentryCalled: "id, species, cause, tile[, targetId][, who, civ]",
   HeraldGathered: "species, edge",
-  HabitActed: "id, species, habit, act, count, tile, told[, itemType, material][, of, name]",
+  HabitActed: "id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell]",
+  HerdMoved: "species, how, from, to, count, tile, told",
+  HerdPassage: "species, from, to, when, count",
   VerminSeen: "species, count, loose",
   VerminKilled: "species, by[, gift]",
 });
