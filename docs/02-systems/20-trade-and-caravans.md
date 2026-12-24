@@ -105,7 +105,7 @@ Never in any list or request: deepsilver below reputation 75 (`DEEPSILVER_SALE_R
 
 **Gifts** add to it, up to `GIFT_REPUTATION_CAP` a caravan (§ The session): a visit gives at most 25.
 
-**How fast.** Measured over eight years of twelve halls that give no gifts: a hall that buys a quarter or more of what each caravan brings stands at 20 in Year 4, at 50 in Year 6 to 7 and at 75 in Year 8, when the Mountainhome first bring bars of deepsilver; one that buys an eighth stands near 45 by then, and one that hardly trades near 10. A gift of 1,000 ☼ a year brings 75 about two years sooner.
+**How fast.** Measured over eight years of twelve halls that give no gifts: a hall that buys a quarter or more of what each caravan brings stands at 20 in Year 4, at 50 in Year 6 to 7 and at 75 in Year 8, when the Mountainhome first bring bars of deepsilver; one that buys an eighth stands near 45 by then, and one that hardly trades near 10. By reckoning, a gift of 1,000 ☼ a year brings 75 about two years sooner.
 
 **What the player is told.** The trade screen says what the marked offer or gift would add, that trade and gifts raise their regard and what the next band opens (`trade.tradeRegard`, `trade.giftRegard`, `nextBand`); the Civilizations panel says the next band of the chosen people (`ui-screens/trade-session.md`, `ui-screens/panels.md`).
 
