@@ -456,8 +456,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       (id) => {
         // § Player-facing behavior: a dwarf that is down does not think, so its brain's word is stale.
         if (!ctx.readers.has('17') || ctx.readers.of<HealthReader>('17').isConscious(id)) return null;
-        const carry = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11').byKey(`carry_patient:${id}`) : undefined;
-        return carry !== undefined && carry.workerId !== 0 ? CARRIED_ACTIVITY : UNCONSCIOUS_ACTIVITY;
+        return ctx.readers.has('11') && ctx.readers.of<JobsReader>('11').carrierOf(id) !== 0 ? CARRIED_ACTIVITY : UNCONSCIOUS_ACTIVITY;
       },
       (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.threatened.get(id)?.hostileId ?? 0),
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx) });
@@ -820,7 +819,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     for (const [id, from, to] of moves) {
       if (to < 0 || !entities.alive(id)) continue;
       const brain = entities.get(id, C.Brain);
-      if (brain === undefined) continue;
+      // One carried past (17's `carry_patient`) knows nothing of it.
+      if (brain === undefined || entities.get(id, C.Body)?.conscious === false) continue;
       const next = movementEffects(id, from, to, ctx.tick, brain, facts, (e) => {
         ctx.emit(e);
         // `10` § Needs, joy: a step into mist and a step beside a warm spring relieve joy (T-1403).

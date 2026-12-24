@@ -27,7 +27,7 @@ import {
 } from './constants';
 import { hospitalDressings } from './supplies';
 import { DRESSING_TREATMENTS, updatePatient } from './tick';
-import { awaitsBandage, needsCleaning, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
+import { awaitsBandage, clearOfFire, needsCleaning, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
 
 /** The cloth `stop_bleeding`, `dress_burn` and `bandage_animal` take when no bandage is to be had. */
 /**
@@ -98,6 +98,8 @@ export interface HealthProducerHost {
   readonly map: Map3D;
   readonly registry: Registry;
   readonly pendingTreatments: Map<EntityId, Set<string>>;
+  /** Whether a dwarf can stand on a tile. */
+  reach?(tile: TileIndex): boolean;
 }
 
 export class HealthProducer implements JobProducer {
@@ -151,7 +153,10 @@ export class HealthProducer implements JobProducer {
     if (job.target.kind === 'entity') {
       const pos = this.host.entities.get(job.target.ref, C.Position);
       if (pos) {
-        return [this.host.map.index(pos.x, pos.y, pos.z)];
+        const at = this.host.map.index(pos.x, pos.y, pos.z);
+        // A fallen dwarf nobody can stand over (in deep water, on a forbidden tile) is taken up from beside it.
+        if (this.typeIdOf(job) === 'carry_patient' && this.host.reach?.(at) === false) return this.host.map.neighbors8(at).filter((t) => t >= 0);
+        return [at];
       }
     }
     return [];
@@ -301,17 +306,27 @@ export class HealthProducer implements JobProducer {
         const pos = entities.get(patientId, C.Position);
         const currentTile = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : -1;
         const carryKey = `carry_patient:${patientId}`;
-        if (!b.conscious && bedTile >= 0 && currentTile !== bedTile) {
-          if (!sink.exists(carryKey) && !awaitsBandage(ctx.readers, patientId, ctx.tick)) {
+        // A carry of an older save, worked at the bed, is made again.
+        if (typeof sink.byKey(carryKey)?.workTile === 'number') sink.cancelKey(carryKey, 'remade');
+        const carry = sink.byKey(carryKey);
+        // In its carrier's arms at the bed, it is being laid down.
+        const held = carry !== undefined && carry.workerId !== 0 && carry.data['lifted'] === true;
+        if (!b.conscious && bedTile >= 0 && (currentTile !== bedTile || held)) {
+          // The bed it was going to is gone or given up: the carry goes on to its new one.
+          if (carry !== undefined) carry.data['bedTile'] = bedTile;
+          if (awaitsBandage(ctx.readers, patientId, ctx.tick)) {
+            // Well out of the fire it was carried from, or cut open again: laid down for its bandage, and then carried on.
+            if (carry !== undefined && currentTile !== bedTile && clearOfFire(ctx.readers, patientId)) sink.cancelKey(carryKey, 'bandage_first');
+          } else if (carry === undefined) {
             sink.create(carryKey, {
               type: 'carry_patient',
               target: { kind: 'entity', ref: patientId },
-              workTile: bedTile,
+              workTile: 'at',
               priority: 1,
               data: { patient: patientId, bedTile, excludeWorker: patientId },
             });
           }
-        } else if (sink.exists(carryKey)) {
+        } else if (carry !== undefined) {
           sink.cancelKey(carryKey, 'already_in_bed');
         }
 
@@ -578,6 +593,8 @@ export class HealthProducer implements JobProducer {
         if (entities.has(id, C.Patient) || !entities.alive(id)) continue;
         // A wash belongs to its admission: discharged, the dwarf is washed no more.
         if (sink.exists(`wash_patient:${id}`)) sink.cancelKey(`wash_patient:${id}`, 'need_cleared');
+        // One that woke and was discharged at once is carried no farther.
+        if (sink.exists(`carry_patient:${id}`)) sink.cancelKey(`carry_patient:${id}`, 'need_cleared');
         const keys = [...WOUND_TREATMENTS, 'diagnose'].filter(kind => sink.exists(`${kind}:${id}`));
         if (keys.length === 0) continue;
         const wounds = entities.get(id, C.Body)?.parts.flatMap(part => part.wounds) ?? [];
@@ -663,14 +680,9 @@ export class HealthProducer implements JobProducer {
 
     // Success: apply treatment effects
     switch (typeStr) {
-      case 'carry_patient': {
-        const bedTile = job.data['bedTile'] as TileIndex;
-        if (typeof bedTile === 'number' && bedTile >= 0) {
-          const pos = ctx.world.map.unpack(bedTile);
-          ctx.world.entities.add(patientId, C.Position, { x: pos.x, y: pos.y, z: pos.z });
-        }
+      case 'carry_patient':
+        // The patient came with its carrier (11), who has laid it down here.
         break;
-      }
       case 'feed_patient': {
         this.consumeDelivered(job, ctx);
         const needs = ctx.world.entities.get(patientId, C.Needs);

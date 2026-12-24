@@ -35,6 +35,7 @@ import type { MagicReader, SpellView } from '@systems/magic';
 import type { PlantsReader } from '@systems/plants';
 import type { ChargeSeen } from '@systems/terrain';
 import { BLASTING_OIL } from '@systems/terrain/api';
+import { THREAT_RADIUS } from '@systems/dwarves/constants';
 import { bodyPartNames, permanentText } from '@systems/health';
 import { DREAD_MAX_TARGETS, FIREBLOOM_DELAY_TICKS, FROSTBIND_SLOW_PERCENT, MAX_SUMMONS_PER_CASTER, METAL_RUNE_PENALTY_PERCENT, VIALS_PER_DAY } from '@systems/magic/constants';
 import { dwarfHelpsText, helpedThought, moodTierName, thoughtText, weighedThoughts } from './mood';
@@ -268,10 +269,10 @@ function hospitalBedFree(buildings: BuildingsReader, hospitals: readonly EntityI
 }
 
 /**
- * The first of ten facts that applies to a patient, read from 19 (heavy fire), 14 (hospital, beds), 11
- * (the labor, the job board) and 13 (stock): waiting to be carried out of heavy fire, bleeding with no
- * bandage or cloth, no hospital, no free bed, no one with Medicine on, waiting to be carried, a
- * treatment under way, a treatment short of a supply, waiting for a medic, resting.
+ * The first fact that applies to a patient, read from 19 (heavy fire), 14 (hospital, beds), 11
+ * (the labor, the job board) and 13 (stock): waiting to be carried out of heavy fire, or from beside a
+ * hostile, bleeding with no bandage or cloth, no hospital, no free bed, no one with Medicine on, out of
+ * a carrier's reach, waiting to be carried, a treatment under way, a carrier coming or carrying it, a treatment short of a supply, waiting for a medic, resting.
  * Null for a creature that is not a patient.
  */
 export function careLine(readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId): CareLine | null {
@@ -285,6 +286,16 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
     if (carry !== undefined && carry.workerId === 0 && pos !== undefined && has(readers, '19') &&
         readers.of<{ heavyFire?(tile: TileIndex): boolean }>('19').heavyFire?.(readers.map.index(pos.x, pos.y, pos.z)) === true) {
       return say('ui.look.care.under_fire', {}, true);
+    }
+    // A hostile that drove a rescuer off stands by it, or by the bed it would go to: nobody carries it out until it is gone.
+    if (carry?.state === 'blocked' && carry.blockedReason === 'threatened') {
+      const hostile = Number(carry.data['threatHostile'] ?? 0);
+      const species = readers.entities.get(hostile, C.Creature)?.species;
+      const name = species === undefined ? undefined : registry.table<{ id: string; name?: string }>('creatures').byIndex(species)?.name;
+      const creature = withArticle(strings, (name ?? strings.get('ui.creature.unknown')).toLowerCase());
+      const foe = readers.entities.get(hostile, C.Position);
+      const byIt = pos === undefined || foe === undefined || (foe.z === pos.z && Math.max(Math.abs(foe.x - pos.x), Math.abs(foe.y - pos.y)) <= THREAT_RADIUS);
+      return say(byIt ? 'ui.look.care.threatened' : 'ui.look.care.bed_threatened', { creature: byIt ? creature : creature.charAt(0).toUpperCase() + creature.slice(1) }, true);
     }
     // Its bandaging waits for a dressing the fortress does not have: the one fact that kills by itself.
     // T-1373: one the fortress has but no carer can reach says where it is, behind the locks or out of reach.
@@ -309,6 +320,7 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
   const jobs = readers.of<JobsReader>('11');
   if (jobs.workersWithLabor('medicine').length === 0) return say('ui.look.care.no_medicine', {}, true);
   const carry = jobs.byKey(`carry_patient:${id}`);
+  if (carry?.state === 'blocked' && carry.blockedReason === 'unreachable') return say('ui.look.care.no_way_carry', {}, true);
   if (carry !== undefined && carry.workerId === 0) return say('ui.look.care.carry');
   const treatments = patient.needs.flatMap((kind) => {
     const job = jobs.byKey(`${kind}:${id}`);
@@ -318,6 +330,10 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
   if (active !== undefined) {
     const name = readers.entities.get(active.job.workerId, C.Creature)?.name ?? '';
     return say('ui.look.care.treating', { job: strings.get(`ui.look.care.job.${active.kind}`), name });
+  }
+  if (carry !== undefined) {
+    const name = readers.entities.get(carry.workerId, C.Creature)?.name ?? '';
+    return say(jobs.carrierOf(id) !== 0 ? 'ui.look.care.carried' : 'ui.look.care.carry_coming', { name });
   }
   const short = treatments.find((t) => t.job.state === 'blocked' && t.job.blockedReason === 'missing_input');
   if (short !== undefined) {

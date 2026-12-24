@@ -81,7 +81,7 @@ For a down or up/down stair built on an open tile over a stair, the buildings pr
 
 | id | name | labor | skill | target | workTile | baseTicks | tool | xp | interruptible |
 |---|---|---|---|---|---|---|---|---|---|
-| `carry_patient` | Carry patient | hauling | — | entity (dwarf) | bed tile | 10 | — | 0 | yes |
+| `carry_patient` | Carry patient | hauling | — | entity (dwarf) | at, then the bed tile | 10 | — | 0 | yes |
 | `feed_patient` | Feed patient | hauling | — | entity | entity | 40 | — | 0 | no |
 | `water_patient` | Water patient | hauling | — | entity | entity | 30 | — | 0 | no |
 | `stop_bleeding` | Bandage | medicine | medicine | entity | entity | `BANDAGE_TICKS` | — | 10 | no |

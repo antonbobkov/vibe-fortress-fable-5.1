@@ -56,6 +56,10 @@ export interface JobsReader {
   hasWork(dwarfId: EntityId): boolean;
   /** True while the dwarf holds a job for a patient (a health job whose target is a patient). */
   holdsPatientCare(dwarfId: EntityId): boolean;
+  /** The dwarf that has this creature in its arms (17's `carry_patient`, from the lift to the bed), or 0. */
+  carrierOf(creatureId: EntityId): EntityId;
+  /** The creature this dwarf has in its arms, or 0. */
+  carriedBy(dwarfId: EntityId): EntityId;
   /** True while the dwarf holds a job a sheltering civilian works under a `hearth` alert: patient care, or a pull of a lever inside its shelter. */
   holdsShelterWork(dwarfId: EntityId): boolean;
   /** True when a claimed hunt job has this creature as its quarry after the quarry has died. */
@@ -141,6 +145,8 @@ export function makeReader(board: JobBoard): JobsReader {
       const threat = board.avoidedThreatTileOf(dwarfId);
       return job !== undefined && threat >= 0 && board.avoidsThreat(job, threat, board.avoidedThreat(dwarfId));
     },
+    carrierOf: (creatureId) => board.carrierOf(creatureId),
+    carriedBy: (dwarfId) => board.carriedBy(dwarfId),
     holdsPatientCare: (dwarfId) => {
       const job = board.jobs.get(board.workerOf(dwarfId).jobId);
       return job !== undefined && board.isPatientCare(job);
