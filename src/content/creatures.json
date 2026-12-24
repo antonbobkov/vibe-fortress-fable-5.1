@@ -3268,6 +3268,54 @@
     "fg": "slate_gray"
   },
   {
+    "id": "old_root",
+    "name": "old root",
+    "plan": "humanoid",
+    "size": 280,
+    "speed": 50,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "limb",
+        "type": "blunt",
+        "damage": 36,
+        "size": 10
+      }
+    ],
+    "naturalArmor": 10,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "breaksDoors": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "heartwood",
+        "count": 6
+      }
+    ],
+    "takes": {
+      "blunt": 50,
+      "pierce": 50,
+      "burn": 200,
+      "ember": 200
+    },
+    "glyph": "I",
+    "fg": "jungle_green"
+  },
+  {
     "id": "pig",
     "name": "pig",
     "plan": "quadruped",
@@ -3659,6 +3707,67 @@
     "namedGlyph": "☻",
     "namedFg": "undead_named",
     "fg": "undead_gray"
+  },
+  {
+    "id": "rime_wyrm",
+    "name": "rime wyrm",
+    "plan": "serpent",
+    "size": 200,
+    "speed": 120,
+    "diet": "none",
+    "temper": "territorial",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 5,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 34,
+        "size": 8
+      },
+      {
+        "name": "tail",
+        "type": "blunt",
+        "damage": 24,
+        "size": 8
+      },
+      {
+        "name": "frost",
+        "type": "frost",
+        "damage": 20,
+        "size": 8,
+        "range": 5
+      }
+    ],
+    "naturalArmor": 11,
+    "fleeBloodPercent": 25,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "rime_heart",
+        "count": 1
+      }
+    ],
+    "coldC": -90,
+    "takes": {
+      "burn": 200,
+      "ember": 200,
+      "frost": 50
+    },
+    "glyph": "W",
+    "fg": "frost_blue"
   },
   {
     "id": "risen",

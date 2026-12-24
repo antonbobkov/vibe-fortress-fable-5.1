@@ -1388,6 +1388,20 @@
     "quality": true
   },
   {
+    "id": "heartwood",
+    "name": "heartwood",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "≡",
+    "fg": "hide_brown",
+    "quality": false
+  },
+  {
     "id": "helm",
     "name": "helm",
     "category": "armor/head",
@@ -2122,6 +2136,20 @@
     "materials": "any",
     "glyph": "|",
     "fg": "reed_green",
+    "quality": false
+  },
+  {
+    "id": "rime_heart",
+    "name": "rime heart",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "heavy",
+    "materials": "any",
+    "glyph": "♥",
+    "fg": "frost_blue",
     "quality": false
   },
   {

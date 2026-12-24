@@ -644,6 +644,16 @@ export interface BeastVisit {
   closeSince?: Tick;
   /** One that dives has struck and lifted: where it hangs, and until when; absent: it is down, or on its way. */
   up?: { tile: TileIndex; until: Tick };
+  /** The building it is about to break, and since when it strikes it; absent: none. */
+  work?: { id: EntityId; stand: TileIndex; since?: Tick };
+  /** Buildings it broke today; absent: none. */
+  broke?: number;
+  /** One that sows: the tile it stood on last, and the tiles walked since its last sapling. */
+  trod?: { tile: TileIndex; steps: number };
+  /** One that catches fire: when it last caught; absent: never. */
+  alight?: Tick;
+  /** One that chills: the tile 05 has its cold at; absent: none yet. */
+  cold?: TileIndex;
   /** What it is about to burn; absent: nothing. */
   burn?: BeastBurn;
   /** Things it set alight today; absent: none. */

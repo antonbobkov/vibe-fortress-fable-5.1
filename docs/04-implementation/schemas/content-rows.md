@@ -99,6 +99,7 @@ interface SpeciesDef extends RowBase {
   ground?: Id<ColorDef> /* the background its glyph stands on (23), the second colour of its `fg` cell */;
   namedGlyph?: string; namedFg?: Id<PaletteColor> /* the glyph and colour of one that carries a name, in place of `glyph` and `fg` (23) */;
   coldC?: number /* creatures.md § Cold tolerance: frostbite only below this °C, in place of 17's COLD_INJURY_C */;
+  takes?: Partial<Record<DamageType | 'burn', number>> /* creatures.md § Damage taken: percent of a blow or a burn by its type; absent: whole */;
 }
 
 interface PlantDef extends RowBase {
@@ -196,7 +197,7 @@ interface PartyCompositionDef { kind: string; roles: { role: string; species: Id
 interface RisingDef { id: string; trait: Id<RegionTraitDef>; species: Id<SpeciesDef>; when: { season?: Season; schedule?: string };
   where: 'band'; count: { min: number; max: number; base: number; divisor: number }; warningDays: number; party: boolean; line: string } /* threat-schedules.md § The dead who rise */
 interface GreatBeastDef { id: string; species: Id<SpeciesDef>; biomes: Id<BiomeDef>[]; peril: number; weight: number; seasons: number[] /* 0 spring to 3 winter */; warningDays: number; stayDays: number;
-  aim: 'larder'|'hoard'|'crops'|'herd'; perDay: number; sated: { what: 'food'|'drink'|'hoard' /* in marks */|'crops'|'animal'; count: number }[]; livestock?: { perDay: number; maxSize: number; fromDay: number; wild?: true }; burnsPerDay?: number; manner?: 'dives'[]; asleep?: 'night';
+  aim: 'larder'|'hoard'|'crops'|'herd'|'wood'|'water'; perDay: number; sated: { what: 'food'|'drink'|'hoard' /* in marks */|'crops'|'animal'|'wood'; count: number }[]; livestock?: { perDay: number; maxSize: number; fromDay: number; wild?: true }; burnsPerDay?: number; breaks?: { perDay: number; wooden?: true }; manner?: ('dives'|'sows'|'catches'|'chills')[]; asleep?: 'night';
   sack?: { count: number; min: number; max: number } } /* creatures.md § Great beasts, Visits; 18 § Great beasts */
 interface GearTierDef { tier: number; metal: Id<MetalDef> | null; kits: Record<string, { item: Id<ItemTypeDef>; chance: Permille; count?: number }[]> }
 interface CavernSpawnDef { tier: 1|2|3; species: Id<SpeciesDef>; initial: string; cap: number; respawnPermille: Permille }

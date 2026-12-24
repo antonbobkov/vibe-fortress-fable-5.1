@@ -71,6 +71,8 @@ export const REP_BANDIT_CAGED = 3;
 export const REP_DISLIKED_GOOD = -2;
 /** 20 § Reputation effects: a Hillfolk barrow opened (03 § Barrows), and what they give back, once a barrow, when its goods are (unmeasured). */
 export const BARROW_REP = -10;
+/** `20` § Reputation effects: the Wildwood's standing for old root felled (18 § Great beasts). */
+export const OLD_ROOT_REP = -5;
 export const BARROW_AMENDS = 5;
 /** 20 § The session: the most disliked goods one offer is charged for, so an offer costs at most −6. */
 export const REP_DISLIKED_OFFER_STACKS = 3;

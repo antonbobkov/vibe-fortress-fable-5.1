@@ -26,10 +26,14 @@ import type { WeatherReader } from '@systems/weather/reader';
 import { chebyshevDist, findCombatTarget, fortressTargets, hearthGoalTarget, isAtEdge, positionOf, retreatMember, type FortressTarget } from './ai';
 import { burnIt, findBurn, flies, flyHome, goTo, hanging, hunted, landingTile, perchTile, skyGround } from './beast-air';
 import { BEAST_AIMS, beastSated, inOpen, note, standFor, type Beast, type BeastAim } from './beast-aims';
+import { chill, thaw, waterside } from './beast-cold';
+import { smoulder, sow } from './beast-root';
+import { breakWork, findWork } from './beast-works';
 import { BEAST_KIND, greatBeastRow, type BeastState, type GreatBeastRow } from './beast-schedule';
 import { BEAST_BITE_TICKS, BEAST_CHARGE_GROUND, BEAST_CHASE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_HOP_TICKS, BEAST_LOOK_TICKS, SHUT_DOOR_SEARCH } from './constants';
 import { findEdgeTiles } from './parties';
 import { withWayToWagon } from './way';
+import { burns } from './wreck';
 
 // ---------- the ground and the ways ----------
 
@@ -213,6 +217,7 @@ function leave(b: Pick<Beast, 'ctx' | 'id' | 'H' | 'P' | 'visit'>, why: 'left' |
   delete visit.burn;
   delete visit.leg;
   delete visit.up;
+  delete visit.work;
   P.state = 'retreat';
   P.stateSince = ctx.tick;
   P.goalEntity = 0;
@@ -250,6 +255,9 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
   if (visit === undefined || row === undefined) return;
   const b: Beast = { ctx, id, H, P, visit, row, pos };
   const species = ctx.registry.table<{ id: string; temper: string; fleeBloodPercent: number | null }>('creatures').byId(row.species);
+  sow(b);
+  smoulder(b);
+  chill(b, targets);
   if (P.state !== 'retreat') {
     const body = ctx.world.entities.get(id, C.Body);
     const flee = species?.fleeBloodPercent ?? null;
@@ -269,7 +277,7 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
     H.behaviorState = 'asleep';
     return;
   }
-  if (hunt(b) || burnIt(b)) return;
+  if (hunt(b) || burnIt(b) || breakWork(b)) return;
   graze(b, BEAST_AIMS.get(row.aim));
 }
 
@@ -295,7 +303,7 @@ function graze(b: Beast, aim: BeastAim | undefined): void {
     P.goalEntity = 0;
   }
   if (ctx.tick >= (visit.nextAt ?? 0)) look(b, aim);
-  if (P.goalEntity !== 0 || visit.prey !== undefined || visit.burn !== undefined) return;
+  if (P.goalEntity !== 0 || visit.prey !== undefined || visit.burn !== undefined || visit.work !== undefined) return;
   if (H.breakingDoorId !== 0 && breakIn(b)) return;
   if (P.goalTile > 0 && pos !== P.goalTile && goTo(b, P.goalTile) !== 'unreachable') {
     H.behaviorState = 'approach';
@@ -332,6 +340,7 @@ function look(b: Beast, aim: BeastAim | undefined): void {
       return;
     }
   }
+  if (P.state !== 'approach' && findWork(b, ground)) return;
   if (visit.engaged !== undefined && breaksDoors(b)) {
     const door = doorToWants(b, aim, ground);
     if (door !== null) {
@@ -340,7 +349,7 @@ function look(b: Beast, aim: BeastAim | undefined): void {
       return;
     }
   }
-  const idle = aim?.idle?.tile(b, ground) ?? -1;
+  const idle = b.row.aim === 'water' ? waterside(b, ground) : aim?.idle?.tile(b, ground) ?? -1;
   P.goalTile = idle >= 0 ? idle : gateTile(b, ground);
 }
 
@@ -364,7 +373,8 @@ function doorToWants(b: Beast, aim: BeastAim | undefined, ground: ReadonlySet<Ti
   const meal = aim?.find(b, everywhere) ?? null;
   for (const goal of [meal?.stand ?? -1, hearthGoalTarget(b.pos, buildingsOf(ctx), ctx)]) {
     const way = goal < 0 ? null : wayIn(ctx, goal, ground, cls, mover);
-    if (way !== null && way.door !== 0) return way;
+    // One that breaks wood alone has met its match in a stone door.
+    if (way !== null && way.door !== 0 && (b.row.breaks?.wooden !== true || burns(buildingsOf(ctx)?.get(way.door)?.material ?? -1, ctx))) return way;
   }
   return null;
 }
@@ -536,6 +546,7 @@ export function engageBeast(ctx: TickContext, beast: EntityId, by: EntityId): vo
   visit.nextAt = ctx.tick;
   delete visit.prey;
   delete visit.burn;
+  delete visit.work;
   P.goalEntity = 0;
   if (H.behaviorState === 'asleep') H.behaviorState = 'approach';
   ctx.emit({ type: 'BeastEngaged', partyId: H.partyId, id: beast, species: visit.species, by });
@@ -560,6 +571,7 @@ export function beastDayOver(ctx: TickContext): void {
     delete visit.eaten;
     delete visit.livestock;
     delete visit.burnt;
+    delete visit.broke;
   }
 }
 
@@ -569,6 +581,7 @@ export function beastGone(partyId: EntityId, P: Party, ctx: TickContext): void {
   if (visit === undefined) return;
   const outcome = (P.despawnedCount ?? 0) > 0 ? visit.leaving ?? 'left' : 'slain';
   P.outcome = outcome;
+  thaw(ctx, P.leaderId, visit);
   ctx.emit({ type: 'BeastLeft', partyId, species: visit.species, outcome, took: visit.took, engaged: visit.engaged !== undefined, owners: visit.owners ?? [], killed: visit.killed ?? 0 });
 }
 

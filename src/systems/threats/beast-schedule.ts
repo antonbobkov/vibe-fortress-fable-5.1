@@ -41,7 +41,8 @@ export interface GreatBeastRow {
   readonly sated: readonly { readonly what: string; readonly count: number }[];
   readonly livestock?: { readonly perDay: number; readonly maxSize: number; readonly fromDay: number; readonly wild?: true };
   readonly burnsPerDay?: number;
-  /** The rules of its own: `dives`. */
+  readonly breaks?: { readonly perDay: number; readonly wooden?: true };
+  /** The rules of its own: `dives`, `sows`, `catches`, `chills`. */
   readonly manner?: readonly string[];
   readonly asleep?: string;
   readonly sack?: { readonly count: number; readonly min: number; readonly max: number };

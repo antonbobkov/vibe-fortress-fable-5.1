@@ -283,6 +283,21 @@ function exportColdTolerance(tables) {
   return bySpecies;
 }
 
+/** creatures.md § Damage taken: "blunt 50, burn 200" -> { species: { blunt: 50, burn: 200 } }. */
+function exportDamageTaken(tables) {
+  const bySpecies = new Map();
+  for (const row of asObjects(findTable(tables, 'Damage taken', 'takes'))) {
+    const takes = {};
+    for (const part of plain(row.takes).split(',')) {
+      const m = /^([a-z]+)\s+(\d+)$/.exec(part.trim());
+      if (m === null || !DAMAGE_TYPES.includes(m[1])) throw new Error(`creatures.md § Damage taken: cannot read "${row.takes}"`);
+      takes[m[1]] = Number(m[2]);
+    }
+    bySpecies.set(id(row.species), takes);
+  }
+  return bySpecies;
+}
+
 /** creatures.md § Plurals: the species that name their own plural -> { species: plural }. */
 function exportPlurals(tables) {
   const bySpecies = new Map();
@@ -297,6 +312,7 @@ export function exportCreatures() {
   const herds = exportHerds(tables);
   const plurals = exportPlurals(tables);
   const coldC = exportColdTolerance(tables);
+  const takes = exportDamageTaken(tables);
   const roosts = exportRoostColonies(tables);
   const out = [];
   for (const section of SECTIONS) {
@@ -349,6 +365,7 @@ export function exportCreatures() {
           habit: isBlank(row.habit) ? undefined : id(row.habit),
           roost: roosts.get(sid),
           coldC: coldC.get(sid),
+          takes: takes.get(sid),
           glyph: glyph(row.glyph),
           namedGlyph: isBlank(row.named) ? undefined : glyph(row.named),
           namedFg: /`[^`]+`\s+`([a-z_]+)`/.exec(row.named ?? '')?.[1],
@@ -364,6 +381,9 @@ export function exportCreatures() {
   }
   for (const sid of roosts.keys()) {
     if (!out.some((c) => c.id === sid)) throw new Error(`creatures.md § Roost colonies: unknown species ${sid}`);
+  }
+  for (const sid of takes.keys()) {
+    if (!out.some((c) => c.id === sid)) throw new Error(`creatures.md § Damage taken: unknown species ${sid}`);
   }
   for (const sid of coldC.keys()) {
     if (!out.some((c) => c.id === sid)) throw new Error(`creatures.md § Cold tolerance: unknown species ${sid}`);
@@ -384,7 +404,7 @@ export function exportGreatBeasts() {
   const tables = readTables(join(CONTENT_DIR, 'creatures.md'));
   return asObjects(findTable(tables, 'Great beasts (owned by 18) / Visits', 'aim')).map((row) => {
     const rid = id(row.id);
-    const sated = plain(row.sated).split(',').map((part) => {
+    const sated = isBlank(row.sated) ? [] : plain(row.sated).split(',').map((part) => {
       const m = /^(\d+)\s+([a-z_]+)$/.exec(part.trim());
       if (m === null) throw new Error(`creatures.md § Visits: ${rid}: cannot read sated "${row.sated}"`);
       return { what: m[2], count: Number(m[1]) };
@@ -406,6 +426,7 @@ export function exportGreatBeasts() {
       livestock: beastCell(row, 'livestock', /^(\d+) a day of size (\d+) or less, from day (\d+)(?:, else wild)?$/, (perDay, maxSize, fromDay) =>
         compact({ perDay, maxSize, fromDay, wild: /, else wild$/.test(plain(row.livestock)) ? true : undefined })),
       burnsPerDay: beastCell(row, 'burns', /^(\d+) a day$/, (n) => n),
+      breaks: beastCell(row, 'breaks', /^(\d+) a day(?:, wooden)?$/, (perDay) => compact({ perDay, wooden: /, wooden$/.test(plain(row.breaks)) ? true : undefined })),
       manner: isBlank(row.manner) ? undefined : plain(row.manner).split(',').map((m) => m.trim()),
       asleep: isBlank(row.asleep) ? undefined : plain(row.asleep),
       sack: beastCell(row, 'sack', /^(\d+) of (\d+)[–-](\d+)$/, (count, min, max) => ({ count, min, max })),

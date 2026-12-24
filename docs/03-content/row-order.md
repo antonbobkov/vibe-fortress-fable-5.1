@@ -930,3 +930,10 @@ Every new row of every table goes at the end of this table, including generated 
 | materials | roc_feather |
 | materials | roc_meat |
 | items | roc_feather |
+| creatures | old_root |
+| materials | heartwood |
+| items | heartwood |
+| creatures | rime_wyrm |
+| materials | rime_heart |
+| materials | rime_wyrm_meat |
+| items | rime_heart |

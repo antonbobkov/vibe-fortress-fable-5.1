@@ -276,6 +276,17 @@ export const BEAST_HOP_TILES = 4;
 /** 18 § Great beasts, A beast that flies: how long one that dives hangs in the air after a blow, and how many levels up. */
 export const BEAST_DIVE_REST_TICKS = 60;
 export const BEAST_DIVE_LEVELS = 2;
+/** 18 § Great beasts, What it breaks and Old root: ticks to knock a building down, tiles between two saplings, and how long one that catches burns. */
+export const BEAST_BREAK_TICKS = 100;
+export const BEAST_SOW_TILES = 10;
+export const BEAST_ALIGHT_TICKS = 200;
+/** 18 § Great beasts, The rime wyrm: how far its cold reaches, the tiles it goes before 05 hears of it, the °C at which its cold slows whoever stands in it, by what percent, how much longer it takes between two blows, and for how long. */
+export const BEAST_CHILL_RADIUS = 8;
+export const BEAST_CHILL_MOVES = 2;
+export const BEAST_COLD_C = -20;
+export const BEAST_COLD_SLOW = 30;
+export const BEAST_COLD_NUMB = 100;
+export const BEAST_COLD_TICKS = 20;
 /** 18 § Great beasts, A beast that flies: the side of the piece of a field it burns, how long it waits for a building to be clear, and how near powder it lets a thing be. */
 export const BEAST_BURN_SIDE = 5;
 export const BEAST_BURN_TICKS = 100;

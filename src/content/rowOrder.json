@@ -3686,5 +3686,33 @@
   {
     "table": "items",
     "id": "roc_feather"
+  },
+  {
+    "table": "creatures",
+    "id": "old_root"
+  },
+  {
+    "table": "materials",
+    "id": "heartwood"
+  },
+  {
+    "table": "items",
+    "id": "heartwood"
+  },
+  {
+    "table": "creatures",
+    "id": "rime_wyrm"
+  },
+  {
+    "table": "materials",
+    "id": "rime_heart"
+  },
+  {
+    "table": "materials",
+    "id": "rime_wyrm_meat"
+  },
+  {
+    "table": "items",
+    "id": "rime_heart"
   }
 ]

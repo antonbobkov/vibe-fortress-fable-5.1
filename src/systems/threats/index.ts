@@ -112,6 +112,7 @@ import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
 import { BEAST_KIND, BEAST_STREAM, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
 import { beastDived, watchBeastFires } from './beast-air';
+import { beastCatches } from './beast-root';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
@@ -207,6 +208,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'MistGathering',
     'SpellCast',
     'BeastLeft',
+    // Old root: fire that has touched it.
+    'DamageDealt',
+    'BurnDamage',
     // 08 § Habits: a sentry animal called at someone hidden.
     'SentryCalled',
   ];
@@ -880,6 +884,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           }
         }
       }
+    } else if (event.type === 'DamageDealt' || event.type === 'BurnDamage') {
+      const struck = event.type === 'DamageDealt';
+      if (!struck || event['damageType'] === 'ember' || event['damageType'] === 'burn') beastCatches(ctx, Number(event[struck ? 'defenderId' : 'id']) as EntityId, struck);
     } else if (event.type === 'AttackResolved') {
       rouseKeeper(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId);
       engageBeast(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);

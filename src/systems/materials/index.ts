@@ -10,7 +10,7 @@ import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import type { Map3D } from '@core/map3d';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
-import type { ChunkIndex, TileIndex } from '@core/types';
+import type { ChunkIndex, EntityId, TileIndex } from '@core/types';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
@@ -61,7 +61,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
   readonly order = 5;
   override readonly cadence = MATERIALS_CADENCE;
   override readonly phase = MATERIALS_PHASE;
-  override readonly subscribes: readonly EventType[] = ['FluidsChanged', 'MagmaContact', 'LightningStrike', 'SnowCoverChanged', 'Mishap', 'SmokyFuelBurned', 'TileIgnited', 'TilesChanged', 'DayPassed'];
+  override readonly subscribes: readonly EventType[] = ['FluidsChanged', 'MagmaContact', 'LightningStrike', 'SnowCoverChanged', 'Mishap', 'SmokyFuelBurned', 'TileIgnited', 'TilesChanged', 'DayPassed', 'ColdMoved'];
 
   private readonly options: MaterialsOptions;
   private mapRef: Map3D | null = null;
@@ -90,6 +90,8 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
   /** Per chunk with magma, a signature of where its magma lies (D-095). */
   readonly magmaSignatures = new Map<ChunkIndex, number>();
   started = false;
+  /** `05` § Temperature model: the cold round each rime wyrm, by its id. */
+  readonly colds = new Map<EntityId, { tile: TileIndex; radius: number }>();
   /** `05` § Smoke: each smoky workshop's centre tile and the tick its smoke clears. */
   readonly smoke = new Map<TileIndex, number>();
   private now: () => number = () => 0;
@@ -253,7 +255,25 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
       isBurning: (i) => this.burning.has(i),
       isWarmSpring: (i) => this.springSet.has(i),
       isIce: this.iceBuilt.size === 0 ? null : (i) => this.isIceConstruction(i),
+      ...this.cold,
     };
+  }
+
+  private get cold(): Pick<OverrideSources, 'colds'> {
+    return this.colds.size === 0 ? {} : { colds: Array.from(this.colds.values()) };
+  }
+
+  /** 18's rime wyrm has moved, or is gone (`tile` -1): the reach of where it was and of where it is is queued, its level and the ones beside it. */
+  private coldMoved(id: EntityId, tile: TileIndex, radius: number): void {
+    const was = this.colds.get(id)?.tile ?? -1;
+    if (tile >= 0) this.colds.set(id, { tile, radius });
+    else this.colds.delete(id);
+    for (const t of [was, tile]) {
+      if (t < 0) continue;
+      this.markSourceChanged(t);
+      const below = this.map.offset(t, 0, 0, -1);
+      if (below >= 0) this.markSourceChanged(below);
+    }
   }
 
   /** A constructed wall or floor of `ice` (`05` § Ice constructions). */
@@ -271,7 +291,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
   private warmthWithoutIce(i: TileIndex): number {
     const forced = this.forced.get(i);
     if (forced !== undefined) return forced;
-    const sources: OverrideSources = { isBurning: (j) => this.burning.has(j), isWarmSpring: (j) => this.springSet.has(j), isIce: null };
+    const sources: OverrideSources = { isBurning: (j) => this.burning.has(j), isWarmSpring: (j) => this.springSet.has(j), isIce: null, ...this.cold };
     return baseTemperature(this.map, i, this.surfaceTempC()) + overrideAt(this.map, i, sources) * 5 + (this.hearthLightAt(i) ? HEARTH_WARMTH_C : 0);
   }
 
@@ -422,6 +442,10 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
       this.fire.pendingIgnite.add(event['tile'] as TileIndex);
       return;
     }
+    if (event.type === 'ColdMoved') {
+      this.coldMoved(event['id'] as EntityId, event['tile'] as TileIndex, event['radius'] as number);
+      return;
+    }
     if (event.type === 'TilesChanged') {
       this.iceChanged(event['tiles'] as readonly TileIndex[], ctx.tick);
       return;
@@ -570,6 +594,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
       pendingIgnite: this.serializePendingIgnite(),
       ...(this.fire.pendingSet.size > 0 ? { pendingSet: Array.from(this.fire.pendingSet).sort((a, b) => a - b) } : {}),
       ...(this.smoke.size === 0 ? {} : { smoke: Array.from(this.smoke).sort((a, b) => a[0] - b[0]) }),
+      ...(this.colds.size === 0 ? {} : { colds: Array.from(this.colds).sort((a, b) => a[0] - b[0]) }),
       ...(this.iceBuilt.size === 0 ? {} : { iceBuilt: Array.from(this.iceBuilt).sort((a, b) => a[0] - b[0]) }),
       ...(this.iceDayDue ? { iceDayDue: true as const } : {}),
       ...(this.iceMeltedDay < 0 ? {} : { iceMeltedDay: this.iceMeltedDay }),
@@ -606,6 +631,8 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     this.deserializeFire(state);
     this.smoke.clear();
     for (const [t, until] of state.smoke ?? []) this.smoke.set(t, until);
+    this.colds.clear();
+    for (const [id, cold] of state.colds ?? []) this.colds.set(id, { ...cold });
     this.iceBuilt.clear();
     for (const [t, built] of state.iceBuilt ?? []) this.iceBuilt.set(t, built);
     this.iceDayDue = state.iceDayDue === true;

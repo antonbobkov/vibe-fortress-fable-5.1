@@ -1787,6 +1787,31 @@ const ROWS: Readonly<Record<string, Row>> = {
       q.part().add(pTube([[-0.27, 0, 0.02], [0, 0, 0.046], [0.27, 0, 0.03]], [0.014, 0.012, 0.005]), W);
     },
   },
+  // A billet of old root's heartwood: split wood, darker in the middle, and one twig on it that is still green in spirit.
+  heartwood: {
+    head: 6,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, 25);
+      const c = mottled(L, M, D, 0.05, 23);
+      q.part().add(pTube([[-0.22, 0.02, 0.08], [-0.05, -0.02, 0.09], [0.2, 0.01, 0.08]], [0.085, 0.075, 0.08]), c);
+      q.part().add(pEll(0.215, 0.01, 0.08, 0.02, 0.055, 0.055), W);
+      q.part().add(pEll(0.23, 0.01, 0.08, 0.015, 0.025, 0.025), D);
+      q.part().add(pTube([[-0.06, 0.03, 0.15], [-0.09, 0.08, 0.22], [-0.03, 0.11, 0.27]], [0.02, 0.014, 0.006]), M);
+    },
+  },
+  // The rime wyrm's heart: a lump of clear ice with something dark in the middle, and the frost standing off it in needles.
+  rime_heart: {
+    head: 7,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, 15).part();
+      q.add(pEll(-0.05, 0.04, 0.11, 0.11, 0.1, 0.1), mottled(W, W, L, 0.05, 29));
+      q.add(pEll(0.06, -0.03, 0.085, 0.11, 0.08, 0.075), mottled(W, L, M, 0.05, 31));
+      q.add(pEll(0.03, -0.09, 0.1, 0.04, 0.03, 0.04), K);
+      for (const [x, y, z] of [[-0.19, 0.08, 0.16], [-0.12, 0.12, 0.25], [0, 0.09, 0.27], [0.13, 0.03, 0.2], [0.2, -0.05, 0.12], [-0.17, -0.07, 0.12]] as const) {
+        k.at(0, 0, 0, 15).part().add(pTube([[x * 0.5, y * 0.5, 0.11 + (z - 0.11) * 0.5], [x, y, z]], [0.02, 0.004]), W);
+      }
+    },
+  },
   cloth: {
     head: 6,
     draw: (k) => {

@@ -9,7 +9,7 @@ import { seasonOf, SEASON_NAMES, yearOf } from '@core/calendar';
 import { C, type BeastTook, type Hostile, type Party } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
-import { BEAST_CHARGE_GROUND, BEAST_RENOWN_MIN } from '@systems/threats/constants';
+import { BEAST_CHARGE_GROUND, BEAST_CHILL_RADIUS, BEAST_RENOWN_MIN } from '@systems/threats/constants';
 import type { ThreatsReader } from '@systems/threats';
 import type { BeastOutlook, BeastVisitRecord, GreatBeastRow } from '@systems/threats/beast-schedule';
 import { listText, withArticle } from './messages';
@@ -92,7 +92,7 @@ function rowOf(registry: Registry, id: string): GreatBeastRow | undefined {
 
 function takesText(strings: Strings, registry: Registry, id: string): string {
   const key = `ui.threats.beast_takes.${id}`;
-  return strings.has(key) ? strings.get(key, { a_day: rowOf(registry, id)?.perDay ?? 0, ground: BEAST_CHARGE_GROUND }) : '';
+  return strings.has(key) ? strings.get(key, { a_day: rowOf(registry, id)?.perDay ?? 0, ground: BEAST_CHARGE_GROUND, cold: BEAST_CHILL_RADIUS }) : '';
 }
 
 /** What keeps it off or sends it home, for a beast that has such a line of its own (`ui.threats.beast_ways.<id>`); '' for any other. */

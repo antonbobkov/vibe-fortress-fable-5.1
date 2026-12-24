@@ -95,7 +95,7 @@ function wants(b: Beast, what: string): boolean {
 
 /** All its row asks for, taken: it goes at once. */
 export function beastSated(visit: BeastVisit, row: GreatBeastRow): boolean {
-  return row.sated.every((s) => count(visit.took, s.what) >= s.count);
+  return row.sated.length > 0 && row.sated.every((s) => count(visit.took, s.what) >= s.count);
 }
 
 function tookOne(b: Beast, thing: BeastTook, owner: EntityId): void {
@@ -293,8 +293,51 @@ const CROPS: BeastAim = {
   },
 };
 
+/** Whether an item is a log. */
+function isLog(ctx: TickContext, id: EntityId): boolean {
+  return ctx.registry.table<{ id: string; category?: string }>('items').byIndex(ctx.world.entities.get(id, C.Item)?.type ?? -1)?.category === 'wood/log';
+}
+
+/** Wood: the logs that lie about, the nearest first. It carries them, and drops them where it dies. */
+const WOOD: BeastAim = {
+  doing: 'gather',
+  find(b, ground) {
+    const { ctx } = b;
+    if (!ctx.readers.has('13') || !wants(b, 'wood')) return null;
+    const items = ctx.readers.of<ItemsReader>('13');
+    let best: Meal | null = null;
+    let least = Infinity;
+    for (const id of ctx.world.entities.with(C.Item)) {
+      if (!isLog(ctx, id)) continue;
+      const tile = looseItem(b, items, id);
+      const far = tile < 0 ? Infinity : chebyshevDist(b.pos, tile, ctx.world.map);
+      if (far >= least) continue;
+      const stand = standFor(b, tile, ground);
+      if (stand < 0) continue;
+      best = { id, tile, stand };
+      least = far;
+    }
+    return best;
+  },
+  at(b, id) {
+    return b.ctx.world.entities.alive(id) && wants(b, 'wood') && isLog(b.ctx, id) ? looseItem(b, b.ctx.readers.of<ItemsReader>('13'), id) : -1;
+  },
+  take(b, id) {
+    const { ctx } = b;
+    const api = ctx.world.services.items;
+    const it = ctx.world.entities.get(id, C.Item);
+    if (api === null || it === undefined) return;
+    const part = it.count > 1 ? api.split(id, 1) : id;
+    if (part === 0) return;
+    tookOne(b, { what: 'wood', id: ctx.registry.table<{ id: string }>('items').byIndex(it.type)?.id ?? '',
+      material: ctx.registry.table<{ id: string }>('materials').byIndex(it.material)?.id ?? '', count: 1 }, 0);
+    if (part === id && it.reservedBy !== 0) ctx.world.services.jobs?.itemTaken?.(id);
+    api.attachToCarrier(part, b.id);
+  },
+};
+
 /** The herd: animals alone, pastured or wild, which its `livestock` rule hunts (`beasts.ts`). Nothing lies about that it wants. */
 const HERD: BeastAim = { find: () => null, at: () => -1, take: () => undefined };
 
 /** The aims a row of `greatBeasts` may name. */
-export const BEAST_AIMS: ReadonlyMap<string, BeastAim> = new Map([['larder', LARDER], ['hoard', HOARD], ['crops', CROPS], ['herd', HERD]]);
+export const BEAST_AIMS: ReadonlyMap<string, BeastAim> = new Map([['larder', LARDER], ['hoard', HOARD], ['crops', CROPS], ['herd', HERD], ['wood', WOOD]]);

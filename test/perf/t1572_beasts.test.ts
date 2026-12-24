@@ -1,25 +1,27 @@
 /**
- * T-1572: the hoard drake and the iron boar measured (18 § Great beasts). Observation only; not part of `npm test`.
+ * T-1572: the roc, old root, the rime wyrm, the dawn troll and the black hound measured (18 § Great beasts). Observation only; not part of `npm test`.
  *
  *  - `doors`: a hall of thirty behind a shut door, its goods, goats, workshop and field left out, nobody striking,
  *    `T1572_N` (24) visits: what is lost, and that nobody is hurt;
  *  - `open`: the same with the door open and the dwarves about their work, nobody striking: who comes too near;
+ *  - `help`: `iron5` again, with what the player can do about it besides (`HELP`);
  *  - `squad`: one squad (`T1572_SQUADS`, of `wild-squad-arena.ts`) sent to kill it as it comes, the door open.
  *
  * The dead are counted a day after it has gone, with no medic.
  *
- *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1572_beasts.test.ts -f perf_env="T1572=doors,open,squad T1572_BEASTS=hoard_drake,iron_boar"
+ *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1572_beasts.test.ts -f perf_env="T1572=doors,open,squad T1572_BEASTS=roc,old_root"
  */
 import { describe, it } from 'vitest';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { C, type BeastTook } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
 import { beastComes, beastHall, YARD, Z } from '../scenarios/beast-arena';
+import type { TestWorld } from '../scenarios/test-world';
 import { fieldSquad, type ArenaSquad } from '../scenarios/wild-squad-arena';
 
 const KINDS = (process.env['T1572'] ?? '').split(',');
-const BEASTS = (process.env['T1572_BEASTS'] ?? 'hoard_drake,iron_boar').split(',');
+const BEASTS = (process.env['T1572_BEASTS'] ?? 'roc,old_root').split(',');
 const N = Number(process.env['T1572_N'] ?? 24);
 const SQUADS = (process.env['T1572_SQUADS'] ?? 'copper,iron3-full,iron5,iron5-skilled,steel5,steel').split(',') as ArenaSquad[];
 const OUT = 'out/t1572-beasts.txt';
@@ -30,9 +32,22 @@ const r1 = (x: number): number => Math.round(x * 10) / 10;
 
 interface Trial { outcome: string; days: number; took: Map<string, number>; dead: number; hurt: number; fires: number; burnt: number; doors: number; blood: number; pain: number; fight: number }
 
-function visit(species: string, kind: 'doors' | 'open' | ArenaSquad, seed: number): Trial {
+/** The season one is measured in, in seasons from the first; the others in spring. */
+const SEASON: Readonly<Record<string, number>> = { rime_wyrm: 3.25 };
+
+/** What the player does besides sending soldiers, each tick of the fight: a burning bolt every two hours, which sets old root alight, and the ground under the rime wyrm. */
+const HELP: Readonly<Record<string, (w: TestWorld, beast: EntityId, engaged: boolean) => void>> = {
+  old_root(w, beast, engaged) {
+    if (engaged && w.tick % 100 === 0) w.game.world.emit({ type: 'DamageDealt', defenderId: beast, part: 'torso', damageType: 'ember', amount: 1, attackerId: 0, weaponId: 0 } as never);
+  },
+  rime_wyrm(w, beast, engaged) {
+    if (engaged && w.tick % 100 === 0) w.game.world.emit({ type: 'TileIgnited', tile: w.movement.tileOf(beast), dwarfId: 0, set: true } as never);
+  },
+};
+
+function visit(species: string, kind: 'doors' | 'open' | ArenaSquad, seed: number, help = false): Trial {
   const squad = kind === 'doors' || kind === 'open' ? null : kind;
-  const { w, door, dwarves } = beastHall({ seed: `t1572-${species}-${kind}-${seed}`, dwarves: squad === null ? 30 : 12, yard: 40, larder: 90, goats: 4, silver: [6, 30], crops: 80, locked: kind === 'doors' });
+  const { w, door, dwarves } = beastHall({ seed: `t1572-${species}-${kind}-${seed}`, dwarves: squad === null ? 30 : 12, yard: 40, larder: 90, goats: 4, silver: [6, 30], crops: 80, logs: 30, locked: kind === 'doors', ...(SEASON[species] === undefined ? {} : { startTick: SEASON[species] * DAYS_PER_SEASON * TICKS_PER_DAY }), pool: species === 'rime_wyrm' });
   w.build('carpenter', w.index(YARD.x - 12, YARD.y, Z), 'oak');
   const ent = w.game.world.entities;
   const f = squad === null ? null : fieldSquad(w, squad, 48, 47, Z);
@@ -43,6 +58,7 @@ function visit(species: string, kind: 'doors' | 'open' | ArenaSquad, seed: numbe
   const from = w.tick;
   const last = { blood: 100, pain: 0, struck: -1 };
   for (let k = 0; k < 7 * TICKS_PER_DAY && w.events('BeastLeft').length === 0; k += 1) {
+    if (help) HELP[species]?.(w, beast.id, beast.party()?.beast?.engaged !== undefined);
     w.step(1);
     const body = ent.alive(beast.id) ? ent.get(beast.id, C.Body) : undefined;
     if (body !== undefined) { last.blood = Math.round((body.blood * 100) / body.maxBlood); last.pain = Math.round(body.pain); }
@@ -69,13 +85,16 @@ function report(name: string, trials: readonly Trial[]): void {
   say(`${name}: n ${trials.length}, ${[...outcomes].map(([k, v]) => `${k} ${v}`).join(', ')}; days ${r1(mean(trials.map((t) => t.days)))}; took ${took || 'nothing'}; dwarves dead mean ${r1(mean(trials.map((t) => t.dead)))} max ${Math.max(...trials.map((t) => t.dead))} (${dead}), hit ${r1(mean(trials.map((t) => t.hurt)))}; fires ${r1(mean(trials.map((t) => t.fires)))}, buildings burnt ${r1(mean(trials.map((t) => t.burnt)))}; doors broken ${trials.reduce((a, t) => a + t.doors, 0)}; its blood at the end ${r1(mean(trials.map((t) => t.blood)))}%, pain ${r1(mean(trials.map((t) => t.pain)))}; ticks from the first blow to its end ${r1(mean(trials.map((t) => t.fight)))}`);
 }
 
-describe('T-1572: the hoard drake and the iron boar', () => {
+describe('T-1572: five more great beasts', () => {
   for (const species of BEASTS) {
     for (const kind of ['doors', 'open'] as const) {
       it.runIf(KINDS.includes(kind))(`${species}, ${kind}`, () => {
         report(`${species}, ${kind}`, Array.from({ length: N }, (_, k) => visit(species, kind, k)));
       }, 3_000_000);
     }
+    it.runIf(KINDS.includes('help') && HELP[species] !== undefined)(`${species}, one squad and its help`, () => {
+      report(`${species}, squad iron5 with help`, Array.from({ length: N }, (_, k) => visit(species, 'iron5', k, true)));
+    }, 3_000_000);
     it.runIf(KINDS.includes('squad'))(`${species}, one squad`, () => {
       for (const squad of SQUADS) report(`${species}, squad ${squad}`, Array.from({ length: N }, (_, k) => visit(species, squad, k)));
     }, 3_000_000);

@@ -138,5 +138,64 @@
     "manner": [
       "dives"
     ]
+  },
+  {
+    "id": "old_root",
+    "species": "old_root",
+    "biomes": [
+      "temperate_forest",
+      "dark_forest",
+      "tropical_forest",
+      "taiga"
+    ],
+    "peril": 1,
+    "weight": 20,
+    "seasons": [
+      0,
+      1,
+      2
+    ],
+    "warningDays": 3,
+    "stayDays": 5,
+    "aim": "wood",
+    "perDay": 10,
+    "sated": [
+      {
+        "what": "wood",
+        "count": 20
+      }
+    ],
+    "breaks": {
+      "perDay": 1,
+      "wooden": true
+    },
+    "manner": [
+      "sows",
+      "catches"
+    ]
+  },
+  {
+    "id": "rime_wyrm",
+    "species": "rime_wyrm",
+    "biomes": [
+      "tundra",
+      "alpine",
+      "taiga"
+    ],
+    "peril": 1,
+    "weight": 20,
+    "seasons": [
+      2,
+      3,
+      0
+    ],
+    "warningDays": 2,
+    "stayDays": 4,
+    "aim": "water",
+    "perDay": 0,
+    "sated": [],
+    "manner": [
+      "chills"
+    ]
   }
 ]

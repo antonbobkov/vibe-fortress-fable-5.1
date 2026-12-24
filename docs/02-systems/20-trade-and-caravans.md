@@ -111,6 +111,8 @@ Never in any list or request: deepsilver below reputation 75 (`DEEPSILVER_SALE_R
 
 The Hillfolk hold their graves dear (03 § Barrows). Each barrow opened costs `BARROW_REP` with them, whoever opened it; the first time a barrow has all its goods again they give back `BARROW_AMENDS`, and take that back once if it is robbed again. Under `BANDIT_REPUTATION_LIMIT` their bandits come (18 § Schedule; never to a region of peril 0, where the warning leaves them out), so one barrow can bring back a danger long paid off.
 
+Old root is the Wildwood's kin (18 § Great beasts): killing it costs `OLD_ROOT_REP` with them, and driving it off or paying it in logs nothing.
+
 Reputation drifts toward 0 each year: a favour (above 0) by `REP_DRIFT_FAVOUR_PER_YEAR` (1), a grudge (below 0) by `REP_DRIFT_GRUDGE_PER_YEAR` (3), so one trade over 100 ☼ a year with a people keeps its standing rising and an insult fades within a few years. Reputation is kept with its fraction and shown as a whole number (rounded) everywhere a player reads it: the Civilizations panel, its log, the trade title.
 
 ## State
@@ -193,6 +195,7 @@ Job producer `trade` (`haul_to_depot`, `trade`); panel `civilizations` (reputati
 | `TRADE_XP` | 15 | *unmeasured* |
 | `REQUEST_AFFORD_MIN` | 100 | The least the fortress is taken to afford for a request, in ☼ (*unmeasured*) |
 | `CARAVAN_LEAVING_WARN_DAYS` | 1 | Days before a stay ends that an untraded caravan says it leaves |
+| `OLD_ROOT_REP` | −5 | The Wildwood's standing for old root felled (18 § Great beasts, *unmeasured*) |
 | `BARROW_REP` / `BARROW_AMENDS` | −10 / 5 | The Hillfolk's standing for a barrow opened, and what they give back once when it has its goods again (*unmeasured*) |
 | `REP_DISLIKED_GOOD` / `REP_DISLIKED_OFFER_STACKS` | −2 / 3 | Reputation for each disliked good offered; the most of them one offer is charged for (*unmeasured*) |
 | `REP_DRIFT_FAVOUR_PER_YEAR` | 1 | A favour's fade toward 0 a year (*unmeasured*) |

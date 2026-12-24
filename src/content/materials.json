@@ -936,6 +936,19 @@
     "burnTicks": 0
   },
   {
+    "id": "heartwood",
+    "name": "heartwood",
+    "class": "bone",
+    "value": 80,
+    "density": 100,
+    "hardness": 100,
+    "color": "hide_brown",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
+  },
+  {
     "id": "hematite",
     "name": "hematite",
     "class": "ore",
@@ -1508,6 +1521,19 @@
     "meltsAtC": 1300,
     "burnable": false,
     "burnTicks": 0
+  },
+  {
+    "id": "rime_heart",
+    "name": "rime heart",
+    "class": "bone",
+    "value": 500,
+    "density": 100,
+    "hardness": 100,
+    "color": "frost_blue",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
   },
   {
     "id": "roc_feather",

@@ -39,7 +39,7 @@ import { FARM_PLOT, cropsOf, cropChoice, fertilizeOf, isAshTile, plotKindOf, wit
 import { PlantsProducer } from './producer';
 import type { CropInfo, PlantsReader } from './reader';
 import type { PlantsStateV1 } from './state';
-import { growSaplings, regrowGrass, regrowthTries, type WildHost } from './wild';
+import { growSaplings, plantable, regrowGrass, regrowthTries, type WildHost } from './wild';
 
 export * from './constants';
 export * from './growth';
@@ -79,6 +79,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
     'TilesChanged',
     'GrassGrazed',
     'ShrubGrazed',
+    'SaplingSown',
     'CropEaten',
     'FireOut',
     'OutdoorWrecked',
@@ -509,6 +510,16 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
     if (event.type === 'ShrubGrazed') {
       // `07` § Shrubs: a grazed shrub "enters `regrowing` for its `regrowDays`", as gathering does.
       this.startRegrowing(event['tile'] as TileIndex, ctx.tick);
+      return;
+    }
+    if (event.type === 'SaplingSown') {
+      // 18 § Great beasts, old root: a tree of the region, where one may stand. No draw: by the tile.
+      const tile = event['tile'] as TileIndex;
+      const [plant] = this.treeWeights[tile % Math.max(1, this.treeWeights.length)] ?? [0];
+      const host = this.wildHost(ctx);
+      if (plant === 0 || !plantable(host, tile, false)) return;
+      host.terrain.setKind(tile, TileKind.Sapling, this.facts.materialOf(plant));
+      this.saplings.set(tile, ctx.tick);
       return;
     }
     if (event.type === 'CropEaten') {
