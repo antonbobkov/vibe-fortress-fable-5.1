@@ -204,6 +204,8 @@ export class TradeSessionScreen implements Screen {
   setQuantity(side: 'merchant' | 'fortress', id: EntityId, value: number): void {
     const row = this.goods(side).find((r) => r.members.some(member => member.id === id));
     if (!row) return;
+    // 20 § Old work: an ill-omened artifact is never part of an offer.
+    if (value > 0 && side === 'fortress' && this.refused(row)) { this.notice = this.strings.get('ui.trade.ill_omened'); return; }
     const quantity = Math.max(0, Math.min(row.count, Math.round(value)));
     const chosen = side === 'merchant' ? this.take : this.give;
     let remaining = quantity;
@@ -213,6 +215,19 @@ export class TradeSessionScreen implements Screen {
       else chosen.set(member.id, count);
       remaining -= count;
     }
+  }
+
+  /** A good of ours no merchant takes (20 § Old work). */
+  private refused(row: GoodsRow): boolean {
+    return row.members.some((member) => this.trade().refuses(member.id));
+  }
+
+  /** What an artifact does, every sentence, with the scarcity of one of theirs; '' for any other good. */
+  private artifactWords(row: GoodsRow, scarce: boolean): string {
+    const parts = this.items().artifactParts(row.id);
+    if (parts === null) return '';
+    const lines = [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((part) => part.line).join(' ');
+    return scarce ? this.strings.get('ui.trade.old_work_scarce', { lines }) : lines;
   }
 
   private change(delta: number): void {
@@ -364,7 +379,7 @@ export class TradeSessionScreen implements Screen {
         const selected = state.selected === i && this.side === side;
         // Graphics mode: the good's words start past its two-cell picture, on both lines.
         const words = graphics(surface) ? 1 + GOOD_PICTURE : 2;
-        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.name}`, { fg: selected ? t.key : t.text, width: width - 10 });
+        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.name}`, { fg: selected ? t.key : side === 'fortress' && this.refused(row) ? t.dim : t.text, width: width - 10 });
         // Graphics mode: a good is a row over its two lines, on brass when chosen, ticked while part of
         // the offer; its item's picture two cells square after the mark (24 › Marks, Icon).
         if (graphics(surface)) {
@@ -391,11 +406,17 @@ export class TradeSessionScreen implements Screen {
         const sown = side === 'fortress' && !disliked && row.members.some((member) => [...seedsIn(this.host, member.id).keys()].some((m) => sowings.has(m)));
         // 18 § The revenant: selling his skull ends his risings, a choice the player is told of before it is marked.
         const ends = side === 'fortress' && revenantSkull !== 0 && row.members.some((member) => member.id === revenantSkull || this.items().inContainer(member.id).includes(revenantSkull));
-        const mark = ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
+        const refused = side === 'fortress' && this.refused(row);
+        const mark = refused ? 'ui.trade.ill_omened' : ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
         const scarceCol = col + words + drawn + 2;
-        if (mark !== null && scarceCol < col + width - 1) {
+        // 20 § Old work: an artifact says what it does, where no warning of ours stands.
+        const art = refused || ends || disliked ? '' : this.artifactWords(row, scarce);
+        if (art !== '' && scarceCol < col + width - 1) {
+          label(surface, scarceCol, y + 1, art, { fg: t.text, width: col + width - 1 - scarceCol });
+          surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, art);
+        } else if (mark !== null && scarceCol < col + width - 1) {
           label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
-          if (oil || ends) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
+          if (oil || ends || refused) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
         }
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');

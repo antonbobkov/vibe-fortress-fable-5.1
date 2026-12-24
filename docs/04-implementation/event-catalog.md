@@ -227,6 +227,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanArrived` | `civ[, …]` | 20 | 15, ui |
 | `CaravanWaiting` | `civ, partyId, edge, reason, days[, depotId, tile, depotSide]` | 20 | ui |
 | `CaravanOilLost` | `civ, partyId` | 20 (the caravan arrived a wagon short: its cask of blasting oil went off on the road) | ui |
+| `TraderArtifactShown` | `itemId, civ, name, itemType, material, price, last` | 20 (a caravan arrives with an artifact to sell; `last`: its second and last showing) | ui |
 | `CaravanAtDepot` | `civ, partyId, depotId` | 20 | ui |
 | `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (departed: the revenant's skull sold; attacked → nothing; reputation in 20), ui |
 | `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |

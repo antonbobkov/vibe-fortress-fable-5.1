@@ -124,6 +124,7 @@ export function lineText(line: LogLine, strings: Strings): string {
 interface NamedRow {
   readonly id: string;
   readonly name: string;
+  readonly plural?: string;
 }
 
 /** A creature in the fortress's engagement, as it was when it first fought in it. */
@@ -272,7 +273,9 @@ export class AnnouncementLog {
     const materials = this.registry.table<NamedRow>('materials');
     const row = item === undefined ? items.byId(String(e['itemType'] ?? '')) : items.byIndex(item.type);
     const material = item === undefined ? materials.byId(String(e['material'] ?? '')) : materials.byIndex(item.material);
-    const plain = row === undefined ? '' : withArticle(this.strings, materialItemName(material?.name ?? '', row).toLowerCase());
+    const noun = row === undefined ? '' : materialItemName(material?.name ?? '', row).toLowerCase();
+    // A pair of them has no article: "steel gauntlets".
+    const plain = noun === '' || (row?.plural === undefined && noun.endsWith('s')) ? noun : withArticle(this.strings, noun);
     const name = String(e['name'] ?? '');
     const parts = itemId === 0 || !readers.has('13') ? null : readers.of<ItemsReader>('13').artifactParts(itemId);
     const by = readers.entities.get(Number(e['byId'] ?? 0), C.Creature)?.name;
@@ -527,7 +530,7 @@ export class AnnouncementLog {
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
     // 13 § Artifacts: "Stormfell, a bronze great axe", what it does, whose it was and who took it up.
-    if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost') Object.assign(out, this.artifactParams(e, readers));
+    if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost' || event.type === 'TraderArtifactShown') Object.assign(out, this.artifactParams(e, readers));
     const crafter = e['crafterId'];
     if (typeof crafter === 'number') out['crafter'] = readers.entities.get(crafter, C.Creature)?.name ?? '';
     // An engraved masterwork's place: the zone its tile lies in ("Hearth hall #1"), or none.

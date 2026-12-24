@@ -335,6 +335,8 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Free timber from a siege | Chase off or kill a catapult's two engineers and the machine is the fortress's: six oak logs lying in the field, the Gloam's gift | 18 § Siege breakers, the catapult | `takeEngine` (`threats/siege.ts`), `ENGINE_TAKEN_LOGS` |
 | Sell the captain | Selling the revenant's skull to a caravan ends his risings: "Where he rises now is their affair." The next hall's trouble for a few marks | 18 § The revenant, rule 7 | A named skull that no caravan takes (`skullLost`, `threats/revenant.ts`) |
 | "That makes 3 times." | A hall that will not bury him can strike the same dead man down every autumn; from the third time the log counts | 18 § The revenant, rule 4 | `REVENANT_TIMES_TOLD` (`ui/constants.ts`), or the clause dropped |
+| Come back with the money | A people whose old work the hall could not pay for brings it once more a year on, even to a hall that has since offended them, and says it is the last time | 20 § Party, Old work | `heldArtifact` (`trade/index.ts`) |
+| The king's helm nobody will buy | A king's tomb can hold a deepsilver helm worth a fortune that is ill-omened: no trader takes it, not even as a gift | 20 § Party, Old work; `artifacts.md` § Item quirks | `TradeSystem.refuses` |
 
 ## Declined
 
