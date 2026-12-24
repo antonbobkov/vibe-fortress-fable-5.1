@@ -531,6 +531,12 @@ function kitTypes(registry: Registry): readonly boolean[] {
   return flags;
 }
 
+/** The artifacts on the map that are not the hall's: a ruin's or a lost caravan's until a dwarf takes one up (13 § Artifacts), a foe's, a trader's. */
+export function notHeld(readers: TickContext['readers']): ReadonlySet<EntityId> {
+  const list = readers.has('13') ? readers.of<ItemsReader>('13').artifactList?.() ?? [] : [];
+  return new Set(list.filter((r) => r.itemId !== 0 && r.held !== true).map((r) => r.itemId));
+}
+
 /** The kit pool of the items now alive; `previous` is kept while no item has been created or destroyed. */
 export function kitPool(ctx: TickContext, previous?: KitPool): KitPool {
   const entities = ctx.world.entities;
@@ -541,7 +547,9 @@ export function kitPool(ctx: TickContext, previous?: KitPool): KitPool {
   // (13's index by type leaves out type 0.)
   if (ctx.readers.has('13') && types[0] !== 0) {
     const items = ctx.readers.of<ItemsReader>('13').ofTypes(types);
-    return { items, total };
+    // § Bearing an artifact, Unasked: one that is nobody's yet lies where it is until a dwarf fetches it.
+    const away = notHeld(ctx.readers);
+    return { items: away.size === 0 ? items : items.filter((id) => !away.has(id)), total };
   }
   const flags = kitTypes(ctx.registry);
   const items: EntityId[] = [];

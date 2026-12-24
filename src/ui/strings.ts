@@ -2441,6 +2441,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.type.haul_to_stockpile': 'Haul',
   'ui.jobs.type.haul_to_dump': 'Dump',
   'ui.jobs.type.return_grave_good': 'Put back',
+  'ui.jobs.type.fetch_artifact': 'Fetch artifact',
   // U-06: the labor manager (`panels.md` § Labor manager), the units panel's selection, titles and
   // renames (`fortress-screen.md` § Sidebar open), the squad lists (`panels.md` § Military), and the
   // text input dialog (`menus-and-world.md` § Text input).
@@ -2982,6 +2983,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.artifact.strength': 'Strength',
   'ui.look.artifact.borne_by': 'Borne by {name}',
   'ui.look.artifact.borne_by_none': 'Borne by nobody',
+  'ui.look.artifact.nobodys': 'It is ours once a dwarf has taken it up.',
+  'ui.look.artifact.fetch_for': 'To be fetched for {name}',
   'ui.look.artifact.in_use_by': 'Taken up by {name}',
   'ui.look.artifact.in_use_why': 'As kit, by no order: a better piece may take its place.',
   'ui.look.artifact.by_order_quirk': 'Borne only by order: it has a quirk.',
@@ -3046,6 +3049,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.bearer.nobody': 'Nobody',
   'ui.look.bearer.now': 'bears it now',
   'ui.look.bearer.free': 'nothing',
+  'ui.look.bearer.fetch_now': 'waits for it',
+  'ui.look.bearer.fetch': 'A hauler will fetch {artifact} for {dwarf}.',
+  'ui.look.bearer.unfetch': 'Nobody goes for {artifact} now.',
   'ui.look.bearer.given': '{dwarf} bears {artifact} now.',
   'ui.look.bearer.taken': 'Nobody bears {artifact} now.',
   'ui.look.bearer.no.no_hands': 'cannot hold it',

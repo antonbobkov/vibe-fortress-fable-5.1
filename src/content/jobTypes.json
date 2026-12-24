@@ -274,6 +274,19 @@
     "interruptible": false
   },
   {
+    "id": "fetch_artifact",
+    "name": "Fetch artifact",
+    "labor": "hauling",
+    "skill": null,
+    "target": "entity",
+    "workTile": "adjacent",
+    "baseTicks": 5,
+    "tool": null,
+    "xp": 0,
+    "producer": "combat",
+    "interruptible": true
+  },
+  {
     "id": "fish",
     "name": "Fish",
     "labor": "fishing",

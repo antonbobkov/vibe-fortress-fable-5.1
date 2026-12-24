@@ -23,9 +23,11 @@ export interface BearerRules {
   bearerPutsDown(itemId: EntityId, dwarfId: EntityId): EntityId[];
   /** The artifacts the dwarf bears by order. */
   borneBy(dwarfId: EntityId): EntityId[];
+  /** The dwarf an artifact that is nobody's yet is to be fetched for, 0 for none. */
+  fetchedFor(itemId: EntityId): EntityId;
 }
 
-const NO_BEARERS: BearerRules = { bearerRefusal: () => 'not_artifact', bearerPutsDown: () => [], borneBy: () => [] };
+const NO_BEARERS: BearerRules = { bearerRefusal: () => 'not_artifact', bearerPutsDown: () => [], borneBy: () => [], fetchedFor: () => 0 };
 
 export interface CombatReader extends BearerRules {
   isHostile(a: EntityId, b: EntityId): boolean;
