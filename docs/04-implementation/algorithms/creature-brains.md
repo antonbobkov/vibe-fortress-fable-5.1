@@ -75,6 +75,8 @@ select(id):
   if want and not (jobs.hasUrgent(id, NEED_DEFER_PRIORITY)):    startNeed(id, want, targets outside remembered danger); return
   if not want and not jobs.hasUrgent(id, NEED_DEFER_PRIORITY) and max(N.social, N.comfort, N.joy) >= LEISURE_MARK and tick >= hallRetryUntil[id]:
     seat = nearest free chair on a reachable hearth-hall tile, else nearest reachable hall tile; if seat: plan = sit there SIT_TICKS, hall = true; return
+  if coldHours >= COLD_WORK_HOURS and idle place roofed and reachable and (no job ? no patient calls : job is 'working', interruptible, not patient care):
+    jobs.interrupt(id, keepProgress = true); b.behavior = 'idle'; goal = that place; return   // "Warming up"; takes no work until coldHours ends (hourly: +1 outdoors below COLD_INJURY_C, else absent)
   if able to work: jobs.assign(id); b.behavior = 'work'; return   // queue; 11 skips targets inside remembered danger and answers later this tick
   leisureOrIdle(id, workOpen = false)                             // a day off, a wound, a child with no hauling
 leisureOrIdle(id, workOpen):                                      // also from tickDwarf when 11 answered nothing, with workOpen = jobs.hasWork(id)

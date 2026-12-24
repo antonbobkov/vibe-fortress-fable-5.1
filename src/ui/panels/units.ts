@@ -58,7 +58,7 @@ interface DwarvesReaderLike {
   list(): EntityId[];
   activityText(id: EntityId): string;
   isTipsy?(id: EntityId): boolean;
-  whim?(): { readonly id: string; readonly text: string; readonly met: boolean; readonly have: number; readonly count?: number } | null;
+  whim?(): { readonly id: string; readonly text: string; readonly met: boolean; readonly have: number; readonly count?: number; readonly done?: true } | null;
   skill(id: EntityId, skill: string): number;
   isChild?(id: EntityId): boolean;
   holder?(title: TitleId): EntityId;
@@ -108,8 +108,9 @@ const WHIM_ROWS = 8;
  * the end of which season, how far the fortress is with it and whether it is met now, then, while it
  * is not, where its item is made.
  */
-export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonly text: string; readonly met: boolean; readonly have: number; readonly count?: number }): string {
+export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonly text: string; readonly met: boolean; readonly have: number; readonly count?: number; readonly done?: true }): string {
   const s = ctx.strings;
+  if (whim.done === true) return s.get('ui.units.whim_done', { whim: whim.text });
   const progress = whimProgressText(s, ctx.registry, whim.id, whim.have, whim.count);
   const text = s.get(whim.met ? 'ui.units.whim_met' : 'ui.units.whim_unmet', { whim: whim.text, season: ctx.readers.calendar.seasonName, progress });
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'tier') return whimHallText(ctx, text);

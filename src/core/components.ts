@@ -188,6 +188,11 @@ export interface Brain {
   shelterSince?: Tick;
   /** Whether the civilian has left its shelter for a need or a job since `shelterSince`: its return begins a new stretch. Absent: no. */
   shelterLeft?: boolean;
+  /**
+   * The hours in a row, this one counted, that have found the dwarf outdoors in a cold that bites (17's
+   * `COLD_INJURY_C`; 10 § Behavior selection, step 7, *Warming up*); absent under a roof, in milder air and in older saves.
+   */
+  coldHours?: number;
 }
 
 export interface Labors {

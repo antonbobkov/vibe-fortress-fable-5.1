@@ -1463,6 +1463,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stockpile.links': 'Links: {names}',
   'ui.units.tipsy': '{activity} · Tipsy',
   'ui.units.whim_met': 'The Thane wishes for {whim} by the end of {season}: {progress}, met.',
+  // 10 § The Thane's whim: once met, a wish is met for its season, whatever is used after.
+  'ui.units.whim_done': 'The Thane wished for {whim}: met, and it stays met. The next wish comes with the next season.',
   'ui.units.whim_unmet': 'The Thane wishes for {whim} by the end of {season}: {progress}, not yet.',
   'ui.units.whim_where': '{text} Made at {where}.',
   // 10 § The Thane's whim: a whim of a quality says what skill makes it and the fortress's best.
@@ -3756,7 +3758,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.risen.released.caller_caged': 'The bone-caller is caged. What it raised will not stand the hour.',
   'announce.risen.released.caller_left': 'The bone-caller has fled. What it raised will not stand the hour.',
   'announce.infection': '{dwarf} has developed an infection.',
-  'announce.frostbitten': '{dwarf} has frostbite. This cold wounds dwarves outdoors: dig a room underground, where they will idle and sleep, and keep the work outside short.',
+  'announce.frostbitten': '{dwarf} has frostbite. This cold wounds dwarves outdoors: dig a room underground, where they will idle, sleep and warm up between spells of work.',
   'announce.no_dressing': '{dwarf} is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_medic': '{dwarf} is bleeding and no one else has Medicine enabled to bandage it: turn it on in [l] Labors.',
   // T-723: the day's line of fortress animals bleeding with nothing to bandage them.

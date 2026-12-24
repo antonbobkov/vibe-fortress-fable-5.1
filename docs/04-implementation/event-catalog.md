@@ -95,7 +95,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `HabitDone` | `id, dwarfId, name, habit, tile[, tell, byId, itemId, doorId, material]` | 10 (a lingerer's habit of the night; `tell` is the habit when the log is to say so; `byId` the dwarf it touched) | 15, ui (when `tell`) |
 | `WishChanged` | `id, dwarfId, name, wish` | 10 (a lingerer's wish can no longer be granted) | ui |
 | `WhimSet` | `thaneId, whimId` | 10 (on `SeasonChanged`, the Thane's whim of the season: a `whims` row id) | ui |
-| `WhimJudged` | `thaneId, whimId, met` | 10 (on the next `SeasonChanged`, before the next draw; `thaneId` the Thane then, 0 for none) | 15, ui |
+| `WhimJudged` | `thaneId, whimId, met` | 10 (once a whim: at the first hour it is met, else on the next `SeasonChanged`, before the next draw; `thaneId` the Thane then, 0 for none) | 15, ui |
 | `DwarfOutdoorsIn` | `id, weather` | 10 | 15 |
 | `SawMasterwork` | `id, itemId` | 10 | 15 |
 | `NeedCritical` | `id, need` | 10 | 11 |

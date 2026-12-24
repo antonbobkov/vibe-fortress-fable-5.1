@@ -50,6 +50,8 @@ export interface Whim {
   readonly id: string;
   readonly setTick: number;
   readonly target?: number;
+  /** Judged met already this season; absent: not yet, and in older saves. */
+  readonly met?: true;
 }
 
 interface ItemRow { readonly id: string; readonly tags?: readonly string[]; readonly quality?: boolean }
