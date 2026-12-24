@@ -37,6 +37,8 @@ export const CREATURE_BASE_SKILL = 2;
 export const HOSTILE_SKILL_PER_TIER = 2;
 /** Percent chance at skill 0 that a shooter fires through an ally on its line (§ Ranged resolution, Held shot). */
 export const CARELESS_SHOT_PERCENT = 50;
+/** A shot is held for an ally this many tiles or fewer behind its target on the ray, where a miss would fly on into it (§ Held shot). */
+export const HELD_SHOT_TILES_PAST = 2;
 /**
  * 16 § Ranged resolution, Cover (T-842): a missile shot in through a fortification at a creature
  * standing beside it, from beyond it, hits at this percent of its chance.

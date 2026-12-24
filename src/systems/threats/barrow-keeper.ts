@@ -15,6 +15,7 @@ import type { TickContext, WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import type { ItemsReader } from '@systems/items/reader';
+import type { JobsReader } from '@systems/jobs/reader';
 import type { WeatherReader } from '@systems/weather/reader';
 import type { CavernMonsterInfo } from './caverns';
 import { KEEPER_BALK_TICKS, KEEPER_TRUCE_RING, WIGHT_REACH_DAY, WIGHT_REACH_NIGHT } from './constants';
@@ -85,9 +86,18 @@ function bearsGood(ctx: TickContext, id: EntityId, barrow: number): boolean {
   return ctx.readers.of<ItemsReader>('13').carriedItems(id).some((item) => ctx.world.entities.get(item, C.Item)?.graveOf === barrow);
 }
 
+/** Whether a dwarf is on its way to fetch a good of the barrow that is ordered put back (13 § Putting a grave good back). */
+function fetchesGood(ctx: TickContext, id: EntityId, barrow: number): boolean {
+  if (!ctx.readers.has('11')) return false;
+  const job = ctx.readers.of<JobsReader>('11').peek(ctx.world.entities.get(id, C.Worker)?.jobId ?? 0);
+  if (job === undefined || ctx.registry.table<{ id: string }>('jobTypes').byIndex(job.type)?.id !== 'return_grave_good') return false;
+  return ctx.world.entities.get(job.target.ref, C.Item)?.graveOf === barrow;
+}
+
 /**
- * The truce of the day: who comes toward its reach by daylight with a good of its barrow is let be, in
- * and out again, until they are `KEEPER_TRUCE_RING` beyond it. One who takes a good inside has no truce.
+ * The truce of the day: who comes toward its reach by daylight with a good of its barrow, or by order to
+ * fetch one and put it back, is let be, in and out again, until they are `KEEPER_TRUCE_RING` beyond it.
+ * One who takes a good inside has no truce.
  */
 function updateSpares(ctx: TickContext, H: Hostile, home: TileIndex, day: boolean, near: readonly { readonly id: EntityId; readonly at: TileIndex }[]): void {
   const keeper = H.keeper;
@@ -97,7 +107,8 @@ function updateSpares(ctx: TickContext, H: Hostile, home: TileIndex, day: boolea
     for (const { id, at } of near) {
       const apart = tilesApart(ctx.world.map, at, home);
       if (apart > keeper.reach + KEEPER_TRUCE_RING) continue;
-      if (keeper.spares?.includes(id) === true ? apart <= keeper.reach || bearsGood(ctx, id, keeper.barrow) : apart > keeper.reach && bearsGood(ctx, id, keeper.barrow)) spared.push(id);
+      const brings = (): boolean => bearsGood(ctx, id, keeper.barrow) || fetchesGood(ctx, id, keeper.barrow);
+      if (keeper.spares?.includes(id) === true ? apart <= keeper.reach || brings() : apart > keeper.reach && brings()) spared.push(id);
     }
   }
   if (spared.length > 0) keeper.spares = spared.sort((a, b) => a - b);

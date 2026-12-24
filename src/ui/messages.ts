@@ -1154,7 +1154,13 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
   if (reason === 'threatened') {
     const what = jobThreatText(env, job.data);
     const short = s.get('ui.jobs.reason.threatened');
-    return { short, long: what === '' ? s.get('ui.jobs.reason_long.threatened_any') : s.get('ui.jobs.reason_long.threatened', { what }) };
+    if (what === '') return { short, long: s.get('ui.jobs.reason_long.threatened_any') };
+    // A haul or a burial is held for the item it is to fetch, not for where it ends (11 § Blocked jobs).
+    const fetches = job.inputs.some((i) => {
+      const id = (i.filter as { itemId?: number }).itemId;
+      return id !== undefined && !i.delivered.includes(id);
+    });
+    return { short, long: s.get(fetches ? 'ui.jobs.reason_long.threatened_fetch' : 'ui.jobs.reason_long.threatened', { what }) };
   }
   if (reason === 'no_worker') {
     const laborId = env.registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type)?.labor ?? '';
