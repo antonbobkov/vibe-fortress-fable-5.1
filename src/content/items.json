@@ -1259,6 +1259,20 @@
     ]
   },
   {
+    "id": "giant_knuckle",
+    "name": "giant's knuckle",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "heavy",
+    "materials": "any",
+    "glyph": "☻",
+    "fg": "bone_white",
+    "quality": false
+  },
+  {
     "id": "giant_skull",
     "name": "giant skull",
     "category": "textile/skull",

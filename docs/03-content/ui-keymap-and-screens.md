@@ -946,6 +946,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_mere_quiet` | `MereQuiet` | "The black mere went quiet." |
 | `m_first_artifact` | first `ArtifactGained` | "{name} was the hall's first artifact." |
 | `m_inspired_work` | first `ArtifactMade` | "A work of inspiration was made." |
+| `m_great_beast` | first `BeastLeft` | "A great beast came to the hall and went." |
 
 ## Confirmations
 

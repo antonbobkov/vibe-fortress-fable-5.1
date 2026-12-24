@@ -387,5 +387,94 @@
     "extra": {
       "trollkin": "3 + renown / 12, max 8"
     }
+  },
+  {
+    "kind": "beast",
+    "peril": 0,
+    "earliest": null,
+    "intervalDays": [
+      0,
+      0
+    ],
+    "base": 0,
+    "perRenown": 0,
+    "max": 0,
+    "warningDays": 1
+  },
+  {
+    "kind": "beast",
+    "peril": 1,
+    "earliest": {
+      "year": 4,
+      "season": 0
+    },
+    "intervalDays": [
+      112,
+      224
+    ],
+    "base": 0,
+    "perRenown": 6000,
+    "max": 600,
+    "warningDays": 1,
+    "extra": {
+      "restDays": 448
+    }
+  },
+  {
+    "kind": "beast",
+    "peril": 2,
+    "earliest": {
+      "year": 3,
+      "season": 0
+    },
+    "intervalDays": [
+      112,
+      224
+    ],
+    "base": 0,
+    "perRenown": 10000,
+    "max": 800,
+    "warningDays": 1,
+    "extra": {
+      "restDays": 336
+    }
+  },
+  {
+    "kind": "beast",
+    "peril": 3,
+    "earliest": {
+      "year": 3,
+      "season": 0
+    },
+    "intervalDays": [
+      84,
+      168
+    ],
+    "base": 200,
+    "perRenown": 10000,
+    "max": 900,
+    "warningDays": 1,
+    "extra": {
+      "restDays": 280
+    }
+  },
+  {
+    "kind": "beast",
+    "peril": 4,
+    "earliest": {
+      "year": 3,
+      "season": 0
+    },
+    "intervalDays": [
+      84,
+      168
+    ],
+    "base": 300,
+    "perRenown": 10000,
+    "max": 900,
+    "warningDays": 1,
+    "extra": {
+      "restDays": 224
+    }
   }
 ]

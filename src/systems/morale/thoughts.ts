@@ -173,6 +173,11 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
       registry.table<{ id: string; flags?: { summoned?: boolean } }>('creatures').byIndex(n(event, 'species'))?.flags?.summoned !== true;
     case 'masterwork_lost': return n(event, 'quality') === 5 && n(event, 'crafterId') !== 0;
     case 'was_wounded': return ['serious', 'severe', 'critical'].includes(s(event, 'severity'));
+    // 18 § Great beasts: how the visit ended.
+    case 'beast_went_away': return ['left', 'sated'].includes(s(event, 'outcome')) && n(event, 'killed') === 0;
+    case 'beast_driven_off': return s(event, 'outcome') === 'driven_off';
+    case 'beast_slain': return s(event, 'outcome') === 'slain';
+    case 'beast_took_mine': return ((event['owners'] as readonly EntityId[] | undefined) ?? []).length > 0;
     case 'raid_repelled': return ['repelled', 'wiped'].includes(s(event, 'outcome'));
     // 25 § Hexers: only a dwarf raised, and only a dwarf's bones, are a friend's.
     case 'they_raised_my_friend': case 'friend_is_still': return n(event, 'dwarfId') !== 0;
@@ -269,6 +274,8 @@ export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContex
   if (def.id === 'made_artifact') return s(event, 'name');
   if (def.id === 'sat_with_the_dead' || def.id === 'the_captain_rests' || def.id === 'they_raised_my_friend' || def.id === 'friend_is_still') return s(event, 'name');
   if (NAMES_THE_DEAD.includes(def.id) || def.id === 'artifact_lost') return s(event, 'name');
+  // 18 § Great beasts: every thought of one names it.
+  if (event.type === 'BeastSeen' || event.type === 'BeastLeft') return ctx.registry.table<{ id: string; name: string }>('creatures').byId(s(event, 'species'))?.name ?? '';
   if (def.id !== 'smelled_smokehouse') return undefined;
   const material = ctx.world.entities.get(n(event, 'itemId'), C.Item)?.material;
   const row = material === undefined ? undefined : ctx.registry.table<{ id: string; name: string }>('materials').byIndex(material);
@@ -296,7 +303,9 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
-    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest'].includes(def.id)) return all;
+    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
+    'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
+  if (def.id === 'beast_took_mine') return ((event['owners'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.
   if (def.id === 'thane_grumbled') return all.includes(n(event, 'thaneId')) ? [n(event, 'thaneId')] : [];
   if (def.id === 'saw_death') return all.filter((id) => id !== dead);

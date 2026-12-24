@@ -28,7 +28,7 @@ import {
   exportWeapons,
 } from './lib/export/items.mjs';
 import { exportArtifactSources, exportItemQuirks, exportItemTraits, exportKillerKinds } from './lib/export/artifacts.mjs';
-import { exportBodyPlans, exportCreatures } from './lib/export/creatures.mjs';
+import { exportBodyPlans, exportCreatures, exportGreatBeasts } from './lib/export/creatures.mjs';
 import { exportDraughts, exportDrying } from './lib/export/items.mjs';
 import { exportPlants } from './lib/export/plants.mjs';
 import {
@@ -163,6 +163,7 @@ function build() {
     partyCompositions: exportPartyCompositions(),
     siegeBreakers: exportSiegeBreakers(),
     risings: exportRisings(),
+    greatBeasts: exportGreatBeasts(),
     gearTiers: exportGearTiers(items),
     cavernSpawns: exportCavernSpawns(),
     deepThresholds: exportDeepThresholds(),

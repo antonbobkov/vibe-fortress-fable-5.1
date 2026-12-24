@@ -76,6 +76,8 @@ export interface MoverOptions {
   readonly tame?: boolean | undefined;
   /** 03 § Blasting: the fuse zone the mover stands in (its charge's key), which it may walk through and out of. */
   readonly zone?: number | undefined;
+  /** 18 § Great beasts: the mover steps only on tiles under the open sky (`outdoor`). */
+  readonly openSky?: boolean | undefined;
 }
 
 /*
@@ -251,6 +253,7 @@ export class TileGraph implements ConnectivityGraph {
     // `22` § Passability lists `burning` and the forbidden set as blocking "all"; they are checked
     // before the class-specific answers so that no class slips past them.
     if (map.hasFlag(i, F_BURNING)) return false;
+    if (mover.openSky === true && !map.hasFlag(i, TileFlag.Outdoor)) return false;
     if (mover.faction === FORTRESS && this.hooks.forbidden(i)) return false;
     // 03 § Blasting: a fuse zone is closed to the fortress, except to those already inside it.
     if (mover.faction === FORTRESS) {
@@ -1247,7 +1250,7 @@ export class Pathfinder {
   private edgeMemo(r: PathRequest): EdgeMemo {
     this.memo ??= new EdgeMemo(this.map.tileCount);
     const m = r.mover;
-    const key = `${this.ticks}|${r.cls}|${m.faction}|${m.magmaSafe}|${m.size}|${m.opensDoors}|${m.tame}|${m.zone}`;
+    const key = `${this.ticks}|${r.cls}|${m.faction}|${m.magmaSafe}|${m.size}|${m.opensDoors}|${m.tame}|${m.zone}|${m.openSky}`;
     if (key !== this.memoKey) {
       this.memoKey = key;
       this.memo.begin();
@@ -1296,12 +1299,12 @@ export class Pathfinder {
 
   /**
    * `22` § Path cache: the key is the requester's chunk, the target, the class and the mover's facts
-   * that passability and cost read (its faction, `magmaSafe`, `opensDoors`, `tame`, and for `large`
+   * that passability and cost read (its faction, `magmaSafe`, `opensDoors`, `tame`, `openSky`, and for `large`
    * whether it wades), so a route is served only to a mover that may walk every step of it.
    */
   private cacheKey(from: TileIndex, to: TileIndex, cls: MovementClass, mover: MoverOptions): string {
     const wades = cls === 'large' && (mover.size ?? 0) >= LARGE_SIZE;
-    const flags = `${mover.magmaSafe === true ? 'm' : ''}${mover.opensDoors === true ? 'o' : ''}${mover.tame === true ? 't' : ''}${wades ? 'w' : ''}`;
+    const flags = `${mover.magmaSafe === true ? 'm' : ''}${mover.opensDoors === true ? 'o' : ''}${mover.tame === true ? 't' : ''}${mover.openSky === true ? 's' : ''}${wades ? 'w' : ''}`;
     return `${this.map.chunkOf(from)}|${to}|${cls}|${mover.faction ?? ''}|${flags}`;
   }
 

@@ -265,7 +265,7 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
   const hostiles = host.readers.spatial.inRadius(at, host.facts.perceptionOf(species), 'creature').filter((other) => {
     const creature = host.entities.get(other, C.Creature);
     const to = tileOf(host, other);
-    return creature !== undefined && (creature.faction.startsWith('hostile') || creature.faction === 'deep') && to >= 0 && host.map.zOf(to) === host.map.zOf(at) && host.readers.pathing.lineOfSight(at, to);
+    return creature !== undefined && (creature.faction.startsWith('hostile') || creature.faction === 'deep') && host.entities.get(other, C.Hostile)?.quiet !== true && to >= 0 && host.map.zOf(to) === host.map.zOf(at) && host.readers.pathing.lineOfSight(at, to);
   });
   if (next.trained === 'war') {
     const station = host.stationTile(id, next.assignedTo);

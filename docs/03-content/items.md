@@ -168,8 +168,9 @@ A basket is a container of class `bin` that holds 15 items, woven of reeds at th
 | `straw` | straw | textile/straw | 1 | 10 | bin | 0 | | `"` | material | `stuffing` |
 | `reed` | reed | textile/reed | 1 | 10 | bin | 0 | | `\|` | `reed_green` | |
 | `salted_hide` | salted hide | textile/hide | 1 | 5 | bin | 0 | light | `≈` | material | |
+| `giant_knuckle` | giant's knuckle | textile/skull | 1 | 1 | none | 0 | heavy | `☻` | `bone_white` | |
 
-A `horn` is of `horn`, a `tusk` of `ivory`, a `feather` of `feather`: the butcher parts of [creatures.md](creatures.md) § Butcher parts. A `salted_hide` keeps its raw hide's material: a hide salted on a drying rack, which never rots and tans as a raw hide does.
+A `giant_knuckle` is what a dead hill giant leaves ([creatures.md](creatures.md) § Remains), of the material that shares its id: a trophy, worth 300 marks (*unmeasured*), that nothing is made of. A `horn` is of `horn`, a `tusk` of `ivory`, a `feather` of `feather`: the butcher parts of [creatures.md](creatures.md) § Butcher parts. A `salted_hide` keeps its raw hide's material: a hide salted on a drying rack, which never rots and tans as a raw hide does.
 
 `straw` is dropped by a grain harvest in its crop's material (`plants.md` § Surface crops, `straw`); `reed` is gathered from reed beds, of `reed`. The tag `stuffing` marks what fills a bed or a pallet. The tag `named_remains` marks what is a stranger's remains once it carries a name of its own, `Item.name`, the dead one's name; an item type tagged `remains` is a stranger's remains always, named or not ([14](../02-systems/14-buildings-and-rooms.md) § Burial, Remains). Such an item is called after whose it is: "the skull of Hrolf Notchbrow".
 

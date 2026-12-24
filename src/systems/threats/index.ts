@@ -3,7 +3,7 @@
  */
 
 import { seasonOf, yearOf } from '@core/calendar';
-import { C } from '@core/components';
+import { C, type BeastTook } from '@core/components';
 import type { CommandType } from '@core/command-types';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
@@ -81,6 +81,7 @@ export * from './gear';
 export * from './ai';
 export * from './caverns';
 export * from './deep';
+export * from './beast-schedule';
 
 import { TileFlag, type Map3D } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
@@ -104,6 +105,8 @@ import {
 } from './caverns';
 import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
+import { BEAST_KIND, BEAST_STREAM, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
+import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
 import {
@@ -187,6 +190,14 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'RemainsBuried',
     'ItemDestroyed',
     'CaravanDeparted',
+    // 18 § Great beasts: what takes a season from them, a spell that strikes one, and its visit's end.
+    'ThreatWarning',
+    'RaidArrived',
+    'RestlessRose',
+    'RevenantRose',
+    'MistGathering',
+    'SpellCast',
+    'BeastLeft',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -224,6 +235,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private skullSold = false;
   /** 18 § Mist nights; null on a map without a black mere, and before its first hour. */
   private mist: MistState | null = null;
+  /** 18 § Great beasts: their schedule; null before the first day one could be due, and for good at peril 0. */
+  private beasts: BeastState | null = null;
   private hollowBorn = new Set<EntityId>();
   private deepState: DeepState = {
     pressure: 0,
@@ -258,6 +271,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.renownParts = null;
     this.trades = [];
     this.mist = null;
+    this.beasts = null;
 
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
@@ -286,6 +300,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       () => (this.revenant === null ? null : { ...this.revenant, due: revenantDue(this.revenant, ctx.world.calendar.tick, !this.wasDaylight) }),
       () => mistSeen(this.mist, ctx.world.entities),
       (art) => captainArtSeen(ctx.registry, art, artifactRecords(ctx)),
+      () => beastOutlook(this.beasts, this.hall(), ctx.world.calendar.tick, ctx.registry),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -387,6 +402,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('MistPassed', { severity: 'note', stringKey: 'announce.mist.passed', keyField: 'reason', oneOf: { field: 'reason', values: ['frozen', 'no_way'] } });
     ctx.register.announcement('BogBodySurfaced', { severity: 'note', stringKey: 'announce.bog_body.surfaced' });
     ctx.register.announcement('MereQuiet', { severity: 'note', stringKey: 'announce.mere.quiet' });
+    // 18 § Great beasts. Its warning is a `ThreatWarning`, worded by its species.
+    ctx.register.announcement('BeastArrived', { severity: 'danger', stringKey: 'announce.beast.arrived' });
+    ctx.register.announcement('BeastEngaged', { severity: 'alert', stringKey: 'announce.beast.engaged' });
+    ctx.register.announcement('BeastFed', { severity: 'note', stringKey: 'announce.beast.fed' });
+    ctx.register.announcement('BeastLeft', { severity: 'alert', stringKey: 'announce.beast.gone', keyField: 'outcome', oneOf: { field: 'outcome', values: ['left', 'sated', 'driven_off', 'slain'] } });
     ctx.register.announcement('PerilRose', {
       severity: 'alert',
       stringKey: 'announce.peril_rose',
@@ -411,6 +431,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   override reader(): ThreatsReader {
     if (!this.readerRef) throw new Error('18 threats: reader requested before init');
     return this.readerRef;
+  }
+
+  /** What the great beasts' schedule reads: the region's own peril and biome, and today's renown. */
+  private hall(): BeastHall {
+    return { peril: this.peril, biome: this.spec?.biome ?? '', traits: this.traits, renown: this.renownVal,
+      siegeComing: this.pendingArrivals.some((a) => a.kind === 'siege') };
   }
 
   /** `threats.cavernMonsters(n)`: the living monsters of cavern `n` not held in a cage, ascending. */
@@ -551,7 +577,14 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {
-    if (event.type === 'DayPassed') {
+    if (this.beasts !== null && takesSeason(event)) this.beasts.held = seasonCount(ctx.tick);
+    if (event.type === 'BeastLeft') {
+      if (this.beasts !== null) {
+        beastVisitOver(this.beasts, { species: String(event['species']), tick: ctx.tick, outcome: String(event['outcome']), took: event['took'] as BeastTook[] }, this.hall(), ctx.registry);
+      }
+    } else if (event.type === 'SpellCast') {
+      if (Number(event['targetId'] ?? 0) !== 0) engageBeast(ctx, event['targetId'] as EntityId, event['casterId'] as EntityId);
+    } else if (event.type === 'DayPassed') {
       this.updateRenown(ctx);
       this.stepSchedule(ctx);
 
@@ -643,6 +676,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         }
       }
 
+      beastDayOver(ctx);
+      this.beasts = beastDay(this.beasts, this.hall(), ctx);
       this.processArrivalsAndSpawns(ctx);
       dailyCavernRespawn(ctx, this.rng, this.traits, this.monsterInfo, this.webs);
       spinSpiderWebs(ctx, this.monsterInfo, this.webs);
@@ -727,6 +762,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           }
         }
       }
+      if (event.type === 'CreatureDied') beastKilled(ctx, Number(event['killerId'] ?? 0), event['faction'], event['species']);
       if (event.type === 'CreatureDied' && H?.keeper !== undefined && H.home !== undefined) {
         ctx.emit({ type: 'BarrowUnkept', barrow: H.keeper.barrow, tile: H.home });
       }
@@ -742,6 +778,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (partyId !== 0) {
         const P = ctx.world.entities.get(partyId, C.Party);
         if (P) {
+          if (P.purpose === BEAST_KIND && event.type === 'CreatureDied') dropSack(P, event['tile'] as TileIndex, ctx, () => ctx.world.rngFor(BEAST_STREAM));
           if (event.type === 'CreatureDied') releaseStolenAnimals(cId, event['tile'] as TileIndex, P, ctx);
           // 18 § Morale: a member killed or downed costs its party morale (its worst counts once).
           if (H !== undefined && event.type === 'CreatureDied') countCasualty(P, H, 'dead', ctx.tick, killPercent(ctx, Number(event['killerId'] ?? 0)));
@@ -766,6 +803,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (typeof cId === 'number') {
         const H = ctx.world.entities.get(cId, C.Hostile);
         if (H) {
+          // 18 § Great beasts: a trap that hits it engages it, as a blow does.
+          if (H.role === BEAST_KIND && event['outcome'] === 'hit') engageBeast(ctx, cId, 0);
           const P = H.partyId !== 0 ? ctx.world.entities.get(H.partyId, C.Party) : undefined;
           if (P?.purpose === 'ambush') {
             // 19 marks the trap victim spotted before delivering this event.
@@ -792,6 +831,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       }
     } else if (event.type === 'AttackResolved') {
       rouseKeeper(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId);
+      engageBeast(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
       // 18 § Morale: a hit from one of its own (a careless archer's arrow) shakes the party.
       if (event['outcome'] !== 'hit') return;
       // T-826: a blow on a powder crew's packer at work may set its charge off.
@@ -845,6 +885,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (party?.state === 'gone' && ctx.tick - party.stateSince >= PARTY_HISTORY_DAYS * TICKS_PER_DAY) forgetParty(id, ctx);
     }
     this.processArrivalsAndSpawns(ctx);
+    if (this.beasts !== null) beastArrives(this.beasts, ctx);
     // T-826: a Gloam charge whose fuse burns is watched for water.
     for (const id of ctx.world.entities.with(C.Party)) {
       const party = ctx.world.entities.get(id, C.Party);
@@ -913,6 +954,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.deepState.hollowWaveIndex > 0 ? { hollowWaveIndex: this.deepState.hollowWaveIndex } : {}),
       ...(this.revenant === null ? {} : { revenant: { ...this.revenant } }),
       ...(this.mist !== null ? { mist: copyMist(this.mist) } : {}),
+      ...(this.beasts !== null ? { beasts: structuredClone(this.beasts) } : {}),
       rng: this.rng.state(),
     };
   }
@@ -931,6 +973,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.revenant = state.revenant === undefined ? null : { ...state.revenant };
     this.skullSold = false;
     this.mist = state.mist === undefined ? null : copyMist(state.mist);
+    this.beasts = state.beasts === undefined ? null : structuredClone(state.beasts);
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
 

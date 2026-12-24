@@ -191,6 +191,8 @@ const FACTION_BY_SECTION = {
     sid === 'hillfolk_bandit' ? 'hostile:hillfolk' : sid === 'restless_dead' || sid === 'revenant' || sid === 'drowned_dead' || sid === 'barrow_wight' ? 'wild' : 'hostile:gloam',
   // T-825: beasts a Gloam party drives (the rockgnaw), members of the party while chained.
   'Beasts of the Gloam (owned by 18)': () => 'hostile:gloam',
+  // 18 § Great beasts: nobody's but their own.
+  'Great beasts (owned by 18)': () => 'hostile:beast',
   // The risen are the Gloam's: what a bone-caller raises (25 § Summons).
   'Summons (owned by 25)': (sid) => (sid === 'risen' ? 'hostile:gloam' : 'fortress'),
   // 10 § The lingering: the dead who have not left.
@@ -350,4 +352,43 @@ export function exportCreatures() {
     if (!out.some((c) => c.id === sid)) throw new Error(`creatures.md § Cold tolerance: unknown species ${sid}`);
   }
   return byId(out);
+}
+
+/** "1 a day of size 120 or less, from day 2" -> { perDay, maxSize, fromDay }; "3 of 50–200" -> { count, min, max }. */
+function beastCell(row, column, pattern, make) {
+  if (isBlank(row[column])) return undefined;
+  const m = pattern.exec(plain(row[column]));
+  if (m === null) throw new Error(`creatures.md § Visits: ${plain(row.id)}: cannot read ${column} "${row[column]}"`);
+  return make(...m.slice(1).map(Number));
+}
+
+/** creatures.md § Great beasts, Visits: one row a beast, in the order their weights are drawn over. */
+export function exportGreatBeasts() {
+  const tables = readTables(join(CONTENT_DIR, 'creatures.md'));
+  return asObjects(findTable(tables, 'Great beasts (owned by 18) / Visits', 'aim')).map((row) => {
+    const rid = id(row.id);
+    const sated = plain(row.sated).split(',').map((part) => {
+      const m = /^(\d+)\s+([a-z_]+)$/.exec(part.trim());
+      if (m === null) throw new Error(`creatures.md § Visits: ${rid}: cannot read sated "${row.sated}"`);
+      return { what: m[2], count: Number(m[1]) };
+    });
+    const season = seasons(row.season);
+    if (season === null) throw new Error(`creatures.md § Visits: ${rid}: cannot read season "${row.season}"`);
+    return compact({
+      id: rid,
+      species: rid,
+      biomes: plain(row.biomes).split(',').map((b) => b.trim()),
+      peril: int(row.peril),
+      weight: int(row.weight),
+      seasons: season,
+      warningDays: int(row.warn),
+      stayDays: int(row.stay),
+      aim: id(row.aim),
+      perDay: int(row['a day']),
+      sated,
+      livestock: beastCell(row, 'livestock', /^(\d+) a day of size (\d+) or less, from day (\d+)$/, (perDay, maxSize, fromDay) => ({ perDay, maxSize, fromDay })),
+      asleep: isBlank(row.asleep) ? undefined : plain(row.asleep),
+      sack: beastCell(row, 'sack', /^(\d+) of (\d+)[–-](\d+)$/, (count, min, max) => ({ count, min, max })),
+    });
+  });
 }

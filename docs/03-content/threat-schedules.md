@@ -77,6 +77,18 @@ A thief's size follows the formula above like every kind's; at perils 0 to 3 it 
 | 3 | year 3 spring | 224–336 | 14 | 0.45 | 32 | 2 + renown / 15, max 6 |
 | 4 | year 2 autumn | 168–224 | 18 | 0.50 | 40 | 3 + renown / 12, max 8 |
 
+### Great beasts (warned by the beast's own row; read at the region's peril)
+
+One great beast ([creatures.md](creatures.md) § Great beasts; [18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts). Here `base`, `perRenown` and `max` are not a size but the chance, in thousandths, that a due date brings one: `min(max, base + floor(renown × perRenown))`, and 0 below renown `BEAST_RENOWN_MIN` (30). `rest` is the days after a visit's end in which no other is rolled for. The row is the region's own peril, never the schedule peril.
+
+| Peril | earliest | interval | base | perRenown | max | rest |
+|---|---|---|---|---|---|---|
+| 0 | — | | | | | |
+| 1 | year 4 spring | 112–224 | 0 | 6 | 600 | 448 |
+| 2 | year 3 spring | 112–224 | 0 | 10 | 800 | 336 |
+| 3 | year 3 spring | 84–168 | 200 | 10 | 900 | 280 |
+| 4 | year 3 spring | 84–168 | 300 | 10 | 900 | 224 |
+
 ### The dead who rise
 
 One row a kind of dead ([18](../02-systems/18-threats-monsters-and-raids.md) § Party composition, the dead who rise). A row rises at the dusk of a night its `when` names, on a map whose region has its `trait`: `season` is every night of that season, `schedule` the nights that a schedule of 18's names. `count` is read with renown at that dusk, the division rounded down, and `where` is the ground they stand up on, each on a random tile of it; with no such tile that night, none rise. `warned` is the days of warning (`—` none). With `party` `yes` they come as one party of purpose `restless`; with `no` each walks alone. `line` is the string of its announcement.

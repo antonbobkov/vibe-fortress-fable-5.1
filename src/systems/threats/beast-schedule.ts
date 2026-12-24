@@ -1,0 +1,237 @@
+/**
+ * 18 § Great beasts, The schedule: when a great beast is due, what holds the date back, the draws, the
+ * warning, and what the player may know of it all. Every draw is on a stream of its own, so the raids of a
+ * seed come on the days they always did.
+ */
+
+import { dayIndexOf, seasonOf } from '@core/calendar';
+import { C, type BeastTook } from '@core/components';
+import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
+import type { EntityStore } from '@core/entities';
+import type { GameEvent } from '@core/events';
+import { TileKind, type Map3D } from '@core/map3d';
+import type { Registry } from '@core/registry';
+import type { RngStream } from '@core/rng';
+import type { TickContext } from '@core/system';
+import type { Edge, Tick } from '@core/types';
+import type { WeatherReader } from '@systems/weather/reader';
+import { BEAST_RENOWN_MIN, FIRST_ROLL_DAYS } from './constants';
+import { isAtEdge } from './ai';
+import { findEdgeTiles } from './parties';
+import { risingRows } from './risings';
+import { earliestTickFromRow, type ThreatScheduleRow } from './schedule';
+
+/** The kind in `threatSchedules`, a party's purpose, and its member's role. */
+export const BEAST_KIND = 'beast';
+/** Its own stream: nothing else draws on it. */
+export const BEAST_STREAM = '18.beasts';
+
+/** A row of `greatBeasts` (`creatures.md` § Great beasts, Visits). */
+export interface GreatBeastRow {
+  readonly id: string;
+  readonly species: string;
+  readonly biomes: readonly string[];
+  readonly peril: number;
+  readonly weight: number;
+  readonly seasons: readonly number[];
+  readonly warningDays: number;
+  readonly stayDays: number;
+  readonly aim: string;
+  readonly perDay: number;
+  readonly sated: readonly { readonly what: string; readonly count: number }[];
+  readonly livestock?: { readonly perDay: number; readonly maxSize: number; readonly fromDay: number };
+  readonly asleep?: string;
+  readonly sack?: { readonly count: number; readonly min: number; readonly max: number };
+}
+
+/** One visit that has ended, as the hall remembers it. */
+export interface BeastVisitRecord {
+  readonly species: string;
+  /** The tick it ended. */
+  readonly tick: Tick;
+  readonly outcome: string;
+  readonly took: readonly BeastTook[];
+}
+
+/** 18 § State: the great beasts' schedule. Absent before the first day a beast could be due, and for good at peril 0. */
+export interface BeastState {
+  /** The next due date. */
+  nextTick: Tick;
+  /** No date is taken up before this: the rest after a visit. Absent: none. */
+  restUntil?: Tick;
+  /** The beast that came last. Absent: none has. */
+  last?: string;
+  /** The season, counted from the first, that last had or announced a siege or a rising. Absent: none. */
+  held?: number;
+  /** The beast warned of and not yet come. */
+  coming?: { species: string; edge: Edge; arrivalTick: Tick };
+  /** The visits that have ended, oldest first. Absent: none. */
+  visits?: BeastVisitRecord[];
+}
+
+/** What the schedule reads of the hall and its region. */
+export interface BeastHall {
+  readonly peril: number;
+  readonly biome: string;
+  readonly traits: readonly string[];
+  readonly renown: number;
+  /** A siege is warned of and has not come. */
+  readonly siegeComing: boolean;
+}
+
+export function greatBeastRows(registry: Registry): readonly GreatBeastRow[] {
+  return registry.derived<readonly GreatBeastRow[]>('greatBeasts');
+}
+
+export function greatBeastRow(registry: Registry, id: string): GreatBeastRow | undefined {
+  return greatBeastRows(registry).find((r) => r.id === id);
+}
+
+/** The schedule row of the region's own peril, never the schedule peril's; null where none ever comes. */
+export function beastSchedule(registry: Registry, peril: number, traits: readonly string[]): ThreatScheduleRow | null {
+  if (traits.includes('serene_vale')) return null;
+  const row = registry.derived<readonly ThreatScheduleRow[]>('threatSchedules').find((r) => r.kind === BEAST_KIND && r.peril === peril);
+  return row === undefined || row.earliest === null ? null : row;
+}
+
+/** `min(max, base + floor(renown × perRenown))` in thousandths; 0 below `BEAST_RENOWN_MIN`. */
+export function beastChance(row: ThreatScheduleRow, renown: number): number {
+  if (renown < BEAST_RENOWN_MIN) return 0;
+  return Math.max(0, Math.min(row.max, row.base + Math.floor((renown * row.perRenown) / 1000)));
+}
+
+/** The beasts a region can send, in row order: its biome's, at its peril; with a season, only those that come in it. */
+export function beastsOf(registry: Registry, biome: string, peril: number, season?: number): readonly GreatBeastRow[] {
+  return greatBeastRows(registry).filter((r) => r.biomes.includes(biome) && r.peril <= peril && (season === undefined || r.seasons.includes(season)));
+}
+
+/** The weighted draw over the rows in their order; the last visitor is left out while another remains. */
+export function drawBeast(rows: readonly GreatBeastRow[], last: string | undefined, rng: RngStream): GreatBeastRow | null {
+  const others = rows.filter((r) => r.id !== last);
+  const pool = others.length > 0 ? others : rows;
+  const total = pool.reduce((sum, r) => sum + r.weight, 0);
+  if (total <= 0) return null;
+  let at = rng.int(0, total - 1);
+  for (const row of pool) {
+    if (at < row.weight) return row;
+    at -= row.weight;
+  }
+  return null;
+}
+
+/** Seasons since the first. */
+export function seasonCount(tick: Tick): number {
+  return Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON);
+}
+
+/** An event that takes a season from the great beasts: a siege warned of or come, or a rising of the dead. */
+export function takesSeason(event: GameEvent): boolean {
+  if (event.type === 'ThreatWarning' || event.type === 'RaidArrived') return event['kind'] === 'siege';
+  return event.type === 'RestlessRose' || event.type === 'RevenantRose' || event.type === 'MistGathering';
+}
+
+/** The dead of this region rise every night of this season (18 § Party composition, the dead who rise). */
+function deadOfSeason(registry: Registry, traits: readonly string[], season: number): boolean {
+  return risingRows(registry).some((r) => traits.includes(r.trait) && r.when.season === season);
+}
+
+/** A great beast is on the map. */
+export function beastHere(entities: EntityStore): boolean {
+  return entities.with(C.Party).some((id) => {
+    const p = entities.get(id, C.Party);
+    return p?.purpose === BEAST_KIND && p.state !== 'gone';
+  });
+}
+
+/** Whether anything holds a due date back today; the date then waits, and is not rolled again. */
+export function beastHeld(state: BeastState, hall: BeastHall, tick: Tick, registry: Registry, entities: EntityStore): boolean {
+  return state.coming !== undefined || beastHere(entities) || tick < (state.restUntil ?? 0) || hall.siegeComing ||
+    state.held === seasonCount(tick) || deadOfSeason(registry, hall.traits, seasonOf(tick));
+}
+
+/** The map's land edges, those with ground a beast could come in on, in the order n, e, s, w. */
+function landEdges(map: Map3D): Edge[] {
+  return (['n', 'e', 's', 'w'] as const).filter((edge) => findEdgeTiles(map, edge, 1).some((t) => isAtEdge(t, edge, map) && map.kindAt(t) === TileKind.Floor));
+}
+
+/**
+ * Once a day (`DayPassed`). The state starts on the first day of the row's `earliest`, or on the first day of a
+ * later save that has none, with a first date rolled as every kind's is. On a due date nothing holds back, in this
+ * order: the chance, the beast, the edge, and always the days to the next date. A chance of 0 draws only the last.
+ */
+export function beastDay(state: BeastState | null, hall: BeastHall, ctx: TickContext): BeastState | null {
+  const row = beastSchedule(ctx.registry, hall.peril, hall.traits);
+  if (row === null) return state;
+  const { tick } = ctx;
+  const earliest = earliestTickFromRow(row.earliest);
+  if (tick < earliest) return state;
+  const rng = ctx.world.rngFor(BEAST_STREAM);
+  const [min, max] = row.intervalDays;
+  state ??= { nextTick: dayIndexOf(tick) * TICKS_PER_DAY + rng.int(1, Math.min(min, FIRST_ROLL_DAYS)) * TICKS_PER_DAY };
+  if (tick < state.nextTick || beastHeld(state, hall, tick, ctx.registry, ctx.world.entities)) return state;
+  const chance = beastChance(row, hall.renown);
+  if (chance > 0 && rng.int(0, 999) < chance) {
+    const beast = drawBeast(beastsOf(ctx.registry, hall.biome, hall.peril, seasonOf(tick)), state.last, rng);
+    const edges = beast === null ? [] : landEdges(ctx.world.map);
+    if (beast !== null && edges.length > 0) {
+      const edge = edges[rng.int(0, edges.length - 1)] as Edge;
+      const seen = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').visibilityModifier() : 100;
+      const lead = Math.floor((beast.warningDays * TICKS_PER_DAY * seen) / 100);
+      state.coming = { species: beast.id, edge, arrivalTick: tick + lead + 1 };
+      ctx.emit({ type: 'ThreatWarning', kind: BEAST_KIND, civ: BEAST_KIND, sizeBand: 'few', edge, species: beast.id, breakers: [] });
+    }
+  }
+  state.nextTick = tick + rng.int(min, max) * TICKS_PER_DAY;
+  return state;
+}
+
+/** A visit has ended: the rest begins, and no date falls inside it. */
+export function beastVisitOver(state: BeastState, visit: BeastVisitRecord, hall: Pick<BeastHall, 'peril' | 'traits'>, registry: Registry): void {
+  const rest = Number(beastSchedule(registry, hall.peril, hall.traits)?.extra?.['restDays'] ?? 0) * TICKS_PER_DAY;
+  state.restUntil = visit.tick + rest;
+  state.nextTick = Math.max(state.nextTick, state.restUntil);
+  state.last = visit.species;
+  (state.visits ??= []).push(visit);
+}
+
+/** What the player may know of the great beasts (18 § Player-facing behavior): never a date. */
+export interface BeastOutlook {
+  /** The first season and year one may come (year 1 is the first); null for a region none comes to. */
+  readonly from: { readonly season: number; readonly year: number } | null;
+  /** It is not that season yet. */
+  readonly early: boolean;
+  /** The chance at a due date by today's renown, in thousandths. */
+  readonly chance: number;
+  /** About how many years lie between two visits at today's renown, at least 1; 0 with no chance. */
+  readonly years: number;
+  /** The rest after the last visit runs. */
+  readonly resting: boolean;
+  /** The beasts the region can send, in their order. */
+  readonly sends: readonly string[];
+  readonly coming: { readonly species: string; readonly edge: Edge; readonly arrivalTick: Tick } | null;
+  /** The visits that have ended, oldest first. */
+  readonly visits: readonly BeastVisitRecord[];
+}
+
+/** `(rest + (1000 / chance − 1) × mean interval) / 112`, to the nearest year. */
+export function beastYears(row: ThreatScheduleRow, chance: number): number {
+  if (chance <= 0) return 0;
+  const mean = (row.intervalDays[0] + row.intervalDays[1]) / 2;
+  const rest = Number(row.extra?.['restDays'] ?? 0);
+  return Math.max(1, Math.round((rest + (1000 / chance - 1) * mean) / DAYS_PER_YEAR));
+}
+
+export function beastOutlook(state: BeastState | null, hall: Omit<BeastHall, 'siegeComing'>, tick: Tick, registry: Registry): BeastOutlook {
+  const row = beastSchedule(registry, hall.peril, hall.traits);
+  const chance = row === null ? 0 : beastChance(row, hall.renown);
+  return {
+    from: row === null || row.earliest === null ? null : { season: row.earliest.season, year: row.earliest.year },
+    early: row !== null && tick < earliestTickFromRow(row.earliest),
+    chance,
+    years: row === null ? 0 : beastYears(row, chance),
+    resting: tick < (state?.restUntil ?? 0),
+    sends: row === null ? [] : beastsOf(registry, hall.biome, hall.peril).map((r) => r.id),
+    coming: state?.coming === undefined ? null : { ...state.coming },
+    visits: state?.visits ?? [],
+  };
+}

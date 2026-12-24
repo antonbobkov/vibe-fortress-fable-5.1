@@ -34,7 +34,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 
 Two columns of the hostile table and of § Summons go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph`, and the colour it takes where that is not the row's `fg` (`—` the same glyph). An `fg` cell may name a ground after the colour ("`bone_white` on `caller_ground`"): the background the glyph stands on.
 
-Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters, the restless dead, the revenant, the drowned and the barrow wight are `wild`; Hollow-born are `deep`; the Gloam, trollkin and the risen are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`; a lingerer is `fortress`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
+Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters, the restless dead, the revenant, the drowned and the barrow wight are `wild`; Hollow-born are `deep`; the Gloam, trollkin and the risen are `hostile:gloam`, the Hillfolk bandit is `hostile:hillfolk`, and a great beast is `hostile:beast`; a lingerer is `fortress`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
 ## Dwarves and traders
 
@@ -205,6 +205,24 @@ Beasts a Gloam party drives, as members of the party (faction `hostile:gloam`), 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `rockgnaw` | rockgnaw | quadruped | 120 | 0.105 | none | aggressive | walker | 0 | 10 | 0 | bite edge 30 size 8; claw edge 16 size 5 | 6 | 30 | B | `D` | `hostile` |
 
+## Great beasts (owned by 18)
+
+A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts; `threat-schedules.md` § Great beasts), stays some days and goes. Faction `hostile:beast`. All are over `CAGE_MAX_SIZE`, so no cage holds one. Every number is *unmeasured* unless 18 says so.
+
+| id | name | plan | size | speed | temper | class | attacks | armor | flee | flags | glyph | fg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 6 | 50 | D | `J` | `hide_brown` |
+
+### Visits
+
+What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
+
+| id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | asleep | sack |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | night | 3 of 50–200 |
+
+Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three.
+
 ## Summons (owned by 25)
 
 What a runecaster's Call brings ([25-runecraft.md](../02-systems/25-runecraft.md) § Summons). A summon is called war-trained, which adds 50% to its attacks and 1 to its armor, so the rows hold the lower numbers. `summoned` in the flags column marks a summoned species: it leaves no corpse, is never butchered, named, assigned or trained, gives no grief, and fades. `turns` marks the species that may come through the call turned. Every number is *unmeasured*.
@@ -239,6 +257,7 @@ What a dead creature leaves on its corpse besides its gear: items made of the ma
 | `hollow_maw` | 1 `hollow_ichor` |
 | `giant_cave_spider` | 1 `spider_venom` |
 | `ember_newt` | 1 `ember_gland` |
+| `hill_giant` | 1 `giant_knuckle` |
 
 ## Butcher parts
 
@@ -274,6 +293,7 @@ The animals of the cold biomes, furred or fat against it, take frostbite only be
 | `fox` | −50 |
 | `lynx` | −50 |
 | `bear` | −45 |
+| `hill_giant` | −60 |
 
 ## Plurals
 

@@ -891,7 +891,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   private raidOn(ctx: TickContext): boolean {
     if (!ctx.readers.has('18')) return false;
     const threats = ctx.readers.of<ThreatsReader>('18');
-    if (threats.coming().some((party) => RAIDING.includes(party.kind))) return true;
+    if (threats.coming().some((party) => RAIDING.includes(party.kind)) || threats.beasts()?.coming != null) return true;
     return threats.activeParties().some((id) => {
       const party = threats.party(id);
       return party !== undefined && RAIDING.includes(party.purpose);

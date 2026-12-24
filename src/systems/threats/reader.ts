@@ -3,6 +3,7 @@
  */
 
 import type { CaptainArt, CaptainArtSeen } from './captain-art';
+import type { BeastOutlook } from './beast-schedule';
 import type { MistSeen } from './mist';
 import { SEASON_NAMES } from '@core/calendar';
 import { C, type Party } from '@core/components';
@@ -107,6 +108,8 @@ export interface ThreatsReader {
   emergenceBase(): TileIndex;
   /** 18 § Mist nights: what the player may know of the black mere, or null on a map without one. */
   mist(): MistSeen | null;
+  /** 18 § Great beasts: what the player may know of them. */
+  beasts(): BeastOutlook | null;
 }
 
 export function makeThreatsReader(
@@ -127,9 +130,11 @@ export function makeThreatsReader(
   getRevenant?: () => RevenantView | null,
   getMist?: () => MistSeen | null,
   seenArt?: (art: CaptainArt) => CaptainArtSeen | null,
+  getBeasts?: () => BeastOutlook,
 ): ThreatsReader {
   return {
     mist: () => getMist?.() ?? null,
+    beasts: () => getBeasts?.() ?? null,
     activeParties: () => {
       const parties: EntityId[] = [];
       for (const id of entities.with(C.Party)) {

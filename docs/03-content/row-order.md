@@ -863,3 +863,12 @@ Every new row of every table goes at the end of this table, including generated 
 | palette | inspired_violet |
 | hints | hint_named_captain |
 | jobTypes | fetch_artifact |
+| creatures | hill_giant |
+| materials | giant_knuckle |
+| items | giant_knuckle |
+| thoughts | saw_great_beast |
+| thoughts | beast_went_away |
+| thoughts | beast_driven_off |
+| thoughts | beast_slain |
+| thoughts | beast_took_mine |
+| milestones | m_great_beast |

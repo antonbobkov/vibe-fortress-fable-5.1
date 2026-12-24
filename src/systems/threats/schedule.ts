@@ -8,7 +8,7 @@ import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import {
-  PERIL_MAX, RENOWN_FOOD_PERCENT, RENOWN_GOODS_DIVISOR, RENOWN_PERIL_STEP, RENOWN_POP_WEIGHT, RENOWN_SMOOTH_DAYS,
+  FIRST_ROLL_DAYS, PERIL_MAX, RENOWN_FOOD_PERCENT, RENOWN_GOODS_DIVISOR, RENOWN_PERIL_STEP, RENOWN_POP_WEIGHT, RENOWN_SMOOTH_DAYS,
   RENOWN_TRADE_DIVISOR,
 } from './constants';
 
@@ -168,9 +168,9 @@ function disabledEntry(kind: string, peril: number): ThreatScheduleEntry {
   };
 }
 
-/** The first roll of a kind: 1 to `min(intervalMin, 20)` days after `from`. */
+/** The first roll of a kind: 1 to `min(intervalMin, FIRST_ROLL_DAYS)` days after `from`. */
 function firstRoll(from: number, intervalMin: number, rng: RngStream): number {
-  return from + rng.int(1, Math.min(intervalMin, 20)) * TICKS_PER_DAY;
+  return from + rng.int(1, Math.min(intervalMin, FIRST_ROLL_DAYS)) * TICKS_PER_DAY;
 }
 
 /**

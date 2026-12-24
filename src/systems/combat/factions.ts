@@ -5,7 +5,7 @@
 import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
 import type { EntityStore } from '@core/entities';
-import { isQuietKeeper } from '@core/keeper';
+import { isQuiet } from '@core/keeper';
 import type { EntityId } from '@core/types';
 
 /**
@@ -78,6 +78,6 @@ export function isCreatureHostile(
   }
 
   if (!isFactionHostile(fA, fB)) return false;
-  // 18 § Cavern monsters: nobody goes unasked for the keeper of a quiet barrow, nor it for them.
-  return !isQuietKeeper(entities.get(a, C.Hostile)) && !isQuietKeeper(entities.get(b, C.Hostile));
+  // 18 § Cavern monsters, § Great beasts: nobody goes unasked for the keeper of a quiet barrow or a beast let be, nor it for them.
+  return !isQuiet(entities.get(a, C.Hostile)) && !isQuiet(entities.get(b, C.Hostile));
 }
