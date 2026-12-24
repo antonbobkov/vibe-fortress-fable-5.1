@@ -509,6 +509,19 @@
     "interruptible": true
   },
   {
+    "id": "return_grave_good",
+    "name": "Put back",
+    "labor": "hauling",
+    "skill": null,
+    "target": "entity",
+    "workTile": "barrow",
+    "baseTicks": 5,
+    "tool": null,
+    "xp": 0,
+    "producer": "items",
+    "interruptible": true
+  },
+  {
     "id": "set_bone",
     "name": "Set bone",
     "labor": "medicine",

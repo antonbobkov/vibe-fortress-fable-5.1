@@ -3,14 +3,14 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { TradeReader } from '@systems/trade';
 import type { ItemsReader } from '@systems/items';
-import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemName, qualityWord, tradeAskedLine, tradeBlocked, tradeWait, unreachableFrom, wrapHang } from '../messages';
+import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemName, ownName, qualityWord, tradeAskedLine, tradeBlocked, tradeWait, unreachableFrom, wrapHang } from '../messages';
 import { DEPOT_WARNING_ROWS } from '../constants';
 import type { Surface } from '../surface';
 import { clampList, cutText, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from './building';
 import { buildings, marks, type PanelContext } from './context';
 
-/** One row of the depot's list: the stacks of one item type, material and quality, counted together. */
+/** One row of the depot's list: the stacks of one item type, material and quality, counted together, or one item with a name of its own. */
 export interface DepotRow {
   readonly ids: readonly EntityId[];
   readonly type: number;
@@ -43,7 +43,8 @@ export class DepotPanel {
 
   /**
    * The goods at the depot grouped as the trade session's merchant column groups them: one row per
-   * item type, material and quality, its count and value summed, in the order the first stack comes.
+   * item type, material and quality, its count and value summed, in the order the first stack comes;
+   * an item with a name of its own is a row of its own.
    */
   rows(ctx: PanelContext): DepotRow[] {
     const items = ctx.readers.of<ItemsReader>('13');
@@ -54,7 +55,7 @@ export class DepotPanel {
       const item = items.get(id);
       if (!item) continue;
       const value = civ !== undefined && trade !== null ? trade.valuation(civ, id) : items.value(id);
-      const key = `${item.type}:${item.material}:${item.quality}`;
+      const key = `${item.type}:${item.material}:${item.quality}:${item.name ?? ''}`;
       const group = groups.get(key);
       if (group === undefined) groups.set(key, { ids: [id], type: item.type, material: item.material, quality: item.quality, count: item.count, value });
       else { group.ids.push(id); group.count += item.count; group.value += value; }
@@ -171,7 +172,7 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
     const icon = graphics && type !== undefined ? itemIcon(ctx.registry, type.id, group.material) : null;
     // The value is a fact and stays whole; a name too long for what is left is cut, the whole in its tooltip.
     const value = marks(group.value);
-    const goods = `${group.count} ${name}`;
+    const goods = ownName(ctx, group.ids[0] ?? 0, name) ?? `${group.count} ${name}`;
     const room = width - (icon === null ? 2 : 4);
     const fits = Array.from(goods).length + 2 + Array.from(value).length <= room;
     const words = `${fits ? goods : cutText(goods, room - 2 - Array.from(value).length)}  ${value}`;

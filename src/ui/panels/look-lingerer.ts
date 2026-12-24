@@ -94,7 +94,7 @@ export function lingererRows(env: Env, id: EntityId): LingererRow[] {
   const killer = l.killerName === undefined && l.killerSpecies === undefined ? '' : killerWords(strings, registry, l.killerName, l.killerSpecies);
   const cause = deathLineKey(strings, l.cause, killer);
   const rows: LingererRow[] = [
-    { name: null, text: strings.get(l.profession === '' ? 'ui.look.lingerer.was_plain' : 'ui.look.lingerer.was', { profession: l.profession.toLowerCase(), date: formatDate(l.diedTick) }) },
+    { name: null, text: strings.get(l.profession === '' ? 'ui.look.lingerer.was_plain' : 'ui.look.lingerer.was', { profession: withArticle(strings, l.profession.toLowerCase()), date: formatDate(l.diedTick) }) },
   ];
   if (cause !== null) rows.push({ name: null, text: strings.get(cause, { name, killer }) });
   rows.push({ name: 'since', text: strings.get('ui.look.lingerer.nights', { date: dayWords(l.since), n: nightsOf(l, readers.calendar.tick) }) });

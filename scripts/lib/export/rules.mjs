@@ -30,6 +30,11 @@ const ATTRIBUTE_KEYS = {
   charm: 'cha',
 };
 
+/** A profession cell's title: a note in brackets after it is no part of it; a title all in brackets (`(Miner)`, another skill's) is the title. */
+function title(cell) {
+  return plain(cell).replace(/\s+\([^)]*\)$/, '').replace(/^\((.*)\)$/, '$1');
+}
+
 export function exportSkills() {
   const tables = readTables(join(CONTENT_DIR, 'skills-and-professions.md'));
   const table = findTable(tables, 'Skills', 'attributes');
@@ -38,9 +43,7 @@ export function exportSkills() {
       id: plain(row.id),
       name: plain(row.name),
       labor: isBlank(row.labor) ? null : plain(row.labor),
-      profession: isBlank(row.profession)
-        ? null
-        : plain(row.profession).replace(/\(|\)/g, '').split(' (')[0],
+      profession: isBlank(row.profession) ? null : title(row.profession),
       military: isBlank(row.military) ? null : plain(row.military),
       attributes: words(row.attributes)
         .map((w) => ATTRIBUTE_KEYS[w.toLowerCase()])

@@ -92,10 +92,12 @@ export interface TerrainReader {
   mere(): MereState | null;
   /** `03` § The black mere: the tiles of its shore, ascending: dry, outdoor, walkable and beside its unfrozen water. */
   mereShore(): TileIndex[];
+  /** `03` § The black mere: the tile of its shore its lines go to, the one nearest `from`; -1 on a map without one. */
+  mereLanding(from: TileIndex): TileIndex;
 }
 
 /** A barrow as the other systems and the map see it (`03` § Barrows). */
-export type BarrowSeen = Readonly<Pick<BarrowState, 'centre' | 'stone' | 'opened' | 'keeperId'>>;
+export type BarrowSeen = Readonly<Pick<BarrowState, 'centre' | 'stone' | 'opened' | 'keeperId' | 'laid'>>;
 
 /** A packed charge as the map and the look panel show it (`03` § Blasting). */
 export interface ChargeSeen {
@@ -178,11 +180,14 @@ export function makeReader(
     fuseZoneAt: (i) => core.closedZoneAt(i),
     vaultsFound: () => core.vaults.flatMap((v, index) => v.seenAt < 0 ? [] : [{ index, tile: v.seenAt, kind: v.read || v.opened ? v.kind : null, opened: v.opened }]),
     isWardstone: (i) => map.validIndex(i) && facts.isWardstone(map.materialAt(i)),
-    barrows: () => core.barrows.map(({ centre, stone, opened, keeperId }) => ({ centre, stone, opened, ...(keeperId === undefined ? {} : { keeperId }) })),
+    barrows: () => core.barrows.map(({ centre, stone, opened, keeperId, laid }) => ({
+      centre, stone, opened, ...(keeperId === undefined ? {} : { keeperId }), ...(laid === undefined ? {} : { laid: [...laid] }),
+    })),
     barrowAt: (i) => core.barrowAt(i),
     barrowStoneAt: (i) => (core.barrows.length === 0 || map.kindAt(i) !== TileKind.Boulder ? -1 : core.barrows.findIndex((b) => b.stone === i)),
     mere: () => (core.mere === null ? null : copyMere(core.mere)),
     mereShore: () => core.mereShore(),
+    mereLanding: (from) => core.mereLanding(from),
     inspect: (i) => {
       const discovered = map.hasFlag(i, TileFlag.Discovered);
       const kind = map.kindAt(i);

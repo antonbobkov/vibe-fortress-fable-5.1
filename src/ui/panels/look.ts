@@ -6,7 +6,7 @@
  * 13's item, 14's building and zone, and a creature's 10, 11, 15, 16, 17 and 25 sections.
  */
 
-import { glyphOfCreature } from '@core/species-flags';
+import { glyphOfCreature, isBloodless } from '@core/species-flags';
 import type { ThreatsReader } from '@systems/threats';
 import { C, ItemFlag, type Risen, type Summoned } from '@core/components';
 import { FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
@@ -17,12 +17,13 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { patternCell } from '@render/things';
-import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, remainsWhose, skillMakesText, withArticle, wrapHang, zoneName } from '../messages';
+import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { graveGoodLine, keeperLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
+import { stocksTopCategory } from '../stock-category';
 import { noDressingToBeHad } from '../hospital';
 import { locksHold } from '../shut-in';
 import type { MoraleReader } from '@systems/morale';
@@ -153,19 +154,22 @@ export function creaturesAt(readers: ReaderSet, i: TileIndex): EntityId[] {
 }
 
 /**
- * The loose items on a tile, ascending: those lying on it, a barrel counting as one. The goods a
- * building holds there and what lies inside a container are not loose (24 § Inspection).
+ * The loose items on a tile, a stranger's remains first, as the map draws them, then ascending: those
+ * lying on it, a barrel counting as one. The goods a building holds there and what lies inside a
+ * container are not loose (24 § Inspection).
  */
 export function looseItemsAt(readers: ReaderSet, i: TileIndex): EntityId[] {
   if (!has(readers, '13') || !discovered(readers, i)) return [];
   const it = readers.of<ItemsReaderLike>('13');
+  const buildings = has(readers, '14') ? readers.of<BuildingsReader>('14') : null;
+  const last = (id: EntityId): number => (buildings?.isRemains(id) === true ? 0 : 1);
   return readers.entities
     .at(i)
     .filter((id) => {
       const rec = it.get(id);
       return rec !== undefined && rec.containerId === 0;
     })
-    .sort((a, b) => a - b);
+    .sort((a, b) => last(a) - last(b) || a - b);
 }
 
 export type { LookTarget } from './look-links';
@@ -1009,10 +1013,11 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
           if (gfx === null) hp.line(text);
           else gfx.part(hp, col, text, part.hp, part.maxHp);
           // Wounds whose lines read the same are one line with their count ("light frost ×14"), where the first stood.
+          const bloodless = isBloodless(registry, readers.entities.get(id, C.Creature)?.species);
           const woundLines = new Map<string, { n: number; bleeding: boolean }>();
           for (const w of part.wounds) {
-            // A wound that bleeds unbandaged says so first, in the alert colour; a long line wraps, never cut.
-            const bleeding = w.bleed > 0 && !w.bandaged;
+            // A wound that bleeds unbandaged says so first, in the alert colour (never a bloodless creature's, 17 § Bloodless); a long line wraps, never cut.
+            const bleeding = w.bleed > 0 && !w.bandaged && !bloodless;
             const flags = [...(bleeding ? ['bleeding'] : []), ...WOUND_FLAGS.filter((flag) => w[flag])].map((flag) => strings.get(`ui.look.wound.${flag}`));
             const flagStr = flags.length > 0 ? ` (${flags.join(', ')})` : '';
             const text = `${w.severity} ${w.type}${flagStr}`;
@@ -1142,13 +1147,13 @@ export function heldSpans(readers: ReaderSet, registry: Registry, strings: Strin
   return [{ text: strings.get((rec.flags & ItemFlag.Installed) !== 0 ? 'ui.look.item.installed' : 'ui.look.item.nowhere') }];
 }
 
-/** The item view's first line: "Furniture · common · 10 ☼", "Drink · ×20 · 40 ☼"; the top category is its `ui.item.category.<top>` word, capitalized. */
+/** The item view's first line: "Furniture · common · 10 ☼", "Drink · ×20 · 40 ☼"; the top category is that of its row in Stocks, its `ui.item.category.<top>` word, capitalized. */
 export function itemSummary(readers: ReaderSet, strings: Strings, id: EntityId): string {
   const it = readers.of<ItemsReader>('13');
   const rec = it.get(id);
   if (rec === undefined) return '';
   const def = it.def(rec.type);
-  const top = it.categoryOf(rec.type).split('/')[0] ?? '';
+  const top = stocksTopCategory(it.categoryOf(rec.type));
   const parts = [capitalize(categoryWord(strings, top))];
   if (def?.quality === true) parts.push(qualityWord(strings, rec.quality));
   if (rec.count > 1) parts.push(strings.get('ui.look.item.count', { n: rec.count }));
@@ -1219,6 +1224,9 @@ export function drawItemView(
   // 14 § Burial, Remains: how far the order to bury them has come.
   const order = has(readers, '14') ? readers.of<BuildingsReader>('14').remainsOrdered(id) : null;
   if (order !== null) pinned(strings.get(`ui.look.remains.${order}`), order === 'waiting' ? t.alert : t.value);
+  // 13 § Putting a grave good back: how far the order has come.
+  const back = it.returnOrdered(id);
+  if (back !== null) pinned(strings.get(`ui.look.return.${back}`), back === 'no_way' ? t.alert : t.value);
   if (row < bottom) {
     separator(s, rect.col + 1, row, width);
     row += 1;
@@ -1541,10 +1549,8 @@ function itemName(readers: ReaderSet, registry: Registry, strings: Strings, id: 
   const name = enchantedName(readers, id, corpseName({ readers, registry, strings }, id) ?? meal ?? materialItemName(material, def ?? { name: '' }));
   const full = suffix === undefined ? name : `${name} ${suffix}`;
   // 14 § Burial, Remains: a stranger's are called after whose they are ("the skull of Hrolf Notchbrow").
-  const whose = remainsWhose({ readers, registry, strings }, id);
-  if (whose !== null) return strings.get('ui.item.remains_of', { item: def?.name ?? '', name: whose });
   // 03 § Sealed vaults: a relic says its own name first ("Grimsong, deepsilver warhammer"). One with a name is one of a kind: no count.
-  return rec.name === undefined ? `${rec.count} ${full}`.trim() : strings.get('ui.item.named', { name: rec.name, item: full });
+  return ownName({ readers, registry, strings }, id, full) ?? `${rec.count} ${full}`.trim();
 }
 
 interface BuildingsReaderLike {

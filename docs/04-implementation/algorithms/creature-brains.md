@@ -252,7 +252,7 @@ memberThink(m): P = party(m); H = Hostile[m]
                                   if item within LOOT_RADIUS unattended and m carries nothing: pick up (P.loot.push); return
   if m == P.leaderId: walkTo(P.goalTile, 'combat')
   else if P.state == loiter and not breaksDoors(m) and m can reach its loiter place: walkTo(place, 'combat') unless on it   // 18 § Party AI, Loiter: places = walker steps outward from P.goalTile on its level within FOLLOW_RADIUS, never onto or through a door's tile; the leader's tile is no place; non-leader k of n takes places[min(T-1, floor(k / max(CROWD_FREE, ceil(n / T))))]
-  else: if dist(m, leader) > FOLLOW_RADIUS: walkTo(leader's tile, sharing leader's path)
+  else: if dist(m, leader) > FOLLOW_RADIUS: walkTo(leader's tile)   // at its own speed: 22 § Movement helper, A target that moves
 spotted(m): conscious dwarf within SPOT_RADIUS, or conscious war/hunting-trained animal of an eligible trainable species within SPOT_RADIUS_DOG, with lineOfSight, or a trap trigger
 ```
 

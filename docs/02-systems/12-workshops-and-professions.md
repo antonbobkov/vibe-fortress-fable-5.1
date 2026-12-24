@@ -197,7 +197,7 @@ A recipe that stands in for a regular one when its input is missing (shells for 
 
 ### Professions
 
-- `professionOf(dwarf)`: the profession name of the dwarf's highest skill (ties: the most recently raised); `Settler` if all skills are 0; `Child` for children; for a dwarf in a squad and on duty, the military title of their weapon skill (`Axedwarf`, `Hammerdwarf`, `Swordsdwarf`, `Speardwarf`, `Crossbowdwarf`, `Bowdwarf`, `Recruit` if none ≥ 1).
+- `professionOf(dwarf)`: the profession name of the dwarf's highest skill (ties: the most recently raised), a weapon skill counting only in a squad or for a dwarf with no civilian skill (`skills-and-professions.md`); `Settler` if all skills are 0; `Child` for children; for a dwarf in a squad and on duty, the military title of their weapon skill (`Axedwarf`, `Hammerdwarf`, `Swordsdwarf`, `Speardwarf`, `Crossbowdwarf`, `Bowdwarf`, `Recruit` if none ≥ 1).
 - Profession names are in the skills table. The profession sets the dwarf's glyph color hue in the units panel but not on the map.
 
 ## State

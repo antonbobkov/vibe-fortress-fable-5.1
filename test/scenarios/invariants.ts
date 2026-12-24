@@ -583,7 +583,8 @@ class Probe {
           party.members.includes(carrier) && ent.alive(carrier) && ent.has(carrier, C.Position) &&
           ent.get(carrier, C.Hostile)?.partyId === partyId;
       });
-      if (!p && !cr.cagedIn && !heldByThief)
+      // One of the lingering dead has no tile from sunrise to sunset (10 § The lingering).
+      if (!p && !cr.cagedIn && !heldByThief && !ent.has(id, C.Lingering))
         this.hit(
           tick,
           'creature.no-position',

@@ -63,6 +63,7 @@ For up or up/down stairs, the terrain producer's `extraStandTiles` also permits 
 | `haul_to_stockpile` | Haul | hauling | — | entity (item) | destination slot | 5 (drop) | — | 0 | yes (drops the item) |
 | `haul_to_dump` | Dump | hauling | — | entity (item) | dump zone tile | 5 | — | 0 | yes |
 | `strip_corpse` | Strip corpse | hauling | — | entity (corpse) | adjacent | 40 | — | 0 | no |
+| `return_grave_good` | Put back | hauling | — | entity (item) | barrow chamber tile | 5 | — | 0 | yes |
 
 ## Buildings (producer `buildings`)
 

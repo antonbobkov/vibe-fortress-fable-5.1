@@ -56,4 +56,16 @@ describe('an input owes the frame loop its frame', () => {
     hook.text();
     expect(render).not.toHaveBeenCalled();
   });
+
+  it('the hook gives the camera as the owed frame leaves it: a panel just opened has moved it', async () => {
+    const g = await game();
+    g.drawOnFrames();
+    const { ui } = testHook(g).readers;
+    const before = ui.camX;
+    g.handleKey(key('b'));
+    const read = testHook(g).readers.ui.camX;
+    expect(read).not.toBe(before);
+    g.render();
+    expect(g.ui.camX).toBe(read);
+  });
 });

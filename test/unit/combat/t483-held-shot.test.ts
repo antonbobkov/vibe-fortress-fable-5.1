@@ -4,7 +4,8 @@
  * clear line, or waits (16 § Ranged resolution), unless it is careless this time: below
  * `CARELESS_SAFE_SKILL` one draw on the shooter's own stream (16, or 25 for a caster) may send the
  * shot through. The same rule as a caster's bolt (25 § Casting), for every faction's shooters; a
- * natural ranged attack has none.
+ * natural ranged attack has none. T-1503: an ally up to `HELD_SHOT_TILES_PAST` tiles behind the target
+ * holds the shot too.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
@@ -13,7 +14,7 @@ import { TileKind } from '@core/map3d';
 import { RngStream } from '@core/rng';
 import type { EntityId } from '@core/types';
 import { carelessPercent, carelessThisTime } from '@systems/combat/clear-shot';
-import { CARELESS_SAFE_SKILL, CARELESS_SHOT_PERCENT } from '@systems/combat/constants';
+import { CARELESS_SAFE_SKILL, CARELESS_SHOT_PERCENT, HELD_SHOT_TILES_PAST } from '@systems/combat/constants';
 import type { CombatReader, SquadWithId } from '@systems/combat/reader';
 import { assignHostileSkills } from '@systems/threats/gear';
 import { TestWorld } from '../../scenarios/test-world';
@@ -307,6 +308,65 @@ describe('T-483 a careless shooter fires through an ally on the line', () => {
     }
     expect(fired).toBeGreaterThan(0);
     expect(fired).toBeLessThan(300 / 12);
+  });
+});
+
+describe('T-1503 a held shot looks past its target, where a miss flies on', () => {
+  /** A Proficient marksdwarf with no step aside, a goblin caged ten tiles south and open on both sides of the ray, and an ally `past` tiles behind it. */
+  function behind(seed: string, past: number, skill = 10, wall = false): { w: TestWorld; shooter: EntityId; g: EntityId; ally: EntityId } {
+    const w = arena(seed);
+    nook(w, 40, 40);
+    const shooter = marksdwarf(w, 40, 40, skill);
+    const g = caged(w, 40, 50, 0, -1);
+    // Beside the goblin a fortification lets a missile through, as open ground would.
+    if (!wall) w.carve(w.index(40, 51, Z), past === 1 ? TileKind.Floor : TileKind.Fortification);
+    const ally = downed(w, 40, 50 + past);
+    w.game.world.services.combat?.setTarget(shooter, g);
+    return { w, shooter, g, ally };
+  }
+
+  it('holds with an ally one or two tiles behind the target, and shoots once it has gone', () => {
+    expect(HELD_SHOT_TILES_PAST).toBe(2);
+    for (const past of [1, 2]) {
+      const { w, shooter, g, ally } = behind(`t1503-past-${past}`, past);
+      const before = w.game.world.rngFor('16').state();
+      w.step(20);
+      expect(shotsBy(w, shooter), `${past} behind`).toEqual([]);
+      expect(w.game.world.rngFor('16').state(), 'nothing drawn at Proficient').toEqual(before);
+      w.game.world.services.movement?.teleport(ally, w.index(30, 30, Z));
+      w.step(40);
+      expect(shotsBy(w, shooter), `${past} behind, gone`).toContain(g);
+    }
+  });
+
+  it('shoots with an ally three tiles behind the target, or behind a wall', () => {
+    for (const [past, wall] of [[3, false], [2, true]] as const) {
+      const { w, shooter, g } = behind(`t1503-shoots-${past}`, past, 10, wall);
+      w.step(40);
+      expect(shotsBy(w, shooter), `${past} behind${wall ? ', a wall between' : ''}`).toContain(g);
+    }
+  });
+
+  it('takes another target whose ray is clear past it too', () => {
+    const { w, shooter } = behind('t1503-other', 1);
+    // Out of the nook on one side, so another goblin is in sight: nearer, with a dog behind it, and farther, clear.
+    w.carve(w.index(41, 41, Z), TileKind.Floor);
+    const crossed = caged(w, 44, 44, -1, -1);
+    w.carve(w.index(45, 45, Z), TileKind.Floor);
+    downed(w, 45, 45, 'dog', 'fortress');
+    w.step(30);
+    expect(shotsBy(w, shooter)).not.toContain(crossed);
+    w.carve(w.index(45, 45, Z), TileKind.Wall);
+    w.step(40);
+    expect(shotsBy(w, shooter)).toContain(crossed);
+  });
+
+  it('a Novice is careless with it as with an ally in front', () => {
+    const { w, shooter, g } = behind('t1503-novice', 2, 2);
+    w.step(600);
+    const shots = shotsBy(w, shooter);
+    expect(shots.length).toBeGreaterThan(0);
+    expect(new Set(shots)).toEqual(new Set([g]));
   });
 });
 

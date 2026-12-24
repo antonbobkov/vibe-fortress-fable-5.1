@@ -212,7 +212,9 @@ export class ItemSearch {
     const core = this.host.core;
     const it = core.get(id);
     if (it === undefined || !inReach(core, it)) return -1;
-    if (opts.reservable === true && (it.flags & UNRESERVABLE) !== 0) return -1;
+    // § Putting a grave good back: the haul that names it takes it, forbidden as it is to every other search.
+    const held = it.returning === true && filter.itemId === id ? UNRESERVABLE & ~ItemFlag.Forbidden : UNRESERVABLE;
+    if (opts.reservable === true && (it.flags & held) !== 0) return -1;
     if (it.containerId !== 0 && opts.reservable === true && core.hasFlag(it.containerId, ItemFlag.Forbidden)) return -1;
     if (opts.stockpiledContainerClass !== undefined && core.container(it.containerId)?.classId !== opts.stockpiledContainerClass) return -1;
     const t = core.tileOf(id);
