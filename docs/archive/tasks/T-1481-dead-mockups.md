@@ -1,6 +1,8 @@
 # T-1481 — Unquiet dead: mock-ups of its ten look items, in both modes
 
-**Source:** [the unquiet dead, detailed](../../reports/designs/2026-12-23-the-unquiet-dead-detailed.html#look) · **Size:** M · **Needs:** — · **Status:** blocked (owner's picks: asked 2026-12-23)
+**Closed:** 2026-12-24.
+
+**Source:** [the unquiet dead, detailed](../../../reports/designs/2026-12-23-the-unquiet-dead-detailed.html#look) · **Size:** M · **Needs:** — · **Status:** open
 
 ## What to do
 
@@ -8,11 +10,11 @@
 - One page under `reports/designs/` with, for each item, the provisional look the build uses and one or two alternatives, pros and cons, and a pick.
 - The build does not wait for it: every part is built with the provisional look, kept in content rows and sprite tables so that a pick changes data only.
 
-The decisions that bind every part are in [T-1480](../archive/tasks/T-1480-the-unquiet-dead.md).
+The decisions that bind every part are in [T-1480](T-1480-the-unquiet-dead.md).
 
 ## Spec
 
-The documents the design's section 8 names for this part ([by document](../../reports/designs/2026-12-23-the-unquiet-dead-detailed.html#edits)). They are edited in place as plain specification.
+The documents the design's section 8 names for this part ([by document](../../../reports/designs/2026-12-23-the-unquiet-dead-detailed.html#edits)). They are edited in place as plain specification.
 
 ## Done when
 
@@ -20,7 +22,7 @@ The documents the design's section 8 names for this part ([by document](../../re
 
 ## Mock-ups
 
-The page: [the unquiet dead, ten look items](../../reports/designs/2026-12-23-the-unquiet-dead-mockups.html). For the owner to pick; what follows is my pick for each, and what changes from the provisional look.
+The page: [the unquiet dead, ten look items](../../../reports/designs/2026-12-23-the-unquiet-dead-mockups.html). For the owner to pick; what follows is my pick for each, and what changes from the provisional look.
 
 | # | Item | Pick | Change |
 |---|------|------|--------|
@@ -36,3 +38,7 @@ The page: [the unquiet dead, ten look items](../../reports/designs/2026-12-23-th
 | 10 | Units, `c_barrow` | the lingering last; the shorter dialog | the dialog's text |
 
 The sprites are the first two commits of `t-dead-mockups-code` (also `sprites.diff` beside the page) and apply to master without the mock-up code. The scenes are on the same branch under `test/mockups/T-1481/`, not for master.
+
+## Decision
+
+**Owner, 2026-12-24:** the risen dwarf in graphics is C, a corpse's pallor with red eyes (T-1575 builds it). The four kinds of dead, the bone-caller and the mist in graphics are as built. The rest was not answered and stays as built.
