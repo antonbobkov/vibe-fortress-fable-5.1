@@ -5088,8 +5088,8 @@ function keepStrongKit(w: TestWorld, state: FortressState, soldiers: readonly nu
     }
   }
   // A soldier with no sword trains with a wooden one, as the skill it learns is its weapon's and
-  // carries over to the steel sword (16 § Training): the fortress's iron goes to its steel, and the
-  // militia it replaces keep the swords and spears they held.
+  // carries over to the steel sword (16 § Training): the fortress's iron goes to its steel. The
+  // militia it replaces hands in its swords and spears (16 § Equipment, T-1515), and the soldiers take those first.
   const swords = soldiers.filter((id) => wieldedWeapon(ent, reg, id)?.weaponDef.weaponClass !== 'sword').length -
     w.readers.of<ItemsReader>('13').available('short_sword') - w.readers.of<ItemsReader>('13').available('training_sword');
   if (ready(carpenter, 'carpenter') && swords > 0 && !hasOrder(carpenter, 'make_training_sword') &&
