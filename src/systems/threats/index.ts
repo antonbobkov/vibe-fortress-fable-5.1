@@ -38,6 +38,7 @@ import { arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroye
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
+import { humOfTheHidden } from './hum';
 import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
 import {
@@ -282,6 +283,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       stringKey: 'announce.threat_warning',
     });
     // 25 § Hexers, The bone-caller: said under the warning, with the bodies it could raise.
+    ctx.register.announcement('ArtifactHums', { severity: 'note', stringKey: 'announce.artifact.hums' });
     ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller' });
     // A raid, a siege or bandits say who came and from where; a thief comes unseen and is
     // announced when spotted (`ThiefSpotted`), an ambush when sprung.
@@ -636,6 +638,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (mist !== null && !this.wasDaylight && isDaylight) mistDawn(mist, night);
       if (this.revenant !== null) handleRevenantHour(ctx, this.revenant, this.wasDaylight, isDaylight);
       this.wasDaylight = isDaylight;
+      humOfTheHidden(ctx);
     } else if (event.type === 'Embarked') {
       this.revenant = meetRevenant(ctx, this.traits);
     } else if (event.type === 'RemainsBuried') {

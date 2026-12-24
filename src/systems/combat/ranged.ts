@@ -4,7 +4,7 @@
  * `02-systems/22-pathfinding-and-spatial.md` § Line of sight.
  */
 
-import { C, type Body } from '@core/components';
+import { C, type Body, type Projectile } from '@core/components';
 import { crowdTicks } from '@core/crowding';
 import { hastedTicks, immuneToBurn } from '@core/effects';
 import type { EntityStore } from '@core/entities';
@@ -709,6 +709,8 @@ export function fireRanged(
     skipXp: options?.skipXp,
     ...(spell === undefined ? {} : { spell, spellPower: spellPower ?? 1000 }),
     ...(!naturalRanged && w !== null && artifactEffects(entities, registry, w.item).some((e) => e.kind === 'vs_kind_percent') ? { launcherId: w.item } : {}),
+    ...(projectileItemId !== 0 && w !== null && itemEffect(entities, registry, w.item, 'pierce_through') > 0
+      ? { pierce: itemEffect(entities, registry, w.item, 'pierce_through') } : {}),
   });
   if (projectileItemId !== 0) ctx.world.services.items?.attachToCarrier(projectileItemId, projId);
   entities.add(projId, C.Position, {
@@ -756,6 +758,14 @@ function ammoOnHit(ctx: TickContext, itemId: EntityId, shooterId: EntityId, defe
   if (dealt <= 0 || part === null || itemId === 0) return;
   const effects = itemEnchantEffects(ctx.world.entities, ctx.registry, itemId);
   if (effects.length > 0) applyEnchantOnHit(ctx, effects, shooterId, defenderId, part, itemId);
+}
+
+/** 25 § Enchantments in combat, `pierce_through`: a missile that hit flies on, and hits this creature no more. False: it stops here. */
+function fliesOn(proj: Projectile, hit: EntityId): boolean {
+  if ((proj.pierce ?? 0) <= 0) return false;
+  proj.pierce = (proj.pierce as number) - 1;
+  proj.struck = [...(proj.struck ?? []), hit];
+  return true;
 }
 
 /**
@@ -817,7 +827,7 @@ function advanceSingleProjectile(
     }
 
     // Is target on this tile?
-    if (creaturesOnTile.includes(proj.targetId) || nextTile === proj.to) {
+    if (proj.struck?.includes(proj.targetId) !== true && (creaturesOnTile.includes(proj.targetId) || nextTile === proj.to)) {
       if (proj.hitRoll === 1) {
         // Hit target!
         const w = weaponOf(entities, registry, proj.shooterId);
@@ -837,6 +847,10 @@ function advanceSingleProjectile(
         );
         if (proj.spell !== undefined && dealt > 0) applySpellOnHit(ctx, proj.spell, proj.spellPower ?? 1000, proj.shooterId, proj.targetId, dealt);
         ammoOnHit(ctx, proj.itemId, proj.shooterId, proj.targetId, out.part, dealt);
+        if (fliesOn(proj, proj.targetId)) {
+          prevTile = nextTile;
+          continue;
+        }
         if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, nextTile);
         entities.destroy(projId);
         return;
@@ -866,7 +880,7 @@ function advanceSingleProjectile(
 
     // Check bystanders (creature other than target and shooter)
     const bystander = creaturesOnTile.find(
-      (c) => c !== proj.targetId && c !== proj.shooterId,
+      (c) => c !== proj.targetId && c !== proj.shooterId && proj.struck?.includes(c) !== true,
     );
     if (bystander !== undefined) {
       // Half hit chance against bystander
@@ -898,6 +912,10 @@ function advanceSingleProjectile(
         );
         if (proj.spell !== undefined && dealt > 0) applySpellOnHit(ctx, proj.spell, proj.spellPower ?? 1000, proj.shooterId, bystander, dealt);
         ammoOnHit(ctx, proj.itemId, proj.shooterId, bystander, out.part, dealt);
+        if (fliesOn(proj, bystander)) {
+          prevTile = nextTile;
+          continue;
+        }
         if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, nextTile);
         entities.destroy(projId);
         return;

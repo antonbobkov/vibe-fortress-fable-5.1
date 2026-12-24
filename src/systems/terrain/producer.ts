@@ -16,6 +16,8 @@ import { Designation, TileKind, isSolidBottomed } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import type { JobProducer, ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, Priority, TileIndex } from '@core/types';
+import type { ItemArtEffect } from '@systems/items/artifacts';
+import { artifactEffects } from '@systems/items/item-effects';
 import type { Job, JobSink, JobsReader } from '@systems/jobs';
 import type { TerrainCore } from './api';
 import type { DesignationWork } from './reader';
@@ -36,7 +38,7 @@ import {
   SOIL_DROP_PERMILLE,
   STEP_OFF_LOOK,
 } from './constants';
-import { clearPlantTransition, cutsWardstone, iceDesignationHolds, precondition, transition, type TransitionRolls } from './rules/transitions';
+import { clearPlantTransition, cutsWardstone, iceDesignationHolds, precondition, transition, type DropSpec, type TransitionRolls } from './rules/transitions';
 import { rollQuality } from './rules/engrave';
 import { GIANT_BONE } from './generate/boneyards';
 
@@ -150,6 +152,8 @@ export class TerrainProducer implements JobProducer {
      * a tile is dug, so a game that digs none never creates it and draws the same numbers.
      */
     private readonly soilRng: (() => RngStream) | null = null,
+    /** An artifact's `dig_bonus_drop`: its own stream, asked for only when such a pick digs stone. */
+    private readonly gemRng: (() => RngStream) | null = null,
   ) {}
 
   private get map(): TerrainCore['host']['map'] {
@@ -410,6 +414,9 @@ export class TerrainProducer implements JobProducer {
         ? { ...raw, drops: raw.drops.map((d) => ({ ...d, type: core.constructionItemAt(tile, material) })) }
         : raw;
 
+    // 25 § Enchantments in combat: what the pick or the axe does more, read before the tiles change.
+    const extra = this.toolGifts(ctx, worker, tile, wasTree, mines ? tile : result.changes.find((c) => kind === Designation.Channel && c.kind === TileKind.Ramp)?.tile ?? -1);
+
     // A channel removes the floor under the worker: it steps off first (`03` § Digging as a job).
     if (kind === Designation.Channel) this.stepOff(worker, tile, ctx);
 
@@ -435,6 +442,7 @@ export class TerrainProducer implements JobProducer {
     // Discovery: a breach first (it needs the undiscovered neighbours), then the changed tiles.
     for (const c of result.changes) core.checkBreach(c.tile);
     for (const c of result.changes) core.discoverAround(c.tile, worker);
+    extra?.reveal?.();
 
     // `03` § State `rockDug`: the fortress has dug a tile of rock (the workshops' stone advice reads it).
     if (mines && cls === 'stone') core.rockDug = true;
@@ -456,9 +464,10 @@ export class TerrainProducer implements JobProducer {
     if (kind === Designation.Chop && wasTree) ctx.emit({ type: 'TreeFelled', tile, species: facts.plant(material)?.id ?? '' });
 
     // Items land on the tile, or below it when the tile is now open.
-    for (const d of result.drops) {
+    for (const d of extra === undefined ? result.drops : [...result.drops, ...extra.drops]) {
       const at = isSolidBottomed(map.kindAt(d.tile)) ? d.tile : core.landingTile(d.tile);
-      core.drop(d.type, d.material, d.count, at, JOB_TYPE_OF[kind] ?? 'terrain');
+      const count = d.type === 'log' && kind === Designation.Chop ? d.count + (extra?.logs ?? 0) : d.count;
+      core.drop(d.type, d.material, count, at, JOB_TYPE_OF[kind] ?? 'terrain');
     }
     // `03` § Tile transitions: the last wall of a boneyard's skull dug drops the `giant_skull` beside its fossil.
     for (const c of result.changes) {
@@ -466,6 +475,32 @@ export class TerrainProducer implements JobProducer {
       const at = isSolidBottomed(map.kindAt(c.tile)) ? c.tile : core.landingTile(c.tile);
       core.drop('giant_skull', GIANT_BONE, 1, at, JOB_TYPE_OF[kind] ?? 'terrain');
     }
+  }
+
+  /**
+   * `03` § Digging as a job, an artifact for a tool: `fell_bonus_logs` for a grown tree, `dig_reveal` for a
+   * tile of rock it cuts (`cut`, -1 for none), `dig_bonus_drop` for one of stone. Undefined for a plain tool,
+   * which draws nothing.
+   */
+  private toolGifts(ctx: TickContext, worker: EntityId, tile: TileIndex, tree: boolean, cut: TileIndex): { logs: number; reveal?: () => void; drops: DropSpec[] } | undefined {
+    if (!tree && cut < 0) return undefined;
+    const { entities } = ctx.world;
+    const tool = entities.get(worker, C.Worker)?.toolId || (entities.get(worker, C.Equipment)?.weapon ?? 0);
+    const effects = artifactEffects(entities, ctx.registry, tool);
+    if (effects.length === 0) return undefined;
+    const of = (kind: string): ItemArtEffect | undefined => effects.find((e) => e.kind === kind);
+    if (tree) return { logs: of('fell_bonus_logs')?.value ?? 0, drops: [] };
+    const reveal = of('dig_reveal');
+    const luck = of('dig_bonus_drop');
+    const drops: DropSpec[] = [];
+    if (luck?.item !== undefined && this.gemRng !== null && this.core.host.facts.classOf(this.map.materialAt(cut)) === 'stone') {
+      const rng = this.gemRng();
+      if (rng.chance(luck.value)) {
+        const gems = this.core.host.facts.gemsIn(this.map.materialAt(cut));
+        if (gems.length > 0) drops.push({ type: luck.item, material: rng.weighted(gems), count: 1, tile });
+      }
+    }
+    return { logs: 0, drops, ...(reveal === undefined ? {} : { reveal: () => this.core.discoverMinerals(cut, reveal.value, reveal.classes ?? [], worker) }) };
   }
 
   /**

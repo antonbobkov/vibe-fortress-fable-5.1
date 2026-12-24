@@ -17,6 +17,7 @@ import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import { Designation } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
+import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
 import { TerrainCore, type BlastCharge } from './api';
 import {
   applyConfirmBarrow, applyConfirmDeepsilver, applyConfirmIgnite,
@@ -185,7 +186,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     this.commandHost = { core, fortress: world.fortress, progressOf: (tile) => this.progressOf(tile), now: () => world.calendar.tick };
     this.readerRef = makeReader(core, () => this.specValue, (tile) => this.progressOf(tile), (tile) => this.producer?.workOf(tile) ?? null);
     // `03` § Registrations: job producer `terrain` (designation jobs, T-M1-10).
-    const producer = new TerrainProducer(core, ctx.readers, ctx.rng, () => world.rngFor(SOIL_DROP_STREAM));
+    const producer = new TerrainProducer(core, ctx.readers, ctx.rng, () => world.rngFor(SOIL_DROP_STREAM), () => world.rngFor(ARTIFACT_STREAMS.gemLuck));
     this.producer = producer;
     core.plantClearer = (tile, ripe) => producer.clearPlant(tile, ripe);
     this.progressOf = (tile) => producer.progressOf(tile);

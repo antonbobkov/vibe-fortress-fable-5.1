@@ -36,6 +36,8 @@ export interface RotOutlook {
 export interface ItemsReader {
   /** § Artifacts, The list: a record for each the fortress has seen, in that order (copies). */
   artifacts(): ArtifactRecord[];
+  /** The items of the artifacts on the map, in the list's order: what a rule that looks for borne ones walks. */
+  artifactItems(): EntityId[];
   /** An artifact's traits and quirk in words, its trait points and its strength; null for any other item. */
   artifactParts(itemId: EntityId): ArtifactParts | null;
   /** What the item's stone and its art come to for one effect kind: the larger, 0 for neither (25 § Enchantments in combat). */
@@ -174,6 +176,7 @@ export function makeReader(
     },
     value: (id) => core.value(id),
     artifacts: () => core.artifacts.serialize(),
+    artifactItems: () => core.artifacts.onMap(),
     artifactParts: (id) => {
       const art = core.get(id)?.art;
       return art === undefined ? null : facts.artifacts.parts(art);

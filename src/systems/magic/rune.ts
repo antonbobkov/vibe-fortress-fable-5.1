@@ -18,7 +18,7 @@ import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { EntityId } from '@core/types';
 import { jobXp } from '@systems/dwarves/rules/skills';
-import { borneArtEffects } from '@systems/items/item-effects';
+import { borneArtEffects, itemEffect } from '@systems/items/item-effects';
 import {
   ATTUNE_XP,
   METAL_RUNE_FLOOR_PERCENT,
@@ -86,7 +86,7 @@ export function skillLevel(entities: EntityStore, registry: Registry, id: Entity
 }
 
 /**
- * The worn pieces that drink the rune: layer mail or plate, of a metal, without a `rune` property.
+ * The worn pieces that drink the rune: layer mail or plate, of a metal, without a `rune` property or `rune_free`.
  * Ascending slot order.
  */
 export function metalPieces(entities: EntityStore, registry: Registry, id: EntityId): EntityId[] {
@@ -95,6 +95,7 @@ export function metalPieces(entities: EntityStore, registry: Registry, id: Entit
   for (const { itemId, material, row } of wornArmor(entities, registry, id)) {
     if (row.rune !== undefined || (row.layer !== 'mail' && row.layer !== 'plate')) continue;
     if (materials.byIndex(material)?.class !== 'metal') continue;
+    if (itemEffect(entities, registry, itemId, 'rune_free') > 0) continue;
     out.push(itemId);
   }
   return out;

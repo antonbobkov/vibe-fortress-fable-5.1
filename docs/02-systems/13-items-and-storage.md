@@ -54,7 +54,7 @@ An item that does not come from the fortress (a hostile's gear, its corpse, what
 
 Fortress wealth is maintained incrementally: `+value` on `ItemCreated` (fortress faction), `−value` on `ItemDestroyed`, `±` on quality change (none in version 1) and on a set stone (`items.setEnchant`), `+` when a hostile's loot is recovered, `−` when a thief escapes, plus building values from 14 (`BuildingCompleted` adds its material value plus a per-type bonus; `BuildingRemoved` subtracts). `WealthChanged` is emitted at the items cadence when the cached value differs from the last emitted by more than `WEALTH_EVENT_STEP`.
 
-An artifact (§ Artifacts) is worth its ordinary value × (4 + its trait points) / 2, truncated once with the rest and before a set stone's addition: one trait point makes it 2.5 times the plain item, eight, the most a budget of 6 and a quirk reach, 6 times. A quirk takes nothing off. An inspired work is never worth less than its floor, set when it is made: `INSPIRE_FLOOR_PERCENT` percent of the goods it consumed.
+An artifact (§ Artifacts) is worth its ordinary value × (4 + its trait points) / 2, truncated once with the rest and before a set stone's addition: one trait point makes it 2.5 times the plain item, eight, the most a budget of 6 and a quirk reach, 6 times. `value_per_kill_percent` (Storied) then adds its percent for each of `art.kills`, up to its cap, 200 percent: three times its worth. A quirk takes nothing off. An inspired work is never worth less than its floor, set when it is made: `INSPIRE_FLOOR_PERCENT` percent of the goods it consumed.
 
 ### Portable value
 
@@ -150,10 +150,10 @@ An **artifact** is an item with `Item.art`: a name of its own (`Item.name`), one
 
 **The draws.** Every road makes its artifact through `items.designArtifact(spec, rng)`, on the stream it hands in: `terrain.artifacts`, `20.artifacts`, `18.artifacts` or `10.inspiration`, so nothing else in the world draws other numbers for it. The `spec` is the road, a budget of points, a type or a list of types, a material or a list of materials. The answer is a design (the type, the material, the traits, the killer's kind, the quirk, the name, all by id) or none. In this order, each one draw over its candidates in their listed order:
 
-1. *Type*: given, or drawn among those of the list that some built row of the road fits within the budget. None: no artifact, and nothing is drawn.
+1. *Type*: given, or drawn among those of the list that some built row of the road fits within the budget, and of those only the ones whose rows can take all of it but one point, where there are such: a great budget is not spent on a crutch. None: no artifact, and nothing is drawn.
 2. *Material*: given, or drawn among those of the list the type may be made of (clothing of any material takes cloth). The entry `lesser` is one more draw, among the source's lesser metals. None fits: no artifact. No later step reads the material but to fit a quirk.
 3. *Quirk*: when a built quirk fits the type, the material and the road, and leaves some trait that may stand beside it, one draw under `quirkPermille` (`QUIRK_PERMILLE` unless the road says otherwise) gives it one, and a second picks it. Its points go back to the budget.
-4. *Traits*, dearest first, up to `ART_TRAITS_MAX` while points are left: the floor is half of what is left, rounded up and at most 3. A candidate is a built trait of the road that fits the type, costs from the floor to what is left, shares no group and no effect kind with what the item has (its quirk's too), and is not kept apart from its quirk by name. The killer is one while a kind of its road costs that much, and one more draw picks the kind. With no candidate the floor falls to 1 once; with none still, what is left is lost.
+4. *Traits*, dearest first, up to `ART_TRAITS_MAX` while points are left: the floor is half of what is left, rounded up and at most 3. A candidate is a built trait of the road that fits the type, costs from the floor to what is left, shares no group and no effect kind with what the item has (its quirk's too), and is not kept apart from its quirk by name. The killer is one while a kind of its road costs that much, and one more draw picks the kind. With no candidate the floor falls to 1 once; with none still, what is left is lost. While the floor is 1 the killer may be a trifling one, of a bat or a rabbit, and every other candidate stands on the list `ART_TRIFLE_ODDS` times for its once.
 5. *Name*: a first and a second word (artifacts.md § Name words), drawn again up to `ART_NAME_TRIES` times while the list below has it. A road may give the name or the first words.
 
 `items.layArtifact(design, quality, at, options)` makes the item on a tile, in a container or in a creature's hands, and puts it on the list. A road lays its design when its own rule says so.
@@ -247,7 +247,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 
 - `Item` (with `cellarDays`, `age` and `compostAt`, each omitted when 0), `Container`, `Corpse` components; `itemsAtTile` via the spatial index; `wantsHauling`, `noHome`; `slotReservations`; `rotQueue`; `miasmaTiles`; `counts`; `wealthCached`; `Stockpile` components (with `cellar`, `cellarOk`, `cellarReason` and `cellarC`, each omitted when off or absent) and `stockpileTiles: Map<TileIndex, stockpileId>`.
 - `dirtyTypes`, `fullStockpiles` and `buildingWealth`; queued `pendingDeaths` retain foreign origin.
-- `Item.art` (§ Artifacts), and `artifacts`, the list; both absent when there is none. 13 writes `art.kills` on `KillRecorded` of a hostile by a fortress creature that wields it, and `art.bitten` on `ArtifactBit`.
+- `Item.art` (§ Artifacts), and `artifacts`, the list; both absent when there is none. 13 writes `art.kills` on `KillRecorded` of a hostile by a fortress creature that wields it, `art.bitten` on `ArtifactBit`, `art.humDay` on `ArtifactHums` and `art.stoodDay` on `ArtifactStood`.
 - Rng stream (ammunition breakage, not used here; reserved).
 
 ## Interfaces
@@ -272,7 +272,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - `items.stockpile(id)` — the `Stockpile` record of a stockpile zone (a copy); `items.findSlot(stockpileId, itemId)` — the slot the item would go to, the wanted container to haul in first, or null when the stockpile refuses the item or is full
 - `items.itemCategory(id)` — the category path an item files under (a drink by its material's group)
 - `items.takesNamed(filter)` — some item with a name of its own answers the filter (12 § Operation)
-- `items.artifacts()` — the list (§ Artifacts), in the order seen; `items.artifactParts(itemId)` — an artifact's traits and quirk with their points and sentences, its trait points, its strength and whether it is borne only by order, or null
+- `items.artifacts()` — the list (§ Artifacts), in the order seen; `items.artifactItems()` — the items of those on the map, what an aura, a hum and a storm go over in place of the creatures; `items.artifactParts(itemId)` — an artifact's traits and quirk with their points and sentences, its trait points, its strength and whether it is borne only by order, or null
 - `items.effect(itemId, kind)` — what the item's stone and its art come to for one effect kind: the larger, 0 for neither; `items.artifactEffects(itemId)` — every effect of an artifact with its settings (a radius, a kind's test), its quirk's last
 - `items.unburiedDead(tick)` — some dwarf's remains have lain unburied longer than 15's `UNBURIED_DAYS`
 - `items.raisableAt(itemId)` — the tile a raisable body lies on, or −1; `items.raisableBodies()` — all of them, ascending; `items.bodiesInTheOpen()` — how many lie under the sky (§ Corpses)
@@ -350,8 +350,9 @@ Job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`, `retu
 | `WEIGHT_UNITS_LIGHT` / `WEIGHT_UNITS_MEDIUM` / `WEIGHT_UNITS_HEAVY` | 1 / 3 / 10 | The carry weight of one unit of a type of each weight class, for portable value (§ Portable value); set with 18's `RENOWN_PORTABLE_CAP`, which is measured |
 | `ART_TRAITS_MAX` | 3 | The most traits one artifact carries (§ Artifacts) |
 | `QUIRK_PERMILLE` | 200 | The chance, permille, that an artifact has a quirk, where one fits (*unmeasured*) |
-| `ARTIFACT_WAVE_BUILT` | 1 | The generator draws rows of the waves 1 to this ([artifacts.md](../03-content/artifacts.md)) |
+| `ARTIFACT_WAVE_BUILT` | 3 | The generator draws rows of the waves 1 to this ([artifacts.md](../03-content/artifacts.md)) |
 | `ART_NAME_TRIES` | 8 | How often a name already in use is drawn again |
+| `ART_TRIFLE_ODDS` | 3 | How often every other trait stands on the list for once a killer that may be of a one-point kind (*unmeasured*) |
 | `INSPIRE_FLOOR_PERCENT` | 125 | An inspired work's least worth, percent of the goods it consumed |
 
 Rot days per type, stack sizes and value multipliers are content.

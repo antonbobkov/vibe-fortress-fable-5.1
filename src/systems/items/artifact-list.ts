@@ -38,6 +38,13 @@ export class ArtifactList {
     return this.records.some((r) => r.name === name);
   }
 
+  /** The items of those on the map. */
+  onMap(): EntityId[] {
+    const out: EntityId[] = [];
+    for (const r of this.records) if (r.itemId !== 0) out.push(r.itemId);
+    return out;
+  }
+
   of(itemId: EntityId): ArtifactRecord | undefined {
     return itemId === 0 ? undefined : this.records.find((r) => r.itemId === itemId);
   }

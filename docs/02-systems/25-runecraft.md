@@ -96,7 +96,7 @@ level    = skill(id, 'runecraft')
 max      = level × RUNE_PER_LEVEL + circlet bonus                    // level 10: 50; level 20: 100; with a circlet, +10
 regen    = level × RUNE_REGEN_PER_LEVEL × robe percent × metal percent   // per hour; level 10: 1 an hour; in a robe, 1.5
 metal percent = max(METAL_RUNE_FLOOR_PERCENT, 100 − METAL_RUNE_PENALTY_PERCENT × n)
-                // n = worn pieces of layer mail or plate whose material is class metal, except a piece with a rune property
+                // n = worn pieces of layer mail or plate whose material is class metal, except a piece with a rune property or with `rune_free`
 ```
 
 The robe percent and the circlet bonus come from the worn armor's `rune` property ([weapons-and-armor.md](../03-content/weapons-and-armor.md) § Armor): the runed robe's `regen ×1.5` makes the robe percent 150, the circlet's `max +10` adds 10 rune; with neither they are 100 and 0, and several multiply and add. An artifact worn or held with `rune_max` adds the largest of theirs to the bonus (§ Enchantments in combat). The pieces counted are the `Equipment.armor` slots; clothing is padding and never counts, and a piece with a `rune` property never counts toward the metal penalty, so a silver circlet costs no regen. Only a soldier wears armor, so a robe and a circlet serve a runecaster in a squad (16 § Equipment).
@@ -263,6 +263,8 @@ Every kind is read where the table says. No spell is cast at, warded on or felt 
 | `pain` | pain | `health/tick.ts` pain sum: added to the wounds' raw sum, before `pain_half` halves it and before Willpower. A creature under it stays in 17's `wounded` list until it ends, so its pain is summed once more without it. Several do not add: the largest counts. A `venomed` blow brings it (§ Enchantments in combat), and so does a giant cave spider's bite that does damage, its natural attack's `onHit` (creatures.md § Cavern monsters; 16 § Melee resolution) |
 | `haste` | percent | the step above; and every wait of an attack, after crowding: `resolveMelee`, `fireRanged`, a cast's cooldown (`setCastCooldown` in `magic/cast.ts`) and a vial's `VIAL_DRINK_TICKS`: `× 100 / (100 + value)`, rounded down, at least 1 (`hastedTicks`) |
 | `fire_immune` | 1 | `resolveMelee`, `resolveProjectileHit` and the second hit of `extra_damage` (`applyEnchantOnHit`), after Toughness: a hit whose wound type is `burn` (`ember`, or the wyrm's `burn`) does 0 (`immuneToBurn`) |
+| `flee_immune` | 1 | `fearless` (§ Enchantments in combat): under it nobody is put to flight, as with a worn `calm` stone. Only an artifact's aura gives it |
+| `stand` | 1 | 17 § Bleeding, pain, consciousness: no wound fells the creature while it lasts. Only an artifact's last stand gives it |
 | `spot_radius` | tiles | `threats/ai.ts` `fortressTargets`, where a fortress creature's `spotRadius` is set: the larger of its own and the effect's |
 
 **Stun** is not an effect. Daze and `blackout` emit `CreatureStunned { id, until }`. 17 handles it (17 § Bleeding, pain, consciousness): it adds the creature to `wounded`, where it stays until the stun ends, saves `stunnedUntil` (a map in `HealthState`, optional), knocks a conscious body down at once with `CreatureUnconscious`, and its consciousness line becomes `conscious = pain < PAIN_UNCONSCIOUS && blood ≥ threshold && tick ≥ stunnedUntil`. So everything that respects `Body.conscious` holds: 16 skips the creature and hits it at +40, brains stop, and `CreatureUnconscious` and `CreatureConscious` fire. The patient check in `health/tick.ts` counts only unconsciousness from pain or blood, so a blackout admits no one. A stunned raider counts toward 18's retreat losses while it lies there. That is accepted: it is 150 ticks. A Daze caster may daze the same creature again once it wakes.
@@ -323,7 +325,7 @@ An artifact ([13](13-items-and-storage.md) § Artifacts) is read at the same sea
 | `daze_resist` | Daze's resist roll (§ Spells): the wearer's pieces add their values, in percent |
 | `spot_radius` | `threats/ai.ts`, where fortress targets get `spotRadius`: a dwarf's `SPOT_RADIUS` plus the largest `spot_radius` among the pieces it wears (`wornSpotRadius`); pieces do not add to each other |
 | `ignite` | `applyEnchantOnHit` (`igniteOnHit`), after a hit with damage above 0: one draw on stream 25 at `chance` percent (`blaze`: 2; `fire_tipped`: 100). When it lands it emits `FireHit { id: struck, attackerId, tile }`, and 13 sets off the powder the struck creature carries (03 § Blasting, the hazards), whatever its tile; and when the struck creature's tile can burn (05's `burnableTile`: grass, a shrub, a wooden floor, your own too), it emits `Mishap { id: attacker, kind: 'blaze', tile }`, and 05 lights the tile at its next tick as it lights a sanctum's fire. Announced as an alert: "Urist's blow of blaze set the ground alight." On ammunition the kind is `fire_ammo` ("Urist's fire arrow set the ground alight."), and a missile that misses draws the same where it lands (`igniteWhereItLands` in `magic/cast.ts`, from 16's three miss paths: past its range, blocked, at its line's end), so a miss on a burnable floor starts a fire too. Plain ammunition draws nothing |
-| `light` | 07's growth, `plants/index.ts` `grow`: a `glow` crop on a dark tile with no lamp grows when a creature on that tile's 3×3, on its level, wears a piece with it (`wornLightAt` in `magic/enchant.ts`, through the spatial index). It is asked for no other crop, so with no such crop nothing is looked up. It is not a lamp: no `lit` flag, no coverage in 14, no glow plot |
+| `light` | A worn piece, or an artifact held or worn (`wearsLight`). 07's growth, `plants/index.ts` `grow`: a `glow` crop on a dark tile with no lamp grows when a creature on that tile's 3×3, on its level, bears one (`wornLightAt` in `magic/enchant.ts`, through the spatial index). It is asked for no other crop, so with no such crop nothing is looked up. It is not a lamp: no `lit` flag, no coverage in 14, no glow plot |
 
 | kind of an artifact | seam |
 |---|---|
@@ -342,6 +344,17 @@ An artifact ([13](13-items-and-storage.md) § Artifacts) is read at the same sea
 | `thought_block`, `thought_percent` | 15 § Thoughts, where a thought is given: a thought it names is not given to its bearer, or weighs (100 + it) percent |
 | `bearer_thought` | 15's standing thoughts: the named one while it is borne |
 | `first_touch_wound` | 17 § Wound creation |
+| `aura` | on `HourPassed`, `refreshAuras` in `magic/aura.ts`: while its bearer is conscious, the bearer and each conscious creature of its faction within the row's radius, on its level, gets the row's `effect` (§ Effects) until the next hour, `AURA_REFRESH_TICKS` and one tick, `sourceId` the bearer. It takes the place of the one given before; two bearers do not add, for the largest of a kind counts. The bearers come from 13's list of artifacts, so with no aura no creature is looked at, and a tick that is no hour does nothing |
+| `part_weight` | the draw of the part struck in `resolveMelee` (16 § Melee resolution): the named part's weight × it; the same one draw |
+| `melee_as` | `resolveMelee`: the blow is struck with the row of the weapon it names (its damage, size, type and skill), in the item's own metal and quality |
+| `pierce_through` | 16 § Ranged resolution |
+| `value_per_kill_percent` | 13 § Value |
+| `stand_on` | 17 § Bleeding, pain, consciousness |
+| `rune_free` | the metal percent of the rune's regen (§ Rune of one's own): the piece is not counted |
+| `spell_reach_percent` | `channelSpell`: the range of a ward, a mend or a dread × (100 + it) / 100; every other spell keeps its own |
+| `dig_reveal`, `dig_bonus_drop`, `fell_bonus_logs` | 03 § Tile transitions, from the tool in the worker's hand |
+| `hidden_alert` | 18 § Stealth |
+| `lightning_weight` | 06 § Effects of each state |
 | `sole_artifact`, `min_skill`, `no_trade` | the order that gives an artifact to a dwarf (16 § Equipment), and the trade session (20) |
 
 Enchanted ammunition stays enchanted through `split`, and `canMerge` keeps it apart. The unit split off for a shot carries the stone in flight; its effects are read from `proj.itemId` at the hit, before the unit drops or breaks. A bolt that drops keeps its stone; one that breaks is gone with it.

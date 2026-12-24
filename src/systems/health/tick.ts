@@ -38,6 +38,7 @@ import { itemEffect } from '@systems/items/item-effects';
 import type { ItemsReader } from '@systems/items/reader';
 import type { JobsReader } from '@systems/jobs';
 import { createWound, exposed, severityFor, woundTreatmentNeeds, woundTypeFor } from './wounds';
+import { standsOn } from './last-stand';
 import { hasCrutchItem } from './reader';
 
 const LIMB_SLOTS: readonly BodySlot[] = ['left_arm', 'right_arm', 'left_leg', 'right_leg'];
@@ -641,6 +642,7 @@ export function tickHealth(
     const stunned = ctx.tick < stunEnd;
     if (stunEnd !== 0 && !stunned) stunnedUntil?.delete(id);
     b.conscious = b.pain < PAIN_UNCONSCIOUS && b.blood >= unconsciousBloodThreshold && !stunned;
+    if (!b.conscious && !stunned && (effectValue(entities, id, 'stand', ctx.tick) > 0 || (wasConscious && standsOn(ctx, id)))) b.conscious = true;
 
     if (wasConscious && !b.conscious) {
       ctx.emit({ type: 'CreatureUnconscious', id });

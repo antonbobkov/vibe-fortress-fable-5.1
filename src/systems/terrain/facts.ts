@@ -86,7 +86,10 @@ export class TerrainFacts implements MaterialFacts {
   private readonly lineStops: boolean[] = [];
   readonly materialIds: readonly string[];
 
+  private readonly registry: Registry;
+
   constructor(registry: Registry) {
+    this.registry = registry;
     const materials = registry.table<MaterialRow>('materials');
     const minerals = registry.table<MineralRow>('minerals');
     const plants = registry.table<PlantRow>('plants');
@@ -181,6 +184,14 @@ export class TerrainFacts implements MaterialFacts {
   /** `03` § Tile transitions: a dug tile of class `bone` drops a `fossil`, or a `tusk` when it is ivory (stage 9b). */
   boneItem(material: number): string {
     return this.materialIds[material] === 'ivory' ? 'tusk' : 'fossil';
+  }
+
+  /** The gems that grow in a stone with their counts a map, or all that grow in some stone when none grows in it (an artifact's `dig_bonus_drop`). */
+  gemsIn(material: number): readonly (readonly [id: string, count: number])[] {
+    const table = this.registry.table<{ id: string; count: number; hosts: readonly string[] }>('gems');
+    const all = table.ids().map((id) => table.byId(id)).filter((gem) => gem !== undefined && gem.hosts.length > 0) as { id: string; count: number; hosts: readonly string[] }[];
+    const here = all.filter((gem) => gem.hosts.includes(this.materialId(material)));
+    return (here.length > 0 ? here : all).map((gem) => [gem.id, gem.count] as const);
   }
 
   /** `materials.md` § Soil: a soil tagged `soil_drop` drops a `soil_load` when dug, half the time. */

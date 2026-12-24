@@ -60,6 +60,32 @@ export function wieldedItem(entities: EntityGet, id: EntityId): EntityId {
   return entities.get<Equipment>(id, C.Equipment)?.weapon || (entities.get<Worker>(id, C.Worker)?.toolId ?? 0);
 }
 
+/** Whether the item is in use by the creature that carries it: in its hands, on its arm or worn. */
+export function inUseBy(entities: EntityGet, id: EntityId, itemId: EntityId): boolean {
+  const equip = entities.get<Equipment>(id, C.Equipment);
+  if (itemId === 0) return false;
+  if (wieldedItem(entities, id) === itemId || entities.get<Worker>(id, C.Worker)?.toolId === itemId) return true;
+  return equip !== undefined && (equip.shield === itemId || ARMOR_SLOTS.some((s) => equip.armor[s] === itemId) || CLOTHING_SLOTS.some((s) => equip.clothing[s] === itemId));
+}
+
+/** An artifact on the map that is in use and does `kind`, with its bearer. */
+export interface BorneArtifact { readonly itemId: EntityId; readonly bearerId: EntityId; readonly effect: ItemArtEffect }
+
+/**
+ * The artifacts in use on the map that do `kind`, found from 13's list and not from the creatures, so a
+ * fortress that never met one pays nothing. `items` is `ItemsReader.artifactItems()`.
+ */
+export function borneArtifacts(entities: EntityGet, registry: Registry, items: readonly EntityId[], kind: ArtifactEffectKind): BorneArtifact[] {
+  const out: BorneArtifact[] = [];
+  for (const itemId of items) {
+    const bearerId = entities.get<Item>(itemId, C.Item)?.carriedBy ?? 0;
+    if (bearerId === 0) continue;
+    const effect = artifactEffects(entities, registry, itemId).find((e) => e.kind === kind);
+    if (effect !== undefined && inUseBy(entities, bearerId, itemId)) out.push({ itemId, bearerId, effect });
+  }
+  return out;
+}
+
 /**
  * The effects of every artifact the creature bears (`13` § Artifacts: borne means in use): the weapon
  * and the tool in its hands, its shield, its armor head to feet, its clothing. Empty with none.
