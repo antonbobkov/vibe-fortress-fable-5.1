@@ -1,6 +1,6 @@
-# T-NEW — A squad fights with wooden swords for five days while dwarves who left it carry the real ones
+# T-1515 — A squad fights with wooden swords for five days while dwarves who left it carry the real ones
 
-**Source:** measure run 51469695910, `three-years-p4-2` at shift 50 (`dwarf.frozen-2d (duty/On duty)` at tick 322800) · **Severity:** major (decide): six soldiers and the fortress's defence · **Size:** S · **Needs:** a decision on the rule · **Status:** open
+**Source:** measure run 51469695910, `three-years-p4-2` at shift 50 (`dwarf.frozen-2d (duty/On duty)` at tick 322800) · **Severity:** major (decide): six soldiers and the fortress's defence · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why
 
@@ -28,3 +28,18 @@ So the lock and the post are the script's trade-off, not a fault to fix alone. T
 Whichever is picked needs a paired sweep: it arms squads on every seed whose strong squad waits for steel.
 
 Not recommended: opening the line with the warrior on the stair (T-1471: 48 dead), or leaving a fighting soldier out of the frozen check, which found this.
+
+## Decision
+
+2026-12-23, by the coordinating agent: build 1. As built (16 § Equipment):
+
+- A dwarf taken out of its squad, replaced in it, or whose squad is disbanded puts the kit down on its own tile at once, and it is free stock: weapon, shield, armor, quiver, ammunition, vials and draughts. Those who join by the same command look for gear after it.
+- In danger or in care (an alert that is not calm, a target, a flight or retreat, a patient) it keeps the kit and hands it in at the first dawn after. Put back in a squad before then, it keeps it. So the script's stand-down for an ambush works as before.
+- One exception, not three: it keeps the tool in its hands, and a pick or an axe when it has mining or woodcutting enabled. Clothes are not kit.
+- **No rule for a thing given by name:** nothing in the game gives a dwarf a thing by name today. The rule belongs with that feature if it is built.
+- **Forbid and dump:** the Stocks panel marks a type and the map marks tiles, so no key acts on one held thing. The commands mark a held thing and the mark counts once it is put down; the spec now says so. Taking a marked thing from a civilian's hands is not built.
+- A dwarf who left a squad in an older save owes nothing: put it in a squad and take it out again.
+
+Tests: `test/unit/combat/t1515-kit-handed-in.test.ts`.
+
+**The same cause elsewhere.** `three-years-p4-4` at shift 100 on `5da61c10c` (sweep 51459802055), replayed: the strong squad formed on day 170 with one short sword among six, while three of the militia it replaced carried two short swords and a spear to the end. It fell on days 184 to 186 by T-1514's way too: the gallery closed on day 180, its hatch was planned and never built, and the siege of 28 came over the wall by ladder and down the stair. The bars of iron are the script's choice (its iron goes to steel), so with three weapons handed in two of the six still have none.

@@ -248,7 +248,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The Thane's second helping | Play-test 16: the Thane's fine-meals wish was met, and a season later he wished for it again with 34 of 20 already in stock | Nobles' wishes | Keep |
 | Thane and Broker at Trading 1 | Play-test 16: one dwarf held both titles and traded with Trading 1 | Nobles | Keep |
 | A pet adopts a dwarf | The log says "A pet has adopted a dwarf." | Pets | Keep |
-| Wooden swords in year 4 | Play-test 16: the three-year fortress's soldiers still fought with wooden swords in year 4, "wooden weapon, no harm done" | Military kit; the three-year script | Decide: arm the script's squads from the forge, or keep as the hall's poverty |
+| Wooden swords in year 4 | Play-test 16: the three-year fortress's soldiers still fought with wooden swords in year 4, "wooden weapon, no harm done" | Military kit; the three-year script | Decide: arm the script's squads from the forge, or keep as the hall's poverty. Since T-1515 the soldiers it replaced hand in their real weapons, which the new ones take first |
 | Up the shaft | Play-test 17: a mole hound chased a dwarf up the new shaft; she died on the stair | Caverns | Keep |
 | A forge room into cavern 3 | Play-test 17: digging the magma forge room broke into cavern 3 by accident | Digging; caverns | Keep |
 | Too hot to farm | A cave farm beside the magma sea: every crop reads "too hot" | Farming; temperature | Keep |

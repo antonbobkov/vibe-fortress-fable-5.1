@@ -1,6 +1,6 @@
-# T-NEW — The gallery's hatch is ordered first, pushed behind other orders and never made, and a siege walks down the open stair
+# T-1514 — The gallery's hatch is ordered first, pushed behind other orders and never made, and a siege walks down the open stair
 
-**Source:** the unquiet dead's sweeps (`three-years-p4-4` at shift 150 on `d5ab59165` and at shift 250 on `94606e392`) · **Severity:** major for the instrument (two seed-shifts fall to it) · **Size:** S · **Needs:** — · **Status:** fixed on t-fix-sweep-faults (`sweep: batched`)
+**Source:** the unquiet dead's sweeps (`three-years-p4-4` at shift 150 on `d5ab59165` and at shift 250 on `94606e392`) · **Severity:** major for the instrument (two seed-shifts fall to it) · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why
 
@@ -36,4 +36,4 @@ T-1468 made the stair wait for a hatch; this is the way its eight days run out i
 | dwarves dead from the siege's arrival to day 190 | 2 (both in the gallery, to archers) | 2 (the same) |
 | siege leaves | t227201 | t227194 |
 
-Not measured in a sweep: other seed-shifts with a gallery will move.
+`three-years-p4-4` at shift 100 on `5da61c10c` fell the same way: gallery closed on day 180, hatch planned at t214880 and never built, ladders up at t219878. The sweep is in T-1515.

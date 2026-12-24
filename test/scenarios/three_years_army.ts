@@ -511,7 +511,7 @@ export function hatchInHand(w: TestWorld): boolean {
  * on day 373. True when an order was added.
  * T-1468: owed from the gallery's planning (phase `build`), not its closing, so that one is in hand when
  * the stair is dug (`keepGallery`).
- * T-NEW-gallery-hatch-order-pushed-back: and kept first in its list until it is made, as the feller's axe is
+ * T-1514: and kept first in its list until it is made, as the feller's axe is
  * (T-1363). Put first once, it was pushed back by the orders put first after it: on `three-years-p4-4` at
  * shifts 150 (day 158) and 250 (day 172) the forge's order for it stood fourth, behind a pick and two studies
  * at ROUTINE that the one smith did not come to for weeks, while GALLERY_HATCH_WAIT_DAYS ran out and the stair

@@ -93,7 +93,7 @@ describe('T-1468: the gallery\'s hatch is in hand before its stair is dug', () =
     expect(galleryHatch(w, host), 'and the script holds it before the way in is closed').not.toBe(0);
   });
 
-  // T-NEW-gallery-hatch-order-pushed-back: on `three-years-p4-4` at shifts 150 and 250 the forge's hatch order stood
+  // T-1514: on `three-years-p4-4` at shifts 150 and 250 the forge's hatch order stood
   // behind a pick and two studies put first after it, and was never made; the siege came down the open stair.
   it('keeps the hatch\'s order first in its workshop\'s list until it is made', () => {
     const { w, host, shops } = planned('t1468-order-first');

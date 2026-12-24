@@ -53,7 +53,7 @@ import type { JobsReader } from '@systems/jobs/reader';
 import { TargetManager } from './targets';
 import { threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
-import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
+import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
 import { allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
@@ -138,6 +138,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
    * begun on a day whose index is a multiple of `REEQUIP_CHECK_DAYS` (day 0).
    */
   private reequipPhase = 0;
+  /**
+   * § Equipment (T-1515): the dwarves who left a squad in danger and still hold its kit; each dawn those
+   * out of danger hand it in. Saved, omitted when none.
+   */
+  private readonly kitOwed = new Set<EntityId>();
   /** Event dispatch sees all items created by the previous tick before any ItemCreated handler. */
   private lastItemReequipTick = -1;
 
@@ -764,6 +769,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       const killer = (event['killer'] ?? event['killerId'] ?? 0) as EntityId;
       this.threatThrottles.delete(id);
       this.sessionEnds.delete(id);
+      this.kitOwed.delete(id);
       this.targets.onCreatureDied(id);
       // § Squads: a dead member leaves its squad at once, not at the squads' next step.
       for (const squadId of ctx.world.entities.with(C.Squad)) {
@@ -801,6 +807,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     }
 
     if (event.type === 'DayPassed') {
+      this.leaveKit(ctx, [...this.kitOwed].sort((a, b) => a - b));
       if ((dayIndexOf(ctx.tick) + this.reequipPhase) % REEQUIP_CHECK_DAYS === 0) {
         reequipAllSquads(ctx);
       }
@@ -835,11 +842,17 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return createSquad(ctx.world.entities, cmd, this.alertState, ctx.tick, wardenOf(ctx));
     }
     if (cmd.type === 'DisbandSquad') {
-      return disbandSquad(ctx.world.entities, cmd);
+      const left = this.membersOf(ctx, cmd);
+      const res = disbandSquad(ctx.world.entities, cmd);
+      if (res.ok) this.leaveKit(ctx, left);
+      return res;
     }
     if (cmd.type === 'SetSquadMembers') {
+      const before = this.membersOf(ctx, cmd);
       const res = setSquadMembers(ctx.world.entities, cmd, this.alertState, ctx.tick);
       if (res.ok) {
+        // The kit of those who leave is stock before those who join look for theirs.
+        this.leaveKit(ctx, before);
         reequipSquad(ctx, cmd['squadId'] as EntityId);
       }
       return res;
@@ -884,6 +897,19 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     return reject('not_found');
   }
 
+  private membersOf(ctx: TickContext, cmd: Command): readonly EntityId[] {
+    return [...(ctx.world.entities.get(cmd['squadId'] as EntityId, C.Squad)?.members ?? [])];
+  }
+
+  /** § Equipment: each of these dwarves that is in no squad hands in its kit, now or, in danger, at a later dawn. */
+  private leaveKit(ctx: TickContext, ids: readonly EntityId[]): void {
+    for (const id of ids) {
+      const owes = ctx.world.entities.alive(id) && !ctx.world.entities.has(id, C.Soldier) && !handInKit(ctx, id, this.targets.targetOf(id));
+      if (owes) this.kitOwed.add(id);
+      else this.kitOwed.delete(id);
+    }
+  }
+
   override serialize(): CombatStateV1 {
     // T-1448: a session end at or before the next tick reads as none (§ Training starts a session
     // when the tick has reached it), so only those still to come are saved.
@@ -893,6 +919,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       version: 1,
       ...(sessionEnds.length > 0 ? { sessionEnds } : {}),
       ...(this.reequipPhase !== 0 ? { reequipPhase: this.reequipPhase } : {}),
+      ...(this.kitOwed.size > 0 ? { kitOwed: Array.from(this.kitOwed).sort((a, b) => a - b) } : {}),
       ...(this.threatThrottles.size > 0 ? { threatThrottles: Array.from(this.threatThrottles).sort((a, b) => a[0] - b[0]) } : {}),
       alert: this.alertState,
       targets: this.targetManager ? Array.from(this.targetManager.targets.entries()) : [],
@@ -914,6 +941,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     this.sessionEnds.clear();
     for (const [id, end] of state.sessionEnds ?? []) this.sessionEnds.set(id, end);
     this.reequipPhase = state.reequipPhase ?? 0;
+    this.kitOwed.clear();
+    for (const id of state.kitOwed ?? []) this.kitOwed.add(id);
     if (this.targetManager !== null) {
       this.targetManager.targets.clear();
       for (const [k, v] of state.targets ?? []) this.targetManager.targets.set(k, v);
