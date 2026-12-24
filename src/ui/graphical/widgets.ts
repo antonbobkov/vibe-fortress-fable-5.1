@@ -79,8 +79,8 @@ export interface MarkScene {
   isRule(col: number, row: number): boolean;
   /** Whether a cell draws nothing (a blank). */
   isBlank(col: number, row: number): boolean;
-  /** Draw an icon mark's sprite from the atlas in its cells, `over` laid on it; false when its key has no art (the glyph stands in). */
-  icon(r: Rect, key: string, anim?: string, over?: readonly IconLayer[]): boolean;
+  /** Draw an icon mark's sprite from the atlas in its cells, `over` laid on it, see-through when `faded`; false when its key has no art (the glyph stands in). */
+  icon(r: Rect, key: string, anim?: string, over?: readonly IconLayer[], faded?: boolean): boolean;
   /** The button, tab or row under the pointer (drawn lit), or null. */
   readonly hot: UiMark | null;
   /** The button pressed under the pointer (drawn sunk, its words a unit lower), or null. */
@@ -149,7 +149,7 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'tab': drawTab(scene, m.rect, m.active, m.icon, scene.hot === m); break;
     case 'row': drawRow(scene, m.rect, m.selected, m.marked, scene.hot === m); break;
     case 'keycap': drawKeycap(scene, m.rect, scene.sunk !== null && within(m.rect, scene.sunk) ? scene.unit : 0); break;
-    case 'icon': if (!scene.icon(m.rect, m.sprite, m.anim, m.over)) drawPlinth(scene, m.rect); break;
+    case 'icon': if (!scene.icon(m.rect, m.sprite, m.anim, m.over, m.faded)) drawPlinth(scene, m.rect); break;
     case 'portrait': {
       const p = pxRect(scene, m.rect);
       drawPortrait(scene.pen.ctx, scene.theme, p.x, p.y, p.w, p.h, m.look, m.rect.rows, scene.cell / GUI_UNIT_CELL_PX);

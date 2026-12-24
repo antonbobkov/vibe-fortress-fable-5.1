@@ -5,6 +5,7 @@
  * nothing.
  */
 
+import type { Rgb } from '@render/palette';
 import type { Surface } from '../surface';
 import { writtenKeycap } from './button';
 import { label } from './label';
@@ -14,6 +15,8 @@ export interface NumberOptions {
   readonly max?: number;
   /** Cells the value is right-aligned in; the value's own width by default. */
   readonly width?: number;
+  /** The value's colour; the theme's value colour by default. */
+  readonly fg?: Rgb;
 }
 
 /** Draw `[-] n [+]`; returns the cells written. `onChange` gets −1 or +1. */
@@ -40,7 +43,7 @@ export function numberField(
   c += minus + 1;
   const text = String(value);
   const width = Math.max(options.width ?? text.length, text.length);
-  c += s.text(c + width - text.length, row, text, t.value) + (width - text.length) + 1;
+  c += s.text(c + width - text.length, row, text, options.fg ?? t.value) + (width - text.length) + 1;
   const plus = canUp ? label(s, c, row, '[+]') : dim(c, '+');
   if (canUp) s.hit({ col: c, row, cols: 3, rows: 1 }, () => onChange(1));
   c += plus;

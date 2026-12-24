@@ -494,6 +494,9 @@ export const EMBARK_PRESET_SPACING = 4;
 export const EMBARK_PRESETS_WIDTH = 78;
 /** Rows a notch of the mouse wheel scrolls an embark list. */
 export const EMBARK_WHEEL_ROWS = 3;
+/** A press held on an embark row acts again after the first of these, then every second of them, milliseconds. */
+export const EMBARK_REPEAT_FIRST_MS = 340;
+export const EMBARK_REPEAT_MS = 80;
 
 /** The world map's site summary names at most this many species, layers or ores in a row, then "and N more". */
 export const SITE_LIST_NAMES = 2;

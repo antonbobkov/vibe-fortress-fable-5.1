@@ -11,6 +11,7 @@ import type { EntityId } from '@core/types';
 import type { Registry } from '@core/registry';
 import { appearanceOf } from '@render/sprites/appearance';
 import { PORTRAIT_DWARF_SPECIES } from '../graphical/portraits';
+import type { Rgb } from '@render/palette';
 import type { Surface } from '../surface';
 
 /** A skill as the lists name it. */
@@ -66,6 +67,38 @@ export function findMatches(needle: string, ...haystack: readonly string[]): boo
   return needle.trim().toLowerCase().split(/\s+/).every((w) => text.includes(w));
 }
 
+/**
+ * The grey of a row that is not chosen (`ui-screens/embark.md` § Choosing): the theme's dim. On the
+ * brass of a graphics row with the focus that grey could not be read, so there it is a lighter one,
+ * still well under the white of a chosen row.
+ */
+export function offColour(s: Surface, focused: boolean): Rgb {
+  const { dim, text } = s.theme;
+  if (!focused || s.mode !== 'graphics') return dim;
+  const part = (shift: number): number => {
+    const from = (dim >> shift) & 255;
+    return Math.round(from + (((text >> shift) & 255) - from) * OFF_ON_BRASS) << shift;
+  };
+  return part(16) | part(8) | part(0);
+}
+
+/** How far the grey of a focused row that is not chosen goes from dim to the text's white. */
+const OFF_ON_BRASS = 0.6;
+
+/**
+ * A skill's levels as `boxes` boxes, those it has filled, each a press of its own (`choose` gets the
+ * box, from 1): `▓` and `·` cells, in graphics mode a row of pips.
+ */
+export function levelBoxes(s: Surface, col: number, row: number, level: number, boxes: number, choose: (box: number) => void): void {
+  if (boxes <= 0) return;
+  s.mark({ kind: 'bar', rect: { col, row, cols: boxes, rows: 1 }, value: Math.min(level, boxes), max: boxes, tone: 'value', pips: boxes });
+  for (let k = 0; k < boxes; k += 1) {
+    const on = k < level;
+    s.put(col + k, row, s.glyphs.index(on ? '▓' : '·'), on ? s.theme.value : s.theme.dim, s.theme.black);
+    s.hit({ col: col + k, row, cols: 1, rows: 1 }, () => choose(k + 1));
+  }
+}
+
 // ---------- graphics mode ----------
 
 interface PictureRow {
@@ -101,12 +134,12 @@ export function linePicture(registry: Registry, line: { readonly species?: strin
 /**
  * A line's picture after its `▶` (graphics mode only), `side` cells square (one, or two where the
  * line is two rows tall): the glyph in its colour in the first cell, which tints the picture and
- * stands in for one with no art, and the icon over the cells.
+ * stands in for one with no art, and the icon over the cells; `faded` when the line is not chosen.
  */
-export function markLinePicture(s: Surface, col: number, row: number, picture: LinePicture | null, side = 1): void {
+export function markLinePicture(s: Surface, col: number, row: number, picture: LinePicture | null, side = 1, faded = false): void {
   if (s.mode !== 'graphics' || picture === null || !s.inside(col, row)) return;
   s.put(col, row, s.glyphs.index(picture.glyph), s.color(picture.color), s.theme.black);
-  s.mark({ kind: 'icon', rect: { col, row, cols: side, rows: side }, sprite: picture.sprite });
+  s.mark({ kind: 'icon', rect: { col, row, cols: side, rows: side }, sprite: picture.sprite, ...(faded ? { faded } : {}) });
 }
 
 /** A party dwarf's portrait, one cell (graphics mode only): its looks hashed from its name, as the dwarf it becomes. */

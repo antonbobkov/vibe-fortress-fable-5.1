@@ -8,7 +8,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { EMBARK_SKILL_POINTS_PER_DWARF } from '@core/constants';
-import { CHOSEN_VIEW, EmbarkScreen, SUPPLY_CATEGORIES } from '@ui/screens/embark';
+import { CHOSEN_VIEW, EmbarkScreen, SUPPLY_CATEGORIES, SUPPLY_VIEWS } from '@ui/screens/embark';
 import { findMatches, presetSummary, skillSummary } from '@ui/screens/embark_lists';
 import { keymap, press, registry, strings, surface } from './ui-fixture';
 
@@ -113,7 +113,7 @@ describe('T-533 the find fields', () => {
     expect(s.rows().map((r) => r.entry)).toEqual(['copper axe', 'iron axe']);
     s.key(press('→'));
     expect(s.filter.value).toBe('');
-    expect(s.rows().every((r) => r.category === SUPPLY_CATEGORIES[s.category])).toBe(true);
+    expect(s.rows().every((r) => r.category === SUPPLY_VIEWS[s.category])).toBe(true);
   });
 
   it('on Dwarves, `/` finds a skill, and `+` raises it once a point is free', () => {
@@ -151,8 +151,8 @@ describe('T-533 the chosen lines and `0`', () => {
   it('the Supplies bar ends with Chosen: every line with a count, supplies and animals, group by group', () => {
     const { s } = screen();
     s.key(press('2'));
-    expect(lines(s)[2]).toMatch(/Tools│Food│Drink│Seeds│Materials│Furniture│Chosen/);
-    // `←` from the first group wraps to the chosen lines.
+    expect(lines(s)[2]).toMatch(/All│Tools│Food│Drink│Seeds│Materials│Furniture│Chosen/);
+    // `←` from the first view wraps to the chosen lines.
     s.key(press('←'));
     expect(s.category).toBe(CHOSEN_VIEW);
     const rows = s.rows();
@@ -162,10 +162,11 @@ describe('T-533 the chosen lines and `0`', () => {
     expect(groups[groups.length - 1]).toBe('animals');
     const order = [...SUPPLY_CATEGORIES, 'animals'];
     for (let k = 1; k < groups.length; k += 1) expect(order.indexOf(groups[k] as string)).toBeGreaterThanOrEqual(order.indexOf(groups[k - 1] as string));
-    // `0` drops the selected line, which leaves the view.
+    // `0` drops the selected line, which leaves the view at the next key (T-1496).
     const first = rows[0]?.id as string;
     s.key(press('0'));
     expect(s.count(first)).toBe(0);
+    s.key(press('↓'));
     expect(s.rows().length).toBe(rows.length - 1);
   });
 
@@ -193,14 +194,16 @@ describe('T-533 every skill within reach at eighty columns', () => {
     expect(s.session.party[0]?.skills.woodcutting).toBe(1);
   });
 
-  it('PageDown moves the selection a page and reaches the end of the skills', () => {
+  it('PageDown moves the selection a page down the supplies; on the skills it is the next dwarf (T-1496)', () => {
     const { s } = screen();
     lines(s);
     s.key(press('Tab'));
     s.key(press('PageDown'));
-    expect(s.skills.selected).toBeGreaterThan(20);
+    expect(s.party.selected).toBe(1);
+    s.key(press('2'));
+    lines(s);
     s.key(press('PageDown'));
-    expect(s.visibleSkills()[s.skills.selected]?.id).toBe('woodcutting');
+    expect(s.items.selected).toBeGreaterThan(20);
   });
 });
 

@@ -32,6 +32,8 @@ export const GUI_STONE_STREAK_EVERY = 8;
 export const GUI_STONE_STREAK = 0.03;
 /** A row or tab under the pointer: a wash of the lantern's colour this strong over it. */
 export const GUI_HOVER_WASH = 0.16;
+/** How much of a faded icon shows over its stone (the picture of an embark row that is not chosen). */
+export const GUI_FADED_ICON_ALPHA = 0.46;
 /** The alert moment's red edge: how many cells in it fades out, and how strong it is at the very edge. */
 export const GUI_ALERT_EDGE_CELLS = 4;
 export const GUI_ALERT_EDGE_ALPHA = 0.6;

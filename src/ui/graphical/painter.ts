@@ -43,7 +43,7 @@ import type { Raster } from '@render/sprites/raster';
 import { Lru, tintRaster } from '@render/sprites/tint';
 import type { GlyphMap } from '../surface';
 import type { IconLayer, UiMark, UiPointer } from '../ui-marks';
-import { GUI_ALERT_EDGE_ALPHA, GUI_DIM_ALPHA, GUI_STONE_TILE_PX, GUI_STONE_TILE_ROWS, GUI_UNIT_CELL_PX, guiThemeOf, guiUnit, type GuiTheme } from './theme';
+import { GUI_ALERT_EDGE_ALPHA, GUI_DIM_ALPHA, GUI_FADED_ICON_ALPHA, GUI_STONE_TILE_PX, GUI_STONE_TILE_ROWS, GUI_UNIT_CELL_PX, guiThemeOf, guiUnit, type GuiTheme } from './theme';
 import { boxArms, cardColour, drawIronCell, drawMark, drawnMarks, drawTooltipFrame, fitIcon, hidesCells, hoveredMark, Pen, stonePixels, within, type Arms, type MarkScene } from './widgets';
 
 /** The glyph sheets the text is drawn from: the glyph atlas of the cell size in effect. */
@@ -149,7 +149,7 @@ export class GraphicalUiPainter {
       ground: (r) => this.backgrounds(cells, cell, theme, stone, stoneDark, r),
       isRule: (col, row) => this.isRule(cells, col, row),
       isBlank: (col, row) => isBlankGlyph(cells.glyph[row * cells.cols + col] as number),
-      icon: (r, key, anim, over) => this.icon(cells, r, key, cell, theme, anim, over),
+      icon: (r, key, anim, over, faded) => this.icon(cells, r, key, cell, theme, anim, over, faded),
       hot,
       sunk,
       wash: (x, y, w, h, c, alpha) => this.wash(x, y, w, h, c, alpha),
@@ -477,7 +477,7 @@ export class GraphicalUiPainter {
    * Draw an icon mark's sprite fitted to its cells, the sprites `over` it laid on its frame anchor to
    * anchor first, each in its own colour; false when its key has no art.
    */
-  private icon(cells: CellBuffer, r: Rect, key: string, cell: number, theme: GuiTheme, anim = 'idle', over: readonly IconLayer[] = []): boolean {
+  private icon(cells: CellBuffer, r: Rect, key: string, cell: number, theme: GuiTheme, anim = 'idle', over: readonly IconLayer[] = [], faded = false): boolean {
     if (!this.hasArt(key) || this.sprites === null) return false;
     const atlas = this.sprites();
     const sprite = atlas.resolve(key);
@@ -490,7 +490,7 @@ export class GraphicalUiPainter {
     const tinted = sprite.tint !== 'none' && cellColour !== theme.value;
     const colour = tinted ? cellColour : -1;
     const layers = over.filter((layer) => this.hasArt(layer.sprite));
-    const name = `${key}|${anim}|${colour}|${w}x${h}${layers.map((layer) => `|${layer.sprite}:${layer.anim ?? 'idle'}:${layer.frame ?? 0}:${layer.tint}`).join('')}`;
+    const name = `${key}|${faded ? 1 : 0}|${anim}|${colour}|${w}x${h}${layers.map((layer) => `|${layer.sprite}:${layer.anim ?? 'idle'}:${layer.frame ?? 0}:${layer.tint}`).join('')}`;
     let canvas = this.icons.get(name);
     if (canvas === undefined) {
       const ref = atlas.frame(sprite, anim, 0, 0);
@@ -506,6 +506,7 @@ export class GraphicalUiPainter {
       if (ctx !== null) {
         const image = ctx.createImageData(fitted.width, fitted.height);
         image.data.set(fitted.data);
+        if (faded) for (let k = 3; k < image.data.length; k += 4) image.data[k] = Math.round((image.data[k] as number) * GUI_FADED_ICON_ALPHA);
         ctx.putImageData(image, 0, 0);
       }
       this.icons.set(name, canvas);

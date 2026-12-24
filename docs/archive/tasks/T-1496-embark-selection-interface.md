@@ -1,6 +1,8 @@
-# T-1496 — Embark: another way to choose skills and items, mock-ups
+# T-1496 — Embark: another way to choose skills and items
 
-**Source:** owner, 2026-12-23 · **Size:** M · **Needs:** — · **Status:** open; the owner has picked (see Decision)
+**Closed:** 2026-12-24.
+
+**Source:** owner, 2026-12-23 · **Size:** M · **Needs:** — · **Status:** done
 
 > "I still don't like skill and initial item selection interface. Make a few interactive mocks with different mechanisms I can interact with. (a) current system where selected skills jump to top. Same system for item selection. (b) no jumping to top, slightly grey out unselected items/skills. (c) other ideas?"
 
@@ -11,8 +13,8 @@
 
 ## Spec
 
-- [embark.md](../04-implementation/ui-screens/embark.md), the screen.
-- [embark-catalog.md](../03-content/embark-catalog.md), the items, prices, limits and presets.
+- [embark.md](../../04-implementation/ui-screens/embark.md), the screen.
+- [embark-catalog.md](../../03-content/embark-catalog.md), the items, prices, limits and presets.
 
 ## What was tried before
 
@@ -23,7 +25,7 @@
 
 ## Mock-ups
 
-[The page](../../reports/designs/2026-12-23-embark-selection-mocks.html) opens from disk. Its data block comes from the game's content; [make-data.mjs](../../reports/designs/2026-12-23-embark-selection-mocks/make-data.mjs) writes it again.
+[The page](../../../reports/designs/2026-12-23-embark-selection-mocks.html) opens from disk. Its data block comes from the game's content; [make-data.mjs](../../../reports/designs/2026-12-23-embark-selection-mocks/make-data.mjs) writes it again.
 
 | Mock | What it is | Balanced party from nothing | Eight wagon changes | Miner into smith, arrow keys |
 |---|---|---|---|---|
@@ -51,3 +53,14 @@ Worth building whichever is picked: a click anywhere on a row adds one and a rig
 ## Decision
 
 **Owner, 2026-12-24:** b, stay in place, for skills and for items both: a fixed order, nothing jumps, and what is not chosen is grey. Of the mock-up's three greys the owner wants the greyest ("most").
+
+**Built, 2026-12-24.** As mock b plays: one order, the unchosen grey, a press on a row adds, a right press takes away, held it repeats; level boxes; All before the groups; Start over; `PageUp` `PageDown` for the next dwarf; "The party brings" under the party, so the skill list never changes its height. T-1189's trained-first order and "Untrained" rule and T-1242's held order are gone; T-533 and T-1088 stay whole. Differences from the mock-up:
+
+- The grey is `text_dim` #808080 (4.6:1 on graphics mode's stone, 5.3:1 on black), a hair lighter than the mock's "most" (#79777B, 4.1:1), to stay readable. The pictures fade as in the mock.
+- An unchosen price is that grey too. The mock's dark cyan was 3.0:1.
+- On the brass of the row with the focus the grey is #BABABA (5.0:1); the mock's was 2.2:1 there.
+- A tall row's name stands on its first line, as it did; text cannot stand between two rows of cells.
+- The hint line, "Every hall can build …", renaming, rerolling, loadouts and testing mode stay as they were.
+- Not in the mock: a dim `[-]` never adds, over both rows of a tall line; Start over asks when there are edits.
+
+Sweep: skipped (light-testing week; nothing in the simulation moved).

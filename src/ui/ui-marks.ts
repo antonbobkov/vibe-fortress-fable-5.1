@@ -65,9 +65,10 @@ export type UiMark =
   /**
    * A sprite in its cells; `anim` the animation to show (else its `idle`, or its first). `over`: more
    * sprites laid on its frame, anchor to anchor, each tinted by its own colour, before the whole is
-   * fitted to the cells (the Legend's flowers: their specks on the grass tile).
+   * fitted to the cells (the Legend's flowers: their specks on the grass tile). `faded`: see-through,
+   * the picture of a row that is not chosen (the embark screen's skills and supplies).
    */
-  | { readonly kind: 'icon'; readonly rect: Rect; readonly sprite: SpriteKey; readonly anim?: string; readonly over?: readonly IconLayer[] }
+  | { readonly kind: 'icon'; readonly rect: Rect; readonly sprite: SpriteKey; readonly anim?: string; readonly over?: readonly IconLayer[]; readonly faded?: boolean }
   /** A creature's portrait (`graphical/portraits.ts`): who it is and what it looks like. */
   | { readonly kind: 'portrait'; readonly rect: Rect; readonly creature: EntityId; readonly name: string; readonly look: PortraitLook }
   /**
