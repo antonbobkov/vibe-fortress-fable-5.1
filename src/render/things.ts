@@ -28,7 +28,7 @@ import type { TileIndex } from '@core/types';
 import type { Cell } from './cellbuffer';
 import { SceneLayers } from './scene/scene';
 import type { SceneBuilding, SceneItem } from './scene/types';
-import { ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA, ZONE_TINT_MIN_LUMA } from './constants';
+import { TOMB_TINT_MIN_LUMA, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA, ZONE_TINT_MIN_LUMA } from './constants';
 import { blend, blendWithFloor, brighten, parseHex, type Palette, type Rgb } from './palette';
 
 interface BuildingRowLike {
@@ -247,10 +247,12 @@ export class ThingLayers {
   zoneCell(cell: Cell, zone: { readonly type: string; readonly selected: boolean }): Cell {
     const tint = this.zoneTints.get(zone.type);
     if (tint === undefined) return cell;
-    const plain = blendWithFloor(cell.bg, tint, ZONE_TINT_ALPHA, ZONE_TINT_MIN_LUMA);
+    // A tomb is lifted less, so the grey stone in it reads light on dark.
+    const floor = zone.type === 'tomb' ? TOMB_TINT_MIN_LUMA : ZONE_TINT_MIN_LUMA;
+    const plain = blendWithFloor(cell.bg, tint, ZONE_TINT_ALPHA, floor);
     if (!zone.selected) return { glyph: cell.glyph, fg: cell.fg, bg: plain };
     // The selected zone: twice the alpha, with the same floor; where the floor made it the same as an unselected zone, a quarter brighter.
-    const strong = blendWithFloor(cell.bg, tint, Math.min(1, ZONE_TINT_ALPHA * ZONE_SELECTED_ALPHA_FACTOR), ZONE_TINT_MIN_LUMA);
+    const strong = blendWithFloor(cell.bg, tint, Math.min(1, ZONE_TINT_ALPHA * ZONE_SELECTED_ALPHA_FACTOR), floor);
     return { glyph: cell.glyph, fg: cell.fg, bg: strong === plain ? brighten(plain, 1 + ZONE_TINT_ALPHA) : strong };
   }
 

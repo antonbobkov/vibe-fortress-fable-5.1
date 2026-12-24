@@ -89,6 +89,8 @@ export const ISO_FIRE_LINE_HATCH_ALPHA = 0.55;
 
 /** The least relative luminance of a zone's background: a tint on a black cell is lifted to it. */
 export const ZONE_TINT_MIN_LUMA = 0.18;
+/** The same for a tomb: a darker ground, so the grey stone of its coffins reads light on it. */
+export const TOMB_TINT_MIN_LUMA = 0.05;
 
 /** The selected zone's tiles blend at this many times `ZONE_TINT_ALPHA`. */
 export const ZONE_SELECTED_ALPHA_FACTOR = 2;
