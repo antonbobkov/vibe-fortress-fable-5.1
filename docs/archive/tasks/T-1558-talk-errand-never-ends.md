@@ -1,6 +1,8 @@
 # T-1558 — A dwarf goes back to the same empty corner for a talk, again and again, until something else is pressing
 
-**Source:** [play-test 36](../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24, in f36f6f6ae.
+
+**Source:** [play-test 36](../../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -21,3 +23,9 @@ A dwarf with a social want in a side room that counts as a social place, the oth
 ## Done when
 
 After one vain wait the dwarf works, or walks to where the others are.
+
+## Decision
+
+- Both halves of the proposal. A social errand that nobody joined is followed by none for `LEISURE_RETRY_TICKS` (12 hours, the hall errand's own pause); a talk in passing or a hall errand may still find the dwarf.
+- An errand goes to the nearest social place within a talk's reach of a dwarf that is awake and not walking, before the nearest empty one.
+- For a later sweep to watch: talks a season, the social need and the mood of small halls (the errands are fewer and longer).
