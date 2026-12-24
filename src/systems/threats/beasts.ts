@@ -191,10 +191,10 @@ function tookOne(b: Beast, thing: BeastTook, owner: EntityId): void {
   note(b.visit, thing, owner);
 }
 
-/** The kind of an item to the larder: food, drink, or neither. */
-function larderKind(items: ItemsReader, id: EntityId): string {
-  const category = items.itemCategory(id);
-  return category.startsWith('food/') ? 'food' : category === 'drink' || category.startsWith('drink/') ? 'drink' : '';
+/** The kind of an item to the larder, by its type's row: food, drink, or neither. */
+function larderKind(ctx: TickContext, id: EntityId): string {
+  const type = ctx.registry.table<{ id: string; edible?: boolean; drinkable?: boolean }>('items').byIndex(ctx.world.entities.get(id, C.Item)?.type ?? -1);
+  return type?.edible === true ? 'food' : type?.drinkable === true ? 'drink' : '';
 }
 
 /** What of 13's a beast may take: on the map, in nobody's hands, no merchant's, no part of a building. */
@@ -225,7 +225,7 @@ const LARDER: BeastAim = {
     if (ctx.readers.has('13')) {
       const items = ctx.readers.of<ItemsReader>('13');
       for (const id of entities.with(C.Item)) {
-        const kind = larderKind(items, id);
+        const kind = larderKind(ctx, id);
         if (kind !== '' && wants(b, kind)) offer(id, looseItem(b, items, id));
       }
     }
@@ -243,7 +243,7 @@ const LARDER: BeastAim = {
     if (!ctx.world.entities.alive(id)) return -1;
     if (ctx.world.entities.has(id, C.Item)) {
       const items = ctx.readers.of<ItemsReader>('13');
-      return wants(b, larderKind(items, id)) ? looseItem(b, items, id) : -1;
+      return wants(b, larderKind(ctx, id)) ? looseItem(b, items, id) : -1;
     }
     const crop = ctx.world.entities.get(id, C.Crop);
     return crop !== undefined && wants(b, 'food') && ctx.readers.of<PlantsReader>('07').cropReady(crop.tile) ? crop.tile : -1;
@@ -259,8 +259,7 @@ const LARDER: BeastAim = {
       ctx.emit({ type: 'CropEaten', tile: crop.tile, id: b.id });
       return;
     }
-    const items = ctx.readers.of<ItemsReader>('13');
-    const what = larderKind(items, id);
+    const what = larderKind(ctx, id);
     tookOne(b, { what, id: ctx.registry.table<{ id: string }>('items').byIndex(it.type)?.id ?? '',
       material: ctx.registry.table<{ id: string }>('materials').byIndex(it.material)?.id ?? '', count: 1 }, it.ownerId);
     ctx.world.services.items?.consume(id, 1);

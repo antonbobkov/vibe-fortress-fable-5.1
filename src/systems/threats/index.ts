@@ -865,7 +865,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         const P = ctx.world.entities.get(pId, C.Party);
         // A party whose own walk failed is not sent back by any terrain change (18 § Loiter): the
         // labels may join what its movers cannot pass, and each retry would restart its loiter time.
-        if (P && (P.state === 'approach' || P.state === 'loiter') && P.walkUnreachable !== true) {
+        if (P && P.purpose !== BEAST_KIND && (P.state === 'approach' || P.state === 'loiter') && P.walkUnreachable !== true) {
           const wasUnreachable = P.goalUnreachable === true;
           const previousGoal = P.goalTile;
           chooseGoal(P, ctx);
