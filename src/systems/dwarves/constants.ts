@@ -162,7 +162,7 @@ export const INSPIRE_UNANSWERED_MAX = 3;
 /** `10`: Days to answer an offer; "not now" starts them again, once. */
 export const INSPIRE_OFFER_DAYS = 28;
 /** `10`: Days an accepted inspiration is held. */
-export const INSPIRE_HOLD_DAYS = 112;
+export const INSPIRE_HOLD_DAYS = 168;
 /** `10`: Days each level over `INSPIRE_MIN_LEVEL` adds. */
 export const INSPIRE_HOLD_PER_LEVEL = 14;
 /** `10`: Days each point of its budget adds. */
@@ -177,7 +177,7 @@ export const INSPIRE_WORK_TICKS = 10000;
 export const INSPIRE_QUALITY_BONUS = 20;
 /** `10`: The chance, permille, that a type or metal the master likes is the design's. */
 export const INSPIRE_LIKE_PERMILLE = 700;
-/** `10`: Lines of its needs the hall may hold none of when it is offered. */
+/** `10`: Lines of its needs the hall may be short of when it is offered. */
 export const INSPIRE_MISSING_MAX = 1;
 /** `10`: Days before an offer lapses that a note says so. */
 export const INSPIRE_WAIT_ANSWER_DAYS = 7;

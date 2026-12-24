@@ -227,19 +227,19 @@ export class Inspirations {
       : [{ match: this.rawForm(wish.material) as string, material: wish.material, count: TWICE, part: 'own' as const }]
         .filter((n) => n.match !== 'raw_stone' || this.lying(n) >= n.count);
     const lines = (): InspireNeed[] => merged([...this.stuff(recipe, material as string), ...hearts, ...owns]);
-    const missing = (): InspireNeed[] => lines().filter((n) => this.lying(n) === 0);
-    const tooMany = (): boolean => missing().length > INSPIRE_MISSING_MAX;
-    // At most one line the hall has none of: the dwarf's own is given up first, then the heart is any cut gem, then the metal is one the hall holds.
-    if (tooMany() && owns.some((n) => this.lying(n) === 0)) owns = [];
-    if (tooMany() && hearts.some((n) => this.lying(n) === 0)) hearts = [{ match: 'cut_gem', count: 1, part: 'heart' }];
+    const short = (n: InspireNeed): boolean => this.lying(n) < n.count;
+    const tooMany = (): boolean => lines().filter(short).length > INSPIRE_MISSING_MAX;
+    // At most one line the hall is short of: the dwarf's own is given up first, then the heart is any cut gem, then the material is one the hall holds enough of.
+    if (tooMany() && owns.some(short)) owns = [];
+    if (tooMany() && hearts.some(short)) hearts = [{ match: 'cut_gem', count: 1, part: 'heart' }];
     if (tooMany()) {
-      const held = [...new Set([...listed, ...lesser, ...own])].filter((m) => m !== LESSER && this.stuff(this.recipeFor(recipes, m) ?? recipe, m).every((n) => n.material !== m || this.lying(n) > 0));
+      const held = [...new Set([...listed, ...lesser, ...own])].filter((m) => m !== LESSER && this.stuff(this.recipeFor(recipes, m) ?? recipe, m).every((n) => n.material !== m || !short(n)));
       if (held.length > 0) {
         material = held.length === 1 ? held[0] as string : rng.pick(held);
         recipe = this.recipeFor(recipes, material) ?? this.recipeFor(made, material) ?? recipe;
       }
     }
-    if (tooMany() && hearts.some((n) => this.lying(n) === 0)) hearts = [];
+    if (tooMany() && hearts.some(short)) hearts = [];
     if (tooMany()) return null;
     return { dwarfId, skill, level, budget, recipe: recipe.id, design: { ...drawn, material }, needs: lines() };
   }

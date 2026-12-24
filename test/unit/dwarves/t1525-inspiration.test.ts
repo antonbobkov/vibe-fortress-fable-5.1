@@ -84,7 +84,7 @@ describe('T-1525 the idea', () => {
     expect(h.w.events('InspirationOffered')).toMatchObject([{ dwarfId: h.smith, name: idea.design.name, itemType: idea.design.type }]);
   });
 
-  it('is of the highest making skill, within its budget, its stuff twice over, and at most one line the hall has none of', () => {
+  it('is of the highest making skill, within its budget, its stuff twice over, and at most one line the hall is short of', () => {
     const h = new Hall('t1525-idea');
     h.w.setSkill(h.smith, 'armorsmithing', 16);
     for (let k = 0; k < 25; k += 1) {
@@ -97,7 +97,7 @@ describe('T-1525 the idea', () => {
       const recipe = h.w.game.registry.table<{ id: string; inputs: { count: number }[] }>('recipes').byId(raw.recipe);
       expect(idea.needs[0]?.count).toBeGreaterThanOrEqual((recipe?.inputs[0]?.count ?? 0) * 2);
       expect(idea.needs.at(-1)).toMatchObject({ match: 'fuel', count: 2 });
-      expect(raw.needs.filter((_n, i) => (idea.needs[i]?.have ?? 0) === 0).length).toBeLessThanOrEqual(1);
+      expect(raw.needs.filter((_n, i) => (idea.needs[i]?.have ?? 0) < (idea.needs[i]?.count ?? 0)).length).toBeLessThanOrEqual(1);
       expect(h.say('no').ok).toBe(true);
       (h.w.game.world.scheduler.byId('10') as DwarvesSystem).inspirations.rest.clear();
     }
@@ -118,6 +118,19 @@ describe('T-1525 the idea', () => {
     expect(both).toBeGreaterThanOrEqual(7);
   });
 
+  it('is of a stone only where the hall has all the work takes (T-1529)', () => {
+    const h = new Hall('t1525-stone', { stock: false });
+    h.w.setSkill(h.smith, 'crafting', 20);
+    const materials = (n: number): Set<string> => {
+      const seen = new Set<string>();
+      for (let k = 0; k < n; k += 1) { seen.add(h.offered().design.material); h.raw.length = 0; }
+      return seen;
+    };
+    expect([...materials(12)]).toEqual(['bone']);
+    h.stock([['raw_stone', 'obsidian', 4]]);
+    expect(materials(12)).toContain('obsidian');
+  });
+
   it('does not come to a hall with nothing to make it of, and costs nobody a rest', () => {
     const h = new Hall('t1525-bare', { stock: false, likes: ['gold'] });
     const { rest } = (h.w.game.world.scheduler.byId('10') as DwarvesSystem).inspirations;
@@ -126,7 +139,7 @@ describe('T-1525 the idea', () => {
     for (const raw of h.raw) expect(raw.needs.length).toBe(1);
     expect([...rest]).toEqual([]);
     h.raw.length = 0;
-    h.stock([['bar', 'copper', 1]]);
+    h.stock([['bar', 'copper', 30]]);
     const metals = new Set<string>();
     for (let k = 0; k < 15; k += 1) {
       const idea = h.offered();
@@ -166,7 +179,7 @@ describe('T-1525 the answer', () => {
     expect(h.say('yes').ok).toBe(true);
     expect(h.say('yes').reason).toBe('already_held');
     expect(h.dwarves.inspirations()[0]?.holdDays).toBe(idea.holdFor);
-    expect(idea.holdFor).toBe(112 + 14 * 4 + 7 * (h.raw[0]?.budget ?? 0));
+    expect(idea.holdFor).toBe(168 + 14 * 4 + 7 * (h.raw[0]?.budget ?? 0));
     expect(h.say('no').ok).toBe(true);
     h.w.step(2);
     expect(h.raw).toEqual([]);

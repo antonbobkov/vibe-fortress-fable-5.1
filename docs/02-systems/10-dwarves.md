@@ -221,7 +221,7 @@ Once in a while a master of a craft has an idea for one great work: a named arti
   - *The stuff*: the inputs of the recipe twice over, in the design's material. Its fuel, when the recipe burns fuel and the bench is not on magma, twice over: a fuel bar, or `HALF_FUELS_PER_JOB` half fuels for each.
   - *The heart*: the heart of the dearest trait, the first on a tie; a killer's is its kind's. A trait without one asks for nothing.
   - *The dwarf's own*: two of a material the dwarf likes, in its raw form (logs, bars or stone); none for a dwarf that likes no material of a raw form, or likes the design's, nor of a stone the hall has less than two of.
-  - **At most `INSPIRE_MISSING_MAX` line of which the hall has none**, counted as what lies in the fortress: forbidden, reserved and at the depot too, but no artifact, and not what is worn, installed or another's. While there are more: the dwarf's own is dropped; the heart becomes one cut gem of any kind; the material is drawn again among those the hall holds; the heart is dropped. With still more, nobody is inspired that season and the dwarf does not rest. Fuel and a missing bench are not lines counted here.
+  - **At most `INSPIRE_MISSING_MAX` line the hall is short of**, counted as what lies in the fortress: forbidden, reserved and at the depot too, but no artifact, and not what is worn, installed or another's. While there are more: the dwarf's own is dropped; the heart becomes one cut gem of any kind; the material is drawn again among those the hall holds; the heart is dropped. With still more, nobody is inspired that season and the dwarf does not rest. Fuel and a missing bench are not lines counted here.
 - **The offer** stands `INSPIRE_OFFER_DAYS` days (`InspirationOffered`, an alert that does not pause). `AnswerInspiration { inspirationId, answer }` answers it:
   - `yes`: the idea is *held* for `INSPIRE_HOLD_DAYS` + `INSPIRE_HOLD_PER_LEVEL` × (level − 12) + `INSPIRE_HOLD_PER_BUDGET` × budget days, by the level it came at.
   - `later`: the days to answer start again, once for each idea.
@@ -418,12 +418,12 @@ Panel `units`; inspector section `creature › lingerer`; announcements of § Th
 | `INSPIRE_BASE_PERMILLE` / `INSPIRE_LEVEL_PERMILLE` | 300 / 20 | A master's chance of inspiration a season, permille, and what each level over `INSPIRE_MIN_LEVEL` adds |
 | `INSPIRE_UNANSWERED_MAX` | 3 | Offers the hall may have unanswered |
 | `INSPIRE_OFFER_DAYS` | 28 | Days to answer an offer; "not now" starts them again, once |
-| `INSPIRE_HOLD_DAYS` / `INSPIRE_HOLD_PER_LEVEL` / `INSPIRE_HOLD_PER_BUDGET` | 112 / 14 / 7 | Days an accepted inspiration is held, what each level over `INSPIRE_MIN_LEVEL` adds and what each point of its budget does (*unmeasured*) |
+| `INSPIRE_HOLD_DAYS` / `INSPIRE_HOLD_PER_LEVEL` / `INSPIRE_HOLD_PER_BUDGET` | 168 / 14 / 7 | Days an accepted inspiration is held, what each level over `INSPIRE_MIN_LEVEL` adds and what each point of its budget does |
 | `INSPIRE_REST_DAYS` / `INSPIRE_REST_SHORT_DAYS` | 56 / 28 | Days a master has no new inspiration after a work, and after a lapse or a no |
 | `INSPIRE_WORK_TICKS` | 10000 | Bench time of an inspired work: some ten to fifteen days of the master's time |
 | `INSPIRE_QUALITY_BONUS` | 20 | Added to the maker's quality roll for an inspired work |
 | `INSPIRE_LIKE_PERMILLE` | 700 | The chance, permille, that a type or metal the master likes is the design's |
-| `INSPIRE_MISSING_MAX` | 1 | Lines of its needs the hall may hold none of when an inspiration is offered |
+| `INSPIRE_MISSING_MAX` | 1 | Lines of its needs the hall may be short of when an inspiration is offered |
 | `INSPIRE_WAIT_ANSWER_DAYS` / `INSPIRE_WAIT_HOLD_DAYS` | 7 / 28 | Days before an offer, and a hold, lapses that a note says so |
 | `INSPIRE_PRIORITY` | 3 | The priority of the job of an inspired work (*unmeasured*) |
 

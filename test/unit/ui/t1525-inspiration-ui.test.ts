@@ -71,7 +71,7 @@ describe('T-1525 the dialog', () => {
     expect(text).toMatch(/^2 fuel +0$/m);
     expect(text).toContain('Made at the forge: none stands ready.');
     expect(text).toMatch(/^Worth [\d,]+ ☼ or more\.$/m);
-    expect(text).toMatch(/^Held 19\d days after a yes/m);
+    expect(text).toMatch(/^Held 25\d days after a yes/m);
     f.w.build('forge', f.w.index(20, 12, z), 'granite');
     f.w.step(1);
     expect(f.read()).toContain('Made at the forge.\n');
