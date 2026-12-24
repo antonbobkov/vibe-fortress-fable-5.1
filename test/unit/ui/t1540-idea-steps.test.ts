@@ -1,5 +1,6 @@
 /** T-1540, `panels.md` § Units, Inspirations: under a line an idea is short of its page says how to come by it, in the words of an order. */
 import { describe, expect, it } from 'vitest';
+import { FLAT_TEST_SPEC } from '@app/headless';
 import { ItemFlag } from '@core/components';
 import { pageRows } from '@ui/panels/units-ideas';
 import { needStep } from '@ui/inspiration';
@@ -58,12 +59,24 @@ describe('T-1540 how to come by what an idea lacks', () => {
         "leather_piece": "Tan hide at a tannery (needs raw hide or salted hide from butchering)",
         "rough_gem": "From mining",
         "shell_piece": "From butchering cave crabs or cave crawlers",
-        "silver bar": "Made at a smelter",
+        "silver bar": "Made at a smelter, or from the Mountainhome: ask for it in [c]",
         "spider_venom": "From killing a giant cave spider",
         "totem": "Made at a craftsdwarf's workshop (needs skull from butchering a larger animal)",
         "wyrmscale": "From killing a magma wyrm",
       }
     `);
+  });
+
+  it('T-1543 a wood is felled only where its tree can stand; else the peoples that bring it are named, or that nothing does', () => {
+    const steps = (biome: string): string[] => {
+      const f = ideaFixture(`t1543-${biome}`, { ...FLAT_TEST_SPEC, biome });
+      f.have();
+      return [...['birch', 'yew', 'maple'].map((material) => ({ match: 'log', material, count: 1000 })), { match: 'log', count: 1000 }].map((need) => needStep(envOf(f), ideaIn(f), need));
+    };
+    expect(steps('tundra')).toEqual(['From felling trees', 'From the Wildwood: ask for it in [c]', 'No such tree grows here, and no caravan brings it', 'From felling trees']);
+    expect(steps('temperate_forest')).toEqual(Array(4).fill('From felling trees'));
+    expect(steps('glacier')).toEqual(['From the Hillfolk: ask for it in [c]', 'From the Wildwood: ask for it in [c]', 'No such tree grows here, and no caravan brings it',
+      'From felling trees in the caverns, or from the Hillfolk and the Wildwood: ask for it in [c]']);
   });
 
   it('what lies at the depot is the step', () => {

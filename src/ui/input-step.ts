@@ -6,9 +6,12 @@
  */
 
 import type { WorkOrder } from '@core/components';
+import { siteWoods } from '@systems/embark/site';
 import type { ItemsReader } from '@systems/items';
+import type { TerrainReader } from '@systems/terrain/reader';
+import { everBrings, TRADE_CIVS, type TradeReader } from '@systems/trade';
 import { leaveNamed, recipeInputFilter, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
-import { itemName, matchName, materialItemName, studyHostOf, whereMade, withArticle, type MessageEnv } from './messages';
+import { itemName, listText, matchName, materialItemName, studyHostOf, whereMade, withArticle, type MessageEnv } from './messages';
 
 /** What a step is asked of: the alternatives of the good (item ids), its material where only one will do, and the recipe that lacks it. */
 export interface StepOf { readonly parts: readonly string[]; readonly material?: string; readonly forRecipe?: string }
@@ -20,8 +23,31 @@ interface Named { readonly id: string; readonly name: string; readonly plural?: 
 
 const NO_ORDER: WorkOrder = { recipe: 0, remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null };
 
+/** The peoples whose caravans may bring one of the items, in the material when one is asked for: "from the Hillfolk: ask for it in [c]"; '' for none. */
+function bringersText(env: MessageEnv, { parts, material }: StepOf): string {
+  const { registry, readers, strings: s } = env;
+  if (!readers.has('20')) return '';
+  const trade = readers.of<TradeReader>('20');
+  const peoples = TRADE_CIVS.filter((civ) => parts.some((item) => everBrings(registry, civ, trade.reputation(civ), item, material)))
+    .map((civ) => registry.table<Named>('civilizations').byId(civ)?.name ?? civ);
+  return peoples.length === 0 ? '' : s.get('ui.orders.pick.from_people', { peoples: listText(s, peoples, 'and') });
+}
+
+/** Where a log comes from on this site: a tree of its wood that may stand here, else the caverns' trees and the peoples that bring it, else nowhere. */
+function logText(env: MessageEnv, material: string | undefined): string {
+  const { registry, readers, strings: s } = env;
+  const spec = readers.has('03') ? readers.of<TerrainReader>('03').spec() : null;
+  const woods = spec === null ? null : siteWoods(spec, registry);
+  const stands = (set: ReadonlySet<string>): boolean => (material === undefined ? set.size > 0 : set.has(material));
+  if (woods === null || stands(woods.surface)) return s.get('ui.orders.pick.source.log');
+  const from = [stands(woods.caverns) ? s.get('ui.orders.pick.log_caverns') : '', bringersText(env, { parts: ['log'], ...(material === undefined ? {} : { material }) })].filter((text) => text !== '');
+  if (from.length === 0) return s.get('ui.orders.pick.log_nowhere');
+  return from.reduce((step, next) => s.get('ui.orders.pick.or_from', { step, from: next }));
+}
+
 /** Where a raw good comes from, by the item ids that will do: null for one the strings do not name, and for several that come from different places. */
-function sourceText(env: MessageEnv, parts: readonly string[]): string | null {
+function sourceText(env: MessageEnv, parts: readonly string[], material?: string): string | null {
+  if (parts.length === 1 && parts[0] === 'log') return logText(env, material);
   const told = new Set(parts.map((id) => `ui.orders.pick.source.${id}`).filter((key) => env.strings.has(key)).map((key) => env.strings.get(key)));
   return told.size === 1 ? [...told][0] as string : null;
 }
@@ -38,8 +64,21 @@ function makes(recipe: RecipeRow, { parts, material }: StepOf): boolean {
   });
 }
 
-/** One step back from a good that is missing; null when no recipe makes it and nothing says where it comes from. */
+/**
+ * One step back from a good that is missing; null when no recipe makes it and nothing says where it
+ * comes from. A good asked for in one material names the peoples that bring it too: a seam or a herd
+ * of it may not be here, and the step does not know.
+ */
 export function inputStep(env: MessageEnv, of: StepOf): InputStep | null {
+  const step = ownStep(env, of);
+  if (of.material === undefined || of.parts.includes('log')) return step;
+  const from = bringersText(env, of);
+  if (from === '') return step;
+  return step === null ? { made: false, text: from } : { made: step.made, text: env.strings.get('ui.orders.pick.or_from', { step: step.text, from }) };
+}
+
+/** How the fortress itself comes by it. */
+function ownStep(env: MessageEnv, of: StepOf): InputStep | null {
   const { registry, readers, strings: s } = env;
   const { parts } = of;
   const reader = readers.has('12') ? readers.of<WorkshopsReader>('12') : null;
@@ -48,7 +87,7 @@ export function inputStep(env: MessageEnv, of: StepOf): InputStep | null {
     .map((r) => reader?.recipe(r.id))
     .filter((r): r is RecipeRow => r !== undefined && (reader?.recipesFor(r.workshop).some((allowed) => allowed.id === r.id) ?? false));
   if (makers.length === 0) {
-    const from = sourceText(env, parts);
+    const from = sourceText(env, parts, of.material);
     return from === null ? null : { made: false, text: from };
   }
   if (makers.length > 1) {
@@ -83,7 +122,7 @@ function makerNeeds(env: MessageEnv, maker: RecipeRow): string[] {
     const row = one.length > 1 ? undefined : itemTable.byId(id);
     const material = input.material === undefined || !materials.has(input.material) ? undefined : materials.byId(input.material)?.name;
     const item = one.length > 1 ? matchName(registry, input.match, 1, s) : material === undefined || row === undefined ? itemName(registry, s, id) : materialItemName(material, row).toLowerCase();
-    const from = sourceText(env, one);
+    const from = sourceText(env, one, material === undefined ? undefined : input.material);
     return from === null ? item : s.get('ui.orders.pick.from', { item, source: from });
   });
 }
