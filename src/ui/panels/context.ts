@@ -54,6 +54,8 @@ export interface PanelContext {
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
   /** Ask for a line of text (the `text_input` dialog): a rename (U-06). Absent outside the app. */
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
+  /** Open an idea of an inspired dwarf, whole, to answer it (10 § Inspiration). Absent outside the app. */
+  inspiration?(ideaId: number): void;
   /** In a playground (24 § Playground): what its build tool offers. Absent in a game. */
   readonly playground?: PlaygroundView;
   /**

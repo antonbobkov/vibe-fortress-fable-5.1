@@ -417,6 +417,19 @@
     "interruptible": true
   },
   {
+    "id": "inspired_work",
+    "name": "Work of inspiration",
+    "labor": "none",
+    "skill": null,
+    "target": "building",
+    "workTile": "workshop",
+    "baseTicks": "INSPIRE_WORK_TICKS",
+    "tool": null,
+    "xp": 0,
+    "producer": "dwarves",
+    "interruptible": true
+  },
+  {
     "id": "link_mechanism",
     "name": "Link mechanism",
     "labor": "mechanics",

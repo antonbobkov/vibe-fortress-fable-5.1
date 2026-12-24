@@ -13,8 +13,8 @@
  * - `icon:log/<danger|alert|mood|trade|hint|note>`: a log line's kind (the strip and the feed).
  * - `icon:activity/<caged|down|shut_in|idle|duty|other>` and `icon:need/<hunger|thirst|sleep|social|comfort|joy>`:
  *   the Units list's activity icons.
- * - `icon:labor/<labor>` for every row of `labors`, and `icon:job/<build|craft|deconstruct>` for the
- *   job types that have no labor.
+ * - `icon:labor/<labor>` for every row of `labors`, and `icon:job/<build|craft|deconstruct|inspired_work>`
+ *   for the job types that have no labor.
  * - `icon:skill/<skill>` for every row of `skills`; `icon:zone/<zone type>` for every row of `zoneTypes`.
  * - `icon:tool/<id>`: the Designate panel's tools, and `build`, `zone`, `cancel`, `select`.
  * - `icon:overlay/<id>`: every overlay of the overlay list.
@@ -444,6 +444,14 @@ const pot: Motif = (p) => {
 const ring: Motif = (p) => {
   p.ring(8, 9.5, 4.8, 2.6, C.gold);
   p.ball(8, 4, 2.2, C.red);
+};
+
+/** A work of inspiration: the ring of a craft, and a spark over it where the stone was. */
+const inspired: Motif = (p) => {
+  p.ring(8, 10.5, 4.2, 2.2, C.gold);
+  p.line(8, 0, 8, 6, C.goldL);
+  p.line(5, 3, 11, 3, C.goldL);
+  p.ball(8, 3, 1.6, C.goldL);
 };
 
 const wheat: Motif = (p) => {
@@ -1250,6 +1258,7 @@ export const UI_ICONS: Readonly<Record<string, Motif>> = Object.freeze({
   'icon:job/build': hammer,
   'icon:job/craft': ring,
   'icon:job/deconstruct': deconstruct,
+  'icon:job/inspired_work': inspired,
   ...Object.fromEntries(SKILL_IDS.map((id) => [`icon:skill/${id}`, SKILL[id]])),
   ...Object.fromEntries(ZONE_TYPE_IDS.map((id) => [`icon:zone/${id}`, ZONE[id]])),
 

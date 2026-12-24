@@ -967,7 +967,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
   jobTypes: rows({
     id: nonEmptyStr,
     name: str,
-    labor: ref('labors', { allowWords: ['recipe', 'category'] }),
+    labor: ref('labors', { allowWords: ['recipe', 'category', 'none'] }),
     skill: nullable(skillRef),
     target: nonEmptyStr,
     workTile: nonEmptyStr,

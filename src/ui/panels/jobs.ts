@@ -536,7 +536,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
 }
 
 /** The jobs whose kind has a picture of its own when no one labor does them (`icon:job/<type>`). */
-const JOB_ICONS: ReadonlySet<string> = new Set(['build', 'craft', 'deconstruct']);
+const JOB_ICONS: ReadonlySet<string> = new Set(['build', 'craft', 'deconstruct', 'inspired_work']);
 
 /**
  * A job's picture in graphics mode (24 § Graphical interface › Graphical layouts): its labor's

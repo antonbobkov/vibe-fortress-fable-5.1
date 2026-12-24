@@ -68,6 +68,7 @@ const CONTEXT_OF: Readonly<Record<string, string>> = {
   'Trade session': 'trade_session',
   'Game menu': 'game_menu',
   Confirmation: 'confirm',
+  Inspiration: 'inspiration',
   'Main menu': 'main_menu',
   'World generation': 'world_gen',
   'World map': 'world_map',

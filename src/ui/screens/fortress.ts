@@ -37,6 +37,7 @@ import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, stairOverAir, type BatchReach, type DesignatePlan, type TilePoint } from '../panels/designate';
+import { ideaOf } from '../inspiration';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingPanel } from '../panels/building';
 import { buildings, confirmThen, type PanelContext, type PlaygroundView } from '../panels/context';
@@ -258,6 +259,8 @@ export interface FortressHost {
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
   /** The `text_input` dialog: a rename. The answer is the text, or null when cancelled (U-06). */
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
+  /** Open an idea of an inspired dwarf to answer it (10 § Inspiration). */
+  inspiration?(ideaId: number): void;
   /** While a final save is open (view only), the line that says how the fortress ended; null while it plays. */
   viewOnlyLine?(): string | null;
   /** In a playground (24 § Playground): its materials; null or absent in a game. */
@@ -483,6 +486,7 @@ export class FortressScreen implements Screen {
       }),
       ...(host.laborManager === undefined ? {} : { laborManager: (open) => host.laborManager?.(open) }),
       ...(host.prompt === undefined ? {} : { prompt: (spec, answer) => host.prompt?.(spec, answer) }),
+      ...(host.inspiration === undefined ? {} : { inspiration: (id) => host.inspiration?.(id) }),
       ...(this.playground === null ? {} : { playground: this.playground }),
       ownKey: (key, shift = false) => {
         this.syncCursor();
@@ -938,9 +942,11 @@ export class FortressScreen implements Screen {
 
   /**
    * A log entry's go-to (T-679): the view centres on its place, on its level, marks it and opens the
-   * tile list there, whoever has moved on from it since. An entry with no place says so.
+   * tile list there, whoever has moved on from it since. An entry with no place says so. An entry of an
+   * idea a dwarf still has opens the idea (10 § Inspiration).
    */
   goToLine(line: LogLine): void {
+    if (this.openIdea(line)) return;
     if (line.focus === undefined) {
       this.notice(this.strings.get('ui.log.no_place'));
       return;
@@ -949,6 +955,17 @@ export class FortressScreen implements Screen {
     const p = this.host.readers.map.unpack(line.focus);
     this.leaveLog();
     this.look(p);
+  }
+
+  /** Whether a log line is about an idea a dwarf still has. */
+  private ideaLine(line: LogLine): boolean {
+    return line.idea !== undefined && this.host.inspiration !== undefined && ideaOf(this.host.readers, line.idea) !== undefined;
+  }
+
+  private openIdea(line: LogLine): boolean {
+    if (!this.ideaLine(line)) return false;
+    this.host.inspiration?.(line.idea as number);
+    return true;
   }
 
   /** Look is about to open from the log panel: the log keeps its choice and filter for the way back. */
@@ -1300,7 +1317,7 @@ export class FortressScreen implements Screen {
       // A click centres on the entry's place; a click on the chosen entry goes there (T-679).
       if (again) this.goToLine(line);
       else if (line.focus !== undefined) this.focusLine(line.focus);
-    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null }, ctx,
+    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line) }, ctx,
     (filter) => ctx.ownKey?.(String(filter + 1)));
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
     // A cut panel that drew past the cap's rows cannot lay itself out in them.
@@ -1644,8 +1661,9 @@ export class FortressScreen implements Screen {
     else this.focusLine(tile);
   }
 
-  /** A click on a log card (graphics mode): the view goes to its line's focus, as a log entry's does. */
+  /** A click on a log card or on the strip: the view goes to its line's focus, as a log entry's does, and a line of an idea opens it. */
   private focusFeedLine(line: LogLine): void {
+    this.openIdea(line);
     if (line.focus !== undefined) this.focusLine(line.focus);
   }
 

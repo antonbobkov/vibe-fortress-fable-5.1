@@ -328,5 +328,15 @@
     "id": "hint_artifact",
     "trigger": "the fortress's first ArtifactGained (13 § Artifacts), after its line",
     "text": "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does."
+  },
+  {
+    "id": "hint_inspiration",
+    "trigger": "the fortress's first InspirationOffered (10 § Inspiration), after its line",
+    "text": "A master has an idea for one great work. Units [u], then [v], reads it. Yes costs nothing until the work is done; no costs a small sulk."
+  },
+  {
+    "id": "hint_inspiration_yes",
+    "trigger": "the first InspirationAnswered with a yes",
+    "text": "The list of an idea is kept from every order that does not name its material. The maker begins once all of it is in stock and a bench stands: what is short is in Units [u], then [v]."
   }
 ]

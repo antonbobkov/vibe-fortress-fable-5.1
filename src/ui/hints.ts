@@ -118,6 +118,9 @@ export interface HintFacts {
   thaneVacant?: boolean;
   /** 12 § Studies: the fortress's first `WorkshopBrought` (shown on its event). */
   workshopBrought?: boolean;
+  /** 10 § Inspiration: the first idea, and the first yes to one (each on its event only). */
+  inspired?: boolean;
+  ideaHeld?: boolean;
   /** 12 § Studies: a corpse that could be butchered lies on the map and the butcher's shop is not known. */
   butcherUnknown?: boolean;
   /** 13 § Artifacts: the fortress's first `ArtifactGained` (shown on its event). */
@@ -189,6 +192,8 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_walk_food': return f.walkFood === true;
     case 'hint_study': return f.studyList === true;
     case 'hint_study_done': return f.studyDone === true;
+    case 'hint_inspiration': return f.inspired === true;
+    case 'hint_inspiration_yes': return f.ideaHeld === true;
     case 'hint_thane': return f.thaneVacant === true;
     case 'hint_brought': return f.workshopBrought === true;
     case 'hint_butcher_unknown': return f.butcherUnknown === true;
@@ -276,6 +281,9 @@ export class HintEngine {
       if (event.type === 'SeasonChanged') this.thaneVacant(readers);
       if (event.type === 'WorkshopBrought') this.show('hint_brought', readers.calendar.tick);
       if (event.type === 'ArtifactGained') this.show('hint_artifact', readers.calendar.tick);
+      // 10 § Inspiration: the first idea, and the first yes.
+      if (event.type === 'InspirationOffered') this.show('hint_inspiration', readers.calendar.tick);
+      if (event.type === 'InspirationAnswered' && event['answer'] === 'yes') this.show('hint_inspiration_yes', readers.calendar.tick);
       if (event.type === 'DayPassed' && readers.has('11')) {
         const jobs = readers.of<JobsReader>('11');
         if (jobs.wantsHaulingCount() > IDLE_HAULER_WARNING && jobs.workersWithLabor('hauling').length < HAULER_WARNING_MIN_WORKERS) {

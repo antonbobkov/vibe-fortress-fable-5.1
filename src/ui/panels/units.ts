@@ -18,6 +18,9 @@
  * (`units-all.ts`); `[g]` shows one kind or all, `[w]` puts the wounded first, `Enter`, a double
  * click or a click on the cursor's row inspects, `[c]` centres. The dwarf actions stay on the
  * Dwarves tab.
+ *
+ * 10 § Inspiration: `[v]` puts the list of ideas in the table's place, on either tab; `Enter` or a
+ * click opens one to read it whole and answer it.
  */
 
 import { C } from '@core/components';
@@ -29,7 +32,7 @@ import type { EntityId, MoodTier } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import type { CombatReader, SquadWithId } from '@systems/combat';
-import { CARRIED_ACTIVITY, DWARF_NAME_MAX, NO_JOB, UNCONSCIOUS_ACTIVITY } from '@systems/dwarves';
+import { CARRIED_ACTIVITY, DWARF_NAME_MAX, NO_JOB, UNCONSCIOUS_ACTIVITY, type InspirationView } from '@systems/dwarves';
 import type { HealthReader } from '@systems/health';
 import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
@@ -41,7 +44,8 @@ import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
 import { shutInNeed } from '../shut-in';
-import { LINGERERS_MAX } from '@systems/dwarves/constants';
+import { INSPIRE_MIN_LEVEL, INSPIRE_UNANSWERED_MAX, LINGERERS_MAX } from '@systems/dwarves/constants';
+import { benchName, ideaThing, makerName, needNoun } from '../inspiration';
 import { accel, type PanelContext } from './context';
 import { nightsOf } from '@systems/dwarves';
 import { isWeaponSkill } from '@systems/workshops';
@@ -59,6 +63,8 @@ interface DwarvesReaderLike {
   holder?(title: TitleId): EntityId;
   unsheltered?(): EntityId[];
   lingerers?(): EntityId[];
+  inspirations?(): InspirationView[];
+  restingMakers?(): { readonly dwarfId: EntityId; readonly days: number }[];
 }
 
 interface SkillRow {
@@ -336,6 +342,8 @@ export class UnitsPanel {
   woundedFirst = false;
   /** The open chooser: the titles, or the squads to add the selection to. */
   choice: { kind: 'title' | 'squad'; selected: number } | null = null;
+  /** `[v]`: the list of ideas is open, with its cursor (10 § Inspiration). */
+  ideas: { selected: number } | null = null;
   /** T-678: `[1]` the dwarves, `[2]` every creature the map draws. Kept while the fortress is open, not saved. */
   tab: 0 | 1 = 0;
   /** `[g]` on the All tab: the one kind shown, or null for all. */
@@ -558,6 +566,24 @@ export class UnitsPanel {
     if (command !== null) ctx.submit(command);
   }
 
+  // ---------- inspirations ----------
+
+  /** The ideas of the inspired, in the order they came. */
+  ideaRows(ctx: PanelContext): readonly InspirationView[] {
+    return ctx.readers.has('10') ? ctx.readers.of<DwarvesReaderLike>('10').inspirations?.() ?? [] : [];
+  }
+
+  toggleIdeas(): void {
+    this.ideas = this.ideas === null ? { selected: 0 } : null;
+  }
+
+  /** `Enter` or a click in the list: the idea whole, to answer it. */
+  openIdea(ctx: PanelContext, index: number): void {
+    const idea = this.ideaRows(ctx)[index];
+    if (this.ideas !== null) this.ideas.selected = index;
+    if (idea !== undefined) ctx.inspiration?.(idea.id);
+  }
+
   /**
    * The keys U-06 adds; the rest of the panel's keys stay with the fortress screen. `Space` reaches
    * here through the screen's mark key, before it would pause.
@@ -574,6 +600,21 @@ export class UnitsPanel {
       else if (k === 'Enter') this.choose(ctx, this.choice.selected);
       else if (k === 'Backspace') this.choice = null;
       // The chooser is modal within the panel: the list keys under it wait.
+      return true;
+    }
+    if (letter === 'v') {
+      this.toggleIdeas();
+      return true;
+    }
+    if (this.ideas !== null) {
+      const up = k === '↑' || k === 'ArrowUp';
+      const down = k === '↓' || k === 'ArrowDown';
+      const count = this.ideaRows(ctx).length;
+      if (up || down) this.ideas.selected = Math.max(0, Math.min(count - 1, this.ideas.selected + (up ? -1 : 1)));
+      else if (k === 'Enter') this.openIdea(ctx, this.ideas.selected);
+      else if (k === '1' || k === '2') { this.ideas = null; this.setTab(k === '1' ? 0 : 1); }
+      // The list stands in the table's place: the table's own keys wait, a panel's letter opens its panel.
+      else return ['w', 'g', 'i', 't', 'n', 'm', 'l', '*', '[', ']', '/', ' '].includes(letter === '' ? k : letter);
       return true;
     }
     if (k === '1' || k === '2') {
@@ -788,6 +829,74 @@ function drawLingering(s: Surface, rect: Rect, ids: readonly EntityId[], ctx: Pa
   });
 }
 
+/** An idea's rows in the list: its name and thing, its maker and how long it has, what is there of each line, and a bench that is wanting. */
+function ideaLines(ctx: PanelContext, idea: InspirationView, width: number): { text: string; tone: 'value' | 'text' | 'dim' | 'alert' }[] {
+  const s = ctx.strings;
+  const dwarf = makerName(ctx.readers, s, idea.dwarfId);
+  const state = idea.state === 'offered' ? s.get('ui.units.idea_offered', { dwarf, n: idea.answerDays })
+    : idea.state === 'held' ? s.get('ui.units.idea_held', { dwarf, n: idea.holdDays ?? 0 })
+    : (idea.progress ?? 0) === 0 ? s.get('ui.units.idea_gathering', { dwarf })
+    : s.get('ui.units.idea_working', { dwarf, percent: Math.floor((idea.progress ?? 0) / 10) });
+  const head = wrapText(s.get('ui.inspiration.what', { name: idea.design.name, thing: ideaThing(ctx, idea.design.type, idea.design.material) }), width, 2);
+  return [
+    ...head.map((text) => ({ text, tone: 'value' as const })),
+    ...wrapText(state, width, 2).map((text) => ({ text, tone: 'text' as const })),
+    ...idea.needs.map((need) => ({
+      text: s.get('ui.units.idea_need', { have: Math.min(need.have, need.count), count: need.count, what: needNoun(ctx, need) }),
+      tone: need.have < need.count ? 'alert' as const : 'dim' as const,
+    })),
+    ...(idea.benchStands || idea.state === 'working' ? [] : [{ text: s.get('ui.units.idea_no_bench', { bench: benchName(ctx, idea.bench) }), tone: 'alert' as const }]),
+  ];
+}
+
+/** 10 § Inspiration: the ideas of the inspired in the table's place, each with what it is short of; the masters who rest; the keys. */
+function drawIdeas(s: Surface, rect: Rect, panel: UnitsPanel, ctx: PanelContext): void {
+  const { ideas } = panel;
+  if (ideas === null) return;
+  const t = s.theme;
+  const { strings } = ctx;
+  const col = rect.col + 1;
+  const width = rect.cols - 2;
+  const rows = panel.ideaRows(ctx);
+  const resting = ctx.readers.has('10') ? ctx.readers.of<DwarvesReaderLike>('10').restingMakers?.() ?? [] : [];
+  ideas.selected = Math.max(0, Math.min(rows.length - 1, ideas.selected));
+  const end = rect.row + rect.rows - 2;
+  let row = rect.row;
+  label(s, col, row, strings.get('ui.units.ideas_title', { n: rows.length }), { fg: t.key, width, keys: false });
+  row += 2;
+  const colours = { value: t.value, text: t.text, dim: t.dim, alert: t.alert };
+  const note = (text: string): void => {
+    for (const part of wrapText(text, width, 6)) {
+      if (row >= end) return;
+      label(s, col, row, part, { fg: t.dim, width, keys: false });
+      row += 1;
+    }
+  };
+  const blocks = rows.map((idea) => ideaLines(ctx, idea, width - 1));
+  // The cursor's idea is always whole on the panel: those before it give way.
+  let first = 0;
+  const upTo = (from: number): number => blocks.slice(from, ideas.selected + 1).reduce((sum, b) => sum + b.length + 1, 0);
+  while (first < ideas.selected && upTo(first) > end - row) first += 1;
+  blocks.forEach((lines, index) => {
+    if (index < first || row + lines.length > end) return;
+    const cells = { col, row, cols: width, rows: lines.length };
+    lines.forEach((line, k) => label(s, col + 1, row + k, line.text, { fg: colours[line.tone], width: width - 1, keys: false }));
+    if (index === ideas.selected) label(s, col, row, '▶', { width: 1, keys: false });
+    s.hit(cells, () => panel.openIdea(ctx, index));
+    row += lines.length + 1;
+  });
+  if (rows.length === 0) { note(strings.get('ui.units.ideas_none', { level: INSPIRE_MIN_LEVEL })); row += 1; }
+  const waiting = rows.filter((idea) => idea.state === 'offered').length;
+  if (waiting >= INSPIRE_UNANSWERED_MAX) { note(strings.get('ui.units.ideas_full', { n: waiting })); row += 1; }
+  if (resting.length > 0) {
+    note(strings.get('ui.units.idea_resting', { list: resting.map((r) => strings.get('ui.units.idea_resting_one', { dwarf: makerName(ctx.readers, strings, r.dwarfId), n: r.days })).join('; ') }));
+  }
+  actionRow(s, col, rect.row + rect.rows - 1, width, [
+    ...(rows.length === 0 ? [] : [[strings.get('ui.units.ideas_keys'), () => panel.openIdea(ctx, ideas.selected)] as const]),
+    [strings.get('ui.units.ideas_back'), () => panel.toggleIdeas()],
+  ]);
+}
+
 export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: PanelContext): void {
   const t = s.theme;
   const strings = ctx.strings;
@@ -806,6 +915,10 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   tabs(s, whole.col + 1, whole.row, icons ? items : items.map(({ key, label: caption }) => ({ key, label: caption })), panel.tab, (index) => panel.setTab(index === 0 ? 0 : 1),
     icons ? UI_COMPACT_SPACING : 2);
   const rect = { col: whole.col, row: whole.row + 1, cols: whole.cols, rows: whole.rows - 1 };
+  if (panel.ideas !== null) {
+    drawIdeas(s, rect, panel, ctx);
+    return;
+  }
   if (panel.tab === 1) {
     drawAllTab(s, rect, panel, ctx);
     return;
@@ -817,7 +930,15 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   // 10 § The Thane's whim: the Thane's line, under the filter, while the season has a whim.
   const whim = dwarves?.whim?.() ?? null;
   const whimRows = whim === null ? [] : wrapText(whimLine(ctx, whim), rect.cols - 2, WHIM_ROWS);
-  const top = whimRows.length;
+  // 10 § Inspiration: a line of its own while some dwarf has an idea, in the alert colour while one waits for an answer.
+  const ideas = panel.ideaRows(ctx);
+  const waiting = ideas.filter((idea) => idea.state === 'offered').length;
+  const top = whimRows.length + (ideas.length === 0 ? 0 : 1);
+  if (ideas.length > 0) {
+    const cells = { col: rect.col + 1, row: rect.row + top, cols: rect.cols - 2, rows: 1 };
+    label(s, cells.col, cells.row, strings.get(waiting === 0 ? 'ui.units.ideas_line' : 'ui.units.ideas_line_wait', { n: ideas.length, wait: waiting }), { fg: waiting === 0 ? t.text : t.alert, width: cells.cols });
+    s.hit(cells, () => panel.toggleIdeas());
+  }
   whimRows.forEach((text, k) => {
     label(s, rect.col + 1, rect.row + 1 + k, text, { fg: whim?.met === true ? t.value : t.dim, width: rect.cols - 2, keys: false });
   });

@@ -138,6 +138,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
 const CONSUMED_ELSEWHERE: Readonly<Record<string, string>> = {
   WorldGenerated: 'the world generation screen (progress and preview)',
   Embarked: 'the fortress screen opens, and the first hint',
+  InspirationAnswered: 'the status row, as the dialog closes on the answer',
   CommandRejected: 'the status bar for two seconds (24 § Events consumed)',
   FireSpread: 'the compositor’s fire layer; 05 names only FireStarted and FireOut',
   CropPlanted: 'the zones panel’s farm settings (crops by stage)',

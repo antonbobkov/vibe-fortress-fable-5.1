@@ -93,6 +93,7 @@ export const COMMAND_TYPES = [
   'SetSanctumApprentices',
   'SetSquadStance',
   'SetBearer',
+  'AnswerInspiration',
 ] as const;
 
 export type CommandType = (typeof COMMAND_TYPES)[number];
@@ -212,6 +213,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   SetSanctumApprentices: '25',
   SetSquadStance: '16',
   SetBearer: '16',
+  AnswerInspiration: '10',
 });
 
 /** The documented field list of each command. */
@@ -305,6 +307,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   SetSanctumApprentices: "zoneId, dwarfIds[]",
   SetSquadStance: "squadId, stance",
   SetBearer: "itemId, dwarfId (0: nobody)",
+  AnswerInspiration: "inspirationId, answer",
 });
 
 /** The fixed rejection reasons of command-catalog.md § Rejection reasons. */
@@ -364,6 +367,9 @@ export const REJECT_REASONS = [
   'jealous',
   'too_proud',
   'borne',
+  'no_inspiration',
+  'already_held',
+  'already_deferred',
 ] as const;
 
 export type RejectReason = (typeof REJECT_REASONS)[number];

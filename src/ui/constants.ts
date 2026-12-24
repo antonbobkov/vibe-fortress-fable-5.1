@@ -211,6 +211,8 @@ export const STOCKS_PLAIN_QUALITY = 1;
 export const MOOD_SUMMARY_THOUGHTS = 5;
 /** The fewest cells the Units list leaves its activity column when it widens the name column (`fortress-screen.md` § Sidebar open). */
 export const UNITS_ACTIVITY_MIN_COLS = 10;
+/** The width of the dialog that shows an idea and takes its answer (10 § Inspiration), in cells. */
+export const INSPIRATION_COLS = 64;
 
 /** Width of a body part's health meter in the creature inspector. */
 export const HEALTH_PART_BAR_CELLS = 5;

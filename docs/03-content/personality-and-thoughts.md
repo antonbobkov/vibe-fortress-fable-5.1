@@ -260,6 +260,9 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `ate_at_liked_table` | "Ate at the {item}. Just what I like." | +1 | 24 | linear | 1 | room | ate at a seat beside a table of a liked kind or material; `{item}` is its material and type |
 | `buried_a_stranger` | "Buried a stranger. Somebody should." | +2 | 72 | linear | 1 | pride | `RemainsBuried` the dwarf |
 | `the_captain_rests` | "{name} did not rise this year. We buried him." | +3 | 96 | linear | 1 | pride | `RevenantRested` (everyone); `{name}` is the revenant's |
+| `made_artifact` | "I made {artifact}. I will not make better." | +20 | 336 | linear | 1 | craft | `ArtifactMade` the maker; `{artifact}` is its name |
+| `inspiration_faded` | "I had an idea. It has gone." | −3 | 168 | halflife | 1 | craft | `InspirationLapsed` unanswered or unmade, the dwarf |
+| `told_no` | "They said no to my idea." | −2 | 72 | halflife | 1 | craft | `InspirationAnswered` no, the dwarf |
 
 ## Announcement flags
 

@@ -123,5 +123,10 @@
     "id": "m_first_artifact",
     "trigger": "first ArtifactGained",
     "text": "{name} was the hall's first artifact."
+  },
+  {
+    "id": "m_inspired_work",
+    "trigger": "first ArtifactMade",
+    "text": "A work of inspiration was made."
   }
 ]
