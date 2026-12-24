@@ -195,7 +195,11 @@ export class DeadWatch {
       }
       if (!w.map.hasFlag(w.map.index(p.x, p.y, p.z), TileFlag.Outdoor)) walk['inside'] = Number(walk['inside']) + 1;
       const party = ents.get(ents.get(id, C.Hostile)?.partyId ?? 0, C.Party);
-      ends.push([id, p.x, p.y, p.z, party?.state ?? '-', party?.goalUnreachable === true ? 1 : 0]);
+      const at = (t: number): number[] => (t <= 0 ? [] : [w.map.xOf(t), w.map.yOf(t), w.map.zOf(t)]);
+      const q = party === undefined ? undefined : ents.get(party.goalEntity, C.Position);
+      const from = w.map.index(p.x, p.y, p.z);
+      const near = (limit: number): number[] => (q === undefined ? [] : at(w.readers.pathing.nearestReachable(from, w.map.index(q.x, q.y, q.z), 'walker', limit)));
+      ends.push([id, p.x, p.y, p.z, party?.state ?? '-', party?.goalUnreachable === true ? 1 : 0, ...(process.env['TRACE_GOAL'] === '1' && party !== undefined ? [party.leaderId === id ? 'leads' : '', 'goal', at(party.goalTile), 'quarry', kind(party.goalEntity), q === undefined ? [] : [q.x, q.y, q.z], '3000', near(3000), '60000', near(60000), 'idle', party.goalIdleSince === undefined ? -1 : w.tick - party.goalIdleSince] : [])]);
     }
     const trail = walk['trail'] as unknown[];
     if (ends.length > 0 && w.tick - Number(walk['tick']) >= trail.length * 100) trail.push(ends);

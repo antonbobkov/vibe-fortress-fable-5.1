@@ -4,6 +4,7 @@
  * `04-implementation/algorithms/creature-brains.md` § Hostile party AI.
  */
 
+import { envNumber } from '@core/dead-off';
 import { speciesHas } from '@core/species-flags';
 import { C, type Hostile, type Party } from '@core/components';
 import { effectValue } from '@core/effects';
@@ -1262,6 +1263,26 @@ function letGo(m: EntityId, pos: TileIndex, rose: TileIndex, ctx: TickContext): 
   ctx.world.services.movement?.stopWalking(m);
 }
 
+/** Trial only (T-1495 row 8): the tile nearest the goal, shut doors passed through, that this mover can walk to; -1 for none. */
+function beforeTheDoor(m: EntityId, pos: TileIndex, goal: TileIndex, ctx: TickContext): TileIndex {
+  const pathing = ctx.readers.pathing;
+  const cls = ctx.world.entities.get(m, C.Motion)?.movementClass ?? 'walker';
+  const mover = { faction: ctx.world.entities.get(m, C.Creature)?.faction ?? 'hostile' };
+  const steps = pathing.searchEdges(cls, mover);
+  const mine = new Set<TileIndex>([pos]);
+  const queue: TileIndex[] = [pos];
+  for (let k = 0; k < queue.length && k < 12_000; k += 1) steps(queue[k] as TileIndex, (to) => { if (!mine.has(to)) { mine.add(to); queue.push(to); } });
+  const map = ctx.world.map;
+  const seen = new Set<TileIndex>([goal]);
+  const out: TileIndex[] = [goal];
+  for (let k = 0; k < out.length && k < 12_000; k += 1) {
+    const at = out[k] as TileIndex;
+    if (mine.has(at)) return at;
+    for (const j of map.neighbors26(at).sort((a, b) => a - b)) if (!seen.has(j) && pathing.passable(j, 'walker')) { seen.add(j); out.push(j); }
+  }
+  return -1;
+}
+
 export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: TickContext, targets?: readonly FortressTarget[]): void {
   const entities = ctx.world.entities;
   if (!entities.alive(m)) return;
@@ -1485,7 +1506,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
         P.walkUnreachable = true;
         if (!P.goalUnreachable) {
           P.goalUnreachable = true;
-          const nearest = ctx.readers.pathing.nearestReachable(pos, P.goalTile, 'walker', 3000);
+          let nearest = ctx.readers.pathing.nearestReachable(pos, P.goalTile, 'walker', 3000);
+          if (mindless && envNumber('DROWNED_WAY', 0) === 1 && (nearest < 0 || nearest === P.goalTile)) nearest = beforeTheDoor(m, pos, P.goalTile, ctx);
           P.goalTile = nearest >= 0 ? nearest : pos;
           const posAfter = positionOf(m, ctx);
           const sameZNew = posAfter >= 0 && map.zOf(posAfter) === map.zOf(P.goalTile);

@@ -3817,6 +3817,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   for (const pId of ent.with(C.Party)) {
     const p = ent.get(pId, C.Party);
     if (!p || !hostilePurposes.has(p.purpose) || p.state === 'gone' || p.state === 'retreat') continue;
+    // Branch only: a hall that does nothing about a mist night.
+    if (process.env['MIST_IDLE'] === '1' && p.purpose === 'restless') continue;
     // T-576: an ambush is a threat from the moment it springs (18 § Stealth: `AmbushSprung`, a danger
     // announcement); until then its members are hidden, no announcement names it and the threats
     // panel does not list it, so the player does not know it is there.
