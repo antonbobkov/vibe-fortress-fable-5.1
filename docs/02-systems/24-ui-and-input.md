@@ -507,6 +507,8 @@ This entire document.
 | `BUILD_MAGMA_NAMED` | 3 | The magma-safe materials in stock a magma workshop's material line names at most (14 § Player-facing behavior) (*unmeasured*) |
 | `STOCKS_PLAIN_QUALITY` | 1 | The quality tier (12's common, the ordinary make) that a Stocks row does not name |
 | `MOOD_SUMMARY_THOUGHTS` | 5 | Thoughts the Mood panel's summary lists, those held by most dwarves (*unmeasured*) |
+| `IDEAS_PANEL_PERCENT` | 45 | The most of the Units panel's rows the section of ideas takes, percent (*unmeasured*) |
+| `IDEAS_MIN_ROWS` | 9 | The least rows the section of ideas may take when it needs them, so that one idea shows whole (*unmeasured*) |
 | `UNITS_ACTIVITY_MIN_COLS` | 10 | Fewest cells the Units list leaves its activity column when it widens the name column (*unmeasured*) |
 | `GUI_KEYCAP_INSET_PX` | 1 | How far inside its row a key cap sits at the top and the bottom in graphics mode, px (*unmeasured*) |
 | `GUI_FEED_SECONDS` | 8 | How long an alert or danger line shows as a card over the map in graphics mode, seconds (*unmeasured*) |

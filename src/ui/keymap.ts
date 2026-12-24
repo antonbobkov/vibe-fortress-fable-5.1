@@ -26,7 +26,7 @@ export const KEY_CONTEXTS = [
   'designate_panel', 'build_panel', 'zones_panel', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
   'orders_panel', 'workshop_panel', 'building_panel', 'stocks_panel', 'depot_panel', 'military_panel', 'animals_panel',
   'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel',
-  'labor_manager', 'labor_templates', 'trade_session', 'game_menu', 'confirm',
+  'labor_manager', 'labor_templates', 'trade_session', 'game_menu', 'confirm', 'inspiration',
   'main_menu', 'world_gen', 'world_map', 'embark', 'load',
 ] as const;
 
@@ -42,7 +42,7 @@ export const PANEL_CONTEXTS: Readonly<Record<string, KeyContext>> = Object.freez
 });
 
 /** The contexts that act on the fortress screen beside the global, map and panel-letter keys. */
-const FORTRESS_CONTEXTS: ReadonlySet<KeyContext> = new Set<KeyContext>(['selection', ...Object.values(PANEL_CONTEXTS), 'zone_inspector']);
+const FORTRESS_CONTEXTS: ReadonlySet<KeyContext> = new Set<KeyContext>(['selection', ...Object.values(PANEL_CONTEXTS), 'zone_inspector', 'inspiration']);
 
 /** The panel hotkeys named by ui-keymap-and-screens.md § Fortress panels. */
 export const FORTRESS_PANEL_KEYS: readonly { id: string; key: string }[] = [
@@ -367,6 +367,10 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   Yes: 'yes',
   No: 'no',
   'the default answer': 'default',
+  'Yes: it is held until it is made': 'yes',
+  'not now: the days to answer start again, once': 'later',
+  'No, or give up a held idea': 'no',
+  'the cursor to the ideas of the inspired, and back': 'ideas',
   'New world': 'new_world',
   Continue: 'continue',
   Legends: 'legends',

@@ -181,6 +181,9 @@ export interface SceneItem {
 /** A dwarf's state colour key (23 § Palette › State colors), in precedence order. */
 export type SceneStateKey = 'wounded' | 'asleep' | 'soldier' | 'child' | 'need' | 'normal';
 
+/** What the map tells of an inspired dwarf (10 § Inspiration). */
+export type SceneIdea = 'asks' | 'makes';
+
 export interface SceneCreature {
   readonly entity: EntityId;
   /** The species' registry index and id. */
@@ -203,6 +206,8 @@ export interface SceneCreature {
   readonly glow: boolean;
   /** The artifact it bears, wears or carries (its weapon's, with several): it wears the mark. Absent: none. */
   readonly art?: EntityId;
+  /** 10 § Inspiration: `asks`, awake with an idea that waits for the player's answer; `makes`, at the bench on one. Absent: neither. */
+  readonly idea?: SceneIdea;
   /** The thing it carries and the graphical map draws in its hands (a haul, a body, a raider's loot), or null. */
   readonly carrying: EntityId | null;
 }

@@ -50,7 +50,7 @@ import type { ItemsStateV1 } from './state';
 
 export { ItemCore, type ItemChange, type ItemListener } from './api';
 export { ItemFacts, categoryUnder, type ItemTypeRow } from './facts';
-export { isCraftCategory, itemValue, qualityPermille } from './value';
+export { artifactValue, isCraftCategory, itemValue, qualityPermille } from './value';
 export { isAvailable } from './counts';
 export { ARTIFACT_STREAMS, ArtifactFacts, artifactFacts, ofKind, type ArtifactPart, type ArtifactParts, type ItemArtEffect } from './artifacts';
 export { artifactEffects, borneArtEffects, itemEffect, kindPercent, wieldedItem } from './item-effects';

@@ -188,6 +188,67 @@ The Dwarves tab, the list of the fortress's dwarves with their marks, titles, sq
 
 While any of the dead linger (10 § The lingering), the Dwarves tab lists them under the dwarves, above its actions: the heading `The lingering (2 of 4)` in the key colour, then a row for each, its glyph in `lingerer_pale`, its name, and at the right in the dim text colour how long it has been here (`9 nights`). A click opens its view, by day too. The list of dwarves gives up the rows. They are not in the count of dwarves, the filter or the cursor's walk. On the All tab a lingerer in sight is one of the `other`, `Lingering`.
 
+### Inspirations
+
+While a dwarf has an idea (10 § Inspiration), the Dwarves tab has a section under the dwarves, after the lingering's, above its actions; with none there is nothing. The list of dwarves gives up the rows. An idea takes three rows, or more where its words wrap:
+
+```
+│ Inspirations: 3             [v] go │
+│ Stormfell, a bronze great axe      │
+│   Brynja Coldhammer   your answer? │
+│   needs 1 spider venom     28 days │
+│ Oathward, a pair of iron gauntlets │
+│   Dagna Ashbrow            at work │
+│   has all it takes        43% done │
+│ Hearthlight, a jade amulet         │
+│   Ketil Ironvein              held │
+│   needs 2 jade, a jeweler's        │
+│     workshop              160 days │
+│ Resting: Urist Flintfoot, 40 days  │
+```
+
+- **Rows.** The name and the thing in `artifact_gold`; the dwarf, with `your answer?` in `inspired_violet`, `held` or `at work` at the right; what the hall is short of, by how many of each, and the bench when none stands ready, in the bad colour, or `has all it takes` in the good one, with the days left at the right, or how far the work is. Those that wait for an answer come first, then those at work, then those held, and of each the least time left first. Under them, dim: with `INSPIRE_UNANSWERED_MAX` waiting, that no new one comes; and who rests, and how long.
+- **Room.** The section takes `IDEAS_PANEL_PERCENT` of the panel at most, never less than `IDEAS_MIN_ROWS` when it needs them; the ideas that do not fit are counted (`2 more`), and the cursor's idea always shows whole.
+- **Keys.** `[v]`, or a click on the head, puts the cursor in the section, from the All tab too, and back in the table; the head then says `[Enter] read`. `↑` `↓` choose an idea, `Enter` or a click opens its page, `[c]` centres on its dwarf, `Esc` goes back to the dwarves. With no idea `[v]` says on the status row what makes a dwarf inspired.
+- **The mark.** A dwarf with an idea, in whichever state, has `*` in `inspired_violet` after its name, after the `♦` of a title holder; the row's tooltip says `inspired`.
+
+An idea's page takes the panel's place, and the map stays in view and the game runs. It is read afresh as it stands:
+
+```
+Brynja Coldhammer is inspired
+Expert weaponsmith
+
+Stormfell, a bronze great axe
+Exceptional or better
+Worth 2,592 ☼ or more
+Strength                             4
+Bloodletter                          3
+  Wounds it makes bleed at twice the
+  rate.
+Bat-killer                           1
+  +50% damage to bats.
+──────────────────────────────────────
+It takes                     1 missing
+√ 6 bronze bars                 have 9
+x 1 spider venom       have 0, 1 short
+√ 2 oak logs *                 have 31
+√ 2 fuel                       have 14
+√ a forge                        ready
+* asked for by Brynja Coldhammer, who
+  likes it
+──────────────────────────────────────
+Answer within 28 days.
+[y] Yes      held for 196 days
+[n] Not now  asks once more
+[x] No       it is gone
+[Esc] Back
+```
+
+- A line the hall is short of is in the bad colour whole, with what it has and how many are missing; the bench is a line of the list, and counted as one when none stands ready; fuel is one too, where the work burns it. A quirk's name and sentence follow the traits, its name in the bad colour.
+- `[n]` is not offered a second time. A no, or giving up a held idea, asks first (`c_inspiration_no`), once.
+- After a yes the page stays, headed `Brynja Coldhammer holds an idea`: `Held for 160 more days.`, what the work waits for, and `[x] Give it up`. At work it says how far it is. After any other answer the list comes back, and the status row says what comes of each answer.
+- The page also opens from a log line about the idea: a click on its card or its row of the strip, or `Enter` on it in the log panel, while the dwarf has the idea; and from the idea's name in the dwarf's view in Look, where `Backspace` goes back. An idea that is gone closes its page.
+
 ## Jobs (j)
 
 ```
@@ -809,7 +870,7 @@ Under the summary, each dwarf has its name and its tier on one row, and under th
 
 `[1] All` lists every entry but the combat notes (blows and kills); `[2] Alerts` the alerts and dangers, the fortress's engagement line among them; `[3] Combat` every combat line, blows, kills, the engagement line and a dwarf's death by a creature (16 § Combat log).
 
-Each entry starts with its day in the dim text colour: the first two letters of the season and the day of the season ("Sp 8"), with the year before them ("Y1 Sp 8") for a line of an earlier year than the present one. The dates are padded to the width of the longest one on the screen so that the texts line up. An entry wraps under its own text, never under the date column, over as many rows as it needs: the hint above is one entry of eight rows. The log never cuts an entry: one that the rows left at the foot cannot hold whole is not drawn, and the scroll brings it into view (only an entry taller than the whole list is shown from its top, its last row ending with `»`). The panel opens on the newest entry. `↑` `↓` select an entry and `PageUp` `PageDown` move a page of entries; a chosen entry is inverted over all its rows (none is until the first key or click), a click on any of its rows centres the map on its focus and marks that tile, and `Enter` or a click on the chosen entry goes there: the map centres on it, marks it and opens Look's tile list on it. `[v]` opens the view of the creature or item the entry names while it exists; the last row names what the selected entry offers (`[Enter] go there`, `[Enter] go  [v] Ketil Ironvein`, `[v] Ketil Ironvein` or "No place to go to."), and `Backspace` from Look's first view, or `a`, comes back to the log with its choice and filter (24 § Announcements and the log). When the entries do not all fit, the last column is a scrollbar over the entries. The log strip at the bottom of the fortress screen shows no dates.
+Each entry starts with its day in the dim text colour: the first two letters of the season and the day of the season ("Sp 8"), with the year before them ("Y1 Sp 8") for a line of an earlier year than the present one. The dates are padded to the width of the longest one on the screen so that the texts line up. An entry wraps under its own text, never under the date column, over as many rows as it needs: the hint above is one entry of eight rows. The log never cuts an entry: one that the rows left at the foot cannot hold whole is not drawn, and the scroll brings it into view (only an entry taller than the whole list is shown from its top, its last row ending with `»`). The panel opens on the newest entry. `↑` `↓` select an entry and `PageUp` `PageDown` move a page of entries; a chosen entry is inverted over all its rows (none is until the first key or click), a click on any of its rows centres the map on its focus and marks that tile, and `Enter` or a click on the chosen entry goes there: the map centres on it, marks it and opens Look's tile list on it. `[v]` opens the view of the creature or item the entry names while it exists; the last row names what the selected entry offers (`[Enter] go there`, `[Enter] go  [v] Ketil Ironvein`, `[Enter] read the idea  [v] Brynja Coldhammer` for a line about an idea a dwarf still has, which `Enter` opens (§ Units), `[v] Ketil Ironvein` or "No place to go to."), and `Backspace` from Look's first view, or `a`, comes back to the log with its choice and filter (24 § Announcements and the log). When the entries do not all fit, the last column is a scrollbar over the entries. The log strip at the bottom of the fortress screen shows no dates.
 
 `/` or a click on the `/filter` field focuses it; while it has focus letters, digits and `Space` are text, `Backspace` deletes, and `Enter` or `Esc` finishes typing without closing the panel, as in Jobs and Stocks. The list keeps the entries of the chosen tab whose text, as the panel shows it (with the `!` prefix and the `×n` count), contains the typed text, ignoring case; the title reads `Log · 2 of 41 · filter: wolf`, counting the tab's entries. Each change to the text selects the newest matching entry, unmarked. With no match the list reads "No entry matches the filter." The text is cleared when the panel closes.
 

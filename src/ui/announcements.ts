@@ -42,6 +42,7 @@ import { NAMES_LONG } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
+import { inspirationParams } from './inspiration';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { bringing, calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
@@ -84,6 +85,8 @@ export interface LogLine {
    * Presentation state, saved with the line.
    */
   named?: EntityId[];
+  /** The inspiration the line is about, by its number: while the idea lasts the line opens it (10 § Inspiration). Saved with the line. */
+  idea?: number;
 }
 
 /** A line's words and the string key they were filled from (T-725). */
@@ -762,6 +765,8 @@ export class AnnouncementLog {
       const subject = subjectOf(event, readers);
       if (subject !== undefined) line.subject = subject;
     }
+    const idea = (event as unknown as Record<string, unknown>)['inspirationId'];
+    if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     return line.focus === done.focus ? done : { ...done, focus: line.focus };
   }
 
@@ -891,6 +896,10 @@ export class AnnouncementLog {
         : petDeath ? 'announce.pet_died' : 'announce.creature_died';
     }
     const params = this.params(event, readers);
+    // 10 § Inspiration: the thing, what it still wants, and the finished work in its own words.
+    if (typeof fields['inspirationId'] === 'number') Object.assign(params, inspirationParams({ registry: this.registry, strings: this.strings, readers }, fields));
+    if (key === 'announce.inspiration.waiting.held' && params['missing'] === '') key = 'announce.inspiration.waiting.held_bench';
+    if (event.type === 'ArtifactMade' && !bearsQuality(this.registry, readers, fields['itemId'])) key = 'announce.artifact.made_plain';
     // 03 § Barrows: a barrow's line names its place, what its keeper does and the Hillfolk's standing.
     if (typeof fields['barrow'] === 'number') Object.assign(params, barrowLineParams(readers, this.strings, event.type, fields['barrow'], tick) ?? {});
     // 17 § Registrations: a death says how it came, by its cause ("Ketil Ironvein has bled to death.").
@@ -2422,6 +2431,12 @@ export function subjectOf(event: GameEvent, readers: ReaderSet): EntityId | unde
     if (readers.entities.has(id, C.Item)) return id;
   }
   return undefined;
+}
+
+/** Whether an item's type has qualities at all. */
+function bearsQuality(registry: Registry, readers: ReaderSet, itemId: unknown): boolean {
+  const item = typeof itemId === 'number' ? readers.entities.get(itemId, C.Item) : undefined;
+  return item === undefined || registry.table<{ id: string; quality?: boolean }>('items').byIndex(item.type)?.quality === true;
 }
 
 /** Whether a `CreatureDied` is a risen that bore a dwarf's name. */

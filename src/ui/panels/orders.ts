@@ -42,6 +42,7 @@ import { markPortrait } from '../graphical/portraits';
 import { graphics, listIcons, rowMark } from './gfx';
 import { sortByWords } from '../words-order';
 import type { DwarvesReader } from '@systems/dwarves';
+import { makerName, workedIdea } from '../inspiration';
 import type { CombatReader } from '@systems/combat';
 
 export interface OrderEntry { workshopId: EntityId; index: number; order: WorkOrder }
@@ -149,7 +150,7 @@ function missingNote(ctx: PanelContext, reason: string | null, recipe?: RecipeRo
   if (reason === CLOTH_KEPT) return ctx.strings.get('ui.orders.pick.cloth_kept');
   if (reason === FOOD_KEPT) return ctx.strings.get('ui.orders.pick.food_kept');
   const kept = materialKept(ctx, reason);
-  if (kept !== null) return ctx.strings.get('ui.orders.pick.material_kept', kept);
+  if (kept !== null) return ctx.strings.get('ui.orders.pick.material_kept', { material: kept.material, recipe: kept.recipe });
   const far = outOfReach(ctx, reason);
   if (far !== null) return ctx.strings.get('ui.orders.pick.out_of_reach', { item: far.item });
   const lack = lackWords(ctx, reason, recipe);
@@ -1407,6 +1408,13 @@ export class OrdersPanel {
         return { kind: 'stocked', short: s.get('ui.orders.status.stocked', { n: figure(n) }), long: s.get('ui.orders.long.stocked', { n: figure(n), threshold: figure(order.threshold) }) };
       }
     }
+    // 10 § Inspiration: every bench it could go to is given to an idea until the work there is done.
+    const ideas = workshops.map((id) => workedIdea(ctx, id));
+    const idea = ideas[0];
+    if (idea !== undefined && ideas.every((i) => i !== undefined)) {
+      const dwarf = makerName(ctx.readers, s, idea.dwarfId);
+      return { kind: 'waiting', short: s.get('ui.orders.status.idea', { name: idea.design.name }), long: s.get('ui.orders.long.idea', { dwarf, name: idea.design.name }) };
+    }
     let reason: string | null = null;
     for (const id of workshops) {
       const why = reader.isRunnable(recipe.id, id, order).reason;
@@ -1419,7 +1427,7 @@ export class OrdersPanel {
     if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: figure(clothInStock(ctx)) }), long };
     if (reason === FOOD_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.food_kept', { n: figure(foodInStock(ctx)) }), long };
     const kept = materialKept(ctx, reason);
-    if (kept !== null) return { kind: 'waiting', short: s.get('ui.orders.status.material_kept', kept), long };
+    if (kept !== null) return { kind: 'waiting', short: s.get('ui.orders.status.material_kept', { material: kept.material, recipe: kept.recipe }), long };
     // What is short, by the order's own material filter: "needs 5 iron or steel bars, 3 in stock".
     const lack = inputLack(ctx, recipe, reason, order);
     if (lack !== null && (lack.have > 0 || lackHeld(lack))) return { kind: 'waiting', short: lackText(s, lack), long };
@@ -1966,7 +1974,9 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   }
   const worker = workshop.assignedWorker === 0 ? strings.get('ui.workshop.any_worker') : ctx.readers.entities.get(workshop.assignedWorker, C.Creature)?.name ?? '?';
   label(s, col, rect.row + 1, strings.get('ui.workshop.worker', { name: worker }), { width });
-  const state = [workshop.suspended ? strings.get('ui.workshop.suspended') : '', reader.isMagmaPowered(id) ? strings.get('ui.workshop.magma') : ''].filter((x) => x !== '').join(' · ');
+  // 10 § Inspiration: a bench a maker has for its idea says whose and what.
+  const idea = workedIdea(ctx, id);
+  const state = [workshop.suspended ? strings.get('ui.workshop.suspended') : '', reader.isMagmaPowered(id) ? strings.get('ui.workshop.magma') : '', idea === undefined ? '' : strings.get('ui.workshop.inspired', { dwarf: makerName(ctx.readers, strings, idea.dwarfId), name: idea.design.name })].filter((x) => x !== '').join(' · ');
   const recipes = panel.workshopRecipes(ctx, id);
   const studies = panel.workshopStudies(ctx, id);
   // 12 § Studies: a fortress that studies keeps rows under the orders for the chosen study and `[t]`.
@@ -1979,7 +1989,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   }));
   const said = sharedLines(shared, width);
   const top = rect.row + 2 + (state === '' ? 0 : 1);
-  label(s, col, rect.row + 2, state, { fg: workshop.suspended ? t.alert : t.dim, width, keys: false });
+  label(s, col, rect.row + 2, state, { fg: workshop.suspended ? t.alert : idea !== undefined ? s.color('artifact_gold') : t.dim, width, keys: false });
   said.forEach((line, n) => label(s, col, top + n, line, { fg: t.dim, width, keys: false }));
   const rule = Math.max(rect.row + 3, top + said.length);
   separator(s, col, rule, width, strings.get('ui.workshop.recipes'));

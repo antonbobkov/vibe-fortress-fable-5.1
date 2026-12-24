@@ -127,6 +127,12 @@ export class ArtifactFacts {
     return this.fitting(type, road, 1, budget).length > 0;
   }
 
+  /** What the type's three dearest built rows of the road within the budget cost together: what an artifact of it can come to (10 § Inspiration). */
+  dearest(type: string, road: ArtifactRoad, budget: number): number {
+    const costs = this.fitting(type, road, 1, budget).map((t) => (isKiller(t) ? Math.max(...this.kindsOf(road, 1, budget).map((k) => k.points)) : t.points));
+    return costs.sort((a, b) => b - a).slice(0, ART_TRAITS_MAX).reduce((sum, points) => sum + points, 0);
+  }
+
   /**
    * `items.designArtifact(spec, rng)` (§ Artifacts, The draws): the type, the material, the quirk, the
    * traits dearest first, the name, each one draw over its candidates in their order, on the stream

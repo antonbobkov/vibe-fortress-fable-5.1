@@ -3374,5 +3374,41 @@
   {
     "table": "palette",
     "id": "artifact_captain"
+  },
+  {
+    "table": "jobTypes",
+    "id": "inspired_work"
+  },
+  {
+    "table": "thoughts",
+    "id": "made_artifact"
+  },
+  {
+    "table": "thoughts",
+    "id": "inspiration_faded"
+  },
+  {
+    "table": "thoughts",
+    "id": "told_no"
+  },
+  {
+    "table": "milestones",
+    "id": "m_inspired_work"
+  },
+  {
+    "table": "hints",
+    "id": "hint_inspiration"
+  },
+  {
+    "table": "hints",
+    "id": "hint_inspiration_yes"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_inspiration_no"
+  },
+  {
+    "table": "palette",
+    "id": "inspired_violet"
   }
 ]

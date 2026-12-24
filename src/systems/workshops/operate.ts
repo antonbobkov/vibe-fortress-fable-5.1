@@ -286,6 +286,8 @@ export const FOOD_KEPT = 'food_kept';
  * for another order, before the input's match, the kept material's id and the keeping recipe's id.
  */
 export const MATERIAL_KEPT = 'material_kept';
+/** The keeper `MATERIAL_KEPT` names for a held idea of an inspired dwarf (10 § Inspiration), before its id. */
+export const KEPT_FOR_IDEA = 'inspiration:';
 /** The order a recipe input's own filter is read with: no material filter, no target. */
 const NO_ORDER: WorkOrder = { recipe: 0, remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null };
 /** The category of cloth, and of the bandages that are dressings beside it (17 § Bandages first). */
@@ -795,6 +797,7 @@ export class WorkshopOperator {
   keptMaterials(recipe: RecipeRow, filter: ItemFilter, self: WorkOrder): Map<number, { units: number; recipe: string }> {
     const out = new Map<number, { units: number; recipe: string }>();
     const types = filter.type !== undefined ? [filter.type] : filter.types ?? [];
+    this.keptForIdeas(types, out);
     if (!types.some((type) => this.namedTypes().has(type))) return out;
     const add =(order: WorkOrder): void => {
       if (order.mode === 'once' && order.remaining <= 0) return;
@@ -814,6 +817,51 @@ export class WorkshopOperator {
     }
     for (const order of this.globalOrders) add(order);
     return out;
+  }
+
+  /** The ideas the hall holds (10 § Inspiration), and the `inspired_work` job made for a bench. */
+  private ideas(): { keptByInspirations?(): readonly { id: number; filter: ItemFilter; count: number }[]; inspiredJob?(benchId: EntityId): number } | null {
+    return this.ctx.readers.has('10') ? this.ctx.readers.of('10') : null;
+  }
+
+  /**
+   * `12` § Materials kept for orders: what the held ideas keep, a line that names a material as an order's input
+   * does. Of a line that names none, each material keeps what the others do not cover, so the last of the kind stays.
+   */
+  private keptForIdeas(types: readonly number[], out: Map<number, { units: number; recipe: string }>): void {
+    for (const line of this.ideas()?.keptByInspirations?.() ?? []) {
+      const wanted = line.filter.type !== undefined ? [line.filter.type] : line.filter.types ?? [];
+      if (!wanted.some((type) => types.includes(type))) continue;
+      const materials = line.filter.materialId !== undefined ? [line.filter.materialId]
+        : [...new Set(this.items.ofTypes(wanted).map((id) => this.items.get(id)?.material ?? 0))].filter((m) => m !== 0).sort((a, b) => a - b);
+      const all = line.filter.materialId === undefined ? this.items.countAvailable(line.filter) : 0;
+      for (const material of materials) {
+        const units = line.filter.materialId !== undefined ? line.count : line.count - all + this.items.countAvailable({ ...line.filter, materialId: material });
+        if (units <= 0) continue;
+        const had = out.get(material);
+        out.set(material, { units: (had?.units ?? 0) + units, recipe: had?.recipe ?? `${KEPT_FOR_IDEA}${line.id}` });
+      }
+    }
+  }
+
+  /**
+   * `12` § Operation, a work of inspiration: a bench chosen for one takes no order. The craft job in hand is finished,
+   * or let go when nobody has begun it; then the `inspired_work` job is the bench's current job. Whether it is waited for.
+   */
+  private yieldToIdea(ctx: TickContext, id: EntityId, ws: Workshop): boolean {
+    const board = ctx.world.services.jobs as JobBoard;
+    const wanted = this.ideas()?.inspiredJob?.(id) ?? 0;
+    const job = board.jobs.get(ws.currentJobId);
+    if (wanted === 0) {
+      // The bench is free again once the work is done or let go.
+      if (ws.currentJobId !== 0 && job === undefined) this.save(id, { ...ws, currentJobId: 0 });
+      return false;
+    }
+    if (ws.currentJobId === wanted) return true;
+    if (job !== undefined && (job.workerId !== 0 || job.progress > 0 || job.inputs.some((input) => input.delivered.length > 0))) return true;
+    if (job !== undefined) board.cancel(job.id, 'inspired_work');
+    this.save(id, { ...this.workshop(id) as Workshop, currentJobId: wanted, lastBlockedReason: null });
+    return true;
   }
 
   private clothTypeCache: readonly number[] | null = null;
@@ -977,6 +1025,8 @@ export class WorkshopOperator {
         continue;
       }
       if (ws.lastBlockedReason === 'no_magma') this.save(id, { ...this.workshop(id) as Workshop, lastBlockedReason: null });
+      if (this.yieldToIdea(ctx, id, this.workshop(id) as Workshop)) continue;
+      ws = this.workshop(id) as Workshop;
       if (ws.currentJobId !== 0) {
         // 12 § Operation: a job blocked on a missing input whose order is no longer runnable is let go,
         // and a job nobody has taken gives way to a runnable order ahead of it (T-527).

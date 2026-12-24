@@ -211,6 +211,10 @@ export const STOCKS_PLAIN_QUALITY = 1;
 export const MOOD_SUMMARY_THOUGHTS = 5;
 /** The fewest cells the Units list leaves its activity column when it widens the name column (`fortress-screen.md` § Sidebar open). */
 export const UNITS_ACTIVITY_MIN_COLS = 10;
+/** The most of the Units panel's rows the section of ideas takes, percent (`panels.md` § Units, Inspirations). */
+export const IDEAS_PANEL_PERCENT = 45;
+/** The least rows it may take when it needs them, so that one idea shows whole. */
+export const IDEAS_MIN_ROWS = 9;
 
 /** Width of a body part's health meter in the creature inspector. */
 export const HEALTH_PART_BAR_CELLS = 5;

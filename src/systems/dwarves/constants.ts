@@ -179,3 +179,9 @@ export const INSPIRE_QUALITY_BONUS = 20;
 export const INSPIRE_LIKE_PERMILLE = 700;
 /** `10`: Lines of its needs the hall may hold none of when it is offered. */
 export const INSPIRE_MISSING_MAX = 1;
+/** `10`: Days before an offer lapses that a note says so. */
+export const INSPIRE_WAIT_ANSWER_DAYS = 7;
+/** `10`: The same before a hold lapses. */
+export const INSPIRE_WAIT_HOLD_DAYS = 28;
+/** `10`: The priority of the job of an inspired work. */
+export const INSPIRE_PRIORITY = 3;

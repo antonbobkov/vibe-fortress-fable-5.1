@@ -213,6 +213,9 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'held_a_feast': return s(event, 'recipeId') === FEAST_RECIPE;
     case 'thane_pleased': return event['met'] === true;
     case 'thane_grumbled': return event['met'] === false;
+    // 10 § Inspiration: an idea nobody answered or the hall never fed, and one refused.
+    case 'inspiration_faded': return s(event, 'why') !== 'maker_gone';
+    case 'told_no': return s(event, 'answer') === 'no';
     // 03 § Blasting: the miner whose packed charge went off as it should.
     // A charge's or a burst rune's blast (T-833): its miner set it and walked out of the zone.
     case 'lit_the_fuse': return s(event, 'cause') === 'charge' || s(event, 'cause') === 'rune';
@@ -263,6 +266,7 @@ const NAMES_THE_DEAD: readonly string[] = ['saw_a_lingerer', 'saw_my_friend_agai
  */
 export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContext): string | undefined {
   if (def.id === 'kept_the_wake') return s(event, 'wake');
+  if (def.id === 'made_artifact') return s(event, 'name');
   if (def.id === 'sat_with_the_dead' || def.id === 'the_captain_rests' || def.id === 'they_raised_my_friend' || def.id === 'friend_is_still') return s(event, 'name');
   if (NAMES_THE_DEAD.includes(def.id) || def.id === 'artifact_lost') return s(event, 'name');
   if (def.id !== 'smelled_smokehouse') return undefined;
@@ -310,6 +314,9 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
     : def.id === 'first_vein' ? n(event, 'finderId')
       // 12 § Studies: the dwarf whose trial finished the study.
       : def.id === 'worked_out_craft' ? n(event, 'dwarfId')
+      // 10 § Inspiration: the inspired dwarf.
+      : def.id === 'made_artifact' ? n(event, 'makerId')
+      : def.id === 'inspiration_faded' || def.id === 'told_no' ? n(event, 'dwarfId')
       : def.id === 'first_fossil' || def.id === 'bitten_by_blade' ? n(event, 'dwarfId')
       : def.id === 'set_a_fire' ? n(event, 'dwarfId')
       : def.id === 'harvest_in' ? n(event, 'farmerId')

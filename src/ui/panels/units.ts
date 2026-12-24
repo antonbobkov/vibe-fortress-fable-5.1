@@ -18,6 +18,9 @@
  * (`units-all.ts`); `[g]` shows one kind or all, `[w]` puts the wounded first, `Enter`, a double
  * click or a click on the cursor's row inspects, `[c]` centres. The dwarf actions stay on the
  * Dwarves tab.
+ *
+ * 10 § Inspiration: a section under the dwarves lists the ideas of the inspired (`units-ideas.ts`);
+ * `[v]` puts the cursor in it, and `Enter` or a click opens one's page, to read it whole and answer it.
  */
 
 import { C } from '@core/components';
@@ -29,7 +32,7 @@ import type { EntityId, MoodTier } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import type { CombatReader, SquadWithId } from '@systems/combat';
-import { CARRIED_ACTIVITY, DWARF_NAME_MAX, NO_JOB, UNCONSCIOUS_ACTIVITY } from '@systems/dwarves';
+import { CARRIED_ACTIVITY, DWARF_NAME_MAX, INSPIRED_JOB, NO_JOB, UNCONSCIOUS_ACTIVITY, type InspirationView } from '@systems/dwarves';
 import type { HealthReader } from '@systems/health';
 import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
@@ -41,8 +44,10 @@ import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
 import { shutInNeed } from '../shut-in';
-import { LINGERERS_MAX } from '@systems/dwarves/constants';
-import { accel, type PanelContext } from './context';
+import { INSPIRE_MIN_LEVEL, LINGERERS_MAX } from '@systems/dwarves/constants';
+import { ideaOf, inspiredJobText } from '../inspiration';
+import { drawIdeaPage, ideasInOrder, layoutSection } from './units-ideas';
+import { accel, confirmThen, type PanelContext } from './context';
 import { nightsOf } from '@systems/dwarves';
 import { isWeaponSkill } from '@systems/workshops';
 import { allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREATURE_KINDS, type CreatureKind, type CreatureRow } from './units-all';
@@ -59,6 +64,8 @@ interface DwarvesReaderLike {
   holder?(title: TitleId): EntityId;
   unsheltered?(): EntityId[];
   lingerers?(): EntityId[];
+  inspirations?(): InspirationView[];
+  restingMakers?(): { readonly dwarfId: EntityId; readonly days: number }[];
 }
 
 interface SkillRow {
@@ -144,8 +151,13 @@ export function nameOf(ctx: PanelContext, id: EntityId): string {
   return ctx.readers.entities.get(id, C.Creature)?.name ?? '';
 }
 
+/** The keys of the table, which wait while the cursor is in the ideas or an idea's page is open. */
+const TABLE_KEYS: readonly string[] = ['w', 'g', 'i', 't', 'n', 'm', 'l', 'v', '*', '[', ']', '/'];
+const LIST_KEYS: readonly string[] = ['↑', '↓', 'ArrowUp', 'ArrowDown', 'Enter'];
 /** The mark after the name of a dwarf who holds a title, in the Units list (`fortress-screen.md` § Sidebar open). */
 export const TITLE_MARK = '♦';
+/** The mark after the name (and after a title's) of a dwarf with an idea (10 § Inspiration), in `inspired_violet`. */
+export const INSPIRED_MARK = '*';
 
 /** "R. Brightvein": the given name's initial and the rest of the name; null for a name of one word. */
 function initialForm(name: string): string | null {
@@ -233,6 +245,9 @@ export function activityLabel(ctx: Pick<PanelContext, 'readers' | 'registry' | '
   // 10 § Player-facing behavior: the sleep errand reads "Going to bed" until the dwarf lies asleep.
   if (raw === SLEEP_ACTIVITY && !liesAsleep(ctx.readers.entities, ctx.readers.map, id)) return ctx.strings.get('ui.units.need.to_bed');
   if (NEED_ACTIVITIES.has(raw)) return ctx.strings.get(`ui.units.need.${raw}`);
+  // 10 § Inspiration: the work goes by what it makes, "Making Stormfell".
+  const type = ctx.registry.table<{ id: string; name: string }>('jobTypes').byId(INSPIRED_JOB)?.name;
+  if (raw === type && ctx.readers.has('11')) return inspiredJobText(ctx, ctx.readers.of<JobsReader>('11').forWorker(id)) ?? raw;
   const RECIPE = ' (recipe)';
   if (raw.endsWith(RECIPE) && ctx.readers.has('11')) {
     const recipe = ctx.readers.of<JobsReader>('11').forWorker(id)?.data['recipe'];
@@ -336,6 +351,10 @@ export class UnitsPanel {
   woundedFirst = false;
   /** The open chooser: the titles, or the squads to add the selection to. */
   choice: { kind: 'title' | 'squad'; selected: number } | null = null;
+  /** `[v]`: the cursor is in the section of ideas, on this one (10 § Inspiration). */
+  ideas: { selected: number } | null = null;
+  /** The idea whose page stands in the panel's place, by its number. */
+  idea: number | null = null;
   /** T-678: `[1]` the dwarves, `[2]` every creature the map draws. Kept while the fortress is open, not saved. */
   tab: 0 | 1 = 0;
   /** `[g]` on the All tab: the one kind shown, or null for all. */
@@ -558,6 +577,82 @@ export class UnitsPanel {
     if (command !== null) ctx.submit(command);
   }
 
+  // ---------- inspirations ----------
+
+  /** The ideas of the inspired, as the section lists them. */
+  ideaRows(ctx: PanelContext): readonly InspirationView[] {
+    return ideasInOrder(ctx.readers.has('10') ? ctx.readers.of<DwarvesReaderLike>('10').inspirations?.() ?? [] : []);
+  }
+
+  /** `[v]`, or a click on the section's head: the cursor goes to the ideas and back; with none the status row says who may have one. */
+  goToIdeas(ctx: PanelContext): void {
+    if (this.ideas !== null) { this.ideas = null; return; }
+    if (this.ideaRows(ctx).length === 0) { ctx.notice?.(ctx.strings.get('ui.units.ideas_none', { level: INSPIRE_MIN_LEVEL })); return; }
+    this.setTab(0);
+    this.ideas = { selected: 0 };
+  }
+
+  /** `Enter` or a click in the section, a log line, a link in Look: the idea's page, in the panel's place. */
+  openIdea(id: number): void {
+    this.choice = null;
+    this.editing = false;
+    this.setTab(0);
+    this.idea = id;
+  }
+
+  /** The idea whose page is open, while its dwarf still has it. */
+  openedIdea(ctx: Pick<PanelContext, 'readers'>): InspirationView | undefined {
+    return this.idea === null ? undefined : ideaOf(ctx.readers, this.idea);
+  }
+
+  /** `Esc` or `Backspace`: from the page to the list, from the section to the dwarves; false with neither. */
+  leaveIdeas(): boolean {
+    if (this.idea === null && this.ideas === null) return false;
+    if (this.idea !== null) this.idea = null;
+    else this.ideas = null;
+    return true;
+  }
+
+  /** The panel closes or opens anew: it shows the dwarves. */
+  resetIdeas(): void {
+    this.idea = null;
+    this.ideas = null;
+  }
+
+  /** `[c]`: the view goes to the idea's dwarf. */
+  private centreOn(ctx: PanelContext, dwarfId: EntityId): void {
+    const p = ctx.readers.entities.get(dwarfId, C.Position);
+    if (p !== undefined) ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z));
+  }
+
+  /** The answer to the open page's idea. A yes stays on the page, which counts the days it is held; the others go back to the list. */
+  answer(ctx: PanelContext, answer: 'yes' | 'later' | 'no'): void {
+    const idea = this.openedIdea(ctx);
+    if (idea === undefined || (answer !== 'no' && idea.state !== 'offered')) return;
+    if (answer === 'later' && idea.deferred) { ctx.notice?.(ctx.strings.get('reject.already_deferred')); return; }
+    const names = { dwarf: nameOf(ctx, idea.dwarfId), name: idea.design.name };
+    const say = (): void => {
+      ctx.submit({ type: 'AnswerInspiration', inspirationId: idea.id, answer });
+      ctx.notice?.(ctx.strings.get(`ui.inspiration.said.${answer}`, names));
+      if (answer !== 'yes') this.idea = null;
+    };
+    // The idea does not come back: a no asks first.
+    if (answer === 'no') confirmThen(ctx, 'c_inspiration_no', names, say);
+    else say();
+  }
+
+  /** The keys of an open page: the answers and the way back. A letter it does not bind keeps its panel; the table's other keys wait. */
+  private pageKey(ctx: PanelContext, k: string, letter: string): boolean {
+    if (letter === 'y') this.answer(ctx, 'yes');
+    else if (letter === 'n') this.answer(ctx, 'later');
+    else if (letter === 'x') this.answer(ctx, 'no');
+    else if (k === 'Backspace') this.leaveIdeas();
+    else if (letter === 'c') this.centreOn(ctx, this.openedIdea(ctx)?.dwarfId ?? 0);
+    else if (k === '1' || k === '2') { this.resetIdeas(); this.setTab(k === '1' ? 0 : 1); }
+    else return TABLE_KEYS.includes(letter === '' ? k : letter) || LIST_KEYS.includes(k);
+    return true;
+  }
+
   /**
    * The keys U-06 adds; the rest of the panel's keys stay with the fortress screen. `Space` reaches
    * here through the screen's mark key, before it would pause.
@@ -574,6 +669,25 @@ export class UnitsPanel {
       else if (k === 'Enter') this.choose(ctx, this.choice.selected);
       else if (k === 'Backspace') this.choice = null;
       // The chooser is modal within the panel: the list keys under it wait.
+      return true;
+    }
+    if (this.openedIdea(ctx) !== undefined) return this.pageKey(ctx, k, letter);
+    if (letter === 'v') {
+      this.goToIdeas(ctx);
+      return true;
+    }
+    if (this.ideas !== null) {
+      const up = k === '↑' || k === 'ArrowUp';
+      const down = k === '↓' || k === 'ArrowDown';
+      const rows = this.ideaRows(ctx);
+      const idea = rows[this.ideas.selected];
+      if (up || down) this.ideas.selected = Math.max(0, Math.min(rows.length - 1, this.ideas.selected + (up ? -1 : 1)));
+      else if (k === 'Enter' && idea !== undefined) this.openIdea(idea.id);
+      else if (k === 'Backspace') this.ideas = null;
+      else if (k === '1' || k === '2') { this.ideas = null; this.setTab(k === '1' ? 0 : 1); }
+      else if (letter === 'c' && idea !== undefined) this.centreOn(ctx, idea.dwarfId);
+      // The cursor is out of the table: the table's own keys wait, a panel's letter opens its panel.
+      else return TABLE_KEYS.includes(letter === '' ? k : letter);
       return true;
     }
     if (k === '1' || k === '2') {
@@ -796,6 +910,15 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     drawChoice(s, whole, panel, ctx);
     return;
   }
+  // 10 § Inspiration: one idea whole, while its dwarf has it.
+  const opened = panel.openedIdea(ctx);
+  if (opened !== undefined) {
+    drawIdeaPage(s, whole, ctx, opened, {
+      yes: () => panel.answer(ctx, 'yes'), later: () => panel.answer(ctx, 'later'), no: () => panel.answer(ctx, 'no'), back: () => { panel.leaveIdeas(); }, maker: () => ctx.inspect?.(opened.dwarfId),
+    });
+    return;
+  }
+  panel.idea = null;
   // T-678: `[1] Dwarves (80)  [2] All (134)`, each a button. Graphics mode: each tab its icon, a
   // cell apart, as long as the row fits the panel to its edge; otherwise as glyph mode draws them.
   const items = [
@@ -818,13 +941,24 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const whim = dwarves?.whim?.() ?? null;
   const whimRows = whim === null ? [] : wrapText(whimLine(ctx, whim), rect.cols - 2, WHIM_ROWS);
   const top = whimRows.length;
+  // 10 § Inspiration: the ideas of the inspired, under the dwarves; nothing without one.
+  const ideas = panel.ideaRows(ctx);
+  if (ideas.length === 0) panel.ideas = null;
+  else if (panel.ideas !== null) panel.ideas.selected = Math.min(ideas.length - 1, panel.ideas.selected);
+  const inspired = new Set(ideas.map((idea) => idea.dwarfId));
+  const section = layoutSection(ctx, { ideas, cursor: panel.ideas?.selected ?? null, go: () => {
+    const at = panel.ideas === null ? undefined : ideas[panel.ideas.selected];
+    if (at === undefined) panel.goToIdeas(ctx);
+    else panel.openIdea(at.id);
+  }, open: (id) => panel.openIdea(id) }, rect.cols - 2, rect.rows);
   whimRows.forEach((text, k) => {
     label(s, rect.col + 1, rect.row + 1 + k, text, { fg: whim?.met === true ? t.value : t.dim, width: rect.cols - 2, keys: false });
   });
   // 10 § The lingering: the dead who have not left, under the dwarves; no row is taken while none has.
   const lingerers = dwarves?.lingerers?.() ?? [];
   const lingering = lingerers.length === 0 ? 0 : lingerers.length + 2;
-  const height = Math.max(2, rect.rows - 2 - ACTION_ROWS - top - lingering);
+  const under = lingering + section.rows;
+  const height = Math.max(2, rect.rows - 2 - ACTION_ROWS - top - under);
   const area = { col: rect.col + 1, row: rect.row + 1 + top, cols: rect.cols - 2, rows: height };
   // The name column widens to the longest name shown (with its title mark), as far as the activity
   // keeps `UNITS_ACTIVITY_MIN_COLS`; a name that still does not fit is shortened, told apart from the others.
@@ -836,7 +970,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const holders = new Map<EntityId, TitleId[]>();
   for (const { id: title, holder } of panel.titleRows(ctx)) if (holder !== 0) holders.set(holder, [...(holders.get(holder) ?? []), title]);
   const names = rows.map((id) => nameOf(ctx, id));
-  const markCols = (id: EntityId): number => (holders.has(id) ? 2 : 0);
+  const markCols = (id: EntityId): number => (holders.has(id) ? 2 : 0) + (inspired.has(id) ? 2 : 0);
   const longest = rows.reduce((most, id, k) => Math.max(most, Array.from(names[k] as string).length + markCols(id)), 0);
   // The activity is a fact: it keeps `UNITS_ACTIVITY_MIN_COLS` after its icon, and the names give up the icon's cells.
   const nameCols = Math.max(NAME_COLS + lead, Math.min(longest + 2 + lead, listCols - MOOD_COLS - UNITS_ACTIVITY_MIN_COLS - iconLead));
@@ -855,13 +989,15 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
       const name = fitName(names[k] as string, nameCols - 2 - lead - markCols(id), names);
       const portrait = gfx ? `${creatureGlyph(ctx.readers, ctx.registry, id)} ` : '';
       const icon = gfx ? `${ACTIVITY_ICON_GLYPH} ` : '';
-      return [`${panel.marks.has(id) ? '•' : k === panel.list.selected ? '▶' : ' '}${portrait}${name}${holders.has(id) ? ` ${TITLE_MARK}` : ''}`, '', `${icon}${tipsy}`];
+      return [`${panel.marks.has(id) ? '•' : k === panel.list.selected ? '▶' : ' '}${portrait}${name}${holders.has(id) ? ` ${TITLE_MARK}` : ''}${inspired.has(id) ? ` ${INSPIRED_MARK}` : ''}`, '', `${icon}${tipsy}`];
     }),
     panel.list,
     (index) => panel.clickRow(ctx, index),
     (index) => panel.marks.has(rows[index] as EntityId),
   );
-  drawLingering(s, { col: area.col, row: area.row + Math.min(height, rows.length + 1) + 1, cols: area.cols, rows: lingering - 1 }, lingerers, ctx);
+  const below = area.row + Math.min(height, rows.length + 1);
+  drawLingering(s, { col: area.col, row: below + 1, cols: area.cols, rows: lingering - 1 }, lingerers, ctx);
+  section.draw(s, { col: area.col, row: below + lingering, cols: area.cols, rows: section.rows });
   // An empty idle list says so, under the header, as Jobs and the Log do.
   if (rows.length === 0 && panel.idleOnly) label(s, area.col, area.row + 1, strings.get('ui.units.no_idle'), { fg: t.dim, width: area.cols, keys: false });
   // The mood tier glyph after the name, in its tier's colour (inverted with the cursor's row).
@@ -894,7 +1030,13 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     }
     const titles = holders.get(id) ?? [];
     const tip = { name: names[index] as string, profession: professionOf(ctx, id), titles: titles.map((title) => strings.get(`ui.title.${title}`)).join(', ') };
-    s.tooltip(cells, strings.get(titles.length > 0 ? 'ui.units.row_tip_titled' : 'ui.units.row_tip', tip), { box: false });
+    const words = strings.get(titles.length > 0 ? 'ui.units.row_tip_titled' : 'ui.units.row_tip', tip);
+    s.tooltip(cells, inspired.has(id) ? strings.get('ui.units.row_tip_inspired', { row: words }) : words, { box: false });
+    // The mark of an idea in its own colour (inverted with the cursor's row).
+    if (inspired.has(id) && index !== panel.list.selected) {
+      const shownCols = Array.from(fitName(names[index] as string, nameCols - 2 - lead - markCols(id), names)).length;
+      label(s, area.col + 1 + lead + shownCols + (holders.has(id) ? 2 : 0) + 1, cells.row, INSPIRED_MARK, { fg: s.color('inspired_violet'), width: 1, keys: false });
+    }
     const shutIn = isShutIn(ctx, id);
     if (shutIn && index !== panel.list.selected) label(s, activityCol, cells.row, strings.get('ui.units.shut_in'), { fg: t.alert, width: activityCols, keys: false });
     if (!shutIn && isIdle(ctx, id) && index !== panel.list.selected) label(s, activityCol, cells.row, idleLabel(ctx, id), { fg: t.dim, width: activityCols, keys: false });
@@ -904,7 +1046,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
       label(s, activityCol, cells.row, shown, { fg: t.alert, width: activityCols, keys: false });
     }
   }
-  const row = rect.row + 1 + top + height + lingering;
+  const row = rect.row + 1 + top + height + under;
   const col = rect.col + 1;
   const width = rect.cols - 2;
   separator(s, col, row, width);

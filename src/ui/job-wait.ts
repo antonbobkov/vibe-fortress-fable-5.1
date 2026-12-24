@@ -38,11 +38,12 @@ export interface JobWait {
   readonly text: string;
 }
 
-/** The labor a job needs: its own `labor` (a build names its building's), else its type's; '' for none. */
+/** The labor a job needs: its own `labor` (a build names its building's), else its type's; '' for none (an inspired work's `none` too). */
 export function jobLabor(env: Omit<MessageEnv, 'strings' | 'readers'>, job: Pick<Job, 'type' | 'data'>): string {
   const own = job.data['labor'];
   if (typeof own === 'string') return own;
-  return env.registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type)?.labor ?? '';
+  const labor = env.registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type)?.labor ?? '';
+  return labor === 'none' ? '' : labor;
 }
 
 /**

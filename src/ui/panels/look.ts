@@ -49,6 +49,7 @@ import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
 import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleNames, wearingSpans } from './look-dwarf';
 import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
+import { ideaColours, lookIdeaRows } from './units-ideas';
 import { LINGERER_FIELDS, lingererRows } from './look-lingerer';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 
@@ -898,6 +899,14 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
   if (has(readers, '10')) {
     const dwarves = readers.of<DwarvesReaderLike>('10');
     if (dwarf) {
+      // 10 § Inspiration: what it has in mind, before all else, for it may wait for an answer.
+      const ideas = lookIdeaRows({ readers, registry, strings }, id);
+      if (ideas.length > 0) line(strings.get('ui.look.idea.title'), t.key);
+      const tones = ideaColours(s);
+      for (const idea of ideas) {
+        pen.spans([{ text: idea.name, gold: true, target: { kind: 'idea', id: idea.id } }], t.text, 2);
+        for (const r of idea.rows) wrapped('  ', r.text, tones[r.tone]);
+      }
       // Two needs to a row where the panel is wide enough, each in the colour of how pressing it is.
       line(strings.get('ui.look.dwarf.needs'), t.key);
       const cellWidth = needCellWidth(strings);

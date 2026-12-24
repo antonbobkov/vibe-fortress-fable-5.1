@@ -18,7 +18,8 @@
  * - `funeral`: {@link funeralScene}, a dwarf struck dead by a new coffin, and the burial;
  * - `blast`: {@link blastScene}, a lit charge in the rock nearest the centre;
  * - `ward`: {@link wardScene}, the hexers' raid met by a squad with a ward caster;
- * - `trade`: {@link tradeScene}, a caravan at the depot, goods sent to it and the trade opened.
+ * - `trade`: {@link tradeScene}, a caravan at the depot, goods sent to it and the trade opened;
+ * - `idea`: {@link ideaScene}, a smith's inspiration from the offer to the finished piece.
  */
 
 import { C } from '@core/components';
@@ -35,6 +36,9 @@ import type { TerrainSystem } from '@systems/terrain';
 import { FUSE_TICKS } from '@systems/terrain/constants';
 import type { MaterialsSystem } from '@systems/materials';
 import type { ActiveCaravan } from '@systems/trade/state';
+import type { DwarvesSystem } from '@systems/dwarves';
+import type { Inspiration } from '@systems/dwarves/inspiration';
+import type { JobsReader } from '@systems/jobs';
 import type { WeatherSystem } from '@systems/weather';
 import type { HeadlessGame } from './headless';
 
@@ -549,6 +553,87 @@ export function tradeScene(game: HeadlessGame, centre: { x: number; y: number; z
   };
 }
 
+/** The idea scene: ticks before the day's turn at which the clip opens, the tick of the yes, and how long the work is shown before it is as good as done. */
+const IDEA_LEAD_TICKS = 120;
+const IDEA_YES_TICK = 80;
+const IDEA_WORK_SHOWN_TICKS = 160;
+/** The idea scene's design, and what it is made of. */
+const IDEA_SHOWN: Omit<Inspiration, 'id' | 'dwarfId' | 'answerBy'> = {
+  skill: 'weaponsmithing', level: 16, budget: 4, recipe: 'forge_great_axe', state: 'offered',
+  design: { type: 'great_axe', material: 'bronze', name: 'Stormfell', traits: ['old_edge', 'killer'], kind: 'giant' },
+  needs: [{ match: 'bar', material: 'bronze', count: 6, part: 'stuff' }, { match: 'log', material: 'oak', count: 2, part: 'own' }],
+};
+
+/**
+ * An inspiration (10 § Inspiration), from the mark over the head to the finished piece: the game
+ * played to `IDEA_LEAD_TICKS` before the day's turn, then the grown dwarf nearest the forge that is
+ * nearest the centre made a master smith at no need, its job given back, with an idea offered. The yes comes at
+ * `IDEA_YES_TICK`; all it takes is laid by the forge just before the day's turn, when the work begins; and after
+ * `IDEA_WORK_SHOWN_TICKS` at the anvil the rest of its `INSPIRE_WORK_TICKS` is passed over.
+ */
+export function ideaScene(game: HeadlessGame, centre: { x: number; y: number; z: number } | undefined): ClipScene {
+  const near = centre ?? game.arrival?.wagon;
+  if (near === undefined) throw new Error('idea: no centre and no wagon');
+  calm(game);
+  const intoDay = game.tick % TICKS_PER_DAY;
+  const wait = (TICKS_PER_DAY - intoDay - IDEA_LEAD_TICKS + TICKS_PER_DAY) % TICKS_PER_DAY;
+  if (wait > 0) game.step(wait);
+  const world = game.world;
+  const e = world.entities;
+  const registry = game.registry;
+  const far = (i: TileIndex): number => { const p = game.map.unpack(i); return Math.max(Math.abs(p.x - near.x), Math.abs(p.y - near.y)) + Math.abs(p.z - near.z) * 4; };
+  const forge = e.with(C.Building, C.Workshop).filter((id) => registry.table<{ id: string }>('buildings').idOf(e.get(id, C.Building)?.type ?? 0) === 'forge' && e.get(id, C.Building)?.state === 'built')
+    .map((id) => e.get(id, C.Building)?.origin ?? 0).sort((a, b) => far(a) - far(b))[0];
+  if (forge === undefined) throw new Error('idea: no forge');
+  const at = game.map.unpack(forge);
+  const dwarves = world.scheduler.byId('10') as unknown as DwarvesSystem;
+  const reader = world.readers.of<{ isChild(id: EntityId): boolean }>('10');
+  const maker = dwarvesNearest(game, at)
+    .find((id) => !reader.isChild(id) && e.get(id, C.Body)?.conscious !== false && e.get(id, C.Brain)?.behavior !== 'need');
+  const skills = maker === undefined ? undefined : e.get(maker, C.Skills);
+  if (maker === undefined || skills === undefined) throw new Error('idea: no smith');
+  const level = skills.level.slice();
+  level[registry.table('skills').index(IDEA_SHOWN.skill)] = IDEA_SHOWN.level;
+  e.add(maker, C.Skills, { ...skills, level });
+  // No squad: a soldier who wants an axe would have the piece in its hands the moment it is made.
+  if (world.readers.has('16')) for (const squad of world.readers.of<CombatReader>('16').squads()) world.applyCommand({ type: 'DisbandSquad', squadId: squad.id } as never);
+  // Its job given back and its labors off, it takes no other work: it stands about with its idea.
+  world.services.jobs?.interrupt(maker, true);
+  const labors = e.get(maker, C.Labors);
+  if (labors !== undefined) e.add(maker, C.Labors, { ...labors, enabled: new Uint8Array(labors.enabled.length) });
+  const rested = (): void => { const n = e.get(maker, C.Needs); if (n !== undefined) e.add(maker, C.Needs, Object.fromEntries(Object.entries(n).map(([k, v]) => [k, typeof v === 'number' ? 0 : v])) as unknown as typeof n); };
+  rested();
+  const beside = { x: at.x + 3, y: at.y + 2, z: at.z };
+  const lay = (): void => {
+    for (const [type, material, n] of [['bar', 'bronze', 6], ['log', 'oak', 2], ['charcoal_bar', 'charcoal', 4]] as const) {
+      const tile = freeFloorNear(game, beside);
+      if (tile < 0) throw new Error('idea: no room for the goods');
+      world.services.spawn.item(registry.table('items').index(type), registry.table('materials').index(material), tile, n, 1);
+    }
+  };
+  const id = 1 + Math.max(0, ...dwarves.inspirations.all.map((i) => i.id));
+  dwarves.inspirations.all.push({ ...structuredClone(IDEA_SHOWN), id, dwarfId: maker, answerBy: game.tick + 28 * TICKS_PER_DAY });
+  world.emit({ type: 'InspirationOffered', inspirationId: id, dwarfId: maker, name: IDEA_SHOWN.design.name, itemType: IDEA_SHOWN.design.type, material: IDEA_SHOWN.design.material } as never);
+  // By the forge, and idle there until the day turns, so the clip has it in view from the first frame.
+  const stand = freeFloorNear(game, beside);
+  if (stand >= 0) world.services.movement?.teleport(maker, stand);
+  const brain = e.get(maker, C.Brain);
+  if (stand >= 0 && brain !== undefined) e.add(maker, C.Brain, { ...brain, behavior: 'idle', targetTile: stand, behaviorUntil: game.tick + IDEA_LEAD_TICKS });
+  let worked = 0;
+  return {
+    beforeTick: (t) => {
+      if (t === IDEA_YES_TICK) world.applyCommand({ type: 'AnswerInspiration', inspirationId: id, answer: 'yes' } as never);
+      // The goods come just before the day's turn, or the haulers would have them in store by then.
+      if (t === IDEA_LEAD_TICKS - 2) lay();
+      if (t % TICKS_PER_HOUR === 0) rested();
+      const job = world.readers.of<JobsReader>('11').peek(e.get(maker, C.Worker)?.jobId ?? 0);
+      if (job === undefined || job.data['inspirationId'] !== id || job.state !== 'working') return;
+      worked += 1;
+      if (worked === IDEA_WORK_SHOWN_TICKS) job.data['effort'] = Number.MAX_SAFE_INTEGER / 2;
+    },
+  };
+}
+
 /** The scenes by name. */
 export const CLIP_SCENES: Readonly<Record<string, ClipSceneFn>> = Object.freeze({
   raid: (game) => {
@@ -571,4 +656,5 @@ export const CLIP_SCENES: Readonly<Record<string, ClipSceneFn>> = Object.freeze(
   blast: blastScene,
   ward: wardScene,
   trade: tradeScene,
+  idea: ideaScene,
 });
