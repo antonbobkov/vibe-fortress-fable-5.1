@@ -100,7 +100,7 @@ import {
 import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
-import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, settleMist, startMist, type MistState } from './mist';
+import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
 import {
   type DeepState,
   checkHollowWave,
@@ -274,7 +274,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       // 18 § Siege breakers: the schedule preview's breakers, at the schedule peril.
       () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
       () => (this.revenant === null ? null : { ...this.revenant, due: revenantDue(this.revenant, ctx.world.calendar.tick, !this.wasDaylight) }),
-      () => mistSeen(this.mist),
+      () => mistSeen(this.mist, ctx.world.entities),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -624,7 +624,6 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       const night = { ctx, rng: this.rng, renown: this.renownVal };
       this.mist ??= startMist(night);
       const mist = this.mist;
-      if (mist !== null) settleMist(mist, ctx);
       handleRisingsHour(
         {
           ...night, traits: this.traits, arrivalEdge: this.spec?.arrivalEdge ?? 'n',

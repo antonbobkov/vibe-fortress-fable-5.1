@@ -11,6 +11,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { DefenseReader } from '@systems/defense';
 import { FIRE_LINE_REFRESH_TICKS } from '@systems/defense/constants';
 import { retreatTile } from '@systems/defense/retreat';
+import type { ItemsReader } from '@systems/items';
 import { assignHostileSkills } from '@systems/threats/gear';
 import { Compositor } from '@render/compositor';
 import { Palette } from '@render/palette';
@@ -96,6 +97,28 @@ describe('T-1294 the line of fire', () => {
     expect(safe).toContain(w.index(30, 62, Z));
     expect(safe.length).toBeGreaterThan(straight.length);
     expect(hot(safe)).toBeLessThan(hot(straight));
+  });
+
+  it('nobody goes to haul what lies under fire, till the shooter is gone', () => {
+    const w = arena('t1294-haul');
+    const a = archer(w, 30, 40);
+    const lies = w.index(40, 40, Z);
+    const helm = w.spawnItem('helm', 'iron', lies);
+    w.step(FIRE_LINE_REFRESH_TICKS + 1);
+    expect(defense(w).underFire(lies)).toBe(true);
+    const zoneId = w.zone('stockpile', [w.index(66, 40, Z), w.index(67, 40, Z)]);
+    expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId, filter: { categories: ['armor'] } })).toEqual({ ok: true });
+    const dwarf = w.spawnDwarf({ at: w.index(64, 40, Z) });
+    const tileOf = (): TileIndex => w.readers.of<ItemsReader>('13').tileOf(helm);
+    let west = 64;
+    for (let k = 0; k < 800; k += 1) {
+      w.step(1);
+      west = Math.min(west, w.map.xOf(w.movement.tileOf(dwarf)));
+    }
+    expect(tileOf()).toBe(lies);
+    expect(west).toBeGreaterThan(44);
+    w.game.world.entities.destroy(a);
+    w.until(() => w.map.xOf(tileOf()) >= 66, 1500);
   });
 
   it('a sheltering civilian\'s retreat tile is out of the fire while one is', () => {
