@@ -68,6 +68,12 @@ describe('T-1526 an artifact in the panels', () => {
     expect(text).toMatch(/Before: Urist Flintfoot, Dagna\s+Ashbrow/);
     expect(text).toMatch(/At \(8, 12/);
     for (const gone of ['Type', 'Material', 'Count', 'Owner', 'Flags', 'Carried by', 'Worn by']) expect(text).not.toContain(gone);
+    // Its bearer's by the order it is owned too, and nothing is left to say under its place: no second rule there.
+    h.core.setOwner(id, dwarf);
+    const owned = view();
+    expect(owned.join('\n')).not.toContain('Flags');
+    expect(owned.filter((l, k) => l.includes('──') && owned[k + 1]?.includes('──'))).toEqual([]);
+    h.core.setOwner(id, 0);
     h.core.dropAt(id, h.at(9));
     const other = h.w.spawnDwarf({ at: h.at(10) });
     h.core.attachToCarrier(id, other);

@@ -2493,6 +2493,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.no_room': 'The squad has room for {free} more.',
   'ui.military.kit_down': '{names} out of {squad}: the gear lies where they stood, free for the next soldier.',
   'ui.military.kit_kept': 'The gear of {squad} stays with {names} until the first dawn out of danger, out of care and with the alert at Calm.',
+  'ui.military.kit_borne': 'An artifact stays with its bearer.',
   'ui.military.a_dwarf': 'a dwarf',
   'ui.military.rename_title': 'Rename {squad}',
   'ui.military.leader_keys': '        [l] pick  [n] rename',
