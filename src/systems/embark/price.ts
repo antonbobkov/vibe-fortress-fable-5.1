@@ -3,8 +3,7 @@
  * value at common quality (13 § Value) × (100 + `EMBARK_MARKUP_PERCENT`) / 100, rounded up. An item
  * entry's value is its items' and its container's (a barrel of ale is the ale and the barrel); a
  * seed entry counts its seeds alone (the bag is not charged); an animal entry is the species'
- * value per animal, twice that for a war-trained one. Brightleaf is worth nothing (13) and is
- * priced by hand.
+ * value per animal, twice that for a war-trained one.
  */
 
 import type { Registry } from '@core/registry';
@@ -23,9 +22,6 @@ interface PriceRow {
   readonly category?: string;
 }
 
-/** The catalog entries priced by hand, which the rule does not price (embark-catalog.md). */
-export const EMBARK_HAND_PRICED: readonly string[] = Object.freeze(['e_brightleaf']);
-
 /** A war-trained animal costs this many times its species' price (embark-catalog.md § Animals). */
 export const EMBARK_WAR_TRAINED_FACTOR = 2;
 
@@ -34,9 +30,8 @@ function marked(value: number): number {
   return Math.ceil((value * (100 + EMBARK_MARKUP_PERCENT)) / 100);
 }
 
-/** The price the catalog's rule gives an entry, or null for an entry priced by hand. */
-export function embarkRulePrice(registry: Registry, entryId: string): number | null {
-  if (EMBARK_HAND_PRICED.includes(entryId)) return null;
+/** The price the catalog's rule gives an entry. */
+export function embarkRulePrice(registry: Registry, entryId: string): number {
   const entry = registry.table<PriceRow>('embarkCatalog').byId(entryId);
   if (entry === undefined) throw new RangeError(`embark price: no catalog entry ${entryId}`);
   const count = entry.count ?? 1;

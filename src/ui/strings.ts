@@ -3631,6 +3631,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.drink_low': 'Drink is running low: {left} left, about {days|day|days} for {n|dwarf|dwarves}.',
   'announce.drink_low_today': 'Drink is running low: {left} left, not a day for {n|dwarf|dwarves}.',
   'announce.drink_out': 'There is no drink left for {n|dwarf|dwarves}, and no water in reach.',
+  'announce.drink_water': 'The drink is gone. {n|dwarf drinks|dwarves drink} water at ({x},{y},z{z}) instead, about {tiles|tile|tiles} away, and nobody likes it.',
   'announce.drink_low.away': 'Another {away} cannot be had: locked away, forbidden or at the depot.',
   'announce.drink_low.no_still': 'There is no still to brew more.',
   'announce.drink_low.no_order': 'No brew is ordered at {still}: [o] orders one.',

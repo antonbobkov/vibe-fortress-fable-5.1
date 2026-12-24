@@ -29,7 +29,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, raiseNeed, type NeedName } from './needs';
 import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
 import { fadeGrudges, fadeTies } from './ties';
-import { Activities, hallStand, wagonStand, waterInReach } from './activities';
+import { Activities, hallStand, wagonStand, drinkingWater } from './activities';
 import { Mourning } from './mourning';
 import { bitingCold, wagonOutOfCold } from './shelter';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
@@ -502,7 +502,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.threatened.get(id)?.hostileId ?? 0),
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx),
         inspirations: () => this.inspirations.views(), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
-        waterInReach: (from) => waterInReach(ctx, from) });
+        drinkingWater: (from) => drinkingWater(ctx, from) });
     this.inspirations.init(ctx);
     const jobTypes = ctx.registry.table<JobTypeRow>('jobTypes');
     // § Behavior selection, step 9: the hearth hall tile nearest the dwarf, else the wagon (or its stand-in out of the cold).

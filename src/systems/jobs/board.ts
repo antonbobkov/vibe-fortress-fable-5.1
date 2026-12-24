@@ -617,6 +617,17 @@ export class JobBoard implements JobsApi, JobSink {
     return this.standTiles(job).filter((t) => this.joined(from, label, t));
   }
 
+  /** The stand tiles the job is to be finished from, that this worker reaches, when its producer minds which (`finishingStands`); null: any. */
+  finishingStands(job: Job, workerId: EntityId): readonly TileIndex[] | null {
+    const producer = this.producers.find((p) => p.id === job.producer);
+    if (producer?.finishingStands === undefined) return null;
+    const from = this.workerTile(workerId);
+    if (from < 0) return null;
+    const label = this.readers.pathing.labelOf(from, 'walker');
+    const reached = producer.finishingStands(job, this.reachableStands(job, workerId))?.filter((t) => this.enterable(t) && this.joined(from, label, t)) ?? [];
+    return reached.length > 0 ? reached : null;
+  }
+
   /** True when at least one stand tile of the job shares the worker's connectivity label without allocating arrays. */
   hasReachableStand(job: Job, workerId: EntityId): boolean {
     const from = this.workerTile(workerId);

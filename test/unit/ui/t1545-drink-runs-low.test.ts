@@ -1,7 +1,7 @@
 /**
  * T-1545 (play-test 35, finding 4): 39 dwarves drank their barrels dry, and the first word was "2 dwarves
  * are dying of thirst". Drink that runs low is told once, with why no more comes; the stock bar colours it;
- * a hall with water in reach is never told; and the line of the dying is news only as it doubles.
+ * a hall with water in reach is told only when none is left; and the line of the dying is news only as it doubles.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
@@ -63,15 +63,30 @@ describe('T-1545 drink that runs low is told before it is gone', () => {
     expect(words()).toMatch(/(More is ordered|The brew) at Still #1/);
   });
 
-  it('is silent where the hall has water to drink', () => {
-    const { w, words } = hall('t1545-brook', 0);
-    expect(words()).not.toBeNull();
+  it('T-1560: where the hall has water to drink it is told once, by a note, when no drink is left', () => {
+    const { w, words, ale } = hall('t1545-brook', 10);
+    expect(words()).toContain('Drink is running low');
     const pool = w.index(24, 30, Z - 1);
     w.game.world.services.terrain.setKind(pool, TileKind.Floor, w.game.registry.table('materials').index('granite'));
     w.game.world.services.terrain.setKind(w.index(24, 30, Z), TileKind.Open, 0);
     w.map.fluid[pool] = 7;
     w.step(1);
     expect(words()).toBeNull();
+    w.game.world.applyCommand({ type: 'ForbidItem', itemId: ale, on: true });
+    expect(words()).toMatch(/^The drink is gone\. 10 dwarves drink water at \(\d+,\d+,z\d+\) instead, about \d tiles away, and nobody likes it\. .*There is no still to brew more\.$/);
+    const low = lowStocks(w.readers);
+    expect(stockEntries(w.readers, w.game.registry, strings, low).filter((e) => e.low !== undefined).map((e) => e.key)).toEqual(['drink']);
+    const first = drinkNews(w.readers, low, null);
+    expect(first).toMatchObject({ told: { level: 0 }, tell: { left: 0 } });
+    expect(drinkNews(w.readers, low, first.told).tell).toBeNull();
+    const log = new AnnouncementLog(strings, w.game.registry);
+    expect(log.drinkAlert(w.readers, first.tell!, 1).severity).toBe('note');
+    // The brook freezes: no water and no drink is news again, and an alert.
+    w.map.fluid[pool] = 0;
+    w.step(1);
+    const dry = drinkNews(w.readers, lowStocks(w.readers), first.told);
+    expect(dry).toMatchObject({ told: { level: 2 } });
+    expect(log.drinkAlert(w.readers, dry.tell!, 2)).toMatchObject({ severity: 'alert' });
   });
 
   it('is told once as it runs low and once when none is left, and again after twice the mark or a season', () => {

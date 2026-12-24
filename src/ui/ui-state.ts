@@ -166,7 +166,7 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.waterFroze = saved.waterFroze === true;
   ui.cropHarvested = saved.cropHarvested === true;
   const told = saved.drinkTold;
-  ui.drinkTold = told !== undefined && (told.level === 1 || told.level === 2) && Number.isInteger(told.tick) ? { level: told.level, tick: told.tick } : null;
+  ui.drinkTold = told !== undefined && (told.level === 0 || told.level === 1 || told.level === 2) && Number.isInteger(told.tick) ? { level: told.level, tick: told.tick } : null;
   ui.breaches = (saved.breaches ?? []).map(([cavern, tile]) => [cavern, tile]);
   ui.cursor = null;
   ui.mark = null;

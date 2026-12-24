@@ -1,6 +1,5 @@
 /**
- * T-584: a caravan brings the goods of its list that are worth nothing in the fortress (sand, clay,
- * brightleaf). 20 § Party, Goods: a good worth nothing counts `CARAVAN_GOOD_VALUE_MIN` marks a unit
+ * T-584: a caravan brings the goods of its list that are worth nothing in the fortress (sand, clay). 20 § Party, Goods: a good worth nothing counts `CARAVAN_GOOD_VALUE_MIN` marks a unit
  * in the draw and a request, and stays worth nothing in the fortress and at the merchant's price.
  */
 
@@ -44,15 +43,24 @@ function matches(type: number, material: number, species: number | undefined, as
 }
 
 describe('T-584 caravans bring the goods worth nothing', () => {
-  it('sand, clay and brightleaf are listed and worth nothing in the fortress', () => {
-    const value = (item: string, material: string): number => {
-      const row = registry.table<{ id: string; mult: number; quality: boolean }>('items').byId(item)!;
-      const mat = registry.table<{ id: string; value: number }>('materials').byId(material)!;
-      return itemValue(mat.value, row.mult, 1, row.quality, 1);
-    };
-    expect(value('soil_load', 'sand')).toBe(0);
-    expect(value('soil_load', 'clay')).toBe(0);
-    expect(value('brightleaf', 'brightleaf')).toBe(0);
+  it('T-1559: of all the goods on the lists only loads of sand and clay, and dung, are worth nothing', () => {
+    const rows = registry.table<{ id: string; mult: number; quality: boolean; tags?: string[] }>('items');
+    const mats = registry.table<{ id: string; class: string; value: number }>('materials');
+    const worthless = new Set<string>();
+    for (const civ of CIVS) {
+      const site = { wildwoodFarther: true, biome: 'desert' };
+      for (const entry of eligibleGoodsEntries(registry, civ, REPUTATION, site)) {
+        for (const { itemType, material } of goodsOf(entry)) {
+          for (const row of rows.ids().map((id) => rows.byId(id)!).filter((r) => r.id === itemType || r.tags?.includes(itemType) === true)) {
+            for (const mat of mats.ids().map((id) => mats.byId(id)!).filter((m) => m.id === material || m.class === material)) {
+              // A hundred units, so that an arrow's fraction of a mark counts.
+              if (itemValue(mat.value, row.mult, 1, row.quality, 100) === 0) worthless.add(`${row.id} ${mat.id}`);
+            }
+          }
+        }
+      }
+    }
+    expect([...worthless].sort()).toEqual(['dung dung', 'soil_load clay', 'soil_load sand']);
   });
 
   it('every good of every list can be brought by a request, and counts for more than nothing', () => {

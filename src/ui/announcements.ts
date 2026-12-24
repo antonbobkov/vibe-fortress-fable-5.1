@@ -2013,12 +2013,13 @@ export class AnnouncementLog {
 
   /**
    * 24 § Announcements and the log, Drink runs low: the hall's drink in units and days, and why no more
-   * is on its way ({@link drinkWords}). Its focus is the still it names. The caller asks each game
-   * hour and tells it when it is news (`drinkNews`).
+   * is on its way ({@link drinkWords}). Its focus is the still it names. A note, not an alert, for a hall
+   * that has water to drink. The caller asks each game hour and tells it when it is news (`drinkNews`).
    */
   drinkAlert(readers: ReaderSet, stock: DrinkStock, tick: number): Announced {
     const { text, key, focus } = drinkWords({ readers, registry: this.registry, strings: this.strings }, stock);
-    return { line: this.append('alert', text, tick, focus, undefined, key), severity: 'alert', focus };
+    const severity = stock.water === undefined ? 'alert' : 'note';
+    return { line: this.append(severity, text, tick, focus, undefined, key), severity, focus };
   }
 
   /**

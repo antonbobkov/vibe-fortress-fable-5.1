@@ -321,6 +321,12 @@ export interface JobProducer {
   /** Stand tiles a job allows besides its `at` target or its `adjacent` 8-neighbours (D-058). */
   extraStandTiles?(job: unknown): readonly TileIndex[];
   /**
+   * Of the stand tiles the worker reaches, those the job is finished from, when the producer minds which (14: a
+   * builder does not shut itself in); it may name others. Undefined: any will do. Asked when a stand is
+   * chosen and once more as the work is done.
+   */
+  finishingStands?(job: unknown, stands: readonly TileIndex[]): readonly TileIndex[] | undefined;
+  /**
    * False while the finished work may not complete yet (14: "Constructions that become walls check
    * that no creature is on the tile (the job waits otherwise)"). T-M2-05.
    */

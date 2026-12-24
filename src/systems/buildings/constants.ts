@@ -33,6 +33,8 @@ export const BRIDGE_CRUSH_DAMAGE = 60;
 export const WELL_DEPTH = 10;
 /** 19 § Hearth alert retreat (T-1473): the most tiles one search of the alert's doors' sides from the hearth visits. */
 export const GATE_SEARCH_LIMIT = 65536;
+/** 14 § Placement (T-1561): the tiles one search for the way home visits on a side of a building that shuts its tiles. */
+export const WAY_HOME_LIMIT = 4096;
 /** Tiles that count toward size. */
 export const ROOM_SIZE_CAP = 40;
 /** Score multiplier for enclosed rooms. */

@@ -163,7 +163,7 @@ function drawGood(registry: Registry, entry: GoodsEntry, reputation: number, rng
       if (otherRow && otherMaterial) value += itemValue(otherMaterial.value, otherRow.mult, 1, otherRow.quality, otherCount);
     }
   }
-  // 20 § Party, Goods: a good worth nothing (sand, clay, brightleaf) counts `CARAVAN_GOOD_VALUE_MIN`
+  // 20 § Party, Goods: a good worth nothing (sand, clay) counts `CARAVAN_GOOD_VALUE_MIN`
   // a unit in the draw and the requests; it stays worth nothing in the fortress and at the depot.
   if (value <= 0) value = count * CARAVAN_GOOD_VALUE_MIN;
   return { type, material, count, value, ...(container ? { container } : {}), ...(companion ? { companion } : {}), ...(entry.units !== undefined ? { units: entry.units } : {}) };

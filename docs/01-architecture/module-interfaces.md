@@ -120,6 +120,7 @@ interface JobProducer {
   id: string
   produce(ctx: TickContext, sink: JobSink): void     // called by 11 every tick; produce jobs that do not yet exist
   onJobEvent?(event: JobEvent): void                 // claimed, completed, cancelled, blocked
+  finishingStands?(job: Job, stands: TileIndex[]): TileIndex[] | undefined  // of the stand tiles the worker reaches, those the job is finished from (14: a builder keeps its way home); undefined: any
   onPriorityChanged?(job: Job, priority: number): void  // after the player's SetJobPriority; 03 moves the designation's priority
 }
 ```

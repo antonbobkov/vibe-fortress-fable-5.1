@@ -64,13 +64,16 @@ function deliveryTile(board: JobBoard, job: Job, workerId: EntityId): TileIndex 
 
 /**
  * The stand tile for `travelling`: `t = nearest walkable 8-neighbor of target with the worker's
- * label` for `adjacent` (nearest by estimated distance from the worker, ties by tile index).
+ * label` for `adjacent` (nearest by estimated distance from the worker, ties by tile index), of the
+ * tiles the job's producer would have it finished from, when it minds.
  */
 export function chooseStand(board: JobBoard, job: Job, workerId: EntityId): TileIndex {
   const kept = job.data['standTile'];
-  const stands = board.reachableStands(job, workerId);
+  const reached = board.reachableStands(job, workerId);
+  if (typeof kept === 'number' && reached.includes(kept)) return kept;
+  if (reached.length === 0) return -1;
+  const stands = board.finishingStands(job, workerId) ?? reached;
   if (typeof kept === 'number' && stands.includes(kept)) return kept;
-  if (stands.length === 0) return -1;
   const map = board.world.map;
   const from = map.unpack(board.workerTile(workerId));
   let best = stands[0] as TileIndex;
@@ -227,6 +230,15 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
           return;
         }
         delete job.data['completeWaitSince'];
+        // What was built since the stand was chosen may have made it the wrong side: the worker goes round first.
+        const finish = board.finishingStands(job, workerId);
+        if (finish !== null && !finish.includes(board.workerTile(workerId))) {
+          job.data['effort'] = required;
+          job.progress = progressOf(required, required) - 1;
+          delete job.data['standTile'];
+          job.state = 'travelling';
+          return;
+        }
       }
       job.data['effort'] = done;
       job.progress = progressOf(done, required);
