@@ -1,6 +1,8 @@
 # T-1547 — Medics walk out one after another to the last one's body while the raiders stand by it
 
-**Source:** play-test 35 (`reports/audits/2026-12-24-playtest-35.md`, finding 6); T-307 ([archived](../archive/tasks/T-307-medics-walk-to-a-patient-beside-its-attacker.md)) closed the same fear as not reproduced and asked for a new task if it was seen · **Severity:** major · **Size:** M · **Needs:** a trace of the save described below · **Status:** open
+**Closed:** 2026-12-24, in c1aa75f6e.
+
+**Source:** play-test 35 (`reports/audits/2026-12-24-playtest-35.md`, finding 6); T-307 ([archived](T-307-medics-walk-to-a-patient-beside-its-attacker.md)) closed the same fear as not reproduced and asked for a new task if it was seen · **Severity:** major · **Size:** M · **Needs:** a trace of the save described below · **Status:** open
 
 ## What was seen
 
@@ -43,3 +45,19 @@ The proposal, with these choices:
 - A conscious patient does not wait for a bandage there, but makes for its bed.
 
 Look says "Care: 8 foes stand near, and no one goes there until they are gone or killed.", and the Jobs panel "Nobody takes it: 8 foes stand near the patient."
+
+## Measured
+
+Paired sweep, run 51569872893 (89ced82a5) against 51543886056 (50c647ff8), both tasks in it: pass, no measurable effect. Dwarf deaths, mean of the four shifts:
+
+| | base | change | |
+|---|---|---|---|
+| peril 0 | 0.25 | 0.25 | 0 (± 0.36) |
+| peril 2 | 33.75 | 34 | +0.25 (± 7.33) |
+| peril 4 | 68.25 | 75 | +6.75 (± 12.84) |
+| all | 102.25 | 109.25 | +7 (± 12.67) |
+| living, all | 1230.75 | 1232.75 | +2 (± 35.95) |
+
+Deaths rose in 30 seed-shifts and fell in 20 (1.41 noises). Causes, summed over the 80 runs' death lists: bled out 214 to 237 (peril 2 75 to 89, peril 4 139 to 147), killed 176 to 189, infection 12 to 5. `p4-6` at shift 100 was lost (16 to 23 deaths), which the base kept; not traced.
+
+**What this does not show.** The base is older than this branch's master: it lacks the artifacts release and T-1531 to T-1535 (120 files of `src`), so 70 of 80 timelines moved, and the figures are for all of that together. The rise in the bled out is what this rule would be expected to cost, but the sweep cannot say how much of it is the rule's. A sweep of the same code with `CARE_PARTY_MIN` out of reach would.

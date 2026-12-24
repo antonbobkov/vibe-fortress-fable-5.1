@@ -1,5 +1,7 @@
 # T-1541 — A marksdwarf parches in the script's locked gallery while a siege stands by
 
+**Closed:** 2026-12-24, in e0fb632a5.
+
 **Source:** the sweep of T-1537 (run 51543886056, `three-years-p2-3` at shift 0) · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
@@ -17,3 +19,8 @@ No marksdwarf stands parched in the gallery, and `p4-4` at shift 100, T-1466's c
 ## Decision
 
 As proposed, in `keepGalleryHatch` (`test/scenarios/three_years_army.ts`). With a hostile near, a marksdwarf past his hold mark is let down while every wall and slit of the room stands, no ladder stands, lies or is being raised at it, and no hostile, seen or not, is in it. The hatch locks as soon as nobody in the room needs it, without the `GALLERY_HATCH_TICKS` (600) it stays open in peace, so he is locked out below until the foe has gone. A ladder takes an hour to raise and the script looks every 20 ticks, so an open hatch is locked before anyone can climb in.
+
+## Measured
+
+- Sweep 51569872893 (with T-1547; figures there): all 80 jobs green, `three-years-p2-3` at shift 0 among them. That timeline moved, so the test (`test/unit/t898-gallery-shut.test.ts`) and not the seed shows the relief itself.
+- `three-years-p4-4` at shift 100, traced over days 136 to 336 (run 51579661812): one siege and four raids came while the gallery stood. Ladders went up at the gallery's own wall on days 266 and 315, with the hatch locked, and were pushed down. In the hourly samples no raider stood in the room or on the stair once the hatch was built; those who got below stood in the gate's shaft. Nobody died on the hall level. 19 deaths in the run, 30 in the base.

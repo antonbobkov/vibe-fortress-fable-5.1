@@ -34,7 +34,7 @@ function waitingPatient(types: readonly number[]): ReaderSet {
   const patient = { needs: ['suture'], bedId: 2, hospitalZoneId: 3 };
   const job = { state: 'blocked', blockedReason: 'missing_input', workerId: 0, inputs: [{ count: 1, delivered: [], filter: { types } }] };
   const of: Record<string, unknown> = {
-    '11': { workersWithLabor: () => [9], byKey: (key: string) => (key === 'suture:1' ? job : undefined) },
+    '11': { workersWithLabor: () => [9], carrierOf: () => 0, partyByPatient: () => 0, byKey: (key: string) => (key === 'suture:1' ? job : undefined) },
     '13': { countAvailable: () => 0 },
     '14': { zonesOfType: () => [3] },
   };
