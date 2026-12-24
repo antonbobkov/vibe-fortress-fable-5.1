@@ -1,6 +1,6 @@
 # T-1532 — At Calm, hungry dwarves climb through a raid to food on the surface, past meals below
 
-**Source:** play-test 34, 2026-12-23 · **Size:** M · **Needs:** — · **Status:** ready · **Severity:** moderate
+**Source:** play-test 34, 2026-12-23 · **Size:** M · **Needs:** — · **Status:** done · **Severity:** moderate
 
 ## What was seen
 
@@ -21,3 +21,11 @@ Under Hearth, on the same save, nobody died in five and a half days: a shelterin
 1. While a hostile party is on the map, look for food and drink indoors first at every alert, and outdoors only when there is none. Or leave out food whose way passes a hostile's tiles, if that can be asked cheaply.
 2. Spec: 10 § Behavior selection and § Needs. A focused test: food above and below, raiders on the stair, the dwarf goes down.
 3. It moves long games: a paired sweep. It should lower deaths at the hardest peril.
+
+## Decision
+
+The first way, with the second as far as it is cheap. While a hostile of a party that is not hidden is on the map: food and drink indoors, round the foe; then outdoors, round the foe; a want then waits an hour, and a critical need takes what there is, indoors first.
+
+- *Round the foe*: neither on the tiles within `THREAT_RADIUS` of such a hostile that it can walk to, nor beyond them; a breadth-first search from the dwarf over at most `RAID_PATH_NODE_LIMIT` tiles.
+- *Indoors* is any tile that is not `outdoor`, walls or none, and every tile of the hearth hall, open to the sky or not.
+- It holds for soldiers and patients too. The rule for a sheltering dwarf (T-905) is this one while a party is there.

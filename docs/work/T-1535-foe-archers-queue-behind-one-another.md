@@ -1,6 +1,6 @@
 # T-1535 — Gloam archers stand for hours behind one another, holding their fire
 
-**Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** a balance pick · **Status:** ready · **Severity:** minor
+**Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** a balance pick · **Status:** done · **Severity:** minor
 
 ## What was seen
 
@@ -13,3 +13,7 @@ Look now says "Aiming at Thrain Deephold: waits, a gloam archer is in the way", 
 ## What to do
 
 Proposal, not done: let a hostile shooter step aside as a soldier does. It makes raids harder, and the hardest peril is already hard, so weigh it with a paired sweep: deaths at perils 3 and 4, and hits by archers a raid. Leaving it is a fair choice too: the dwarves gain by it.
+
+## Decision
+
+Not built: a hostile shooter stays in line and holds its shot, as 16 § Ranged resolution (Held shot) says, and only a soldier on duty steps aside. The dwarves gain by it, it is rare, and the hardest peril is hard enough. Look already says why an archer waits. No change to code or spec.

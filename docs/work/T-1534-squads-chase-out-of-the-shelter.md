@@ -1,6 +1,6 @@
 # T-1534 — Under Hearth, squads on "pursue" still walk out one by one to meet a horde
 
-**Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** the pick in "What to do" · **Status:** ready · **Severity:** moderate
+**Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** the pick in "What to do" · **Status:** done · **Severity:** moderate
 
 ## What was seen
 
@@ -23,3 +23,7 @@ Pick one:
 - **B. Rule it.** Under Hearth a `pursue` soldier with a station takes no quarry more than so many tiles from it. Fewer deaths, and a sweep.
 
 Spec: [16](../02-systems/16-combat.md) § Squads (stance, station) and `ui-screens/panels.md` § Military.
+
+## Decision
+
+A: the Military panel says it, under the alert's own line and in the alert colour, and names every squad on `pursue`. The raid's warning has no line for the military, so it is said only there.

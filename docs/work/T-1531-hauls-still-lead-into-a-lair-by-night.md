@@ -1,6 +1,6 @@
 # T-1531 — By night, haulers still walk to a waking keeper: a job kept over a sleep, and a keeper that has stepped out
 
-**Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** — · **Status:** ready · **Severity:** moderate
+**Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** — · **Status:** done · **Severity:** moderate
 
 T-1504 stopped most of this. Two ways are left, and together they killed Jorunn.
 
@@ -23,3 +23,11 @@ Amberhollow (play-test 33's `amber-sp10-snorri`), peril 2, Spring 10, by night. 
 4. Spec: [11](../02-systems/11-jobs-and-labor.md) § Assignment step 1 and § Job steps, interruptions. Tests beside T-1504's.
 
 `board.ts` was another branch's on the day this was found, so nothing was changed here.
+
+## Decision
+
+Built as written, with these choices.
+
+- Point 1 holds for a claim too: a job that remembers a hostile which threatens it now is blocked when a worker would take it.
+- Point 2: the home counts at all times, and the keeper's own words (`mayMind`: quiet, reach) and the truce still decide.
+- Point 3: a civilian keeps the hostile it fled in mind for `FLED_AVOID_TICKS` (200) and passes over jobs by where that hostile stands now, or by its home. Levels are not counted as tiles: a raider at the head of the stair would have stopped all work in the hall under it.

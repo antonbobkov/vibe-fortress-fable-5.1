@@ -9,7 +9,7 @@
 import { C, ItemFlag, type Worker } from '@core/components';
 import { PRIORITY_DEFAULT, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
-import { mayMind, tilesApart } from '@core/keeper';
+import { mayMind } from '@core/keeper';
 import type { JobProducer, JobsApi, MovementApi, ReaderSetLike, TickContext, WorldLike } from '@core/system';
 import type { Registry } from '@core/registry';
 import type { EntityId, Priority, TileIndex } from '@core/types';
@@ -1661,12 +1661,12 @@ export class JobBoard implements JobsApi, JobSink {
 
   /**
    * `11` § Assignment step 1 (T-1531): whether a job begins within reach of the hostile that drove the worker off
-   * lately (10's `fledFrom`), whatever level that stands on now: an input it names and has not fetched, or every
-   * stand tile, lies within `THREAT_RADIUS` of the hostile or its home, levels counted as tiles, where it can come.
+   * lately (10's `fledFrom`), wherever that has gone since: an input it names and has not fetched, or every stand
+   * tile, is one that the hostile threatens from where it stands now or from its home ({@link threatOf}).
    */
   beginsByFoe(job: Job, workerId: EntityId): boolean {
     const foe = this.fledFrom(workerId);
-    const under = foe === 0 ? null : this.threatOf(foe, true);
+    const under = foe === 0 ? null : this.threatOf(foe);
     if (under === null) return false;
     if (this.namedInputTiles(job, foe).some(under)) return true;
     if (this.underTruce(job, foe)) return false;
@@ -1739,9 +1739,9 @@ export class JobBoard implements JobsApi, JobSink {
   /**
    * The tiles a hostile threatens: those on its level within `THREAT_RADIUS` that it can come at, and, for one with a
    * home it goes back to (a barrow's keeper, a restless dead where it rose), as many round that home while it is away
-   * from it (T-1531). With `levels`, a level counts as a tile and the hostile's own level is not asked for.
+   * from it (T-1531).
    */
-  private threatOf(hostile: EntityId, levels = false): ((tile: TileIndex) => boolean) | null {
+  private threatOf(hostile: EntityId): ((tile: TileIndex) => boolean) | null {
     if (hostile === 0 || !this.world.entities.alive(hostile)) return null;
     const pos = this.world.entities.get(hostile, C.Position);
     if (pos === undefined) return null;
@@ -1750,8 +1750,7 @@ export class JobBoard implements JobsApi, JobSink {
     const minds = this.world.entities.get(hostile, C.Hostile);
     const home = minds?.rose ?? (minds?.keeper === undefined ? undefined : minds.home);
     const from = home === undefined || home === at || !map.validIndex(home) ? [at] : [at, home];
-    const near = (t: TileIndex, by: TileIndex): boolean => (levels ? map.validIndex(t) && tilesApart(map, t, by) <= THREAT_RADIUS : this.nearTile(t, by));
-    return (t) => from.some((by) => near(t, by) && mayMind(map, minds, 0, t) && hostileReaches(this.readers, this.world.entities, this.registry, hostile, by, t));
+    return (t) => from.some((by) => this.nearTile(t, by) && mayMind(map, minds, 0, t) && hostileReaches(this.readers, this.world.entities, this.registry, hostile, by, t));
   }
 
   /**
@@ -1762,7 +1761,7 @@ export class JobBoard implements JobsApi, JobSink {
     const under = this.jobThreat(job);
     const remembered = this.avoidedThreatTile(workerId);
     const foe = this.fledFrom(workerId);
-    const fled = foe === 0 ? null : this.threatOf(foe, true);
+    const fled = foe === 0 ? null : this.threatOf(foe);
     if (under === null && remembered < 0 && fled === null) return null;
     return (t) => under?.(t) === true || (remembered >= 0 && this.nearTile(t, remembered)) || fled?.(t) === true;
   }
