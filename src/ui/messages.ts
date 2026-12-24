@@ -401,6 +401,14 @@ export function materialItemName(material: string, type: { readonly name: string
   return `${material} ${typeName}`;
 }
 
+/** 13 § Artifacts: an artifact by its name and what it is: "Mirebrow, an iron mace". A pair has no article: "steel gauntlets". */
+export function artifactWords(strings: Strings, name: string, type: { readonly name: string; readonly plural?: string | undefined; readonly category?: string | undefined } | undefined, material: string): string {
+  const noun = type === undefined ? '' : materialItemName(material, type).toLowerCase();
+  if (noun === '') return name;
+  const plain = type?.plural === undefined && noun.endsWith('s') ? noun : withArticle(strings, noun);
+  return strings.get('ui.item.named', { name, item: plain });
+}
+
 /** 13 § Aging in a cellar: the stage word an aged item puts before its material ("aged bellwine"), or ''. */
 export function ageWord(strings: Strings, age: number | undefined): string {
   if (age === 2) return strings.get('ui.item.vintage');
@@ -1156,7 +1164,8 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
     const short = s.get('ui.jobs.reason.threatened');
     if (what === '') return { short, long: s.get('ui.jobs.reason_long.threatened_any') };
     // A haul or a burial is held for the item it is to fetch, not for where it ends (11 § Blocked jobs).
-    const fetches = job.inputs.some((i) => {
+    // So is the carry of a fallen dwarf, for where it lies (17 § Patients and hospitals).
+    const fetches = typeof job.data?.['bedTile'] === 'number' || job.inputs.some((i) => {
       const id = (i.filter as { itemId?: number }).itemId;
       return id !== undefined && !i.delivered.includes(id);
     });

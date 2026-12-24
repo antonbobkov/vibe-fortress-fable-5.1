@@ -97,7 +97,7 @@
   {
     "id": "hint_cage",
     "trigger": "first cage trap built",
-    "text": "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed at a kennel or sold."
+    "text": "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed, with a kennel, or sold."
   },
   {
     "id": "hint_troll",
@@ -325,18 +325,23 @@
     "text": "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks."
   },
   {
-    "id": "hint_artifact",
-    "trigger": "the fortress's first ArtifactGained (13 § Artifacts), after its line",
-    "text": "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does."
-  },
-  {
     "id": "hint_inspiration",
     "trigger": "the fortress's first InspirationOffered (10 § Inspiration), after its line",
-    "text": "A master has an idea for one great work. Units [u], then [v], reads it. Yes costs nothing until the work is done; no costs a small sulk."
+    "text": "A master has an idea for one great work. A click on its line in the log reads it, or Units [u], then [v] and [Enter]. Yes costs nothing until the work is done; no costs a small sulk."
   },
   {
     "id": "hint_inspiration_yes",
     "trigger": "the first InspirationAnswered with a yes",
     "text": "The list of an idea is kept from every order that does not name its material. The maker begins once all of it is in stock and a bench stands: what is short is in Units [u], then [v]."
+  },
+  {
+    "id": "hint_artifact",
+    "trigger": "the fortress's first ArtifactGained (13 § Artifacts), after its line",
+    "text": "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does."
+  },
+  {
+    "id": "hint_named_captain",
+    "trigger": "the first CaptainArtifactWarned (18 § Artifacts in captains' hands), after its line",
+    "text": "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits."
   }
 ]

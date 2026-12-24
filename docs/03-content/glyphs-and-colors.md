@@ -283,6 +283,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | `blood_red` | #B0303A |  |  | `eagle_brown` | #8A6238 |  |
 | `lingerer_pale` | #6CE2F0 |  |  | `artifact_gold` | #FFD24A |  |
 | `artifact_ground` | #6A4A00 |  |  | `artifact_captain` | #B00000 |  |
+| `inspired_violet` | #C79BFF |  |  |  |  |  |
 
 ## Glyphs by thing
 
@@ -326,7 +327,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 
 ### Creatures
 
-Dwarves `☺` with state colors; traders `☺` in civ colors; animals by species glyph and color; hostiles as listed in [creatures.md](creatures.md). Unconscious: alternate with `_`. A lingerer: the dwarf's `☺` in `lingerer_pale`, alternating with the cell under it at the same rate. One that has an artifact on it (`13` § Artifacts): its own glyph and colour on `artifact_ground`; a foe in `artifact_captain` on `artifact_gold`. The flash of a blow and a ward's ground win.
+Dwarves `☺` with state colors; traders `☺` in civ colors; animals by species glyph and color; hostiles as listed in [creatures.md](creatures.md). Unconscious: alternate with `_`. A lingerer: the dwarf's `☺` in `lingerer_pale`, alternating with the cell under it at the same rate. A dwarf whose idea waits for an answer: alternate with `*` in `inspired_violet`, and one at the bench on an idea with `*` in `artifact_gold` (`23` § Compositor). One that has an artifact on it (`13` § Artifacts): its own glyph and colour on `artifact_ground`; a foe in `artifact_captain` on `artifact_gold`. The flash of a blow and a ward's ground win.
 
 ### Items
 

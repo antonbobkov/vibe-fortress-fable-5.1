@@ -1,8 +1,8 @@
 /**
  * An artifact's view in Look gives it to a dwarf (16 § Bearing an artifact; 24 § Inspection): the foot's
  * `[b]` row opens a picker in the place of the view's sections, "Nobody" while someone bears it, then the
- * hall's grown dwarves, each with what they would put down for it, those who may not bear it last with the
- * reason. Choosing one sends `SetBearer` and says so on the status row. Presentation state, not saved.
+ * hall's grown dwarves, each with what it would be to them against what they wear now, the chosen one's told
+ * whole under the list, those who may not bear it last with the reason. Choosing one sends `SetBearer` and says so on the status row. Presentation state, not saved.
  */
 
 import { C } from '@core/components';
@@ -11,12 +11,13 @@ import type { EntityReader, ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { KeyPress } from '@platform/input';
-import type { CombatReader } from '@systems/combat';
+import type { BearerWorth, CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import { materialItemName, rejectionText } from '../messages';
 import type { Surface } from '../surface';
-import { button, label } from '../widgets';
+import { button, cutText, label, wrapHang, wrapLabel } from '../widgets';
+import { fetchedFor, nobodys } from './look-artifact';
 import type { PanelContext } from './context';
 
 /** Whether the item is an artifact the picker can open for. */
@@ -39,14 +40,24 @@ export function artifactWords(ctx: Pick<PanelContext, 'readers' | 'registry' | '
   return item.name === undefined ? plain : ctx.strings.get('ui.item.named', { name: item.name, item: plain });
 }
 
+/** The cells of a row's right end that no name takes: "cannot hold it", "+58% missiles". */
+const BEARER_NOTE_CELLS = 14;
+
 /** One row of the picker: a dwarf, or nobody (`dwarfId` 0). */
 export interface BearerOption {
   readonly dwarfId: EntityId;
   readonly name: string;
-  /** What the dwarf would put down for it ("iron spear"), or why they may not bear it. */
+  /** What the dwarf would put down for it ("iron spear"), that they bear it, or why they may not. */
   readonly note: string;
+  /** Whether the note is what they would put down: the row may say what the change is to them instead. */
+  readonly open: boolean;
   /** The reason `SetBearer` would give, for a dwarf who may not. */
   readonly refused: string | null;
+}
+
+/** The dwarf the artifact is given to now: its bearer, or the one it is to be fetched for; 0 for nobody. */
+export function givenTo(readers: ReaderSet, itemId: EntityId): EntityId {
+  return (readers.entities.get(itemId, C.Item)?.art?.bearerId ?? 0) || fetchedFor(readers, itemId);
 }
 
 /** Nobody, while someone bears it; who may bear it, its bearer first, then soldiers, then by name; who may not, with the reason. */
@@ -55,26 +66,55 @@ export function bearerOptions(ctx: PanelContext, itemId: EntityId): BearerOption
   const { entities } = readers;
   const art = entities.get(itemId, C.Item)?.art;
   if (art === undefined || !readers.has('16') || !readers.has('10')) return [];
-  const now = art.bearerId ?? 0;
+  const now = givenTo(readers, itemId);
   const rules = readers.of<CombatReader>('16');
   const out: (BearerOption & { readonly rank: number })[] = [];
   for (const dwarfId of readers.of<DwarvesReader>('10').adults()) {
     const refused = dwarfId === now ? null : rules.bearerRefusal(itemId, dwarfId);
     if (refused === 'not_ours' || refused === 'not_artifact' || refused === 'bad_dwarf') continue;
     const down = rules.bearerPutsDown(itemId, dwarfId).map((id) => artifactWords(ctx, id));
-    const note = refused !== null ? strings.get(`ui.look.bearer.no.${refused}`) : dwarfId === now ? strings.get('ui.look.bearer.now')
+    const note = refused !== null ? strings.get(`ui.look.bearer.no.${refused}`) : dwarfId === now ? strings.get(art.bearerId === now ? 'ui.look.bearer.now' : 'ui.look.bearer.fetch_now')
       : down.length === 0 ? strings.get('ui.look.bearer.free') : down.join(', ');
-    out.push({ dwarfId, name: entities.get(dwarfId, C.Creature)?.name ?? '', note, refused,
+    out.push({ dwarfId, name: entities.get(dwarfId, C.Creature)?.name ?? '', note, open: refused === null && dwarfId !== now, refused,
       rank: refused !== null ? 3 : dwarfId === now ? 0 : entities.has(dwarfId, C.Soldier) ? 1 : 2 });
   }
   out.sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : a.name > b.name ? 1 : a.dwarfId - b.dwarfId));
-  const nobody: BearerOption = { dwarfId: 0, name: strings.get('ui.look.bearer.nobody'), note: '', refused: null };
+  const nobody: BearerOption = { dwarfId: 0, name: strings.get('ui.look.bearer.nobody'), note: '', open: false, refused: null };
   return now === 0 ? out : [nobody, ...out];
+}
+
+/** What bearing it is to this one, for a row that asks it. */
+function worthOf(ctx: PanelContext, itemId: EntityId, option: BearerOption): BearerWorth | null {
+  return option.open ? ctx.readers.of<CombatReader>('16').bearerWorth(itemId, option.dwarfId) : null;
+}
+
+/** The row's right end: the change in the number that matters ("+5 armor", "-12 damage", "the same"), 1 up, -1 down; null for a thing with no number. */
+export function bearerChange(ctx: PanelContext, worth: BearerWorth | null): { readonly text: string; readonly sign: number } | null {
+  const main = worth?.measures[0];
+  if (main === undefined) return null;
+  const by = main.then - main.now;
+  if (by === 0) return { text: ctx.strings.get('ui.look.bearer.same'), sign: 0 };
+  return { text: ctx.strings.get(`ui.look.bearer.change.${main.unit}`, { by: by > 0 ? `+${by}` : String(by) }), sign: Math.sign(by) };
+}
+
+/** Under the list, the chosen row's: what is put down; each number with it and now; the skill it is used with; the traits no number tells. */
+export function bearerDetail(ctx: PanelContext, itemId: EntityId, option: BearerOption): string[] {
+  const worth = worthOf(ctx, itemId, option);
+  if (worth === null) return [];
+  const { strings, registry } = ctx;
+  const say = (key: string, params: Record<string, string | number> = {}): string => strings.get(`ui.look.bearer.${key}`, params);
+  const skill = (s: { readonly id: string; readonly level: number }): string =>
+    say('skill', { skill: (registry.table<{ id: string; name: string }>('skills').byId(s.id)?.name ?? s.id).toLowerCase(), n: s.level });
+  const out = [say('puts_down', { items: option.note })];
+  if (worth.measures.length > 0) out.push(worth.measures.map((m) => say(`with.${m.unit}`, { then: m.then, now: m.now })).join(' '));
+  if (worth.skill !== undefined) out.push(worth.skillNow === undefined ? say('skilled', { skill: skill(worth.skill) }) : say('skilled_now', { skill: skill(worth.skill), now: skill(worth.skillNow) }));
+  if (worth.beside.length > 0) out.push(say('beside', { names: worth.beside.join(', ') }));
+  return out;
 }
 
 /** The foot's row of an artifact's view: "[b] assign a bearer", "[b] change the bearer". */
 export function bearerFootText(ctx: PanelContext, itemId: EntityId): string {
-  return ctx.strings.get((ctx.readers.entities.get(itemId, C.Item)?.art?.bearerId ?? 0) === 0 ? 'ui.look.bearer.assign' : 'ui.look.bearer.change');
+  return ctx.strings.get(givenTo(ctx.readers, itemId) === 0 ? 'ui.look.bearer.assign' : 'ui.look.bearer.change');
 }
 
 /** The picker: closed, or open for one artifact with a choice selected. */
@@ -91,7 +131,7 @@ export class BearerChoice {
       return;
     }
     this.itemId = itemId;
-    const now = ctx.readers.entities.get(itemId, C.Item)?.art?.bearerId ?? 0;
+    const now = givenTo(ctx.readers, itemId);
     this.selected = Math.max(0, options.findIndex((o) => o.dwarfId === now));
   }
 
@@ -115,11 +155,11 @@ export class BearerChoice {
       return [];
     }
     const itemId = this.itemId;
-    const now = ctx.readers.entities.get(itemId, C.Item)?.art?.bearerId ?? 0;
+    const now = givenTo(ctx.readers, itemId);
     this.close();
     if (option.dwarfId === now) return [];
     const artifact = artifactName(ctx.readers, itemId);
-    ctx.notice?.(ctx.strings.get(option.dwarfId === 0 ? 'ui.look.bearer.taken' : 'ui.look.bearer.given', { artifact, dwarf: option.name }));
+    ctx.notice?.(ctx.strings.get(`ui.look.bearer.${nobodys(ctx.readers, itemId) ? (option.dwarfId === 0 ? 'unfetch' : 'fetch') : option.dwarfId === 0 ? 'taken' : 'given'}`, { artifact, dwarf: option.name }));
     return [{ type: 'SetBearer', itemId, dwarfId: option.dwarfId }];
   }
 
@@ -137,7 +177,10 @@ export class BearerChoice {
   }
 }
 
-/** The picker in `rect`: "Who shall bear Stormfell?", a line for the notes, the rows, then `[Enter] choose  [Esc] cancel`. A click on a row chooses it. */
+/**
+ * The picker in `rect`: "Who shall bear Stormfell?", a line for the notes, the rows, the chosen row's words, then
+ * `[Enter] choose  [Esc] cancel`. A click on a row chooses it.
+ */
 export function drawBearerChoice(s: Surface, rect: Rect, ctx: PanelContext, choice: BearerChoice, submit: (cmds: readonly Command[]) => void): void {
   const t = s.theme;
   const col = rect.col + 1;
@@ -147,32 +190,41 @@ export function drawBearerChoice(s: Surface, rect: Rect, ctx: PanelContext, choi
   if (row >= bottom) return;
   label(s, col, row, ctx.strings.get('ui.look.bearer.prompt', { artifact: artifactName(ctx.readers, choice.itemId) }), { fg: t.key, width });
   row += 1;
-  const heading = ctx.strings.get('ui.look.bearer.heading');
+  const options = bearerOptions(ctx, choice.itemId);
+  const asked = options.find((o) => o.open);
+  const numbered = asked !== undefined && (worthOf(ctx, choice.itemId, asked)?.measures.length ?? 0) > 0;
+  const heading = ctx.strings.get(numbered ? 'ui.look.bearer.heading_change' : 'ui.look.bearer.heading');
   label(s, col + width - Array.from(heading).length, row, heading, { fg: t.dim, width });
   row += 1;
-  const options = bearerOptions(ctx, choice.itemId);
   choice.selected = Math.max(0, Math.min(choice.selected, options.length - 1));
-  // Rows past the space left keep the keys' row in view; the selection is always among those shown.
-  const room = Math.max(1, bottom - row - 1);
+  // Rows past the space left keep the keys' row and the chosen row's words in view; the selection is always among those shown.
+  const chosen = options[choice.selected];
+  const detail = chosen === undefined ? [] : bearerDetail(ctx, choice.itemId, chosen);
+  // (A blank row stands between the list and them.)
+  const detailRows = detail.reduce((n, line) => n + wrapHang(line, width - 2, 2).length, detail.length === 0 ? 0 : 1);
+  const room = Math.max(1, bottom - row - 1 - detailRows);
   const first = Math.max(0, Math.min(choice.selected - room + 1, options.length - room));
-  let cut = '';
-  const names = 2 + Math.max(0, ...options.map((o) => Array.from(o.name).length));
-  for (let k = first; k < options.length && row < bottom - 1; k += 1) {
+  for (let k = first; k < options.length && k < first + room && row < bottom - 1; k += 1) {
     const option = options[k] as BearerOption;
     const selected = k === choice.selected;
     const cells = { col, row, cols: width, rows: 1 };
-    const noteWidth = Math.max(0, width - names - 1);
-    label(s, col, row, `${selected ? '▶ ' : '  '}${option.name}`, { fg: option.refused !== null ? t.dim : selected ? t.value : t.text, width: names, keys: false });
-    const note = Array.from(option.note);
-    const shown = note.length > noteWidth ? `${note.slice(0, Math.max(0, noteWidth - 1)).join('')}…` : option.note;
-    if (note.length > 0 && noteWidth > 1) label(s, col + width - Array.from(shown).length, row, shown, { fg: t.dim, width: noteWidth, keys: false });
-    if (shown !== option.note) s.tooltip(cells, option.note);
-    if (selected) { s.invert(cells); if (shown !== option.note) cut = option.note; }
+    const change = bearerChange(ctx, worthOf(ctx, choice.itemId, option));
+    const said = change?.text ?? option.note;
+    // A long name gives way to the note, up to `BEARER_NOTE_CELLS` of it; the note takes what the name leaves.
+    const nameCells = Array.from(option.name).length + 2;
+    const shown = cutText(said, Math.max(BEARER_NOTE_CELLS, width - nameCells - 1));
+    const noteCells = Array.from(shown).length;
+    const name = cutText(option.name, width - 2 - (noteCells === 0 ? 0 : noteCells + 1));
+    label(s, col, row, `${selected ? '▶ ' : '  '}${name}`, { fg: option.refused !== null ? t.dim : selected ? t.value : t.text, width, keys: false });
+    const fg = change === null || change.sign === 0 ? t.dim : change.sign > 0 ? t.good : t.bad;
+    if (noteCells > 0) label(s, col + width - noteCells, row, shown, { fg, width: noteCells, keys: false });
+    if (shown !== said || name !== option.name) s.tooltip(cells, `${option.name}: ${said}`);
+    if (selected) s.invert(cells);
     s.hit(cells, () => submit(choice.choose(ctx, k)));
     row += 1;
   }
-  // The chosen row's note whole, where its row had to cut it.
-  if (cut !== '' && row < bottom - 1) { label(s, col + 2, row, cut, { fg: t.dim, width: width - 2, keys: false }); row += 1; }
+  if (detail.length > 0) row += 1;
+  for (const line of detail) if (row < bottom - 1) row += wrapLabel(s, col + 2, row, line, { fg: t.text, width: width - 2, indent: 2, maxRows: bottom - 1 - row, keys: false });
   if (row >= bottom) return;
   const n = button(s, col, row, 'Enter', ctx.strings.get('ui.look.pasture.choose'), () => submit(choice.choose(ctx)));
   button(s, col + n + 2, row, 'Esc', ctx.strings.get('ui.text_input.cancel'), () => choice.close());

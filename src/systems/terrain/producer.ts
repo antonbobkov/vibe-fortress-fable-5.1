@@ -444,8 +444,8 @@ export class TerrainProducer implements JobProducer {
     if (kind !== Designation.Smooth && kind !== Designation.Engrave) {
       for (const c of result.changes) core.checkBreach(c.tile);
       for (const c of result.changes) core.discoverAround(c.tile, worker);
-      extra?.reveal?.();
     }
+    extra?.reveal?.();
 
     // `03` § State `rockDug`: the fortress has dug a tile of rock (the workshops' stone advice reads it).
     if (mines && cls === 'stone') core.rockDug = true;

@@ -14,9 +14,10 @@ import type { EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { HealthReader } from '@systems/health/reader';
 import type { ItemsReader } from '@systems/items';
+import { HAUL_PRIORITY } from '@systems/jobs/constants';
 import { itemEffect } from '@systems/items/item-effects';
 import { isChannelRow } from '@systems/magic/cast';
-import { claimItemForSoldier, reequipSoldier, type ArmorDefRow, type ItemDefRow, type WeaponDefRow } from './equipment';
+import { claimItemForSoldier, notHeld, reequipSoldier, type ArmorDefRow, type ItemDefRow, type WeaponDefRow } from './equipment';
 import { getSkill } from './melee';
 
 /** Why a dwarf may not bear an artifact, as `SetBearer` refuses it. */
@@ -55,6 +56,26 @@ function placeOf(v: BearerView, itemId: EntityId, dwarfId: EntityId): Place | nu
   if (group !== 'clothing') return null;
   const body = v.world.entities.get(dwarfId, C.Equipment)?.clothing.body ?? 0;
   return { in: 'clothing', slot: slot === 'body' && body !== 0 && body !== itemId ? 'over' : slot as keyof Equipment['clothing'] };
+}
+
+/** The gear with the item in its place: what a bearer wears once it has put down what the item takes the place of. */
+function inPlace(equip: Equipment | undefined, place: Place, itemId: EntityId): Equipment {
+  const out = equip ?? { weapon: 0, shield: 0, armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 }, clothing: { body: 0, legs: 0, feet: 0, over: 0 }, quiver: 0 };
+  if (place.in === 'armor') out.armor[place.slot] = itemId;
+  else if (place.in === 'clothing') out.clothing[place.slot] = itemId;
+  else out[place.in] = itemId;
+  return out;
+}
+
+/** The dwarf's gear as it would be with the artifact borne, a copy; null for an artifact with no place. */
+export function gearWith(v: BearerView, itemId: EntityId, dwarfId: EntityId): Equipment | null {
+  const place = placeOf(v, itemId, dwarfId);
+  if (place === null) return null;
+  const down = putsDown(v, itemId, dwarfId);
+  const keep = (id: EntityId): EntityId => (down.includes(id) ? 0 : id);
+  const was = v.world.entities.get(dwarfId, C.Equipment);
+  const copy: Equipment | undefined = was === undefined ? undefined : { ...was, weapon: keep(was.weapon), shield: keep(was.shield), armor: { ...was.armor }, clothing: { ...was.clothing } };
+  return inPlace(copy, place, itemId);
 }
 
 /** The artifact's bearer by order, or 0. */
@@ -123,13 +144,43 @@ export function bearerRefusal(v: BearerView, itemId: EntityId, dwarfId: EntityId
   return null;
 }
 
+/** § Bearing an artifact, Fetched first: the key of the job that brings the hall one that is nobody's yet. */
+export function fetchKey(itemId: EntityId): string {
+  return `fetch_artifact:${itemId}`;
+}
+
+type JobLook = { byKey(key: string): { readonly id: number; readonly data: Readonly<Record<string, unknown>> } | undefined };
+
+/** The order to fetch the artifact: its job and the dwarf it is for; null with none. */
+function fetchOrder(v: Pick<BearerView, 'readers'>, itemId: EntityId): { readonly jobId: number; readonly dwarfId: EntityId } | null {
+  const job = v.readers.has('11') ? v.readers.of<JobLook>('11').byKey(fetchKey(itemId)) : undefined;
+  const dwarfId = job?.data['bearerId'];
+  return job === undefined || typeof dwarfId !== 'number' ? null : { jobId: job.id, dwarfId };
+}
+
+/** The dwarf it is to be fetched for, 0 for none. */
+export function fetchedFor(v: Pick<BearerView, 'readers'>, itemId: EntityId): EntityId {
+  return fetchOrder(v, itemId)?.dwarfId ?? 0;
+}
+
+/** The hall has the artifact now: whoever it was fetched for bears it, unless they may no longer; then it is free stock where it lies. */
+export function artifactFetched(ctx: TickContext, itemId: EntityId): void {
+  const order = fetchOrder(ctx, itemId);
+  if (order === null) return;
+  ctx.jobs.cancel(order.jobId, 'bearer');
+  setBearer(ctx, { type: 'SetBearer', itemId, dwarfId: order.dwarfId } as Command);
+}
+
 function reequipIfSoldier(ctx: TickContext, id: EntityId): void {
   const squadId = ctx.world.entities.get(id, C.Soldier)?.squadId ?? 0;
   const squad = squadId === 0 ? undefined : ctx.world.entities.get(squadId, C.Squad);
   if (squad !== undefined) reequipSoldier(ctx, squad, id);
 }
 
-/** `SetBearer { itemId, dwarfId }`: it is the dwarf's at once, as a kit claim is; with 0 it is put down where its bearer stands. */
+/**
+ * `SetBearer { itemId, dwarfId }`: it is the dwarf's at once, as a kit claim is; with 0 it is put down where its
+ * bearer stands. One that is nobody's yet is fetched first, by any hauler, and the order waits for that.
+ */
 export function setBearer(ctx: TickContext, cmd: Command): CommandResult {
   const { entities, map } = ctx.world;
   const items = ctx.world.services.items;
@@ -139,6 +190,11 @@ export function setBearer(ctx: TickContext, cmd: Command): CommandResult {
   if (typeof itemId !== 'number' || item?.art === undefined || items?.setBearer === undefined) return reject('not_artifact');
   if (typeof dwarfId !== 'number') return reject('bad_dwarf');
   const before = item.art.bearerId ?? 0;
+  const order = fetchOrder(ctx, itemId);
+  if (order !== null) {
+    if (dwarfId === order.dwarfId) return OK;
+    if (dwarfId === 0) { ctx.jobs.cancel(order.jobId, 'bearer'); return OK; }
+  }
   if (before === dwarfId) return OK;
   const tileOf = (id: EntityId): TileIndex => {
     const p = entities.get(id, C.Position);
@@ -154,6 +210,12 @@ export function setBearer(ctx: TickContext, cmd: Command): CommandResult {
   }
   const refused = bearerRefusal(ctx, itemId, dwarfId);
   if (refused !== null) return reject(refused);
+  if (item.carriedBy === 0 && notHeld(ctx.readers).has(itemId)) {
+    if (order !== null) ctx.jobs.cancel(order.jobId, 'bearer');
+    ctx.jobs.create(fetchKey(itemId), { type: 'fetch_artifact', priority: HAUL_PRIORITY, target: { kind: 'entity', ref: itemId }, workTile: 'adjacent',
+      inputs: [{ filter: { itemId }, count: 1, wholeItem: true }], data: { bearerId: dwarfId, anchorTile: ctx.readers.of<ItemsReader>('13').tileOf(itemId) } });
+    return OK;
+  }
 
   // Whoever was to carry, melt or dump it lets it go.
   if (item.reservedBy !== 0) ctx.world.services.jobs?.cancel(item.reservedBy, 'bearer');
@@ -169,14 +231,8 @@ export function setBearer(ctx: TickContext, cmd: Command): CommandResult {
   }
   items.setBearer(itemId, dwarfId);
   claimItemForSoldier(entities, itemId, dwarfId, items);
-  const equip = entities.get(dwarfId, C.Equipment) ?? {
-    weapon: 0, shield: 0, armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 }, clothing: { body: 0, legs: 0, feet: 0, over: 0 }, quiver: 0,
-  };
   const place = placeOf(ctx, itemId, dwarfId) as Place;
-  if (place.in === 'armor') equip.armor[place.slot] = itemId;
-  else if (place.in === 'clothing') equip.clothing[place.slot] = itemId;
-  else equip[place.in] = itemId;
-  entities.add(dwarfId, C.Equipment, equip);
+  entities.add(dwarfId, C.Equipment, inPlace(entities.get(dwarfId, C.Equipment), place, itemId));
   if (wearer !== 0 && wearer !== dwarfId) reequipIfSoldier(ctx, wearer);
   reequipIfSoldier(ctx, dwarfId);
   return OK;

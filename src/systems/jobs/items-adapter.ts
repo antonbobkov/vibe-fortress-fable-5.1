@@ -237,10 +237,15 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
   };
 }
 
-/** Drops a pick or axe the worker holds on `tile` through the item API and clears what referred to it. */
+/** 16 § Bearing an artifact, Kept: the worker bears the item by order, so no look at tools puts it down. */
+function bears(ctx: TickContext, workerId: EntityId, itemId: EntityId): boolean {
+  return ctx.world.entities.get(itemId, C.Item)?.art?.bearerId === workerId;
+}
+
+/** Drops a pick or axe the worker holds on `tile` through the item API and clears what referred to it; not one it bears by order. */
 function dropTool(board: JobBoard, ctx: TickContext, workerId: EntityId, itemId: EntityId, tile: TileIndex): void {
   const api = ctx.world.services.items;
-  if (api === null) return;
+  if (api === null || bears(ctx, workerId, itemId)) return;
   const equipment = ctx.world.entities.get(workerId, C.Equipment);
   if (equipment?.weapon === itemId) ctx.world.entities.add(workerId, C.Equipment, { ...equipment, weapon: 0 });
   const item = ctx.world.entities.get(itemId, C.Item);
@@ -281,7 +286,7 @@ function isLauncher(items: ItemsReader, itemId: EntityId): boolean {
 /** Drops the launcher a worker holds as its tool on `tile`, and the unowned ammunition of its kind the worker carries. */
 function dropLauncherWithAmmo(board: JobBoard, ctx: TickContext, workerId: EntityId, launcherId: EntityId, tile: TileIndex): void {
   const api = ctx.world.services.items;
-  if (api === null) return;
+  if (api === null || bears(ctx, workerId, launcherId)) return;
   const items = ctx.readers.of<ItemsReader>('13');
   const launcher = items.get(launcherId);
   const carrying = board.workerOf(workerId).carrying;
@@ -379,7 +384,10 @@ export function dropUnusableLaunchers(board: JobBoard, ctx: TickContext): void {
   }
 }
 
-/** 11 § Assignment: keep tools until both tool labors are off and a stockpile is passed. */
+/**
+ * 11 § Assignment: keep tools until both tool labors are off and a stockpile is passed; a worker that
+ * passes none puts its pick or axe down after `JOB_HOLD_TICKS` ({@link dropToolsOfTheUnable}).
+ */
 export function dropUnusedTools(board: JobBoard, ctx: TickContext): void {
   const api = ctx.world.services.items;
   if (api === null || !ctx.readers.has('13')) return;
@@ -405,24 +413,29 @@ export function dropUnusedTools(board: JobBoard, ctx: TickContext): void {
  * it while it is down or a patient (17: in a hospital bed, or waiting for one). A soldier keeps its tool:
  * duty is not counted (a squad goes on and off duty, and a tool put down at every shift came and went
  * between the barracks and the trees), and a squad member whose weapon slot is empty fights with it. The
+ * same goes for a pick or axe held by a worker whose mining and woodcutting labors are both off. The
  * tool is put down on the worker's tile as ordinary stock (`ToolDropped`), so a `no_tool` job retries, a
  * worker with the labor fetches it, and the holder takes up one again when it is back. The count starts on
- * the first jobs tick that sees the worker unable and ends when it is able again.
+ * the first jobs tick that sees the worker unable and ends when it is able again. An artifact the worker
+ * bears by order stays in its hands through all of it (16 § Bearing an artifact, Kept).
  */
 export function dropToolsOfTheUnable(board: JobBoard, ctx: TickContext): void {
   const away = board.toolAway;
   if (ctx.world.services.items === null || !ctx.readers.has('13')) return;
   const items = ctx.readers.of<ItemsReader>('13');
   const health = ctx.readers.has('17') ? ctx.readers.of<{ isPatient(id: EntityId): boolean }>('17') : null;
+  const mining = board.laborOf('mining');
+  const woodcutting = board.laborOf('woodcutting');
   const seen = new Set<EntityId>();
   for (const id of board.workers()) {
     const held = board.workerOf(id).toolId;
-    if (held === 0 || items.get(held)?.carriedBy !== id) continue;
+    if (held === 0 || items.get(held)?.carriedBy !== id || bears(ctx, id, held)) continue;
     const launcher = isLauncher(items, held);
     if (!launcher && !isPickOrAxe(items, held)) continue;
     const weapon = ctx.world.entities.get(id, C.Equipment)?.weapon ?? 0;
     const fightsWithIt = ctx.world.entities.has(id, C.Soldier) && (weapon === 0 || weapon === held);
-    const unable = !fightsWithIt && (board.isDown(id) || health?.isPatient(id) === true);
+    const laborsOff = !launcher && !board.laborEnabled(id, mining) && !board.laborEnabled(id, woodcutting);
+    const unable = !fightsWithIt && (laborsOff || board.isDown(id) || health?.isPatient(id) === true);
     if (!unable) continue;
     seen.add(id);
     const since = away.get(id);

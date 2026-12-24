@@ -17,7 +17,7 @@ import type { ReaderSet } from '@core/readers';
 import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
-import { type CombatReader, keepsKit, type SquadWithId } from '@systems/combat';
+import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
@@ -793,9 +793,14 @@ export class MilitaryPanel {
   private sayKit(ctx: PanelContext, squad: string, ids: readonly EntityId[]): void {
     if (!ctx.readers.has('16')) return;
     const combat = ctx.readers.of<CombatReader>('16');
-    const keep = ids.filter((id) => keepsKit(ctx.readers.entities, combat.alert(), id, combat.targetOf(id)));
-    const names = (keep.length > 0 ? keep : ids).map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
-    ctx.notice?.(ctx.strings.get(keep.length > 0 ? 'ui.military.kit_kept' : 'ui.military.kit_down', { names, squad }));
+    const kept = (what: KitKept): EntityId[] => ids.filter((id) => kitKept(ctx.readers, combat.alert(), id, combat.targetOf(id)) === what);
+    const all = kept('all');
+    const worn = all.length > 0 ? [] : kept('worn');
+    const who = all.length > 0 ? all : worn.length > 0 ? worn : ids;
+    const names = who.map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
+    // What a leaver bears by order is no kit of the squad's and stays with it (16 § Bearing an artifact).
+    const bears = ids.some((id) => combat.borneBy(id).length > 0) ? ` ${ctx.strings.get('ui.military.kit_borne')}` : '';
+    ctx.notice?.(`${ctx.strings.get(all.length > 0 ? 'ui.military.kit_kept' : worn.length > 0 ? 'ui.military.kit_worn' : 'ui.military.kit_down', { names, squad })}${bears}`);
   }
 
   /** `[S-n]`: the `text_input` dialog, then `RenameSquad`. */
@@ -1019,6 +1024,15 @@ export function drawMilitaryPanel(
   for (const line of wrapText(alertLine(ctx.strings, currentAlert, panel.squads(ctx), alertDoors(ctx.readers)), width, Infinity)) {
     label(s, col, row, line, { fg: t.dim, width, keys: false });
     row += 1;
+  }
+  // 16 § Squads (T-1534): a squad on `pursue` leaves the shut doors for a foe it sees.
+  const chasing = currentAlert === 'hearth' ? panel.squads(ctx).filter((sq) => sq.members.length > 0 && sq.stance !== 'hold') : [];
+  if (chasing.length > 0) {
+    const squads = listText(ctx.strings, chasing.map((sq) => sq.name), 'and');
+    for (const line of wrapHang(ctx.strings.get(chasing.length === 1 ? 'ui.military.hearth_chases' : 'ui.military.hearth_chases.many', { squads }), width, 2)) {
+      label(s, col, row, line, { fg: t.alert, width });
+      row += 1;
+    }
   }
   // 19 § Hearth alert retreat: the civilians the alert finds no shelter for keep working, as under a watchful alert.
   const unsheltered = currentAlert === 'hearth' && ctx.readers.has('10') ? ctx.readers.of<{ unsheltered(): EntityId[] }>('10').unsheltered().length : 0;

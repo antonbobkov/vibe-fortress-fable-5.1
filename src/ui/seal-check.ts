@@ -2,19 +2,24 @@
  * Whether a placement seals dwarves away from home (24 § Input model, the build tool): the tiles a
  * placement's finished building would block, with those of every blocking building still planned
  * or under construction, are taken out of 22's walker graph, and the dwarves who reach home now
- * (the hearth, else the wagon) and would reach it no more are the sealed ones. It does not refuse
- * the placement: the player may mean it. Read-only: every reader it calls is a pure query.
+ * (the hearth, else the wagon) and would reach it no more are the sealed ones: shut out when their
+ * side then runs to the map's edge under the sky, else sealed in. It does not refuse the placement:
+ * the player may mean it. Read-only: every reader it calls is a pure query.
  */
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import { CONSTRUCTION_KIND, type BuildingRow, type BuildingsReader } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 
 /** The dwarves a placement seals from home, and which home: the hall (its hearth) or the wagon. */
 export interface Sealed {
+  /** Those it seals in: a pocket with no way to the map's edge. */
   readonly ids: readonly EntityId[];
+  /** Those it shuts outside, less the soldiers on duty, who are out there on orders. */
+  readonly out: readonly EntityId[];
   readonly home: 'hall' | 'wagon';
 }
 
@@ -33,20 +38,47 @@ export function blockedTiles(row: BuildingRow, footprint: readonly TileIndex[]):
   return footprint.filter((_, k) => some.includes(k));
 }
 
-/**
- * The dwarves `placed` would seal from home once built, ascending; null when it seals none, or when
- * there is no home, no pathing or no dwarf to ask.
- */
-export function sealedBy(readers: ReaderSet, placed: readonly TileIndex[]): Sealed | null {
-  if (placed.length === 0 || !readers.has('pathing') || !readers.has('14') || !readers.has('10')) return null;
+/** Home: the hearth, else the wagon; null with neither. */
+export function homeOf(readers: ReaderSet): { readonly kind: 'hall' | 'wagon'; readonly footprint: readonly TileIndex[] } | null {
+  if (!readers.has('14')) return null;
   const buildings = readers.of<BuildingsReader>('14');
-  const pathing = readers.pathing;
-  const map = readers.map;
   const hearth = buildings.hearth();
-  const homeId = hearth !== 0 ? hearth : buildings.wagon();
-  const home = homeId === 0 ? undefined : buildings.get(homeId);
-  if (home === undefined) return null;
-  // Every blocking building not yet built stands with this one.
+  const home = buildings.get(hearth !== 0 ? hearth : buildings.wagon());
+  return home === undefined ? null : { kind: hearth !== 0 ? 'hall' : 'wagon', footprint: home.footprint };
+}
+
+/** Home's walkable tiles, less the blocked ones: its own footprint's and those beside it on its level. */
+export function homeTiles(readers: ReaderSet, footprint: readonly TileIndex[], blocked: ReadonlySet<TileIndex> = new Set()): Set<TileIndex> {
+  const map = readers.map;
+  const starts = new Set<TileIndex>();
+  for (const t of footprint) {
+    const { x, y, z } = map.unpack(t);
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        if (!map.inBounds(x + dx, y + dy, z)) continue;
+        const n = map.index(x + dx, y + dy, z);
+        if (!blocked.has(n) && readers.pathing.passable(n, 'walker')) starts.add(n);
+      }
+    }
+  }
+  return starts;
+}
+
+/** The walker labels (22) of home's tiles now. */
+export function homeLabels(readers: ReaderSet, footprint: readonly TileIndex[]): Set<number> {
+  return new Set(Array.from(homeTiles(readers, footprint), (t) => readers.pathing.labelOf(t, 'walker')).filter((l) => l !== 0));
+}
+
+/** A tile of the outside's rim: at the map's edge, under the sky, where caravans and raids come and go. */
+export function atOpenEdge(readers: ReaderSet, tile: TileIndex): boolean {
+  const { map } = readers;
+  const { x, y } = map.unpack(tile);
+  return (x === 0 || y === 0 || x === map.w - 1 || y === map.h - 1) && map.isOutdoor(tile);
+}
+
+/** `placed` with the tiles of every blocking building still planned or under construction. */
+function withPlanned(readers: ReaderSet, placed: readonly TileIndex[]): Set<TileIndex> {
+  const buildings = readers.of<BuildingsReader>('14');
   const blocked = new Set<TileIndex>(placed);
   for (const row of buildings.types()) {
     if (blockedTiles(row, [0]).length === 0 && (row.impassableTiles ?? []).length === 0) continue;
@@ -56,49 +88,113 @@ export function sealedBy(readers: ReaderSet, placed: readonly TileIndex[]): Seal
       for (const t of blockedTiles(row, b.footprint)) blocked.add(t);
     }
   }
-  // Home's walkable tiles: its own footprint's and those beside it on its level.
-  const starts = new Set<TileIndex>();
-  for (const t of home.footprint) {
-    const { x, y, z } = map.unpack(t);
-    for (let dy = -1; dy <= 1; dy += 1) {
-      for (let dx = -1; dx <= 1; dx += 1) {
-        if (!map.inBounds(x + dx, y + dy, z)) continue;
-        const n = map.index(x + dx, y + dy, z);
-        if (!blocked.has(n) && pathing.passable(n, 'walker')) starts.add(n);
-      }
+  return blocked;
+}
+
+/**
+ * Whether blocking `placed` could part anything, by a look round it alone: false when every tile a
+ * walker steps to from it still joins the others within two tiles of it, as on open ground. The build
+ * tool's preview asks it for each tile the pointer passes, before the search of the whole map.
+ */
+export function mayPart(readers: ReaderSet, placed: readonly TileIndex[]): boolean {
+  if (placed.length === 0 || !readers.has('pathing') || !readers.has('14')) return false;
+  const { map, pathing } = readers;
+  const blocked = withPlanned(readers, placed);
+  const rim = new Set<TileIndex>();
+  let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity;
+  for (const t of placed) {
+    const at = map.unpack(t);
+    x0 = Math.min(x0, at.x - 2); x1 = Math.max(x1, at.x + 2);
+    y0 = Math.min(y0, at.y - 2); y1 = Math.max(y1, at.y + 2);
+    if (!pathing.passable(t, 'walker')) continue;
+    for (const [to] of pathing.edges(t, 'walker')) {
+      // A way up or down from the tile: the look round it does not see where that leads.
+      if (map.unpack(to).z !== at.z) return true;
+      if (!blocked.has(to)) rim.add(to);
     }
   }
-  const homeLabels = new Set(Array.from(starts, (t) => pathing.labelOf(t, 'walker')).filter((l) => l !== 0));
+  const first = rim.values().next().value;
+  if (first === undefined || rim.size === 1) return false;
+  const seen = new Set<TileIndex>([first]);
+  const queue: TileIndex[] = [first];
+  let left = rim.size - 1;
+  for (let k = 0; k < queue.length && left > 0; k += 1) {
+    const from = queue[k] as TileIndex;
+    for (const [to] of pathing.edges(from, 'walker')) {
+      if (seen.has(to) || blocked.has(to) || cutsCorner(readers, from, to, blocked)) continue;
+      const { x, y, z } = map.unpack(to);
+      if (z !== map.unpack(from).z || x < x0 || x > x1 || y < y0 || y > y1) continue;
+      seen.add(to);
+      queue.push(to);
+      if (rim.has(to)) left -= 1;
+    }
+  }
+  return left > 0;
+}
+
+/**
+ * The dwarves `placed` would seal from home once built, ascending; null when it seals none, or when
+ * there is no home, no pathing or no dwarf to ask.
+ */
+export function sealedBy(readers: ReaderSet, placed: readonly TileIndex[]): Sealed | null {
+  if (placed.length === 0 || !readers.has('pathing') || !readers.has('10')) return null;
+  const pathing = readers.pathing;
+  const map = readers.map;
+  const home = homeOf(readers);
+  if (home === null) return null;
+  // Every blocking building not yet built stands with this one.
+  const blocked = withPlanned(readers, placed);
+  const starts = homeTiles(readers, home.footprint, blocked);
+  const homeSide = new Set(Array.from(starts, (t) => pathing.labelOf(t, 'walker')).filter((l) => l !== 0));
   // The dwarves who reach home now: where each stands, or, on a tile the building will block, the tiles beside it.
   const waiting = new Map<EntityId, TileIndex[]>();
   for (const id of readers.of<DwarvesReader>('10').list()) {
     const p = readers.entities.get(id, C.Position);
     if (p === undefined) continue;
     const at = map.index(p.x, p.y, p.z);
-    if (!homeLabels.has(pathing.labelOf(at, 'walker'))) continue;
+    if (!homeSide.has(pathing.labelOf(at, 'walker'))) continue;
     waiting.set(id, blocked.has(at) ? besides(readers, at, blocked) : [at]);
   }
   if (waiting.size === 0) return null;
   const want = new Map<TileIndex, EntityId[]>();
   for (const [id, tiles] of waiting) for (const t of tiles) want.set(t, [...want.get(t) ?? [], id]);
-  // Flood home's side of the graph without the blocked tiles, until every dwarf is met.
+  // Flood a side of the graph without the blocked tiles, until `done` says it is enough.
   const seen = new Set<TileIndex>(starts);
-  const queue: TileIndex[] = Array.from(starts);
-  const meet = (t: TileIndex): void => {
-    for (const id of want.get(t) ?? []) waiting.delete(id);
-  };
-  for (const t of queue) meet(t);
-  for (let k = 0; k < queue.length && waiting.size > 0; k += 1) {
-    const from = queue[k] as TileIndex;
-    for (const [to] of pathing.edges(from, 'walker')) {
-      if (seen.has(to) || blocked.has(to) || cutsCorner(readers, from, to, blocked)) continue;
-      seen.add(to);
-      queue.push(to);
-      meet(to);
+  const flood = (queue: TileIndex[], met: (t: TileIndex) => void, done: () => boolean): void => {
+    for (const t of queue) met(t);
+    for (let k = 0; k < queue.length && !done(); k += 1) {
+      const from = queue[k] as TileIndex;
+      for (const [to] of pathing.edges(from, 'walker')) {
+        if (seen.has(to) || blocked.has(to) || cutsCorner(readers, from, to, blocked)) continue;
+        seen.add(to);
+        queue.push(to);
+        met(to);
+      }
     }
-  }
+  };
+  // Home's side first: every dwarf it meets keeps its way.
+  flood(Array.from(starts), (t) => { for (const id of want.get(t) ?? []) waiting.delete(id); }, () => waiting.size === 0);
   if (waiting.size === 0) return null;
-  return { ids: Array.from(waiting.keys()).sort((a, b) => a - b), home: hearth !== 0 ? 'hall' : 'wagon' };
+  // Then the side of each dwarf left: outside when it runs to the open edge of the map.
+  const left = Array.from(waiting.keys()).sort((a, b) => a - b);
+  const outside = new Set<EntityId>();
+  const sided = new Set<EntityId>();
+  for (const id of left) {
+    const from = (waiting.get(id) ?? []).filter((t) => !seen.has(t));
+    if (sided.has(id) || from.length === 0) continue;
+    const side = new Set<EntityId>([id]);
+    let edge = false;
+    for (const t of from) seen.add(t);
+    flood([...from], (t) => {
+      for (const other of want.get(t) ?? []) if (waiting.has(other)) side.add(other);
+      if (atOpenEdge(readers, t)) edge = true;
+    }, () => false);
+    for (const other of side) { sided.add(other); if (edge) outside.add(other); }
+  }
+  const combat = readers.has('16') ? readers.of<CombatReader>('16') : null;
+  const ids = left.filter((id) => !outside.has(id));
+  const out = left.filter((id) => outside.has(id) && combat?.onDuty(id) !== true);
+  return ids.length === 0 && out.length === 0 ? null : { ids, out, home: home.kind };
 }
 
 /** The walkable tiles beside `at` on its level that no blocked tile covers. */

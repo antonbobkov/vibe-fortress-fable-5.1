@@ -9,7 +9,7 @@
  */
 
 import { isBodiless } from '@core/species-flags';
-import { C, type Tame } from '@core/components';
+import { C, ItemFlag, type Tame } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, TICKS_PER_DAY } from '@core/constants';
@@ -470,6 +470,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         const idx = this.caged.findIndex(([c, cr]) => c === cageId || cr === creatureId);
         if (idx >= 0) this.caged.splice(idx, 1);
       },
+      cageTile: (creatureId) => this.cageTile(creatureId),
       buildings: () => (this.readers.has('14') ? this.readers.of<BuildingsReader>('14') : null),
       jobs: () => (this.readers.has('11') ? this.readers.of<JobsReader>('11') : null),
       alive: (id) => this.entities.alive(id),
@@ -1403,6 +1404,27 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     return buildings.byType(KENNEL_WORKSHOP).some((id) => buildings.get(id)?.state === 'built');
   }
 
+  /**
+   * § Training and taming (T-1538): the tile a caged creature's cage is worked at: a built cage's own, else
+   * where its item lies. -1 while a loose one is forbidden or in a hauler's arms; null for a creature in no
+   * cage, or in a trader's.
+   */
+  private cageTile(creatureId: EntityId): TileIndex | null {
+    const creature = this.entities.get(creatureId, C.Creature);
+    const cageId = creature?.cagedIn ?? 0;
+    const cage = this.entities.get(cageId, C.Item);
+    if (creature === undefined || cage === undefined || creature.faction.startsWith('trader:') || (cage.flags & ItemFlag.Merchant) !== 0) return null;
+    if ((cage.flags & ItemFlag.Installed) !== 0) {
+      for (const id of this.entities.with(C.Building)) {
+        const b = this.entities.get(id, C.Building);
+        if (b?.itemId === cageId) return b.origin;
+      }
+      return -1;
+    }
+    if (cage.carriedBy !== 0 || (cage.flags & ItemFlag.Forbidden) !== 0) return -1;
+    return this.tileOf(cageId);
+  }
+
   private findOccupant(cageId: EntityId): EntityId {
     const item = this.entities.get(cageId, C.Item);
     if (item?.occupantId) return item.occupantId;
@@ -1645,7 +1667,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       if (occupantId === 0 || !ctx.world.entities.alive(occupantId)) return reject('not_found');
       const creature = ctx.world.entities.get(occupantId, C.Creature);
       if (creature === undefined || ctx.world.entities.has(occupantId, C.Summoned)) return reject('not_found');
-      if (!this.facts.isTameable(creature.species)) return reject('precondition_failed');
+      if (!creature.cagedIn) return reject('not_found');
+      if (!this.facts.isTameable(creature.species) || this.cageTile(occupantId) === null) return reject('precondition_failed');
       if (!this.hasKennel()) return reject('no_kennel');
       this.pendingTame.set(cageId, occupantId);
       return OK;

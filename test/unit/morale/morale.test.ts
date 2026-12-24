@@ -69,6 +69,7 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'drank_strong_drink') { e.material = registry.table('materials').index('deepfire'); e.group = 'spirits'; }
   if (id === 'drank_aged_drink') e.aged = 1;
   if (id === 'drank_vintage_drink') e.aged = 2;
+  if (id === 'told_no') e.answer = 'no';
   return e as GameEvent;
 }
 

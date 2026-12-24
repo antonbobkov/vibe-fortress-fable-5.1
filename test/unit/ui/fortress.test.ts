@@ -290,10 +290,14 @@ describe('T-M1-14 announcements', () => {
       // T-1490: 03 and 18 § Registrations, the barrow's lines.
       BarrowQuieted: 'note',
       // T-1519: 13 § Artifacts, the last row of each (bought or found; sold or given).
+      ArtifactBit: 'note',
+      // T-1528: a blade that hums (18), a last stand (17).
+      ArtifactHums: 'note',
+      ArtifactStood: 'note',
+      BearerSet: 'alert',
+      ArtifactTakenUp: 'note',
       ArtifactGained: 'note',
       ArtifactLost: 'note',
-      ArtifactBit: 'note',
-      BearerSet: 'alert',
       BarrowDisturbed: 'alert',
       BarrowUnkept: 'note',
       MereKnown: 'note',
@@ -383,6 +387,8 @@ describe('T-M1-14 announcements', () => {
       // T-M6-16: 18 § Registrations and 24 § Announcements.
       ThreatWarning: 'alert',
       BonecallerWarned: 'alert',
+      CaptainArtifactWarned: 'alert',
+      CaptainArtifactLeft: 'note',
       RaidArrived: 'danger',
       RaidEnded: 'note',
       ThiefSpotted: 'alert',
@@ -469,7 +475,6 @@ describe('T-M1-14 announcements', () => {
       InspirationWaiting: 'note',
       InspirationReady: 'note',
       InspirationLapsed: 'note',
-      // 13 § Artifacts, by `how`: the last of its rows is the note.
       ArtifactMade: 'alert',
     });
   });

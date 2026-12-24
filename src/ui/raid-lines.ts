@@ -5,7 +5,7 @@
  */
 
 import { dayIndexOf } from '@core/calendar';
-import { C, type BreachPlan, type Party } from '@core/components';
+import { C, ItemFlag, type BreachPlan, type Party } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { TUNNEL_CLOSE_TILES } from '@systems/threats/constants';
 import { packTicks } from '@systems/threats/powder';
@@ -20,7 +20,7 @@ import type { ComingParty, ThreatsReader } from '@systems/threats';
 import type { ItemsReader } from '@systems/items/reader';
 import type { MagicReader } from '@systems/magic';
 import type { Said } from './announcements';
-import { capitalize, materialItemName, speciesPlural, withArticle } from './messages';
+import { artifactWords, capitalize, listText, materialItemName, speciesPlural, withArticle } from './messages';
 import type { Strings } from './strings';
 
 interface NamedRow {
@@ -98,6 +98,46 @@ export function bonecallerLines(strings: Strings, readers: ReaderSet, party: Par
     return strings.get('ui.threats.bonecaller', { left, risen: magic.risenOf(m).length });
   });
   return [...lines, strings.get('ui.threats.bonecaller_bodies', { n: readers.of<ItemsReader>('13').bodiesInTheOpen() })];
+}
+
+/** An artifact on a creature: its item, "Mirebrow, an iron mace", and every sentence of what it does. */
+export interface CarriedArtifact { readonly itemId: EntityId; readonly artifact: string; readonly lines: readonly string[] }
+
+/** 13 § Artifacts: the artifacts a creature has on it, used, spare or looted. */
+export function carriedArtifacts(strings: Strings, registry: Registry, readers: ReaderSet, id: EntityId): CarriedArtifact[] {
+  if (!readers.has('13')) return [];
+  const items = readers.of<ItemsReader>('13');
+  const out: CarriedArtifact[] = [];
+  for (const { itemId, name } of items.artifactList?.() ?? []) {
+    const item = itemId === 0 ? undefined : readers.entities.get(itemId, C.Item);
+    const parts = item?.carriedBy === id ? items.artifactParts(itemId) : null;
+    if (item === undefined || parts === null) continue;
+    const artifact = artifactWords(strings, name, registry.table<NamedRow>('items').byIndex(item.type), registry.table<NamedRow>('materials').byIndex(item.material)?.name ?? '');
+    out.push({ itemId, artifact, lines: [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line) });
+  }
+  return out;
+}
+
+/** The names of the artifacts foes have left in the field: on a body nobody has stripped, or on the ground and not taken up since. */
+function fieldArtifacts(readers: ReaderSet): string[] {
+  if (!readers.has('13')) return [];
+  return (readers.of<ItemsReader>('13').artifactList?.() ?? []).filter(({ itemId }) => {
+    const item = itemId === 0 ? undefined : readers.entities.get(itemId, C.Item);
+    return item !== undefined && (item.flags & ItemFlag.Foreign) !== 0 && (item.carriedBy === 0 || readers.entities.has(item.carriedBy, C.Corpse));
+  }).map((r) => r.name);
+}
+
+/** 18 § Artifacts in captains' hands: what the captains of a party in view carry, while they are on the map and up. */
+export function captainArtifacts(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): CarriedArtifact[] {
+  return (party.captainIds ?? []).filter((m) => onMap(readers, m) && memberShown(readers, m)).flatMap((m) => carriedArtifacts(strings, registry, readers, m));
+}
+
+/** The Threats panel's words for what a warned party's captain carries, and each sentence of it; null for one that carries nothing. */
+export function comingArtifact(strings: Strings, registry: Registry, coming: ComingParty): { readonly text: string; readonly lines: readonly string[] } | null {
+  const a = coming.artifact;
+  if (a === undefined) return null;
+  const artifact = artifactWords(strings, a.name, registry.table<NamedRow>('items').byId(a.itemType), registry.table<NamedRow>('materials').byId(a.material)?.name ?? '');
+  return { text: strings.get('ui.threats.captain_artifact_coming', { artifact }), lines: a.lines };
 }
 
 /**
@@ -525,11 +565,16 @@ export function raidGone(readers: ReaderSet, partyId: number): boolean {
  * 18 § Player-facing behavior, "The alert can come down": the line said when the raids on the map are
  * gone. With a warned party still to come (`threats.coming()`, the soonest), it says what comes and to
  * keep the alert: "The raid is gone, but a band of Gloam comes from the south, tomorrow: keep the
- * alert."; with none, "The raid is gone: [m] [1] lowers the alert.". The key is the string's.
+ * alert."; with none, "The raid is gone: [m] [1] lowers the alert.". While the alert is Hearth it also
+ * names the artifacts the raid left in the field, which wait for that. The key is the string's.
  */
 export function raidGoneLine(strings: Strings, registry: Registry, readers: ReaderSet): { text: string; key: string } {
   const coming = readers.has('18') ? readers.of<ThreatsReader>('18').coming()[0] : undefined;
-  if (coming === undefined) return { text: strings.get('announce.raid_gone'), key: 'announce.raid_gone' };
+  if (coming === undefined) {
+    const left = readers.of<CombatReader>('16').alert() === 'hearth' ? fieldArtifacts(readers) : [];
+    const key = left.length === 0 ? 'announce.raid_gone' : 'announce.raid_gone_left';
+    return { text: strings.get(key, { list: listText(strings, left, 'and') }), key };
+  }
   const civ = civWords(registry, coming.civ);
   const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
   const when = whenWords(strings, coming.arrivalTick, readers.calendar.tick);
@@ -547,14 +592,26 @@ export interface Stolen {
   readonly name: string;
   readonly plural: string;
   readonly n: number;
+  /** A name that takes no article of its own: "the body of Dagny Copperspark". */
+  readonly whole?: boolean;
 }
 
 /** What one `ThiefEscaped` took, from the event's content ids (the item is gone when the line is made). */
-export function stolenOf(registry: Registry, fields: Readonly<Record<string, unknown>>): Stolen | null {
+export function stolenOf(strings: Strings, registry: Registry, fields: Readonly<Record<string, unknown>>): Stolen | null {
   const species = fields['species'];
   if (typeof fields['animalId'] === 'number' && typeof species === 'string' && species !== '') {
     const name = (registry.table<NamedRow>('creatures').byId(species)?.name ?? species.replace(/_/g, ' ')).toLowerCase();
     return { name, plural: name, n: 1 };
+  }
+  const whose = fields['whose'];
+  if (typeof whose === 'string' && whose !== '') {
+    // As `corpseName`: a proper name, one with a capital in it, is whose body it is; a kind is what it was.
+    if (whose !== whose.toLowerCase()) {
+      const name = strings.get('announce.theft.body', { whose });
+      return { name, plural: name, n: 1, whole: true };
+    }
+    const name = strings.get('ui.item.corpse', { whose });
+    return { name, plural: `${name}s`, n: 1 };
   }
   const type = fields['itemType'];
   if (typeof type !== 'string' || type === '') return null;
@@ -577,10 +634,11 @@ export function stolenGoodsText(strings: Strings, stolen: readonly Stolen[]): st
     if (at < 0) groups.push({ ...s });
     else groups[at] = { ...groups[at] as Stolen, n: (groups[at] as Stolen).n + s.n };
   }
+  const one = (g: Stolen): string => g.whole === true ? g.name : withArticle(strings, g.name);
   const total = groups.reduce((sum, g) => sum + g.n, 0);
   const only = groups.length === 1 ? groups[0] : undefined;
-  if (only !== undefined) return only.n === 1 ? withArticle(strings, only.name) : `${only.n} ${only.plural}`;
-  const word = (g: Stolen): string => g.n === 1 ? withArticle(strings, g.name) : strings.get('announce.theft.many_of', { n: g.n, name: g.plural });
+  if (only !== undefined) return only.n === 1 ? one(only) : `${only.n} ${only.plural}`;
+  const word = (g: Stolen): string => g.n === 1 ? one(g) : strings.get('announce.theft.many_of', { n: g.n, name: g.plural });
   const shown = groups.slice(0, THEFT_GROUPS_LISTED).map(word);
   const rest = groups.length - shown.length;
   const list = rest > 0

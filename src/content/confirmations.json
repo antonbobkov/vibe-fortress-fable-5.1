@@ -191,7 +191,7 @@
   },
   {
     "id": "c_trade_artifact",
-    "text": "Trade away {artifact}? {n|It|They} will not come back.",
+    "text": "Trade away {artifact}? What is traded will not come back.",
     "default": "no"
   }
 ]

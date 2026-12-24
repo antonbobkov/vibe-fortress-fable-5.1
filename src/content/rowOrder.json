@@ -3406,5 +3406,17 @@
   {
     "table": "confirmations",
     "id": "c_inspiration_no"
+  },
+  {
+    "table": "palette",
+    "id": "inspired_violet"
+  },
+  {
+    "table": "hints",
+    "id": "hint_named_captain"
+  },
+  {
+    "table": "jobTypes",
+    "id": "fetch_artifact"
   }
 ]

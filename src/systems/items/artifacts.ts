@@ -157,10 +157,15 @@ export class ArtifactFacts {
     return room;
   }
 
-  /** What the type's three dearest built rows of the road within the budget cost together: what an artifact of it can come to (10 § Inspiration). */
-  dearest(type: string, road: ArtifactRoad, budget: number): number {
-    const costs = this.fitting(type, road, 1, budget).map((t) => (isKiller(t) ? Math.max(...this.kindsOf(road, 1, budget).map((k) => k.points)) : t.points));
-    return costs.sort((a, b) => b - a).slice(0, ART_TRAITS_MAX).reduce((sum, points) => sum + points, 0);
+  /** Those of the types that can take all of the budget but one point, or all of them when there is none: a great budget is not spent on a crutch. */
+  roomy(types: readonly string[], road: ArtifactRoad, budget: number): readonly string[] {
+    const roomy = types.filter((t) => this.room(t, road, budget) >= budget - 1);
+    return roomy.length > 0 ? roomy : types;
+  }
+
+  /** Whether the design may be made of another material: a quirk of metal things keeps it to metal. */
+  mayBeOf(design: ArtifactDesign, material: string): boolean {
+    return this.rows.quirks.find((q) => q.id === design.quirk)?.metal !== true || this.registry.table<{ id: string; class: string }>('materials').byId(material)?.class === 'metal';
   }
 
   /**
@@ -170,10 +175,8 @@ export class ArtifactFacts {
    */
   design(spec: ArtifactSpec, rng: RngStream, taken: (name: string) => boolean = () => false): ArtifactDesign | null {
     const { road, budget } = spec;
-    let types = (spec.type !== undefined ? [spec.type] : spec.types ?? []).filter((t) => this.fits(t, road, budget));
+    const types = this.roomy((spec.type !== undefined ? [spec.type] : spec.types ?? []).filter((t) => this.fits(t, road, budget)), road, budget);
     if (types.length === 0) return null;
-    const roomy = types.filter((t) => this.room(t, road, budget) >= budget - 1);
-    if (roomy.length > 0) types = roomy;
     const type = rng.pick(types);
     const material = this.drawMaterial(spec, type, rng);
     if (material === null) return null;
@@ -284,6 +287,14 @@ export class ArtifactFacts {
       strength: traitPoints + (quirk?.points ?? 0),
       byOrder: quirk !== undefined || parts.some((p) => p.price),
     };
+  }
+
+  /** The names of the traits, and the quirk's last, that do anything but the effect kinds given. */
+  namesBeside(art: ItemArt, kinds: ReadonlySet<string>): string[] {
+    const { traits, quirk } = this.rowsOf(art);
+    const parts = this.parts(art);
+    const beside = (row: { readonly effects: readonly ArtifactEffect[] } | undefined): boolean => row?.effects.some((e) => !kinds.has(e.kind)) === true;
+    return [...parts.traits.filter((_, k) => beside(traits[k])), ...(parts.quirk !== undefined && beside(quirk) ? [parts.quirk] : [])].map((p) => p.name);
   }
 
   /** The heart of a design's dearest trait, the first drawn on a tie; a killer's is its kind's. */

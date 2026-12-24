@@ -2,6 +2,7 @@
  * Threats system state schema: `04-implementation/schemas/system-state.md` § ThreatsState.
  */
 
+import type { CaptainArt } from './captain-art';
 import type { MistState } from './mist';
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
@@ -26,6 +27,8 @@ export interface PendingArrivalState {
   breakers?: string[];
   /** 25 § Hexers: its warning named a bone-caller; absent: none. */
   bonecaller?: true;
+  /** 18 § Artifacts in captains' hands: what its first captain will carry; absent: nothing. */
+  captainArt?: CaptainArt;
 }
 
 export interface PendingSpawnState {

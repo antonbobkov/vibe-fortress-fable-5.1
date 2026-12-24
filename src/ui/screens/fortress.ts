@@ -27,12 +27,13 @@ import type { MapMark } from '@render/map-marks';
 import type { MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { paintMapMarkCells } from '../map-marks-cells';
-import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
+import { AnnouncementLog, creatureWords, type Announced, type LogLine } from '../announcements';
+import { drinkNews, StockWatch } from '../drink-low';
 import { barrowDialog, barrowNotice, barrowOrders, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
-import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, STATUS_HINT_SECONDS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -57,7 +58,8 @@ import { drawThreatsPanel, ThreatsPanel } from '../panels/threats';
 import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizations';
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C } from '@core/components';
-import { blockedTiles, sealedBy } from '../seal-check';
+import { blockedTiles, mayPart, sealedBy } from '../seal-check';
+import { ShutOutWatch } from '../shut-out';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { lingererTile } from '../panels/look-lingerer';
@@ -134,7 +136,7 @@ function isSpace(press: KeyPress): boolean {
 const PAUSED_HINT_COMMANDS: ReadonlySet<string> = new Set(['Designate', 'DesignateStairwell', 'DesignateHarvest', 'CreateZone', 'PlaceBuilding', 'AddWorkOrder']);
 
 /** The panels a row of Look's tile list or a link opens, whose `Backspace` returns to Look (24 § Inspection). */
-const BACK_TO_LOOK_PANELS: readonly string[] = ['building', 'workshop', 'depot', 'zones'];
+const BACK_TO_LOOK_PANELS: readonly string[] = ['building', 'workshop', 'depot', 'zones', 'units'];
 
 /**
  * Drop the marks, click regions and tooltips recorded since `from` that start below `rect`: a panel
@@ -259,8 +261,6 @@ export interface FortressHost {
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
   /** The `text_input` dialog: a rename. The answer is the text, or null when cancelled (U-06). */
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
-  /** Open an idea of an inspired dwarf to answer it (10 § Inspiration). */
-  inspiration?(ideaId: number): void;
   /** While a final save is open (view only), the line that says how the fortress ended; null while it plays. */
   viewOnlyLine?(): string | null;
   /** In a playground (24 § Playground): its materials; null or absent in a game. */
@@ -383,6 +383,14 @@ export class FortressScreen implements Screen {
   pinned: LogLine | null = null;
   /** The fight the deaths belong to: its first pauses, the later ones count the fallen (24 § Announcements and the log). */
   private readonly fights = new FightWatch();
+  /** The stores under their marks, looked at once a game hour (24 § Announcements and the log, Drink runs low). */
+  private readonly lowWatch = new StockWatch();
+  /** The dwarves shut outside as a way in closes (24 § Announcements and the log, Shut outside). */
+  private readonly shutOut = new ShutOutWatch();
+  /** What the build tool's placement would shut in or out, for the status row; looked at anew when the placement changes, and each `SEAL_PREVIEW_TICKS`. */
+  private sealPreview: { key: string; text: string } = { key: '', text: '' };
+  /** The status row shows a {@link sealPreview} in words now. */
+  private sealShown = false;
   private flashUntil = 0;
   private message: { text: string; until: number; alert: boolean } | null = null;
   /** A refused station or patrol tile put its notice up; the pointer moving takes it down so the prompt returns. */
@@ -486,7 +494,6 @@ export class FortressScreen implements Screen {
       }),
       ...(host.laborManager === undefined ? {} : { laborManager: (open) => host.laborManager?.(open) }),
       ...(host.prompt === undefined ? {} : { prompt: (spec, answer) => host.prompt?.(spec, answer) }),
-      ...(host.inspiration === undefined ? {} : { inspiration: (id) => host.inspiration?.(id) }),
       ...(this.playground === null ? {} : { playground: this.playground }),
       ownKey: (key, shift = false) => {
         this.syncCursor();
@@ -526,7 +533,9 @@ export class FortressScreen implements Screen {
     const out: KeyContext[] = [];
     const panel = this.ui.panel;
     // Zones shows its menu or a zone's settings in its place, never both: the kinds' letters are the menu's only (T-680).
-    const own = panel === 'zones' && this.zones.inspects(this.host) ? 'zone_inspector' : panel === null ? undefined : PANEL_CONTEXTS[panel];
+    const own = panel === 'zones' && this.zones.inspects(this.host) ? 'zone_inspector'
+      // An idea's page stands in the place of the Units table, whose keys wait (10 § Inspiration).
+      : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration' : panel === null ? undefined : PANEL_CONTEXTS[panel];
     if (own !== undefined) out.push(own);
     if (this.selection !== null) out.push('selection');
     if (panel !== null) out.push('panel');
@@ -544,7 +553,7 @@ export class FortressScreen implements Screen {
    */
   private markKey(): boolean {
     if (!this.ui.sidebar) return false;
-    if (this.ui.panel === 'units' && this.units.tab === 0 && !this.units.editing && this.units.choice === null) {
+    if (this.ui.panel === 'units' && this.units.tab === 0 && !this.units.editing && this.units.choice === null && this.units.idea === null && this.units.ideas === null) {
       this.units.toggleMark(this.ctx);
       return true;
     }
@@ -644,6 +653,7 @@ export class FortressScreen implements Screen {
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
           this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
+        : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
         if (done === null) continue;
@@ -681,9 +691,24 @@ export class FortressScreen implements Screen {
         }
       }
     }
+    // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
+    const shut = this.shutOut.check(events, readers);
+    const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
+    if (line !== null) {
+      this.flashUntil = this.host.now() + ALERT_FLASH_MS;
+      if (this.settings.autoPauseAlert) this.host.setSpeed(0);
+    }
     // T-684: a line naming a stack that merged names the stack it joined.
     if (merges.size > 0) this.log.followMerges(merges);
     this.hints.onEvents(events, readers, this.hintsOn);
+  }
+
+  /** 24 § Announcements and the log, Drink runs low: the drink line when it is news this hour, else null. */
+  private drinkLine(): Announced | null {
+    const readers = this.host.readers;
+    const { told, tell } = drinkNews(readers, this.lowWatch.low(readers), this.ui.drinkTold);
+    this.ui.drinkTold = told;
+    return tell === null ? null : this.log.drinkAlert(readers, tell, readers.calendar.tick);
   }
 
   /**
@@ -959,13 +984,19 @@ export class FortressScreen implements Screen {
 
   /** Whether a log line is about an idea a dwarf still has. */
   private ideaLine(line: LogLine): boolean {
-    return line.idea !== undefined && this.host.inspiration !== undefined && ideaOf(this.host.readers, line.idea) !== undefined;
+    return line.idea !== undefined && ideaOf(this.host.readers, line.idea) !== undefined;
   }
 
   private openIdea(line: LogLine): boolean {
     if (!this.ideaLine(line)) return false;
-    this.host.inspiration?.(line.idea as number);
+    this.showIdea(line.idea as number);
     return true;
+  }
+
+  /** The page of an idea in Units (10 § Inspiration). */
+  private showIdea(ideaId: number): void {
+    this.openPanel('units');
+    this.units.openIdea(ideaId);
   }
 
   /** Look is about to open from the log panel: the log keeps its choice and filter for the way back. */
@@ -1077,7 +1108,7 @@ export class FortressScreen implements Screen {
     // The stock bar across the map view's top row; the boxes over the map lay out under it.
     // A panel laid over the map has its `[x]` on the row under the bar's right end: the bar's `[s]` stands beside it.
     const besideCap = layout.over === true ? this.closeCap : null;
-    drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings), this.strings, () => this.openPanel('stocks'), besideCap);
+    drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings, this.lowWatch.low(this.host.readers)), this.strings, () => this.openPanel('stocks'), besideCap);
     const under = underStockBar(layout.map);
     const area = this.boxesArea(layout);
     this.minimap.draw(surface, area.under, boxes ? this.minimapFrame() : null);
@@ -1555,7 +1586,7 @@ export class FortressScreen implements Screen {
       const chars = Array.from(full);
       // A notice that warns (a pasture that cannot feed its grazers) is drawn in the alert colour.
       const notice = this.currentNotice;
-      const fg = this.message?.alert === true && notice !== null && text2 === this.keymap.relabel(notice, this.labelContexts()) ? t.alert : t.text;
+      const fg = this.sealShown || this.message?.alert === true && notice !== null && text2 === this.keymap.relabel(notice, this.labelContexts()) ? t.alert : t.text;
       const lines = chars.length > rect.cols && rect.cols > 2 ? wrapHang(text2, rect.cols - 1, 0) : [text2];
       if (lines.length === 2 && rect.rows > 2) {
         wrapped = true;
@@ -1801,6 +1832,7 @@ export class FortressScreen implements Screen {
 
   private statusText2(cols: number): string {
     const s = this.strings;
+    this.sealShown = false;
     this.syncCursor();
     if (this.dragging || this.build.anchor !== null || this.zones.anchor !== null || this.tool.anchor !== null || this.selection !== null) {
       this.clearNotice();
@@ -1847,7 +1879,7 @@ export class FortressScreen implements Screen {
         const kindOf = (i: TileIndex): TileKind => this.host.readers.map.kindAt(i);
         const clears = this.clearsText(plan.ok.filter((i) => kindOf(i) === TileKind.Sapling || kindOf(i) === TileKind.Shrub),
           row?.category === 'construction' ? 0 : plan.ok.filter((i) => kindOf(i) === TileKind.Tree).length);
-        const counted = clears === '' ? count : `${count} · ${clears}`;
+        const counted = [count, this.wouldSeal(plan.ok), clears].filter((part) => part !== '').join(' · ');
         return stock === '' ? counted : `${counted} · ${stock}`;
       }
       const ghost = this.build.ghost(this.ctx, p);
@@ -1856,7 +1888,7 @@ export class FortressScreen implements Screen {
       if (blocked !== null) return stock === '' ? s.get('ui.status.build_blocked', { tool: name, reason: blocked }) : s.get('ui.status.build_blocked_stock', { tool: name, reason: blocked, stock });
       // 14 § Placement: the placement shows what the builder will clear.
       const clears = ghost === null ? '' : this.clearsText(ghost.clears, ghost.fells.length);
-      const tool = clears === '' ? name : `${name} · ${clears}`;
+      const tool = [name, ghost === null ? '' : this.wouldSeal(ghost.tiles), clears].filter((part) => part !== '').join(' · ');
       if (stock !== '') return s.get('ui.status.build_stock', { tool, stock });
       return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : 'ui.status.build', { tool });
     }
@@ -2405,6 +2437,8 @@ export class FortressScreen implements Screen {
     if (id === 'log' && !backToLog && (id !== this.ui.panel || !this.ui.sidebar)) this.logView.reset();
     // Stocks opens on its first row, the food (24 § Rot is shown where the food is): its one-key actions never land on the row it was closed on.
     if (id === 'stocks' && (id !== this.ui.panel || !this.ui.sidebar)) this.stocks.openAtTop();
+    // Units opens on the dwarves; what opens an idea goes on to its page (10 § Inspiration).
+    if (id === 'units' && (id !== this.ui.panel || !this.ui.sidebar)) this.units.resetIdeas();
     // Help opens on the Start tab the first time in a fortress.
     if (id === 'help' && !this.ui.hintsShown.includes(HELP_START)) { this.help.setTab(2); this.ui.hintsShown.push(HELP_START); this.ui.hintsShown.sort(); }
     this.ui.panel = id;
@@ -2585,6 +2619,13 @@ export class FortressScreen implements Screen {
         else this.openZone(target.id);
         if (this.ui.panel === 'look') this.lookBack.pop();
         else if (back.length > 0) this.panelBack = back;
+        return;
+      }
+      case 'idea': {
+        this.pushLook();
+        const back = [...this.lookBack];
+        this.showIdea(target.id);
+        if (back.length > 0) this.panelBack = back;
         return;
       }
     }
@@ -3141,19 +3182,46 @@ export class FortressScreen implements Screen {
   /**
    * 24 § Input model: the status row's words when the blocked tiles of a placement, once built, would
    * shut fortress dwarves away from the hall (the wagon with no hearth): "Coffin placed · seals 4
-   * dwarves at (28,20,z28) from the hall", also an alert in the log at the first such dwarf. Null when
-   * it shuts no one in.
+   * dwarves at (28,20,z28) from the hall", "Wall placed · shuts 3 dwarves out, at (52,40,z32)", also an
+   * alert in the log at the first such dwarf. Null when it shuts no one in or out.
    */
   private sealNotice(text: string, blocked: readonly TileIndex[]): string | null {
     const readers = this.host.readers;
     const sealed = sealedBy(readers, blocked);
     if (sealed === null) return null;
-    const first = readers.entities.get(sealed.ids[0] as EntityId, C.Position);
-    if (first === undefined) return null;
-    const home = this.strings.get(`ui.build.seals.${sealed.home}`);
-    const said = this.strings.get('ui.build.seals', { text, n: sealed.ids.length, x: first.x, y: first.y, z: first.z, home });
-    this.log.append('alert', said, readers.calendar.tick, readers.map.index(first.x, first.y, first.z));
+    let said = text;
+    for (const [key, ids] of [['ui.build.seals', sealed.ids], ['ui.build.shuts_out', sealed.out]] as const) {
+      const first = ids[0] === undefined ? undefined : readers.entities.get(ids[0], C.Position);
+      if (first === undefined) continue;
+      said = this.strings.get(key, { text: said, n: ids.length, x: first.x, y: first.y, z: first.z, home: this.strings.get(`ui.build.seals.${sealed.home}`) });
+    }
+    const at = readers.entities.get((sealed.ids[0] ?? sealed.out[0]) as EntityId, C.Position);
+    if (at === undefined) return null;
+    this.log.append('alert', said, readers.calendar.tick, readers.map.index(at.x, at.y, at.z));
     return said;
+  }
+
+  /**
+   * 24 § Input model: what the tiles the build tool would place now would shut in or out once built, for
+   * the status row before the click: "seals 4 dwarves from the hall", "shuts 3 dwarves out"; '' for none.
+   * A look round the tiles comes first (`mayPart`), so the pointer on open ground costs no search of the map.
+   */
+  private wouldSeal(tiles: readonly TileIndex[]): string {
+    const readers = this.host.readers;
+    const row = this.build.current(this.ctx);
+    const blocked = row === undefined ? [] : blockedTiles(row, tiles);
+    if (blocked.length === 0) return '';
+    const key = `${row?.id ?? ''}:${blocked.length}:${blocked[0] ?? -1}:${blocked[blocked.length - 1] ?? -1}:${Math.floor(readers.calendar.tick / SEAL_PREVIEW_TICKS)}`;
+    if (key !== this.sealPreview.key) {
+      const sealed = mayPart(readers, blocked) ? sealedBy(readers, blocked) : null;
+      const parts = sealed === null ? [] : [
+        ...(sealed.ids.length === 0 ? [] : [this.strings.get('ui.build.would_seal', { n: sealed.ids.length, home: this.strings.get(`ui.build.seals.${sealed.home}`) })]),
+        ...(sealed.out.length === 0 ? [] : [this.strings.get('ui.build.would_shut_out', { n: sealed.out.length })]),
+      ];
+      this.sealPreview = { key, text: parts.join(' · ') };
+    }
+    if (this.sealPreview.text !== '') this.sealShown = true;
+    return this.sealPreview.text;
   }
 
   /** The key that opens Orders now. */
@@ -3458,6 +3526,7 @@ export class FortressScreen implements Screen {
       return;
     }
     if (this.units.choice !== null) { this.units.choice = null; return; }
+    if (this.ui.panel === 'units' && this.ui.sidebar && this.units.leaveIdeas()) return;
     // The Mood list back from one thought's holders to every dwarf.
     if (this.ui.panel === 'mood' && this.mood.showAll(this.ctx)) return;
     if (this.ui.panel === 'building' && this.building.cancel()) return;
@@ -4139,6 +4208,8 @@ export class FortressScreen implements Screen {
         return false;
       case 'units': {
         if (this.units.editing) return this.unitsFilterKey(press);
+        // An idea opened from a dwarf's view in Look: back to that view.
+        if (k === 'Backspace' && this.units.choice === null && this.returnToLook()) return true;
         // U-06: marks, titles, rename, squads, sleep hour, and the open chooser's keys.
         if (this.units.key(ctx, press)) return true;
         if (k === '/') {

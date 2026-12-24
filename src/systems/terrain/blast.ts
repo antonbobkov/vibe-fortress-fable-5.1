@@ -19,7 +19,7 @@ import { TileFlag, TileKind, isSolidBottomed, type Map3D } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import type { BlastDirection, BlastRequest, TickContext } from '@core/system';
 import { BODY_SLOTS, type EntityId, type TileIndex } from '@core/types';
-import type { TerrainCore } from './api';
+import { isRock, type TerrainCore } from './api';
 import {
   BLAST_CAP_HEIGHT,
   BLAST_CAP_KEGS,
@@ -479,6 +479,8 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
     const type = facts.classOf(material) === 'bone' ? facts.boneItem(material) : 'ore';
     for (let k = 0; k < count; k += 1) pending.push({ type, material });
   }
+  // § Discovery: the rock this blast opens is no cavern's, whatever band it lies in.
+  const cleared = new Set<TileIndex>(changes.filter((c) => isRock(map.kindAt(c.tile))).map((c) => c.tile));
   for (const c of changes) {
     core.engravings.delete(c.tile);
     core.clearDesignation(c.tile);
@@ -515,7 +517,7 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
   }
 
   // Discovery: a breach first (it needs the undiscovered neighbours), then the changed tiles.
-  for (const c of changes) core.checkBreach(c.tile);
+  for (const c of changes) core.checkBreach(c.tile, cleared);
   for (const c of changes) core.discoverAround(c.tile, spec.byId);
 
   // Burnable ground the blast left, and beside it, catches fire (05 queues the ignition); a face

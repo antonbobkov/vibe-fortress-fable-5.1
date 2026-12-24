@@ -103,6 +103,12 @@ describe('T-1519 the artifact generator', () => {
     expect(facts.design(base, stream('e'), (name) => name === first)?.name).not.toBe(first);
   });
 
+  it('keeps a design whose quirk is of metal things to metal, when its material is drawn again', () => {
+    const staff: ArtifactDesign = { type: 'staff', material: 'iron', traits: ['deep_well'], name: 'Stormfell' };
+    expect(['oak', 'silver'].map((m) => facts.mayBeOf({ ...staff, quirk: 'storm_called' }, m))).toEqual([false, true]);
+    expect(['oak', 'silver'].map((m) => facts.mayBeOf({ ...staff, quirk: 'jealous' }, m))).toEqual([true, true]);
+  });
+
   it('gives a channel a gem on whose spell each of its traits does something (T-1529)', () => {
     expect(facts.channelGems('staff', ['deep_well', 'wild'])).toEqual(facts.channelGems('staff'));
     expect(facts.channelGems('staff')).toEqual(expect.arrayContaining(['garnet', 'amethyst']));

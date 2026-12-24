@@ -57,6 +57,18 @@ export const LOG_MISERABLE_REASONS = 3;
 /** The day's line of animals bleeding with no dressing (17) names at most this many; more are counted. */
 export const LOG_BLEEDING_NAMES = 3;
 
+/** The day's line of the starving, or of those dying of thirst, names at most this many; more are counted. */
+export const LOG_STARVING_NAMES = 6;
+
+/** The line of the dwarves shut outside names at most this many; more are counted. */
+export const LOG_SHUT_OUT_NAMES = 3;
+/** That line says "at … and near" when all it tells of stand within this many tiles of the first. */
+export const SHUT_OUT_NEAR_TILES = 12;
+/** Ticks after which the build tool looks again at whom a placement under the pointer would shut in or out. */
+export const SEAL_PREVIEW_TICKS = 50;
+/** Ticks that line waits, when an alert's locks left no dwarf at home, for 14's own line of it (`FortressShutOut`). */
+export const SHUT_OUT_WAIT_TICKS = 50;
+
 /** The day's burial line (14) names at most this many of the dead; more are counted. */
 export const LOG_BURIED_NAMES = 3;
 
@@ -198,6 +210,10 @@ export const EMBARK_LOADOUT_NAME_MAX = 32;
 export const HINT_FOOD_DAYS = 5;
 /** Days one edible item feeds one dwarf at the base hunger rate (a meal takes 100 of the 24 hunger a day brings, rounded down to four). */
 export const HINT_FOOD_DAYS_PER_ITEM = 4;
+/** The drink line and the stock bar's colour: the hall's drink is below this many days of its drinking. */
+export const DRINK_LOW_DAYS = 5;
+/** Days one drink slakes one dwarf, by the UI's drink line (a drink takes the thirst of two and a half days; 12's kept food counts three). */
+export const DRINK_DAYS_PER_ITEM = 3;
 /** 13 § Rot: the stocks panel counts, and the alert warns of, food that rots within this many days (24 § Panels). */
 export const ROT_ALERT_DAYS = 3;
 /** Rows under the stocks tree for the selected row's usable line (`panels.md` § Stocks). */
@@ -211,8 +227,10 @@ export const STOCKS_PLAIN_QUALITY = 1;
 export const MOOD_SUMMARY_THOUGHTS = 5;
 /** The fewest cells the Units list leaves its activity column when it widens the name column (`fortress-screen.md` § Sidebar open). */
 export const UNITS_ACTIVITY_MIN_COLS = 10;
-/** The width of the dialog that shows an idea and takes its answer (10 § Inspiration), in cells. */
-export const INSPIRATION_COLS = 64;
+/** The most of the Units panel's rows the section of ideas takes, percent (`panels.md` § Units, Inspirations). */
+export const IDEAS_PANEL_PERCENT = 45;
+/** The least rows it may take when it needs them, so that one idea shows whole. */
+export const IDEAS_MIN_ROWS = 9;
 
 /** Width of a body part's health meter in the creature inspector. */
 export const HEALTH_PART_BAR_CELLS = 5;

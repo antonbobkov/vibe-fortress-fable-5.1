@@ -286,7 +286,7 @@ A loaded ranged soldier on duty steps to a legal adjacent tile at its keep dista
 |---|---|---|
 | `he_conscious` | slightly wounded unconscious dwarf with sufficient blood and low pain | health tick delivers `CreatureConscious` and restores consciousness |
 | `he_crutch` | severed-leg casualty, medical worker, cloth, thread and crutch | actual `give_crutch` treatment; crutch carried by the living amputee |
-| `he_carry_patient` | unconscious casualty away from a hospital bed | real `carry_patient` completion places the patient at the bed, alive and still unconscious |
+| `he_carry_patient` | unconscious casualty away from a hospital bed | the carrier walks to it and brings it to the bed: at `carry_patient`'s completion the patient lies there, alive and still unconscious |
 | `he_bleed` | a dwarf with Toughness 50 and a serious cut on the torso, no treatment | unconscious at 600 ± 10 ticks; dead at 800 ± 10 ticks |
 | `he_bandage` | same, with a hospital, cloth (no thread), the cut kept clean (infection is `he_infection`'s) and a medic of medicine skill 20 | `stop_bleeding` within 300 ticks of admission; survives; `PatientHealed` at day 15 ± 1 |
 | `he_fracture` | fracture untreated vs splinted | untreated: `badly_healed_*` permanent; splinted: none |
@@ -319,6 +319,7 @@ A loaded ranged soldier on duty steps to a legal adjacent tile at its keep dista
 | `th_restless_columns` | `old_battlefield`, peril 2, summer day 27 through two autumn nights at renown 72; a squad of three, a cage trap, a weapon trap and a door in the open | eight rise each night; one is caged, the weapon trap strikes, some are slain, the rest fall to dust; none is left by day |
 | `mere_warned` | `black_mere`, to the first mist night | `MistGathering` one day before the rising, with the count that then rises |
 | `mere_rises` | the mist night, a count of 3 | 3 `drowned_dead` on three shore tiles, one party; none after sunrise, no `RaidEnded`; one bog body on its bank tile with its find |
+| `mere_pocket` | a mist night with a bank tile shut off by walls, the wagon in the open, behind a locked door, or walled in | the drowned on every shore tile with a way to the wagon, or to the ground before its door, and none in the pocket; that bank tile's body comes up where the wagon can be walked to; with the wagon walled in, all of the shore |
 | `mere_frozen`, `mere_walled` | the mere frozen since the warning; no shore tile free | `MistPassed` with `frozen`, with `no_way`; no creature; a frozen mere is not announced |
 | `mere_body_walks` | a bog body carried elsewhere and left | the next warning names its tile; on the night one stands there, the item is gone, and it is back in the mere without its find |
 | `mere_sold` | a bog body sold; then the caravan lost with it in the depot | while the merchants hold it: not in the warning, not raised; after: both |

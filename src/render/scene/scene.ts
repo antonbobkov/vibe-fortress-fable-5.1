@@ -55,6 +55,7 @@ import {
   type SceneBuildingRole,
   type SceneBuildingState,
   type SceneCreature,
+  type SceneIdea,
   type SceneCrop,
   type SceneFluid,
   type SceneItem,
@@ -273,6 +274,8 @@ export class SceneLayers {
   private readonly glowing = new Set<EntityId>();
   /** Who has an artifact on it, and which. */
   private readonly artBearers = new Map<EntityId, EntityId>();
+  /** Who has an idea that waits for an answer, and who is at the bench on one. */
+  private readonly ideas = new Map<EntityId, SceneIdea>();
   /** 18 § Siege breakers (T-824): heard tunnels' tiles, 2 dug and 1 still to dig. */
   private readonly tunnels = new Map<TileIndex, number>();
   /** 18 § Siege breakers, ladders: the ladders raised or lying this frame, and their overlays by tile. */
@@ -381,6 +384,7 @@ export class SceneLayers {
     this.indexProjectiles(readers);
     this.indexGlow(readers);
     this.indexArtifacts(readers);
+    this.indexIdeas(readers);
     this.indexTunnels(readers);
     this.indexLadders(readers);
     this.indexFire(readers);
@@ -712,6 +716,8 @@ export class SceneLayers {
         count += 1;
         if (item.art !== undefined && item.containerId === 0) art = true;
         const corpse = isBody(this.itemRows[item.type], item);
+        // A body not yet stripped has an artifact on it, a fallen captain's or bearer's.
+        if (corpse && !art) art = entities.get(id, C.Corpse)?.wornItems.some((worn) => entities.get(worn, C.Item)?.art !== undefined && entities.get(worn, C.Item)?.carriedBy === id) === true;
         if (top === null) {
           top = id;
           topCorpse = corpse;
@@ -844,7 +850,7 @@ export class SceneLayers {
     return 'normal';
   }
 
-  /** The creatures a tile may show, stealthed hostiles that are not spotted aside, in rank order (ties to the lowest id). */
+  /** The creatures a tile may show, stealthed hostiles that are not spotted aside, in rank order (ties to one with an artifact, then to the lowest id). */
   private ranked(readers: ReaderSet, i: TileIndex): readonly { id: EntityId; rank: CreatureRank }[] {
     let here: { id: EntityId; rank: CreatureRank }[] | null = null;
     for (const id of readers.entities.at(i)) {
@@ -854,7 +860,11 @@ export class SceneLayers {
       (here ??= []).push({ id, rank: this.rankOf(readers, id) });
     }
     if (here === null) return NO_RANKED;
-    if (here.length > 1) here.sort((a, b) => a.rank - b.rank || a.id - b.id);
+    if (here.length > 1) {
+      // Of one rank whoever has an artifact on it stands first: a captain before his archers (13 § Artifacts).
+      const plain = (id: EntityId): number => (this.artBearers.has(id) ? 0 : 1);
+      here.sort((a, b) => a.rank - b.rank || plain(a.id) - plain(b.id) || a.id - b.id);
+    }
     return here;
   }
 
@@ -865,7 +875,7 @@ export class SceneLayers {
     return this.ranked(readers, i)[0]?.id ?? null;
   }
 
-  /** The creatures of a tile in step 6's rank order (ties to the lowest id), stealthed hostiles that are not spotted aside. */
+  /** The creatures of a tile in step 6's rank order (ties to one with an artifact, then to the lowest id), stealthed hostiles that are not spotted aside. */
   creatures(i: TileIndex): readonly SceneCreature[] {
     const readers = this.frameReaders;
     if (readers === null) return NO_CREATURES;
@@ -889,8 +899,11 @@ export class SceneLayers {
     const entities = readers.entities;
     const c = entities.get(id, C.Creature);
     const species = c?.species ?? -1;
-    const carried = this.carriedOf(entities, id, rank);
+    const carried = this.carriedOf(readers, id, rank);
     const art = this.artBearers.size === 0 ? undefined : this.artBearers.get(id);
+    const unconscious = entities.get(id, C.Body)?.conscious === false;
+    const asleep = this.sleeping(readers, id);
+    const idea = this.ideas.size === 0 || asleep || unconscious ? undefined : this.ideas.get(id);
     return {
       entity: id,
       species,
@@ -899,13 +912,15 @@ export class SceneLayers {
       rank,
       state: rank === CreatureRank.Dwarf ? this.stateKey(readers, id) : null,
       hostile: rank === CreatureRank.Hostile,
-      unconscious: entities.get(id, C.Body)?.conscious === false,
-      asleep: this.sleeping(readers, id),
+      unconscious,
+      asleep,
       ward: effectValue(entities, id, 'ward', readers.calendar.tick) > 0,
       flash: (this.flashUntil.get(id) ?? -1) > this.frame,
       glow: this.glowing.has(id),
       ...(art === undefined ? {} : { art }),
+      ...(idea === undefined ? {} : { idea }),
       carrying: carried === 0 ? null : carried,
+      ...(rank === CreatureRank.Dwarf && this.isHeld(readers, id) ? { held: true as const } : {}),
     };
   }
 
@@ -1173,11 +1188,14 @@ export class SceneLayers {
 
   /**
    * What a creature carries (13's carrier), or 0: a worker's haul (a dwarf's goods, a body to its
-   * coffin); a raider's loot, the largest of its party's that it holds (ties to the first taken).
+   * coffin, a fallen dwarf to its bed); a raider's loot, the largest of its party's that it holds (ties to the first taken).
    * Its worn and held gear is not carried: it is drawn as gear.
    */
-  private carriedOf(entities: ReaderSet['entities'], id: EntityId, rank: CreatureRank): EntityId {
-    const hauled = entities.get(id, C.Worker)?.carrying ?? 0;
+  private carriedOf(readers: ReaderSet, id: EntityId, rank: CreatureRank): EntityId {
+    const entities = readers.entities;
+    const worker = entities.get(id, C.Worker);
+    const hauled = worker?.carrying ?? 0;
+    if (hauled === 0 && rank === CreatureRank.Dwarf && (worker?.jobId ?? 0) !== 0 && readers.has('11')) return readers.of<Partial<JobsReader>>('11').carriedBy?.(id) ?? 0;
     if (hauled !== 0 || rank !== CreatureRank.Hostile) return hauled;
     const partyId = entities.get(id, C.Hostile)?.partyId ?? 0;
     const loot = partyId === 0 ? undefined : entities.get(partyId, C.Party)?.loot;
@@ -1194,6 +1212,11 @@ export class SceneLayers {
       }
     }
     return best;
+  }
+
+  /** Whether a carrier has the dwarf in its arms (17's `carry_patient`). */
+  private isHeld(readers: ReaderSet, id: EntityId): boolean {
+    return readers.entities.get(id, C.Body)?.conscious === false && readers.has('11') && (readers.of<Partial<JobsReader>>('11').carrierOf?.(id) ?? 0) !== 0;
   }
 
   /** A worn light's 3×3 on its level: 2 under the wearer, 1 around it, 0 elsewhere. */
@@ -1369,6 +1392,19 @@ export class SceneLayers {
     for (const { itemId } of list) {
       const by = itemId === 0 ? 0 : (readers.entities.get(itemId, C.Item)?.carriedBy ?? 0);
       if (by !== 0 && (!this.artBearers.has(by) || readers.entities.get(by, C.Equipment)?.weapon === itemId)) this.artBearers.set(by, itemId);
+    }
+  }
+
+  /** Who asks for an answer about an idea, and who works at one now (10 § Inspiration); of the two, asking wins. */
+  private indexIdeas(readers: ReaderSet): void {
+    this.ideas.clear();
+    if (!readers.has('10')) return;
+    for (const { id, dwarfId, state } of readers.of<Partial<DwarvesReader>>('10').inspired?.() ?? []) {
+      if (state === 'offered') this.ideas.set(dwarfId, 'asks');
+      else if (state === 'working' && !this.ideas.has(dwarfId) && readers.has('11')) {
+        const job = readers.of<JobsReader>('11').forWorker(dwarfId);
+        if (job?.state === 'working' && job.data['inspirationId'] === id) this.ideas.set(dwarfId, 'makes');
+      }
     }
   }
 

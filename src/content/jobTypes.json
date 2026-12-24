@@ -71,7 +71,7 @@
     "labor": "hauling",
     "skill": null,
     "target": "entity",
-    "workTile": "bed",
+    "workTile": "at",
     "baseTicks": 10,
     "tool": null,
     "xp": 0,
@@ -272,6 +272,19 @@
     "xp": 0,
     "producer": "health",
     "interruptible": false
+  },
+  {
+    "id": "fetch_artifact",
+    "name": "Fetch artifact",
+    "labor": "hauling",
+    "skill": null,
+    "target": "entity",
+    "workTile": "adjacent",
+    "baseTicks": 5,
+    "tool": null,
+    "xp": 0,
+    "producer": "combat",
+    "interruptible": true
   },
   {
     "id": "fish",
@@ -633,8 +646,7 @@
     "labor": "animal_training",
     "skill": "animal_training",
     "target": "entity",
-    "workTile": "workshop",
-    "workshop": "kennel",
+    "workTile": "adjacent",
     "baseTicks": "TRAIN_TICKS",
     "tool": null,
     "xp": 25,

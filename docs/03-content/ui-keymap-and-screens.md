@@ -19,7 +19,6 @@
 | `settings` | Keys, palette, auto-pause, hints, autosave, master volume and mute, music, sounds, ambience | main_menu, fortress menu | back |
 | `load` | Saves and autosaves | main_menu, fortress menu | fortress |
 | `confirm` | Yes/No dialog | anywhere | back |
-| `inspiration` | One idea of an inspired dwarf, and its answer | units panel, log | back |
 | `text_input` | A single text field | rename, save name | back |
 
 ## Fortress panels
@@ -248,7 +247,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `[l]` | the labor manager on the marked dwarves |
 | `[c]` | center the map on the creature |
 | `1` `2` | dwarves / all creatures tab |
-| `[v]` | the ideas of the inspired, and back |
+| `[v]` | the cursor to the ideas of the inspired, and back |
 | `[g]` | all creatures: show one kind / all |
 
 ### Labors panel
@@ -537,7 +536,7 @@ The `confirm` dialog, and the embark screen's "Replace your changes" line.
 
 ### Inspiration
 
-The `inspiration` dialog: one idea, whole, and its answer (`ui-screens/panels.md` § Units).
+The page of one idea in the units panel, whole, and its answer (`ui-screens/panels.md` § Units, Inspirations). While it is open its keys come in place of the units panel's; `Esc` or `Backspace` goes back to the list.
 
 | Key | Action |
 |---|---|
@@ -705,7 +704,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thane_whim` | "{dwarf}, Thane, wishes for {whim} by the end of the season: {progress}." |
 | `announce.thane_whim_met` | "The Thane's wish was met: {whim}." |
 | `announce.thane_whim_missed` | "The Thane wished for {whim}, and did not get it." |
-| `announce.inspiration.offered` | "{dwarf} is inspired: {name}, {thing}. There is a list of what it needs: Units [u], then [v]." |
+| `announce.inspiration.offered` | "{dwarf} is inspired: {name}, {thing}." |
 | `announce.inspiration.waiting.offered` | "{dwarf} still waits for an answer about {name}: {n\|day\|days}." |
 | `announce.inspiration.waiting.held` | "{dwarf}'s {name} will fade in {n\|day\|days}. It still wants {missing}." |
 | `announce.inspiration.waiting.held_bench` | "{dwarf}'s {name} will fade in {n\|day\|days}. Everything is there but {bench} that stands free." |
@@ -815,7 +814,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Hints
 
-Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert`'s repeat on the raid's event, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_artifact` on the first `ArtifactGained`, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). `hint_alert` alone shows again (24 § Hints). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
+Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert`'s repeat on the raid's event, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). `hint_alert` alone shows again (24 § Hints). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
 
 | id | Trigger | Text |
 |---|---|---|
@@ -838,7 +837,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_gate` | first raid ended | "A drawbridge over a channel is the surest gate. Build a lever inside [b], click it, press [i] and click the bridge; [y] pulls it." |
 | `hint_fortify` | first fortification placed | "A dwarf beside a fortification shoots through it, and shots in at one beside it hit 1 time in 4. But a raider who stands beside the slit too shoots back at open odds, and on through it into the room behind. Keep a ditch or a gap of floor between the slits and the raiders' path, or fire down from one level above." |
 | `hint_line_of_fire` | the first hit from beyond arm's reach by a hostile that attacks from range on a dwarf of the fortress not on duty | "Raiders are shooting into the halls. The tiles they can shoot into show red on the map, and dwarves keep out of them while they can. A raider beside a fortification shoots through it: wall off the way from the slits into the hall, or set the slits back behind a ditch." |
-| `hint_cage` | first cage trap built | "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed at a kennel or sold." |
+| `hint_cage` | first cage trap built | "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed, with a kennel, or sold." |
 | `hint_troll` | first `DoorBroken` | "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest." |
 | `hint_picklock` | first `LockPicked` | "A picked lock is open, not broken: lock the door again. No picklock opens a metal door, and a war dog by the gate scares it off." |
 | `hint_sapper` | first `TunnelBroke` | "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth, and wall it up after." |
@@ -884,9 +883,10 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_butcher_unknown` | a fortress that studies does not know the butcher's shop, and a corpse of a butcherable species fresh enough to butcher lies on the map, hourly | "A kill lies unbutchered: the hall has not worked out the butcher's shop. It is worked out at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under To work out." |
 | `hint_thane` | at a `SeasonChanged`, the fortress has no living Thane and at least `THANE_HINT_DWARVES` living dwarves, and had both at the `SeasonChanged` before (24 § Hints) | "Nobody is Thane. A Thane wishes for something each season, and a wish met cheers the whole fortress. Units [u], then [t] on a dwarf, to give a title." |
 | `hint_walk_food` | the last `WALK_HINT_ERRANDS` meals and drinks of the fortress (`MealEaten`, `DrankAlcohol`, `DrankWater`, `DrankFromPlant`) were walked to over `WALK_HINT_TILES` tiles on average; `{tiles}` is that average | "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks." |
-| `hint_artifact` | the fortress's first `ArtifactGained` (13 § Artifacts), after its line | "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does." |
-| `hint_inspiration` | the fortress's first `InspirationOffered` (10 § Inspiration), after its line | "A master has an idea for one great work. Units [u], then [v], reads it. Yes costs nothing until the work is done; no costs a small sulk." |
+| `hint_inspiration` | the fortress's first `InspirationOffered` (10 § Inspiration), after its line | "A master has an idea for one great work. A click on its line in the log reads it, or Units [u], then [v] and [Enter]. Yes costs nothing until the work is done; no costs a small sulk." |
 | `hint_inspiration_yes` | the first `InspirationAnswered` with a yes | "The list of an idea is kept from every order that does not name its material. The maker begins once all of it is in stock and a bench stands: what is short is in Units [u], then [v]." |
+| `hint_artifact` | the fortress's first `ArtifactGained` (13 § Artifacts), after its line | "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does." |
+| `hint_named_captain` | the first `CaptainArtifactWarned` (18 § Artifacts in captains' hands), after its line | "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 
@@ -989,7 +989,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_move_all_grazers` | "Move all {n} grazers to {pasture}? It feeds {fed} of them, and the rest will go hungry there." | No |
 | `c_melt_artifact` | "Melt {artifact}? It is worth {value} ☼, and nobody can make it again. The smelter gives back part of its metal as bars." | No |
 | `c_dump_artifact` | "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone." | No |
-| `c_trade_artifact` | "Trade away {artifact}? {n\|It\|They} will not come back." | No |
+| `c_trade_artifact` | "Trade away {artifact}? What is traded will not come back." | No |
 
 ## Settings
 

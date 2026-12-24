@@ -861,7 +861,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if ((it.flags & ItemFlag.Merchant) !== 0) {
         const kept = id === unsold ? ctx.world.services.items?.artifactOf?.(id) : undefined;
         if (kept !== undefined) this.heldArtifact[a.civ] = kept;
-        if (it.occupantId && ctx.world.entities.alive(it.occupantId)) ctx.world.entities.destroy(it.occupantId);
+        if (it.occupantId && ctx.world.entities.alive(it.occupantId)) this.sellOccupant(ctx, it.occupantId, a.civ);
         ctx.world.services.items?.destroy(id, 'caravan_departed');
       }
     }
@@ -876,6 +876,15 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     this.active = null;
     this.sessionState = null;
     this.returnDepotGoods(ctx);
+  }
+
+  /** 19 § Caged creatures: what a creature sold in its cage wears goes with it; an artifact among it is `sold`. */
+  private sellOccupant(ctx: TickContext, id: EntityId, civ: Civ): void {
+    for (const { itemId } of ctx.readers.of<ItemsReader>('13').artifacts()) {
+      if (itemId !== 0 && ctx.world.entities.get(itemId, C.Item)?.carriedBy === id) ctx.world.services.items?.loseArtifact?.(itemId, 'sold', civ);
+    }
+    removeLeavingEquipment(ctx.world, id);
+    ctx.world.entities.destroy(id);
   }
 
   /** A raiding party (a raid, a siege or bandits) is warned of and still to come, or on the map (18). */

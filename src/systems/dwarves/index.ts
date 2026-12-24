@@ -29,7 +29,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, raiseNeed, type NeedName } from './needs';
 import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
 import { fadeGrudges, fadeTies } from './ties';
-import { Activities, hallStand, wagonStand } from './activities';
+import { Activities, hallStand, wagonStand, waterInReach } from './activities';
 import { Mourning } from './mourning';
 import { wagonOutOfCold } from './shelter';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
@@ -45,7 +45,7 @@ import { Lingerers } from './lingering';
 export { makeReader, type DwarvesReader, type WhimView } from './reader';
 export { GRAVE_WISH, LINGERER_SPECIES, type BodyState } from './lingering';
 export { habitOf, nightsOf } from './habits';
-export { INSPIRED_JOB, places, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
+export { INSPIRED_JOB, places, type InspirationMark, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
 export { CARRIED_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, NO_JOB, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
 export { grantXp } from './skills';
 export {
@@ -461,12 +461,12 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       (id) => {
         // § Player-facing behavior: a dwarf that is down does not think, so its brain's word is stale.
         if (!ctx.readers.has('17') || ctx.readers.of<HealthReader>('17').isConscious(id)) return null;
-        const carry = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11').byKey(`carry_patient:${id}`) : undefined;
-        return carry !== undefined && carry.workerId !== 0 ? CARRIED_ACTIVITY : UNCONSCIOUS_ACTIVITY;
+        return ctx.readers.has('11') && ctx.readers.of<JobsReader>('11').carrierOf(id) !== 0 ? CARRIED_ACTIVITY : UNCONSCIOUS_ACTIVITY;
       },
       (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.threatened.get(id)?.hostileId ?? 0),
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx),
-        inspirations: () => this.inspirations.views(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId) });
+        inspirations: () => this.inspirations.views(), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
+        waterInReach: (from) => waterInReach(ctx, from) });
     this.inspirations.init(ctx);
     const jobTypes = ctx.registry.table<JobTypeRow>('jobTypes');
     // § Behavior selection, step 9: the hearth hall tile nearest the dwarf, else the wagon (or its stand-in out of the cold).
@@ -834,7 +834,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     for (const [id, from, to] of moves) {
       if (to < 0 || !entities.alive(id)) continue;
       const brain = entities.get(id, C.Brain);
-      if (brain === undefined) continue;
+      // One carried past (17's `carry_patient`) knows nothing of it.
+      if (brain === undefined || entities.get(id, C.Body)?.conscious === false) continue;
       const next = movementEffects(id, from, to, ctx.tick, brain, facts, (e) => {
         ctx.emit(e);
         // `10` § Needs, joy: a step into mist and a step beside a warm spring relieve joy (T-1403).

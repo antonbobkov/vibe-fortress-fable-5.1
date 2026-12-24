@@ -131,6 +131,8 @@ export interface NoHomeReview {
 /** `bestFor`'s kept answers hold an item's age and count as `age × OUTCOME_COUNT_LIMIT + count`, exact below these. */
 const OUTCOME_COUNT_LIMIT = 1 << 20;
 const OUTCOME_AGE_LIMIT = 2 ** 32;
+/** `bestFor`: a strongroom an artifact does not reach counts as farther than any stockpile. */
+const SHUT_STRONGROOM = 1 << 20;
 
 interface AsideBlock {
   readonly writes: number;
@@ -354,7 +356,7 @@ export class Hauling {
     // Picked up, or inside a container (the container is hauled with its contents); what lies in
     // the wagon (a building's container) is unloaded like anything on the ground (D-074).
     if (it.carriedBy !== 0) return 0;
-    if (it.containerId !== 0 && this.core.isItem(it.containerId)) return this.wantsDecanting(id) ? 2 : 0;
+    if (it.containerId !== 0 && this.core.isItem(it.containerId)) return this.wantsDecanting(id) || this.wantsOutOfBin(id, it) ? 2 : 0;
     if ((it.flags & ItemFlag.Installed) !== 0 || it.returning === true) return 0;
     if ((it.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.AtDepot)) !== 0) return 0;
     const t = this.core.tileOf(id);
@@ -362,8 +364,95 @@ export class Hauling {
     if ((it.flags & ItemFlag.Dump) !== 0) return this.host.zoneTypeAt(t) !== 'dump' ? 2 : 0;
     // Dumped items stay on their dump (D-072).
     if (this.host.zoneTypeAt(t) === 'dump') return 0;
+    // An artifact in a strongroom that takes it stays there, whatever another strongroom, a link or a hospital would have.
+    if (it.art !== undefined && this.inStrongroom(id)) return 0;
     if (!this.stored(id)) return 1;
-    return this.forHospital(id) ? 2 : 0;
+    return this.drawn(id, it) || this.forHospital(id) ? 2 : 0;
+  }
+
+  // ---------- the strongroom (13 § Stockpiles) ----------
+
+  /** The stockpiles set to take only artifacts, ascending. */
+  private strongrooms(): EntityId[] {
+    const store = this.host.store;
+    return store.all().filter((sp) => store.stockpile(sp)?.artifacts === 'only');
+  }
+
+  /** The item lies, loose or in a container, on a strongroom whose filter takes it. */
+  private inStrongroom(id: EntityId): boolean {
+    const store = this.host.store;
+    const sp = store.stockpileAt(this.core.tileOf(id));
+    return sp !== 0 && store.stockpile(sp)?.artifacts === 'only' && store.belongs(sp, id);
+  }
+
+  /** A walker gets from one tile to the other; what lies where none walks (in the wagon) is taken from beside it. */
+  private reaches(from: TileIndex, to: TileIndex): boolean {
+    return this.host.areaOf?.(from) === 0 || (this.host.sameArea?.(from, to) ?? true);
+  }
+
+  /** The nearest strongroom that accepts the artifact, has a slot for it now and is reached from where it lies; or null. */
+  private strongroomFor(id: EntityId): { sp: EntityId; slot: Slot } | null {
+    const store = this.host.store;
+    const tile = this.core.tileOf(id);
+    let best: { sp: EntityId; slot: Slot; d: number; p: number } | null = null;
+    for (const sp of this.strongrooms()) {
+      if (store.stockpileAt(tile) === sp || !store.accepts(sp, id)) continue;
+      const slot = store.findSlot(sp, id);
+      if (slot === null || 'needContainer' in slot || !this.reaches(tile, slot.tile)) continue;
+      const d = this.distanceTo(tile, store.tilesOf(sp));
+      const p = store.stockpile(sp)?.priority ?? 0;
+      if (best === null || d < best.d || (d === best.d && p < best.p)) best = { sp, slot, d, p };
+    }
+    return best === null ? null : { sp: best.sp, slot: best.slot };
+  }
+
+  /**
+   * A stored artifact a strongroom draws to it: from any stockpile but a strongroom that takes it, a hospital's
+   * supplies aside. One with a haul of its own is drawn still (the haul holds the slot).
+   */
+  private drawn(id: EntityId, it: Item): boolean {
+    if (it.art === undefined || this.host.store.isHospital(this.host.store.stockpileAt(this.core.tileOf(id)))) return false;
+    return this.hasJob(id) || this.strongroomFor(id) !== null;
+  }
+
+  /** An artifact in a bin that stands anywhere but in a strongroom goes out of it by itself when a strongroom draws it. */
+  private wantsOutOfBin(id: EntityId, it: Item): boolean {
+    if (it.art === undefined) return false;
+    const holder = this.core.get(it.containerId);
+    const blocked = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Installed;
+    if (holder === undefined || (it.flags & (blocked | ItemFlag.Dump)) !== 0 || (holder.flags & (blocked | ItemFlag.Dump)) !== 0) return false;
+    if (holder.carriedBy !== 0 || holder.containerId !== 0 || this.core.tileOf(it.containerId) < 0 || this.hasJob(it.containerId)) return false;
+    return !this.inStrongroom(id) && this.drawn(id, it);
+  }
+
+  /**
+   * Each hour, and when a strongroom changes: the artifacts on the map are looked at again, for a strongroom that has
+   * room now or is reached now. A haul nobody has taken up to one that is reached no more is called off, and the
+   * artifact finds another home. With no strongroom nothing is read.
+   */
+  drawArtifacts(): void {
+    if (this.strongrooms().length === 0) return;
+    const store = this.host.store;
+    for (const id of this.core.artifacts.onMap()) {
+      const at = this.core.tileOf(id);
+      if (at < 0) continue;
+      if (!this.hasJob(id)) {
+        // One without a home goes back to the set, as `noHomeReturns` puts it there.
+        if (this.inNoHome(id)) {
+          this.settle();
+          this.leaveNoHome(id);
+        }
+        this.examine(id);
+        continue;
+      }
+      const job = this.host.jobsView()?.byKey(haulKey(id));
+      const full = job === undefined ? undefined : this.host.jobsView()?.get(job.id);
+      const sp = full?.data['stockpile'];
+      if (full === undefined || typeof sp !== 'number' || store.stockpile(sp)?.artifacts !== 'only') continue;
+      if ((full.state !== 'open' && full.state !== 'blocked') || typeof full.workTile !== 'number' || this.reaches(at, full.workTile)) continue;
+      this.host.jobs().cancel(full.id, 'target_invalid');
+      this.examine(id);
+    }
   }
 
   /**
@@ -567,6 +656,7 @@ export class Hauling {
     for (const t of tiles) for (const id of this.host.store.host.itemsOn(t)) this.examine(id);
     const at = this.full.indexOf(spId);
     if (at >= 0) this.full.splice(at, 1);
+    if (this.host.store.stockpile(spId)?.artifacts === 'only') this.drawArtifacts();
   }
 
   // ---------- jobs ----------
@@ -752,7 +842,10 @@ export class Hauling {
     return list;
   }
 
-  /** `bestStockpileFor(it)`: accepting stockpiles with a slot; `full` when some accept but none has room. */
+  /**
+   * `bestStockpileFor(it)`: accepting stockpiles with a slot; `full` when some accept but none has room. An artifact goes
+   * to a strongroom that has room and is reached before any other, and to one that is not reached after all others.
+   */
   bestFor(id: EntityId, notStored = false): { sp: EntityId; slot: Slot } | 'wait' | 'full' | null {
     const store = this.host.store;
     const tile = this.core.tileOf(id);
@@ -762,6 +855,10 @@ export class Hauling {
     const cache = this.cache();
     const it = this.core.get(id);
     if (it === undefined) return null;
+    if (it.art !== undefined && !this.inStrongroom(id)) {
+      const drawn = this.strongroomFor(id);
+      if (drawn !== null) return drawn;
+    }
     // The item's kind: for the filter its type, material, quality and whether it has rotted (-1 for a container with
     // goods in it, which the stockpile asks about its goods), and for a slot what the slot is found by.
     const holds = this.core.container(id);
@@ -813,7 +910,8 @@ export class Hauling {
         continue;
       }
       spc.centre ??= this.centroid(store.tilesOf(sp));
-      const d = this.distanceTo(tile, store.tilesOf(sp), spc.centre);
+      const shut = it.art !== undefined && store.stockpile(sp)?.artifacts === 'only' ? SHUT_STRONGROOM : 0;
+      const d = shut + this.distanceTo(tile, store.tilesOf(sp), spc.centre);
       const p = store.stockpile(sp)?.priority ?? 0;
       if (best === null || d < best.d || (d === best.d && p < best.p)) best = { sp, slot, d, p };
     }

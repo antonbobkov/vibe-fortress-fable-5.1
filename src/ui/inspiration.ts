@@ -1,6 +1,6 @@
 /**
  * 10 § Inspiration in words: the thing an idea is, its lines, and the fields its log lines name.
- * The log, the list in the units panel and the dialog all word an idea from here.
+ * The log, the units panel (its section of ideas and an idea's page) and Look all word an idea from here.
  */
 import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
@@ -8,7 +8,9 @@ import type { EntityId } from '@core/types';
 import type { DwarvesReader, InspirationView } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
-import { listText, matchName, materialItemName, withArticle, type MessageEnv } from './messages';
+import type { RecipeRow } from '@systems/workshops';
+import { inputStep } from './input-step';
+import { capitalize, inputLackOf, lackHeld, lackText, listText, matchName, materialItemName, withArticle, type MessageEnv } from './messages';
 import type { Strings } from './strings';
 
 interface Named { readonly id: string; readonly name: string }
@@ -58,6 +60,36 @@ export function makerName(readers: ReaderSet, strings: Strings, id: EntityId): s
 /** The lines an idea is still short of. */
 export function shortOf(idea: InspirationView): InspirationView['needs'] {
   return idea.needs.filter((n) => n.have < n.count);
+}
+
+/**
+ * How to come by a line an idea is short of, in the words an order has for its own inputs: that what there is lies at
+ * the depot or is reserved, else one step back, "Made at a craftsdwarf's workshop (needs skull from butchering a
+ * larger animal)", "From killing a giant cave spider"; '' when nothing says. Nothing once the work is on: all is had.
+ */
+export function needStep(env: MessageEnv, idea: InspirationView, need: NeedLike): string {
+  if (idea.state === 'working') return '';
+  const { registry, strings } = env;
+  const recipe: RecipeRow = { id: '', name: '', workshop: '', skill: '', outputs: [], baseTicks: 0, fuel: false, quality: false, xp: 0, inputs: [need] };
+  const lack = inputLackOf(env, recipe, need);
+  if (lack !== null && lackHeld(lack)) return capitalize(lackText(strings, lack));
+  const items = registry.table<{ readonly id: string; readonly tags?: readonly string[] }>('items');
+  const parts = need.match.split('|').flatMap((part) => (items.has(part) ? [part] : items.ids().filter((id) => items.byId(id)?.tags?.includes(part) === true)));
+  return capitalize(inputStep(env, { parts, ...(need.material === undefined ? {} : { material: need.material }) })?.text ?? '');
+}
+
+/** What an idea still lacks, in words: "2 iron bars, 1 troll hide, a forge"; '' with nothing lacking. */
+export function missingText(env: Env, idea: InspirationView): string {
+  const lines = shortOf(idea).map((n) => needText(env, { ...n, count: n.count - n.have }));
+  if (!idea.benchStands && idea.state !== 'working') lines.push(withArticle(env.strings, benchName(env, idea.bench)));
+  return lines.join(', ');
+}
+
+/** "Making Stormfell": the words for the job of an inspired work, in place of its kind's name; null for any other job. */
+export function inspiredJobText(ctx: { readonly readers: ReaderSet; readonly strings: Strings }, job: { readonly data: Readonly<Record<string, unknown>> } | undefined): string | null {
+  const id = job?.data['inspirationId'];
+  const idea = typeof id === 'number' ? ideaOf(ctx.readers, id) : undefined;
+  return idea === undefined ? null : ctx.strings.get('ui.units.inspired_job', { name: idea.design.name });
 }
 
 /** The idea a workshop's bench is given to, while its maker is at work there (12 § Operation). */

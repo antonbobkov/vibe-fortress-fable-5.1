@@ -11,6 +11,7 @@ import { isCreatureHostile } from './factions';
 import { armorReduction } from './melee';
 import type { TargetManager } from './targets';
 import type { BearerRefusal } from './bearer';
+import type { BearerWorth } from './bearer-worth';
 import { armorSpeedModifier } from './equipment';
 
 export type SquadWithId = Squad & { id: EntityId };
@@ -21,11 +22,15 @@ export interface BearerRules {
   bearerRefusal(itemId: EntityId, dwarfId: EntityId): BearerRefusal | null;
   /** What the dwarf would put down to take it up. */
   bearerPutsDown(itemId: EntityId, dwarfId: EntityId): EntityId[];
+  /** What the change is to the dwarf in the numbers the rules reckon with; null for an item that is no artifact. */
+  bearerWorth(itemId: EntityId, dwarfId: EntityId): BearerWorth | null;
   /** The artifacts the dwarf bears by order. */
   borneBy(dwarfId: EntityId): EntityId[];
+  /** The dwarf an artifact that is nobody's yet is to be fetched for, 0 for none. */
+  fetchedFor(itemId: EntityId): EntityId;
 }
 
-const NO_BEARERS: BearerRules = { bearerRefusal: () => 'not_artifact', bearerPutsDown: () => [], borneBy: () => [] };
+const NO_BEARERS: BearerRules = { bearerRefusal: () => 'not_artifact', bearerPutsDown: () => [], bearerWorth: () => null, borneBy: () => [], fetchedFor: () => 0 };
 
 export interface CombatReader extends BearerRules {
   isHostile(a: EntityId, b: EntityId): boolean;

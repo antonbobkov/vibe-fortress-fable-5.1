@@ -41,13 +41,19 @@ It is also read on another map. The sweep's map is 48 tiles wide and puts the me
 | Ignores the mist; before | 48.0 | 0.40 | 3.1 | 59% | 17% | none |
 | Ignores the mist; **after** | 47.7 | **0.69** | 5.5 | 92% | 37% | one, day 304 |
 | Calls everyone in and buries; before (a round before that: 0.11) | 46.4 | 0.17 | 4.1 | 59% | 7% | two |
+| The same, **on the code of 12-23** | 46.7 | **0.15** | 3.1 | 77% | 9% | one, day 185 |
+| Calls everyone in, never buries; **with T-1539** | 48.0 | **0.10** | 3.0 | 95% | 3% | none |
+| Calls everyone in and buries; **with T-1539** | 47.5 | **0** | 4.4 | 96% | 2% | one, day 276 |
 
 - **The hall that ignores the mist** loses more, as it should. Its fort fell to the siege of days 301 to 304, with 61 of its 78 dead in those four days; the drowned had killed four before it.
 - **The burying halls that fell** did so before the change. One (p4-3, day 267) has no wound of the drowned. In the other (p2-6, day 226, a hall of eleven after a year, and the nearest to its mere) the drowned killed four of fifteen, one militia dwarf at a time; five starved and a raid killed four. Those wounds had a part in it. The same hall never burying stands, before and after.
+- **The burying halls on the code of 12-23** (`0de490821`, sixteen forts) pass. The drowned killed seven, all soldiers out of doors under the alert, five of them in the two forts of p2-6, nearest its mere. One fort fell (p4-1, shift 50, day 185) to the Gloam: raids on days 60, 150 and 184 killed all seventeen of its dead, and no drowned ever touched a dwarf there. No drowned came under a roof in 124 nights.
+- **Some nights nobody came.** On 29 of those 124 none came within 14 tiles of the gate, 18 of them in two forts. Trees shut pieces of the shore off. The mere gave up a body on such a piece, no one could fetch it to bury it, and it rose there each mist night and led the others, who stayed with it. [T-1539](../../docs/archive/tasks/T-1539-drowned-in-a-pocket-of-trees.md) keeps both the drowned and the bodies to shore with a way to the wagon.
+- **With T-1539** (sixteen forts of each hall, on master `1ada069cd` with that change, so with what else master gained since) both halls pass, and nobody comes on 5 of 118 and 11 of 235 nights. The burying hall of p4-1, shift 50, fell on days 274 to 276 to the Gloam and their risen; no drowned ever touched a dwarf there. On five nights in four forts some drowned was under a roof, once down on the hall's level, and hit nobody; why those halls stood open was not traced.
 - **Every night was warned** a day ahead.
-- **The rounds after the change** were played with a trial of it on the measuring branch, the same rule in other words; the code here is tidied and tested on its own.
+- **The never-burying and ignoring rounds after the change** were played with a trial of it on the measuring branch, the same rule in other words; the burying round is the code as it is on master.
 - **What a night costs** a hall that calls everyone in: 0.2 jobs a dwarf instead of 1.1, for about 490 ticks of alert. The script gives that alert; how a player answers is not measured.
-- **Does a burying hall come to quiet?** 12 of 16 by the end of the second year (days 95 to 206), one on day 228. In an earlier round 6 of 16 did: the script's coffins waited behind other orders.
+- **Does a burying hall come to quiet?** 12 of 16 by the end of the second year (days 95 to 206), one on day 228; 12 of 16 again on the code of 12-23 (days 95 to 216) and with T-1539 (days 87 to 203, one more on day 233). In an earlier round 6 of 16 did: the script's coffins waited behind other orders.
 
 **The claw stays.** A blunt blow of the same strength (8) was tried on the small map: 52 wounds and nobody dead, against ten dead of 35 wounds with the edge. The line passes without it.
 
@@ -66,9 +72,8 @@ The drowned stood on the shore on most nights. A party of the mindless goes for 
 - Thieves spotted by lingerers.
 - The mist nights under a player's own orders.
 - The revenant and the barrow wight in a sweep: none of its maps has their ground.
-- The burying hall after the change.
-- A fault seen on the way: without the remembered dead, a soldier of p4-2 (shift 50) stood on duty for two days at thirst 91 through a raid's alert. [T-NEW](../../docs/work/T-1536-soldier-parched-at-his-post.md).
+- A fault seen on the way: without the remembered dead, a soldier of p4-2 (shift 50) stood on duty for two days at thirst 91 through a raid's alert. It is the fight T-1515 found and fixed: [T-1536](../../docs/archive/tasks/T-1536-soldier-parched-at-his-post.md).
 
 ## What was run
 
-`measure.yml` (`suite=perf`): 51469660010 and 51469695910 (rows 2, 3); 51480955798 (row 4's halls, row 8's cadence) and 51483317519 (row 4's sweep; row 13 with 51469660010); 51486498825 and 51502054094 (row 8, small map and wounds); 51506569342, 51510504020 and 51511826475 (row 8, wide map). Two jobs of 51510504020 are red on checks of the sweep (too few bedrooms; a lingerer on a tile that cannot be stood on, fixed here); their figures are whole. The finished code: `ci.yml` 51518403270, green. The switches and the night record are on the branch `t-dead-measure-sweeps-tr`, which is not for master.
+`measure.yml` (`suite=perf`): 51469660010 and 51469695910 (rows 2, 3); 51480955798 (row 4's halls, row 8's cadence) and 51483317519 (row 4's sweep; row 13 with 51469660010); 51486498825 and 51502054094 (row 8, small map and wounds); 51506569342, 51510504020 and 51511826475 (row 8, wide map). Two jobs of 51510504020 are red on checks of the sweep (too few bedrooms; a lingerer on a tile that cannot be stood on, fixed here); their figures are whole. The finished code: `ci.yml` 51518403270, green. The burying halls on it: 51522011318, on the branch `t-fix-parched-tr` (not for master); three jobs are red on checks of the sweep, their figures whole: too few bedrooms in both forts of p2-6, and a lingerer seen on a tile it cannot stand on, inside the hour it has to leave it (the check now gives it that hour). Both halls with T-1539: 51542258078, on the same branch; two jobs are red on too few bedrooms, their figures whole. The switches and the night record are on the branch `t-dead-measure-sweeps-tr`, which is not for master.

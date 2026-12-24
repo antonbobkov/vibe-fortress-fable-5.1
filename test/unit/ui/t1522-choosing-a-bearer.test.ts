@@ -53,16 +53,18 @@ function hall(seed: string, yes = false) {
 }
 
 describe('T-1522 choosing a bearer in Look', () => {
-  it('[b] lists the dwarves with what each puts down; Enter gives it, and the view then offers the change and Nobody', () => {
+  it('[b] lists the dwarves with what it is to each; Enter gives it, and the view then offers the change and Nobody', () => {
     const h = hall('t1522-pick');
     h.f.openTarget({ kind: 'item', id: h.axe });
     expect(h.text()).toContain('[b] assign a bearer');
     expect(h.f.key(press('b'))).toBe(true);
     expect(h.text()).toContain('Who shall bear Stormfell?');
-    expect(h.text()).toMatch(/► Asa Forgehall +nothing/);
-    expect(h.text()).toMatch(/Liv Ironhand +iron spear/);
+    expect(h.text()).toMatch(/► Asa Forgehall +\+\d+ damage/);
+    expect(h.text()).toMatch(/Liv Ironhand +[+-]\d+ damage/);
     expect(h.text()).not.toContain('Nobody');
+    expect(h.text()).toContain('Puts down nothing.');
     h.f.key(press('ArrowDown'));
+    expect(h.text()).toContain('Puts down iron spear.');
     h.f.key(press('Enter'));
     expect(h.sent).toEqual([{ type: 'SetBearer', itemId: h.axe, dwarfId: h.liv }]);
     expect(h.text()).toContain('Liv Ironhand bears Stormfell now.');
@@ -99,7 +101,7 @@ describe('T-1522 choosing a bearer in Look', () => {
     h.f.key(press('b'));
     const s = surface(120, 60);
     h.f.draw(s);
-    const row = s.lines().findIndex((line) => line.includes('Liv Ironhand') && line.includes('iron spear'));
+    const row = s.lines().findIndex((line) => line.includes('Liv Ironhand') && line.includes('damage'));
     const col = s.lines()[row]!.indexOf('Liv Ironhand');
     [...s.hits].reverse().find((hit) => row >= hit.rect.row && row < hit.rect.row + hit.rect.rows && col >= hit.rect.col && col < hit.rect.col + hit.rect.cols)?.action?.();
     expect(h.bearer(h.axe)).toBe(h.liv);
@@ -146,7 +148,7 @@ describe('T-1522 giving an artifact up', () => {
     at.rawGoods = (side) => side === 'fortress' ? [{ id: h.axe, count: 1 }, { id: h.spear, count: 1 }] : [];
     at.give.set(h.axe, 1);
     at.offer(true);
-    expect(asked).toEqual([['c_trade_artifact', { artifact: 'Stormfell, bronze great axe', n: 1 }]]);
+    expect(asked).toEqual([['c_trade_artifact', { artifact: 'Stormfell, bronze great axe' }]]);
     expect(sent).toEqual([]);
     yes = true;
     at.offer(false);

@@ -151,6 +151,18 @@ describe('T-1525 the idea', () => {
     expect(metals.has('copper')).toBe(true);
   });
 
+  it('spends a great budget on a type that can take it', () => {
+    const h = new Hall('t1525-roomy', { skill: 'carpentry', level: 20, forge: false });
+    const types = new Set<string>();
+    for (let k = 0; k < 12; k += 1) {
+      const idea = h.offered();
+      types.add(idea.design.type);
+      expect(idea.parts.strength).toBeGreaterThanOrEqual((h.raw[0] as Inspiration).budget - 1);
+      h.raw.length = 0;
+    }
+    expect([...types].sort()).toEqual(['bow', 'crossbow']);
+  });
+
   it('of each making skill has a recipe, a bench and a design', () => {
     const skills = [['armorsmithing', 'forge'], ['carpentry', 'bowyer'], ['leatherworking', 'leatherworks'], ['clothesmaking', 'clothier'], ['crafting', 'craftdwarf'], ['runesmithing', 'runeforge']] as const;
     for (const [skill, bench] of skills) {
@@ -297,6 +309,60 @@ describe('T-1525 the work', () => {
     expect(kept).toBeGreaterThan(100);
     h.w.until(() => (job(h)?.progress ?? 0) > kept, 4000);
     expect(h.raw[0]?.state).toBe('working');
+  });
+
+  it('waits while its maker has a fallen dwarf in its arms, and is left for a rescue and taken up again', () => {
+    const h = new Hall('t1525-rescue');
+    const { w } = h;
+    const entities = w.game.world.entities;
+    const jobs = w.readers.of<JobsReader>('11');
+    h.offered();
+    h.supply();
+    expect(h.say('yes').ok).toBe(true);
+    const beds = [w.index(24, 30, 32), w.index(24, 32, 32)];
+    beds.forEach((bed) => w.build('bed', bed, 'oak'));
+    w.build('chest', w.index(25, 30, 32), 'oak');
+    w.zone('hospital', [...beds, w.index(25, 30, 32)]);
+    const fall = (x: number, y: number): EntityId => {
+      const id = w.spawnDwarf({ at: w.index(x, y, 32) });
+      faint(id);
+      w.game.world.emit({ type: 'DamageDealt', defenderId: id, attackerId: 0, part: 'torso', damageType: 'edge', amount: 1 });
+      return id;
+    };
+    /** Out cold and alive for as long as the test looks. */
+    const faint = (id: EntityId): void => {
+      const body = entities.get(id, C.Body)!;
+      body.blood = Math.floor(body.maxBlood * 0.3);
+      body.conscious = false;
+    };
+    const until = (id: EntityId, done: () => boolean, most = 2500): void => {
+      for (let t = 0; t < most && !done(); t += 1) {
+        faint(id);
+        // Of those the seasons brought, nobody else is a rescuer.
+        for (const other of entities.with(C.Worker)) if (other !== h.smith) for (const labor of ['medicine', 'hauling']) w.setLabor(other, labor, false);
+        w.step(1);
+      }
+      expect(done()).toBe(true);
+    };
+    w.setLabor(h.smith, 'medicine', false);
+    const inBed = (id: EntityId) => (): boolean => beds.includes(w.movement.tileOf(id)) && jobs.carrierOf(id) === 0;
+
+    const first = fall(40, 12);
+    until(first, () => jobs.carriedBy(h.smith) === first);
+    h.day();
+    expect(h.raw[0]!.state).toBe('working');
+    expect(jobs.carriedBy(h.smith)).toBe(first);
+    until(first, inBed(first));
+    expect(w.events('JobCompleted').filter((e) => e['jobType'] === 'carry_patient')).toHaveLength(1);
+
+    until(first, () => (job(h)?.progress ?? 0) > 0);
+    const second = fall(40, 14);
+    until(second, () => jobs.carriedBy(h.smith) === second);
+    const kept = job(h)?.progress ?? 0;
+    expect(kept).toBeGreaterThan(0);
+    expect(h.raw[0]!.state).toBe('working');
+    until(second, inBed(second));
+    until(second, () => (job(h)?.progress ?? 0) > kept);
   });
 
   it('is held again when its bench is suspended or taken apart, and begins at another the next day', () => {

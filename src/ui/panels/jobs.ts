@@ -17,6 +17,7 @@ import { acceleratorLabel } from '../keymap';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { buildingNumber, jobBlockText, keepCounts, wrapHang, wrapText } from '../messages';
 import { jobWait } from '../job-wait';
+import { inspiredJobText } from '../inspiration';
 import { captionButtons, clampList, keyCells, label, separator, table, wrapLabel, type ListState } from '../widgets';
 import { buildings, ownKeyRun, tileXyz, type PanelContext } from './context';
 import { listIcons } from './gfx';
@@ -248,10 +249,10 @@ function huntedSpecies(ctx: PanelContext, row: JobRow): number | null {
   return species;
 }
 
-/** A job made by a recipe, named as Orders names the recipe ("Craft bed", "Brew drink"); null for any other job. */
+/** A job made by a recipe, named as Orders names the recipe ("Craft bed", "Brew drink"), an inspired work by what it makes ("Making Stormfell"); null for any other job. */
 function recipeName(ctx: PanelContext, j: JobLike): string | null {
   const id = j.data['recipe'];
-  if (typeof id !== 'string') return null;
+  if (typeof id !== 'string') return inspiredJobText(ctx, j);
   return ctx.registry.table<{ id: string; name: string }>('recipes').byId(id)?.name ?? null;
 }
 

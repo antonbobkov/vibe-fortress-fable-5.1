@@ -74,6 +74,8 @@ export interface AnimalsProducerHost {
   clearPendingTrain(animalId: EntityId): void;
   clearPendingTame(cageId: EntityId): void;
   releaseCagedRecord(cageId: EntityId, creatureId: EntityId): void;
+  /** `08` § Training and taming: where the caged creature's cage stands or lies; -1 while nobody may work at it (forbidden, in a hauler's arms); null when the order is void (freed, or a trader's). */
+  cageTile(creatureId: EntityId): TileIndex | null;
   buildings(): BuildingsReader | null;
   jobs(): JobsReader | null;
   alive(id: EntityId): boolean;
@@ -185,17 +187,23 @@ export class AnimalsProducer implements JobProducer {
         });
       }
       for (const [cageId, creatureId] of Array.from(this.host.pendingTame.entries()).sort((a, b) => a[0] - b[0])) {
-        if (!this.host.alive(creatureId)) {
+        const key = tameKey(cageId);
+        const tile = this.host.alive(creatureId) ? this.host.cageTile(creatureId) : null;
+        if (tile === null) {
           this.host.clearPendingTame(cageId);
+          if (sink.exists(key)) sink.cancelKey(key, 'target_gone');
           continue;
         }
-        const key = tameKey(cageId);
-        if (sink.exists(key)) continue;
+        // T-1538: the trainer works at the cage. One moved since the job was made (or a job of an older
+        // save, worked at the kennel) has its job made again where the cage is now.
+        if (sink.byKey(key)?.data['anchorTile'] === tile) continue;
+        if (sink.exists(key)) sink.cancelKey(key, 'target_gone');
+        if (tile < 0) continue;
         sink.create(key, {
           type: 'tame_animal',
           target: { kind: 'entity', ref: cageId },
-          workTile: kennel,
-          data: { cage: cageId, creature: creatureId, anchorTile: kennel },
+          workTile: 'adjacent',
+          data: { cage: cageId, creature: creatureId, anchorTile: tile },
         });
       }
     }
@@ -276,6 +284,9 @@ export class AnimalsProducer implements JobProducer {
         if (typeof cageId === 'number') this.host.clearPendingTame(cageId);
         return;
       }
+      // Moved, freed or sold under the trainer's hands: `produce` makes the job again or drops the order.
+      const anchorTile = job.data['anchorTile'];
+      if (typeof anchorTile !== 'number' || this.host.cageTile(creatureId) !== anchorTile) return;
       const s = ctx.registry.table('skills').index('animal_training');
       const skill = ctx.world.entities.get(job.workerId, C.Skills)?.level[s] ?? 0;
       const success = ctx.rng.chance(trainingSuccessChance(skill));
@@ -287,29 +298,17 @@ export class AnimalsProducer implements JobProducer {
           ctx.world.entities.add(creatureId, C.Creature, { ...creature, faction: 'fortress', cagedIn: 0 });
 
           // Clear occupant from cage item or building
-          ctx.world.services.items?.setOccupant?.(cageId, 0);
+          ctx.world.services.items?.setOccupant?.(creature.cagedIn ?? 0, 0);
           for (const bId of ctx.world.entities.with(C.Building)) {
             const b = ctx.world.entities.get(bId, C.Building);
-            if (b !== undefined && (bId === cageId || b.itemId === cageId || b.settings['occupantId'] === creatureId)) {
+            if (b !== undefined && (bId === cageId || b.itemId === creature.cagedIn || b.settings['occupantId'] === creatureId)) {
               ctx.world.entities.add(bId, C.Building, { ...b, settings: { ...b.settings, occupantId: 0 } });
             }
           }
 
-          // Release adjacent to kennel
-          const anchorTile = job.data['anchorTile'] as TileIndex;
-          let releaseTile = -1;
-          if (typeof anchorTile === 'number' && anchorTile >= 0) {
-            for (const n of ctx.world.map.neighbors(anchorTile)) {
-              if (ctx.world.map.kindAt(n) === TileKind.Floor && ctx.readers.pathing.passable(n, 'walker')) {
-                releaseTile = n;
-                break;
-              }
-            }
-            if (releaseTile < 0) releaseTile = anchorTile;
-          }
-          if (releaseTile >= 0) {
-            ctx.world.services.movement?.teleport(creatureId, releaseTile);
-          }
+          // It steps out beside its cage, or, with no floor free there, where its trainer stands.
+          const free = ctx.world.map.neighbors(anchorTile).find((n) => ctx.world.map.kindAt(n) === TileKind.Floor && ctx.readers.pathing.passable(n, 'walker'));
+          ctx.world.services.movement?.teleport(creatureId, free ?? ctx.world.services.movement.tileOf(job.workerId));
 
           this.host.releaseCagedRecord(cageId, creatureId);
           this.host.clearPendingTame(cageId);

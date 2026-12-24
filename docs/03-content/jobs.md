@@ -39,7 +39,7 @@ For up or up/down stairs, the terrain producer's `extraStandTiles` also permits 
 | `collect_egg` | Collect eggs | hauling | — | building (nest box) | adjacent | 20 | — | 0 | no |
 | `slaughter` | Slaughter | butchery | butchery | entity | workshop (butcher) | 60 | — | 4 | yes |
 | `train_animal` | Train animal | animal_training | animal_training | entity | workshop (kennel) | `TRAIN_TICKS` | — | 20 | yes |
-| `tame_animal` | Tame animal | animal_training | animal_training | entity (caged) | workshop (kennel) | `TRAIN_TICKS` | — | 25 | yes |
+| `tame_animal` | Tame animal | animal_training | animal_training | entity (caged) | adjacent (to its cage) | `TRAIN_TICKS` | — | 25 | yes |
 | `collect_honey` | Collect honey | animal_care | animal_care | building (hive) | adjacent | `COLLECT_HONEY_TICKS` | — | 4 | no |
 
 ## Foraging (producer `foraging`)
@@ -81,7 +81,7 @@ For a down or up/down stair built on an open tile over a stair, the buildings pr
 
 | id | name | labor | skill | target | workTile | baseTicks | tool | xp | interruptible |
 |---|---|---|---|---|---|---|---|---|---|
-| `carry_patient` | Carry patient | hauling | — | entity (dwarf) | bed tile | 10 | — | 0 | yes |
+| `carry_patient` | Carry patient | hauling | — | entity (dwarf) | at, then the bed tile | 10 | — | 0 | yes |
 | `feed_patient` | Feed patient | hauling | — | entity | entity | 40 | — | 0 | no |
 | `water_patient` | Water patient | hauling | — | entity | entity | 30 | — | 0 | no |
 | `stop_bleeding` | Bandage | medicine | medicine | entity | entity | `BANDAGE_TICKS` | — | 10 | no |
@@ -101,6 +101,14 @@ For a down or up/down stair built on an open tile over a stair, the buildings pr
 |---|---|---|---|---|---|---|---|---|---|
 | `rearm_trap` | Rearm trap | mechanics | mechanics | building (trap) | adjacent | 80 | — | 6 | no |
 | `clean_trap` | Clean trap | cleaning | — | building (trap) | adjacent | 100 | — | 0 | no |
+
+## Combat (producer `combat`)
+
+| id | name | labor | skill | target | workTile | baseTicks | tool | xp | interruptible |
+|---|---|---|---|---|---|---|---|---|---|
+| `fetch_artifact` | Fetch artifact | hauling | — | entity (item) | adjacent | 5 | — | 0 | yes |
+
+An artifact that is nobody's yet, fetched for the dwarf who is to bear it ([16](../02-systems/16-combat.md) § Bearing an artifact, Fetched first).
 
 ## Trade (producer `trade`)
 

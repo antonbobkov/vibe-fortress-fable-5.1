@@ -24,7 +24,7 @@
  * - **Carried things.** What a creature carries (the scene's `carrying`: a haul, a body, a raider's
  *   loot) is drawn by its kind at hand size (`art/carried.ts`): at its hands or on its shoulder, in
  *   front of the body while it faces the camera (facings 0 and 1) and behind it while it faces away;
- *   a dead dwarf across the arms in its looks' colours in their pallor. Not while it lies or sleeps.
+ *   a fallen dwarf across the arms in its looks' colours, a dead one in their pallor. Not while it lies or sleeps.
  *   The pictures are worked out when it takes the thing up and kept while it holds it.
  * - **Picking.** The sprite boxes of the last frame drawn, in world px, for `creatureAt`.
  */
@@ -50,7 +50,7 @@ import { SLEEP_Z_KEY, SLEEP_Z_RUNS, SLEEP_Z_SIZE } from '../../sprites/art/sleep
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import type { Raster } from '../../sprites/raster';
-import { ARTIFACT_MARK_KEY } from '../../sprites/art/artifact';
+import { ARTIFACT_MARK_KEY, INSPIRED_KEY, INSPIRED_WORK_KEY } from '../../sprites/art/artifact';
 import { DIGIT_H, DIGIT_W, digitKey, TIMES_KEY } from '../../sprites/art/marks';
 import { TALK_KEY } from '../../sprites/art/talk';
 import { rimColor, tintPixel } from '../../sprites/tint';
@@ -628,8 +628,10 @@ function bends(ctx: LayerContext, c: SceneCreature): boolean {
 
 /** Whether a thing no longer carried was set down: it still lies somewhere (on the floor, in a container), not eaten, drunk or used up. */
 function setDown(ctx: LayerContext, itemId: EntityId): boolean {
-  const item = itemId === 0 ? undefined : ctx.readers.entities.get(itemId, C.Item);
-  return item !== undefined && item.carriedBy === 0;
+  if (itemId === 0) return false;
+  const item = ctx.readers.entities.get(itemId, C.Item);
+  // A fallen dwarf is laid down wherever its carrier leaves it.
+  return item === undefined ? ctx.readers.entities.has(itemId, C.Creature) : item.carriedBy === 0;
 }
 
 /** Whether its last step is still sliding in: within its slide's time of it (`ISO_STEP_TWEEN_MS`, or a fall's); never with Reduced motion. */
@@ -895,14 +897,25 @@ function carriedPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Ca
   return memo;
 }
 
+/** A dwarf across the arms, in its looks' colours toned by `tone` (the dead's pallor, or none for the living). */
+function bodyInArms(looks: { readonly skin: Rgb; readonly clothes: Rgb; readonly hair: Rgb }, tone: (c: Rgb) => Rgb): Layer[] {
+  return [
+    { key: CARRY_BODY_KEYS.skin, tint: tone(looks.skin), body: false },
+    { key: CARRY_BODY_KEYS.clothes, tint: tone(looks.clothes), body: false },
+    { key: CARRY_BODY_KEYS.hair, tint: tone(looks.hair), body: false },
+  ];
+}
+
 /**
- * A carried thing's pictures: a dead dwarf across the arms in its looks' colours in their pallor,
+ * A carried thing's pictures: a fallen dwarf across the arms in its looks' colours, a dead one in their pallor,
  * any other corpse a carcass in its species' colour in its pallor, a skeleton, a body part or a
  * rotten thing a bundle in its refuse colour, anything else by its kind in its row's colour, else
  * its material's.
  */
 function carriedLayersOf(ctx: LayerContext, itemId: EntityId): CarriedMemo {
   const entities = ctx.readers.entities;
+  const fallen = entities.get(itemId, C.Creature);
+  if (fallen !== undefined) return { item: itemId, layers: bodyInArms(dwarfColors(appearanceOf(fallen.name, 'dwarf')), (c) => c), place: 'hands' };
   const item = entities.get(itemId, C.Item);
   const row = item === undefined ? undefined : ctx.registry.table<CarriedRowLike>('items').byIndex(item.type);
   if (item === undefined || row === undefined) return { item: itemId, layers: [], place: 'hands' };
@@ -912,13 +925,7 @@ function carriedLayersOf(ctx: LayerContext, itemId: EntityId): CarriedMemo {
     const corpse = entities.get(itemId, C.Corpse);
     const species = corpse === undefined ? undefined : ctx.registry.table<{ id: string }>('creatures').byIndex(corpse.species);
     if (corpse !== undefined && species !== undefined && corpse.dwarfName !== null) {
-      const looks = dwarfColors(appearanceOf(corpse.dwarfName, species.id));
-      const layers: Layer[] = [
-        { key: CARRY_BODY_KEYS.skin, tint: pale(looks.skin), body: false },
-        { key: CARRY_BODY_KEYS.clothes, tint: pale(looks.clothes), body: false },
-        { key: CARRY_BODY_KEYS.hair, tint: pale(looks.hair), body: false },
-      ];
-      return { item: itemId, layers, place: 'hands' };
+      return { item: itemId, layers: bodyInArms(dwarfColors(appearanceOf(corpse.dwarfName, species.id)), pale), place: 'hands' };
     }
     const fg = species === undefined ? null : ctx.atlas.resolve(`creature:${species.id}`).fg;
     return one(CARRY_CARCASS_KEY, pale(fg ?? p.color('gray')));
@@ -1077,6 +1084,23 @@ function artifactMark(ctx: LayerContext, tile: LayerTile, art: EntityId, layers:
   }
   if (clip !== undefined && my >= clip.y1) return;
   ctx.sprite(tile, ARTIFACT_MARK_KEY, mx, my, { anim: 'idle', steps: Math.min(tile.steps, ARTIFACT_STEPS_MAX) });
+}
+
+/** The idea of a dwarf that waits for the player's answer (`fx:inspired`, 10 § Inspiration), its lowest puff a pixel over the head's top and two to its right; unlit, so it is seen at night. */
+function ideaMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[], x: number, y: number, under: number): void {
+  let top = under;
+  for (const f of body) top = Math.min(top, y - f.anchor.y + opaqueTop(ctx.atlas, f));
+  if (top === Infinity) return;
+  ctx.sprite(tile, INSPIRED_KEY, x + 2, top - 1, { anim: 'idle', steps: 0 });
+}
+
+/** Where the glint of an inspired work is, px from the maker's feet: over its hands, on the side it faces. */
+const INSPIRED_WORK_AT = { x: 7, y: 9 } as const;
+
+/** The gold glint at the hands of a dwarf that makes an artifact (`fx:inspired_work`), on the frame clock; held whole with Reduced motion. */
+function inspiredWorkMark(ctx: LayerContext, tile: LayerTile, x: number, y: number, facing: number): void {
+  const dir = facing === 1 || facing === 2 ? -1 : 1;
+  ctx.sprite(tile, INSPIRED_WORK_KEY, x + dir * INSPIRED_WORK_AT.x, y - INSPIRED_WORK_AT.y, { anim: 'idle', tMs: ctx.reducedMotion ? 2 * ISO_FRAME_MS : ctx.animMs, steps: 0 });
 }
 
 /** A talker's speech puff (`fx:talk`) over its head and a little to the side, its tail a pixel over the head's top. */
@@ -1303,8 +1327,12 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   } else if (sulking) sulkMark(ctx, tile, body, x, y + limp);
   // The Thane wears its crown, standing (the sulk's cloud, the sleeper's `z` and a fallen body go without).
   else if (anim !== 'lying' && crowned(ctx, c)) st.crownTop = crownMark(ctx, tile, body, x, y + limp);
-  // A talker's puff over its head on the beat its hand is up (held there with Reduced motion); a sulker's cloud wins.
-  if (needy && need.pose === 'chat' && !sulking && Math.floor(tMs / ISO_FRAME_MS) % 2 === 0) talkMark(ctx, tile, body, x, y + limp);
+  // An idea that waits for an answer, over the crown of a Thane; a sulker's cloud wins.
+  const asks = c.idea === 'asks' && !sulking && anim !== 'asleep' && anim !== 'lying';
+  if (asks) ideaMark(ctx, tile, body, x, y + limp, st.crownTop);
+  if (c.idea === 'makes' && atWork) inspiredWorkMark(ctx, tile, x, y, facing);
+  // A talker's puff over its head on the beat its hand is up (held there with Reduced motion); a sulker's cloud and an idea win.
+  if (!asks && needy && need.pose === 'chat' && !sulking && Math.floor(tMs / ISO_FRAME_MS) % 2 === 0) talkMark(ctx, tile, body, x, y + limp);
   const focused = ctx.focus === c.entity;
   const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : c.rank === CreatureRank.Tame ? ctx.palette.color('text_dim') : null);
   // T-1200: a sleeper is not drawn through what hides it (but the one Look shows): its whole `z` is, over it.
@@ -1443,16 +1471,22 @@ function drawGlow(ctx: LayerContext, tile: LayerTile): void {
  * The creatures shown on a tile, in rank order, at most {@link CREATURES_PER_TILE}: the first ones
  * stay, the rest take the last place in turn on the 1000 ms clock (the scene's `cycle`).
  */
-export function shownCreatures(scene: SceneLayers, all: readonly SceneCreature[]): readonly SceneCreature[] {
+export function shownCreatures(scene: SceneLayers, here: readonly SceneCreature[]): readonly SceneCreature[] {
+  const all = afoot(here);
   if (all.length <= CREATURES_PER_TILE) return all;
   const fixed = all.slice(0, CREATURES_PER_TILE - 1);
   const rest = all.slice(CREATURES_PER_TILE - 1);
   return [...fixed, rest[scene.cycle(rest.length)] as SceneCreature];
 }
 
+/** The creatures of a tile but for a fallen dwarf in its carrier's arms, which is drawn there ({@link drawCarried}). */
+function afoot(here: readonly SceneCreature[]): readonly SceneCreature[] {
+  return here.some((c) => c.held === true) ? here.filter((c) => c.held !== true) : here;
+}
+
 /** The creatures drawn on a tile: the scene's, but for those drawn over it on their way down, and those coming down to a tile under it. */
 function tileCreatures(ctx: LayerContext, st: LayerState, tile: LayerTile): readonly SceneCreature[] {
-  const own = ctx.scene.creatures(tile.i);
+  const own = afoot(ctx.scene.creatures(tile.i));
   const guests = st.guests.get(tile.i);
   if (st.away.size === 0) return own;
   const out = own.filter((c) => !st.away.has(c.entity));

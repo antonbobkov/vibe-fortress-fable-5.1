@@ -23,18 +23,21 @@ import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
+import { jobWaitText } from '../job-wait';
 import { stocksTopCategory } from '../stock-category';
 import { noDressingToBeHad } from '../hospital';
 import { locksHold } from '../shut-in';
 import type { MoraleReader } from '@systems/morale';
 import type { BuildingsReader } from '@systems/buildings';
 import type { FluidsReader } from '@systems/fluids';
-import type { ItemsReader } from '@systems/items';
+import { stripKey, type ItemsReader } from '@systems/items';
 import { IRON_TOOL_PERMILLE, toolPermilleOf, type JobsReader } from '@systems/jobs';
 import type { MagicReader, SpellView } from '@systems/magic';
 import type { PlantsReader } from '@systems/plants';
 import type { ChargeSeen } from '@systems/terrain';
 import { BLASTING_OIL } from '@systems/terrain/api';
+import { VAULT_CARVING_SKILL } from '@systems/terrain/constants';
+import { THREAT_RADIUS } from '@systems/dwarves/constants';
 import { bodyPartNames, permanentText } from '@systems/health';
 import { DREAD_MAX_TARGETS, FIREBLOOM_DELAY_TICKS, FROSTBIND_SLOW_PERCENT, MAX_SUMMONS_PER_CASTER, METAL_RUNE_PENALTY_PERCENT, VIALS_PER_DAY } from '@systems/magic/constants';
 import { dwarfHelpsText, helpedThought, moodTierName, thoughtText, weighedThoughts } from './mood';
@@ -44,11 +47,13 @@ import { HEALTH_PART_BAR_CELLS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
 import { creatureActivity, creatureActivitySpans } from './look-activity';
-import { artifactRows, bearerOf, type ArtifactRow } from './look-artifact';
+import { carriedArtifacts } from '../raid-lines';
+import { artifactRows, bearerOf, userOf, type ArtifactRow } from './look-artifact';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
 import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleNames, wearingSpans } from './look-dwarf';
 import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
+import { ideaColours, lookIdeaRows } from './units-ideas';
 import { LINGERER_FIELDS, lingererRows } from './look-lingerer';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 
@@ -268,10 +273,10 @@ function hospitalBedFree(buildings: BuildingsReader, hospitals: readonly EntityI
 }
 
 /**
- * The first of ten facts that applies to a patient, read from 19 (heavy fire), 14 (hospital, beds), 11
- * (the labor, the job board) and 13 (stock): waiting to be carried out of heavy fire, bleeding with no
- * bandage or cloth, no hospital, no free bed, no one with Medicine on, waiting to be carried, a
- * treatment under way, a treatment short of a supply, waiting for a medic, resting.
+ * The first fact that applies to a patient, read from 19 (heavy fire), 14 (hospital, beds), 11
+ * (the labor, the job board) and 13 (stock): waiting to be carried out of heavy fire, or from beside a
+ * hostile, bleeding with no bandage or cloth, no hospital, no free bed, no one with Medicine on, out of
+ * a carrier's reach, waiting to be carried, a treatment under way, a carrier coming or carrying it, a treatment short of a supply, waiting for a medic, resting.
  * Null for a creature that is not a patient.
  */
 export function careLine(readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId): CareLine | null {
@@ -285,6 +290,16 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
     if (carry !== undefined && carry.workerId === 0 && pos !== undefined && has(readers, '19') &&
         readers.of<{ heavyFire?(tile: TileIndex): boolean }>('19').heavyFire?.(readers.map.index(pos.x, pos.y, pos.z)) === true) {
       return say('ui.look.care.under_fire', {}, true);
+    }
+    // A hostile that drove a rescuer off stands by it, or by the bed it would go to: nobody carries it out until it is gone.
+    if (carry?.state === 'blocked' && carry.blockedReason === 'threatened') {
+      const hostile = Number(carry.data['threatHostile'] ?? 0);
+      const species = readers.entities.get(hostile, C.Creature)?.species;
+      const name = species === undefined ? undefined : registry.table<{ id: string; name?: string }>('creatures').byIndex(species)?.name;
+      const creature = withArticle(strings, (name ?? strings.get('ui.creature.unknown')).toLowerCase());
+      const foe = readers.entities.get(hostile, C.Position);
+      const byIt = pos === undefined || foe === undefined || (foe.z === pos.z && Math.max(Math.abs(foe.x - pos.x), Math.abs(foe.y - pos.y)) <= THREAT_RADIUS);
+      return say(byIt ? 'ui.look.care.threatened' : 'ui.look.care.bed_threatened', { creature: byIt ? creature : creature.charAt(0).toUpperCase() + creature.slice(1) }, true);
     }
     // Its bandaging waits for a dressing the fortress does not have: the one fact that kills by itself.
     // T-1373: one the fortress has but no carer can reach says where it is, behind the locks or out of reach.
@@ -309,6 +324,7 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
   const jobs = readers.of<JobsReader>('11');
   if (jobs.workersWithLabor('medicine').length === 0) return say('ui.look.care.no_medicine', {}, true);
   const carry = jobs.byKey(`carry_patient:${id}`);
+  if (carry?.state === 'blocked' && carry.blockedReason === 'unreachable') return say('ui.look.care.no_way_carry', {}, true);
   if (carry !== undefined && carry.workerId === 0) return say('ui.look.care.carry');
   const treatments = patient.needs.flatMap((kind) => {
     const job = jobs.byKey(`${kind}:${id}`);
@@ -318,6 +334,10 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
   if (active !== undefined) {
     const name = readers.entities.get(active.job.workerId, C.Creature)?.name ?? '';
     return say('ui.look.care.treating', { job: strings.get(`ui.look.care.job.${active.kind}`), name });
+  }
+  if (carry !== undefined) {
+    const name = readers.entities.get(carry.workerId, C.Creature)?.name ?? '';
+    return say(jobs.carrierOf(id) !== 0 ? 'ui.look.care.carried' : 'ui.look.care.carry_coming', { name });
   }
   const short = treatments.find((t) => t.job.state === 'blocked' && t.job.blockedReason === 'missing_input');
   if (short !== undefined) {
@@ -655,7 +675,7 @@ function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[]
     const terrain = readers.of<TerrainReaderLike>('03');
     const info = terrain.inspect(i);
     // 03 § Sealed vaults: what wardstone is, on any discovered tile of it.
-    if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone'));
+    if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone', { skill: VAULT_CARVING_SKILL }));
     // 03 § Barrows: what a barrow stone marks, and whether the grave under it is still shut.
     const barrow = info.discovered ? terrain.barrowStoneAt?.(i) ?? -1 : -1;
     if (barrow >= 0) out.push(strings.get(terrain.barrows?.()[barrow]?.opened === true ? 'ui.look.barrow_stone_opened' : 'ui.look.barrow_stone'));
@@ -898,6 +918,14 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
   if (has(readers, '10')) {
     const dwarves = readers.of<DwarvesReaderLike>('10');
     if (dwarf) {
+      // 10 § Inspiration: what it has in mind, before all else, for it may wait for an answer.
+      const ideas = lookIdeaRows({ readers, registry, strings }, id);
+      if (ideas.length > 0) line(strings.get('ui.look.idea.title'), t.key);
+      const tones = ideaColours(s);
+      for (const idea of ideas) {
+        pen.spans([{ text: idea.name, gold: true, target: { kind: 'idea', id: idea.id } }], t.text, 2);
+        for (const r of idea.rows) wrapped('  ', r.text, tones[r.tone]);
+      }
       // Two needs to a row where the panel is wide enough, each in the colour of how pressing it is.
       line(strings.get('ui.look.dwarf.needs'), t.key);
       const cellWidth = needCellWidth(strings);
@@ -1226,7 +1254,7 @@ export function drawItemView(
     for (const r of group) row = drawArtifactRow(s, rect.col + 1, row, width, bottom, r, sink);
     rule();
   }
-  const held = art === null || rec?.containerId !== 0 || (rec.carriedBy !== 0 && rec.carriedBy !== bearerOf(readers, id));
+  const held = art === null || rec?.containerId !== 0 || (rec.carriedBy !== 0 && rec.carriedBy !== (bearerOf(readers, id) || userOf(readers, id)));
   if (held) for (const r of wrapSpans(heldSpans(readers, registry, strings, id), width, 2)) {
     if (row >= bottom) break;
     drawSpanRow(s, rect.col + 1, row, width, r, t.text, sink);
@@ -1256,13 +1284,18 @@ export function drawItemView(
   if (back !== null) {
     for (const part of wrapHang(strings.get(`ui.look.return.${back}`), width, 2)) pinned(part, back === 'no_way' || back === 'shut_in' ? t.alert : t.value);
   }
-  rule();
+  const fields = (pen: Pen): void => itemFields(s, pen, readers, registry, strings, id);
+  // An artifact often has nothing left to say under its place: the foot's rule stands there alone then.
+  let says = art === null || picker !== undefined;
+  const found = (): void => { says = true; };
+  if (!says) fields({ cols: width, put: found, line: found, wrapped: found, spans: found });
+  if (says) rule();
   const feet = footRows(bottom - row, foot?.action === undefined ? 0 : 1);
   if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false);
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   // A choice the view's own key opened (an artifact's bearer) takes the fields' place while it is open.
   if (picker !== undefined) picker(region);
-  else scrolled(s, region, view, `item:${id}`, (pen) => itemFields(s, pen, readers, registry, strings, id), sink);
+  else scrolled(s, region, view, `item:${id}`, fields, sink);
 }
 
 /** Draw one row of an artifact's part of the item view, wrapped before what stands at its right; returns the row under it. */
@@ -1279,14 +1312,14 @@ function drawArtifactRow(s: Surface, col: number, row: number, width: number, bo
   return row;
 }
 
-/** 13's item fields under the pinned lines, a label column and a value: type, material, quality, count, value, rot, maker, owner, flags, the reserving job, what it holds. */
+/** 13's item fields under the pinned lines, a label column and a value: type, material, quality, count, value, rot, maker, owner, flags, the reserving job, what it holds, the artifacts on a body. */
 function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId): void {
   const t = s.theme;
   const it = readers.of<ItemsReader>('13');
   const rec = it.get(id);
   if (rec === undefined) return;
   const def = it.def(rec.type);
-  const fields = ['type', 'material', 'quality', 'count', 'value', 'rot', 'made_by', 'owner', 'flags', 'for', 'holds'];
+  const fields = ['type', 'material', 'quality', 'count', 'value', 'rot', 'made_by', 'owner', 'flags', 'for', 'holds', 'carries'];
   const pad = Math.max(...fields.map((f) => Array.from(strings.get(`ui.look.item.field.${f}`)).length)) + 2;
   const rows: { name: string; value: Span[]; fg?: Rgb }[] = [];
   // An artifact's pinned rows have said these already (13 § Artifacts).
@@ -1301,7 +1334,8 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   if (rot !== '') rows.push({ name: 'rot', value: [{ text: rot }], fg: it.rotStage(id) >= 1 ? t.alert : t.dim });
   if (rec.crafterId !== 0 && art?.road !== 'inspired' && readers.entities.has(rec.crafterId, C.Creature)) rows.push({ name: 'made_by', value: creatureLink(readers, registry, rec.crafterId) });
   if (art === undefined || (rec.ownerId !== 0 && rec.ownerId !== bearerOf(readers, id))) rows.push({ name: 'owner', value: rec.ownerId !== 0 && readers.entities.has(rec.ownerId, C.Creature) ? creatureLink(readers, registry, rec.ownerId) : [{ text: strings.get('ui.look.item.no_one') }] });
-  const flags = flagWords(strings, rec.flags);
+  // "Borne by" has said that it is somebody's.
+  const flags = flagWords(strings, rec.ownerId !== 0 && rec.ownerId === bearerOf(readers, id) ? rec.flags & ~ItemFlag.Owned : rec.flags);
   if (art === undefined || flags.length > 0) rows.push({ name: 'flags', value: [{ text: flags.length > 0 ? flags.join(', ') : strings.get('ui.look.item.none') }] });
   if (rec.reservedBy !== 0 && has(readers, '11')) {
     const jobs = readers.of<JobsReader>('11');
@@ -1312,11 +1346,19 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   }
   const held = (it.containerRecord(id)?.contents ?? []).filter((inner) => it.get(inner) !== undefined);
   if (held.length > 0) rows.push({ name: 'holds', value: heldGroups(readers, registry, strings, held) });
+  // 13 § Artifacts: a body keeps what it had on it until it is stripped, a fallen captain's artifact too.
+  for (const a of carriedArtifacts(strings, registry, readers, id)) {
+    rows.push({ name: 'carries', value: [{ text: a.artifact, target: { kind: 'item', id: a.itemId }, gold: true }, { text: `. ${a.lines.join(' ')}` }] });
+  }
+  // Why it still lies there: the strip's wait, as the Jobs panel says it (in shelter under the Hearth alert, a foe near).
+  const strip = rows.at(-1)?.name === 'carries' && readers.has('11') ? readers.of<JobsReader>('11').byKey(stripKey(id)) : undefined;
+  const waits = strip === undefined ? null : jobWaitText({ readers, registry, strings }, strip);
   for (const r of rows) {
     // The labels dim, as the mock-ups draw them; a value that wraps hangs under the value column.
     const head = strings.get(`ui.look.item.field.${r.name}`).padEnd(pad);
     pen.spans([{ text: head, fg: t.dim }, ...r.value], r.fg ?? t.text, pad);
   }
+  if (waits !== null) pen.wrapped('', waits, t.dim);
   const spell = spellLine(readers, strings, id, true);
   if (spell !== null) pen.wrapped('', spell, t.dim);
   const enchant = art === undefined ? enchantLine(readers, strings, id) : null;

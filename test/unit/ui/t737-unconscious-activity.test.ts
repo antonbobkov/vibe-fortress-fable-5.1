@@ -3,7 +3,7 @@
  * activity line, the tile list, the hover line, the Units list and its All tab), over the job word
  * its brain kept from before it fell ("Resting in hospital" on a stair, the playtest of
  * 2026-11-25). 10's `activityText` says "Unconscious" for a dwarf 17 holds unconscious and
- * "Carried to the hospital" while a `carry_patient` job has a worker; the panels add where it lies
+ * "Carried to the hospital" in the arms of its `carry_patient` job's worker; the panels add where it lies
  * ("Unconscious on the stairs", "on a ramp", "in bed"), and the Units list draws it in the alert
  * colour. On waking it reads its real activity again.
  */
@@ -152,7 +152,7 @@ describe('T-737 a creature that is down reads Unconscious wherever its activity 
     expect(unitsRow(w, dwarf).fg).not.toBe(toHex(theme.alert));
   });
 
-  it('a casualty reads "Carried to the hospital" while its carry_patient job has a worker, then "Unconscious in bed"', () => {
+  it('a casualty reads "Carried to the hospital" in its carrier\'s arms, then "Unconscious in bed"', () => {
     const w = new TestWorld({ seed: 't737-carry', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
     const bedTile = w.index(24, 20, Z);
     w.build('bed', bedTile, 'oak');
@@ -170,6 +170,8 @@ describe('T-737 a creature that is down reads Unconscious wherever its activity 
     expect(jobs.byKey(`carry_patient:${patient}`)?.workerId).toBe(0);
     expect(dwarves.activityText(patient)).toBe(UNCONSCIOUS_ACTIVITY);
     w.until(() => (jobs.byKey(`carry_patient:${patient}`)?.workerId ?? 0) !== 0, 400);
+    expect(dwarves.activityText(patient)).toBe(UNCONSCIOUS_ACTIVITY);
+    w.until(() => jobs.carrierOf(patient) !== 0, 400);
     expect(dwarves.activityText(patient)).toBe(CARRIED_ACTIVITY);
     expect(shown(w, patient)).toMatchObject({ view: 'Activity: Carried to the hospital', row: 'Carried to the hospital', hover: 'Carried to the hospital', units: 'Carried to the hospital' });
     w.until((v) => v.events('JobCompleted').some((e) => e['jobType'] === 'carry_patient'), 400);

@@ -8,9 +8,9 @@ import { TICKS_PER_YEAR } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
-import { ADULT_AGE_YEARS } from './constants';
+import { ADULT_AGE_YEARS, FLED_AVOID_TICKS } from './constants';
 import { tierName } from './rules/skills';
-import type { InspirationView, InspireKept } from './inspiration';
+import type { InspirationMark, InspirationView, InspireKept } from './inspiration';
 import type { BodyState } from './lingering';
 import type { TitleName } from './state';
 import { isUnclothed } from './clothing';
@@ -43,6 +43,8 @@ export interface DwarvesReader {
   avoidedThreat(id: EntityId): EntityId;
   /** Whether the dwarf fled a fire within `FIRE_AVOID_TICKS`: 11 offers it no job worked near a fire. */
   avoidsFire(id: EntityId): boolean;
+  /** The living hostile that drove the dwarf off within `FLED_AVOID_TICKS`, wherever it is now, or 0; 0 for a soldier on duty. */
+  fledFrom(id: EntityId): EntityId;
   /** The living dwarf walking to or sleeping in this bed, or 0. */
   bedHolder(bedId: EntityId): EntityId;
   /** Whether the dwarf drank spirits within `TIPSY_TICKS` (`10` § Tipsy). */
@@ -70,12 +72,16 @@ export interface DwarvesReader {
   nightWatch(): EntityId[];
   /** The ideas offered, held and worked (`10` § Inspiration), in the order they came. */
   inspirations(): InspirationView[];
+  /** Whose each of them is and where it stands, without its lines: the map asks each frame (23 § Compositor). */
+  inspired(): InspirationMark[];
   /** The masters who have no new idea for a while, and the days left, soonest first. */
   restingMakers(): { dwarfId: EntityId; days: number }[];
   /** What the held ideas keep from orders that name no material (12 § Materials kept for orders). */
   keptByInspirations(): InspireKept[];
   /** The `inspired_work` job made for this bench, or 0. */
   inspiredJob(benchId: EntityId): number;
+  /** Whether a dwarf standing on the tile would find water to drink, at a working well or open water (`10` § Eating and drinking). A search of the map: ask it seldom. */
+  waterInReach(from: TileIndex): boolean;
 }
 
 /** `dwarves.whim()`: the whim of the season as the units panel's Thane line reads it. */
@@ -91,7 +97,7 @@ export interface WhimView {
 }
 
 export function makeReader(entities: EntityStore, registry: Registry, titles: () => Record<TitleName, EntityId>, moodProductivity: (id: EntityId) => number = () => 100, avoidedThreatTile: (id: EntityId) => TileIndex = () => -1, bedHolder: (bedId: EntityId) => EntityId = () => 0, tick: () => number = () => 0, tipsy: (id: EntityId) => boolean = () => false, whim: () => WhimView | null = () => null, unsheltered: () => EntityId[] = () => [], isUnsheltered: (id: EntityId) => boolean = () => false, wagonTile: () => TileIndex = () => -1, downActivity: (id: EntityId) => string | null = () => null, avoidedThreat: (id: EntityId) => EntityId = () => 0,
-  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'nightWatch' | 'inspirations' | 'restingMakers' | 'keptByInspirations' | 'inspiredJob'> = { lingerers: () => [], bodyState: () => 'lost', nightWatch: () => [], inspirations: () => [], restingMakers: () => [], keptByInspirations: () => [], inspiredJob: () => 0 }): DwarvesReader {
+  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'nightWatch' | 'inspirations' | 'inspired' | 'restingMakers' | 'keptByInspirations' | 'inspiredJob' | 'waterInReach'> = { lingerers: () => [], bodyState: () => 'lost', nightWatch: () => [], inspirations: () => [], inspired: () => [], restingMakers: () => [], keptByInspirations: () => [], inspiredJob: () => 0, waterInReach: () => false }): DwarvesReader {
   const skills = registry.table('skills');
   const list = (): EntityId[] => entities.with(C.Brain, C.Creature).filter((id) => entities.alive(id));
   const isChild = (id: EntityId): boolean => {
@@ -124,6 +130,11 @@ export function makeReader(entities: EntityStore, registry: Registry, titles: ()
     avoidedThreatTile,
     avoidedThreat,
     avoidsFire: (id) => avoidsFire(entities.get(id, C.Brain)?.fireFlight, tick()),
+    fledFrom: (id) => {
+      const brain = entities.get(id, C.Brain);
+      const from = brain?.fledFrom ?? 0;
+      return from !== 0 && tick() - (brain?.fledTick ?? 0) < FLED_AVOID_TICKS && entities.alive(from) && entities.get(id, C.Soldier)?.onDuty !== true ? from : 0;
+    },
     bedHolder,
     isTipsy: tipsy,
     whim,

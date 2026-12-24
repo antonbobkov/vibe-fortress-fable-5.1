@@ -27,8 +27,9 @@ import { STUDY_POINTS_BASE, STUDY_POINTS_PER_LEVEL } from '@systems/workshops/co
 import {
   ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX,
 } from '../constants';
+import { inputStep } from '../input-step';
 import { jobLabor, jobWait } from '../job-wait';
-import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -170,43 +171,9 @@ export function chainNote(ctx: PanelContext, recipe: RecipeRow, reason: string |
   if (waiting === null || lack === null) return missingNote(ctx, reason, recipe);
   // Units that exist but cannot be used (at the depot, reserved) are the step: no maker is named.
   if (lack.held) return s.get('ui.orders.pick.no_input', { lack: lack.text });
-  const parts = waiting.match.split('|');
-  const reader = ctx.readers.has('12') ? ctx.readers.of<WorkshopsReader>('12') : null;
-  const table = ctx.registry.table<RecipeRow>('recipes');
-  const makers = table.ids().filter((id) => id !== recipe.id && (table.byId(id)?.outputs.some((o) => parts.includes(o.item)) ?? false))
-    .map((id) => reader?.recipe(id))
-    .filter((r): r is RecipeRow => r !== undefined && (reader?.recipesFor(r.workshop).some((allowed) => allowed.id === r.id) ?? false));
-  const source = (id: string): string | null => (s.has(`ui.orders.pick.source.${id}`) ? s.get(`ui.orders.pick.source.${id}`) : null);
-  if (makers.length === 0) {
-    const from = parts.length === 1 ? source(parts[0] as string) : null;
-    return from === null ? s.get('ui.orders.pick.no_input', { lack: lack.text }) : s.get('ui.orders.pick.no_input_from', { lack: lack.text, source: from });
-  }
-  if (makers.length > 1) {
-    const where = whereMade(ctx.registry, parts, s, ctx.readers);
-    return where === '' ? s.get('ui.orders.pick.no_input', { lack: lack.text }) : s.get('ui.orders.pick.made_at', { lack: lack.text, where });
-  }
-  const maker = makers[0] as RecipeRow;
-  const workshop = (ctx.registry.table<{ id: string; name: string }>('buildings').byId(maker.workshop)?.name ?? maker.workshop.replace(/_/g, ' ')).toLowerCase();
-  // 12 § Studies: a workshop the fortress has not worked out says where it is worked out.
-  const host = studyHostOf(ctx.registry, ctx.readers, maker.workshop, s);
-  const where = host === null ? withArticle(s, workshop) : s.get('ui.study.worked_out_at', { workshop: withArticle(s, workshop), host });
-  const name = maker.name.charAt(0).toLowerCase() + maker.name.slice(1);
-  // What the maker's own inputs lack, as the whim's "at hand" counts stock: the units in stock (available).
-  const items = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13') : null;
-  const itemTable = ctx.registry.table<{ id: string }>('items');
-  const needs = maker.inputs.filter((input) => {
-    const known = input.match.split('|').filter((part) => itemTable.has(part));
-    if (known.length === 0 || items === null) return false;
-    return known.reduce((n, part) => n + items.countAvailable({ type: itemTable.index(part) }), 0) < input.count;
-  }).map((input) => {
-    const one = input.match.split('|');
-    const from = one.length === 1 ? source(one[0] as string) : null;
-    const item = one.length === 1 ? itemName(ctx.registry, ctx.strings, one[0] as string) : matchName(ctx.registry, input.match, 1, ctx.strings);
-    return from === null ? item : s.get('ui.orders.pick.from', { item, source: from });
-  });
-  return needs.length === 0
-    ? s.get('ui.orders.pick.make_at', { lack: lack.text, recipe: name, where })
-    : s.get('ui.orders.pick.make_at_needs', { lack: lack.text, recipe: name, where, needs: needs.join(s.get('ui.orders.pick.and')) });
+  const step = inputStep(ctx, { parts: waiting.match.split('|'), forRecipe: recipe.id });
+  if (step === null) return s.get('ui.orders.pick.no_input', { lack: lack.text });
+  return s.get(step.made ? 'ui.orders.pick.no_input_make' : 'ui.orders.pick.no_input_from', { lack: lack.text, step: step.text });
 }
 
 /**
@@ -1974,7 +1941,9 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   }
   const worker = workshop.assignedWorker === 0 ? strings.get('ui.workshop.any_worker') : ctx.readers.entities.get(workshop.assignedWorker, C.Creature)?.name ?? '?';
   label(s, col, rect.row + 1, strings.get('ui.workshop.worker', { name: worker }), { width });
-  const state = [workshop.suspended ? strings.get('ui.workshop.suspended') : '', reader.isMagmaPowered(id) ? strings.get('ui.workshop.magma') : ''].filter((x) => x !== '').join(' · ');
+  // 10 § Inspiration: a bench a maker has for its idea says whose and what.
+  const idea = workedIdea(ctx, id);
+  const state = [workshop.suspended ? strings.get('ui.workshop.suspended') : '', reader.isMagmaPowered(id) ? strings.get('ui.workshop.magma') : '', idea === undefined ? '' : strings.get('ui.workshop.inspired', { dwarf: makerName(ctx.readers, strings, idea.dwarfId), name: idea.design.name })].filter((x) => x !== '').join(' · ');
   const recipes = panel.workshopRecipes(ctx, id);
   const studies = panel.workshopStudies(ctx, id);
   // 12 § Studies: a fortress that studies keeps rows under the orders for the chosen study and `[t]`.
@@ -1987,7 +1956,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   }));
   const said = sharedLines(shared, width);
   const top = rect.row + 2 + (state === '' ? 0 : 1);
-  label(s, col, rect.row + 2, state, { fg: workshop.suspended ? t.alert : t.dim, width, keys: false });
+  label(s, col, rect.row + 2, state, { fg: workshop.suspended ? t.alert : idea !== undefined ? s.color('artifact_gold') : t.dim, width, keys: false });
   said.forEach((line, n) => label(s, col, top + n, line, { fg: t.dim, width, keys: false }));
   const rule = Math.max(rect.row + 3, top + said.length);
   separator(s, col, rule, width, strings.get('ui.workshop.recipes'));

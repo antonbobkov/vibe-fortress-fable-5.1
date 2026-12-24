@@ -860,7 +860,8 @@ export class StockpileStore {
    * 13 § Stockpiles (T-676): goods whose type wants a container that find none with room on a stockpile, and no wanted
    * one to wait for, lie loose there (an empty tile, or a loose stack of theirs to join), as they lay in the wagon. Drink,
    * which is drunk only from a barrel, never lies loose, and goods inside an item container (a bag's seed) leave it only
-   * for another container. A hospital keeps its supplies in its chests (`findSlot`).
+   * for another container; an artifact leaves its bin for any place in a strongroom. A hospital keeps its supplies in its
+   * chests (`findSlot`).
    */
   /**
    * A wait for a wanted barrel that none is on its way to fill (13 § Stockpiles, Barrels by default): the tick asks for
@@ -875,7 +876,7 @@ export class StockpileStore {
   mayLieLoose(itemId: EntityId): boolean {
     const it = this.core.get(itemId);
     if (it === undefined || this.core.host.facts.row(it.type).category.startsWith('drink')) return false;
-    return it.containerId === 0 || !this.core.isItem(it.containerId);
+    return it.containerId === 0 || it.art !== undefined || !this.core.isItem(it.containerId);
   }
 
   /**

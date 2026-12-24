@@ -218,6 +218,24 @@ export function requestedEntry(entries: readonly GoodsEntry[], request: TradeReq
 }
 
 /**
+ * § Requests: whether some caravan of the people can bring what a request asks for, in `material` when
+ * one is named (a class pool holds every material of its class but the never-sold). An entry that waits on
+ * the site (`GoodsSite`) counts, since who asks may not know the site, and so does the oil no list holds
+ * (§ Blasting oil); so `false` is sure.
+ */
+export function everBrings(registry: Registry, civ: Civ, reputation: number, itemType: string, material?: string): boolean {
+  if (itemType === BLASTING_OIL_ITEM) return true;
+  if (material !== undefined && neverSold(itemType, material, reputation)) return false;
+  const cls = material === undefined ? undefined : registry.table<MaterialRow>('materials').byId(material)?.class;
+  const types = registry.table<ItemRow>('items');
+  const tags = types.has(itemType) ? types.byId(itemType)?.tags ?? [] : [];
+  const holds = (e: GoodsEntry): boolean => keysOf(e).some((key) => key === itemType || tags.includes(key)) &&
+    (material === undefined || e.materials.some((m) => m.material === material || m.material === cls));
+  return eligibleGoodsEntries(registry, civ, reputation, { wildwoodFarther: true }).some(holds) ||
+    entriesFor(registry, civ).some((e) => e.biomes !== undefined && holds(e));
+}
+
+/**
  * An extra good's roll (`caravan-goods.md` § Extra goods): its permille, raised when a request names
  * it (the entry `requestedEntry` finds for the request among `entries`: "seed: glowcap", "rune vial",
  * not a bare "seed"): to 1000 at high priority, by half of the rest at medium.

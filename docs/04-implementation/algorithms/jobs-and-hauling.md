@@ -123,6 +123,8 @@ On a worker's death, call the board before destroying the creature. Return its j
 
 Each selected input stack is carried in one trip. A unit search counts the trips it needs, `k`, as the fewest of the largest stacks that hold the units, and then walks the matches in ordinary search order, taking a stack while the `k − taken − 1` largest stacks after it still hold what remains after it. It then compares that set with the nearest make-up, the matches in search order up to the units: when the nearest make-up has more stacks and its stacks' summed `estDistance` from the search's origin is smaller, it is taken instead (T-659: two single fuel bars beside the smelter, not a stack of two across the hall). Delivery uses that search order. The claim searches from `inputOrigin(job, w)`: `data.deliveryTile` when the worker's label and pocket join it, else the first stand tile the worker reaches, else the worker's tile; a sheltering civilian searches from its own tile inside its shelter. The job anchor is `data.anchorTile`, else a numeric work tile, else the target.
 
+`carry_patient` runs the same machine with two walks: `travelling` to the patient's tile (`workTile: 'at'`, plus its neighbours when no walker may stand there); there, unless `stop_bleeding:<patient>` is `working`, `lift`: `data.lifted = true`, the patient teleported to the carrier's tile, the patient's other `working` jobs back to `travelling`; then `travelling` to `data.bedTile` (the producer writes the patient's current bed there each tick), the patient teleported to the carrier's tile after every step, no step while `stop_bleeding:<patient>` is `working`; at the bed `working` and `completing` as any job. Freeing the worker (interrupt, unclaim, cancel) puts the patient on the carrier's tile once more and clears `lifted`; the worker's death only clears it. A conscious or discharged patient cancels the job (`need_cleared`). The first step to the bed is asked for on the lift's own tick. A job loaded with a numeric work tile (an older save) is cancelled `remade` and made again.
+
 Hauling jobs (`haul_to_stockpile`) are a special case of the same machine with one input (the item), delivery to the slot, and `working` of 5 ticks.
 
 ## Wants-hauling and haul job creation (13, every items tick)
@@ -146,6 +148,7 @@ for it in wantsHauling (ascending id) while created < HAUL_JOBS_PER_TICK:
      // a container on an unwalkable tile (a hospital's built chest): workTile 'adjacent', data.anchorTile = slot.tile
   created++
 bestStockpileFor(it): among stockpiles that accept(it) and have a free slot: min by (chebyshev(tileOf(it), centroid(sp)) then sp.priority then id)
+  // an artifact: first among the strongrooms (artifacts 'only') with a slot it reaches; one it does not reach comes after all others (13 § Stockpiles)
 accept(sp, it): categoryUnder(type.category, sp.filter.categories) and (sp.filter.materialClasses == 'any' or class(it) in it or some tag of material(it) in sp.filter.materialTags) and minQ <= quality <= maxQ and not (rotting and not allowRot) and (sp.linkedSources empty or stockpileOf(it) in linkedSources)
 findSlot(sp, it):
   cls = type.container

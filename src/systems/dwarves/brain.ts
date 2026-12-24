@@ -35,7 +35,7 @@ import { hasShotToHand, hostileReaches, soldierReaches, walksTo } from '@systems
 export const NO_JOB = 'No job';
 /** 10 § Player-facing behavior: the activity text of a dwarf 17 holds unconscious, whatever its brain last said. */
 export const UNCONSCIOUS_ACTIVITY = 'Unconscious';
-/** The activity text of an unconscious dwarf while a `carry_patient` job has a worker to carry it. */
+/** The activity text of an unconscious dwarf in the arms of its `carry_patient` job's worker. */
 export const CARRIED_ACTIVITY = 'Carried to the hospital';
 /** The activity text of a civilian fighting a threat (10 § Behavior selection), which Look names the foe of. */
 export const FIGHTING_ACTIVITY = 'Fighting';
@@ -135,7 +135,8 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
   if (n === undefined) return false;
   const indoors = (tile: TileIndex): boolean => !ctx.world.map.hasFlag(tile, TileFlag.Outdoor);
   for (const critical of ranked(n, true)) {
-    const indoorsFirst = critical === 'hunger' || critical === 'thirst';
+    // With a party on the map every search for food and drink looks indoors first, and round the foe (`sourceInRaid`).
+    const indoorsFirst = (critical === 'hunger' || critical === 'thirst') && host.activities.foeGround(ctx) === null;
     if ((indoorsFirst && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), indoors))
       || host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds())) {
       host.setCombatTarget(id, 0);
@@ -299,6 +300,11 @@ function holdsShelter(ctx: TickContext, id: EntityId, hostile: EntityId): boolea
   return inside(mine) && inside(ctx.world.map.index(theirs.x, theirs.y, theirs.z));
 }
 
+/** Whether a dwarf that is no patient itself has a fallen dwarf in its arms (17's `carry_patient`). */
+function bringsPatient(ctx: TickContext, id: EntityId): boolean {
+  return ctx.readers.of<JobsReader>('11').carriedBy(id) !== 0 && !(ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id));
+}
+
 /** A conscious patient goes to its hospital bed under any alert (step 3); an unconscious one is carried. */
 function walksToHospital(ctx: TickContext, id: EntityId): boolean {
   if (!ctx.readers.has('17')) return false;
@@ -447,12 +453,19 @@ function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, se
   return fallback;
 }
 
+/** Step 1 (T-1531): the dwarf keeps in mind which hostile drove it off, wherever that goes, for its choice of work (11 § Assignment). */
+function drivenOff(ctx: TickContext, b: Brain, hostile: EntityId): void {
+  b.fledFrom = hostile;
+  b.fledTick = ctx.tick;
+}
+
 /**
  * Step 1, *Shut away from the foe* (T-1516): a civilian no hostile near it can come at runs only over the
  * tiles shut away with it, to the nearest one farther from the threat, and with none it hides where it stands.
  */
 function hide(ctx: TickContext, id: EntityId, threatId: EntityId, b: Brain, inside: (tile: TileIndex) => boolean): void {
   const farther = fleeTileAvoiding(ctx, id, threatId, false, null, inside);
+  drivenOff(ctx, b, threatId);
   ctx.world.services.movement?.stopWalking(id);
   b.behavior = 'flee';
   b.targetTile = farther >= 0 ? farther : ctx.world.services.movement?.tileOf(id) ?? -1;
@@ -653,6 +666,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
         if (caught) host.release?.(id);
         if (b.activity === 'Fighting') host.setCombatTarget(id, 0);
         ctx.world.services.movement?.stopWalking(id);
+        drivenOff(ctx, b, threatId);
         b.behavior = 'flee';
         b.targetTile = fleeGoal;
         b.activity = 'Fleeing';
@@ -671,6 +685,13 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     } else {
       avoidTile = remembered;
     }
+  }
+  // One with a fallen dwarf in its arms brings it to its bed first, whatever it needs (17 § Patients and hospitals, *The carry*).
+  if (civ && host.hasJobs && bringsPatient(ctx, id)) {
+    host.clearIdle(id);
+    b.behavior = 'work';
+    b.activity = host.jobName(id);
+    return;
   }
   const safeTarget = safeTargetOf(ctx, avoidTile, id);
 

@@ -24,7 +24,7 @@ const HALL = { x: 21, y: 17, z: 26 };
 
 describe('graphics play-test 2026-12-10: clip scenes', () => {
   it('names its scenes', () => {
-    expect(Object.keys(CLIP_SCENES).sort()).toEqual(['blast', 'caravan', 'dig', 'fire', 'flood', 'funeral', 'hexers', 'raid', 'raising', 'snow', 'storm', 'sulk', 'trade', 'ward']);
+    expect(Object.keys(CLIP_SCENES).sort()).toEqual(['blast', 'caravan', 'dig', 'fire', 'flood', 'funeral', 'hexers', 'idea', 'raid', 'raising', 'snow', 'storm', 'sulk', 'trade', 'ward']);
   });
 
   it('flood pours full water sources on the floor nearest the centre, and the water spreads', async () => {

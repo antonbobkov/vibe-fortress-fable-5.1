@@ -53,7 +53,8 @@ import type { JobsReader } from '@systems/jobs/reader';
 import { TargetManager } from './targets';
 import { threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
-import { bearerRefusal, borneBy, putsDown, setBearer } from './bearer';
+import { artifactFetched, bearerRefusal, borneBy, fetchedFor, putsDown, setBearer } from './bearer';
+import { bearerWorth } from './bearer-worth';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
@@ -63,6 +64,7 @@ import { FLEE_TICKS, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import { stepFled } from './fled';
 
 export type { CombatReader, SquadWithId } from './reader';
+export type { BearerMeasure, BearerWorth, WorthUnit } from './bearer-worth';
 export * from './constants';
 export * from './equipment';
 export * from './factions';
@@ -108,12 +110,14 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'CreatureDied',
     'CreatureUnconscious',
     'AlertChanged',
+    'HourPassed',
     'DayPassed',
     'ItemCreated',
     'ItemDestroyed',
     'LimbLost',
     'ZoneChanged',
     'AttackResolved',
+    'ArtifactGained',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -184,7 +188,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       {
         bearerRefusal: (itemId, dwarfId) => bearerRefusal(ctx, itemId, dwarfId),
         bearerPutsDown: (itemId, dwarfId) => putsDown(ctx, itemId, dwarfId),
+        bearerWorth: (itemId, dwarfId) => bearerWorth(ctx, itemId, dwarfId, this.world?.calendar.tick ?? 0),
         borneBy: (dwarfId) => borneBy(ctx, dwarfId),
+        fetchedFor: (itemId) => fetchedFor(ctx, itemId),
       },
       (id) => this.shotHeldFor(id),
     );
@@ -202,6 +208,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       category: 'combat',
       oneOf: { field: 'hunted', values: [false] },
     });
+    // § Bearing an artifact, Fetched first: the job is over when its item is in hand (`ArtifactGained`), so nothing is left to complete.
+    ctx.register.jobProducer({ id: 'combat', produce: () => {} });
+    ctx.register.announcement('ArtifactTakenUp', { severity: 'note', stringKey: 'announce.artifact.taken_up' });
     // A blow is a note of the Combat tab; the fortress's engagement line is the alert (16 § Combat log).
     ctx.register.announcement('AttackResolved', {
       severity: 'note',
@@ -846,11 +855,21 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return;
     }
 
+    if (event.type === 'HourPassed') {
+      // § Equipment: those who owe a kit look again each hour; what they put down goes to the soldiers who lack it.
+      if (this.kitOwed.size > 0 && this.leaveKit(ctx, [...this.kitOwed].sort((a, b) => a - b))) reequipAllSquads(ctx);
+      return;
+    }
+
     if (event.type === 'DayPassed') {
-      this.leaveKit(ctx, [...this.kitOwed].sort((a, b) => a - b));
       if ((dayIndexOf(ctx.tick) + this.reequipPhase) % REEQUIP_CHECK_DAYS === 0) {
         reequipAllSquads(ctx);
       }
+      return;
+    }
+
+    if (event.type === 'ArtifactGained') {
+      artifactFetched(ctx, event['itemId'] as EntityId);
       return;
     }
 
@@ -944,13 +963,15 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     return [...(ctx.world.entities.get(cmd['squadId'] as EntityId, C.Squad)?.members ?? [])];
   }
 
-  /** § Equipment: each of these dwarves that is in no squad hands in its kit, now or, in danger, at a later dawn. */
-  private leaveKit(ctx: TickContext, ids: readonly EntityId[]): void {
+  /** § Equipment: each of these dwarves that is in no squad hands in its kit, now or what it keeps in danger or in care at a later hour. Whether any put something down. */
+  private leaveKit(ctx: TickContext, ids: readonly EntityId[]): boolean {
+    const put: EntityId[] = [];
     for (const id of ids) {
-      const owes = ctx.world.entities.alive(id) && !ctx.world.entities.has(id, C.Soldier) && !handInKit(ctx, id, this.targets.targetOf(id));
+      const owes = ctx.world.entities.alive(id) && !ctx.world.entities.has(id, C.Soldier) && !handInKit(ctx, id, this.targets.targetOf(id), put);
       if (owes) this.kitOwed.add(id);
       else this.kitOwed.delete(id);
     }
+    return put.length > 0;
   }
 
   override serialize(): CombatStateV1 {

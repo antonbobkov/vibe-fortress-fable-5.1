@@ -42,7 +42,7 @@ export const PANEL_CONTEXTS: Readonly<Record<string, KeyContext>> = Object.freez
 });
 
 /** The contexts that act on the fortress screen beside the global, map and panel-letter keys. */
-const FORTRESS_CONTEXTS: ReadonlySet<KeyContext> = new Set<KeyContext>(['selection', ...Object.values(PANEL_CONTEXTS), 'zone_inspector']);
+const FORTRESS_CONTEXTS: ReadonlySet<KeyContext> = new Set<KeyContext>(['selection', ...Object.values(PANEL_CONTEXTS), 'zone_inspector', 'inspiration']);
 
 /** The panel hotkeys named by ui-keymap-and-screens.md § Fortress panels. */
 export const FORTRESS_PANEL_KEYS: readonly { id: string; key: string }[] = [
@@ -371,7 +371,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'Yes: it is held until it is made': 'yes',
   'not now: the days to answer start again, once': 'later',
   'No, or give up a held idea': 'no',
-  'the ideas of the inspired, and back': 'ideas',
+  'the cursor to the ideas of the inspired, and back': 'ideas',
   'New world': 'new_world',
   Continue: 'continue',
   Legends: 'legends',

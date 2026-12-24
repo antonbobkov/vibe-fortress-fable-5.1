@@ -144,8 +144,9 @@ describe('T-M7-09 game menu, main menu Continue, confirmations', () => {
       // purpose (c_first_ignite). T-672: and abandoning the fortress for a new embark (c_abandon).
       // T-768: and lowering the alert under a threat (c_lower_alert, c_lower_alert_coming). T-1190:
       // and "Embark now?" before every embark (c_embark). T-1345: and moving every grazer onto a pasture
-      // that would feed fewer of them (c_move_all_grazers). T-1490: and opening a barrow (c_barrow).
-      expect(table.ids()).toHaveLength(35);
+      // that would feed fewer of them (c_move_all_grazers). T-1490: and opening a barrow (c_barrow). T-1527: and
+      // telling an inspired dwarf no (c_inspiration_no).
+      expect(table.ids()).toHaveLength(39);
       for (const id of table.ids()) {
         expect(sources.includes(`'${id}'`), `${id} is never asked for in src/`).toBe(true);
         const row = table.byId(id) as ConfirmRow;
