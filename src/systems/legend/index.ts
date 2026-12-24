@@ -73,7 +73,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     'HearthLit', 'ItemCrafted', 'CavernBreached', 'DeepsilverMined', 'CreatureDied',
     'RaidEnded', 'BuildingCompleted', 'RoomQualityChanged', 'YearPassed',
     'LegendaryReached', 'ImmigrantsArrived', 'EntitiesMoved', 'StoneSet', 'FirstRunecaster', 'SummonCalled',
-    'StudyCompleted', 'WorkshopBrought', 'RevenantRested', 'MereQuiet', 'LaidToRest',
+    'StudyCompleted', 'WorkshopBrought', 'RevenantRested', 'MereQuiet', 'LaidToRest', 'ArtifactGained',
   ];
   private peak = 0;
   private seeded = false;
@@ -168,6 +168,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       case 'StudyCompleted': this.studied(ctx, true); break;
       case 'WorkshopBrought': this.studied(ctx, false); break;
       case 'RevenantRested': this.award('m_captain_rested', ctx, String(event['name'] ?? '')); break;
+      case 'ArtifactGained': this.award('m_first_artifact', ctx, String(event['name'] ?? '')); break;
       case 'LaidToRest':
         this.lingered = [...this.lingered, { name: String(event['name']), days: Number(event['days']), why: event['by'] === 'grave' ? 'a_grave' : String(event['wish']), ...(typeof event['what'] === 'string' ? { what: event['what'] } : {}) }].slice(-LEGEND_LINGERED);
         break;

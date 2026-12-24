@@ -134,7 +134,7 @@ describe('T-848 a liked masterwork or relic coming into the fortress', () => {
     const item = w.game.world.entities.get(relic, C.Item) as Item;
     w.game.world.entities.add(relic, C.Item, { ...item, name: 'Grimsong' });
     stored(w, relic);
-    expect(thought(w, fond, 'glad_of_relic')).toBe("The old king's Grimsong is ours now. Just what I like.");
+    expect(thought(w, fond, 'glad_of_relic')).toBe("Grimsong is ours now. Just what I like.");
     expect(thought(w, other, 'glad_of_relic')).toBeUndefined();
     expect(w.events('ThoughtGained').filter((e) => e['thoughtId'] === 'glad_of_relic')).toEqual([
       expect.objectContaining({ id: fond, detail: 'Grimsong' }),
