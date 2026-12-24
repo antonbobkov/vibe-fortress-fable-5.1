@@ -114,7 +114,7 @@ interface ItemEnchant { id: Idx<EnchantDef>; tier: Quality /* the setting's qual
 interface ItemArt { traits: Idx<ItemTraitDef>[]; kind?: Idx<KillerKindDef> /* the killer trait's kind */; quirk?: Idx<ItemQuirkDef>;
                     road: 'vault'|'trader'|'captain'|'inspired'; fromTick: Tick; from?: string /* the maker's name, or "a gloam captain" */;
                     floor?: number /* an inspired work's least worth */; bearerId?: EntityId /* the dwarf it was given to, who holds it */; lastBearerId?: EntityId /* who bore it last, once nobody does */; bearers?: string[] /* the last 8 who bore it, by name */;
-                    kills?: number; bitten?: EntityId[] /* Bites: the dwarves it has cut */; stoodDay?: number /* Last stand: the day it last held its wearer up */ }
+                    kills?: number; bitten?: EntityId[] /* Bites: the dwarves it has cut */; stoodDay?: number /* Last stand: the day it last held its wearer up */; humDay?: number /* Singing: the day it last hummed */ }
 interface Container { contents: EntityId[]; capacity: number; classId: 'barrel'|'bag'|'bin'|'chest'|'bucket'|'cage'|'wagon' }
 interface Corpse { species: Idx<SpeciesDef>; diedTick: Tick; wornItems: EntityId[]; dwarfName: string | null; juvenile?: boolean }
 interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 'planned'|'constructing'|'built'|'ruined' /* ruined: a ruin's wreck (14 § Wrecks) */;
@@ -140,6 +140,7 @@ interface Zone { type: Idx<ZoneTypeDef>; tiles: TileIndex[] /* sorted */; settin
 interface StockpileFilter { categories: string[]; materialClasses: string[] | 'any'; materialTags?: string[]; minQuality: Quality; maxQuality: Quality; allowRot: boolean }
 interface Stockpile { filter: StockpileFilter; containersWanted: { barrel: number; bag: number; bin: number };
                       priority: Priority; linkedSources: EntityId[];
+                      artifacts?: 'only'|'none' /* a strongroom, or no artifacts (13 § Stockpiles); absent: any */;
                       cellar?: true /* the cellar setting (13 § Aging in a cellar); absent: off */;
                       cellarOk?: true /* the last judgement: a working cellar */;
                       cellarReason?: 'lit'|'too_warm'|'too_cold' /* why not, at the last judgement */;
@@ -182,6 +183,7 @@ interface Projectile { itemId: EntityId; from: TileIndex; to: TileIndex; progres
                        targetId: EntityId; hitRoll: number; damage: number; damageType: DamageType; line: TileIndex[];
                        spell?: Idx<SpellDef> /* a bolt's spell (25); absent: a missile */;
                        spellPower?: number /* the casting channel's power in thousandths */;
+                       pierce?: number /* how many more hits it flies on through (16); absent: it stops at the first */; struck?: EntityId[] /* those it has gone through */;
                        launcherId?: EntityId /* the launcher it left, when that is an artifact with a killer's trait (25 § Enchantments in combat) */ }
 interface Crop { plotZoneId: EntityId; plant: Idx<PlantDef>; stage: 0|1|2|3; growth: number; tile: TileIndex;
                  fertilized?: true /* planted with fertilizer (07 § Fertilizer); absent: not */,

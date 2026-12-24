@@ -144,11 +144,20 @@ function channelSpell(entities: EntityStore, registry: Registry, itemId: EntityI
     spell,
     index: spells.index(spell.id),
     power,
-    range: spell.range ?? row.launcher?.range ?? 0,
+    range: spellReach(entities, registry, itemId, spell, spell.range ?? row.launcher?.range ?? 0),
     costMilli: (cheaper === 0 ? spell.cost : Math.max(1, spell.cost + cheaper)) * MILLI,
     damage: spell.base === undefined ? 0 : Math.round(spell.base * power),
     ticks: spell.ticks === undefined ? 0 : Math.round(spell.ticks * power),
   };
+}
+
+/** The kinds of spell an artifact's `spell_reach_percent` carries further. */
+const REACHING: ReadonlySet<string> = new Set(['ward', 'mend', 'dread']);
+
+/** § Enchantments in combat, `spell_reach_percent`: a ward's, a mend's and a dread's reach; any other spell keeps its range. */
+function spellReach(entities: EntityStore, registry: Registry, itemId: EntityId, spell: SpellDef, range: number): number {
+  const percent = REACHING.has(spell.kind) ? itemEffect(entities, registry, itemId, 'spell_reach_percent') : 0;
+  return percent === 0 ? range : Math.floor((range * (100 + percent)) / 100);
 }
 
 /** The spell of a held channel, from 16's `weaponOf`. */
@@ -249,10 +258,10 @@ export function mentallyImmune(ctx: TickContext, id: EntityId): boolean {
 
 /**
  * A creature that cannot be put to flight: one Dread cannot take (`mentallyImmune`), or one that
- * wears a piece with `flee_immune` (a `calm` stone, § Enchantments in combat).
+ * wears a piece with `flee_immune` (a `calm` stone, § Enchantments in combat) or stands in an aura of it.
  */
 export function fearless(ctx: TickContext, id: EntityId): boolean {
-  return mentallyImmune(ctx, id) || wearsFleeImmune(ctx.world.entities, ctx.registry, id);
+  return mentallyImmune(ctx, id) || wearsFleeImmune(ctx.world.entities, ctx.registry, id) || effectValue(ctx.world.entities, id, 'flee_immune', ctx.tick) > 0;
 }
 
 /** Daze's target: a captain, or of size 100 or more; conscious (a stunned creature is not); not immune. */

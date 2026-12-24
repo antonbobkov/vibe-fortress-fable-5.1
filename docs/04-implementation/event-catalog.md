@@ -130,6 +130,15 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ArtifactLost` | `name, how, itemType, material[, civ, makerId, bearerId]` | 13 (one that was the hall's; `how`: stolen, looted, carried_off, sold, gifted, destroyed) | 15, 24 (legend), ui |
 | `ArtifactBit` | `itemId, dwarfId, name` | 17 (a fortress dwarf took up a blade that bites, once a dwarf) | 13 (`art.bitten`), 15, ui |
 | `BearerSet` | `itemId, dwarfId, prevId[, fell, name, bearer, tile]` | 13 (`dwarfId` 0: nobody now; `fell`, when no order took it: `death` or `dropped`, with its `name`, the last bearer's (`bearer`) and the `tile` it lies on) | ui |
+| `ArtifactTakenUp` | `itemId, dwarfId, name` | 16 (a squad's look at kit takes up a plain artifact, by no order) | ui |
+| `InspirationOffered` | `inspirationId, dwarfId, name, itemType, material` | 10 (after `SeasonChanged`, at most one a season) | 24 (hint), ui |
+| `InspirationAnswered` | `inspirationId, dwarfId, name, itemType, material, answer` | 10 (`answer`: yes, later, no) | 15, 24 (hint), ui |
+| `InspirationWaiting` | `inspirationId, dwarfId, name, itemType, material, daysLeft, state, missing[]` | 10 (`INSPIRE_WAIT_ANSWER_DAYS` before an offer lapses, `INSPIRE_WAIT_HOLD_DAYS` before a hold does; `state`: offered, held; `missing`: `{ match, material?, count }` of each line short) | ui |
+| `InspirationReady` | `inspirationId, dwarfId, name, itemType, material, benchId, bench` | 10 (the job of the work is made; `bench` its workshop type) | ui |
+| `InspirationLapsed` | `inspirationId, dwarfId, name, itemType, material, why` | 10 (`why`: unanswered, unmade, maker_gone) | 15, ui |
+| `ArtifactMade` | `itemId, name, makerId, quality, inspirationId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 15, 24 (milestone, legend), ui |
+| `ArtifactHums` | `itemId, dwarfId, name` | 18 (an artifact that hums while a foe hides, once a day) | 13 (`art.humDay`), ui |
+| `ArtifactStood` | `itemId, dwarfId, name` | 17 (a last stand: it keeps its wearer up, once a day) | 13 (`art.stoodDay`), ui |
 | `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
 | `PowderSpoiled` | `tile, itemType, count` | 13 (water or rain spoiled blasting powder or a keg to wet powder), 19 (water spoiled a blast trap's keg) | ui |
 | `ItemAged` | `id, stage` | 13 (a stage gained in a working cellar) | ui (none) |
@@ -179,6 +188,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TreatmentDone` | `patientId, medicId, kind` | 17 | 10 (xp) |
 | `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?` | 18 | 24 (hint), ui |
 | `BonecallerWarned` | `kind, edge, bodies` | 18 (with a `ThreatWarning` whose party brings a bone-caller; `bodies`: 13's `bodiesInTheOpen`) | ui |
+| `CaptainArtifactWarned` | `kind, edge, name, itemType, material, lines[], returned` | 18 (with a `ThreatWarning` whose captain carries an artifact; `lines`: every sentence of its traits and its quirk; `returned`: it was the hall's) | 24 (hint), ui |
+| `CaptainArtifactLeft` | `name` | 18 (a captain leaves the map with the artifact it carries, not with one it looted) | ui |
 | `RaidArrived` | `partyId, kind, size, edge` | 18 | 15, 16, 20, 21, 25, ui |
 | `RaidEnded` | `partyId, outcome` | 18 | 15, 21, 24 (milestone), ui |
 | `ThiefSpotted` / `ThiefEscaped` | `id[, byId]` / `id, partyId, itemId, ownerId, itemType, material, count` or `id, partyId, animalId, species` | 18 (`byId`, a lingerer that spotted the thief, § Stealth) | 13 (wealth), 15, ui |

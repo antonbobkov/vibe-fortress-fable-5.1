@@ -118,10 +118,15 @@ export interface HintFacts {
   thaneVacant?: boolean;
   /** 12 § Studies: the fortress's first `WorkshopBrought` (shown on its event). */
   workshopBrought?: boolean;
+  /** 10 § Inspiration: the first idea, and the first yes to one (each on its event only). */
+  inspired?: boolean;
+  ideaHeld?: boolean;
   /** 12 § Studies: a corpse that could be butchered lies on the map and the butcher's shop is not known. */
   butcherUnknown?: boolean;
   /** 13 § Artifacts: the fortress's first `ArtifactGained` (shown on its event). */
   artifactGained?: boolean;
+  /** 18 § Artifacts in captains' hands: the first warning of a captain with an artifact (shown on its event). */
+  captainNamed?: boolean;
 }
 
 /** Each row is the predicate stated by its `03-content/ui-keymap-and-screens.md` content trigger. */
@@ -189,10 +194,13 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_walk_food': return f.walkFood === true;
     case 'hint_study': return f.studyList === true;
     case 'hint_study_done': return f.studyDone === true;
+    case 'hint_inspiration': return f.inspired === true;
+    case 'hint_inspiration_yes': return f.ideaHeld === true;
     case 'hint_thane': return f.thaneVacant === true;
     case 'hint_brought': return f.workshopBrought === true;
     case 'hint_butcher_unknown': return f.butcherUnknown === true;
     case 'hint_artifact': return f.artifactGained === true;
+    case 'hint_named_captain': return f.captainNamed === true;
     default: return false;
   }
 }
@@ -273,8 +281,12 @@ export class HintEngine {
       }
       // 12 § Studies: the first study done, and the first workshop a dwarf brings, say how studies go.
       if (event.type === 'StudyCompleted') this.show('hint_study_done', readers.calendar.tick);
+      if (event.type === 'CaptainArtifactWarned') this.show('hint_named_captain', readers.calendar.tick);
       if (event.type === 'SeasonChanged') this.thaneVacant(readers);
       if (event.type === 'WorkshopBrought') this.show('hint_brought', readers.calendar.tick);
+      // 10 § Inspiration: the first idea, and the first yes.
+      if (event.type === 'InspirationOffered') this.show('hint_inspiration', readers.calendar.tick);
+      if (event.type === 'InspirationAnswered' && event['answer'] === 'yes') this.show('hint_inspiration_yes', readers.calendar.tick);
       if (event.type === 'ArtifactGained') this.show('hint_artifact', readers.calendar.tick);
       if (event.type === 'DayPassed' && readers.has('11')) {
         const jobs = readers.of<JobsReader>('11');

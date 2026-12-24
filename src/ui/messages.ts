@@ -28,7 +28,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
-import { CLOTH_KEPT, FOOD_KEPT, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
+import { CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
 import type { ItemsReader, RotOutlook } from '@systems/items';
@@ -399,6 +399,14 @@ export function materialItemName(material: string, type: { readonly name: string
     if (m.slice(m.length - k).join(' ') === t.slice(0, k).join(' ')) return [...m.slice(0, m.length - k), typeName].join(' ');
   }
   return `${material} ${typeName}`;
+}
+
+/** 13 § Artifacts: an artifact by its name and what it is: "Mirebrow, an iron mace". A pair has no article: "steel gauntlets". */
+export function artifactWords(strings: Strings, name: string, type: { readonly name: string; readonly plural?: string | undefined; readonly category?: string | undefined } | undefined, material: string): string {
+  const noun = type === undefined ? '' : materialItemName(material, type).toLowerCase();
+  if (noun === '') return name;
+  const plain = type?.plural === undefined && noun.endsWith('s') ? noun : withArticle(strings, noun);
+  return strings.get('ui.item.named', { name, item: plain });
 }
 
 /** 13 § Aging in a cellar: the stage word an aged item puts before its material ("aged bellwine"), or ''. */
@@ -875,7 +883,7 @@ const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
   AssignTitle: 'dwarf', RenameDwarf: 'dwarf', SetSchedule: 'squad', AddWorkOrder: 'workshop',
   EditWorkOrder: 'workshop', RemoveWorkOrder: 'workshop', ReorderWorkOrder: 'workshop', SetWorkshopWorker: 'workshop',
   SuspendWorkshop: 'workshop', ForbidItem: 'items', ClaimItem: 'items', DumpItem: 'items', MeltItem: 'items', ReturnGraveGood: 'items',
-  SetStockpileFilter: 'zone', SetStockpileContainers: 'zone', SetStockpilePriority: 'zone', LinkStockpile: 'zone', SetStockpileCellar: 'zone',
+  SetStockpileFilter: 'zone', SetStockpileContainers: 'zone', SetStockpilePriority: 'zone', LinkStockpile: 'zone', SetStockpileCellar: 'zone', SetStockpileArtifacts: 'zone',
   PlaceBuilding: 'building_type', CancelBuilding: 'building', DeconstructBuilding: 'building',
   SetBuildingPriority: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
   LinkMechanism: 'building', UnlinkMechanism: 'building', SetDoorMode: 'building', SetHatchMode: 'building',
@@ -1381,14 +1389,21 @@ export function outOfReach(env: MessageEnv, reason: string | null): { match: str
 /**
  * What a `material_kept <match> <material> <recipe>` reason names (`12` § Materials kept for orders:
  * an order whose input's units are all kept for another order): "rough gem", "glowstone", "Glowstone
- * lamp"; null for any other reason.
+ * lamp", or an idea of 10 § Inspiration by its name; null for any other reason.
  */
-export function materialKept(env: MessageEnv, reason: string | null): { item: string; material: string; recipe: string } | null {
+export function materialKept(env: MessageEnv, reason: string | null): { item: string; material: string; recipe: string; idea?: true } | null {
   const kept = reason === null ? null : /^material_kept (\S+) (\S+) (\S*)$/.exec(reason);
   if (kept === null) return null;
   const material = env.registry.table<NamedRow>('materials').byId(kept[2] as string)?.name ?? (kept[2] as string);
-  const recipe = env.registry.table<NamedRow>('recipes').byId(kept[3] as string)?.name ?? (kept[3] as string);
-  return { item: matchName(env.registry, kept[1] as string, 1, env.strings), material, recipe };
+  const item = matchName(env.registry, kept[1] as string, 1, env.strings);
+  // 10 § Inspiration: kept for an idea, which goes by its name.
+  const keeper = kept[3] as string;
+  if (keeper.startsWith(KEPT_FOR_IDEA)) {
+    const id = Number(keeper.slice(KEPT_FOR_IDEA.length));
+    const idea = env.readers.has('10') ? env.readers.of<DwarvesReader>('10').inspirations().find((i) => i.id === id) : undefined;
+    return { item, material, recipe: idea?.design.name ?? '', idea: true };
+  }
+  return { item, material, recipe: env.registry.table<NamedRow>('recipes').byId(keeper)?.name ?? keeper };
 }
 
 /** The cloth to be had (12 § Cloth kept for dressings: an order waiting on the kept cloth names it). */
@@ -1423,7 +1438,7 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
   const far = outOfReach(env, reason);
   if (far !== null) return s.get('ui.block.out_of_reach', { item: far.item });
   const kept = materialKept(env, reason);
-  if (kept !== null) return s.get('ui.block.material_kept', kept);
+  if (kept !== null) return s.get(kept.idea === true ? 'ui.block.material_kept_idea' : 'ui.block.material_kept', { item: kept.item, material: kept.material, recipe: kept.recipe });
   // 12 § Cloth kept for dressings: the cloth there is, and how many dressings the fortress keeps.
   if (reason === CLOTH_KEPT) {
     const kept = keptDressings(env.readers.has('14') ? env.readers.of<BuildingsReader>('14') : null);

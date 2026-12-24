@@ -188,6 +188,67 @@ The Dwarves tab, the list of the fortress's dwarves with their marks, titles, sq
 
 While any of the dead linger (10 § The lingering), the Dwarves tab lists them under the dwarves, above its actions: the heading `The lingering (2 of 4)` in the key colour, then a row for each, its glyph in `lingerer_pale`, its name, and at the right in the dim text colour how long it has been here (`9 nights`). A click opens its view, by day too. The list of dwarves gives up the rows. They are not in the count of dwarves, the filter or the cursor's walk. On the All tab a lingerer in sight is one of the `other`, `Lingering`.
 
+### Inspirations
+
+While a dwarf has an idea (10 § Inspiration), the Dwarves tab has a section under the dwarves, after the lingering's, above its actions; with none there is nothing. The list of dwarves gives up the rows. An idea takes three rows, or more where its words wrap:
+
+```
+│ Inspirations: 3             [v] go │
+│ Stormfell, a bronze great axe      │
+│   Brynja Coldhammer   your answer? │
+│   needs 1 spider venom     28 days │
+│ Oathward, a pair of iron gauntlets │
+│   Dagna Ashbrow            at work │
+│   has all it takes        43% done │
+│ Hearthlight, a jade amulet         │
+│   Ketil Ironvein              held │
+│   needs 2 jade, a jeweler's        │
+│     workshop              160 days │
+│ Resting: Urist Flintfoot, 40 days  │
+```
+
+- **Rows.** The name and the thing in `artifact_gold`; the dwarf, with `your answer?` in `inspired_violet`, `held` or `at work` at the right; what the hall is short of, by how many of each, and the bench when none stands ready, in the bad colour, or `has all it takes` in the good one, with the days left at the right, or how far the work is. Those that wait for an answer come first, then those at work, then those held, and of each the least time left first. Under them, dim: with `INSPIRE_UNANSWERED_MAX` waiting, that no new one comes; and who rests, and how long.
+- **Room.** The section takes `IDEAS_PANEL_PERCENT` of the panel at most, never less than `IDEAS_MIN_ROWS` when it needs them; the ideas that do not fit are counted (`2 more`), and the cursor's idea always shows whole.
+- **Keys.** `[v]`, or a click on the head, puts the cursor in the section, from the All tab too, and back in the table; the head then says `[Enter] read`. `↑` `↓` choose an idea, `Enter` or a click opens its page, `[c]` centres on its dwarf, `Esc` goes back to the dwarves. With no idea `[v]` says on the status row what makes a dwarf inspired.
+- **The mark.** A dwarf with an idea, in whichever state, has `*` in `inspired_violet` after its name, after the `♦` of a title holder; the row's tooltip says `inspired`.
+
+An idea's page takes the panel's place, and the map stays in view and the game runs. It is read afresh as it stands:
+
+```
+Brynja Coldhammer is inspired
+Expert weaponsmith
+
+Stormfell, a bronze great axe
+Exceptional or better
+Worth 2,592 ☼ or more
+Strength                             4
+Bloodletter                          3
+  Wounds it makes bleed at twice the
+  rate.
+Bat-killer                           1
+  +50% damage to bats.
+──────────────────────────────────────
+It takes                     1 missing
+√ 6 bronze bars                 have 9
+x 1 spider venom       have 0, 1 short
+√ 2 oak logs *                 have 31
+√ 2 fuel                       have 14
+√ a forge                        ready
+* asked for by Brynja Coldhammer, who
+  likes it
+──────────────────────────────────────
+Answer within 28 days.
+[y] Yes      held for 196 days
+[n] Not now  asks once more
+[x] No       it is gone
+[Esc] Back
+```
+
+- A line the hall is short of is in the bad colour whole, with what it has and how many are missing; the bench is a line of the list, and counted as one when none stands ready; fuel is one too, where the work burns it. A quirk's name and sentence follow the traits, its name in the bad colour.
+- `[n]` is not offered a second time. A no, or giving up a held idea, asks first (`c_inspiration_no`), once.
+- After a yes the page stays, headed `Brynja Coldhammer holds an idea`: `Held for 160 more days.`, what the work waits for, and `[x] Give it up`. At work it says how far it is. After any other answer the list comes back, and the status row says what comes of each answer.
+- The page also opens from a log line about the idea: a click on its card or its row of the strip, or `Enter` on it in the log panel, while the dwarf has the idea; and from the idea's name in the dwarf's view in Look, where `Backspace` goes back. An idea that is gone closes its page.
+
 ## Jobs (j)
 
 ```
@@ -430,7 +491,7 @@ The panel is a list: `↑` `↓` move the cursor over the lines that act, `Enter
 - **Lever**: `Lever: off`, `[y] pull` (`PullLever`), then the links.
 - **Pressure plate**: `Plate: not pressed`, the trigger as a list (Enemies and wild creatures / Any creature, dwarves too / Water / Magma) and `← → smallest size 0 (a dwarf is 60)` or `← → depth 1 of 7 or more`; `←` `→` or a click on an arrow change the number (`SetPlateTrigger`). Then the links.
 - **Links** (lever, plate): `── Linked to (2)`, a line per target with its state (`→ Drawbridge #1: lowered`; `Enter` centres the map on it), a dim line per link a mechanic has still to make (`… Door #2: waiting: 1 mechanism`), `[i] link` and `[r] unlink` (the target under the cursor, or the only one: `UnlinkMechanism`). A linked target's own panel lists what works it (`← Lever #1`).
-- **Cage**: `Holds a wolf` or `Empty`; `[r] release` (`ReleaseCage`, after `c_release_cage`) and `[g] tame` (`TameCaged`).
+- **Cage**: `Holds a wolf` or `Empty`, and under it `It carries Mirebrow, an iron mace` for an artifact its creature has on it; `[r] release` (`ReleaseCage`, after `c_release_cage`) and `[g] tame` (`TameCaged`).
 - **Bed** (any building tagged `sleep`: a bed, a stone bed, a pallet): `Owner: Urist (Bedroom #2)`, and `[w] owner`, which assigns the bedroom zone the bed stands in (`AssignRoom`). A bed in no bedroom says so and how to make one. Then, for a wooden bed, `Made up: linen bedding, feather pillow` or `Not made up` with `Wants: bedding, pillow` for what it lacks (a featherbed's pieces are named after their feathers, the rest after their cloth), and for every bed `Rests at 110%` (14 § Beds).
 - **A `container` building** (the wagon, a chest): `Holds:`, then one line per top category of the stocks tree, in its order, with the units it holds there by item type, counting what lies inside the barrels and bags it holds and those containers too: `food 60: easy meal ×10, plant ×40, raw meat ×10`, `container 16: barrel ×5, bag ×9, bucket ×2`; a category whose one type has the category's name reads `drink 60`. A line wraps over as many rows as it needs, the list scrolling, and breaks only between entries, never inside one (`splint ×4`). With nothing in it, `Holds nothing`. While it holds anything, `[v] see the items` opens Look's tile list on the tile where they lie (the wagon's centre), the goods under the building's row, each stack opening its item view with its digit. While goods in it want hauling, a line before it says why they wait, in units by reason (T-681): `{n} goods wait:` then, in this order and only those that apply, `{n} have no stockpile that takes them ({categories})`, `{n} wait for room in a stockpile`, `{n} wait for a barrel, bag or bin`, `{n} wait for a hauler: nobody has Hauling on`, `{n} out of reach`, `{n} are being hauled`; in the alert tone when goods have no stockpile, wait for room, for a hauler or are out of reach. A container that has no home and whose goods go by their stack (drink to a stockpile's barrels) counts by its goods' state. When some have no stockpile and a stockpile takes nothing (no category: a new one whose preset was never chosen, 13 § Stockpiles), the line names the first such by number after the reasons, `; Stockpile #1 takes nothing: choose its Preset [z]`, or with others `; Stockpile #1 and 2 others take nothing: choose their Presets [z]`, so "no stockpile" does not read as "you have none". The hover line over the building's tiles ends with the short form: `· {n} goods wait: {n} no stockpile, {n} no room, {n} no container, {n} no hauler, {n} no path, {n} hauling`, and `; Stockpile #1 takes nothing` (`; Stockpile #1 and 2 others take nothing`) after it the same way.
 - **A building with wants** (14 § Building wants): `Holds: …` or `Holds nothing yet`, and `Wants: …` for what it lacks. While it holds anything, `[h] take out what it holds` (`ReleaseHeld`): it drops on the tile, and haulers bring the nearest again unless it is forbidden.
@@ -692,7 +753,7 @@ The clickable `[c] cap` action opens an inline number field for the selected spe
 
 When its lines do not fit (a short window, or the panel cut above the corner boxes in graphics mode, 24 § Fortress screen layout), the panel scrolls as a whole: its last column is a scrollbar as a list's is (a press on the track jumps there, a drag follows the pointer), and `↑` `↓` scroll a line, `PageUp` `PageDown` a page less one line, and the wheel over the panel three lines a notch. In graphics mode a raider's portrait half out of view shows as its glyph, with no picture. While every line fits, the arrows pan the map as with no panel.
 
-The Coming line lists the parties announced and not yet come, and after them the revenant (18 § The revenant) from the sunrise he is warned of until he has risen: "Coming: Hrolf Notchbrow, tomorrow night, on the old field.", then "tonight".
+Under the Coming line of a party whose captain carries an artifact (18 § Artifacts in captains' hands), two cells in and in `artifact_gold`, "Their captain carries Mirebrow, an iron mace.", and four cells in each sentence of what it does, in plain text; under an active party's makeup and portraits, while the captain stands and is in view, the same with "The captain carries …". The Coming line lists the parties announced and not yet come, and after them the revenant (18 § The revenant) from the sunrise he is warned of until he has risen: "Coming: Hrolf Notchbrow, tomorrow night, on the old field.", then "tonight".
 
 Under the peril line, the renown line wraps to say renown and what it is made of, in whole points (18 § Renown): "Renown 48: goods 30, trade 6, people 12", and ", deeds 10" after them once a deed has earned renown. Under it, a dim line wraps to say what renown does to the schedule (18 § Schedule peril, § Player-facing behavior): "Wealth and population draw attention: at renown 60, the Gloam come as at peril 3." before a step, "Wealth and population have drawn the Gloam: they come as at peril 3, and at renown 120 as at peril 4." after one, and the plain "Wealth and population draw attention." where renown cannot move the schedule. The schedule preview lists raids, then sieges, then the breakers, then ambushes, each once it is possible at the schedule peril ("Sieges from Spring, Y4"), and thieves always. The breakers' row (18 § Siege breakers, § Player-facing behavior; 18's `threats.breakerPreview()`) names when each breaker role can first come, soonest first, the roles of one date together, with a role's renown floor beside it while the fortress's renown is below it, and wraps under itself with a two-cell indent: "Breakers: picklocks from Spring, Y3; rams from Spring, Y4; sappers and powder crews (renown 25) from Spring, Y5; rockgnaws (renown 30) from Spring, Y6." It is absent where no breaker can come.
 
@@ -809,7 +870,7 @@ Under the summary, each dwarf has its name and its tier on one row, and under th
 
 `[1] All` lists every entry but the combat notes (blows and kills); `[2] Alerts` the alerts and dangers, the fortress's engagement line among them; `[3] Combat` every combat line, blows, kills, the engagement line and a dwarf's death by a creature (16 § Combat log).
 
-Each entry starts with its day in the dim text colour: the first two letters of the season and the day of the season ("Sp 8"), with the year before them ("Y1 Sp 8") for a line of an earlier year than the present one. The dates are padded to the width of the longest one on the screen so that the texts line up. An entry wraps under its own text, never under the date column, over as many rows as it needs: the hint above is one entry of eight rows. The log never cuts an entry: one that the rows left at the foot cannot hold whole is not drawn, and the scroll brings it into view (only an entry taller than the whole list is shown from its top, its last row ending with `»`). The panel opens on the newest entry. `↑` `↓` select an entry and `PageUp` `PageDown` move a page of entries; a chosen entry is inverted over all its rows (none is until the first key or click), a click on any of its rows centres the map on its focus and marks that tile, and `Enter` or a click on the chosen entry goes there: the map centres on it, marks it and opens Look's tile list on it. `[v]` opens the view of the creature or item the entry names while it exists; the last row names what the selected entry offers (`[Enter] go there`, `[Enter] go  [v] Ketil Ironvein`, `[v] Ketil Ironvein` or "No place to go to."), and `Backspace` from Look's first view, or `a`, comes back to the log with its choice and filter (24 § Announcements and the log). When the entries do not all fit, the last column is a scrollbar over the entries. The log strip at the bottom of the fortress screen shows no dates.
+Each entry starts with its day in the dim text colour: the first two letters of the season and the day of the season ("Sp 8"), with the year before them ("Y1 Sp 8") for a line of an earlier year than the present one. The dates are padded to the width of the longest one on the screen so that the texts line up. An entry wraps under its own text, never under the date column, over as many rows as it needs: the hint above is one entry of eight rows. The log never cuts an entry: one that the rows left at the foot cannot hold whole is not drawn, and the scroll brings it into view (only an entry taller than the whole list is shown from its top, its last row ending with `»`). The panel opens on the newest entry. `↑` `↓` select an entry and `PageUp` `PageDown` move a page of entries; a chosen entry is inverted over all its rows (none is until the first key or click), a click on any of its rows centres the map on its focus and marks that tile, and `Enter` or a click on the chosen entry goes there: the map centres on it, marks it and opens Look's tile list on it. `[v]` opens the view of the creature or item the entry names while it exists; the last row names what the selected entry offers (`[Enter] go there`, `[Enter] go  [v] Ketil Ironvein`, `[Enter] read the idea  [v] Brynja Coldhammer` for a line about an idea a dwarf still has, which `Enter` opens (§ Units), `[v] Ketil Ironvein` or "No place to go to."), and `Backspace` from Look's first view, or `a`, comes back to the log with its choice and filter (24 § Announcements and the log). When the entries do not all fit, the last column is a scrollbar over the entries. The log strip at the bottom of the fortress screen shows no dates.
 
 `/` or a click on the `/filter` field focuses it; while it has focus letters, digits and `Space` are text, `Backspace` deletes, and `Enter` or `Esc` finishes typing without closing the panel, as in Jobs and Stocks. The list keeps the entries of the chosen tab whose text, as the panel shows it (with the `!` prefix and the `×n` count), contains the typed text, ignoring case; the title reads `Log · 2 of 41 · filter: wolf`, counting the tab's entries. Each change to the text selects the newest matching entry, unmarked. With no match the list reads "No entry matches the filter." The text is cleared when the panel closes.
 

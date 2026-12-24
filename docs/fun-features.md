@@ -162,6 +162,11 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The keeper in a cage | A keeper lured over a cage trap by night is an exhibit: the barrow is anybody's, and the grave goods no longer want to go home | 19 § Cages; 18 § Cavern monsters | A `caged` test for `keeper` hostiles in 19's trap targeting |
 | Blade that bites | An artifact with the quirk Bites cuts the arm of each dwarf that takes it up, once: "It bit me." | 17 § Wound creation | `health/bites.ts`, the quirk's row |
 | Wild staff | One cast in twenty of a wild wand or staff is a loose wisp beside the caster, and the spell is lost | 25 § Enchantments in combat | the `wild` row of `artifacts.md`, `castGoesWild` |
+| Through-shot | A bolt from it goes through its mark and into whoever stands behind, a friend too | 16 § Ranged resolution | the `through_shot` row of `artifacts.md` |
+| It hums | A singing blade tells its bearer that something is hiding on the map, and not where: "Stormfell is humming in Urist's keeping. Something is hiding." | 18 § Stealth | the `singing` row of `artifacts.md` |
+| Lightning looks for him | A storm-called weapon or helm draws the storm like ten trolls. Send its bearer out in the rain on purpose, and stand back | 06 § Effects of each state | the `storm_called` row of `artifacts.md` |
+| Will not have it | A shirt of last stand keeps its wearer up for 300 ticks when it should have fallen, and it may bleed to death on its feet | 17 § Bleeding, pain, consciousness | the `last_stand` row of `artifacts.md` |
+| Left behind | An artifact of a hall that fell may lie in its ruin, under its old name and with its old quirk, for the next hall on the site to find | 02 § Ruins | `RUIN_ITEM_VALUABLE_PERMILLE` |
 
 ## Candidates, not yet planned
 
@@ -336,9 +341,13 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Sell the dead | A bog body is worth nothing, but a trader will take it away, and the mere's last can leave by wagon: "The mere has no more dead to give up." | 18 § Mist nights | `settleMist` (`threats/mist.ts`) |
 | Free timber from a siege | Chase off or kill a catapult's two engineers and the machine is the fortress's: six oak logs lying in the field, the Gloam's gift | 18 § Siege breakers, the catapult | `takeEngine` (`threats/siege.ts`), `ENGINE_TAKEN_LOGS` |
 | Sell the captain | Selling the revenant's skull to a caravan ends his risings: "Where he rises now is their affair." The next hall's trouble for a few marks | 18 § The revenant, rule 7 | A named skull that no caravan takes (`skullLost`, `threats/revenant.ts`) |
+| A great axe of copper | An inspired smith's heart may be set on copper, or on lead: the idea is what it is, and the offer says so. Say no, or make the best copper axe there ever was | [10](02-systems/10-dwarves.md) § Inspiration | The `lesser` entry of the `inspired_…` rows (`artifacts.md`) |
+| Two logs of oak, for love | The maker asks for two of a thing it is fond of, and works it in somewhere. Nobody asks where | 10 § Inspiration | The dwarf's own line (`idea`, `dwarves/inspiration.ts`) |
 | "That makes 3 times." | A hall that will not bury him can strike the same dead man down every autumn; from the third time the log counts | 18 § The revenant, rule 4 | `REVENANT_TIMES_TOLD` (`ui/constants.ts`), or the clause dropped |
 | Come back with the money | A people whose old work the hall could not pay for brings it once more a year on, even to a hall that has since offended them, and says it is the last time | 20 § Party, Old work | `heldArtifact` (`trade/index.ts`) |
 | The king's helm nobody will buy | A king's tomb can hold a deepsilver helm worth a fortune that is ill-omened: no trader takes it, not even as a gift | 20 § Party, Old work; `artifacts.md` § Item quirks | `TradeSystem.refuses` |
+| Which was ours | An artifact stolen, looted or carried off can come back a year on in a raid captain's hand, and the warning says so: "Their captain carries Stormfell, a bronze great axe, which was ours." A captain keeps even one it cannot use, for spite | 18 § Artifacts in captains' hands | `ARTIFACT_RETURN_PERMILLE`; `captainUses` (`threats/captain-art.ts`) for the spare |
+| Sold with his axe | A captain caught in a cage keeps its artifact, so selling the cage to a caravan sells the artifact with it | 18 § Artifacts in captains' hands; 19 § Caged creatures | `TradeSystem.sellOccupant` |
 
 ## Declined
 

@@ -11,6 +11,7 @@ import type { Map3D } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { EnchantDef, EnchantEffect } from '@content/generate';
 import { QUALITY_COMBAT_MULT } from '@systems/combat/constants';
+import { itemEffect } from '@systems/items/item-effects';
 
 /** One effect of an enchantment at the item's tier. */
 export interface EnchantEffectView {
@@ -113,13 +114,19 @@ export function wornDazeResist(entities: EntityGet, registry: Registry, id: Enti
   return effectSum(wornEnchantEffects(entities, registry, id), 'daze_resist');
 }
 
-/** A worn piece lights its wearer's 3×3 (`light`). */
+/** A worn piece, or an artifact held or worn, lights its bearer's 3×3 (`light`). */
 export function wearsLight(entities: EntityGet, registry: Registry, id: EntityId): boolean {
-  return wornEnchantEffects(entities, registry, id).some((e) => e.kind === 'light' && e.value > 0);
+  const equip = entities.get(id, C.Equipment);
+  if (equip === undefined) return false;
+  const lights = (itemId: EntityId): boolean => {
+    const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
+    return item !== undefined && (item.enchant !== undefined || item.art !== undefined) && itemEffect(entities, registry, itemId, 'light') > 0;
+  };
+  return lights(equip.weapon) || lights(equip.shield) || WORN_SLOTS.some((slot) => lights(equip.armor[slot]));
 }
 
 /**
- * A creature on `tile` or on one of its eight neighbours on the same level wears a `light` piece, so
+ * A creature on `tile` or on one of its eight neighbours on the same level bears a `light` piece, so
  * the tile lies in a worn light's 3×3 (07's `glow` rule reads it beside the lamps). `at` is the
  * spatial index's `readers.entities.at`; nothing is kept between calls.
  */

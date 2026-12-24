@@ -473,6 +473,15 @@ export class TerrainCore implements TerrainApi {
     for (let k = 0; k < ns.length; k += 1) this.discoverOne(ns[k] as TileIndex, byId);
   }
 
+  /** `03` § Discovery, an artifact's `dig_reveal`: each undug tile of a class within `radius` of `i` on its level is discovered, and nothing else. */
+  discoverMinerals(i: TileIndex, radius: number, classes: readonly string[], byId: EntityId): void {
+    const { map } = this;
+    for (let dy = -radius; dy <= radius; dy += 1) for (let dx = -radius; dx <= radius; dx += 1) {
+      const t = map.offset(i, dx, dy, 0);
+      if (t >= 0 && isRock(map.kindAt(t)) && classes.includes(this.host.facts.classOf(map.materialAt(t)))) this.discoverOne(t, byId);
+    }
+  }
+
   /** True when a tile and all its neighbours are already discovered. */
   allDiscoveredAround(i: TileIndex): boolean {
     const map = this.map;

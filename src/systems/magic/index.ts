@@ -25,6 +25,7 @@ import { DEEP_DRAUGHT_LEVEL, SANCTUM_APPRENTICES } from './constants';
 import { MagicProducer, type MagicHost } from './producer';
 import type { MagicReader, RuneView, SpellView } from './reader';
 import type { SpellDef } from '@content/generate';
+import { refreshAuras } from './aura';
 import { dropExpiredEffects, mayWield, spellOfItem } from './cast';
 import { releaseRisen, risenOf } from './raise';
 import { summonSpecies, summonsOf } from './summon';
@@ -264,6 +265,7 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
     if (event.type === 'HourPassed') {
       this.regenerate(ctx);
       dropExpiredEffects(ctx.world.entities, ctx.tick);
+      refreshAuras(ctx);
       fadeSummons(ctx);
       this.sweepDue = true;
     } else if (event.type === 'DayPassed') {

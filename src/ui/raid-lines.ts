@@ -20,7 +20,7 @@ import type { ComingParty, ThreatsReader } from '@systems/threats';
 import type { ItemsReader } from '@systems/items/reader';
 import type { MagicReader } from '@systems/magic';
 import type { Said } from './announcements';
-import { capitalize, materialItemName, speciesPlural, withArticle } from './messages';
+import { artifactWords, capitalize, materialItemName, speciesPlural, withArticle } from './messages';
 import type { Strings } from './strings';
 
 interface NamedRow {
@@ -98,6 +98,37 @@ export function bonecallerLines(strings: Strings, readers: ReaderSet, party: Par
     return strings.get('ui.threats.bonecaller', { left, risen: magic.risenOf(m).length });
   });
   return [...lines, strings.get('ui.threats.bonecaller_bodies', { n: readers.of<ItemsReader>('13').bodiesInTheOpen() })];
+}
+
+/** An artifact on a creature: its item, "Mirebrow, an iron mace", and every sentence of what it does. */
+export interface CarriedArtifact { readonly itemId: EntityId; readonly artifact: string; readonly lines: readonly string[] }
+
+/** 13 § Artifacts: the artifacts a creature has on it, used, spare or looted. */
+export function carriedArtifacts(strings: Strings, registry: Registry, readers: ReaderSet, id: EntityId): CarriedArtifact[] {
+  if (!readers.has('13')) return [];
+  const items = readers.of<ItemsReader>('13');
+  const out: CarriedArtifact[] = [];
+  for (const { itemId, name } of items.artifactList?.() ?? []) {
+    const item = itemId === 0 ? undefined : readers.entities.get(itemId, C.Item);
+    const parts = item?.carriedBy === id ? items.artifactParts(itemId) : null;
+    if (item === undefined || parts === null) continue;
+    const artifact = artifactWords(strings, name, registry.table<NamedRow>('items').byIndex(item.type), registry.table<NamedRow>('materials').byIndex(item.material)?.name ?? '');
+    out.push({ itemId, artifact, lines: [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line) });
+  }
+  return out;
+}
+
+/** 18 § Artifacts in captains' hands: what the captains of a party in view carry, while they are on the map and up. */
+export function captainArtifacts(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): CarriedArtifact[] {
+  return (party.captainIds ?? []).filter((m) => onMap(readers, m) && memberShown(readers, m)).flatMap((m) => carriedArtifacts(strings, registry, readers, m));
+}
+
+/** The Threats panel's words for what a warned party's captain carries, and each sentence of it; null for one that carries nothing. */
+export function comingArtifact(strings: Strings, registry: Registry, coming: ComingParty): { readonly text: string; readonly lines: readonly string[] } | null {
+  const a = coming.artifact;
+  if (a === undefined) return null;
+  const artifact = artifactWords(strings, a.name, registry.table<NamedRow>('items').byId(a.itemType), registry.table<NamedRow>('materials').byId(a.material)?.name ?? '');
+  return { text: strings.get('ui.threats.captain_artifact_coming', { artifact }), lines: a.lines };
 }
 
 /**

@@ -118,6 +118,14 @@ For a down or up/down stair built on an open tile over a stair, the buildings pr
 
 An `attune` job's xp is granted by the producer at completion, scaled by the sanctum's tier ([25](../02-systems/25-runecraft.md) § The sanctum), so its row holds 0. A `give_draught` job brings one draught to its patient, who drinks it at completion (25 § Draughts).
 
+## Inspiration (producer `dwarves`)
+
+| id | name | labor | skill | target | workTile | baseTicks | tool | xp | interruptible |
+|---|---|---|---|---|---|---|---|---|---|
+| `inspired_work` | Work of inspiration | none | — | building (workshop) | workshop | `INSPIRE_WORK_TICKS` | — | 0 | yes |
+
+An `inspired_work` job has no labor (`none`): it is offered to its maker alone, whatever labors that dwarf has on, and takes as long at any skill; the experience is granted by the producer at completion ([10](../02-systems/10-dwarves.md) § Inspiration).
+
 ## Notes
 
 - Jobs with `baseTicks` given as a constant name use that system's tuning constant.

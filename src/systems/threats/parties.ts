@@ -4,6 +4,7 @@
  * `03-content/threat-schedules.md` § Party composition.
  */
 
+import type { KeptArtifact } from '@core/artifacts';
 import { yearOf } from '@core/calendar';
 import { C, ItemFlag, type Rune } from '@core/components';
 import type { EntityStore } from '@core/entities';
@@ -19,6 +20,7 @@ import { POWDER_KEG_ITEM } from '@systems/terrain/api';
 import { seaAlongEdge } from '@systems/terrain/shore';
 import { ARRIVAL_SPREAD, ARRIVAL_TICKS, BONECALLER_FIRST_YEAR, BONECALLER_PERIL, BONECALLERS_PER_RAID, BONECALLERS_PER_SIEGE, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, LADDERS_RAID, LADDERS_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
 import { assignHostileSkills, calculateGearTier, equipHostileCreature } from './gear';
+import { layCaptainArt } from './captain-art';
 import type { PendingSpawnState } from './state';
 
 export interface ThreatWorldLike {
@@ -327,7 +329,8 @@ function carryKegs(world: ThreatWorldLike, registry: Registry, carrier: EntityId
 }
 
 /**
- * Spawns a single hostile creature member and attaches it to its party.
+ * Spawns a single hostile creature member and attaches it to its party. `artifact`: what a captain
+ * carries (18 § Artifacts in captains' hands).
  */
 export function spawnHostileMember(
   world: ThreatWorldLike,
@@ -339,6 +342,7 @@ export function spawnHostileMember(
   tile: TileIndex,
   gearTier: number,
   isCaptain: boolean,
+  artifact?: KeptArtifact,
 ): EntityId {
   const speciesTable = registry.table<{ id: string; flags?: { stealth?: boolean } }>('creatures');
   const speciesIdx = speciesTable.index(species);
@@ -365,7 +369,8 @@ export function spawnHostileMember(
 
   // Assign skills and equipment
   assignHostileSkills(world.entities, registry, creatureId, gearTier, isCaptain);
-  equipHostileCreature(world, registry, rng, creatureId, tile, role, gearTier, isCaptain);
+  equipHostileCreature(world, registry, rng, creatureId, tile, role, gearTier, isCaptain,
+    artifact === undefined ? null : layCaptainArt(world, registry, creatureId, artifact, gearTier));
   // 25 § Hexers: a hexer carries `HEXER_RUNE` and no vials, and its rune never comes back.
   if (role === 'hexer') world.entities.add<Rune>(creatureId, C.Rune, { current: HEXER_RUNE * MILLI });
   if (role === 'bonecaller') world.entities.add<Rune>(creatureId, C.Rune, { current: BONECALLER_RUNE * MILLI });
@@ -393,7 +398,7 @@ export function spawnHostileMember(
 /**
  * Spawns a hostile party, emitting RaidArrived and scheduling member trickling over ARRIVAL_TICKS.
  * The makeup (trollkin, hexers) reads the schedule peril (18 § Schedule peril); the gear tier reads
- * the region's `peril`.
+ * the region's `peril`. `artifact` is the first captain's; a party without a captain leaves it.
  */
 export function arriveParty(
   world: ThreatWorldLike,
@@ -409,6 +414,7 @@ export function arriveParty(
   isTwilightPass: boolean,
   schedulePeril = peril,
   breakers: readonly string[] = [],
+  artifact?: KeptArtifact,
 ): { partyId: EntityId; pendingSpawns: PendingSpawnState[] } {
   const partyId = world.entities.create('party');
   world.entities.add(partyId, C.Party, {
@@ -445,6 +451,8 @@ export function arriveParty(
 
   const pendingSpawns: PendingSpawnState[] = [];
   // A bone-caller comes last of all and is not counted in the others' trickle.
+  // The first captain is a party's first member, so it is among those that come at once.
+  const carrier = planned.findIndex((p) => p.isCaptain);
   const trickling = planned.filter((p) => p.role !== 'bonecaller').length;
 
   for (let i = 0; i < planned.length; i++) {
@@ -455,7 +463,7 @@ export function arriveParty(
     const gearTier = calculateGearTier(peril, kind, p.isCaptain);
 
     if (delay === 0) {
-      spawnHostileMember(world, registry, rng, partyId, p.species, p.role, tile, gearTier, p.isCaptain);
+      spawnHostileMember(world, registry, rng, partyId, p.species, p.role, tile, gearTier, p.isCaptain, i === carrier ? artifact : undefined);
     } else {
       pendingSpawns.push({
         partyId,

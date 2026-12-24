@@ -5,11 +5,13 @@
  * without a screen.
  */
 
+import { OLDER_THAN_THE_HALL } from '@core/artifacts';
 import { TICKS_PER_YEAR } from '@core/constants';
 import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { ItemsReader } from '@systems/items';
+import { inUseBy } from '@systems/items/item-effects';
 import type { Strings } from '../strings';
 import { markFigure } from './context';
 import { stringSpans, type Span } from './look-links';
@@ -49,6 +51,12 @@ export function bearerOf(readers: ReaderSet, itemId: EntityId): EntityId {
   return id !== 0 && readers.entities.has(id, C.Creature) ? id : 0;
 }
 
+/** Who uses it with no order, 0 for nobody: a plain one is kit like any other to a squad (16 § Bearing an artifact, Unasked). */
+export function userOf(readers: ReaderSet, itemId: EntityId): EntityId {
+  const id = readers.entities.get(itemId, C.Item)?.carriedBy ?? 0;
+  return id !== 0 && readers.entities.get(id, C.Creature)?.faction === 'fortress' && inUseBy(readers.entities, id, itemId) ? id : 0;
+}
+
 /**
  * The rows in groups, a line drawn between two: what it is and does; who bears it; where it is from
  * and what it has done. Null for an item that is no artifact.
@@ -71,7 +79,9 @@ export function artifactRows(readers: ReaderSet, strings: Strings, itemId: Entit
   if (words.enchant !== null) does.push(row(words.enchant));
 
   const bearer = bearerOf(readers, itemId);
-  const borne: ArtifactRow[] = [bearer === 0 ? row(say('borne_by_none')) : { ...row(''), spans: stringSpans(strings, 'ui.look.artifact.borne_by', { name: words.creature(bearer) }) }];
+  const user = bearer === 0 ? userOf(readers, itemId) : 0;
+  const borne: ArtifactRow[] = [bearer + user === 0 ? row(say('borne_by_none')) : { ...row(''), spans: stringSpans(strings, `ui.look.artifact.${user === 0 ? 'borne_by' : 'in_use_by'}`, { name: words.creature(bearer || user) }) }];
+  if (user !== 0) borne.push(row(say('in_use_why'), 'dim', under));
   if (parts.byOrder) borne.push(row(say(parts.quirk === undefined ? 'by_order_price' : 'by_order_quirk'), 'dim', under));
 
   // The one who bears it now is the last of the names it keeps: named above, not among those before.
@@ -79,7 +89,8 @@ export function artifactRows(readers: ReaderSet, strings: Strings, itemId: Entit
   const now = bearer === 0 ? undefined : readers.entities.get(bearer, C.Creature)?.name;
   const count = names.length;
   if (now !== undefined && names[count - 1] === now) names.pop();
-  const past: ArtifactRow[] = [row(say(`from.${art.road}`, { year: yearOfTick(art.fromTick), from: art.from ?? say(`by.${art.road}`) }))];
+  const from = art.from ?? say(`by.${art.road}`);
+  const past: ArtifactRow[] = [row(art.fromTick === OLDER_THAN_THE_HALL ? say('from.ruin', { from }) : say(`from.${art.road}`, { year: yearOfTick(art.fromTick), from }))];
   const deeds = [...((art.kills ?? 0) > 0 ? [say('kills', { n: art.kills ?? 0 })] : []), ...(count > 0 ? [say('bearers', { n: count })] : [])];
   if (deeds.length > 0) past.push(row(deeds.join(' · ')));
   if (names.length > 0) past.push(row(say('before', { names: names.reverse().join(', ') }), 'dim'));

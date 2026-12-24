@@ -5,6 +5,7 @@
 
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
+import type { InspirationState } from './inspiration';
 import type { UnlaidDead } from './lingering';
 import type { NeedName } from './needs';
 
@@ -48,7 +49,7 @@ export interface ActivityPlan {
   walkTile?: TileIndex;
 }
 
-export interface DwarvesStateV1 {
+export interface DwarvesStateV1 extends InspirationState {
   stateVersion: 1;
   titles: Record<TitleName, EntityId>;
   populationCached: number;

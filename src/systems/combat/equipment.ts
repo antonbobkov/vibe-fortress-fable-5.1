@@ -406,6 +406,14 @@ export function claimItemForSoldier(
   items.setOwner(itemId, soldierId);
 }
 
+/** A squad's look at kit takes an item up; an artifact by its name, for the log (§ Bearing an artifact, Unasked). */
+function claimKit(ctx: TickContext, itemId: EntityId, soldierId: EntityId): void {
+  const item = ctx.world.entities.get(itemId, C.Item);
+  const news = item?.art !== undefined && item.carriedBy !== soldierId;
+  claimItemForSoldier(ctx.world.entities, itemId, soldierId, ctx.world.services.items);
+  if (news) ctx.emit({ type: 'ArtifactTakenUp', itemId, dwarfId: soldierId, name: item.name ?? '' });
+}
+
 /** Whether the creature's `Equipment` weapon is a training weapon (16 § Training: wooden, 0 damage). */
 export function holdsTrainingWeapon(entities: EntityStore, registry: Registry, id: EntityId): boolean {
   const weapon = entities.get(id, C.Equipment)?.weapon ?? 0;
@@ -616,7 +624,7 @@ export function reequipSoldier(
     if (equip.weapon !== 0 && entities.alive(equip.weapon)) {
       dropItemAtBarracks(ctx, equip.weapon, squad.barracksZoneId, soldierId);
     }
-    claimItemForSoldier(entities, bestWeaponId, soldierId, ctx.world.services.items);
+    claimKit(ctx, bestWeaponId, soldierId);
     equip.weapon = bestWeaponId;
   }
 
@@ -655,7 +663,7 @@ export function reequipSoldier(
       if (equip.shield !== 0 && entities.alive(equip.shield)) {
         dropItemAtBarracks(ctx, equip.shield, squad.barracksZoneId, soldierId);
       }
-      claimItemForSoldier(entities, bestShieldId, soldierId, ctx.world.services.items);
+      claimKit(ctx, bestShieldId, soldierId);
       equip.shield = bestShieldId;
     }
   }
@@ -704,7 +712,7 @@ export function reequipSoldier(
       if (currentPieceId !== 0 && entities.alive(currentPieceId)) {
         dropItemAtBarracks(ctx, currentPieceId, squad.barracksZoneId, soldierId);
       }
-      claimItemForSoldier(entities, bestPieceId, soldierId, ctx.world.services.items);
+      claimKit(ctx, bestPieceId, soldierId);
       equip.armor[slot] = bestPieceId;
     }
   }
@@ -719,7 +727,7 @@ export function reequipSoldier(
         if (item) {
           const row = itemsTable.byIndex(item.type);
           if (row?.id === 'quiver' || row?.category === 'container/quiver') {
-            claimItemForSoldier(entities, itemId, soldierId, ctx.world.services.items);
+            claimKit(ctx, itemId, soldierId);
             equip.quiver = itemId;
             break;
           }
@@ -755,7 +763,7 @@ export function reequipSoldier(
             if (!it) continue;
             const row = itemsTable.byIndex(it.type);
             if (row?.id === wantedAmmo && it.count > 0) {
-              claimItemForSoldier(entities, itemId, soldierId, ctx.world.services.items);
+              claimKit(ctx, itemId, soldierId);
               toClaim -= it.count;
             }
           }
@@ -868,7 +876,7 @@ function runecasterClaimsChannel(
   if (bestScore < 0) return false;
   if (best !== equip.weapon) {
     if (equip.weapon !== 0 && entities.alive(equip.weapon)) dropItemAtBarracks(ctx, equip.weapon, squad.barracksZoneId, soldierId);
-    claimItemForSoldier(entities, best, soldierId, ctx.world.services.items);
+    claimKit(ctx, best, soldierId);
     equip.weapon = best;
   }
   return true;

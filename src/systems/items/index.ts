@@ -22,6 +22,7 @@ import { breakCarried, fragileMaterials } from './breakage';
 import { applyClaimItem, applyDumpItem, applyForbidItem, applyMeltItem, type ItemCommandHost } from './commands';
 import {
   applyLinkStockpile,
+  applySetStockpileArtifacts,
   applySetStockpileCellar,
   applySetStockpileContainers,
   applySetStockpileFilter,
@@ -34,6 +35,7 @@ import { Hauling, type HolderWant, type JobsView } from './hauling';
 import { wieldedItem } from './item-effects';
 import { WEALTH_EVENT_STEP } from './constants';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
+import { dayIndexOf } from '@core/calendar';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import { speciesHas } from '@core/species-flags';
 import { C, ItemFlag } from '@core/components';
@@ -50,7 +52,7 @@ import type { ItemsStateV1 } from './state';
 
 export { ItemCore, type ItemChange, type ItemListener } from './api';
 export { ItemFacts, categoryUnder, type ItemTypeRow } from './facts';
-export { isCraftCategory, itemValue, qualityPermille } from './value';
+export { artifactValue, isCraftCategory, itemValue, qualityPermille } from './value';
 export { isAvailable } from './counts';
 export { ARTIFACT_STREAMS, ArtifactFacts, artifactFacts, ofKind, type ArtifactPart, type ArtifactParts, type ItemArtEffect } from './artifacts';
 export { artifactEffects, borneArtEffects, itemEffect, kindPercent, wieldedItem } from './item-effects';
@@ -87,6 +89,7 @@ const STOCKPILE_HANDLERS: Partial<Record<CommandType, (host: StockpileCommandHos
   SetStockpilePriority: applySetStockpilePriority,
   LinkStockpile: applyLinkStockpile,
   SetStockpileCellar: applySetStockpileCellar,
+  SetStockpileArtifacts: applySetStockpileArtifacts,
 };
 
 interface ZoneViewLike {
@@ -101,7 +104,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   override readonly phase = 1;
   override readonly subscribes: readonly EventType[] = ['TilesChanged', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ItemMelted', 'CreatureDied', 'CorpseCreated', 'SeasonChanged', 'ThiefEscaped', 'AttackResolved', 'DayPassed', 'HourPassed', 'IceMelted',
     'DamageDealt', 'Fell', 'CreatureStunned', 'CreatureUnconscious', 'FireHit',
-    'KillRecorded', 'ArtifactBit'];
+    'KillRecorded', 'ArtifactBit', 'ArtifactHums', 'ArtifactStood'];
   override readonly ownsCommands: readonly CommandType[] = [
     'ForbidItem',
     'ClaimItem',
@@ -112,6 +115,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     'SetStockpilePriority',
     'LinkStockpile',
     'SetStockpileCellar',
+    'SetStockpileArtifacts',
     'ReturnGraveGood',
   ];
 
@@ -453,13 +457,15 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     if (event.type === 'KillRecorded') {
       const killer = event['killerId'];
       if (event['hostile'] !== true || typeof killer !== 'number' || core.host.entities.get(killer, C.Creature)?.faction !== 'fortress') return;
-      const art = core.get(wieldedItem(core.host.entities, killer))?.art;
-      if (art !== undefined) art.kills = (art.kills ?? 0) + 1;
+      core.countKill(wieldedItem(core.host.entities, killer));
       return;
     }
-    if (event.type === 'ArtifactBit') {
+    if (event.type === 'ArtifactBit' || event.type === 'ArtifactHums' || event.type === 'ArtifactStood') {
       const art = core.get(event['itemId'] as EntityId)?.art;
-      if (art !== undefined) art.bitten = [...(art.bitten ?? []), event['dwarfId'] as EntityId];
+      if (art === undefined) return;
+      if (event.type === 'ArtifactBit') art.bitten = [...(art.bitten ?? []), event['dwarfId'] as EntityId];
+      else if (event.type === 'ArtifactHums') art.humDay = dayIndexOf(ctx.tick);
+      else art.stoodDay = dayIndexOf(ctx.tick);
       return;
     }
     if (event.type === 'CreatureDied') {

@@ -68,9 +68,11 @@ export const ART_BEARERS_KEPT = 8;
 /** § Artifacts: the chance, permille, that one has a quirk where one fits. */
 export const QUIRK_PERMILLE = 200;
 /** § Artifacts: the generator draws only rows of the waves 1 to this. */
-export const ARTIFACT_WAVE_BUILT = 1;
+export const ARTIFACT_WAVE_BUILT = 3;
 /** § Artifacts: how often a name already in use is drawn again. */
 export const ART_NAME_TRIES = 8;
+/** § Artifacts: how often every other trait stands on the list for once a killer that may be of a one-point kind (*unmeasured*). */
+export const ART_TRIFLE_ODDS = 3;
 /** § Artifacts: an inspired work's least worth, percent of the goods it consumed (`10` § Inspiration). */
 export const INSPIRE_FLOOR_PERCENT = 125;
 

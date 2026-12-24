@@ -17,7 +17,8 @@ import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import { grantXp } from '@systems/dwarves';
 import { woundTypeFor } from '@systems/health/wounds';
-import { itemEffect, kindPercent } from '@systems/items/item-effects';
+import { artifactEffects, itemEffect, kindPercent } from '@systems/items/item-effects';
+import type { ItemArtEffect } from '@systems/items/artifacts';
 import { applyEnchantOnHit } from '@systems/magic/cast';
 import { effectSum, itemEnchantEffects } from '@systems/magic/enchant';
 import {
@@ -540,6 +541,8 @@ export function weightedPickPart(
   plan: BodyPlanRow,
   body: Body | undefined,
   headDoubled: boolean,
+  /** 25 § Enchantments in combat, `part_weight`: the parts of this name weigh `mult` times. */
+  weigh?: { readonly part: string; readonly mult: number },
 ): BodySlot {
   let totalWeight = 0;
   const weights: number[] = [];
@@ -552,6 +555,7 @@ export function weightedPickPart(
     }
     let w = plan.parts[slot]?.hit ?? 0;
     if (slot === 'head' && headDoubled) w *= 2;
+    if (weigh !== undefined && slot === weigh.part) w *= weigh.mult;
     weights.push(w);
     totalWeight += w;
   }
@@ -578,6 +582,13 @@ export interface MeleeOptions {
   surprised?: boolean;
 }
 
+/** 25 § Enchantments in combat, `melee_as`: hand to hand it is the named weapon, of its own metal and quality; any other weapon is itself. */
+function strikesAs(registry: Registry, held: WieldedWeapon | null, art: readonly ItemArtEffect[]): WieldedWeapon | null {
+  const as = held === null ? undefined : art.find((e) => e.kind === 'melee_as')?.item;
+  const row = as === undefined ? undefined : registry.table<WeaponRow>('weapons').byId(as);
+  return held === null || row === undefined ? held : { ...held, weaponDef: row };
+}
+
 /**
  * Resolves a melee attack from creature `attackerId` against `defenderId`.
  */
@@ -593,7 +604,9 @@ export function resolveMelee(
   const rng = ctx.rng;
   const tick = ctx.tick;
 
-  const w = options?.weaponId === undefined ? weaponOf(entities, registry, attackerId) : getWeaponDef(entities, registry, options.weaponId);
+  const held = options?.weaponId === undefined ? weaponOf(entities, registry, attackerId) : getWeaponDef(entities, registry, options.weaponId);
+  const art = artifactEffects(entities, registry, held?.item ?? 0);
+  const w = strikesAs(registry, held, art);
   // 25 § Enchantments in combat: the weapon's enchantment. Empty for none, and then every sum
   // below adds 0 and nothing more is drawn.
   const enchant = itemEnchantEffects(entities, registry, w?.item ?? 0);
@@ -750,7 +763,8 @@ export function resolveMelee(
     if (plan !== undefined) {
       // 16 § Melee resolution (T-1407): the head weight is doubled for the unconscious only; a sleeper
       // is hit at +40 and does not defend, but is struck where an awake creature is.
-      part = weightedPickPart(rng, plan, bodyD, unconscious);
+      const weigh = art.find((e) => e.kind === 'part_weight');
+      part = weightedPickPart(rng, plan, bodyD, unconscious, weigh === undefined ? undefined : { part: weigh.part ?? '', mult: weigh.value });
     }
   }
 

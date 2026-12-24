@@ -40,6 +40,8 @@ describe('T-1519 the artifact generator', () => {
   it('keeps every rule of the draws over 10,000 designs of each source and budget', () => {
     const lines: string[] = [];
     const rows = new Map<string, number>();
+    /** The designs of a type and a road the row fits. */
+    const could = new Map<string, number>();
     let all = 0;
     const tally = (key: string): void => { rows.set(key, (rows.get(key) ?? 0) + 1); };
     for (const id of SOURCES) {
@@ -54,6 +56,11 @@ describe('T-1519 the artifact generator', () => {
           check(d, spec);
           const spent = cost(d);
           all += 1;
+          for (const row of registry.table<ItemTraitDef>('itemTraits').ids().map(trait)) {
+            if (row.wave < 1 || row.wave > ARTIFACT_WAVE_BUILT || !row.roads.includes(spec.road) || !row.on.some((c) => facts.classesOf(d.type).has(c))) continue;
+            could.set(row.id, (could.get(row.id) ?? 0) + 1);
+          }
+          if (d.kind !== undefined && kindRow(d.kind).points === 1) tally('killer of one point');
           for (const key of [...d.traits, ...(d.kind === undefined ? [] : [`killer: ${d.kind}`]), ...(d.quirk === undefined ? [] : [`quirk: ${d.quirk}`])]) tally(key);
           n[(['one', 'two', 'three'] as const)[d.traits.length - 1] as 'one'] += 1;
           n.points += spent;
@@ -67,7 +74,7 @@ describe('T-1519 the artifact generator', () => {
       }
     }
     if (process.env['ARTIFACT_SHARES'] === '1') console.log([...lines, ...Array.from(rows.keys()).sort((a, b) => (rows.get(b) as number) - (rows.get(a) as number))
-      .map((key) => `${key} ${((rows.get(key) as number) / all * 100).toFixed(1)}%`)].join('\n'));
+      .map((key) => `${key} ${((rows.get(key) as number) / all * 100).toFixed(1)}%${could.has(key) ? `, of its class ${((rows.get(key) as number) / (could.get(key) as number) * 100).toFixed(1)}%` : ''}`)].join('\n'));
   });
 
   it('makes the same design of the same seed, and draws nothing for a type nothing fits', () => {
@@ -89,11 +96,17 @@ describe('T-1519 the artifact generator', () => {
     let most = 0;
     const rng = stream('d');
     for (let i = 0; i < 200; i += 1) most = Math.max(most, cost(facts.design(base, rng) as ArtifactDesign));
-    expect(most).toBe(2);
+    expect(most).toBe(3);
     expect(facts.design({ ...base, name: 'Grimsong' }, rng)?.name).toBe('Grimsong');
     expect(facts.design({ ...base, firstNames: ['Mire'] }, rng)?.name.startsWith('Mire')).toBe(true);
     const first = (facts.design(base, stream('e')) as ArtifactDesign).name;
     expect(facts.design(base, stream('e'), (name) => name === first)?.name).not.toBe(first);
+  });
+
+  it('keeps a design whose quirk is of metal things to metal, when its material is drawn again', () => {
+    const staff: ArtifactDesign = { type: 'staff', material: 'iron', traits: ['deep_well'], name: 'Stormfell' };
+    expect(['oak', 'silver'].map((m) => facts.mayBeOf({ ...staff, quirk: 'storm_called' }, m))).toEqual([false, true]);
+    expect(['oak', 'silver'].map((m) => facts.mayBeOf({ ...staff, quirk: 'jealous' }, m))).toEqual([true, true]);
   });
 
   it('files the item types under the classes the document lists', () => {

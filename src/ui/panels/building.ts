@@ -32,6 +32,7 @@ import { goodsWaiting, goodsWaitText, type GoodsWaitReason } from '../goods-wait
 import { stocksCategory, stocksTopCategory, treeCategory } from '../stock-category';
 import { acceleratorLabel } from '../keymap';
 import { buildingName, capitalize, jobBlockText, matchName, materialItemName, ownName, whereMade, withArticle, wrapText, zoneName } from '../messages';
+import { carriedArtifacts } from '../raid-lines';
 import type { Surface } from '../surface';
 import { label, type ListState } from '../widgets';
 import { accel, buildings, confirmThen, items, type PanelContext } from './context';
@@ -770,6 +771,8 @@ export class BuildingPanel {
       const pictured = species === undefined ? null : creatureIcon(ctx.registry, species);
       out.push({ id: 'cage', text: occupant === 0 ? s.get('ui.building.cage_holds_none') : s.get('ui.building.cage_holds', { creature: this.creatureName(ctx, occupant) }), tone: occupant === 0 ? 'dim' : 'value',
         ...(pictured === null ? {} : { icon: pictured }) });
+      // 19 § Caged creatures: it keeps what it wears, an artifact too.
+      if (occupant !== 0) for (const a of carriedArtifacts(s, ctx.registry, ctx.readers, occupant)) out.push({ id: `cage_artifact:${a.itemId}`, text: s.get('ui.building.cage_artifact', { artifact: a.artifact }), tone: 'dim' });
       // 14 § Cages: what a built cage's occupant does there (the beetle jar, the spider ranch).
       const doing = view.state === 'built' ? this.cageWork(ctx, occupant) : '';
       if (doing !== '') out.push({ id: 'cage_work', text: s.get(doing), tone: 'dim' });

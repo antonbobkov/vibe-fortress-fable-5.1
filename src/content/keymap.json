@@ -521,6 +521,11 @@
   },
   {
     "context": "zone_inspector",
+    "key": "[t]",
+    "action": "a stockpile: take any artifacts, only artifacts or none"
+  },
+  {
+    "context": "zone_inspector",
     "key": "[a]",
     "action": "a farm plot: the highlighted row's crop for every season in which that crop can grow"
   },
@@ -618,6 +623,11 @@
     "context": "units_panel",
     "key": "2",
     "action": "dwarves / all creatures tab"
+  },
+  {
+    "context": "units_panel",
+    "key": "[v]",
+    "action": "the cursor to the ideas of the inspired, and back"
   },
   {
     "context": "units_panel",
@@ -1393,6 +1403,21 @@
     "context": "confirm",
     "key": "Enter",
     "action": "the default answer"
+  },
+  {
+    "context": "inspiration",
+    "key": "y",
+    "action": "Yes: it is held until it is made"
+  },
+  {
+    "context": "inspiration",
+    "key": "n",
+    "action": "not now: the days to answer start again, once"
+  },
+  {
+    "context": "inspiration",
+    "key": "x",
+    "action": "No, or give up a held idea"
   },
   {
     "context": "main_menu",

@@ -203,6 +203,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       category: 'combat',
       oneOf: { field: 'hunted', values: [false] },
     });
+    ctx.register.announcement('ArtifactTakenUp', { severity: 'note', stringKey: 'announce.artifact.taken_up' });
     // A blow is a note of the Combat tab; the fortress's engagement line is the alert (16 § Combat log).
     ctx.register.announcement('AttackResolved', {
       severity: 'note',

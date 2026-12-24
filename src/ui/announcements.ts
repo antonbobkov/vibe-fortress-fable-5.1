@@ -36,12 +36,13 @@ import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
-import { capitalize, enchantedName, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { artifactWords, capitalize, enchantedName, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
+import { inspirationParams } from './inspiration';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { bringing, calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
@@ -84,6 +85,8 @@ export interface LogLine {
    * Presentation state, saved with the line.
    */
   named?: EntityId[];
+  /** The inspiration the line is about, by its number: while the idea lasts the line opens it (10 § Inspiration). Saved with the line. */
+  idea?: number;
 }
 
 /** A line's words and the string key they were filled from (T-725). */
@@ -273,15 +276,11 @@ export class AnnouncementLog {
     const materials = this.registry.table<NamedRow>('materials');
     const row = item === undefined ? items.byId(String(e['itemType'] ?? '')) : items.byIndex(item.type);
     const material = item === undefined ? materials.byId(String(e['material'] ?? '')) : materials.byIndex(item.material);
-    const noun = row === undefined ? '' : materialItemName(material?.name ?? '', row).toLowerCase();
-    // A pair of them has no article: "steel gauntlets".
-    const plain = noun === '' || (row?.plural === undefined && noun.endsWith('s')) ? noun : withArticle(this.strings, noun);
-    const name = String(e['name'] ?? '');
     const parts = itemId === 0 || !readers.has('13') ? null : readers.of<ItemsReader>('13').artifactParts(itemId);
     const by = readers.entities.get(Number(e['byId'] ?? 0), C.Creature)?.name;
     return {
-      artifact: plain === '' ? name : this.strings.get('ui.item.named', { name, item: plain }),
-      lines: parts === null ? '' : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' '),
+      artifact: artifactWords(this.strings, String(e['name'] ?? ''), row, material?.name ?? ''),
+      lines: parts === null ? (Array.isArray(e['lines']) ? e['lines'].join(' ') : '') : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' '),
       from: item?.art?.from ?? this.strings.get('announce.artifact.a_foe'),
       ...(by === undefined || by === null ? {} : { dwarf: by }),
     };
@@ -530,7 +529,7 @@ export class AnnouncementLog {
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
     // 13 § Artifacts: "Stormfell, a bronze great axe", what it does, whose it was and who took it up.
-    if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost' || event.type === 'TraderArtifactShown' || event.type === 'BearerSet') Object.assign(out, this.artifactParams(e, readers));
+    if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost' || event.type === 'TraderArtifactShown' || event.type === 'CaptainArtifactWarned' || event.type === 'BearerSet') Object.assign(out, this.artifactParams(e, readers));
     if (event.type === 'BearerSet') {
       out['dwarf'] = String(e['bearer'] ?? '');
       if (typeof e['tile'] === 'number' && e['tile'] >= 0) Object.assign(out, readers.map.unpack(e['tile']));
@@ -762,6 +761,8 @@ export class AnnouncementLog {
       const subject = subjectOf(event, readers);
       if (subject !== undefined) line.subject = subject;
     }
+    const idea = (event as unknown as Record<string, unknown>)['inspirationId'];
+    if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     return line.focus === done.focus ? done : { ...done, focus: line.focus };
   }
 
@@ -891,6 +892,10 @@ export class AnnouncementLog {
         : petDeath ? 'announce.pet_died' : 'announce.creature_died';
     }
     const params = this.params(event, readers);
+    // 10 § Inspiration: the thing, what it still wants, and the finished work in its own words.
+    if (typeof fields['inspirationId'] === 'number') Object.assign(params, inspirationParams({ registry: this.registry, strings: this.strings, readers }, fields));
+    if (key === 'announce.inspiration.waiting.held' && params['missing'] === '') key = 'announce.inspiration.waiting.held_bench';
+    if (event.type === 'ArtifactMade' && !bearsQuality(this.registry, readers, fields['itemId'])) key = 'announce.artifact.made_plain';
     // 03 § Barrows: a barrow's line names its place, what its keeper does and the Hillfolk's standing.
     if (typeof fields['barrow'] === 'number') Object.assign(params, barrowLineParams(readers, this.strings, event.type, fields['barrow'], tick) ?? {});
     // 17 § Registrations: a death says how it came, by its cause ("Ketil Ironvein has bled to death.").
@@ -2422,6 +2427,12 @@ export function subjectOf(event: GameEvent, readers: ReaderSet): EntityId | unde
     if (readers.entities.has(id, C.Item)) return id;
   }
   return undefined;
+}
+
+/** Whether an item's type has qualities at all. */
+function bearsQuality(registry: Registry, readers: ReaderSet, itemId: unknown): boolean {
+  const item = typeof itemId === 'number' ? readers.entities.get(itemId, C.Item) : undefined;
+  return item === undefined || registry.table<{ id: string; quality?: boolean }>('items').byIndex(item.type)?.quality === true;
 }
 
 /** Whether a `CreatureDied` is a risen that bore a dwarf's name. */

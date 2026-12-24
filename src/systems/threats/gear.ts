@@ -62,6 +62,20 @@ export function calculateGearTier(
   return Math.min(4, Math.max(0, tier));
 }
 
+/** The quality of a captain's kit: fine. */
+export const CAPTAIN_QUALITY = 2;
+/** Kit pieces of wood and of leather whatever the tier's metal is. */
+const WOODEN_KIT: ReadonlySet<string> = new Set(['bow', 'club', 'wand']);
+const LEATHER_KIT: ReadonlySet<string> = new Set(['cap', 'leather_jerkin', 'leggings', 'leather_boots', 'quiver']);
+
+/** The material a kit's piece is made of where its row names none (threat-schedules.md § Hostile gear by tier). */
+export function kitMaterial(item: string, metal: string): string {
+  return WOODEN_KIT.has(item) ? 'oak' : LEATHER_KIT.has(item) ? 'leather' : metal;
+}
+
+/** An artifact a captain has in hand or on: it takes the place of the first piece of its slot that the kit rolls. */
+export interface KitArtifact { readonly itemId: EntityId; readonly slot: 'weapon' | 'shield' | keyof Equipment['armor'] }
+
 /** A row of the skills table, as far as {@link isCombatSkill} reads it. */
 export interface SkillKindRow {
   readonly id: string;
@@ -118,6 +132,7 @@ export function equipHostileCreature(
   role: string,
   gearTier: number,
   isCaptain: boolean,
+  artifact: KitArtifact | null = null,
 ): void {
   const entities = world.entities;
   const itemsTable = registry.table<{ id: string; category?: string }>('items');
@@ -137,13 +152,20 @@ export function equipHostileCreature(
     quiver: 0,
   };
 
+  if (artifact !== null) {
+    if (artifact.slot === 'weapon' || artifact.slot === 'shield') equip[artifact.slot] = artifact.itemId;
+    else equip.armor[artifact.slot] = artifact.itemId;
+  }
+  // 18 § Artifacts in captains' hands: the slot whose first piece is still to be left out.
+  let taken = artifact?.slot;
+
   const metalId = tierRow.metal ?? 'iron';
   const metalMat = materialsTable.index(metalId) > 0 ? materialsTable.index(metalId) : materialsTable.index('iron');
   const leatherMat = materialsTable.index('leather') > 0 ? materialsTable.index('leather') : metalMat;
   const woodMat = materialsTable.index('oak') > 0 ? materialsTable.index('oak') : metalMat;
 
   // Quality: Captain Fine (2), Tier 0 Poor (0), Common (1)
-  const quality = isCaptain ? 2 : gearTier === 0 ? 0 : 1;
+  const quality = isCaptain ? CAPTAIN_QUALITY : gearTier === 0 ? 0 : 1;
 
   const kitItemsToRoll: GearKitItem[] = [];
   if (role === 'archers') {
@@ -195,19 +217,18 @@ export function equipHostileCreature(
     // 18 § Siege breakers, ladders: a ladder's carriers have their hands full; no shield (the kit is still rolled).
     if (role === 'ladder' && aDef?.armorSlot === 'shield') continue;
 
+    if (taken !== undefined && (wDef !== undefined ? 'weapon' : aDef?.armorSlot) === taken) {
+      taken = undefined;
+      continue;
+    }
+
     const named = kitItem.material === undefined ? 0 : materialsTable.index(kitItem.material);
     if (named > 0) {
       // "30 wooden arrows", "30 bone arrows": the row names its material.
       matIdx = named;
-    } else if (itemId === 'bow' || itemId === 'club' || itemId === 'wand') {
+    } else if (WOODEN_KIT.has(itemId)) {
       matIdx = woodMat;
-    } else if (
-      itemId === 'cap' ||
-      itemId === 'leather_jerkin' ||
-      itemId === 'leggings' ||
-      itemId === 'leather_boots' ||
-      itemId === 'quiver'
-    ) {
+    } else if (LEATHER_KIT.has(itemId)) {
       matIdx = leatherMat;
     }
 

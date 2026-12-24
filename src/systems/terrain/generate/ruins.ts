@@ -130,7 +130,7 @@ export function stageRuins(map: Map3D, ruins: readonly RuinRecord[], registry: R
   for (const item of last.items) {
     if (item.tile < 0 || item.tile >= size || !isSolidBottomed(map.kind[item.tile] as TileKind)) continue;
     if (!items.has(item.type) || !materials.has(item.material)) continue;
-    spawns.push({ kind: 'item', type: item.type, material: item.material, quality: item.quality, count: item.count, tile: item.tile, source: 'ruins' });
+    spawns.push({ kind: 'item', type: item.type, material: item.material, quality: item.quality, count: item.count, tile: item.tile, ...(item.art === undefined ? {} : { relic: { ...item.art, from: last.fortress } }), source: 'ruins' });
   }
   // T-690: the last ruin's standing furniture whose type, item and material the content still has;
   // 14 places each at arrival where its tiles still stand as its placement rule asks.

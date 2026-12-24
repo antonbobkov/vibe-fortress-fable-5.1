@@ -13,3 +13,5 @@ export const LEGEND_EPITAPHS = 10;
 export const LEGEND_BLACK_DAY_DEATHS = 4;
 /** The record names the latest this many of the lingerers laid to rest (10 § The lingering). */
 export const LEGEND_LINGERED = 5;
+/** The record names the latest this many of the artifacts gained and lost (13 § Artifacts). */
+export const LEGEND_ARTIFACTS = 12;

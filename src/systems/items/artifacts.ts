@@ -14,7 +14,7 @@ import type { ItemArt } from '@core/components';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { Tick } from '@core/types';
-import { ARTIFACT_WAVE_BUILT, ART_NAME_TRIES, ART_TRAITS_MAX, QUIRK_PERMILLE } from './constants';
+import { ARTIFACT_WAVE_BUILT, ART_NAME_TRIES, ART_TRAITS_MAX, ART_TRIFLE_ODDS, QUIRK_PERMILLE } from './constants';
 
 /** The streams artifacts draw on, one a road, so that nothing else draws other numbers than before. */
 export const ARTIFACT_STREAMS = Object.freeze({
@@ -46,6 +46,9 @@ interface Rows { readonly traits: readonly ItemTraitDef[]; readonly kinds: reado
 const NO_CLASSES: ReadonlySet<ItemClass> = new Set();
 const isKiller = (t: ItemTraitDef): boolean => t.effects.some((e) => e.kind === 'vs_kind_percent');
 const shareKind = (a: ItemTraitDef | ItemQuirkDef, b: ItemTraitDef): boolean => a.effects.some((x) => b.effects.some((y) => x.kind === y.kind));
+/** Whether a trait may join those an item has: none of its group, no effect kind twice. */
+const goesWith = (held: readonly ItemTraitDef[], t: ItemTraitDef): boolean =>
+  !held.some((o) => o === t || (t.group !== undefined && o.group === t.group) || shareKind(o, t));
 /** Whether the trait may stand beside the quirk: not kept apart by name, and no effect kind of the two alike. */
 const besideQuirk = (t: ItemTraitDef, q: ItemQuirkDef | undefined): boolean => q === undefined || (t.apart !== q.id && !shareKind(q, t));
 const built = (row: { readonly wave: number }): boolean => row.wave >= 1 && row.wave <= ARTIFACT_WAVE_BUILT;
@@ -58,6 +61,7 @@ export class ArtifactFacts {
   /** The built rows by road and type, whatever they cost; filled as they are asked for. */
   private readonly fit = new Map<string, ItemTraitDef[]>();
   private readonly classes = new Map<string, ReadonlySet<ItemClass>>();
+  private readonly rooms = new Map<string, number>();
   private readonly registry: Registry;
 
   constructor(registry: Registry) {
@@ -127,6 +131,33 @@ export class ArtifactFacts {
     return this.fitting(type, road, 1, budget).length > 0;
   }
 
+  /** The most of a budget that the built traits of the road can take on one item of the type. */
+  private room(type: string, road: ArtifactRoad, budget: number): number {
+    const key = `${road} ${type} ${budget}`;
+    const known = this.rooms.get(key);
+    if (known !== undefined) return known;
+    const rows = this.fitting(type, road, 1, budget);
+    const most = (held: readonly ItemTraitDef[], left: number): number => {
+      if (held.length === ART_TRAITS_MAX || left === 0) return 0;
+      return Math.max(0, ...rows.filter((t) => goesWith(held, t)).flatMap((t) => (isKiller(t) ? this.kindsOf(road, 1, left).map((k) => k.points) : [t.points])
+        .filter((points) => points <= left).map((points) => points + most([...held, t], left - points))));
+    };
+    const room = most([], budget);
+    this.rooms.set(key, room);
+    return room;
+  }
+
+  /** Those of the types that can take all of the budget but one point, or all of them when there is none: a great budget is not spent on a crutch. */
+  roomy(types: readonly string[], road: ArtifactRoad, budget: number): readonly string[] {
+    const roomy = types.filter((t) => this.room(t, road, budget) >= budget - 1);
+    return roomy.length > 0 ? roomy : types;
+  }
+
+  /** Whether the design may be made of another material: a quirk of metal things keeps it to metal. */
+  mayBeOf(design: ArtifactDesign, material: string): boolean {
+    return this.rows.quirks.find((q) => q.id === design.quirk)?.metal !== true || this.registry.table<{ id: string; class: string }>('materials').byId(material)?.class === 'metal';
+  }
+
   /**
    * `items.designArtifact(spec, rng)` (§ Artifacts, The draws): the type, the material, the quirk, the
    * traits dearest first, the name, each one draw over its candidates in their order, on the stream
@@ -134,7 +165,7 @@ export class ArtifactFacts {
    */
   design(spec: ArtifactSpec, rng: RngStream, taken: (name: string) => boolean = () => false): ArtifactDesign | null {
     const { road, budget } = spec;
-    const types = (spec.type !== undefined ? [spec.type] : spec.types ?? []).filter((t) => this.fits(t, road, budget));
+    const types = this.roomy((spec.type !== undefined ? [spec.type] : spec.types ?? []).filter((t) => this.fits(t, road, budget)), road, budget);
     if (types.length === 0) return null;
     const type = rng.pick(types);
     const material = this.drawMaterial(spec, type, rng);
@@ -144,8 +175,7 @@ export class ArtifactFacts {
 
     const traits: ItemTraitDef[] = [];
     let kind: KillerKindDef | undefined;
-    const free = (t: ItemTraitDef): boolean => besideQuirk(t, quirk) &&
-      !traits.some((o) => o === t || (t.group !== undefined && o.group === t.group) || shareKind(o, t));
+    const free = (t: ItemTraitDef): boolean => besideQuirk(t, quirk) && goesWith(traits, t);
     while (traits.length < ART_TRAITS_MAX && left > 0) {
       let floor = Math.min(3, Math.ceil(left / 2));
       let candidates = this.fitting(type, road, floor, left).filter(free);
@@ -154,7 +184,8 @@ export class ArtifactFacts {
         candidates = this.fitting(type, road, floor, left).filter(free);
       }
       if (candidates.length === 0) break;
-      const trait = rng.pick(candidates);
+      // A killer that may be a trifling one stands once on the list, every other trait `ART_TRIFLE_ODDS` times.
+      const trait = rng.pick(floor > 1 ? candidates : candidates.flatMap((t) => Array.from({ length: isKiller(t) ? 1 : ART_TRIFLE_ODDS }, () => t)));
       traits.push(trait);
       if (isKiller(trait)) kind = rng.pick(this.kindsOf(road, floor, left));
       left -= isKiller(trait) ? (kind as KillerKindDef).points : trait.points;

@@ -22,7 +22,7 @@ Turn everything the fortress wants done into jobs, match jobs to workers, run ea
 
 `mining`, `woodcutting`, `construction`, `carpentry`, `masonry`, `crafts` (stone, bone, shell and wood crafts, engraving), `gem_cutting`, `mechanics`, `farming`, `herbalism`, `animal_care`, `animal_training`, `hunting`, `fishing`, `butchery`, `leather` (tanning and leatherworking), `textiles` (weaving and clothesmaking), `cooking`, `brewing`, `smelting`, `smithing` (weapons, armor, metalcrafts), `medicine`, `trading`, `hauling`, `cleaning`.
 
-Each skill belongs to one labor (content). A job requires a labor; when it requires a skill, the skill's labor is the labor. Default labors for new dwarves: all on. Children: `hauling` only, fixed.
+Each skill belongs to one labor (content). A job requires a labor, but for a job of a type whose labor is `none`, which is open to its `assignedWorker` alone whatever labors that dwarf has on (10 § Inspiration); when it requires a skill, the skill's labor is the labor. Default labors for new dwarves: all on. Children: `hauling` only, fixed.
 
 ### The job record
 

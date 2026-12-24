@@ -1197,7 +1197,7 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   releaseReservations(job: Job, keepDelivered = false): void {
-    const siteInputs = this.typeId(job) === 'build' || job.producer === 'workshops';
+    const siteInputs = this.typeId(job) === 'build' || this.typeId(job) === 'inspired_work' || job.producer === 'workshops';
     const retain = keepDelivered && siteInputs;
     if (retain) this.revalidateDelivered(job);
     for (const input of job.inputs) {
@@ -1424,10 +1424,11 @@ export class JobBoard implements JobsApi, JobSink {
     const label = this.readers.pathing.labelOf(from, 'walker');
     const byLabor = this.workAvailability.get(label);
     if (byLabor === undefined) return false;
-    for (let labor = 1; labor < this.laborChildren.length; labor += 1) {
+    // Labor 0: the jobs of no labor, each its assigned worker's.
+    for (let labor = 0; labor < this.laborChildren.length; labor += 1) {
       const available = byLabor.get(labor);
       if (available === undefined) continue;
-      if (!this.laborEnabled(workerId, labor)) continue;
+      if (labor !== 0 && !this.laborEnabled(workerId, labor)) continue;
       if (available.plain) return true;
       for (const job of available.tools) {
         if (!this.toolHeldElsewhere(job, workerId, labor)) return true;
@@ -1446,7 +1447,7 @@ export class JobBoard implements JobsApi, JobSink {
       const job = this.jobs.get(id) as Job;
       if (job.state !== 'open') continue;
       const labor = this.jobLabor(job);
-      if (labor === 0) continue;
+      if (labor === 0 && job.data['assignedWorker'] === undefined) continue;
       const labels: number[] = [];
       for (const tile of this.standTiles(job)) {
         const label = this.readers.pathing.labelOf(tile, 'walker');
@@ -1674,7 +1675,8 @@ export class JobBoard implements JobsApi, JobSink {
     // A job may name a worker it is not for (a patient's own treatment, 17 § Patients and hospitals).
     if (job.data['excludeWorker'] === workerId) return false;
     const labor = this.jobLabor(job);
-    if (!this.laborEnabled(workerId, labor)) return false;
+    // A job of no labor is its assigned worker's alone, whatever labors that one has on (`inspired_work`).
+    if (labor === 0 ? assigned !== workerId : !this.laborEnabled(workerId, labor)) return false;
     const minSkill = job.data['minSkill'];
     if (typeof minSkill === 'number' && this.skillFor(workerId, job) < minSkill) return false;
     if (this.toolHeldElsewhere(job, workerId, labor)) return false;

@@ -2,6 +2,7 @@
  * Threats reader implementation: `02-systems/18-threats-monsters-and-raids.md` § Reader.
  */
 
+import type { CaptainArt, CaptainArtSeen } from './captain-art';
 import type { MistSeen } from './mist';
 import { SEASON_NAMES } from '@core/calendar';
 import { C, type Party } from '@core/components';
@@ -25,6 +26,8 @@ export interface ComingParty {
   readonly breakers?: readonly string[];
   /** 25 § Hexers: a bone-caller comes with it; absent: none. */
   readonly bonecaller?: true;
+  /** 18 § Artifacts in captains' hands: what its captain carries, as its warning said; absent: nothing. */
+  readonly artifact?: CaptainArtSeen;
 }
 
 /** When a threat kind is first possible: a season and a year (1 is the first), never the exact tick. */
@@ -123,6 +126,7 @@ export function makeThreatsReader(
   getBreakerFirsts?: () => readonly { readonly role: string; readonly tick: number; readonly renown: number }[],
   getRevenant?: () => RevenantView | null,
   getMist?: () => MistSeen | null,
+  seenArt?: (art: CaptainArt) => CaptainArtSeen | null,
 ): ThreatsReader {
   return {
     mist: () => getMist?.() ?? null,
@@ -168,7 +172,14 @@ export function makeThreatsReader(
     emergenceBase: () => getEmergenceBase?.() ?? -1,
     coming: () => (getPendingArrivals?.() ?? [])
       .filter((a) => a.warningEmitted)
-      .map((a) => ({ kind: a.kind, civ: a.civ, sizeBand: sizeBandOf(a.members ?? a.size), edge: a.edge, arrivalTick: a.arrivalTick, ...(a.breakers !== undefined && a.breakers.length > 0 ? { breakers: a.breakers } : {}), ...(a.bonecaller === true ? { bonecaller: true as const } : {}) }))
+      .map((a) => {
+        const artifact = a.captainArt === undefined ? null : seenArt?.(a.captainArt) ?? null;
+        return {
+          kind: a.kind, civ: a.civ, sizeBand: sizeBandOf(a.members ?? a.size), edge: a.edge, arrivalTick: a.arrivalTick,
+          ...(a.breakers !== undefined && a.breakers.length > 0 ? { breakers: a.breakers } : {}), ...(a.bonecaller === true ? { bonecaller: true as const } : {}),
+          ...(artifact === null ? {} : { artifact }),
+        };
+      })
       .sort((a, b) => a.arrivalTick - b.arrivalTick),
   };
 }

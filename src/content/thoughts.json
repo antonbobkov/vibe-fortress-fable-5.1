@@ -1120,6 +1120,23 @@
     "announce": false
   },
   {
+    "id": "inspiration_faded",
+    "name": "inspiration faded",
+    "text": "I had an idea. It has gone.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 168,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "craft",
+    "trigger": {
+      "event": "InspirationLapsed",
+      "target": "unanswered or unmade, the dwarf"
+    },
+    "announce": false
+  },
+  {
     "id": "kept_the_wake",
     "name": "kept the wake",
     "text": "Kept the wake for {name}.",
@@ -1240,6 +1257,21 @@
     "trigger": {
       "event": "LimbLost",
       "target": "self"
+    },
+    "announce": false
+  },
+  {
+    "id": "made_artifact",
+    "name": "made artifact",
+    "text": "I made {artifact}. I will not make better.",
+    "value": 20,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "craft",
+    "trigger": {
+      "event": "ArtifactMade",
+      "target": "the maker; {artifact} is its name"
     },
     "announce": false
   },
@@ -2292,6 +2324,23 @@
     "group": "need",
     "trigger": {
       "condition": "rest ≥ 60"
+    },
+    "announce": false
+  },
+  {
+    "id": "told_no",
+    "name": "told no",
+    "text": "They said no to my idea.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 72,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "craft",
+    "trigger": {
+      "event": "InspirationAnswered",
+      "target": "no, the dwarf"
     },
     "announce": false
   },

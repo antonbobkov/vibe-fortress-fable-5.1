@@ -729,9 +729,9 @@ export class Hauling {
     return slot;
   }
 
-  /** The item's kind as a filter sees it (`accepts`): -1 for a container with goods in it, which the stockpile asks about its goods. */
+  /** The item's kind as a filter sees it (`accepts`): -1 for a container with goods in it, which the stockpile asks about its goods, and for an artifact, which it asks about itself. */
   private filterKind(it: Item, holds: { readonly contents: readonly EntityId[] } | undefined): number {
-    return holds !== undefined && holds.contents.length > 0
+    return (holds !== undefined && holds.contents.length > 0) || it.art !== undefined
       ? -1 : ((it.type * 65536 + it.material) * 8 + it.quality) * 2 + (it.rotStage >= 2 ? 1 : 0);
   }
 

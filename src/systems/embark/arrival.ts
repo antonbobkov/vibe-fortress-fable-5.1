@@ -9,6 +9,7 @@
  * battlefield's items, the sunken halls' furniture and vault treasure). T-M2-08; D-076.
  */
 
+import { OLDER_THAN_THE_HALL } from '@core/artifacts';
 import { START_HOUR, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import { FluidType, isSolidBottomed, TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
@@ -450,6 +451,11 @@ export function spawnTraitItems(world: World, spawns: readonly SpawnEntry[]): En
   for (const s of spawns) {
     if (s.kind !== 'item' || s.material === undefined) continue;
     if (!items.has(s.type) || !materials.has(s.material)) throw new RangeError(`arrival: trait spawn ${s.type} of ${s.material}`);
+    if (s.relic !== undefined && world.services.items?.layArtifact !== undefined) {
+      // Older than this hall: the first dwarf to take it up finds it (`ArtifactGained`).
+      out.push(world.services.items.layArtifact(s.relic.design, s.quality ?? 1, s.tile, { road: s.relic.road, from: s.relic.from, fromTick: OLDER_THAN_THE_HALL }));
+      continue;
+    }
     const id = world.services.spawn.item(items.index(s.type), materials.index(s.material), s.tile, s.count ?? 1, s.quality ?? 1);
     const item = s.stone === undefined ? undefined : world.entities.get(id, C.Item);
     if (item !== undefined && s.stone !== undefined) {

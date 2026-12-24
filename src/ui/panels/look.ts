@@ -45,11 +45,13 @@ import { HEALTH_PART_BAR_CELLS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
 import { creatureActivity, creatureActivitySpans } from './look-activity';
-import { artifactRows, bearerOf, type ArtifactRow } from './look-artifact';
+import { carriedArtifacts } from '../raid-lines';
+import { artifactRows, bearerOf, userOf, type ArtifactRow } from './look-artifact';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
 import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleNames, wearingSpans } from './look-dwarf';
 import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
+import { ideaColours, lookIdeaRows } from './units-ideas';
 import { LINGERER_FIELDS, lingererRows } from './look-lingerer';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 
@@ -914,6 +916,14 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
   if (has(readers, '10')) {
     const dwarves = readers.of<DwarvesReaderLike>('10');
     if (dwarf) {
+      // 10 § Inspiration: what it has in mind, before all else, for it may wait for an answer.
+      const ideas = lookIdeaRows({ readers, registry, strings }, id);
+      if (ideas.length > 0) line(strings.get('ui.look.idea.title'), t.key);
+      const tones = ideaColours(s);
+      for (const idea of ideas) {
+        pen.spans([{ text: idea.name, gold: true, target: { kind: 'idea', id: idea.id } }], t.text, 2);
+        for (const r of idea.rows) wrapped('  ', r.text, tones[r.tone]);
+      }
       // Two needs to a row where the panel is wide enough, each in the colour of how pressing it is.
       line(strings.get('ui.look.dwarf.needs'), t.key);
       const cellWidth = needCellWidth(strings);
@@ -1242,7 +1252,7 @@ export function drawItemView(
     for (const r of group) row = drawArtifactRow(s, rect.col + 1, row, width, bottom, r, sink);
     rule();
   }
-  const held = art === null || rec?.containerId !== 0 || (rec.carriedBy !== 0 && rec.carriedBy !== bearerOf(readers, id));
+  const held = art === null || rec?.containerId !== 0 || (rec.carriedBy !== 0 && rec.carriedBy !== (bearerOf(readers, id) || userOf(readers, id)));
   if (held) for (const r of wrapSpans(heldSpans(readers, registry, strings, id), width, 2)) {
     if (row >= bottom) break;
     drawSpanRow(s, rect.col + 1, row, width, r, t.text, sink);
@@ -1300,14 +1310,14 @@ function drawArtifactRow(s: Surface, col: number, row: number, width: number, bo
   return row;
 }
 
-/** 13's item fields under the pinned lines, a label column and a value: type, material, quality, count, value, rot, maker, owner, flags, the reserving job, what it holds. */
+/** 13's item fields under the pinned lines, a label column and a value: type, material, quality, count, value, rot, maker, owner, flags, the reserving job, what it holds, the artifacts on a body. */
 function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId): void {
   const t = s.theme;
   const it = readers.of<ItemsReader>('13');
   const rec = it.get(id);
   if (rec === undefined) return;
   const def = it.def(rec.type);
-  const fields = ['type', 'material', 'quality', 'count', 'value', 'rot', 'made_by', 'owner', 'flags', 'for', 'holds'];
+  const fields = ['type', 'material', 'quality', 'count', 'value', 'rot', 'made_by', 'owner', 'flags', 'for', 'holds', 'carries'];
   const pad = Math.max(...fields.map((f) => Array.from(strings.get(`ui.look.item.field.${f}`)).length)) + 2;
   const rows: { name: string; value: Span[]; fg?: Rgb }[] = [];
   // An artifact's pinned rows have said these already (13 § Artifacts).
@@ -1334,6 +1344,10 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   }
   const held = (it.containerRecord(id)?.contents ?? []).filter((inner) => it.get(inner) !== undefined);
   if (held.length > 0) rows.push({ name: 'holds', value: heldGroups(readers, registry, strings, held) });
+  // 13 § Artifacts: a body keeps what it had on it until it is stripped, a fallen captain's artifact too.
+  for (const a of carriedArtifacts(strings, registry, readers, id)) {
+    rows.push({ name: 'carries', value: [{ text: a.artifact, target: { kind: 'item', id: a.itemId }, gold: true }, { text: `. ${a.lines.join(' ')}` }] });
+  }
   for (const r of rows) {
     // The labels dim, as the mock-ups draw them; a value that wraps hangs under the value column.
     const head = strings.get(`ui.look.item.field.${r.name}`).padEnd(pad);

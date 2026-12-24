@@ -26,6 +26,7 @@ import { DefenseSystem, type TrapKind } from '@systems/defense';
 import { generateLocal } from '@systems/terrain/generate';
 import { encodeRuinTiles, ruinsOf, type RuinTile } from '@systems/terrain/generate/ruins';
 import { linksItem, type BuildingRow } from '@systems/buildings';
+import { artifactFacts } from '@systems/items/artifacts';
 import type { RuinBuilding, RuinItem, RuinLoaded, RuinRecord, RuinWreck, WorldMap } from '@systems/worldgen';
 import type { HeadlessGame } from './headless';
 
@@ -113,11 +114,14 @@ export function ruinItems(game: HeadlessGame, registry: Registry, rng: RngStream
     const material = materials.byIndex(item.material);
     if (row === undefined || material === undefined) continue;
     const valuable = VALUABLE.some((prefix) => row.category.startsWith(prefix));
-    if (!valuable && !ORDINARY.some((prefix) => row.category.startsWith(prefix))) continue;
+    if (!valuable && item.art === undefined && !ORDINARY.some((prefix) => row.category.startsWith(prefix))) continue;
     const tile = itemTile(game, id, item);
     if (tile < 0) continue;
-    if (!rng.chance(valuable ? RUIN_ITEM_VALUABLE_PERMILLE : RUIN_ITEM_KEEP_PERMILLE)) continue;
-    out.push({ tile, type: row.id, material: material.id, count: Math.max(1, Math.floor(item.count / 2)), quality: Math.max(0, item.quality - 1) });
+    if (!rng.chance(valuable || item.art !== undefined ? RUIN_ITEM_VALUABLE_PERMILLE : RUIN_ITEM_KEEP_PERMILLE)) continue;
+    // 13 § Artifacts: one of the hall's keeps its name, its traits and its quirk.
+    const art = item.art === undefined ? {}
+      : { art: { design: { type: row.id, material: material.id, ...artifactFacts(registry).idsOf(item.art), name: item.name ?? '' }, road: item.art.road } };
+    out.push({ tile, type: row.id, material: material.id, count: Math.max(1, Math.floor(item.count / 2)), quality: Math.max(0, item.quality - 1), ...art });
   }
   // Over the most a ruin keeps, drop items drawn uniformly until it fits; the rest keep id order.
   while (out.length > RUIN_ITEMS_MAX) out.splice(rng.int(0, out.length - 1), 1);

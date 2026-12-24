@@ -23,6 +23,7 @@ import type { CueOut, MixOut, SoundOut } from '@platform/audio';
 import { renderSound } from '@platform/sound-synth';
 import type { TilePoint } from '@render/map-view';
 import type { BuildingsReader } from '@systems/buildings/reader';
+import { INSPIRED_JOB } from '@systems/dwarves';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { JobsReader } from '@systems/jobs/reader';
 import {
@@ -399,7 +400,7 @@ export class SoundBoard {
       const job = board.forWorker(dwarf);
       if (job === undefined || job.state !== 'working') continue;
       const type = board.typeOf(job.id) ?? '';
-      const def = (type === 'craft' ? this.workshopSound(job.id, job.target, readers.map.index(p.x, p.y, p.z), buildings) : undefined) ?? this.work.get(type);
+      const def = (type === 'craft' || type === INSPIRED_JOB ? this.workshopSound(job.id, job.target, readers.map.index(p.x, p.y, p.z), buildings) : undefined) ?? this.work.get(type);
       if (def === undefined) continue;
       jobs.add(job.id);
       seen.add(dwarf);

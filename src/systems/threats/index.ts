@@ -17,6 +17,8 @@ import {
 import type { Edge, EntityId, TileIndex } from '@core/types';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesReader } from '@systems/dwarves/reader';
+import type { ArtifactRecord } from '@systems/items/artifact-list';
+import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
 import type { ItemsReader } from '@systems/items/reader';
 import type { TradeReader } from '@systems/trade/reader';
 import type { WeatherReader } from '@systems/weather/reader';
@@ -34,10 +36,13 @@ import {
   POWDER_WITH_ROCKGNAW_YEAR,
   ENGINE_MIN_SIZE,
 } from './constants';
+import { captainArtifact, captainArtSeen, rollCaptainArt, type CaptainArt } from './captain-art';
+import { calculateGearTier } from './gear';
 import { arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroyedLoot, spawnHostileMember } from './parties';
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
+import { humOfTheHidden } from './hum';
 import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
 import {
@@ -127,6 +132,11 @@ function dwarfPopulation(ctx: TickContext): number {
     if (entities.alive(id) && c?.faction === 'fortress' && c.species === dwarf) pop += 1;
   }
   return pop;
+}
+
+/** 13's list of artifacts; none without 13. */
+function artifactRecords(ctx: Pick<TickContext, 'readers'>): readonly ArtifactRecord[] {
+  return ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').artifacts() : [];
 }
 
 /**
@@ -275,6 +285,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
       () => (this.revenant === null ? null : { ...this.revenant, due: revenantDue(this.revenant, ctx.world.calendar.tick, !this.wasDaylight) }),
       () => mistSeen(this.mist, ctx.world.entities),
+      (art) => captainArtSeen(ctx.registry, art, artifactRecords(ctx)),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -282,7 +293,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       stringKey: 'announce.threat_warning',
     });
     // 25 § Hexers, The bone-caller: said under the warning, with the bodies it could raise.
+    ctx.register.announcement('ArtifactHums', { severity: 'note', stringKey: 'announce.artifact.hums' });
     ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller' });
+    // 18 § Artifacts in captains' hands: said under the warning, with what it does, or that it was ours.
+    ctx.register.announcement('CaptainArtifactWarned', { severity: 'alert', stringKey: 'announce.captain_artifact', oneOf: { field: 'returned', values: [false] } });
+    ctx.register.announcement('CaptainArtifactWarned', { severity: 'alert', stringKey: 'announce.captain_artifact.returned', oneOf: { field: 'returned', values: [true] } });
+    ctx.register.announcement('CaptainArtifactLeft', { severity: 'note', stringKey: 'announce.captain_artifact.left' });
     // A raid, a siege or bandits say who came and from where; a thief comes unseen and is
     // announced when spotted (`ThiefSpotted`), an ambush when sprung.
     ctx.register.announcement('RaidArrived', {
@@ -424,6 +440,15 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     return out;
   }
 
+  /** 18 § Artifacts in captains' hands: what the first captain of a party warned of today will carry; null for nothing. */
+  private captainArtFor(kind: string, year: number, ctx: TickContext): CaptainArt | null {
+    if (ctx.world.services.items?.layArtifact === undefined) return null;
+    const pending = this.pendingArrivals.flatMap((a) => (a.captainArt === undefined ? [] : [a.captainArt]));
+    return rollCaptainArt(ctx.registry, {
+      kind, schedulePeril: this.peril + this.renownStep, year, tier: calculateGearTier(this.peril, kind, true), records: artifactRecords(ctx), pending,
+    }, () => ctx.world.rngFor(ARTIFACT_STREAMS.captain));
+  }
+
   /**
    * 18 § Renown, once a day: the day's goods, trade and people, folded into their season's
    * exponential mean, plus renown earned by deeds.
@@ -482,6 +507,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         this.traits.includes('twilight_pass'),
         this.peril + this.renownStep,
         a.breakers ?? this.breakersFor(a.kind, ctx.tick, a.size),
+        a.captainArt === undefined ? undefined : captainArtifact(a.captainArt, artifactRecords(ctx), ctx.tick),
       );
       this.pendingSpawns.push(...pendingSpawns);
       const entry = this.schedule.get(a.kind);
@@ -580,6 +606,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             ...caller,
           });
           if (caller.bonecaller === true) ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies: ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() : 0 });
+          const art = this.captainArtFor(kind, year, ctx);
+          if (art !== null) ctx.emit({ type: 'CaptainArtifactWarned', kind, edge, ...captainArtSeen(ctx.registry, art, artifactRecords(ctx)) });
 
           entry.pendingSpawnTick = ctx.tick + leadTicks + 1;
           this.pendingArrivals.push({
@@ -592,6 +620,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             members,
             ...(breakers.length > 0 ? { breakers } : {}),
             ...caller,
+            ...(art === null ? {} : { captainArt: art }),
           });
 
           // Roll next interval
@@ -635,6 +664,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (mist !== null && !this.wasDaylight && isDaylight) mistDawn(mist, night);
       if (this.revenant !== null) handleRevenantHour(ctx, this.revenant, this.wasDaylight, isDaylight);
       this.wasDaylight = isDaylight;
+      humOfTheHidden(ctx);
     } else if (event.type === 'Embarked') {
       this.revenant = meetRevenant(ctx, this.traits);
     } else if (event.type === 'RemainsBuried') {

@@ -25,7 +25,7 @@ import { ART_BEARERS_KEPT, CONTAINED_MEMO_KEPT } from './constants';
 import { raiseBody } from './bodies';
 import { ArtifactList } from './artifact-list';
 import { itemEffect } from './item-effects';
-import { artifactValue, isCraftCategory, itemValue, portableValue, weightUnits } from './value';
+import { artifactValue, isCraftCategory, itemValue, portableValue, storiedValue, weightUnits } from './value';
 import { ARTIFACT_RENOWN_CAP } from '@systems/threats/constants';
 
 /** 13 § Value: the stuffing that makes a featherbed (`items.md` § Furniture, `stuffed`). */
@@ -540,7 +540,9 @@ export class ItemCore implements ItemsApi {
   private artifactWorth(it: Item, art: ItemArt): number {
     const facts = this.host.facts;
     const row = facts.row(it.type);
-    const worth = artifactValue(facts.materialValue(it.material), row.mult, it.quality, row.quality, facts.artifacts.traitPoints(art), art.floor);
+    let worth = artifactValue(facts.materialValue(it.material), row.mult, it.quality, row.quality, facts.artifacts.traitPoints(art), art.floor);
+    const story = art.kills === undefined ? undefined : facts.artifacts.effectsOf(art).find((e) => e.kind === 'value_per_kill_percent');
+    if (story !== undefined) worth = storiedValue(worth, story.value, story.cap ?? 0, art.kills as number);
     return it.enchant === undefined ? worth : worth + facts.enchantValue(it.enchant.id, it.count);
   }
 
@@ -942,6 +944,12 @@ export class ItemCore implements ItemsApi {
   /** `items.effect(itemId, kind)`: the larger of its stone's and its art's value of the kind, 0 for neither. */
   effect(itemId: EntityId, kind: string): number {
     return itemEffect(this.entities, this.host.facts.registry, itemId, kind);
+  }
+
+  /** § Artifacts, State: a foe killed with it. Its worth may grow by it, so the wealth is counted again. */
+  countKill(itemId: EntityId): void {
+    const art = this.get(itemId)?.art;
+    if (art !== undefined) this.mutate(itemId, { art: { ...art, kills: (art.kills ?? 0) + 1 } });
   }
 
   /** One of nobody's (a ruin's, a lost caravan's) in a dwarf's hands for the first time. */

@@ -348,6 +348,8 @@ export interface ItemArt {
   bitten?: EntityId[];
   /** Last stand: the day it last held its wearer up. */
   stoodDay?: number;
+  /** Singing: the day it last hummed. */
+  humDay?: number;
 }
 
 export interface Container {
@@ -471,6 +473,8 @@ export interface Stockpile {
   containersWanted: { barrel: number; bag: number; bin: number };
   priority: Priority;
   linkedSources: EntityId[];
+  /** 13 § Stockpiles: `only` artifacts (a strongroom) or `none`; absent: any. */
+  artifacts?: 'only' | 'none';
   /** The cellar setting (`13` § Aging in a cellar); absent: off. */
   cellar?: true;
   /** A cellar's last judgement: a working cellar; absent: not (or not a cellar). */
@@ -783,6 +787,10 @@ export interface Projectile {
   spellPower?: number;
   /** The launcher it left, when that is an artifact with a killer's trait (`25` § Enchantments in combat); absent: any other. */
   launcherId?: EntityId;
+  /** Through-shot: how many more creatures it may hit after its next; absent: it stops in the first. */
+  pierce?: number;
+  /** Those it has gone through, whom it does not hit again; absent: none. */
+  struck?: EntityId[];
 }
 
 export interface Crop {

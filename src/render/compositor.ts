@@ -230,6 +230,8 @@ export class Compositor {
   private readonly artifactGold: Rgb;
   private readonly artifactGround: Rgb;
   private readonly artifactCaptain: Rgb;
+  /** The star of an inspired dwarf that waits for an answer (10 § Inspiration). */
+  private readonly inspiredViolet: Rgb;
   private readonly glowHalo: Rgb;
   private readonly glowCore: Rgb;
   private readonly registry: Registry;
@@ -302,6 +304,7 @@ export class Compositor {
     this.artifactGold = palette.color('artifact_gold');
     this.artifactGround = palette.color('artifact_ground');
     this.artifactCaptain = palette.color('artifact_captain');
+    this.inspiredViolet = palette.color('inspired_violet');
     this.glowHalo = palette.color('glow_halo');
     this.glowCore = palette.color('glow_core');
     this.registry = options.registry;
@@ -745,6 +748,8 @@ export class Compositor {
       : ((cr.named === true ? this.namedFg.get(cr.species) : undefined) ?? this.speciesFg[cr.species] ?? this.noMaterial);
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : this.ground.get(cr.species) ?? cell.bg;
+    // 10 § Inspiration: a star by turns with the glyph, violet while an idea waits for an answer, gold while one is made; with Reduced motion the glyph itself has the colour.
+    if (cr.idea !== undefined && !cr.flash && (blink || this.scene.reducedMotion)) return { glyph: this.scene.reducedMotion ? glyph : this.glyphOf('*'), fg: cr.idea === 'asks' ? this.inspiredViolet : this.artifactGold, bg };
     return { glyph, fg, bg };
   }
 
