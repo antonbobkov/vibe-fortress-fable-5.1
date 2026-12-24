@@ -850,7 +850,7 @@ export class SceneLayers {
     return 'normal';
   }
 
-  /** The creatures a tile may show, stealthed hostiles that are not spotted aside, in rank order (ties to the lowest id). */
+  /** The creatures a tile may show, stealthed hostiles that are not spotted aside, in rank order (ties to one with an artifact, then to the lowest id). */
   private ranked(readers: ReaderSet, i: TileIndex): readonly { id: EntityId; rank: CreatureRank }[] {
     let here: { id: EntityId; rank: CreatureRank }[] | null = null;
     for (const id of readers.entities.at(i)) {
@@ -860,7 +860,11 @@ export class SceneLayers {
       (here ??= []).push({ id, rank: this.rankOf(readers, id) });
     }
     if (here === null) return NO_RANKED;
-    if (here.length > 1) here.sort((a, b) => a.rank - b.rank || a.id - b.id);
+    if (here.length > 1) {
+      // Of one rank whoever has an artifact on it stands first: a captain before his archers (13 § Artifacts).
+      const plain = (id: EntityId): number => (this.artBearers.has(id) ? 0 : 1);
+      here.sort((a, b) => a.rank - b.rank || plain(a.id) - plain(b.id) || a.id - b.id);
+    }
     return here;
   }
 
@@ -871,7 +875,7 @@ export class SceneLayers {
     return this.ranked(readers, i)[0]?.id ?? null;
   }
 
-  /** The creatures of a tile in step 6's rank order (ties to the lowest id), stealthed hostiles that are not spotted aside. */
+  /** The creatures of a tile in step 6's rank order (ties to one with an artifact, then to the lowest id), stealthed hostiles that are not spotted aside. */
   creatures(i: TileIndex): readonly SceneCreature[] {
     const readers = this.frameReaders;
     if (readers === null) return NO_CREATURES;

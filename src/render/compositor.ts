@@ -502,7 +502,7 @@ export class Compositor {
     // Steps 8 and 9. An empty sky cell already carries the night colour of step 2, so step 9
     // does not dim it a second time (D-103).
     const marks = scene.overlays(i);
-    cell = this.artifactOver(this.overlays(cell, marks, false, creature), item, seen);
+    cell = this.artifactOver(this.overlays(cell, marks, false, creature), item, seen, creatures);
     if (!sky) cell = this.lighting(cell, shown);
     const mist = sky || !scene.misty ? null : scene.mist(i);
     if (mist !== null) cell = this.env.mereMistOver(cell, mist, i, !creature && scene.items(i) === null);
@@ -547,7 +547,7 @@ export class Compositor {
     const creatures = this.scene.creatures(j);
     const seen = creatures.length > 0 ? (creatures[this.scene.cycle(creatures.length)] as SceneCreature) : null;
     if (seen !== null) cell = this.creatureCell(cell, seen, creatures.length === 1);
-    return this.artifactOver(cell, item, seen);
+    return this.artifactOver(cell, item, seen, creatures);
   }
 
   /** `terrainCell(i)`: the scene's terrain (kind, finish, flags, material) as a glyph and colours. */
@@ -756,10 +756,15 @@ export class Compositor {
   /**
    * An artifact's mark (13 § Artifacts), laid over the tint of the stockpile or zone and before the
    * light: `artifact_ground` under one that lies loose and under whoever has one on it, a foe's on
-   * `artifact_gold` (its letter is in `artifact_captain`). An attack's flash and a ward's ground win.
+   * `artifact_gold` (its letter is in `artifact_captain`). Of several creatures taking turns on a tile
+   * the one with an artifact marks it at every turn, a foe's band in his colours. An attack's flash and a ward's ground win.
    */
-  private artifactOver(cell: Cell, item: SceneItem | null, seen: SceneCreature | null): Cell {
-    if (seen !== null) return seen.art === undefined || seen.flash || seen.ward ? cell : { ...cell, bg: seen.hostile ? this.artifactGold : this.artifactGround };
+  private artifactOver(cell: Cell, item: SceneItem | null, seen: SceneCreature | null, all: readonly SceneCreature[]): Cell {
+    if (seen !== null) {
+      const bearer = seen.art !== undefined ? seen : all.find((c) => c.art !== undefined);
+      if (bearer === undefined || seen.flash || seen.ward) return cell;
+      return bearer.hostile ? { ...cell, fg: seen.hostile ? this.artifactCaptain : cell.fg, bg: this.artifactGold } : { ...cell, bg: this.artifactGround };
+    }
     return item?.art === true || item?.artUnder === true ? { ...cell, bg: this.artifactGround } : cell;
   }
 
