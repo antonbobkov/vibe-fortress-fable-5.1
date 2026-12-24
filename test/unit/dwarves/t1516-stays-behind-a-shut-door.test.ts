@@ -8,8 +8,10 @@ import { roundTrip } from '@app/game-save';
 import { C, type Brain, type Hostile } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileKind } from '@core/map3d';
+import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { DefenseReader } from '@systems/defense';
+import { shutAway } from '@systems/dwarves/shut-away';
 import { creatureActivitySpans } from '@ui/panels/look-activity';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from '../ui/ui-fixture';
@@ -81,6 +83,36 @@ describe('T-1516 a frightened dwarf stays behind a shut door', () => {
     w.game.world.entities.destroy(hostile);
     w.step(2);
     expect(brain(w, dwarf).behavior).not.toBe('flee');
+  });
+
+  it('knows a sealed hall of two thousand tiles for shut, with one search for all who are in it, and an unsealed one for open', () => {
+    for (const sealed of [true, false]) {
+      const w = new TestWorld({ seed: `t1516-hall-${sealed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: DUSK });
+      const granite = w.game.registry.table('materials').index('granite');
+      const wall = (x: number, y: number): void => w.game.world.services.terrain.setKind(w.index(x, y, Z), TileKind.Wall, granite);
+      for (let x = 20; x <= 70; x += 1) for (const y of [9, 51]) wall(x, y);
+      // Unsealed, a gap in the south end of the west wall.
+      for (let y = 10; y <= 50; y += 1) for (const x of [20, 70]) if (x !== 20 || (y !== Y && (sealed || y !== 40))) wall(x, y);
+      w.build('door', w.index(20, Y, Z), 'granite');
+      const dwarves = [22, 23, 24, 25].map((x) => w.spawnDwarf({ at: w.index(x, Y, Z) }));
+      const hostile = foe(w, 'restless_dead', w.index(18, Y, Z));
+      w.step(1);
+      const ctx = { world: w.game.world, readers: w.readers, registry: w.game.registry } as unknown as TickContext;
+      const search = w.readers.pathing.searchEdges;
+      let searches = 0;
+      w.readers.pathing.searchEdges = (...args) => { searches += 1; return search(...args); };
+      const inside = dwarves.map((id) => shutAway(ctx, id, hostile, null));
+      w.readers.pathing.searchEdges = search;
+      expect(searches).toBe(sealed ? 1 : 0);
+      for (const area of inside) expect(area?.(w.index(69, 50, Z)), String(sealed)).toBe(sealed ? true : undefined);
+      if (!sealed) continue;
+      expect(inside[0]!(w.index(19, Y, Z))).toBe(false);
+      for (let k = 0; k < 200; k += 1) {
+        wait(w, dwarves[0]!, hostile, w.index(18, Y, Z), 1);
+        for (const id of dwarves) expect(xOf(w, id)).toBeGreaterThan(20);
+      }
+      expect(roundTrip(w.game).game.hash()).toBe(w.hash());
+    }
   });
 
   it('leaves by another door from a foe that opens doors, breaks them or is at work on one, and from one inside with it', () => {
