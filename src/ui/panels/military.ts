@@ -1023,6 +1023,15 @@ export function drawMilitaryPanel(
     label(s, col, row, line, { fg: t.dim, width, keys: false });
     row += 1;
   }
+  // 16 § Squads (T-1534): a squad on `pursue` leaves the shut doors for a foe it sees.
+  const chasing = currentAlert === 'hearth' ? panel.squads(ctx).filter((sq) => sq.members.length > 0 && sq.stance !== 'hold') : [];
+  if (chasing.length > 0) {
+    const squads = listText(ctx.strings, chasing.map((sq) => sq.name), 'and');
+    for (const line of wrapHang(ctx.strings.get(chasing.length === 1 ? 'ui.military.hearth_chases' : 'ui.military.hearth_chases.many', { squads }), width, 2)) {
+      label(s, col, row, line, { fg: t.alert, width });
+      row += 1;
+    }
+  }
   // 19 § Hearth alert retreat: the civilians the alert finds no shelter for keep working, as under a watchful alert.
   const unsheltered = currentAlert === 'hearth' && ctx.readers.has('10') ? ctx.readers.of<{ unsheltered(): EntityId[] }>('10').unsheltered().length : 0;
   if (unsheltered > 0) {

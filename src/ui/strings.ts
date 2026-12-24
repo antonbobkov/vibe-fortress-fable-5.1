@@ -685,6 +685,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.alert_watchful_open': 'Watch: squads stand to; civilians work; Lock on alert doors stay open.',
   'ui.military.alert_watchful_held': 'Watch: squads stand to; civilians work; Lock on alert doors stay locked until Calm [1].',
   'ui.military.alert_hearth': 'Hearth: civilians stop work and shelter in the hall or behind a door; Lock on alert doors shut until Calm.',
+  'ui.military.hearth_chases': 'Under Hearth {squads} still chases foes outside: [i] holds it at its post.',
+  'ui.military.hearth_chases.many': 'Under Hearth {squads} still chase foes outside: [i] holds them at their post.',
   'ui.military.no_shelter_wagon': 'No shelter: {n|dwarf keeps|dwarves keep} working in the open. Make a Hearth hall [z] or a room behind a door.',
   'ui.military.no_shelter_reach': 'No shelter: {n|dwarf keeps|dwarves keep} working, unable to reach the hall or a room behind a door.',
   'ui.military.cut_off.thirst': 'Thirsty: {n} cannot reach drink behind the locked doors.',
