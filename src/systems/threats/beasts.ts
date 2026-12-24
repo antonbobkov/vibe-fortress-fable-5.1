@@ -5,14 +5,14 @@
  */
 
 import { dayIndexOf, hourOf } from '@core/calendar';
-import { C, ItemFlag, type BeastTook, type BeastVisit, type Hostile, type Party } from '@core/components';
+import { C, ItemFlag, type BeastTook, type BeastVisit, type Body, type Hostile, type Party } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { MoverOptions } from '@core/pathfinding';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
-import type { Edge, EntityId, MovementClass, TileIndex } from '@core/types';
+import { BODY_SLOTS, type Edge, type EntityId, type MovementClass, type TileIndex } from '@core/types';
 import { APPROACH_RADIUS, TERRITORY_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
@@ -385,6 +385,16 @@ export function beastPartyThink(partyId: EntityId, P: Party, ctx: TickContext, t
   if (P.state !== 'retreat' && ctx.tick >= visit.stayUntil) leave({ ctx, id, H, P, visit }, 'left');
 }
 
+/** What it has left, percent: the least of its blood, its head and its torso. A beast this large is killed by a wound to one of the two long before it has bled half. */
+function strengthLeft(body: Readonly<Body>): number {
+  let least = body.maxBlood > 0 ? (body.blood * 100) / body.maxBlood : 100;
+  BODY_SLOTS.forEach((slot, k) => {
+    const part = body.parts[k];
+    if ((slot === 'head' || slot === 'torso') && part !== undefined && part.maxHp > 0) least = Math.min(least, (part.hp * 100) / part.maxHp);
+  });
+  return least;
+}
+
 /** 18's member think for a beast. */
 export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext, targets: readonly FortressTarget[] = fortressTargets(ctx)): void {
   const visit = P.beast;
@@ -395,7 +405,7 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
   if (P.state !== 'retreat') {
     const body = ctx.world.entities.get(id, C.Body);
     const flee = species?.fleeBloodPercent ?? null;
-    if (flee !== null && body !== undefined && body.maxBlood > 0 && (body.blood * 100) / body.maxBlood < flee) leave(b, 'driven_off');
+    if (flee !== null && body !== undefined && strengthLeft(body) < flee) leave(b, 'driven_off');
     else if (beastSated(visit, row)) leave(b, 'sated');
   }
   if (P.state === 'retreat') {
