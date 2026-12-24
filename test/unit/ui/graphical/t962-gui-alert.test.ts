@@ -188,7 +188,7 @@ describe('T-962 the red edges and the raiders\' tags', () => {
     game.fortress.banner.close();
     game.render();
     const text = (game.uiSurface?.lines() ?? []).slice(map.row, map.row + map.rows).join('\n');
-    expect(text).toMatch(/gloam (warrior|archer|captain)/i);
+    expect(text).toMatch(/goblin (warrior|archer|captain)/i);
   });
 
   it('tints them while the hearth alert stands, with no raid', async () => {
@@ -248,7 +248,7 @@ describe('T-962 the Threats panel in graphics mode', () => {
     for (const p of portraits) {
       expect(p.rect.cols).toBe(2);
       expect(p.rect.rows).toBe(2);
-      expect(s.tooltipAt(p.rect.col, p.rect.row)?.text).toMatch(/gloam/i);
+      expect(s.tooltipAt(p.rect.col, p.rect.row)?.text).toMatch(/goblin/i);
     }
     const bars = s.marks.filter((m): m is Extract<UiMark, { kind: 'bar' }> => m.kind === 'bar' && inSide(m));
     // The morale gauge on the morale row, out of 100, its number and word in the tooltip.

@@ -19,12 +19,11 @@ Measured over six years of the three-year script at peril 2 ([renown from portab
 
 `earliest` is the first season the kind may occur; `interval` in days between rolls after the first; `size = min(max, base + renown × perRenown)` rounded; `warning` in days. `—` means never. The rows of perils 2 and 4 are measured over three years of the economy fixture ([raid sizes and renown](../../reports/audits/2026-10-21-raid-sizes-and-renown.md)): at peril 2 thieves 4 to 8 times, bandits of 3 to 5, ambushes of 4 in year 1 rising to the cap of 6, one raid a year (8 to 11 in year 2, 12 to 16 in year 3); at peril 4 raids of 13 in year 1 to the cap of 24 in year 3 and sieges of 22 to 34 in year 2. Every `earliest`, `interval`, `base`, `perRenown` and `max` of perils 0, 1 and 3 is *unmeasured*.
 
-The rows are read at the **schedule peril** ([18 § Schedule peril](../02-systems/18-threats-monsters-and-raids.md)): the region's peril plus one for each `RENOWN_PERIL_STEP` (60) of renown, at most 4. A step, once reached, is kept. A peril-2 fortress at renown 60 reads the peril-3 rows (sieges, raids up to 20, ambushes up to 8, thieves every 20 to 40 days), and at renown 120 the peril-4 rows. A kind that the step makes possible is first possible from the later of its row's `earliest` and the day of the step. A `serene_vale` never steps; a plain peril-0 region steps to peril 1. Gear tiers stay at the region's peril.
+The rows are read at the **schedule peril** ([18 § Schedule peril](../02-systems/18-threats-monsters-and-raids.md)): the region's peril plus one for each `RENOWN_PERIL_STEP` (60) of renown, at most 4. A step, once reached, is kept. A peril-2 fortress at renown 60 reads the peril-3 rows (sieges, raids up to 20, ambushes up to 8, thieves every 20 to 40 days), and at renown 120 the peril-4 rows. A kind that the step makes possible is first possible from the later of its row's `earliest` and the day of the step. A region of peril 0 never steps, and no armed party comes to it: its schedule has thieves and nothing else. Gear tiers stay at the region's peril.
 
 | Region peril | Renown below 60 | Renown 60 to 119 | Renown 120 and over |
 |---|---|---|---|
-| 0 (`serene_vale`) | 0 | 0 | 0 |
-| 0 | 0 | 1 | 2 |
+| 0 | 0 | 0 | 0 |
 | 1 | 1 | 2 | 3 |
 | 2 | 2 | 3 | 4 |
 | 3 | 3 | 4 | 4 |
@@ -46,7 +45,7 @@ A thief's size follows the formula above like every kind's; at perils 0 to 3 it 
 
 | Peril | earliest | interval | base | perRenown | max |
 |---|---|---|---|---|---|
-| 0 | year 2 summer | 120–240 | 2 | 0.05 | 4 |
+| 0 | — | | | | |
 | 1 | year 1 autumn | 90–180 | 2 | 0.05 | 4 |
 | 2–4 | year 1 autumn | 120–240 | 3 | 0.05 | 5 |
 
@@ -93,7 +92,7 @@ One row a kind of dead ([18](../02-systems/18-threats-monsters-and-raids.md) § 
 
 ### Trait modifiers
 
-`twilight_pass`: all goblin intervals × 0.5. `serene_vale`: only thieves, at the peril 0 row. Region peril 0 with `serene_vale` never sees bandits.
+`twilight_pass`: all goblin intervals × 0.5. `serene_vale`: its peril is 0, so only thieves come.
 
 ## Party composition
 
@@ -120,7 +119,7 @@ Specialists that open, break or dig through what the fortress hides behind ([18]
 | `ladder` | `gloam_warrior` | 2 | raid, siege | — | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 10 |
 | `engine` | `gloam_catapult` | 1 | siege | — | — | — | year 4 spring | year 3 spring | 30 |
 
-Peril 0 has no column: a schedule peril of 0 brings no raid or siege for a breaker to come with. A plain peril-0 fortress meets breakers once renown steps it to peril 1, on peril 1's calendar (picklocks from year 4), and a `serene_vale` never does.
+Peril 0 has no column: no raid or siege comes there for a breaker to come with.
 
 When a role can first come is the later of its column's season and the day the first kind of party it comes with is possible (§ Schedule by peril; at a step, the step's day), and the Threats panel's schedule preview names it (18 § Player-facing behavior). At the region's own peril, with renown at the floors, the calendar reads:
 

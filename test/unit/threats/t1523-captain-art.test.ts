@@ -246,8 +246,9 @@ describe('T-1523 the warning', () => {
   function warned(seed: string): TestWorld {
     const w = flat(seed, 2 * TICKS_PER_YEAR + 30 * TICKS_PER_DAY - 1);
     w.spawnItem('log', 'oak', w.index(12, 10, Z));
-    const sys = w.game.world.scheduler.byId('18') as unknown as { peril: number; schedule: Map<string, ThreatScheduleEntry> };
+    const sys = w.game.world.scheduler.byId('18') as unknown as { peril: number; traits: string[]; schedule: Map<string, ThreatScheduleEntry> };
     sys.peril = 2;
+    sys.traits = []; // the flat test's serene vale is a quiet region, and its load drops a warned raid (T-1565)
     Object.assign(sys.schedule.get('raid')!, { base: 10, max: 20, warningDays: 1, earliestTick: 0, nextTick: 0, intervalMin: 20, intervalMax: 30 });
     const stream = w.game.world.rngFor('18.artifacts');
     stream.chance = () => true;

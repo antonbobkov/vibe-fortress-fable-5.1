@@ -98,7 +98,7 @@ Never in any list or request: deepsilver below reputation 75 (`DEEPSILVER_SALE_R
 | 0..49 | Normal |
 | 50..100 | Larger budget; rare goods (horses, yew, forest animals); Mountainhome: immigration size bonus (21) |
 
-The Hillfolk hold their graves dear (03 § Barrows). Each barrow opened costs `BARROW_REP` with them, whoever opened it; the first time a barrow has all its goods again they give back `BARROW_AMENDS`, and take that back once if it is robbed again. Under `BANDIT_REPUTATION_LIMIT` their bandits come (18 § Schedule), so one barrow can bring back a danger long paid off.
+The Hillfolk hold their graves dear (03 § Barrows). Each barrow opened costs `BARROW_REP` with them, whoever opened it; the first time a barrow has all its goods again they give back `BARROW_AMENDS`, and take that back once if it is robbed again. Under `BANDIT_REPUTATION_LIMIT` their bandits come (18 § Schedule; never to a region of peril 0, where the warning leaves them out), so one barrow can bring back a danger long paid off.
 
 The reputation bands are *unmeasured*.
 

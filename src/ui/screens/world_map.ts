@@ -483,7 +483,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     out.push({ text: '', fg: 'text' });
     out.push({ rating: 'ui.worldmap.wealth', value: r.wealth });
     out.push({ rating: 'ui.worldmap.peril', value: r.peril });
-    for (const t of wrapText(s.get('ui.worldmap.peril_note'), width, 3)) text(t, 'dim');
+    for (const t of wrapText(s.get(r.peril === 0 ? 'ui.worldmap.peril_note_quiet' : 'ui.worldmap.peril_note'), width, 5)) text(t, 'dim');
     out.push({ rating: 'ui.worldmap.temper', value: r.temper });
     for (const t of wrapText(s.get('ui.worldmap.temper_note'), width, 3)) text(t, 'dim');
     // Each trait on its own line, and under it what the trait does.

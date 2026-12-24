@@ -1,7 +1,7 @@
 /**
  * T-802: peril grows with renown (18 § Schedule peril). Renown at each multiple of
  * RENOWN_PERIL_STEP reads the schedule one peril higher, and a step is kept whatever renown does
- * afterwards; peril 4 has nothing above it and `serene_vale` never steps.
+ * afterwards; peril 4 has nothing above it and a region of peril 0 never steps (T-1565).
  */
 import { describe, expect, it } from 'vitest';
 import { contentRegistry } from '@content/loader';
@@ -45,8 +45,8 @@ describe('T-802 the schedule peril steps with renown', () => {
     expect(nextRenownStep(1, [], 200, 0)).toBe(3);
     expect(nextRenownStep(3, [], 200, 0)).toBe(1);
     expect(nextRenownStep(4, [], 200, 0)).toBe(0);
-    // Plain peril 0 steps as any other; a serene vale never does.
-    expect(nextRenownStep(0, [], 60, 0)).toBe(1);
+    // A region of peril 0 never steps, a serene vale or not.
+    expect(nextRenownStep(0, [], 200, 0)).toBe(0);
     expect(nextRenownStep(0, ['serene_vale'], 200, 0)).toBe(0);
   });
 
@@ -135,7 +135,8 @@ describe('T-802 the Threats panel says what renown does to the schedule', () => 
     expect(attentionText(strings, 2, reader(3, 120))).toBe('Wealth and population have drawn the goblins: they come as at peril 3, and at renown 120 as at peril 4.');
     expect(attentionText(strings, 3, reader(4, null))).toBe('Wealth and population have drawn the goblins: they come as at peril 4.');
     expect(attentionText(strings, 4, reader(4, null))).toBe('Wealth and population draw attention.');
-    expect(attentionText(strings, 0, null)).toBe('Wealth and population draw attention.');
+    expect(attentionText(strings, 4, null)).toBe('Wealth and population draw attention.');
+    expect(attentionText(strings, 0, reader(0, null))).toBe('A quiet region: no armed party comes here, whatever the hall is worth.');
   });
 
   it('the rise is an alert naming the peril', () => {
@@ -235,14 +236,41 @@ describe('T-802 the threats system steps on DayPassed', () => {
     expect(sys.serialize().renownStep).toBe(1);
   });
 
-  it('a serene vale and peril 4 do not step', () => {
-    for (const [peril, traits] of [[0, ['serene_vale']], [4, []]] as const) {
+  it('peril 0, a serene vale and peril 4 do not step', () => {
+    for (const [peril, traits] of [[0, []], [0, ['serene_vale']], [4, []]] as const) {
       const { sys, events, day } = make(peril, [...traits], 200 * RENOWN_GOODS_DIVISOR);
       day(Y4);
       expect(sys.reader().schedulePeril()).toBe(peril);
       expect(sys.reader().nextPerilRenown()).toBeNull();
       expect(events.filter((e) => e.type === 'PerilRose')).toHaveLength(0);
     }
+  });
+
+  it('T-1565: ten rich years at peril 0 bring thieves and nothing else', () => {
+    const { sys, events, day } = make(0, [], 200 * RENOWN_GOODS_DIVISOR);
+    const schedule = (sys as unknown as { schedule: Map<string, ThreatScheduleEntry> }).schedule;
+    const due = new Map([...schedule].map(([k, e]) => [k, e.nextTick]));
+    for (let d = 0; d < 10 * DAYS_PER_YEAR; d += 1) day(d * TICKS_PER_DAY);
+    expect(sys.reader().renown()).toBeGreaterThan(120);
+    expect([...schedule].filter(([k, e]) => e.nextTick !== due.get(k)).map(([k]) => k)).toEqual(['thief']);
+    expect(events.filter((e) => e.type === 'ThreatWarning')).toEqual([]);
+  });
+
+  it('T-1565: a peril-0 save with a step, bandits and a warned raid loads as a quiet hall', () => {
+    const { sys, init } = make(0, [], 0);
+    const old = sys.serialize();
+    old.renownStep = 2;
+    old.schedule = old.schedule.map(([k, e]) => [k, { ...e, earliestTick: Y4, nextTick: Y4, pendingSpawnTick: k === 'raid' ? Y4 + 1 : 0 }]);
+    const arrival = { civ: 'gloam', size: 1, arrivalTick: Y4 + 1, edge: 'n', warningEmitted: true } as const;
+    old.pendingArrivals = [{ ...arrival, kind: 'raid' }, { ...arrival, kind: 'thief' }];
+    const loaded = new ThreatsSystem({ spec: { peril: 0, traits: [] } as unknown as LocalMapSpec });
+    loaded.init({ ...init, rng: new RngStream(7) });
+    loaded.deserialize(old, init);
+    expect(loaded.reader().schedulePeril()).toBe(0);
+    expect(Object.entries(loaded.reader().schedulePreview()).filter(([, v]) => v !== null).map(([k]) => k)).toEqual(['thief']);
+    const saved = loaded.serialize();
+    expect(saved.renownStep).toBeUndefined();
+    expect(saved.pendingArrivals?.map((a) => a.kind)).toEqual(['thief']);
   });
 
   it('a siege read by a peril 2 region never comes in winter, the passes being closed', () => {

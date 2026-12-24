@@ -251,10 +251,10 @@ describe('Threats schedule and renown (T-M6-08)', () => {
 
     it('enables threats according to peril rating', () => {
       const rng = new RngStream(99999);
-      // Peril 0: no ambushes, raids, sieges
+      // Peril 0: thieves and nothing else (T-1565)
       const p0 = initScheduleAtEmbark(registry, 0, [], rng);
       expect(p0.get('thief')?.earliestTick).toBeGreaterThanOrEqual(0);
-      expect(p0.get('bandits')?.earliestTick).toBeGreaterThanOrEqual(0);
+      expect(p0.get('bandits')?.earliestTick).toBe(-1);
       expect(p0.get('ambush')?.earliestTick).toBe(-1);
       expect(p0.get('raid')?.earliestTick).toBe(-1);
       expect(p0.get('siege')?.earliestTick).toBe(-1);

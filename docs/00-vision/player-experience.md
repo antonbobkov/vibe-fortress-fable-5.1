@@ -62,7 +62,7 @@ A fortress ends when every dwarf is dead ("The hall falls silent") or when the p
 There are no difficulty sliders. The world map's four visible axes are the difficulty setting:
 
 - **Wealth** (0–4): how rich the rock is in ore and gems, and whether there is a volcano or shallow magma.
-- **Peril** (0–4): how near the goblins are, how soon and how large raids come, how dangerous the caverns are.
+- **Peril** (0–4): how near the goblins are, how soon and how large raids come, how dangerous the caverns are; 0 is a quiet region, where no armed party ever comes.
 - **Temper** (0–4): how harsh the weather is: long winters, storms, heat, short growing seasons.
 - **Biome**: what grows, what lives there, what the surface is made of.
 

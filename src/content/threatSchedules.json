@@ -83,17 +83,14 @@
   {
     "kind": "bandits",
     "peril": 0,
-    "earliest": {
-      "year": 2,
-      "season": 1
-    },
+    "earliest": null,
     "intervalDays": [
-      120,
-      240
+      0,
+      0
     ],
-    "base": 2,
-    "perRenown": 50,
-    "max": 4,
+    "base": 0,
+    "perRenown": 0,
+    "max": 0,
     "warningDays": 0
   },
   {

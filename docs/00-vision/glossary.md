@@ -9,6 +9,7 @@ Every document uses these terms with exactly these meanings. When a later wave i
 - **World** — the generated planet: a grid of regions. Generated once per game.
 - **Region** — one cell of the world map. A region has a biome, elevation, temperature band, rainfall, rivers, and the four ratings (wealth, peril, temper, plus biome). One region becomes the local map at embark.
 - **Rating** — an integer 0–4 shown to the player on the world map: *wealth*, *peril*, *temper*. Biome is the fourth axis but is categorical.
+- **Quiet region** — a region of peril 0: no raid, ambush, siege or bandit party ever comes there, however rich the hall. A lone thief may.
 - **Trait (region)** — a named special feature of a region (*Wyrm Roost*, *Serene Vale*) that changes local generation and threats.
 - **Local map** — the 3D grid of tiles the fortress lives in. Fixed size (`LOCAL_MAP_W × LOCAL_MAP_H × LOCAL_MAP_Z`).
 - **Tile** — one cell of the local map at (x, y, z). Also called a *cell* only when speaking of the screen grid.

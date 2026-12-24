@@ -74,7 +74,7 @@ A session lasts 30 to 120 minutes. A game year at normal speed takes about two h
 4. Arrive on the surface with a wagon. Dig in before winter.
 5. Grow: farms, workshops, bedrooms, a dining hall around the hearth. Meet the first caravan. Receive the first immigrants.
 6. Descend: ore, then the first cavern, then metal armor and a militia, then the second cavern, then magma forges.
-7. Endure: raids scale with your wealth; the Deep answers when you mine deepsilver.
+7. Endure: raids scale with your wealth, where raiders come at all; the Deep answers when you mine deepsilver.
 8. End: the hall falls, or you retire it. Either way a legend page summarizes what happened.
 
 The full arc is described in [`player-experience.md`](player-experience.md).
