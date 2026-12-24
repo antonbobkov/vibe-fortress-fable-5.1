@@ -6,14 +6,16 @@ import { contentRegistry } from '@content/loader';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, Z } from '../scenarios/three_years_fortress';
-import { GALLERY_HATCH_WAIT_DAYS, askGalleryHatch, galleryHatch, keepGallery, type GalleryHost, type HatchShops } from '../scenarios/three_years_army';
+import { askGalleryHatch, galleryHatch, keepGallery, keepGalleryHatch, type GalleryHost, type HatchShops } from '../scenarios/three_years_army';
 
 /**
  * T-1468: the three-year script owed the gallery's hatch only once the gallery was closed, after its stair had
  * joined the room to the halls. On `three-years-p4-4` at shift 100 (master `25ef4c79c`) the gallery closed on
  * day 182 and its hatch was ordered that day; the siege of day 184 came into the halls by the gallery's stair (46
- * dead). The hatch is now asked for from the gallery's planning, the stair is dug only with one in hand (or after
- * GALLERY_HATCH_WAIT_DAYS without), and it goes over the stair as soon as the stair is through.
+ * dead). The hatch is now asked for from the gallery's planning, and the stair is dug only with one in hand.
+ * T-1537: and its top first: the column below, which joins the room to the halls, waits for the hatch to be built
+ * over it. Eight days without a hatch had the whole stair dug, and on `three-years-p4-4` at shift 50 a raid of 19
+ * came down it on the second day after (37 dead), before the hatch or the last wall was built.
  */
 const cx = 40;
 const cy = 40;
@@ -82,15 +84,28 @@ describe('T-1468: the gallery\'s hatch is in hand before its stair is dug', () =
     expect(column().every((d) => d === 0), 'no hatch in hand: the stair waits').toBe(true);
     const item = w.spawnItem('hatch', 'granite', w.index(sx + 4, sy - 2, Z));
     keepGallery(w, host, true, true);
-    expect(column().some((d) => d !== 0), 'a hatch in hand: the stair is dug').toBe(true);
+    expect(column().map((d) => d !== 0), 'a hatch in hand: the stair\'s top is dug, and no more').toEqual(column().map((_, i) => i === 0));
     expect(askGalleryHatch(w, host, shops), 'none asked for with one in hand').toBe(false);
+    w.carve(g.stair, TileKind.StairsDown);
+    keepGallery(w, host, true, true);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    expect(buildings.get(buildings.at(g.stair))?.typeId, 'the hatch goes over the top').toBe('hatch');
+    w.step(3 * TICKS_PER_DAY);
+    keepGallery(w, host, true, true);
+    expect(column().every((d) => d === 0), 'not built yet: the column below waits, however long').toBe(true);
+    (w.game.world.scheduler.byId('14') as BuildingsSystem).completeNow(buildings.at(g.stair), 0, item);
+    keepGallery(w, host, true, false);
+    expect(column().every((d) => d === 0), 'nor under an alert').toBe(true);
+    keepGallery(w, host, true, true);
+    expect(column().map((d) => d !== 0), 'the hatch built: the column below is dug').toEqual(column().map((_, i) => i > 0));
+    expect(askGalleryHatch(w, host, shops), 'none owed').toBe(false);
     digStair(w, g.stair);
     keepGallery(w, host, true, true);
     expect(g.phase).toBe('close');
-    const buildings = w.readers.of<BuildingsReader>('14');
-    expect(buildings.get(buildings.at(g.stair))?.typeId, 'the hatch goes over the stair as it joins').toBe('hatch');
-    (w.game.world.scheduler.byId('14') as BuildingsSystem).completeNow(buildings.at(g.stair), 0, item);
     expect(galleryHatch(w, host), 'and the script holds it before the way in is closed').not.toBe(0);
+    keepGalleryHatch(w, host, true, false, [], w.tick);
+    w.step(1);
+    expect(buildings.get(galleryHatch(w, host))?.mode, 'an alert with the way in still open: locked').toBe('locked');
   });
 
   // T-1514: on `three-years-p4-4` at shifts 150 and 250 the forge's hatch order stood
@@ -110,16 +125,13 @@ describe('T-1468: the gallery\'s hatch is in hand before its stair is dug', () =
     expect(list(), 'back at the head of the list').toEqual(['make_hatch_stone', 'make_stone_block']);
   });
 
-  it(`digs the stair without a hatch after ${GALLERY_HATCH_WAIT_DAYS} days`, () => {
-    const { w, host, finish } = planned('t1468-wait');
+  it('never digs the stair without a hatch', () => {
+    const { w, host, finish } = planned('t1537-never');
     const g = host.gallery!;
     for (let round = 0; round < 5 && g.phase === 'build'; round += 1) { finish(); keepGallery(w, host, true, true); }
     expect(g.phase).toBe('stair');
-    const top = (): number => w.map.designationAt(g.stair);
-    keepGallery(w, host, true, true);
-    expect(top()).toBe(0);
-    g.shellDay = Math.floor(w.tick / TICKS_PER_DAY) + 1 - GALLERY_HATCH_WAIT_DAYS;
-    keepGallery(w, host, true, true);
-    expect(top(), 'waited long enough: dug').not.toBe(0);
+    for (let day = 0; day < 10; day += 1) { w.step(TICKS_PER_DAY); keepGallery(w, host, true, true); }
+    expect(w.map.designationAt(g.stair)).toBe(0);
+    expect(w.map.kindAt(g.stair)).not.toBe(TileKind.StairsDown);
   });
 });

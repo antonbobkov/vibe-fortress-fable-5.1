@@ -1,6 +1,6 @@
 # T-1538 — A tamed animal appears beside the kennel, though nobody brings its cage there
 
-**Closed:** 2026-12-23, in 5b34f05a7.
+**Closed:** 2026-12-23, in ee7bd1775.
 
 **Source:** the trace of T-1530 ([archived](T-1530-carrier-never-goes-to-the-patient.md)), 2026-12-23 · **Size:** S · **Needs:** nothing · **Status:** open
 
