@@ -19,6 +19,7 @@ import type { MereFind } from '@systems/terrain/generate/mere';
 import { wagonTileOf } from '@systems/terrain/shore';
 import { MIST_DAYS_MAX, MIST_DAYS_MIN } from './constants';
 import { risingCount, risingRows, type RisingNight, type RisingRow } from './risings';
+import { withWayToWagon } from './way';
 
 /** The `schedule` and the `where` of the risings row the mist nights raise. */
 export const MIST_SCHEDULE = 'mist';
@@ -203,7 +204,10 @@ export function mistDawn(m: MistState, host: MistHost): void {
   giveUp(m, host.ctx);
 }
 
-/** The first of the mere's dead comes up on its bank tile, or the shore tile nearest to it; with none, it waits for the next mist night. */
+/**
+ * The first of the mere's dead comes up on its bank tile, or the shore tile nearest to it where that one is not free or is
+ * shut off from the wagon (no one could fetch it from there); with none, it waits for the next mist night.
+ */
 function giveUp(m: MistState, ctx: TickContext): void {
   const terrain = terrainOf(ctx);
   const dead = m.queue[0];
@@ -211,7 +215,7 @@ function giveUp(m: MistState, ctx: TickContext): void {
   const map = ctx.world.map;
   const free = (i: TileIndex): boolean => map.fluidLevelAt(i) === 0 && ctx.readers.pathing.passable(i, 'walker');
   const far = (i: TileIndex): number => Math.max(Math.abs(map.xOf(i) - map.xOf(dead.tile)), Math.abs(map.yOf(i) - map.yOf(dead.tile)));
-  const tile = free(dead.tile) ? dead.tile : terrain.mereShore().filter(free).sort((a, b) => far(a) - far(b) || a - b)[0];
+  const tile = withWayToWagon(ctx, [dead.tile, ...terrain.mereShore()].filter(free), 'walker').sort((a, b) => far(a) - far(b) || a - b)[0];
   if (tile === undefined) return;
   const items = ctx.registry.table<{ id: string }>('items');
   const materials = ctx.registry.table<{ id: string }>('materials');

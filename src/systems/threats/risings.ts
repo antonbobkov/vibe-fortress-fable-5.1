@@ -12,9 +12,10 @@ import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import { speciesHas } from '@core/species-flags';
 import type { TickContext } from '@core/system';
-import type { Edge, EntityId, TileIndex } from '@core/types';
+import type { Edge, EntityId, MovementClass, TileIndex } from '@core/types';
 import { killCreature } from '@systems/health/tick';
 import { BATTLEFIELD_BAND_MAX, BATTLEFIELD_BAND_MIN } from '@systems/terrain/constants';
+import { withWayToWagon } from './way';
 
 /** One row of the `risings` table. */
 export interface RisingRow {
@@ -66,7 +67,10 @@ export const RISING_SCHEDULES = new Map<string, (host: RisingHost, row: RisingRo
 /** The ground a row's `where` names: the tiles its dead stand up on. */
 export const RISING_PLACES = new Map<string, (host: RisingHost, row: RisingRow) => TileIndex[]>([
   ['band', (host) => battlefieldBandTiles(host.ctx.world.map, host.arrivalEdge)],
-  ['shore', (host) => (host.ctx.readers.has('03') ? host.ctx.readers.of<{ mereShore(): TileIndex[] }>('03').mereShore() : [])],
+  ['shore', ({ ctx }, row) => {
+    const shore = ctx.readers.has('03') ? ctx.readers.of<{ mereShore(): TileIndex[] }>('03').mereShore() : [];
+    return withWayToWagon(ctx, shore, ctx.registry.table<{ id: string; movementClass: MovementClass }>('creatures').byId(row.species)?.movementClass ?? 'walker');
+  }],
 ]);
 
 export function risingRows(registry: Registry): readonly RisingRow[] {

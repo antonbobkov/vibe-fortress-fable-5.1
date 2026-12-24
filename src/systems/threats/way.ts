@@ -4,8 +4,9 @@
  * the goal itself back, and the walk to it fails.
  */
 import type { TickContext } from '@core/system';
-import type { EntityId, TileIndex } from '@core/types';
+import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import { moverOf } from '@systems/dwarves/shut-away';
+import { wagonTileOf } from '@systems/terrain/shore';
 import { SHUT_DOOR_SEARCH } from './constants';
 
 /**
@@ -18,6 +19,34 @@ export function beforeShutDoor(ctx: TickContext, id: EntityId, from: TileIndex, 
   const { cls, mover } = moverOf(ctx, id);
   const mine = search(pathing.searchEdges(cls, mover), from, () => false).seen;
   return search(pathing.searchEdges('walker'), goal, (t) => mine.has(t)).found;
+}
+
+/**
+ * 18 § Mist nights, The shore they come out on: those of `tiles` from which `cls` can walk to the wagon's tile, by
+ * 22's labels as they stand now. Where none can (the wagon's tile is behind locked doors, or built on), those with a
+ * way to the ground nearest it, doors passed through; all of them with no wagon or no such ground.
+ */
+export function withWayToWagon(ctx: TickContext, tiles: readonly TileIndex[], cls: MovementClass): TileIndex[] {
+  const wagon = wagonTileOf(ctx.readers);
+  const { map } = ctx.world;
+  if (!map.validIndex(wagon)) return tiles.slice();
+  const { pathing } = ctx.readers;
+  const open = tiles.filter((t) => pathing.reachable(t, wagon, cls));
+  if (open.length > 0) return open;
+  // One search for each piece of ground, of which a shore has a few.
+  const grounds = new Map<number, TileIndex>();
+  for (const t of tiles) if (!grounds.has(pathing.labelOf(t, cls))) grounds.set(pathing.labelOf(t, cls), t);
+  let best = 0;
+  let least = Infinity;
+  for (const [label, t] of grounds) {
+    const near = label === 0 ? -1 : pathing.nearestReachable(t, wagon, cls, SHUT_DOOR_SEARCH);
+    if (near < 0) continue;
+    const far = Math.max(Math.abs(map.xOf(near) - map.xOf(wagon)), Math.abs(map.yOf(near) - map.yOf(wagon)), Math.abs(map.zOf(near) - map.zOf(wagon)));
+    if (far >= least) continue;
+    least = far;
+    best = label;
+  }
+  return best === 0 ? tiles.slice() : tiles.filter((t) => pathing.labelOf(t, cls) === best);
 }
 
 function search(steps: (i: TileIndex, fn: (to: TileIndex) => void) => void, from: TileIndex, stop: (t: TileIndex) => boolean): { seen: Set<TileIndex>; found: TileIndex } {
