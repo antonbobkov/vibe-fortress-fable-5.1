@@ -716,6 +716,8 @@ export class SceneLayers {
         count += 1;
         if (item.art !== undefined && item.containerId === 0) art = true;
         const corpse = isBody(this.itemRows[item.type], item);
+        // A body not yet stripped has an artifact on it, a fallen captain's or bearer's.
+        if (corpse && !art) art = entities.get(id, C.Corpse)?.wornItems.some((worn) => entities.get(worn, C.Item)?.art !== undefined && entities.get(worn, C.Item)?.carriedBy === id) === true;
         if (top === null) {
           top = id;
           topCorpse = corpse;

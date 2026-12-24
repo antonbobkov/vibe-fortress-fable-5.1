@@ -12,6 +12,7 @@ import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { RngStream } from '@core/rng';
 import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
+import { SceneLayers } from '@render/scene/scene';
 import { killCreature } from '@systems/health/tick';
 import type { ItemsSystem } from '@systems/items';
 import type { ArtifactRecord } from '@systems/items/artifact-list';
@@ -23,10 +24,11 @@ import { captainArtifact, captainArtPermille, captainKit, captainTypes, captainU
 import { arriveParty } from '@systems/threats/parties';
 import type { ThreatScheduleEntry } from '@systems/threats/schedule';
 import { AnnouncementLog } from '@ui/announcements';
+import { drawItemView } from '@ui/panels/look';
 import { hostileFields } from '@ui/panels/look-hostile';
-import { captainArtifacts, comingArtifact } from '@ui/raid-lines';
+import { captainArtifacts, carriedArtifacts, comingArtifact } from '@ui/raid-lines';
 import { TestWorld } from '../../scenarios/test-world';
-import { registry, strings } from '../ui/ui-fixture';
+import { registry, strings, surface } from '../ui/ui-fixture';
 
 const flat = (seed: string, startTick = 0): TestWorld => new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick });
 const ctxOf = (w: TestWorld): TickContext =>
@@ -293,5 +295,12 @@ describe('T-1523 the warning', () => {
     killCreature(ctxOf(w), captain, 'killed');
     w.step(2);
     expect(captainArtifacts(strings, registry, w.readers, party)).toEqual([]);
+    // Until it is stripped, its body says what it has on it, and the map marks the tile.
+    const [body] = Array.from(w.game.world.entities.with(C.Corpse)).filter((id) => carriedArtifacts(strings, registry, w.readers, id).length > 0);
+    const view = surface(38, 40);
+    drawItemView(view, { col: 0, row: 0, cols: 38, rows: 40 }, w.readers, registry, strings, body!, Z);
+    expect(view.lines().join(' ').replace(/\s+/g, ' ')).toContain('Carries Mirebrow, an iron mace. Its blows do 30% more damage.');
+    const at = w.game.world.entities.get(body!, C.Position)!;
+    expect(new SceneLayers(registry).itemsIn(w.readers, w.readers.map.index(at.x, at.y, at.z))).toMatchObject({ entity: body, artUnder: true });
   });
 });

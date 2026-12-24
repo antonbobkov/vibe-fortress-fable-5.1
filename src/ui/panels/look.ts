@@ -45,6 +45,7 @@ import { HEALTH_PART_BAR_CELLS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
 import { creatureActivity, creatureActivitySpans } from './look-activity';
+import { carriedArtifacts } from '../raid-lines';
 import { artifactRows, bearerOf, userOf, type ArtifactRow } from './look-artifact';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
@@ -1309,14 +1310,14 @@ function drawArtifactRow(s: Surface, col: number, row: number, width: number, bo
   return row;
 }
 
-/** 13's item fields under the pinned lines, a label column and a value: type, material, quality, count, value, rot, maker, owner, flags, the reserving job, what it holds. */
+/** 13's item fields under the pinned lines, a label column and a value: type, material, quality, count, value, rot, maker, owner, flags, the reserving job, what it holds, the artifacts on a body. */
 function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId): void {
   const t = s.theme;
   const it = readers.of<ItemsReader>('13');
   const rec = it.get(id);
   if (rec === undefined) return;
   const def = it.def(rec.type);
-  const fields = ['type', 'material', 'quality', 'count', 'value', 'rot', 'made_by', 'owner', 'flags', 'for', 'holds'];
+  const fields = ['type', 'material', 'quality', 'count', 'value', 'rot', 'made_by', 'owner', 'flags', 'for', 'holds', 'carries'];
   const pad = Math.max(...fields.map((f) => Array.from(strings.get(`ui.look.item.field.${f}`)).length)) + 2;
   const rows: { name: string; value: Span[]; fg?: Rgb }[] = [];
   // An artifact's pinned rows have said these already (13 § Artifacts).
@@ -1343,6 +1344,10 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   }
   const held = (it.containerRecord(id)?.contents ?? []).filter((inner) => it.get(inner) !== undefined);
   if (held.length > 0) rows.push({ name: 'holds', value: heldGroups(readers, registry, strings, held) });
+  // 13 § Artifacts: a body keeps what it had on it until it is stripped, a fallen captain's artifact too.
+  for (const a of carriedArtifacts(strings, registry, readers, id)) {
+    rows.push({ name: 'carries', value: [{ text: a.artifact, target: { kind: 'item', id: a.itemId }, gold: true }, { text: `. ${a.lines.join(' ')}` }] });
+  }
   for (const r of rows) {
     // The labels dim, as the mock-ups draw them; a value that wraps hangs under the value column.
     const head = strings.get(`ui.look.item.field.${r.name}`).padEnd(pad);

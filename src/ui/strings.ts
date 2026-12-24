@@ -3142,6 +3142,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.item.field.flags': 'Flags',
   'ui.look.item.field.for': 'For',
   'ui.look.item.field.holds': 'Holds',
+  'ui.look.item.field.carries': 'Carries',
   'ui.help.legend.heading.terrain': 'Terrain',
   'ui.help.legend.heading.fluids': 'Fluids',
   'ui.help.legend.heading.creatures': 'Creatures',
