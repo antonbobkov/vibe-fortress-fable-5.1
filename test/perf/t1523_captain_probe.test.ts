@@ -1,5 +1,5 @@
 /**
- * T-1523 probe (T1523_PROBE=1, not in npm test): one seed (T1523_SEED) at each of its cadences or
+ * T-1523 probe (T1523_PROBE=1, not in npm test): each seed (T1523_SEED, by commas) at each of its cadences or
  * timeline shifts (T1523_AT), played with no captain's artifact and with every raid's and siege's captain
  * given one: `drawn`, the strongest a schedule peril of 2 can draw, and `worst`, the strongest any can.
  * A `defence-year` seed plays its two years (`defence_year_seeds.ts`), a `three-years-p<peril>` one its
@@ -14,7 +14,7 @@ import { playDefenceSeed } from './defence_year_seeds';
 import { runThreeYearsSeed } from './three_years_seeds.test';
 
 const ON = process.env['T1523_PROBE'] === '1';
-const SEED = process.env['T1523_SEED'] ?? 'defence-year';
+const SEEDS = (process.env['T1523_SEED'] ?? 'defence-year').split(',');
 const AT = (process.env['T1523_AT'] ?? '20').split(',').map(Number);
 const ARMS = (process.env['T1523_ARMS'] ?? 'none,drawn,worst').split(',');
 const TRAITS: Readonly<Record<string, readonly string[]>> = { drawn: ['killer'], worst: ['old_edge', 'killer'] };
@@ -39,10 +39,10 @@ vi.mock('@systems/threats/captain-art', async (original) => {
 });
 
 /** The three-year seed's figures, in the fields the verdict reads of a defence-year row. */
-function playThreeYearSeed(at: number): Record<string, unknown> {
+function playThreeYearSeed(seed: string, at: number): Record<string, unknown> {
   const raiders = new Set<number>();
   let [raidKilled, captainKilled] = [0, 0];
-  const r = runThreeYearsSeed(SEED, Number(/-p(\d)/.exec(SEED)?.[1] ?? 0), at, (w) => {
+  const r = runThreeYearsSeed(seed, Number(/-p(\d)/.exec(seed)?.[1] ?? 0), at, (w) => {
     const dwarf = w.game.registry.table('creatures').index('dwarf');
     w.game.world.onEvents((batch) => {
       for (const e of batch) {
@@ -54,14 +54,14 @@ function playThreeYearSeed(at: number): Record<string, unknown> {
       }
     });
   });
-  return { seed: SEED, watch: at, raids: r.raidsList.filter((x) => x.kind === 'raid' || x.kind === 'siege'), raidKilled, captainKilled, dwarfDeaths: r.dwarfDeaths, living: r.y3Pop, extinctDay: r.extinctDay };
+  return { seed, watch: at, raids: r.raidsList.filter((x) => x.kind === 'raid' || x.kind === 'siege'), raidKilled, captainKilled, dwarfDeaths: r.dwarfDeaths, living: r.y3Pop, extinctDay: r.extinctDay };
 }
 
 describe.skipIf(!ON)('T-1523 a captain\'s artifact forced', () => {
-  for (const at of AT) for (const arm of ARMS) {
-    it(`${SEED} at ${at}, ${arm}`, () => {
+  for (const seed of SEEDS) for (const at of AT) for (const arm of ARMS) {
+    it(`${seed} at ${at}, ${arm}`, () => {
       Object.assign(forced, { arm, warned: 0, bearers: new Set<number>() });
-      const row = { arm, ...(SEED.startsWith('three-years') ? playThreeYearSeed(at) : playDefenceSeed(SEED, at)), warned: forced.warned, borne: forced.bearers.size };
+      const row = { arm, ...(seed.startsWith('three-years') ? playThreeYearSeed(seed, at) : playDefenceSeed(seed, at)), warned: forced.warned, borne: forced.bearers.size };
       mkdirSync('out', { recursive: true });
       appendFileSync('out/t1523.jsonl', JSON.stringify(row) + '\n');
       console.log(`[t1523] ${JSON.stringify(row)}`);
