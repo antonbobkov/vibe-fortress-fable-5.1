@@ -1,6 +1,6 @@
 /**
  * 10 § Inspiration in words: the thing an idea is, its lines, and the fields its log lines name.
- * The log, the list in the units panel and the dialog all word an idea from here.
+ * The log, the units panel (its section of ideas and an idea's page) and Look all word an idea from here.
  */
 import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
