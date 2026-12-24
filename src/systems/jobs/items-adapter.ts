@@ -237,10 +237,15 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
   };
 }
 
-/** Drops a pick or axe the worker holds on `tile` through the item API and clears what referred to it. */
+/** 16 § Bearing an artifact, Kept: the worker bears the item by order, so no look at tools puts it down. */
+function bears(ctx: TickContext, workerId: EntityId, itemId: EntityId): boolean {
+  return ctx.world.entities.get(itemId, C.Item)?.art?.bearerId === workerId;
+}
+
+/** Drops a pick or axe the worker holds on `tile` through the item API and clears what referred to it; not one it bears by order. */
 function dropTool(board: JobBoard, ctx: TickContext, workerId: EntityId, itemId: EntityId, tile: TileIndex): void {
   const api = ctx.world.services.items;
-  if (api === null) return;
+  if (api === null || bears(ctx, workerId, itemId)) return;
   const equipment = ctx.world.entities.get(workerId, C.Equipment);
   if (equipment?.weapon === itemId) ctx.world.entities.add(workerId, C.Equipment, { ...equipment, weapon: 0 });
   const item = ctx.world.entities.get(itemId, C.Item);
@@ -281,7 +286,7 @@ function isLauncher(items: ItemsReader, itemId: EntityId): boolean {
 /** Drops the launcher a worker holds as its tool on `tile`, and the unowned ammunition of its kind the worker carries. */
 function dropLauncherWithAmmo(board: JobBoard, ctx: TickContext, workerId: EntityId, launcherId: EntityId, tile: TileIndex): void {
   const api = ctx.world.services.items;
-  if (api === null) return;
+  if (api === null || bears(ctx, workerId, launcherId)) return;
   const items = ctx.readers.of<ItemsReader>('13');
   const launcher = items.get(launcherId);
   const carrying = board.workerOf(workerId).carrying;
@@ -411,7 +416,8 @@ export function dropUnusedTools(board: JobBoard, ctx: TickContext): void {
  * same goes for a pick or axe held by a worker whose mining and woodcutting labors are both off. The
  * tool is put down on the worker's tile as ordinary stock (`ToolDropped`), so a `no_tool` job retries, a
  * worker with the labor fetches it, and the holder takes up one again when it is back. The count starts on
- * the first jobs tick that sees the worker unable and ends when it is able again.
+ * the first jobs tick that sees the worker unable and ends when it is able again. An artifact the worker
+ * bears by order stays in its hands through all of it (16 § Bearing an artifact, Kept).
  */
 export function dropToolsOfTheUnable(board: JobBoard, ctx: TickContext): void {
   const away = board.toolAway;
@@ -423,7 +429,7 @@ export function dropToolsOfTheUnable(board: JobBoard, ctx: TickContext): void {
   const seen = new Set<EntityId>();
   for (const id of board.workers()) {
     const held = board.workerOf(id).toolId;
-    if (held === 0 || items.get(held)?.carriedBy !== id) continue;
+    if (held === 0 || items.get(held)?.carriedBy !== id || bears(ctx, id, held)) continue;
     const launcher = isLauncher(items, held);
     if (!launcher && !isPickOrAxe(items, held)) continue;
     const weapon = ctx.world.entities.get(id, C.Equipment)?.weapon ?? 0;
