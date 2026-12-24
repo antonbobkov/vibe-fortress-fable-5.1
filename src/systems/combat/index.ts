@@ -54,6 +54,7 @@ import { TargetManager } from './targets';
 import { threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
 import { artifactFetched, bearerRefusal, borneBy, fetchedFor, putsDown, setBearer } from './bearer';
+import { bearerWorth } from './bearer-worth';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
@@ -63,6 +64,7 @@ import { FLEE_TICKS, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import { stepFled } from './fled';
 
 export type { CombatReader, SquadWithId } from './reader';
+export type { BearerMeasure, BearerWorth, WorthUnit } from './bearer-worth';
 export * from './constants';
 export * from './equipment';
 export * from './factions';
@@ -186,6 +188,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       {
         bearerRefusal: (itemId, dwarfId) => bearerRefusal(ctx, itemId, dwarfId),
         bearerPutsDown: (itemId, dwarfId) => putsDown(ctx, itemId, dwarfId),
+        bearerWorth: (itemId, dwarfId) => bearerWorth(ctx, itemId, dwarfId, this.world?.calendar.tick ?? 0),
         borneBy: (dwarfId) => borneBy(ctx, dwarfId),
         fetchedFor: (itemId) => fetchedFor(ctx, itemId),
       },

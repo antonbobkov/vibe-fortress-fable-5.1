@@ -279,6 +279,14 @@ export class ArtifactFacts {
     };
   }
 
+  /** The names of the traits, and the quirk's last, that do anything but the effect kinds given. */
+  namesBeside(art: ItemArt, kinds: ReadonlySet<string>): string[] {
+    const { traits, quirk } = this.rowsOf(art);
+    const parts = this.parts(art);
+    const beside = (row: { readonly effects: readonly ArtifactEffect[] } | undefined): boolean => row?.effects.some((e) => !kinds.has(e.kind)) === true;
+    return [...parts.traits.filter((_, k) => beside(traits[k])), ...(parts.quirk !== undefined && beside(quirk) ? [parts.quirk] : [])].map((p) => p.name);
+  }
+
   /** The heart of a design's dearest trait, the first drawn on a tie; a killer's is its kind's. */
   heartOf(design: ArtifactDesign): ArtifactHeart | undefined {
     let best: { points: number; heart?: ArtifactHeart } | undefined;

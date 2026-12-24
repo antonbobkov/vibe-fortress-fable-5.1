@@ -1,5 +1,7 @@
 # T-1544 — The bearers' list names what the artifact replaces, not whether it is better
 
+**Closed:** 2026-12-24.
+
 **Source:** play-test 35 (`reports/audits/2026-12-24-playtest-35.md`, finding 3) · **Severity:** minor · **Size:** S–M · **Needs:** nothing · **Status:** open
 
 ## What was seen
@@ -19,3 +21,13 @@ Proposal: the row's right end gives the change in the number that matters, as th
 ## Tests
 
 A row for a bearer with a better piece shows the loss in the bad colour; one with nothing worn shows the gain; a weapon's chosen row names the skill.
+
+## Decision
+
+Built as proposed. Details:
+- Damage is what the blows or shots do in 100 ticks to a foe with no armor, misses counted, not one blow's: a great axe hits harder and slower than a sword, and a blow alone would have said otherwise. The bearer's skill with each weapon is in it, so the best with the thing has the best number.
+- Armor is reckoned on the parts either piece covers, over edge, point and blunt. Mail against a breastplate counts the arms too.
+- A shield, a wand or staff, a circlet, a robe and a pick have their own number; a cloak, clothes and a crutch none, and their rows keep what is put down.
+- "nothing" stands under the list now, for a row with a number says the gain instead.
+- A long name is cut before the number is.
+- A launcher is reckoned at 6 tiles with iron missiles, whatever the dwarf carries. A stone set in a weapon counts only by its `to_hit` and by what it shares with a trait.

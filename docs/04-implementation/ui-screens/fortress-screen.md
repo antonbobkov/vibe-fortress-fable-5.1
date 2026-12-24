@@ -258,6 +258,25 @@ It holds the item, not a tile: its place is 13's `items.tileOf`, and the second 
 │ ───────────────────────────────────────── │
 ```
 
+Its `[b]` opens the list of bearers in place of the sections (24 § Choosing its bearer):
+
+```
+│ Mirebrow, iron mace                  [x] │
+│ Who shall bear Mirebrow?                  │
+│                      against what is worn │
+│ ▶ Asa Forgehall                +21 damage │
+│   Dagna Ashbrow                 -8 damage │
+│   Urist Flintfoot          cannot hold it │
+│                                           │
+│   Puts down iron spear.                   │
+│   Damage in 100 ticks 66, now 45.         │
+│   Skill: mace 6; with the weapon now      │
+│     spear 2.                              │
+│   Beside the numbers: Dread-song,         │
+│     Gloam-forged.                         │
+│ [Enter] choose  [Esc] cancel              │
+```
+
 A view whose thing is gone keeps its title and says how (24 § Inspection):
 
 ```

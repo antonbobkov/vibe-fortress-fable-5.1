@@ -554,6 +554,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       compostHour(core, this.stockpiles, ctx);
       this.hauling.restockHospitals();
       this.hauling.sweepForeign();
+      this.hauling.drawArtifacts();
     } else if (event.type === 'SeasonChanged' || event.type === 'IceMelted') {
       // 13 § Rot: a season's weather, or an ice larder's walls gone (05), changes rot speeds.
       this.rotRef?.resample();

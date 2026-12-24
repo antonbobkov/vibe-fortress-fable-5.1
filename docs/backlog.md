@@ -22,8 +22,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1517 | [Artifacts and inspiration: build the detailed design](work/T-1517-artifacts-and-inspiration.md) | [artifacts and inspiration, detailed](../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html) | — | open |
 | T-1529 | [Artifacts: the measurements](work/T-1529-artifact-measure.md) | [artifacts and inspiration, detailed](../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html) | T-1521 to T-1525 | open |
 | T-1541 | [A marksdwarf parches in the script's locked gallery while a siege stands by](work/T-1541-gallery-relief-under-a-siege.md) | [T-1537](archive/tasks/T-1537-open-gallery-stair.md) | — | open |
-| T-1542 | [A strongroom does not draw the artifacts to it](work/T-1542-strongroom-draws-the-artifacts.md) | [play-test 35](../reports/audits/2026-12-24-playtest-35.md) | — | open |
-| T-1544 | [The bearers' list names what the artifact replaces, not whether it is better](work/T-1544-artifact-against-what-is-worn.md) | [play-test 35](../reports/audits/2026-12-24-playtest-35.md) | — | open |
 | T-1545 | [The hall's drink runs out with no warning](work/T-1545-drink-runs-out-unsaid.md) | [play-test 35](../reports/audits/2026-12-24-playtest-35.md) | — | open |
 | T-1546 | [Dwarves shut outside when the way in is closed are not named](work/T-1546-shut-outside-not-named.md) | [play-test 35](../reports/audits/2026-12-24-playtest-35.md) | — | open |
 | T-1547 | [Medics walk out one after another to the last one's body while the raiders stand by it](work/T-1547-medics-follow-each-other-out.md) | [play-test 35](../reports/audits/2026-12-24-playtest-35.md) | — | open |
