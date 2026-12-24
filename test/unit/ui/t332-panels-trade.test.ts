@@ -90,10 +90,12 @@ describe('T-332 panels: civilizations, trade depot and trade session', () => {
     // Only the selected civilization has the cursor, and the detail below is its own.
     expect(rows.slice(0, 3).filter((row) => row.includes('►'))).toHaveLength(1);
     expect(rows[4]).toMatch(/── Hillfolk ──/);
-    expect(rows[5]).toMatch(/Last brought: none$/);
-    expect(rows[6]).toMatch(/Requests \[\+\]$/);
-    expect(rows[7]).toMatch(/\[←→\] pick \[p\] prio \[x\] remove$/);
-    expect(rows[8]).toMatch(/Reputation log$/);
+    // T-1549: what the next band of their regard opens.
+    expect(rows.slice(5, 8).map((row) => row.trim()).join(' ')).toMatch(/Trade and gifts raise reputation; at 5: now and then old work to sell\.$/);
+    expect(rows[8]).toMatch(/Last brought: none$/);
+    expect(rows[9]).toMatch(/Requests \[\+\]$/);
+    expect(rows[10]).toMatch(/\[←→\] pick \[p\] prio \[x\] remove$/);
+    expect(rows[11]).toMatch(/Reputation log$/);
     expect(rows[23]).toMatch(/\[d\] depot {2}\[t\] trade now$/);
   });
 
@@ -111,10 +113,10 @@ describe('T-332 panels: civilizations, trade depot and trade session', () => {
     // The merchant's side is on the left and ours on the right, with the cursor on the first row.
     expect(rows[4]).toMatch(/► 5 wool cloth +120 +10 easy meals +80$/);
     expect(rows[5]).toMatch(/\[-\] 2 \[\+\] +\[-\] 5 \[\+\]$/);
-    expect(rows[23]).toMatch(/We take 48 ☼ · We give 40 ☼ · \+12%: 54 ☼$/);
-    expect(rows[24]).toMatch(/Not enough\. Add 14 ☼ of goods\.$/);
+    expect(rows[22]).toMatch(/We take 48 ☼ · We give 40 ☼ · \+12%: 54 ☼$/);
+    expect(rows[23]).toMatch(/Not enough\. Add 14 ☼ of goods\.$/);
     // The shortfall is drawn in the warning colour.
-    expect(fgOfText(draw('trade_session'), 24, 'Not enough')).toBe(hexOf(theme.bad));
+    expect(fgOfText(draw('trade_session'), 23, 'Not enough')).toBe(hexOf(theme.bad));
     expect(rows[25]).toMatch(/\[Tab\] side \[\+\]\/\[-\] qty \[a\] all \[Enter\] Offer \[g\] Gift \[x\] Done \[Esc\] Hide$/);
   });
 });

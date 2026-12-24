@@ -1,5 +1,5 @@
 /** Caravan cargo from the authored `caravanGoods` table. */
-import { BLASTING_OIL_ITEM, OIL_CARAVAN_PERMILLE, OIL_FROM_YEAR, OIL_WAGON_LOST_PERMILLE, CARAVAN_BUNDLE_UNITS, CARAVAN_GOOD_VALUE_MIN, CARAVAN_VALUE_BASE, CARAVAN_VALUE_PER_RENOWN, CARAVAN_VALUE_PER_REP, DEEPSILVER_SALE_REP, NEVER_SOLD_ITEMS, NEVER_SOLD_MATERIALS, REQUEST_SHARE } from './constants';
+import { BLASTING_OIL_ITEM, OIL_CARAVAN_PERMILLE, OIL_FROM_YEAR, OIL_WAGON_LOST_PERMILLE, CARAVAN_BUNDLE_UNITS, CARAVAN_GOOD_VALUE_MIN, CARAVAN_VALUE_BASE, CARAVAN_VALUE_PER_RENOWN, CARAVAN_VALUE_PER_REP, DEEPSILVER_SALE_REP, NEVER_SOLD_ITEMS, NEVER_SOLD_MATERIALS, RARE_GOODS_REP, REQUEST_SHARE } from './constants';
 import type { TradeRequest } from './state';
 import type { Civ } from '@core/types';
 import type { Registry } from '@core/registry';
@@ -80,7 +80,7 @@ export function eligibleGoodsEntries(registry: Registry, civ: Civ, reputation: n
     return true;
   }).map((entry) => {
     const keys = Array.isArray(entry.item) ? entry.item : [entry.item];
-    if (reputation < 50) return entry;
+    if (reputation < RARE_GOODS_REP) return entry;
     if (civ === 'mountainhome' && keys.includes('bar') && entry.materials.some((m) => m.material === 'steel')) {
       return { ...entry, materials: entry.materials.map((m) => m.material === 'steel' ? { ...m, weight: 30 } : m) };
     }

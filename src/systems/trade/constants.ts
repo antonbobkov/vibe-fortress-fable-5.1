@@ -45,10 +45,12 @@ export const REP_DRIFT_FAVOUR_PER_YEAR = 1;
 export const REP_DRIFT_GRUDGE_PER_YEAR = 3;
 export const GIFT_REPUTATION_CAP = 10;
 export const GIFT_REPUTATION_VALUE = 100;
-export const TRADE_REPUTATION_VALUE = 500;
+/** The most reputation the trades of one visit give, and the share (percent) of what the caravan brought that earns it (20 § Reputation effects). */
+export const TRADE_REPUTATION_CAP = 15;
+export const TRADE_REPUTATION_SHARE = 25;
 /** § Requests: the least the fortress is taken to afford, in ☼, whatever its last year of trade (*unmeasured*). */
 export const REQUEST_AFFORD_MIN = 100;
-/** A trade whose goods taken are worth more than this gives at least `TRADE_REPUTATION_BIG_DELTA` (20 § Reputation effects). */
+/** A visit whose goods taken are worth more than this gives at least `TRADE_REPUTATION_BIG_DELTA` (20 § Reputation effects). */
 export const TRADE_REPUTATION_BIG = 100;
 export const TRADE_REPUTATION_BIG_DELTA = 2;
 export const TRADE_XP_VALUE = 1000;
@@ -100,11 +102,13 @@ export const OIL_STREAM = '20.oil';
 /** The item a caravan's cask of blasting oil is. */
 export const BLASTING_OIL_ITEM = 'blasting_oil';
 
+/** The reputation from which a people brings its rare goods (`caravan-goods.md`, the `Rare` column). */
+export const RARE_GOODS_REP = 50;
 /** The reputation at which deepsilver is drawn and may be requested. */
 export const DEEPSILVER_SALE_REP = 75;
 /** `20`: A caravan's chance, permille, of bringing an artifact to sell. */
 export const ARTIFACT_TRADE_PERMILLE = 150;
-/** `20`: The reputation a caravan with an artifact needs: three or four good trades. */
+/** `20`: The reputation a caravan with an artifact needs: one good trade. */
 export const ARTIFACT_TRADE_REP = 5;
 /** `20`: The year from which a caravan may bring one. */
 export const ARTIFACT_TRADE_YEAR = 3;

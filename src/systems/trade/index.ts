@@ -33,6 +33,7 @@ import { giftReputation, marginPercent, merchantPrice, preferencePercent, requir
 
 export * from './constants';
 export * from './schedule';
+export * from './bands';
 export * from './goods';
 export * from './caravan';
 export * from './valuation';
@@ -91,7 +92,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       reputationLog: (civ) => this.reputationEntries.filter((entry) => entry.civ === civ).map((entry) => ({ ...entry })),
       marginPercent: (civ) => this.margin(ctx, civ),
       valuation: (civ, id) => this.valuation(ctx, civ, id),
-      price: (civ, id) => this.parts(ctx, id).reduce((sum, part) => sum + merchantPrice(this.ownValuation(ctx, civ, part)) * this.scarcityPercent(ctx, part) / 100, 0),
+      price: (civ, id) => this.price(ctx, civ, id),
+      tradeRegard: (price) => this.tradeRegard(ctx, price),
+      giftRegard: (value) => giftReputation(value, this.active?.giftedThisCaravan ?? 0),
       dislikes: (civ, id) => this.dislikes(ctx, civ, id),
       refuses: (id) => this.refuses(ctx, id),
       affordable: () => this.affordable(ctx.world.calendar.tick, false),
@@ -243,6 +246,24 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (item === undefined || item.art !== undefined || (item.flags & ItemFlag.Merchant) === 0) return 100;
     this.signature ??= siteSignature(this.spec, ctx.registry);
     return lacksMaterial(this.signature, ctx.registry, item.material) ? SCARCITY_MARKUP : 100;
+  }
+
+  private price(ctx: InitContext, civ: Civ, id: EntityId): number {
+    return this.parts(ctx, id).reduce((sum, part) => sum + merchantPrice(this.ownValuation(ctx, civ, part)) * this.scarcityPercent(ctx, part) / 100, 0);
+  }
+
+  /** § Reputation effects: what the caravan's goods cost now, old work apart: one costly piece must not make every other trade small. */
+  private priceOnOffer(ctx: InitContext, a: ActiveCaravan): number {
+    return a.goods.reduce((sum, id) => id === a.oldWork?.itemId || this.packed(ctx, id) || ((ctx.world.entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) === 0
+      ? sum : sum + this.price(ctx, a.civ, id), 0);
+  }
+
+  /** § Reputation effects: what a trade taking goods of that price would add now: the visit's trades count together. */
+  private tradeRegard(ctx: InitContext, taking: number): number {
+    const a = this.active;
+    if (a === null) return 0;
+    const brought = a.broughtPrice ?? a.boughtValue + this.priceOnOffer(ctx, a);
+    return Math.max(0, tradeReputation(a.boughtValue + taking, brought) - (a.tradeRegard ?? 0));
   }
 
   private margin(ctx: InitContext, civ: Civ): number {
@@ -461,6 +482,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       const occupant = ctx.world.entities.get(items.get(id)?.occupantId ?? 0, C.Creature);
       if (occupant) ctx.world.entities.add(items.get(id)?.occupantId ?? 0, C.Creature, { ...occupant, faction: toMerchant ? `trader:${a.civ}` : 'fortress' });
     };
+    // § Reputation effects: reckoned before the goods change hands, against what the caravan brought.
+    const regard = this.tradeRegard(ctx, receivedValue);
     for (const line of give) transfer(line, true);
     for (const line of take) transfer(line, false);
     if (take.length === 0) {
@@ -473,7 +496,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       a.soldValue += givenValue;
       this.recentTrades.push({ tick: ctx.tick, given: givenValue });
       const averageValue = (givenValue + receivedValue) / 2;
-      this.reputation(ctx, a.civ, tradeReputation(receivedValue), 'trade');
+      a.tradeRegard = (a.tradeRegard ?? 0) + regard;
+      this.reputation(ctx, a.civ, regard, 'trade');
       grantXp(ctx.world.entities, ctx.registry, session.traderId, 'trading', TRADE_XP * (1 + averageValue / TRADE_XP_VALUE), (event) => ctx.emit(event));
       ctx.emit({ type: 'TradeCompleted', civ: a.civ, givenValue, receivedValue });
     }
@@ -750,6 +774,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     }
     a.state = 'atDepot';
     a.stateSince = ctx.tick;
+    a.broughtPrice = Math.round(this.priceOnOffer(ctx, a));
     const party = ctx.world.entities.get(a.partyId, C.Party);
     if (party) { party.state = 'wait'; party.stateSince = ctx.tick; }
     ctx.emit({ type: 'CaravanAtDepot', civ: a.civ, partyId: a.partyId, depotId: a.depotId });

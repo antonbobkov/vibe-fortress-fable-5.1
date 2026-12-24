@@ -223,7 +223,9 @@
       "knap_dagger_obsidian",
       "knap_short_sword_obsidian",
       "knap_dagger_bone",
-      "knap_short_sword_bone"
+      "knap_short_sword_bone",
+      "knap_spear_obsidian",
+      "knap_spear_bone"
     ]
   },
   {

@@ -3418,5 +3418,13 @@
   {
     "table": "jobTypes",
     "id": "fetch_artifact"
+  },
+  {
+    "table": "recipes",
+    "id": "knap_spear_obsidian"
+  },
+  {
+    "table": "recipes",
+    "id": "knap_spear_bone"
   }
 ]

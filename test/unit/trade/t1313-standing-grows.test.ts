@@ -1,5 +1,5 @@
 /**
- * T-1313: standing with a people grows with trade. A trade over 100 ☼ gives +2, a gift's
+ * T-1313: standing with a people grows with trade. A visit's trades over 100 ☼ give at least +2, a gift's
  * value / 100 rounds up, favours fade 1 a year and grudges 3 (20 § Reputation effects).
  */
 import { describe, expect, it } from 'vitest';
@@ -16,13 +16,11 @@ function context(w: TestWorld): TickContext {
 }
 
 describe('T-1313 a trade and a gift move standing by whole points', () => {
-  it('gives +1 for a small trade, +2 over 100 ☼, and value / 500 up to +5 above that', () => {
-    expect(tradeReputation(60)).toBe(1);
-    expect(tradeReputation(100)).toBe(1);
-    expect(tradeReputation(101)).toBe(2);
-    expect(tradeReputation(300)).toBe(2);
-    expect(tradeReputation(1600)).toBe(3);
-    expect(tradeReputation(9000)).toBe(5);
+  it('gives +1 for a small trade and +2 over 100 ☼, however much the caravan brought', () => {
+    expect(tradeReputation(60, 50_000)).toBe(1);
+    expect(tradeReputation(100, 50_000)).toBe(1);
+    expect(tradeReputation(101, 50_000)).toBe(2);
+    expect(tradeReputation(300, 50_000)).toBe(2);
   });
 
   it('rounds a gift up: 53 ☼ of statues gives +1, still capped at +10 a caravan', () => {
@@ -46,7 +44,7 @@ describe('T-1313 favours fade slowly, grudges faster', () => {
     // Four years of one 300 ☼ trade with the Hillfolk each, then the year's drift.
     fortress.reputation['hillfolk'] = 0;
     for (let y = 0; y < 4; y += 1) {
-      fortress.reputation['hillfolk'] = (fortress.reputation['hillfolk'] ?? 0) + tradeReputation(300);
+      fortress.reputation['hillfolk'] = (fortress.reputation['hillfolk'] ?? 0) + tradeReputation(300, 50_000);
       w.step(TICKS_PER_DAY);
       year();
     }

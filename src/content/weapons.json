@@ -242,7 +242,9 @@
     "logs": 1,
     "mult": 6000,
     "materials": [
-      "metal"
+      "metal",
+      "obsidian",
+      "bone"
     ]
   },
   {

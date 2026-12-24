@@ -1,8 +1,10 @@
 # T-1565 — Goblins, and the quiet hall: the rename, and no armed party at peril 0
 
-**Source:** owner, 2026-12-24: implement [more monsters, detailed](../../reports/designs/2026-12-24-more-monsters-detailed.html) · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
 
-Part of [T-1564](T-1564-more-monsters.md); the design page holds the detail, and its section numbers are used here.
+**Source:** owner, 2026-12-24: implement [more monsters, detailed](../../../reports/designs/2026-12-24-more-monsters-detailed.html) · **Size:** M · **Needs:** nothing · **Status:** open
+
+Part of [T-1564](../../work/T-1564-more-monsters.md); the design page holds the detail, and its section numbers are used here.
 
 ## What to do
 

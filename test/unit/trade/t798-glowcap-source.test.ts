@@ -81,7 +81,9 @@ describe('T-798 the caravan waits out a raid', () => {
     const reader = w.readers.of<TradeReader>('20');
     expect(reader.activeCaravan()?.state).toBe('atDepot');
     // A raid is warned, to arrive long after the stay would end.
-    const threats = w.game.world.scheduler.byId('18') as unknown as { serialize(): ThreatsStateV1; deserialize(s: ThreatsStateV1, ctx: TickContext): void };
+    const threats = w.game.world.scheduler.byId('18') as unknown as { peril: number; traits: string[]; serialize(): ThreatsStateV1; deserialize(s: ThreatsStateV1, ctx: TickContext): void };
+    // No raid comes to a quiet region (18 § Schedule peril), and the flat test world is one.
+    Object.assign(threats, { peril: 1, traits: [] });
     const state = threats.serialize();
     const pending = { kind: 'raid', civ: 'gloam', size: 8, arrivalTick: w.tick + 30 * TICKS_PER_DAY, edge: 'n' as const, warningEmitted: true };
     threats.deserialize({ ...state, pendingArrivals: [...(state.pendingArrivals ?? []), pending] }, context(w));

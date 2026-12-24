@@ -777,6 +777,9 @@ A hostile in view that is no raiding party's and cannot walk to the fortress (18
 │ Wildwood      rep  −6  autumn       │
 │ Goblins       (raiders)             │
 │ ── Hillfolk ────────────────────── │
+│ Trade and gifts raise reputation;   │
+│   at 5: now and then old work to    │
+│   sell.                             │
 │ Last brought: cheese, wool cloth,   │
 │  seeds, 2 sheep                     │
 │ Requests [+]                        │
@@ -791,6 +794,8 @@ A hostile in view that is no raiding party's and cannot walk to the fortress (18
 The reputation log lists the civilization's changes newest first, as many as fit above the footer, each with its reason in words and its date as the log writes it: `-50 caravan member killed (Sp 3)`, `+3 a year passed (Sp 1)`, `+3 trade (Su 2)`, `-2 offered wood`, `no depot`, `gift`, `bandit killed`, `bandit caged`, `caravan lost`; a reason with no words reads `other`. The changes of one reason on one day fold into one line, in the newest one's place, with their total, their count and the newest one's date: ten wooden items offered on one day read `-20 offered wood ×10 (Au 3)`. The saved history keeps every change; only the panel folds. A standing and each change read as whole numbers, rounded (`rep +2`, `+1 gift`); the sim keeps the fraction (20 § Reputation effects).
 
 Under the request rows a dim line, at most three rows, says roughly what the chosen request costs (20 § Requests, `requestEstimate`): "anvil: about 270 ☼.", for a lot "bar: iron: about 90 ☼ for 5."; when that is more than the fortress can afford (`trade.affordable()`, its trade of the last year), it goes on "More than our 255 ☼ of trade this year: one lot comes." It is not drawn while the editor is open. A good that is on no list of theirs never comes, however long the request stands (powder kegs, from anyone): the line then says so in the bad colour, "powder keg: no Hillfolk caravan brings it.", under the chosen request, and in the editor under the good it would add (`everBrings`; a good that hangs on the site, the Hillfolk's honey and camels, is not said to be off the list).
+
+Under the civilization's header (and the caravan's line below) a dim line, at most four rows, says what raises its regard and what the next band opens (20 § Reputation effects): "Trade and gifts raise reputation; at 50: horses, fine meals, no more bandits."; with every band open it reads "They keep nothing back from us." (`ui.trade.regard.*`, `ui.trade.band.*`).
 
 Under the civilization's header, while its caravan waits at the map's edge for a depot it can reach (20 § Movement step 2), a line says where and how long it waits: "Waiting at the north edge for a trade depot: leaves in 3 days." (`ui.civ.waiting`, wrapped as below). Otherwise, while its caravan is here and a trade request waits, the depot's waiting line (§ Depot) says who the trade waits for and why, wrapped over at most `DEPOT_WARNING_ROWS` rows.
 

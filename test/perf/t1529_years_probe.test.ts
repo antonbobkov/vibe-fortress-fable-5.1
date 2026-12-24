@@ -5,8 +5,8 @@
  * the caravans for it and buys it when one has it, and places the idea's workshop when there is none.
  *
  * Of each seed, by day: the makers of level 12 and more; each idea, its answer, what it was short of, and
- * its end; the hall's artifacts at each year's end; and of each caravan its reputation, the hall's wealth,
- * what its loose goods are worth to that people, and the hall's trade of the last year.
+ * its end; the hall's artifacts at each year's end; and of each caravan its reputation, the price of what it
+ * brought but for old work, the hall's wealth, what its loose goods are worth to that people, and the hall's trade of the last year.
  *
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1529_years_probe.test.ts -f perf_env="T1529_SEEDS=p0-1,p2-1,p4-1"
  * `T1529_YEARS` (3), `T1529_SHIFT` ticks before the opening (0), `T1529_LEVEL` the least level this run's makers need (the game's own), `T1529_BASE` the chance a season, permille (the game's own), `T1529_OUT`.
@@ -290,7 +290,7 @@ function play(name: string): Record<string, unknown> {
       else if (e.type === 'InspirationLapsed' && idea !== undefined) { idea.lapsed = day(); idea.why = String(e['why']); }
       else if (e.type === 'CaravanAtDepot') {
         const civ = String(e['civ']) as Civ;
-        caravans.push({ day: day(), civ, rep: Math.round(trade().reputation(civ)), wealth: Math.round(items().wealth()), tradeYear: Math.round(trade().affordable()), ...goods(civ) });
+        caravans.push({ day: day(), civ, rep: Math.round(trade().reputation(civ)), brought: Math.round(trade().merchantItems().filter((id) => ent.get(id, C.Item)?.art === undefined).reduce((sum, id) => sum + trade().price(civ, id), 0)), wealth: Math.round(items().wealth()), tradeYear: Math.round(trade().affordable()), ...goods(civ) });
       } else if (e.type === 'ButcheryDone') { player.log.set('butchered', (player.log.get('butchered') ?? 0) + 1); }
       else if (e.type === 'TradeCompleted') trades.push({ day: day(), civ: e['civ'], given: Math.round(Number(e['givenValue'] ?? 0)), received: Math.round(Number(e['receivedValue'] ?? 0)) });
       else if (e.type === 'TraderArtifactShown') shown.push({ day: day(), civ: e['civ'], type: e['itemType'], material: e['material'], price: Math.round(Number(e['price'])), last: e['last'] });

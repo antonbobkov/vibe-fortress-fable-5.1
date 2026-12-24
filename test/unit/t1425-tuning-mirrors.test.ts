@@ -78,12 +78,13 @@ describe('T-1425 the trade numbers at their values (20 § Valuation, § Caravans
     expect(packAnimalsFor([] as never)).toBe(1);
   });
 
-  it('a trade\'s reputation: a point per 500 marks taken, up to 5, at least 2 past 100; gifts a point per 100, at most 10', () => {
-    expect(tradeReputation(100)).toBe(1);
-    expect(tradeReputation(101)).toBe(2);
-    expect(tradeReputation(1499)).toBe(2);
-    expect(tradeReputation(1500)).toBe(3);
-    expect(tradeReputation(9000)).toBe(5);
+  it('a visit\'s trades: 15 at a quarter of what the caravan brought, by its share, at least 2 past 100 marks; gifts a point per 100, at most 10', () => {
+    expect(tradeReputation(100, 20_000)).toBe(1);
+    expect(tradeReputation(101, 20_000)).toBe(2);
+    expect(tradeReputation(1000, 20_000)).toBe(3);
+    expect(tradeReputation(2000, 20_000)).toBe(6);
+    expect(tradeReputation(5000, 20_000)).toBe(15);
+    expect(tradeReputation(20_000, 20_000)).toBe(15);
     expect(giftReputation(101, 0)).toBe(2);
     expect(giftReputation(5000, 0)).toBe(10);
     expect(giftReputation(500, 8)).toBe(2);

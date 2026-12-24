@@ -360,11 +360,14 @@
     "quality": [],
     "types": [
       "dagger",
-      "short_sword"
+      "short_sword",
+      "spear",
+      "buckler"
     ],
     "materials": [
       "obsidian",
-      "bone"
+      "bone",
+      "reed"
     ]
   },
   {

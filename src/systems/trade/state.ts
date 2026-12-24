@@ -37,6 +37,10 @@ export interface ActiveCaravan {
   attacked: boolean;
   lost: boolean;
   giftedThisCaravan?: number;
+  /** § Reputation effects: the price of what it brought, old work apart, taken as it unloads (absent in older saves: reckoned from what is left). */
+  broughtPrice?: number;
+  /** § Reputation effects: the reputation this visit's trades have given so far (omitted while none). */
+  tradeRegard?: number;
   /** A `TradeOpen` sent while the caravan walked to the depot: the trade job is made when it reaches it (omitted while false). */
   tradeAsked?: boolean;
   /** The day-before-leaving alert has been raised for this stay (omitted while false). */

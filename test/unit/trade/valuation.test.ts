@@ -37,6 +37,7 @@ describe('T-M7-02 trade valuation', () => {
     expect(required).toBe(2250);
     expect(crafts + meals).toBeGreaterThanOrEqual(required);
     expect(required - (crafts + 31 * 60 * 0.8)).toBe(42);
-    expect(tradeReputation(2000)).toBe(4);
+    // A caravan of 4,950 ☼ of goods, priced at 120%.
+    expect(tradeReputation(2000, 5940)).toBe(15);
   });
 });

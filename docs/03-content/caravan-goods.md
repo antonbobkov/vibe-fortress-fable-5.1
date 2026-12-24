@@ -167,7 +167,7 @@ Never in any list or request: star steel, aged and vintage goods, silk cloth, gi
 
 | Event | Delta | Civ |
 |---|---|---|
-| Trade completed | +clamp(1, 5, value / 500), at least +2 over 100 ☼ | trading civ |
+| Trade completed | up to +15 a visit by the share of what they brought, at least +1, +2 over 100 ☼ | trading civ |
 | Gift | +value / 100 rounded up, max +10 per caravan | trading civ |
 | Wooden item offered to the Wildwood | −2 per item, at most −6 an offer | Wildwood |
 | Caravan member killed by the fortress (a fortress creature or a trap) | −50, ban 2 years | that civ |

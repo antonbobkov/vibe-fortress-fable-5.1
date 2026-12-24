@@ -2448,7 +2448,9 @@
     "rotDays": 0,
     "weight": "medium",
     "materials": [
-      "metal"
+      "metal",
+      "obsidian",
+      "bone"
     ],
     "glyph": "/",
     "quality": true,

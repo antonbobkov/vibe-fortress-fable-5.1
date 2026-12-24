@@ -172,7 +172,7 @@ Guaranteed: +2–4 in summer and +2–4 in autumn of year 1: 11–15 dwarves by 
 
 ## Trade
 
-A year-2 fortress (renown 15, reputation 10) sees a Hillfolk caravan with `2500 + 2250 + 200 = 4,950` marks of goods. Selling 30 fine granite figurines (24 each, 720 at Hillfolk 100%) and 32 lavish meals (60 each at 80% = 48 → 1,536) gives 2,256 in valuation for goods priced 2,000 at the 12.5% margin (trading skill 4, reputation 10: 15 − 2 − 0.5), which asks for ceil(2,000 × 1.125) = 2,250; with 31 meals the offer is 42 short. The trade raises reputation by 2,000 / 500 = 4. Cooking pays for the caravan; that is the intended early economy. Metal goods pay later. The caravan's value and the margin in this example are *unmeasured*.
+A year-2 fortress (renown 15, reputation 10) sees a Hillfolk caravan with `2500 + 2250 + 200 = 4,950` marks of goods. Selling 30 fine granite figurines (24 each, 720 at Hillfolk 100%) and 32 lavish meals (60 each at 80% = 48 → 1,536) gives 2,256 in valuation for goods priced 2,000 at the 12.5% margin (trading skill 4, reputation 10: 15 − 2 − 0.5), which asks for ceil(2,000 × 1.125) = 2,250; with 31 meals the offer is 42 short. The caravan's goods are priced at 4,950 × 120% = 5,940, so the trade takes a third of them and raises reputation by the most a visit gives, 15 (20 § Reputation effects). Cooking pays for the caravan; that is the intended early economy. Metal goods pay later. The caravan's value and the margin in this example are *unmeasured*.
 
 ## Farming plots and light
 

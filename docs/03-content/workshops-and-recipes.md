@@ -127,6 +127,8 @@ Bone is the treeless site's first building stuff: a fossil, dug from a boneyard'
 | `knap_short_sword_obsidian` | Obsidian short sword | 2 raw_stone (obsidian) | 1 short_sword (from_input) | 180 | yes | 8 |
 | `knap_dagger_bone` | Bone dagger | 1 bone_pile | 1 dagger (from_input) | 120 | yes | 6 |
 | `knap_short_sword_bone` | Bone short sword | 2 bone_pile | 1 short_sword (from_input) | 180 | yes | 8 |
+| `knap_spear_obsidian` | Obsidian spear | 1 raw_stone (obsidian) + 1 log | 1 spear (from_input) | 150 | yes | 7 |
+| `knap_spear_bone` | Bone spear | 1 bone_pile + 1 log | 1 spear (from_input) | 150 | yes | 7 |
 | `make_mug_horn` | Drinking horns | 1 horn | 3 mug (from_input) | 120 | yes | 6 |
 | `craft_ivory` | Ivory crafts | 1 tusk | 2 craft (from_input) | 150 | yes | 8 |
 | `weave_basket` | Basket | 3 reed (reed) | 1 basket (from_input) | 100 | no | 4 |
@@ -141,7 +143,7 @@ Bone is the treeless site's first building stuff: a fossil, dug from a boneyard'
 
 Stone crafts give 8 experience for each of the three crafts a job makes, 24 a job; the other crafts give 8 a job. A stone comes from one dug tile in three (03 `MINING_STONE_DROP_PERMILLE`) and the crafter walks to each, so a crafter kept on stone crafts makes well under one a day; at 24 a job one reaches level 13, where masterworks start, late in year 3 ([balance.md](balance.md) § Wealth curve). Wood, bone and shell crafts keep 8: their stuff comes without digging, and a crafter kept on wood crafts trains nearly twice as fast as a stone crafter would at 8 (crafting 11 by the end of year 3 against 8, measured in the same fortress), so at 24 wood would bring masterworks in year 2.
 
-The knapped blades are the primitive tier of the dagger and the short sword, for a fortress with no metal: obsidian cuts at 0.70 and bone at 0.50 of the blade's damage ([weapons-and-armor.md](weapons-and-armor.md) § Melee), made by a crafter with no forge and no fuel.
+The knapped blades are the primitive tier of the dagger, the short sword and the spear, for a fortress with no metal: obsidian cuts at 0.70 and bone at 0.50 of the blade's damage ([weapons-and-armor.md](weapons-and-armor.md) § Melee), made by a crafter with no forge and no fuel.
 
 A carved fossil is a figurine of `giant_bone`, of a beast no one has seen: the Mountainhome pays 150% for one ([caravan-goods.md](caravan-goods.md) § Preferences). An ivory statue takes three tusks, from a tundra boneyard's skull or a butchered mammoth.
 
@@ -481,7 +483,7 @@ Every workshop study is done at one of the four starting workshops, picked by wh
 | `cloth_warm` | Warm and padded | `clothier` | clothesmaking | 60 | 1 cloth | — | `make_cloak`, `make_gambeson` |
 | `cloth_bedding` | Bedding | `clothier` | clothesmaking | 60 | 1 cloth | — | `make_bedding`, `make_pillow` |
 | `craft_carving` | Fine carving | `craftdwarf` | crafting | 60 | 1 bone_pile or shell_piece or horn or tusk | — | `craft_shell`, `make_totem`, `make_mug_horn`, `craft_ivory`, `carve_fossil`, `carve_ivory_statue` |
-| `craft_knapping` | Knapping and bone points | `craftdwarf` | crafting | 60 | 1 bone_pile or raw_stone | — | `make_arrows_bone`, `make_bolts_bone`, `knap_dagger_obsidian`, `knap_short_sword_obsidian`, `knap_dagger_bone`, `knap_short_sword_bone` |
+| `craft_knapping` | Knapping and bone points | `craftdwarf` | crafting | 60 | 1 bone_pile or raw_stone | — | `make_arrows_bone`, `make_bolts_bone`, `knap_dagger_obsidian`, `knap_short_sword_obsidian`, `knap_dagger_bone`, `knap_short_sword_bone`, `knap_spear_obsidian`, `knap_spear_bone` |
 | `craft_chandlery` | Chandlery | `craftdwarf` | crafting | 60 | 1 tallow or beeswax | — | `make_candles_wax`, `make_candles_tallow`, `make_firebrand` |
 | `craft_wicker` | Wickerwork | `craftdwarf` | crafting | 30 | 3 reed | — | `weave_wicker_shield`, `weave_hive` |
 | `mech_metal` | Metal mechanism | `mechanic` | mechanics | 60 | 1 bar | — | `make_mechanism_metal` |
