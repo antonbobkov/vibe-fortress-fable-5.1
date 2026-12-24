@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z, regionSpec } from '@app/headless';
 import { C } from '@core/components';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { contentRegistry } from '@content/loader';
 import { risingCount, risingRows } from '@systems/threats/risings';
 import { BATTLEFIELD_BAND_MAX, BATTLEFIELD_BAND_MIN } from '@systems/terrain/constants';
@@ -27,7 +27,8 @@ describe('T-1401 the restless dead: their count and where they rise', () => {
       world: 'local',
       spec,
       embark: 'none',
-      startTick: 56 * TICKS_PER_DAY + 17 * TICKS_PER_HOUR,
+      // The second autumn: the first raises fewer (T-1495).
+      startTick: (DAYS_PER_YEAR + 56) * TICKS_PER_DAY + 17 * TICKS_PER_HOUR,
     });
     w.spawnDwarf({ at: w.index(24, 24, FLAT_TEST_SURFACE_Z) });
     const rose: { x: number; y: number; z: number }[] = [];

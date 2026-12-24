@@ -165,7 +165,8 @@ interface Hostile { partyId: EntityId; role: string; behaviorState: string; stea
                     keeper?: { barrow: number; reach: number; quiet?: boolean; spares?: EntityId[] } /* a barrow's keeper (18 § Cavern monsters): its barrow by its place in 03's `barrows`, its reach by the clock, whether its barrow is quiet, whom it lets be, ascending; absent: every other hostile */;
                     wakesNear?: boolean /* a creature of the spawn list: a dwarf within MONSTER_WAKE_RADIUS wakes it (18 § Cavern monsters); absent: no, but yes for a sleeping guardian of an older save */;
                     unheralded?: boolean /* a cavern monster not yet heard: it woke before its cavern's breach, or its line was dropped because it could not walk to the fortress; it is announced when it first can (18 § Cavern monsters); absent: no */;
-                    leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */ }
+                    leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */;
+                    rose?: TileIndex /* a restless dead's: the tile it stood up on (18 § Party composition, The dead who rise); absent: every other hostile, and in older saves */ }
 interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'hunting'; assignedTo: EntityId;
                  pregnantUntil: Tick; lastProductTick: Record<string, Tick>; juvenileUntil: Tick; slaughter: boolean;
                  petOf: EntityId; noBreed: boolean;

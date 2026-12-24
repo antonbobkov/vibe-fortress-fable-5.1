@@ -179,6 +179,8 @@ Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 
 
 The barrow wight ([18](../02-systems/18-threats-monsters-and-raids.md) § Cavern monsters, the keeper of a barrow) is the Hillfolk lord a `barrow_downs` map's barrow was raised over (03 § Barrows). It rises when its barrow is opened and minds only what comes near it. It beats one Novice soldier in bronze four times in five, and loses to three.
 
+The revenant (18 § The revenant) beats one Novice soldier in bronze about three times in four, and loses to three of them, who all live through the fight. His cuts bleed: with no medic, one of the three is dead within a day in five fights of eight.
+
 The drowned (`drowned_dead`; 18 § Mist nights) are the restless dead's match in a fight, but they do not bleed, cross water as easily as ground, and carry nothing.
 
 The ram ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; `threat-schedules.md` § Siege breakers) is a role (`ram`) for two `trollkin`, not a species: drawn as `T` like any trollkin; while both stand it breaks doors and built walls in a time set by their material, a door in half the time a trollkin alone takes, and when one falls the other drops it, leaving a log of oak.
