@@ -4079,7 +4079,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.beast.dawn_troll.gone.left': 'The dawn troll has dug itself in deep and gone home under the ground.',
   'announce.beast.dawn_troll.gone.dawn': 'The sun is up, and the dawn troll is a stone one. It is in the way.',
   'announce.beast.dawn_troll.gone.slain': 'The dawn troll is dead, and never saw the sun.',
-  'announce.beast.black_hound.warned': 'A black hound sat on the road at dusk, looking at {name}. It will be here {when}, after dark, for {name} and for nobody else. A shut door will keep it out.',
+  'announce.beast.black_hound.warned': 'A black hound sat on the road, looking at {name}. It comes for them {when}, at dusk. A shut door keeps it out.',
   'announce.beast.black_hound.arrived': 'The black hound has come from the {edge}, for {name}.',
   'announce.beast.black_hound.engaged': '{by} has struck the black hound. It looks round.',
   'announce.beast.black_hound.gone.left': 'The black hound has gone back up the road, hungry.',
