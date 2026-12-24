@@ -29,6 +29,8 @@ export const HOLD_MARK_SHARE = 0.5;
  * rested soldier of high Endurance, whose wants do not reach their marks in two days, still leaves its post.
  */
 export const WATCH_HOURS = 24;
+/** 10 § Behavior selection step 5 (T-1555): a raider within this many steps of way of a soldier, on any level, is a fight that puts its relief off (unmeasured). */
+export const WATCH_FOE_TILES = 20;
 /** 10 § Sleeping: the percent sleeping on the floor rests at, below every bed's. */
 export const FLOOR_REST_PERCENT = 85;
 export const TALK_TICKS = 80;

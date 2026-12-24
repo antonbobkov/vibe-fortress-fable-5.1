@@ -59,14 +59,17 @@ select(id):
     pressing = a want of hunger, thirst or rest past its hold mark (HOLD_MARK_SHARE of the way from want to critical)
     ordered = alert != 'calm' and hasExplicitOrder(squad)           // a watch (T-1176); off it: watchSince = watchLeft = absent
     if ordered and watchSince absent: watchSince = tick
-    relieved = ordered and tick - watchSince >= WATCH_HOURS hours
+    relieved = ordered and tick - watchSince >= WATCH_HOURS hours and squadSpares(id) and not raid
+                                                                // squadSpares: the other fit members of the squad with behavior 'duty' >= floor(fit members / 2), T-1555
+                                                                // raid (lazy): a hostile of a party, up, not stealthed or caged, that walks to id, within WATCH_FOE_TILES steps of way
     if ordered and watchLeft and not relieved: watchSince = tick; watchLeft = absent   // back from a need: a new watch
     seen = active ? hostilesInSight(id) : []                        // scanned lazily, only when nothing else decides; a held combat target is not sight
     engaged = some h in seen: comesAt(id, h)                         // 16 soldierReaches: its walker label at h's tile or beside it, or h in its launcher's range and line of fire
     dutyHolds = (health.isPatient(id) and hostileInSight(id)) or (want and ((((ordered and not relieved) or (not ordered and seen)) and not pressing) or engaged))
     if dutyHolds:                                               b.behavior = 'duty'; return
     safe = targets outside remembered danger, and while seen: none within PERCEPTION_RADIUS (two levels) of an h in seen that hostileReaches(h, tile)
-    if want:                                                    startNeed(id, want, safe targets); if ordered: watchLeft = true; return
+    if want:                                                    // ordered and raid: only the wants past their hold marks
+                                                                startNeed(id, want, safe targets); if ordered: watchLeft = true; return
     if relieved and not engaged and not (combat.targetOf(id) and comesAt(id, combat.targetOf(id))):
       if not watchLeft and startNeed(id, thirst or hunger, whichever nearer its want; else a hall sit; safe targets): watchLeft = true; return
       watchSince = tick; watchLeft = absent                           // nothing to take, or back from its turn: a new watch
