@@ -33,6 +33,7 @@ import {
   checkFortressCaveFarm,
   checkFortressDefense,
   threeYearsWorld,
+  fortressGate,
   fortressWitnesses,
   squadRecord,
   type SquadRecord,
@@ -161,7 +162,8 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   const stopInvariants = peril === 2 || peril === 4 ? watchInvariants(w.game, keepFindings) : () => {};
   // T-513: the same code a few ticks later plays another timeline; the bootstrap ends on day 20 as before.
   if (shift > 0) w.step(shift);
-  const state = setupThreeYearsFortress(w);
+  const gate = fortressGate(w);
+  const state = setupThreeYearsFortress(w, gate);
 
   // Advance bootstrap period (20 days)
   const totalTicksBootstrap = 20 * TICKS_PER_DAY;
@@ -244,9 +246,9 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   const timberWatch = new TimberWatch(w, state);
   const dressingsWatch = new DressingsWatch(w, state);
   const depotWatch = new DepotWatch(w);
-  const deadWatch = new DeadWatch(w);
+  const deadWatch = new DeadWatch(w, gate);
   const watchState = new WatchState(w, watch);
-  const totalTicks = 3 * DAYS_PER_YEAR * TICKS_PER_DAY;
+  const totalTicks = Number(process.env['TRACE_DAYS'] ?? 3 * DAYS_PER_YEAR) * TICKS_PER_DAY;
   const year1Tick = DAYS_PER_YEAR * TICKS_PER_DAY;
   const year2Tick = 2 * DAYS_PER_YEAR * TICKS_PER_DAY;
 
@@ -274,7 +276,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
       extinctDay = Math.floor(w.tick / TICKS_PER_DAY) + 1;
     }
 
-    playThreeYears(w, state, Math.min(300, totalTicks - w.tick), () => { crowdWatch.sample(); watchState.sample(); depotWatch.traceLook(); });
+    playThreeYears(w, state, Math.min(300, totalTicks - w.tick), () => { crowdWatch.sample(); watchState.sample(); depotWatch.traceLook(); deadWatch.night(); });
     timberWatch.sample();
     dressingsWatch.sample();
     depotWatch.sample();

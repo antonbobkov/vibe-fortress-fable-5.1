@@ -695,9 +695,12 @@ export function fortressGate(w: TestWorld): { x: number; y: number; z: number } 
   if (!wagon) throw new Error('three_years: no wagon');
   const map = w.map;
   const buildings = w.readers.of<BuildingsReader>('14');
+  // Branch only: on a larger map (MAP_SIZE) the window moves with the map's middle, so the hall stands by the wagon.
+  const cx = (map.w - 48) >> 1, cy = (map.h - 48) >> 1;
+  const COLUMNS = { min: GATE_COLUMNS.min + cx, max: GATE_COLUMNS.max + cx }, ROWS = { min: GATE_ROWS.min + cy, max: GATE_ROWS.max + cy };
   const want = {
-    x: Math.min(GATE_COLUMNS.max, Math.max(GATE_COLUMNS.min, wagon.x + GATE_FROM_WAGON.dx)),
-    y: Math.min(GATE_ROWS.max, Math.max(GATE_ROWS.min, wagon.y + GATE_FROM_WAGON.dy)),
+    x: Math.min(COLUMNS.max, Math.max(COLUMNS.min, wagon.x + GATE_FROM_WAGON.dx)),
+    y: Math.min(ROWS.max, Math.max(ROWS.min, wagon.y + GATE_FROM_WAGON.dy)),
   };
   // Choose a gate site clear of shrubs and saplings, as a player picks open ground first.
   const open = (x: number, y: number, z: number): boolean => {
@@ -723,7 +726,7 @@ export function fortressGate(w: TestWorld): { x: number; y: number; z: number } 
     // Both tiles outside the future doors must also be clearable before enclosing the stair.
     if (!usable || !open(x, y - 2, z) || !open(x, y + 2, z) || !onWagonSide(w, w.index(x, y + 2, z))) continue;
     sites.push({ x, y, z, distance: Math.abs(x - want.x) + Math.abs(y - want.y) + GATE_LEVEL_TILES * Math.abs(z - wagon.z),
-      within: x >= GATE_COLUMNS.min && x <= GATE_COLUMNS.max && y >= GATE_ROWS.min && y <= GATE_ROWS.max, clear: !onPlan(x, y) && pile(x, y, z) >= GATE_PILE_TILES });
+      within: x >= COLUMNS.min && x <= COLUMNS.max && y >= ROWS.min && y <= ROWS.max, clear: !onPlan(x, y) && pile(x, y, z) >= GATE_PILE_TILES });
   }
   sites.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x);
   const site = sites.find((s) => s.within && s.clear) ?? sites.find((s) => s.clear) ?? sites[0];
