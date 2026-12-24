@@ -19,7 +19,7 @@ import type { Rgb } from '@render/palette';
 import { patternCell } from '@render/things';
 import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
-import { graveGoodLine, keeperLine } from '../barrows';
+import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
@@ -891,7 +891,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     for (const f of hostileFields({ readers, registry, strings, shown: (other) => creatureShown(readers, other) }, id)) {
       pen.spans([{ text: strings.get(`ui.look.hostile.field.${f.name}`).padEnd(pad), fg: t.dim }, ...f.value], t.text, pad);
     }
-    const keeps = keeperLine(readers, strings, id);
+    const keeps = keeperLine(readers, strings, id) ?? restlessLine(readers, strings, id);
     if (keeps !== null) wrapped('', keeps, t.text);
   }
   const skills = registry.table<{ id: string; name: string }>('skills');
@@ -1256,13 +1256,18 @@ export function drawItemView(
   if (back !== null) {
     for (const part of wrapHang(strings.get(`ui.look.return.${back}`), width, 2)) pinned(part, back === 'no_way' || back === 'shut_in' ? t.alert : t.value);
   }
-  rule();
+  const fields = (pen: Pen): void => itemFields(s, pen, readers, registry, strings, id);
+  // An artifact often has nothing left to say under its place: the foot's rule stands there alone then.
+  let says = art === null || picker !== undefined;
+  const found = (): void => { says = true; };
+  if (!says) fields({ cols: width, put: found, line: found, wrapped: found, spans: found });
+  if (says) rule();
   const feet = footRows(bottom - row, foot?.action === undefined ? 0 : 1);
   if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false);
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   // A choice the view's own key opened (an artifact's bearer) takes the fields' place while it is open.
   if (picker !== undefined) picker(region);
-  else scrolled(s, region, view, `item:${id}`, (pen) => itemFields(s, pen, readers, registry, strings, id), sink);
+  else scrolled(s, region, view, `item:${id}`, fields, sink);
 }
 
 /** Draw one row of an artifact's part of the item view, wrapped before what stands at its right; returns the row under it. */
@@ -1301,7 +1306,8 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   if (rot !== '') rows.push({ name: 'rot', value: [{ text: rot }], fg: it.rotStage(id) >= 1 ? t.alert : t.dim });
   if (rec.crafterId !== 0 && art?.road !== 'inspired' && readers.entities.has(rec.crafterId, C.Creature)) rows.push({ name: 'made_by', value: creatureLink(readers, registry, rec.crafterId) });
   if (art === undefined || (rec.ownerId !== 0 && rec.ownerId !== bearerOf(readers, id))) rows.push({ name: 'owner', value: rec.ownerId !== 0 && readers.entities.has(rec.ownerId, C.Creature) ? creatureLink(readers, registry, rec.ownerId) : [{ text: strings.get('ui.look.item.no_one') }] });
-  const flags = flagWords(strings, rec.flags);
+  // "Borne by" has said that it is somebody's.
+  const flags = flagWords(strings, rec.ownerId !== 0 && rec.ownerId === bearerOf(readers, id) ? rec.flags & ~ItemFlag.Owned : rec.flags);
   if (art === undefined || flags.length > 0) rows.push({ name: 'flags', value: [{ text: flags.length > 0 ? flags.join(', ') : strings.get('ui.look.item.none') }] });
   if (rec.reservedBy !== 0 && has(readers, '11')) {
     const jobs = readers.of<JobsReader>('11');

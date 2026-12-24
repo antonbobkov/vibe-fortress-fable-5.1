@@ -226,7 +226,7 @@ A *lingerer* is a dead dwarf that has not left: a creature of the species `linge
 - **The body** of a dead dwarf (`dwarves.bodyState(dwarfId)`) is `present` (its corpse or skeleton exists), `walking` (raised by a bone-caller, 25 § Summons, The risen; `buildings.walks`) or `lost`.
 - **Who lingers.** At each sunset (`HourPassed` at 06's sunset hour), oldest death first, one of the unlaid begins to linger when its body is present and has lain more than `UNBURIED_DAYS` since the death (a body out of reach too), or when its body is lost. One whose body is walking waits; when the risen has fallen its skeleton is its body, `present` since the death. One that lingers already is not seen while its body walks, nor for the rest of that night, though its price stands. While `LINGERERS_MAX` linger, or the map holds `MAX_CREATURES` creatures, the rest wait for a later sunset. `Lingered { id, dwarfId, name, tile, body, wish, diedTick }`, the tile the body's, −1 for a lost one.
 - **What it is not.** A lingerer has no Body, Brain, Labors, Mood, needs or skills, and it is in none of `dwarves.list()`, `population()` and `adults()`: nothing that counts, orders, feeds, heals, musters or mourns a dwarf counts it. Being bodiless it is no one's target, threatens no one, is no threat the alerts or autopause see, blocks no tile and springs no trap. In a fortress with no lingerer and none of the dead unlaid, the rule does nothing.
-- **Its haunt.** Its places are, in order: the workshop of its trade, its bed, and the tile where it died. The trade is the skill it last raised, else its best, of those with a built workshop that makes something by it; of several workshops the one nearest its bed, or nearest where it died. At sunset it stands at its haunt, the first place, or on the nearest discovered tile within `HAUNT_SHIFT` on that level that a walker can stand on; when there is none, its next place becomes its haunt; when no place can be stood on, it is not seen that night. It does not walk, and it discovers nothing (03 § Discovery).
+- **Its haunt.** Its places are, in order: the workshop of its trade, its bed, and the tile where it died. The trade is the skill it last raised, else its best, of those with a built workshop that makes something by it; of several workshops the one nearest its bed, or nearest where it died. At sunset it stands at its haunt, the first place, or on the nearest discovered tile within `HAUNT_SHIFT` on that level that a walker can stand on; when there is none, its next place becomes its haunt; when no place can be stood on, it is not seen that night. When its tile can no longer be stood on in the night (built on, walled or flooded), within the hour it moves by the same rule. It does not walk, and it discovers nothing (03 § Discovery).
 - **Day and night.** At sunrise it loses its `Position`, and is given it again at sunset. Between the two it is the same creature, and Look reads it by day too.
 - **Seen.** Each hour of the night, a dwarf that is awake and conscious within `LINGER_SEE_RADIUS` tiles of it on its level, with line of sight, sees it, once a night: `LingererSeen { id, dwarfId, byId, name, tile, first }`, `first` for the first time anyone sees it. A friend of the dead has `saw_my_friend_again`, anyone else `saw_a_lingerer` (15).
 - **The price.** While any lingers, everyone holds `the_dead_linger`, −1 for each, at most −4 (15).
@@ -362,15 +362,15 @@ Panel `units`; inspector section `creature › lingerer`; announcements of § Th
 | `LIKES_TWO_PERMILLE` | 500 | The chance a dwarf likes two things, not one, in thousandths (15 § Likes) (*unmeasured*) |
 | `TIPSY_TICKS` | 100 | Ticks a dwarf stays tipsy after a drink of spirits: two hours (*unmeasured*) |
 | `TIPSY_SLOW_PERCENT` | 10 | A tipsy dwarf walks and works this much slower, percent (the owner's call, 2026-11-13: the slowdown stays) (*unmeasured*) |
-| `WAKE_MAX` | 12 | The mourners a wake calls at most; about one dwarf in four is `gregarious`, so a large hall is held to it (§ Mourning) (*unmeasured*) |
-| `GRAVE_VISIT_TICKS` | 50 | An hour by a grave (§ Mourning) (*unmeasured*) |
+| `WAKE_MAX` | 12 | The mourners a wake calls at most; about one dwarf in four is `gregarious`, so a large hall is held to it (§ Mourning) |
+| `GRAVE_VISIT_TICKS` | 50 | An hour by a grave (§ Mourning) |
 | `GRAVE_DAYLIGHT_HOURS` | 2 | The daylight that must be left for a visit to a grave outdoors (§ Mourning) (*unmeasured*) |
 | `NAMES_READ` | 3 | The names the Night of Names' line tells; more are counted (§ Mourning) |
 | `NAMES_LONG` | 10 | The names from which the reading "took a while" (§ Mourning) |
 | `LINGERERS_MAX` | 4 | The dead that linger at once; the others wait (§ The lingering) (*unmeasured*) |
 | `LINGER_SEE_RADIUS` | 8 | Tiles from which a dwarf sees a lingerer (§ The lingering) (*unmeasured*) |
 | `HAUNT_SHIFT` | 3 | Tiles a haunt that cannot be stood on may move (§ The lingering) |
-| `LINGER_HABIT_DAYS` | 28 | Nights a lingerer keeps its habit, a season (§ The lingering) (*unmeasured*) |
+| `LINGER_HABIT_DAYS` | 28 | Nights a lingerer keeps its habit, a season (§ The lingering) |
 | `HABIT_RADIUS` | 6 | Tiles a lingerer reaches for a loose thing, a mug or a door (§ The lingering) (*unmeasured*) |
 | `HABIT_NEAR` | 2 | Tiles within which a dwarf sits in its company or sleeps in its room (§ The lingering) |
 | `WEEP_RADIUS` | 4 | Tiles its weeping is heard (§ The lingering) (*unmeasured*) |

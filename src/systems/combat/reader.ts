@@ -50,6 +50,8 @@ export interface CombatReader extends BearerRules {
   armorValue(id: EntityId, part: BodySlot, damageType: DamageType): number;
   armorSpeedModifier(id: EntityId): number;
   lineOfSight(from: TileIndex, to: TileIndex): boolean;
+  /** § Ranged resolution, Held shot: the ally in whose way a shooter's missile would come, for which it waits now; 0 when none. */
+  shotHeldFor(id: EntityId): EntityId;
 }
 
 export function makeCombatReader(
@@ -61,6 +63,7 @@ export function makeCombatReader(
   getTick: () => number = () => 0,
   postOf: (dwarfId: EntityId) => TileIndex | null = () => null,
   bearer: BearerRules = NO_BEARERS,
+  shotHeldFor: (id: EntityId) => EntityId = () => 0,
 ): CombatReader {
   return {
     ...bearer,
@@ -109,6 +112,7 @@ export function makeCombatReader(
     },
 
     postOf,
+    shotHeldFor,
 
     alert: (): Alert => {
       return getAlert();

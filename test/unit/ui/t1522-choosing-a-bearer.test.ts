@@ -146,7 +146,7 @@ describe('T-1522 giving an artifact up', () => {
     at.rawGoods = (side) => side === 'fortress' ? [{ id: h.axe, count: 1 }, { id: h.spear, count: 1 }] : [];
     at.give.set(h.axe, 1);
     at.offer(true);
-    expect(asked).toEqual([['c_trade_artifact', { artifact: 'Stormfell, bronze great axe', n: 1 }]]);
+    expect(asked).toEqual([['c_trade_artifact', { artifact: 'Stormfell, bronze great axe' }]]);
     expect(sent).toEqual([]);
     yes = true;
     at.offer(false);

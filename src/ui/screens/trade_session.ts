@@ -256,7 +256,7 @@ export class TradeSessionScreen implements Screen {
     const words = { readers: this.host.readers, registry: this.host.registry, strings: this.strings };
     const artifacts = artifactsAmong(this.host.readers, give.map((g) => g.itemId)).map((id) => artifactWords(words, id));
     if (artifacts.length === 0 || this.host.confirm === undefined) { this.send(give, take); return; }
-    this.host.confirm('c_trade_artifact', { artifact: artifacts.length === 1 ? artifacts[0] as string : listText(this.strings, artifacts, 'and'), n: artifacts.length }, (yes) => { if (yes) this.send(give, take); });
+    this.host.confirm('c_trade_artifact', { artifact: artifacts.length === 1 ? artifacts[0] as string : listText(this.strings, artifacts, 'and') }, (yes) => { if (yes) this.send(give, take); });
   }
 
   private send(give: { itemId: EntityId; count: number }[], take: { itemId: EntityId; count: number }[]): void {
