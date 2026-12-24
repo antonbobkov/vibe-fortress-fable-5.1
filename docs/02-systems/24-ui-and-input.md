@@ -555,6 +555,7 @@ This entire document.
 | `START_SITE_REACH_DIVISOR` | 4 | The world map's starting cursor looks for a site that lacks no essential no farther from the centre than the world's size divided by this (Chebyshev; 16 regions on a standard world), so it never starts in a corner; on thirty standard worlds the site it starts on lies at most 6 regions out (`ui-screens/menus-and-world.md` § World map) |
 | `START_SITE_EASY_BIOMES` | `temperate_grassland`, `temperate_forest` | The biomes of an easy start, which the starting cursor prefers among the sites that lack nothing within its reach (*unmeasured*) |
 | `START_SITE_HARD_BIOMES` | `wetland`, `desert`, `tundra`, `alpine` | The biomes of a hard start, which the starting cursor takes after every other (*unmeasured*) |
+| `SITE_SURVEY_REST_MS` | 300 | How long the world map's cursor rests on a site before its map is looked at for bat roosts, ms (02 § Site summary; *unmeasured*) |
 | `SITE_LABEL_COLS` | 9 | Width of the site summary's row labels, cells |
 | `SETTINGS_VOLUME_STEP` | 10 | Step of the music and sound volumes |
 | `TUTORIAL_WORLD_SEED` | tutorial-vale | The seed of the tutorial's world (standard size) |

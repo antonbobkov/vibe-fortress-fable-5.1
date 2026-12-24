@@ -1,6 +1,6 @@
 # T-1476 — Half of the land sites have no bat roost, so half of all forts never meet a bat
 
-**Source:** play-test 31 (`reports/audits/2026-12-23-playtest-31.md`, finding 4) · **Severity:** minor (decide) — a new feature most players will not see · **Size:** S · **Needs:** a decision · **Status:** open; the owner has picked (see Decision)
+**Source:** play-test 31 (`reports/audits/2026-12-23-playtest-31.md`, finding 4) · **Severity:** minor (decide) — a new feature most players will not see · **Size:** S · **Needs:** a decision · **Status:** done on the branch
 
 ## Why
 
@@ -38,3 +38,18 @@ My pick: **A**, plus C's line on the site screen.
 ## Decision
 
 **Owner, 2026-12-24:** C: roosts stay as rare as they are, and the site screen says how many a site has.
+
+## What was done
+
+Roosts are placed as before. The world map's region panel, which is the site screen, has a Bats row after Wildlife: "no roosts", "1 roost, in the first cavern", "3 roosts, 1 in the second cavern".
+
+**The number and its cost.** A roost is known only from the site's whole local map (a later stage may put a tree or a vault on it), and that map takes about half a second. So generation hands back piece by piece (`localStages`, the same code an embark runs), and once the cursor has rested on a site for 300 ms the world map takes a piece a frame. A piece is 10 to 60 ms on a loaded machine, and there are 26. Until it is done the row says "looking for roosts...". What was found is kept while the world map is open.
+
+**What counts.** The roosts that still stand on the finished map, ruins included, and that a colony comes to.
+
+**Seen on the way, not changed.** A roost whose floor lies just under its cavern's band (z 17 or z 10; about four in ten of those on 34 sites) never gets a colony, since 08 reads the cavern from the floor's level: it drops guano and has its note, but no bat. The row leaves those out. Were 08 to read the level of the air above the floor, more sites would have bats, and the row would have to count them.
+
+## Done when
+
+- [x] The site screen says how many roosts a site has, as its local map has them, and no guess before.
+- [x] Moving the cursor over the world map starts nothing until it rests.

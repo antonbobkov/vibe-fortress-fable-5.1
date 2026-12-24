@@ -498,6 +498,9 @@ export const EMBARK_WHEEL_ROWS = 3;
 /** The world map's site summary names at most this many species, layers or ores in a row, then "and N more". */
 export const SITE_LIST_NAMES = 2;
 
+/** How long the world map's cursor rests on a site before its local map is looked at for bat roosts, in milliseconds. */
+export const SITE_SURVEY_REST_MS = 300;
+
 /** The width of the site summary's row labels in the region panel ("Wildlife" and a space). */
 export const SITE_LABEL_COLS = 9;
 

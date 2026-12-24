@@ -138,7 +138,8 @@ export function sinkLakes(g: LocalGen, floors: readonly TileIndex[], tier: numbe
 
 const CARDINAL: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-function carveTier(g: LocalGen, tier: number, st: RngStream): void {
+/** One tier carved, handing back after each level of noise and after the carving: a survey takes it a piece at a time. */
+function* carveTier(g: LocalGen, tier: number, st: RngStream): Generator<null> {
   const map = g.map;
   const [zmin, zmax] = cavernBand(tier);
   const salt = st.nextU32();
@@ -152,6 +153,7 @@ function carveTier(g: LocalGen, tier: number, st: RngStream): void {
         values.push(noise3(salt, x, y, z, CAVERN_PERIODS, CAVERN_AMPS));
       }
     }
+    yield null;
   }
   const open = lowestFraction(values, cavernOpenTarget(g.spec.deepness, tier, g.spec.traits));
   for (const k of open) {
@@ -160,6 +162,7 @@ function carveTier(g: LocalGen, tier: number, st: RngStream): void {
     map.material[i] = 0;
   }
   g.cavernOpen[tier] = Math.floor((open.length * FIXED_SCALE) / Math.max(1, tiles.length));
+  yield null;
 
   // "the tile below [an] open tile … becomes floor"; 60% of floors are cave loam with grass.
   const loam = materialIndex(g, 'cave_loam');
@@ -194,8 +197,8 @@ function carveTier(g: LocalGen, tier: number, st: RngStream): void {
   g.cavernFloors[tier] = floors.filter((i) => map.kindAt(i) === TileKind.Floor);
 }
 
-export function stageCaverns(g: LocalGen): void {
-  for (let tier = 1; tier <= 3; tier += 1) carveTier(g, tier, stageStream(g.s, `terrain.cavern${tier}`));
+export function* stageCaverns(g: LocalGen): Generator<null> {
+  for (let tier = 1; tier <= 3; tier += 1) yield* carveTier(g, tier, stageStream(g.s, `terrain.cavern${tier}`));
 }
 
 

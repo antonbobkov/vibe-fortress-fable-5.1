@@ -22,9 +22,10 @@ import type { Civ, Edge } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { WorldMapCompositor, WorldPictureFrame, WorldPictureTarget } from '@render/world-map';
 import { WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey } from '@render/sprites/world-keys';
+import type { RoostCount } from '@systems/terrain/generate/roost-survey';
 import { localMapSpec, SIGNATURE_LIKELY, siteFrostbite, siteLacks, siteSummary, type LocalMapSpec, type SiteSummary } from '@systems/embark';
 import { CIVS, hasLandRoute, matchesFilter, type RegionFilter, type RegionRecord, type WorldMap } from '@systems/worldgen';
-import { FRONT_WIDE_COLS, FRONT_WIDE_ROWS, SITE_LABEL_COLS, SITE_LIST_NAMES, START_SITE_EASY_BIOMES, START_SITE_HARD_BIOMES, START_SITE_REACH_DIVISOR } from '../constants';
+import { FRONT_WIDE_COLS, FRONT_WIDE_ROWS, SITE_LABEL_COLS, SITE_LIST_NAMES, SITE_SURVEY_REST_MS, START_SITE_EASY_BIOMES, START_SITE_HARD_BIOMES, START_SITE_REACH_DIVISOR } from '../constants';
 import type { KeyContext, Keymap } from '../keymap';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import type { Strings } from '../strings';
@@ -69,6 +70,8 @@ export interface WorldMapHost {
   animation?(): { readonly animFrame: number; readonly reducedMotion: boolean };
   /** The fortresses that ended on a region of this world, from the Legends (T-672); absent: none. */
   ruins?(regionId: number): readonly { readonly fortress: string; readonly cause: string }[];
+  /** A look at a region's own local map for its bat roosts, a piece at each `next` (§ Site summary); absent: no Bats row. */
+  roosts?(regionId: number): Iterator<void, RoostCount>;
 }
 
 interface BiomeRow {
@@ -160,6 +163,9 @@ export class WorldMapScreen implements Screen, ScreenPictures {
   private readonly plantNames: Map<string, string>;
   private readonly creatureNames: Map<string, string>;
   private siteCache: { regionId: number; summary: SiteSummary; civEdges: LocalMapSpec['civEdges'] } | null = null;
+  /** The sites looked at for bat roosts, and the look the cursor's site is having. */
+  private readonly roosts = new Map<number, RoostCount>();
+  private survey: { readonly regionId: number; readonly since: number; run: Iterator<void, RoostCount> | null } | null = null;
   /** Graphics mode: what the map's holes show, as last drawn; null in glyph mode. */
   private picture: WorldPictureFrame | null = null;
   /** The first region panel line shown; the panel scrolls when its text is longer than it. */
@@ -363,6 +369,38 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     return this.siteCache;
   }
 
+  /**
+   * Once a frame: the site the cursor has rested on for `SITE_SURVEY_REST_MS` is looked at for its bat
+   * roosts, a piece of its local map a frame, so the cursor and the screen never wait for the map.
+   */
+  look(nowMs: number): void {
+    const r = this.region();
+    if (r === undefined || this.host.roosts === undefined || this.roosts.has(r.id) || !this.embarkable(r)) {
+      this.survey = null;
+      return;
+    }
+    if (this.survey?.regionId !== r.id) {
+      this.survey = { regionId: r.id, since: nowMs, run: null };
+      return;
+    }
+    if (nowMs - this.survey.since < SITE_SURVEY_REST_MS) return;
+    this.survey.run ??= this.host.roosts(r.id);
+    const piece = this.survey.run.next();
+    if (piece.done !== true) return;
+    this.roosts.set(r.id, piece.value);
+    this.survey = null;
+  }
+
+  /** The Bats row's words for the cursor's site: what the look at it found, or that it is still going on. */
+  private batsText(): string {
+    const found = this.roosts.get(this.regionId);
+    if (found === undefined) return this.strings.get('ui.site.bats_looking');
+    const n = found.first + found.second;
+    if (n === 0) return this.strings.get('ui.site.bats_none');
+    if (found.second === 0) return this.strings.get('ui.site.bats_first', { n });
+    return found.first === 0 ? this.strings.get('ui.site.bats_second', { n }) : this.strings.get('ui.site.bats_both', { n, m: found.second });
+  }
+
   /** Names joined, at most `SITE_LIST_NAMES` of them and then "and N more". */
   private listOf(names: readonly string[]): string {
     if (names.length <= SITE_LIST_NAMES) return names.join(', ');
@@ -422,6 +460,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
             : ''),
       ],
       [s.get('ui.site.wildlife'), wildlife.join('; ')],
+      ...(this.host.roosts === undefined ? [] : [[s.get('ui.site.bats'), this.batsText()] as [string, string]]),
     ];
   }
 
