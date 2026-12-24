@@ -299,6 +299,11 @@ function holdsShelter(ctx: TickContext, id: EntityId, hostile: EntityId): boolea
   return inside(mine) && inside(ctx.world.map.index(theirs.x, theirs.y, theirs.z));
 }
 
+/** Whether a dwarf that is no patient itself has a fallen dwarf in its arms (17's `carry_patient`). */
+function bringsPatient(ctx: TickContext, id: EntityId): boolean {
+  return ctx.readers.of<JobsReader>('11').carriedBy(id) !== 0 && !(ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id));
+}
+
 /** A conscious patient goes to its hospital bed under any alert (step 3); an unconscious one is carried. */
 function walksToHospital(ctx: TickContext, id: EntityId): boolean {
   if (!ctx.readers.has('17')) return false;
@@ -671,6 +676,13 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     } else {
       avoidTile = remembered;
     }
+  }
+  // One with a fallen dwarf in its arms brings it to its bed first, whatever it needs (17 § Patients and hospitals, *The carry*).
+  if (civ && host.hasJobs && bringsPatient(ctx, id)) {
+    host.clearIdle(id);
+    b.behavior = 'work';
+    b.activity = host.jobName(id);
+    return;
   }
   const safeTarget = safeTargetOf(ctx, avoidTile, id);
 

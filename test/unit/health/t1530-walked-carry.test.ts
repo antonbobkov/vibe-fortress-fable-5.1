@@ -117,6 +117,25 @@ describe('T-1530 the carry of a fallen dwarf is walked', () => {
     expect(job()).toBeUndefined();
   });
 
+  it('under an alert too, a critical thirst waits until the patient is in its bed', () => {
+    const { w, patient, others, bed, job, walk } = fallen('t1530-need');
+    w.digRoom(55, 44, Z, 7, 7);
+    const hall = Array.from({ length: 49 }, (_, k) => w.index(55 + (k % 7), 44 + Math.floor(k / 7), Z));
+    for (const tile of hall) w.discover(tile);
+    w.build('hearth', w.index(58, 47, Z), 'granite');
+    w.zone('hearth_hall', hall);
+    const barrel = w.spawnItem('barrel', 'oak', w.index(24, 44, Z));
+    w.spawnItem('drink', 'ale', { containerId: barrel }, 5);
+    walk(() => job()?.data['lifted'] === true && w.map.xOf(at(w, patient)) >= 25);
+    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' })).toEqual({ ok: true });
+    w.setNeed(others[0]!, 'thirst', 99);
+    walk(() => {
+      expect(job() === undefined || job()!.data['lifted'] === true).toBe(true);
+      return job() === undefined;
+    });
+    expect(at(w, patient)).toBe(bed);
+  });
+
   it('its bed taken away on the way, it goes to the other one, and with none is laid down', () => {
     const { w, patient, bed, job, walk } = fallen('t1530-bed');
     const other = w.index(60, 60, Z);
