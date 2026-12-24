@@ -23,7 +23,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { TileIndex } from '@core/types';
 import { glyphChars } from '@render/atlas';
-import { DESIGNATION_PULSE_FACTOR, ISO_BELOW_LEVEL_STEPS, ISO_TILE_H, ISO_TILE_W, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA } from '@render/constants';
+import { DESIGNATION_PULSE_FACTOR, ISO_BELOW_LEVEL_STEPS, ISO_TILE_H, ISO_TILE_W, ISO_ZONE_BORDER_PX, ISO_ZONE_BORDER_SELECTED_PX, ISO_ZONE_COLORS, ISO_ZONE_RULE_ALPHA, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA } from '@render/constants';
 import { DESIGNATION_TINTS } from '@render/compositor';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
@@ -151,7 +151,7 @@ describe('T-944 the overlays layer of the graphical map', () => {
     const under = h.middle(UNDER);
     const cases: readonly (readonly [string, (ops: readonly DrawOp[]) => number])[] = [
       ['designations', (ops) => fillsAt(ops, wallTop, designationTint(Designation.Dig)).length],
-      ['zones', (ops) => fillsAt(ops, pile, tint(ZONE_TINTS['stockpile'] as string)).length],
+      ['zones', (ops) => fillsAt(ops, pile, ISO_ZONE_COLORS['stockpile'] as Rgb).length],
       ['stockpile_usage', (ops) => fillsAt(ops, pile, tint('green')).length],
       ['temperature', (ops) => fillsAt(ops, under, tint('red')).length],
       ['connectivity', (ops) => diamonds(ops).filter((d) => d.x === under.sx && d.y === under.sy && d.fill).length],
@@ -241,19 +241,23 @@ describe('T-944 the overlays layer of the graphical map', () => {
     // A chunk with nothing blinking keeps one layer.
     const far = { x: 40, y: 22 };
     expect(layerOf(h.build({ animFrame: 1 }), far)).toBe(layerOf(h.build({ animFrame: 0 }), far));
-    // Selecting the stockpile draws its tiles at twice the tint, with a solid border, in its chunk only.
+    // Selecting the stockpile draws its tiles at twice the tint, with a deeper border, in its chunk only.
     const pile = h.middle(PILE[0] as { x: number; y: number });
-    const stock = tint(ZONE_TINTS['stockpile'] as string);
+    const stock = ISO_ZONE_COLORS['stockpile'] as Rgb;
     const plain = h.build({ reducedMotion: true });
     const before = layerOf(plain, PILE[0] as { x: number; y: number }, Z, true);
     const farBefore = layerOf(plain, far);
     expect(fillsAt(before.ops, pile, stock)[0]?.alpha).toBe(ZONE_TINT_ALPHA);
-    expect(lines(before.ops).filter((l) => l.color === stock && l.dash === EDGE_DASH_PX).length).toBeGreaterThan(0);
+    const sides = 2 * (PILE.length + 1);
+    expect(lines(before.ops).filter((l) => l.color === stock && l.dash === 0)).toHaveLength(sides * ISO_ZONE_BORDER_PX);
     const chosen = h.build({ reducedMotion: true, selectedZone: zone });
     const after = layerOf(chosen, PILE[0] as { x: number; y: number }, Z, true);
     expect(after).not.toBe(before);
     expect(fillsAt(after.ops, pile, stock)[0]?.alpha).toBe(ZONE_TINT_ALPHA * ZONE_SELECTED_ALPHA_FACTOR);
-    expect(lines(after.ops).filter((l) => l.color === stock && l.dash === 0).length).toBeGreaterThan(0);
+    expect(lines(after.ops).filter((l) => l.color === stock && l.dash === 0)).toHaveLength(sides * ISO_ZONE_BORDER_SELECTED_PX);
+    // T-1397: one dark rule inside each side's band, nearer the tile's middle than the band.
+    const rules = lines(before.ops).filter((l) => l.color === 0x000000 && l.alpha === ISO_ZONE_RULE_ALPHA);
+    expect(rules).toHaveLength(sides);
     expect(layerOf(chosen, far)).toBe(farBefore);
   });
 });
@@ -315,6 +319,16 @@ function rig(overlays: Map<TileIndex, readonly SceneOverlay[]>, opts: { animFram
     },
   };
 }
+
+describe('T-1397 the graphics zone colours', () => {
+  it('every zone kind has one of its own, no two alike, and bright enough to read on lit grass', () => {
+    const all = Object.keys(ZONE_TINTS).map((type) => ISO_ZONE_COLORS[type]);
+    expect(all).not.toContain(undefined);
+    expect(new Set(all).size).toBe(all.length);
+    // The dark kinds' brightest channel is at least 150: the palette's rows stop at 0x3f.
+    for (const c of all as Rgb[]) expect(Math.max((c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff)).toBeGreaterThanOrEqual(150);
+  });
+});
 
 describe('T-944 the overlays a scene names', () => {
   it('squad stations, patrols, light and the job targets tint the cached layer; the routes are drawn every frame', () => {

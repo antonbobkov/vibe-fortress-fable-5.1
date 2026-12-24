@@ -1,6 +1,8 @@
 # T-1397 — On grass, the graphical map's zone tints and chop marks all but vanish; a pasture cannot be seen
 
-**Source:** graphics parity audit 2 (`reports/audits/2026-12-22-graphics-parity-2.md`, finding 1) · **Severity:** confuses · **Size:** M · **Needs:** mock-ups for the owner (a look change) · **Status:** open; the owner has picked (see Decision)
+**Closed:** 2026-12-24.
+
+**Source:** graphics parity audit 2 (`reports/audits/2026-12-22-graphics-parity-2.md`, finding 1) · **Severity:** confuses · **Size:** M · **Needs:** mock-ups for the owner (a look change) · **Status:** done on the branch
 
 ## Why
 
@@ -36,3 +38,13 @@ Unit: on a grass tile, a pasture tile's pixels differ from an unzoned neighbour'
 ## Decision
 
 **Owner, 2026-12-24:** A, the bold border: each side of a zone on its edge is a solid band in the zone's own graphics colour with a dark rule inside it; the inside stays plain grass; the graphics zone colours of the mock-up page; a tree marked to chop has the ring round its foot. The patch is `reports/designs/2026-12-22-grass-readability/t1397-A.diff`.
+
+## What was done
+
+- `ISO_ZONE_COLORS` (`src/render/constants.ts`) holds the graphics colour of every zone kind; glyph mode keeps the palette's rows.
+- `layers/overlays.ts`: a zone's side is a band two pixels deep (three when selected) with a dark rule inside it, in place of the dashed line. The fill is as it was.
+- `layers/plants.ts`: a tree marked to chop has the ring drawn after its picture. The mock-up's patch asked the scene for a tile's overlays at every tree; the layer asks the map for the mark, and only on the level in view, where the mark itself is drawn.
+
+## Done when
+
+`t944-overlays` (the band, the rule, the selected zone, one colour to a kind) and `t941-plants` (the ring); the graphics goldens with zones re-recorded.

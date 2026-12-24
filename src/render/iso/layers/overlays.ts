@@ -12,7 +12,8 @@
  *   {@link DESIGNATION_ALPHA} with its kind's outline, blinking as 23 § Animation says (queued:
  *   tint and its outline alone; assigned: tint and the tint brightened; blocked: steady; never with Reduced
  *   motion, and phase 0 steady); an undiscovered designation a dashed outline in its tint, steady;
- *   a zone a dashed border on its edge, in its tint. Then the small marks: a priority digit
+ *   a zone in its own graphics colour (`ISO_ZONE_COLORS`) with a solid band of it on its edge and a
+ *   dark rule inside the band, so it reads on grass and stone alike. Then the small marks: a priority digit
  *   (`priority_digits`) and a fluid level as numerals (`render/sprites/art/marks.ts`), the stockpile
  *   usage as a band showing the fullness in its colour, and a heard tunnel as a `hostile` dot (half
  *   strength where still to dig), so its route reads as a dotted line.
@@ -46,7 +47,7 @@ import type { JobsReader } from '@systems/jobs';
 import type { MaterialsReader } from '@systems/materials';
 import type { TerrainReader } from '@systems/terrain';
 import type { ThreatsReader } from '@systems/threats';
-import { DESIGNATION_PULSE_FACTOR, ISO_FIRE_LINE_FILL_ALPHA, ISO_FIRE_LINE_HATCH_ALPHA, ISO_TILE_H, ISO_TILE_W, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA } from '../../constants';
+import { DESIGNATION_PULSE_FACTOR, ISO_FIRE_LINE_FILL_ALPHA, ISO_FIRE_LINE_HATCH_ALPHA, ISO_TILE_H, ISO_TILE_W, ISO_ZONE_BORDER_PX, ISO_ZONE_BORDER_SELECTED_PX, ISO_ZONE_COLORS, ISO_ZONE_RULE_ALPHA, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA } from '../../constants';
 import { DESIGNATION_TINTS } from '../../compositor';
 import { CONNECTIVITY_COLORS, DEBUG_OVERLAY_COLORS } from '../../debug-overlays';
 import { TEMPERATURE_RAMP_COLD_C, TEMPERATURE_RAMP_HOT_C } from '../../environment';
@@ -78,8 +79,9 @@ import type { IsoFrame, LayerContext, LayerPass, LayerTile } from '../renderer';
 export const DESIGNATION_ALPHA = 0.45;
 /** A designation's outline, inside its diamond, in its tint. */
 export const DESIGNATION_EDGE_ALPHA = 0.9;
-/** The dashes of a zone's border and an undiscovered designation's outline, px. */
+/** The dashes of an undiscovered designation's outline, px. */
 export const EDGE_DASH_PX = 2;
+const BLACK: Rgb = 0x000000;
 /** How far a tile's edges are drawn toward its middle, so the floors drawn after it do not cover them. */
 const EDGE_SHRINK = 0.88;
 /** The stockpile usage band: its width and where it lies below the diamond's middle, px. */
@@ -140,7 +142,7 @@ function colors(palette: Palette): Colors {
   const designation = new Map<number, Rgb>();
   for (const [kind, id] of Object.entries(DESIGNATION_TINTS)) designation.set(Number(kind), p(id as string));
   const zone = new Map<string, Rgb>();
-  for (const [type, id] of Object.entries(ZONE_TINTS)) zone.set(type, p(id));
+  for (const [type, id] of Object.entries(ZONE_TINTS)) zone.set(type, ISO_ZONE_COLORS[type] ?? p(id));
   c = {
     designation,
     zone,
@@ -327,13 +329,17 @@ function fill(ctx: LayerContext, s: Surface, c: Rgb, alpha: number, steps: numbe
   ctx.push({ kind: 'diamond', x: s.sx, y: s.sy, w: ISO_TILE_W, h: ISO_TILE_H, color: lit(ctx, c, steps), alpha, fill: true });
 }
 
-/** One edge of the surface's diamond between two world corners, drawn a little inside it. */
-function edge(ctx: LayerContext, s: Surface, fx0: number, fy0: number, fx1: number, fy1: number, c: Rgb, alpha: number, dash: number): void {
+/** One edge of the surface's diamond between two world corners, a little inside it, in world px. */
+function edgePx(ctx: LayerContext, s: Surface, fx0: number, fy0: number, fx1: number, fy1: number): { x0: number; y0: number; x1: number; y1: number } {
   const mx = s.x + 0.5;
   const my = s.y + 0.5;
   const a = ctx.projection.project(mx + (fx0 - mx) * EDGE_SHRINK, my + (fy0 - my) * EDGE_SHRINK, s.plane);
   const b = ctx.projection.project(mx + (fx1 - mx) * EDGE_SHRINK, my + (fy1 - my) * EDGE_SHRINK, s.plane);
-  ctx.push({ kind: 'line', x0: Math.round(a.sx), y0: Math.round(a.sy - s.lift), x1: Math.round(b.sx), y1: Math.round(b.sy - s.lift), color: c, alpha, dash });
+  return { x0: Math.round(a.sx), y0: Math.round(a.sy - s.lift), x1: Math.round(b.sx), y1: Math.round(b.sy - s.lift) };
+}
+
+function edge(ctx: LayerContext, s: Surface, fx0: number, fy0: number, fx1: number, fy1: number, c: Rgb, alpha: number, dash: number): void {
+  ctx.push({ kind: 'line', ...edgePx(ctx, s, fx0, fy0, fx1, fy1), color: c, alpha, dash });
 }
 
 /** The four sides of a tile: the neighbour's step and the side's world corners. */
@@ -349,15 +355,26 @@ function outlineAll(ctx: LayerContext, s: Surface, c: Rgb, alpha: number, dash: 
 }
 
 /** A zone's border: the sides whose neighbour on the view's level is not in the zone. */
-function zoneEdge(ctx: LayerContext, s: Surface, zone: EntityId, c: Rgb, alpha: number, dash: number): void {
+function zoneEdge(ctx: LayerContext, s: Surface, zone: EntityId, c: Rgb, width: number): void {
   const map = ctx.readers.map;
   const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
   for (const [dx, dy, ax, ay, bx, by] of SIDES) {
     const nx = s.x + dx;
     const ny = s.y + dy;
     if (buildings !== null && map.inBounds(nx, ny, ctx.viewZ) && buildings.zoneAt(map.index(nx, ny, ctx.viewZ)) === zone) continue;
-    edge(ctx, s, s.x + ax, s.y + ay, s.x + bx, s.y + by, c, alpha, dash);
+    zoneSide(ctx, s, s.x + ax, s.y + ay, s.x + bx, s.y + by, c, width);
   }
+}
+
+/** One side of a zone: a solid band `width` px deep, from the tile's edge inward, and a dark rule a pixel further in. */
+function zoneSide(ctx: LayerContext, s: Surface, fx0: number, fy0: number, fx1: number, fy1: number, c: Rgb, width: number): void {
+  const { x0, y0, x1, y1 } = edgePx(ctx, s, fx0, fy0, fx1, fy1);
+  const inward = (y0 + y1) / 2 < s.sy ? 1 : -1;
+  const line = (k: number, color: Rgb, alpha: number): void => {
+    ctx.push({ kind: 'line', x0, y0: y0 + k * inward, x1, y1: y1 + k * inward, color, alpha, dash: 0 });
+  };
+  for (let k = 0; k < width; k += 1) line(k, c, 1);
+  line(width, BLACK, ISO_ZONE_RULE_ALPHA);
 }
 
 /** The blink of 23 § Animation on the fast clock's odd phase; phase 0 and Reduced motion are steady. */
@@ -417,7 +434,7 @@ function draw(ctx: LayerContext, tile: LayerTile, s: Surface, ov: readonly Scene
   for (const o of ov) {
     if (o.kind === 'zone') {
       const tint = c.zone.get(o.type);
-      if (tint !== undefined) zoneEdge(ctx, s, o.zone, lit(ctx, tint, steps), 1, o.selected ? 0 : EDGE_DASH_PX);
+      if (tint !== undefined) zoneEdge(ctx, s, o.zone, lit(ctx, tint, steps), o.selected ? ISO_ZONE_BORDER_SELECTED_PX : ISO_ZONE_BORDER_PX);
     } else if (o.kind === 'designation' && s.undiscovered) {
       const tint = c.designation.get(o.designation);
       if (tint !== undefined) outlineAll(ctx, s, lit(ctx, tint, steps), 1, EDGE_DASH_PX);

@@ -89,9 +89,51 @@ export const ISO_FIRE_LINE_HATCH_ALPHA = 0.55;
 
 /** The least relative luminance of a zone's background: a tint on a black cell is lifted to it. */
 export const ZONE_TINT_MIN_LUMA = 0.18;
+/** The same for a tomb: a darker ground, so the grey stone of its coffins reads light on it. */
+export const TOMB_TINT_MIN_LUMA = 0.05;
 
 /** The selected zone's tiles blend at this many times `ZONE_TINT_ALPHA`. */
 export const ZONE_SELECTED_ALPHA_FACTOR = 2;
+
+/**
+ * The graphical map's own zone colours, one hue each and bright enough to read on lit grass: the
+ * palette's zone rows are dark grounds for glyphs, several of them near one olive or one grey.
+ */
+export const ISO_ZONE_COLORS: Readonly<Record<string, number>> = Object.freeze({
+  pasture: 0x7ce05a,
+  farm_plot: 0xd07a3a,
+  gather: 0xd8d040,
+  compost: 0x9a7040,
+  dump: 0xb4ac80,
+  archery_range: 0x40c8a0,
+  barracks: 0x8494b8,
+  tomb: 0xd0d0d0,
+  meeting_area: 0x9c84f0,
+  sanctum: 0x40d0e0,
+  stockpile: 0x4c94f0,
+  bedroom: 0xc864e0,
+  dining_hall: 0xf0b840,
+  hearth_hall: 0xf08030,
+  hospital: 0xf06070,
+  fishing: 0x3c6cf0,
+});
+
+/** The graphical map's zone border: how deep its band is, px (and the selected zone's), and the strength of the dark rule inside it. */
+export const ISO_ZONE_BORDER_PX = 2;
+export const ISO_ZONE_BORDER_SELECTED_PX = 3;
+export const ISO_ZONE_RULE_ALPHA = 0.6;
+
+/**
+ * The graphical map's shadow under a loose item outdoors: its strength, how much wider than the
+ * item's picture it is and the least it measures, px (it is half as tall as it is wide).
+ */
+export const ISO_ITEM_SHADOW_ALPHA = 0.4;
+export const ISO_ITEM_SHADOW_GROW_PX = 4;
+export const ISO_ITEM_SHADOW_MIN_W = 10;
+export const ISO_ITEM_SHADOW_MIN_H = 6;
+
+/** The graphical map's ring round the foot of a tree marked to chop: pale green, which the crown does not hide. */
+export const ISO_CHOP_RING_COLOR = 0xc8ffb4;
 
 /** Surface variety (23 § Compositor step 2): the period, in tiles, of the patch field that groups tints. */
 export const SURFACE_PATCH_PERIOD = 7;

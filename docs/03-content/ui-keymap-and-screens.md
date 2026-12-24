@@ -105,7 +105,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `Delete` | with a selection: cancel designations / remove zone / cancel building |
 | `w` | playground: the erase tool |
 
-`End` goes to the newest danger, marked: in graphics mode, while a raid's banner shows, where its `Go there` goes (the party where it is now); otherwise the place of the newest danger line that has one (`02-systems/24-ui-and-input.md` § Graphical interface › The alert moment).
+`End` goes to the newest danger, marked: in graphics mode, while a raid's banner shows, where its `Go there` goes (the party where it is now); otherwise the wild beast hunting or attacking the fortress that is nearest its quarry; otherwise the place of the newest danger line that has one (`02-systems/24-ui-and-input.md` § Graphical interface › The alert moment).
 
 In a playground `w` arms the erase tool, and `w` again or `Esc` puts it away (`02-systems/24-ui-and-input.md` § Playground); in a fortress the key does nothing.
 

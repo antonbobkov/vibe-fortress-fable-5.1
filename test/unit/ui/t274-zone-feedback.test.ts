@@ -8,6 +8,7 @@ import { computeLayout } from '@render/cellbuffer';
 import { Compositor } from '@render/compositor';
 import { blendWithFloor, Palette, relativeLuminance, rgb } from '@render/palette';
 import { ZONE_TINT_MIN_LUMA } from '@render/constants';
+import { ThingLayers } from '@render/things';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
@@ -82,6 +83,19 @@ describe('T-274 zone tints and labels', () => {
     // A bright cell keeps the plain blend.
     const bright = rgb(200, 200, 200);
     expect(blendWithFloor(bright, rgb(80, 90, 110), 0.25, ZONE_TINT_MIN_LUMA)).toBe(blendWithFloor(bright, rgb(80, 90, 110), 0.25, 0));
+  });
+
+  it('a tomb is a dark ground that the grey stone of a coffin reads light on, chosen or not', () => {
+    const reg = setup('t274-tomb').w.game.registry;
+    const things = new ThingLayers(reg, new Palette(reg), (ch) => ch.codePointAt(0) ?? 0);
+    const black = { glyph: 0, fg: 0, bg: rgb(0, 0, 0) };
+    const contrast = (a: number, b: number): number => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const stone = relativeLuminance(rgb(0x7a, 0x7a, 0x7a));
+    const tomb = [false, true].map((selected) => relativeLuminance(things.zoneCell(black, { type: 'tomb', selected }).bg));
+    expect(contrast(stone, tomb[0] as number)).toBeGreaterThan(2);
+    expect(contrast(stone, tomb[1] as number)).toBeGreaterThan(1.5);
+    expect(tomb[1]).toBeGreaterThan(tomb[0] as number);
+    expect(relativeLuminance(things.zoneCell(black, { type: 'bedroom', selected: false }).bg)).toBeGreaterThanOrEqual(ZONE_TINT_MIN_LUMA);
   });
 
   it('draws the selected zone stronger than another zone', () => {

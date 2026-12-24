@@ -744,7 +744,7 @@ export class Compositor {
     // 23 § Animation: a lingerer alternates with the cell under it (among others on its tile, it has its turn of theirs).
     if (cr.rank === CreatureRank.Lingerer && alone && blink && !this.scene.reducedMotion) return cell;
     const glyph = cr.unconscious && blink ? this.glyphOf('_') : ((cr.named === true ? this.namedGlyph.get(cr.species) : undefined) ?? this.speciesGlyph[cr.species] ?? GLYPH_NONE);
-    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && cr.art !== undefined && !cr.flash && !cr.ward ? this.artifactCaptain : cr.hostile && !this.ownColor.has(cr.species) ? this.combatColors.hostile
+    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && cr.art !== undefined && !cr.flash && !cr.ward ? this.artifactCaptain : (cr.hostile || cr.threat === true) && !this.ownColor.has(cr.species) ? this.combatColors.hostile
       : ((cr.named === true ? this.namedFg.get(cr.species) : undefined) ?? this.speciesFg[cr.species] ?? this.noMaterial);
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : this.ground.get(cr.species) ?? cell.bg;

@@ -1,6 +1,8 @@
 # T-1398 — Small, dark or green loose items are specks on grass at the default zoom
 
-**Source:** graphics parity audit 2 (`reports/audits/2026-12-22-graphics-parity-2.md`, finding 2) · **Severity:** polish · **Size:** S · **Needs:** mock-ups for the owner (a look change) · **Status:** open; the owner has picked (see Decision)
+**Closed:** 2026-12-24.
+
+**Source:** graphics parity audit 2 (`reports/audits/2026-12-22-graphics-parity-2.md`, finding 2) · **Severity:** polish · **Size:** S · **Needs:** mock-ups for the owner (a look change) · **Status:** done on the branch
 
 ## Why
 
@@ -30,3 +32,11 @@ Unit: at zoom 2 on grass, a mending draught's sprite differs from the grass arou
 ## Decision
 
 **Owner, 2026-12-24:** B, the shadow: a small shadow under a loose item on grass. The patch is `reports/designs/2026-12-22-grass-readability/t1398-B.diff`.
+
+## What was done
+
+`layers/items.ts` draws the mock-up's shadow under each loose item outdoors. It departs from the patch in where the shadow does not go, each a case the mock-up's scene did not hold: it lies with the floors, under every standing picture, so it never darkens a creature standing behind the item; a body drawn in layers has one, not one a layer; and there is none on a tile with a building, a plant or a fluid.
+
+## Done when
+
+`t940-items` (the shadow, and where there is none); the graphics goldens with items outdoors re-recorded.

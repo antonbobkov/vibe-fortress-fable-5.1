@@ -34,9 +34,13 @@
  *   the top one at {@link HEAP_OFFSET}, as it would be drawn alone: two logs lie as two logs.
  * - **On its floor** ({@link onFloor}): a dark item has a lit rim, as a dark creature has; on a
  *   stockpile's tile the rest are a step darker; off one, one in its floor's own colour a step lighter.
- * - **An artifact** (13 § Artifacts) wears a small gold star (`mark:artifact`) over the topmost pixel
- *   of its picture, dimmed with its tile by {@link ARTIFACT_STEPS_MAX} steps at most; under a building,
- *   the building's mark is in `artifact_gold`.
+ * - **Its shadow** ({@link shadowUnder}): a loose item outdoors lies on a dark flat shadow, so a small
+ *   or a green one is not lost on the grass; not on a building's tile, a crop's, a plant's or in a
+ *   fluid.
+ * - **An artifact** (13 § Artifacts) has a gold rim ({@link artMarked}), dimmed with its tile by
+ *   {@link ARTIFACT_STEPS_MAX} steps at most; where it does not show (under other things, on a body not
+ *   yet stripped) a small gold star (`mark:artifact`) stands over what lies on it; under a building, the
+ *   building's mark is in `artifact_gold`.
  * - **The dead.** A corpse is its species' `lying` picture over a blood stain (a dwarf's in its
  *   looks and worn gear, as the creatures layer draws it); a skeleton is its body plan's bones
  *   (`skeleton:<plan>`); a body part is its picture in `corpse_red`; a rotten item is its row's,
@@ -49,7 +53,7 @@
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { CHUNK_SIZE } from '@core/constants';
-import { ISO_CORPSE_PALLOR, ISO_FRAME_MS, ISO_OWN_FLOOR_ITEM_LIFT, ISO_STOCKPILE_GOODS_SHADE } from '../../constants';
+import { ISO_CORPSE_PALLOR, ISO_FRAME_MS, ISO_ITEM_SHADOW_ALPHA, ISO_ITEM_SHADOW_GROW_PX, ISO_ITEM_SHADOW_MIN_H, ISO_ITEM_SHADOW_MIN_W, ISO_OWN_FLOOR_ITEM_LIFT, ISO_STOCKPILE_GOODS_SHADE } from '../../constants';
 import type { MapReader } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items';
@@ -88,6 +92,8 @@ export interface ItemLayer {
   /** On the animation clock (a rotten thing's flies); else its first frame, or this frame of it. */
   readonly animated: boolean;
   readonly frame?: number;
+  /** The first picture of a thing (its body, not the blood under it): what its shadow lies under. */
+  readonly first?: boolean;
 }
 
 interface ItemRowLike {
@@ -119,6 +125,8 @@ interface Blit {
   readonly rim: Rgb | null;
   /** The steps of night and dark it takes at most (an artifact's star); absent: its tile's. */
   readonly stepsMax?: number;
+  /** The rim is an artifact's gold, which takes at most `ARTIFACT_STEPS_MAX` steps of night and dark. */
+  readonly gold?: true;
 }
 
 /**
@@ -160,10 +168,14 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
     moving.delete(tile.i);
     return;
   }
-  const lying = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
+  const layers = itemLayers(ctx, it, tile.i);
+  const lying = layers.map((l) => blitOf(ctx, l));
+  if (shadowed(ctx, tile.i)) layers.forEach((l, n) => {
+    if (l.first === true) shadowUnder(ctx, tile, lying[n] as Blit);
+  });
   if (ctx.scene.building(tile.i) !== null) under = { i: tile.i, color: markColor(ctx, it, lying) };
   const floor = onFloor(ctx, tile.i, lying);
-  const blits = it.art === true || it.artUnder === true ? [...floor, starOf(ctx, floor[floor.length - 1])] : floor;
+  const blits = it.art === true || it.artUnder === true ? artMarked(ctx, it, tile.i, floor) : floor;
   if (blits.some((b) => b.frame === null || reach(ctx.atlas, b) > STATIC_REACH_PX) || ctx.readers.map.fluidLevelAt(tile.i) > 0) {
     moving.set(tile.i, blits);
     return;
@@ -271,6 +283,25 @@ export function footprintFromFront(ctx: LayerContext, x0: number, y0: number, w:
   return out.map(([x, y]) => [x, y] as const);
 }
 
+/** Whether what lies on a tile has a shadow under it: a loose item outdoors, on ground no building, crop, plant or fluid covers. */
+function shadowed(ctx: LayerContext, i: TileIndex): boolean {
+  const map = ctx.readers.map;
+  return map.isOutdoor(i) && ctx.scene.building(i) === null && ctx.scene.crop(i) === null && map.fluidLevelAt(i) === 0 && !overPlant(ctx, i);
+}
+
+/** T-1398: a flat dark shadow at the foot of a thing's picture, a little wider than it, on the ground under every standing picture. */
+function shadowUnder(ctx: LayerContext, tile: LayerTile, b: Blit): void {
+  const frame = b.frame ?? stillFrame(ctx.atlas, b.s, b.anim);
+  if (frame.cut.w === 0) return;
+  const w = Math.max(ISO_ITEM_SHADOW_MIN_W, frame.cut.w + ISO_ITEM_SHADOW_GROW_PX);
+  const h = Math.max(ISO_ITEM_SHADOW_MIN_H, Math.round(w / 2));
+  const x = Math.round(tile.sx + b.dx - frame.anchor.x + frame.cut.x + frame.cut.w / 2);
+  const y = Math.round(tile.sy + b.dy - frame.anchor.y + frame.cut.y + frame.cut.h) - 2;
+  ctx.flat(true);
+  ctx.push({ kind: 'diamond', x, y, w, h, color: 0x000000, alpha: ISO_ITEM_SHADOW_ALPHA, fill: true });
+  ctx.flat(false);
+}
+
 /** Whether a tile is a stockpile's (13's `stockpileAt`). */
 function onStockpile(ctx: LayerContext, i: TileIndex): boolean {
   return ctx.readers.has('13') && ctx.readers.of<ItemsReader>('13').stockpileAt(i) !== 0;
@@ -327,8 +358,22 @@ function markColor(ctx: LayerContext, it: SceneItem, blits: readonly Blit[]): Rg
   return it.art === true || it.artUnder === true ? ctx.palette.color('artifact_gold') : topColor(ctx, blits);
 }
 
-/** The most steps of night and dark an artifact's star takes: it stays easy to find in an unlit hall. */
+/** The most steps of night and dark an artifact's rim and star take: it stays easy to find in an unlit hall. */
 export const ARTIFACT_STEPS_MAX = 2;
+
+/**
+ * A tile's pictures with its artifact's marked: a gold rim round the artifact, the top thing or the one
+ * drawn behind it; one that does not show has a star over what lies on it.
+ */
+function artMarked(ctx: LayerContext, it: SceneItem, i: TileIndex, blits: readonly Blit[]): readonly Blit[] {
+  const next = it.more ? ctx.scene.behind(i) : null;
+  const shown = it.art === true || (next !== null && next.entity !== null && ctx.readers.entities.get(next.entity, C.Item)?.art !== undefined);
+  if (!shown) return [...blits, starOf(ctx, blits[blits.length - 1])];
+  const gold = ctx.palette.color('artifact_gold');
+  // The thing behind is drawn first ({@link itemLayers}).
+  const top = next === null ? 0 : thingLayers(ctx, next, i).length;
+  return blits.map((b, n) => ((n >= top) === (it.art === true) ? { ...b, rim: gold, gold: true } : b));
+}
 
 /** An artifact's star, its middle a pixel over the topmost pixel of the artifact's picture, or of what lies on it. */
 function starOf(ctx: LayerContext, on: Blit | undefined): Blit {
@@ -515,6 +560,8 @@ function thingLayers(ctx: LayerContext, it: SceneItem, tileIndex: number): ItemL
     out.push(plain(look.own, full ? 'full' : 'idle', tint));
   } else if (units > 1 && look.stackable) out.push(plain(look.pile[0], look.pile[1], tint));
   else out.push(strewn(ctx, look.own, tint, tileIndex));
+  const at = out.findIndex((l) => l.anim !== 'stain');
+  if (at >= 0) out[at] = { ...(out[at] as ItemLayer), first: true };
   return out;
 }
 
@@ -649,7 +696,8 @@ function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
     ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, ...light, alpha: 1 });
     return;
   }
-  // T-1187: a dark item's rim, lit as the tile, as a dark creature's.
-  const rim = tile.steps > 0 || warm > 0 ? ctx.palette.lit(b.rim, tile.steps, warm) : b.rim;
+  // T-1187: a dark item's rim, lit as the tile, as a dark creature's; an artifact's stays bright.
+  const dark = b.gold === true ? Math.min(tile.steps, ARTIFACT_STEPS_MAX) : tile.steps;
+  const rim = dark > 0 || warm > 0 ? ctx.palette.lit(b.rim, dark, warm) : b.rim;
   ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, ...light, rim, alpha: 1 });
 }

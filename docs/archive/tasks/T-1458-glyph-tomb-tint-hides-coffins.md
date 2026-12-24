@@ -1,8 +1,10 @@
 # T-1458 — In glyph mode a tomb is a flat grey block: its coffins and stones are drawn grey on grey
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 5) · **Severity:** minor (a whole zone's contents can't be seen; the player can't tell which coffins are built or full) · **Size:** S · **Status:** open; the owner has picked (see Decision)
+**Closed:** 2026-12-24.
 
-Mock-ups: [the glyph wolves and tombs page](../../reports/designs/2026-12-22-glyph-wolves-and-tombs.html) (2026-12-22; my pick C: `zone_tomb` a violet `#2A2638` lifted only to a dark ground, luminance 0.05, so grey stone coffins read light on it; option A alone keeps the same brightness as the coffins; patches in its folder)
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 5) · **Severity:** minor (a whole zone's contents can't be seen; the player can't tell which coffins are built or full) · **Size:** S · **Status:** done on the branch
+
+Mock-ups: [the glyph wolves and tombs page](../../../reports/designs/2026-12-22-glyph-wolves-and-tombs.html) (2026-12-22; my pick C: `zone_tomb` a violet `#2A2638` lifted only to a dark ground, luminance 0.05, so grey stone coffins read light on it; option A alone keeps the same brightness as the coffins; patches in its folder)
 
 ## Why
 
@@ -38,3 +40,11 @@ My pick: **A**, with a unit test that each zone tint, lifted by `blendWithFloor`
 ## Decision
 
 **Owner, 2026-12-24:** C, dark violet: `zone_tomb` #2A2638, lifted only to a dark ground, so grey coffins read light on it. The patch is `reports/designs/2026-12-22-glyph-wolves-and-tombs/t1458-C.diff`.
+
+## What was done
+
+`zone_tomb` is #2A2638, and `zoneCell` lifts a tomb's tint only to `TOMB_TINT_MIN_LUMA` (0.05), so a coffin of grey stone (#7A7A7A) stands on its ground at a contrast of 2.4, where it had almost none; on a tomb chosen in the Zones panel, whose ground is a little brighter, 1.9. The other zones keep their floor. Graphics mode has zone colours of its own and is as it was.
+
+## Done when
+
+- [x] A stone coffin reads on a tomb's ground in glyph mode, the tomb chosen or not.

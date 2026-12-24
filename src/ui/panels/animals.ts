@@ -14,6 +14,7 @@ import { buildings, confirmThen, ownKeyRun, type PanelContext } from './context'
 import { dwarvesOf, isDown } from './units';
 import { acceleratorLabel } from '../keymap';
 import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber } from '../messages';
+import { beastHunt } from '../beast-hunt';
 import { breedingStoppedText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
 import { hasOwnName } from '../creature-name';
 import { creatureIcon } from './building';
@@ -32,19 +33,22 @@ export function fedLevel(r: AnimalsReader, id: EntityId, species: number): numbe
 }
 
 /**
- * The Wild tab's Doing column (`panels.md` § Animals): the animal's state, and "down" for one that is
- * unconscious whatever its state was when it fell, as the Military panel says of a soldier, in the
- * seven cells the column has at the sidebar's width.
+ * The Wild tab's Doing column (`panels.md` § Animals): "attacking" or "hunting" for a beast after a
+ * creature of the fortress, else the animal's state, and "down" for one that is unconscious whatever
+ * its state was when it fell, as the Military panel says of a soldier, in the nine cells the column
+ * has at the sidebar's width.
  */
 function wildDoing(ctx: PanelContext, r: AnimalsReader, id: EntityId): string {
-  return isDown(ctx, id) ? ctx.strings.get('ui.animals.down') : r.state(id);
+  if (isDown(ctx, id)) return ctx.strings.get('ui.animals.down');
+  const hunt = beastHunt(ctx.readers, id);
+  return hunt === null ? r.state(id) : ctx.strings.get(`ui.animals.after.${hunt.doing}`);
 }
 
 /** How many levels the Fed column's bar shows: 0 starving to 3 fed. */
 const FED_LEVELS = 3;
 
 /** The Wild tab's Species, Hunt and Where columns, in cells: the Doing column takes the rest. */
-const WILD_SPECIES_COLS = 12;
+const WILD_SPECIES_COLS = 10;
 const WILD_HUNT_COLS = 5;
 const WILD_WHERE_COLS = 10;
 
@@ -125,13 +129,17 @@ export class AnimalsPanel {
     const r = this.reader(ctx);
     if (r === null) return [];
     if (this.tab === 1) {
-      const seen = new Set<number>();
-      return shownWild(ctx, r).filter((id) => {
+      // A row a species, in the order first seen, for the one of them most to be feared: one attacking the
+      // fortress, else one hunting it, else the first.
+      const rows = new Map<number, { id: EntityId; fear: number }>();
+      for (const id of shownWild(ctx, r)) {
         const species = ctx.readers.entities.get(id, C.Creature)?.species ?? 0;
-        if (seen.has(species)) return false;
-        seen.add(species);
-        return true;
-      }).map((id) => [id]);
+        const doing = beastHunt(ctx.readers, id)?.doing;
+        const fear = doing === 'attacking' ? 2 : doing === 'hunting' ? 1 : 0;
+        const row = rows.get(species);
+        if (row === undefined || fear > row.fear) rows.set(species, { id, fear });
+      }
+      return Array.from(rows.values(), (row) => [row.id]);
     }
     const b = buildings(ctx);
     const byKey = new Map<string, { ids: EntityId[]; sort: readonly (string | number)[] }>();
@@ -429,7 +437,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
     panel.tab === 0
       ? [{ title: str.get('ui.animals.col.animal'), width: ANIMAL_COLS, mark: true, keepLast: true }, { title: str.get('ui.animals.col.pasture'), width: PASTURE_COLS }, { title: str.get('ui.animals.col.fed'), width: FED_LEVELS + 1 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
       : [{ title: str.get('ui.animals.col.species'), width: WILD_SPECIES_COLS, mark: true, keepLast: true }, { title: str.get('ui.animals.col.hunt'), width: WILD_HUNT_COLS },
-        { title: str.get('ui.animals.col.where'), width: WILD_WHERE_COLS }, { title: str.get('ui.animals.col.state'), width: 8 }],
+        { title: str.get('ui.animals.col.where'), width: WILD_WHERE_COLS }, { title: str.get('ui.animals.col.state'), width: 9 }],
     groups.map((ids) => {
       const id = ids[0] as EntityId;
       const creature = ctx.readers.entities.get(id, C.Creature);
