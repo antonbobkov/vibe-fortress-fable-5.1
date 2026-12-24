@@ -43,7 +43,7 @@ import { Lingerers } from './lingering';
 export { makeReader, type DwarvesReader, type WhimView } from './reader';
 export { GRAVE_WISH, LINGERER_SPECIES, type BodyState } from './lingering';
 export { habitOf, nightsOf } from './habits';
-export { CARRIED_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, NO_JOB, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
+export { CARRIED_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, NO_JOB, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
 export { grantXp } from './skills';
 export {
   advanceNeeds,

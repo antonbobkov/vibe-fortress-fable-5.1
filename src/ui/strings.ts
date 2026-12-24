@@ -2794,6 +2794,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.foe.shoot': 'Shooting at {foe}',
   'ui.look.foe.cast': 'Casting at {foe}',
   'ui.look.foe.flee': 'Fleeing from {foe}',
+  'ui.look.foe.hide': 'Hiding from {foe}',
   'ui.look.sulk.day_off': 'Sulking: taking the day off',
   'ui.look.sulk.weep': 'Weeping at the hearth',
   'ui.look.sulk.argue': 'Sulking after a quarrel',

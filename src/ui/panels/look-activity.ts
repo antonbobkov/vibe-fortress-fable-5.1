@@ -19,7 +19,7 @@ import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import { CONDITION_MAX } from '@systems/animals';
 import { weaponOf } from '@systems/combat';
-import { FIGHTING_ACTIVITY, FLEEING_ACTIVITY, type DwarvesReader } from '@systems/dwarves';
+import { FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, type DwarvesReader } from '@systems/dwarves';
 import type { MagicReader } from '@systems/magic';
 import { sulkOf } from '@render/scene/sulk';
 import { creatureWords } from '../announcements';
@@ -112,10 +112,10 @@ function foeWords(ctx: ActivityContext, id: EntityId): Span[] | null {
   const e = readers.entities;
   const dwarf = e.has(id, C.Brain);
   const raw = dwarf && readers.has('10') ? readers.of<DwarvesReader>('10').activityText(id) : '';
-  // A dwarf running from a hostile: the hostile it runs from (10's remembered threat).
-  if (raw === FLEEING_ACTIVITY) {
+  // A dwarf running or hiding from a hostile: that hostile (10's remembered threat).
+  if (raw === FLEEING_ACTIVITY || raw === HIDING_ACTIVITY) {
     const threat = readers.of<DwarvesReader>('10').avoidedThreat(id);
-    return seen(readers, threat) ? stringSpans(strings, 'ui.look.foe.flee', { foe: foeSpan(ctx, threat) }) : null;
+    return seen(readers, threat) ? stringSpans(strings, raw === HIDING_ACTIVITY ? 'ui.look.foe.hide' : 'ui.look.foe.flee', { foe: foeSpan(ctx, threat) }) : null;
   }
   if (!readers.has('16')) return null;
   // A dwarf fights while 10 says so or on duty with a target; any other creature while it does not flee.
