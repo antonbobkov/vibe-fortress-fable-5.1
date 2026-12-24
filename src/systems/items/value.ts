@@ -36,6 +36,14 @@ export function itemValue(materialValue: number, multFixed: number, quality: num
   return Math.floor((materialValue * multFixed * q * count) / 1_000_000);
 }
 
+/**
+ * 13 § Value, an artifact: its ordinary value × (4 + trait points) / 2, truncated once, and never
+ * under `floor`. What it is made of, its quality and nothing else is in the ordinary value.
+ */
+export function artifactValue(materialValue: number, multFixed: number, quality: number, qualityBearing: boolean, traitPoints: number, floor = 0): number {
+  return Math.max(floor, Math.floor((materialValue * multFixed * qualityPermille(quality, qualityBearing) * (4 + traitPoints)) / 2_000_000));
+}
+
 /** 13 § Aging in a cellar: an aged item is worth `AGED_VALUE_PERCENT`, a vintage one `VINTAGE_VALUE_PERCENT`. */
 export function agePercent(age: number): number {
   return age >= 2 ? VINTAGE_VALUE_PERCENT : age === 1 ? AGED_VALUE_PERCENT : 100;

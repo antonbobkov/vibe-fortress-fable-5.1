@@ -70,3 +70,5 @@ export const SHADE_TURN_PERMILLE = 50;
 export const DEEP_DRAUGHT_LEVEL = 2;
 /** A hexer's rune at arrival, in whole rune; it never comes back (§ Hexers). */
 export const HEXER_RUNE = 20;
+/** `25`: How often an artifact's aura is given again, and how long it lasts. */
+export const AURA_REFRESH_TICKS = 50;

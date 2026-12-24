@@ -419,6 +419,8 @@ Job producer `terrain` (designation jobs); overlay `designations`; inspector sec
 | `MERE_PEAT_RING` | 3 | The mere's bank of bare peat, in tiles from its disc (*unmeasured*) |
 | `MERE_BODIES_MIN` / `MERE_BODIES_MAX` | 4 / 6 | Bog bodies in the mere (*unmeasured*) |
 | `MERE_FIND_QUALITY` | 2 | The quality of what lies with one, fine |
+| `ARTIFACT_VAULT_MID_Z` / `ARTIFACT_VAULT_DEEP_Z` | 9 / 6 | A sealed vault whose floor is at or under the first holds an artifact of a budget of 4, at or under the second 5, above them 3 (*unmeasured*) |
+| `ARTIFACT_RELIC_BUDGET` | 6 | The budget of the king's tomb's relic (*unmeasured*) |
 
 Hardness per material and layer templates are content.
 

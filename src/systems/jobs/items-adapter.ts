@@ -102,13 +102,16 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
       excludeIds.push(launcher);
     }
   };
+  /** 13 § Artifacts: a job is handed an artifact only as that very item, marked by the player (melting), or as the input a stone is set in. */
+  const noArt = (filter: ItemFilter): ItemFilter =>
+    (filter.itemId !== undefined || filter.requiredFlags !== undefined || filter.noEnchant === true ? filter : { ...filter, noArt: true });
   return {
-    findItems: (filter, n, from, allowed) => reader.findItems(filter, n, from, 'walker', { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) }),
+    findItems: (filter, n, from, allowed) => reader.findItems(noArt(filter), n, from, 'walker', { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) }),
     findUnits: (filter, n, from, split = true, allowed) => {
       const opts = { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) };
       /** The first `limit` matches in the order `findItem` would return them one after the other, and whether that is all. */
       const matches = (limit: number): { candidates: { id: EntityId; count: number; order: number }[]; all: boolean } => {
-        const ids = reader.findItems({ ...filter }, limit, from, 'walker', opts);
+        const ids = reader.findItems(noArt(filter), limit, from, 'walker', opts);
         const out: { id: EntityId; count: number; order: number }[] = [];
         for (const id of ids) {
           const count = reader.get(id)?.count ?? 0;

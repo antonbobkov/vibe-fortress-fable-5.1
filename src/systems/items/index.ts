@@ -51,6 +51,9 @@ export { ItemCore, type ItemChange, type ItemListener } from './api';
 export { ItemFacts, categoryUnder, type ItemTypeRow } from './facts';
 export { isCraftCategory, itemValue, qualityPermille } from './value';
 export { isAvailable } from './counts';
+export { ARTIFACT_STREAMS, ArtifactFacts, artifactFacts, ofKind, type ArtifactPart, type ArtifactParts, type ItemArtEffect } from './artifacts';
+export { artifactEffects, itemEffect } from './item-effects';
+export type { ArtifactRecord } from './artifact-list';
 export type { HaulState, ItemsReader, RotOutlook, StockCountView } from './reader';
 export { ItemSearch, matches, type ItemFilter, type SearchOptions } from './search';
 export {
@@ -597,6 +600,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       incomingContainers: Array.from(this.stockpiles.incomingContainers.keys())
         .sort((a, b) => a - b)
         .map((c): [number, number] => [c, this.stockpiles.incomingContainers.get(c) as number]),
+      ...(core.artifacts.records.length > 0 ? { artifacts: core.artifacts.serialize() } : {}),
       ...(this.hauling.review !== null ? { noHomeReview: { ...this.hauling.review } } : {}),
     };
   }
@@ -626,6 +630,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   deserialize(state: ItemsStateV1, ctx: InitContext): void {
     if (this.coreRef === null) this.init(ctx);
     const core = this.core;
+    core.artifacts.restore(state.artifacts ?? []);
     core.rebuildStockCounts();
     // T-1161: each item's portable term at renown's cap is written at the load, not by the first new day's renown (18),
     // which read 25,000 items in a loop run once.

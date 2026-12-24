@@ -556,6 +556,7 @@ All *unmeasured* unless the row says what was measured. They are in `src/systems
 | `DEEP_DRAUGHT_LEVEL` | 2 | The Deep's level from which its stirring and emergences make soldiers drink the `deep` draughts |
 | `HEXER_RUNE` | 20 | A hexer's rune at arrival; measured: in the open it never spent it, at peril 4 its party wins as often with it as without, within noise ([hexers measured](../../reports/audits/2026-11-04-t479-hexers.md)) |
 | `BONECALLER_RUNE` | 12 | A bone-caller's rune at arrival: four raisings, of which it spends about two in a fight |
+| `AURA_REFRESH_TICKS` | 50 | How often an artifact's aura is given again, and how long it lasts |
 
 ## Acceptance
 

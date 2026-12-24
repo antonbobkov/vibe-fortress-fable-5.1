@@ -277,6 +277,7 @@ Panel `military`; inspector section `creature › combat` (weapon, armor per par
 | `FORTIFICATION_COVER_PERCENT` | 25 | The share of its chance a missile keeps against a creature behind a fortification (§ Ranged resolution, Cover); measured in T-842's army arena, where four marksdwarves behind the slits of a gatehouse face a siege's archers ([army against the raid](../../reports/audits/2026-11-29-t842-army-against-the-raid.md)) |
 | `CARELESS_SAFE_SKILL` | 10 | Shooting skill (Proficient) from which a shooter is never careless; the chance falls evenly to it (*unmeasured*) |
 | `HOSTILE_SKILL_PER_TIER` | 2 | Combat skill per gear tier for spawned hostile party members; measured, a peril-2 raid of ten (skill 6) downs a squad of three Novices in the open in 21 of 24 trials, and at 1 a tier in 22 of 24 ([combat pace](../../reports/audits/2026-10-21-combat-pace.md)) |
+| `ARTIFACT_CLAIM_BONUS` | 0.5 | Added to a kit score for each trait point of an artifact no quirk or price keeps from the kit look (*unmeasured*) |
 
 Weapon and armor values, hit weights per body plan, and the damage-type-versus-layer table are content.
 

@@ -374,6 +374,17 @@ Panel `units`; inspector section `creature › lingerer`; announcements of § Th
 | `RATTLE_RADIUS` | 8 | Tiles from the door its rattling is heard (§ The lingering) (*unmeasured*) |
 | `COMPANY_RELIEF` | 40 | Social relief of an hour in its company, a talk's (§ The lingering) (*unmeasured*) |
 | `WISH_SKILL_LEVEL` | 10 | Level of a craft from which a dwarf may wish for a masterwork of it (§ The lingering) (*unmeasured*) |
+| `INSPIRE_MIN_LEVEL` | 12 | The level of a making skill inspiration needs |
+| `INSPIRE_BUDGET_MAX` | 6 | The most an inspired design's budget can be: the relic's (*unmeasured*) |
+| `INSPIRE_BASE_PERMILLE` / `INSPIRE_LEVEL_PERMILLE` | 40 / 20 | A master's chance of inspiration a season, permille, and what each level over `INSPIRE_MIN_LEVEL` adds (*unmeasured*) |
+| `INSPIRE_UNANSWERED_MAX` | 3 | Offers the hall may have unanswered |
+| `INSPIRE_OFFER_DAYS` | 28 | Days to answer an offer; "not now" starts them again, once |
+| `INSPIRE_HOLD_DAYS` / `INSPIRE_HOLD_PER_LEVEL` / `INSPIRE_HOLD_PER_BUDGET` | 112 / 14 / 7 | Days an accepted inspiration is held, what each level over `INSPIRE_MIN_LEVEL` adds and what each point of its budget does (*unmeasured*) |
+| `INSPIRE_REST_DAYS` / `INSPIRE_REST_SHORT_DAYS` | 112 / 56 | Days a master has no new inspiration after a work, and after a lapse or a no |
+| `INSPIRE_WORK_TICKS` | 6000 | Bench time of an inspired work (*unmeasured*) |
+| `INSPIRE_QUALITY_BONUS` | 20 | Added to the maker's quality roll for an inspired work |
+| `INSPIRE_LIKE_PERMILLE` | 700 | The chance, permille, that a type or metal the master likes is the design's |
+| `INSPIRE_MISSING_MAX` | 1 | Lines of its needs the hall may hold none of when an inspiration is offered |
 
 Need rates and thresholds above follow the balance model; the consumption arithmetic is in [`../03-content/balance.md`](../03-content/balance.md).
 

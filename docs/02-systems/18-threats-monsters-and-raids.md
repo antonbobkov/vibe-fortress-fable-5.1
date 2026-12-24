@@ -22,7 +22,7 @@ Bring danger on a schedule the player can read, scaled by the region's peril and
 
 Renown is what the Gloam hear of the fortress: what it has that raiders can carry off, how many live there, and what it trades. On each `DayPassed` the day's three parts are taken:
 
-- **Goods**: the fortress's portable wealth (13 § Portable value, at `RENOWN_PORTABLE_CAP` marks a unit of weight) over `RENOWN_GOODS_DIVISOR`, food and drink counting `RENOWN_FOOD_PERCENT` percent of theirs. Raiders want what they can carry: a gold mug or a steel breastplate counts in full, a block of stone, a log or a stone table almost nothing, and constructions, rooms and furniture installed as a building are no items and do not count. A larder is eaten and cooked again within the season, so meals and drink count little.
+- **Goods**: the fortress's portable wealth (13 § Portable value, at `RENOWN_PORTABLE_CAP` marks a unit of weight) over `RENOWN_GOODS_DIVISOR`, food and drink counting `RENOWN_FOOD_PERCENT` percent of theirs. Raiders want what they can carry: a gold mug or a steel breastplate counts in full, a block of stone, a log or a stone table almost nothing, and constructions, rooms and furniture installed as a building are no items and do not count. A larder is eaten and cooked again within the season, so meals and drink count little. An artifact's worth counts here as at most `ARTIFACT_RENOWN_CAP`, or as what it would be worth without its traits where that is more (13 § Artifacts).
 - **Trade**: the marks the fortress traded with caravans in the last `RENOWN_TRADE_DAYS` days, given and received (`TradeCompleted`; a gift is not trade), over `RENOWN_TRADE_DIVISOR`. Traders talk.
 - **People**: the dwarf population × `RENOWN_POP_WEIGHT`; tame animals, pets and livestock add nothing.
 
@@ -386,6 +386,10 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `RISEN_LOOK_TICKS` | 25 | Ticks between a risen's looks for someone to walk to (§ Party AI, The risen), *unmeasured* |
 | `RISEN_FOLLOW_TILES` | 8 | A risen goes on its way while a fortress creature is this near its end, *unmeasured* |
 | `RISEN_WAYS` | 3 | The nearest it takes in turn, *unmeasured* |
+| `ARTIFACT_RENOWN_CAP` | 14000 | The most of an artifact's worth that counts toward renown, unless its ordinary value is more (§ Renown) (*unmeasured*) |
+| `ARTIFACT_CAPTAIN_PERMILLE` / `ARTIFACT_SIEGE_PERMILLE` | 150 / 300 | The chance, permille, that a raid's and a siege's captain carries an artifact (*unmeasured*) |
+| `ARTIFACT_CAPTAIN_PERIL` / `ARTIFACT_CAPTAIN_YEAR` | 2 / 3 | The schedule peril and the year from which a captain may carry one |
+| `ARTIFACT_RETURN_PERMILLE` | 500 | The chance, permille, that such a captain carries one that was taken from the hall, when any is away (*unmeasured*) |
 
 Schedules, compositions, gear tables and caps are content.
 

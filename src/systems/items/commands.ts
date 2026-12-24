@@ -52,9 +52,18 @@ export function addressed(host: ItemCommandHost, cmd: Command): EntityId[] | nul
   return Array.from(out).sort((a, b) => a - b);
 }
 
+/**
+ * § Artifacts, The guards: an order to melt, dump or forbid by tiles or by type passes over artifacts; one that names the
+ * item takes it. `on: false` lifts a mark from every item, artifact or not.
+ */
+function passOverArtifacts(host: ItemCommandHost, cmd: Command, ids: EntityId[], on: boolean): EntityId[] {
+  return !on || typeof cmd['itemId'] === 'number' ? ids : ids.filter((id) => host.core.get(id)?.art === undefined);
+}
+
 function flagCommand(host: ItemCommandHost, cmd: Command, flag: ItemFlag, on: boolean): CommandResult {
-  const ids = addressed(host, cmd);
-  if (ids === null) return reject('precondition_failed');
+  const all = addressed(host, cmd);
+  if (all === null) return reject('precondition_failed');
+  const ids = passOverArtifacts(host, cmd, all, on);
   if (ids.length === 0) return reject('not_found');
   const core = host.core;
   if (flag === ItemFlag.Melt && on) {
