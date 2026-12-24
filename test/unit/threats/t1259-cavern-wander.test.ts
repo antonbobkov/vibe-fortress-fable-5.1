@@ -30,6 +30,8 @@ function pocketed(seed: string): { w: TestWorld; monster: EntityId; label: numbe
   w.digRoom(21, 22, Z, 2, 1);
   w.digRoom(21, 24, Z, 2, 2);
   w.digRoom(10, 13, Z, 10, 6);
+  // 22 labels the new rooms at the end of a tick: a monster there before that stands in no pocket yet, and may pick any floor.
+  w.step(1);
   const at = w.index(14, 23, Z);
   const monster = w.spawnCreature('cave_crawler', at, 'hostile:cavern');
   w.game.world.entities.add(monster, C.Hostile, { partyId: 0, role: 'cavern_monster', behaviorState: 'wander', stealthed: false, spotted: false, breakingDoorId: 0, breakingSince: 0 });

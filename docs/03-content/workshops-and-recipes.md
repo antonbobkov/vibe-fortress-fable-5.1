@@ -433,7 +433,7 @@ Every smokehouse recipe burns a fuel: a coal or charcoal bar, or two half fuels.
 
 ## Studies
 
-A fortress knows the workshops and recipes it can build and order ([12](../02-systems/12-workshops-and-professions.md) § Studies). A workshop that no row of the first table opens is known from the start: the carpenter's, the mason's, the kitchen and the still. A recipe that no row of the second table names is known as soon as its workshop is: 106 of the 277. The rest are worked out by a study, or brought by a dwarf who knows the craft.
+A fortress knows the workshops and recipes it can build and order ([12](../02-systems/12-workshops-and-professions.md) § Studies). A workshop that no row of the first table opens is known from the start: the carpenter's, the mason's, the kitchen and the still. A recipe that no row of the second table names is known as soon as its workshop is: 106 of the 279. The rest are worked out by a study, or brought by a dwarf who knows the craft.
 
 `at` is the workshop type the study is done at (its magma variant too); `skill` the craft the study uses: the job's labor is its labor, and when the row names several (one labor between them), the worker's highest of them counts; `size` the points that finish the study; `trial` what one trial uses up, written as a recipe's inputs are, and named in the game as an input is, by the item type's name without a material ([items.md](items.md) § Names without a material: the kiln's "1 load of soil or block"); `after` a study at the same workshop that must be done first; `opens` the workshop type the study makes known; `recipes` the recipes it makes known, every one of them made at `at`. `brought by`: the crafts that make the workshop known when a dwarf of the fortress has one of them at `CRAFT_KNOWN_LEVEL` (12 § Studies); `—`, a workshop only a study opens.
 
@@ -518,7 +518,7 @@ Every workshop study is done at one of the four starting workshops, picked by wh
 
 ## Recipe counts
 
-Carpenter 29, mason 24, craftsdwarf 24, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 13, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 3, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 3 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 277: 106 known with their workshop, 171 opened by the 48 recipe studies (§ Studies).
+Carpenter 29, mason 24, craftsdwarf 26, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 13, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 3, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 3 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 279: 106 known with their workshop, 173 opened by the 48 recipe studies (§ Studies).
 
 ## Time arithmetic
 

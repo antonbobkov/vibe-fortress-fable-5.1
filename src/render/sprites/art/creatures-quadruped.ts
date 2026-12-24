@@ -22,15 +22,15 @@
  * other game's art. The bear, the boar and the wolf keep the silhouettes T-921's mock gave them.
  */
 
-import { defineSprite, type SpriteDef, type SpriteDrawContext } from '../registry';
-import { grey, outline, type Raster } from '../raster';
+import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
+import { grey, outline, type Raster, type Rgb, shade } from '../raster';
 
 // ---------- the species ----------
 
 type Ears = 'point' | 'big' | 'round' | 'small' | 'long' | 'tuft' | 'droop' | 'none';
-type Horns = 'none' | 'antlers' | 'palmate' | 'reindeer' | 'goat' | 'spike' | 'cattle' | 'ox' | 'yak' | 'tusk' | 'mammoth';
-type Tail = 'stub' | 'bushy' | 'brush' | 'hang' | 'thin' | 'thick' | 'horse' | 'tuft' | 'curl' | 'puff' | 'bob' | 'rat' | 'spiked';
-type Coat = 'plain' | 'shaggy' | 'fleece' | 'spots' | 'patches' | 'plates' | 'bristle';
+type Horns = 'none' | 'antlers' | 'palmate' | 'reindeer' | 'goat' | 'spike' | 'cattle' | 'ox' | 'yak' | 'tusk' | 'greatTusk' | 'mammoth' | 'aurochs' | 'musk' | 'saiga' | 'nose';
+type Tail = 'stub' | 'bushy' | 'brush' | 'hang' | 'thin' | 'thick' | 'horse' | 'tuft' | 'curl' | 'puff' | 'bob' | 'rat' | 'spiked' | 'paddle' | 'rudder' | 'hook' | 'long';
+type Coat = 'plain' | 'shaggy' | 'fleece' | 'spots' | 'patches' | 'plates' | 'bristle' | 'rosettes' | 'skirt' | 'ragged';
 type Attack = 'bite' | 'claw' | 'butt' | 'kick';
 
 /**
@@ -80,9 +80,33 @@ export interface QuadrupedBuild {
   readonly blind?: boolean;
   /** Moves by hops (the rabbit). */
   readonly hops?: boolean;
+  /** Stands still sitting up on its haunches, its forepaws at its chest (the marmot). */
+  readonly upright?: boolean;
+  /** How far the rump hangs under the shoulders (the hyena's sloped back). */
+  readonly slope?: number;
+  /** A pale band along the flank from the shoulder to the rump (the wolverine's). */
+  readonly stripe?: boolean;
+  /** A pale throat and belly (the otter's). */
+  readonly bib?: boolean;
+  /** A pale patch on the middle of the back (the musk ox's). */
+  readonly saddle?: boolean;
+  /** The nose hangs over the mouth (the saiga's). */
+  readonly bigNose?: boolean;
+  /** Two pixels of front teeth, in their colour (the beaver's). */
+  readonly incisors?: Rgb;
+  /** The colours, not the species', of its horns and tusks and of its bare face. */
+  readonly hornColor?: Rgb;
+  readonly faceColor?: Rgb;
+  /** Its eye shines in this colour, in the night too. */
+  readonly eyeShine?: Rgb;
+  /** Drawn this much longer than its mass gives : a great beast, larger than its tile; a rat, enough pixels to read. */
+  readonly scale?: number;
 }
 
-/** The 27 quadruped species of `creatures.json`, alphabetical. */
+/**
+ * The quadruped species: those of the first `creatures.json`, alphabetical, then the later animals
+ * and great beasts. A build whose species has no row yet is drawn and waits.
+ */
 export const QUADRUPED_BUILDS: readonly QuadrupedBuild[] = [
   { id: 'badger', size: 15, len: 13, body: 5, leg: 2, legW: 2, neck: [1, -1], head: [4, 4], muzzle: [3, 2], ears: 'round', horns: 'none', tail: 'stub', coat: 'plain', attack: 'bite', mask: true, claws: true, legs: 0.45 },
   { id: 'bear', size: 130, len: 11, body: 5.5, leg: 3, legW: 2, neck: [1.5, -0.5], head: [4, 4], muzzle: [2.5, 2], ears: 'round', horns: 'none', tail: 'stub', coat: 'plain', attack: 'claw', hump: { at: 0.45, w: 5, h: 1.5 }, claws: true },
@@ -111,10 +135,26 @@ export const QUADRUPED_BUILDS: readonly QuadrupedBuild[] = [
   { id: 'wild_horse', size: 110, len: 10.5, body: 5.5, leg: 5.5, legW: 1.5, neck: [2.5, 4], head: [3, 3], muzzle: [3, 2], ears: 'point', horns: 'none', tail: 'horse', coat: 'plain', attack: 'kick', mane: true, dorsal: true, hooves: true, legs: 0.5 },
   { id: 'wolf', size: 35, len: 11, body: 4.5, leg: 5, legW: 1, neck: [2, 2.5], head: [4, 3.5], muzzle: [3, 1.5], ears: 'point', horns: 'none', tail: 'bushy', coat: 'plain', attack: 'bite' },
   { id: 'yak', size: 120, len: 11, body: 6, leg: 3, legW: 2, neck: [1, -0.5], head: [3.5, 3.5], muzzle: [1.5, 2], ears: 'small', horns: 'yak', tail: 'hang', coat: 'shaggy', attack: 'butt', hump: { at: 0.45, w: 5, h: 1.5 }, hooves: true },
+  { id: 'aurochs', size: 140, len: 11.5, body: 6, leg: 4, legW: 2, neck: [1.2, 0.8], head: [3.6, 3.6], muzzle: [2.2, 2.2], ears: 'small', horns: 'aurochs', tail: 'tuft', coat: 'plain', attack: 'butt', hump: { at: 0.55, w: 5, h: 1.4 }, hooves: true, dorsal: true, face: 0.6, legs: 0.6, hornColor: 0xe8dcc0 },
+  { id: 'beaver', size: 14, scale: 1.1, len: 9, body: 6, leg: 1.4, legW: 1.5, neck: [0.4, 0.2], head: [4.4, 4], muzzle: [1.4, 2.2], ears: 'round', horns: 'none', tail: 'paddle', coat: 'plain', attack: 'bite', incisors: 0xff9a30 },
+  { id: 'black_hound', size: 155, scale: 1.35, len: 12, body: 5, leg: 5.4, legW: 1.6, neck: [2, 1.6], head: [4.6, 4], muzzle: [4, 2.2], ears: 'point', horns: 'none', tail: 'bushy', coat: 'ragged', attack: 'bite', hump: { at: 0.7, w: 4, h: 1 }, teeth: true, eyeShine: 0xff2010 },
+  { id: 'hyena', size: 40, len: 10, body: 5, leg: 5, legW: 1.2, neck: [2, 2.6], head: [4, 4], muzzle: [2.6, 2.4], ears: 'round', horns: 'none', tail: 'tuft', coat: 'spots', attack: 'bite', slope: 2.4, mane: true, face: 0.5, legs: 0.5 },
+  { id: 'ice_bear', size: 150, len: 12, body: 5.4, leg: 3.4, legW: 2.2, neck: [2.6, 0.6], head: [3.4, 3], muzzle: [2.8, 1.8], ears: 'round', horns: 'none', tail: 'stub', coat: 'plain', attack: 'claw', claws: true },
+  { id: 'iron_boar', size: 200, scale: 1.5, len: 10, body: 6, leg: 2.6, legW: 2, neck: [0.6, -0.8], head: [4.6, 4.4], muzzle: [3, 2.6], ears: 'point', horns: 'greatTusk', tail: 'tuft', coat: 'plates', attack: 'butt', hump: { at: 0.4, w: 6, h: 1.6 }, hooves: true, legs: 0.6 },
+  { id: 'marmot', size: 7, scale: 1.35, len: 9, body: 5.5, leg: 1.6, legW: 1.2, neck: [0.6, 0.4], head: [4, 3.6], muzzle: [1.4, 1.6], ears: 'round', horns: 'none', tail: 'stub', coat: 'plain', attack: 'bite', upright: true, incisors: 0xf4ecd8 },
+  { id: 'musk_ox', size: 120, len: 11, body: 6.4, leg: 3.4, legW: 2, neck: [0.8, -1.4], head: [4, 4], muzzle: [1.6, 2.4], ears: 'none', horns: 'musk', tail: 'stub', coat: 'skirt', attack: 'butt', hump: { at: 0.5, w: 5, h: 1.8 }, hooves: true, saddle: true, hornColor: 0xe0d4b4 },
+  { id: 'night_cat', size: 50, len: 12, body: 4.6, leg: 3.6, legW: 1.5, neck: [1.4, 1], head: [4, 3.6], muzzle: [1.6, 2], ears: 'round', horns: 'none', tail: 'long', coat: 'rosettes', attack: 'claw', eyeShine: 0xa0ff60 },
+  { id: 'nosehorn', size: 170, len: 11.5, body: 6.4, leg: 3, legW: 2.4, neck: [1.6, -1], head: [4.4, 3.8], muzzle: [3.4, 3], ears: 'point', horns: 'nose', tail: 'tuft', coat: 'plain', attack: 'butt', hump: { at: 0.7, w: 4, h: 1 }, hornColor: 0xe4d8b8 },
+  { id: 'otter', size: 10, scale: 1.15, len: 11, body: 3.4, leg: 1.6, legW: 1.2, neck: [1.6, 1.4], head: [4, 3], muzzle: [1.4, 1.4], ears: 'small', horns: 'none', tail: 'rudder', coat: 'plain', attack: 'bite', bib: true },
+  { id: 'rat', size: 2, scale: 1.65, len: 9, body: 4, leg: 1.4, legW: 1, neck: [0.8, -0.4], head: [3.6, 3.2], muzzle: [2.4, 1.4], ears: 'round', horns: 'none', tail: 'rat', coat: 'plain', attack: 'bite' },
+  { id: 'saiga', size: 30, len: 9, body: 4.4, leg: 5, legW: 1, neck: [2, 2.4], head: [3.6, 3.4], muzzle: [2, 2], ears: 'droop', horns: 'saiga', tail: 'puff', coat: 'plain', attack: 'butt', hooves: true, bigNose: true, bib: true, hornColor: 0xf4e4b0 },
+  { id: 'troop_monkey', size: 9, scale: 1.3, len: 8, body: 4, leg: 4, legW: 1, neck: [1.2, 2.6], head: [4.6, 4.6], muzzle: [1, 2], ears: 'round', horns: 'none', tail: 'hook', coat: 'plain', attack: 'claw', faceColor: 0xf0c8a0 },
+  { id: 'warg', size: 55, scale: 0.95, len: 10.4, body: 5.4, leg: 4.6, legW: 1.5, neck: [2, 1.4], head: [4.8, 4.2], muzzle: [3.6, 2.4], ears: 'point', horns: 'none', tail: 'bushy', coat: 'bristle', attack: 'bite', hump: { at: 0.6, w: 5, h: 1.4 }, teeth: true, eyeShine: 0xffe040, slope: 1 },
+  { id: 'wolverine', size: 22, scale: 1.1, len: 11, body: 4.8, leg: 2.4, legW: 2, neck: [1.2, -0.4], head: [4, 3.6], muzzle: [2, 2], ears: 'round', horns: 'none', tail: 'brush', coat: 'plain', attack: 'claw', stripe: true, claws: true, legs: 0.45 },
 ];
 
 /** The quadrupeds that breed (a `breeding` block in their row): their young are drawn too. */
-export const QUADRUPED_YOUNG: readonly string[] = ['camel', 'cat', 'cow', 'dog', 'goat', 'horse', 'pig', 'reindeer', 'sheep', 'yak'];
+export const QUADRUPED_YOUNG: readonly string[] = ['camel', 'cat', 'cow', 'dog', 'goat', 'horse', 'pig', 'reindeer', 'sheep', 'yak', 'aurochs', 'musk_ox'];
 
 /** The young's size, as a share of the adult's linear size. */
 const YOUNG_SCALE = 0.6;
@@ -144,6 +184,9 @@ export const QUADRUPED_CLASSES: readonly QuadrupedClass[] = [
   { name: 'huge', maxSize: Infinity, w: 60, h: 48, anchor: { x: 30, y: 44 } },
 ];
 
+/** The frame of a great beast, drawn larger than its tile. */
+export const GREAT_FRAME: QuadrupedClass = { name: 'huge', maxSize: Infinity, w: 104, h: 84, anchor: { x: 52, y: 74 } };
+
 /** The size class of a row's `size`. */
 export function quadrupedClass(size: number): QuadrupedClass {
   return QUADRUPED_CLASSES.find((c) => size <= c.maxSize) as QuadrupedClass;
@@ -162,9 +205,11 @@ const EYE = 0.08;
 const NOSE = 0.22;
 const HOOF = 0.25;
 
-/** A frame's pixels as light levels (−1 empty) while the rig lays its parts. */
+/** A frame's pixels as light levels (−1 empty) while the rig lays its parts, and the few with a colour of their own. */
 class Sheet {
   readonly v: Float32Array;
+  /** Pixels in a colour of their own, by index: an accent, or a light no night dims. */
+  readonly own = new Map<number, { readonly color: Rgb; readonly shines: boolean }>();
 
   constructor(readonly w: number, readonly h: number) {
     this.v = new Float32Array(w * h).fill(-1);
@@ -173,6 +218,13 @@ class Sheet {
   set(x: number, y: number, light: number): void {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     this.v[y * this.w + x] = light;
+    this.own.delete(y * this.w + x);
+  }
+
+  /** A pixel in a colour of its own at a light. */
+  tint(x: number, y: number, light: number, color: Rgb | undefined, shines = false): void {
+    this.set(x, y, light);
+    if (color !== undefined && x >= 0 && y >= 0 && x < this.w && y < this.h) this.own.set(y * this.w + x, { color, shines });
   }
 
   has(x: number, y: number): boolean {
@@ -404,9 +456,9 @@ const px = (v: number, s: number, min = 1): number => Math.max(min, Math.round(v
  * Draw one frame of a build into a raster: the parts back to front, the details, then the outline
  * and the shadow.
  */
-export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx: Pick<SpriteDrawContext, 'facing' | 'anim' | 'frame'>, anchor: { readonly x: number; readonly y: number }): void {
+export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx: Pick<SpriteDrawContext, 'facing' | 'anim' | 'frame'> & Partial<SpriteDrawContext>, anchor: { readonly x: number; readonly y: number }): void {
   const lights = ctx.facing === 3 ? BACK_LIGHTS : FRONT_LIGHTS;
-  const s = Math.cbrt((young ? youngSize(b.size) : b.size) / 40);
+  const s = Math.cbrt((young ? youngSize(b.size) : b.size) / 40) * (b.scale ?? 1);
   const sheet = new Sheet(r.width, r.height);
   const G = anchor.y;
 
@@ -422,6 +474,11 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
   const hh = px(b.head[1] * headK, s, 2);
   const mlen = Math.max(lights.front ? 1 : 0, Math.round(b.muzzle[0] * s * (young ? 0.8 : 1)) - (lights.front ? 0 : 1));
   const mh = Math.min(hh, px(b.muzzle[1], s, 1));
+  if (b.upright === true && !young && ctx.anim === 'idle') {
+    drawUpright(sheet, b, { L, H, hw, hh, mlen, mh, s }, lights, ctx.frame, anchor);
+    finish(r, sheet, ctx, anchor.x, G, H / 2 + 2);
+    return;
+  }
   const pose = poseOf(b, ctx.anim, ctx.frame, legH0);
 
   // The torso: centred so the whole animal sits over the tile's centre.
@@ -435,6 +492,8 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
   const bottom = (pose.kind === 'lying' ? G - 1 : pose.kind === 'asleep' ? G : G - legH) + (lying ? 0 : pose.body[1]);
   const Hd = pose.kind === 'lying' ? Math.max(2, H - 1) : H;
   const top = bottom - Hd + 1;
+  /** How far the back hangs under the shoulders at a column. */
+  const drop = (x: number): number => (b.slope === undefined || lying ? 0 : Math.round(b.slope * s * Math.min(1, Math.max(0, (x1 - x) / L))));
 
   // The head's place.
   let hx = x1 + Math.round(b.neck[0] * s) + pose.head[0];
@@ -491,7 +550,7 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
       return m;
     }
     const footY = G - lp.lift;
-    for (let y = bottom; y <= footY; y += 1) {
+    for (let y = bottom + (k >= 2 ? Math.min(drop(hipX), legH - 1) : 0); y <= footY; y += 1) {
       const t = footY === bottom ? 1 : (y - bottom) / (footY - bottom);
       const x = hipX + Math.round(lp.dx * t);
       for (let i = 0; i < legW; i += 1) m.set(x + i, y);
@@ -530,6 +589,16 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
 
   const torso = sheet.mask();
   torso.box(x0, top, x1, bottom, Math.min(2, Math.floor(Hd / 2)));
+  if (b.slope !== undefined && !lying) {
+    for (let x = x0; x <= x1; x += 1) {
+      const d = drop(x);
+      for (let y = bottom; y >= top && d > 0; y -= 1) {
+        const on = torso.has(x, y);
+        torso.clear(x, y);
+        if (on) torso.set(x, y + d);
+      }
+    }
+  }
   if (b.hump !== undefined && !young) {
     const cx = (x0 + x1) / 2 + (b.hump.at * L) / 2;
     torso.ellipse(cx, top + 0.5, (b.hump.w * s * foreshorten) / 2, b.hump.h * s);
@@ -541,9 +610,9 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
     torso.ellipse(x0, (top + bottom) / 2, 1.2, (Hd - 1) / 2);
     torso.ellipse(x1, (top + bottom) / 2, 1.2, (Hd - 1) / 2);
   }
-  if (b.coat === 'shaggy' && pose.kind === 'stand') {
-    // A fringe hanging below the belly.
-    const fringe = Math.max(1, Math.round(s * (b.id === 'yak' ? 2.2 : 1.2)));
+  if ((b.coat === 'shaggy' || b.coat === 'skirt') && pose.kind === 'stand') {
+    // A fringe hanging below the belly; a skirt, to the hooves.
+    const fringe = b.coat === 'skirt' ? Math.max(2, legH - 1) : Math.max(1, Math.round(s * (b.id === 'yak' ? 2.2 : 1.2)));
     for (let x = x0 + 1; x <= x1 - 1; x += 1) {
       const n = ((x - x0) * 7) % 3 === 0 ? fringe - 1 : fringe;
       for (let k = 1; k <= n; k += 1) torso.set(x, bottom + k);
@@ -552,6 +621,10 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
 
   // Back to front: the far legs; in the back drawing, the neck and head (they lie beyond the torso);
   // the torso; the near legs; in the front drawing, the neck and head; the tail nearest in the back.
+  if (b.coat === 'ragged' && pose.kind === 'stand') {
+    // Tufts under the belly and on the breast.
+    for (let x = x0 + 1; x <= x1; x += 1) for (let k = 1; k <= ([2, 0, 1, 3, 1][(x - x0) % 5] as number) * (x > (x0 + x1) / 2 ? 1 : 0.5); k += 1) torso.set(x, bottom + k);
+  }
   if (pose.kind !== 'lying') {
     lay(sheet, legMask(1), farLight);
     lay(sheet, legMask(3), farLight);
@@ -624,6 +697,8 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
     const by = hy0 - 1;
     let light = 1;
     let w = 1;
+    let tip: readonly [number, number] | null = null;
+    let rings = false;
     switch (b.horns) {
       case 'antlers':
         m.path([[bx, by], [bx - k(1), by - k(2)], [bx - k(1), by - k(4)]]);
@@ -657,10 +732,44 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
       case 'yak':
         m.path([[bx, by], [bx - k(1), by - k(1)], [bx - k(1), by - k(2)], [bx, by - k(3)]]);
         break;
+      case 'aurochs':
+        // Long, out before the brow and up, black at the tip.
+        m.path([[bx - 1, by], [bx + k(1), by - k(1)], [bx + k(3), by - k(1)]], 2);
+        m.path([[bx + k(3), by - k(1)], [bx + k(4), by - k(1)], [bx + k(5), by - k(3)]]);
+        tip = [bx + k(5), by - k(3)];
+        break;
+      case 'musk':
+        // A boss over the brow, the horns down past the eye and hooked up at the cheek.
+        m.line(hx0, by, hx1, by, 2);
+        m.path([[hx0 + 1, hy0 + 1], [hx0 + 1, hy1], [hx0 + k(1) + 1, hy1 + k(1)], [hx0 + k(2) + 1, hy1 - 1]]);
+        if (!lights.front) m.line(hx0, by, hx1, by, 2);
+        break;
+      case 'saiga':
+        // Bent back and up again, ringed.
+        m.path([[bx, by], [bx - k(1), by - k(1)], [bx - k(2), by - k(3)], [bx - k(1.5), by - k(4.5)]], 2);
+        rings = true;
+        break;
+      case 'nose': {
+        // A great horn on the snout and a small one behind it.
+        const nx = hx1 + Math.max(0, mlen - k(1));
+        const ny = hy1 - mh;
+        m.path([[nx, ny], [nx + 1, ny - k(2)], [nx + k(1) + 1, ny - k(4)]], 2);
+        m.set(nx + k(1) + 1, ny - k(4) - 1);
+        m.path([[hx1 - 1, hy0 - 1 + (lights.front ? 0 : 1)], [hx1 - 1, hy0 - k(1)]], 2);
+        break;
+      }
       case 'tusk': {
         if (mlen <= 0 || !lights.front) return;
         const tx = hx1 + Math.max(0, mlen - 1);
         m.path([[tx, hy1], [tx, hy1 - k(1)], [tx - 1, hy1 - k(2)]]);
+        break;
+      }
+      case 'greatTusk': {
+        // Two pairs, the lower swept up past the snout.
+        if (mlen <= 0 || !lights.front) return;
+        const tx = hx1 + Math.max(0, mlen - k(1));
+        m.path([[tx - k(1), hy1], [tx + k(1), hy1 + 1], [tx + k(2), hy1 - k(1)], [tx + k(2), hy1 - k(3)]], s >= 1.6 ? 2 : 1);
+        m.path([[tx - k(2), hy1 - 1], [tx - k(2), hy1 - k(2) - 1]], s >= 1.6 ? 2 : 1);
         break;
       }
       case 'mammoth': {
@@ -677,21 +786,35 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
         break;
       }
     }
-    for (let y = 0; y < m.h; y += 1) for (let x = 0; x < m.w; x += 1) if (m.has(x, y)) sheet.set(x, y, Math.min(1, light * (m.has(x, y - 1) ? 0.85 : 1)));
+    for (let y = 0; y < m.h; y += 1) for (let x = 0; x < m.w; x += 1) if (m.has(x, y)) sheet.tint(x, y, Math.min(1, light * (m.has(x, y - 1) ? 0.85 : 1)), b.hornColor);
+    if (rings) for (let y = 0; y < m.h; y += 1) for (let x = 0; x < m.w; x += 1) if (m.has(x, y) && (by - y) % 2 === 1) sheet.set(x, y, 0.55);
+    if (tip !== null) sheet.set(tip[0], tip[1], DARK);
   };
   const face = (): void => {
     if (!lights.front) return;
     const ex = hx0 + Math.max(1, Math.round(hw * 0.55));
     const ey = hy0 + Math.max(0, Math.round((hh - 1) * 0.3));
+    if (b.faceColor !== undefined) for (let y = hy0 + 1; y <= hy1; y += 1) for (let x = hx0 + Math.floor(hw * 0.4); x <= hx1 + mlen; x += 1) if (sheet.has(x, y)) sheet.tint(x, y, y === hy0 + 1 ? 1 : lights.flank, b.faceColor);
+    if (b.bib === true) for (let x = hx0 + 1; x <= hx1 + mlen; x += 1) if (headMask.has(x, hy1)) sheet.set(x, hy1, 1.0);
     if (b.mask === true) for (let x = hx0; x <= hx1 + mlen; x += 1) sheet.set(x, ey, DARK + 0.1);
     if (b.blind !== true) {
       if (pose.eyeShut) {
         sheet.set(ex, ey, DARK);
         sheet.set(ex - 1, ey, DARK);
+      } else if (b.eyeShine !== undefined) {
+        sheet.tint(ex, ey, 1, b.eyeShine, true);
+        if (s >= 1.5) sheet.tint(ex + 1, ey, 1, b.eyeShine, true);
       } else sheet.set(ex, ey, EYE);
     }
     if (mlen > 0) sheet.set(hx1 + mlen, hy1 - mh + 1, NOSE * faceTone);
+    if (b.bigNose === true && pose.kind === 'stand') {
+      // The nose hangs down over the mouth, dark at its end.
+      for (let y = hy1 - mh; y <= hy1 + 1; y += 1) for (let x = hx1 + mlen - 1; x <= hx1 + mlen + 1; x += 1) if (y > hy1 - mh || x <= hx1 + mlen) sheet.set(x, y, y === hy1 - mh ? 1 : lights.flank);
+      sheet.set(hx1 + mlen, hy1 + 1, NOSE);
+      sheet.set(hx1 + mlen + 1, hy1 + 1, NOSE);
+    }
     if (pose.mouth && mlen > 0) for (let x = hx1; x <= hx1 + mlen; x += 1) sheet.set(x, hy1, DARK);
+    if (b.incisors !== undefined) sheet.tint(hx1 + mlen, hy1 + 1, 1, b.incisors);
     if (b.teeth === true && mlen > 1) {
       for (let x = hx1; x < hx1 + mlen; x += 2) sheet.set(x, pose.mouth ? hy1 + 1 : hy1, 1);
       sheet.set(hx1 + mlen, hy1 - 1, 1);
@@ -704,7 +827,7 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
   const tail = (): void => {
     const m = sheet.mask();
     const tx = x0 - 1;
-    const ty = top + 1;
+    const ty = top + 1 + drop(x0);
     const k = (v: number): number => Math.round(v * Math.max(s, 0.7) * (young ? 0.6 : 1));
     const sw = pose.tail;
     let tone = 1;
@@ -761,16 +884,44 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
         if (ground) m.path([[tx, ty + 1], [tx - k(3), G]]);
         else m.path([[tx, ty + 1], [tx - k(3), ty + 1 + sw], [tx - k(5), ty + k(2) + sw]]);
         break;
+      case 'paddle':
+        // Broad and flat, along the ground.
+        m.ellipse(tx - k(4), ground ? G - 1 : G - 2 - (sw === 1 ? 1 : 0), Math.max(3, k(4)), Math.max(1.2, 1.4 * s));
+        m.line(tx, ty + 1, tx - k(2), G - 2, 2);
+        tone = 0.5;
+        break;
+      case 'rudder':
+        // Thick at the root and tapering, held out behind.
+        for (const [q, thick] of [[0, 3], [1, 2], [2, 1]] as const) {
+          const at = (n: number): [number, number] => [tx - k([0, 2, 4, 5][n] as number), Math.min(G + 1 - thick, ground ? G - 2 : ty + k([0, 1, 2, 3][n] as number) - (n > 1 ? sw : 0))];
+          m.path([at(q), at(q + 1)], thick);
+        }
+        break;
+      case 'hook':
+        // Up in a great curl over the back.
+        if (ground) m.path([[tx, ty + 1], [tx - k(3), G]]);
+        else m.path([[tx, ty], [tx - k(3), ty - k(1)], [tx - k(4), ty - k(5) - sw], [tx - k(2), ty - k(8) - sw], [tx, ty - k(7) - sw], [tx, ty - k(5) - sw]]);
+        break;
+      case 'long':
+        // Low behind it and up at the tip, dark at the end.
+        w = s >= 0.9 ? 2 : 1;
+        if (ground) m.path([[tx, ty + 1], [tx - k(5), G - 1]], w);
+        else m.path([[tx, ty], [tx - k(3), ty + k(4)], [tx - k(5), ty + k(4)], [tx - k(6), ty + k(1) - sw], [tx - k(5), ty - k(1) - sw]], w);
+        break;
       case 'spiked':
         w = 2;
         m.path([[tx, ty], [tx - k(3), ty + k(2) + sw], [tx - k(4), ty + k(4)]], w);
         break;
     }
+    // A long tail laid out behind a body that is down ends inside the frame.
+    for (let y = 0; y < m.h; y += 1) for (let x = 0; x < 2; x += 1) m.clear(x, y);
     lay(sheet, m, { flank: lights.flank, band: 1, tone });
     if (b.tail === 'tuft' && !ground) {
       sheet.set(tx - sw, ty + k(4) + 1, 0.3);
       sheet.set(tx - sw - 1, ty + k(4) + 1, 0.3);
     }
+    if (b.tail === 'paddle') for (let y = 0; y < m.h; y += 1) for (let x = 0; x < tx - k(1); x += 1) if (m.has(x, y) && (x + y) % 2 === 0) sheet.set(x, y, 0.3);
+    if (b.tail === 'long' && !ground) for (let y = 0; y < ty + k(1); y += 1) for (let x = 0; x < tx - k(3); x += 1) if (m.has(x, y)) sheet.set(x, y, 0.3);
     if (b.tail === 'bob') sheet.set(tx - k(1), ty - 1, DARK);
     if (b.tail === 'thick') {
       for (let y = 0; y < m.h; y += 1) for (let x = 0; x < m.w; x += 1) if (m.has(x, y) && (x + y) % 3 === 0) sheet.set(x, y, 0.4);
@@ -780,7 +931,7 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
   if (!lights.front && pose.kind === 'stand') drawHead();
   lay(sheet, torso, bodyLight);
   // The coat's marks on the torso.
-  for (let y = top; y <= bottom + 3; y += 1) {
+  for (let y = top; y <= bottom + Math.max(3, legH); y += 1) {
     for (let x = x0; x <= x1; x += 1) {
       if (!torso.has(x, y)) continue;
       const u = x - x0;
@@ -789,10 +940,16 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
       if (b.coat === 'patches' && ((u - L * 0.3) ** 2 / (L * 0.04 + 1) + (v - Hd * 0.6) ** 2 / 3 < 1 || (u - L * 0.75) ** 2 / 3 + (v - 1) ** 2 / 2 < 1)) sheet.set(x, y, (sheet.get(x, y) as number) * 0.55);
       if (b.coat === 'fleece' && (x * 3 + y * 5) % 7 === 0 && torso.has(x, y - 1)) sheet.set(x, y, (sheet.get(x, y) as number) * 0.82);
       if (b.coat === 'shaggy' && y > bottom) sheet.set(x, y, lights.flank * 0.75);
+      if (b.coat === 'skirt' && y > bottom - 2) sheet.set(x, y, lights.flank * ((x * 5) % 3 === 0 ? 0.6 : 0.85));
+      if (b.coat === 'ragged' && y > bottom) sheet.set(x, y, lights.flank * 0.8);
+      if (b.stripe === true && y === top + drop(x) + Math.max(1, Math.round(Hd * 0.45)) && u < L * 0.85) sheet.set(x, y, 1);
+      if (b.stripe === true && y !== top + drop(x) + Math.max(1, Math.round(Hd * 0.45))) sheet.set(x, y, (sheet.get(x, y) as number) * 0.62);
+      if (b.saddle === true && Math.abs(u - L * 0.4) < L * 0.2 && v < Hd * 0.5) sheet.tint(x, y, sheet.get(x, y), 0xc8b088);
+      if (b.bib === true && y === bottom) sheet.set(x, y, 1);
       if (b.dorsal === true && v === 0 && pose.kind === 'stand') sheet.set(x, y, 0.45);
     }
   }
-  if (b.coat === 'bristle') for (let x = x0 + 1; x <= x1 - 1; x += 2) if (x >= (x0 + x1) / 2 - 1) sheet.set(x, top - 1, DARK + 0.1);
+  if (b.coat === 'bristle' || b.coat === 'ragged') for (let x = x0 + 1; x <= x1 - 1; x += 2) if (x >= (x0 + x1) / 2 - 1) sheet.set(x, top - 1 + drop(x), DARK + 0.1);
   if (b.coat === 'plates') {
     for (let x = x0 + 1; x <= x1 - 1; x += 3) {
       const m = sheet.mask();
@@ -809,13 +966,21 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
     lay(sheet, legMask(2), nearLight);
     legDetails(0);
     legDetails(2);
+    if (b.coat === 'rosettes') {
+      // Dark spots two pixels long in staggered rows, over the back, the flank and the haunches.
+      for (let v = 0; v <= Hd + 1; v += 2) for (let x = x0; x <= x1; x += 1) if ((x - x0 + v) % 4 < 2 && sheet.has(x, top + v)) sheet.set(x, top + v, 0.26);
+    }
   } else {
     for (const k of [1, 3, 0, 2]) lay(sheet, legMask(k), k % 2 === 1 ? farLight : nearLight);
   }
   if (lights.front || pose.kind !== 'stand') drawHead();
   tail();
 
-  // Into the raster: the greys, the outline, the shadow under the feet.
+  finish(r, sheet, ctx, Math.round((x0 + x1) / 2 + (lights.front ? s : 0)), G, L / 2 + 1);
+}
+
+/** Into the raster: the greys, the outline, the shadow under the feet (its middle and half width), then the pixels in colours of their own. */
+function finish(r: Raster, sheet: Sheet, ctx: Partial<SpriteDrawContext>, sx: number, G: number, rx: number): void {
   for (let y = 0; y < sheet.h; y += 1) {
     for (let x = 0; x < sheet.w; x += 1) {
       const v = sheet.get(x, y);
@@ -823,8 +988,6 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
     }
   }
   outline(r);
-  const sx = Math.round((x0 + x1) / 2 + (lights.front ? s : 0));
-  const rx = L / 2 + 1;
   for (let y = G; y <= G + 1; y += 1) {
     for (let x = Math.floor(sx - rx); x <= Math.ceil(sx + rx); x += 1) {
       const a = (x - sx) / rx;
@@ -832,13 +995,60 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
       if (a * a + c * c <= 1 && r.alphaAt(x, y) === 0) r.set(x, y, 0x000000, 0.28);
     }
   }
+  for (const [i, own] of sheet.own) {
+    const was = ctx.paint === undefined ? 'tinted' : setPaint(ctx as SpriteDrawContext, own.shines ? 'glow' : 'accent');
+    r.set(i % sheet.w, Math.floor(i / sheet.w), shade(own.color, Math.min(1, sheet.v[i] as number)));
+    if (ctx.paint !== undefined) setPaint(ctx as SpriteDrawContext, was);
+  }
+}
+
+/** A small animal sat up on its haunches (`upright`), looking about: the body on end, the forepaws at the chest. */
+function drawUpright(sheet: Sheet, b: QuadrupedBuild, d: { readonly L: number; readonly H: number; readonly hw: number; readonly hh: number; readonly mlen: number; readonly mh: number; readonly s: number }, lights: Lights, frame: number, anchor: { readonly x: number; readonly y: number }): void {
+  const G = anchor.y;
+  const x = anchor.x - 1;
+  const w = d.H / 2;
+  const tail = sheet.mask();
+  tail.line(x - Math.round(w) - 3, G, x, G, 1);
+  lay(sheet, tail, { flank: lights.far, band: 0 });
+  const body = sheet.mask();
+  body.ellipse(x, G - 2, w + 1, 2);
+  body.ellipse(x, G - d.L * 0.45, w, d.L * 0.5);
+  lay(sheet, body, { flank: lights.flank, band: 1, end: { side: lights.front ? 1 : -1, light: lights.front ? 1 : 0.8, depth: 2 } });
+  const feet = sheet.mask();
+  feet.line(x, G, x + Math.round(w) + 1, G);
+  lay(sheet, feet, { flank: 0.45, band: 0 });
+  if (lights.front) {
+    const paws = sheet.mask();
+    paws.line(x, G - Math.round(d.L * 0.6), x + Math.round(w) + 1, G - Math.round(d.L * 0.45));
+    lay(sheet, paws, { flank: 0.45, band: 0 });
+  }
+  // The head on top, turned away and back.
+  const hx0 = x - Math.floor(d.hw / 2) + (frame === 1 ? -1 : 1);
+  const hy1 = G - d.L;
+  const head = sheet.mask();
+  head.box(hx0, hy1 - d.hh + 1, hx0 + d.hw - 1, hy1, d.hh >= 4 ? 1 : 0);
+  const dir = frame === 1 ? -1 : 1;
+  const nose = dir === 1 ? hx0 + d.hw - 1 : hx0;
+  if (lights.front) head.line(nose, hy1, nose + dir * Math.max(1, d.mlen), hy1);
+  lay(sheet, head, { flank: lights.flank, band: 1 });
+  sheet.set(dir === 1 ? hx0 : hx0 + d.hw - 1, hy1 - d.hh, 0.8);
+  if (lights.front) {
+    sheet.set(nose - dir, hy1 - Math.max(1, d.hh - 2), EYE);
+    sheet.set(nose + dir * Math.max(1, d.mlen), hy1, NOSE);
+    if (b.incisors !== undefined) sheet.tint(nose + dir, hy1 + 1, 1, b.incisors);
+  }
 }
 
 // ---------- registration ----------
 
+/** Whether a build is a great beast's: drawn larger than its mass gives, in {@link GREAT_FRAME}. */
+export function isGreat(b: QuadrupedBuild): boolean {
+  return b.size > 150 && (b.scale ?? 1) > 1;
+}
+
 /** A sprite of a build: the adult's or the young's, at its size class's frame. */
 export function quadrupedSprite(b: QuadrupedBuild, young: boolean): SpriteDef {
-  const cls = quadrupedClass(young ? youngSize(b.size) : b.size);
+  const cls = isGreat(b) ? GREAT_FRAME : quadrupedClass(young ? youngSize(b.size) : b.size);
   return {
     key: young ? `creature-young:${b.id}` : `creature:${b.id}`,
     size: { w: cls.w, h: cls.h },

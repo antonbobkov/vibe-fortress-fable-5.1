@@ -65,8 +65,8 @@ const color = (id: string): Rgb => palette.color(id);
 
 describe('T-1027 the sprite atlas packs each frame cut to what it draws', () => {
   it('packs the game\'s frames into far fewer pages than whole frames took', () => {
-    // Whole frames took 11 pages (44 MB) before the cut.
-    expect(game.stats.pages).toBeLessThanOrEqual(5);
+    // Whole frames took 11 pages (44 MB) before the cut; the great beasts' frames took the sixth of these.
+    expect(game.stats.pages).toBeLessThanOrEqual(6);
     expect(game.stats.bytes).toBe(game.stats.pages * game.pages[0]!.width * game.pages[0]!.height * 4);
   });
 

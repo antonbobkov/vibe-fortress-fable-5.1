@@ -41,8 +41,8 @@ describe('T-505 the giant cave spider bites with its venom', () => {
       { name: 'bite', type: 'pierce', damage: 16, size: 4, onHit: { kind: 'pain', value: 20, ticks: 300 } },
     ]);
     const carriers = creatures.ids().filter((id) => creatures.byId(id)!.attacks.some((a) => a.onHit !== undefined));
-    // The blood bat's bite carries a lesser venom (`creatures.md` § Fliers).
-    expect(carriers).toEqual(['giant_cave_spider', 'blood_bat']);
+    // The blood bat's bite carries a lesser venom (`creatures.md` § Fliers), and so does the dune scorpion's sting (T-1566).
+    expect(carriers).toEqual(['giant_cave_spider', 'blood_bat', 'dune_scorpion']);
   });
 
   it('a bite that does damage pains the dwarf by 20 for 300 ticks; a cave crawler\'s bite adds nothing', () => {

@@ -318,6 +318,10 @@ function poseOf(anim: string, frame: number, b: Build, reach: boolean): Pose {
     // Crouched on its heels, the arms round the knees, the head down; a shiver a pixel to the side.
     const crouch: Pose = { ...REST, bob: 2, legDx: 1, seat: true, headSink: 1, handL: [3, -1], handR: [2, -1] };
     p = frame % 2 === 0 ? crouch : { ...crouch, lean: -1 };
+  } else if (anim === 'feast') {
+    // Sat down on the ground, the legs out before it, the weapon hand in the lap and then at the mouth.
+    const sat: Pose = { ...REST, bob: b.legH - Math.max(3, Math.round(b.legH * 0.4)), handL: [3, -Math.round(b.armH * 0.35)] };
+    p = frame % 2 === 0 ? { ...sat, handR: [1, -Math.round(b.armH * 0.4)] } : { ...sat, handR: [-Math.round(b.torsoW * 0.2), -Math.round(b.armH * 0.95)] };
   } else if (anim === 'chat') {
     // Turned to the one it talks to: the weapon hand up and open at the head's height, leaning in on
     // the word; then out at the chest.
@@ -433,6 +437,8 @@ interface Species {
   readonly kit?: Decor;
   /** The ground shadow's half width, px. */
   readonly shadow?: number;
+  /** Sits on the ground at a meal (`feast`: a great beast that nobody has struck). */
+  readonly feasts?: boolean;
 }
 
 /** An arm from its shoulder to its hand, `w` px thick, with the fist at the end. */
@@ -663,14 +669,17 @@ function drawSpecies(r: Raster, sp: Species, anchor: Point, anim: string, frame:
   groundShadow(r, anchor, e.shadow, basis);
 }
 
+/** The animations of a species: a humanoid's, and a feaster's `feast` 2. */
+const framesOf = (sp: Species): Readonly<Record<string, number>> => (sp.feasts === true ? { ...HUMANOID_FRAMES, feast: 2 } : HUMANOID_FRAMES);
+
 function defineSpecies(id: string, sp: Species): SpriteDef {
-  const m = measure(standHeight(sp.build), HUMANOID_FRAMES, (w, h, a, anim, fr, facing) => speciesFrame(sp, w, h, a, anim, fr, facing));
+  const m = measure(standHeight(sp.build), framesOf(sp), (w, h, a, anim, fr, facing) => speciesFrame(sp, w, h, a, anim, fr, facing));
   return {
     key: `creature:${id}`,
     size: m.size,
     anchor: m.anchor,
     facings: 2,
-    frames: HUMANOID_FRAMES,
+    frames: framesOf(sp),
     tint: 'none',
     draw(r, ctx) {
       drawSpecies(r, sp, anchorOf(ctx), ctx.anim, ctx.frame, ctx.facing, ctx.basis);
@@ -1917,6 +1926,93 @@ for (const id of RAISABLE) defineSprite(risenDef(id, SPECIES[id] as Species));
 register({ ...risenDef('gloam_warrior', SPECIES['gloam_warrior'] as Species), key: 'creature:risen' });
 
 for (const id of Object.keys(SPECIES).sort()) register(defineSpecies(id, SPECIES[id] as Species));
+
+// ---------- the hill giant ----------
+
+/**
+ * The hill giant: a great slow oaf in sewn hides, a beard to his belt, a small head, a belly, a sack
+ * and a tree for a club; `k` is his size (1: the rig's own height for his mass; 1.6: his picture).
+ * Nobody has struck him: he sits down before the gate and drinks from a barrel as from a mug (`feast`).
+ */
+function hillGiant(k: number): Species {
+  const n = (v: number): number => Math.max(1, Math.round(v * k));
+  const b = build({ headW: n(6), headH: n(6), torsoW: n(14), torsoH: n(12), legH: n(7), legW: n(4), legGap: n(3), armW: n(2), armH: n(12), hand: n(3), shoulder: 1, hunch: n(1), headDrop: n(1), bootH: n(2) });
+  const box = (f: Figure, x: number, y: number, w: number, h: number, role: Role, l = 1): void => { for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) f.put(x + i, y + j, role, sideLight(i, w) * l); };
+  return {
+    build: b,
+    colors: palette({ skin: 0xd8a47c, shirt: 0x8a5a3a, sleeve: 0xd8a47c, pants: 0x6a5a40, boot: 0x4a3424, hair: 0xb0642c, beard: 0xb0642c, cloth: 0x6e4a2c, leather: 0x4a3020, wood: 0x7a5a36, bone: 0xece0c4, mouth: 0x5a2018, stone: 0x9a9a9e, pack: 0xb09a68 }),
+    eyeRole: null,
+    shadow: n(9),
+    feasts: true,
+    behind(f, g) {
+      // The sack on his back, seen past his shoulder.
+      if (g.back || g.lying) return;
+      box(f, g.torso.x - n(3), g.torso.y - n(1), n(5), n(7), 'pack', 0.85);
+    },
+    front(f, g, key) {
+      const t = g.torso;
+      const hd = g.head;
+      const by = t.y + t.h;
+      // The belly over the belt; the hides' ragged hem and their stitches.
+      box(f, t.x + n(1), by - n(6), t.w - n(1), n(4), 'shirt', 1.12);
+      for (let i = 0; i < t.w; i += 1) for (let j = 0; j < n(3); j += 1) if (j < n(1.5) || Math.floor(i / n(2)) % 2 === 0) f.put(t.x + i, by - n(1) + j, 'cloth', sideLight(i, t.w));
+      for (let i = 0; i < t.w; i += 1) f.put(t.x + i, by - n(1) - 1, 'leather', sideLight(i, t.w));
+      for (let j = n(1); j < t.h - n(3); j += n(1.4)) f.put(t.x + Math.round(t.w * 0.3), t.y + j, 'leather', 0.9);
+      if (key.anim === 'feast') {
+        // The legs out before him, the soles up.
+        const ly = g.anchor.y - n(3);
+        for (const [dx, l] of [[-n(6), 1], [n(3), 0.88]] as const) {
+          box(f, g.anchor.x + dx, ly, n(5), n(3), 'pants', l);
+          box(f, g.anchor.x + dx - (dx < 0 ? n(2) : 0) + (dx > 0 ? n(4) : 0), ly - n(1), n(3), n(5), 'boot', l);
+        }
+      }
+      if (g.back) {
+        box(f, t.x + n(3), t.y + n(1), n(8), n(8), 'pack', 1);
+        for (let i = 0; i < n(8); i += 1) f.put(t.x + n(3) + i, t.y + n(3), 'leather', 0.9);
+        for (let j = 0; j < hd.h - n(1); j += 1) for (let i = 0; i < hd.w; i += 1) f.put(hd.x + i, hd.y + j, 'hair', sideLight(i, hd.w));
+        return;
+      }
+      // Hair, brows, small eyes, a big nose, the beard to the belt.
+      for (let i = 0; i < hd.w; i += 1) for (let j = -1; j < n(1.5); j += 1) if (j >= 0 || (i > 0 && i < hd.w - 1)) f.put(hd.x + i, hd.y + j, 'hair', sideLight(i, hd.w));
+      const ey = hd.y + Math.round(hd.h * 0.42);
+      const ex = hd.x + Math.floor(hd.w / 2);
+      const eyes = Math.max(1, Math.floor(k * 0.7));
+      for (const x of [ex - n(1), ex + n(1.5)]) for (let i = 0; i < eyes; i += 1) { f.put(x + i, ey, g.eyes ? 'eye' : 'mouth'); if (k > 1.3) f.put(x + i, ey - 1, 'hair', 0.8); }
+      box(f, ex, ey, n(1.2), n(2), 'skin', 1.1);
+      const beard = n(7);
+      for (let j = 0; j < beard; j += 1) {
+        const w = hd.w + n(1) - Math.round((j / beard) * hd.w * 0.7);
+        for (let i = 0; i < w; i += 1) f.put(hd.x + Math.floor((hd.w - w) / 2) + i, hd.y + Math.round(hd.h * 0.68) + j, 'beard', sideLight(i, w) * ((i + j) % 3 === 0 ? 0.85 : 1));
+      }
+      box(f, ex - n(0.6), hd.y + Math.round(hd.h * 0.72), n(2.4), Math.max(1, n(0.7)), 'mouth', 1);
+    },
+    kit(f, g, key) {
+      const h = g.handR;
+      if (key.anim === 'feast') {
+        // A barrel for a mug.
+        const x = h.x - n(1.5);
+        const y = h.y - n(4);
+        box(f, x, y, n(5), n(5), 'wood', 1.15);
+        for (const j of [n(1), n(4) - 1]) for (let i = 0; i < n(5); i += 1) f.put(x + i, y + j, 'stone', sideLight(i, n(5)));
+        for (let i = 1; i < n(5) - 1; i += 1) f.put(x + i, y, 'mouth', 1);
+        return;
+      }
+      // A young tree, its root end up.
+      const a = (g.weapon * Math.PI) / 180;
+      const dx = Math.cos(a);
+      const dy = Math.sin(a);
+      const len = n(13);
+      for (let q = -n(2) * 2; q <= len * 2; q += 1) {
+        const u = q / 2;
+        const w = 0.6 * k + (Math.max(0, u) / len) * 1.5 * k;
+        for (let v = -w; v <= w; v += 0.5) f.put(h.x + n(1) + dx * u - dy * v, h.y - n(1) + dy * u + dx * v, 'wood', v < 0 ? 1.1 : 0.75);
+      }
+      for (const [u, v] of [[0.7, 2.4], [0.9, -2.6], [0.55, -2.2]] as const) for (let e = 0; e < Math.max(1, k); e += 1) f.put(h.x + n(1) + dx * len * u - dy * v * k + e, h.y - n(1) + dy * len * u + dx * v * k, 'wood', 0.6);
+    },
+  };
+}
+
+register(defineSpecies('hill_giant', hillGiant(1.6)));
 
 /** The looks' choices this art draws: the appearance table's counts must match. */
 export const DWARF_CHOICES = { hair: DWARF_HAIR_STYLES.length, beard: DWARF_BEARD_STYLES.length, skin: DWARF_SKINS.length, clothing: DWARF_CLOTHES.length } as const;

@@ -131,7 +131,7 @@ describe('T-622 the armed line, the stock counts and the dwarf inspector', () =>
     while (/^ {2,}\S/.test(lines[end] ?? '')) end += 1;
     expect(armed.row).toBe(end);
     const stock = wrapped(lines, 'No free spear');
-    expect(stock.text).toBe('No free spear: order one at a forge ([Esc] then [o]) or buy one.');
+    expect(stock.text).toBe("No free spear: order one at a forge or a craftsdwarf's workshop ([Esc] then [o]) or buy one.");
     expect(fgOfText(s, stock.row, 'No free spear')).toBe(hexOf(theme.alert));
   });
 
