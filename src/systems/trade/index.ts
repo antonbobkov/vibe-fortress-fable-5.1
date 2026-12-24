@@ -220,6 +220,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const items = ctx.readers.of<ItemsReader>('13');
     const item = items.get(id);
     if (!item) return 0;
+    // § Old work: a named thing is worth to every people what it is worth.
+    if (item.art !== undefined) return items.value(id);
     // A drink is judged by its material's group (`caravan-goods.md` § Preferences: `drink/spirits`).
     const category = items.categoryOf(item.type) === 'drink' ? items.itemCategory(id) : items.categoryOf(item.type);
     const material = ctx.registry.table<{ id: string; class: string }>('materials').byIndex(item.material);
@@ -233,12 +235,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
 
   /**
    * 20 § The scarcity price: `SCARCITY_MARKUP` for a merchant good whose material the site lacks,
-   * 100 for every other item (the fortress's own goods are valued as before).
+   * 100 for every other item (the fortress's own goods are valued as before) and for old work.
    */
   private scarcityPercent(ctx: InitContext, id: EntityId): number {
     if (this.spec === null) return 100;
     const item = ctx.world.entities.get(id, C.Item);
-    if (item === undefined || (item.flags & ItemFlag.Merchant) === 0) return 100;
+    if (item === undefined || item.art !== undefined || (item.flags & ItemFlag.Merchant) === 0) return 100;
     this.signature ??= siteSignature(this.spec, ctx.registry);
     return lacksMaterial(this.signature, ctx.registry, item.material) ? SCARCITY_MARKUP : 100;
   }

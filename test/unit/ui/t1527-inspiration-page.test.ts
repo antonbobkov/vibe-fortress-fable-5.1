@@ -33,10 +33,10 @@ describe('T-1527 the page of an idea', () => {
     const text = f.read();
     const at = text.indexOf('Brynja Coldhammer is inspired');
     expect(text.slice(at, at + 8)).toEqual(['Brynja Coldhammer is inspired', 'Expert weaponsmith', 'Stormfell, a bronze great axe', 'Exceptional or better',
-      expect.stringMatching(/^Worth [\d,]+ ☼ or more$/), 'Strength  6', 'Old edge  3', 'Its blows do 30% more damage.']);
+      expect.stringMatching(/^Worth [\d,]+ ☼ or more$/), 'Strength  6', 'Old edge  3', 'Its blows do 50% more damage.']);
     for (const line of ['It takes  3 missing', '√ 6 bronze bars  have 9', 'x 1 totem  have 0, 1 short', '√ 2 oak logs *  have 31', 'x 2 fuel  have 0, 2 short', 'x a forge  none stands ready', 'Answer within 28 days.',
       '[n] Not now  asks once more', '[x] No  it is gone']) expect(text).toContain(line);
-    expect(text.some((l) => /^\[y\] Yes  held for 19\d days$/.test(l))).toBe(true);
+    expect(text.some((l) => /^\[y\] Yes  held for 25\d days$/.test(l))).toBe(true);
     f.w.build('forge', f.w.index(20, 12, z), 'granite');
     f.w.step(1);
     expect(f.read()).toContain('√ a forge  ready');
@@ -62,7 +62,7 @@ describe('T-1527 the page of an idea', () => {
     expect(idea.state).toBe('held');
     const text = f.read();
     expect(text).toContain('Brynja Coldhammer holds an idea');
-    expect(text.some((l) => /^Held for 19\d more days\.$/.test(l))).toBe(true);
+    expect(text.some((l) => /^Held for 25\d more days\.$/.test(l))).toBe(true);
     expect(text).toContain('[x] Give it up  it is gone');
     f.screen.key(press('x'));
     expect(f.asked).toMatchObject([{ id: 'c_inspiration_no', params: { dwarf: 'Brynja Coldhammer', name: 'Stormfell' } }]);

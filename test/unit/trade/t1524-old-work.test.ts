@@ -15,7 +15,7 @@ import { Registrations, type TickContext } from '@core/system';
 import type { Civ, EntityId } from '@core/types';
 import { artifactFacts, type ItemsReader } from '@systems/items';
 import type { TradeReader } from '@systems/trade';
-import { ARTIFACT_TRADE_REP, ARTIFACT_TRADE_YEAR, DEEPSILVER_SALE_REP } from '@systems/trade/constants';
+import { ARTIFACT_TRADE_DEEP_REP, ARTIFACT_TRADE_REP, ARTIFACT_TRADE_YEAR } from '@systems/trade/constants';
 import type { TradeSession, TradeStateV1 } from '@systems/trade/state';
 import { AnnouncementLog } from '@ui/announcements';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
@@ -84,7 +84,7 @@ describe('T-1524 the roll', () => {
     expect(roll('hillfolk', ARTIFACT_TRADE_YEAR, ARTIFACT_TRADE_REP - 1, none)).toBeNull();
     const rng = new RngStream(5);
     let brought = 0;
-    const metals = new Map<number, Set<string>>([[DEEPSILVER_SALE_REP - 1, new Set()], [DEEPSILVER_SALE_REP, new Set()]]);
+    const metals = new Map<number, Set<string>>([[ARTIFACT_TRADE_DEEP_REP - 1, new Set()], [ARTIFACT_TRADE_DEEP_REP, new Set()]]);
     for (const civ of ['mountainhome', 'hillfolk', 'wildwood'] as const) for (const [rep, seen] of metals) for (let k = 0; k < 2000; k += 1) {
       const work = roll(civ, ARTIFACT_TRADE_YEAR, rep, () => rng);
       if (work === null) continue;
@@ -97,8 +97,8 @@ describe('T-1524 the roll', () => {
       if (civ === 'mountainhome') seen.add(work.design.material);
       else expect(work.design.material).not.toBe('deepsilver');
     }
-    expect(brought / 12).toBeGreaterThan(45);
-    expect(brought / 12).toBeLessThan(75);
+    expect(brought / 12).toBeGreaterThan(130);
+    expect(brought / 12).toBeLessThan(170);
     expect([...metals.values()].map((seen) => seen.has('deepsilver'))).toEqual([false, true]);
   });
 });
@@ -119,6 +119,10 @@ describe('T-1524 at the depot', () => {
     const shown = w.events('TraderArtifactShown');
     expect(shown).toMatchObject([{ itemId: first, civ: 'hillfolk', name: 'Deephand', itemType: 'pick', material: 'steel', last: false }]);
     expect(shown[0]!['price']).toBe(Math.round(trade(w).reader().price('hillfolk', first)));
+    // Its worth and the merchant's markup: the Hillfolk's half more for a steel tool is not in it, bought or sold.
+    expect(trade(w).reader().valuation('hillfolk', first)).toBe(w.readers.of<ItemsReader>('13').value(first));
+    expect(shown[0]!['price']).toBe(Math.round(w.readers.of<ItemsReader>('13').value(first) * 1.2));
+    expect(trade(w).reader().isScarce(first)).toBe(false);
     const log = new AnnouncementLog(new Strings(registry), registry);
     log.register(w.game.world.registrations.announcements);
     expect(log.announce(shown[0]!, w.readers, w.tick)?.line.text).toMatch(/^The Hillfolk have old work to sell: Deephand, a steel pick\. .+\.$/);

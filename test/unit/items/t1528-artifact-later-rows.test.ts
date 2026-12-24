@@ -220,8 +220,8 @@ describe('T-1528 the weapon', () => {
     return { ...resolveMelee(ctxOf(w, [], rng), dwarf, foe, new Map(), forcedPart === undefined ? undefined : { forcedPart }), rolls };
   };
 
-  it('damage_percent and size_delta together: a Heart-heavy axe hits half as hard again and three ticks a size later', () => {
-    expect(strike('t1528-heart', (w) => art(w, 'axe', ['heart_heavy']), 'torso').damage).toBe(Math.round(22 * 1.5 * 0.95));
+  it('damage_percent and size_delta together: a Heart-heavy axe hits three quarters harder and three ticks a size later', () => {
+    expect(strike('t1528-heart', (w) => art(w, 'axe', ['heart_heavy']), 'torso').damage).toBe(Math.round(22 * 1.75 * 0.95));
     const w = arena('t1528-heart-size');
     const dwarf = fighter(w);
     const cooldown = (item: EntityId): number => {
@@ -231,12 +231,12 @@ describe('T-1528 the weapon', () => {
     expect(cooldown(art(w, 'axe', ['heart_heavy']))).toBe(cooldown(plain(w, 'axe')) + 9);
   });
 
-  it('part_weight: the head weighs three times in the draw of the part, and nothing more is drawn', () => {
+  it('part_weight: the head weighs five times in the draw of the part, and nothing more is drawn', () => {
     const [usual, splitter] = [strike('t1528-head', (w) => plain(w, 'axe')), strike('t1528-head', (w) => art(w, 'axe', ['helm_splitter']))];
     expect(splitter.rolls).toHaveLength(usual.rolls.length);
     const changed = splitter.rolls.map((r, i) => r - (usual.rolls[i] as number)).filter((d) => d !== 0);
     const head = registry.table<{ id: string; parts: Record<string, { hit: number }> }>('bodyPlans').byId('humanoid')!.parts['head']!.hit;
-    expect(changed).toEqual([2 * head]);
+    expect(changed).toEqual([4 * head]);
   });
 
   it('melee_as: a battle-staff strikes as a maul of its metal', () => {

@@ -226,7 +226,7 @@ Bloodletter                          3
   Wounds it makes bleed at twice the
   rate.
 Bat-killer                           1
-  +50% damage to bats.
+  +75% damage to bats.
 ──────────────────────────────────────
 It takes                     1 missing
 √ 6 bronze bars                 have 9
@@ -239,7 +239,7 @@ x 1 spider venom       have 0, 1 short
   likes it
 ──────────────────────────────────────
 Answer within 28 days.
-[y] Yes      held for 196 days
+[y] Yes      held for 252 days
 [n] Not now  asks once more
 [x] No       it is gone
 [Esc] Back

@@ -56,10 +56,10 @@ export class Reach {
     return surface.has(wood) || caverns.has(wood);
   }
 
-  /** A natural wall of it stands somewhere, seen or not. Obsidian is cast wherever there is magma, and every map has the Sea of Fire. */
+  /** A natural wall of it stands somewhere, seen or not. Obsidian never counts: it lies by the Sea of Fire or is cast there, which no hall can count on within a hold (T-1529). */
   private inRock(material: string): boolean {
     const materials = this.registry.table<{ id: string; class: string }>('materials');
-    if (materials.byId(material)?.class === 'obsidian') return true;
+    if (materials.byId(material)?.class === 'obsidian') return false;
     if (this.rock === undefined) {
       const { map } = this.readers;
       const rock = new Set<number>();

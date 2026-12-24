@@ -8,7 +8,7 @@ import type { RngStream } from '@core/rng';
 import type { Civ } from '@core/types';
 import { artifactFacts } from '@systems/items/artifacts';
 import type { ItemsApi } from '@core/system';
-import { ARTIFACT_TRADE_DEEP_METAL, ARTIFACT_TRADE_PERMILLE, ARTIFACT_TRADE_REP, ARTIFACT_TRADE_YEAR, DEEPSILVER_SALE_REP } from './constants';
+import { ARTIFACT_TRADE_DEEP_METAL, ARTIFACT_TRADE_DEEP_REP, ARTIFACT_TRADE_PERMILLE, ARTIFACT_TRADE_REP, ARTIFACT_TRADE_YEAR } from './constants';
 
 /**
  * The old work a caravan of `civ` brings, if any. Before `ARTIFACT_TRADE_YEAR` or under
@@ -20,10 +20,10 @@ export function rollOldWork(registry: Registry, items: Pick<ItemsApi, 'designArt
   if (!rng.chance(ARTIFACT_TRADE_PERMILLE)) return null;
   const facts = artifactFacts(registry);
   const source = facts.source(`trader_${civ}`);
-  const materials = civ === 'mountainhome' && reputation >= DEEPSILVER_SALE_REP ? [...source.materials, ARTIFACT_TRADE_DEEP_METAL] : source.materials;
+  const materials = civ === 'mountainhome' && reputation >= ARTIFACT_TRADE_DEEP_REP ? [...source.materials, ARTIFACT_TRADE_DEEP_METAL] : source.materials;
   const design = items.designArtifact?.({ road: 'trader', types: source.types, materials, budget: source.budget + rng.int(0, source.roll ?? 0) }, rng) ?? null;
   if (design === null) return null;
   const quality = rng.pick(source.quality);
-  const gems = facts.channelGems(design.type);
+  const gems = facts.channelGems(design.type, design.traits);
   return { design, quality, road: 'trader', fromTick: tick, ...(gems.length === 0 ? {} : { stone: rng.pick(gems) }) };
 }

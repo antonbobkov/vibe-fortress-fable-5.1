@@ -48,13 +48,13 @@ describe('T-1519 artifacts as items', () => {
   it('gives the larger of its art and its stone for each effect kind, and nothing for a plain item', () => {
     const { w, reader, core, at } = hall('t1519-effect');
     const id = core.layArtifact({ ...MIREBROW, quirk: 'heavy' }, 2, at(4), { road: 'vault' });
-    expect(core.effect(id, 'damage_percent')).toBe(30);
+    expect(core.effect(id, 'damage_percent')).toBe(50);
     expect(core.effect(id, 'size_delta')).toBe(1);
     expect(core.effect(id, 'armor')).toBe(0);
     const enchants = w.game.world.registry.table<{ id: string; effects: { kind: string }[] }>('enchants');
     const keen = enchants.ids().find((e) => enchants.byId(e)?.effects.some((x) => x.kind === 'damage_percent')) as string;
     core.setEnchant(id, { id: enchants.index(keen), tier: 1 });
-    expect(core.effect(id, 'damage_percent')).toBe(30);
+    expect(core.effect(id, 'damage_percent')).toBe(50);
     const plain = w.spawnItem('mace', 'iron', at(6));
     expect(core.effect(plain, 'damage_percent')).toBe(0);
     core.setEnchant(plain, { id: enchants.index(keen), tier: 1 });
@@ -62,7 +62,7 @@ describe('T-1519 artifacts as items', () => {
     expect(reader.artifactParts(plain)).toBeNull();
     expect(reader.artifactParts(id)).toMatchObject({ traitPoints: 5, strength: 4, byOrder: true });
     expect(reader.artifactParts(core.layArtifact(STORMFELL, 4, at(5), { road: 'inspired' }))?.traits.map((t) => [t.name, t.points, t.line])).toEqual([
-      ['Bloodletter', 3, 'Wounds it makes bleed at twice the rate.'], ['Bat-killer', 1, '+50% damage to bats.']]);
+      ['Bloodletter', 3, 'Wounds it makes bleed at twice the rate.'], ['Bat-killer', 1, '+75% damage to bats.']]);
   });
 
   it('keeps a record of each: found, stolen, back in a captain\'s hand, taken again', () => {
@@ -162,7 +162,7 @@ describe('T-1519 artifacts as items', () => {
     const words = { quality: 'Fine', enchant: null, creature: () => [] };
     const rows = artifactRows(w.readers, strings, id, words)?.flat().map((r) => `${r.spans.map((x) => x.text).join('')}${r.right === undefined ? '' : ` ${r.right}`}`);
     expect(rows).toEqual([
-      'Fine · 708 ☼', 'Strength 4', 'Old edge 3', 'Its blows do 30% more damage.', 'Dread-song 2', 'A kill with it counts twice for morale.',
+      'Fine · 708 ☼', 'Strength 4', 'Old edge 3', 'Its blows do 50% more damage.', 'Dread-song 2', 'A kill with it counts twice for morale.',
       'Gloam-forged -1', 'Its bearer does not like carrying it: -2.',
       'Borne by nobody', 'Borne only by order: it has a quirk.',
       'Taken Year 1 from a gloam captain', 'Kills 2 · bearers 1', 'Before: Asa Forgehall',
@@ -175,7 +175,7 @@ describe('T-1519 artifacts as items', () => {
       return line === null ? null : [line.severity, line.line.text];
     };
     expect(said({ type: 'ArtifactGained', itemId: id, name: 'Mirebrow', how: 'taken' })).toEqual(['alert',
-      'Mirebrow, an iron mace, is ours, taken from a gloam captain. Its blows do 30% more damage. A kill with it counts twice for morale. Its bearer does not like carrying it: -2.']);
+      'Mirebrow, an iron mace, is ours, taken from a gloam captain. Its blows do 50% more damage. A kill with it counts twice for morale. Its bearer does not like carrying it: -2.']);
     expect(said({ type: 'ArtifactGained', itemId: id, name: 'Mirebrow', how: 'made' })).toBeNull();
     expect(said({ type: 'ArtifactLost', name: 'Mirebrow', how: 'sold', itemType: 'mace', material: 'iron' })).toEqual(['note', 'Mirebrow, an iron mace, is sold and gone.']);
   });

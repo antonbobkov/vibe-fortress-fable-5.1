@@ -9,10 +9,10 @@
     "effects": [
       {
         "kind": "damage_percent",
-        "value": 30
+        "value": 50
       }
     ],
-    "line": "Its blows do 30% more damage.",
+    "line": "Its blows do 50% more damage.",
     "group": "damage",
     "roads": [
       "vault",
@@ -62,10 +62,10 @@
     "effects": [
       {
         "kind": "size_delta",
-        "value": -3
+        "value": -4
       }
     ],
-    "line": "Strikes as a weapon three sizes smaller.",
+    "line": "Strikes as a weapon four sizes smaller.",
     "roads": [
       "vault",
       "trader",
@@ -87,11 +87,11 @@
     "effects": [
       {
         "kind": "part_weight",
-        "value": 3,
+        "value": 5,
         "part": "head"
       }
     ],
-    "line": "The head is three times as likely to be struck.",
+    "line": "The head is five times as likely to be struck.",
     "roads": [
       "vault",
       "trader",
@@ -142,14 +142,14 @@
     "effects": [
       {
         "kind": "damage_percent",
-        "value": 50
+        "value": 75
       },
       {
         "kind": "size_delta",
         "value": 3
       }
     ],
-    "line": "+50% damage. Strikes as a weapon three sizes larger.",
+    "line": "+75% damage. Strikes as a weapon three sizes larger.",
     "group": "damage",
     "price": true,
     "roads": [
@@ -174,7 +174,7 @@
     "effects": [
       {
         "kind": "damage_percent",
-        "value": 40
+        "value": 60
       },
       {
         "kind": "need_percent",
@@ -182,7 +182,7 @@
         "need": "thirst"
       }
     ],
-    "line": "+40% damage. Its bearer's thirst rises twice as fast.",
+    "line": "+60% damage. Its bearer's thirst rises twice as fast.",
     "group": "damage",
     "price": true,
     "roads": [
@@ -259,10 +259,10 @@
     "effects": [
       {
         "kind": "vs_kind_percent",
-        "value": 50
+        "value": 75
       }
     ],
-    "line": "+50% damage to {kind}.",
+    "line": "+75% damage to {kind}.",
     "group": "killer",
     "roads": [
       "vault",
@@ -355,10 +355,10 @@
     "effects": [
       {
         "kind": "armor",
-        "value": 5
+        "value": 8
       }
     ],
-    "line": "+5 armor.",
+    "line": "+8 armor.",
     "roads": [
       "vault",
       "trader",
@@ -808,7 +808,7 @@
     "on": [
       "melee",
       "launcher",
-      "helm"
+      "armor"
     ],
     "effects": [
       {
@@ -851,10 +851,10 @@
   },
   {
     "id": "wide_brimmed",
-    "name": "Wide-brimmed",
+    "name": "Rain-shedding",
     "points": 1,
     "on": [
-      "helm"
+      "worn"
     ],
     "effects": [
       {
@@ -879,7 +879,7 @@
     "name": "Lantern-bright",
     "points": 1,
     "on": [
-      "helm",
+      "armor",
       "shield",
       "staff"
     ],

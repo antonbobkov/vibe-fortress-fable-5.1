@@ -32,7 +32,7 @@ describe('T-1525 the log', () => {
     const { core } = f.w.game.world.scheduler.byId('13') as ItemsSystem;
     const itemId = core.layArtifact(IDEA.design, 4, f.w.index(12, 13, z), { road: 'inspired', how: 'made', crafterId: f.smith });
     expect(f.told({ type: 'ArtifactMade', itemId, name: 'Stormfell', makerId: f.smith, quality: 4, inspirationId: 1 } as never)[0])
-      .toBe('Brynja Coldhammer has made Stormfell, a bronze great axe of exceptional work. Its blows do 30% more damage. +50% damage to anything of size 100 or more.');
+      .toBe('Brynja Coldhammer has made Stormfell, a bronze great axe of exceptional work. Its blows do 50% more damage. +75% damage to anything of size 100 or more.');
     // The line leads to the piece.
     expect(f.screen.log.lines.at(-1)?.subject).toBe(itemId);
   });

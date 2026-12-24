@@ -63,10 +63,10 @@ describe('T-1544 what an artifact is worth to a bearer', () => {
     const plain = h.lay('short_sword', 'iron', ['dread_song']);
     const edged = h.lay('short_sword', 'iron', ['old_edge', 'bloodletter'], { quirk: 'jealous' });
     const [able, green] = [h.dwarf('Able', { sword: 10 }), h.dwarf('Green')];
-    expect(h.main(edged, green).then / h.main(plain, green).then).toBeCloseTo(1.3, 1);
+    expect(h.main(edged, green).then / h.main(plain, green).then).toBeCloseTo(1.5, 1);
     expect(h.main(edged, able).then).toBeGreaterThan(h.main(edged, green).then);
     const spearman = h.dwarf('Spearman', { spear: 12 });
-    h.wear(spearman, 'weapon', 'spear', 'iron');
+    h.wear(spearman, 'weapon', 'spear', 'steel');
     h.wear(spearman, 'shield', 'shield', 'oak');
     const lines = bearerDetail(h.ctx, edged, h.row(edged, spearman));
     expect(h.main(edged, spearman).then).toBeLessThan(h.main(edged, spearman).now);

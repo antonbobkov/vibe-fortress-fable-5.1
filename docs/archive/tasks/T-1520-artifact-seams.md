@@ -35,7 +35,7 @@ Departures from the design:
 | Old edge | 9% | 9% | 15% | 15% |
 | a killer's +50%, beside them | 9% | 29% | 31% | 31% |
 
-Old edge is clearly under the bound: +30% on a blow of 30 often needs as many blows as before. Light in the hand and Bloodletter lie at or just under its lower end. No number is changed here: [T-1529](../../work/T-1529-artifact-measure.md)'s arena decides. Stalwart, Arrow-turner and Rock-eager kill nothing sooner; Rock-eager halves a dig's time.
+Old edge is clearly under the bound: +30% on a blow of 30 often needs as many blows as before. Light in the hand and Bloodletter lie at or just under its lower end. No number is changed here: [T-1529](T-1529-artifact-measure.md)'s arena decides. Stalwart, Arrow-turner and Rock-eager kill nothing sooner; Rock-eager halves a dig's time.
 
 ## Progress
 

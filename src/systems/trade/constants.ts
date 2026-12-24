@@ -103,10 +103,11 @@ export const BLASTING_OIL_ITEM = 'blasting_oil';
 /** The reputation at which deepsilver is drawn and may be requested. */
 export const DEEPSILVER_SALE_REP = 75;
 /** `20`: A caravan's chance, permille, of bringing an artifact to sell. */
-export const ARTIFACT_TRADE_PERMILLE = 60;
-/** `20`: The reputation a caravan with an artifact needs. */
-export const ARTIFACT_TRADE_REP = 50;
+export const ARTIFACT_TRADE_PERMILLE = 150;
+/** `20`: The reputation a caravan with an artifact needs: three or four good trades. */
+export const ARTIFACT_TRADE_REP = 5;
 /** `20`: The year from which a caravan may bring one. */
 export const ARTIFACT_TRADE_YEAR = 3;
-/** The metal the Mountainhome's old work may also be of from `DEEPSILVER_SALE_REP`. */
+/** `20`: The reputation from which the Mountainhome's old work may also be of `ARTIFACT_TRADE_DEEP_METAL`. */
+export const ARTIFACT_TRADE_DEEP_REP = 20;
 export const ARTIFACT_TRADE_DEEP_METAL = 'deepsilver';

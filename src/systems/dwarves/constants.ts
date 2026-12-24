@@ -158,7 +158,7 @@ export const INSPIRE_MIN_LEVEL = 12;
 /** `10`: The most an inspired design's budget can be: the relic's. */
 export const INSPIRE_BUDGET_MAX = 6;
 /** `10`: A master's chance of inspiration a season, permille. */
-export const INSPIRE_BASE_PERMILLE = 40;
+export const INSPIRE_BASE_PERMILLE = 400;
 /** `10`: What each level over `INSPIRE_MIN_LEVEL` adds to it. */
 export const INSPIRE_LEVEL_PERMILLE = 20;
 /** `10`: Offers the hall may have unanswered. */
@@ -166,22 +166,22 @@ export const INSPIRE_UNANSWERED_MAX = 3;
 /** `10`: Days to answer an offer; "not now" starts them again, once. */
 export const INSPIRE_OFFER_DAYS = 28;
 /** `10`: Days an accepted inspiration is held. */
-export const INSPIRE_HOLD_DAYS = 112;
+export const INSPIRE_HOLD_DAYS = 168;
 /** `10`: Days each level over `INSPIRE_MIN_LEVEL` adds. */
 export const INSPIRE_HOLD_PER_LEVEL = 14;
 /** `10`: Days each point of its budget adds. */
 export const INSPIRE_HOLD_PER_BUDGET = 7;
 /** `10`: Days a master has no new inspiration after a work. */
-export const INSPIRE_REST_DAYS = 112;
+export const INSPIRE_REST_DAYS = 56;
 /** `10`: The same after a lapse or a no. */
-export const INSPIRE_REST_SHORT_DAYS = 56;
+export const INSPIRE_REST_SHORT_DAYS = 28;
 /** `10`: Bench time of an inspired work. */
-export const INSPIRE_WORK_TICKS = 6000;
+export const INSPIRE_WORK_TICKS = 10000;
 /** `10`: Added to the maker's quality roll for an inspired work. */
 export const INSPIRE_QUALITY_BONUS = 20;
 /** `10`: The chance, permille, that a type or metal the master likes is the design's. */
 export const INSPIRE_LIKE_PERMILLE = 700;
-/** `10`: Lines of its needs the hall may hold none of when it is offered. */
+/** `10`: Lines of its needs the hall may be short of when it is offered. */
 export const INSPIRE_MISSING_MAX = 1;
 /** `10`: Days before an offer lapses that a note says so. */
 export const INSPIRE_WAIT_ANSWER_DAYS = 7;

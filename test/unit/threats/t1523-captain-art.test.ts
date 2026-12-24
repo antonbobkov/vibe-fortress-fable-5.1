@@ -277,8 +277,8 @@ describe('T-1523 the warning', () => {
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
     const say = (event: Record<string, unknown>): string | undefined => log.announce(event as never, w.readers, w.tick)?.line.text;
-    const event = { type: 'CaptainArtifactWarned', kind: 'raid', edge: 'n', name: 'Mirebrow', itemType: 'mace', material: 'iron', lines: ['Its blows do 30% more damage.', 'A kill with it counts twice for morale.'], returned: false };
-    expect(say(event)).toBe('Their captain carries Mirebrow, an iron mace. Its blows do 30% more damage. A kill with it counts twice for morale.');
+    const event = { type: 'CaptainArtifactWarned', kind: 'raid', edge: 'n', name: 'Mirebrow', itemType: 'mace', material: 'iron', lines: ['Its blows do 50% more damage.', 'A kill with it counts twice for morale.'], returned: false };
+    expect(say(event)).toBe('Their captain carries Mirebrow, an iron mace. Its blows do 50% more damage. A kill with it counts twice for morale.');
     expect(say({ ...event, name: 'Stormfell', itemType: 'great_axe', material: 'bronze', returned: true })).toBe('Their captain carries Stormfell, a bronze great axe, which was ours.');
     expect(say({ type: 'CaptainArtifactLeft', name: 'Mirebrow' })).toBe('Mirebrow has gone home with its captain.');
   });
@@ -289,9 +289,9 @@ describe('T-1523 the warning', () => {
       .toEqual({ text: 'Their captain carries Mirebrow, an iron mace.', lines: ['A.'] });
     const { partyId, captain } = raid(w, kept(MIREBROW));
     const party = w.game.world.entities.get<Party>(partyId, C.Party)!;
-    expect(captainArtifacts(strings, registry, w.readers, party)).toMatchObject([{ artifact: 'Mirebrow, an iron mace', lines: ['Its blows do 30% more damage.', 'A kill with it counts twice for morale.'] }]);
+    expect(captainArtifacts(strings, registry, w.readers, party)).toMatchObject([{ artifact: 'Mirebrow, an iron mace', lines: ['Its blows do 50% more damage.', 'A kill with it counts twice for morale.'] }]);
     const field = hostileFields({ strings, registry, readers: w.readers } as never, captain).filter((f) => f.name === 'carries');
-    expect(field.map((f) => f.value.map((s) => s.text).join(''))).toEqual(['Mirebrow, an iron mace. Its blows do 30% more damage. A kill with it counts twice for morale.']);
+    expect(field.map((f) => f.value.map((s) => s.text).join(''))).toEqual(['Mirebrow, an iron mace. Its blows do 50% more damage. A kill with it counts twice for morale.']);
     killCreature(ctxOf(w), captain, 'killed');
     w.step(2);
     expect(captainArtifacts(strings, registry, w.readers, party)).toEqual([]);
@@ -299,7 +299,7 @@ describe('T-1523 the warning', () => {
     const [body] = Array.from(w.game.world.entities.with(C.Corpse)).filter((id) => carriedArtifacts(strings, registry, w.readers, id).length > 0);
     const view = surface(38, 40);
     drawItemView(view, { col: 0, row: 0, cols: 38, rows: 40 }, w.readers, registry, strings, body!, Z);
-    expect(view.lines().join(' ').replace(/\s+/g, ' ')).toContain('Carries Mirebrow, an iron mace. Its blows do 30% more damage.');
+    expect(view.lines().join(' ').replace(/\s+/g, ' ')).toContain('Carries Mirebrow, an iron mace. Its blows do 50% more damage.');
     const at = w.game.world.entities.get(body!, C.Position)!;
     expect(new SceneLayers(registry).itemsIn(w.readers, w.readers.map.index(at.x, at.y, at.z))).toMatchObject({ entity: body, artUnder: true });
   });

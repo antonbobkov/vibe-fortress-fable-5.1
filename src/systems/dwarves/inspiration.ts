@@ -205,6 +205,7 @@ export class Inspirations {
     const likes = this.likesOf(dwarfId);
     // What can come from nowhere is asked for by no line: the candidates that need it are left out before the draws.
     const reach = new Reach(this.registry, this.ctx.readers, (need) => this.lying(need));
+    const short = (n: InspireNeed): boolean => this.lying(n) < n.count;
     const recipesFor = (t: string, m: string): RecipeRow[] => this.recipesOf(skill, t).filter((r) => this.recipeTakes(r, m) && this.stuff(r, m).every((n) => reach.comes(n)));
     const lessers = source.lesser ?? [];
     const candidates = [...new Set([...source.materials.filter((m) => m !== LESSER), ...lessers, ...likes.flatMap((l) => l.material ?? [])])];
@@ -221,11 +222,18 @@ export class Inspirations {
     if (material === LESSER) material = rng.pick(lesser);
     if (material === null) return null;
 
-    const recipes = recipesFor(type, material);
-    let recipe = recipes.length === 1 ? recipes[0] as RecipeRow : rng.pick(recipes);
     const drawn = facts.design({ road: 'inspired', budget, type, material, ...(source.quirkPermille === undefined ? {} : { quirkPermille: source.quirkPermille }) }, rng,
       (name) => this.all.some((i) => i.design.name === name) || this.items.artifacts().some((a) => a.name === name));
     if (drawn === null) return null;
+    // A channel's recipe names its gem: one on whose spell each of its traits does something.
+    const gems = facts.channelGems(type, drawn.traits);
+    const ways = (m: string): RecipeRow[] => {
+      const all = recipesFor(type, m);
+      const apt = all.filter((r) => gems.includes(this.gemOf(r) ?? ''));
+      return apt.length > 0 ? apt : all;
+    };
+    const recipes = ways(material);
+    let recipe = recipes.length === 1 ? recipes[0] as RecipeRow : rng.pick(recipes);
 
     const heart = facts.heartOf(drawn);
     let hearts: InspireNeed[] = heart === undefined ? [] : [{ match: heart.item, ...(heart.material === undefined ? {} : { material: heart.material }), count: heart.count, part: 'heart' }];
@@ -236,19 +244,22 @@ export class Inspirations {
     });
     let owns: InspireNeed[] = likes.some((l) => l.material === material) ? [] : wishes.filter((n) => reach.comes(n)).slice(0, 1);
     const lines = (): InspireNeed[] => merged([...this.stuff(recipe, material as string), ...hearts, ...owns]);
-    const missing = (): InspireNeed[] => lines().filter((n) => this.lying(n) === 0);
-    const tooMany = (): boolean => missing().length > INSPIRE_MISSING_MAX;
-    // At most one line the hall has none of: the dwarf's own is given up first, then the heart is any cut gem, then the metal is one the hall holds.
-    if (tooMany() && owns.some((n) => this.lying(n) === 0)) owns = [];
-    if (tooMany() && hearts.some((n) => this.lying(n) === 0)) hearts = [ANY_GEM];
+    const tooMany = (): boolean => lines().filter(short).length > INSPIRE_MISSING_MAX;
+    // At most one line the hall is short of: the dwarf's own is given up first, then the heart is any cut gem, then the material is one the hall holds enough of.
+    if (tooMany() && owns.some(short)) owns = [];
+    if (tooMany() && hearts.some(short)) hearts = [ANY_GEM];
     if (tooMany()) {
-      const held = [...new Set([...listed, ...lesser, ...own])].filter((m) => m !== LESSER && facts.mayBeOf(drawn, m) && this.stuff(this.recipeFor(recipes, m) ?? recipe, m).every((n) => reach.comes(n) && (n.material !== m || this.lying(n) > 0)));
+      const wayOf = (m: string): RecipeRow | undefined => { const all = ways(m); return all.includes(recipe) ? recipe : all[0]; };
+      const held = [...new Set([...listed, ...lesser, ...own])].filter((m) => {
+        const way = m === LESSER || !facts.mayBeOf(drawn, m) ? undefined : wayOf(m);
+        return way !== undefined && this.stuff(way, m).every((n) => n.material !== m || !short(n));
+      });
       if (held.length > 0) {
         material = held.length === 1 ? held[0] as string : rng.pick(held);
-        recipe = this.recipeFor(recipes, material) ?? recipesFor(type, material)[0] ?? recipe;
+        recipe = wayOf(material) ?? recipe;
       }
     }
-    if (tooMany() && hearts.some((n) => this.lying(n) === 0)) hearts = [];
+    if (tooMany() && hearts.some(short)) hearts = [];
     if (tooMany()) return null;
     return { dwarfId, skill, level, budget, recipe: recipe.id, design: { ...drawn, material }, needs: lines() };
   }
@@ -287,6 +298,13 @@ export class Inspirations {
     return rule !== undefined && 'from' in rule ? r.inputs[rule.index] : undefined;
   }
 
+  /** The gem a channel's recipe sets in it; undefined for any other recipe. */
+  private gemOf(r: RecipeRow): string | undefined {
+    const rule = r.outputs[0]?.stone;
+    const input = rule === undefined ? undefined : r.inputs[rule.index];
+    return input === undefined ? undefined : input.material ?? input.match;
+  }
+
   /** Whether the recipe can make its product of the material: its source input takes it, by name, by its list, or by the class its item is of. */
   private recipeTakes(r: RecipeRow, material: string): boolean {
     const input = this.sourceInput(r);
@@ -301,10 +319,6 @@ export class Inspirations {
   private partsOf(match: string, material: string): string[] {
     const cls = this.registry.table<{ id: string; class: string }>('materials').byId(material)?.class ?? '';
     return match.split('|').filter((item) => (item === 'log' ? cls === 'wood' : item === 'bar' ? cls === 'metal' : item.startsWith(cls)));
-  }
-
-  private recipeFor(recipes: readonly RecipeRow[], material: string): RecipeRow | undefined {
-    return recipes.find((r) => this.recipeTakes(r, material));
   }
 
   /** The recipe's inputs twice over, its source input in the design's material and, of several alternatives, only those made of it. */
@@ -577,12 +591,11 @@ export class Inspirations {
     const rng = ctx.world.rngFor(ARTIFACT_STREAMS.inspired);
     const level = this.dwarves.skill(i.dwarfId, i.skill);
     const quality = qualityForRoll(level, rng.int(0, 40) + INSPIRE_QUALITY_BONUS);
-    const stone = recipe.outputs[0]?.stone;
-    const gem = stone === undefined ? undefined : recipe.inputs[stone.index];
+    const gem = this.gemOf(recipe);
     this.all.splice(this.all.indexOf(i), 1);
     const itemId = api.layArtifact(i.design, this.quality(i, level) === null ? 1 : quality, this.tileOf(b, 'outputTile', 7), {
       road: 'inspired', how: 'made', crafterId: i.dwarfId, floor: Math.floor((spent * INSPIRE_FLOOR_PERCENT) / 100),
-      from: ctx.world.entities.get(i.dwarfId, C.Creature)?.name ?? '', ...(gem === undefined ? {} : { stone: gem.material ?? gem.match }),
+      from: ctx.world.entities.get(i.dwarfId, C.Creature)?.name ?? '', ...(gem === undefined ? {} : { stone: gem }),
     });
     ctx.emit({ type: 'ArtifactMade', itemId, name: i.design.name, makerId: i.dwarfId, quality: this.items.get(itemId)?.quality ?? quality, inspirationId: i.id });
     const wits = ctx.world.entities.get(i.dwarfId, C.Attributes)?.wit ?? 0;

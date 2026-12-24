@@ -254,3 +254,23 @@ The rules and the rest of the arithmetic are in [25 Runecraft](../02-systems/25-
 | Dabbling, Novice, Proficient, Legendary | 2, 6, 74, 268 days of attunement at two sessions a day | Proficient measured: day 73 after 145 glowcap, from Wits 50; Dabbling in 4 or 5 sessions in `pp_runecraft`; Novice and Legendary *unmeasured* |
 | Proficient runecaster | 50 rune, 15 more from vials in a day, 50 hours to refill | Measured: 50 hours in a tunic, 34 in a robe, 84 in an iron helm and mail |
 | Emberbolt from an iron staff against a Gloam warrior in a jerkin | 18 a hit | The worked numbers, pinned by a test; measured against a peril-2 ambush in bronze, 20.8 a hit on 46% of bolts ([caster arena](../../reports/audits/2026-11-02-t470-caster-arena.md)) |
+
+## Artifacts
+
+Measured for [T-1529](../archive/tasks/T-1529-artifact-measure.md) over twelve halls of the three-year script played for five years, by a player who says yes to every idea and gathers for it ([the report](../../reports/audits/2026-12-24-artifact-measurements.md)). The script opens no vault, and what captains carried is not counted.
+
+| Figure | Year 3 | Year 4 | Year 5 | Bound |
+|---|---|---|---|---|
+| Ideas offered, a hall that has a master of 12 | 1.4 a year from the day there is one | | | 1 to 3 a year |
+| Artifacts held at the year's end, from ideas and traders | 0.3 | 0.7 | 1.5 | 3 to 5 by year 5, with vaults and captains (*unmeasured*) |
+| The same, in halls that got a master | 0.5 | 1.0 | 2.3 | |
+
+| Figure | Value | Bound |
+|---|---|---|
+| The first master of 12 | 8 of 12 halls, days 231 to 389 | Between years 2 and 4 |
+| Yeses made | All 10 offered by day 365, the later ones mostly still open at the end; 32 of 46 in poorer halls with ideas forced early | 70% to 85% |
+| From all in stock to made | 11 to 21 days, the middle 13 | 10 to 20 days |
+| Old work brought | one hall-year in three from year 4 | Now and then |
+| A piece of deepsilver | 5,400 to 36,000 ☼, the middle 10,800 | A rich hall's trade of year 3 or 4 (7,000 to 36,000 ☼) |
+| Three points of a weapon's trait | kill 26% to 34% sooner | 25% to 40% |
+| Stalwart, three points | body 28%, legs 22%, head 12% longer alive | 25% to 40% |

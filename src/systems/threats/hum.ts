@@ -10,7 +10,7 @@ import { liesAsleep } from '@core/movement';
 import type { ItemsReader } from '@systems/items';
 import { borneArtifacts } from '@systems/items/item-effects';
 
-/** On the hour: `ArtifactHums`, once a day for each in the hands or on the head of a dwarf of the fortress who is awake. */
+/** On the hour: `ArtifactHums`, once a day for each borne in hand or worn by a dwarf of the fortress who is awake. */
 export function humOfTheHidden(ctx: TickContext): void {
   if (!ctx.readers.has('13')) return;
   const { entities, map } = ctx.world;
