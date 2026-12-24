@@ -1,5 +1,7 @@
 # T-1515 — A squad fights with wooden swords for five days while dwarves who left it carry the real ones
 
+**Closed:** 2026-12-23, in 0938d57b1.
+
 **Source:** measure run 51469695910, `three-years-p4-2` at shift 50 (`dwarf.frozen-2d (duty/On duty)` at tick 322800) · **Severity:** major (decide): six soldiers and the fortress's defence · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why
@@ -43,3 +45,18 @@ Not recommended: opening the line with the warrior on the stair (T-1471: 48 dead
 Tests: `test/unit/combat/t1515-kit-handed-in.test.ts`.
 
 **The same cause elsewhere.** `three-years-p4-4` at shift 100 on `5da61c10c` (sweep 51459802055), replayed: the strong squad formed on day 170 with one short sword among six, while three of the militia it replaced carried two short swords and a spear to the end. It fell on days 184 to 186 by T-1514's way too: the gallery closed on day 180, its hatch was planned and never built, and the siege of 28 came over the wall by ladder and down the stair. The bars of iron are the script's choice (its iron goes to steel), so with three weapons handed in two of the six still have none.
+
+## Sweep
+
+Both fixes together (T-1514 and this), run 51495459721 on `0938d57b1`, paired with 51459802055 on `5da61c10c`, 80 seed-shifts. **Paired verdict: pass**; nothing at 1.5 noises. Deaths are means over the four shifts.
+
+| | Deaths | Living at day 336 | Fallen |
+|---|---|---|---|
+| peril 0 | 0.25 → 0.25 | 493.75 → 493.75 | 0 → 0 |
+| peril 2 | 31.5 → 37.5 (+6 ± 7.33) | 426.25 → 417.5 | 0 → 0 |
+| peril 4 | 88.75 → 77.25 (-11.5 ± 12.57) | 282.5 → 279.25 | 1 → 0 |
+| all | 120.5 → 115 (-5.5 ± 12.54) | 1202.5 → 1190.5 (-12 ± 35.6) | 1 → 0 |
+
+Deaths by year, summed over the 80 (the seeds' death lists): 98, 163, 214 → 97, 139, 217. At peril 2 they are 43, 32, 44 → 42, 36, 65; at peril 4, 55, 131, 169 → 55, 103, 151.
+
+The script now meets more ambushes at the gate (30 → 47 by its first answer), as it meets one no larger than its count of armed soldiers. Each costs what it did: 33 dead in 30, then 49 in 47. The rise at peril 2 is inside the noise and was not traced.

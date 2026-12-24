@@ -1,5 +1,7 @@
 # T-1514 — The gallery's hatch is ordered first, pushed behind other orders and never made, and a siege walks down the open stair
 
+**Closed:** 2026-12-23, in a4d090ab2, 0938d57b1.
+
 **Source:** the unquiet dead's sweeps (`three-years-p4-4` at shift 150 on `d5ab59165` and at shift 250 on `94606e392`) · **Severity:** major for the instrument (two seed-shifts fall to it) · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why
