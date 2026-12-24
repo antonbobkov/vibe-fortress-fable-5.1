@@ -3326,5 +3326,13 @@
   {
     "table": "itemQuirks",
     "id": "storm_called"
+  },
+  {
+    "table": "thoughts",
+    "id": "artifact_lost"
+  },
+  {
+    "table": "milestones",
+    "id": "m_first_artifact"
   }
 ]
