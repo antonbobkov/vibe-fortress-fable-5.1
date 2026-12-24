@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle Magic (Deepholm design, 2026-12-24)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8; --panel: #fffdf9; --panel-2: #efe9df;
+    --accent: #9a4a1c; --accent-soft: #f3e2d6; --ok: #3f6b3a; --warn: #8a5a00; --danger: #a3302a;
+    --code-bg: #ece5d9; --screen: #1b1814; --screen-fg: #d9d2c4; --screen-dim: #8c8475;
+    --screen-key: #e0a252; --screen-new: #8cc083; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c; --panel: #1f1c16; --panel-2: #29251d;
+      --accent: #e08a52; --accent-soft: #3a2517; --ok: #8cc083; --warn: #e0b45a; --danger: #f07b72;
+      --code-bg: #2c2820; --screen: #0f0d0a; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1180px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .eyebrow { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 24px 0 8px; }
+  h3 .num { color: var(--accent); margin-right: 6px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  blockquote { margin: 8px 0 10px; padding: 6px 14px; border-left: 3px solid var(--rule); color: var(--muted); }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .callout { background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 16px 0; }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  .fork { background: var(--accent-soft); }
+  .toc { columns: 3; column-gap: 28px; font-size: 14px; padding-left: 20px; margin: 10px 0 0; }
+  .toc li { break-inside: avoid; margin-bottom: 4px; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  tr.grp td { background: var(--panel-2); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  table.cat { font-size: 13px; }
+  table.cat td:nth-child(2) { font-style: italic; }
+  table.cat td { padding: 7px 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 24px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .tag { font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 0 5px; white-space: nowrap; border: 1px solid var(--muted); color: var(--muted); }
+  .tag.s { background: var(--ok); border-color: var(--ok); color: var(--panel); }
+  .tag.g { border-color: var(--accent); color: var(--accent); }
+  .tag.p { border-color: var(--warn); color: var(--warn); }
+  .tag.r { border-color: var(--danger); color: var(--danger); }
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 14px 0 10px; align-items: start; }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px 10px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 10px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 3px; color: var(--ok); }
+  .rec::before { content: "Suggested: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 12px; }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toc { columns: 1; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-24 · written from scratch · options to pick from, nothing built</div>
+  <h1>Battle Magic</h1>
+  <p class="lede">Spells for the fight: fire seven tiles across, lightning that jumps from mail to mail, a front rank frozen and broken with mauls. They are stronger than any axe, they take a season to make ready, and <b>they are not choosy</b>: the hall's own stand in them unless the hall planned for it. The deadliest thing on the map is a squad in fire-proofed steel fighting inside its casters' fire.</p>
+  <p class="meta">The owner's request of 2026-12-24. It replaces <code>2026-12-23-more-magic.html</code>, which is not built on here. This page read the specification only (<code>docs/</code>). No code, spec or backlog is changed. <b>Every number that is not cited to the spec is an unmeasured guess.</b> Tags: <span class="tag s">start</span> in the recommended first step, <span class="tag g">goofy</span>, <span class="tag p">price</span> a drawback built in. Use is rated 1 to 5 for a fight; build size is S, M or L.</p>
+
+  <div class="callout">
+    <p><b>Two lines of the brief, taken as settled.</b> "Magic trails steel" is lifted: no option here keeps it, and § 14 gives new wording for each of the five places it is written. "The player never casts" stays in every option: the player sets stones, kit, ground, policy and orders, and the dwarves cast by rules that fit in one sentence.</p>
+  </div>
+
+  <ol class="toc">
+    <li><a href="#short">In short</a></li>
+    <li><a href="#today">What exists today, counted</a></li>
+    <li><a href="#model">How a great spell works</a></li>
+    <li><a href="#catalogue">The spell catalogue (41)</a></li>
+    <li><a href="#fire">Friendly fire, designed</a></li>
+    <li><a href="#make">Harder to make</a></li>
+    <li><a href="#hybrid">The warrior-wizard</a></li>
+    <li><a href="#combos">Steel plus rune: reactions</a></li>
+    <li><a href="#options">Six frames</a></li>
+    <li><a href="#side">Side by side</a></li>
+    <li><a href="#rec">Recommendation and phasing</a></li>
+    <li><a href="#foe">The other side</a></li>
+    <li><a href="#steer">How the player steers it</a></li>
+    <li><a href="#lines">Spec lines</a></li>
+    <li><a href="#rails">Guard rails and measures</a></li>
+    <li><a href="#sisters">The sister designs</a></li>
+    <li><a href="#questions">Questions for the owner</a></li>
+  </ol>
+
+  <h2 id="short"><span class="num">1</span>In short</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">8 → 49</div><div class="k">spells the hall can cast: today's eight and 41 candidates</div></div>
+    <div class="tile"><div class="v">40 → 92</div><div class="k">raw fire of the best area spell, on 9 tiles today and on 49</div></div>
+    <div class="tile"><div class="v">74–137 days</div><div class="k">to train the caster a great stone asks for, after the stone is made</div></div>
+    <div class="tile"><div class="v">14</div><div class="k">named reactions where a blade and a spell do more together</div></div>
+  </div>
+  <ul>
+    <li><b>Three ranks.</b> Today's spells are rank I. A <b>great stone</b> (rank II) is a gem fused with something rare, answers only a Proficient caster, and takes a wind-up in the fight. A <b>working</b> (rank III) also spends a made primer at every cast, or needs a crewed circle. All of it is rows: a spell is still one line of the <code>spells</code> table.</li>
+    <li><b>Shapes and what they leave.</b> Blasts with a radius, lines, cones, chains, walls, clouds, placed runes, chants, and brands on a weapon. Ground left burning, iced, charged or smoked. Foes left wet, oiled, frozen, marked, blind, rusted or hot in their own mail.</li>
+    <li><b>Friendly fire is a system.</b> Every area spell shows its ground before it lands and hits whoever is in it. The player answers with crafted wards on armour, a fire policy for each squad, marked kill-ground, formation and a chanter. The default policy never casts on the hall's own.</li>
+    <li><b>Four hybrids.</b> A runeblade whose blows loose its spell, a war-chanter whose banner keeps an effect on the squad, an armoured caster with a runespear, and a sworn pair.</li>
+    <li><b>Steel plus rune wins.</b> A reactions table (frozen + hammer, wet + lightning, hot mail + frost) makes a mixed squad kill faster than the same number of soldiers or of casters. § 15 sets that as a measured gate.</li>
+    <li><b>My pick</b>: great stones on the existing staff, with the wind-up, the fire policy and fire first; then frost, storm and the reactions; then the runeblade and the chanter; then one circle working. The Gloam bring their own fire only to a hall that has used it.</li>
+  </ul>
+
+  <h2 id="today"><span class="num">2</span>What exists today, counted</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Hook</th><th>What the spec says</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>Spells</td><td>10 rows of <code>spells</code>: nine the hall makes (Emberbolt twice, on garnet and on brimstone) and one that is the Gloam's (Raise). <b>Three do damage</b>: Emberbolt (base 18 ember, one target), Frostbind (8 frost and a 50% slow), Firebloom (14 ember on a 3×3 after 20 ticks). Two take a foe out of the fight: Dread (up to 4 flee) and Daze (a captain or a creature of size 100 or more, stunned 150 ticks). Three help: Ward, Mend, Call.</td><td class="cite">weapons-and-armor.md § Spells; 25 § Spells</td></tr>
+        <tr><td>Channels</td><td>2: a wand (range 8, power 0.70, one hand) and a staff (range 12, power 1.20, two hands). Power is the row × the shoe's <code>runeMult</code> × quality: 0.7 to 2.88.</td><td class="cite">weapons-and-armor.md § Channels; 25 § Channels</td></tr>
+        <tr><td>Rune</td><td>5 a level (Proficient 50, Legendary 100; +10 with a circlet), back at 0.1 a level an hour. Three vials of 5 a day. Each worn piece of metal mail or plate takes 20% off the regen, down to a floor of 20%.</td><td class="cite">25 § Rune of one's own, § Vials</td></tr>
+        <tr><td>Casting</td><td>Casting rides in 16's creature loop. A bolt is a launcher's shot: hit roll, held shot, bystanders. A burst and a single have no roll. "A bystander can be an ally: friendly fire is real by construction." Firebloom is never thrown with one of the hall's in the square, and "soldiers walk in while it blooms".</td><td class="cite">25 § Casting, § Spells; 16 § Ranged resolution</td></tr>
+        <tr><td>Enchantments</td><td>27 rows: 12 on weapons, 9 on armour, 6 on ammunition. One per item, for good. The fire answers that exist: <code>emberward</code> (half a fire through the piece), its brimstone row (67%), <code>wyrmhide</code> (none). Frost: <code>rimeward</code> (half, and never slowed). Fear: <code>calm</code>.</td><td class="cite">weapons-and-armor.md § Enchantments; 25 § Setting stones</td></tr>
+        <tr><td>Draughts</td><td>7 rows, 5 that a soldier drinks. Wyrmblood gives <code>fire_immune</code> for a day. One draught, then three days' rest.</td><td class="cite">items.md § Draughts; 25 § Draughts</td></tr>
+        <tr><td>Timed effects</td><td>11 kinds on <code>Spellbound</code> (slow, ward, flee, haste, pain, fire_immune and five more), and the stun, which 17 keeps.</td><td class="cite">25 § Effects</td></tr>
+        <tr><td>Summons</td><td>3 for the hall (wisp, stone warden, deep shade; two a caster, for a day) and the Gloam's risen.</td><td class="cite">25 § Summons</td></tr>
+        <tr><td>Enemy casters</td><td>3: the frost hexer (20 bolts of 6 frost from an oak wand), the dread hexer (one hexer in three) and the bone-caller (4 raisings). One hexer in a raid and two in a siege, from schedule peril 3 in year 3 and peril 4 in year 2.</td><td class="cite">25 § Hexers; threat-schedules.md § Party composition</td></tr>
+        <tr><td>Fire</td><td>A burning tile deals <code>BURN_TICK_DAMAGE</code> 6 every 10 ticks to whoever stands on it and blocks every mover. Dwarves step off burning ground; "other creatures do not". "Fire never burns underground except on wooden constructions and items." And: "It is not a weapon system: the fire is not choosy."</td><td class="cite">05 § Fire; 22 § Passability</td></tr>
+        <tr><td>Blasts</td><td>One entry point, <code>terrain.blast</code>. A keg clears a 3×3×3 cube, wounds every part of a creature in it by 70% of the part's hit points and knocks down a ring of 2. Its fuse zone is "closed to the fortress": nobody of the hall walks in, and those inside walk out. A fire hit sets off powder a creature carries.</td><td class="cite">03 § Blasting; 19 § Trap kinds</td></tr>
+        <tr><td>The place</td><td>Rain sets <code>wet</code> and <code>mud</code>; water of level 1 to 3 doubles the cost of a step; a storm's lightning burns head and torso by 60% of their hit points; water on magma makes obsidian and steam; outdoor water freezes; mist and smoke are tile states already.</td><td class="cite">04 § Water and magma contact, § Mud; 06 § Effects of each state; 05 § Smoke; 17 § Wound creation</td></tr>
+        <tr><td>Bodies</td><td>One part per hit. A dwarf's head has 30 hit points, a limb 36, the torso 60. A head or torso at 0 is a death, a limb at 0 is lost. A fall and frostbite never sever a limb.</td><td class="cite">17 § Body values, § Wound creation</td></tr>
+        <tr><td>Seams a hybrid can stand on</td><td><code>aura</code> (an artifact gives an effect to its side within a radius, each hour), <code>melee_as</code>, <code>rune_free</code>, <code>extra_damage</code>, the <code>follow</code> order and a squad's <code>stance</code>.</td><td class="cite">25 § Enchantments in combat; 16 § Squads</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>How far below steel it sits</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Attack, best kit the game has</th><th class="n">Raw</th><th class="n">On a bare part</th><th>Reaches</th><th class="n">Every</th><th>Runs out</th></tr></thead>
+      <tbody>
+        <tr><td>Deepsilver masterwork great axe</td><td class="n">72</td><td class="n">68</td><td>one foe beside it</td><td class="n">32 ticks</td><td>never</td></tr>
+        <tr><td>The same, <code>keen</code> / <code>of blaze</code></td><td class="n">82.8 / 72 + 21</td><td class="n">79 / 68 + 20</td><td>one foe</td><td class="n">32</td><td>never</td></tr>
+        <tr><td><b>Emberbolt</b>, deepsilver masterwork staff (power 2.88)</td><td class="n">52</td><td class="n">49</td><td>one foe within 12, on a hit roll that loses 2 a tile</td><td class="n">26</td><td>1 rune a bolt; measured, about five bolts a fight</td></tr>
+        <tr><td><b>Firebloom</b>, the same staff</td><td class="n">40</td><td class="n">38</td><td>every creature on a 3×3, no roll, 20 ticks late</td><td class="n">26</td><td>3 rune: 16 from a Proficient caster</td></tr>
+        <tr><td>Frostbind, the same staff</td><td class="n">23</td><td class="n">22</td><td>one foe, slowed by half for 864 ticks</td><td class="n">26</td><td>1 rune</td></tr>
+        <tr><td>Emberbolt, iron staff, against an iron battle axe</td><td class="n">22 / 22</td><td class="n">21 / 21</td><td>the bolt equals the axe's raw, and lands less often</td><td class="n">26 / 23</td><td></td></tr>
+        <tr><td>For scale, no magic: one powder keg under a siege's crowd</td><td class="n">70% of every part</td><td class="n">—</td><td>a 3×3×3 cube; measured, 34 of a siege's 42 dead</td><td class="n">once</td><td>the keg and the corridor</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The best bolt is 72% of the best axe's raw and 56% of the enchanted axe's. In measured fights it is less: a Proficient caster with an iron staff of embers moves an ambush's losses from 0.88 soldiers to 0.71, and "in the open against a raid of ten it changes little" (balance.md § Combat pace). The exceptions are already in the spec's own numbers: a ward caster is worth "about two soldiers" and a Daze caster ordered onto the captain wins 44 fights of 48 (25 § Spells, How strong). So "magic trails steel" has only ever been true of damage. The strongest area effect in the game is a barrel of powder.</p>
+
+  <h2 id="model"><span class="num">3</span>How a great spell works</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rank</th><th>The stone</th><th>The caster</th><th>Rune</th><th>In the fight</th><th>Examples</th></tr></thead>
+      <tbody>
+        <tr><td><b>I</b> · lesser (today's nine)</td><td>a cut gem, or a found thing set as it is</td><td><code>runecraft</code> 1</td><td>1–3</td><td>cast at once</td><td>Emberbolt, Quarry-rune, Drench</td></tr>
+        <tr><td><b>II</b> · great stone</td><td>a gem <b>fused</b> with a rare thing at the runeforge: one job, <code>runesmithing</code> 6, and under it half are spoiled (the burst rune's rule)</td><td><code>runecraft</code> 10, Proficient: 74 days of attunement</td><td>5–12</td><td>a <b>wind-up</b> of 20 to 40 ticks, its ground shown</td><td>Emberburst, Stormlash, Hoarfall</td></tr>
+        <tr><td><b>III</b> · working</td><td>a great stone and a <b>primer</b> spent at each cast, or a crewed war circle</td><td><code>runecraft</code> 14, Adept: 137 days</td><td>15–25, and the caster is <code>drained</code> for 300 ticks</td><td>a wind-up of 60 to 100 ticks</td><td>Wyrmfire, Groundshake, Hammerfall</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><b>Columns, not code.</b> <code>spells</code> gains <code>rank</code>, <code>shape</code>, <code>size</code>, <code>windup</code>, <code>leaves</code>, <code>gives</code>, <code>primer</code>, <code>minSkill</code>. Wyrmfire is <code>{ stone: wyrmfire_stone, kind: burst, size: 3, base: 32, type: ember, cost: 20, windup: 80, leaves: runefire 150, primer: fire_heart, minSkill: 14 }</code>. Power scales <code>base</code> and <code>ticks</code> as today; cost never scales.</li>
+    <li><b>Shapes.</b> Today: <code>bolt</code>, <code>burst</code> (fixed 3×3), <code>single</code>. New: a burst with a radius, <code>line</code>, <code>cone</code>, <code>chain</code>, <code>wall</code>, <code>cloud</code>, <code>placed</code>, <code>aura</code> (a chant) and <code>brand</code> (loosed by a weapon's blow).</li>
+    <li><b>The wind-up.</b> The caster stands still for <code>windup</code> ticks. The spell's ground is drawn from the first tick and is closed to the hall's movers exactly as a charge's fuse zone is (03 § Blasting; 22 § Passability): nobody of the hall walks in, those inside may walk out. A blow that wounds the caster breaks the wind-up: the rune is spent and § 6's backlash is rolled. This is the warning before harm, and it mends Firebloom's known hole.</li>
+    <li><b>Ground states</b>, a small table <code>grounds</code> that 25 owns, each with a glyph and a colour, empty when unused: <code>runefire</code> (burns as a burning tile does and blocks movers, on any floor, and does not spread unless the tile can burn by 05's rule, when it becomes a real fire), <code>rime</code> (a step costs double; one step in six is a fall), <code>charged</code> (wet ground that shocks who enters), <code>steam</code> and <code>smoke</code> (no line of fire through them), <code>rune_ice</code> (water held as a floor for a while). Mud is 04's.</li>
+    <li><b>Statuses</b>, new kinds on <code>Spellbound</code>, each read at one named place: <code>wet</code>, <code>oiled</code>, <code>burning</code>, <code>chilled</code>, <code>frozen</code>, <code>marked</code>, <code>blind</code>, <code>rusted</code>, <code>hot_metal</code>, <code>cracked</code>, <code>tethered</code>, <code>silenced</code>. 05 already names "a creature carrying a burning status" as an ignition and marks it "not in version 1".</li>
+    <li><b>A third rune type, <code>spark</code>.</b> Its row of the layer table: padding 0.5, leather 1.0, scale 1.0, <b>mail 0, plate 0</b>, ward 2.0. Metal stops none of it. Its wound is a <code>shock</code>: no blood, much pain, and a serious one stuns for 30 ticks.</li>
+    <li><b>Two rules for the forgiving fortress.</b> An area spell <b>never severs a limb</b>: its damage to a limb stops at the limb's last hit point, as a fall's and frostbite's do (17 § Wound creation). And a fire ward counts against burning ground too: today <code>fire_percent</code> and <code>fire_immune</code> are read only in a blow's and a missile's resolution (25 § Effects), so a dwarf in wyrmhide still burns standing in fire.</li>
+  </ul>
+
+  <h2 id="catalogue"><span class="num">4</span>The spell catalogue</h2>
+  <p>Forty-one candidates in eight groups. <b>Beside every number, read today's best:</b> Emberbolt, 52 raw on one target; Firebloom, 40 raw on 9 tiles; the deepsilver masterwork great axe, 72 raw on one foe every 32 ticks. Raw numbers below are at the same best staff (power 2.88); an iron staff (1.2) gives 42% of them. "Ready" is the rank of § 3 and what the stone is fused from; § 6 has the whole chain. The fire wards are § 5's.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Spell</th><th>The rule the game prints</th><th>Damage and area</th><th>Cast · ready</th><th>Also hits · what protects</th><th>Spec rule read or bent</th><th>Use · size</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="7">Blasts · 6</td></tr>
+        <tr><td><b class="name">Emberburst</b> <span class="tag s">start</span></td><td>Fire on everything within 2 tiles of its mark, 30 ticks after it is called.</td><td>base 22 → <b>63 ember on each of 25 tiles</b></td><td>8 rune · wind-up 30 · II: ruby + 3 ember glands</td><td>Everyone in the 5×5; lights ground that can burn · any fire ward, <code>wet</code>, a Ward</td><td class="cite">25 § Spells (Firebloom's burst, with a radius); 05 § Fire, Ignition</td><td>5 · S</td></tr>
+        <tr><td><b class="name">Wyrmfire</b> <span class="tag s">start</span> <span class="tag p">price</span></td><td>Fire on everything within 3 tiles, and the ground burns for 150 ticks.</td><td>base 32 → <b>92 ember on each of 49 tiles</b>, then 6 every 10 ticks to whoever stays</td><td>20 rune and 1 fire-heart · wind-up 80 · III: ruby + 6 glands + 4 brimstone</td><td>Everyone; shuts the ground to all movers; sets off powder within 2, the hall's store too · fire wards; nothing lets a walker through</td><td class="cite">05 § Fire ("never burns underground": <code>runefire</code> is 25's ground, not 05's fire); 22 § Passability; 03 § Blasting, the hazards</td><td>5 · M</td></tr>
+        <tr><td><b class="name">Hoarfall</b></td><td>Frost within 2 tiles. The chilled freeze for 60 ticks, and the ground is rime for 300.</td><td>base 10 → 29 frost on 25 tiles; a second chill is <code>frozen</code>: stunned and brittle</td><td>8 rune · wind-up 30 · II: amethyst + 2 winter ice</td><td>Everyone; ours slip on the rime after · <code>rimeward</code> (half, never frozen), fur lining, metal boots on rime; size 180 and over is chilled, never frozen</td><td class="cite">25 § Effects (<code>slow</code>; Stun); 17 § Bleeding, pain, consciousness</td><td>5 · M</td></tr>
+        <tr><td><b class="name">Hallshout</b> <span class="tag g">goofy</span></td><td>Every other creature within 2 of the caster is thrown a tile back and knocked down for 40 ticks.</td><td>base 4 → 12 blunt; the 5×5 around the caster</td><td>6 rune · at once: it is the way out · II: quartz + 2 horn</td><td>The caster's own guard · a shield on <code>hold</code> keeps its feet; size 150 and over is not thrown</td><td class="cite">03 § Blasting (the knock-down: <code>CreatureStunned</code>, <code>BLAST_KNOCK_TICKS</code>); 16 § Squads (stance)</td><td>4 · S</td></tr>
+        <tr><td><b class="name">Groundshake</b> <span class="tag p">price</span></td><td>Every walker within 3 tiles falls for 60 ticks. What two were carrying is dropped.</td><td>none; 49 tiles; a ram and a ladder are dropped; fliers are spared</td><td>18 rune and 1 stone block · wind-up 60 · III: quartz + 1 burst rune</td><td>Ours fall too; a hauler of ours with a cask of blasting oil goes up · distance; a soldier on <code>hold</code> is down for 20</td><td class="cite">18 § Siege breakers ("The ram is dropped" when one of its crew is down); 03 § Blasting, Blasting oil (a jolt)</td><td>4 · M</td></tr>
+        <tr><td><b class="name">Hammerfall</b> <span class="tag p">price</span></td><td>A stone out of the sky on marked ground: a keg's blast to creatures, and the rock is left alone.</td><td><b>70% of every part's hit points</b> on a 3×3; knock-down in a ring of 2; no armour counts</td><td>the crew's rune to 0 and 1 burst rune · primed in 600 ticks, wind-up 100 · III: a war circle and three casters</td><td>All · nothing worn; the answer is where the ground was marked</td><td class="cite">03 § Blasting (<code>blast</code>, a new shape that moves no tile); 25 § The burst rune (each one spent raises the Deep's pressure by 10)</td><td>5 · L</td></tr>
+
+        <tr class="grp"><td colspan="7">Lines and cones · 4</td></tr>
+        <tr><td><b class="name">Firelance</b></td><td>Fire through every creature on a line of 8 tiles.</td><td>base 20 → 58 ember to each on the line; a corridor is its best ground</td><td>6 rune · wind-up 20 · II: garnet + 2 ember glands</td><td>Ours on the line; held by the held-shot rule, and a caster under Proficient is careless · fire wards; cast from an overlook over the squad's heads</td><td class="cite">16 § Ranged resolution (Held shot; an artifact's <code>pierce_through</code>); 19 § Fortifications and ranged defense</td><td>4 · S</td></tr>
+        <tr><td><b class="name">Winter's Breath</b></td><td>Frost on a cone 5 tiles long. The chilled are slowed by half.</td><td>base 9 → 26 frost on about 12 tiles; <code>chilled</code> 200 ticks; the cone's ground is rime</td><td>6 rune · wind-up 20 · II: amethyst + 1 winter ice + 1 salt</td><td>Ours in the cone · <code>rimeward</code>; stand behind the caster</td><td class="cite">25 § Spells (Frostbind, <code>FROSTBIND_SLOW_PERCENT</code>)</td><td>4 · S</td></tr>
+        <tr><td><b class="name">Hammerword</b></td><td>Every creature on a line 3 wide and 4 long is thrown 3 tiles. What meets a wall is hurt; what leaves the floor falls.</td><td>base 6 → 17 blunt at a wall; a fall is 17's: 24 from two levels, 54 from three; magma is a death</td><td>7 rune · wind-up 20 · II: quartz + 1 steel bar</td><td>Ours on the line go too · size 150 and over is thrown 1, a shield on <code>hold</code> 1</td><td class="cite">17 § Wound creation (Falling; Magma); 04 § Creatures and items in fluid ("pushed by a bridge")</td><td>5 at a drop, 2 on the flat · M</td></tr>
+        <tr><td><b class="name">Stonethorn</b></td><td>Stone spikes on a line of 5 tiles strike whoever stands there, and the ground stays rough for 200 ticks.</td><td>base 12 → 35 pierce, legs twice as likely; rough ground halves a walker's pace</td><td>6 rune · wind-up 20 · II: garnet + 3 obsidian; rock and soil floors only</td><td>Ours on the line and on the rough ground · plate on the legs (1.2 against a point)</td><td class="cite">16 § Melee resolution (hit weights; an artifact's <code>part_weight</code>); 19 § Trap kinds (spike)</td><td>3 · M</td></tr>
+
+        <tr class="grp"><td colspan="7">Chains and bonds · 3</td></tr>
+        <tr><td><b class="name">Stormlash</b></td><td>Lightning to its target, then to the nearest creature within 2, four times, each a quarter weaker. It prefers metal and the wet.</td><td>base 16 → <b>46 spark, then 35, 26, 19, 15</b>; mail and plate stop none of it</td><td>8 rune · wind-up 20 · II: sky-glass + 1 silver bar</td><td>The chain goes to anyone, and to ours in mail first · an <code>earthed</code> piece (never a link, half the spark), leather or scale, a Ward</td><td class="cite">25 § Damage types (a third rune type); weapons-and-armor.md § Damage type versus layer; 17 § Wound creation (Lightning)</td><td>5 · M</td></tr>
+        <tr><td><b class="name">Tether</b></td><td>Up to 3 foes within 2 of each other share wounds for 200 ticks: what one takes, each of the others takes half of, through no armour.</td><td>none of its own; a 68 axe blow on one is 34 more on each of two others</td><td>8 rune · wind-up 30 · II: sapphire + 1 spider venom</td><td>Only foes are bound, but a bound foe in our fire shares that too · the resist roll; the Deep and size 180 and over are immune</td><td class="cite">25 § Spells (Resist; <code>MENTAL_IMMUNE_SIZE</code>); 16 § Melee resolution (<code>DamageDealt</code>)</td><td>5 · M</td></tr>
+        <tr><td><b class="name">Hopping ember</b> <span class="tag g">goofy</span></td><td>An emberbolt that, when it kills, leaps to the nearest foe within 3 at full strength.</td><td>base 18 → 52 ember, again while each bolt kills</td><td>2 rune · at once · I: a garnet set with a glowstone chip</td><td>A bystander, as any bolt · fire wards</td><td class="cite">25 § Casting (<code>castBolt</code>, the shared missile path)</td><td>3 · S</td></tr>
+
+        <tr class="grp"><td colspan="7">Walls, clouds and ground that stays · 7</td></tr>
+        <tr><td><b class="name">Emberwall</b> <span class="tag s">start</span></td><td>Five tiles in a row burn for 200 ticks. Nothing walks through fire.</td><td>6 every 10 ticks to whoever is on it: 120 over its life; a door made of fire</td><td>10 rune · wind-up 30 · II: ruby + 2 brimstone</td><td>Ours caught on the row; it cuts our own line in two · wards stop the burn; nothing opens the way</td><td class="cite">22 § Passability ("<code>burning</code> blocks all"); 05 § Fire, Creatures</td><td>5 · M</td></tr>
+        <tr><td><b class="name">Stonewall</b></td><td>Three tiles of rough stone stand for 300 ticks, then fall to nothing.</td><td>none; splits a raid, shuts a breach, covers from archers</td><td>12 rune and 3 stone blocks · wind-up 40 · II: quartz + 3 stone blocks</td><td>Can shut ours outside; a creature on the tile is moved to the nearest free one · none needed</td><td class="cite">18 § Siege breakers (a face a ram may work); 04 § Freezing and thawing (the move); 22 (connectivity)</td><td>4 · L</td></tr>
+        <tr><td><b class="name">Smokeshroud</b> <span class="tag g">goofy</span></td><td>Smoke within 2 tiles for 300 ticks. No shot, bolt or spell passes it.</td><td>none; it ends an archers' duel</td><td>3 rune and 1 dung cake · at once · I: a peat brick</td><td>Blinds our marksdwarves as well; everyone in it thinks <code>smoky_hall</code> · none</td><td class="cite">05 § Smoke (<code>isSmoky</code>, the <code>smoke_bg</code> tint); 16 § Ranged resolution (<code>lineOfFire</code>)</td><td>4 · S</td></tr>
+        <tr><td><b class="name">Rimefield</b></td><td>The ground within 2 tiles is ice for 400 ticks: a step costs double, and one step in six is a fall.</td><td>none; a fall is 20 ticks down, and the downed are hit at +40</td><td>6 rune · wind-up 20 · II: amethyst + 3 salt</td><td>Everyone who crosses · metal boots never fall; <code>rimeward</code> is never slowed</td><td class="cite">06 § Snow cover (<code>SNOW_MOVE_COST_PERCENT</code>); 16 § Melee resolution (+40)</td><td>4 · M</td></tr>
+        <tr><td><b class="name">Mire</b> <span class="tag g">goofy</span></td><td>Rock and soil within 2 tiles turn to mud. Walkers in it move at half pace for 300 ticks.</td><td>none; the mud stays for good, and mud can be farmed</td><td>4 rune · at once · I: a load of soil</td><td>Ours wade too · fliers</td><td class="cite">04 § Mud ("Mud is what lets farm plots be placed on rock")</td><td>3 · S</td></tr>
+        <tr><td><b class="name">Thunderpool</b></td><td>Water, mud and wet ground within 3 tiles hold a charge for 200 ticks. Whoever steps in is shocked and falls.</td><td>base 8 → 23 spark at each step in, and 30 ticks down; needs rain, a moat or a Mire</td><td>8 rune · wind-up 30 · II: sky-glass + 1 copper bar</td><td>Ours who wade · <code>earthed</code>; dry ground</td><td class="cite">06 § Effects of each state (<code>wet</code>, <code>mud</code>); 04 § Creatures and items in fluid</td><td>5 at a moat, 2 on dry ground · M</td></tr>
+        <tr><td><b class="name">Dreadfog</b> <span class="tag p">price</span></td><td>A cloud within 2 tiles for 200 ticks. Whoever enters and does not resist runs from it.</td><td>none; no count of four, as Dread has</td><td>10 rune · wind-up 30 · II: sapphire + 1 hollow ichor</td><td>Dwarves too, soldiers on duty included · a <code>calm</code> piece; the Deep and size 180 and over are immune</td><td class="cite">25 § Spells (Dread, Resist, <code>DREAD_MAX_TARGETS</code>); 10 § Behavior selection (Dread)</td><td>4 · M</td></tr>
+
+        <tr class="grp"><td colspan="7">Placed and delayed · 4</td></tr>
+        <tr><td><b class="name">Sleeping rune</b></td><td>A rune cut in a floor that bursts as an Emberburst when a foe steps on it. It holds 8 of its maker's rune while it sleeps.</td><td>63 ember on a 5×5 at the tile; three to a caster</td><td>a <code>lay_rune</code> job of 300 ticks on a tile the player marks; 8 rune held, not spent · II: garnet + 1 burst rune</td><td>It wakes only for a foe, as a trap in the <code>enemies</code> mode, and burns whoever is near · fire wards; the traps overlay shows it</td><td class="cite">19 § Trap targeting; 25 § Rune of one's own (rune held back is new)</td><td>4 · M</td></tr>
+        <tr><td><b class="name">Cinderseed</b> <span class="tag g">goofy</span></td><td>A bolt that clings. 60 ticks later it bursts on the 3×3 where its bearer stands, or where it fell.</td><td>base 16 → 46 ember on 9 tiles; the bearer carries it where it was going</td><td>4 rune · at once: the 60 ticks are the fuse · II: garnet + 4 glowcap</td><td>Ours, if the bearer reaches our line first: a <code>hold</code> squad is safer than a <code>pursue</code> one · fire wards; a kill order on the bearer</td><td class="cite">25 § Spells (Firebloom's <code>pendingBlooms</code>: "The delay is what makes friendly fire real")</td><td>4 · S</td></tr>
+        <tr><td><b class="name">Rockfall</b> <span class="tag g">goofy</span></td><td>Stones from a rock ceiling fall on a 3×3, on heads first, and the stones stay.</td><td>base 14 → 40 blunt, the head's weight doubled; 1 to 3 raw stones are left; under natural rock only</td><td>6 rune · wind-up 30 · II: quartz + 2 raw stone</td><td>All on the 3×3 · a helm, and padding under it</td><td class="cite">19 § Trap kinds (<code>stone_fall</code>: head weight doubled, the stone becomes an item)</td><td>4 in a tunnel · S</td></tr>
+        <tr><td><b class="name">Blacksky</b> <span class="tag p">price</span></td><td>The weather turns to storm for 6 hours.</td><td>none of its own: outdoor ground is wet, fire spreads at 20‰ where it spread at 150, lightning falls 250‰ an hour on trees and the tall, and everyone outdoors is <code>wet</code></td><td>the crew's rune to 0 · primed after the warning, wind-up 100 · III: a war circle with a keystone of 3 sky-glass</td><td>The hall's pastures and herds; our own fire spells are halved · roofs</td><td class="cite">06 § Weather transitions (a forced state, here with an end); § Effects of each state</td><td>4 · L</td></tr>
+
+        <tr class="grp"><td colspan="7">Curses on gear and body · 9</td></tr>
+        <tr><td><b class="name">Quarry-rune</b> <span class="tag s">start</span></td><td>Its target is marked for 300 ticks: every blow and shot at it has +20 to hit, and shooters with no order shoot it first.</td><td>none; four marksdwarves at 8 tiles land 2.3 bolts of a volley where they landed 1.5</td><td>2 rune · at once, range 12 · I: a horn</td><td>No one · smoke hides the mark</td><td class="cite">16 § Targeting (the breaker rule); 25 § Enchantments in combat (<code>to_hit</code>)</td><td>5 · S</td></tr>
+        <tr><td><b class="name">Drench</b> <span class="tag s">start</span></td><td>Water on everything within 1 tile. The wet take half from fire and double from lightning for 300 ticks, and a burning creature goes out.</td><td>none</td><td>2 rune · at once · I: a shell</td><td>It is cast on ours before a fire and on theirs before a storm, and wets everyone on the 3×3</td><td class="cite">05 § Fire, Extinguish; 06 § Effects of each state (<code>wet</code>)</td><td>4 · S</td></tr>
+        <tr><td><b class="name">Pitchfall</b></td><td>Pitch on everything within 1 tile. The oiled catch at the first fire and burn for 100 ticks.</td><td><code>burning</code>: 6 every 10 ticks, 60 in all, through no armour; a burning creature lights ground that can burn under it</td><td>3 rune and 1 tallow · at once · I: a lump of coal</td><td>Ours on the 3×3 are oiled too · a fire ward takes its share; Drench washes it off</td><td class="cite">05 § Fire, Ignition ("a creature carrying a burning status … (not in version 1)")</td><td>4 · M</td></tr>
+        <tr><td><b class="name">Forge-heat</b></td><td>The metal a foe wears and holds grows hot for 100 ticks: each worn piece burns the part under it, and a metal weapon is dropped.</td><td>3 every 10 ticks for each metal piece: 120 on a captain in four pieces, through no armour; nothing on a foe in leather</td><td>6 rune · wind-up 20, one target within 8 · II: ruby + 2 coal</td><td>No one · wear no metal; a fire ward on the piece</td><td class="cite">16 § Equipment (what a creature can no longer hold "falls where it stands"); 17 § Wound creation (<code>BurnDamage</code>)</td><td>5 against steel, 1 against leather · M</td></tr>
+        <tr><td><b class="name">Rustword</b></td><td>Metal armour within 1 tile of the mark counts for half for 300 ticks.</td><td>none; a steel great axe on a captain's fine steel breastplate does 23 where it did 10</td><td>7 rune · wind-up 20 · II: garnet + 3 salt</td><td>Ours on the 3×3 · leather and scale do not rust; deepsilver does not</td><td class="cite">25 § Enchantments in combat (<code>armor_percent</code>, in <code>armorReduction</code>)</td><td>5 · S</td></tr>
+        <tr><td><b class="name">Glassbite</b> <span class="tag p">price</span></td><td>A foe's weapon turns brittle for 200 ticks and breaks at its next parry or blocked blow.</td><td>none; a disarmed gloam warrior punches for 5</td><td>5 rune · wind-up 20, one target · II: amethyst + 2 obsidian</td><td>No one; the broken weapon is lost as loot</td><td class="cite">16 § Melee resolution (parry and block)</td><td>3 · S</td></tr>
+        <tr><td><b class="name">Blindglare</b></td><td>Its target sees nothing for 200 ticks: −40 to hit, no shot and no spell. A blind captain leads no one.</td><td>none; a raid whose captain is blind breaks below 50 morale when out of a fight, not 20</td><td>6 rune · wind-up 20, one target within 8, the resist roll · II: diamond + 1 glowstone</td><td>No one · Willpower; the Deep is immune</td><td class="cite">25 § Spells (Daze's <code>single</code>; Resist); 18 § Morale (<code>MORALE_BREAK_LEADERLESS</code>)</td><td>5 · M</td></tr>
+        <tr><td><b class="name">Sunflash</b> <span class="tag g">goofy</span></td><td>Everyone within 3 tiles who does not look through smoked glass is blind for 100 ticks.</td><td>none; 49 tiles</td><td>9 rune · wind-up 30 · II: diamond + 3 glowstone</td><td>Ours, all of them · a smoked visor on the helm (the kiln, 1 glass; −5 to its wearer's own shots)</td><td class="cite">25 § Effects; 16 § Ranged resolution</td><td>4 · M</td></tr>
+        <tr><td><b class="name">Unsay</b></td><td>A caster of the foe spends no rune for 300 ticks.</td><td>none; a silenced bone-caller raises no one, and what it raised still stands</td><td>5 rune · wind-up 20, one target within 10, the resist roll · II: sapphire + 1 wand taken from a hexer</td><td>No one</td><td class="cite">25 § Hexers; § Channels (<code>mayWield</code>)</td><td>4 where hexers come · S</td></tr>
+
+        <tr class="grp"><td colspan="7">Chants · 5 · kept up by a fighting dwarf with a standard (§ 7); each begins "While the chanter chants…"</td></tr>
+        <tr><td><b class="name">Stonehide</b></td><td>…everyone of its side within 3 has a ward of 3.</td><td>3 armour on every part; 6 against fire, frost and spark (the ward column is 2.0)</td><td>4 rune an hour while a foe is held · a quartz</td><td>Ends when the chanter falls</td><td class="cite">25 § Enchantments in combat (<code>aura</code>, <code>refreshAuras</code>); § Effects (<code>ward</code>)</td><td>4 · M</td></tr>
+        <tr><td><b class="name">Brandsong</b></td><td>…every blow of its side within 3 adds 5 ember.</td><td>+5 ember a blow, a second hit on the same part; six soldiers swing about 80 times a fight</td><td>4 rune an hour · a garnet</td><td>Lights nothing</td><td class="cite">25 § Enchantments in combat (<code>extra_damage</code>)</td><td>4 · M</td></tr>
+        <tr><td><b class="name">Quickstep</b></td><td>…everyone of its side within 3 is hasted by 15%.</td><td>a great axe swings every 27 ticks, not 32; the largest haste counts, so it does not add to a draught's 25</td><td>4 rune an hour · a feather</td><td>—</td><td class="cite">25 § Effects (<code>haste</code>, <code>hastedTicks</code>)</td><td>4 · S</td></tr>
+        <tr><td><b class="name">Wyrmsong</b> <span class="tag p">price</span></td><td>…no fire harms anyone of its side within 3.</td><td><code>fire_immune</code>: the squad fights inside its own Wyrmfire</td><td>6 rune an hour · a wyrmscale</td><td>The squad burns the moment the chanter falls or runs dry</td><td class="cite">25 § Effects (<code>fire_immune</code>); items.md § Draughts (wyrmblood)</td><td>5 · M</td></tr>
+        <tr><td><b class="name">Unbowed</b></td><td>…nobody of its side within 3 is put to flight.</td><td><code>flee_immune</code>: the answer to a dread hexer, and to our own Dreadfog</td><td>3 rune an hour · a sapphire</td><td>—</td><td class="cite">25 § Effects (<code>flee_immune</code>: "Only an artifact's aura gives it")</td><td>3 · S</td></tr>
+
+        <tr class="grp"><td colspan="7">Brands · 3 · set in a melee weapon and loosed by its bearer's blows (§ 7)</td></tr>
+        <tr><td><b class="name">Emberbrand</b></td><td>On a blow that wounds, fire on the 3 tiles beyond the struck foe.</td><td>base 12 × the blade's own power: 29 ember from a deepsilver masterwork blade, on top of the blow</td><td>3 rune a loosing · ruby + 2 ember glands</td><td>A flanker of ours behind the foe · fire wards; fight in a line, not a ring</td><td class="cite">25 § Enchantments in combat (<code>applyEnchantOnHit</code>); § Channels (<code>runeMult</code>)</td><td>4 · M</td></tr>
+        <tr><td><b class="name">Frostbrand</b></td><td>On a blow that wounds, the struck foe is chilled; chilled already, it freezes for 60 ticks.</td><td>none of its own; on a hammer it sets up its own Shatter (§ 8): the third blow is doubled</td><td>2 rune a loosing · amethyst + 1 winter ice</td><td>No one</td><td class="cite">25 § Effects (<code>slow</code>; Stun)</td><td>5 on a hammer · M</td></tr>
+        <tr><td><b class="name">Stormbrand</b> <span class="tag p">price</span></td><td>On a blow that wounds, lightning leaps from the struck foe to 2 more creatures within 1.</td><td>base 8 × the blade's power: 19 spark each, through mail and plate</td><td>3 rune a loosing · sky-glass</td><td>The nearest creatures, and a shield-mate in mail is one · an <code>earthed</code> piece on the bearer's neighbours</td><td class="cite">as Stormlash</td><td>4 · M</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">Glyphs, for the fourth pillar: a wind-up's ground is the tiles' background in dim <code>ember_orange</code> (or the type's colour) with <code>○</code> at its mark; runefire is <code>^</code> in <code>ember_orange</code> and <code>rune_cyan</code> by turns; rime is <code>·</code> on a pale blue ground; charged water sparks <code>*</code>; smoke and steam use 05's <code>smoke_bg</code> and 04's mist tint; a sleeping rune is <code>▲</code>; a war circle is <code>◘</code>; a standard is <code>¶</code>. All are in CP437. Graphical mode draws each by its row and falls back to these.</p>
+
+  <h2 id="fire"><span class="num">5</span>Friendly fire, designed</h2>
+  <p>05 says it: "the fire is not choosy." Every spell with an area hits whoever is in it, whatever its side, as Firebloom does today. What changes is that the player gets tools on both ends: ways to keep the hall's own out of the fire, and ways to make them proof against it so the fire can be thrown into the melee on purpose.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>How the hall's own get hurt</th><th>Which spells</th><th>Does the default policy stop it?</th></tr></thead>
+      <tbody>
+        <tr><td>They stand in the ground when it is called</td><td>every blast, line, cone, cloud and wall</td><td><b>Yes.</b> The caster holds, as Firebloom does, and says why.</td></tr>
+        <tr><td>They walk in while it winds up</td><td>everything with a wind-up</td><td><b>Yes.</b> The ground is closed like a fuse zone. This is Firebloom's hole today.</td></tr>
+        <tr><td>The spell moves after the cast</td><td>Stormlash's jumps, Stormbrand, a Cinderseed's bearer, Hammerword's throw, Hopping ember</td><td><b>No.</b> Gear and spacing answer it.</td></tr>
+        <tr><td>What it leaves</td><td>runefire, rime, charged water, mud, Dreadfog; a real fire started on grass or timber that spreads by 05's rules</td><td>Partly. Dwarves step off burning ground (10 § Behavior selection); a grass fire running at the wooden gate is the hall's to fight.</td></tr>
+        <tr><td>The caster errs</td><td>a careless line under Proficient (16's rule); a backlash that <code>went_wide</code> (§ 6)</td><td>No. Skill answers it.</td></tr>
+        <tr><td>The player allowed it</td><td>the policies <code>proofed</code> and <code>free</code></td><td>It is the player's order.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>The same Wyrmfire, six ways</h3>
+  <p>Tova Emberhand, Adept, a fine silver staff (power 1.716): Wyrmfire is 55 raw ember on each creature within 3 tiles. Orm Ashbrow is in it. A hit takes one part by the body's weights: torso 35, arms 24, legs 31, head 10.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Orm wears</th><th class="n">Head (30)</th><th class="n">Torso (60)</th><th class="n">Arm (36)</th><th class="n">Leg (36)</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td><b>Unprepared</b>: steel helm, mail shirt, greaves</td><td class="n">45: dead</td><td class="n">46 grievous</td><td class="n">49, held at 35</td><td class="n">42, held at 35</td><td>One hit in ten kills. The rest are a grievous burn: 30 days in a bed, and an infection roll each day it is not cleaned.</td></tr>
+        <tr><td>The same with a garnet's <code>emberward</code> on all three (exists: 3 garnets, 18 vials)</td><td class="n">22 grievous</td><td class="n">23 serious</td><td class="n">24 grievous</td><td class="n">21 grievous</td><td>Nobody dies. The squad is out of the war for a season.</td></tr>
+        <tr><td><b>In the crafted kit</b>: <code>newtward</code> on all three (new: 3 ember glands, 24 vials)</td><td class="n">4 light</td><td class="n">5 light</td><td class="n">5 light</td><td class="n">4 light</td><td>A light burn takes no infection (17 § Infection). Orm keeps swinging. The fire can be thrown into the melee.</td></tr>
+        <tr><td>Ash-quilt and ash-hood (new, no rune)</td><td class="n">10 serious</td><td class="n">10 light</td><td class="n">10 serious</td><td class="n">10 serious</td><td>Nobody dies, at 3 armour on the torso where steel mail has 15.</td></tr>
+        <tr><td><code>wyrmhide</code>, a draught of wyrmblood, or within 3 of a Wyrmsong</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td>"Walked through our own fire and felt only warm."</td></tr>
+        <tr><td><b>Held by policy</b> (<code>clear</code>, the default)</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>No cast. <span class="line">Tova holds wyrmfire: Orm Ashbrow stands in it.</span> She calls it on other ground that holds enough foes and none of ours, or waits.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">Arithmetic by 16 § Melee resolution: raw 55, less the piece (steel mail 12 × 1.25 × 0.4 against ember, a helm 8 × 1.25 × 0.8, greaves 10 × 1.25 × 0.8) and the tunic, times the piece's <code>fire_percent</code>, times 0.95 for Toughness 50. "Held at 35" is § 3's rule that an area spell never severs a limb. Against the same Wyrmfire a gloam warrior in a jerkin takes 49 on a torso of 55, and then stands in the fire, because only dwarves step off burning ground.</p>
+
+  <h3>Protective kit</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Against</th><th>Answer</th><th>Made from, where</th><th>Lets through</th><th>Gives up</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="6">Fire</td><td><code>emberward</code>, garnet or brimstone (exist)</td><td>the stone + 6 vials, runeforge</td><td>50% / 67%</td><td rowspan="3">The piece's one stone: no <code>stout</code>, <code>adamant</code>, <code>calm</code> or <code>rimeward</code> on it. A squad proofed against fire runs from a dread hexer and freezes in a Hoarfall.</td></tr>
+        <tr><td><code>newtward</code> <span class="tag s">start</span> (new row)</td><td>1 ember gland + 8 vials, runeforge. A squad of six in three pieces each is 18 newts, hunted beside the magma.</td><td>10%</td></tr>
+        <tr><td><code>wyrmhide</code> (exists)</td><td>1 wyrmscale + 8 vials. A wyrm leaves 4: one wyrm arms one soldier.</td><td>0%</td></tr>
+        <tr><td>Ash-quilt and ash-hood <span class="tag s">start</span> (new armour rows)</td><td>3 cloth + 2 bone ash each, clothier. No rune, no sanctum.</td><td>20%, on all six parts between them</td><td>Metal. A fire-walker in quilt dies to an axe.</td></tr>
+        <tr><td>Draught of wyrmblood (exists), with a new trigger: a great fire spell wound up within 10 tiles</td><td>1 vial + 1 wyrmscale brew 2, laboratory</td><td>0% for a day</td><td>The one draught of three days: no mending draught in that fight.</td></tr>
+        <tr><td><code>wet</code> (rain, a moat, a Drench) · a Ward · a Wyrmsong</td><td>the weather, a second caster, a chanter</td><td>half · less 2 × the ward · 0%</td><td>The wet take double from lightning. The chanter can fall.</td></tr>
+        <tr><td rowspan="2">Lightning</td><td><code>earthed</code> (new row, no rune, set at the forge as fletching is at the bowyer's)</td><td>1 copper bar on greaves or metal boots</td><td>half, and the wearer is never a link in a chain</td><td>That piece's stone. A copper chain drags behind: the wearer is loud (08's noise).</td></tr>
+        <tr><td>Leather or scale kit</td><td>the leatherworks</td><td>armour counts, as it does not for mail and plate</td><td>Metal.</td></tr>
+        <tr><td rowspan="2">Cold</td><td><code>rimeward</code> (exists)</td><td>amethyst + 6 vials</td><td>50%; never slowed, so never frozen</td><td>The stone.</td></tr>
+        <tr><td><code>fur_lined</code> (new row, no rune, leatherworks) · metal boots</td><td>1 hide · as today</td><td>60% · keeps its feet on rime</td><td>The stone · nothing</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The trade-off is one the spec already has: "One per item, permanent" (25 § Setting stones). A hall picks the element it will fight in. A new squad setting, <code>proof: fire | frost | spark | none</code> in <code>SetSquadEquipment</code>, makes the kit look prefer the piece that lets least of that type through.</p>
+
+  <h3>The fire policy, the ground and the warning</h3>
+  <ul>
+    <li><b>Fire policy</b>, one per squad, <code>SetFirePolicy { squadId, policy }</code>. <code>clear</code> (default): never with one of ours in the ground. <code>proofed</code>: only when every one of ours in the ground lets a tenth or less of the spell's type through on every part, or is immune. <code>ground</code>: only when the whole area lies in marked kill-ground. <code>free</code>: when the foes in the ground are at least three times ours (the number is a setting, 2 to 5). <code>hold</code>: great stones stay quiet.</li>
+    <li><b>Kill-ground</b>, a zone type <code>kill_ground</code>. Under a <code>watchful</code> or <code>hearth</code> alert its tiles are <code>restricted</code> for the hall's own (22 § Passability), so haulers and medics go round. Casters under <code>ground</code> cast nowhere else. A circle's working lands only there.</li>
+    <li><b>Formation and distance.</b> A caster stands at its squad's station, and a squad on <code>hold</code> stays at its posts, so the player knows where the line is before the fight. Stormlash jumps 2 tiles: three apart, or earthed. A line is cast from the flank, or from an overlook one level up, over the squad's heads (16 § Ranged resolution).</li>
+    <li><b>Timing.</b> A setting per caster, <code>cast when: on sight | at four foes in the ground | when the line is met</code>. Fire at the gate court as the siege gathers is free. Fire at the breach needs the kit.</li>
+    <li><b>The warning before harm</b>, in four places. The wind-up ground is drawn from its first tick. A caster's first great cast of a day is an alert that names the place: <span class="line">Tova Emberhand is calling wyrmfire on the gate court.</span> The squad panel always says who is not proofed, in the alert colour when the policy lets a caster burn them. Setting <code>proofed</code> or <code>free</code> asks once, as the deepsilver confirmation does: <span class="line">Casters of this squad will burn their own when the fire catches more foes. 2 of 6 are not proofed against fire.</span></li>
+    <li><b>The floor.</b> Under the default policy no cast lands on a dwarf who could walk. No great spell is cast with its ground within 2 tiles of the hall's powder (13's list; 03's <code>POWDER_FIRE_RADIUS</code>), under any policy but <code>free</code>. The biggest ground is 7×7. A squad burned by its own caster is a hospital full and a story, and the hall goes on.</li>
+  </ul>
+  <div class="screens">
+    <div class="screen"><div class="cap">The gate court · glyph mode · a wind-up</div><pre>
+ <span class="d">####################+###</span>
+ <span class="d">#······</span><span class="k">○○○○○○○</span><span class="d">·········</span>    <span class="k">○</span> ground Tova is calling
+ <span class="d">#······</span><span class="k">○</span>·GG·G·<span class="k">○</span><span class="d">·</span><span class="g">☻</span><span class="d">·······</span>      (wyrmfire, 31 ticks)
+ <span class="d">#······</span><span class="k">○</span>·GTGG·<span class="k">○</span><span class="d">·</span><span class="g">☻☻</span><span class="d">······</span>    G gloam   T trollkin
+ <span class="d">#······</span><span class="k">○</span>··GG··<span class="k">○</span><span class="d">·</span><span class="g">☻</span><span class="d">·······</span>    <span class="g">☻</span> the squad, kept out
+ <span class="d">#······</span><span class="k">○○○○○○○</span><span class="d">·······</span><span class="g">⌠</span><span class="d">·</span>    <span class="g">⌠</span> Tova, at the station</pre></div>
+    <div class="screen"><div class="cap">Military · squad panel</div><pre>
+ The Ashen Shields · 6 · active · hold
+ Gear: axe · metal   <span class="k">[S-p]</span> proof: <span class="g">fire</span>
+ Proofed against fire: 4 of 6
+   <span class="k">Orm A. and Ketil I. are not.</span>
+ <span class="k">[S-f]</span> Fire policy: <span class="g">only on the proofed</span>
+   Tova E. ⌠ wyrmfire · rune 52/70 · 2 hearts
+     <span class="d">holds: Orm Ashbrow stands in it</span>
+   Solveig D. ⌠ hoarfall · rune 31/50
+ <span class="k">[S-g]</span> Kill-ground: Gate court (62 tiles)</pre></div>
+  </div>
+
+  <h2 id="make"><span class="num">6</span>Harder to make</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Way a strong spell is earned</th><th>What it asks of the hall</th><th>Stands on</th></tr></thead>
+      <tbody>
+        <tr><td><b>1. Rare things</b></td><td>Brimstone and ember newts beside the magma; wyrmscale (a <code>wyrm_roost</code> map, or a wyrm the Deep sends); hollow ichor and deepsilver (the endgame, and the Hollow's price); spider venom; rubies and diamonds (1 and 0.5 clusters a map at wealth 2); a hexer's wand off its corpse. Two new ones: <b>winter ice</b>, cut outdoors while the water is frozen, and <b>sky-glass</b>, below.</td><td class="cite">25 § Rare materials; minerals-and-metals.md § Gems; 03 § Ice harvesting</td></tr>
+        <tr><td><b>2. A fused stone</b></td><td>One job at the runeforge: the cut gem, the rare thing and 8 to 12 vials. <code>runesmithing</code> 6, about a hundred settings' practice. Under it half the fusings are spoiled and the goods are gone.</td><td class="cite">25 § The burst rune (<code>spoilsUnder</code>, <code>RUNE_SPOIL_PERMILLE</code> 500)</td></tr>
+        <tr><td><b>3. A primer at every cast</b></td><td>Rank III only. A fire-heart is 1 blasting powder + 1 ember gland + 2 vials at the laboratory, two to a job. Powder needs a nitre bed, which ripens in 28 days. The stocks panel is the count of Wyrmfires the hall owns.</td><td class="cite">workshops-and-recipes.md § Laboratory; 14 § The nitre bed</td></tr>
+        <tr><td><b>4. Skill</b></td><td>Proficient for a great stone: 74 days and 148 glowcap at two sessions a day. Adept for a working: 137 days and 274 glowcap. The sanctum seats four.</td><td class="cite">25 § The sanctum (measured to Proficient; the rest by the xp table)</td></tr>
+        <tr><td><b>5. A place</b></td><td>A storm rod under open sky; a war circle with the sky above it; marked ground. Fire spells within 5 tiles of magma and frost spells below 0 °C outdoors gain a quarter of their power.</td><td class="cite">06 § Effects of each state; 05 § Temperature model</td></tr>
+        <tr><td><b>6. Time</b></td><td>A circle is primed in 600 ticks, so the day of warning before a raid is when it is done. In the fight a wind-up of 20 to 100 ticks, standing still, broken by a wound.</td><td class="cite">18 § Arrival and warning (<code>WARNING_DAYS</code> 1)</td></tr>
+        <tr><td><b>7. Backlash</b></td><td>Rolled when a wind-up is broken, and on <code>max(20, 150 − 20 × (level − minSkill))</code> casts in a thousand. None kills the caster or takes a limb, as the sanctum's mishaps do not.</td><td class="cite">25 § The sanctum (Mishaps)</td></tr>
+        <tr><td><b>8. A ceiling</b></td><td>Rune: a Proficient caster holds six Emberbursts, an Adept three Wyrmfires, and either fills again in 50 hours. One stone to a staff. A great stone <b>knows its caster</b>: it answers a new hand only after seven days carried. One working to a circle for each warning.</td><td class="cite">25 § Rune of one's own</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>Sky-glass</b> <span class="tag g">goofy</span> is the storm's stone. A <b>storm rod</b> (a new building: 1 copper bar with a cut quartz on top, outdoors) takes one lightning strike in four of a storm's. A strike turns the quartz: <span class="line">Lightning struck the storm rod. The quartz in it is sky-glass now.</span> A storm hour strikes 250 times in a thousand (06), so a rod wants about sixteen storm hours. A <code>thunderhead</code> region makes it twice as fast. A <code>serene_vale</code> has no storms and no storm magic, unless a caravan sells the glass.</p>
+  <p><b>Backlash</b>, by weight: <code>fizzle</code> 45 (the rune is spent and nothing comes); <code>scorched_hands</code> 25 (a light burn, already clean, as the sanctum's <code>singed</code>); <code>staggered</code> 15 (down for 40 ticks); <code>went_wide</code> 12, an alert (the spell lands 1 or 2 tiles off its mark, and its new ground is drawn for the last 20 ticks); <code>stone_dark</code> 3, an alert (the stone casts nothing for seven days). <span class="line">Tova's wyrmfire went wide.</span></p>
+
+  <h3>Three chains beside a steel great axe</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Thing</th><th>The chain, raw material to use</th><th class="n">Kinds of step</th><th class="n">Bench work</th><th>Goods</th><th>Waits on</th><th>Then who uses it</th></tr></thead>
+      <tbody>
+        <tr><td><b>Steel great axe</b></td><td>dig 2 iron ore and 3 flux stone → burn 6 charcoal → smelt twice (150 each) → make 3 steel (200 each) → forge (300)</td><td class="n">5</td><td class="n">1,200 ticks: 1 dwarf-day, about 2 with the charcoal</td><td>2 ore, 3 flux stone, 6 fuel</td><td>the steel study</td><td>any soldier; Proficient after about 84 days of drill</td></tr>
+        <tr><td><b>Wyrmfire</b> (III)</td><td>dig to the magma → dig a ruby and 5 brimstone, cut the ruby → hunt 7 ember newts and strip them → grow 28 glowcap, distil 14 vials → ripen nitre, grind powder → fuse the stone (400) → shoe the staff (300) → make 2 fire-hearts (200) → attune a caster to Adept → wind up 80 ticks</td><td class="n">10</td><td class="n">about 3,300 ticks: 3 dwarf-days, and 68 dwarf-days at the rune circle</td><td>1 ruby, 7 glands, 5 brimstone, 302 glowcap, 1 log, 1 bar, nitre and charcoal; a heart a cast after</td><td>the magma level; the newts; 28 days of nitre; 137 days of attunement</td><td>one Adept caster: three casts if it has the hearts, then 50 hours</td></tr>
+        <tr><td><b>Stormlash</b> (II)</td><td>cut a quartz → build a storm rod → <i>wait for the storm to strike it</i> → fuse the sky-glass with a silver bar and 8 vials (400) → shoe the staff (300) → attune a caster to Proficient → wind up 20 ticks</td><td class="n">7</td><td class="n">about 1,900 ticks: 1.6 dwarf-days, and 37 at the circle</td><td>1 quartz, 1 copper bar, 1 silver bar, 164 glowcap, 1 log, 1 bar</td><td>the weather: about sixteen storm hours; 74 days of attunement</td><td>one Proficient caster: six casts</td></tr>
+        <tr><td><b>Hammerfall</b> (III, a circle)</td><td>attune three casters, one to Adept → build a war circle under the sky (9 stone blocks, 3 vials, 1 burst rune) → inscribe a burst rune for each working (stone block + rough glowstone, 200) → mark kill-ground → <i>on the warning</i>, prime for 600 ticks → wind up 100 ticks</td><td class="n">6</td><td class="n">about 1,250 ticks to build; 1.5 dwarf-days of the crew for each working; 142 at the circle</td><td>9 blocks, 3 vials, 570 glowcap; a glowstone a working</td><td>285 caster-days of attunement; the warning; the Deep, which each burst rune stirs by 10</td><td>the crew: one working a warning, on ground marked beforehand</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The bench work is the same order as an axe's. What makes a great spell dear is the dwarf: twenty to seventy times an axe's dwarf-days go into the caster, and the goods come from the bottom of the map or out of the sky.</p>
+
+  <h2 id="hybrid"><span class="num">7</span>The warrior-wizard</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Design</th><th>Rules</th><th>How a dwarf becomes one</th><th>Gives up against a pure soldier</th><th>Gives up against a pure caster</th><th>Fielded</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">Runeblade</b><br>a spell borne on a weapon<br><span class="tag">M</span></td><td>A <b>brand</b> is an enchantment row with a new effect kind, <code>loose</code>. On a blow that wounds, if the bearer holds the rune, the brand's spell is loosed from the struck foe and the rune is spent. The blade's power is its metal's <code>runeMult</code> × its quality. The bearer carries three vials, as a staff's holder does.</td><td><code>runecraft</code> 5: 22 days at the sanctum between drills, 44 glowcap. Then any branded weapon in stock is claimed by the kit look.</td><td>The weapon's one stone (no <code>keen</code>, no <code>sundering</code>). Sanctum days off drill. In five pieces of steel the rune comes back at the floor, a fifth: 25 rune take ten days.</td><td>Reach: the spell starts where the blade lands. A pool of 25: eight loosings, and three vials more.</td><td>In any squad. The members line shows the brand's glyph after the name.</td></tr>
+        <tr><td><b class="name">War-chanter</b><br>an aura kept up by a fighting dwarf<br><span class="tag">M</span></td><td>A <b>standard</b> is a new item for the shield hand, with a stone. While its bearer is conscious and holds a target, everyone of its side within 3 has the chant's effect, given each hour by the seam artifacts' auras use. It costs 3 to 6 rune an hour. Two chants of a kind do not add: the largest counts.</td><td><code>runecraft</code> 8: 50 days. A standard is 1 log, 1 cloth and the stone, at the runeforge.</td><td>The shield: up to 40% of blows and missiles blocked. A one-handed weapon.</td><td>No spell of its own to throw. The squad's ward ends when the chanter is down.</td><td>One to a squad. The player picks the stone. A second standard in a squad is refused.</td></tr>
+        <tr><td><b class="name">Iron-singer</b><br>a caster in armour, with a weapon that is a channel<br><span class="tag">M–L</span></td><td>A <b>runespear</b> is a channel row with a melee row beside it: range 6, power 0.8, and in melee a spear (18 pierce) with <code>spear</code> skill, where a staff is a club at half damage. A new setting, <code>runebound</code> (a silver bar, 6 vials), makes a metal piece count for nothing against rune regen, by <code>rune_free</code>. A <b>cast stance</b> per squad: <code>rune first</code>, <code>blade first</code>, or <code>keep 10 rune</code>.</td><td><code>runecraft</code> 10 and a weapon skill: the solo drill gives a quarter of <code>TRAIN_XP</code> to each. About 150 days for both.</td><td>A pike's 24 for a spear's 18, and no shield. Each <code>runebound</code> piece cannot also be fire-warded: the Iron-singer burns in its own fire.</td><td>Half a staff's reach and two thirds of its power.</td><td>In a squad, in the line. The stance is the squad's.</td></tr>
+        <tr><td><b class="name">Sworn pair</b> <span class="tag g">goofy</span><br>two dwarves as one<br><span class="tag">S</span></td><td>A caster <b>sworn</b> to a soldier casts <i>from the soldier's tile</i>: ranges and grounds are reckoned from the soldier, lines from the soldier outward. The caster stands 4 to 8 tiles behind and must see the soldier. If the soldier falls, the caster's rune goes to 0 and it grieves: <span class="line">Orm was my shield. I had nothing left to throw.</span></td><td>Friends only (sparring partners become friends, 16 § Training). <code>SetSworn { casterId, soldierId }</code>.</td><td>Nothing in kit. The soldier is the centre of every blast its caster calls, so it wears the wards.</td><td>Its freedom of target: it casts only where the soldier is.</td><td>The pair are members of one squad. The soldier's name is on the caster's line.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>What changes for a caster in armour.</b> Today each worn piece of metal mail or plate takes 20% off rune regen, to a floor of 20%, and never touches the maximum (25 § Rune of one's own). I would keep that rule whole. It already says what a hybrid is: a soldier with a full pool who spends it in one fight and waits ten days. The Runeblade lives inside it. The Iron-singer buys its way out piece by piece with <code>runebound</code>, at the cost of each piece's stone.</p>
+
+  <h2 id="combos"><span class="num">8</span>Steel plus rune: reactions</h2>
+  <p>Fourteen named combinations. The first five are rows of a new <code>reactions</code> table; the rest fall out of rules the spec already has, once the spells exist.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Spell + steel</th><th>The one rule</th><th>Worked</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">Shatter</b></td><td>Hoarfall or Frostbrand + a hammer</td><td>A blunt blow on a frozen creature does double, and the frost ends.</td><td>Steel maul on a gloam warrior's mailed torso (55): 32 → <b>70, dead in one blow</b>. A trollkin: four blows → two.</td></tr>
+        <tr><td><b class="name">Tallow-and-torch</b></td><td>Pitchfall + any fire, a fire-tipped bolt included</td><td>Fire on the oiled sets them burning for 100 ticks.</td><td>60 through no armour on each of nine, for 3 rune, a lump of tallow and one bolt.</td></tr>
+        <tr><td><b class="name">Stormgrip</b></td><td>Drench, rain or a moat + Stormlash</td><td>Lightning on the wet does double and stuns for 30 ticks.</td><td>Fine silver staff: 27 spark → 54, about 51 through mail, on five foes, each then hit at +40.</td></tr>
+        <tr><td><b class="name">Quench-crack</b></td><td>Forge-heat + any frost + an axe</td><td>Frost on hot metal cracks the hottest piece: it counts for nothing for 300 ticks.</td><td>Steel great axe on a captain's fine breastplate: 10 → <b>35</b>.</td></tr>
+        <tr><td><b class="name">Wet shields</b></td><td>Drench on our own line + our fire</td><td>The wet take half from fire.</td><td>With <code>emberward</code> a soldier takes a quarter: 55 raw → about 11, a light wound on the torso. The same squad is then twice as open to a storm.</td></tr>
+        <tr><td><b class="name">Called volley</b></td><td>Quarry-rune + marksdwarves</td><td>+20 to hit the marked, and they shoot it first.</td><td>Proficient crossbows at 8 tiles: 37% → 57%.</td></tr>
+        <tr><td><b class="name">The Anvil</b></td><td>Groundshake, Hallshout or Rimefield + the line</td><td>The downed are hit at +40 (16's rule), and a ram is dropped when one of its crew is down.</td><td>A ram crew of four within 3 tiles: the ram is on the ground for 60 ticks and each of the crew takes a free blow.</td></tr>
+        <tr><td><b class="name">Headless</b></td><td>Blindglare + a kill order on anything else</td><td>A raid whose captain cannot see is leaderless: it breaks at 50 morale, not 20.</td><td>A raid starts at 90: 40 to lose, where it had 70.</td></tr>
+        <tr><td><b class="name">Fire-walk</b></td><td>Wyrmfire + a squad proofed against fire</td><td>Burning ground blocks every mover, and only dwarves step off it.</td><td>The foe stands in 6 every 10 ticks while a proofed squad fights it from inside. This is the deadliest thing on the page.</td></tr>
+        <tr><td><b class="name">Steam-screen</b></td><td>Any fire on standing water + a squad crossing open ground</td><td>Fire on water of level 2 or more makes 04's steam for 100 ticks; no shot passes it.</td><td>The walk to the archers costs no bolts.</td></tr>
+        <tr><td><b class="name">Ice-lock</b></td><td>Any frost on foes wading a moat or ford</td><td>Water of level 1 to 3 freezes around their legs: held where they stand for 100 ticks.</td><td>Held is downed for the hit roll. A moat one tile wide becomes a trap that needs no mechanism.</td></tr>
+        <tr><td><b class="name">The Long Step</b></td><td>Hammerword or Hallshout + a drop, a moat or magma</td><td>What is thrown off a floor falls (17).</td><td>A bridge three levels over the gate road: 54 a fall. Over magma, a death.</td></tr>
+        <tr><td><b class="name">Keg-shot</b> <span class="tag g">goofy</span></td><td>Firelance or Cinderseed + a keg the hall laid</td><td>Fire sets off powder (03).</td><td>A keg with no fuse-lighter: 70% of every part on a 3×3×3, from 8 tiles away. It answers to the same rule when the keg is in the hall's own store.</td></tr>
+        <tr><td><b class="name">Wound-tether</b></td><td>Tether + one heavy blow</td><td>The bound share wounds at half.</td><td>One deepsilver axe blow: 68 on its foe, 34 on each of two more.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The table that drives the first five, and two rows that work against the hall.</p>
+  <div class="screens">
+    <div class="screen"><div class="cap">reactions · rows</div><pre>
+ { id: shatter,      on: frozen,    by: blunt, gives: damage ×2,          ends: frozen }
+ { id: tallow_torch, on: oiled,     by: ember, gives: burning 100,        ends: oiled }
+ { id: stormgrip,    on: wet,       by: spark, gives: damage ×2, stun 30 }
+ { id: quench_crack, on: hot_metal, by: frost, gives: cracked 300,        ends: hot_metal }
+ { id: wet_shield,   on: wet,       by: ember, gives: damage ×½ }
+ <span class="k">{ id: thaw,         on: frozen,    by: ember, gives: —,                  ends: frozen, chilled }</span>
+ <span class="k">{ id: douse,        on: burning,   by: wet,   gives: —,                  ends: burning, oiled }</span>
+ <span class="d">ground:</span>
+ { id: steam,        on: water ≥2,  by: ember, gives: mist 100 }
+ { id: ice_lock,     on: water 1–3, by: frost, gives: rune_ice 100, held }
+ { id: charged,      on: wet | mud | water, by: spark, gives: charged 200 }</pre></div>
+  </div>
+  <p>The two in amber are why order matters: a caster who throws fire at the frozen frees them, and rain puts out a Tallow-and-torch. Casters read the table: one with frost holds while its squad's fire is winding up on the same ground, and says so.</p>
+
+  <h3>Three forces of twelve against the same siege</h3>
+  <p>The siege is the measured one: 42 Gloam at schedule peril 2 and renown 60. The first row is measured (balance.md § Combat pace). <b>The other two are paper</b>, and guard rail G3 is the run that replaces them.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Force</th><th>What it costs</th><th>What happens</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>12 Proficient soldiers in steel</td><td>12 axes' worth of steel; 84 days of drill each</td><td>The line is met by 29 warriors while 12 archers shoot into it.</td><td><b>Measured: lost whole, every siege.</b></td></tr>
+        <tr><td>12 Proficient casters, Emberburst on fine silver staffs, no armour</td><td>12 rubies (a map at wealth 2 has one cluster), 36 ember glands, 96 vials; 74 days each</td><td>The first bursts land as the siege closes: 38 raw is a grievous burn on a gloam torso and a death on a head. Then the archers' volleys break the wind-ups, the warriors arrive, and a staff is a club at half damage.</td><td>Paper: wins only if the siege arrives packed and the first eight bursts land. Otherwise lost whole, faster than the soldiers.</td></tr>
+        <tr><td>8 soldiers (four mauls, four axes, <code>newtward</code> on three pieces) and 4 casters (two Emberburst, one Hoarfall, one Quarry-rune), policy <code>proofed</code>, the squad on <code>hold</code> in a gateway</td><td>2 rubies, 1 amethyst, 1 horn, 30 ember glands, about 220 vials</td><td>Two bursts a volley on the crowd in front of the line, which our own stand at the edge of and shrug off (5 a part). Hoarfall on the front rank: four mauls strike the frozen at +40 and each blow on head or torso kills. The mark takes the captain. The line keeps the archers' bolts off the casters.</td><td>Paper: the siege breaks, with one to three of ours down and nobody burned worse than lightly.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="options"><span class="num">9</span>Six frames</h2>
+  <p>Six ways to build the same catalogue. They differ in where the strength lives and where the cost is paid.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Frame</th><th>Pitch</th><th>Rules</th><th>Numbers</th><th>The player sees and sets</th><th>What can go wrong</th></tr></thead>
+      <tbody>
+        <tr><td><b>A · Great stones</b><br><span class="tag">M</span></td><td>The staff stays. Stronger stones are harder to make and slower to cast.</td><td>§ 3 as written: ranks, shapes, wind-up, ground states, the fire policy. Rank III spends a primer.</td><td>Area fire 40 → 63 (II) → 92 (III); 74 to 137 days a caster.</td><td>The stone on each staff; the squad's fire policy and proofing; kill-ground.</td><td>A hall with two rubies wins every fight from the gate court. The answer is the map's supply and § 12.</td></tr>
+        <tr><td><b>B · War-flasks</b><br><span class="tag">M</span></td><td>The strength is brewed. A great spell is a flask the laboratory fills and a caster breaks.</td><td>A <b>charge</b> is an item (3 vials + the rare thing + a glass flask). A caster carries three and spends one a cast with little rune. A wound on the caster can break a flask where it stands (16 § Pots break).</td><td>The same damage. A fight is counted in flasks: 12 Emberbursts are 36 vials and 12 glands.</td><td>A stock of charges, as bolts are counted. Orders to brew.</td><td>It turns magic into ammunition, and the caster's skill into a carrier's. Bends "Only a dwarf's own rune is ever spent on a spell."</td></tr>
+        <tr><td><b>C · Elements first</b><br><span class="tag">M–L</span></td><td>Weak spells, strong reactions. The power is in the pairing.</td><td>The <code>reactions</code> table, the statuses and ground states come first; spells stay near rank I strength and each sets a status.</td><td>No spell over 52. A reaction doubles a blow: 70 from a maul, 54 from a storm.</td><td>Which two stones a squad carries, and its weapons.</td><td>Nothing in it is a "giant fiery explosion". It is the cleverest frame and the least like the request.</td></tr>
+        <tr><td><b>D · The war-college</b><br><span class="tag">L</span></td><td>Spells are learned, as weapon skills are. A caster knows forms; the stone only colours them.</td><td>A proving ground (a zone) where forms are drilled at a cost in rune and vials. A dwarf knows up to three; a stone picks the element.</td><td>A form takes 40 days to learn.</td><td>Who studies what. A college schedule.</td><td>The biggest build, and the least legible: the spell is no longer a thing you can see on the staff. Bends "the stone is the spell, the dwarf is the fuel."</td></tr>
+        <tr><td><b>E · Great workings</b><br><span class="tag">L</span></td><td>Magic is siege artillery. A crewed circle strikes marked ground.</td><td>A war circle (a building under the sky), a crew of three, primed on the warning, one working a warning: Hammerfall, Blacksky, a Wyrmfire of radius 4.</td><td>A keg's blast anywhere on the kill-ground, once.</td><td>Where the circle stands, where the ground is marked, and a lever-like order to loose.</td><td>One big moment a siege, and nothing in the melee: no hybrid, no friendly fire worth designing.</td></tr>
+        <tr><td><b>F · Runeblades first</b><br><span class="tag">M</span></td><td>The hybrid is the system. Magic lives on weapons and banners.</td><td>Brands, chants and the cast stance of § 7. Staff casters stay as they are.</td><td>+19 to +29 a blow on three tiles; a squad ward of 3.</td><td>The brand on each blade, one standard a squad.</td><td>It is "enchantments, louder". No explosion, little friendly fire.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="side"><span class="num">10</span>Side by side</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>A Great stones</th><th>B War-flasks</th><th>C Elements</th><th>D War-college</th><th>E Workings</th><th>F Runeblades</th></tr></thead>
+      <tbody>
+        <tr><td>Giant fiery explosions</td><td><b>yes</b></td><td><b>yes</b></td><td>no</td><td>yes</td><td>yes, one a siege</td><td>no</td></tr>
+        <tr><td>Friendly fire as play</td><td><b>the whole of § 5</b></td><td>§ 5, and broken flasks</td><td>the chains only</td><td>§ 5</td><td>the marked ground only</td><td>brands on flankers</td></tr>
+        <tr><td>Where "harder" is paid</td><td>rare goods, fusing, skill, wind-up</td><td>goods at every cast</td><td>two casters and the right weapons</td><td>dwarf-days</td><td>three casters, a place, the warning</td><td>the weapon's one stone</td></tr>
+        <tr><td>Catalogue rows it carries</td><td class="n">33</td><td class="n">33</td><td class="n">about 20</td><td class="n">33</td><td class="n">3</td><td class="n">8</td></tr>
+        <tr><td>Hybrid</td><td>added by F</td><td>a soldier could throw a flask</td><td>Shatter needs the hammer</td><td>added by F</td><td>none</td><td><b>all four</b></td></tr>
+        <tr><td>"The player never casts"</td><td>kept</td><td>kept</td><td>kept</td><td>kept</td><td>kept: the order to loose is a lever's</td><td>kept</td></tr>
+        <tr><td>"The hall raises no one"</td><td colspan="6">kept in all: no row of the catalogue touches the dead</td></tr>
+        <tr><td>A hall that never touches it</td><td colspan="6">plays as before in all, but for § 12's choice</td></tr>
+        <tr><td>Other spec lines bent</td><td>05's underground fire, by a ground state of 25's own</td><td>"only a dwarf's own rune"</td><td>none</td><td>"the stone is the spell"; training "spends no rune"</td><td>06's forced weather</td><td>the regen penalty, by <code>runebound</code></td></tr>
+        <tr><td>Size</td><td>M, in steps</td><td>M</td><td>M–L</td><td>L</td><td>L</td><td>M</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="rec"><span class="num">11</span>Recommendation and phasing</h2>
+  <p><b>A as the spine, C's table inside it, F's two best hybrids on top, and one working from E.</b> A is the only frame that gives the request whole: stronger, harder to make, and with friendly fire that the player plans around. C's reactions are cheap once statuses exist and are what makes "rune and steel together" true in numbers. F's runeblade and chanter need the same columns. B is a fair second choice if the owner wants strength paid per cast; I keep its idea only as rank III's primer. D is not recommended.</p>
+  <ol class="steps">
+    <li><b>Fire, and the rules that make it safe.</b> The <code>rank</code>, <code>size</code>, <code>windup</code> and <code>leaves</code> columns; the wind-up ground, closed and drawn; <code>SetFirePolicy</code> and kill-ground; the never-sever rule; fire wards counting against burning ground. Spells: Emberburst, Wyrmfire, Emberwall, Drench, Quarry-rune. Kit: <code>newtward</code>, the ash-quilt. The five spec lines of § 14. <b>Worth having alone:</b> it is the owner's example, complete, and it fixes Firebloom's walk-in on the way. <span class="tag">M</span></li>
+    <li><b>Frost, storm and the reactions.</b> <code>spark</code>, sky-glass and the storm rod; Hoarfall, Winter's Breath, Stormlash, Thunderpool, Forge-heat, Pitchfall, Rustword, Hallshout, Hammerword; the <code>reactions</code> table; <code>earthed</code> and <code>fur_lined</code>. <span class="tag">M–L</span></li>
+    <li><b>The hybrids.</b> Brands and the runeblade; the standard and the five chants; the sworn pair. The Iron-singer last, if wanted. <span class="tag">M</span></li>
+    <li><b>The circle and the other side.</b> The war circle with Hammerfall; the Gloam's ash-hexer and warded captains (§ 12). The rest of the catalogue as rows, by taste. <span class="tag">L</span></li>
+  </ol>
+
+  <h2 id="foe"><span class="num">12</span>The other side</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>What raids and sieges do</th><th>Rule</th><th>For a hall that uses great spells</th><th>For a hall that never does</th></tr></thead>
+      <tbody>
+        <tr><td>Stay as they are</td><td>Nothing changes.</td><td>The gate court becomes a furnace and sieges stop mattering by year 4.</td><td>Unchanged.</td></tr>
+        <tr><td><b>Scale by what the hall made</b></td><td>No new rule. Renown already counts portable wealth (18), and a great stone on a silver staff is a costly thing.</td><td>Larger parties, as for any rich hall.</td><td>Unchanged.</td></tr>
+        <tr><td><b>The Gloam answer in kind</b></td><td>Once the hall has loosed three great spells at the Gloam, raids may bring an <b>ash-hexer</b> in a hexer's place: Emberburst from an iron-shod wand (18 raw on a 5×5, wind-up 40), four casts. The warning names it. From the second such raid, captains wear ember-warded mail.</td><td>The same friendly-fire rules, turned round: its ground is drawn, the hall's own walk out of it, the same kit protects, and the Gloam's own burn in it too.</td><td><b>Never sees one.</b> The gate is the hall's own casts, so 25 § What no runecraft means holds and no new "deliberate move" is added.</td></tr>
+        <tr><td>Counter-magic</td><td>A dread hexer learns Unsay; a bone-caller's risen do not feel fear or fire's pain.</td><td>The hall's caster wants a guard, which is what a mixed squad is.</td><td>Unchanged.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>Suggested: the two in bold.</b> The warning line, a day ahead as every raid's is: <span class="line">The Gloam have heard of the fire. An ash-hexer comes with them.</span> 18 raw on a dwarf in steel is a light or serious burn and never a death (a helmed head takes 10 of its 30), and the wind-up ground is closed to the hall like any other, so an idle hall loses nobody to it. The forgiving-fortress test is G9.</p>
+
+  <h2 id="steer"><span class="num">13</span>How the player steers it</h2>
+  <p>The player never picks a target or a moment. Everything below is set before the fight, or is one of 16's existing orders.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>The player sets</th><th>With</th><th>The caster then decides, by a rule it can print</th></tr></thead>
+      <tbody>
+        <tr><td>The stone on each staff, brand on each blade, one standard a squad</td><td>the runeforge's orders; the kit look</td><td>Which spell: the one its stone is.</td></tr>
+        <tr><td>The squad's fire policy and its proofing</td><td><code>SetFirePolicy</code>; <code>proof</code> in <code>SetSquadEquipment</code></td><td>Whether a ground with one of ours in it may be called.</td></tr>
+        <tr><td>Kill-ground</td><td>a zone, painted like any other</td><td>Where a caster under <code>ground</code> and a circle may strike.</td></tr>
+        <tr><td>How many foes are worth a great cast</td><td><code>minFoes</code> on the squad: 1 to 8, default 3 for rank II and 5 for rank III</td><td>The ground within reach that holds the most foes and passes the policy. Fewer than <code>minFoes</code>: it holds.</td></tr>
+        <tr><td>When</td><td><code>cast when</code> (§ 5); the cast stance (§ 7)</td><td>The first tick its rule is met and it is not on cooldown.</td></tr>
+        <tr><td>Where the line stands</td><td>station, <code>hold</code>, a kill order (16)</td><td>A kill order's target is the centre of its next cast if the policy allows.</td></tr>
+        <tr><td>A circle's working</td><td><code>LooseWorking { circleId }</code>, offered only while primed, as a lever is pulled</td><td>Nothing: the ground was marked beforehand.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Every cast not made has a reason in the caster's inspector, from a fixed list: <span class="line">Holds wyrmfire: 2 foes in reach, wants 5.</span> <span class="line">Holds wyrmfire: Orm Ashbrow stands in it.</span> <span class="line">Holds hoarfall: Tova's fire is winding up there.</span> <span class="line">Holds wyrmfire: the powder store is within 2 tiles.</span> <span class="line">No fire-hearts.</span> <span class="line">Drained.</span></p>
+
+  <h2 id="lines"><span class="num">14</span>Spec lines</h2>
+  <h3>"Magic trails steel": the five places, and new wording</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Where</th><th>Today</th><th>Suggested</th></tr></thead>
+      <tbody>
+        <tr><td class="cite">25 § Purpose</td><td>"<b>Magic trails steel.</b> A deepsilver axe out-damages the best staff. Runecraft's worth is reach and utility."</td><td>"<b>Rune and steel are one army.</b> A great spell out-kills any axe and takes a season to make ready. Nothing cast is choosy about whom it hits. A squad that fights inside its casters' fire, in armour made for it, is the deadliest thing a hall can field."</td></tr>
+        <tr><td class="cite">scope.md, the Magic row</td><td>"The player never casts; the hall raises no one; magic trails steel"</td><td>"The player never casts; the hall raises no one; rune and steel are strongest together"</td></tr>
+        <tr><td class="cite">25 § Spells, worked numbers</td><td>"Steel keeps the top of the table: a stone is set in a weapon, never in a channel, so an enchanted axe only widens its lead over the best staff."</td><td>"Against one foe steel keeps the top of the table. Against a crowd a great stone does: Wyrmfire is 92 on 49 tiles."</td></tr>
+        <tr><td class="cite">balance.md § Combat pace</td><td>"Magic trails steel: the bolts add a fraction of the axes' damage, and a deepsilver great axe (68 on a bare part) out-hits the best staff (49)."</td><td>"A lesser bolt adds a fraction of an axe's damage. A great stone is worth about four soldiers against a crowd, and a mixed twelve beats twelve of either."</td></tr>
+        <tr><td class="cite">balance-status.md, two rows</td><td>"magic trails steel; a caster adds reach" and "magic trails steel; a stone adds less than the next metal"</td><td>The measurements stand; the targets become "a lesser caster adds reach" and "a stone adds less than the next metal", and a row is added for G3.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">The words also stand in archived tasks (T-467, T-477), which are history and stay, and in the artifacts design's check, which § 16 covers.</p>
+  <h3>Runecraft's other limits</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Line</th><th>Kept?</th></tr></thead>
+      <tbody>
+        <tr><td>"The player never casts. They choose the stone on the staff, who sits in the sanctum and what a squad carries. The dwarf casts by rules the player can read." (25 § Purpose)</td><td><b>Kept in all six.</b> Suggested addition after "carries": ", where it may throw fire and on whom".</td></tr>
+        <tr><td>"The hall raises no one." (25 § Purpose; the unquiet dead)</td><td><b>Kept in all six.</b> No row here raises, binds or commands the dead. Unsay only stops a bone-caller's next raising.</td></tr>
+        <tr><td>"A fortress that never touches runecraft plays as before" · "No existing number moves." (25 § What no runecraft means)</td><td>Kept in all six. One number does move, on purpose and only for casters: Firebloom gains the closed wind-up ground. The ash-hexer is gated on the hall's own casts.</td></tr>
+        <tr><td>"Only a dwarf's own rune is ever spent on a spell." (25 § Concepts)</td><td>Kept in A, C, D, E, F: a primer is spent beside the rune, not in its place. Bent by B.</td></tr>
+        <tr><td>"A staff is a stone on a stick: the stone is the spell, the dwarf is the fuel." (25, the hint)</td><td>Kept in all but D.</td></tr>
+        <tr><td>"It is not a weapon system: the fire is not choosy." · "Fire never burns underground except on wooden constructions and items." (05 § Fire)</td><td>The second half of the first is this page's rule. The first half already reads oddly beside <code>blaze</code>; suggested: "Fire is not choosy, whoever lit it." The second is kept: runefire is a ground state of 25's with its own timer, deals 05's damage and spreads nowhere; above ground on grass or timber it lights a real fire.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="rails"><span class="num">15</span>Guard rails and measures</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>Rail</th><th>Measure</th></tr></thead>
+      <tbody>
+        <tr><td>G1</td><td>Opt-in. A hall with no rank II stone plays as today.</td><td>The annual instrument's row and <code>pp_defence</code> draw the same numbers.</td></tr>
+        <tr><td>G2</td><td>Under <code>clear</code> no cast lands on one of the hall's who could walk.</td><td>48 arena fights with casters behind a pursuing squad: 0 own-fire wounds outside chains and backlash.</td></tr>
+        <tr><td>G3</td><td>Rune and steel together win.</td><td>The sieges of 42 and 53: a mixed twelve in proofed kit breaks more of 24 than twelve soldiers and than twelve casters, and loses fewer.</td></tr>
+        <tr><td>G4</td><td>A great stone is strong and bounded.</td><td>One Proficient Emberburst caster behind six soldiers is worth three to five more soldiers against a raid of ten, and less than two in an ambush of four.</td></tr>
+        <tr><td>G5</td><td>Own fire is a setback, never the end.</td><td>The unprepared squad of § 5 caught whole by a <code>free</code> Wyrmfire: the hall has more living dwarves a season later than a hall that lost the siege.</td></tr>
+        <tr><td>G6</td><td>The hall does not burn itself down by default.</td><td>24 fights at a wooden gate in dry summer under <code>clear</code>: fires that reach a hall construction 0; fights where a cast is made within 2 tiles of stored powder 0.</td></tr>
+        <tr><td>G7</td><td>Legible.</td><td>Every tick a caster with rune and a target does not cast, its inspector holds one of the reason lines.</td></tr>
+        <tr><td>G8</td><td>Hard to make.</td><td>The autopilot at wealth 2 fields no great stone before year 2 and no working before year 3; on a map with no magma level it fields frost and storm only.</td></tr>
+        <tr><td>G9</td><td>The other side stays forgiving.</td><td>Raids with an ash-hexer against an idle hall with doors shut: dwarves dead of its fire 0 in 24.</td></tr>
+        <tr><td>G10</td><td>Backlash never kills or maims.</td><td>10,000 rolled: worst outcome a light burn.</td></tr>
+        <tr><td>G11</td><td>Both display modes.</td><td>Each ground state, the wind-up ground and each new status has a glyph and colour row and a graphical fallback; the ASCII gallery shows all.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="sisters"><span class="num">16</span>The sister designs</h2>
+  <ul>
+    <li><b>Artifacts and inspiration</b> (<code>2026-12-23-artifacts-and-inspiration-detailed.html</code>). Its check "Wild on the best staff, 65 against 72, so trails steel holds" goes with the line. <b>Blood-fed</b> (+60% power, casts on blood) and <b>Twin-voiced</b> (two stones) were held back for crossing it and are no longer blocked: Blood-fed can come in with step 1 (a Wyrmfire of 147 raw from a dwarf who bleeds for it is a fair 4 points), Twin-voiced after step 2, since two stones on one staff is a reaction by itself. <b>Deep well</b> is one more great cast. <b>Frugal</b>'s −1 is small against a cost of 8: make it −1 for each 5 of cost. <b>Far-speaking</b> should reach a chant's radius. <b>Wild</b> gains a price: its wisp comes out of a wind-up. <b>Battle-staff</b> is already an Iron-singer's weapon, and as a maul it shatters what its own Hoarfall froze.</li>
+    <li><b>The unquiet dead</b> (<code>2026-12-23-the-unquiet-dead-detailed.html</code>). "The hall raises no one. The dead may get up; nobody in the hall makes them" is untouched. Fire matters to it: a body "eaten, burned or blown up" has its state lost, so a hall that burns the gate court leaves a bone-caller less to raise, and a dwarf burned to nothing lingers and wants a slab. The risen do not bleed or flee, and they freeze and shatter like anything else. The lingering are bodiless: no spell here touches them.</li>
+  </ul>
+
+  <h2 id="questions"><span class="num">17</span>Questions for the owner</h2>
+  <ol class="questions">
+    <li><b>How strong?</b> <span class="rec">One Proficient caster with a great stone is worth about four soldiers against a crowd, and a rank III cast on a packed siege is worth a powder keg. G3 and G4 hold it there.</span></li>
+    <li><b>Default fire policy?</b> <span class="rec"><code>clear</code>: never on the hall's own. Burning them is a choice the player makes once, with a count of who is not proofed.</span></li>
+    <li><b>May an area spell take a limb?</b> <span class="rec">No, for every creature. A head or torso can still be a death. It keeps own fire a hospital story.</span></li>
+    <li><b>Which fire kit is the real one?</b> <span class="rec"><code>newtward</code> at a tenth, from ember newts, so proofing a squad is a hunt at the magma. The ash-quilt for a hall with no sanctum to spare. Wyrmhide stays the trophy.</span></li>
+    <li><b>Does the foe get fire?</b> <span class="rec">Only after the hall has used it three times, with the ash-hexer named in the warning.</span></li>
+    <li><b>Which hybrid first?</b> <span class="rec">The runeblade: one effect kind and three rows. Then the chanter.</span></li>
+    <li><b>A primer at every cast?</b> <span class="rec">For rank III only. Rank II is paid once, in the stone and the caster.</span></li>
+    <li><b>A third rune damage type?</b> <span class="rec">Yes, <code>spark</code>, with its own <code>shock</code> wound. Without it lightning is fire with a different colour, and metal armour has no weakness.</span></li>
+    <li><b>Do great workings stir the Deep?</b> <span class="rec">Yes, through the burst rune each one spends: 10 pressure a Hammerfall.</span></li>
+    <li><b>Spells that change terrain</b> (Stonewall, Mire, Rockfall)? <span class="rec">Out of the first three steps. They touch pathing and are the likeliest to surprise.</span></li>
+    <li><b>The old Firebloom</b>: does it take the closed wind-up ground? <span class="rec">Yes. It is the one existing number this moves, and it removes a walk-in the spec itself calls out.</span></li>
+  </ol>
+</main>
+</body>
+</html>
