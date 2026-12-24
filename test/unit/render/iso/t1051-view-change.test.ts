@@ -10,6 +10,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { loadContent } from '@content/loader';
@@ -148,7 +149,7 @@ describe('T-1051 the frames after a view change', () => {
     expect(drawn(list)).toEqual(drawn(s.whole()));
   });
 
-  it('a chunk whose items alone changed is built again as a whole build makes it, its flat layer kept', () => {
+  it('a chunk whose items alone changed is built again as a whole build makes it, its flat layer the same but for the item\'s shadow', () => {
     const s = scene();
     const r = new IsoRenderer({ registry, palette, atlas });
     const first = s.frame(r);
@@ -156,10 +157,16 @@ describe('T-1051 the frames after a view change', () => {
     let list = s.frame(r);
     for (let f = 0; f < 50 && !r.settled; f += 1) list = s.frame(r);
     expect(drawn(list)).toEqual(drawn(s.whole()));
-    // The block's chunk on its level: its standing layer is new, its flat one the same.
+    // The block's chunk on its level: its standing layer is new, its flat one has the block's shadow (T-1398) and is else the same.
     const changed = list.levels.flatMap((l) => l.layers).filter((l) => !first.levels.flatMap((x) => x.layers).includes(l));
     expect(changed.length).toBeGreaterThan(0);
-    expect(changed.every((l) => !l.key.startsWith('flat:'))).toBe(true);
+    const flats = changed.filter((l) => l.key.startsWith('flat:'));
+    expect(flats).toHaveLength(1);
+    const before = first.levels.flatMap((l) => l.layers).find((l) => l.key === flats[0]?.key)?.ops ?? [];
+    const now = flats[0]?.ops ?? [];
+    const at = now.findIndex((op, n) => !isDeepStrictEqual(op, before[n]));
+    expect(now[at]?.kind).toBe('diamond');
+    expect(now.filter((_, n) => n !== at)).toEqual(before);
     // Moved a tile on, then gone: each time as a whole build makes it.
     s.w.game.world.services.items?.dropAt(block, s.w.index(29, 22, Z));
     list = s.frame(r);
