@@ -1,5 +1,7 @@
 # T-1546 — Dwarves shut outside when the way in is closed are not named
 
+**Closed:** 2026-12-24.
+
 **Source:** play-test 35 (`reports/audits/2026-12-24-playtest-35.md`, finding 5) · **Severity:** major — three dwarves, the Thane among them, stood outside my own wall before a raid, and nothing said so · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
@@ -19,3 +21,14 @@ Proposal: when a wall or fortification is finished, or a door locks for an alert
 ## Tests
 
 A wall closes the only passage with two dwarves out: one alert, both names. With a second way in: none. A door that locks on alert behind the last one in: none. A squad stationed outside: not named.
+
+## Decision
+
+As proposed, with these choices:
+
+- **Every closing counts:** a wall or other blocking building finished, a lock by hand, lever or alert, a raised bridge, a closed floodgate. The last words name what would open it.
+- **By the regions, with no search:** the walker labels tell who is cut off, and the closed tiles lying beside both sides tell that this closing did it. It is made by the UI from those events, so it needs no event of its own and is not saved.
+- **Outside** is a region that runs to the map's edge under the sky. One shut in a pocket has the older line (Shut away from food).
+- **Once for each closing:** a dwarf is named again only after it had a way home. The first three are named and the rest counted, so that the place still fits the log's row.
+- **Every dwarf outside the alert's gate:** the line waits 50 ticks for the older one and gives way to it. Without that one it comes, late.
+- **The preview** speaks before the click, on the status row, and looks round the tiles before it searches the map.

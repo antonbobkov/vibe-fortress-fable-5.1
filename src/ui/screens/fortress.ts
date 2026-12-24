@@ -27,12 +27,13 @@ import type { MapMark } from '@render/map-marks';
 import type { MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { paintMapMarkCells } from '../map-marks-cells';
-import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
+import { AnnouncementLog, creatureWords, type Announced, type LogLine } from '../announcements';
+import { drinkNews, StockWatch } from '../drink-low';
 import { barrowDialog, barrowNotice, barrowOrders, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
-import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, STATUS_HINT_SECONDS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -57,7 +58,8 @@ import { drawThreatsPanel, ThreatsPanel } from '../panels/threats';
 import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizations';
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C } from '@core/components';
-import { blockedTiles, sealedBy } from '../seal-check';
+import { blockedTiles, mayPart, sealedBy } from '../seal-check';
+import { ShutOutWatch } from '../shut-out';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { lingererTile } from '../panels/look-lingerer';
@@ -381,6 +383,14 @@ export class FortressScreen implements Screen {
   pinned: LogLine | null = null;
   /** The fight the deaths belong to: its first pauses, the later ones count the fallen (24 § Announcements and the log). */
   private readonly fights = new FightWatch();
+  /** The stores under their marks, looked at once a game hour (24 § Announcements and the log, Drink runs low). */
+  private readonly lowWatch = new StockWatch();
+  /** The dwarves shut outside as a way in closes (24 § Announcements and the log, Shut outside). */
+  private readonly shutOut = new ShutOutWatch();
+  /** What the build tool's placement would shut in or out, for the status row; looked at anew when the placement changes, and each `SEAL_PREVIEW_TICKS`. */
+  private sealPreview: { key: string; text: string } = { key: '', text: '' };
+  /** The status row shows a {@link sealPreview} in words now. */
+  private sealShown = false;
   private flashUntil = 0;
   private message: { text: string; until: number; alert: boolean } | null = null;
   /** A refused station or patrol tile put its notice up; the pointer moving takes it down so the prompt returns. */
@@ -643,6 +653,7 @@ export class FortressScreen implements Screen {
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
           this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
+        : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
         if (done === null) continue;
@@ -680,9 +691,24 @@ export class FortressScreen implements Screen {
         }
       }
     }
+    // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
+    const shut = this.shutOut.check(events, readers);
+    const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
+    if (line !== null) {
+      this.flashUntil = this.host.now() + ALERT_FLASH_MS;
+      if (this.settings.autoPauseAlert) this.host.setSpeed(0);
+    }
     // T-684: a line naming a stack that merged names the stack it joined.
     if (merges.size > 0) this.log.followMerges(merges);
     this.hints.onEvents(events, readers, this.hintsOn);
+  }
+
+  /** 24 § Announcements and the log, Drink runs low: the drink line when it is news this hour, else null. */
+  private drinkLine(): Announced | null {
+    const readers = this.host.readers;
+    const { told, tell } = drinkNews(readers, this.lowWatch.low(readers), this.ui.drinkTold);
+    this.ui.drinkTold = told;
+    return tell === null ? null : this.log.drinkAlert(readers, tell, readers.calendar.tick);
   }
 
   /**
@@ -1082,7 +1108,7 @@ export class FortressScreen implements Screen {
     // The stock bar across the map view's top row; the boxes over the map lay out under it.
     // A panel laid over the map has its `[x]` on the row under the bar's right end: the bar's `[s]` stands beside it.
     const besideCap = layout.over === true ? this.closeCap : null;
-    drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings), this.strings, () => this.openPanel('stocks'), besideCap);
+    drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings, this.lowWatch.low(this.host.readers)), this.strings, () => this.openPanel('stocks'), besideCap);
     const under = underStockBar(layout.map);
     const area = this.boxesArea(layout);
     this.minimap.draw(surface, area.under, boxes ? this.minimapFrame() : null);
@@ -1560,7 +1586,7 @@ export class FortressScreen implements Screen {
       const chars = Array.from(full);
       // A notice that warns (a pasture that cannot feed its grazers) is drawn in the alert colour.
       const notice = this.currentNotice;
-      const fg = this.message?.alert === true && notice !== null && text2 === this.keymap.relabel(notice, this.labelContexts()) ? t.alert : t.text;
+      const fg = this.sealShown || this.message?.alert === true && notice !== null && text2 === this.keymap.relabel(notice, this.labelContexts()) ? t.alert : t.text;
       const lines = chars.length > rect.cols && rect.cols > 2 ? wrapHang(text2, rect.cols - 1, 0) : [text2];
       if (lines.length === 2 && rect.rows > 2) {
         wrapped = true;
@@ -1806,6 +1832,7 @@ export class FortressScreen implements Screen {
 
   private statusText2(cols: number): string {
     const s = this.strings;
+    this.sealShown = false;
     this.syncCursor();
     if (this.dragging || this.build.anchor !== null || this.zones.anchor !== null || this.tool.anchor !== null || this.selection !== null) {
       this.clearNotice();
@@ -1852,7 +1879,7 @@ export class FortressScreen implements Screen {
         const kindOf = (i: TileIndex): TileKind => this.host.readers.map.kindAt(i);
         const clears = this.clearsText(plan.ok.filter((i) => kindOf(i) === TileKind.Sapling || kindOf(i) === TileKind.Shrub),
           row?.category === 'construction' ? 0 : plan.ok.filter((i) => kindOf(i) === TileKind.Tree).length);
-        const counted = clears === '' ? count : `${count} · ${clears}`;
+        const counted = [count, this.wouldSeal(plan.ok), clears].filter((part) => part !== '').join(' · ');
         return stock === '' ? counted : `${counted} · ${stock}`;
       }
       const ghost = this.build.ghost(this.ctx, p);
@@ -1861,7 +1888,7 @@ export class FortressScreen implements Screen {
       if (blocked !== null) return stock === '' ? s.get('ui.status.build_blocked', { tool: name, reason: blocked }) : s.get('ui.status.build_blocked_stock', { tool: name, reason: blocked, stock });
       // 14 § Placement: the placement shows what the builder will clear.
       const clears = ghost === null ? '' : this.clearsText(ghost.clears, ghost.fells.length);
-      const tool = clears === '' ? name : `${name} · ${clears}`;
+      const tool = [name, ghost === null ? '' : this.wouldSeal(ghost.tiles), clears].filter((part) => part !== '').join(' · ');
       if (stock !== '') return s.get('ui.status.build_stock', { tool, stock });
       return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : 'ui.status.build', { tool });
     }
@@ -3155,19 +3182,46 @@ export class FortressScreen implements Screen {
   /**
    * 24 § Input model: the status row's words when the blocked tiles of a placement, once built, would
    * shut fortress dwarves away from the hall (the wagon with no hearth): "Coffin placed · seals 4
-   * dwarves at (28,20,z28) from the hall", also an alert in the log at the first such dwarf. Null when
-   * it shuts no one in.
+   * dwarves at (28,20,z28) from the hall", "Wall placed · shuts 3 dwarves out, at (52,40,z32)", also an
+   * alert in the log at the first such dwarf. Null when it shuts no one in or out.
    */
   private sealNotice(text: string, blocked: readonly TileIndex[]): string | null {
     const readers = this.host.readers;
     const sealed = sealedBy(readers, blocked);
     if (sealed === null) return null;
-    const first = readers.entities.get(sealed.ids[0] as EntityId, C.Position);
-    if (first === undefined) return null;
-    const home = this.strings.get(`ui.build.seals.${sealed.home}`);
-    const said = this.strings.get('ui.build.seals', { text, n: sealed.ids.length, x: first.x, y: first.y, z: first.z, home });
-    this.log.append('alert', said, readers.calendar.tick, readers.map.index(first.x, first.y, first.z));
+    let said = text;
+    for (const [key, ids] of [['ui.build.seals', sealed.ids], ['ui.build.shuts_out', sealed.out]] as const) {
+      const first = ids[0] === undefined ? undefined : readers.entities.get(ids[0], C.Position);
+      if (first === undefined) continue;
+      said = this.strings.get(key, { text: said, n: ids.length, x: first.x, y: first.y, z: first.z, home: this.strings.get(`ui.build.seals.${sealed.home}`) });
+    }
+    const at = readers.entities.get((sealed.ids[0] ?? sealed.out[0]) as EntityId, C.Position);
+    if (at === undefined) return null;
+    this.log.append('alert', said, readers.calendar.tick, readers.map.index(at.x, at.y, at.z));
     return said;
+  }
+
+  /**
+   * 24 § Input model: what the tiles the build tool would place now would shut in or out once built, for
+   * the status row before the click: "seals 4 dwarves from the hall", "shuts 3 dwarves out"; '' for none.
+   * A look round the tiles comes first (`mayPart`), so the pointer on open ground costs no search of the map.
+   */
+  private wouldSeal(tiles: readonly TileIndex[]): string {
+    const readers = this.host.readers;
+    const row = this.build.current(this.ctx);
+    const blocked = row === undefined ? [] : blockedTiles(row, tiles);
+    if (blocked.length === 0) return '';
+    const key = `${row?.id ?? ''}:${blocked.length}:${blocked[0] ?? -1}:${blocked[blocked.length - 1] ?? -1}:${Math.floor(readers.calendar.tick / SEAL_PREVIEW_TICKS)}`;
+    if (key !== this.sealPreview.key) {
+      const sealed = mayPart(readers, blocked) ? sealedBy(readers, blocked) : null;
+      const parts = sealed === null ? [] : [
+        ...(sealed.ids.length === 0 ? [] : [this.strings.get('ui.build.would_seal', { n: sealed.ids.length, home: this.strings.get(`ui.build.seals.${sealed.home}`) })]),
+        ...(sealed.out.length === 0 ? [] : [this.strings.get('ui.build.would_shut_out', { n: sealed.out.length })]),
+      ];
+      this.sealPreview = { key, text: parts.join(' · ') };
+    }
+    if (this.sealPreview.text !== '') this.sealShown = true;
+    return this.sealPreview.text;
   }
 
   /** The key that opens Orders now. */

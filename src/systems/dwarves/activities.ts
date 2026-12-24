@@ -80,7 +80,10 @@ function tile(ctx: TickContext, id: EntityId): TileIndex {
   return ctx.world.services.movement?.tileOf(id) ?? -1;
 }
 
-function reachable(ctx: TickContext, from: TileIndex, tile: TileIndex): boolean {
+/** What the searches read of the world, outside a tick too. */
+type Ground = Pick<TickContext, 'world' | 'readers'>;
+
+function reachable(ctx: Ground, from: TileIndex, tile: TileIndex): boolean {
   if (from < 0 || tile < 0) return false;
   return ctx.readers.pathing.passable(tile, 'walker') && ctx.readers.pathing.reachable(from, tile, 'walker');
 }
@@ -411,7 +414,7 @@ const standsJudged = new TileMarks();
  * would all lie in such chunks is not read, nor the stands of a water tile in them (a lake it cannot
  * get to).
  */
-export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileIndex) => boolean, levels: number = DRINK_SEARCH_LEVELS, searched = -1): TileIndex {
+export function water(ctx: Ground, from: TileIndex, allowed: (tile: TileIndex) => boolean, levels: number = DRINK_SEARCH_LEVELS, searched = -1): TileIndex {
   const m = ctx.world.map;
   if (!m.validIndex(from)) return -1;
   const pathing = ctx.readers.pathing;
@@ -524,6 +527,25 @@ export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileInd
   }
 
   return best;
+}
+
+/**
+ * Whether a dwarf standing on `from` would find water to drink (10 § Eating and drinking): a working well with a
+ * tile beside it that it reaches, or a stand tile by drinkable water, near or however deep. Reads only: 24's
+ * drink line asks it of a hall short of drink, at most once a game hour.
+ */
+export function waterInReach(ctx: Ground, from: TileIndex): boolean {
+  if (from < 0) return false;
+  const map = ctx.world.map;
+  const br = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
+  for (const id of br?.wells() ?? []) {
+    const at = br?.wellWorking(id) === true ? br.get(id)?.origin ?? -1 : -1;
+    if (at < 0) continue;
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      if ((dx !== 0 || dy !== 0) && reachable(ctx, from, map.offset(at, dx, dy, 0))) return true;
+    }
+  }
+  return water(ctx, from, () => true) >= 0 || water(ctx, from, () => true, map.d, DRINK_SEARCH_LEVELS) >= 0;
 }
 
 function standBeside(ctx: TickContext, from: TileIndex, source: TileIndex): TileIndex {
