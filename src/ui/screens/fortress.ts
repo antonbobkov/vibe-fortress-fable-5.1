@@ -134,7 +134,7 @@ function isSpace(press: KeyPress): boolean {
 const PAUSED_HINT_COMMANDS: ReadonlySet<string> = new Set(['Designate', 'DesignateStairwell', 'DesignateHarvest', 'CreateZone', 'PlaceBuilding', 'AddWorkOrder']);
 
 /** The panels a row of Look's tile list or a link opens, whose `Backspace` returns to Look (24 § Inspection). */
-const BACK_TO_LOOK_PANELS: readonly string[] = ['building', 'workshop', 'depot', 'zones'];
+const BACK_TO_LOOK_PANELS: readonly string[] = ['building', 'workshop', 'depot', 'zones', 'units'];
 
 /**
  * Drop the marks, click regions and tooltips recorded since `from` that start below `rect`: a panel
@@ -259,8 +259,6 @@ export interface FortressHost {
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
   /** The `text_input` dialog: a rename. The answer is the text, or null when cancelled (U-06). */
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
-  /** Open an idea of an inspired dwarf to answer it (10 § Inspiration). */
-  inspiration?(ideaId: number): void;
   /** While a final save is open (view only), the line that says how the fortress ended; null while it plays. */
   viewOnlyLine?(): string | null;
   /** In a playground (24 § Playground): its materials; null or absent in a game. */
@@ -486,7 +484,6 @@ export class FortressScreen implements Screen {
       }),
       ...(host.laborManager === undefined ? {} : { laborManager: (open) => host.laborManager?.(open) }),
       ...(host.prompt === undefined ? {} : { prompt: (spec, answer) => host.prompt?.(spec, answer) }),
-      ...(host.inspiration === undefined ? {} : { inspiration: (id) => host.inspiration?.(id) }),
       ...(this.playground === null ? {} : { playground: this.playground }),
       ownKey: (key, shift = false) => {
         this.syncCursor();
@@ -526,7 +523,9 @@ export class FortressScreen implements Screen {
     const out: KeyContext[] = [];
     const panel = this.ui.panel;
     // Zones shows its menu or a zone's settings in its place, never both: the kinds' letters are the menu's only (T-680).
-    const own = panel === 'zones' && this.zones.inspects(this.host) ? 'zone_inspector' : panel === null ? undefined : PANEL_CONTEXTS[panel];
+    const own = panel === 'zones' && this.zones.inspects(this.host) ? 'zone_inspector'
+      // An idea's page stands in the place of the Units table, whose keys wait (10 § Inspiration).
+      : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration' : panel === null ? undefined : PANEL_CONTEXTS[panel];
     if (own !== undefined) out.push(own);
     if (this.selection !== null) out.push('selection');
     if (panel !== null) out.push('panel');
@@ -544,7 +543,7 @@ export class FortressScreen implements Screen {
    */
   private markKey(): boolean {
     if (!this.ui.sidebar) return false;
-    if (this.ui.panel === 'units' && this.units.tab === 0 && !this.units.editing && this.units.choice === null) {
+    if (this.ui.panel === 'units' && this.units.tab === 0 && !this.units.editing && this.units.choice === null && this.units.idea === null && this.units.ideas === null) {
       this.units.toggleMark(this.ctx);
       return true;
     }
@@ -959,13 +958,19 @@ export class FortressScreen implements Screen {
 
   /** Whether a log line is about an idea a dwarf still has. */
   private ideaLine(line: LogLine): boolean {
-    return line.idea !== undefined && this.host.inspiration !== undefined && ideaOf(this.host.readers, line.idea) !== undefined;
+    return line.idea !== undefined && ideaOf(this.host.readers, line.idea) !== undefined;
   }
 
   private openIdea(line: LogLine): boolean {
     if (!this.ideaLine(line)) return false;
-    this.host.inspiration?.(line.idea as number);
+    this.showIdea(line.idea as number);
     return true;
+  }
+
+  /** The page of an idea in Units (10 § Inspiration). */
+  private showIdea(ideaId: number): void {
+    this.openPanel('units');
+    this.units.openIdea(ideaId);
   }
 
   /** Look is about to open from the log panel: the log keeps its choice and filter for the way back. */
@@ -2405,6 +2410,8 @@ export class FortressScreen implements Screen {
     if (id === 'log' && !backToLog && (id !== this.ui.panel || !this.ui.sidebar)) this.logView.reset();
     // Stocks opens on its first row, the food (24 § Rot is shown where the food is): its one-key actions never land on the row it was closed on.
     if (id === 'stocks' && (id !== this.ui.panel || !this.ui.sidebar)) this.stocks.openAtTop();
+    // Units opens on the dwarves; what opens an idea goes on to its page (10 § Inspiration).
+    if (id === 'units' && (id !== this.ui.panel || !this.ui.sidebar)) this.units.resetIdeas();
     // Help opens on the Start tab the first time in a fortress.
     if (id === 'help' && !this.ui.hintsShown.includes(HELP_START)) { this.help.setTab(2); this.ui.hintsShown.push(HELP_START); this.ui.hintsShown.sort(); }
     this.ui.panel = id;
@@ -2585,6 +2592,13 @@ export class FortressScreen implements Screen {
         else this.openZone(target.id);
         if (this.ui.panel === 'look') this.lookBack.pop();
         else if (back.length > 0) this.panelBack = back;
+        return;
+      }
+      case 'idea': {
+        this.pushLook();
+        const back = [...this.lookBack];
+        this.showIdea(target.id);
+        if (back.length > 0) this.panelBack = back;
         return;
       }
     }
@@ -3458,6 +3472,7 @@ export class FortressScreen implements Screen {
       return;
     }
     if (this.units.choice !== null) { this.units.choice = null; return; }
+    if (this.ui.panel === 'units' && this.ui.sidebar && this.units.leaveIdeas()) return;
     // The Mood list back from one thought's holders to every dwarf.
     if (this.ui.panel === 'mood' && this.mood.showAll(this.ctx)) return;
     if (this.ui.panel === 'building' && this.building.cancel()) return;
@@ -4139,6 +4154,8 @@ export class FortressScreen implements Screen {
         return false;
       case 'units': {
         if (this.units.editing) return this.unitsFilterKey(press);
+        // An idea opened from a dwarf's view in Look: back to that view.
+        if (k === 'Backspace' && this.units.choice === null && this.returnToLook()) return true;
         // U-06: marks, titles, rename, squads, sleep hour, and the open chooser's keys.
         if (this.units.key(ctx, press)) return true;
         if (k === '/') {

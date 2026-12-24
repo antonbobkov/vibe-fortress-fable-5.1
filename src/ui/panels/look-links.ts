@@ -11,12 +11,13 @@ import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { label } from '../widgets';
 
-/** A thing Look can open: a creature's view, an item's view, a building's panel, a zone's inspector (24 § Inspection). */
+/** A thing Look can open: a creature's view, an item's view, a building's panel, a zone's inspector (24 § Inspection), an idea's page in Units (10 § Inspiration). */
 export type LookTarget =
   | { readonly kind: 'creature'; readonly id: EntityId }
   | { readonly kind: 'item'; readonly id: EntityId }
   | { readonly kind: 'building'; readonly id: EntityId }
-  | { readonly kind: 'zone'; readonly id: EntityId };
+  | { readonly kind: 'zone'; readonly id: EntityId }
+  | { readonly kind: 'idea'; readonly id: number };
 
 /** A piece of a line: plain text, or a name that opens its target. */
 export interface Span {

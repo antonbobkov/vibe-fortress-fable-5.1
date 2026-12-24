@@ -45,7 +45,7 @@ import { Lingerers } from './lingering';
 export { makeReader, type DwarvesReader, type WhimView } from './reader';
 export { GRAVE_WISH, LINGERER_SPECIES, type BodyState } from './lingering';
 export { habitOf, nightsOf } from './habits';
-export { INSPIRED_JOB, places, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
+export { INSPIRED_JOB, places, type InspirationMark, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
 export { CARRIED_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, NO_JOB, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
 export { grantXp } from './skills';
 export {
@@ -466,7 +466,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       },
       (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.threatened.get(id)?.hostileId ?? 0),
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx),
-        inspirations: () => this.inspirations.views(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId) });
+        inspirations: () => this.inspirations.views(), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId) });
     this.inspirations.init(ctx);
     const jobTypes = ctx.registry.table<JobTypeRow>('jobTypes');
     // § Behavior selection, step 9: the hearth hall tile nearest the dwarf, else the wagon (or its stand-in out of the cold).

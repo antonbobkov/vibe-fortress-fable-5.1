@@ -19,7 +19,6 @@
 | `settings` | Keys, palette, auto-pause, hints, autosave, master volume and mute, music, sounds, ambience | main_menu, fortress menu | back |
 | `load` | Saves and autosaves | main_menu, fortress menu | fortress |
 | `confirm` | Yes/No dialog | anywhere | back |
-| `inspiration` | One idea of an inspired dwarf, and its answer | units panel, log | back |
 | `text_input` | A single text field | rename, save name | back |
 
 ## Fortress panels
@@ -247,7 +246,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `[l]` | the labor manager on the marked dwarves |
 | `[c]` | center the map on the creature |
 | `1` `2` | dwarves / all creatures tab |
-| `[v]` | the ideas of the inspired, and back |
+| `[v]` | the cursor to the ideas of the inspired, and back |
 | `[g]` | all creatures: show one kind / all |
 
 ### Labors panel
@@ -536,7 +535,7 @@ The `confirm` dialog, and the embark screen's "Replace your changes" line.
 
 ### Inspiration
 
-The `inspiration` dialog: one idea, whole, and its answer (`ui-screens/panels.md` § Units).
+The page of one idea in the units panel, whole, and its answer (`ui-screens/panels.md` § Units, Inspirations). While it is open its keys come in place of the units panel's; `Esc` or `Backspace` goes back to the list.
 
 | Key | Action |
 |---|---|
@@ -704,7 +703,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thane_whim` | "{dwarf}, Thane, wishes for {whim} by the end of the season: {progress}." |
 | `announce.thane_whim_met` | "The Thane's wish was met: {whim}." |
 | `announce.thane_whim_missed` | "The Thane wished for {whim}, and did not get it." |
-| `announce.inspiration.offered` | "{dwarf} is inspired: {name}, {thing}. There is a list of what it needs: Units [u], then [v]." |
+| `announce.inspiration.offered` | "{dwarf} is inspired: {name}, {thing}." |
 | `announce.inspiration.waiting.offered` | "{dwarf} still waits for an answer about {name}: {n\|day\|days}." |
 | `announce.inspiration.waiting.held` | "{dwarf}'s {name} will fade in {n\|day\|days}. It still wants {missing}." |
 | `announce.inspiration.waiting.held_bench` | "{dwarf}'s {name} will fade in {n\|day\|days}. Everything is there but {bench} that stands free." |
@@ -883,7 +882,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_butcher_unknown` | a fortress that studies does not know the butcher's shop, and a corpse of a butcherable species fresh enough to butcher lies on the map, hourly | "A kill lies unbutchered: the hall has not worked out the butcher's shop. It is worked out at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under To work out." |
 | `hint_thane` | at a `SeasonChanged`, the fortress has no living Thane and at least `THANE_HINT_DWARVES` living dwarves, and had both at the `SeasonChanged` before (24 § Hints) | "Nobody is Thane. A Thane wishes for something each season, and a wish met cheers the whole fortress. Units [u], then [t] on a dwarf, to give a title." |
 | `hint_walk_food` | the last `WALK_HINT_ERRANDS` meals and drinks of the fortress (`MealEaten`, `DrankAlcohol`, `DrankWater`, `DrankFromPlant`) were walked to over `WALK_HINT_TILES` tiles on average; `{tiles}` is that average | "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks." |
-| `hint_inspiration` | the fortress's first `InspirationOffered` (10 § Inspiration), after its line | "A master has an idea for one great work. Units [u], then [v], reads it. Yes costs nothing until the work is done; no costs a small sulk." |
+| `hint_inspiration` | the fortress's first `InspirationOffered` (10 § Inspiration), after its line | "A master has an idea for one great work. A click on its line in the log reads it, or Units [u], then [v] and [Enter]. Yes costs nothing until the work is done; no costs a small sulk." |
 | `hint_inspiration_yes` | the first `InspirationAnswered` with a yes | "The list of an idea is kept from every order that does not name its material. The maker begins once all of it is in stock and a bench stands: what is short is in Units [u], then [v]." |
 | `hint_artifact` | the fortress's first `ArtifactGained` (13 § Artifacts), after its line | "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does." |
 

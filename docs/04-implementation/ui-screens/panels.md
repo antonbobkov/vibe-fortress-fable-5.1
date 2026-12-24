@@ -190,63 +190,64 @@ While any of the dead linger (10 § The lingering), the Dwarves tab lists them u
 
 ### Inspirations
 
-While a dwarf has an idea (10 § Inspiration), the Dwarves tab has a line under the filter, after the Thane's: `[v] Inspired: 2, 1 to answer`, in the alert colour while one waits for an answer. `[v]`, or a click on the line, puts the list of ideas in the table's place, from either tab, whether there are any or not; `[v]` or a tab's number leaves it.
+While a dwarf has an idea (10 § Inspiration), the Dwarves tab has a section under the dwarves, after the lingering's, above its actions; with none there is nothing. The list of dwarves gives up the rows. An idea takes three rows, or more where its words wrap:
 
 ```
-│ Inspirations: 2                    │
-│                                    │
-│ ▶Stormfell, a bronze great axe     │
-│  Brynja Coldhammer · held, 160     │
-│  days left                         │
-│  6/6 bronze bars                   │
-│  0/1 spider venom                  │
-│  2/2 oak logs                      │
-│                                    │
-│  Coldward, an iron helm            │
-│  Dagna Ashbrow · answer within 6   │
-│  days                              │
-│  4/4 iron bars                     │
-│  no forge stands ready             │
-│                                    │
-│ No new idea yet: Urist Flintfoot,  │
-│ 40 days.                           │
-│ [Enter] open and answer  [v] back  │
+│ Inspirations: 3             [v] go │
+│ Stormfell, a bronze great axe      │
+│   Brynja Coldhammer   your answer? │
+│   needs 1 spider venom     28 days │
+│ Oathward, a pair of iron gauntlets │
+│   Dagna Ashbrow            at work │
+│   has all it takes        43% done │
+│ Hearthlight, a jade amulet         │
+│   Ketil Ironvein              held │
+│   needs 2 jade, a jeweler's        │
+│     workshop              160 days │
+│ Resting: Urist Flintfoot, 40 days  │
 ```
 
-A line the hall is short of, and a bench that is not there, are in the alert colour; an idea being worked says how far it is (`at work, 43%`). `↑` `↓` choose an idea; `Enter` or a click opens it in its dialog. With none the list says what makes a dwarf inspired; with `INSPIRE_UNANSWERED_MAX` waiting it says that no new one comes.
+- **Rows.** The name and the thing in `artifact_gold`; the dwarf, with `your answer?` in `inspired_violet`, `held` or `at work` at the right; what the hall is short of, by how many of each, and the bench when none stands ready, in the bad colour, or `has all it takes` in the good one, with the days left at the right, or how far the work is. Those that wait for an answer come first, then those at work, then those held, and of each the least time left first. Under them, dim: with `INSPIRE_UNANSWERED_MAX` waiting, that no new one comes; and who rests, and how long.
+- **Room.** The section takes `IDEAS_PANEL_PERCENT` of the panel at most, never less than `IDEAS_MIN_ROWS` when it needs them; the ideas that do not fit are counted (`2 more`), and the cursor's idea always shows whole.
+- **Keys.** `[v]`, or a click on the head, puts the cursor in the section, from the All tab too, and back in the table; the head then says `[Enter] read`. `↑` `↓` choose an idea, `Enter` or a click opens its page, `[c]` centres on its dwarf, `Esc` goes back to the dwarves. With no idea `[v]` says on the status row what makes a dwarf inspired.
+- **The mark.** A dwarf with an idea, in whichever state, has `*` in `inspired_violet` after its name, after the `♦` of a title holder; the row's tooltip says `inspired`.
 
-The dialog (`inspiration`, a modal box `INSPIRATION_COLS` wide over the fortress, which keeps its speed) shows the idea whole and as it stands now:
+An idea's page takes the panel's place, and the map stays in view and the game runs. It is read afresh as it stands:
 
 ```
 Brynja Coldhammer is inspired
-Expert weaponsmith (16)
+Expert weaponsmith
 
 Stormfell, a bronze great axe
-Strength 4: traits 4
-Bloodletter (3)
-  Wounds it makes bleed at twice the rate.
-Bat-killer (1)
+Exceptional or better
+Worth 2,592 ☼ or more
+Strength                             4
+Bloodletter                          3
+  Wounds it makes bleed at twice the
+  rate.
+Bat-killer                           1
   +50% damage to bats.
-
-It needs                                                have
-6 bronze bars                                              9
-1 spider venom                                             0
-2 oak logs *                                              31
-2 fuel                                                    14
-* asked for by Brynja Coldhammer, who likes it
-Made at the forge.
-
-Its quality: exceptional or masterwork.
-Worth 2,592 ☼ or more.
-
+──────────────────────────────────────
+It takes                     1 missing
+√ 6 bronze bars                 have 9
+x 1 spider venom       have 0, 1 short
+√ 2 oak logs *                 have 31
+√ 2 fuel                       have 14
+√ a forge                        ready
+* asked for by Brynja Coldhammer, who
+  likes it
+──────────────────────────────────────
 Answer within 28 days.
-Held 196 days after a yes: what is short can be made or
-bought in that time.
-
-[y] yes  [n] not now (once)  [x] no  [Esc] back
+[y] Yes      held for 196 days
+[n] Not now  asks once more
+[x] No       it is gone
+[Esc] Back
 ```
 
-A line the hall is short of is in the alert colour, as is a bench of which none stands ready. `[n]` is dim once it was said. A held idea shows the days it has left and `[x] give it up`; a no asks first (`c_inspiration_no`). An answer closes the dialog and the status row says what comes of it. The dialog also opens from a log line about the idea: a click on its card or its row of the strip, or `Enter` on it in the log panel, while the dwarf has the idea.
+- A line the hall is short of is in the bad colour whole, with what it has and how many are missing; the bench is a line of the list, and counted as one when none stands ready; fuel is one too, where the work burns it. A quirk's name and sentence follow the traits, its name in the bad colour.
+- `[n]` is not offered a second time. A no, or giving up a held idea, asks first (`c_inspiration_no`), once.
+- After a yes the page stays, headed `Brynja Coldhammer holds an idea`: `Held for 160 more days.`, what the work waits for, and `[x] Give it up`. At work it says how far it is. After any other answer the list comes back, and the status row says what comes of each answer.
+- The page also opens from a log line about the idea: a click on its card or its row of the strip, or `Enter` on it in the log panel, while the dwarf has the idea; and from the idea's name in the dwarf's view in Look, where `Backspace` goes back. An idea that is gone closes its page.
 
 ## Jobs (j)
 

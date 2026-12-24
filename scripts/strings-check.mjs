@@ -348,10 +348,16 @@ export const LITERAL_ALLOWED = new Map([
     'blast: no rock near the centre', 'ward: no centre and no wagon', 'ward: no dwarf', 'ward: no squad',
     'ward: the squad refused its members', 'ward: the caster has no place', 'ward: no staff', 'ward: no items service',
     'trade: no depot',
+    'idea: no centre and no wagon',
+    'idea: no forge',
+    'idea: no room for the goods',
+    'idea: no smith',
     // The command type `Designate` (command-catalog.md) the `dig` scene applies.
     'Designate',
     // The name the `ward` scene gives the squad it makes, as a player would type one.
     'Ward',
+    // The name of the `idea` scene's piece, as the game would draw one.
+    'Stormfell',
   ]],
   // `no save store` is a `WordedError` the player reads as `ui.load.error.no_store`; `first time` is a
   // Settings value (above); a page without the canvas fails before the strings load, and `main.ts` says so.

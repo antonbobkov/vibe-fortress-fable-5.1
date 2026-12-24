@@ -327,7 +327,7 @@
   {
     "id": "hint_inspiration",
     "trigger": "the fortress's first InspirationOffered (10 § Inspiration), after its line",
-    "text": "A master has an idea for one great work. Units [u], then [v], reads it. Yes costs nothing until the work is done; no costs a small sulk."
+    "text": "A master has an idea for one great work. A click on its line in the log reads it, or Units [u], then [v] and [Enter]. Yes costs nothing until the work is done; no costs a small sulk."
   },
   {
     "id": "hint_inspiration_yes",

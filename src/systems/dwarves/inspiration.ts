@@ -105,6 +105,9 @@ export interface InspirationView {
   readonly progress?: number;
 }
 
+/** `dwarves.inspired()`: whose an idea is and where it stands. */
+export interface InspirationMark { readonly id: number; readonly dwarfId: EntityId; readonly state: 'offered' | 'held' | 'working' }
+
 /** What a held inspiration keeps from the orders that name no material (12 § Materials kept for orders). */
 export interface InspireKept { readonly id: number; readonly filter: ItemFilter; readonly count: number }
 
@@ -664,6 +667,11 @@ export class Inspirations {
     const goods = i.needs.reduce((sum, n) => sum + n.count * priced(n.material ?? n.match, n.match.split('|')[0] ?? ''), 0);
     const def = this.items.def(i.design.type);
     return artifactValue(materials.byId(i.design.material)?.value ?? 0, def?.mult ?? 0, quality?.[0] ?? 1, quality !== null, traitPoints, Math.floor((goods * INSPIRE_FLOOR_PERCENT) / 100));
+  }
+
+  /** Who has an idea and where it stands, with nothing worked out: read by the map every frame. */
+  marks(): InspirationMark[] {
+    return this.all.map(({ id, dwarfId, state }) => ({ id, dwarfId, state }));
   }
 
   views(): InspirationView[] {

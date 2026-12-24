@@ -1974,7 +1974,9 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   }
   const worker = workshop.assignedWorker === 0 ? strings.get('ui.workshop.any_worker') : ctx.readers.entities.get(workshop.assignedWorker, C.Creature)?.name ?? '?';
   label(s, col, rect.row + 1, strings.get('ui.workshop.worker', { name: worker }), { width });
-  const state = [workshop.suspended ? strings.get('ui.workshop.suspended') : '', reader.isMagmaPowered(id) ? strings.get('ui.workshop.magma') : ''].filter((x) => x !== '').join(' · ');
+  // 10 § Inspiration: a bench a maker has for its idea says whose and what.
+  const idea = workedIdea(ctx, id);
+  const state = [workshop.suspended ? strings.get('ui.workshop.suspended') : '', reader.isMagmaPowered(id) ? strings.get('ui.workshop.magma') : '', idea === undefined ? '' : strings.get('ui.workshop.inspired', { dwarf: makerName(ctx.readers, strings, idea.dwarfId), name: idea.design.name })].filter((x) => x !== '').join(' · ');
   const recipes = panel.workshopRecipes(ctx, id);
   const studies = panel.workshopStudies(ctx, id);
   // 12 § Studies: a fortress that studies keeps rows under the orders for the chosen study and `[t]`.
@@ -1987,7 +1989,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   }));
   const said = sharedLines(shared, width);
   const top = rect.row + 2 + (state === '' ? 0 : 1);
-  label(s, col, rect.row + 2, state, { fg: workshop.suspended ? t.alert : t.dim, width, keys: false });
+  label(s, col, rect.row + 2, state, { fg: workshop.suspended ? t.alert : idea !== undefined ? s.color('artifact_gold') : t.dim, width, keys: false });
   said.forEach((line, n) => label(s, col, top + n, line, { fg: t.dim, width, keys: false }));
   const rule = Math.max(rect.row + 3, top + said.length);
   separator(s, col, rule, width, strings.get('ui.workshop.recipes'));

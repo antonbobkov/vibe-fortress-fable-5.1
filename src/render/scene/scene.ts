@@ -55,6 +55,7 @@ import {
   type SceneBuildingRole,
   type SceneBuildingState,
   type SceneCreature,
+  type SceneIdea,
   type SceneCrop,
   type SceneFluid,
   type SceneItem,
@@ -273,6 +274,8 @@ export class SceneLayers {
   private readonly glowing = new Set<EntityId>();
   /** Who has an artifact on it, and which. */
   private readonly artBearers = new Map<EntityId, EntityId>();
+  /** Who has an idea that waits for an answer, and who is at the bench on one. */
+  private readonly ideas = new Map<EntityId, SceneIdea>();
   /** 18 § Siege breakers (T-824): heard tunnels' tiles, 2 dug and 1 still to dig. */
   private readonly tunnels = new Map<TileIndex, number>();
   /** 18 § Siege breakers, ladders: the ladders raised or lying this frame, and their overlays by tile. */
@@ -381,6 +384,7 @@ export class SceneLayers {
     this.indexProjectiles(readers);
     this.indexGlow(readers);
     this.indexArtifacts(readers);
+    this.indexIdeas(readers);
     this.indexTunnels(readers);
     this.indexLadders(readers);
     this.indexFire(readers);
@@ -891,6 +895,9 @@ export class SceneLayers {
     const species = c?.species ?? -1;
     const carried = this.carriedOf(entities, id, rank);
     const art = this.artBearers.size === 0 ? undefined : this.artBearers.get(id);
+    const unconscious = entities.get(id, C.Body)?.conscious === false;
+    const asleep = this.sleeping(readers, id);
+    const idea = this.ideas.size === 0 || asleep || unconscious ? undefined : this.ideas.get(id);
     return {
       entity: id,
       species,
@@ -899,12 +906,13 @@ export class SceneLayers {
       rank,
       state: rank === CreatureRank.Dwarf ? this.stateKey(readers, id) : null,
       hostile: rank === CreatureRank.Hostile,
-      unconscious: entities.get(id, C.Body)?.conscious === false,
-      asleep: this.sleeping(readers, id),
+      unconscious,
+      asleep,
       ward: effectValue(entities, id, 'ward', readers.calendar.tick) > 0,
       flash: (this.flashUntil.get(id) ?? -1) > this.frame,
       glow: this.glowing.has(id),
       ...(art === undefined ? {} : { art }),
+      ...(idea === undefined ? {} : { idea }),
       carrying: carried === 0 ? null : carried,
     };
   }
@@ -1369,6 +1377,19 @@ export class SceneLayers {
     for (const { itemId } of list) {
       const by = itemId === 0 ? 0 : (readers.entities.get(itemId, C.Item)?.carriedBy ?? 0);
       if (by !== 0 && (!this.artBearers.has(by) || readers.entities.get(by, C.Equipment)?.weapon === itemId)) this.artBearers.set(by, itemId);
+    }
+  }
+
+  /** Who asks for an answer about an idea, and who works at one now (10 § Inspiration); of the two, asking wins. */
+  private indexIdeas(readers: ReaderSet): void {
+    this.ideas.clear();
+    if (!readers.has('10')) return;
+    for (const { id, dwarfId, state } of readers.of<Partial<DwarvesReader>>('10').inspired?.() ?? []) {
+      if (state === 'offered') this.ideas.set(dwarfId, 'asks');
+      else if (state === 'working' && !this.ideas.has(dwarfId) && readers.has('11')) {
+        const job = readers.of<JobsReader>('11').forWorker(dwarfId);
+        if (job?.state === 'working' && job.data['inspirationId'] === id) this.ideas.set(dwarfId, 'makes');
+      }
     }
   }
 

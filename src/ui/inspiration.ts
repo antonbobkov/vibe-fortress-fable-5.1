@@ -60,6 +60,20 @@ export function shortOf(idea: InspirationView): InspirationView['needs'] {
   return idea.needs.filter((n) => n.have < n.count);
 }
 
+/** What an idea still lacks, in words: "2 iron bars, 1 troll hide, a forge"; '' with nothing lacking. */
+export function missingText(env: Env, idea: InspirationView): string {
+  const lines = shortOf(idea).map((n) => needText(env, { ...n, count: n.count - n.have }));
+  if (!idea.benchStands && idea.state !== 'working') lines.push(withArticle(env.strings, benchName(env, idea.bench)));
+  return lines.join(', ');
+}
+
+/** "Making Stormfell": the words for the job of an inspired work, in place of its kind's name; null for any other job. */
+export function inspiredJobText(ctx: { readonly readers: ReaderSet; readonly strings: Strings }, job: { readonly data: Readonly<Record<string, unknown>> } | undefined): string | null {
+  const id = job?.data['inspirationId'];
+  const idea = typeof id === 'number' ? ideaOf(ctx.readers, id) : undefined;
+  return idea === undefined ? null : ctx.strings.get('ui.units.inspired_job', { name: idea.design.name });
+}
+
 /** The idea a workshop's bench is given to, while its maker is at work there (12 § Operation). */
 export function workedIdea(ctx: { readonly readers: ReaderSet }, workshopId: EntityId): InspirationView | undefined {
   if (!ctx.readers.has('10') || !ctx.readers.has('11')) return undefined;
