@@ -9,6 +9,7 @@
 
 import type { LogLine } from './announcements';
 import { LOG_SAVED_LINES } from './constants';
+import type { DrinkTold } from './drink-low';
 
 export interface UiState {
   camX: number;
@@ -44,6 +45,8 @@ export interface UiState {
   waterFroze: boolean;
   /** A farm of the fortress has borne (07's `CropHarvested`): from then the surplus rot note may say to farm less (24 § Announcements). */
   cropHarvested: boolean;
+  /** 24 § Announcements and the log, Drink runs low: what the drink line told last, or null (saved when told). */
+  drinkTold: DrinkTold | null;
   /** Each breached cavern and its breach tile, `[cavern, tile]`, from `CavernBreached` (the threats panel says where). */
   breaches: [number, number][];
   cursor: { x: number; y: number } | null;
@@ -75,13 +78,14 @@ export interface SavedUiState {
   readonly patientSeen?: boolean;
   readonly waterFroze?: boolean;
   readonly cropHarvested?: boolean;
+  readonly drinkTold?: { readonly level: number; readonly tick: number };
   readonly breaches?: readonly [number, number][];
   readonly logTail: readonly { tick: number; severity: string; text: string; count?: number; focus?: number; category?: string; subject?: number; key?: string; days?: number; named?: number[] }[];
 }
 
 export function defaultUiState(z: number): UiState {
   return { camX: 0, camY: 0, z, zoom: 1, panel: null, sidebar: true, overlays: ['designations', 'zones'],
-    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, hintAlertTick: -1, workshopIdleNotes: [], wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, waterFroze: false, cropHarvested: false, breaches: [], cursor: null, mark: null };
+    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, hintAlertTick: -1, workshopIdleNotes: [], wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, waterFroze: false, cropHarvested: false, drinkTold: null, breaches: [], cursor: null, mark: null };
 }
 
 /**
@@ -125,6 +129,7 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     ...(ui.patientSeen ? { patientSeen: true } : {}),
     ...(ui.waterFroze ? { waterFroze: true } : {}),
     ...(ui.cropHarvested ? { cropHarvested: true } : {}),
+    ...(ui.drinkTold === null ? {} : { drinkTold: { level: ui.drinkTold.level, tick: ui.drinkTold.tick } }),
     ...(ui.breaches.length === 0 ? {} : { breaches: ui.breaches.map(([cavern, tile]): [number, number] => [cavern, tile]) }),
     logTail: tail.map((l) => ({ tick: l.tick, severity: l.severity, text: l.text,
       ...(l.count > 1 ? { count: l.count } : {}),
@@ -160,6 +165,8 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.patientSeen = saved.patientSeen === true;
   ui.waterFroze = saved.waterFroze === true;
   ui.cropHarvested = saved.cropHarvested === true;
+  const told = saved.drinkTold;
+  ui.drinkTold = told !== undefined && (told.level === 1 || told.level === 2) && Number.isInteger(told.tick) ? { level: told.level, tick: told.tick } : null;
   ui.breaches = (saved.breaches ?? []).map(([cavern, tile]) => [cavern, tile]);
   ui.cursor = null;
   ui.mark = null;

@@ -22,7 +22,7 @@ import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
+import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { dayWords, grantedWords, lingererTile } from './panels/look-lingerer';
 import { seasonName } from './panels/calendar';
@@ -48,6 +48,7 @@ import type { PlantsReader } from '@systems/plants';
 import { bringing, calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
+import { drinkWords, type DrinkStock } from './drink-low';
 import { huntAmmo } from './hunt-ammo';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import type { Strings } from './strings';
@@ -173,7 +174,7 @@ export interface Announced {
   readonly line: LogLine;
   readonly severity: Severity;
   readonly focus: TileIndex | undefined;
-  /** A standing alert folded into its line of the day before (T-741): it neither flashes the strip nor pauses. */
+  /** No news: a standing alert folded into its line of the day before (T-741), or a day's line that only grew. It neither flashes the strip nor pauses. */
   readonly folded?: true;
 }
 
@@ -227,7 +228,7 @@ export class AnnouncementLog {
   /** The open line of what each party escaped with (`announceTheft`). */
   private readonly theftLines = new Map<number, { line: LogLine; stolen: Stolen[] }>();
   /** The day's starving line of each need and the dwarves it names (`announceStarving`). */
-  private readonly starving = new Map<string, { line: LogLine; ids: number[]; names: string[] }>();
+  private readonly starving = new Map<string, { line: LogLine; ids: number[]; names: string[]; told: { readonly n: number; readonly tick: number } }>();
   /** The once-per-alert lines of sheltering dwarves locked away from their drink or food (`announceShutIn`; not saved). */
   private readonly shutIn = new ShutInWatch();
   /** The once-a-season lines of farm plots whose crops the heat has stopped (`announceHeat`; not saved). */
@@ -1419,8 +1420,9 @@ export class AnnouncementLog {
    * 10 § Needs: one `Starving` comes for each starving dwarf each day, naming its need. A day's of one
    * need are one line, which names each dwarf once as it comes: "Asa Forgehall is starving.", then
    * "3 dwarves are starving: Asa, Njal, Liv." (first names); thirst reads "Asa Forgehall is dying of
-   * thirst.", "3 dwarves are dying of thirst: Asa, Njal, Liv.". Its focus is the first dwarf's tile;
-   * a new day starts a new line.
+   * thirst.", "3 dwarves are dying of thirst: Asa, Njal, Liv.", at most `LOG_STARVING_NAMES` of them by
+   * name. Its focus is the first dwarf's tile; a new day starts a new line. It is news (a flash, a
+   * pause) when it names twice as many as when it was last, or half a day after; else it only grows.
    */
   private announceStarving(event: GameEvent, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
     const fields = event as unknown as Record<string, unknown>;
@@ -1435,13 +1437,21 @@ export class AnnouncementLog {
       open.line.text = said.text;
       open.line.key = said.key;
       open.line.tick = tick;
-      return { line: open.line, severity: open.line.severity, focus: open.line.focus };
+      const news = this.starvingNews(open.told, open.names.length, tick);
+      if (news) open.told = { n: open.names.length, tick };
+      return { line: open.line, severity: open.line.severity, focus: open.line.focus, ...(news ? {} : { folded: true }) };
     }
     const focus = focusOf(event, readers);
     const said = this.starvingText([name], need, spec);
     const line = this.append(spec.severity, said.text, tick, focus, spec.category, said.key);
-    this.starving.set(need, { line, ids: [id], names: [name] });
-    return { line, severity: spec.severity, focus };
+    const news = open === undefined || this.starvingNews(open.told, 1, tick);
+    this.starving.set(need, { line, ids: [id], names: [name], told: news ? { n: 1, tick } : open.told });
+    return { line, severity: spec.severity, focus, ...(news ? {} : { folded: true }) };
+  }
+
+  /** Whether the starving line of `n` dwarves is news after it was last told. */
+  private starvingNews(told: { readonly n: number; readonly tick: number }, n: number, tick: number): boolean {
+    return n >= 2 * told.n || tick - told.tick >= TICKS_PER_DAY / 2;
   }
 
   /**
@@ -1757,7 +1767,9 @@ export class AnnouncementLog {
   private starvingText(names: readonly string[], need: 'hunger' | 'thirst', spec: AnnouncementSpec): Said {
     const one = need === 'thirst' ? 'announce.thirsting' : spec.stringKey;
     if (names.length === 1) return { key: one, text: capitalize(this.strings.get(one, { dwarf: names[0] ?? '' })) };
-    const first = names.map((n) => n.split(' ')[0] ?? n).join(', ');
+    const first = names.slice(0, LOG_STARVING_NAMES).map((n) => n.split(' ')[0] ?? n).join(', ');
+    const more = names.length - LOG_STARVING_NAMES;
+    if (more > 0) return this.say(need === 'thirst' ? 'announce.thirsting_counted' : 'announce.starving_counted', { n: names.length, names: first, more });
     return this.say(need === 'thirst' ? 'announce.thirsting_many' : 'announce.starving_many', { n: names.length, names: first });
   }
 
@@ -1956,6 +1968,16 @@ export class AnnouncementLog {
       : orders.length === 1 ? 'announce.food_order' : 'announce.food_order_many';
     const focus = first.workshopId === 0 || !readers.has('14') ? undefined : readers.of<BuildingsReader>('14').get(first.workshopId)?.footprint[0];
     return this.appendStanding('alert', this.strings.get(key, params), tick, focus, undefined, key);
+  }
+
+  /**
+   * 24 § Announcements and the log, Drink runs low: the hall's drink in units and days, and why no more
+   * is on its way ({@link drinkWords}). Its focus is the still it names. The caller asks each game
+   * hour and tells it when it is news (`drinkNews`).
+   */
+  drinkAlert(readers: ReaderSet, stock: DrinkStock, tick: number): Announced {
+    const { text, key, focus } = drinkWords({ readers, registry: this.registry, strings: this.strings }, stock);
+    return { line: this.append('alert', text, tick, focus, undefined, key), severity: 'alert', focus };
   }
 
   /**

@@ -1,5 +1,7 @@
 # T-1545 — The hall's drink runs out with no warning
 
+**Closed:** 2026-12-24.
+
 **Source:** play-test 35 (`reports/audits/2026-12-24-playtest-35.md`, finding 4) · **Severity:** major — the first word is "2 dwarves are dying of thirst", and 33 were two days later · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
@@ -22,3 +24,14 @@ Proposal:
 ## Tests
 
 A hall of 10 with 60 ale drinks it down: one line, at the mark, naming the still's reason. No line where open water that dwarves drink from is in reach. The bar's colour follows. A growing number of the dying gives few lines.
+
+## Decision
+
+As proposed, with these choices:
+
+- **Twice, not once:** a line as the drink runs low and one when none is left, then nothing until the hall has held twice the mark or a season has gone by. What was told is saved, so a load does not tell it again.
+- **Water silences it.** A hall that reaches a working well or open water is never told and its number not coloured. A frozen brook, or one a locked gate shuts out, is no water in reach.
+- **The drink the hall can get at:** what lies in the region most of the dwarves stand in. Forbidden, locked away or at the depot is counted apart in the line. A unit a hauler holds still counts, or a barrel on its way would raise the alarm.
+- **Not on the first day**, neither the line nor the colours.
+- **The food's mark** in the bar is `hint_food`'s (five days). The season's mark of the order line would colour it most of a first year.
+- **The dying of thirst:** the day's line is news as its number doubles or half a day on, and names six. The hungry have the same rule, as they have the same line.

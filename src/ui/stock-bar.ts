@@ -5,14 +5,17 @@
  * mode), and the Stocks key at its right end. The bar is a button: a click on it opens Stocks.
  * The counts are 13's stock counts (units, whatever their flags, unrecovered loot aside), summed
  * over the stocked types the entry takes in, read each frame from the stocked types alone, and
- * written as the panels write counts (`8,648`).
+ * written as the panels write counts (`8,648`). A count of food or drink under its mark
+ * (`drink-low.ts`) is in the alert colour.
  */
 
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { Rect } from '@render/cellbuffer';
 import { categoryUnder, type ItemsReader } from '@systems/items';
-import { HUD_STOCKS, type HudStock } from './constants';
+import type { DwarvesReader } from '@systems/dwarves';
+import { DRINK_LOW_DAYS, HINT_FOOD_DAYS, HUD_STOCKS, type HudStock } from './constants';
+import type { LowStocks } from './drink-low';
 import { categoryIcon, type IconCell } from './panels/building';
 import { figure } from './panels/context';
 import { cellIcon } from './panels/gfx';
@@ -26,6 +29,8 @@ export interface StockEntry {
   readonly word: string;
   readonly icon: IconCell;
   readonly n: number;
+  /** Food or drink under its mark (`drink-low.ts`): the days the mark counts and the dwarves it feeds; absent while there is enough. */
+  readonly low?: { readonly days: number; readonly dwarves: number };
 }
 
 /** Whether a stocked type counts toward an entry. */
@@ -36,7 +41,7 @@ function takes(entry: HudStock, row: { readonly edible?: boolean; readonly drink
 }
 
 /** The bar's entries with their counts now; none without the items reader. */
-export function stockEntries(readers: ReaderSet, registry: Registry, strings: Strings): StockEntry[] {
+export function stockEntries(readers: ReaderSet, registry: Registry, strings: Strings, low?: LowStocks): StockEntry[] {
   if (!readers.has('13')) return [];
   const items = readers.of<ItemsReader>('13');
   const counts = HUD_STOCKS.map(() => 0);
@@ -46,11 +51,15 @@ export function stockEntries(readers: ReaderSet, registry: Registry, strings: St
     const n = items.count(type);
     HUD_STOCKS.forEach((entry, k) => { if (takes(entry, row, category)) counts[k] = (counts[k] ?? 0) + n; });
   }
+  const dwarves = low !== undefined && (low.food || low.drink !== null) ? readers.of<DwarvesReader>('10').population() : 0;
+  const lowOf = (key: HudStock['key']): Pick<StockEntry, 'low'> => (key === 'food' && low?.food === true ? { low: { days: HINT_FOOD_DAYS, dwarves } }
+    : key === 'drink' && low !== undefined && low.drink !== null ? { low: { days: DRINK_LOW_DAYS, dwarves } } : {});
   return HUD_STOCKS.map((entry, k) => ({
     key: entry.key,
     word: strings.get(`ui.stock_bar.${entry.key}`),
     icon: categoryIcon(registry, entry.icon),
     n: counts[k] ?? 0,
+    ...lowOf(entry.key),
   }));
 }
 
@@ -118,8 +127,9 @@ export function drawStockBar(s: Surface, map: Rect, entries: readonly StockEntry
       col += form === 'spaced' ? 2 : 1;
     }
     if (form !== 'pictures') col += label(s, col, bar.row, `${entry.word} `, { fg: t.dim, bg: t.panelBg, keys: false });
-    col += label(s, col, bar.row, figure(entry.n), { fg: t.value, bg: t.panelBg, keys: false });
-    s.tooltip({ col: from, row: bar.row, cols: width, rows: 1 }, strings.get(`ui.stock_bar.tip.${entry.key}`, { n: figure(entry.n) }));
+    col += label(s, col, bar.row, figure(entry.n), { fg: entry.low === undefined ? t.value : t.alert, bg: t.panelBg, keys: false });
+    const tip = strings.get(`ui.stock_bar.tip.${entry.key}`, { n: figure(entry.n) });
+    s.tooltip({ col: from, row: bar.row, cols: width, rows: 1 }, entry.low === undefined ? tip : strings.get('ui.stock_bar.tip.low', { text: tip, days: entry.low.days, n: entry.low.dwarves }));
     col += GAP;
   }
   label(s, keyAt, bar.row, key, { bg: t.panelBg });

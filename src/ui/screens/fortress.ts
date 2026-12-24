@@ -27,7 +27,8 @@ import type { MapMark } from '@render/map-marks';
 import type { MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { paintMapMarkCells } from '../map-marks-cells';
-import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
+import { AnnouncementLog, creatureWords, type Announced, type LogLine } from '../announcements';
+import { drinkNews, StockWatch } from '../drink-low';
 import { barrowDialog, barrowNotice, barrowOrders, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
@@ -381,6 +382,8 @@ export class FortressScreen implements Screen {
   pinned: LogLine | null = null;
   /** The fight the deaths belong to: its first pauses, the later ones count the fallen (24 § Announcements and the log). */
   private readonly fights = new FightWatch();
+  /** The stores under their marks, looked at once a game hour (24 § Announcements and the log, Drink runs low). */
+  private readonly lowWatch = new StockWatch();
   private flashUntil = 0;
   private message: { text: string; until: number; alert: boolean } | null = null;
   /** A refused station or patrol tile put its notice up; the pointer moving takes it down so the prompt returns. */
@@ -643,6 +646,7 @@ export class FortressScreen implements Screen {
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
           this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
+        : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
         if (done === null) continue;
@@ -683,6 +687,14 @@ export class FortressScreen implements Screen {
     // T-684: a line naming a stack that merged names the stack it joined.
     if (merges.size > 0) this.log.followMerges(merges);
     this.hints.onEvents(events, readers, this.hintsOn);
+  }
+
+  /** 24 § Announcements and the log, Drink runs low: the drink line when it is news this hour, else null. */
+  private drinkLine(): Announced | null {
+    const readers = this.host.readers;
+    const { told, tell } = drinkNews(readers, this.lowWatch.low(readers), this.ui.drinkTold);
+    this.ui.drinkTold = told;
+    return tell === null ? null : this.log.drinkAlert(readers, tell, readers.calendar.tick);
   }
 
   /**
@@ -1082,7 +1094,7 @@ export class FortressScreen implements Screen {
     // The stock bar across the map view's top row; the boxes over the map lay out under it.
     // A panel laid over the map has its `[x]` on the row under the bar's right end: the bar's `[s]` stands beside it.
     const besideCap = layout.over === true ? this.closeCap : null;
-    drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings), this.strings, () => this.openPanel('stocks'), besideCap);
+    drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings, this.lowWatch.low(this.host.readers)), this.strings, () => this.openPanel('stocks'), besideCap);
     const under = underStockBar(layout.map);
     const area = this.boxesArea(layout);
     this.minimap.draw(surface, area.under, boxes ? this.minimapFrame() : null);
