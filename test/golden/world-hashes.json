@@ -8,12 +8,12 @@
   "flatTest": {
     "embark": "default",
     "ticks": {
-      "deepholm|0": "be90122a693349d3",
-      "deepholm|1000": "f6af9014d086c5b5",
-      "deepholm|5000": "39343ff16b88e133",
-      "emberhall|0": "067d7db3854da8b9",
-      "emberhall|1000": "1b58c5eca3cbf63e",
-      "emberhall|5000": "bd4d98d9d9379ccf"
+      "deepholm|0": "f8887393f30b4b9a",
+      "deepholm|1000": "04a78c147d36dc91",
+      "deepholm|5000": "c6829a49ed11e926",
+      "emberhall|0": "c82defc292b60716",
+      "emberhall|1000": "624bfe2a7c98ba93",
+      "emberhall|5000": "52e77d8517aa0c26"
     }
   },
   "localMaps": {
