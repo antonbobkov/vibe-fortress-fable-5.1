@@ -10,10 +10,11 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadContent } from '@content/loader';
 import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
 import type { GameEvent } from '@core/events';
-import { Map3D, TileFlag, TileKind } from '@core/map3d';
+import { Designation, Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
+import { ISO_CHOP_RING_COLOR } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import { CUT_BLOCK, CUT_SEEN, CUT_UNDISCOVERED } from '@render/iso/cut';
@@ -65,6 +66,10 @@ interface Stand {
   steps?: number;
   /** The tile's cut mask (default 1, seen). */
   mask?: number;
+  /** Marked to chop; and whether the designations overlay is on (default on). */
+  chop?: boolean;
+  overlayOff?: boolean;
+  viewZ?: number;
 }
 
 interface Drawn {
@@ -78,6 +83,7 @@ function draw(stand: Stand, pass: LayerPass): Drawn {
   const map = {
     kindAt: () => stand.kind ?? TileKind.Floor,
     isOutdoor: () => stand.outdoor ?? true,
+    designationAt: () => (stand.chop === true ? Designation.Chop : Designation.None),
   };
   const readers = {
     map,
@@ -90,6 +96,7 @@ function draw(stand: Stand, pass: LayerPass): Drawn {
     variant: () => stand.variant ?? PLAIN,
     crop: () => stand.crop ?? null,
     animFrame: stand.animFrame ?? 0,
+    overlayOn: () => stand.overlayOff !== true,
   };
   const ctx = {
     readers,
@@ -98,6 +105,7 @@ function draw(stand: Stand, pass: LayerPass): Drawn {
     palette,
     surface,
     registry,
+    viewZ: stand.viewZ ?? 2,
     reducedMotion: stand.reducedMotion ?? false,
     sprite: (_tile: LayerTile, key: string, _x: number, _y: number, o: SpriteOptions = {}) => {
       out.sprites.push({ key, anim: o.anim, tint: o.tint });
@@ -138,6 +146,14 @@ describe('T-941 the plants layer', () => {
     expect(draw({ crop: { species: 'barley', stage: 1, ready: false }, mask: hidden }, 'moving').sprites).toEqual([]);
     // Once discovered, it is drawn.
     expect(draw({ kind: TileKind.Tree, plant: 'oak', mask: CUT_SEEN }, 'static').sprites).toHaveLength(1);
+  });
+
+  it('T-1397: rings the foot of a tree on the level in view marked to chop, over its picture, while designations show', () => {
+    const tree = { kind: TileKind.Tree, plant: 'oak', variant: DARKER };
+    const ring = (s: Stand): number => draw({ ...tree, ...s }, 'static').ops.filter((o) => o.op.kind === 'diamond' && !o.op.fill && o.op.color === ISO_CHOP_RING_COLOR).length;
+    expect(ring({ chop: true })).toBe(2);
+    expect(draw({ ...tree, chop: true }, 'static').ops[0]?.op.kind).toBe('sprite');
+    expect([ring({}), ring({ chop: true, overlayOff: true }), ring({ chop: true, viewZ: 3 })]).toEqual([0, 0, 0]);
   });
 
   it('changes a tree with the season', () => {
