@@ -241,7 +241,7 @@ It holds the item, not a tile: its place is 13's `items.tileOf`, and the second 
 │ Fine · 708 ☼                              │
 │ Strength                                4 │
 │ Old edge                                3 │
-│   Its blows do 30% more damage.           │
+│   Its blows do 50% more damage.           │
 │ Dread-song                              2 │
 │   A kill with it counts twice for morale. │
 │ Gloam-forged                           -1 │

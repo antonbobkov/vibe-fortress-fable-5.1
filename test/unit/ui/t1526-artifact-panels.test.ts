@@ -61,7 +61,7 @@ describe('T-1526 an artifact in the panels', () => {
     expect(lines[0]).toMatch(/^ Fine . 708/);
     expect(lines[1]).toMatch(/^ Strength +4$/);
     expect(lines[2]).toMatch(/^ Old edge +3$/);
-    expect(lines[3]).toBe('   Its blows do 30% more damage.');
+    expect(lines[3]).toBe('   Its blows do 50% more damage.');
     expect(text).toMatch(/Gloam-forged +-1/);
     expect(text).toContain(`Borne by ${name}`);
     expect(text).toContain('Taken Year 1 from a gloam captain');
@@ -128,7 +128,7 @@ describe('T-1526 an artifact in the panels', () => {
     expect(left[4]).toMatch(/Deephand, steel pick \(superior\) +2016/);
     expect(left[5]).toMatch(/\[-\] 0 \[\+\] {2}Old work\. /);
     expect(right[4]).toMatch(/Mirebrow, iron mace \(fine\) +708/);
-    expect(right[5]).toMatch(/\[-\] 0 \[\+\] {2}Its blows do 30% more damage\. A kill with it/);
+    expect(right[5]).toMatch(/\[-\] 0 \[\+\] {2}Its blows do 50% more damage\. A kill with it/);
     expect(right[6]).toMatch(/Rustmourn, iron helm \(superior\) +-$/);
     expect(right[7]?.trim()).toBe('Ill-omened: no trader will take it.');
     screen.setQuantity('fortress', bad, 1);

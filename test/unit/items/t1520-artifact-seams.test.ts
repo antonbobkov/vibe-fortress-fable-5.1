@@ -97,19 +97,19 @@ function wounded(w: TestWorld, victim: EntityId, weaponId: EntityId): Wound {
 const plainAxe = (w: TestWorld): EntityId => w.spawnItem('axe', 'iron', w.index(2, 2, Z));
 
 describe('T-1520 the weapon', () => {
-  it('damage_percent: +30% on the raw blow; the larger of stone and trait, never the sum', () => {
+  it('damage_percent: +50% on the raw blow; the larger of stone and trait, never the sum', () => {
     expect(blow('t1520-raw', plainAxe)).toBe(Math.round(22 * 0.95));
-    expect(blow('t1520-old-edge', (w) => art(w, 'axe', ['old_edge']))).toBe(Math.round(22 * 1.3 * 0.95));
+    expect(blow('t1520-old-edge', (w) => art(w, 'axe', ['old_edge']))).toBe(Math.round(22 * 1.5 * 0.95));
     expect(blow('t1520-old-edge-keen', (w) => {
       const id = art(w, 'axe', ['old_edge']);
       w.game.world.entities.get(id, C.Item)!.enchant = { id: registry.table('enchants').index('keen'), tier: 5 };
       return id;
-    })).toBe(Math.round(22 * 1.3 * 0.95));
+    })).toBe(Math.round(22 * 1.5 * 0.95));
   });
 
-  it('vs_kind_percent: +50% on the killer\'s kind and nothing on another; a launcher\'s flies with its missile', () => {
+  it('vs_kind_percent: +75% on the killer\'s kind and nothing on another; a launcher\'s flies with its missile', () => {
     const killer = (kind: string) => (w: TestWorld): EntityId => art(w, 'axe', ['killer'], { kind });
-    expect(blow('t1520-kind', killer('gloam'))).toBe(Math.round(22 * 1.5 * 0.95));
+    expect(blow('t1520-kind', killer('gloam'))).toBe(Math.round(22 * 1.75 * 0.95));
     expect(blow('t1520-kind-none', killer('bat'))).toBe(Math.round(22 * 0.95));
 
     const w = arena('t1520-kind-bow');
@@ -123,10 +123,10 @@ describe('T-1520 the weapon', () => {
     expect(shots.map((p) => p.launcherId)).toEqual([bow]);
     const def = weaponOf(w.game.world.entities, registry, dwarf)!.weaponDef;
     const hit = (launcherId?: EntityId): number => resolveProjectileHit(ctxOf(w), w.game.world.entities, registry, fixedRng(0), dwarf, foe, 20, 'pierce', def, { skipXp: true, launcherId });
-    expect([hit(), hit(bow)]).toEqual([Math.round(20 * 0.95), Math.round(30 * 0.95)]);
+    expect([hit(), hit(bow)]).toEqual([Math.round(20 * 0.95), Math.round(35 * 0.95)]);
   });
 
-  it('size_delta: Light in the hand swings nine ticks sooner, Heavy three ticks later', () => {
+  it('size_delta: Light in the hand swings twelve ticks sooner, Heavy three ticks later', () => {
     const w = arena('t1520-size');
     const dwarf = fighter(w);
     const cooldown = (item: EntityId): number => {
@@ -135,7 +135,7 @@ describe('T-1520 the weapon', () => {
       return attackCooldownTicks(def.size, 50);
     };
     const plain = cooldown(w.spawnItem('great_axe', 'iron', w.index(2, 2, Z)));
-    expect(cooldown(art(w, 'great_axe', ['light_in_hand']))).toBe(plain - 9);
+    expect(cooldown(art(w, 'great_axe', ['light_in_hand']))).toBe(plain - 12);
     expect(cooldown(art(w, 'great_axe', ['killer'], { kind: 'bat', quirk: 'heavy' }))).toBe(plain + 3);
   });
 
@@ -223,14 +223,14 @@ describe('T-1520 the weapon', () => {
 });
 
 describe('T-1520 armor and shield', () => {
-  it('armor: a stalwart piece has five more', () => {
+  it('armor: a stalwart piece has eight more', () => {
     const w = arena('t1520-armor');
     const foe = w.spawnCreature('gloam_captain', w.index(30, 30, Z), 'hostile:gloam');
     const armor = (piece: EntityId): number => {
       wear(w, foe, { body: piece });
       return armorCovering(w.game.world.entities, registry, foe, 'torso')[0]!.armor;
     };
-    expect(armor(art(w, 'breastplate', ['stalwart']))).toBe(armor(w.spawnItem('breastplate', 'iron', w.index(2, 2, Z))) + 5);
+    expect(armor(art(w, 'breastplate', ['stalwart']))).toBe(armor(w.spawnItem('breastplate', 'iron', w.index(2, 2, Z))) + 8);
   });
 
   it('bleed_taken_percent: a wound under a staunch piece bleeds at half the rate, elsewhere as ever', () => {

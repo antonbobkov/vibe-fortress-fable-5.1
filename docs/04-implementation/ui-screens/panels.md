@@ -226,7 +226,7 @@ Strength 4: traits 4
 Bloodletter (3)
   Wounds it makes bleed at twice the rate.
 Bat-killer (1)
-  +50% damage to bats.
+  +75% damage to bats.
 
 It needs                                                have
 6 bronze bars                                              9

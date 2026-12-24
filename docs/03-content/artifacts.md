@@ -36,20 +36,20 @@ An item type in none of these classes cannot be an artifact: crafts, mugs, the c
 
 | id | name | points | on | effects | line | roads | group | price | heart | apart | wave |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `old_edge` | Old edge | 3 | melee | `damage_percent` 30 | Its blows do 30% more damage. | vault, trader, captain, inspired | damage | — | 2 `cut_gem` | — | 1 |
+| `old_edge` | Old edge | 3 | melee | `damage_percent` 50 | Its blows do 50% more damage. | vault, trader, captain, inspired | damage | — | 2 `cut_gem` | — | 1 |
 | `bloodletter` | Bloodletter | 3 | edged | `bleed_dealt_percent` 100 | Wounds it makes bleed at twice the rate. | vault, trader, captain, inspired | — | — | 1 `spider_venom` | — | 1 |
-| `light_in_hand` | Light in the hand | 3 | two_handed | `size_delta` −3 | Strikes as a weapon three sizes smaller. | vault, trader, inspired | — | — | 10 `feather` | — | 1 |
-| `helm_splitter` | Helm-splitter | 3 | melee | `part_weight` 3 part head | The head is three times as likely to be struck. | vault, trader, inspired | — | — | 2 `horn` | — | 2 |
+| `light_in_hand` | Light in the hand | 3 | two_handed | `size_delta` −4 | Strikes as a weapon four sizes smaller. | vault, trader, inspired | — | — | 10 `feather` | — | 1 |
+| `helm_splitter` | Helm-splitter | 3 | melee | `part_weight` 5 part head | The head is five times as likely to be struck. | vault, trader, inspired | — | — | 2 `horn` | — | 2 |
 | `kin_warder` | Kin-warder | 3 | melee, shield | `aura` 1 effect flee_immune radius 3 | While its bearer stands, no ally within 3 tiles is put to flight. | vault, trader, inspired | — | — | 1 `bar` gold | — | 2 |
-| `heart_heavy` | Heart-heavy | 2 | melee | `damage_percent` 50; `size_delta` 3 | +50% damage. Strikes as a weapon three sizes larger. | vault, trader, inspired | damage | yes | 2 `bar` lead | — | 2 |
-| `thirsting` | Thirsting | 2 | melee | `damage_percent` 40; `need_percent` 100 need thirst | +40% damage. Its bearer's thirst rises twice as fast. | vault, trader, inspired | damage | yes | 5 `charcoal_bar` | — | 1 |
+| `heart_heavy` | Heart-heavy | 2 | melee | `damage_percent` 75; `size_delta` 3 | +75% damage. Strikes as a weapon three sizes larger. | vault, trader, inspired | damage | yes | 2 `bar` lead | — | 2 |
+| `thirsting` | Thirsting | 2 | melee | `damage_percent` 60; `need_percent` 100 need thirst | +60% damage. Its bearer's thirst rises twice as fast. | vault, trader, inspired | damage | yes | 5 `charcoal_bar` | — | 1 |
 | `dread_song` | Dread-song | 2 | melee | `morale_kill_percent` 100 | A kill with it counts twice for morale. | vault, trader, captain, inspired | — | — | 1 `totem` | — | 1 |
 | `old_master` | Old Master | 2 | melee, training | `train_xp_percent` 100 | Sparring with it teaches both dwarves twice as much. | vault, trader, inspired | — | — | 2 `leather_piece` | — | 1 |
-| `killer` | Kind-killer | 1 | melee, launcher | `vs_kind_percent` 50 | +50% damage to {kind}. | vault, trader, captain, inspired | killer | — | — | — | 1 |
+| `killer` | Kind-killer | 1 | melee, launcher | `vs_kind_percent` 75 | +75% damage to {kind}. | vault, trader, captain, inspired | killer | — | — | — | 1 |
 | `storied` | Storied | 1 | melee, launcher | `value_per_kill_percent` 5 cap 200 | Worth 5% more for each foe it kills, up to three times its worth. | vault, trader, inspired | — | — | — | — | 2 |
 | `far_reaching` | Far-reaching | 2 | launcher | `range` 6 | +6 range. | vault, trader, inspired | — | — | 10 `feather` | — | 1 |
 | `through_shot` | Through-shot | 2 | launcher | `pierce_through` 1 | A missile that hits flies on to the next creature in its line. | vault, trader, inspired | — | — | 2 `horn` | — | 3 |
-| `stalwart` | Stalwart | 3 | armor | `armor` 5 | +5 armor. | vault, trader, captain, inspired | — | — | 2 `cut_gem` | — | 1 |
+| `stalwart` | Stalwart | 3 | armor | `armor` 8 | +8 armor. | vault, trader, captain, inspired | — | — | 2 `cut_gem` | — | 1 |
 | `arrow_turner` | Arrow-turner | 3 | shield | `block_missile` 80 | Blocks a missile eight times in ten. | vault, trader, captain, inspired | — | — | 5 `shell_piece` | — | 1 |
 | `captains_voice` | Captain's voice | 3 | helm | `aura` 15 effect haste radius 4 | Allies within 4 tiles of its wearer strike 15% faster. | vault, trader, captain, inspired | — | — | 1 `bar` gold | — | 2 |
 | `staunch` | Staunch | 2 | body, limbs | `bleed_taken_percent` −50 | Wounds on the parts it covers bleed at half the rate. | vault, trader, captain, inspired | — | — | 3 `leather_piece` | — | 1 |

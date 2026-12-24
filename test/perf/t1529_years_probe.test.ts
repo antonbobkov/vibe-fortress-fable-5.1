@@ -21,11 +21,13 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { InspirationView } from '@systems/dwarves/inspiration';
 import type { ItemsReader } from '@systems/items';
+import type { JobsReader } from '@systems/jobs';
 import type { TradeReader } from '@systems/trade/reader';
 import type { WorkshopsReader } from '@systems/workshops';
 import {
   checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld,
 } from '../scenarios/three_years_fortress';
+import { studyInstead } from '../scenarios/script-studies';
 import type { TestWorld } from '../scenarios/test-world';
 
 const env = (key: string, or: string): string => process.env[`T1529_${key}`] ?? or;
@@ -42,6 +44,9 @@ vi.mock('@systems/dwarves/constants', async (original) => {
 });
 
 const MAKING = ['weaponsmithing', 'armorsmithing', 'carpentry', 'leatherworking', 'clothesmaking', 'crafting', 'runesmithing'];
+/** Beasts big enough for bones, that the Hillfolk sell, and the size one has. */
+const LIVESTOCK = ['cow', 'pig', 'sheep'];
+const BONE_SIZE = 25;
 const CIVS: readonly Civ[] = ['hillfolk', 'wildwood', 'mountainhome'];
 
 type Short = { match: string; material?: string; count: number };
@@ -78,7 +83,8 @@ class Gatherer {
       if (i.state === 'offered') { w.game.world.applyCommand({ type: 'AnswerInspiration', inspirationId: i.id, answer: 'yes' }); continue; }
       if (i.state !== 'held') continue;
       if (!i.benchStands) this.place(i.bench);
-      for (const n of this.short(i)) { wants.push(n); this.order(i.id, n); }
+      this.release();
+      for (const n of this.short(i)) { wants.push(n); this.order(i.id, n); this.slaughter(i.id, n); }
     }
     this.request(wants);
   }
@@ -88,7 +94,7 @@ class Gatherer {
     const b = w.readers.of<BuildingsReader>('14');
     const ent = w.game.world.entities;
     const rows = w.game.registry.table<{ id: string }>('buildings');
-    if (!w.readers.of<WorkshopsReader>('12').knowsWorkshop(type)) { this.note(`unknown workshop ${type}`); return; }
+    if (!w.readers.of<WorkshopsReader>('12').knowsWorkshop(type)) { studyInstead(w, { type: 'PlaceBuilding', buildingType: type, origin: 0, orientation: 0, materialChoice: 0 }); this.note(`study ${type}`); return; }
     if (ent.with(C.Building).some((id) => rows.byIndex(ent.get(id, C.Building)?.type ?? 0)?.id === type)) return;
     for (let r = 6; r < 40; r += 2) for (let dy = -r; dy <= r; dy += 3) for (let dx = -r; dx <= r; dx += 3) {
       const [x, y] = [this.centre.x + dx, this.centre.y + dy];
@@ -108,17 +114,59 @@ class Gatherer {
     for (const recipeId of recipes.ids()) {
       const r = recipes.byId(recipeId)!;
       const out = r.outputs[0];
+      if (recipeId === 'melt_metal_item') continue;
       if (out === undefined || !wanted.includes(out.item) || !shops.knowsRecipe(recipeId)) continue;
       const fixed = typeof out.material === 'string' ? out.material : undefined;
       if (n.material !== undefined && fixed !== undefined && fixed !== n.material) continue;
       const free = n.material !== undefined && fixed === undefined;
       const key = `${id}:${recipeId}:${n.material ?? ''}`;
-      if (this.asked.has(key)) return;
+      if (this.asked.has(key)) continue;
       const bench = this.benches(r.workshop)[0];
-      if (bench === undefined) continue;
+      if (bench === undefined || !shops.isRunnable(recipeId, bench).runnable) continue;
       const done = w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: bench, order: { recipeId, mode: 'once', remaining: Math.ceil(n.count / Math.max(1, out.count)), priority: 3, ...(free ? { materialFilter: n.material } : {}) } });
-      if (done.ok) { this.asked.add(key); this.note(`ordered ${recipeId}`); return; }
+      if (done.ok) { this.asked.add(key); this.note(`ordered ${recipeId}`); }
     }
+  }
+
+  /** Two dwarves at the least do a labor. */
+  private hands(labor: string): void {
+    const jobs = this.w.readers.of<JobsReader>('11');
+    for (const id of [...this.dwarves.adults()].reverse()) {
+      if (jobs.workersWithLabor(labor).length >= 2) return;
+      if (!jobs.laborEnabled(id, labor)) this.w.game.world.applyCommand({ type: 'SetLabor', dwarfId: id, labor, on: true });
+    }
+  }
+
+  /** Livestock bought in its cage is let out. */
+  private release(): void {
+    const { w } = this;
+    const ent = w.game.world.entities;
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if (it.occupantId && (it.flags & ItemFlag.Merchant) === 0 && ent.has(it.occupantId, C.Tame) && w.game.world.applyCommand({ type: 'ReleaseCaged', cageId: id }).ok) this.note('let out');
+    }
+  }
+
+  /** Bones, hide, horn: one tame animal of the hall's that no one trained or keeps, for each idea every 14 days, with the shops that takes. */
+  private slaughter(id: number, n: Short): void {
+    const { w } = this;
+    const wanted = n.match.split('|');
+    if (!wanted.some((m) => ['bone_pile', 'leather_piece', 'horn'].includes(m))) return;
+    this.place('butcher');
+    this.hands('butchery');
+    if (wanted.includes('leather_piece')) { this.place('tannery'); this.hands('tanning'); }
+    const key = `${id}:slaughter:${Math.floor(w.tick / TICKS_PER_DAY / 14)}`;
+    if (this.asked.has(key) || this.benches('butcher').length === 0) return;
+    const ent = w.game.world.entities;
+    // Under this size it has no bone.
+    const size = (a: EntityId): number => w.game.registry.table<{ id: string; size: number }>('creatures').byIndex(ent.get(a, C.Creature)?.species ?? 0)?.size ?? 0;
+    for (const a of [...ent.with(C.Tame)].sort((p, q) => size(q) - size(p) || p - q)) {
+      const t = ent.get(a, C.Tame)!;
+      if (size(a) < BONE_SIZE) break;
+      if (ent.get(a, C.Creature)?.faction !== 'fortress' || t.slaughter || t.petOf !== 0 || t.assignedTo !== 0 || t.trained !== 'none' || t.juvenileUntil > w.tick) continue;
+      if (w.game.world.applyCommand({ type: 'MarkSlaughter', animalId: a }).ok) { this.asked.add(key); this.note('slaughtered'); return; }
+    }
+    this.note('no animal to spare');
   }
 
   private request(wants: readonly Short[]): void {
@@ -127,8 +175,9 @@ class Gatherer {
     const items = w.game.registry.table('items');
     for (const civ of CIVS) {
       const now = trade.requests(civ);
-      const more = wants.map((n) => ({ itemType: n.match.split('|')[0]!, ...(n.material === undefined ? {} : { material: n.material }), priority: 3 as const }))
-        .filter((r) => items.has(r.itemType) && !now.some((o) => o.itemType === r.itemType && o.material === (r as { material?: string }).material));
+      const beasts = civ === 'hillfolk' && wants.some((n) => /bone_pile|horn/.test(n.match)) ? LIVESTOCK.map((itemType) => ({ itemType, priority: 3 as const })).filter((r) => !now.some((o) => o.itemType === r.itemType)) : [];
+      const more = [...beasts, ...wants.map((n) => ({ itemType: n.match.split('|')[0]!, ...(n.material === undefined ? {} : { material: n.material }), priority: 3 as const }))
+        .filter((r) => items.has(r.itemType) && !now.some((o) => o.itemType === r.itemType && o.material === (r as { material?: string }).material))];
       for (const r of more) {
         const kept = trade.requests(civ);
         if (!w.game.world.applyCommand({ type: 'SetRequests', civ, entries: [...kept, r] }).ok) w.game.world.applyCommand({ type: 'SetRequests', civ, entries: [r, ...kept.slice(0, 5)] });
@@ -146,9 +195,13 @@ class Gatherer {
     const items = w.game.registry.table<{ id: string }>('items');
     const materials = w.game.registry.table<{ id: string }>('materials');
     const shorts = this.dwarves.inspirations().filter((i) => i.state === 'held').flatMap((i) => this.short(i));
+    const species = w.game.registry.table<{ id: string }>('creatures');
     for (const n of shorts) for (const id of trade.merchantItems()) {
       const it = ent.get(id, C.Item);
-      if (it === undefined || it.art !== undefined || !n.match.split('|').includes(items.byIndex(it.type)?.id ?? '') || (n.material !== undefined && materials.byIndex(it.material)?.id !== n.material)) continue;
+      const beast = /bone_pile|horn/.test(n.match) && LIVESTOCK.includes(species.byIndex(ent.get(it?.occupantId ?? 0, C.Creature)?.species ?? 0)?.id ?? '');
+      if (it === undefined || it.art !== undefined || (!beast && (!n.match.split('|').includes(items.byIndex(it.type)?.id ?? '') || (n.material !== undefined && materials.byIndex(it.material)?.id !== n.material)))) continue;
+      const visit = `beasts:${Math.floor(w.tick / TICKS_PER_DAY / 14)}`;
+      if (beast && (this.log.get(visit) ?? 0) >= 3) continue;
       const count = Math.min(n.count, it.count);
       const cost = Math.ceil((trade.price(caravan.civ, id) / it.count) * count * (100 + trade.marginPercent(caravan.civ)) / 100);
       const give: { itemId: number; count: number }[] = [];
@@ -163,7 +216,8 @@ class Gatherer {
         offered += units * each;
       }
       const r = w.game.world.applyCommand({ type: 'TradeOffer', give, take: [{ itemId: id, count }] });
-      this.note(r.ok ? `bought ${say(n)}` : `not bought ${n.match}`);
+      if (beast && r.ok) this.log.set(visit, (this.log.get(visit) ?? 0) + 1);
+      this.note(r.ok ? `bought ${beast ? 'a beast' : say(n)}` : `not bought ${n.match}`);
       return;
     }
   }
@@ -220,7 +274,8 @@ function play(name: string): Record<string, unknown> {
       else if (e.type === 'CaravanAtDepot') {
         const civ = String(e['civ']) as Civ;
         caravans.push({ day: day(), civ, rep: Math.round(trade().reputation(civ)), wealth: Math.round(items().wealth()), tradeYear: Math.round(trade().affordable()), ...goods(civ) });
-      } else if (e.type === 'TradeCompleted') trades.push({ day: day(), civ: e['civ'], given: Math.round(Number(e['givenValue'] ?? 0)), received: Math.round(Number(e['receivedValue'] ?? 0)) });
+      } else if (e.type === 'ButcheryDone') { player.log.set('butchered', (player.log.get('butchered') ?? 0) + 1); }
+      else if (e.type === 'TradeCompleted') trades.push({ day: day(), civ: e['civ'], given: Math.round(Number(e['givenValue'] ?? 0)), received: Math.round(Number(e['receivedValue'] ?? 0)) });
       else if (e.type === 'TraderArtifactShown') shown.push({ day: day(), civ: e['civ'], type: e['itemType'], material: e['material'], price: Math.round(Number(e['price'])), last: e['last'] });
       else if (e.type === 'SeasonChanged') seasons.push({ day: day(), adults: dwarves().adults().length, levels: levels() });
     }
@@ -229,7 +284,7 @@ function play(name: string): Record<string, unknown> {
   let seen = 0;
   world.step = function stepWithPlayer(this: typeof world): void {
     base.call(world);
-    if (trade().sessionOpen() && w.tick % 20 === 0) player.buy();
+    if (trade().sessionOpen()) player.buy();
     if (day() !== seen) {
       seen = day();
       player.day();

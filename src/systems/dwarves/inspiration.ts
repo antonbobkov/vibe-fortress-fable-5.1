@@ -204,8 +204,9 @@ export class Inspirations {
     if (type === null) return null;
 
     const lesser = (source.lesser ?? []).filter((m) => this.takes(skill, type, m));
-    const listed = source.materials.filter((m) => (m === LESSER ? lesser.length > 0 : this.takes(skill, type, m)));
-    const own = likes.flatMap((l) => (l.material !== undefined && !listed.includes(l.material) && this.takes(skill, type, l.material) ? [l.material] : []));
+    // Stone is neither bought nor made: a design is of a stone only where the hall has all it takes.
+    const listed = source.materials.filter((m) => (m === LESSER ? lesser.length > 0 : this.takes(skill, type, m) && this.stoneToHand(skill, type, m)));
+    const own = likes.flatMap((l) => (l.material !== undefined && !listed.includes(l.material) && this.takes(skill, type, l.material) && this.stoneToHand(skill, type, l.material) ? [l.material] : []));
     let material = this.liked(listed, likes, 'material', rng, own);
     if (material === LESSER) material = rng.pick(lesser);
     if (material === null) return null;
@@ -223,7 +224,8 @@ export class Inspirations {
     let hearts: InspireNeed[] = heart === undefined ? [] : [{ match: heart.item, ...(heart.material === undefined ? {} : { material: heart.material }), count: heart.count, part: 'heart' }];
     const wish = likes.find((l) => l.material !== undefined && this.rawForm(l.material) !== undefined);
     let owns: InspireNeed[] = wish?.material === undefined || likes.some((l) => l.material === material) ? []
-      : [{ match: this.rawForm(wish.material) as string, material: wish.material, count: TWICE, part: 'own' }];
+      : [{ match: this.rawForm(wish.material) as string, material: wish.material, count: TWICE, part: 'own' as const }]
+        .filter((n) => n.match !== 'raw_stone' || this.lying(n) >= n.count);
     const lines = (): InspireNeed[] => merged([...this.stuff(recipe, material as string), ...hearts, ...owns]);
     const missing = (): InspireNeed[] => lines().filter((n) => this.lying(n) === 0);
     const tooMany = (): boolean => missing().length > INSPIRE_MISSING_MAX;
@@ -292,6 +294,13 @@ export class Inspirations {
     // An input that names no material takes what its items are made of: bones no obsidian, a log no metal.
     const cls = this.registry.table<{ id: string; class: string }>('materials').byId(material)?.class ?? '';
     return input.match.split('|').some((item) => (item === 'log' ? cls === 'wood' : item === 'bar' ? cls === 'metal' : item.startsWith(cls)));
+  }
+
+  /** Whether a material is no stone, or the hall has the stone the work takes. */
+  private stoneToHand(skill: string, type: string, material: string): boolean {
+    if (this.rawForm(material) !== 'raw_stone') return true;
+    const recipe = this.recipeFor(this.recipesOf(skill, type), material);
+    return recipe !== undefined && this.stuff(recipe, material).every((n) => n.material !== material || this.lying(n) >= n.count);
   }
 
   private recipeFor(recipes: readonly RecipeRow[], material: string): RecipeRow | undefined {
