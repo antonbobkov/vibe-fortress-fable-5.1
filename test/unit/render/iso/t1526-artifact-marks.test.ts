@@ -86,29 +86,67 @@ describe('T-1526 an artifact on the map', () => {
     expect(scene.items(at(0))?.art).toBeUndefined();
   });
 
-  it('graphics: one star over the one on the ground and one over a bearer, dimmed two steps at most; none without one', () => {
-    const { w, core, at, lay } = world('t1526-star');
+  /** The map's sprite pictures of a scene round (20, 20), by an atlas made once. */
+  const drawer = (w: TestWorld): { sprites: () => SpriteOp[]; stars: () => number; rims: () => SpriteOp[]; id: (key: string, anim?: string, facing?: number) => number } => {
     const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
     const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
-    const star = atlas.frame(atlas.resolve(ARTIFACT_MARK_KEY), 'idle', 0, 0).id;
     const renderer = new IsoRenderer({ registry, palette, atlas });
-    const stars = (): number => {
+    const sprites = (): SpriteOp[] => {
       const camera = new IsoCamera(w.readers.map);
       camera.resize(640, 480);
       camera.centreOn(20, 20, Z);
       const list = renderer.build({ readers: w.readers, view: { reducedMotion: true }, camera, marks: [], animMs: 0 });
-      return list.levels.flatMap((l) => [...l.layers.flatMap((k) => k.ops), ...l.moving]).filter((op): op is SpriteOp => op.kind === 'sprite' && op.frame.id === star).length;
+      return list.levels.flatMap((l) => [...l.layers.flatMap((k) => k.ops), ...l.moving]).filter((op): op is SpriteOp => op.kind === 'sprite');
     };
+    const id = (key: string, anim = 'idle', facing = 0): number => atlas.frame(atlas.resolve(key), anim, 0, facing).id;
+    return { sprites, id, stars: () => sprites().filter((op) => op.frame.id === id(ARTIFACT_MARK_KEY)).length, rims: () => sprites().filter((op) => op.rim === palette.color('artifact_gold')) };
+  };
+
+  it('graphics: a gold rim round the one on the ground and round the piece a dwarf bears, a star on a foe who has one; none without one', () => {
+    const { w, core, at, lay } = world('t1526-star');
+    const { stars, rims, id: frame } = drawer(w);
     const dwarf = w.spawnDwarf({ at: at(2) });
-    expect(stars()).toBe(0);
+    const captain = w.spawnCreature('gloam_captain', at(6), 'hostile:gloam');
+    w.spawnItem('great_axe', 'bronze', at(-2));
+    expect([stars(), rims().length]).toEqual([0, 0]);
     const id = lay(0);
     w.step(1);
-    expect(stars()).toBe(1);
-    core.attachToCarrier(lay(3), dwarf);
+    expect(stars()).toBe(0);
+    expect(rims().map((op) => op.frame.id)).toEqual([frame('item:great_axe')]);
+    const borne = lay(3);
+    core.attachToCarrier(borne, dwarf);
+    const eq = w.game.world.entities.get(dwarf, C.Equipment);
+    if (eq === undefined) throw new Error('no kit');
+    eq.weapon = borne;
     w.step(1);
-    expect(stars()).toBe(2);
+    expect(stars()).toBe(0);
+    expect(rims()).toHaveLength(2);
+    core.attachToCarrier(lay(3, ItemFlag.Foreign), captain);
+    w.step(1);
+    expect(stars()).toBe(1);
+    expect(rims()).toHaveLength(2);
     core.destroy(id, 'melted');
     w.step(1);
+    expect(rims()).toHaveLength(1);
+  });
+
+  it('graphics: the rim is the artifact\'s alone, on top or behind another thing; one that does not show has a star', () => {
+    const { w, at, lay } = world('t1526-heap');
+    const { stars, rims, id: frame } = drawer(w);
+    lay(0);
+    w.spawnItem('raw_stone', 'granite', at(0));
+    lay(4);
+    const body = (dx: number): void => {
+      const id = w.spawnItem('corpse', 'granite', at(dx));
+      w.game.world.entities.add(id, C.Corpse, { species: registry.table('creatures').index('gloam_captain'), diedTick: 0, wornItems: [], dwarfName: null });
+    };
+    body(4);
+    expect(rims().map((op) => op.frame.id)).toEqual([frame('item:great_axe'), frame('item:great_axe')]);
+    expect(stars()).toBe(0);
+    // Under two bodies the axe is not drawn: the star says it is there.
+    body(4);
+    w.step(1);
+    expect(rims()).toHaveLength(1);
     expect(stars()).toBe(1);
   });
 });
