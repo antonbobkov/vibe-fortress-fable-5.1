@@ -60,6 +60,15 @@ export const LOG_BLEEDING_NAMES = 3;
 /** The day's line of the starving, or of those dying of thirst, names at most this many; more are counted. */
 export const LOG_STARVING_NAMES = 6;
 
+/** The line of the dwarves shut outside names at most this many; more are counted. */
+export const LOG_SHUT_OUT_NAMES = 3;
+/** That line says "at … and near" when all it tells of stand within this many tiles of the first. */
+export const SHUT_OUT_NEAR_TILES = 12;
+/** Ticks after which the build tool looks again at whom a placement under the pointer would shut in or out. */
+export const SEAL_PREVIEW_TICKS = 50;
+/** Ticks that line waits, when an alert's locks left no dwarf at home, for 14's own line of it (`FortressShutOut`). */
+export const SHUT_OUT_WAIT_TICKS = 50;
+
 /** The day's burial line (14) names at most this many of the dead; more are counted. */
 export const LOG_BURIED_NAMES = 3;
 

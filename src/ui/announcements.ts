@@ -22,7 +22,7 @@ import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
+import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { dayWords, grantedWords, lingererTile } from './panels/look-lingerer';
 import { seasonName } from './panels/calendar';
@@ -49,6 +49,7 @@ import { bringing, calmTail, faceWords, raidArrival, raidEndedText, raidGone, ra
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock } from './drink-low';
+import type { ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import type { Strings } from './strings';
@@ -1486,6 +1487,33 @@ export class AnnouncementLog {
       done = { line, severity: 'alert', focus };
     }
     return done;
+  }
+
+  /**
+   * 24 § Announcements and the log, Shut outside: the dwarves a closing left with no way home, by name (a
+   * title in brackets), where they are, and what lets them in: "Dain Pinehammer (Thane) and Jarl
+   * Stormfist are shut outside, at (52,40,z32) and near: open a way in for them." Its focus and its
+   * subject are the first.
+   */
+  shutOutAlert(readers: ReaderSet, shut: ShutOut, tick: number): Announced | null {
+    const first = shut.ids[0];
+    const at = first === undefined ? undefined : readers.entities.get(first, C.Position);
+    if (first === undefined || at === undefined) return null;
+    const s = this.strings;
+    const dwarves = readers.of<DwarvesReader>('10');
+    const names = shut.ids.slice(0, LOG_SHUT_OUT_NAMES).map((id) => {
+      const name = readers.entities.get(id, C.Creature)?.name ?? s.get('announce.unknown_dwarf');
+      const title = dwarves.titles(id)[0];
+      return title === undefined ? name : s.get('announce.shut_out.titled', { name, title: s.get(`ui.title.${title}`) });
+    });
+    const more = shut.ids.length - LOG_SHUT_OUT_NAMES;
+    if (more > 0) names.push(s.get('announce.shut_out.more', { more }));
+    const open = s.get(`announce.shut_out.open.${shut.by}`, { what: buildingName({ readers, registry: this.registry }, shut.buildingId) });
+    const key = shut.ids.length === 1 ? 'announce.shut_out.one' : shut.near ? 'announce.shut_out.near' : 'announce.shut_out.apart';
+    const focus = readers.map.index(at.x, at.y, at.z);
+    const line = this.append('alert', s.get(key, { names: listText(s, names, 'and'), x: at.x, y: at.y, z: at.z, open }), tick, focus, undefined, key);
+    line.subject = first;
+    return { line, severity: 'alert', focus };
   }
 
   /**

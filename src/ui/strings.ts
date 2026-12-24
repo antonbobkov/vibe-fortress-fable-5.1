@@ -2530,6 +2530,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.build_placed_one': '{tool} placed',
   // 24 § Input model: a placement that will shut dwarves away from home.
   'ui.build.seals': '{text} · seals {n|dwarf|dwarves} at ({x},{y},z{z}) from the {home}',
+  'ui.build.shuts_out': '{text} · shuts {n|dwarf|dwarves} out, at ({x},{y},z{z})',
+  // The same before it is placed, in the build tool's own row.
+  'ui.build.would_seal': 'seals {n|dwarf|dwarves} from the {home}',
+  'ui.build.would_shut_out': 'shuts {n|dwarf|dwarves} out',
   'ui.build.seals.hall': 'hall',
   'ui.build.seals.wagon': 'wagon',
   'ui.trade.wait.the_broker': 'The broker',
@@ -3555,6 +3559,16 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.engraving_defaced': 'A Gloam driver has defaced an engraving {side} of the hearth.',
   'announce.engraving_defaced_in': 'A Gloam driver has defaced an engraving in {place}.',
   'announce.engraving_defaced_unplaced': 'A Gloam driver has defaced an engraving.',
+  // T-1546: the dwarves shut outside when the way in is closed, and what lets them in.
+  'announce.shut_out.one': '{names} is shut outside, at ({x},{y},z{z}): {open}.',
+  'announce.shut_out.near': '{names} are shut outside, at ({x},{y},z{z}) and near: {open}.',
+  'announce.shut_out.apart': '{names} are shut outside, the first at ({x},{y},z{z}): {open}.',
+  'announce.shut_out.titled': '{name} ({title})',
+  'announce.shut_out.more': '{more} more',
+  'announce.shut_out.open.alert': '[m] [1] opens {what} for them',
+  'announce.shut_out.open.lock': 'unlock {what} to let them in',
+  'announce.shut_out.open.bridge': 'lower {what} to let them in',
+  'announce.shut_out.open.built': 'open a way in for them',
   'announce.fortress_shut_out': 'Every dwarf is outside the locked gate ({doors}). Set the alert back to Calm [m] [1] to open it.',
   'announce.alert_locks_held': 'The Lock on alert doors stay locked under Watch: [m] [1] Calm opens them.',
   'announce.alert_locks_cleared': 'The Lock on alert doors are open: the alert is Calm.',
