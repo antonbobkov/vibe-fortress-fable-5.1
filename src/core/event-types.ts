@@ -434,7 +434,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   ItemMerged: "id, into, count",
   ArtifactGained: "itemId, name, how[, byId]",
   ArtifactLost: "name, how, itemType, material[, civ, makerId, bearerId]",
-  BearerSet: "itemId, dwarfId, prevId[, fell, name, tile]",
+  BearerSet: "itemId, dwarfId, prevId[, fell, name, bearer, tile]",
   ItemRotStage: "id, stage / id",
   ItemRotted: "id, stage / id",
   PowderSpoiled: "tile, itemType, count",

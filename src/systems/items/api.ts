@@ -930,10 +930,10 @@ export class ItemCore implements ItemsApi {
     const it = this.get(itemId);
     const prevId = it?.art?.bearerId ?? 0;
     if (it?.art === undefined || prevId === 0 || it.carriedBy === prevId) return;
-    const name = it.art.bearers?.[it.art.bearers.length - 1] ?? '';
+    const bearer = it.art.bearers?.[it.art.bearers.length - 1] ?? '';
     this.writeBearer(itemId, it.art, 0);
     const body = this.entities.get(prevId, C.Body);
-    this.host.emit({ type: 'BearerSet', itemId, dwarfId: 0, prevId, fell: body === undefined || this.dying === prevId ? 'death' : 'dropped', name, tile: this.tileOf(itemId) });
+    this.host.emit({ type: 'BearerSet', itemId, dwarfId: 0, prevId, fell: body === undefined || this.dying === prevId ? 'death' : 'dropped', name: it.name ?? '', bearer, tile: this.tileOf(itemId) });
   }
 
   /** The creature whose death is being dealt with, while it is (`CreatureDied`): what falls from it falls by its death. */

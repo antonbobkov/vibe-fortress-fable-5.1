@@ -182,8 +182,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       () => this.world?.calendar.tick ?? 0,
       (id) => this.world === null ? null : memberPost({ world: this.world, readers: ctx.readers, tick: this.world.calendar.tick }, this.alertState, id),
       {
-        refusal: (itemId, dwarfId) => bearerRefusal(ctx, itemId, dwarfId),
-        putsDown: (itemId, dwarfId) => putsDown(ctx, itemId, dwarfId),
+        bearerRefusal: (itemId, dwarfId) => bearerRefusal(ctx, itemId, dwarfId),
+        bearerPutsDown: (itemId, dwarfId) => putsDown(ctx, itemId, dwarfId),
         borneBy: (dwarfId) => borneBy(ctx, dwarfId),
       },
     );

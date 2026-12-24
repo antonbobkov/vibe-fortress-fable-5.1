@@ -473,7 +473,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
         const def = this.definitions.get(stand.id) as ThoughtDef;
         if (stand.withinMargin === true) withinMargin.add(this.indices.get(stand.id) as number);
         const scaled = stand.value * personalityMultiplier(ctx.registry, traits, def, stand.value) * griefFactor(def, stand.value, willpower);
-        next.push({ thought: this.indices.get(stand.id) as number, startTick: ctx.tick, baseValue: scaled });
+        next.push({ thought: this.indices.get(stand.id) as number, startTick: ctx.tick, baseValue: scaled, ...(stand.detail === undefined ? {} : { detail: stand.detail }) });
       }
       const values = next.map((thought) => {
         const def = thoughts.byIndex(thought.thought) as ThoughtDef;

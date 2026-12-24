@@ -3334,5 +3334,25 @@
   {
     "table": "milestones",
     "id": "m_first_artifact"
+  },
+  {
+    "table": "thoughts",
+    "id": "bears_artifact"
+  },
+  {
+    "table": "hints",
+    "id": "hint_artifact"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_melt_artifact"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_dump_artifact"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_trade_artifact"
   }
 ]

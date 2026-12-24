@@ -842,3 +842,8 @@ Every new row of every table goes at the end of this table, including generated 
 | itemQuirks | storm_called |
 | thoughts | artifact_lost |
 | milestones | m_first_artifact |
+| thoughts | bears_artifact |
+| hints | hint_artifact |
+| confirmations | c_melt_artifact |
+| confirmations | c_dump_artifact |
+| confirmations | c_trade_artifact |

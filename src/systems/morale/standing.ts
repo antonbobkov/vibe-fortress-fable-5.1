@@ -97,7 +97,7 @@ export function tierRuleOf(def: ThoughtDef, tierIds: readonly string[]): TierRul
 }
 
 /** A standing thought; `withinMargin` marks need pressure that leaves the needs-met floor at 20 (T-767). */
-export interface StandingThought { readonly id: string; readonly value: number; readonly withinMargin?: true }
+export interface StandingThought { readonly id: string; readonly value: number; readonly withinMargin?: true; /** What fills the text's word (`bears_artifact`'s artifact). */ readonly detail?: string }
 
 const tierIdsOf = new WeakMap<object, readonly string[]>();
 
@@ -160,6 +160,12 @@ export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: 
   const ancestors = defs.get('ancestors_near');
   const near = ancestors === undefined ? null : buildings.ancestorTier?.() ?? null;
   if (ancestors !== undefined && near !== null) add('ancestors_near', tierValue(ancestors, near - ANCESTORS_MIN_TIER));
+  // 16 § Bearing an artifact: the first it bears that it does not mind to (a `bearer_thought` is that one's own).
+  const bears = defs.get('bears_artifact');
+  if (bears !== undefined && ctx.readers.has('16')) {
+    const glad = ctx.readers.of<CombatReader>('16').borneBy(id).find((item) => !items.artifactEffects(item).some((e) => e.kind === 'bearer_thought'));
+    if (glad !== undefined) result.push({ id: 'bears_artifact', value: baseValue(bears), detail: entities.get(glad, C.Item)?.name ?? '' });
+  }
   // 10 § The lingering: a point for each of the dead who has not left, down to the row's floor.
   const lingering = dwarves.lingerers().length;
   const linger = lingering === 0 ? undefined : defs.get('the_dead_linger');

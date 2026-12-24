@@ -359,6 +359,7 @@ export const REJECT_REASONS = [
   'no_caster',
   'jealous',
   'too_proud',
+  'borne',
 ] as const;
 
 export type RejectReason = (typeof REJECT_REASONS)[number];

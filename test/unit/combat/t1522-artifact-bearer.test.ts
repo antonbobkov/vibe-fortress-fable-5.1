@@ -73,7 +73,7 @@ describe('T-1522 the order', () => {
     const [sword, shield, axe, crutch] = [f.lay(PLAIN_SWORD), f.lay(design('shield', ['arrow_turner'])), f.lay(design('great_axe', ['old_edge'])), f.lay(design('crutch', ['good_crutch'], { material: 'oak' }))];
     f.give(sword, asa);
     f.give(shield, asa);
-    expect(f.combat.bearer.putsDown(axe, asa)).toEqual([sword, shield]);
+    expect(f.combat.bearerPutsDown(axe, asa)).toEqual([sword, shield]);
     f.give(axe, asa);
     expect([f.eq(asa).weapon, f.eq(asa).shield, f.bearer(sword), f.bearer(shield)]).toEqual([axe, 0, 0, 0]);
     f.give(crutch, asa);
@@ -213,7 +213,7 @@ describe('T-1522 nobody\'s again', () => {
       expect(f.bearer(id)).toBe(0);
     }
     const fell = f.w.events('BearerSet').filter((e) => e['fell'] !== undefined);
-    expect(fell.map((e) => [e['fell'], e['name'], e['prevId'], e['tile']]).sort()).toEqual([0, 1].map(() => ['death', 'Asa Forgehall', asa, f.w.index(p.x, p.y, p.z)]));
+    expect(fell.map((e) => [e['fell'], e['bearer'], e['prevId'], e['tile']]).sort()).toEqual([0, 1].map(() => ['death', 'Asa Forgehall', asa, f.w.index(p.x, p.y, p.z)]));
     expect(f.w.readers.of<ItemsReader>('13').artifacts().map((r) => [r.name, r.held])).toEqual([['Stormfell', true], ['Greywrap', true]]);
   });
 

@@ -18,17 +18,16 @@ export type SquadWithId = Squad & { id: EntityId };
 /** § Bearing an artifact, as its order's rules answer it before the order is given. */
 export interface BearerRules {
   /** Why `SetBearer` would refuse the dwarf, or null. */
-  refusal(itemId: EntityId, dwarfId: EntityId): BearerRefusal | null;
+  bearerRefusal(itemId: EntityId, dwarfId: EntityId): BearerRefusal | null;
   /** What the dwarf would put down to take it up. */
-  putsDown(itemId: EntityId, dwarfId: EntityId): EntityId[];
+  bearerPutsDown(itemId: EntityId, dwarfId: EntityId): EntityId[];
   /** The artifacts the dwarf bears by order. */
   borneBy(dwarfId: EntityId): EntityId[];
 }
 
-const NO_BEARERS: BearerRules = { refusal: () => 'not_artifact', putsDown: () => [], borneBy: () => [] };
+const NO_BEARERS: BearerRules = { bearerRefusal: () => 'not_artifact', bearerPutsDown: () => [], borneBy: () => [] };
 
-export interface CombatReader {
-  readonly bearer: BearerRules;
+export interface CombatReader extends BearerRules {
   isHostile(a: EntityId, b: EntityId): boolean;
   factionOf(id: EntityId): string;
   targetOf(id: EntityId): EntityId;
@@ -64,8 +63,7 @@ export function makeCombatReader(
   bearer: BearerRules = NO_BEARERS,
 ): CombatReader {
   return {
-    bearer,
-
+    ...bearer,
     isHostile: (a: EntityId, b: EntityId): boolean => {
       return isCreatureHostile(entities, a, b, (id) => targets.targetOf(id));
     },

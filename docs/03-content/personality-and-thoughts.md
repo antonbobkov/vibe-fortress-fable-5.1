@@ -83,6 +83,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `bedridden` | "I cannot leave my bed." | −6 | none | bedridden |
 | `slept_on_floor_last_night` | "Slept on the floor last night." | 0 | room | (no thought: `slept_on_floor` carries the floor, T-572) |
 | `ancestors_near` | "The old ones are close by." | +1 / +2 / +3 by tomb tier fine, grand, royal | pride | some tomb has ancestors in it (14's `buildings.ancestorTier()`), by the best such tomb's tier (everyone) |
+| `bears_artifact` | "{artifact} is mine to carry." | +2 | pride | bears an artifact by order (16 § Bearing an artifact), one with no `bearer_thought` of its own; `{artifact}` is its name |
 
 ### Food and drink
 

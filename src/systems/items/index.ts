@@ -329,6 +329,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     artifactLine('ArtifactGained', 'note', ['bought', 'found']);
     artifactLine('ArtifactLost', 'alert', ['stolen', 'looted', 'carried_off', 'destroyed']);
     artifactLine('ArtifactLost', 'note', ['sold', 'gifted']);
+    // 16 § Bearing an artifact: one its bearer no longer holds, by no order; an order is told by the view it was given in.
+    ctx.register.announcement('BearerSet', { severity: 'alert', stringKey: 'announce.artifact.fell', keyField: 'fell', oneOf: { field: 'fell', values: ['death', 'dropped'] } });
     // 03 § Blasting, the hazards: water or rain spoiled powder or a keg.
     ctx.register.announcement('PowderSpoiled', { severity: 'note', stringKey: 'announce.powder_spoiled' });
     // `13` § Registrations: job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`, `return_grave_good`).
