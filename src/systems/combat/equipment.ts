@@ -879,7 +879,7 @@ export function kitKept(readers: ReaderSetLike, alert: Alert, id: EntityId, targ
 /**
  * § Equipment: whether a tile lies indoors behind the locks: it is not `outdoor` and in no hostile shooter's line of
  * fire, and the steps of a dwarf from it, through every door that is not locked, come to no `outdoor` tile and no
- * hostile that is not hidden within `KIT_LOCKS_NODE_LIMIT` tiles. More tiles than that are not looked over: not shut.
+ * hostile that is not hidden or caged within `KIT_LOCKS_NODE_LIMIT` tiles. More tiles than that are not looked over: not shut.
  */
 function behindLocks(readers: ReaderSetLike, from: TileIndex): boolean {
   const { entities, map } = readers;
@@ -887,7 +887,7 @@ function behindLocks(readers: ReaderSetLike, from: TileIndex): boolean {
   const foes = new Set<TileIndex>();
   for (const foe of entities.with(C.Hostile)) {
     const p = entities.get(foe, C.Position);
-    if (p !== undefined && entities.get(foe, C.Hostile)?.stealthed !== true) foes.add(map.index(p.x, p.y, p.z));
+    if (p !== undefined && entities.get(foe, C.Hostile)?.stealthed !== true && (entities.get(foe, C.Creature)?.cagedIn ?? 0) === 0) foes.add(map.index(p.x, p.y, p.z));
   }
   const steps = readers.pathing.searchEdges('walker', { faction: 'fortress' });
   const seen = new Set<TileIndex>([from]);

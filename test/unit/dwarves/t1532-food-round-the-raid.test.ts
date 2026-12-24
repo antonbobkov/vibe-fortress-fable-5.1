@@ -48,6 +48,10 @@ describe('T-1532 food while a party is on the map', () => {
     expect(raid.goes(), 'the only food is outdoors').toBe(raid.at(43, 40));
     raid.meal(52, 40);
     expect(raid.goes()).toBe(raid.at(52, 40));
+    const raider = raid.w.game.world.entities.with(C.Hostile)[0] as EntityId;
+    raid.w.game.world.entities.add(raider, C.Creature, { ...raid.w.game.world.entities.get(raider, C.Creature)!, cagedIn: 1 });
+    raid.w.step(1);
+    expect(raid.goes(), 'the last raider caged').toBe(raid.at(43, 40));
   });
 
   it('a meal on the foe\'s ground, or beyond it, waits until the hunger is critical', () => {

@@ -901,7 +901,7 @@ export class Activities {
 
   /**
    * § Eating and drinking, *While a party is on the map*: the ground of the hostiles of the parties on the map that are
-   * not hidden: the tiles within `THREAT_RADIUS` of one on its level that it can walk to. Null while there is no such hostile.
+   * not hidden or caged: the tiles within `THREAT_RADIUS` of one on its level that it can walk to. Null while there is no such hostile.
    */
   foeGround(ctx: TickContext): ReadonlySet<TileIndex> | null {
     if (this.foes.tick === ctx.tick) return this.foes.ground;
@@ -910,7 +910,7 @@ export class Activities {
     for (const id of entities.with(C.Hostile)) {
       const h = entities.get(id, C.Hostile);
       const p = entities.get(id, C.Position);
-      if (h === undefined || h.partyId === 0 || h.stealthed || p === undefined || !entities.alive(id)) continue;
+      if (h === undefined || h.partyId === 0 || h.stealthed || p === undefined || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
       ground ??= new Set();
       const at = map.index(p.x, p.y, p.z);
       for (let y = Math.max(0, p.y - THREAT_RADIUS); y <= Math.min(map.h - 1, p.y + THREAT_RADIUS); y += 1) {
