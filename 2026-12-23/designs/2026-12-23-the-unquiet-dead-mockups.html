@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The unquiet dead: ten look items (T-1481)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1860px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 28px 0 6px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; max-width: 1100px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 1100px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; max-width: 1400px; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0; }
+  .quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 18px; }
+  .quad figure { margin: 0; }
+  .quad img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .quad figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  img.px { image-rendering: pixelated; }
+  .sw { display: inline-block; width: 28px; height: 14px; border-radius: 3px; border: 1px solid var(--rule); vertical-align: -2px; margin-right: 6px; }
+  @media (max-width: 900px) { .grid, .quad { grid-template-columns: 1fr; } }
+  .opts { display: flex; flex-wrap: wrap; gap: 16px; margin: 14px 0 18px; align-items: flex-start; }
+  .opts .card { max-width: 100%; }
+  .opts .card p { max-width: 560px; }
+  .card img { display: block; max-width: 100%; height: auto; border-radius: 4px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-23 · T-1481</div>
+<h1>The unquiet dead: ten look items</h1>
+<p class="lede">The ten look items of the unquiet dead, in glyphs and in graphics. For each: the provisional look the build uses, one or two alternatives, and my pick. Items 1 to 6 need your eye; 7 to 10 are text.</p>
+<p class="meta">How: master <code>b6ff705fa</code>. The game's own two renderers draw scenes set down by hand on two play-test saves, at the size of a 1920 × 1080 window: 16-pixel cells, graphics at zoom 2. The pictures are crops at that size; click one to open it alone. The scenes and the drawing hooks are on branch <code>t-dead-mockups-code</code> under <code>test/mockups/T-1481/</code>, not for master.</p>
+</div>
+<h2>Picks at a glance</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>#</th><th>Item</th><th>Pick</th><th>Change from the provisional look</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><a href="#i1">Lingerer</a></td><td>ice blue, alternating; 0.6 and no shadow in graphics</td><td><code>lingerer_pale</code> → <code>#6CE2F0</code></td></tr>
+<tr><td>2</td><td><a href="#i2">Named dead</a></td><td><code>☻</code>, brighter; the revenant's own sprite; risen dwarf in one dead tone</td><td><code>undead_named</code> <code>#D0E060</code>; risen dwarf <code>hostile_bright</code></td></tr>
+<tr><td>3</td><td><a href="#i3">Four Z</a></td><td>one letter, colours set apart; an outline each in graphics</td><td><code>mere_teal</code> → <code>#30C0E8</code>, <code>wight_pale</code> → <code>#F0F8C0</code></td></tr>
+<tr><td>4</td><td><a href="#i4">Bone-caller</a></td><td>bone <code>G</code> on dark red; pale robe and horned skull</td><td><code>caller_ground</code> <code>#7A0C0C</code>, one line of code</td></tr>
+<tr><td>5</td><td><a href="#i5">Barrow</a></td><td>a green mound with its stone, seen from ground level</td><td>a drawing rule in each renderer; <code>barrow:mound</code></td></tr>
+<tr><td>6</td><td><a href="#i6">Mere</a></td><td>black water; an even haze; fog banks</td><td><code>mere_water</code>, <code>mere_deep</code>; mist one in five</td></tr>
+<tr><td>7</td><td><a href="#i7">Tomb panel</a></td><td>worth first, list last, newest first</td><td>row order</td></tr>
+<tr><td>8</td><td><a href="#i8">Look</a></td><td>as designed</td><td>none</td></tr>
+<tr><td>9</td><td><a href="#i9">Threats</a></td><td>rows grouped under their party</td><td>row order</td></tr>
+<tr><td>10</td><td><a href="#i10">Units, dialog</a></td><td>the lingering last; the shorter dialog</td><td>the <code>c_barrow</code> text</td></tr>
+</tbody></table></div>
+<h2 id="i1"><span class="num">1</span>The lingerer</h2>
+<p class="prose">Four lingerers (workshop centre, bed, bare floor, in front of the kitchen) beside three living dwarves. Glyph pictures: the two halves of the alternation, then outdoors at 01:00 and at 13:00.</p>
+<h3>Glyphs</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional: <code>#A8C0C8</code>, alternating</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-hall-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-hall-a.webp" width="516" height="208" alt="Lingerers in grey-blue, both halves of the alternation" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-out-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-out-a.webp" width="516" height="160" alt="The same outdoors, night and day" loading="lazy"></a>
+<p class="what">For: quiet; one second on, one second off reads as "not here".</p>
+<p class="cost">Against: in the half that shows, it is a dwarf: the tint is close to a child's grey (<code>#B0B0B0</code>) and to a white face dimmed by night.</p>
+</div>
+<div class="card pick">
+<div class="label">B · ice blue <code>#6CE2F0</code>, alternating<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-hall-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-hall-b.webp" width="516" height="208" alt="Lingerers in ice blue, both halves" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-out-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-out-b.webp" width="516" height="160" alt="The same outdoors, night and day" loading="lazy"></a>
+<p class="what">For: no living dwarf has this colour, so one glance is enough, at night too.</p>
+<p class="cost">Against: louder; the same family as <code>rune_cyan</code>.</p>
+</div>
+<div class="card">
+<div class="label">C · ice blue, steady and faint</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-hall-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-hall-c.webp" width="516" height="208" alt="Faint steady lingerers" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-out-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-out-c.webp" width="516" height="160" alt="The same outdoors, night and day" loading="lazy"></a>
+<p class="what">For: nothing blinks; both halves are the same.</p>
+<p class="cost">Against: hides the workshop's own cell for good, and outdoors at night it is nearly gone.</p>
+</div>
+</div>
+<h3>Graphics</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional: half strength, <code>#A8C0C8</code></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-iso-hall-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-iso-hall-a.webp" width="460" height="400" alt="Grey half-strength dwarves in the hall" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-iso-out-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-iso-out-a.webp" width="460" height="300" alt="The same outdoors at night" loading="lazy"></a>
+<p class="what">For: the design as written.</p>
+<p class="cost">Against: grey on grey stone: reads as a statue, or as a dwarf in the dark.</p>
+</div>
+<div class="card pick">
+<div class="label">B · 0.6 of <code>#6CE2F0</code>, no ground shadow<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-iso-hall-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-iso-hall-b.webp" width="460" height="400" alt="Ice-blue dwarves in the hall" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-iso-out-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-iso-out-b.webp" width="460" height="300" alt="The same outdoors at night" loading="lazy"></a>
+<p class="what">For: a ghost in lamp light and in the dark; his own hair, beard and gear still show in the shape.</p>
+<p class="cost">Against: the strongest colour in a dim hall.</p>
+</div>
+<div class="card">
+<div class="label">C · 0.4 of <code>#5CE0F0</code>, no ground shadow</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-iso-hall-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-iso-hall-c.webp" width="460" height="400" alt="Fainter blue dwarves" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/1-iso-out-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/1-iso-out-c.webp" width="460" height="300" alt="The same outdoors at night" loading="lazy"></a>
+<p class="what">For: the workshop shows through him.</p>
+<p class="cost">Against: at night outdoors he is a dark shape.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: B in both modes, at the design's rate.</b> Changes from the provisional look: palette <code>lingerer_pale</code> <code>#A8C0C8</code> → <code>#6CE2F0</code>; in graphics opacity 0.5 → 0.6 and no <code>SHADOW_KEY</code> shadow under him.</p></div>
+<h2 id="i2"><span class="num">2</span>A dead with a name</h2>
+<p class="prose">Left: the revenant among five restless dead, with a skull item on the next tile. Right: a risen dwarf in a Gloam party, two living dwarves beside it. Day above, night below.</p>
+<h3>Glyphs</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional: <code>☻</code> in <code>undead_gray</code>, <code>☻</code> in red</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/2-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/2-a.webp" width="336" height="292" alt="Dim revenant face beside a bright skull" loading="lazy"></a>
+<p class="what">For: one rule: a face is a dead with a name.</p>
+<p class="cost">Against: the skull item is brighter than the revenant beside it, so the eye goes to the wrong one.</p>
+</div>
+<div class="card">
+<div class="label">B · the fallback: a bright <code>Z</code></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/2-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/2-b.webp" width="336" height="292" alt="Bright Z letters" loading="lazy"></a>
+<p class="what">For: nothing to confuse with the skull.</p>
+<p class="cost">Against: a bright <code>Z</code> does not say "this one has a name", and it is close to the wight's.</p>
+</div>
+<div class="card pick">
+<div class="label">C · <code>☻</code>, brighter: <code>#D0E060</code> and <code>#FF7A7A</code><span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/2-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/2-c.webp" width="336" height="292" alt="Sickly yellow revenant face, pale red risen face" loading="lazy"></a>
+<p class="what">For: the face stays, and each is the brightest thing in its party; the skull is plain bone beside it.</p>
+<p class="cost">Against: one new palette row.</p>
+</div>
+</div>
+<h3>Graphics</h3><div class="opts">
+<div class="card pick">
+<div class="label">A · the revenant's own picture<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/2-iso-rev-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/2-iso-rev-a.webp" width="400" height="300" alt="A larger revenant with a helm, red cloak and axe" loading="lazy"></a>
+<p class="what">For: a size larger, with a crested helm, a red cloak, rusted mail and an axe: found at once.</p>
+<p class="cost">Against: none found; the sprite is drawn.</p>
+</div>
+<div class="card">
+<div class="label">B · a restless dead with helm and axe</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/2-iso-rev-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/2-iso-rev-b.webp" width="400" height="300" alt="A restless dead holding an axe" loading="lazy"></a>
+<p class="what">For: least art.</p>
+<p class="cost">Against: one more restless dead until you look closely.</p>
+</div>
+</div>
+<div class="opts">
+<div class="card pick">
+<div class="label">A · risen dwarf: one dead tone, red eyes<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/2-iso-risen-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/2-iso-risen-a.webp" width="400" height="300" alt="A pale risen dwarf with red eyes" loading="lazy"></a>
+<p class="what">For: pale all over among dark Gloam and coloured living dwarves.</p>
+<p class="cost">Against: his hair colour is lost; Look has the name.</p>
+</div>
+<div class="card">
+<div class="label">B · his own colours, red eyes</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/2-iso-risen-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/2-iso-risen-b.webp" width="400" height="300" alt="A risen dwarf in his own colours" loading="lazy"></a>
+<p class="what">For: you may know him by his beard.</p>
+<p class="cost">Against: at a glance he is a living dwarf.</p>
+</div>
+<div class="card">
+<div class="label">C · the corpse's pallor, red eyes</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/2-iso-risen-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/2-iso-risen-c.webp" width="400" height="300" alt="A dark grey risen dwarf" loading="lazy"></a>
+<p class="what">For: uses <code>pale()</code>, which already draws dead dwarves.</p>
+<p class="cost">Against: as dark as the Gloam round him.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: glyphs C, revenant A, risen dwarf A.</b> Changes: a new palette row <code>undead_named</code> <code>#D0E060</code> for the revenant's <code>☻</code> (not <code>undead_gray</code>); a risen dwarf's <code>☻</code> takes the existing <code>hostile_bright</code> <code>#FF7A7A</code> (not <code>hostile</code>). The skull item keeps <code>☻</code> in <code>bone_white</code>. Graphics are as designed: sprite <code>creature:revenant</code>; a risen dwarf is his own layers washed with <code>#A09C84</code> at 0.72, then <code>risen:eyes</code>.</p></div>
+<h2 id="i3"><span class="num">3</span>Four kinds of Z</h2>
+<p class="prose">Restless, drowned, wight, risen, in that order, on grass (upper left), snow (upper right), peat (lower left) and stone (lower right). Upper row: day and night. Lower row: the same two through a deuteranopia filter (Machado 2009, full strength).</p>
+<h3>Glyphs</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional colours</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/3-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/3-a.webp" width="452" height="260" alt="Four Zs in the provisional colours, with the colour-blind filter below" loading="lazy"></a>
+<p class="what">For: calm.</p>
+<p class="cost">Against: through the filter the drowned turn the same grey-tan as the restless dead.</p>
+</div>
+<div class="card pick">
+<div class="label">B · one letter, colours set apart by lightness and blue<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/3-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/3-b.webp" width="452" height="260" alt="Four Zs in retuned colours" loading="lazy"></a>
+<p class="what">For: all four stay apart in every picture, through the filter too.</p>
+<p class="cost">Against: restless and risen are close through the filter (tan and olive), but a risen stands in a Gloam party.</p>
+</div>
+<div class="card">
+<div class="label">C · letters: <code>Z</code> <code>z</code> <code>U</code> <code>Z</code></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/3-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/3-c.webp" width="452" height="260" alt="Drowned as z, wight as U" loading="lazy"></a>
+<p class="what">For: needs no colour at all.</p>
+<p class="cost">Against: three letters to learn, and <code>Z</code> no longer means "the dead".</p>
+</div>
+</div>
+<h3>Graphics</h3><div class="opts">
+<div class="card">
+<div class="label">A · one picture in four colours</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/3-iso-day-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/3-iso-day-a.webp" width="640" height="420" alt="Recoloured dead by day" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/3-iso-night-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/3-iso-night-a.webp" width="640" height="420" alt="The same at night" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/3-iso-cb-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/3-iso-cb-a.webp" width="640" height="420" alt="The same through the filter" loading="lazy"></a>
+<p class="what">For: least art.</p>
+<p class="cost">Against: at night, or through the filter, they are one kind.</p>
+</div>
+<div class="card pick">
+<div class="label">B · an outline each<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/3-iso-day-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/3-iso-day-b.webp" width="640" height="420" alt="Four different outlines by day" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/3-iso-night-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/3-iso-night-b.webp" width="640" height="420" alt="The same at night" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/3-iso-cb-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/3-iso-cb-b.webp" width="640" height="420" alt="The same through the filter" loading="lazy"></a>
+<p class="what">For: stooped and dripping, horned and tall, the body's own shape: told apart with no colour.</p>
+<p class="cost">Against: none found; the sprites are drawn.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: B in both modes.</b> Changes: <code>mere_teal</code> <code>#4C9C94</code> → <code>#30C0E8</code> (the bog body takes it too), <code>wight_pale</code> <code>#C8D8B0</code> → <code>#F0F8C0</code>. Sprites <code>creature:drowned_dead</code>, <code>creature:barrow_wight</code>, <code>risen:&lt;species&gt;</code>. No pale glyph shows on snow, the wight no more than a living dwarf's white <code>☺</code> today; that is a weakness of snow, not of this item.</p></div>
+<h2 id="i4"><span class="num">4</span>The bone-caller</h2>
+<p class="prose">One bone-caller among ten Gloam, a body in front and one risen already. Glyph pictures: day, night; then snow, and day through the filter. The day picture of B and C shows the raising as a flash of the body's cell.</p>
+<h3>Glyphs</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional: <code>G</code> in <code>bone_white</code></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/4-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/4-a.webp" width="580" height="356" alt="One pale G in a red party" loading="lazy"></a>
+<p class="what">For: found in a second on grass, day and night.</p>
+<p class="cost">Against: gone on snow, where taiga and tundra raids often come.</p>
+</div>
+<div class="card pick">
+<div class="label">B · bone <code>G</code> on a dark red ground<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/4-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/4-b.webp" width="580" height="356" alt="A bone G on dark red" loading="lazy"></a>
+<p class="what">For: found on every ground, and it still says bone.</p>
+<p class="cost">Against: a ground colour is one line in the compositor, not only data.</p>
+</div>
+<div class="card">
+<div class="label">C · violet <code>G</code>, <code>#C850F0</code></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/4-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/4-c.webp" width="580" height="356" alt="A violet G" loading="lazy"></a>
+<p class="what">For: data only; reads on snow.</p>
+<p class="cost">Against: nothing about it says bones, and through the filter it is a sleeping dwarf's blue.</p>
+</div>
+</div>
+<h3>Graphics</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional: a hexer with a rattle</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/4-iso-day-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/4-iso-day-a.webp" width="560" height="420" alt="A purple bone-caller by day" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/4-iso-night-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/4-iso-night-a.webp" width="560" height="420" alt="The same at night" loading="lazy"></a>
+<p class="what">For: least art.</p>
+<p class="cost">Against: next to a real hexer you must look at the staff.</p>
+</div>
+<div class="card pick">
+<div class="label">B · a bone-pale robe and a horned skull<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/4-iso-day-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/4-iso-day-b.webp" width="560" height="420" alt="A pale bone-caller by day" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/4-iso-night-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/4-iso-night-b.webp" width="560" height="420" alt="The same at night" loading="lazy"></a>
+<p class="what">For: the one pale figure in a dark party, as in glyphs.</p>
+<p class="cost">Against: none found; the sprite is drawn.</p>
+</div>
+</div>
+<h3>The raising</h3><div class="opts">
+<div class="card pick">
+<div class="label">Body, ring, light, risen<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/4-iso-raise.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/4-iso-raise.webp" width="1052" height="220" alt="Four frames of a raising" loading="lazy"></a>
+<p class="what">For: the ring marks the body's tile, so you see which one is next.</p>
+<p class="cost">Against: a new effect, six frames; it is drawn.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: B in both modes.</b> Changes: the row keeps <code>bone_white</code> and gains a ground, new palette row <code>caller_ground</code> <code>#7A0C0C</code>. If that must wait, A is the data-only fallback. Glyph mode draws no cast effect today except firebloom's, so a raising needs its own: the body's cell in <code>bone_white</code> with a <code>#5A0C0C</code> glyph for the frame it happens in, as firebloom does. Sprites <code>creature:gloam_bonecaller</code> and <code>fx:raise</code>.</p></div>
+<h2 id="i5"><span class="num">5</span>The barrow</h2>
+<p class="prose">Each pair is the ground level (z), where you usually look, then the level above (z+1).</p>
+<h3>Glyphs</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional: tiles as they are</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/5-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/5-a.webp" width="548" height="176" alt="A plain brown square at ground level, the stone one level up" loading="lazy"></a>
+<p class="what">For: no new drawing.</p>
+<p class="cost">Against: at ground level it is a brown square like any soil bank, and its stone is on a level you do not look at.</p>
+</div>
+<div class="card pick">
+<div class="label">B · a green mound, the stone showing through<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/5-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/5-b.webp" width="548" height="176" alt="A green square with a stone in it at both levels" loading="lazy"></a>
+<p class="what">For: noticed at ground level, and not a wall.</p>
+<p class="cost">Against: a drawing rule for the nine mound tiles while the barrow is unopened.</p>
+</div>
+<div class="card">
+<div class="label">C · the stone on the brown square</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/5-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/5-c.webp" width="272" height="176" alt="A brown square with a stone in it" loading="lazy"></a>
+<p class="what">For: one tile's rule.</p>
+<p class="cost">Against: looks like something built or dug.</p>
+</div>
+</div>
+<h3>Graphics</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional: terrain and a boulder</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/5-iso-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/5-iso-a.webp" width="804" height="300" alt="A dark cut block at ground level, a boulder on grass one level up" loading="lazy"></a>
+<p class="what">For: no new art.</p>
+<p class="cost">Against: at ground level it is a cut block, dark as rock.</p>
+</div>
+<div class="card">
+<div class="label">B · terrain and a standing stone</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/5-iso-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/5-iso-b.webp" width="804" height="300" alt="The same cut block; a standing stone one level up" loading="lazy"></a>
+<p class="what">For: one sprite.</p>
+<p class="cost">Against: at ground level still the dark block.</p>
+</div>
+<div class="card pick">
+<div class="label">C · one mound with its stone (right: with a kerb)<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/5-iso-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/5-iso-c.webp" width="804" height="300" alt="A round green mound with a standing stone, without and with a kerb" loading="lazy"></a>
+<p class="what">For: a grave at first sight, from the level you play on.</p>
+<p class="cost">Against: the renderer must leave out the mound's nine blocks while it is unopened.</p>
+</div>
+</div>
+<h3>The chamber, opened</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional keeper</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/5-chamber-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/5-chamber-a.webp" width="272" height="176" alt="The chamber in glyphs" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/5-iso-chamber-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/5-iso-chamber-a.webp" width="400" height="300" alt="The chamber with a recoloured keeper" loading="lazy"></a>
+<p class="what">For: the goods read well in both modes.</p>
+<p class="cost">Against: the keeper is one more restless dead.</p>
+</div>
+<div class="card pick">
+<div class="label">B · keeper from item 3<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/5-chamber-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/5-chamber-b.webp" width="272" height="176" alt="The chamber in glyphs, brighter keeper" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/5-iso-chamber-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/5-iso-chamber-b.webp" width="400" height="300" alt="The chamber with the horned keeper" loading="lazy"></a>
+<p class="what">For: the lord of the grave.</p>
+<p class="cost">Against: he stands in front of the sword.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: glyphs B, graphics C without the kerb, keeper B.</b> Changes, while <code>terrain.barrowAt</code> gives an unopened barrow: the nine mound tiles at z draw <code>&quot;</code> in <code>#2E8B2E</code> on <code>#1E4A1E</code>, the middle one <code>∩</code> in <code>bone_white</code>; graphics draw <code>barrow:mound</code> (tint: grass, here <code>#4C7A30</code>) and <code>barrow:mound-stone</code> (tint: the stone's) at the middle tile in place of the blocks. This one is code as well as data. Once opened, the tiles draw as they are.</p></div>
+<h2 id="i6"><span class="num">6</span>The mere and its mist</h2>
+<p class="prose">A mere of radius 6 with its peat bank and a bog body, by day; then a mist night with three drowned on the shore, both mist frames.</p>
+<h3>Glyphs</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional by day: water as anywhere</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/6-day-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/6-day-a.webp" width="400" height="352" alt="A bright blue lake" loading="lazy"></a>
+<p class="what">For: no new drawing.</p>
+<p class="cost">Against: a cheerful blue lake; nothing black about it.</p>
+</div>
+<div class="card pick">
+<div class="label">B · black water<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/6-day-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/6-day-b.webp" width="400" height="352" alt="A dark teal lake" loading="lazy"></a>
+<p class="what">For: its own place on the map, by day too.</p>
+<p class="cost">Against: two palette rows and a test for the mere's tiles.</p>
+</div>
+</div>
+<div class="opts">
+<div class="card">
+<div class="label">A · provisional mist: <code>░</code> on one cell in three</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/6-night-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/6-night-a.webp" width="804" height="352" alt="Mist glyphs over a third of the cells, two frames" loading="lazy"></a>
+<p class="what">For: as designed; shore still readable.</p>
+<p class="cost">Against: busy, and the provisional teal <code>Z</code> is lost in it.</p>
+</div>
+<div class="card">
+<div class="label">B · a changing ground colour only</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/6-night-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/6-night-b.webp" width="804" height="352" alt="A patchwork of grey grounds, two frames" loading="lazy"></a>
+<p class="what">For: hides no glyph.</p>
+<p class="cost">Against: a chessboard that flickers every second.</p>
+</div>
+<div class="card pick">
+<div class="label">C · an even haze, <code>░</code> on one cell in five<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/6-night-c.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/6-night-c.webp" width="804" height="352" alt="An even haze with fewer mist glyphs, two frames" loading="lazy"></a>
+<p class="what">For: one bank of mist; water, shore, body and drowned all show.</p>
+<p class="cost">Against: a ground colour as well as a glyph.</p>
+</div>
+</div>
+<div class="opts">
+<div class="card pick">
+<div class="label">The evening of the warning: a few <code>░</code> on the water<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/6-eve.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/6-eve.webp" width="804" height="352" alt="A dark lake with a few wisps, two frames" loading="lazy"></a>
+<p class="what">For: the mere itself says "tomorrow", for a player who looks before reading.</p>
+<p class="cost">Against: a small extra; the design has the log line and the Threats row.</p>
+</div>
+</div>
+<h3>Graphics</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional by day</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/6-iso-day-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/6-iso-day-a.webp" width="700" height="560" alt="A blue lake on peat" loading="lazy"></a>
+<p class="what">For: no new drawing.</p>
+<p class="cost">Against: a blue lake.</p>
+</div>
+<div class="card pick">
+<div class="label">B · black water<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/6-iso-day-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/6-iso-day-b.webp" width="700" height="560" alt="A black lake on peat" loading="lazy"></a>
+<p class="what">For: the Black Mere.</p>
+<p class="cost">Against: a tint for its tiles.</p>
+</div>
+</div>
+<div class="opts">
+<div class="card">
+<div class="label">A · cavern mist (<code>fx:veil/mist</code>) on every tile</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/6-iso-night-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/6-iso-night-a.webp" width="700" height="560" alt="Striped mist over blue water at night" loading="lazy"></a>
+<p class="what">For: drawn already.</p>
+<p class="cost">Against: stripes on a grid: reads as rain or grain.</p>
+</div>
+<div class="card pick">
+<div class="label">B · fog banks (<code>fx:fog/bank</code>)<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/6-iso-night-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/6-iso-night-b.webp" width="700" height="560" alt="Soft fog banks over black water at night" loading="lazy"></a>
+<p class="what">For: soft banks that drift; the shore and the stooped drowned stay readable.</p>
+<p class="cost">Against: above 0.32 it hides the shore.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: black water, haze C, a sign the evening before, fog banks.</b> Changes: new palette rows <code>mere_water</code> <code>#2C5C64</code> and <code>mere_deep</code> <code>#08161A</code> (glyph and ground of the mere's water), and <code>#16343A</code> as its tint in graphics, with glints at 0.35. Mist, after the night's dimming: every mere and bank cell's ground 0.16 toward <code>mere_mist</code> <code>#B8C8C8</code> (unchanged), and <code>░</code> on one cell in five, not one in three, never over a creature or a bog body; on the evening before, one water cell in ten and no haze. Graphics: <code>fx:fog/bank</code> tinted <code>mere_mist</code>, opacity 0.06 to 0.32 by tile, drifting as the weather's fog does.</p></div>
+<h2 id="text"><span class="num">7–10</span>The text panels</h2>
+<p class="prose">Drawn in the game's font, colours and wrapping at the panel's own width (36 cells), with sample numbers. The green ground marks the new rows; it is not part of the look. The words are the same in both modes.</p>
+<h3 id="i7">7 · The tomb panel</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional order</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/7-tomb-a-grand.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/7-tomb-a-grand.webp" width="576" height="304" alt="New rows after the coffins" loading="lazy"></a>
+<p class="what">For: the new rows are together.</p>
+<p class="cost">Against: what the tomb does for the hall is under five lines of help; the newest dead are the ones cut.</p>
+</div>
+<div class="card pick">
+<div class="label">B · worth first, the list last, newest first<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/7-tomb-b-grand.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/7-tomb-b-grand.webp" width="576" height="304" alt="Worth above the coffins, a list below" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/7-tomb-b-fine.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/7-tomb-b-fine.webp" width="576" height="304" alt="A fine tomb" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/7-tomb-b-bare.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/7-tomb-b-bare.webp" width="576" height="224" alt="A bare tomb with one dead" loading="lazy"></a>
+<p class="what">For: what it does is at the top; the count is in the list's heading, so "Rest here" is not needed.</p>
+<p class="cost">Against: the new rows are in two places.</p>
+</div>
+</div>
+<h3 id="i8">8 · Look</h3><div class="opts"><div class="card"><a href="2026-12-23-the-unquiet-dead-mockups/8-look-coffin.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/8-look-coffin.webp" width="576" height="112" alt="Epitaph on a coffin" loading="lazy"></a></div><div class="card"><a href="2026-12-23-the-unquiet-dead-mockups/8-look-lingerer.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/8-look-lingerer.webp" width="576" height="192" alt="A lingerer" loading="lazy"></a></div><div class="card"><a href="2026-12-23-the-unquiet-dead-mockups/8-look-skull.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/8-look-skull.webp" width="576" height="112" alt="A named skull" loading="lazy"></a></div><div class="card"><a href="2026-12-23-the-unquiet-dead-mockups/8-look-bog.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/8-look-bog.webp" width="576" height="96" alt="A bog body" loading="lazy"></a></div><div class="card"><a href="2026-12-23-the-unquiet-dead-mockups/8-look-good.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/8-look-good.webp" width="576" height="64" alt="A grave good" loading="lazy"></a></div><div class="card"><a href="2026-12-23-the-unquiet-dead-mockups/8-look-keeper.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/8-look-keeper.webp" width="576" height="80" alt="A barrow keeper" loading="lazy"></a></div><div class="card"><a href="2026-12-23-the-unquiet-dead-mockups/8-look-risen.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/8-look-risen.webp" width="576" height="112" alt="A risen dwarf" loading="lazy"></a></div></div><div class="callout"><p><b>Pick: as designed.</b> Every text fits at the longest names; the lingerer is the tallest, at eleven rows. "Thorgrim Marbleheart lingering" fills its title row, so a longer state word would not fit.</p></div>
+<h3 id="i9">9 · Threats, on the worst night</h3><div class="opts">
+<div class="card">
+<div class="label">A · provisional order</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/9-threats-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/9-threats-a.webp" width="576" height="480" alt="Threats panel, provisional order" loading="lazy"></a>
+<p class="what">For: each line stands alone.</p>
+<p class="cost">Against: the bone-caller's rows are four lines from his party, and read as another threat.</p>
+</div>
+<div class="card pick">
+<div class="label">B · each row under what it belongs to<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/9-threats-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/9-threats-b.webp" width="576" height="480" alt="Threats panel, grouped" loading="lazy"></a>
+<p class="what">For: reads top to bottom: here now, then coming.</p>
+<p class="cost">Against: the two "Coming" lines need a shared heading.</p>
+</div>
+</div>
+<h3 id="i10">10 · The Units list and the barrow's dialog</h3><div class="opts">
+<div class="card pick">
+<div class="label">A · the lingering under the dwarves<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/10-units-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/10-units-a.webp" width="576" height="160" alt="The lingering at the end of the list" loading="lazy"></a>
+<p class="what">For: they are not staff, and forty rows and these fit on a 1080-pixel screen.</p>
+<p class="cost">Against: below the fold with more than about sixty dwarves.</p>
+</div>
+<div class="card">
+<div class="label">B · above them</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/10-units-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/10-units-b.webp" width="576" height="160" alt="The lingering at the top of the list" loading="lazy"></a>
+<p class="what">For: never scrolled away.</p>
+<p class="cost">Against: pushes the living down every day of the year.</p>
+</div>
+</div>
+<div class="opts">
+<div class="card">
+<div class="label">A · provisional text, with and without the bandits</div>
+<a href="2026-12-23-the-unquiet-dead-mockups/10-barrow-a.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/10-barrow-a.webp" width="960" height="208" alt="The full dialog, nine lines" loading="lazy"></a>
+<a href="2026-12-23-the-unquiet-dead-mockups/10-barrow-a0.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/10-barrow-a0.webp" width="960" height="192" alt="Without the bandit sentence" loading="lazy"></a>
+<p class="what">For: every fact is there.</p>
+<p class="cost">Against: nine lines: most players will press a key instead.</p>
+</div>
+<div class="card pick">
+<div class="label">B · shorter<span class="tag">pick</span></div>
+<a href="2026-12-23-the-unquiet-dead-mockups/10-barrow-b.webp"><img class="px" src="2026-12-23-the-unquiet-dead-mockups/10-barrow-b.webp" width="960" height="160" alt="A six-line dialog" loading="lazy"></a>
+<p class="what">For: the same facts that change the choice, in six lines.</p>
+<p class="cost">Against: leaves out the trade and caravan thresholds; add each only when this dig would cross it, as the bandit line does.</p>
+</div>
+</div>
+<div class="callout"><p><b>Picks: 7 B, 8 as designed, 9 B, 10 list A and dialog B.</b> One fix for all texts: the design writes the minus sign <code>−</code> (U+2212), which the game's glyph set lacks and would draw as <code>?</code>. Use the plain hyphen, as every present text does.</p></div>
+<h2><span class="num">+</span>For the builders</h2>
+<div class="prose"><ul>
+<li><b>The sprites are ready to use</b>, in the game's own sprite format, as the first two commits on branch <code>t-dead-mockups-code</code>, which apply to master without the mock-up code; the same as a patch: <a href="2026-12-23-the-unquiet-dead-mockups/sprites.diff"><code>sprites.diff</code></a>. Keys: <code>creature:revenant</code>, <code>creature:drowned_dead</code>, <code>creature:barrow_wight</code>, <code>creature:gloam_bonecaller</code>, <code>risen:&lt;species&gt;</code> for 14 humanoids, <code>risen:eyes</code>, <code>fx:raise</code>, <code>barrow:mound</code>, <code>barrow:mound-stone</code>, <code>barrow:stone</code>. <code>fx:raise</code> needs a <code>raise</code> row in <code>spells</code>: until then two effects tests fail, as they compare the art with the table.</li>
+<li><b>Colours by kind need code first.</b> The compositor draws every <code>hostile*</code> creature in <code>hostile</code> red, whatever its row says. The rows' colours show only once the dead and the bone-caller are let through.</li>
+<li><b>Wild dead get no red ring.</b> The design makes the wight, the drowned and the revenant <code>wild</code>; graphics draw the ring and the outline through walls for hostile factions only. The pictures here all show the ring, and I would keep it.</li>
+</ul></div>
+</main>
+</body>
+</html>

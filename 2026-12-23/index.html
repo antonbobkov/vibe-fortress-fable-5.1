@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 23</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+figure img{cursor:zoom-in}
+#lb{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+</style>
+<script>
+/* Lightbox: click any picture or clip to see it full screen; click, Esc or Back closes. Kept in <head> so it is copied with the head. */
+document.addEventListener('click',function(e){
+  var lb=document.getElementById('lb');
+  if(lb&&!lb.hidden&&lb.contains(e.target)){lb.hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(function(){});return}
+  var i=e.target.closest&&e.target.closest('figure img');if(!i)return;
+  if(!lb){lb=document.createElement('div');lb.id='lb';lb.hidden=true;lb.appendChild(document.createElement('img'));document.body.appendChild(lb)}
+  lb.firstChild.src=i.src;lb.firstChild.alt=i.alt;lb.hidden=false;
+  if(lb.requestFullscreen)lb.requestFullscreen().catch(function(){});
+});
+document.addEventListener('keydown',function(e){var lb=document.getElementById('lb');if(e.key==='Escape'&&lb)lb.hidden=true});
+document.addEventListener('fullscreenchange',function(){var lb=document.getElementById('lb');if(lb&&!document.fullscreenElement)lb.hidden=true});
+</script>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 23 Dec</h1>
+<p class="sub">The Unquiet Dead, which you asked for this morning, is built and in the live game. Sieges, flying creatures and sound were play-tested and fixed. Four questions are new at the end. Click any picture to see it full screen.</p>
+
+<h2>1 · The Unquiet Dead</h2>
+<p>The dead now matter: how you bury them, whom you leave lying, and whose grave you open. The play-test called it the best of the game's events so far.</p>
+
+<ul>
+<li><b>Remembering.</b> Coffins and slabs carry an epitaph. Friends hold a wake at sunset and visit the grave. On the last night of autumn, the Night of Names, the names of the dead are read at the hearth.</li>
+</ul>
+<div class="grid">
+<figure><img src="epitaph.webp" alt="A coffin's panel with the epitaph: Una Pinegate, carpenter, aged 67, killed by a wolf, could not sit still, can now"><figcaption>An epitaph on a coffin, with a last word about who she was.</figcaption></figure>
+<figure><img src="names-lines.webp" alt="The Night of Names line in the log, with raiders in the yard"><figcaption>The Night of Names: two names read at the hearth, with about 30 raiders in the yard (top right).</figcaption></figure>
+</div>
+
+<ul>
+<li><b>Ghosts.</b> A dwarf left unburied comes back at night. Each ghost has a place, a habit (a tidy one puts things away) and a last wish. Grant the wish, or bury the body, and it goes.</li>
+</ul>
+<div class="grid">
+<figure><img src="ghost-mason.webp" alt="A pale blue ghost in a mason's workshop, with its card"><figcaption>A mason's ghost, back at his workshop. He wishes for a masterwork to be made there.</figcaption></figure>
+<figure><img src="clip-ghost-visit.png" alt="Clip: a dwarf walks up to a ghost at night"><figcaption>Frida comes to sit with Hrolf's ghost, which was all he wished for (clip).</figcaption></figure>
+</div>
+
+<ul>
+<li><b>Barrows</b> are old Hillfolk graves, each under a marked mound with a dead keeper inside. Rob one for its treasure and the keeper wakes, and the Hillfolk think less of you. Put everything back and it sleeps again.</li>
+</ul>
+<div class="grid">
+<figure><img src="barrow.webp" alt="A green mound with a standing stone"><figcaption>A barrow and its stone.</figcaption></figure>
+<figure><img src="barrow-dialog.webp" alt="The question asked before a barrow is opened"><figcaption>The game tells you the price before you open one.</figcaption></figure>
+<figure><img src="clip-barrow-keeper-fight.png" alt="Clip: a dwarf fights the horned keeper in its grave"><figcaption>Egil fought the keeper all night, and bled to death just after sunrise (clip).</figcaption></figure>
+<figure><img src="ghost-keeper.webp" alt="A blue ghost standing beside the barrow's keeper"><figcaption>His ghost then stood beside it, wishing for its death.</figcaption></figure>
+</div>
+<figure><img src="clip-barrow-ring-put-back.png" alt="Clip: a dwarf carries a gold ring past the keeper"><figcaption>By day the keeper lets pass whoever brings its goods back: Snorri returns the ring (clip).</figcaption></figure>
+
+<ul>
+<li><b>The revenant.</b> On an old battlefield one dead captain rises each autumn, until you bury his skull. Any stranger's skull or bones can now be buried.</li>
+<li><b>The black mere</b> is a dark lake with bodies in it. On mist nights the drowned walk out, and go back at dawn. Bury its dead and the nights end.</li>
+<li><b>The bone-caller</b> is a raider who raises the fallen, theirs and yours. The warning comes with the raid, so clear away the bodies first.</li>
+</ul>
+<div class="grid">
+<figure><img src="clip-revenant-fight.png" alt="Clip: two dwarves fight the revenant in the rain"><figcaption>Two dwarves hold the revenant in the rain until he falls to dust (clip).</figcaption></figure>
+<figure><img src="clip-mist-night.png" alt="Clip: a drowned dead walks along a misty shore"><figcaption>One of the drowned walks the shore (clip).</figcaption></figure>
+<figure><img src="mere-mist.webp" alt="The black mere under mist with three drowned dead on its shore"><figcaption>The whole mere on a mist night, with three of the drowned out.</figcaption></figure>
+<figure><img src="bone-caller-raid.webp" alt="A bone-caller in a horned skull among raiders by the workshops"><figcaption>A bone-caller, in the horned skull, among his raiders (a staged scene).</figcaption></figure>
+</div>
+<figure><img src="clip-bone-caller.png" alt="Clip: the risen dead fight dwarves on a stair"><figcaption>He raised four on one stair, the hall's own Steinar among them. The game said: "It is not Steinar Veinwall" (clip).</figcaption></figure>
+
+<h2>2 · Sieges, flying creatures and sound</h2>
+<p>Yesterday's new features are live. Two play-tests tried them, and most of what they found is fixed.</p>
+<ul>
+<li><b>Sound.</b> Catapults, ladders, the eagle and the bats now have their own sounds.</li>
+<li><b>The catapult's</b> arm now swings when it throws, and it aims at a wall that would let raiders in.</li>
+<li><b>A false warning</b> is gone: in a siege, the game could say that every dwarf was locked outside when all were in the hall.</li>
+</ul>
+<div class="grid">
+<figure><img src="clip-ladders.png" alt="Clip: a ladder against a wall is pushed down and raised again"><figcaption>A ladder goes up, a soldier pushes it down, and it goes up again (clip).</figcaption></figure>
+<figure><img src="clip-catapult-wall.png" alt="Clip: a catapult throws at a log wall in the snow"><figcaption>A catapult, lower left, throws until the yard's top corner gives (clip, from before the aim fix).</figcaption></figure>
+<figure><img src="clip-eagle-dive.png" alt="Clip: an eagle dives at a dwarf by the wagon"><figcaption>The crag eagle circles the farm and dives at a dwarf (clip).</figcaption></figure>
+<figure><img src="clip-bats.png" alt="Clip: bats fly among giant mushrooms in a cavern"><figcaption>Cave bats on the wing in the first cavern (clip).</figcaption></figure>
+</div>
+
+<h2>3 · Better today</h2>
+<ul>
+<li><b>Alerts.</b> The hall now shelters inside its shut doors. Before, dwarves could run out and be locked out.</li>
+<li><b>Jobs list.</b> <code>[x]</code> on a take-apart job now cancels it.</li>
+<li><b>Titles.</b> A fighter outside a squad goes by the name of a trade.</li>
+<li><b>Trade.</b> A named skull is listed by its name, so you do not sell the revenant's by accident.</li>
+<li><b>Barrows.</b> You can order a barrow's goods put back, and the game says to do it by day.</li>
+</ul>
+<figure><img src="skull-trade.webp" alt="The trade screen: the skull of Hrolf Notchbrow; sold, he will not rise here again"><figcaption>Selling the revenant's skull also ends his visits, and the trade screen says so.</figcaption></figure>
+
+<h2>4 · Coming next</h2>
+<p>Built, but not in the live game yet.</p>
+<ul>
+<li><b>Slow monsters and raiders keep coming.</b> Today they stall behind a dwarf who walks away. With the fix, a raid arrives together. This makes the game harder: over three years, 20 forts lose about 119 dwarves instead of 86. Nearly all of the rise is at the hardest peril.</li>
+<li><b>Safer shooting.</b> Shooters hold a shot when a friend stands just behind the target.</li>
+<li><b>No more deadly errands.</b> Dwarves no longer go to fetch gear that lies beside a monster.</li>
+<li><b>Getting away.</b> The wandering dead of haunted land let go of a dwarf who gets away.</li>
+</ul>
+
+<h2>5 · Fun bits</h2>
+<ul>
+<li><span class="tag keep">keep</span>One soldier on the wall pushed down two ladders at once, and tipped the raiders' captain off with them.</li>
+<li><span class="tag keep">keep</span>"Torgeir bled to death: the cloth was outside the locked doors."</li>
+<li><span class="tag keep">keep</span>The eagle's first kill was a rabbit.</li>
+<li><span class="tag keep">keep</span>A catapult threw clean over the yard, at the far wall.</li>
+<li><span class="tag keep">keep</span>A raid of 13 stood at the locked gate, then went off with three barrels and a crossbow from the yard.</li>
+<li><span class="tag keep">keep</span>The raiders' captain killed five dogs in a row at the foot of the stair. Grim.</li>
+<li><span class="tag fix">fix</span>Three dwarves died one after another for a dead friend's armour, beside a barrow's keeper. The fix is in "Coming next".</li>
+<li><span class="tag ask">decide</span>A crossbowman aimed at the captain and shot the hall's cat, then two dwarves. The rules allow it. Keep it, or make friendly fire rarer? The safer shooting above should already help.</li>
+</ul>
+
+<h2>6 · Questions for you</h2>
+<p>1 to 5 are still open from yesterday. 6 to 9 are new.</p>
+<ol>
+<li><span class="tag ask">decide</span><b>A rout after the first-death pause.</b> The game now pauses only at a fight's first death. In a lost fight, most of the fort can then die unpaused. <b>A</b> pause once more when a third of the fighters are dead; <b>B</b> drop to 1x speed after the first death; <b>C</b> keep as is. We suggest A.</li>
+<li><span class="tag ask">decide</span><b>Zone colours on grass.</b> Zone tints are hard to see on grass. We suggest <b>B</b>, plus the axe marker from C. <a href="../2026-12-22/designs/2026-12-22-grass-readability.html">Mock-ups</a></li>
+<li><span class="tag ask">decide</span><b>Small items on grass.</b> Items are hard to pick out on grass. We suggest <b>C</b>. <a href="../2026-12-22/designs/2026-12-22-grass-readability.html">Mock-ups</a> (same page)</li>
+<li><span class="tag ask">decide</span><b>Hunting wolves in the glyph view.</b> We suggest <b>C</b>. <a href="../2026-12-22/designs/2026-12-22-glyph-wolves-and-tombs.html">Mock-ups</a></li>
+<li><span class="tag ask">decide</span><b>Grey tombs in the glyph view.</b> We suggest <b>C</b>. <a href="../2026-12-22/designs/2026-12-22-glyph-wolves-and-tombs.html">Mock-ups</a> (same page)</li>
+<li><span class="tag ask">decide</span><b>Bats for every fort?</b> Half of the land sites have no bat roost, so half of all forts never meet a bat. <b>A</b> give every site at least one roost; <b>B</b> make roosts more common, still by chance; <b>C</b> keep them rare, and show the number when you choose a site. We suggest A, and showing the number too.</li>
+<li><span class="tag ask">decide</span><b>The looks of the Unquiet Dead.</b> Ten things, from the ghosts to the mere, are built with the picks marked on the page. Are they right? <a href="designs/2026-12-23-the-unquiet-dead-mockups.html">Mock-ups</a></li>
+<li><span class="tag ask">decide</span><b>Choosing skills and items at the embark.</b> Five mock-ups that you can click through. We suggest <b>d, "All at once"</b>, for both. You can also mix, one for skills and another for items. <a href="designs/2026-12-23-embark-selection-mocks.html">Try them</a></li>
+<li><span class="tag ask">decide</span><b>Artifacts and inspiration.</b> A few named items with special traits, found in vaults, in the hands of raid captains, or made by an inspired master. Shall we build the design as it stands? <a href="designs/2026-12-23-artifacts-and-inspiration-detailed.html">The design</a></li>
+</ol>
+</main>
+</body>
+</html>

@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artifacts and Inspiration: Rules and Rows (Deepholm design, 2026-12-23)</title>
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --fg: #23201c;
+    --muted: #6b645a;
+    --rule: #ddd5c8;
+    --panel: #fffdf9;
+    --panel-2: #efe9df;
+    --accent: #9a4a1c;
+    --accent-soft: #f3e2d6;
+    --ok: #3f6b3a;
+    --warn: #8a5a00;
+    --danger: #a3302a;
+    --code-bg: #ece5d9;
+    --screen: #1b1814;
+    --screen-fg: #d9d2c4;
+    --screen-dim: #8c8475;
+    --screen-key: #e0a252;
+    --screen-new: #8cc083;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f;
+      --fg: #ebe5da;
+      --muted: #a69d8f;
+      --rule: #3a352c;
+      --panel: #1f1c16;
+      --panel-2: #29251d;
+      --accent: #e08a52;
+      --accent-soft: #3a2517;
+      --ok: #8cc083;
+      --warn: #e0b45a;
+      --danger: #f07b72;
+      --code-bg: #2c2820;
+      --screen: #0f0d0a;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  main { max-width: 1000px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .mono, .eyebrow {
+    font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 26px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code {
+    font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .toc { columns: 2; column-gap: 28px; font-size: 14px; padding-left: 22px; margin: 10px 0 0; }
+  .toc li { margin-bottom: 3px; break-inside: avoid; }
+  .callout {
+    background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 14px 16px; margin: 16px 0;
+  }
+  .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+  .ask { background: var(--accent-soft); }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  .goofy { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+
+  /* headline numbers */
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  /* the dial */
+  .dial { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; margin: 16px 0 6px; }
+  .dial div { background: var(--panel); border: 1px solid var(--rule); border-top: 4px solid var(--ok); border-radius: 6px; padding: 8px 8px 9px; font-size: 12px; line-height: 1.35; }
+  .dial div b { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; margin-bottom: 3px; }
+  .dial .edge { border-top-color: var(--warn); }
+  .dial .out { border-top-color: var(--danger); }
+  .dial-key { font-size: 13px; color: var(--muted); }
+  .dial-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 5px 0 12px; vertical-align: -1px; }
+
+  /* options */
+  .option { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px 6px; margin: 16px 0; }
+  .option h3 { margin: 0 0 6px; font-size: 16px; }
+  .option h3 .letter { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); margin-right: 8px; font-size: 14px; }
+  .option .one { font-size: 15px; }
+  .option h4 { margin: 14px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .option ol, .option ul { font-size: 14.5px; }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; margin: 8px 0 10px; font-size: 14px; }
+  .pc h4 { margin: 0 0 4px; }
+  .pc ul { padding-left: 18px; margin: 0 0 8px; }
+  .hooks { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--rule); padding: 8px 0 10px; }
+  .hooks b { color: var(--fg); }
+  .pick { font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
+  .pick.yes { background: var(--ok); color: var(--panel); }
+  .pick.later { border: 1px solid var(--warn); color: var(--warn); }
+  .pick.no { border: 1px solid var(--muted); color: var(--muted); }
+
+  /* game line and mock screens */
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .said { list-style: none; padding-left: 0; }
+  .said li { margin-bottom: 7px; }
+  .sev { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--muted); margin-right: 6px; text-transform: uppercase; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(262px, 1fr)); gap: 12px; margin: 14px 0 6px; align-items: start; }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .screen .z { color: #9C9C7A; }
+  .screen .r { color: #e0685e; }
+  .screen .p { color: #9fb4c8; }
+  .screen .b { color: #E8E0C8; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px 12px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 4px; color: var(--ok); }
+  .rec::before { content: "Assumed: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 14px; }
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dial { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pc { grid-template-columns: 1fr; }
+    .toc { columns: 1; }
+  }
+
+  /* detailed design additions */
+  h4 { margin: 20px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .part { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 4px 18px 10px; margin: 18px 0; }
+  .part > h3 { font-size: 17px; margin-top: 16px; }
+  .part .table-wrap { background: var(--bg); }
+  .tag { display: inline-block; min-width: 28px; height: 26px; line-height: 26px; padding: 0 6px; text-align: center; border-radius: 13px; background: var(--accent); color: var(--panel); margin-right: 8px; font-size: 13px; }
+  table.dense { font-size: 12.5px; }
+  table.dense th, table.dense td { padding: 6px 8px; }
+  .um { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--warn); white-space: nowrap; }
+  .new { color: var(--ok); font-weight: 600; }
+  .map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+  .map div { background: var(--panel); border: 1px solid var(--rule); border-top: 4px solid var(--ok); border-radius: 6px; padding: 9px 10px; font-size: 13px; line-height: 1.4; }
+  .map div b { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; margin-bottom: 3px; }
+  .map .zero { border-top-color: var(--muted); }
+  .map .cross { border-top-color: var(--danger); }
+  @media (max-width: 760px) { .map { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-23 · one design, decided, in spec form</div>
+  <h1>Artifacts and Inspiration: Rules and Rows</h1>
+  <p class="lede">A few items in the world carry <b>traits</b>: plain sentences that make the item better at its work. Each trait costs points, each artifact has a budget, and its metal is paid from the same budget. Artifacts lie in vaults, come very rarely with a trader, and sometimes arrive in the hand of a raid's captain. A very skilled dwarf is now and then <b>inspired</b> to make one, in a metal the design names. This page turns that into rules and rows a build task can lift into the spec.</p>
+  <p class="meta">It supersedes Artifacts and Inspiration (pass 2), which stays as the record of the options. Read from the specification only (<code>docs/</code>). No code, spec, backlog or other file is changed by this page. <b>Every number here is an unmeasured guess</b>, to be measured by section 11 before it is kept. Names of people and things in the sample lines are examples.</p>
+
+  <ol class="toc">
+    <li><a href="#one">The design in one page</a></li>
+    <li><a href="#decided">Decided here</a></li>
+    <li><a href="#data">The data</a>
+      <ul>
+        <li><a href="#d-metal">Metal points</a> · <a href="#d-budget">Budgets</a></li>
+        <li><a href="#d-traits">The <code>itemTraits</code> table</a></li>
+        <li><a href="#d-killers"><code>killerKinds</code></a> · <a href="#d-quirks"><code>itemQuirks</code></a></li>
+      </ul></li>
+    <li><a href="#parts">The rules in spec form</a>
+      <ul>
+        <li><a href="#part-a">A · The artifact</a></li>
+        <li><a href="#part-b">B · Traits at their seams</a></li>
+        <li><a href="#part-c">C · Vaults</a></li>
+        <li><a href="#part-d">D · Traders</a></li>
+        <li><a href="#part-e">E · Captains</a></li>
+        <li><a href="#part-f">F · Inspiration</a></li>
+        <li><a href="#part-g">G · Bearing and keeping</a></li>
+      </ul></li>
+    <li><a href="#catalog">Catalog rows: fields, commands, events, thoughts, notices, constants</a></li>
+    <li><a href="#meet">How it meets the rest of the game</a></li>
+    <li><a href="#never">A hall that never meets one</a></li>
+    <li><a href="#floor">The floor, and the worst case</a></li>
+    <li><a href="#edits">Spec edits by document</a></li>
+    <li><a href="#look">Look items that need mock-ups first</a></li>
+    <li><a href="#measure">Measurement plan</a></li>
+    <li><a href="#build">Build plan</a></li>
+    <li><a href="#open">Open questions</a></li>
+  </ol>
+
+  <h2 id="one"><span class="num">1</span>The design in one page</h2>
+  <div class="callout">
+    <p><b>The one sum.</b> <code>budget ≥ metal points + trait points + quirk points</code>, and a quirk's points are negative. The source gives the budget. A better metal uses up more of it, a worse one gives points back. Traits cost 1 to 4, an item carries at most three, and at most one quirk, a small visible drawback that gives a point back. Everything an artifact does is one sentence a trait prints on the item, with its numbers in it.</p>
+  </div>
+  <div class="tiles">
+    <div class="tile"><div class="v">35 · 15 · 8</div><div class="k">trait rows, killer kinds, quirks</div></div>
+    <div class="tile"><div class="v">2–8</div><div class="k">the budget, by source: trader 2–4, captain 4–6, vault 4–6, relic 8, inspired 2–8</div></div>
+    <div class="tile"><div class="v">2.5×–7×</div><div class="k">its worth against the same item made plain</div></div>
+    <div class="tile"><div class="v">3–5</div><div class="k">artifacts in a five-year hall; 8–12 in ten</div></div>
+  </div>
+  <p><b>What the game gains.</b></p>
+  <ul>
+    <li><b>Named things worth telling about.</b> "The captain's shield turned every bolt, so we met him at the gate with the cage" is a story. Each artifact has a name, at most three sentences, and a history of who bore it.</li>
+    <li><b>A reason to read a vault before opening it.</b> Every vault holds one artifact, stronger the deeper the vault lies, and the carving says what kind of thing and how strong.</li>
+    <li><b>Captains worth a plan.</b> From year 3 a raid's captain sometimes carries an artifact. It works for the captain, the warning names it a day ahead, and it is the hall's if the captain falls.</li>
+    <li><b>Masters who want something.</b> A dwarf of making skill 12 or more is sometimes inspired: one design, its metal named (often not the best one), its needs listed. The player says yes, not now or no. Skill sets how strong the design is, how many a dwarf holds at once and for how long.</li>
+    <li><b>Metal that is a choice.</b> A copper axe may carry what a steel one cannot. Steel and deepsilver stay the best, by the owner's decision: they cost only 1 and 2 points.</li>
+  </ul>
+  <p><b>The parts and what each stands on.</b></p>
+  <div class="map">
+    <div class="zero"><b>A · the artifact</b>The three tables, <code>Item.art</code>, the generator, the name, the worth, the item view. Needed by every other part. No change in play alone.</div>
+    <div><b>B · seams</b>Thirty-one trait kinds and seven quirk kinds, each read where a stone's effect is read today. Ships a few at a time.</div>
+    <div><b>C · vaults</b>One artifact a vault, budget by depth; the king's relic at 8. Needs A and four seams. The smallest release.</div>
+    <div><b>G · bearing</b><code>SetBearer</code>, the kit score, the guards on melt, dump and trade. Needs A.</div>
+    <div><b>E · captains</b>The draw, the second alert under the warning, the road back for a lost one. Needs A, B, G. Moves raids, by a bound.</div>
+    <div><b>F · inspiration</b>The offer, the list, both clocks, the work. Needs A and G. The largest part.</div>
+    <div><b>D · traders</b>One extra good on its own stream, carried once more if not bought. Needs A.</div>
+    <div class="zero"><b>Not here</b>Value traits but Storied, zero-cost flavor traits, crafts and fishing rods as artifacts, wear and repair, a second stone.</div>
+  </div>
+  <p>No new system is added: 13 owns the artifact, 10 the inspiration, 18 the captain's, 03 the vault's and 20 the trader's, and the tick order does not change. The work is 3 content tables (<code>itemTraits</code> 35 rows, <code>killerKinds</code> 15, <code>itemQuirks</code> 8), 1 extra-good row, 2 palette rows, 2 milestones, 7 thought rows, 3 hints, 14 events, 2 commands, 1 new confirmation, 4 rng streams, and optional fields on <code>Item</code> and on the states of 03, 10, 18 and 20.</p>
+
+  <h2 id="decided"><span class="num">2</span>Decided here</h2>
+  <p>Lines marked <b>◆</b> are the owner's own decisions, from the three rounds of comments. The rest are the working decisions of this page: pass 2's suggested answers, taken as decided because the owner did not overturn them, and what the owner's last adjustments forced. Each has what was turned down, so that one line can be overruled without reading the rest. A change to a line marked <b>▲</b> changes more than its own part.</p>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>#</th><th>Decision</th><th>Turned down</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1 ◆▲</td><td>Traits cost points, an artifact has a budget, and it carries as many traits as the budget buys. A trait's numbers are fixed by its row.</td><td>One mark an item; numbers rolled in a range.</td><td>The owner's second round. A cost can only price a number that does not move.</td></tr>
+        <tr><td class="n">2 ◆▲</td><td>The metal is in the budget: steel +1, deepsilver +2, iron 0, poorer metals give points back. The rule that gives exactly these numbers is <code>tier − 3</code>, read from the metals table's own <code>tier</code> column.</td><td>Ten points for each 1.0 of the damage multiplier (pass 2: steel +3, deepsilver +6); a hand-written column.</td><td>The owner: "I don't want to penalize these too much." The tier column already orders the metals, so no new column is needed and a new metal prices itself.</td></tr>
+        <tr><td class="n">3 ◆▲</td><td>No trait costs 0. Every zero-cost flavor row is gone, and with it the free fourth trait. An item carries at most three traits.</td><td>A free flavor slot.</td><td>The owner's last round.</td></tr>
+        <tr><td class="n">4 ◆</td><td>Dropped, in all: Grudge-keeper, Plunging, Wakeful, Water-wise, Soft-footed; Precious, Coveted, Kingly gift, Glittering, Well-loved, Hall-pride; Homing, Smells of bread, Good listener, Fish-wise; Boastful, Keeps count, Passed on, Named twice, Cat-loved, Followed, Thane's fancy, Deep mug, Moss-grown; the quirk Never finished.</td><td></td><td>The owner's three rounds.</td></tr>
+        <tr><td class="n">5 ◆</td><td>Quirks are in from the first wave: eight rows, at most one an item, on one artifact in five. Seven give one point back; Storm-called gives two and waits for the second wave.</td><td>Quirks as an option for later.</td><td>The owner: "Quirks sound good." A Hollow vault's item and a captain's Gloam-forged piece need them from the start.</td></tr>
+        <tr><td class="n">6</td><td>The trifling killers (Bat, Rabbit, Crab, Warden) cost 1, like every small trait. A point poorly spent is the joke.</td><td>Dropping them with the zero-cost rows.</td><td>The owner asked for a rat-killer that is "mostly flavor". Nothing breaks: they are drawn only when one point is left. Asked again in section 13.</td></tr>
+        <tr><td class="n">7 ▲</td><td>A craft cannot be an artifact, nor can a fishing rod, a mug or any item no remaining trait fits. The classes that can: hand weapons, bows and crossbows, armour and clothing, shields, the pick, the axe, the crutch, wands and staffs, the circlet and the runed robe.</td><td>Keeping a flavor-only craft artifact.</td><td>With the value rows and the flavor rows gone, no trait fits a craft. An artifact with no sentence is only a price.</td></tr>
+        <tr><td class="n">8 ◆</td><td>Storied stays, on weapons only, in the second wave.</td><td></td><td>The owner's second round.</td></tr>
+        <tr><td class="n">9 ▲</td><td>Budgets by source are re-tuned to the cheaper metals, so that the top of the game is what pass 2 made it: trader 2–4, captain 2 + schedule peril, vault 4, 5 or 6 by depth, a Hollow vault one more, the king's relic 8, an inspired work 2 to 8 by the maker's level.</td><td>Keeping pass 2's 3–12.</td><td>At 12 a deepsilver relic would carry ten points of traits, not six. The scale now reads as "trait points on iron".</td></tr>
+        <tr><td class="n">10 ◆</td><td>An artifact is worth <code>ordinary value × (2 + trait points / 2)</code>: two and a half times the same item made plain at the least, seven times at the most. An inspired work is also never worth less than 125% of the goods it consumed.</td><td>A flat 1,000 ☼ a mark (pass 1).</td><td>The owner's second round: "at least 2x", "more than the raw materials put into it".</td></tr>
+        <tr><td class="n">11 ▲</td><td>Toward renown only, an artifact counts at most 14,000 ☼ (20 renown), or its ordinary value where that is more.</td><td>Counting it in full.</td><td>The relic would be 75,000 ☼: 107 renown, nearly two peril steps the day a tomb is opened, where today it is 21.</td></tr>
+        <tr><td class="n">12</td><td>The content table is <code>itemTraits</code> and the item's field <code>Item.art</code>.</td><td><code>traits</code>; <code>Item.traits</code>.</td><td><code>traits</code> is already the personality table (<code>Personality.traits</code>, <code>Idx&lt;TraitDef&gt;</code>).</td></tr>
+        <tr><td class="n">13</td><td>Traits are drawn dearest first: each draw is among the rows that cost at least half of what is left.</td><td>Any affordable row by weight.</td><td>Otherwise a budget of 6 is often three one-point traits and three points lost, and the budget stops meaning strength.</td></tr>
+        <tr><td class="n">14</td><td>A stone may be set in an artifact. Where the stone and the traits share an effect kind, the larger counts and they do not add.</td><td>An artifact refuses stones; adding both.</td><td>A named item already keeps its place as a transform recipe's input 0 (12 § Operation). The ceiling stays known.</td></tr>
+        <tr><td class="n">15</td><td>Every vault holds one artifact. In a king's tomb it is the relic weapon; where the relic is the gold crown, the crown stays plain and the king's helm or shield is the artifact.</td><td>Only some vaults; a crown with traits.</td><td>Vaults are few and each has a price to open. Decision 7 leaves the crown no trait.</td></tr>
+        <tr><td class="n">16</td><td>The carving tells the artifact's type and how deeply it is cut (its budget), not its traits. The traits are read when the vault opens.</td><td>Telling everything; telling nothing.</td><td>Enough to weigh the powder or the Hollow's notice against it, and the opening is still a discovery.</td></tr>
+        <tr><td class="n">17</td><td>A trader's artifact is an extra good on its own stream, 60‰ a caravan from year 3 at reputation 50. It cannot be requested.</td><td>Pass 2's request for "old work" that doubled the roll.</td><td>20's rule for a requested extra raises its roll to 1000‰ at high priority. Rare is the point, and one more rule for one row is not worth it.</td></tr>
+        <tr><td class="n">18</td><td>An artifact the hall did not buy comes back once, with that people's next caravan, and then never.</td><td>Gone at once.</td><td>A hall that could not pay gets a year to save for a thing it has read.</td></tr>
+        <tr><td class="n">19 ▲</td><td>A raid's or siege's first captain may carry one, at a schedule peril of 2 or more, from year 3: 150‰ a raid, 300‰ a siege. It takes the place of the kit's own piece in its slot, in the kit's metal, which follows the region's peril; its budget follows the schedule peril.</td><td>A new item on top of the kit; a budget by gear tier.</td><td>18's own stream then draws as before. 18 § Schedule peril: renown brings the Gloam "sooner and in greater numbers, not better armed".</td></tr>
+        <tr><td class="n">20</td><td>The warning names it in a second alert under the warning, as a bone-caller's is (<code>BonecallerWarned</code>).</td><td>Lengthening the warning's own line.</td><td>The precedent is built, and the warning's line and its tests do not move.</td></tr>
+        <tr><td class="n">21</td><td>Dwarf-killer exists, on a captain's weapon only. In the hall it is a trophy.</td><td>No trait aimed at dwarves.</td><td>It is Old edge with a larger number and a better story, inside the same arena bound. Asked again in section 13.</td></tr>
+        <tr><td class="n">22</td><td>An artifact that leaves the map with the Gloam (stolen, looted, or carried home by a captain who lived) is kept on a list. Each later captain due an artifact carries the oldest of them with 500‰ before a new one is drawn.</td><td>Lost for good.</td><td>A setback with a road back. <code>names.md</code> promises a captain who returns; 18 keeps none, so this list does not lean on that.</td></tr>
+        <tr><td class="n">23</td><td>A caged captain keeps what it wears. The cage's panel names the artifact.</td><td>Stripping a caged raider.</td><td>The spec has no rule that takes a caged raider's kit (19 § Trap kinds). That gap is listed in section 9 and not closed here.</td></tr>
+        <tr><td class="n">24 ◆▲</td><td>An inspired design names its own metal, which may be a poor one, counted in the budget. The maker's skill sets the budget, how many inspirations the dwarf holds at once, and how long each is held.</td><td>The best metal the hall has; one inspiration a dwarf.</td><td>The owner's second round.</td></tr>
+        <tr><td class="n">25</td><td>Inspiration comes to a dwarf whose best making skill is 12 or more, among weaponsmithing, armorsmithing, carpentry, leatherworking, clothesmaking, crafting and runesmithing.</td><td>10 or 15; every making skill.</td><td>12 is Talented, reached about year 3. Metalcrafting and gem cutting make nothing a trait fits but a metal crutch.</td></tr>
+        <tr><td class="n">26</td><td>Two clocks: 28 days to answer an offer, and the long hold only after a yes.</td><td>One clock from the offer.</td><td>An unanswered idea should not fill a dwarf's place for two years.</td></tr>
+        <tr><td class="n">27</td><td>A dwarf holds 1 inspiration from level 12, 2 from 16, 3 at 20. The hall takes one new inspiration a season and holds at most 3 unanswered.</td><td>1, 2, 3 at 12, 15, 18; a hall-wide cap on accepted ones.</td><td>The season rule already feeds no more than four a year.</td></tr>
+        <tr><td class="n">28</td><td>A yes keeps the listed goods from orders that name no material, as a standing order does, and reserves nothing until all are in stock. The bench is held only while the work is done, about two weeks. Nothing is consumed until the last tick.</td><td>The workshop held from the yes (the calling).</td><td>A year of a held forge is a punishment. A lapse then costs nothing but the thought.</td></tr>
+        <tr><td class="n">29</td><td>An inspired work's quality is the maker's ordinary roll plus 20, drawn on the inspiration's stream.</td><td>Always a masterwork; a draw on 12's stream.</td><td>Superior or better at 12, a masterwork from 17. The hall's other crafts roll what they would have.</td></tr>
+        <tr><td class="n">30</td><td>The design reads the dwarf's likes. 15's sentence gains "except what an inspired dwarf proposes".</td><td>Leaving likes unread.</td><td>It is what makes the work theirs.</td></tr>
+        <tr><td class="n">31</td><td>At most one line of a design's needs may name a thing the hall holds none of. If the metal is that line, the heart gives way to a cut gem.</td><td>No limit.</td><td>One errand is a story; two is a design nobody accepts.</td></tr>
+        <tr><td class="n">32 ▲</td><td><code>SetBearer</code> gives one artifact to one dwarf. It is the first "this exact item" order and it is for artifacts only.</td><td>No such order (25 § Setting stones: "There is no 'this exact item' order").</td><td>Without it a trait with a price or a quirk cannot be used on purpose.</td></tr>
+        <tr><td class="n">33</td><td>An artifact with a quirk, or a trait marked <code>price</code>, is never claimed by score. It is borne only by the player's word.</td><td>Claimed like any other.</td><td>Thirsting must never walk onto a soldier unasked.</td></tr>
+        <tr><td class="n">34</td><td>In the kit look an artifact scores 0.5 more for each trait point.</td><td>0.15 a point (pass 2).</td><td>A weapon's score is its metal's tier times quality. At 0.15 a copper artifact with seven points loses to plain iron, and nobody would bear it.</td></tr>
+        <tr><td class="n">35</td><td>Melt, dump, forbid and trade by rectangle or by type pass over artifacts. Naming one by hand asks first, default No.</td><td>No guard.</td><td>One slip with a rectangle should not melt the relic.</td></tr>
+        <tr><td class="n">36</td><td>Burial never destroys an artifact: one a dead dwarf wore as clothing drops on the coffin's tile.</td><td>Destroyed with the clothing (13 § Forbid, dump, melt, claim).</td><td>A Hearth-warm cloak should outlive its wearer.</td></tr>
+        <tr><td class="n">37</td><td>In a ruin an artifact is one quality worse, loses its stone, and keeps its name and traits.</td><td>Weathered to a plain item.</td><td>The next hall digs up the last one's work.</td></tr>
+        <tr><td class="n">38</td><td>Hollow-killer costs 2, not 3.</td><td>3, as Giant-killer.</td><td>A hollowbane stone already gives +100% against the Hollow-born, and by decision 14 the larger counts. The trait's worth is that it frees the stone.</td></tr>
+        <tr><td class="n">39</td><td>Vein-finder shows ore and gem tiles only. It never shows wardstone.</td><td>Showing everything within 3.</td><td>A vault is found by its wall being seen. A pick that finds vaults would take that away.</td></tr>
+        <tr><td class="n">40</td><td>Blood-fed and Twin-voiced stay in the table, priced at 4, in no wave.</td><td>Dropping them.</td><td>The owner did not drop them. Blood-fed crosses "magic trails steel" and Twin-voiced is a second stone through recipes, claims and the cast loop.</td></tr>
+        <tr><td class="n">41</td><td>Nothing wears. <code>Item.wear</code> stays unwritten; an artifact needs no repair.</td><td>Artifacts as the first items that wear.</td><td>10 § Clothing: "Clothing does not wear out." One rule for all items.</td></tr>
+        <tr><td class="n">42</td><td>Each road draws on a stream of its own: <code>terrain.artifacts</code>, <code>20.artifacts</code>, <code>18.artifacts</code>, <code>10.inspiration</code>.</td><td>Draws on the systems' own streams.</td><td>A map, a caravan and a raid with no artifact then draw exactly what they drew (25 § What no runecraft means).</td></tr>
+        <tr><td class="n">43</td><td>Light in the hand is on two-handed weapons only (great axe, maul, pike).</td><td>Any weapon of size 6 or more (pass 2).</td><td>At size 6 three sizes less is a blow every 14 ticks, not 23: two thirds more blows for the price of Old edge's 30%.</td></tr>
+        <tr><td class="n">44</td><td>"Not now" may be said once to an offer. It starts the 28 days again.</td><td>No such answer; any number of deferrals.</td><td>A real third answer, and an idea still cannot sit unanswered for a year.</td></tr>
+        <tr><td class="n">45</td><td>A design's metal is never so poor that three traits could not spend the points it gives back, and never so good that no trait is left: <code>budget − 9 ≤ metal points ≤ budget − 1</code>.</td><td>Any metal; points lost.</td><td>A budget should mean strength. The poor metals stay open to every budget up to 6.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="data"><span class="num">3</span>The data</h2>
+  <p>Three new content tables and two small rules. A trait, a killer kind and a quirk are rows; what a row does is a list of <b>effects</b>, each an effect kind with its numbers, read by kind and never by the row's id (the rule of 25 § Enchantments in combat: "The resolution reads rows, never ids"). Section 4 B says where each kind is read.</p>
+
+  <h3 id="d-metal">Metal points</h3>
+  <div class="callout">
+    <p><b>The rule.</b> A metal's points are its <code>tier − 3</code> (<code>minerals-and-metals.md</code> § Metals). Iron is 0, steel +1, deepsilver +2. Nothing is added to the metals table.</p>
+  </div>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Points</th><th>Tier</th><th>Metals</th><th>Weapon and armour multiplier</th><th>The step down costs</th></tr></thead>
+      <tbody>
+        <tr><td class="n">+2</td><td class="n">5</td><td>deepsilver</td><td>1.60</td><td>22% of its damage, for 1 point back</td></tr>
+        <tr><td class="n">+1</td><td class="n">4</td><td>steel, star steel</td><td>1.25, 1.30</td><td>20%</td></tr>
+        <tr><td class="n">0</td><td class="n">3</td><td>iron</td><td>1.00</td><td>10%</td></tr>
+        <tr><td class="n">−1</td><td class="n">2</td><td>bronze, bismuth bronze</td><td>0.90, 0.92</td><td>11%</td></tr>
+        <tr><td class="n">−2</td><td class="n">1</td><td>copper, silver, brass</td><td>0.80, 0.70, 0.75</td><td>50%</td></tr>
+        <tr><td class="n">−3</td><td class="n">0</td><td>gold, lead, tin, zinc, platinum, electrum, pewter, bismuth</td><td>0.30 to 0.50</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Four cases the rule alone gets wrong, each one line, applied in this order:</p>
+  <ol>
+    <li><b>A staff</b> reads its shoe's <code>runeMult</code>, not its tier (25 § Channels): 1.6 or more is +2 (deepsilver), 1.3 or more +1 (silver, star steel), 1.0 or more 0 (steel, iron), under 1.0 −1 (every other metal).</li>
+    <li><b>An item of a material that is no metal</b> counts 0 where its row allows no metal (a bow, a wand, a leather or cloth piece, a wooden training weapon), and −3 where it does (an obsidian or bone blade, a wooden shield or crossbow).</li>
+    <li><b>An item no rule reads the metal of</b> counts 0: the circlet and the crutch.</li>
+    <li><b>Silver as a mace or a warhammer</b> counts −1, not −2: its +30% blunt bonus makes it 0.91.</li>
+  </ol>
+  <p><b>What this does to the level.</b> A trait point buys about a tenth more of the item's work (Old edge is +30% for 3). A metal point buys 10% to 28%. So good metal is the best buy on the sheet, by the owner's choice, and a poor metal's points come back as more sentences, not as more damage. Great axes, as multiples of a plain iron great axe's damage over time, the damage traits taken first:</p>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Budget</th><th>deepsilver</th><th>steel</th><th>iron</th><th>bronze</th><th>copper</th><th>lead</th></tr></thead>
+      <tbody>
+        <tr><td class="n">4</td><td>1.60 and 2 points more</td><td>1.63 to 1.74 (one 3-point trait)</td><td>1.30 to 1.39 and 1 point more</td><td>1.17 to 1.25 and 2 more</td><td>1.45 (both 3-point traits)</td><td>0.72 and 1 more</td></tr>
+        <tr><td class="n">6</td><td>2.08 to 2.23 and 1 more</td><td>1.63 to 1.74 and 2 more</td><td>1.81 (both)</td><td>1.63 and 1 more</td><td>1.45 and 2 more</td><td>0.72 and 3 more</td></tr>
+        <tr><td class="n">8</td><td>2.90 (both)</td><td>2.26 and 1 more</td><td>1.81 and 2 more</td><td>1.63 and 3 more</td><td>not drawn</td><td>not drawn</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">Old edge is ×1.30. Light in the hand on a great axe is ×1.39 (a blow every 23 ticks, not 32, at Agility 50). Both are ×1.81. A plain steel great axe is 1.25 and a plain deepsilver one 1.60.</p>
+  <ul>
+    <li><b>At the same budget</b> deepsilver leads iron from 6 up, by 15% to 60%. Steel leads iron at every budget but one (4, 5, 7, 8) and trails it by 4% to 10% at 6, where iron fits a second 3-point trait and steel does not. Traits cost whole points; that step is the whole reason.</li>
+    <li><b>A poor metal never catches up in damage.</b> Copper at budget 6 has eight points of traits and does 1.45; steel with five does 1.63 or more. What copper has is a third sentence: it kills as two (Dread-song), or names a kind, or bleeds.</li>
+    <li><b>A two-handed artifact of budget 5 or more out-fights the same weapon made plain in steel</b>, whatever its metal, unless its metal is of tier 0. A small blade in copper does not (Old edge alone makes it 1.04): its worth is its other sentences. A lead artifact is a curiosity.</li>
+  </ul>
+
+  <h3 id="d-budget">Budgets by source</h3>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Source</th><th>Budget</th><th>Metal</th><th>Quality</th><th>How often</th><th>Stream</th></tr></thead>
+      <tbody>
+        <tr><td>Trader's old work</td><td><code>2 + rng(0..2)</code>: 2, 3 or 4</td><td>drawn, of what that people sells</td><td>fine, superior or exceptional (one draw)</td><td>60‰ a caravan, from year 3, at reputation 50</td><td><code>20.artifacts</code></td></tr>
+        <tr><td>Captain's piece</td><td><code>2 + schedule peril</code>: 4, 5 or 6</td><td>the captain's kit tier: bronze, iron or steel by the <em>region's</em> peril</td><td>fine (the kit's)</td><td>150‰ a raid, 300‰ a siege, schedule peril 2+, from year 3 (peril 4: year 2)</td><td><code>18.artifacts</code></td></tr>
+        <tr><td>Treasure or drowned vault, floor z 10 or higher</td><td class="n">4</td><td rowspan="3">drawn among copper, bronze, iron, steel, silver, deepsilver</td><td rowspan="3">superior or exceptional (one draw)</td><td rowspan="3">one a vault, always</td><td rowspan="5"><code>terrain.artifacts</code></td></tr>
+        <tr><td>… floor z 7 to 9</td><td class="n">5</td></tr>
+        <tr><td>… floor z 6 or lower</td><td class="n">6</td></tr>
+        <tr><td>Hollow vault</td><td>its depth's, plus 1: 5 to 7</td><td>as a vault's</td><td>exceptional</td><td>one, always with a quirk or a trait with a price</td></tr>
+        <tr><td>King's tomb</td><td class="n">8</td><td>deepsilver (the relic's)</td><td>masterwork (the relic's)</td><td>one: the relic, or the king's helm or shield beside a crown</td></tr>
+        <tr><td>Inspired work</td><td><code>2 + floor((level − 12) / 2) + rng(0..2)</code></td><td>named by the design</td><td>the maker's roll + 20</td><td>section 4 F</td><td><code>10.inspiration</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Maker's level</th><th>12–13 Talented</th><th>14–15 Adept</th><th>16–17 Expert</th><th>18–19 Master</th><th>20 Legendary</th></tr></thead>
+      <tbody>
+        <tr><td>Inspired budget</td><td>2 to 4</td><td>3 to 5</td><td>4 to 6</td><td>5 to 7</td><td>6 to 8</td></tr>
+        <tr><td>Held at once</td><td class="n">1</td><td class="n">1</td><td class="n">2</td><td class="n">2</td><td class="n">3</td></tr>
+        <tr><td>Chance a season, each free place</td><td>40‰, 60‰</td><td>80‰, 100‰</td><td>120‰, 140‰</td><td>160‰, 180‰</td><td>200‰</td></tr>
+        <tr><td>Held after a yes, budget 4</td><td>140, 154 days</td><td>168, 182</td><td>196, 210</td><td>224, 238</td><td>252 days</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Two bounds tie the metal to the budget: <code>budget − 9 ≤ metal points ≤ budget − 1</code>. The upper one leaves at least one point for a trait (more, where the type's cheapest trait costs more: 4 A, rule 2). The lower one keeps a design from naming a metal so poor that three traits could not spend what it gives back. So a budget of 8 is never drawn in copper, and a budget of 2 is never drawn in deepsilver. The scale reads as "trait points on an iron item": the tomb's relic is deepsilver with six.</p>
+
+  <h3 id="d-classes">Item classes</h3>
+  <p>The <code>on</code> column of the tables below names classes, each a test on the item type's own row (<code>weapons-and-armor.md</code>, <code>items.md</code>), so a new weapon row joins its classes with no edit here.</p>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Class</th><th>The test</th><th>Today's rows</th></tr></thead>
+      <tbody>
+        <tr><td><code>melee</code></td><td>a melee row with damage above 0, but the pick and the club</td><td>dagger, short sword, battle axe, great axe, mace, warhammer, maul, spear, pike</td></tr>
+        <tr><td><code>edged</code></td><td><code>melee</code> of type edge or pierce</td><td>all but mace, warhammer, maul</td></tr>
+        <tr><td><code>two_handed</code></td><td><code>melee</code> of two hands</td><td>great axe, maul, pike</td></tr>
+        <tr><td><code>training</code></td><td>a melee row with damage 0</td><td>training axe, sword, spear</td></tr>
+        <tr><td><code>launcher</code></td><td>a launcher row</td><td>crossbow, bow, horn bow, sling</td></tr>
+        <tr><td><code>armor</code></td><td>a worn row with an armour value</td><td>cap to metal boots; not shields</td></tr>
+        <tr><td><code>helm</code>, <code>body</code>, <code>limbs</code></td><td><code>armor</code> of slot head; body; arms or legs</td><td>cap, helm; jerkin, gambeson, scale shirt, mail shirt, breastplate; bracers, leggings, scale skirt, greaves</td></tr>
+        <tr><td><code>metal_armor</code></td><td><code>armor</code> of layer mail or plate</td><td>the pieces 25 § Rune of one's own counts</td></tr>
+        <tr><td><code>shield</code></td><td>a shield row</td><td>shield, buckler</td></tr>
+        <tr><td><code>worn</code></td><td><code>armor</code>, clothing, or the runed robe</td><td>adds tunic, trousers, boots, cloak, <code>rune_robe</code></td></tr>
+        <tr><td><code>pick</code>, <code>axe</code>, <code>crutch</code></td><td>the item type</td><td>the battle axe is the felling axe, so it is <code>melee</code> and <code>axe</code></td></tr>
+        <tr><td><code>wand</code>, <code>staff</code>, <code>circlet</code>, <code>robe</code></td><td>the item type</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>An item type in none of these classes cannot be an artifact (decision 7): crafts, mugs, the crown, the fishing rod, furniture, ammunition.</p>
+
+  <h3 id="d-traits">The <code>itemTraits</code> table</h3>
+  <p>Row form, as <code>schemas/content-rows.md</code> writes one: <code>ItemTraitDef { id, name, points: 1|2|3|4, on: ItemClass[], effects: { kind, value?, … }[], line, group?, price?: true, roads: ('vault'|'trader'|'captain'|'inspired')[], heart?: { item, material?, count }, wave: 1|2|3|0 }</code>. <code>line</code> is the one sentence the item view prints, and it is the whole rule. <code>group</code>: an item carries one row of a group. <code>price</code>: the trait costs its bearer something, so it is borne only by order (decision 33). <code>heart</code> is what an inspired design asks for when this is its dearest trait (4 F). Roads: <b>V</b> vault, <b>T</b> trader, <b>C</b> captain, <b>I</b> inspired. Wave 0 is listed and not built.</p>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>id · name</th><th>Pts</th><th>On</th><th>Effects</th><th>The sentence on the item</th><th>Roads</th><th>Heart</th><th>Wave</th></tr></thead>
+      <tbody>
+        <tr><th colspan="8">Weapons, hand to hand</th></tr>
+        <tr><td><code>old_edge</code> · Old edge</td><td class="n">3</td><td><code>melee</code></td><td><code>damage_percent</code> 30 · group <code>damage</code></td><td>Its blows do 30% more damage.</td><td>V T C I</td><td>2 cut gems</td><td class="n">1</td></tr>
+        <tr><td><code>bloodletter</code> · Bloodletter</td><td class="n">3</td><td><code>edged</code></td><td><code>bleed_dealt_percent</code> 100</td><td>Wounds it makes bleed at twice the rate.</td><td>V T C I</td><td>1 spider venom</td><td class="n">1</td></tr>
+        <tr><td><code>light_in_hand</code> · Light in the hand</td><td class="n">3</td><td><code>two_handed</code></td><td><code>size_delta</code> −3</td><td>Strikes as a weapon three sizes smaller.</td><td>V T I</td><td>10 feathers</td><td class="n">1</td></tr>
+        <tr><td><code>helm_splitter</code> · Helm-splitter</td><td class="n">3</td><td><code>melee</code></td><td><code>part_weight</code> head ×3</td><td>The head is three times as likely to be struck.</td><td>V T I</td><td>2 horns</td><td class="n">2</td></tr>
+        <tr><td><code>kin_warder</code> · Kin-warder</td><td class="n">3</td><td><code>melee</code>, <code>shield</code></td><td><code>aura</code> flee_immune, radius 3</td><td>While its bearer stands, no ally within 3 tiles is put to flight.</td><td>V T I</td><td>1 gold bar</td><td class="n">2</td></tr>
+        <tr><td><code>heart_heavy</code> · Heart-heavy</td><td class="n">2</td><td><code>melee</code></td><td><code>damage_percent</code> 50; <code>size_delta</code> +3 · group <code>damage</code> · price</td><td>+50% damage. Strikes as a weapon three sizes larger.</td><td>V T I</td><td>2 lead bars</td><td class="n">2</td></tr>
+        <tr><td><code>thirsting</code> · Thirsting</td><td class="n">2</td><td><code>melee</code></td><td><code>damage_percent</code> 40; <code>need_percent</code> thirst 100 · group <code>damage</code> · price</td><td>+40% damage. Its bearer's thirst rises twice as fast.</td><td>V T I</td><td>5 charcoal</td><td class="n">1</td></tr>
+        <tr><td><code>dread_song</code> · Dread-song</td><td class="n">2</td><td><code>melee</code></td><td><code>morale_kill_percent</code> 100</td><td>A kill with it counts twice for morale.</td><td>V T C I</td><td>1 totem</td><td class="n">1</td></tr>
+        <tr><td><code>old_master</code> · Old Master</td><td class="n">2</td><td><code>melee</code>, <code>training</code></td><td><code>train_xp_percent</code> 100</td><td>Sparring with it teaches both dwarves twice as much.</td><td>V T I</td><td>2 leather</td><td class="n">1</td></tr>
+        <tr><td><code>killer</code> · <i>Kind</i>-killer</td><td class="n">1–4</td><td><code>melee</code>, <code>launcher</code></td><td><code>vs_kind_percent</code> 50, of the kind · group <code>killer</code></td><td>+50% damage to <i>the kind</i>.</td><td>by kind</td><td>by kind</td><td class="n">1</td></tr>
+        <tr><td><code>storied</code> · Storied</td><td class="n">1</td><td><code>melee</code>, <code>launcher</code></td><td><code>value_per_kill_percent</code> 5, at most 200</td><td>Worth 5% more for each foe it kills, up to three times its worth.</td><td>V T I</td><td>none</td><td class="n">2</td></tr>
+        <tr><th colspan="8">Weapons, at range</th></tr>
+        <tr><td><code>far_reaching</code> · Far-reaching</td><td class="n">2</td><td><code>launcher</code></td><td><code>range</code> +6</td><td>+6 range.</td><td>V T I</td><td>10 feathers</td><td class="n">1</td></tr>
+        <tr><td><code>through_shot</code> · Through-shot</td><td class="n">2</td><td><code>launcher</code></td><td><code>pierce_through</code> 1</td><td>A missile that hits flies on to the next creature in its line.</td><td>V T I</td><td>2 horns</td><td class="n">3</td></tr>
+        <tr><th colspan="8">Armour and shields</th></tr>
+        <tr><td><code>stalwart</code> · Stalwart</td><td class="n">3</td><td><code>armor</code></td><td><code>armor</code> 5</td><td>+5 armour.</td><td>V T C I</td><td>2 cut gems</td><td class="n">1</td></tr>
+        <tr><td><code>arrow_turner</code> · Arrow-turner</td><td class="n">3</td><td><code>shield</code></td><td><code>block_missile</code> 80</td><td>Blocks a missile eight times in ten.</td><td>V T C I</td><td>5 shell</td><td class="n">1</td></tr>
+        <tr><td><code>captains_voice</code> · Captain's voice</td><td class="n">3</td><td><code>helm</code></td><td><code>aura</code> haste 15, radius 4</td><td>Allies within 4 tiles of its wearer strike 15% faster.</td><td>V T C I</td><td>1 gold bar</td><td class="n">2</td></tr>
+        <tr><td><code>staunch</code> · Staunch</td><td class="n">2</td><td><code>body</code>, <code>limbs</code></td><td><code>bleed_taken_percent</code> −50</td><td>Wounds on the parts it covers bleed at half the rate.</td><td>V T C I</td><td>3 leather</td><td class="n">1</td></tr>
+        <tr><td><code>last_stand</code> · Last stand</td><td class="n">2</td><td><code>body</code></td><td><code>stand_on</code> 300 ticks, once a day</td><td>Once a day, when its wearer would fall senseless, they stand 300 ticks more.</td><td>V T I</td><td>1 ember gland</td><td class="n">3</td></tr>
+        <tr><td><code>rune_quiet</code> · Rune-quiet</td><td class="n">1</td><td><code>metal_armor</code></td><td><code>rune_free</code></td><td>It drinks no rune.</td><td>V T I</td><td>none</td><td class="n">2</td></tr>
+        <tr><th colspan="8">Tools</th></tr>
+        <tr><td><code>rock_eager</code> · Rock-eager</td><td class="n">3</td><td><code>pick</code></td><td><code>tool_percent</code> 100</td><td>Digs at twice the pace.</td><td>V T I</td><td>1 cask of blasting oil</td><td class="n">1</td></tr>
+        <tr><td><code>vein_finder</code> · Vein-finder</td><td class="n">2</td><td><code>pick</code></td><td><code>dig_reveal</code> radius 3, ore and gem</td><td>Each tile it digs shows the ore and gems within 3 tiles.</td><td>V T I</td><td>3 rough gems</td><td class="n">2</td></tr>
+        <tr><td><code>gem_lucky</code> · Gem-lucky</td><td class="n">2</td><td><code>pick</code></td><td><code>dig_bonus_drop</code> 40‰, a rough gem</td><td>One stone tile in 25 it digs also drops a rough gem.</td><td>V T I</td><td>2 cut gems</td><td class="n">3</td></tr>
+        <tr><td><code>timber_wise</code> · Timber-wise</td><td class="n">1</td><td><code>axe</code></td><td><code>fell_bonus_logs</code> 1</td><td>Each tree it fells gives one log more.</td><td>V T I</td><td>none</td><td class="n">2</td></tr>
+        <tr><td><code>good_crutch</code> · The good crutch</td><td class="n">1</td><td><code>crutch</code></td><td><code>crutch_speed</code> 100</td><td>A dwarf on it walks at full speed.</td><td>T I</td><td>none</td><td class="n">1</td></tr>
+        <tr><th colspan="8">Magic</th></tr>
+        <tr><td><code>deep_well</code> · Deep well</td><td class="n">2</td><td><code>circlet</code>, <code>robe</code>, <code>staff</code></td><td><code>rune_max</code> 25</td><td>+25 rune.</td><td>V T I</td><td>10 glowcaps</td><td class="n">1</td></tr>
+        <tr><td><code>frugal</code> · Frugal</td><td class="n">2</td><td><code>wand</code>, <code>staff</code></td><td><code>spell_cost</code> −1</td><td>Its spell costs one rune less, never under 1.</td><td>V T I</td><td>1 silver bar</td><td class="n">1</td></tr>
+        <tr><td><code>far_speaking</code> · Far-speaking</td><td class="n">2</td><td><code>wand</code>, <code>staff</code></td><td><code>spell_reach_percent</code> 100</td><td>Its ward, mend and dread reach twice as far.</td><td>V T I</td><td>10 glowcaps</td><td class="n">2</td></tr>
+        <tr><td><code>wild</code> · Wild</td><td class="n">2</td><td><code>wand</code>, <code>staff</code></td><td><code>power_percent</code> 25; <code>cast_mishap</code> 50‰ · price</td><td>+25% power. One cast in 20 looses a wisp instead.</td><td>V T I</td><td>1 ember gland</td><td class="n">1</td></tr>
+        <tr><td><code>battle_staff</code> · Battle-staff</td><td class="n">1</td><td><code>staff</code></td><td><code>melee_as</code> maul</td><td>In melee it strikes as a maul of its metal.</td><td>V T I</td><td>none</td><td class="n">2</td></tr>
+        <tr><td><code>blood_fed</code> · Blood-fed</td><td class="n">4</td><td><code>wand</code>, <code>staff</code></td><td><code>power_percent</code> 60; <code>cast_on_blood</code> 30 · price</td><td>+60% power. Out of rune it casts on: each cast costs its holder 30 blood, never below half.</td><td>none</td><td>1 wyrmscale</td><td class="n">0</td></tr>
+        <tr><td><code>twin_voiced</code> · Twin-voiced</td><td class="n">4</td><td><code>staff</code></td><td><code>second_stone</code></td><td>Holds two stones and casts each by its own rule.</td><td>none</td><td>1 cut gem</td><td class="n">0</td></tr>
+        <tr><th colspan="8">Small things: one point, one visible use</th></tr>
+        <tr><td><code>singing</code> · Singing</td><td class="n">1</td><td><code>melee</code>, <code>launcher</code>, <code>helm</code></td><td><code>hidden_alert</code></td><td>It hums while a hidden foe is on the map.</td><td>V T I</td><td>none</td><td class="n">2</td></tr>
+        <tr><td><code>hearth_warm</code> · Hearth-warm</td><td class="n">1</td><td><code>worn</code></td><td><code>thought_block</code> bitter_cold</td><td>Its wearer does not mind the cold.</td><td>V T I</td><td>none</td><td class="n">1</td></tr>
+        <tr><td><code>wide_brimmed</code> · Wide-brimmed</td><td class="n">1</td><td><code>helm</code></td><td><code>thought_block</code> caught_in_rain, caught_in_storm</td><td>Rain does not soak its wearer.</td><td>V T I</td><td>none</td><td class="n">1</td></tr>
+        <tr><td><code>lantern_bright</code> · Lantern-bright</td><td class="n">1</td><td><code>helm</code>, <code>shield</code>, <code>staff</code></td><td><code>light</code> 1</td><td>It lights the tiles around its bearer.</td><td>V T I</td><td>none</td><td class="n">2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>The count.</b> 35 rows: 11 for the hand, 2 for the bow, 6 for armour, 5 tools, 7 of magic, 4 small. By cost: two at 4 (neither built), nine at 3, fourteen at 2, nine at 1, and the killer family at 1 to 4. By wave: 18, 12, 3, and 2 unbuilt. Eight rows may ride with a captain. The order above is the row order, and the generator draws in it.</p>
+  <p><b>Two rules of the table.</b> An item never carries two effects of one kind (so Light in the hand and Heart-heavy never meet, and neither meets the quirk Heavy). An item carries one row of a group (one damage trait, one killer).</p>
+
+  <h3 id="d-killers">The <code>killerKinds</code> table</h3>
+  <p>One trait row, one parameter. <code>KillerKindDef { id, stem, phrase, test: { faction? , species?: id[], minSize?, temper? }, points, roads, heart, wave }</code>. The name is the stem and "-killer"; the sentence puts the phrase in: <i>Gloam-killer: +50% damage to the Gloam.</i> The cost is how often the kind is met and how much it matters when it is.</p>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>id · stem</th><th>Pts</th><th>The test on the defender</th><th>Phrase</th><th>Met</th><th>Roads</th><th>Heart</th></tr></thead>
+      <tbody>
+        <tr><td><code>gloam</code> · Gloam</td><td class="n">4</td><td>a member of a Gloam party that walks: every <code>gloam_*</code> species and <code>trollkin</code>, not the catapult</td><td>the Gloam</td><td>every raid and siege, from year 2 to the end</td><td>V T I</td><td>1 totem</td></tr>
+        <tr><td><code>giant</code> · Giant</td><td class="n">3</td><td>creature size 100 or more</td><td>anything of size 100 or more</td><td>the ram's crew, the siege beasts, every great guardian (trollkin 150, troll 140, rockgnaw 120, bear 130, wyrm 220, warden 200, the Maw 250)</td><td>V T I</td><td>2 horns</td></tr>
+        <tr><td><code>dwarf</code> · Dwarf</td><td class="n">3</td><td>species <code>dwarf</code></td><td>dwarves</td><td>on a captain's weapon only; a trophy afterwards</td><td>C</td><td>none</td></tr>
+        <tr><td><code>hollow</code> · Hollow</td><td class="n">2</td><td>faction <code>deep</code></td><td>the Hollow-born</td><td>the endgame; a hollowbane stone does more (decision 38)</td><td>V T I</td><td>1 hollow ichor</td></tr>
+        <tr><td><code>crawler</code> · Crawler</td><td class="n">2</td><td>species <code>cave_crawler</code></td><td>cave crawlers</td><td>packs of 3 to 5 in the first cavern, and they come back</td><td>V T I</td><td>1 totem</td></tr>
+        <tr><td><code>dead</code> · Dead</td><td class="n">2</td><td>species <code>restless_dead</code>, <code>revenant</code>, <code>barrow_wight</code>, <code>drowned_dead</code>, <code>risen</code></td><td>the walking dead</td><td>barrows, mist nights, a bone-caller's risen</td><td>V T I</td><td>2 bones</td></tr>
+        <tr><td><code>spider</code> · Spider</td><td class="n">1</td><td>species <code>giant_cave_spider</code></td><td>giant cave spiders</td><td>two or three a cavern</td><td>V T I</td><td>none</td></tr>
+        <tr><td><code>stalker</code> · Stalker</td><td class="n">1</td><td>species <code>blind_stalker</code></td><td>blind stalkers</td><td>a tomb's guardian, a cavern's hunter</td><td>V T I</td><td>none</td></tr>
+        <tr><td><code>wyrm</code> · Wyrm</td><td class="n">1</td><td>species <code>magma_wyrm</code></td><td>magma wyrms</td><td>one on a map at most</td><td>V T I</td><td>none</td></tr>
+        <tr><td><code>beast</code> · Beast</td><td class="n">1</td><td>a wild animal of an aggressive temper</td><td>wild beasts</td><td>a hunter's trouble: wolf, bear, snow leopard, crocodile</td><td>V T I</td><td>none</td></tr>
+        <tr><td><code>bandit</code> · Bandit</td><td class="n">1</td><td>species <code>hillfolk_bandit</code></td><td>bandits</td><td>weak and seldom</td><td>V T I</td><td>none</td></tr>
+        <tr><td><code>bat</code> · Bat</td><td class="n">1</td><td>species <code>cave_bat</code>, <code>blood_bat</code></td><td>bats</td><td>often, and never a danger</td><td>V T I</td><td>none</td></tr>
+        <tr><td><code>rabbit</code> · Rabbit</td><td class="n">1</td><td>species <code>rabbit</code></td><td>rabbits</td><td>size 8</td><td>V T I</td><td>none</td></tr>
+        <tr><td><code>crab</code> · Crab</td><td class="n">1</td><td>species <code>cave_crab</code></td><td>cave crabs</td><td>size 12</td><td>V T I</td><td>none</td></tr>
+        <tr><td><code>warden</code> · Warden</td><td class="n">1</td><td>species <code>vault_warden</code></td><td>vault wardens</td><td>found in the tomb the warden guarded, which is too late</td><td>V</td><td>none</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Fifteen kinds: one at 4, two at 3, three at 2, nine at 1. All are in the first wave. A killer's trait row is drawn like any other; the kind is then drawn among the kinds whose cost fits (4 A, step 5). The spec has no rat: <code>creatures.md</code> has the bat, the rabbit and the cave crab, and a Rat-killer by that name needs a rat row first (section 13).</p>
+
+  <h3 id="d-quirks">The <code>itemQuirks</code> table</h3>
+  <p><code>ItemQuirkDef { id, name, points: −1|−2, on: ItemClass[], effects, line, roads, wave }</code>. A quirk is a real, small, visible drawback. It gives its points back to the budget, an item has at most one, and an item with one is borne only by order.</p>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>id · name</th><th>Pts</th><th>On</th><th>Effects</th><th>The sentence on the item</th><th>Seen as</th><th>Roads</th><th>Wave</th></tr></thead>
+      <tbody>
+        <tr><td><code>heavy</code> · Heavy</td><td class="n">−1</td><td><code>melee</code></td><td><code>size_delta</code> +1</td><td>Strikes as a weapon one size larger.</td><td>three ticks more between blows</td><td>V T C I</td><td class="n">1</td></tr>
+        <tr><td><code>jealous</code> · Jealous</td><td class="n">−1</td><td>any</td><td><code>sole_artifact</code></td><td>Its bearer will carry no other artifact.</td><td>the bearer order for a second one is refused, and says why</td><td>V T C I</td><td class="n">1</td></tr>
+        <tr><td><code>bites</code> · Bites</td><td class="n">−1</td><td><code>edged</code></td><td><code>first_touch_wound</code></td><td>Each new bearer is cut the first time: a scratch on the hand.</td><td>one light wound, a note, and the thought "It bit me."</td><td>V T C I</td><td class="n">1</td></tr>
+        <tr><td><code>gloam_forged</code> · Gloam-forged</td><td class="n">−1</td><td>any</td><td><code>bearer_thought</code> carrying_gloam_thing</td><td>Its bearer does not like carrying it: −2.</td><td>a standing thought</td><td>C</td><td class="n">1</td></tr>
+        <tr><td><code>cold</code> · Cold</td><td class="n">−1</td><td><code>metal_armor</code></td><td><code>thought_percent</code> bitter_cold 100</td><td>Its wearer minds the cold twice as much.</td><td><code>bitter_cold</code> at −8 in a cold snap</td><td>V T I</td><td class="n">1</td></tr>
+        <tr><td><code>ill_omened</code> · Ill-omened</td><td class="n">−1</td><td>any</td><td><code>no_trade</code></td><td>No trader will take it, as goods or as a gift.</td><td>greyed in the trade screen, with the reason</td><td>V C I</td><td class="n">1</td></tr>
+        <tr><td><code>proud</code> · Proud</td><td class="n">−1</td><td><code>melee</code>, <code>launcher</code></td><td><code>min_skill</code> 6</td><td>It is borne only by a dwarf Competent or better with its kind.</td><td>the bearer order for a lesser dwarf is refused, and says why</td><td>V T I</td><td class="n">1</td></tr>
+        <tr><td><code>storm_called</code> · Storm-called</td><td class="n">−2</td><td><code>melee</code>, <code>metal_armor</code>, <code>staff</code>, of metal</td><td><code>lightning_weight</code> 10</td><td>Outdoors in a storm, lightning looks for its bearer first.</td><td>the strike's pick counts the bearer ten times (06 § storm)</td><td>V T I</td><td class="n">2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Eight quirks. Hearth-warm is never drawn beside Cold. Considered and left out: one that slows its bearer (the armour's weight rule already does) and one that doubles hunger (Thirsting is the better joke and has its own trait). Never finished is gone by the owner's word.</p>
+
+  <h2 id="parts"><span class="num">4</span>The rules in spec form</h2>
+  <p>Each part is written as a system document is: owners, what the spec already gives, concepts, numbered rules, edge cases decided, state and interfaces. A build task lifts a part into the documents section 9 names.</p>
+
+  <div class="part" id="part-a">
+    <h3><span class="tag">A</span>The artifact <span class="cite">13 Items · content · 24 UI</span></h3>
+    <p><b>Owners:</b> 13 (the field, the generator, the worth, the list of artifacts), content (the three tables), 24 (the item view). <b>Depends on:</b> nothing new. <b>What the spec gives:</b> <code>Item.name</code>, "its own name: a king's tomb's relic" (<code>schemas/components.md</code>); a named item "is no recipe's input: it is not counted as stock for an order, reserved or taken" (12 § Operation); <code>Item.enchant</code> and the effect kinds of 25 § Enchantments in combat; the value formula (13 § Value); the <code>foreign</code> flag; row numbering after version 1 (25 § Row numbering, <code>row-order.md</code>).</p>
+
+    <h4>Concepts</h4>
+    <ul>
+      <li><b>Artifact</b>: an item with <code>Item.art</code>. It has a name (<code>Item.name</code>), a count of 1, one to three traits and at most one quirk. It never stacks, merges or splits.</li>
+      <li><b>Strength</b>: <code>metal points + trait points + quirk points</code> (a quirk's are negative). It is what the item spent of its budget, and it is what the item view shows. The budget itself is not kept.</li>
+      <li><b>Road</b>: how the artifact came to be: <code>vault</code>, <code>trader</code>, <code>captain</code>, <code>inspired</code>. A row's <code>roads</code> says which roads may draw it.</li>
+      <li><b>Built row</b>: a row whose <code>wave</code> has shipped. The generator draws only among built rows, so a wave adds rows without changing what an older artifact is.</li>
+    </ul>
+
+    <h4>Rules</h4>
+    <ol>
+      <li><b>One generator.</b> Every road makes its artifact through 13's <code>items.designArtifact(spec, rng)</code>, which returns a design <code>{ type, material, traits[], kind?, quirk?, name }</code> or nothing, and draws only on the stream it is handed. <code>spec</code> is <code>{ road, budget, type? | types[], material? | metals[], quirkPermille?, firstNames? }</code>. A road lays the item from the design when its own rule says (at the vault's opening, at the caravan's making, at the party's arrival, at the work's last tick).</li>
+      <li><b>The draws, in order.</b> Each "one draw" is one <code>rng.int</code> over the candidates in the order named, so the same seed makes the same artifact.
+        <ol>
+          <li><b>Type.</b> Given, or one draw among <code>types[]</code> in its listed order (a type listed twice is twice as likely).</li>
+          <li><b>Metal.</b> Given, or one draw among the candidates: the materials of <code>metals[]</code> that the type's row allows, with <code>budget − 9 ≤ points ≤ budget − cheapest</code>, in the metals table's row order. <code>cheapest</code> is the least cost among the built rows that fit the type and the road, so room is always left for one trait. No candidate: no artifact.</li>
+          <li><b>Quirk.</b> The candidates are the built <code>itemQuirks</code> rows that fit the type, the material and the road, in row order. If there is one or more: one draw <code>rng.int(0, 999)</code>, and under <code>quirkPermille</code> (default <code>QUIRK_PERMILLE</code>, 200) one more draw picks the quirk.</li>
+          <li><b>What is left.</b> <code>left = budget − metal points − quirk points</code>.</li>
+          <li><b>Traits</b>, up to <code>ART_TRAITS_MAX</code> (3) times while <code>left &gt; 0</code>. The floor is <code>min(3, ceil(left / 2))</code>. The candidates are the built <code>itemTraits</code> rows, in row order, that fit the type and the road, cost from the floor to <code>left</code>, share no group and no effect kind with what the item already has (its quirk included), and are not kept apart by name (Hearth-warm and Cold). The killer row is a candidate when a kind of its road costs in that range. No candidate: the floor is dropped to 1 and the rows are looked at once more. Still none: stop, and what is left is lost. Otherwise one draw picks the row; for the killer row one more draw picks among the kinds in range, in kind order. <code>left</code> falls by the cost.</li>
+          <li><b>Name.</b> Two draws (rule 3).</li>
+        </ol>
+      </li>
+      <li><b>The name</b> is a hall-name (<code>names.md</code> § Hall-names): one draw among the 40 first words, one among the 32 second, joined and capitalized: <i>Deephand</i>, <i>Stormfell</i>. A captain's artifact takes its first word from the Gloam prefixes (<code>firstNames</code>: Gnash, Sneer, Rat, Grub, Mire, Skulk): <i>Mirebrow</i>. A name already on 13's list of artifacts is drawn again, at most 8 times. The king's relic keeps the name 03 gave it. Nobody renames an artifact. In a line it reads <i>Stormfell, a bronze great axe</i>; with a stone set, the stone's suffix follows as on any item.</li>
+      <li><b>Worth.</b> 13 § Value gains one factor for an item with <code>art</code>, after quality and before a stone's addition: <code>× (4 + trait points) / 2</code>. A quirk takes nothing off. An inspired work's value is never under its floor, <code>art.floor</code>: 125% of the summed value of the goods its making consumed, set once at the last tick of the work.
+        <div class="table-wrap">
+          <table class="dense">
+            <thead><tr><th>Example</th><th>Ordinary value</th><th>Trait points</th><th>Worth</th></tr></thead>
+            <tbody>
+              <tr><td>Mirebrow, an iron mace, fine (a captain's)</td><td>15 × 7 × 1.5 = 158</td><td class="n">5</td><td>708 ☼</td></tr>
+              <tr><td>Deephand, a steel pick, superior (a trader's)</td><td>40 × 6 × 2 = 480</td><td class="n">3</td><td>1,680 ☼</td></tr>
+              <tr><td>Stormfell, a bronze great axe, exceptional (inspired)</td><td>18 × 12 × 3 = 648</td><td class="n">7</td><td>3,564 ☼</td></tr>
+              <tr><td>a steel breastplate, exceptional (a vault's)</td><td>40 × 20 × 3 = 2,400</td><td class="n">5</td><td>10,800 ☼</td></tr>
+              <tr><td>Grimsong, a deepsilver great axe, masterwork (the relic)</td><td>250 × 12 × 5 = 15,000</td><td class="n">6</td><td>75,000 ☼</td></tr>
+            </tbody>
+          </table>
+        </div>
+        One trait point makes it 2.5 times the plain item; the ten points three traits can reach make it 7 times.</li>
+      <li><b>Worth toward renown.</b> In 18 § Renown's goods term an artifact's value counts as <code>min(value, max(ARTIFACT_RENOWN_CAP, ordinary value))</code>, before the portable-value weighting. With the cap at 14,000 ☼ no artifact adds more than 20 renown unless it would have plain. Wealth, trade and room value read the full worth.</li>
+      <li><b>The item view</b> prints, in this order: the name and the item; quality, worth and where it came from; the strength sum; each trait's name, cost and sentence; the quirk's; the stone if one is set; the bearer; its kills and who has borne it. Nothing an artifact does is anywhere but in those sentences.</li>
+      <li><b>Seen at a glance.</b> An artifact's glyph and its name in any list are drawn in the palette's <code>artifact_gold</code>; the graphical mode adds a corner mark (section 10). Stocks gains a view <b>Artifacts</b>: every artifact the hall holds, with its place and bearer, and under them the ones away (rule 9).</li>
+      <li><b>What an artifact is never.</b> A recipe's input (12 § Operation, by its name). A trap's load: 19's loading job passes over an item with <code>art</code>. Worn out: nothing wears (decision 41). Made poorer by a later wave: an artifact keeps the rows it was made with.</li>
+      <li><b>The list.</b> 13 keeps <code>artifacts</code>: one record for each artifact the fortress has seen, <code>{ name, itemId, away? }</code>. <code>itemId</code> is 0 while it is not on the map. <code>away</code> is <code>{ how, tick, civ?, item }</code>: how it left (<code>stolen</code>, <code>looted</code>, <code>carried_off</code>, <code>sold</code>, <code>gifted</code>, <code>destroyed</code>), when, with whom, and the item's own fields (type, material, quality, <code>art</code>) so that it can be laid again. Only the first three can come back (part E).</li>
+    </ol>
+    <div class="screens">
+      <div class="screen"><div class="cap">The item view: an inspired work</div>
+<pre><span class="g">Stormfell</span>, a bronze great axe
+exceptional · 3,564 ☼
+made Year 4 by Brynja Coldhammer
+
+<span class="k">Strength 6</span>: bronze −1, traits 7
+ <span class="g">Bloodletter</span> (3)
+  Wounds it makes bleed at twice
+  the rate.
+ <span class="g">Gloam-killer</span> (4)
+  +50% damage to the Gloam.
+
+Borne by Asa Forgehall   <span class="d">b: change</span>
+Kills 14 · bearers 1</pre></div>
+      <div class="screen"><div class="cap">The item view: a captain's, with a quirk</div>
+<pre><span class="g">Mirebrow</span>, an iron mace
+fine · 708 ☼
+taken Year 5 from a gloam captain
+
+<span class="k">Strength 4</span>: iron 0, traits 5,
+            Gloam-forged −1
+ <span class="g">Old edge</span> (3)
+  Its blows do 30% more damage.
+ <span class="g">Dread-song</span> (2)
+  A kill with it counts twice for
+  morale.
+ <span class="r">Gloam-forged</span> (−1)
+  Its bearer does not like carrying
+  it: −2.
+
+Borne by nobody          <span class="d">b: assign</span>
+<span class="d">Borne only by order: it has a quirk.</span></pre></div>
+    </div>
+
+    <h4>Edge cases decided</h4>
+    <ul>
+      <li><b>Nothing fits.</b> A given type and metal that leave no affordable built trait give no artifact, and the road lays the plain item or nothing (each road says which).</li>
+      <li><b>Points left over</b> are lost. A crutch has one trait that fits it, so a crutch is strength 1 whatever its budget.</li>
+      <li><b>Melted by hand</b> (after the question, part G): it gives its bars as any melt does and is recorded <code>destroyed</code>. Magma and fire take it by the material's own rule (13 § Hazards), and that too is <code>destroyed</code>.</li>
+      <li><b>A pick of any strength</b> still cuts wardstone only if it is deepsilver (03 § Sealed vaults).</li>
+      <li><b>A stone set in it</b> adds its value as on any item and leaves the name and traits as they are; taking a stone out is whatever 25 allows for any item.</li>
+      <li><b>A row removed from the table later</b> is not allowed: rows are numbered for good (<code>row-order.md</code>). A row can be taken out of the draw by clearing its <code>roads</code>.</li>
+    </ul>
+
+    <h4>State</h4>
+    <ul>
+      <li><code>Item.art?: ItemArt</code>, absent on every ordinary item: <code>{ traits: Idx&lt;ItemTraitDef&gt;[]; kind?: Idx&lt;KillerKindDef&gt;; quirk?: Idx&lt;ItemQuirkDef&gt;; road: 'vault'|'trader'|'captain'|'inspired'; fromTick: Tick; from?: string; floor?: number; bearerId?: EntityId; bearers?: string[]; kills?: number; bitten?: EntityId[]; stoodDay?: number }</code>. <code>from</code> is the maker's name or "a gloam captain"; <code>bearers</code> holds the last 8 names; the last three fields are written only by Storied and the item view's count, Bites, and Last stand.</li>
+      <li>13's state: <code>artifacts?: ArtifactRecord[]</code> (rule 9), absent while empty.</li>
+    </ul>
+
+    <h4>Interfaces</h4>
+    <div class="table-wrap">
+      <table class="dense">
+        <thead><tr><th>Kind</th><th>Name and fields</th><th>From</th><th>To</th></tr></thead>
+        <tbody>
+          <tr><td>API</td><td><code>items.designArtifact(spec, rng)</code> → design or none</td><td>13</td><td>03, 10, 18, 20</td></tr>
+          <tr><td>API</td><td><code>items.layArtifact(design, quality, tile | holder, flags)</code> → itemId; adds the record</td><td>13</td><td>03, 10, 18, 20</td></tr>
+          <tr><td>Reader</td><td><code>items.effect(itemId, kind)</code>: the larger of the stone's and the traits' value of that kind, 0 for none (part B)</td><td>13</td><td>every seam</td></tr>
+          <tr><td>Reader</td><td><code>items.artifacts()</code>: the records, for Stocks, the legend and 18</td><td>13</td><td>18, 24</td></tr>
+          <tr><td>Event</td><td><code>ArtifactGained { itemId, name, how }</code>, <code>how</code>: <code>vault</code>, <code>bought</code>, <code>taken</code>, <code>made</code>, <code>regained</code>, <code>found</code></td><td>13</td><td>15, 24, ui</td></tr>
+          <tr><td>Event</td><td><code>ArtifactLost { name, how, itemType, material, civ? }</code></td><td>13</td><td>15, 24, ui</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="part" id="part-b">
+    <h3><span class="tag">B</span>Traits at their seams <span class="cite">16 · 17 · 18 · 25 · 03 · 10 · 15 · 06</span></h3>
+    <p><b>Owners:</b> each seam's own system. <b>Depends on:</b> A. <b>What the spec gives:</b> the table "Where each kind is read" (25 § Enchantments in combat), which already has <code>damage_percent</code>, <code>vs_deep_percent</code>, <code>armor</code> and <code>light</code>; the rule "Every seam reads <code>Item.enchant</code> first, so an unenchanted fight does the same arithmetic, in the same order, and draws the same numbers".</p>
+
+    <h4>Rules for every seam</h4>
+    <ol>
+      <li><b>One reader.</b> A seam asks <code>items.effect(itemId, kind)</code>. For an item with no <code>art</code> it returns what it returns today. For an artifact it returns the larger of the stone's sum and the traits' sum of that kind: they do not add (decision 14). A quirk's effects are in the traits' sum.</li>
+      <li><b>Same arithmetic.</b> A fight, a dig or a cast with no artifact in it does the same sums in the same order and draws the same numbers. Two kinds draw, each only for an item that carries it: <code>cast_mishap</code> on stream 25, and <code>dig_bonus_drop</code> on a stream of its own, <code>03.gemluck</code>.</li>
+      <li><b>Whoever holds it.</b> A combat, health or magic seam reads the item in the hand or on the body, so a trait works for a Gloam captain as it does for a dwarf. The kinds that touch needs, thoughts, training, tools and the bearer order apply to fortress dwarves alone.</li>
+      <li><b>Borne means in use.</b> A weapon counts while wielded, a worn piece while worn, a tool while it is the tool of the job. An aura counts only while its bearer is conscious.</li>
+    </ol>
+
+    <h4>Where each kind is read</h4>
+    <div class="table-wrap">
+      <table class="dense">
+        <thead><tr><th>Kind · numbers</th><th>Seam</th><th>What changes there</th><th>Size</th><th>Wave</th></tr></thead>
+        <tbody>
+          <tr><td><code>damage_percent</code> v</td><td>16 § Melee resolution, on <code>raw</code></td><td>nothing: <code>raw × (100 + damage_percent + …) / 100</code> reads it already</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>vs_kind_percent</code> v, kind</td><td>the same line</td><td><code>vs_deep_percent</code> becomes this kind with the kind <code>hollow</code>: the term is added when the defender passes the kind's test. When a defender passes several kinds on one weapon (a stone's and a trait's), the largest counts. The stones <code>deep</code> and <code>hollowbane</code> are unchanged in play. A launcher's is carried by its missile (a new optional field) and applied in <code>resolveProjectileHit</code></td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>size_delta</code> n</td><td>16 § Attack cooldown</td><td><code>(weapon.size + size_delta) × 3 + 10 − Agility / 10</code>, still not under <code>MIN_ATTACK_COOLDOWN</code></td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>bleed_dealt_percent</code> v</td><td>17 § Wound creation</td><td>the new wound's <code>bleed</code> from the wound table <code>× (100 + v) / 100</code>, from <code>DamageDealt.weaponId</code>. A <code>bloodless</code> defender has no bleed to raise</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>bleed_taken_percent</code> v</td><td>17 § Wound creation</td><td>a wound on a part the piece covers: <code>bleed × (100 + v) / 100</code>, after the line above</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>armor</code> v</td><td>16 armour sum, <code>armorCovering</code></td><td>nothing: read already (Stalwart 5; the adamant stone is 4)</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>block_missile</code> v</td><td>16 § Ranged resolution: "A shield blocks a missile by the same chance as a blow"</td><td>against a missile the block chance is <code>max(the usual, v)</code></td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>morale_kill_percent</code> v</td><td>18 § Morale</td><td>a death by this weapon weighs <code>× (100 + v) / 100</code>: a party member killed with it costs its party 20 where 10 is usual, and a fortress creature killed with it gives the killer's party 10 where <code>MORALE_FOE_FELLED</code> gives 5</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>train_xp_percent</code> v</td><td>16 § Training</td><td>a sparring pair in which either holds it: <code>TRAIN_XP × (100 + v) / 100</code> for both, before the taper. With a real weapon the bruise chance <code>SPAR_INJURY_PERMILLE</code> stands</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>need_percent</code> need, v</td><td>10 § Needs</td><td>the named need's rise each tick <code>× (100 + v) / 100</code> while the item is in the dwarf's kit</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>range</code> n</td><td>16 § Ranged resolution</td><td>the missile flies to <code>launcher.range + n</code>; the hit still loses 2 a tile</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>tool_percent</code> v</td><td>03 § Digging as a job</td><td>work time is divided by <code>toolMult × (100 + v) / 100</code></td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>crutch_speed</code> v</td><td>17 § Permanent injuries</td><td>a lost leg on this crutch walks at <code>v</code>% where a crutch gives 75%</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>rune_max</code> n</td><td>25 § Rune of one's own</td><td><code>max = level × RUNE_PER_LEVEL + circlet bonus + n</code>, the largest <code>n</code> among what is worn and held</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>spell_cost</code> n</td><td>25 § Spells, at the cast</td><td><code>cost = max(1, cost + n)</code> for the spell of this channel</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>power_percent</code> v</td><td>25 § Channels</td><td>the channel's power <code>× (100 + v) / 100</code></td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>cast_mishap</code> permille</td><td>25 § Spells, at the cast</td><td>one draw on stream 25; when it lands the cast is spent and a wisp is loosed as 25's own mishap does (<code>wisp_loose</code>)</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>thought_block</code> ids</td><td>15, where a thought is added</td><td>the named thoughts are not added to the wearer, as <code>ate_wyrmtongue</code> stops <code>bitter_cold</code></td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>part_weight</code> tag, mult</td><td>16 § Melee resolution: the weighted pick of the part</td><td>parts with the tag weigh <code>× mult</code> in that one pick; no draw is added</td><td>S</td><td class="n">2</td></tr>
+          <tr><td><code>aura</code> effect, v, radius</td><td>25 § Effects</td><td>every <code>AURA_REFRESH_TICKS</code> (50) the bearer gives each conscious creature of its own side within the radius, on its level, the effect for that long: <code>haste</code> v (16's cooldown reads it), or <code>flee_immune</code> (25's <code>addEffect</code> reads it). The bearer has it too</td><td>M</td><td class="n">2</td></tr>
+          <tr><td><code>value_per_kill_percent</code> v, cap</td><td>13 § Value; 16 § Kills and loot</td><td>on <code>KillRecorded</code> of a hostile by a fortress creature wielding it, <code>art.kills</code> rises by one and the value is <code>× (100 + min(cap, v × kills)) / 100</code>, after rule A4's factor</td><td>M</td><td class="n">2</td></tr>
+          <tr><td><code>rune_free</code></td><td>25 § Rune of one's own</td><td>the piece is not counted in <code>n</code> of <code>metal percent = max(floor, 100 − 20 × n)</code>, as a piece with a <code>rune</code> property is not</td><td>S</td><td class="n">2</td></tr>
+          <tr><td><code>dig_reveal</code> radius, classes</td><td>03 § Discovery</td><td>when a tile is dug with it, each tile within the radius on that level whose class is among those named is discovered, with the usual <code>VeinFound</code>. Wardstone is not among them</td><td>M</td><td class="n">2</td></tr>
+          <tr><td><code>fell_bonus_logs</code> n</td><td>03 § Tile transitions, felling</td><td>the tree gives <code>n</code> more logs</td><td>S</td><td class="n">2</td></tr>
+          <tr><td><code>spell_reach_percent</code> v</td><td>25 § Spells</td><td>the reach of Ward (3), Mend (4) and Dread (4) <code>× (100 + v) / 100</code></td><td>S</td><td class="n">2</td></tr>
+          <tr><td><code>melee_as</code> type</td><td>25 § Channels: a staff strikes as "a club at half damage"</td><td>it strikes as the named weapon row of its shoe's metal</td><td>S</td><td class="n">2</td></tr>
+          <tr><td><code>hidden_alert</code></td><td>18 § Stealth</td><td>each hour, while a hostile on the map is stealthed and not spotted and the bearer is awake: the item is "humming", and <code>ArtifactHums</code> is emitted when that begins, at most once a day. It says nothing of where</td><td>M</td><td class="n">2</td></tr>
+          <tr><td><code>light</code> 1</td><td>07's growth (<code>wornLightAt</code>)</td><td>nothing: read already, and now also from a wielded item</td><td>S</td><td class="n">2</td></tr>
+          <tr><td><code>pierce_through</code> n</td><td>16 § Ranged resolution</td><td>a missile that hits does not stop: it flies on to its range and may hit <code>n</code> more creatures in its path, each at the bystander's half chance</td><td>M</td><td class="n">3</td></tr>
+          <tr><td><code>stand_on</code> ticks, a day</td><td>17 § Bleeding, pain, consciousness</td><td>when the conscious rule would fell the wearer and <code>art.stoodDay</code> is not today: it stays conscious for the ticks, then the rule applies; <code>ArtifactStood</code></td><td>M</td><td class="n">3</td></tr>
+          <tr><td><code>dig_bonus_drop</code> permille, item</td><td>03 § Tile transitions</td><td>one draw on <code>03.gemluck</code> for each stone tile dug with it; a rough gem of one of the map's gem kinds drops</td><td>S</td><td class="n">3</td></tr>
+          <tr><td><code>cast_on_blood</code>, <code>second_stone</code></td><td>25</td><td>not built (decision 40)</td><td>M, L</td><td class="n">0</td></tr>
+          <tr><th colspan="5">Quirks</th></tr>
+          <tr><td><code>sole_artifact</code></td><td>part G, the bearer order</td><td><code>SetBearer</code> is refused (<code>jealous</code>) while the dwarf would bear this and another artifact</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>first_touch_wound</code></td><td>17 § Wound creation</td><td>the first time each dwarf takes it up: one light cut on a hand, <code>ArtifactBit</code>, the thought <code>bitten_by_blade</code>; the dwarf's id joins <code>art.bitten</code></td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>bearer_thought</code> id</td><td>15 § Standing conditions</td><td>the named standing thought while the dwarf bears it</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>thought_percent</code> id, v</td><td>15, where a thought is added</td><td>the named thought's value <code>× (100 + v) / 100</code> for the wearer</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>no_trade</code></td><td>20 § Trade session</td><td><code>TradeOffer</code> with it in <code>give</code> is rejected: <code>ill_omened</code></td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>min_skill</code> n</td><td>part G</td><td><code>SetBearer</code> is refused (<code>too_proud</code>) for a dwarf under level <code>n</code> in the item's skill</td><td>S</td><td class="n">1</td></tr>
+          <tr><td><code>lightning_weight</code> n</td><td>06 § Weather: the strike's weighted tile</td><td>an outdoor tile with its bearer weighs <code>n</code> times a tall creature's in that pick; no draw is added</td><td>S</td><td class="n">2</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>What each strong kind is bounded by</h4>
+    <ul>
+      <li><b>Damage.</b> Percents on one blow add: Old edge and a killer are +80% against the kind, and that is the most a blow gains (+90% with Thirsting). A stone of the same kind does not add to it (rule 1).</li>
+      <li><b>Speed.</b> Light in the hand is on two-handed weapons only: a great axe every 23 ticks, not 32, a maul every 26, not 35. On a size-6 weapon it would be two thirds more blows, so it is not offered there. Captain's voice is the <code>haste</code> 25 already has, at 15.</li>
+      <li><b>Armour.</b> Stalwart's 5 goes in before metal, coverage and quality: a masterwork steel breastplate goes from 18 to 23 at the base, 34 to 43 at the sum.</li>
+      <li><b>Blocking.</b> Arrow-turner turns missiles only. Blows, bolts of magic and traps reach its bearer as before.</li>
+      <li><b>Digging.</b> Rock-eager on a deepsilver pick is 2.6 times an iron pick's pace. It is one miner.</li>
+      <li><b>Magic.</b> Wild on the best staff: a deepsilver shoe, masterwork, +25%. The bolt reaches 65 against a masterwork deepsilver great axe's 72, so "magic trails steel" holds (section 8).</li>
+      <li><b>Morale.</b> Dread-song doubles one kill's weight. In the hall it breaks a raid sooner; in a captain's hand each dwarf felled lifts the raid by 10.</li>
+    </ul>
+  </div>
+
+  <div class="part" id="part-c">
+    <h3><span class="tag">C</span>Vaults <span class="cite">03 Terrain</span></h3>
+    <p><b>Owners:</b> 03. <b>Depends on:</b> A and the first-wave seams. <b>What the spec gives:</b> vaults at stage 10a on the stream <code>terrain.vaults</code>, one to three a map, of four kinds (treasure, king's tomb, drowned, Hollow); the vault record with <code>contents</code> "recorded, laid when the vault opens"; the carving read by a dwarf of engraving skill <code>VAULT_CARVING_SKILL</code> (<code>VaultCarvingRead</code>); the tomb's relic, "masterwork deepsilver weapon … or gold <code>crown</code>, named by two hall-name words"; a blast that loses what is not metal.</p>
+
+    <h4>Rules</h4>
+    <ol>
+      <li><b>Every vault holds one artifact.</b> At stage 10a, after every vault is placed and its contents drawn as today, 03 goes over the vaults in their order and designs one artifact for each on the stream <code>terrain.artifacts</code> (<code>RngStream.forStream(seed, 'terrain.artifacts')</code>). <code>terrain.vaults</code> draws what it drew.</li>
+      <li><b>Budget by depth.</b> By the chamber's floor level: 4 at z 10 or higher, 5 at z 7 to 9, 6 at z 6 or lower (<code>ARTIFACT_VAULT_MID_Z</code> 9, <code>ARTIFACT_VAULT_DEEP_Z</code> 6). A Hollow vault adds 1 and passes <code>quirkPermille</code> 1000. A king's tomb is 8 at any depth.</li>
+      <li><b>Type by kind</b> (one draw; a type named twice is twice as likely):
+        <ul>
+          <li>Treasure and drowned vaults: great axe, battle axe, short sword, mace, warhammer, maul, spear, pike; helm, mail shirt, breastplate, greaves, gauntlets, shield; pick, pick; crossbow; staff, staff.</li>
+          <li>Hollow vault: the eight hand weapons, and staff four times.</li>
+          <li>King's tomb: the relic itself where it is a weapon. Where it is the crown, one draw between a helm and a shield, of deepsilver, masterwork, laid beside the crown.</li>
+        </ul>
+        Every type here is of metal, so a blasted vault still gives up its artifact ("metal falls to the floor"). A staff's stone is one more draw among the stones a staff is made with.</li>
+      <li><b>Metal</b>: <code>metals[]</code> is copper, bronze, iron, steel, silver, deepsilver, inside the bounds of A2. The relic's is its own. <b>Quality</b>: one draw between superior and exceptional; a Hollow vault's is exceptional; the relic's is its own.</li>
+      <li><b>In the record.</b> The design joins the vault's <code>contents</code> as one more entry with <code>art</code> and <code>name</code> (the tomb's relic entry gains <code>art</code> and keeps its name). Its tile is one draw among the chamber's floor tiles no other entry has. It is laid with the rest when the vault opens.</li>
+      <li><b>The carving says what kind and how strong, not what it does.</b> <code>VaultCarvingRead</code> gains <code>artClass</code> (<code>weapon</code>, <code>armour</code>, <code>tool</code>, <code>staff</code>) and <code>artCut</code> (the budget), and the line gains one sentence. The words for the cut: 4 "lightly cut", 5 "well cut", 6 "deeply cut", 7 and more "cut by a master's hand".</li>
+      <li><b>The opening names it.</b> <code>VaultOpened</code> gains <code>artifact</code> (the name) and 13 emits <code>ArtifactGained { how: 'vault' }</code> on the same tick, an alert whose line gives every sentence. The item is the hall's from then (vault contents are not <code>foreign</code>), wherever the guardian stands.</li>
+    </ol>
+    <ul class="said">
+      <li><span class="sev">alert</span> Kadol Ironhand has read the carving on the wardstone at (31,40,z12): the old folk boasted of what they shut in here. It is a treasure vault. <b>The carving names a weapon, lightly cut.</b></li>
+      <li><span class="sev">alert</span> The vault held Emberhelm, a steel mace: Its blows do 30% more damage.</li>
+      <li><span class="sev">alert</span> The tomb held Grimsong, a deepsilver great axe: Its blows do 30% more damage. Strikes as a weapon three sizes smaller.</li>
+    </ul>
+
+    <h4>Edge cases decided</h4>
+    <ul>
+      <li><b>A map made before this</b> keeps its vaults as they were: a vault record with no artifact entry lays none. A save is not regenerated.</li>
+      <li><b>A new map from an old seed</b> has the same vaults in the same places with the same old contents, and one entry more in each. The world's hash for a new map therefore moves: a deliberate move, listed in section 7.</li>
+      <li><b>A drowned vault's</b> artifact lies under the water with the rest and is fetched as the rest is.</li>
+      <li><b>A Hollow vault</b> with no quirk that fits (a staff today) draws none, and its item is then only one point stronger than its depth's. When a quirk for staffs exists it will be drawn.</li>
+      <li><b>The relic's renown.</b> <code>RENOWN_TREASURE_VAULT</code> and the relic's own weight in renown are what they are today (A5: 15,000 ☼ counts as 15,000 ☼).</li>
+      <li><b>A site with a ruin on it.</b> The site is generated again as it always was (02 § Ruins), vaults and artifacts with it. Whether an opened vault stays opened for the next hall is the existing vault rule's to say; the artifact follows the relic.</li>
+    </ul>
+
+    <h4>State and interfaces</h4>
+    <p>The vault record's <code>contents</code> entries gain optional <code>art</code> (the design's traits, kind and quirk) beside the existing relic <code>name</code>. <code>VaultCarvingRead { vault, kind, dwarfId, tile, artClass?, artCut? }</code>; <code>VaultOpened { …, artifact? }</code>. Constants in section 5.</p>
+  </div>
+
+  <div class="part" id="part-d">
+    <h3><span class="tag">D</span>Traders <span class="cite">20 Trade</span></h3>
+    <p><b>Owners:</b> 20. <b>Depends on:</b> A. <b>What the spec gives:</b> extra goods that "roll once with permille outside the weighted pool" and add no pack animal; the blasting oil's own stream <code>20.oil</code> from year 3; price as valuation × <code>MERCHANT_MARKUP</code> (120%); <code>valuation = value × preference / 100</code>; the <code>merchant</code> flag; the gift rule, <code>+ ceil(value / 100)</code> reputation and at most +10 a caravan.</p>
+
+    <h4>Rules</h4>
+    <ol>
+      <li><b>The roll.</b> When a caravan's goods are made, from year 3, for a people whose reputation is <code>ARTIFACT_TRADE_REP</code> (50) or more: if 20 holds an artifact that people showed once and did not sell (rule 5), it comes again and nothing is drawn. Otherwise one draw on the stream <code>20.artifacts</code> at <code>ARTIFACT_TRADE_PERMILLE</code> (60). The extra-goods row is <code>old_work</code>; like the oil it is outside the caravan's value budget and adds no animal.</li>
+      <li><b>The design.</b> Budget <code>2 + rng.int(0, 2)</code>. Type and metal by people:
+        <div class="table-wrap">
+          <table class="dense">
+            <thead><tr><th>People</th><th>Types</th><th>Metals</th></tr></thead>
+            <tbody>
+              <tr><td>Mountainhome</td><td>the eight hand weapons; helm, mail shirt, breastplate, shield; pick, pick</td><td>copper, bronze, iron, steel; deepsilver at reputation 75, as its bars</td></tr>
+              <tr><td>Hillfolk</td><td>short sword, battle axe, mace, spear; crossbow; shield; battle axe; crutch</td><td>copper, bronze, iron, silver</td></tr>
+              <tr><td>Wildwood</td><td>bow, bow; wand; staff; cloak; runed robe</td><td>a staff's shoe: copper, silver. The rest are wood and cloth</td></tr>
+            </tbody>
+          </table>
+        </div>
+        A wand's or a staff's stone is one more draw among the stones it is made with. Quality is one draw among fine, superior and exceptional. The item is laid with the caravan's goods, flagged <code>merchant</code>.</li>
+      <li><b>The price</b> is the ordinary rule on the artifact's full worth: <code>value × preference / 100 × 120%</code>. Deephand, a superior steel pick with Rock-eager, is worth 1,680 ☼ and costs 2,016 ☼ in goods.</li>
+      <li><b>It cannot be asked for.</b> <code>old_work</code> is not a row <code>SetRequests</code> accepts.</li>
+      <li><b>Not bought.</b> When the caravan leaves with it, 20 keeps the item's fields in <code>heldArtifact[civ]</code> with <code>shown: 1</code>. That people's next caravan brings the same artifact (<code>shown: 2</code>), and the line says it is the last time. Unsold again, it is dropped for good. It was never the hall's, so no <code>ArtifactLost</code> is raised.</li>
+      <li><b>Bought.</b> When the trade completes the <code>merchant</code> flag clears as for any good, and 13 emits <code>ArtifactGained { how: 'bought' }</code>.</li>
+      <li><b>Selling and giving the hall's own.</b> An artifact may be put in <code>TradeOffer.give</code> only by hand, after the question of part G. It is valued in full, by that people's preference (Mountainhome pays 300% for deepsilver work). A gift's reputation is the gift rule's, so no artifact buys more than +10. The item is recorded <code>sold</code> or <code>gifted</code> and does not come back. An Ill-omened one is refused: <code>ill_omened</code>.</li>
+    </ol>
+    <ul class="said">
+      <li><span class="sev">note</span> The Hillfolk have old work to sell: Deephand, a steel pick. Digs at twice the pace.</li>
+      <li><span class="sev">note</span> The Hillfolk have brought Deephand again. They will not bring it a third time.</li>
+    </ul>
+
+    <h4>Edge cases decided</h4>
+    <ul>
+      <li><b>The caravan is attacked or its merchants die.</b> The artifact is a merchant's good and follows 20's rule for those goods. If it ends on the floor as the hall's, 13 raises <code>ArtifactGained { how: 'found' }</code> when a dwarf first takes it up.</li>
+      <li><b>Reputation falls under 50</b> while an artifact is held for a second showing: it still comes, once. The roll is what reads reputation.</li>
+      <li><b>Two peoples at once.</b> Each has its own held artifact; a season can show two.</li>
+      <li><b>A thief</b> does not take a merchant's goods (the <code>merchant</code> flag keeps an item from every claim).</li>
+    </ul>
+    <h4>State and interfaces</h4>
+    <p>20's state: <code>heldArtifact?: Record&lt;civ, { item, shown: 1 | 2 }&gt;</code>, absent while empty. Event <code>TraderArtifactShown { civ, name, itemType, material, price, last }</code> at the caravan's arrival. Content: <code>caravan-goods.md</code> extras row <code>old_work</code> (permille 60, from year 3, reputation 50, stream <code>20.artifacts</code>).</p>
+  </div>
+
+  <div class="part" id="part-e">
+    <h3><span class="tag">E</span>Captains <span class="cite">18 Threats</span></h3>
+    <p><b>Owners:</b> 18. <b>Depends on:</b> A, B, G. <b>What the spec gives:</b> a captain "added on top of <code>size</code> for raids and sieges"; the gear tier, "<code>tier = min(peril, 3)</code> for warriors and archers; sieges +1; captains +1", which is the region's ("renown brings the Gloam sooner and in greater numbers, not better armed"); the captain's kit (a one-handed weapon, helm, mail shirt or breastplate, shield, of fine quality); <code>ThreatWarning</code> a day ahead and <code>BonecallerWarned</code> beside it; "Hostile equipment stays on the corpse (13 <code>strip_corpse</code>)"; a departing member's equipment destroyed as <code>left_map</code>; "A captain never loses its nerve: it goes with its party"; a thief takes "the most valuable <em>reachable</em> item … not inside a locked area".</p>
+
+    <h4>Rules</h4>
+    <ol>
+      <li><b>When.</b> When 18 makes the <code>ThreatWarning</code> of a Gloam raid or siege that will bring a captain, from year 3 (year 2 at schedule peril 4), at a schedule peril of 2 or more: one draw on the stream <code>18.artifacts</code> at <code>ARTIFACT_CAPTAIN_PERMILLE</code> (150) for a raid, <code>ARTIFACT_SIEGE_PERMILLE</code> (300) for a siege. An ambush, a thief's party and bandits never carry one. A party carries at most one, and its first captain carries it.</li>
+      <li><b>An old one first.</b> If the roll lands and 13's list holds artifacts away with the Gloam (<code>stolen</code>, <code>looted</code> or <code>carried_off</code>), one more draw at <code>ARTIFACT_RETURN_PERMILLE</code> (500): when it lands the captain carries the one longest away, as it was, and nothing is designed.</li>
+      <li><b>A new one.</b> Otherwise the design is drawn at once, so the warning can name it:
+        <ul>
+          <li>the slot, one draw: weapon, weapon, weapon, weapon, shield, shield, helm, helm, body, body;</li>
+          <li>the type: for a weapon one draw among short sword, battle axe, mace, warhammer, spear; a shield is <code>shield</code>, a helm <code>helm</code>, a body piece <code>mail_shirt</code>, or <code>breastplate</code> at kit tier 4;</li>
+          <li>the metal: the captain's kit tier, <code>min(min(region peril, 3) + 1 + (siege ? 1 : 0), 4)</code>: bronze, iron or steel;</li>
+          <li>the budget: <code>2 + schedule peril</code>;</li>
+          <li><code>designArtifact({ road: 'captain', budget, type, material, firstNames: the Gloam prefixes })</code>. Eight trait rows have the road: Old edge, Bloodletter, Dread-song, the killer (whose one kind on this road is Dwarf), Stalwart, Arrow-turner, Captain's voice, Staunch. No design: no artifact.</li>
+        </ul>
+        18 keeps the design with the scheduled threat until the party comes.</li>
+      <li><b>The warning names it.</b> Beside <code>ThreatWarning</code> 18 emits <code>CaptainArtifactWarned { kind, edge, name, itemType, material, lines[], returned }</code>: an alert, with every sentence of the item. Fog that halves the warning halves this with it, for it is the same moment.</li>
+      <li><b>At arrival</b> the party's kits are rolled on 18's own stream exactly as today. Then the first captain's piece in the artifact's slot is not made, and the artifact is laid in its place through <code>items.layArtifact</code>, in the captain's hand or on its body, flagged <code>foreign</code>. A returned artifact that is no hand weapon, shield, helm or body piece (a pick, a staff, a bow) is carried and not used; a two-handed one takes the shield's place too.</li>
+      <li><b>In the captain's hands</b> every combat, health and magic seam reads it (B3). Needs, thoughts and the bearer order do not apply to a captain.</li>
+      <li><b>The captain falls.</b> The artifact stays on the corpse with the rest of the kit. When <code>strip_corpse</code> completes, or a dwarf takes it up, the <code>foreign</code> flag clears and 13 emits <code>ArtifactGained { how: 'taken' }</code>, or <code>regained</code> for one that was the hall's.</li>
+      <li><b>The captain leaves the map alive.</b> Its equipment is destroyed as <code>left_map</code> (18 § Party AI), and 13 records the artifact away, <code>carried_off</code>, with the Gloam. It may come back by rule 2. It was not the hall's, so the line is a note.</li>
+      <li><b>The captain is caged.</b> It keeps what it wears (decision 23). The cage's panel names the artifact. Sold in its cage, the artifact goes with it (<code>sold</code>). Released, it fights on.</li>
+      <li><b>Theft and loot.</b> An artifact lying in the hall is a thief's best prize by 18's own rule, unless it is borne or behind a lock. On <code>ThiefEscaped</code>, or when a looting party leaves with it, 13 records it away (<code>stolen</code>, <code>looted</code>) and emits <code>ArtifactLost</code>: an alert, and the Artifacts view says "with the Gloam since Year 6". Rule 2 is its road back.</li>
+    </ol>
+    <ul class="said">
+      <li><span class="sev">danger</span> A band of Gloam raiders has been seen at the northern edge. They will come tomorrow.</li>
+      <li><span class="sev">alert</span> Their captain carries Mirebrow, an iron mace. Its blows do 30% more damage. A kill with it counts twice for morale.</li>
+      <li><span class="sev">alert</span> Their captain carries Stormfell, a bronze great axe, which was ours.</li>
+      <li><span class="sev">alert</span> Mirebrow, an iron mace, is ours. It was a gloam captain's.</li>
+      <li><span class="sev">note</span> Mirebrow has gone home with its captain.</li>
+      <li><span class="sev">alert</span> Stormfell is gone: a Gloam thief carried it off the northern edge.</li>
+    </ul>
+
+    <h4>Edge cases decided</h4>
+    <ul>
+      <li><b>The party has no captain at arrival</b> (a rule elsewhere removed it): the kept design is dropped, and a returning artifact stays away.</li>
+      <li><b>A save made between the warning and the arrival</b> holds the design in 18's state and lays the same artifact.</li>
+      <li><b>A returned artifact with a trait no captain's design may draw</b> (the hall's own Helm-splitter, say) is used as it is. The warning gives its sentences a day ahead; that is the rail (section 8).</li>
+      <li><b>A returned artifact with a price or a quirk</b> works the same way: Thirsting costs a captain nothing, and Gloam-forged troubles no Gloam.</li>
+      <li><b>The captain dies off the walkable map</b> (in a river, a chasm): the artifact lies where the corpse does, by 13's rule for any corpse's goods. If the corpse is lost, the artifact is <code>destroyed</code>.</li>
+      <li><b>Several artifacts away</b>: one comes back a party, the one longest away first.</li>
+    </ul>
+
+    <h4>State and interfaces</h4>
+    <p>18's state, on the schedule entry of a warned threat: <code>captainArt?: { design, quality } | { returning: name }</code>, absent when none. Event <code>CaptainArtifactWarned</code> as above. 18 reads <code>items.artifacts()</code> and calls <code>items.layArtifact</code>. Constants in section 5.</p>
+  </div>
+
+  <div class="part" id="part-f">
+    <h3><span class="tag">F</span>Inspiration <span class="cite">10 Dwarves · 11 Jobs · 12 Workshops</span></h3>
+    <p><b>Owners:</b> 10 (the roll, the design, the offer, both clocks, the work's job), 12 (the bench it is done at), 15 (thoughts). <b>Depends on:</b> A, G. <b>What the spec gives:</b> the Thane's whim, drawn on each <code>SeasonChanged</code> on a stream of its own, <code>10.whims</code> (10 § The Thane's whim): the model for a seasonal draw that moves nothing else. A job for one worker: "<code>assignedWorker</code> is the field that restricts a job to one worker" (25 § Attunement). "Delivered inputs stay reserved to the craft job while its order stands, through a need/threat interruption" (12 § Operation). 12 § Materials kept for orders. The quality roll, <code>skill × 5 + rng.int(0, 40)</code>. Likes on <code>Personality.likes</code>, of which 15 § Likes says "no rule of work, hauling or equipment reads one".</p>
+
+    <h4>Concepts</h4>
+    <ul>
+      <li><b>Inspiration</b>: one design in one dwarf's head: a named artifact, its metal, its traits, and the goods it needs. It is <code>offered</code>, then <code>held</code> after a yes, then <code>working</code> while the dwarf is at the bench.</li>
+      <li><b>Making skills</b>: weaponsmithing, armorsmithing, carpentry, leatherworking, clothesmaking, crafting, runesmithing. A dwarf's <b>inspired skill</b> is the highest of these, the first listed on a tie; its level is the level every rule below reads.</li>
+      <li><b>Places</b>: how many inspirations a dwarf may have at once, offered and held together: 1 from level 12, 2 from 16, 3 at 20.</li>
+    </ul>
+
+    <h4>Rules</h4>
+    <ol>
+      <li><b>Who.</b> A living adult dwarf of the fortress whose inspired skill is <code>INSPIRE_MIN_LEVEL</code> (12) or more, who has a free place and is not resting from the last one (rule 12).</li>
+      <li><b>When.</b> On each <code>SeasonChanged</code>, after the Thane's whim. If the hall already has <code>INSPIRE_UNANSWERED_MAX</code> (3) offers unanswered, nothing is drawn. Otherwise each dwarf of rule 1, in id order, draws once on the stream <code>10.inspiration</code>: <code>rng.int(0, 999) &lt; 40 + 20 × (level − 12)</code>. If one landed, that dwarf is inspired. If several landed, one more draw picks among them. So the hall takes at most one new inspiration a season.</li>
+      <li><b>The design</b>, drawn at once on the same stream:
+        <ol>
+          <li><b>Budget</b>: <code>2 + floor((level − 12) / 2) + rng.int(0, 2)</code>.</li>
+          <li><b>Type.</b> The candidates are the artifact types the inspired skill makes (the table below) whose three dearest fitting built rows cost at least half the budget together, or all of the skill's types if none does. If the dwarf likes one of the candidates (an item-type like), one draw at <code>INSPIRE_LIKE_PERMILLE</code> (700) takes it. Otherwise one draw among the candidates.</li>
+          <li><b>Metal.</b> The candidates are the materials the type's recipe allows inside the bounds of A2, <em>whether or not the hall has any</em>. If the dwarf likes one of them (a material like), one draw at 700‰ takes it. Otherwise one draw among them. This is the one place a rule reads a like (decision 30).</li>
+          <li><b>A channel's stone</b>: for a wand or a staff, one draw among the stones it is made with.</li>
+          <li><b>Quirk, traits and name</b>: <code>items.designArtifact</code> with the type and metal given (A2, steps 3 to 6).</li>
+        </ol>
+      </li>
+      <li><b>The needs</b> are up to three lines, each an item filter and a count:
+        <ul>
+          <li><b>The stuff</b>: the inputs of the type's ordinary recipe, twice over, in the design's metal (a great axe: 6 bars; a staff: 2 logs, 2 cut stones, 2 bars). Fuel is burned as the recipe burns it, twice.</li>
+          <li><b>The heart</b>: the <code>heart</code> of the design's dearest trait (the first drawn on a tie; a killer's is its kind's). A trait of one point has none, and the line is absent.</li>
+          <li><b>The dwarf's own</b>: 2 units of a material the dwarf likes, in its raw form (logs, bars, or stone). Absent if the dwarf likes no material, or likes the design's own metal.</li>
+        </ul>
+      </li>
+      <li><b>At most one line the hall has none of</b> (<code>INSPIRE_MISSING_MAX</code>, 1), judged at the offer by 13's count of what lies in the fortress. If more are missing: the dwarf's own line is dropped; then the heart becomes 1 cut gem of any kind; then, if the metal is still one of two missing lines, the metal is drawn again among the candidates the hall holds a bar of. If that leaves no candidate, nobody is inspired this season and the dwarf does not rest.</li>
+      <li><b>The offer.</b> 10 emits <code>InspirationOffered</code>: an alert that does not pause, and a row in the Inspirations list (in the units panel, key <code>I</code>). The offer shows everything: the name, the item, the strength sum, every sentence, each need with what the hall has, what quality to expect, the least it will be worth, the days left to answer and the days it would be held.</li>
+      <li><b>The answer</b> is the command <code>AnswerInspiration { inspirationId, answer }</code>.
+        <ul>
+          <li><b>yes</b>: the inspiration is <code>held</code> until <code>now + 112 + 14 × (level − 12) + 7 × budget</code> days.</li>
+          <li><b>later</b> ("not now"), once for each inspiration: the answer clock starts again. No thought.</li>
+          <li><b>no</b>: it is gone. The dwarf thinks <code>told_no</code> (−2, three days) and rests 56 days. A held inspiration may be answered no as well, until its work is done.</li>
+        </ul>
+      </li>
+      <li><b>The answer clock.</b> An offer unanswered after <code>INSPIRE_OFFER_DAYS</code> (28) lapses: <code>InspirationLapsed { why: 'unanswered' }</code>, the thought <code>inspiration_faded</code> (−3, a week), and 56 days of rest. Seven days before, <code>InspirationWaiting</code> raises a note.</li>
+      <li><b>While it is held</b> nothing is reserved and no bench is taken. The lines are <em>kept</em>, as a standing order's named materials are (12 § Materials kept for orders): an order whose input names no material leaves the units a held inspiration wants. An order that names the material takes it, and the player is free to. The Inspirations list shows each line's have and need every day.</li>
+      <li><b>The work begins</b> at the first <code>DayPassed</code> on which every line can be met from stock the dwarf can reach, a bench of the skill's workshop stands unsuspended, and the dwarf has no other inspired work in hand. 10 creates the job <code>sink.create('inspire:&lt;id&gt;', { type: 'inspired_work', target: { kind: 'building', ref: bench }, workTile: 'at', priority: 6, inputs: the lines, data: { assignedWorker: dwarfId, skill, inputUnits: true } })</code>. The dwarf does it whether or not the skill's labor is switched on. 11 reserves and fetches the inputs as for a craft job. The bench's <code>currentJobId</code> is this job from the first input delivered until the job ends, so 12 starts no order there meanwhile. <code>InspirationReady</code> raises a note.</li>
+      <li><b>The work</b> is <code>INSPIRE_WORK_TICKS</code> (6,000) at the bench, not scaled by skill: five days of bench time, about two weeks with meals and sleep. Needs and alarms interrupt it as they do any job, and the progress and the delivered inputs are kept. At the last tick, in this order: every input is checked and consumed; the quality is rolled on <code>10.inspiration</code>, <code>level × 5 + rng.int(0, 40) + INSPIRE_QUALITY_BONUS</code> (20); the item is laid at the bench's output tile with <code>crafterId</code> the dwarf and <code>art.floor</code> set (A4); <code>ArtifactMade</code> and <code>ArtifactGained { how: 'made' }</code> are emitted. No <code>ItemCrafted</code> and no <code>MasterworkCreated</code>: the work has its own event and its own thought. The dwarf gains the experience of ten jobs of the type's recipe.</li>
+      <li><b>Afterwards</b> the maker thinks <code>made_artifact</code> (+20, two weeks) and rests <code>INSPIRE_REST_DAYS</code> (112): no new inspiration comes to that dwarf, though ones already held stand.</li>
+      <li><b>The hold clock.</b> A held inspiration whose time ends before its work is done lapses: <code>InspirationLapsed { why: 'unmade' }</code>, <code>inspiration_faded</code>, 56 days of rest, the job cancelled, and its inputs released where they lie. Nothing was consumed. Twenty-eight days before, <code>InspirationWaiting</code> raises a note that names what is still missing.</li>
+    </ol>
+    <div class="table-wrap">
+      <table class="dense">
+        <thead><tr><th>Making skill</th><th>Bench</th><th>Types it may be inspired to make</th><th>Quality at 12 · 16 · 17 and up</th></tr></thead>
+        <tbody>
+          <tr><td>weaponsmithing</td><td>forge</td><td>dagger, short sword, battle axe, great axe, mace, warhammer, maul, spear, pike, pick, metal crossbow</td><td rowspan="7">roll 80–120: superior to masterwork · 100–140: exceptional or masterwork · 105 and more: always a masterwork</td></tr>
+          <tr><td>armorsmithing</td><td>forge</td><td>helm, mail shirt, breastplate, gauntlets, greaves, metal boots, shield, buckler</td></tr>
+          <tr><td>carpentry</td><td>carpenter's shop</td><td>bow, wooden crossbow, crutch, training axe, training sword, training spear</td></tr>
+          <tr><td>leatherworking</td><td>leatherworks</td><td>cap, leather jerkin, bracers, leggings, leather boots, scale shirt, scale skirt, sling</td></tr>
+          <tr><td>clothesmaking</td><td>clothier's shop</td><td>gambeson, cloak, tunic</td></tr>
+          <tr><td>crafting</td><td>craftsdwarf's shop</td><td>knapped dagger and short sword, of obsidian or bone</td></tr>
+          <tr><td>runesmithing</td><td>runeforge</td><td>wand, staff, circlet, runed robe</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="screens">
+      <div class="screen"><div class="cap">The offer</div>
+<pre><span class="k">Brynja Coldhammer is inspired</span>
+Expert weaponsmith (16)
+
+<span class="g">Stormfell</span>, a bronze great axe
+Strength 6: bronze −1, traits 7
+ <span class="g">Bloodletter</span> (3)
+  Wounds it makes bleed at twice
+  the rate.
+ <span class="g">Gloam-killer</span> (4)
+  +50% damage to the Gloam.
+
+She needs                    have
+ 6 bronze bars                 9
+ 1 totem                       <span class="r">0</span>
+ 2 oak logs <span class="d">(her own)</span>         31
+
+Exceptional or a masterwork.
+Worth 3,564 ☼ or more.
+
+Answer within 28 days.
+Held 210 days after a yes.
+
+<span class="d">y: yes  n: not now (once)  x: no</span></pre></div>
+      <div class="screen"><div class="cap">The Inspirations list</div>
+<pre><span class="k">Inspirations</span>               2 of 3
+
+<span class="g">Stormfell</span>, a bronze great axe
+ Brynja Coldhammer · held
+ 6/6 bars · <span class="r">0/1 totem</span> · 2/2 logs
+ 174 days left
+
+<span class="g">Coldward</span>, an iron helm
+ Dagna Ashbrow · offered
+ Strength 3 · needs 3 lines, 0 missing
+ <span class="r">answer in 6 days</span>
+
+<span class="d">Resting: Urist Flintfoot, 40 days</span>
+<span class="d">Enter: open  y/n/x: answer</span></pre></div>
+    </div>
+    <ul class="said">
+      <li><span class="sev">alert</span> Brynja Coldhammer is inspired: Stormfell, a bronze great axe. She has a list.</li>
+      <li><span class="sev">note</span> Brynja Coldhammer still waits for an answer about Stormfell: 7 days.</li>
+      <li><span class="sev">note</span> Brynja Coldhammer has what Stormfell needs and has gone to the forge.</li>
+      <li><span class="sev">alert</span> Brynja Coldhammer has made Stormfell, a bronze great axe. It is exceptional work. Wounds it makes bleed at twice the rate. +50% damage to the Gloam.</li>
+      <li><span class="sev">note</span> Brynja Coldhammer's Stormfell will fade in 28 days. It still wants 1 totem.</li>
+      <li><span class="sev">note</span> Brynja Coldhammer has let Stormfell go. She says it was a good one.</li>
+    </ul>
+
+    <h4>Edge cases decided</h4>
+    <ul>
+      <li><b>The maker dies, leaves or is lost.</b> Every inspiration of that dwarf lapses (<code>why: 'maker_gone'</code>), with no thought. A job in hand is cancelled and its inputs released.</li>
+      <li><b>The bench is taken apart or suspended during the work.</b> The job is cancelled, delivered inputs lie where they are, and the inspiration is <code>held</code> again with its progress lost. Rule 10 starts it at another bench the next day, if one stands.</li>
+      <li><b>An input is lost during the work</b> (burned, stolen, taken by an explicit order before delivery): the job blocks as a craft job does with <code>missing_input</code>, and is cancelled if the line can no longer be met. The inspiration stays held.</li>
+      <li><b>The maker cannot work</b> (in a hospital bed, on duty with a squad, sulking): the job waits. Both clocks run.</li>
+      <li><b>The maker's level changes.</b> The design keeps its budget. The hold time was fixed at the yes.</li>
+      <li><b>A second inspiration</b> (level 16 and up) is its own design with its own clocks. One dwarf works one at a time, the one whose hold ends first.</li>
+      <li><b>The design's type has two recipes</b> (a crossbow of wood or metal): the type is tied to the inspired skill, so the recipe is that skill's.</li>
+      <li><b>The hall has no bench of the kind</b> at the offer: the offer says so in red. It is not counted as a missing line.</li>
+      <li><b>A design with a price or a quirk</b> is offered like any other; the sentence is on the offer.</li>
+      <li><b>An old save</b> has no inspirations and draws its first at the next <code>SeasonChanged</code>.</li>
+    </ul>
+
+    <h4>State and interfaces</h4>
+    <p>10's state: <code>inspirations?: Inspiration[]</code>, in the order they came; <code>inspireRest?: [EntityId, Tick][]</code>; <code>inspireSeq?: number</code>. <code>Inspiration { id, dwarfId, skill, level, budget, design, stone?, needs: { filter, count, own?: true }[], state: 'offered' | 'held' | 'working', answerBy: Tick, deferred?: true, holdUntil?: Tick, jobBench?: EntityId }</code>. All absent while empty.</p>
+    <div class="table-wrap">
+      <table class="dense">
+        <thead><tr><th>Kind</th><th>Name and fields</th><th>From</th><th>To</th></tr></thead>
+        <tbody>
+          <tr><td>Command</td><td><code>AnswerInspiration { inspirationId, answer: 'yes' | 'later' | 'no' }</code>; rejects <code>no_inspiration</code>, <code>already_held</code> (a yes or a later for a held one), <code>already_deferred</code></td><td>ui</td><td>10</td></tr>
+          <tr><td>Event</td><td><code>InspirationOffered { inspirationId, dwarfId, name, itemType, material }</code></td><td>10</td><td>24 (hint), ui</td></tr>
+          <tr><td>Event</td><td><code>InspirationAnswered { inspirationId, dwarfId, answer }</code></td><td>10</td><td>15, ui</td></tr>
+          <tr><td>Event</td><td><code>InspirationWaiting { inspirationId, dwarfId, daysLeft, missing[] }</code></td><td>10</td><td>ui</td></tr>
+          <tr><td>Event</td><td><code>InspirationReady { inspirationId, dwarfId, benchId }</code></td><td>10</td><td>ui</td></tr>
+          <tr><td>Event</td><td><code>InspirationLapsed { inspirationId, dwarfId, why }</code></td><td>10</td><td>15, ui</td></tr>
+          <tr><td>Event</td><td><code>ArtifactMade { itemId, name, makerId, quality, inspirationId }</code></td><td>10</td><td>15, 24 (milestone, legend), ui</td></tr>
+          <tr><td>Reader</td><td><code>dwarves.inspirations()</code>; <code>dwarves.keptByInspirations(itemType, material)</code> for 12's kept-materials count</td><td>10</td><td>12, 24</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="part" id="part-g">
+    <h3><span class="tag">G</span>Bearing and keeping <span class="cite">16 Combat · 13 Items · 24 UI</span></h3>
+    <p><b>Owners:</b> 16 (the bearer order and the kit look), 13 (loss and ruin), 24 (the guards). <b>Depends on:</b> A. <b>What the spec gives:</b> every <code>REEQUIP_CHECK_DAYS</code> each squad member claims the best piece by score, weapons by "highest <code>metalTier × qualityMultiplier</code> of the preferred class", with <code>ENCHANT_CLAIM_BONUS</code> (0.5) for a set stone; items flagged <code>merchant</code>, <code>at_depot</code>, <code>foreign</code> or <code>forbidden</code> cannot be claimed; "There is no 'this exact item' order" (25 § Setting stones); a dead dwarf "falls out of its kit"; burial destroys worn clothing; "Every destructive single-key action asks through the confirmation dialog first, default No" (<code>ui-keymap-and-screens.md</code>); ruins weather a kept item (02 § Ruins).</p>
+
+    <h4>Rules</h4>
+    <ol>
+      <li><b>The bearer order.</b> <code>SetBearer { itemId, dwarfId }</code> gives one artifact to one adult dwarf of the fortress; <code>dwarfId: 0</code> takes it back. It is valid only for an item with <code>art</code> that the hall may claim. The dwarf fetches it at once as a kit claim is fetched and keeps it: a weapon, shield or armour piece takes its slot in the kit (the piece it replaces is dropped as a re-equip drops one), a worn thing is worn, a pick, an axe or a crutch becomes the tool that dwarf uses, a channel the one that caster casts with. A dwarf in no squad carries a borne weapon and fights with it if it must fight.</li>
+      <li><b>Borne is kept.</b> No kit look, no other dwarf and no hauling job takes a borne artifact from its bearer, and the bearer's own kit look does not replace it.</li>
+      <li><b>The kit look.</b> For an artifact with no bearer set, no quirk and no trait marked <code>price</code>, <code>scoreWeapon</code> and <code>scoreArmorPiece</code> add <code>ARTIFACT_CLAIM_BONUS</code> (0.5) for each trait point. So a squad picks up a plain strong artifact unasked: a copper great axe with eight points scores 5.0 against plain steel's 4.0. The class a soldier prefers still decides which weapons it looks at.</li>
+      <li><b>By order only.</b> An artifact with a quirk or a <code>price</code> trait is never claimed by score. Its item view says so.</li>
+      <li><b>The bearer dies.</b> The artifact falls with the rest of the kit (13 § Corpses), unowned, and <code>art.bearerId</code> clears. An alert names the tile. It is not passed on by any rule: the player gives it to the next bearer.</li>
+      <li><b>Burial</b> never destroys an artifact. One the dead dwarf wore as clothing drops on the coffin's tile with the weapon and armour (decision 36).</li>
+      <li><b>The guards.</b> <code>MeltItem</code>, <code>DumpItem</code> and <code>ForbidItem</code> given tiles or a type pass over items with <code>art</code>, and the trade screen's "all" does too. Given the item itself, melt and dump ask through the dialog they already have, which now names the artifact and its worth; trade and gift ask through a new one. All default to No. Forbidding one by hand asks nothing: it is undone with a key.</li>
+      <li><b>Stockpiles.</b> A stockpile's settings gain one line, <code>artifacts: any | only | none</code>, default <code>any</code>. An artifact is stored by its item type as before. "Only" makes a strongroom, which matters because a thief takes the dearest thing it can reach.</li>
+      <li><b>Loss.</b> Stolen, looted or carried off: part E. Sold or given: part D. Destroyed: A's edge cases. Each ends in one record on 13's list and, for one that was the hall's, <code>ArtifactLost</code> and the thought <code>artifact_lost</code> for its maker and its last bearer.</li>
+      <li><b>In a ruin</b> an artifact is kept by the chance of any weapon or armour (<code>RUIN_ITEM_VALUABLE_PERMILLE</code>). Kept, it is one quality worse and loses its stone, as any kept item, and it keeps its name, traits and quirk. Its bearer and kill count are cleared. The next hall that takes it up gets <code>ArtifactGained { how: 'found' }</code>.</li>
+    </ol>
+
+    <h4>Edge cases decided</h4>
+    <ul>
+      <li><b>A bearer already bears an artifact in that slot.</b> The old one is dropped and its bearer cleared.</li>
+      <li><b>Jealous.</b> <code>SetBearer</code> is refused while it would leave the dwarf bearing a Jealous artifact and any other.</li>
+      <li><b>Proud.</b> Refused for a dwarf under Competent (6) in the weapon's skill. A bearer who later falls under it keeps it.</li>
+      <li><b>A two-handed artifact and a shield.</b> 16's own rule for hands decides; the order does not override it.</li>
+      <li><b>The bearer is a child, a guest or a lingerer.</b> Refused: <code>bad_dwarf</code>.</li>
+      <li><b>An artifact in a squad's uniform.</b> The uniform names a type and a metal, not an item. A borne artifact of another type stays in the hand: the bearer order wins over the uniform.</li>
+      <li><b>A borne tool and a job that wants another.</b> A miner bears one pick. 11's tool choice takes the borne one first.</li>
+    </ul>
+
+    <h4>State and interfaces</h4>
+    <div class="table-wrap">
+      <table class="dense">
+        <thead><tr><th>Kind</th><th>Name and fields</th><th>From</th><th>To</th></tr></thead>
+        <tbody>
+          <tr><td>Command</td><td><code>SetBearer { itemId, dwarfId }</code>; rejects <code>not_artifact</code>, <code>not_ours</code> (merchant, at depot, foreign, forbidden), <code>bad_dwarf</code>, <code>jealous</code>, <code>too_proud</code></td><td>ui</td><td>16</td></tr>
+          <tr><td>Event</td><td><code>BearerSet { itemId, dwarfId, prevId }</code></td><td>16</td><td>13 (<code>art.bearerId</code>, <code>bearers</code>), 15, ui</td></tr>
+          <tr><td>Field</td><td><code>Stockpile.artifacts?: 'only' | 'none'</code>, absent for any</td><td>13</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="catalog"><span class="num">5</span>Catalog rows</h2>
+  <p>Everything new, in the form the catalogs of <code>docs/04-implementation</code> and the content documents use, so a row can be pasted. Fields marked <code>?</code> are optional and absent means none, as <code>save-format.md</code> asks; <code>formatVersion</code> stays 1.</p>
+
+  <h3>Components and state</h3>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Where</th><th>Field</th><th>Owner</th><th>Absent means</th></tr></thead>
+      <tbody>
+        <tr><td><code>Item</code> (<code>schemas/components.md</code>)</td><td><code>art?: ItemArt</code> (4 A, State). The comment on <code>name</code> gains "an artifact's".</td><td>13</td><td>an ordinary item</td></tr>
+        <tr><td><code>Stockpile</code></td><td><code>artifacts?: 'only' | 'none'</code></td><td>13</td><td>any</td></tr>
+        <tr><td>13's state (<code>schemas/system-state.md</code>)</td><td><code>artifacts?: { name, itemId, away?: { how, tick, civ?, item } }[]</code></td><td>13</td><td>none seen</td></tr>
+        <tr><td>10's state</td><td><code>inspirations?: Inspiration[]</code>, <code>inspireRest?: [EntityId, Tick][]</code>, <code>inspireSeq?: number</code> (4 F)</td><td>10</td><td>none; nobody rests; 0</td></tr>
+        <tr><td>18's state, a schedule entry</td><td><code>captainArt?: { design, quality } | { returning: string }</code></td><td>18</td><td>the party brings none</td></tr>
+        <tr><td>20's state</td><td><code>heldArtifact?: Record&lt;civ, { item, shown: 1 | 2 }&gt;</code></td><td>20</td><td>none held</td></tr>
+        <tr><td>03's vault record</td><td><code>contents[].art?</code>: the design's <code>{ traits, kind?, quirk? }</code></td><td>03</td><td>a plain entry</td></tr>
+        <tr><td>A missile in flight</td><td><code>vsKind?: { kind, value }</code>, from its launcher</td><td>16</td><td>none</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Commands</h3>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Command</th><th>Fields</th><th>Owner</th><th>Validation (reject reason)</th><th>Emits</th></tr></thead>
+      <tbody>
+        <tr><td><code>SetBearer</code></td><td><code>itemId, dwarfId</code> (0: nobody)</td><td>16</td><td>item has <code>art</code> (<code>not_artifact</code>); not merchant, at depot, foreign or forbidden (<code>not_ours</code>); a living adult fortress dwarf or 0 (<code>bad_dwarf</code>); Jealous (<code>jealous</code>); Proud (<code>too_proud</code>)</td><td><code>BearerSet</code></td></tr>
+        <tr><td><code>AnswerInspiration</code></td><td><code>inspirationId, answer: 'yes' | 'later' | 'no'</code></td><td>10</td><td>exists (<code>no_inspiration</code>); yes or later only while offered (<code>already_held</code>); later once (<code>already_deferred</code>)</td><td><code>InspirationAnswered</code></td></tr>
+        <tr><td><code>SetStockpile…</code> (existing)</td><td>gains <code>artifacts?: 'any' | 'only' | 'none'</code></td><td>13</td><td><code>bad_setting</code></td><td>as today</td></tr>
+        <tr><td><code>MeltItem</code>, <code>DumpItem</code>, <code>ForbidItem</code> (existing)</td><td>unchanged</td><td>13</td><td>given tiles or a type, items with <code>art</code> are passed over; given <code>itemId</code>, valid as today</td><td>as today</td></tr>
+        <tr><td><code>TradeOffer</code> (existing)</td><td>unchanged</td><td>20</td><td>an Ill-omened artifact in <code>give</code> (<code>ill_omened</code>)</td><td>as today</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Events</h3>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Event</th><th>Fields</th><th>Emitters</th><th>Subscribers</th></tr></thead>
+      <tbody>
+        <tr><td><code>ArtifactGained</code></td><td><code>itemId, name, how</code></td><td>13 (the first time an artifact is the fortress's: a vault opened, a trade done, a corpse stripped, a work made, one taken up from the floor)</td><td>15 (<code>glad_of_relic</code>), 24 (milestone, legend, hint), ui</td></tr>
+        <tr><td><code>ArtifactLost</code></td><td><code>name, how, itemType, material, civ?</code></td><td>13 (an artifact of the fortress leaves the map or is destroyed)</td><td>15 (<code>artifact_lost</code>), 24 (legend), ui</td></tr>
+        <tr><td><code>ArtifactMade</code></td><td><code>itemId, name, makerId, quality, inspirationId</code></td><td>10 (the last tick of an inspired work)</td><td>15 (<code>made_artifact</code>), 24 (milestone, legend), ui</td></tr>
+        <tr><td><code>BearerSet</code></td><td><code>itemId, dwarfId, prevId</code></td><td>16 (<code>SetBearer</code>; a bearer's death, with <code>dwarfId</code> 0)</td><td>13, 15 (the standing thoughts), ui</td></tr>
+        <tr><td><code>CaptainArtifactWarned</code></td><td><code>kind, edge, name, itemType, material, lines[], returned</code></td><td>18 (with a <code>ThreatWarning</code> whose captain carries one)</td><td>24 (hint), ui</td></tr>
+        <tr><td><code>TraderArtifactShown</code></td><td><code>civ, name, itemType, material, price, last</code></td><td>20 (a caravan arrives with old work)</td><td>ui</td></tr>
+        <tr><td><code>InspirationOffered</code></td><td><code>inspirationId, dwarfId, name, itemType, material</code></td><td>10 (on <code>SeasonChanged</code>)</td><td>24 (hint), ui</td></tr>
+        <tr><td><code>InspirationAnswered</code></td><td><code>inspirationId, dwarfId, answer</code></td><td>10</td><td>15 (<code>told_no</code>), ui</td></tr>
+        <tr><td><code>InspirationWaiting</code></td><td><code>inspirationId, dwarfId, daysLeft, missing[]</code></td><td>10 (7 days before an offer lapses; 28 before a hold does)</td><td>ui</td></tr>
+        <tr><td><code>InspirationReady</code></td><td><code>inspirationId, dwarfId, benchId</code></td><td>10 (the work's job is made)</td><td>ui</td></tr>
+        <tr><td><code>InspirationLapsed</code></td><td><code>inspirationId, dwarfId, why</code></td><td>10</td><td>15 (<code>inspiration_faded</code>), ui</td></tr>
+        <tr><td><code>ArtifactBit</code></td><td><code>itemId, dwarfId</code></td><td>17 (Bites, a new bearer)</td><td>15, ui</td></tr>
+        <tr><td><code>ArtifactHums</code></td><td><code>itemId, bearerId</code></td><td>18 (Singing; wave 2)</td><td>ui</td></tr>
+        <tr><td><code>ArtifactStood</code></td><td><code>itemId, dwarfId</code></td><td>17 (Last stand; wave 3)</td><td>ui</td></tr>
+        <tr><td><code>VaultCarvingRead</code> (existing)</td><td>gains <code>artClass?, artCut?</code></td><td>03</td><td>as today</td></tr>
+        <tr><td><code>VaultOpened</code> (existing)</td><td>gains <code>artifact?</code></td><td>03</td><td>as today</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Fourteen new events and two widened. Each new event and command needs a stepped-world test that reaches it (<code>process/testing-strategy.md</code> § Stepped-world catalog inventory).</p>
+
+  <h3>Thoughts</h3>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>id</th><th>text</th><th>value</th><th>hours</th><th>decay</th><th>cap</th><th>group</th><th>trigger</th></tr></thead>
+      <tbody>
+        <tr><td><code>made_artifact</code></td><td>"I made {artifact}. I will not make better."</td><td class="n">+20</td><td class="n">336</td><td>linear</td><td class="n">1</td><td>craft</td><td><code>ArtifactMade</code> maker</td></tr>
+        <tr><td><code>inspiration_faded</code></td><td>"I had an idea. It has gone."</td><td class="n">−3</td><td class="n">168</td><td>halflife</td><td class="n">1</td><td>craft</td><td><code>InspirationLapsed</code>, <code>unanswered</code> or <code>unmade</code></td></tr>
+        <tr><td><code>told_no</code></td><td>"They said no to my idea."</td><td class="n">−2</td><td class="n">72</td><td>halflife</td><td class="n">1</td><td>craft</td><td><code>InspirationAnswered</code> no</td></tr>
+        <tr><td><code>artifact_lost</code></td><td>"{artifact} is gone."</td><td class="n">−6</td><td class="n">168</td><td>halflife</td><td class="n">1</td><td>none</td><td><code>ArtifactLost</code>, its maker and its last bearer</td></tr>
+        <tr><td><code>bitten_by_blade</code></td><td>"It bit me."</td><td class="n">−1</td><td class="n">24</td><td>halflife</td><td class="n">1</td><td>none</td><td><code>ArtifactBit</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>id (standing conditions)</th><th>text</th><th>value</th><th>group</th><th>trigger</th></tr></thead>
+      <tbody>
+        <tr><td><code>bears_artifact</code></td><td>"{artifact} is mine to carry."</td><td class="n">+2</td><td>pride</td><td>bears an artifact by order, one with no <code>bearer_thought</code></td></tr>
+        <tr><td><code>carrying_gloam_thing</code></td><td>"Carrying a Gloam thing."</td><td class="n">−2</td><td>none</td><td>bears a Gloam-forged artifact</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>One existing row widens: <code>glad_of_relic</code>'s trigger becomes "a named relic <em>or artifact</em> of a liked kind or material first stored in the fortress", on <code>ArtifactGained</code>.</p>
+
+  <h3>Announcements</h3>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Key</th><th>Severity</th><th>Line</th></tr></thead>
+      <tbody>
+        <tr><td><code>announce.artifact.gained.vault</code></td><td>alert</td><td>The vault held {artifact}: {lines}</td></tr>
+        <tr><td><code>….gained.bought</code></td><td>note</td><td>{artifact} is ours, bought from the {civ}.</td></tr>
+        <tr><td><code>….gained.taken</code> · <code>.regained</code></td><td>alert</td><td>{artifact} is ours. It was a gloam captain's. · {artifact} is ours again.</td></tr>
+        <tr><td><code>….gained.found</code></td><td>note</td><td>{dwarf} has found {artifact}: {lines}</td></tr>
+        <tr><td><code>announce.artifact.made</code></td><td>alert</td><td>{dwarf} has made {artifact}. It is {quality} work. {lines}</td></tr>
+        <tr><td><code>announce.artifact.lost.stolen</code> · <code>.looted</code></td><td>alert</td><td>{name} is gone: a Gloam thief carried it off the {edge} edge. · … the raiders carried it off …</td></tr>
+        <tr><td><code>….lost.destroyed</code> · <code>.sold</code> · <code>.gifted</code></td><td>alert · note · note</td><td>{name} is destroyed. · {name} has gone with the {civ}. · {name} was given to the {civ}.</td></tr>
+        <tr><td><code>announce.artifact.fell</code></td><td>alert</td><td>{artifact} lies where {dwarf} fell, at {tile}.</td></tr>
+        <tr><td><code>announce.captain_artifact</code> · <code>.returned</code> · <code>.left</code></td><td>alert · alert · note</td><td>Their captain carries {artifact}. {lines} · Their captain carries {artifact}, which was ours. · {name} has gone home with its captain.</td></tr>
+        <tr><td><code>announce.trader_artifact</code> · <code>.last</code></td><td>note</td><td>The {civ} have old work to sell: {artifact}. {lines} · The {civ} have brought {name} again. They will not bring it a third time.</td></tr>
+        <tr><td><code>announce.inspiration.offered</code></td><td>alert</td><td>{dwarf} is inspired: {artifact}. {She} has a list.</td></tr>
+        <tr><td><code>….waiting.answer</code> · <code>.hold</code></td><td>note</td><td>{dwarf} still waits for an answer about {name}: {n} days. · {dwarf}'s {name} will fade in {n} days. It still wants {missing}.</td></tr>
+        <tr><td><code>….ready</code> · <code>.lapsed</code></td><td>note</td><td>{dwarf} has what {name} needs and has gone to the {bench}. · {dwarf} has let {name} go. {She} says it was a good one.</td></tr>
+        <tr><td><code>announce.artifact.bit</code> · <code>.hums</code> · <code>.stood</code></td><td>note</td><td>{name} has bitten {dwarf}. · {dwarf}'s {item} is humming. Something is hiding. · {dwarf} should have fallen. {name} holds {him} up.</td></tr>
+        <tr><td><code>announce.vault_carving</code> (existing)</td><td>alert</td><td>gains: The carving names a {class}, {cut}.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>{artifact} is the name and the item, "Stormfell, a bronze great axe"; {lines} is every sentence of its traits and quirk. None of these pauses the game: the raid's own warning is the <code>danger</code> line that does.</p>
+
+  <h3>Other content rows</h3>
+  <ul>
+    <li><b>Palette</b>: <code>artifact_gold</code> (an artifact's glyph and name), <code>inspired_violet</code> (the mark on an inspired dwarf in the units list).</li>
+    <li><b>Milestones</b>: <code>first_artifact</code> "the first artifact" on the first <code>ArtifactGained</code>; <code>first_inspired_work</code> "a work of inspiration" on the first <code>ArtifactMade</code>.</li>
+    <li><b>Extra goods</b> (<code>caravan-goods.md</code>): <code>old_work</code>, 60‰, from year 3, reputation 50, stream <code>20.artifacts</code>.</li>
+    <li><b>Hints</b>: on the first <code>InspirationOffered</code>, "A master has an idea. Press I to read it. Yes costs nothing until the work is done; no costs a small sulk." On the first <code>CaptainArtifactWarned</code>, "Their captain's weapon has a name. Read what it does. A cage does not care how hard it hits." On the first <code>ArtifactGained</code>, "A thief takes the dearest thing it can reach. Give it a bearer or lock it up."</li>
+    <li><b>Confirmations</b>: one new, "Trade away {artifact}? It will not come back."; the melt and dump dialogs name the artifact and its worth.</li>
+    <li><b>Inspector section</b>: <code>item › artifact</code> (A6). <b>Panels</b>: Stocks › Artifacts; Units › Inspirations (<code>I</code>).</li>
+    <li><b>Legend</b>: each artifact made, gained and lost, with its year; the kill tally names the weapon where it is an artifact.</li>
+  </ul>
+
+  <h3>Constants</h3>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Name</th><th>Value</th><th>Meaning</th><th>Owner</th></tr></thead>
+      <tbody>
+        <tr><td><code>ART_TRAITS_MAX</code></td><td class="n">3</td><td>Traits on one artifact</td><td>13</td></tr>
+        <tr><td><code>QUIRK_PERMILLE</code></td><td class="n">200</td><td>The chance an artifact has a quirk, where one fits <span class="um">unmeasured</span></td><td>13</td></tr>
+        <tr><td><code>ARTIFACT_RENOWN_CAP</code></td><td class="n">14,000</td><td>The most of an artifact's worth that counts toward renown, unless its ordinary value is more <span class="um">unmeasured</span></td><td>18</td></tr>
+        <tr><td><code>ARTIFACT_CLAIM_BONUS</code></td><td class="n">0.5</td><td>Added to a kit score for each trait point <span class="um">unmeasured</span></td><td>16</td></tr>
+        <tr><td><code>AURA_REFRESH_TICKS</code></td><td class="n">50</td><td>How often an aura is given again, and how long it lasts</td><td>25</td></tr>
+        <tr><td><code>ARTIFACT_VAULT_MID_Z</code> / <code>_DEEP_Z</code></td><td class="n">9 / 6</td><td>A vault whose floor is at or under these holds a budget of 5 / 6, not 4 <span class="um">unmeasured</span></td><td>03</td></tr>
+        <tr><td><code>ARTIFACT_RELIC_BUDGET</code></td><td class="n">8</td><td>The king's tomb's artifact <span class="um">unmeasured</span></td><td>03</td></tr>
+        <tr><td><code>ARTIFACT_TRADE_PERMILLE</code> / <code>_REP</code> / <code>_YEAR</code></td><td class="n">60 / 50 / 3</td><td>A caravan's chance of old work, the reputation and the year it needs <span class="um">unmeasured</span></td><td>20</td></tr>
+        <tr><td><code>ARTIFACT_CAPTAIN_PERMILLE</code> / <code>ARTIFACT_SIEGE_PERMILLE</code></td><td class="n">150 / 300</td><td>A raid's and a siege's chance that its captain carries one <span class="um">unmeasured</span></td><td>18</td></tr>
+        <tr><td><code>ARTIFACT_CAPTAIN_PERIL</code> / <code>_YEAR</code></td><td class="n">2 / 3</td><td>The schedule peril and year from which it can (year 2 at peril 4)</td><td>18</td></tr>
+        <tr><td><code>ARTIFACT_RETURN_PERMILLE</code></td><td class="n">500</td><td>The chance such a captain carries one that was taken, when any is away <span class="um">unmeasured</span></td><td>18</td></tr>
+        <tr><td><code>INSPIRE_MIN_LEVEL</code></td><td class="n">12</td><td>The making skill inspiration needs</td><td>10</td></tr>
+        <tr><td><code>INSPIRE_BASE_PERMILLE</code> / <code>INSPIRE_LEVEL_PERMILLE</code></td><td class="n">40 / 20</td><td>The chance a season, and what each level over 12 adds <span class="um">unmeasured</span></td><td>10</td></tr>
+        <tr><td><code>INSPIRE_UNANSWERED_MAX</code></td><td class="n">3</td><td>Offers the hall may have unanswered</td><td>10</td></tr>
+        <tr><td><code>INSPIRE_OFFER_DAYS</code></td><td class="n">28</td><td>Days to answer; "not now" starts them again, once</td><td>10</td></tr>
+        <tr><td><code>INSPIRE_HOLD_DAYS</code> / <code>_PER_LEVEL</code> / <code>_PER_BUDGET</code></td><td class="n">112 / 14 / 7</td><td>Days an accepted inspiration is held <span class="um">unmeasured</span></td><td>10</td></tr>
+        <tr><td><code>INSPIRE_REST_DAYS</code> / <code>INSPIRE_REST_SHORT_DAYS</code></td><td class="n">112 / 56</td><td>Rest after a work; after a lapse or a no</td><td>10</td></tr>
+        <tr><td><code>INSPIRE_WORK_TICKS</code></td><td class="n">6,000</td><td>Bench time of an inspired work <span class="um">unmeasured</span></td><td>10</td></tr>
+        <tr><td><code>INSPIRE_QUALITY_BONUS</code></td><td class="n">20</td><td>Added to the maker's quality roll</td><td>10</td></tr>
+        <tr><td><code>INSPIRE_LIKE_PERMILLE</code></td><td class="n">700</td><td>The chance a liked type or metal is the design's</td><td>10</td></tr>
+        <tr><td><code>INSPIRE_MISSING_MAX</code></td><td class="n">1</td><td>Need lines the hall may hold none of</td><td>10</td></tr>
+        <tr><td><code>INSPIRE_FLOOR_PERCENT</code></td><td class="n">125</td><td>An inspired work's least worth, of the goods it consumed</td><td>13</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Streams and row order</h3>
+  <ul>
+    <li><b>Streams</b>, each made by its system's id as 25 § What no runecraft means asks: <code>terrain.artifacts</code> (a stage stream, beside <code>terrain.vaults</code>), <code>20.artifacts</code>, <code>18.artifacts</code>, <code>10.inspiration</code>; with Gem-lucky, <code>03.gemluck</code>. <code>cast_mishap</code> draws on stream 25, only for a channel that carries it.</li>
+    <li><b>Row order</b> (<code>row-order.md</code>): the 35 <code>itemTraits</code> ids, the 15 <code>killerKinds</code> ids and the 8 <code>itemQuirks</code> ids in the order of section 3, then the 2 palette rows, the 7 thought rows, the 2 milestones and <code>old_work</code>, each appended as its task lands. Rows of waves not yet built are listed with the first wave, so a later wave renumbers nothing.</li>
+  </ul>
+
+  <h2 id="meet"><span class="num">6</span>How it meets the rest of the game</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>With</th><th>What happens</th><th>Ruled in</th></tr></thead>
+      <tbody>
+        <tr><td><b>Enchantment stones</b></td><td>A stone may be set in an artifact by the ordinary transform recipe, which already keeps a named item as its input 0. Where stone and traits share an effect kind the larger counts. A keen stone (+10%) on Old edge (+30%) adds nothing; a stone of another kind adds its own. The stone's value is added after the artifact's factor, so it is not multiplied.</td><td>A, B1</td></tr>
+        <tr><td><b>Quality</b></td><td>Quality multiplies as on any item, in damage, armour and worth. A trait's numbers do not scale with quality. A vault's is superior or exceptional, a captain's fine, an inspired work's superior at the least.</td><td>section 3</td></tr>
+        <tr><td><b>Wear</b></td><td>None. <code>Item.wear</code> is still written by nothing.</td><td>decision 41</td></tr>
+        <tr><td><b>Runecraft</b></td><td>Channels, circlets and robes can be artifacts; four magic traits are built and two are not. An inspired work at the runeforge emits <code>DeepsilverWorked</code> for the deepsilver it consumes, as a recipe there does, so it raises the Deep's pressure like any deepsilver work. "Magic trails steel" is checked in section 8.</td><td>B; 12 § Operation</td></tr>
+        <tr><td><b>Squads and kits</b></td><td>A plain artifact is picked up by the kit look with a bonus; one with a price or a quirk only by order; a borne one is never swapped out. A uniform names types and metals and never an item.</td><td>G</td></tr>
+        <tr><td><b>Stockpiles</b></td><td>Stored by item type. One new setting makes a strongroom or keeps artifacts out of a pile.</td><td>G8</td></tr>
+        <tr><td><b>Work orders and recipes</b></td><td>An artifact is no recipe's input and is not counted as stock for a "keep N" order, by the existing rule for named items. A held inspiration keeps its named materials from orders that name none.</td><td>A8, F9</td></tr>
+        <tr><td><b>Trade</b></td><td>Bought at 120% of full worth; sold at full worth by preference, by hand only; a gift gives at most +10 reputation like any gift. Never requested.</td><td>D</td></tr>
+        <tr><td><b>Thieves and looters</b></td><td>No rule of theirs changes: they take the dearest reachable thing, and an artifact often is. It can come back in a captain's hand.</td><td>E2, E10</td></tr>
+        <tr><td><b>Traps and cages</b></td><td>A trap is not loaded with an artifact. A cage takes a captain whatever it carries, and it keeps the artifact while caged.</td><td>A8, E9</td></tr>
+        <tr><td><b>Burial and tombs</b></td><td>A dead bearer's artifact drops on the corpse's tile, and at burial on the coffin's, clothing included. It is not laid in the coffin: the spec has no grave goods for the hall's own dead. A barrow's grave goods (<code>Item.graveOf</code>) are never artifacts, so <code>ReturnGraveGood</code> never meets one.</td><td>G5, G6</td></tr>
+        <tr><td><b>The unquiet dead</b></td><td>Dead-killer's test is the five walking species (<code>restless_dead</code>, <code>revenant</code>, <code>barrow_wight</code>, <code>drowned_dead</code>, <code>risen</code>); the bodiless <code>lingerer</code> is not struck at all. Bloodletter does nothing to the <code>bloodless</code>. Dread-song is a morale rule and the dead of a mist night are no party with morale. A risen dwarf carries no artifact: the kit fell at death. A bone-caller's party may have a captain with one.</td><td>section 3; B</td></tr>
+        <tr><td><b>Likes</b></td><td>An inspired design leans to a liked type and metal, and asks for a liked material. <code>glad_of_relic</code> now greets any artifact of a liked kind.</td><td>F3, F4; section 5</td></tr>
+        <tr><td><b>The Thane's whim</b></td><td>Unchanged. No whim asks for an artifact, and the inspiration draw comes after the whim's on its own stream.</td><td>F2</td></tr>
+        <tr><td><b>Wealth and renown</b></td><td>Wealth counts the full worth. Renown counts at most 14,000 ☼ of each, or its plain value. Three to five artifacts by year 5 add roughly 5,000 to 30,000 ☼ to a hall of 100,000 to 200,000, unless one is deepsilver.</td><td>A4, A5</td></tr>
+        <tr><td><b>Ruins</b></td><td>Kept by the chance of any weapon; a quality worse, stone lost, name and traits kept.</td><td>G10</td></tr>
+        <tr><td><b>Both display modes</b></td><td>ASCII: the glyph and name in <code>artifact_gold</code>. Graphical: the same sprite with a corner mark. Every sentence is text in a panel in both.</td><td>A7; section 10</td></tr>
+        <tr><td><b>Saves</b></td><td>Every new field is optional and absent means none. An old save loads with no artifacts, keeps its vaults as generated, draws its first inspiration at the next season and its first captain's artifact at the next warning that qualifies. Rows are numbered after every older row.</td><td>section 5</td></tr>
+        <tr><td><b>Fixed seeds</b></td><td>New maps of the golden seeds gain one vault entry each, so their world hashes move once, with the vault task, by the explicit script. The three-year sweeps meet no captain's artifact (year 3 is the first). The six-year probes do and must be measured again. Old saves used as fixtures do not move.</td><td>C; section 11</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="never"><span class="num">7</span>A hall that never meets one</h2>
+  <p>A fortress that opens no vault, buys no old work, answers no inspiration and stays under a schedule peril of 2 plays as it does today, with these exceptions, each a deliberate move:</p>
+  <ol>
+    <li><b>New maps' vault records</b> hold one entry more, so a new map's hash differs. No tile, creature or older content of the map differs: <code>terrain.vaults</code> draws what it drew.</li>
+    <li><b>The king's relic</b> is stronger and worth more (75,000 ☼ where it was 15,000). It counts toward renown as before.</li>
+    <li><b>Offers appear</b> once a hall has a maker at 12. Ignoring every one costs that maker −3 for a week, about once in 84 days, and nothing else.</li>
+    <li><b>Raids from year 3 at schedule peril 2 and up</b> may bring a named piece, inside the bound of section 11.</li>
+    <li><b>Scope melt, dump and forbid</b> pass over artifacts.</li>
+    <li><b><code>vs_deep_percent</code></b> is read as a killer kind. No number in play changes.</li>
+    <li><b>15 § Likes</b> gains its exception for an inspired design.</li>
+  </ol>
+  <p>Nothing draws on an existing stream. A raid with no artifact rolls its kits as today; a caravan with none draws its goods as today; a season with no inspiration draws only on <code>10.inspiration</code>.</p>
+
+  <h2 id="floor"><span class="num">8</span>The floor, and the worst case</h2>
+  <h3>The floor: what a new player meets</h3>
+  <ul>
+    <li><b>Years 1 and 2</b>: nothing, unless they open a vault, which is their own act and has its own warnings. No trader carries old work, no captain carries a named piece (but at schedule peril 4 from year 2), and no maker is at 12 yet.</li>
+    <li><b>Harm can come three ways only</b>, and each is told first:
+      <ul>
+        <li>a captain's artifact: named, with every sentence, a day before it arrives;</li>
+        <li>a price or a quirk: printed on the item, on the offer and on the trade line, and never taken up without an order;</li>
+        <li>a theft: by the thieves' existing rule, with a hint at the first artifact and a stockpile setting for a strongroom.</li>
+      </ul></li>
+    <li><b>Saying nothing is safe.</b> An unanswered offer fades for a small sulk. An accepted one consumes nothing until its last tick.</li>
+  </ul>
+
+  <h3>The worst case, in numbers</h3>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Case</th><th>What it is</th><th>In numbers</th><th>What holds it</th></tr></thead>
+      <tbody>
+        <tr><td><b>The strongest thing a hall finds</b></td><td>The relic: a masterwork deepsilver great axe with Old edge and Light in the hand</td><td>94 raw a blow every 23 ticks, where a plain masterwork steel great axe does 56 every 32: 2.3 times the damage over time. Plain, the relic was 72 every 32</td><td>One dwarf, behind a tomb's guardian, in one map in a few</td></tr>
+        <tr><td><b>The strongest thing a hall makes</b></td><td>A Legendary smith, budget 8, in deepsilver: 6 bars (1,500 ☼), always a masterwork</td><td>The same six points: 94 every 23 ticks; or Old edge and Giant-killer, 130 raw against anything of size 100 or more; with Storm-called, eight points: Old edge and the Gloam-killer, 130 against every Gloam</td><td>One smith at 20, a chance of 200‰ a season, a third of the draws at budget 8, and the design must name deepsilver. Rarely before year 8</td></tr>
+        <tr><td><b>With a stone</b></td><td>A hollowbane stone in a Giant-killer, against the Maw</td><td>The larger of the two kinds counts, not both: +100% and Old edge's 30, 166 raw</td><td>B1; the hollowbane stone alone already gives +100%</td></tr>
+        <tr><td><b>The best armour</b></td><td>Stalwart on a masterwork deepsilver breastplate</td><td>55 where it was 43: 28% more</td><td>An adamant stone does not add to it</td></tr>
+        <tr><td><b>The strongest captain</b></td><td>Steel kit, schedule peril 4: budget 6, five points, six with Gloam-forged. Old edge and Dwarf-killer on a warhammer</td><td>59 raw against a dwarf every 26 ticks, where the same captain does 33 today. That is the hall's own masterwork steel great axe (56), in one enemy's hand</td><td>One a party, at most 300‰ a siege; named a day ahead; a cage, a drawbridge and a bolt all still work on him</td></tr>
+        <tr><td><b>The captain bolts cannot stop</b></td><td>Arrow-turner</td><td>80 missiles in 100 blocked, where 40 is the most a shield gives today</td><td>One creature of the party. Traps, blades and spells reach him</td></tr>
+        <tr><td><b>The captain who quickens the rest</b></td><td>Captain's voice (wave 2)</td><td>Gloam within 4 tiles strike 15% faster</td><td>It ends when the captain falls, and a captain's fall already costs the party 30 morale</td></tr>
+        <tr><td><b>The hall's own, come back</b></td><td>A stolen budget-8 deepsilver axe in a captain's hand</td><td>94 every 23 ticks against the hall</td><td>It was left where a thief could reach it. The warning says "which was ours". Asked in section 13</td></tr>
+        <tr><td><b>Magic</b></td><td>Wild on a masterwork deepsilver-shod staff</td><td>A bolt of 65 against the plain relic's 72</td><td>"Magic trails steel" holds; Blood-fed, which would cross it, is not built</td></tr>
+        <tr><td><b>Worth</b></td><td>An exceptional deepsilver short sword from a deep vault, four points</td><td>24,000 ☼; 72,000 ☼ to Mountainhome</td><td>No caravan carries that much to give. Renown counts 14,000</td></tr>
+        <tr><td><b>A quirk</b></td><td>Storm-called on a bearer outdoors through a storm</td><td>A strike lands somewhere on 250‰ of storm hours, and its pick now leans ten to one toward the bearer</td><td>By order only; the sentence says it; a roof ends it</td></tr>
+        <tr><td><b>Nagging</b></td><td>Three masters, all ignored</td><td>At most one new offer a season and three open; each lapse is −3 for a week</td><td>F2, F8</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The level against the Gloam does not move for a hall that has no artifact, and section 11 bounds how far one captain's piece may move it for a hall that has not prepared.</p>
+
+  <h2 id="edits"><span class="num">9</span>Spec edits by document</h2>
+  <p>What each document gains when its part is built. A task edits the spec in the same commit as the code, as the repository's process asks; nothing is edited by this page.</p>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Document</th><th>Edit</th><th>Part</th></tr></thead>
+      <tbody>
+        <tr><td><code>02-systems/13-items-and-storage.md</code></td><td>§ Concepts: the artifact. § Value: the factor <code>(4 + trait points) / 2</code>, Storied's, the inspired floor. § Forbid, dump, melt, claim: scope commands pass over artifacts; burial drops an artifact worn as clothing. § Corpses: a bearer's artifact. State: <code>Item.art</code>, <code>artifacts</code>, <code>Stockpile.artifacts</code>. API: <code>designArtifact</code>, <code>layArtifact</code>, <code>effect</code>, <code>artifacts</code>. Events: <code>ArtifactGained</code>, <code>ArtifactLost</code>.</td><td>A, G</td></tr>
+        <tr><td><code>16-combat.md</code></td><td>§ Attack cooldown: <code>size_delta</code>. § Melee resolution: <code>vs_kind_percent</code> in place of <code>vs_deep_percent</code>; <code>part_weight</code>. § Ranged resolution: <code>range</code>, <code>block_missile</code>, a missile's <code>vsKind</code>, <code>pierce_through</code>. § Training: <code>train_xp_percent</code>. § Equipment: the bearer order, the claim bonus, "by order only". Command <code>SetBearer</code>, event <code>BearerSet</code>.</td><td>B, G</td></tr>
+        <tr><td><code>17-health-and-medicine.md</code></td><td>§ Wound creation: both bleed kinds; Bites. § Permanent injuries: <code>crutch_speed</code>. § Bleeding, pain, consciousness: <code>stand_on</code> (wave 3).</td><td>B</td></tr>
+        <tr><td><code>18-threats-monsters-and-raids.md</code></td><td>§ Renown: the cap on an artifact's worth. § Party composition: the captain's piece. § Arrival and warning: <code>CaptainArtifactWarned</code>. § Morale: <code>morale_kill_percent</code>. § Stealth: the hum. § Party AI: an artifact that leaves the map is recorded away. State: <code>captainArt</code>. The stream <code>18.artifacts</code>.</td><td>B, E</td></tr>
+        <tr><td><code>25-runecraft.md</code></td><td>§ Enchantments in combat: the reader rule (the larger of stone and traits), the new kinds in "Where each kind is read", <code>vs_deep_percent</code> as the kind <code>hollow</code>. § Rune of one's own: <code>rune_max</code> from an artifact, <code>rune_free</code>. § Spells: <code>spell_cost</code>, <code>spell_reach_percent</code>, <code>cast_mishap</code>. § Channels: <code>power_percent</code>, <code>melee_as</code>. § Effects: auras. § Setting stones: "There is no 'this exact item' order" gains "but <code>SetBearer</code>, for artifacts".</td><td>B, G</td></tr>
+        <tr><td><code>03-terrain-and-mining.md</code></td><td>Stage 10a: the artifact pass on <code>terrain.artifacts</code>. § Sealed vaults: one artifact a vault, budget by depth, the carving's sentence, the relic. § Digging as a job: <code>tool_percent</code>. § Discovery: <code>dig_reveal</code>. § Tile transitions: felling and the gem drop.</td><td>B, C</td></tr>
+        <tr><td><code>20-trade-and-caravans.md</code></td><td>The extra good <code>old_work</code> and its stream; the held artifact; selling and giving artifacts; <code>ill_omened</code>.</td><td>D</td></tr>
+        <tr><td><code>10-dwarves.md</code></td><td>A new section, § Inspiration, after § The Thane's whim (part F whole). § Needs: <code>need_percent</code>. State and streams. Command <code>AnswerInspiration</code> and the six events.</td><td>F</td></tr>
+        <tr><td><code>11-jobs-and-labor.md</code></td><td>The job type <code>inspired_work</code>; a borne tool is chosen first.</td><td>F, G</td></tr>
+        <tr><td><code>12-workshops-and-professions.md</code></td><td>§ Operation: a bench whose <code>currentJobId</code> is an inspired work. § Materials kept for orders: a held inspiration keeps its named materials. An inspired work at a <code>rune_work</code> building emits <code>DeepsilverWorked</code>.</td><td>F</td></tr>
+        <tr><td><code>15-happiness-and-morale.md</code></td><td>§ Likes: "no rule of work, hauling or equipment reads one" gains "except the design an inspired dwarf proposes (10 § Inspiration)". The thought kinds <code>thought_block</code>, <code>thought_percent</code>, <code>bearer_thought</code>. Registrations for the seven thoughts.</td><td>B, F</td></tr>
+        <tr><td><code>06-weather-and-seasons.md</code>, <code>19-defense-and-traps.md</code>, <code>02-embark-and-loadout.md</code>, <code>14-buildings-and-rooms.md</code></td><td>The strike's weight for a Storm-called bearer. A trap is not loaded with an artifact; the cage panel names a caged captain's. § Ruins: an artifact keeps its name and traits. § Burial: clothing that is an artifact is not destroyed.</td><td>B, G</td></tr>
+        <tr><td><code>24-ui-and-input.md</code>, <code>ui-screens/*</code>, <code>ui-keymap-and-screens.md</code></td><td>The item view's artifact section; Stocks › Artifacts; Units › Inspirations and the offer; the three hints; the two milestones; the trade dialog; the legend's lines; the stockpile setting.</td><td>A, F, G</td></tr>
+        <tr><td><code>03-content/</code></td><td>A new <code>artifacts.md</code>: the three tables, the item classes, the metal-points rule, the budgets, the type lists by road. <code>names.md</code>: an artifact's name. <code>personality-and-thoughts.md</code>: seven rows and <code>glad_of_relic</code>'s trigger. <code>caravan-goods.md</code>: <code>old_work</code>. <code>threat-schedules.md</code>: the captain's piece. <code>row-order.md</code>. <code>balance.md</code>: artifacts by year, once measured.</td><td>all</td></tr>
+        <tr><td><code>01-architecture/constants.md</code>, <code>04-implementation/*</code></td><td>The constants of section 5; <code>event-catalog.md</code>, <code>command-catalog.md</code>, <code>save-format.md</code>, <code>schemas/components.md</code>, <code>schemas/content-rows.md</code>, <code>schemas/system-state.md</code>; acceptance tests for each part.</td><td>all</td></tr>
+        <tr><td><code>fun-features.md</code></td><td>Candidates once seen in play: the Thirsting soldier who keeps leaving the wall for a drink; the one-legged hauler on the good crutch who outruns the hall; the Bat-killer; the Warden-killer found behind the warden; the blade that bites each new owner; a copper great axe that out-fights steel; the hall's own axe coming up the road in a captain's hand.</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>Slips in the spec met on the way</b>, none of them closed here:</p>
+  <ul>
+    <li><code>threat-schedules.md</code> § Hostile gear by tier: "sieges +1; captains +1" gives a siege's captain tier 5 at a region peril of 3 or more, and the table ends at 4. This page caps it at 4.</li>
+    <li><code>names.md</code> § Caravan and hostile names promises a captain who survives and "returns in a later one", named. 18's state keeps no surviving captain. The road back for a lost artifact (E2) does not depend on it.</li>
+    <li>19 has no rule for what a caged raider wears: nothing takes it, and nothing says it stays. Decision 23 assumes it stays.</li>
+    <li><code>items.md</code>: <code>skull</code> carries the tag <code>named_remains</code> and is also what a totem is carved from. Whether every skull is a named one decides whether a skull can be a need line; this page asks for totems and bones instead.</li>
+    <li><code>items.md</code>: the fishing rod is "not required for fishing", so no rule reads it. <code>minerals-and-metals.md</code>: bismuth bronze has a <code>runeMult</code> of 0.7 where bronze has 0.9. <code>creatures.md</code> has no rat. <code>Item.wear</code> is written by nothing.</li>
+  </ul>
+
+  <h2 id="look"><span class="num">10</span>Look items that need mock-ups first</h2>
+  <p>Each of these changes what the player sees, so each wants a mock-up and the owner's pick before its task starts. The screens in this page show content, not layout.</p>
+  <ol>
+    <li><b>The mark of an artifact</b> on the map and in every list: the gold of <code>artifact_gold</code> in ASCII; the corner mark in graphical mode; whether a borne one marks its bearer.</li>
+    <li><b>The item view's artifact section</b>: where the strength sum and the sentences sit beside the existing lines for quality, stone and owner.</li>
+    <li><b>The offer and the Inspirations list</b>: a dialog or a panel; how "have and need" reads at a glance; where the three answers sit.</li>
+    <li><b>The mark on an inspired dwarf</b> in the units list and on the map.</li>
+    <li><b>The captain's piece</b>: the second line under the raid warning, and whether the captain's sprite or glyph shows that it carries one.</li>
+    <li><b>Stocks › Artifacts</b>, with the ones away.</li>
+    <li><b>The trade screen</b>: the row for old work, and an Ill-omened artifact greyed with its reason.</li>
+  </ol>
+
+  <h2 id="measure"><span class="num">11</span>Measurement plan</h2>
+  <p>Every number on this page is a guess until one of these has run. All of them are probes and arenas for GitHub Actions, not for a desk. A number that fails its bound is changed, not the bound.</p>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>What</th><th>The guess</th><th>How it is measured</th><th>Kept if</th></tr></thead>
+      <tbody>
+        <tr><td>Vaults by depth</td><td>budgets 4, 5, 6 at z ≥ 10, 7–9, ≤ 6</td><td>generate 200 maps; count vaults by floor level and kind</td><td>about half at 4, a third at 5, the rest at 6; else move the two z constants</td></tr>
+        <tr><td>What the generator makes</td><td>dearest first; three traits</td><td>10,000 designs for each road and budget, no world needed: the share of budgets fully spent, of each row, of each kind</td><td>90% of designs spend all but one point at most; no row over a quarter of its class; a trifling killer under 5%</td></tr>
+        <tr><td>A trait point is a tenth</td><td>Old edge, Bloodletter and Light in the hand at 3</td><td>arena: iron great axe with one trait against the same axe plain, on a gloam warrior, a trollkin and a troll: ticks to kill</td><td>each 3-point trait kills 25% to 40% sooner; one outside that is re-priced</td></tr>
+        <tr><td>Metal against traits</td><td>the table of section 3</td><td>arena: the budget-6 great axes of each metal against each other and against plain steel</td><td>the order of the table; copper over plain steel</td></tr>
+        <tr><td>A captain's piece</td><td>150‰ and 300‰; budget 2 + schedule peril</td><td>the defence-year seeds and the six-year probes, each played with the permille at 0 and at 1000, the strongest design forced</td><td>no seed that held loses its hall; dwarves lost to a raid with a named captain rise by one at most on the mean; else lower the budget before the chance</td></tr>
+        <tr><td>Arrow-turner</td><td>80 in 100</td><td>the gallery arena: four marksdwarves against a raid whose captain has it</td><td>the raid still breaks; the captain reaches the gate in under half the runs</td></tr>
+        <tr><td>Dread-song</td><td>a kill counts twice</td><td>the defence-year seeds with it on the squad's best weapon, and on the captain's</td><td>raids break 10% to 30% sooner; a captain's never turns a held defence</td></tr>
+        <tr><td>When a maker reaches 12</td><td>about year 3</td><td>the three-year and six-year probes: the first tick any making skill is 12, and how many makers by year</td><td>the first between years 2 and 4; else move <code>INSPIRE_MIN_LEVEL</code></td></tr>
+        <tr><td>Inspirations a year</td><td>40‰ + 20‰ a level; one a season</td><td>the six-year probes with a scripted yes to every offer</td><td>one to three offers a year from year 3; 3 to 5 artifacts in all by year 5 and 8 to 12 by year 10, all roads together</td></tr>
+        <tr><td>Can a yes be kept</td><td>hold 126 to 280 days; one missing line</td><td>the same runs: the share of accepted inspirations made before they lapse, and the days from yes to made</td><td>70% to 85% made; else lengthen the hold</td></tr>
+        <tr><td>The work</td><td>6,000 ticks</td><td>the same runs: calendar days from ready to made</td><td>10 to 20 days</td></tr>
+        <tr><td>The kit bonus</td><td>0.5 a point</td><td>squads offered an artifact and a plain piece of each better metal: which is claimed, against which wins the arena</td><td>the claimed one is the arena's winner in 9 cases of 10</td></tr>
+        <tr><td>Worth and renown</td><td>× (4 + points) / 2; cap 14,000</td><td>the six-year probes with and without artifacts: wealth by year, the day of each renown step</td><td>wealth inside <code>balance.md</code>'s bands; no renown step more than a season sooner</td></tr>
+        <tr><td>Theft</td><td>the dearest reachable thing</td><td>the thief seeds with an artifact in an open stockpile, in a strongroom, and borne</td><td>taken from the open pile in most runs, never from the other two</td></tr>
+        <tr><td>Cost of the scans</td><td>auras every 50 ticks; the hum hourly</td><td>the performance budget's fortress with six aura bearers</td><td>no tick over budget</td></tr>
+        <tr><td>Rock-eager</td><td>twice the pace</td><td>tiles a day of one miner in the dig arena</td><td>1.8 to 2.0 times; the hall's output up by less than one miner's</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="build"><span class="num">12</span>Build plan</h2>
+  <p>Tasks in the order they can land. Each carries its own tests: the same seed lays the same artifacts; a fight, a caravan and a raid with no artifact draw the same numbers as before; a save round trip; an old save loads; a stepped-world test for every new event and command.</p>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Wave</th><th>Task</th><th>What lands</th><th>Play changes?</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="3">0 · groundwork</td><td>1 · the tables</td><td><code>artifacts.md</code> and its three tables with every row of section 3, the item classes, the metal-points rule, the loader's checks (every class resolves, every heart is a real item, every effect kind is known), <code>row-order.md</code></td><td>no</td></tr>
+        <tr><td>2 · the item</td><td><code>Item.art</code>, <code>designArtifact</code>, <code>layArtifact</code>, the worth factor, the renown cap, 13's list, the events, the guards on scope commands</td><td>no</td></tr>
+        <tr><td>3 · the first seams</td><td><code>items.effect</code> and the eighteen first-wave trait kinds and six quirk kinds of 4 B, each behind the reader</td><td>no: nothing carries them yet</td></tr>
+        <tr><td rowspan="3">1 · <b>the smallest release</b></td><td>4 · the look</td><td>after the mock-ups of section 10: the item view, the gold mark, Stocks › Artifacts</td><td>no</td></tr>
+        <tr><td>5 · vaults</td><td>part C whole: the design at stage 10a, the carving's sentence, the opening's alert, the relic</td><td>new maps; golden hashes move once</td></tr>
+        <tr><td>6 · bearing</td><td>part G rules 1 to 7: <code>SetBearer</code>, the kit bonus, by order only, a bearer's death and burial, the dialogs</td><td>yes</td></tr>
+        <tr><td rowspan="2">2 · captains</td><td>7 · the captain's piece</td><td>part E rules 1 to 9, the second alert, the hint</td><td>yes: measured against section 11's bound before it merges</td></tr>
+        <tr><td>8 · away and back</td><td>E10 and E2: theft and loot recorded, the return, <code>artifact_lost</code></td><td>yes</td></tr>
+        <tr><td>3 · traders</td><td>9 · old work</td><td>part D whole</td><td>yes, rarely</td></tr>
+        <tr><td rowspan="3">4 · inspiration</td><td>10 · the idea</td><td>F1 to F8: the roll, the design, the needs, the offer, the answer, the answer clock, the thoughts</td><td>yes: offers appear</td></tr>
+        <tr><td>11 · the work</td><td>F9 to F13: kept materials, the job, the bench, the quality, the hold clock, <code>ArtifactMade</code>, the milestone</td><td>yes</td></tr>
+        <tr><td>12 · the list</td><td>after the mock-ups: the offer, Units › Inspirations, the dwarf's mark, the hint</td><td>no</td></tr>
+        <tr><td rowspan="2">5 · the second rows</td><td>13 · twelve traits and a quirk</td><td>Helm-splitter, Kin-warder and Captain's voice (auras), Heart-heavy, Storied, Rune-quiet, Vein-finder, Timber-wise, Far-speaking, Battle-staff, Singing, Lantern-bright; Storm-called</td><td>yes: new artifacts only</td></tr>
+        <tr><td>14 · keeping</td><td>the stockpile setting (G8), ruins (G10), the legend's lines</td><td>yes</td></tr>
+        <tr><td>6 · the third rows</td><td>15 · three traits</td><td>Through-shot, Last stand, Gem-lucky</td><td>yes: new artifacts only</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>The smallest release is tasks 1 to 6</b>: every vault of a new map holds a named artifact, its carving says what kind and how strong, and the hall can read it, give it to a bearer and not melt it by accident. It needs no balance against raids, because nothing hostile carries one yet. Captains come next because they are the part that must be measured; inspiration is the largest part and stands on everything before it. Blood-fed and Twin-voiced are in no task.</p>
+
+  <h2 id="open"><span class="num">13</span>Open questions</h2>
+  <p>Only what is the owner's to say. Each has the answer this page assumed.</p>
+  <ol class="questions">
+    <li><b>Trifling killers at 1 point.</b> Bat-, Rabbit-, Crab- and Warden-killer cost a point and are drawn only when one point is left. <span class="rec">keep them.</span> The other way is to drop the four.</li>
+    <li><b>A rat.</b> The owner's example was a rat-killer, and the game has no rat. <span class="rec">no new creature; the bat, the rabbit and the crab stand in.</span> A rat row is a small task of its own if wanted.</li>
+    <li><b>Dwarf-killer on a captain's weapon.</b> It is the strongest thing a captain can carry: with Old edge, 59 raw against a dwarf where the captain does 33 today. <span class="rec">yes, inside the measured bound.</span></li>
+    <li><b>The hall's own artifact in a captain's hand.</b> A stolen artifact that comes back is used against the hall as it is, whatever its traits. <span class="rec">used.</span> The milder way is that it is only carried, and drops when the captain falls.</li>
+    <li><b>Light in the hand on two-handed weapons only.</b> Pass 2 had it on anything of size 6 or more, where it was worth two thirds more blows. <span class="rec">two-handed only (great axe, maul, pike).</span></li>
+    <li><b>The relic and the Legendary smith are equals</b>: both top out at budget 8. <span class="rec">yes.</span> The other way is a relic at 9 that no dwarf can match.</li>
+    <li><b>Likes read by a rule.</b> An inspired design leans to what the dwarf likes, which 15 says no rule does today. <span class="rec">yes, as the one exception.</span></li>
+    <li><b>The order of release.</b> Vaults first, then captains, traders, inspiration. <span class="rec">as listed.</span> Inspiration can come second if the owner wants it sooner; it needs only wave 0 and bearing.</li>
+    <li><b>Blood-fed and Twin-voiced.</b> Listed at 4 points and built in no wave. <span class="rec">keep them listed.</span></li>
+  </ol>
+</main>
+</body>
+</html>

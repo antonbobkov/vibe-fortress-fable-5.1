@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embark: five ways to choose skills and items</title>
+<style>
+  :root { --c: 14px; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html { background: #121014; }
+  body { margin: 0; color: #e0e0e0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* ---------- the bar above the mock ---------- */
+  #bar { width: calc(var(--c) * 135); margin: 0 auto; padding: 8px 0 6px; }
+  #bar .line { display: flex; align-items: center; gap: 6px; }
+  #bar button { font: 14px/14px deepholm, monospace; letter-spacing: 0; color: var(--text); background: linear-gradient(var(--plateTop), var(--plateBottom)); border: 1px solid #000; border-top-color: var(--plateLit); border-radius: 0; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+  #bar button:hover { background: linear-gradient(var(--litTop), var(--litBottom)); border-top-color: var(--litEdge); }
+  #bar button i { font-style: normal; color: var(--lantern); }
+  #bar .mocks button.on { background: var(--brassPlate); border-color: var(--brass); }
+  #bar .gap { flex: 1; }
+  #bar .small { color: #a9a4ad; font-size: 13px; }
+  #say { margin: 6px 0 0; height: 26px; color: #cfcad3; }
+  #say b { color: #fff; font-weight: 600; }
+
+  /* ---------- the mock: a grid of 14 px cells, as the game at 1920 x 1080 ---------- */
+  #stage { position: relative; width: calc(var(--c) * 135); height: calc(var(--c) * 64); margin: 0 auto; overflow: hidden; background-color: var(--stone); font: 14px/14px deepholm, monospace; white-space: pre; user-select: none; -webkit-user-select: none; cursor: default; outline: 1px solid #000; font-variant-ligatures: none; }
+  #stage .at { position: absolute; }
+  #stage .rule { height: 14px; position: relative; color: var(--text); }
+  #stage .rule::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--iron); }
+  #stage .rule > span { position: absolute; background: var(--stone); top: 0; }
+  #stage .rule > .t { left: calc(var(--c) * 3); padding: 0 var(--c); }
+  #stage .rule > .r { right: calc(var(--c) * 1); padding: 0 7px; }
+  #stage .vr { position: absolute; width: 2px; background: var(--iron); }
+  .dim { color: var(--dim); } .val { color: var(--value); } .good { color: var(--good); } .bad { color: var(--bad); } .key { color: var(--key); } .warm { color: var(--lantern); }
+  .cap { display: inline-block; position: relative; isolation: isolate; padding: 0 14px; color: var(--lantern); height: 14px; }
+  .cap::before { content: ''; position: absolute; z-index: -1; inset: 0 3px; border: 1px solid var(--iron); background: var(--trough); }
+  .tab { display: inline-block; height: 14px; }
+  .pic { display: inline-block; vertical-align: top; background-repeat: no-repeat; }
+  .pic.p1 { width: 14px; height: 14px; } .pic.p2 { width: 28px; height: 28px; }
+
+  .row { position: relative; height: 14px; overflow: hidden; }
+  .row.tall { height: 28px; }
+  .row > * { position: absolute; top: 0; }
+  .band { background-color: rgba(255, 255, 255, .032); }
+  .row:hover, .cell:hover, .hot:hover { background-color: rgba(255, 179, 71, .13); }
+  .row.sel { background-color: var(--brassTint); }
+  .row.sel.focus, .cell.sel.focus { background-color: var(--brassPlate); box-shadow: inset 0 1px var(--brassDark), inset 0 -1px var(--brassDark), inset 2px 0 var(--brass); }
+  .row.sel .mark::before { content: '►'; }
+  .off .nm { color: var(--off); } .off .pic { opacity: var(--offpic); } .off .num { color: var(--off); } .off .price { color: var(--offprice); }
+  .no .nm, .no .price, .no .num { color: #66626a; } .no .pic { opacity: .3; }
+  .faded { opacity: .3; }
+  .found .nm { color: var(--key); }
+
+  .btn { display: inline-block; position: relative; isolation: isolate; width: 42px; height: 14px; text-align: center; color: var(--lantern); cursor: pointer; }
+  .btn::before { content: ''; position: absolute; z-index: -1; inset: 0 2px; border: 1px solid #000; border-top-color: var(--plateLit); background: linear-gradient(var(--plateTop), var(--plateBottom)); }
+  .btn:hover::before { background: linear-gradient(var(--litTop), var(--litBottom)); border-top-color: var(--litEdge); }
+  .btn.dead { color: #5c5962; } .btn.dead::before { background: var(--plateOff); border-color: #2b2830; }
+  .num { color: var(--value); }
+  .pips { display: inline-block; height: 14px; }
+  .pip { display: inline-block; position: relative; width: 14px; height: 14px; vertical-align: top; cursor: pointer; }
+  .pip::before { content: ''; position: absolute; inset: 3px 1px; background: var(--trough); border: 1px solid #000; }
+  .pip.on::before { background: var(--value); box-shadow: inset 0 1px rgba(255, 255, 255, .4); }
+  .pip:hover::before { border-color: var(--lantern); }
+  .meter { display: inline-block; vertical-align: top; position: relative; height: 14px; }
+  .meter::before { content: ''; position: absolute; inset: 3px 1px; background: var(--trough); border: 1px solid #000; }
+  .meter i { position: absolute; left: 2px; top: 4px; height: 6px; background: var(--value); }
+
+  .grp { cursor: pointer; display: inline-block; height: 14px; } .grp:hover { color: var(--lantern); }
+  .grp.on { background: var(--brassPlate); box-shadow: inset 0 2px var(--brass); }
+  .field { display: inline-block; height: 14px; background: var(--trough); border: 1px solid var(--iron); line-height: 12px; color: var(--value); cursor: text; overflow: hidden; vertical-align: top; }
+  .field.on { border-color: var(--lantern); } .field u { text-decoration: none; background: var(--brass); }
+  .scroll { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--iron) var(--trough); }
+
+  .card { position: absolute; border: 1px solid var(--iron); background: rgba(0, 0, 0, .16); }
+  .card.sel { border-color: var(--brass); } .card.sel.focus { box-shadow: 0 0 0 1px var(--brass); }
+  .cell { position: absolute; height: 14px; overflow: hidden; }
+  .quiet .pips { visibility: hidden; } .quiet.some .pips, .row:hover .quiet .pips, .row.sel .quiet .pips { visibility: visible; }
+  .cell .pips { visibility: hidden; } .cell.some .pips, .cell:hover .pips, .cell.sel .pips { visibility: visible; }
+  .cell .dot { position: absolute; left: 0; width: 100%; text-align: center; color: #4c4852; pointer-events: none; } .cell:hover .dot, .cell.sel .dot { display: none; }
+  .drop { position: absolute; background: var(--stoneDark); border: 1px solid var(--lantern); box-shadow: 0 0 0 1px #000, 5px 5px rgba(0, 0, 0, .45); z-index: 5; }
+
+  /* ---------- the notes ---------- */
+  main { max-width: 1180px; margin: 0 auto; padding: 34px 24px 80px; }
+  main h2 { font-size: 21px; margin: 40px 0 10px; padding-top: 14px; border-top: 1px solid #38343d; } main h2:first-child { margin-top: 0; }
+  main p, main ul { max-width: 900px; margin: 0 0 12px; } main ul { padding-left: 22px; } main li { margin-bottom: 6px; }
+  main table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 10px 0 16px; }
+  main th, main td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid #38343d; } main th { color: #a9a4ad; background: #1c1920; font-weight: 600; }
+  main tr.pick td { background: #2a2418; }
+  main .note { background: #2a2418; border-left: 3px solid #c9963e; padding: 12px 16px; max-width: 900px; margin: 0 0 14px; } main .note p:last-child { margin: 0; }
+  main kbd { font: 13px ui-monospace, Menlo, Consolas, monospace; border: 1px solid #4a505b; background: #0f0d11; color: #ffb347; padding: 0 5px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="line mocks" id="mocks"></div>
+  <p id="say"></p>
+</div>
+<div id="stage" tabindex="0" aria-label="The embark mock-up. Letters a to e switch mock-ups."></div>
+<main id="notes">
+<h2>What to compare</h2>
+<p>All five share one party and one wagon, so whatever you choose in one is there in the next. <kbd>a</kbd> to <kbd>e</kbd> switch between them, <kbd>1</kbd> and <kbd>2</kbd> switch between dwarves and supplies. The skills, prices, limits and ready-made kits are the game's own. A site of peril 1 gives 1,600 ☼; a dwarf has 10 skill points and at most 5 in one skill.</p>
+
+<div class="note"><p><b>My pick: d, all at once, for both skills and items.</b> It is b's idea (nothing moves, what you have not chosen is grey) with the whole party and the whole catalog on one page. There is no dwarf to select first, no group to open and nothing to scroll. An empty row shows at once that nobody can brew; an empty column shows who still needs a job.</p><p>If the table feels like too much, b is the safe second choice: today's screen, minus the jumping. If you mostly use the arrow keys, look at c: its two columns take less than half the key presses.</p></div>
+
+<table>
+<tr><th></th><th>Good</th><th>Less good</th><th>The Balanced party, from nothing</th><th>Eight changes to the wagon</th><th>A miner into a smith, arrow keys only</th></tr>
+<tr><td><b>a</b> Jump to top</td><td>What a dwarf can do is together, highest first.</td><td>Rows move as soon as the pointer leaves, and every dwarf has a different order. With a normal wagon the chosen items fill the whole page, so everything you could still add is further down.</td><td>25 clicks</td><td>12 clicks</td><td>120 keys</td></tr>
+<tr><td><b>b</b> Stay in place</td><td>You learn where things are. The smallest change from today.</td><td>One dwarf's skills are spread over the list, and you still go dwarf by dwarf and group by group.</td><td>25 clicks</td><td>12 clicks</td><td>75 keys</td></tr>
+<tr><td><b>c</b> Two lists</td><td>The clearest picture of what you chose: seven cards, and one packing list with prices. Big rows.</td><td>The eye goes back and forth. The right side grows as you add, so its rows move (the left never does).</td><td>25 clicks</td><td>8 clicks</td><td>32 keys</td></tr>
+<tr class="pick"><td><b>d</b> All at once</td><td>The whole party and the whole catalog at a glance. Gaps show. Nothing moves, scrolls or needs opening.</td><td>A lot on one page at first sight. Skill rows are as low as today's. It needs a wide window; a narrow one would have to fall back to b.</td><td>19 clicks</td><td>8 clicks</td><td>74 keys</td></tr>
+<tr><td><b>e</b> Kits</td><td>By far the quickest to something sensible: one click for a party, two to give a dwarf another whole job. Shows what you changed.</td><td>Four panes to understand. Slower than the others once you want your own mix, and the jobs are only those the four kits have.</td><td>1 click as a kit, 25 by hand</td><td>12 clicks</td><td>76 keys</td></tr>
+</table>
+<p>The numbers come from doing the same job in each mock-up. On today's screen the second job took 11 clicks and the third the same 120 keys as a. The first cannot be done there, as there is no way to start from nothing; counted out, it would be 76 clicks (one for each point, and one for each further dwarf). Typing a name to find it is about as quick in all five.</p>
+
+<h2>What is awkward on the screen today</h2>
+<ul>
+<li><b>The list jumps.</b> Give a skill near the bottom its first point and it flies to the top, taking the cursor along; take the last point away and it drops back, once 30 rows down. With the mouse the row waits until the pointer leaves the list, then jumps (Dodge went up 15 rows).</li>
+<li><b>Every dwarf has another order,</b> so you look for the same skill again for each of the seven.</li>
+<li><b>Skills and items work differently.</b> Items never move, and are split over six groups, a Chosen page and a tab for animals: eight places to look.</li>
+<li><b>One point, one press</b> on a small [+]. Clicking the row itself only selects it.</li>
+<li><b>The right half of the page is empty</b> while the list on the left is packed tight.</li>
+<li><b>There is no way to start from nothing;</b> each skill and item of the kit has to be cleared by hand.</li>
+<li><b><kbd>Tab</kbd> does not come back.</b> From the skills it goes to the find field and back to the skills, never to the dwarves; only <kbd>1</kbd> or <kbd>Shift</kbd>+<kbd>Tab</kbd> do.</li>
+</ul>
+
+<h2>What was tried before</h2>
+<ul>
+<li><b>9 November:</b> finding by name, the Chosen page, <kbd>0</kbd> to clear, each dwarf's skills under its name, and a reason when a key does nothing. All kept here.</li>
+<li><b>10 December:</b> item rows became two lines tall so their pictures can be made out. Kept here.</li>
+<li><b>13 December:</b> before this, skills stood A to Z and the chosen ones were hard to spot among 43. They moved to the top, above an "Untrained" line. That is a.</li>
+<li><b>15 December:</b> rows changed places between two clicks, and points went to the wrong skill. Since then the list waits until the pointer leaves it. A fixed order was the other choice at the time and was set aside to keep the chosen skills together. b, c and d try it, each with its own way to make the chosen ones stand out, which the plain A to Z list did not have.</li>
+</ul>
+
+<h2>In all five mock-ups, and worth having whichever wins</h2>
+<ul>
+<li>Click anywhere on a row to add one, right-click to take one away, hold to repeat.</li>
+<li>Five boxes for each skill: click the fourth and the skill is at 4. Click it again for 3.</li>
+<li>"Start over" empties the party and the wagon. It is also under <kbd>p</kbd>.</li>
+<li><kbd>PgUp</kbd> and <kbd>PgDn</kbd> go to the next dwarf from anywhere, and <kbd>Tab</kbd> goes all the way round.</li>
+</ul>
+
+<h2>Left out</h2>
+<ul>
+<li><b>Dragging things into the wagon:</b> more hand movement than a click, and no use with the keyboard.</li>
+<li><b>Typing an amount:</b> the number keys already switch pages, and no item goes above 10.</li>
+<li><b>Folding groups:</b> it hides things to save room, and there is room.</li>
+<li><b>Not part of the mock-ups:</b> renaming and rerolling a dwarf, saved loadouts, testing mode, and the questions before you embark or replace a party. They would stay as they are. Loading a kit here asks nothing.</li>
+</ul>
+</main>
+
+<script id="data">
+// Written by make-data.mjs from the game's content. Do not edit by hand.
+const DATA = {"rules":{"points":10,"skillMax":5,"budget":1600,"attributeMax":100,"known":5},"region":"Whistlereach","fortress":"Colddeep","starts":["carpenter's workshop","kitchen","mason's workshop","still"],"groups":["tools","food","drink","seeds","materials","furniture","animals"],"skills":[{"id":"animal_care","name":"Animal care","job":"Animal keeper","brings":[],"pic":[0,1]},{"id":"animal_training","name":"Animal training","job":"Animal trainer","brings":["kennel"],"pic":[2,3]},{"id":"armor_use","name":"Armor use","job":"Armor use","brings":[],"pic":[4,5]},{"id":"armorsmithing","name":"Armorsmithing","job":"Armorsmith","brings":["forge"],"pic":[6,7]},{"id":"axe","name":"Axe","job":"Axedwarf","brings":[],"pic":[8,9]},{"id":"bow","name":"Bow","job":"Bowdwarf","brings":[],"pic":[10,11]},{"id":"brewing","name":"Brewing","job":"Brewer","brings":[],"pic":[12,13]},{"id":"building","name":"Building","job":"Builder","brings":[],"pic":[14,15]},{"id":"butchery","name":"Butchery","job":"Butcher","brings":["butcher"],"pic":[16,17]},{"id":"carpentry","name":"Carpentry","job":"Carpenter","brings":[],"pic":[18,19]},{"id":"clothesmaking","name":"Clothesmaking","job":"Clothier","brings":["clothier"],"pic":[20,21]},{"id":"cooking","name":"Cooking","job":"Cook","brings":[],"pic":[22,23]},{"id":"crafting","name":"Crafting","job":"Craftsdwarf","brings":["craftdwarf"],"pic":[24,25]},{"id":"crossbow","name":"Crossbow","job":"Marksdwarf","brings":[],"pic":[26,27]},{"id":"dagger","name":"Dagger","job":"Knife fighter","brings":[],"pic":[28,29]},{"id":"dodge","name":"Dodge","job":"Dodge","brings":[],"pic":[30,31]},{"id":"engraving","name":"Engraving","job":"Engraver","brings":[],"pic":[32,33]},{"id":"farming","name":"Farming","job":"Farmer","brings":[],"pic":[34,35]},{"id":"fishing","name":"Fishing","job":"Fisher","brings":[],"pic":[36,37]},{"id":"gem_cutting","name":"Gem cutting","job":"Gem cutter","brings":["jeweler"],"pic":[38,39]},{"id":"hammer","name":"Hammer","job":"Hammerdwarf","brings":[],"pic":[40,41]},{"id":"herbalism","name":"Herbalism","job":"Herbalist","brings":[],"pic":[42,43]},{"id":"hunting","name":"Hunting","job":"Hunter","brings":[],"pic":[44,45]},{"id":"leatherworking","name":"Leatherworking","job":"Leatherworker","brings":["leatherworks"],"pic":[46,47]},{"id":"mace","name":"Mace","job":"Macedwarf","brings":[],"pic":[48,49]},{"id":"masonry","name":"Masonry","job":"Mason","brings":[],"pic":[50,51]},{"id":"mechanics","name":"Mechanics","job":"Mechanic","brings":["mechanic"],"pic":[52,53]},{"id":"medicine","name":"Medicine","job":"Medic","brings":[],"pic":[54,55]},{"id":"metalcrafting","name":"Metalcrafting","job":"Metalcrafter","brings":["forge"],"pic":[56,57]},{"id":"mining","name":"Mining","job":"Miner","brings":[],"pic":[58,59]},{"id":"pick","name":"Pick fighting","job":"Miner","brings":[],"pic":[60,61]},{"id":"pottery","name":"Pottery","job":"Potter","brings":["kiln"],"pic":[62,63]},{"id":"shield","name":"Shield","job":"Shield","brings":[],"pic":[64,65]},{"id":"sling","name":"Sling","job":"Slinger","brings":[],"pic":[66,67]},{"id":"smelting","name":"Smelting","job":"Smelter","brings":["smelter","wood_furnace"],"pic":[68,69]},{"id":"spear","name":"Spear","job":"Speardwarf","brings":[],"pic":[70,71]},{"id":"sword","name":"Sword","job":"Swordsdwarf","brings":[],"pic":[72,73]},{"id":"tanning","name":"Tanning","job":"Tanner","brings":["tannery"],"pic":[74,75]},{"id":"trading","name":"Trading","job":"Trader","brings":[],"pic":[76,77]},{"id":"unarmed","name":"Unarmed","job":"Brawler","brings":[],"pic":[78,79]},{"id":"weaponsmithing","name":"Weaponsmithing","job":"Weaponsmith","brings":["forge"],"pic":[80,81]},{"id":"weaving","name":"Weaving","job":"Weaver","brings":["loom"],"pic":[82,83]},{"id":"woodcutting","name":"Woodcutting","job":"Woodcutter","brings":[],"pic":[84,85]}],"workshops":{"butcher":{"name":"butcher's shop","pic":86},"clothier":{"name":"clothier's shop","pic":87},"craftdwarf":{"name":"craftsdwarf's workshop","pic":88},"forge":{"name":"forge","pic":89},"jeweler":{"name":"jeweler's workshop","pic":90},"kennel":{"name":"kennel","pic":91},"leatherworks":{"name":"leatherworks","pic":92},"loom":{"name":"loom","pic":93},"mechanic":{"name":"mechanic's workshop","pic":94},"smelter":{"name":"smelter","pic":95},"tannery":{"name":"tannery","pic":96},"wood_furnace":{"name":"wood furnace","pic":97},"kiln":{"name":"kiln","pic":98}},"items":[{"id":"e_anvil","name":"Iron anvil","group":"tools","price":270,"max":1,"pic":[101,102]},{"id":"e_axe_copper","name":"Copper axe","group":"tools","price":96,"max":7,"pic":[103,104]},{"id":"e_axe_iron","name":"Iron axe","group":"tools","price":144,"max":7,"pic":[105,106]},{"id":"e_bolts_copper","name":"25 copper bolts","group":"tools","price":60,"max":8,"pic":[121,122]},{"id":"e_bolts_iron","name":"25 iron bolts","group":"tools","price":90,"max":8,"pic":[123,124]},{"id":"e_bucket","name":"Bucket","group":"tools","price":5,"max":6,"pic":[127,128]},{"id":"e_cap","name":"Leather cap","group":"tools","price":22,"max":7,"pic":[133,134]},{"id":"e_crossbow","name":"Crossbow","group":"tools","price":36,"max":3,"pic":[151,152]},{"id":"e_crutch","name":"Crutch","group":"tools","price":8,"max":2,"pic":[153,154]},{"id":"e_helm_iron","name":"Iron helm","group":"tools","price":108,"max":4,"pic":[171,172]},{"id":"e_leather_jerkin","name":"Leather jerkin","group":"tools","price":44,"max":7,"pic":[175,176]},{"id":"e_mace_iron","name":"Iron mace","group":"tools","price":126,"max":3,"pic":[179,180]},{"id":"e_mail_iron","name":"Iron mail shirt","group":"tools","price":270,"max":4,"pic":[181,182]},{"id":"e_pick_copper","name":"Copper pick","group":"tools","price":72,"max":7,"pic":[191,192]},{"id":"e_pick_iron","name":"Iron pick","group":"tools","price":108,"max":7,"pic":[193,194]},{"id":"e_quiver","name":"Quiver","group":"tools","price":22,"max":3,"pic":[197,198]},{"id":"e_shield_wood","name":"Wooden shield","group":"tools","price":22,"max":4,"pic":[227,228]},{"id":"e_short_sword_iron","name":"Iron short sword","group":"tools","price":144,"max":3,"pic":[229,230]},{"id":"e_spear_iron","name":"Iron spear","group":"tools","price":108,"max":3,"pic":[231,232]},{"id":"e_splints","name":"4 splints","group":"tools","price":20,"max":3,"pic":[233,234]},{"id":"e_cabbages","name":"20 cabbages","group":"food","price":24,"max":6,"pic":[131,132]},{"id":"e_cheese","name":"5 cheese","group":"food","price":30,"max":4,"pic":[141,142]},{"id":"e_dimcaps","name":"20 dimcaps","group":"food","price":24,"max":6,"pic":[157,158]},{"id":"e_fish","name":"10 trout","group":"food","price":24,"max":6,"pic":[165,166]},{"id":"e_flour","name":"10 flour (in a bag)","group":"food","price":44,"max":4,"pic":[167,168]},{"id":"e_meals","name":"10 easy meals","group":"food","price":120,"max":6,"pic":[183,184]},{"id":"e_meat","name":"10 boar meat","group":"food","price":60,"max":6,"pic":[185,186]},{"id":"e_turnips","name":"20 turnips","group":"food","price":24,"max":6,"pic":[239,240]},{"id":"e_ale","name":"Barrel of ale","group":"drink","price":56,"max":8,"pic":[99,100]},{"id":"e_bellwine","name":"Barrel of bellwine","group":"drink","price":104,"max":4,"pic":[115,116]},{"id":"e_dimcap_ale","name":"Barrel of dimcap ale","group":"drink","price":56,"max":8,"pic":[155,156]},{"id":"e_empty_barrel","name":"Empty barrel","group":"drink","price":8,"max":10,"pic":[163,164]},{"id":"e_seed_barley","name":"10 barley seeds","group":"seeds","price":12,"max":6,"pic":[201,202]},{"id":"e_seed_cabbage","name":"10 cabbage seeds","group":"seeds","price":12,"max":6,"pic":[203,204]},{"id":"e_seed_cavewheat","name":"10 cavewheat seeds","group":"seeds","price":12,"max":6,"pic":[205,206]},{"id":"e_seed_dimcap","name":"10 dimcap seeds","group":"seeds","price":12,"max":6,"pic":[207,208]},{"id":"e_seed_flax","name":"10 flax seeds","group":"seeds","price":24,"max":4,"pic":[209,210]},{"id":"e_seed_hops","name":"10 hops seeds","group":"seeds","price":24,"max":4,"pic":[211,212]},{"id":"e_seed_pale_bell","name":"10 pale bell seeds","group":"seeds","price":36,"max":4,"pic":[213,214]},{"id":"e_seed_pumpkin","name":"10 pumpkin seeds","group":"seeds","price":24,"max":4,"pic":[215,216]},{"id":"e_seed_sporecloth","name":"10 sporecloth seeds","group":"seeds","price":36,"max":4,"pic":[217,218]},{"id":"e_seed_strawberry","name":"10 strawberry seeds","group":"seeds","price":24,"max":4,"pic":[219,220]},{"id":"e_seed_sweetroot","name":"10 sweetroot seeds","group":"seeds","price":24,"max":6,"pic":[221,222]},{"id":"e_seed_turnip","name":"10 turnip seeds","group":"seeds","price":12,"max":6,"pic":[223,224]},{"id":"e_bars_copper","name":"5 copper bars","group":"materials","price":60,"max":4,"pic":[109,110]},{"id":"e_bars_iron","name":"5 iron bars","group":"materials","price":90,"max":4,"pic":[111,112]},{"id":"e_blocks","name":"5 granite blocks","group":"materials","price":18,"max":6,"pic":[119,120]},{"id":"e_brightleaf","name":"5 brightleaf","group":"materials","price":24,"max":4,"pic":[125,126]},{"id":"e_charcoal","name":"5 charcoal","group":"materials","price":18,"max":6,"pic":[139,140]},{"id":"e_cloth","name":"5 linen","group":"materials","price":48,"max":4,"pic":[147,148]},{"id":"e_leather","name":"5 leather","group":"materials","price":36,"max":4,"pic":[173,174]},{"id":"e_logs","name":"5 pine logs","group":"materials","price":12,"max":6,"pic":[177,178]},{"id":"e_mechanism","name":"Mechanism","group":"materials","price":12,"max":4,"pic":[187,188]},{"id":"e_rope","name":"Rope","group":"materials","price":20,"max":4,"pic":[199,200]},{"id":"e_thread","name":"5 flax thread","group":"materials","price":18,"max":4,"pic":[237,238]},{"id":"e_bag","name":"Linen bag","group":"furniture","price":20,"max":10,"pic":[107,108]},{"id":"e_bed","name":"Pine bed","group":"furniture","price":12,"max":7,"pic":[113,114]},{"id":"e_bin","name":"Pine bin","group":"furniture","price":8,"max":6,"pic":[117,118]},{"id":"e_chair","name":"Pine chair","group":"furniture","price":8,"max":8,"pic":[137,138]},{"id":"e_chest","name":"Pine chest","group":"furniture","price":12,"max":3,"pic":[143,144]},{"id":"e_door","name":"Pine door","group":"furniture","price":10,"max":6,"pic":[161,162]},{"id":"e_table","name":"Pine table","group":"furniture","price":10,"max":4,"pic":[235,236]},{"id":"e_bull","name":"Bull","group":"animals","price":72,"max":1,"pic":[129,130]},{"id":"e_cat","name":"Cat","group":"animals","price":12,"max":4,"pic":[135,136]},{"id":"e_chickens","name":"3 chickens and a rooster","group":"animals","price":29,"max":2,"note":"needs a nest box","pic":[145,146]},{"id":"e_cow","name":"Cow","group":"animals","price":72,"max":2,"note":"needs pasture","pic":[149,150]},{"id":"e_dog","name":"Dog","group":"animals","price":36,"max":6,"note":"pairs breed","pic":[159,160]},{"id":"e_goat","name":"Goat","group":"animals","price":30,"max":6,"pic":[169,170]},{"id":"e_mule","name":"Mule","group":"animals","price":60,"max":3,"pic":[189,190]},{"id":"e_pig","name":"Pig","group":"animals","price":42,"max":4,"pic":[195,196]},{"id":"e_sheep","name":"Sheep","group":"animals","price":36,"max":6,"note":"pairs breed; wool","pic":[225,226]},{"id":"e_war_dog","name":"War dog","group":"animals","price":72,"max":3,"pic":[241,242]},{"id":"e_yak","name":"Yak","group":"animals","price":84,"max":2,"unavailable":"only when the region is frozen or cold","pic":[243,244]}],"party":[{"name":"Varin Wolfmantle","sex":"Male","age":64,"attributes":{"str":52,"agi":50,"tou":60,"end":68,"wil":55,"wit":46,"cha":44},"traits":["Sensitive","Brave","Solitary"],"pic":[245,246]},{"name":"Berit Copperdelve","sex":"Female","age":47,"attributes":{"str":44,"agi":59,"tou":59,"end":66,"wil":47,"wit":42,"cha":40},"traits":["Ascetic","Brave","Sensitive"],"pic":[247,248]},{"name":"Hallveig Shalefist","sex":"Female","age":32,"attributes":{"str":38,"agi":42,"tou":62,"end":57,"wil":43,"wit":52,"cha":44},"traits":["Ascetic","Gregarious","Patient"],"pic":[249,250]},{"name":"Gefjun Hawkbeard","sex":"Male","age":55,"attributes":{"str":65,"agi":59,"tou":47,"end":43,"wil":40,"wit":43,"cha":65},"traits":["Tidy","Greedy","Gregarious"],"pic":[251,252]},{"name":"Gefjun Stonedelve","sex":"Male","age":29,"attributes":{"str":44,"agi":53,"tou":53,"end":60,"wil":41,"wit":50,"cha":48},"traits":["Timid","Stoic","Solitary"],"pic":[253,254]},{"name":"Palnir Bronzebeard","sex":"Male","age":40,"attributes":{"str":44,"agi":66,"tou":55,"end":66,"wil":64,"wit":59,"cha":44},"traits":["Greedy","Messy","Patient"],"pic":[255,256]},{"name":"Hakon Marblewall","sex":"Male","age":32,"attributes":{"str":48,"agi":47,"tou":45,"end":53,"wil":56,"wit":41,"cha":52},"traits":["Timid","Ascetic","Stoic"],"pic":[257,258]}],"presets":[{"id":"balanced","name":"Balanced","skills":[{"dwarf":0,"skill":"mining","level":5},{"dwarf":0,"skill":"building","level":3},{"dwarf":0,"skill":"axe","level":2},{"dwarf":1,"skill":"mining","level":5},{"dwarf":1,"skill":"building","level":3},{"dwarf":1,"skill":"axe","level":2},{"dwarf":2,"skill":"woodcutting","level":5},{"dwarf":2,"skill":"carpentry","level":5},{"dwarf":3,"skill":"masonry","level":5},{"dwarf":3,"skill":"mechanics","level":3},{"dwarf":3,"skill":"building","level":2},{"dwarf":4,"skill":"farming","level":5},{"dwarf":4,"skill":"brewing","level":5},{"dwarf":5,"skill":"cooking","level":5},{"dwarf":5,"skill":"herbalism","level":3},{"dwarf":5,"skill":"fishing","level":2},{"dwarf":6,"skill":"medicine","level":4},{"dwarf":6,"skill":"crossbow","level":3},{"dwarf":6,"skill":"hunting","level":3}],"supplies":[{"entry":"e_pick_iron","count":2},{"entry":"e_axe_iron","count":1},{"entry":"e_crossbow","count":1},{"entry":"e_bolts_copper","count":1},{"entry":"e_quiver","count":1},{"entry":"e_spear_iron","count":1},{"entry":"e_meals","count":1},{"entry":"e_turnips","count":2},{"entry":"e_dimcaps","count":2},{"entry":"e_dimcap_ale","count":2},{"entry":"e_ale","count":1},{"entry":"e_empty_barrel","count":2},{"entry":"e_seed_dimcap","count":2},{"entry":"e_seed_cavewheat","count":1},{"entry":"e_seed_barley","count":1},{"entry":"e_seed_turnip","count":1},{"entry":"e_seed_strawberry","count":1},{"entry":"e_seed_flax","count":1},{"entry":"e_logs","count":1},{"entry":"e_charcoal","count":1},{"entry":"e_mechanism","count":1},{"entry":"e_leather","count":1},{"entry":"e_cloth","count":1},{"entry":"e_thread","count":1},{"entry":"e_brightleaf","count":1},{"entry":"e_splints","count":1},{"entry":"e_bucket","count":2},{"entry":"e_bag","count":2},{"entry":"e_bed","count":3},{"entry":"e_table","count":1},{"entry":"e_chair","count":2},{"entry":"e_dog","count":2},{"entry":"e_cat","count":1}],"total":1478},{"id":"farmstead","name":"Farmstead","skills":[{"dwarf":0,"skill":"farming","level":5},{"dwarf":0,"skill":"animal_care","level":3},{"dwarf":0,"skill":"herbalism","level":2},{"dwarf":1,"skill":"farming","level":5},{"dwarf":1,"skill":"animal_care","level":3},{"dwarf":1,"skill":"herbalism","level":2},{"dwarf":2,"skill":"herbalism","level":5},{"dwarf":2,"skill":"fishing","level":3},{"dwarf":2,"skill":"hunting","level":2},{"dwarf":3,"skill":"cooking","level":5},{"dwarf":3,"skill":"brewing","level":5},{"dwarf":4,"skill":"brewing","level":5},{"dwarf":4,"skill":"carpentry","level":3},{"dwarf":4,"skill":"farming","level":2},{"dwarf":5,"skill":"carpentry","level":5},{"dwarf":5,"skill":"woodcutting","level":5},{"dwarf":6,"skill":"mining","level":5},{"dwarf":6,"skill":"building","level":3},{"dwarf":6,"skill":"masonry","level":2}],"supplies":[{"entry":"e_pick_iron","count":1},{"entry":"e_pick_copper","count":1},{"entry":"e_axe_iron","count":1},{"entry":"e_crossbow","count":1},{"entry":"e_bolts_copper","count":1},{"entry":"e_meals","count":1},{"entry":"e_turnips","count":1},{"entry":"e_cabbages","count":1},{"entry":"e_dimcaps","count":1},{"entry":"e_ale","count":2},{"entry":"e_dimcap_ale","count":1},{"entry":"e_empty_barrel","count":2},{"entry":"e_seed_dimcap","count":1},{"entry":"e_seed_cavewheat","count":1},{"entry":"e_seed_sweetroot","count":1},{"entry":"e_seed_barley","count":1},{"entry":"e_seed_turnip","count":1},{"entry":"e_seed_cabbage","count":1},{"entry":"e_seed_strawberry","count":1},{"entry":"e_seed_flax","count":1},{"entry":"e_cow","count":2},{"entry":"e_sheep","count":2},{"entry":"e_goat","count":2},{"entry":"e_chickens","count":1},{"entry":"e_dog","count":2},{"entry":"e_cat","count":1},{"entry":"e_logs","count":1},{"entry":"e_bag","count":2},{"entry":"e_cloth","count":1},{"entry":"e_splints","count":1},{"entry":"e_brightleaf","count":1},{"entry":"e_bucket","count":2}],"total":1471},{"id":"miner_s_guild","name":"Miner's Guild","skills":[{"dwarf":0,"skill":"mining","level":5},{"dwarf":0,"skill":"pick","level":3},{"dwarf":0,"skill":"building","level":2},{"dwarf":1,"skill":"mining","level":5},{"dwarf":1,"skill":"pick","level":3},{"dwarf":1,"skill":"building","level":2},{"dwarf":2,"skill":"mining","level":5},{"dwarf":2,"skill":"pick","level":3},{"dwarf":2,"skill":"building","level":2},{"dwarf":3,"skill":"smelting","level":5},{"dwarf":3,"skill":"weaponsmithing","level":3},{"dwarf":3,"skill":"armorsmithing","level":2},{"dwarf":4,"skill":"masonry","level":5},{"dwarf":4,"skill":"mechanics","level":5},{"dwarf":5,"skill":"brewing","level":5},{"dwarf":5,"skill":"cooking","level":3},{"dwarf":5,"skill":"farming","level":2},{"dwarf":6,"skill":"farming","level":5},{"dwarf":6,"skill":"herbalism","level":3},{"dwarf":6,"skill":"medicine","level":2}],"supplies":[{"entry":"e_pick_iron","count":3},{"entry":"e_axe_copper","count":1},{"entry":"e_anvil","count":1},{"entry":"e_bars_iron","count":1},{"entry":"e_charcoal","count":1},{"entry":"e_meals","count":1},{"entry":"e_dimcaps","count":1},{"entry":"e_turnips","count":1},{"entry":"e_dimcap_ale","count":3},{"entry":"e_empty_barrel","count":2},{"entry":"e_seed_dimcap","count":2},{"entry":"e_seed_cavewheat","count":1},{"entry":"e_seed_sweetroot","count":1},{"entry":"e_logs","count":1},{"entry":"e_leather","count":1},{"entry":"e_cloth","count":1},{"entry":"e_brightleaf","count":1},{"entry":"e_splints","count":1},{"entry":"e_bucket","count":1},{"entry":"e_bag","count":2},{"entry":"e_mechanism","count":1},{"entry":"e_dog","count":2},{"entry":"e_cat","count":1}],"total":1491},{"id":"warband","name":"Warband","skills":[{"dwarf":0,"skill":"axe","level":5},{"dwarf":0,"skill":"shield","level":3},{"dwarf":0,"skill":"dodge","level":2},{"dwarf":1,"skill":"axe","level":5},{"dwarf":1,"skill":"shield","level":3},{"dwarf":1,"skill":"dodge","level":2},{"dwarf":2,"skill":"crossbow","level":5},{"dwarf":2,"skill":"hunting","level":3},{"dwarf":2,"skill":"dodge","level":2},{"dwarf":3,"skill":"armorsmithing","level":5},{"dwarf":3,"skill":"smelting","level":3},{"dwarf":3,"skill":"weaponsmithing","level":2},{"dwarf":4,"skill":"mining","level":5},{"dwarf":4,"skill":"building","level":3},{"dwarf":4,"skill":"mechanics","level":2},{"dwarf":5,"skill":"farming","level":5},{"dwarf":5,"skill":"brewing","level":3},{"dwarf":5,"skill":"cooking","level":2},{"dwarf":6,"skill":"medicine","level":5},{"dwarf":6,"skill":"herbalism","level":3},{"dwarf":6,"skill":"animal_care","level":2}],"supplies":[{"entry":"e_axe_iron","count":2},{"entry":"e_cap","count":2},{"entry":"e_leather_jerkin","count":2},{"entry":"e_shield_wood","count":2},{"entry":"e_crossbow","count":1},{"entry":"e_bolts_copper","count":1},{"entry":"e_quiver","count":1},{"entry":"e_pick_iron","count":1},{"entry":"e_pick_copper","count":1},{"entry":"e_anvil","count":1},{"entry":"e_dimcaps","count":1},{"entry":"e_turnips","count":2},{"entry":"e_cabbages","count":1},{"entry":"e_dimcap_ale","count":2},{"entry":"e_seed_dimcap","count":2},{"entry":"e_seed_turnip","count":1},{"entry":"e_war_dog","count":1},{"entry":"e_dog","count":1},{"entry":"e_cloth","count":1},{"entry":"e_brightleaf","count":1},{"entry":"e_splints","count":1},{"entry":"e_logs","count":1}],"total":1488}],"theme":{"stone":"#211e25","stoneDark":"#17151a","iron":"#4a505b","ironLight":"#9aa3b1","brass":"#c9963e","lantern":"#ffb347","outline":"#000000","plateTop":"#34333b","plateBottom":"#28252d","plateLit":"#53555f","plateShade":"#0b0a0d","hotTop":"#524943","hotBottom":"#3d3534","litTop":"#645446","litBottom":"#4a3e35","litEdge":"#a98453","sunkTop":"#100e12","sunkBottom":"#3f3532","plateOff":"#201f25","brassPlate":"#53422c","brassDark":"#70552c","brassTint":"#28211d","trough":"#0a090b","black":"#000000","panelBg":"#101418","border":"#556677","text":"#e0e0e0","dim":"#808080","key":"#ffff55","value":"#55ffff","good":"#55ff55","bad":"#ff5555","note":"#909090","alert":"#ffb700","danger":"#ff4040","mood":"#b266ff"}};
+const SHEET = 'data:image/png;base64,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';
+const FONT = 'data:font/woff;base64,d09GRgABAAAAAAr4AAoAAAAAPKwAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAAA9AAAACwAAABgVxtXVGNtYXAAAAEgAAAA9wAAA4zx3xjKZ2x5ZgAAAhgAAAaOAAAzTCMzDa1oZWFkAAAIqAAAACgAAAA2YpZD/mhoZWEAAAjQAAAAFgAAACQHAQPvaG10eAAACOgAAABLAAABuIEANIBsb2NhAAAJNAAAAT0AAAG8AAtM4G1heHAAAAp0AAAAGAAAACAAegAubmFtZQAACowAAABZAAAAtgySH2xwb3N0AAAK6AAAABAAAAAgAAMAAXjaY2BhbmCcwMDKQDLw8/dzZXBgUPj/n7kBxIeQDIxg4gCYp8DACAD8cgcYeNrd0kdOlAEAQOGPElacgBX/yD9UaSq9iorCCCpK770KCgqIEI4gcAlZYdxMQlx6Apf/EIInGRLCJeC9E7zkIUOWDOTKzjrEhUM5RuULxDxQIBRXqEixEqXKPFSuQqUq1R557IkaterUa9CoSbMWrdq0e6rDM8+90OmlV7p0S3itR6833nqnz3sf9BswaMiwEaPGjJswacq0GbPmzFuwaMmyFavWfLRuwyefbdryxVfbduz6Zs93+w4k82PBj+AoOA5OYnmhMDP8HZ6Hf8K/8aZ0mvtcl/5/pz29ar38d2sitZCaj5LRr+gs+hlV3Xx6b7kGyv8X5AB42rVaS5bsJgy9xl3d6bxBBhlk8AYZZJBBNsHSWBoLe+WKzc8gEAhXVZ3Tx+0vkpDulQRQi4FRetVY8QUs8WdggYcG/HHVwIb9v+PMAFAwCmv1HsxyPIXF+qN7zwJLOOI3ACa99wN/4E/8hZ/4Oxub+aVva3/cnFS/rPT6cfXUCO7ndAl6QYdjfj1//gumKXtf8mDJh1EauNtHkApmsbtN9Cm1v79kFi+kg/A8WFjZCxaGl0UFmaKsDxt1iMdylu/hqHKfkcgcZ8SE6z9Y7/gH/+K/sQalOt7rHsQPHjpdd0eqxRKuI86MLZ+rZkZ3tLPEj1rWiNqrBQp8LEbrJz+O7992uYyyhdXalrLt+UQ8akZDhOilkstHRnskKol45MM+WE3l5RAhiE0z62LwgdUAv8zuMf6cPKfsYKa5mV+PEbNYRBMZ3PfvOtpI5fiU+4/an9Dq8N6ufyyavH/obVetDnng7eBHVOkJzwLuy8i/mb715SLTzGGfsiVejPAkHp/APnOVXbi538/Nzn2GosCmSxwvZO5hoHZv1Sz0UckOnksCQhEPakaPebt9unMKTjY9ObfX2JeTOnAAJLOZMxWNSV3j0pUcITFSKa0m0sFnNiwT5YyiOxnNZ9OW4HHTz2HMD/Y59bmK1Hr5+GhazTxjtcrjnHRRWor2InTR1yI0WoqLjgolKM+91MsTvxmBJajGPUu8WMrgTTTrDDEqkrI1n6G2CezL1jaRb+MfVs+zfdaOb0fvq74SpXG2IjnS2FZ2gKoTmZvoXO2xq/ccwdB6LkZ+yBhCrprqwEvaYaAFp/Vl7SbxTsp14Go13fbQZLVbgyXAIG9RNaqzhgmZq7+fS7AdOG1LXCnn63oNy0SwLvmhy09cBf50pR1tVeG+7l+/jIK3hpSY8acoUQuP81nc7HP+HHk5WeDk68KvR3LwdaDUElwmkZ3X2WJrLi5wMjfmkJNfhx6ukoApeY+zdkSMSucJa8vjtOjSEQuk6ysZGc3cB3xVsuV6dL+mNJ9b3lv1w3endyTqG426XxuNIsJaMLU1R+zUfU4V9ql6rHms3BsdwEs9VmKDu/U+u4Rj6q2eNvDzQBHfjKu9ozJdzHl/e5PsAJ23cK7LeMxld95uBzJT9pJU8JBn5BELtouxL2NDCfu9GAVDBhM7TLUcSfNet/S9OUIjpiVWWuhzb6nnFj3Xg6qYREuRpkT0/Pt3AR/wPn68rShuibi8/U2Ycp3q6Gxu4FdHXoEvB/IfX99MwkSCleXzqz7xw3m2ZN3AVKsj5jWrI0mbwG5p9YOxLJf7Z2s/pY+Yi/0+TvvPpvZ4lX6zzHUZf7r9IXH3VFr5rmSFBi2cOfGszUKkuzm5CpDy7kHVT++/WWdbVtKszp+HVSZ4L2RED9NefWyhQndVkPrh8ZpeDUxazQmrV4govy752jzXv+oxXKPWDJ0hMe8nfW3ZwaBdP2Um8WC6+mH7wXn9r+sudXy7rFeUTZZAj7MjJxf64YoeSmhJsR4XZ3TU9WlqLEH+j6qHiHGvP8ypACu2qLOe0blva7pro9BZ0qOeyHU4/23Nd5FffCy4uqJImeBhGS8+YkKzWDvoc7neFmivfJ5T2xVGYvhOTu/sZDsI1FrJXYld0dp1wlmyxS8z0VijWL8iT55pOt2HoGXe42mjHFc/5f5f+mCFNdM1MUXQpYWkNLafqolF0axnRpbiiXjkl82S++qtwQgiPbhdbENWn9n1kFbaAt+k/DGLrAbv0T4jZys+Lyk8mUjc8+hRlaoM3299BhNoZfpAu6tRjW8GOeh3U54neqsxC27syetmyyyazdbSE5gxyAAylOrOKWZjLdWK7KpouSY7jDX5elXoYKQRg1ZpF1/onIpXaZZsl3Gxv8z1gvRkVt+Uhco6sYIENc7EujtFh72DI3+1KtuBF/VPO/DWBTu2crUF6cHkONLU0Vuz3B2JfrUaR1iP3l5eo7v7yjK5UQvPtTjnDLzPdxmrXF6fq+cC7WyckTJXOvNSf/8t2iGyVbtDyUbrd6fLJ8LaVdM5jV7rtaW7tk6JU+bqnhv2X/SgY5Gi/0DF1WT7T0PHQkU7H1Y7dj6bCh98Z8NF6dH1uOJXu0+7rxR5Qut4a+wpBsNmISuIFXCUM1XE7r6S7oMXaHd2eXi/eo12KnDx5nKguzl3R/vzJdwXa/c7s0fI963lXeuIVYh+7I9xZy6/zz88Hz3WZv6dr4ZIcwi6yyfY4X8tvDniAAB42mNgZGBgYGRguHuDXTee3+YrAzNzAwMWwNwAFudgYAKpBgC2qwUieNpjYGRgYG5gYEAiGRlQQR4AJzAB+gAAeNqVUEEOACAI0vVxn15ZNkau5YHhkAPQTKQ51Abbug9PHRA/DUY/ItO2Xwv+FJTvy8/ZsQ92fwBzqxQyJ17c+tqE9+cO/u/27FvcAHjaVcY9S5QBAADgx497/TrPPM+PzvS88zzP873XO4uQkMOpycFfEIeIszhERENEHBEi0uDUDwhxCJGQJgcnBwc5nBwcJCIiHEIaxbFnevjPAjZoCWk5p3Wbti3aTmiv0X5E7AWxfWLXBAFBkeCMjo90/KFzj64Vum7pbtAT0rND/CnxS3pT9K6S6CSxROIHfS/pu+HBLv2L9H8j+ZzkMQN5Bg5JRaTekDpl8DODTYZ2GF5m+CsjJUa+87BOOiBdI71F+obRfR7tMfaMsSvGI8abZHJkDsg0mcgxcUA2JPua7F9y78n9ZPIVk5fkl8hvM/WEqXcUkhTqFE6YrjF9RDGg+JbiNTPzzOxSKlD6x+wms78J1wk/UG6lvE75/hdEK0SHzEXMfaKyRqVB5QvVONUG1V/Mr/F4+Q75r0D4AAAAeNpjYGRgYMhj0GHgZgABJgY0AAARRACpeNqNyrEKwjAARdETkxZcOpdMjn6HuLo4u5QSWrDSIvj/LsGxuB3eu2hcRCEdBZnqg06ujrJzdZJ/fav3cFUUm9lq8XJysxo93RWTj8XgvdP9/9T9CxTeGBMAAAB42mNgZkAGjAxoAAAAjgAF';
+</script>
+
+<script>
+'use strict';
+/* The mock-ups share one party and one wagon (S); each draws them its own way and has its own keys. */
+const { rules: R, skills: SKILLS, items: ITEMS, groups: GROUPS, presets: PRESETS, party: PARTY, workshops: SHOPS } = DATA;
+const C = 14, COLS = 135;
+const skillOf = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
+const itemOf = Object.fromEntries(ITEMS.map((s) => [s.id, s]));
+const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const marks = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const pad = (s, n) => String(s).padStart(n);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const inGroup = (g) => ITEMS.filter((i) => i.group === g);
+
+for (const [k, v] of Object.entries(DATA.theme)) document.documentElement.style.setProperty(`--${k}`, v);
+document.head.append(Object.assign(document.createElement('style'), { textContent: `@font-face { font-family: deepholm; src: url(${FONT}); } .pic { background-image: url(${SHEET}); }` }));
+
+// ---------- the party and the wagon ----------
+
+const S = {
+  mock: 'a', tab: 0,
+  sk: PARTY.map(() => ({})), n: {},
+  job: PARTY.map(() => ({ id: 'none', sk: {} })), kit: Object.fromEntries(GROUPS.map((g) => [g, 'none'])),
+  dwarf: 0, skill: 'mining', item: 'e_anvil', group: 'all', pane: 'party',
+  jobAt: 0, kitAt: 0, kitGroup: 'tools', kitCol: 0,
+  find: '', finding: false, menu: -1, flash: '', held: null, grey: 0,
+};
+
+const lvl = (i, id) => S.sk[i][id] || 0;
+const points = (i) => Object.values(S.sk[i]).reduce((a, b) => a + b, 0);
+const left = (i) => R.points - points(i);
+const count = (id) => S.n[id] || 0;
+const spent = () => ITEMS.reduce((a, i) => a + i.price * count(i.id), 0);
+const has = (id) => PARTY.some((_, i) => lvl(i, id) > 0);
+
+/** Levels and counts at 0 stay in their list until the hand leaves it, so nothing moves under the pointer. */
+function settle() {
+  for (const sk of S.sk) for (const id of Object.keys(sk)) if (sk[id] === 0) delete sk[id];
+  for (const id of Object.keys(S.n)) if (S.n[id] === 0) delete S.n[id];
+}
+
+function setSkill(i, id, to) {
+  const now = lvl(i, id);
+  if (to > R.skillMax) { S.flash = `${skillOf[id].name} is at most ${R.skillMax} at embark.`; return false; }
+  let next = Math.max(0, to);
+  if (next > now && next - now > left(i)) {
+    if (left(i) <= 0) { S.flash = `No skill points left for ${PARTY[i].name}: lower another skill first.`; return false; }
+    next = now + left(i);
+    S.flash = `${PARTY[i].name} had only ${next - now} points left.`;
+  }
+  if (next === now) return false;
+  S.sk[i][id] = next;
+  return true;
+}
+function setItem(id, to) {
+  const it = itemOf[id], now = count(id);
+  if (it.unavailable && to > now) { S.flash = `Not offered here: ${it.unavailable}.`; return false; }
+  if (to > it.max) { S.flash = `At most ${it.max} of ${it.name.toLowerCase()} at embark.`; return false; }
+  const next = Math.max(0, to);
+  if (next === now) return false;
+  S.n[id] = next;
+  return true;
+}
+
+// ---------- kits: the four presets, and the jobs their dwarves have ----------
+
+const levelsOf = (preset, i) => Object.fromEntries(preset.skills.filter((s) => s.dwarf === i).map((s) => [s.skill, s.level]));
+const suppliesOf = (id, g) => { const p = PRESETS.find((x) => x.id === id); return p === undefined ? {} : Object.fromEntries(p.supplies.filter((s) => itemOf[s.entry].group === g).map((s) => [s.entry, s.count])); };
+const worth = (lines) => Object.entries(lines).reduce((a, [id, n]) => a + itemOf[id].price * n, 0);
+const jobKey = (sk) => Object.entries(sk).filter(([, n]) => n > 0).map(([id, n]) => id + n).sort().join();
+const mainSkill = (sk) => Object.entries(sk).reduce((a, b) => (b[1] > a[1] ? b : a), ['', 0])[0];
+const skillText = (sk) => Object.entries(sk).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${skillOf[id].name} ${n}`).join(', ');
+const JOBS = [];
+for (const p of PRESETS) PARTY.forEach((_, i) => {
+  const sk = levelsOf(p, i), id = jobKey(sk);
+  if (!JOBS.some((j) => j.id === id)) JOBS.push({ id, sk, name: skillOf[mainSkill(sk)].job, main: mainSkill(sk) });
+});
+JOBS.sort((a, b) => a.name.localeCompare(b.name));
+JOBS.push({ id: 'none', sk: {}, name: 'No job yet', main: null });
+
+function takeJob(i, job) { S.sk[i] = { ...job.sk }; S.job[i] = job; }
+function takeGroup(g, kit) {
+  for (const it of inGroup(g)) delete S.n[it.id];
+  Object.assign(S.n, suppliesOf(kit, g));
+  S.kit[g] = kit;
+}
+function takeKit(id) {
+  const p = PRESETS.find((x) => x.id === id);
+  PARTY.forEach((_, i) => { const key = p === undefined ? 'none' : jobKey(levelsOf(p, i)); takeJob(i, JOBS.find((j) => j.id === key)); });
+  GROUPS.forEach((g) => takeGroup(g, p === undefined ? 'none' : id));
+  if (p === undefined) S.dwarf = 0;
+  S.held = null; S.flash = p === undefined ? 'Started over: no skills, an empty wagon.' : `Loaded ${p.name}.`;
+}
+const KITS = [...PRESETS.map((p) => ({ id: p.id, name: p.name, total: p.total })), { id: 'none', name: 'Nothing', total: 0 }];
+const kitName = (id) => KITS.find((k) => k.id === id).name;
+/** The one kit every dwarf and every group came from, or null when they are mixed. */
+function wholeKit() {
+  return KITS.find((k) => GROUPS.every((g) => S.kit[g] === k.id) && PARTY.every((_, i) => S.job[i].id === (k.id === 'none' ? 'none' : jobKey(levelsOf(PRESETS.find((p) => p.id === k.id), i))))) || null;
+}
+const skillChange = (i, id) => lvl(i, id) - (S.job[i].sk[id] || 0);
+const itemChange = (id) => count(id) - (suppliesOf(S.kit[itemOf[id].group], itemOf[id].group)[id] || 0);
+const jobChanges = (i) => SKILLS.filter((s) => skillChange(i, s.id) !== 0).length;
+const itemChanges = () => ITEMS.filter((i) => itemChange(i.id) !== 0);
+
+// ---------- small pieces ----------
+
+const at = (col, row, cols, rows, html, cls = '', attr = '') => `<div class="at ${cls}" ${attr} style="left:${col * C}px;top:${row * C}px;width:${cols * C}px;height:${rows * C}px">${html}</div>`;
+const x = (col, html, cls = '') => `<span class="${cls}" style="left:${col * C}px">${html}</span>`;
+const pic = (k, side) => `<span class="pic p${side}" style="background-position:-${(k % 16) * 28}px -${Math.floor(k / 16) * 28}px"></span>`;
+const caps = (s) => esc(s).replace(/\[([^\]]+)\]/g, '<b class="cap" style="font-weight:400">$1</b>');
+const rule = (title, right = '') => `<div class="rule">${title ? `<span class="t">${title}</span>` : ''}${right ? `<span class="r">${right}</span>` : ''}</div>`;
+const spin = (kind, id, value, canMore, w = 2) => `<span class="btn${value > 0 ? '' : ' dead'}" data-a="${kind}-|${id}">-</span><span class="num">${pad(value, w)} </span><span class="btn${canMore ? '' : ' dead'}" data-a="${kind}+|${id}">+</span>`;
+const pips = (i, id) => { const v = lvl(i, id); return `<span class="pips">${Array.from({ length: R.skillMax }, (_, k) => `<span class="pip${k < v ? ' on' : ''}" data-a="lvl|${i}|${id}|${k + 1}"></span>`).join('')}</span>`; };
+const canSkill = (i, id) => lvl(i, id) < R.skillMax && left(i) > 0;
+const canItem = (it) => !it.unavailable && count(it.id) < it.max;
+const theShops = (ids) => ids.map((w) => `the ${SHOPS[w].name}`).join(' and ');
+const match = (needle, ...hay) => needle.trim().toLowerCase().split(/\s+/).every((w) => hay.join(' ').toLowerCase().includes(w));
+const skillMatch = (id) => S.find.trim() === '' || match(S.find, skillOf[id].name);
+const itemMatch = (it) => S.find.trim() === '' || match(S.find, it.name, it.group);
+const searching = () => S.find.trim() !== '';
+const findField = (w) => (S.finding || S.find ? `<span class="field${S.finding ? ' on' : ''}" data-a="find" style="width:${w * C}px"> ${esc(S.find)}${S.finding ? '<u> </u>' : ''}</span>` : `<span data-a="find" class="grp">${caps('[/] find')}</span>`);
+const foundClass = (ok) => (!searching() ? '' : ok ? ' found' : ' faded');
+const sel = (on, pane) => (on ? ` sel${S.pane === pane && !S.finding ? ' focus' : ''}` : '');
+
+function bringNote(id, level) {
+  const b = skillOf[id].brings;
+  if (b.length === 0) return '';
+  return level >= R.known ? `<span class="good">${b.map((w) => pic(SHOPS[w].pic, 1)).join('')} brings ${theShops(b)}</span>` : `<span class="dim">at ${R.known}: ${theShops(b)}</span>`;
+}
+function broughtBy() {
+  const out = [];
+  for (const w of Object.keys(SHOPS)) {
+    const who = PARTY.filter((_, i) => SKILLS.some((s) => s.brings.includes(w) && lvl(i, s.id) >= R.known)).map((d) => d.name);
+    if (who.length > 0) out.push({ w, who });
+  }
+  return out;
+}
+function bringsList(cols, withWho = true) {
+  const b = broughtBy();
+  const lines = b.length === 0 ? ['<span class="dim">  no workshop of its own yet</span>'] : b.flatMap(({ w, who }) => [` ${pic(SHOPS[w].pic, 1)}<span class="good">${cap1(SHOPS[w].name)}</span>`, ...(withWho ? [`<span class="dim">  ${esc(who.join(', ')).slice(0, cols - 3)}</span>`] : [])]);
+  return lines.join('\n');
+}
+
+function dwarfCard(cols) {
+  const d = PARTY[S.dwarf];
+  const attr = Object.entries(d.attributes).map(([k, v]) => `${cap1(k)} <span class="meter" style="width:70px"><i style="width:${Math.floor((66 * v) / R.attributeMax)}px"></i></span> <span class="val">${v}</span>`);
+  const per = Math.floor(cols / 13);
+  return `<span class="key">${d.name}</span>\n${d.sex} · ${d.age} years\n${attr.slice(0, per).join(' ')}${attr.length > per ? `\n${attr.slice(per).join(' ')}` : ''}\n${d.traits.join(' · ')}`;
+}
+
+function partyList() {
+  return PARTY.map((d, i) => {
+    let text = skillText(S.sk[i]);
+    if (text.length > 26) { const parts = text.split(', '); let k = parts.length; while (k > 1 && `${parts.slice(0, k).join(', ')} +${parts.length - k}`.length > 26) k -= 1; text = `${parts.slice(0, k).join(', ')} +${parts.length - k}`; }
+    const p = points(i);
+    return `<div class="row tall${sel(i === S.dwarf, 'party')}" data-a="dwarf|${i}">${x(0, '', 'mark')}${x(1, pic(d.pic[0], 1))}${x(2, d.name, 'nm')}${x(23, pad(`${p}/${R.points}`, 6), p < R.points ? 'warm' : '')}<span class="dim" style="left:${3 * C}px;top:14px">${text || 'no skills yet'}</span></div>`;
+  }).join('');
+}
+
+/** One skill on one row of cells, as the game draws it today. */
+function skillRow(id, cls = '', note = null) {
+  const v = lvl(S.dwarf, id), s = skillOf[id];
+  return `<div class="row${sel(id === S.skill, 'skills')}${cls}" data-a="sk|${id}">${x(0, '', 'mark')}${x(1, pic(s.pic[0], 1))}${x(2, s.name, 'nm')}${x(19, spin('s', id, v, canSkill(S.dwarf, id)))}${x(30, pips(S.dwarf, id))}${x(note === null ? 37 : 35.5, note === null ? bringNote(id, v) : note)}</div>`;
+}
+/** One catalog line on two rows of cells, as the game draws it today. */
+function itemRow(it, cls = '', tail = '') {
+  const v = count(it.id);
+  return `<div class="row tall${sel(it.id === S.item, 'items')}${it.unavailable ? ' no' : ''}${cls}" data-a="it|${it.id}">${x(0, '', 'mark')}${x(1, pic(it.pic[1], 2))}<span class="nm" style="left:${4 * C}px;top:7px">${it.name}</span><span class="price val" style="left:${29 * C}px;top:7px">${pad(it.price, 4)} ☼</span><span style="left:${37 * C}px;top:7px">${spin('i', it.id, v, canItem(it))}</span><span class="val" style="left:${48 * C}px;top:7px">${v > 0 ? `= ${pad(v * it.price, 4)}` : ''}</span><span class="dim" style="left:${56 * C}px;top:7px">${tail}</span></div>`;
+}
+
+// ---------- a and b: today's screen ----------
+
+/** a: what has points (or a count) first; a click holds the order while the pointer stays over the list. */
+function skillOrder() {
+  const found = SKILLS.map((s) => s.id).filter(skillMatch);
+  if (S.mock !== 'a') return { rows: found, top: 0 };
+  const key = `s${S.dwarf}|${S.find}`;
+  if (S.held && S.held.key === key) return S.held;
+  const v = (id) => lvl(S.dwarf, id);
+  const top = found.filter((id) => v(id) > 0).sort((p, q) => v(q) - v(p));
+  return { key, rows: [...top, ...found.filter((id) => v(id) === 0)], top: top.length };
+}
+function itemOrder() {
+  const found = ITEMS.filter((it) => (searching() ? itemMatch(it) : S.tab === 2 ? it.group === 'animals' : S.group === 'all' ? true : S.group === 'chosen' ? it.id in S.n : it.group === S.group)).map((it) => it.id);
+  if (S.mock !== 'a') return { rows: found, top: 0 };
+  const key = `i${S.tab}|${S.group}|${S.find}`;
+  if (S.held && S.held.key === key) return S.held;
+  const top = found.filter((id) => count(id) > 0);
+  return { key, rows: [...top, ...found.filter((id) => count(id) === 0)], top: top.length };
+}
+const hold = () => { if (S.mock === 'a') S.held = S.tab === 0 ? skillOrder() : itemOrder(); };
+
+const dimmed = (on) => (S.mock === 'b' && !on ? ' off' : '');
+
+function drawToday() {
+  if (S.tab === 0) {
+    const o = skillOrder();
+    let list = '';
+    o.rows.forEach((id, k) => {
+      if (S.mock === 'a' && k === o.top && o.top > 0) list += rule('Untrained');
+      list += skillRow(id, dimmed(lvl(S.dwarf, id) > 0));
+    });
+    if (o.rows.length === 0) list = `<span class="dim">  Nothing matches "${esc(S.find.trim())}".</span>`;
+    return at(0, 0, 30, 14, partyList()) + at(0, 15, 30, 1, rule('The party brings')) + at(0, 16, 30, 40, bringsList(30)) + `<div class="vr" style="left:${30 * C + 6}px;top:0;height:${57 * C}px"></div>`
+      + at(32, 0, 102, 5, dwarfCard(102)) + at(32, 5, 102, 1, rule(`Skills (points left: <span class="${left(S.dwarf) > 0 ? 'warm' : ''}">${left(S.dwarf)}</span>)`, findField(12)))
+      + at(32, 6, 102, 50, list, 'scroll zone', 'data-list="skills"');
+  }
+  const o = itemOrder();
+  const mixed = searching() || (S.tab === 1 && (S.group === 'all' || S.group === 'chosen'));
+  let list = '';
+  o.rows.forEach((id, k) => {
+    if (S.mock === 'a' && k === o.top && o.top > 0) list += rule('Not chosen');
+    list += itemRow(itemOf[id], dimmed(count(id) > 0), mixed ? cap1(itemOf[id].group) : '');
+  });
+  if (o.rows.length === 0) list = `<span class="dim">    ${searching() ? `Nothing matches "${esc(S.find.trim())}".` : 'Nothing chosen yet.'}</span>`;
+  const bar = S.tab === 2 && !searching() ? 'Animals' : itemGroups().map((g) => `<span class="grp${g === S.group && !searching() ? ' on' : ''}" data-a="group|${g}"> ${cap1(g)} </span>`).join('<span class="dim">│</span>');
+  return at(1, 0, 20, 1, findField(16)) + at(20, 0, 110, 1, bar) + at(1, 2, 75, 54, list, 'scroll zone', 'data-list="items"');
+}
+const itemGroups = () => ['all', ...GROUPS.filter((g) => g !== 'animals'), ...(S.mock === 'b' ? ['chosen'] : [])];
+
+// ---------- c: two lists ----------
+
+/** The skills in two columns, A to Z down each; the catalog in three columns of whole groups, all of it on one page. */
+const SKILL_COLS = (() => { const n = Math.ceil(SKILLS.length / 2); return [SKILLS.slice(0, n), SKILLS.slice(n)].map((col) => col.map((s, k) => ({ id: s.id, y: k * 2 }))); })();
+const ITEM_COLS = [['tools', 'drink'], ['food', 'furniture', 'animals'], ['seeds', 'materials']].map((gs) => {
+  const out = []; let y = 0;
+  for (const g of gs) { out.push({ head: g, y }); y += 1; for (const it of inGroup(g)) { out.push({ id: it.id, y }); y += 2; } y += 0.5; }
+  return out;
+});
+const groupTotal = (g) => inGroup(g).reduce((a, it) => a + it.price * count(it.id), 0);
+const groupHead = (g) => rule(`${cap1(g)}${groupTotal(g) > 0 ? ` <span class="val">${marks(groupTotal(g))} ☼</span>` : ''}`);
+
+function drawTwo() {
+  if (S.tab === 0) {
+    const cat = SKILL_COLS.map((col, k) => col.map(({ id, y }) => {
+      const s = skillOf[id], v = lvl(S.dwarf, id), band = (y / 2) % 2 ? ' band' : '', others = PARTY.filter((_, i) => i !== S.dwarf && lvl(i, id) > 0).length;
+      return at(k * 33, 1 + y, 32, 2, `<div class="row tall${sel(id === S.skill, 'cat')}${v > 0 ? '' : ' off'}${foundClass(skillMatch(id))}${band}" data-a="sk|${id}">${x(0, '', 'mark')}${x(1, pic(s.pic[1], 2))}${x(4, s.name, 'nm')}${x(23, v > 0 ? pad(v, 2) : '', 'val')}<span class="quiet${v > 0 ? ' some' : ''}" style="left:${26 * C}px">${pips(S.dwarf, id)}</span><span class="${v >= R.known ? 'good' : 'dim'}" style="left:${4 * C}px;top:14px">${s.brings.length > 0 ? `${v >= R.known ? 'brings ' : `at ${R.known}: `}${s.brings.map((w) => SHOPS[w].name).join(', ')}` : ''}</span>${others > 0 && s.brings.length === 0 ? `<span class="dim" style="left:${4 * C}px;top:14px">${others} other ${others > 1 ? 'dwarves' : 'dwarf'}</span>` : ''}</div>`);
+    }).join('')).join('');
+    const cards = PARTY.map((d, i) => {
+      const on = i === S.dwarf, p = points(i);
+      const rows = Object.keys(S.sk[i]).map((id) => `<div class="row${sel(on && id === S.skill, 'mine')}${lvl(i, id) === 0 ? ' off' : ''}" data-a="mine|${i}|${id}">${x(0, '', 'mark')}${x(1, pic(skillOf[id].pic[0], 1))}${x(2, skillOf[id].name, 'nm')}${x(18, pips(i, id))}<span style="left:${23 * C}px"><span class="btn${lvl(i, id) > 0 ? '' : ' dead'}" data-a="m-|${i}|${id}">-</span><span class="num">${pad(lvl(i, id), 2)} </span><span class="btn${canSkill(i, id) ? '' : ' dead'}" data-a="m+|${i}|${id}">+</span></span></div>`).join('');
+      return `<div class="card hot${on ? ` sel${S.pane === 'mine' ? ' focus' : ''}` : ''}" data-a="card|${i}" style="left:${(68 + (i % 2) * 34) * C}px;top:${Math.floor(i / 2) * 14 * C}px;width:${33 * C}px;height:${13.5 * C}px"><div class="row tall" style="height:28px;background:none">${x(0.5, pic(d.pic[1], 2))}<span class="${on ? 'key' : 'nm'}" style="left:${3 * C}px;top:2px">${d.name}</span><span class="${p < R.points ? 'warm' : 'dim'}" style="left:${3 * C}px;top:15px">${p < R.points ? `${R.points - p} points left` : 'all points spent'}</span></div>${rows || '<span class="dim">\n   no skills yet</span>'}</div>`;
+    }).join('');
+    return at(0, 0, 66, 1, rule(`Click a skill for ${PARTY[S.dwarf].name}`, findField(12))) + cat + at(1, 48, 65, 8, dwarfCard(65))
+      + `<div class="vr" style="left:${66.6 * C}px;top:0;height:${57 * C}px"></div><div class="zone" data-list="mine">${cards}</div>`
+      + `<div class="card" style="left:${102 * C}px;top:${42 * C}px;width:${33 * C}px;height:${13.5 * C}px">${rule('The party brings')}${bringsList(32, false)}</div>`;
+  }
+  const cat = ITEM_COLS.map((col, k) => col.map((e) => {
+    if (e.head) return at(k * 29, 1 + e.y, 28, 1, rule(cap1(e.head)));
+    const it = itemOf[e.id], v = count(e.id);
+    return at(k * 29, 1 + e.y, 28, 2, `<div class="row tall${inGroup(it.group).indexOf(it) % 2 ? ' band' : ''}${sel(e.id === S.item, 'cat')}${it.unavailable ? ' no' : v > 0 ? '' : ' off'}${foundClass(itemMatch(it))}" data-a="it|${e.id}">${x(0, '', 'mark')}${x(1, pic(it.pic[1], 2))}${x(4, it.name, 'nm')}<span class="price val" style="left:${4 * C}px;top:14px">${it.price} ☼</span><span class="val" style="left:${25 * C}px;top:14px">${v > 0 ? `x${v}` : ''}</span></div>`);
+  }).join('')).join('');
+  let wagon = '';
+  for (const g of GROUPS) {
+    const mine = inGroup(g).filter((it) => it.id in S.n);
+    if (mine.length === 0) continue;
+    wagon += groupHead(g) + mine.map((it) => `<div class="row${sel(it.id === S.item, 'mine')}${count(it.id) === 0 ? ' off' : ''}" data-a="mit|${it.id}">${x(0, '', 'mark')}${x(1, pic(it.pic[0], 1))}${x(2, it.name, 'nm')}${x(27, spin('i', it.id, count(it.id), canItem(it)))}${x(38, pad(count(it.id) * it.price, 5), 'val')}</div>`).join('');
+  }
+  return at(0, 0, 87, 1, rule('Click to load the wagon', findField(12))) + cat + `<div class="vr" style="left:${88 * C}px;top:0;height:${57 * C}px"></div>`
+    + at(89, 0, 45, 1, rule(`The wagon: <span class="${R.budget - spent() < 0 ? 'bad' : 'warm'}">${R.budget - spent() < 0 ? `${marks(spent() - R.budget)} ☼ over` : `${marks(R.budget - spent())} ☼ left`}</span>`))
+    + at(89, 1, 45, 55, wagon || '<span class="dim">  Empty. Click things on the left.</span>', 'scroll zone', 'data-list="mine"');
+}
+
+// ---------- d: everything at once ----------
+
+function drawAll() {
+  if (S.tab === 0) {
+    const W = 13.5, X0 = 18;
+    const heads = PARTY.map((d, i) => { const l = left(i); return `<div class="cell hot" data-a="dwarf|${i}" style="left:${(X0 + i * W) * C}px;top:0;width:${W * C}px;height:${3 * C}px;${i === S.dwarf ? 'background-color:var(--brassTint);' : ''}"><span class="at" style="left:2px;top:7px">${pic(d.pic[1], 2)}</span><span class="at ${i === S.dwarf ? 'key' : ''}" style="left:33px;top:0;line-height:14px">${d.name.replace(' ', '\n').split('\n').map((w) => w.slice(0, 11)).join('\n')}</span><span class="at ${l > 0 ? 'warm' : 'dim'}" style="left:33px;top:28px">${l > 0 ? `${l} left` : 'full'}</span></div>`; }).join('');
+    const rows = SKILLS.map((s, k) => {
+      const cells = PARTY.map((_, i) => { const v = lvl(i, s.id), on = i === S.dwarf && s.id === S.skill; return `<div class="cell${v > 0 ? ' some' : ''}${sel(on, 'grid')}" data-a="cell|${i}|${s.id}" style="left:${(X0 + i * W) * C}px;top:0;width:${W * C - 2}px;${i === S.dwarf && !on ? 'background-color:rgba(201,150,62,.07);' : ''}"><span class="at" style="left:${3 * C}px;top:0">${pips(i, s.id)}</span>${v > 0 ? `<span class="at val" style="left:${9 * C}px;top:0">${v}</span>` : '<span class="dot">·</span>'}</div>`; }).join('');
+      return `<div class="row${has(s.id) ? '' : ' off'}${foundClass(skillMatch(s.id))}${k % 2 ? ' band' : ''}" data-a="sk|${s.id}" style="overflow:visible">${x(0, s.id === S.skill ? '►' : '')}${x(1, pic(s.pic[0], 1))}${x(2, s.name, 'nm')}${cells}<span class="${PARTY.some((_, i) => lvl(i, s.id) >= R.known) ? 'good' : 'dim'}" style="left:${(X0 + 7 * W + 0.4) * C}px">${s.brings.map((w) => SHOPS[w].name).join(', ')}</span></div>`;
+    }).join('');
+    const b = broughtBy();
+    return at(0, 0, 17, 3, `${findField(12)}\n\n<span class="dim">Skill</span>`) + at(0, 0, 135, 3, heads, '', 'style2') + at(X0 + 7 * W + 0.4, 2, 22, 1, `<span class="dim">Level ${R.known} brings</span>`) + at(0, 3, 135, 43, rows)
+      + at(0, 47, 135, 1, rule('')) + at(1, 48, 72, 6, dwarfCard(72)) + at(76, 48, 58, 8, `The party brings\n${b.length === 0 ? '<span class="dim">no workshop of its own yet</span>' : b.map(({ w }) => `<span class="good">${pic(SHOPS[w].pic, 1)}${cap1(SHOPS[w].name)}</span>`).reduce((lines, t, k) => { if (k % 2 === 0) lines.push(t); else lines[lines.length - 1] += `   ${t}`; return lines; }, []).join('\n')}`);
+  }
+  return at(0, 0, 135, 1, rule('Click to add, right-click to take away', findField(12))) + ITEM_COLS.map((col, k) => col.map((e) => {
+    const X = k * 45.3;
+    if (e.head) return at(X, e.y + 1, 44, 1, groupHead(e.head));
+    const it = itemOf[e.id], v = count(e.id);
+    return at(X, 1 + e.y, 44, 2, `<div class="row tall${sel(e.id === S.item, 'grid')}${it.unavailable ? ' no' : v > 0 ? '' : ' off'}${foundClass(itemMatch(it))}" data-a="it|${e.id}">${x(0, '', 'mark')}${x(1, pic(it.pic[1], 2))}<span class="nm" style="left:${3.5 * C}px;top:7px">${it.name}</span><span class="price val" style="left:${27.5 * C}px;top:7px">${pad(it.price, 3)} ☼</span><span style="left:${33.5 * C}px;top:7px">${spin('i', e.id, v, canItem(it))}</span></div>`);
+  }).join('')).join('');
+}
+
+// ---------- e: kits ----------
+
+function kitSummary(id) {
+  const p = PRESETS.find((q) => q.id === id);
+  if (p === undefined) return 'no skills, an empty wagon';
+  const n = new Map();
+  PARTY.forEach((_, i) => { const m = skillOf[mainSkill(levelsOf(p, i))].name; n.set(m, (n.get(m) || 0) + 1); });
+  return [...n].map(([m, k]) => (k > 1 ? `${m} x${k}` : m)).join(', ');
+}
+function wrap(text, cols) {
+  const lines = [''];
+  for (const w of text.split(' ')) { const l = lines[lines.length - 1]; if (l && l.length + 1 + w.length > cols) lines.push(w); else lines[lines.length - 1] = l ? `${l} ${w}` : w; }
+  return lines;
+}
+const changeMark = (d, was) => (d === 0 ? '' : `<span class="${d > 0 ? 'good' : 'warm'}">${d > 0 ? '▲ +' : '▼ '}${d}</span><span class="dim"> kit ${was}</span>`);
+
+function drawKits() {
+  const whole = wholeKit();
+  const strip = KITS.map((k, i) => { const on = whole !== null && whole.id === k.id; return `<div class="card hot${on || (S.pane === 'kits' && i === S.kitAt) ? ' sel' : ''}${S.pane === 'kits' && i === S.kitAt ? ' focus' : ''}" data-a="kit|${k.id}" style="left:${i * 27 * C}px;top:1px;width:${26 * C}px;height:${5 * C}px;padding:2px 6px;${on ? 'background-color:var(--brassPlate);' : ''}"><span class="${on ? 'key' : ''}">${k.name.padEnd(17)}</span><span class="val">${pad(marks(k.total), 5)} ☼</span>\n<span class="dim">${wrap(kitSummary(k.id), 24).slice(0, 4).join('\n')}</span></div>`; }).join('');
+  if (S.tab === 0) {
+    const d = S.dwarf;
+    const jobs = JOBS.map((j, k) => {
+      const who = PARTY.filter((_, i) => S.job[i].id === j.id).map((p) => p.name.split(' ')[1]);
+      const mine = S.job[d].id === j.id;
+      return `<div class="row tall${S.pane === 'jobs' && k === S.jobAt ? ' sel focus' : mine ? ' sel' : ''}${who.length > 0 && j.main ? '' : ' off'}${k % 2 ? ' band' : ''}" data-a="job|${k}">${x(0, mine ? '►' : '')}${j.main ? x(1, pic(skillOf[j.main].pic[1], 2)) : ''}${x(4, j.name, 'nm')}${j.main ? `<span class="dim" style="left:${22 * C}px">${who.join(', ').slice(0, 34)}</span>` : ''}<span class="dim" style="left:${4 * C}px;top:14px">${skillText(j.sk) || 'ten points to spend by hand'}</span></div>`;
+    }).join('');
+    const list = SKILLS.map((s) => skillRow(s.id, `${lvl(d, s.id) > 0 ? '' : ' off'}${foundClass(skillMatch(s.id))}`, changeMark(skillChange(d, s.id), S.job[d].sk[s.id] || 0))).join('');
+    return strip + at(0, 6, 30, 1, rule('Dwarves')) + at(0, 7, 30, 14, partyList()) + at(0, 22, 30, 1, rule('The party brings')) + at(0, 23, 30, 33, bringsList(30))
+      + `<div class="vr" style="left:${30 * C + 6}px;top:${6 * C}px;height:${51 * C}px"></div>` + at(31.5, 6, 56, 1, rule(`A job for ${PARTY[d].name}`)) + at(31.5, 7, 56, 49, jobs, 'scroll', 'data-list="jobs"')
+      + `<div class="vr" style="left:${88 * C}px;top:${6 * C}px;height:${51 * C}px"></div>` + at(89, 6, 46, 1, rule(`Then adjust: ${left(d)} left`, findField(8))) + at(89, 7, 46, 43, list)
+      + at(89, 51, 46, 1, jobChanges(d) > 0 ? `<span class="grp" data-a="undojob"> <span class="warm">${jobChanges(d)} changed</span>  ${caps('[z] back to the job')}</span>` : '<span class="dim"> as the job has it</span>');
+  }
+  const g = S.kitGroup;
+  const matrix = `<div class="row tall" style="background:none">${KITS.map((k, i) => { const w = k.name.split(' '); return `<span class="dim" style="left:${(11 + i * 11) * C}px;top:${w.length > 1 ? 0 : 14}px">${w.join('\n')}</span>`; }).join('')}</div>` + GROUPS.map((h) => `<div class="row tall${h === g ? ' sel' : ''}" data-a="kgroup|${h}">${x(0, '', 'mark')}<span class="nm" style="left:${1 * C}px;top:7px">${cap1(h)}</span>${KITS.map((k, i) => { const on = S.kit[h] === k.id, cur = S.pane === 'matrix' && h === g && i === S.kitCol, w = worth(suppliesOf(k.id, h)); return `<div class="cell hot${cur ? ' sel focus' : ''}" data-a="kcell|${h}|${k.id}|${i}" style="left:${(10.5 + i * 11) * C}px;top:0;width:${10.5 * C}px;height:28px;padding:7px 0 0 7px;${on && !cur ? 'background-color:var(--brassPlate);' : ''}"><span class="${on ? 'warm' : 'dim'}">${on ? '•' : ' '}${pad(k.id === 'none' ? 'none' : marks(w), 5)}${k.id === 'none' ? '' : ' ☼'}</span></div>`; }).join('')}</div>`).join('');
+  const ch = itemChanges();
+  const changes = ch.length === 0 ? '<span class="dim">  Nothing: the wagon is as the kits have it.</span>' : ch.map((it) => { const c = itemChange(it.id); return `<div class="row" data-a="undoitem|${it.id}">${x(1, `${c > 0 ? '▲ +' : '▼ '}${c}`, c > 0 ? 'good' : 'warm')}${x(7, pic(it.pic[0], 1))}${x(8, it.name, 'nm')}${x(34, `${c > 0 ? '+' : ''}${c * it.price} ☼`, 'val')}${x(44, 'click: put back', 'dim')}</div>`; }).join('');
+  const lines = searching() ? ITEMS.filter(itemMatch) : inGroup(g);
+  const list = lines.map((it) => itemRow(it, count(it.id) > 0 ? '' : ' off', changeMark(itemChange(it.id), count(it.id) - itemChange(it.id)))).join('') || `<span class="dim">    Nothing matches "${esc(S.find.trim())}".</span>`;
+  return strip + at(0, 6, 65, 1, rule('Take each group from any kit')) + at(0, 7, 65, 16, matrix) + at(0, 24, 65, 1, rule('What you changed')) + at(0, 25, 65, 31, changes, 'scroll', 'data-list="changes"')
+    + `<div class="vr" style="left:${66 * C}px;top:${6 * C}px;height:${51 * C}px"></div>` + at(67, 6, 68, 1, rule(searching() ? 'Found' : `Then adjust: ${cap1(g)}`, findField(12))) + at(67, 7, 68, 49, list, 'scroll zone', 'data-list="items"');
+}
+
+// ---------- the frame every mock shares ----------
+
+const MOCKS = {
+  a: { name: 'Jump to top', draw: drawToday, say: '<b>What you choose moves to the top of its list, above a line.</b> Skills work this way today; here items do too. The list waits while the pointer is on it, then moves. Try giving a dwarf Weaving, then move the pointer away.' },
+  b: { name: 'Stay in place', draw: drawToday, say: '<b>Nothing ever moves; what you have not chosen is slightly grey.</b> Try going from dwarf to dwarf and watch the same skill keep its place. How grey:' },
+  c: { name: 'Two lists', draw: drawTwo, say: '<b>Everything there is stays still on the left; what you chose builds up on the right.</b> Click on the left to add, adjust on either side. Try the wagon on [2].' },
+  d: { name: 'All at once', draw: drawAll, say: '<b>The whole party in one table, the whole catalog on one page.</b> Click a box to set that level, right-click to lower. Look down a column for a dwarf, along a row for who can do a job.' },
+  e: { name: 'Kits', draw: drawKits, say: '<b>Start from a ready-made kit, swap whole jobs or groups, then adjust; your changes are marked.</b> Try giving the second dwarf another job, then take the food of a different kit.' },
+};
+const KEYS = {
+  a0: '[Tab] list  [↑][↓] select  [PgUp][PgDn] dwarf  [+][-] points  [0] clear  [/] find',
+  a1: '[←][→] group  [↑][↓] select  [+][-] count  [0] none  [/] find',
+  c0: '[Tab] left or right  [←][→][↑][↓] select  [PgUp][PgDn] dwarf  [+][-] points  [0] clear  [/] find',
+  c1: '[Tab] left or right  [←][→][↑][↓] select  [+][-] count  [0] none  [/] find',
+  d0: '[←][→] dwarf  [↑][↓] skill  [+][-] points  [0] clear  [/] find',
+  d1: '[←][→][↑][↓] select  [+][-] count  [0] none  [/] find',
+  e0: '[Tab] kits, dwarves, jobs, skills  [↑][↓] select  [Space] take  [PgUp][PgDn] dwarf  [+][-][0] points  [/] find',
+  e1: '[Tab] kits, groups, items  [←][→][↑][↓] select  [Space] take  [+][-][0] count  [z] undo changes  [/] find',
+};
+
+function noteLine() {
+  if (S.tab === 0) return '';
+  const it = itemOf[S.item];
+  if (!it) return '';
+  return `<span class="dim">${it.name}: ${it.unavailable ? `not offered here, ${it.unavailable}` : `at most ${it.max}${it.note ? `; ${it.note}` : ''}`}.</span>`;
+}
+
+function draw() {
+  const stage = document.getElementById('stage');
+  const scrolls = {};
+  stage.querySelectorAll('[data-list]').forEach((e) => { scrolls[e.dataset.list] = e.scrollTop; });
+  const joined = 'cde'.includes(S.mock);
+  if (joined && S.tab === 2) S.tab = 1;
+  const tabs = (joined ? ['Dwarves', 'Supplies and animals'] : ['Dwarves', 'Supplies', 'Animals']).map((t, k) => `<span class="grp${k === S.tab ? ' on' : ''}" data-a="tab|${k}">${caps(`[${k + 1}]`)} ${t} </span>`).join('  ');
+  const total = spent(), over = total - R.budget;
+  const unspent = PARTY.map((d, i) => [d.name, left(i)]).filter(([, n]) => n > 0).map(([n, p]) => `${n} ${p}`);
+  let foot = unspent.length > 0 ? `<span class="dim">Unspent skill points: ${unspent.length > 3 ? `${unspent.slice(0, 3).join(', ')} and ${unspent.length - 3} more` : unspent.join(', ')}</span>` : '';
+  if (over > 0) foot = `<span class="bad">Over budget by ${marks(over)} ☼</span>`;
+  const keys = KEYS[(S.mock === 'b' ? 'a' : S.mock) + (S.tab === 0 ? 0 : 1)];
+  let html = at(1, 0, 60, 1, `<span class="key">Embark at ${DATA.region}</span>`)
+    + at(62, 0, 73, 1, `${tabs}  <span class="grp" data-a="menu">${caps('[p] Presets')} </span>`, 'tabs')
+    + at(0, 1, COLS, 1, rule(''))
+    + at(0, 2, COLS, 57, MOCKS[S.mock].draw(), 'body')
+    + at(1, 58.8, 133, 1, S.flash ? `<span class="warm">${esc(S.flash)}</span>` : noteLine(), 'note')
+    + at(1, 60, 133, 1, `<span class="dim">${caps(keys)}</span>`, 'keys')
+    + at(0, 61, COLS, 1, rule(''))
+    + at(1, 62, 60, 1, `Fortress name  <span class="val">${DATA.fortress}</span>`)
+    + at(80, 62, 54, 1, `<span style="float:right" class="${over > 0 ? 'bad' : ''}">Budget ${marks(R.budget)} ☼   Spent ${marks(total)}   ${over > 0 ? `Over ${marks(over)}` : `Left ${marks(-over)}`}</span>`, 'money')
+    + at(1, 63, 110, 1, `<span class="grp" data-a="embark">${caps('[Enter]')} <span class="${over > 0 ? 'dim' : ''}">Embark</span></span>   ${foot}`);
+  if (S.menu >= 0) html += `<div class="drop" style="left:${43 * C}px;top:${1.3 * C}px;width:${91 * C}px;height:${(KITS.length + 0.6) * C}px;padding:4px 0">${KITS.map((k, i) => `<div class="row${i === S.menu ? ' sel focus' : ''}" data-a="load|${k.id}">${x(0, '', 'mark')}${x(2, k.id === 'none' ? 'Start over' : k.name)}${x(16, k.id === 'none' ? '' : `${pad(marks(k.total), 5)} ☼`, 'val')}${x(24, kitSummary(k.id), 'dim')}</div>`).join('')}</div>`;
+  stage.innerHTML = html;
+  stage.querySelectorAll('[data-list]').forEach((e) => { if (scrolls[e.dataset.list]) e.scrollTop = scrolls[e.dataset.list]; });
+  document.getElementById('mocks').innerHTML = Object.entries(MOCKS).map(([k, m]) => `<button class="${k === S.mock ? 'on' : ''}" data-b="mock|${k}"><i>${k}</i> ${m.name}</button>`).join('') + '<span class="gap"></span><span class="small">Load:</span>' + PRESETS.map((p) => `<button data-b="load|${p.id}">${p.name}</button>`).join('') + '<button data-b="load|none">Start over</button><button data-b="notes">Notes</button>';
+  document.getElementById('say').innerHTML = MOCKS[S.mock].say.replace(/\[(\d)\]/g, '$1') + (S.mock === 'b' ? ['slightly', 'more', 'most'].map((t, k) => ` <button data-b="grey|${k}" style="padding:3px 8px;${k === S.grey ? 'border-color:var(--brass)' : ''}">${t}</button>`).join('') : '');
+  const mix = (a, b, t) => { const p = (h, k) => parseInt(h.slice(1 + k * 2, 3 + k * 2), 16); return `rgb(${[0, 1, 2].map((k) => Math.round(p(a, k) + (p(b, k) - p(a, k)) * t)).join(',')})`; };
+  const t = [0.28, 0.4, 0.54][S.mock === 'b' ? S.grey : 1];
+  stage.style.setProperty('--off', mix(DATA.theme.text, DATA.theme.stone, t));
+  stage.style.setProperty('--offprice', mix(DATA.theme.value, DATA.theme.stone, t + 0.12));
+  stage.style.setProperty('--offpic', String(1 - t));
+}
+
+/** Keep the cursor's row in its list after a key. */
+function follow() {
+  document.querySelectorAll('#stage .scroll').forEach((e) => {
+    const row = e.querySelector('.row.sel');
+    if (!row) return;
+    const a = row.offsetTop, b = a + row.offsetHeight;
+    if (a < e.scrollTop) e.scrollTop = a; else if (b > e.scrollTop + e.clientHeight) e.scrollTop = b - e.clientHeight;
+  });
+}
+
+// ---------- what the mouse and the keys do ----------
+
+const firstPane = () => (S.mock === 'd' ? 'grid' : S.mock === 'c' ? 'cat' : S.mock === 'e' ? (S.tab === 0 ? 'party' : 'matrix') : S.tab === 0 ? 'party' : 'items');
+const listPane = () => (S.mock === 'd' ? 'grid' : S.mock === 'c' ? 'cat' : S.tab === 0 ? 'skills' : 'items');
+function goTab(k) { settle(); S.held = null; const joined = 'cde'.includes(S.mock); if (joined && k === 2) { k = 1; S.item = inGroup('animals')[0].id; S.kitGroup = 'animals'; } S.tab = k; S.find = ''; S.finding = false; S.pane = firstPane(); if (!joined && k > 0) S.item = itemOrder().rows[0] || S.item; return true; }
+function goMock(m) { settle(); S.held = null; S.mock = m; S.find = ''; S.finding = false; S.menu = -1; if (m === 'a' && S.group === 'chosen') S.group = 'all'; S.jobAt = Math.max(0, JOBS.findIndex((j) => j.id === S.job[S.dwarf].id)); if (itemOf[S.item]) S.kitGroup = itemOf[S.item].group; S.pane = firstPane(); return true; }
+function goDwarf(i) { if (i !== S.dwarf) { settle(); S.held = null; } S.dwarf = i; S.jobAt = Math.max(0, JOBS.findIndex((j) => j.id === S.job[i].id)); return true; }
+
+/** One press on the thing `a` names; `dir` is 1 for the left button, -1 for the right. True when it did something (a held button repeats it). */
+function act(a, dir) {
+  const [what, p, q, r] = a.split('|');
+  switch (what) {
+    case 'sk': hold(); S.skill = p; S.pane = listPane(); return setSkill(S.dwarf, p, lvl(S.dwarf, p) + dir);
+    case 's+': case 's-': hold(); S.skill = p; S.pane = listPane(); return setSkill(S.dwarf, p, lvl(S.dwarf, p) + (what === 's+' ? dir : -1));
+    case 'lvl': { hold(); const i = Number(p), k = Number(r); S.pane = S.mock === 'c' && (i !== S.dwarf || S.pane === 'mine') ? 'mine' : listPane(); goDwarf(i); S.skill = q; setSkill(i, q, dir < 0 ? lvl(i, q) - 1 : lvl(i, q) === k ? k - 1 : k); return false; }
+    case 'cell': goDwarf(Number(p)); S.skill = q; S.pane = 'grid'; return setSkill(S.dwarf, q, lvl(S.dwarf, q) + dir);
+    case 'mine': goDwarf(Number(p)); S.skill = q; S.pane = 'mine'; return setSkill(S.dwarf, q, lvl(S.dwarf, q) + dir);
+    case 'm+': case 'm-': goDwarf(Number(p)); S.skill = q; S.pane = 'mine'; return setSkill(S.dwarf, q, lvl(S.dwarf, q) + (what === 'm+' ? dir : -1));
+    case 'card': goDwarf(Number(p)); return false;
+    case 'dwarf': goDwarf(Number(p)); if (S.mock !== 'd') S.pane = 'party'; return false;
+    case 'it': hold(); S.item = p; S.pane = listPane(); return setItem(p, count(p) + dir);
+    case 'i+': case 'i-': hold(); S.item = p; if (!(S.mock === 'c' && S.pane === 'mine')) S.pane = listPane(); return setItem(p, count(p) + (what === 'i+' ? dir : -1));
+    case 'mit': S.item = p; S.pane = 'mine'; return setItem(p, count(p) + dir);
+    case 'group': S.group = p; S.find = ''; S.finding = false; S.held = null; S.item = itemOrder().rows[0] || S.item; S.pane = 'items'; return false;
+    case 'tab': goTab(Number(p)); return false;
+    case 'find': S.find = ''; S.finding = true; return false;
+    case 'menu': S.menu = S.menu >= 0 ? -1 : 0; return false;
+    case 'load': S.menu = -1; takeKit(p); return false;
+    case 'kit': S.kitAt = KITS.findIndex((k) => k.id === p); S.pane = 'kits'; takeKit(p); return false;
+    case 'job': S.jobAt = Number(p); S.pane = 'jobs'; takeJob(S.dwarf, JOBS[S.jobAt]); return false;
+    case 'kgroup': S.kitGroup = p; S.item = inGroup(p)[0].id; S.pane = 'matrix'; return false;
+    case 'kcell': S.kitGroup = p; S.kitCol = Number(r); S.item = inGroup(p)[0].id; S.pane = 'matrix'; takeGroup(p, q); return false;
+    case 'undoitem': setItem(p, count(p) - itemChange(p)); settle(); return false;
+    case 'undojob': takeJob(S.dwarf, S.job[S.dwarf]); return false;
+    case 'embark': S.flash = spent() > R.budget ? `Over budget by ${marks(spent() - R.budget)} ☼: the game does not embark until it is trimmed.` : 'This is a mock-up: here the game asks "Embark now?".'; return false;
+    default: return false;
+  }
+}
+
+const adjust = (d) => (S.tab === 0 ? setSkill(S.dwarf, S.skill, d === 0 ? 0 : lvl(S.dwarf, S.skill) + d) : setItem(S.item, d === 0 ? 0 : count(S.item) + d));
+const step = (list, now, d) => list[clamp(list.indexOf(now) + d, 0, list.length - 1)];
+
+/** Move over still columns: up and down in one, across to the nearest row of the next; a find skips what it does not match. */
+function moveCols(cols, id, dx, dy, ok) {
+  const live = cols.map((c) => c.filter((e) => e.id && ok(e.id)));
+  let k = cols.findIndex((c) => c.some((e) => e.id === id));
+  const here = cols[k].find((e) => e.id === id);
+  if (dx !== 0) {
+    do k += dx; while (k >= 0 && k < live.length && live[k].length === 0);
+    if (k < 0 || k >= live.length) return id;
+    return live[k].reduce((a, b) => (Math.abs(b.y - here.y) < Math.abs(a.y - here.y) ? b : a)).id;
+  }
+  const next = live[k].filter((e) => (e.y - here.y) * dy > 0).sort((a, b) => (a.y - b.y) * dy)[0];
+  if (next) return next.id;
+  // Past the foot of a column: on to the head of the next, so one key reaches everything.
+  for (k += dy; k >= 0 && k < live.length; k += dy) if (live[k].length > 0) return (dy > 0 ? live[k][0] : live[k][live[k].length - 1]).id;
+  return id;
+}
+const okSkill = (id) => skillMatch(id), okItem = (id) => itemMatch(itemOf[id]);
+
+function arrows(dx, dy) {
+  const { mock: m, tab, pane } = S;
+  if (m === 'a' || m === 'b') {
+    if (tab === 0) {
+      if (dx !== 0) S.pane = dx < 0 ? 'party' : 'skills';
+      else if (pane === 'party') goDwarf(clamp(S.dwarf + dy, 0, PARTY.length - 1));
+      else S.skill = step(skillOrder().rows, S.skill, dy) || S.skill;
+    } else if (dx !== 0) {
+      if (tab === 1) { const gs = itemGroups(); act(`group|${gs[(gs.indexOf(S.group) + dx + gs.length) % gs.length]}`, 1); }
+    } else S.item = step(itemOrder().rows, S.item, dy) || S.item;
+    return;
+  }
+  if (m === 'c') {
+    if (pane === 'cat') { if (tab === 0) S.skill = moveCols(SKILL_COLS, S.skill, dx, dy, okSkill); else S.item = moveCols(ITEM_COLS, S.item, dx, dy, okItem); return; }
+    if (tab === 1) { const mine = ITEMS.filter((it) => it.id in S.n).map((it) => it.id); if (dx < 0) S.pane = 'cat'; else if (dy !== 0 && mine.length) S.item = step(mine, S.item, dy); return; }
+    const own = Object.keys(S.sk[S.dwarf]);
+    const k = own.indexOf(S.skill) + dy;
+    if (dy !== 0 && k >= 0 && k < own.length) { S.skill = own[k]; return; }
+    const to = S.dwarf + (dx !== 0 ? dx : dy * 2);
+    if (to < 0 || to >= PARTY.length || (dx !== 0 && Math.floor(to / 2) !== Math.floor(S.dwarf / 2))) { if (dx < 0) S.pane = 'cat'; return; }
+    goDwarf(to);
+    const list = Object.keys(S.sk[to]);
+    if (list.length) S.skill = dy < 0 ? list[list.length - 1] : list[0];
+    return;
+  }
+  if (m === 'd') {
+    if (tab === 1) { S.item = moveCols(ITEM_COLS, S.item, dx, dy, okItem); return; }
+    if (dx !== 0) goDwarf(clamp(S.dwarf + dx, 0, PARTY.length - 1));
+    else S.skill = step(SKILLS.map((s) => s.id).filter((id) => skillMatch(id) || id === S.skill), S.skill, dy);
+    return;
+  }
+  if (pane === 'kits') { if (dx !== 0) S.kitAt = clamp(S.kitAt + dx, 0, KITS.length - 1); else if (dy > 0) S.pane = tab === 0 ? 'party' : 'matrix'; return; }
+  if (tab === 0) {
+    const panes = ['party', 'jobs', 'skills'];
+    if (dx !== 0) S.pane = step(panes, pane, dx);
+    else if (pane === 'party') { if (dy < 0 && S.dwarf === 0) S.pane = 'kits'; else goDwarf(clamp(S.dwarf + dy, 0, PARTY.length - 1)); }
+    else if (pane === 'jobs') S.jobAt = clamp(S.jobAt + dy, 0, JOBS.length - 1);
+    else S.skill = step(SKILLS.map((s) => s.id).filter((id) => skillMatch(id) || id === S.skill), S.skill, dy);
+    return;
+  }
+  if (pane === 'matrix') {
+    if (dx !== 0) S.kitCol = clamp(S.kitCol + dx, 0, KITS.length - 1);
+    else if (dy < 0 && S.kitGroup === GROUPS[0]) S.pane = 'kits';
+    else { S.kitGroup = step(GROUPS, S.kitGroup, dy); S.item = inGroup(S.kitGroup)[0].id; }
+    return;
+  }
+  if (dx !== 0) { if (!searching()) { S.kitGroup = GROUPS[(GROUPS.indexOf(S.kitGroup) + dx + GROUPS.length) % GROUPS.length]; S.item = inGroup(S.kitGroup)[0].id; } return; }
+  S.item = step((searching() ? ITEMS.filter(itemMatch) : inGroup(S.kitGroup)).map((i) => i.id), S.item, dy) || S.item;
+}
+
+function panes() {
+  if (S.mock === 'd') return ['grid'];
+  if (S.mock === 'c') return ['cat', 'mine'];
+  if (S.mock === 'e') return S.tab === 0 ? ['kits', 'party', 'jobs', 'skills'] : ['kits', 'matrix', 'items'];
+  return S.tab === 0 ? ['party', 'skills'] : ['items'];
+}
+function toFirstMatch() {
+  if (!searching()) return;
+  if (S.tab === 0) S.skill = (S.mock === 'a' ? skillOrder().rows : SKILLS.map((s) => s.id).filter(skillMatch))[0] || S.skill;
+  else S.item = (S.mock === 'a' ? itemOrder().rows : ITEMS.filter(itemMatch).map((it) => it.id))[0] || S.item;
+}
+function clearFind() { S.find = ''; S.finding = false; if (S.mock === 'e' && S.tab === 1 && itemOf[S.item]) S.kitGroup = itemOf[S.item].group; if ('ab'.includes(S.mock) && S.tab > 0) { S.held = null; const rows = itemOrder().rows; if (!rows.includes(S.item)) S.item = rows[0] || S.item; } }
+
+function key(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  const k = e.key;
+  S.flash = '';
+  if (S.menu >= 0) {
+    if (k === 'ArrowUp' || k === 'ArrowDown') S.menu = clamp(S.menu + (k === 'ArrowUp' ? -1 : 1), 0, KITS.length - 1);
+    else if (k === 'Enter' || k === ' ') act(`load|${KITS[S.menu].id}`, 1);
+    else if (k === 'Escape' || k === 'p') S.menu = -1;
+    else return false;
+    return true;
+  }
+  if (S.finding) {
+    if (k === 'Escape') { clearFind(); S.pane = listPane(); } else if (k === 'Enter' || k === 'Tab' || k === 'ArrowUp' || k === 'ArrowDown') { S.finding = false; S.pane = listPane(); } else if (k === 'Backspace') { S.find = S.find.slice(0, -1); S.held = null; toFirstMatch(); } else if (k.length === 1) { if (S.find.length < 20) S.find += k; S.held = null; toFirstMatch(); } else return false;
+    return true;
+  }
+  if (k !== '+' && k !== '=' && k !== '-' && k !== '0' && k !== 'Shift') { settle(); }
+  if (k !== 'Shift') S.held = null;
+  if (MOCKS[k]) return goMock(k);
+  switch (k) {
+    case '1': case '2': case '3': return goTab(Number(k) - 1);
+    case '+': case '=': adjust(1); return true;
+    case '-': adjust(-1); return true;
+    case '0': adjust(0); return true;
+    case '/': S.find = ''; S.finding = true; if (S.tab === 2) S.tab = 1; return true;
+    case 'p': S.menu = 0; return true;
+    case 'Enter': act('embark', 1); return true;
+    case 'Escape': if (S.find) clearFind(); else S.flash = 'This is a mock-up: here the game goes back to the world map.'; return true;
+    case 'Tab': { const p = panes(); S.pane = p[(p.indexOf(S.pane) + (e.shiftKey ? -1 : 1) + p.length) % p.length]; if (S.pane === 'mine') { const own = S.tab === 0 ? Object.keys(S.sk[S.dwarf]) : ITEMS.filter((it) => it.id in S.n).map((i) => i.id); if (own.length && !own.includes(S.tab === 0 ? S.skill : S.item)) { if (S.tab === 0) S.skill = own[0]; else S.item = own[0]; } } return true; }
+    case 'ArrowUp': arrows(0, -1); return true;
+    case 'ArrowDown': arrows(0, 1); return true;
+    case 'ArrowLeft': arrows(-1, 0); return true;
+    case 'ArrowRight': arrows(1, 0); return true;
+    case 'PageUp': case 'PageDown': { const d = k === 'PageUp' ? -1 : 1; if (S.tab === 0) goDwarf((S.dwarf + d + PARTY.length) % PARTY.length); else for (let n = 0; n < 10; n += 1) arrows(0, d); return true; }
+    case ' ':
+      if (S.mock !== 'e') return false;
+      if (S.pane === 'kits') takeKit(KITS[S.kitAt].id);
+      else if (S.pane === 'jobs') takeJob(S.dwarf, JOBS[S.jobAt]);
+      else if (S.pane === 'matrix') takeGroup(S.kitGroup, KITS[S.kitCol].id);
+      return true;
+    case 'z':
+      if (S.mock !== 'e') return false;
+      if (S.tab === 0) act('undojob', 1); else for (const it of itemChanges()) act(`undoitem|${it.id}`, 1);
+      return true;
+    default: return false;
+  }
+}
+
+document.addEventListener('keydown', (e) => { if (key(e)) { e.preventDefault(); draw(); follow(); } });
+
+// A press works at once and repeats while the button is held: the first after a third of a second, then twelve a second.
+let timer = 0;
+const stop = () => { clearTimeout(timer); timer = 0; };
+const stageEl = document.getElementById('stage');
+stageEl.addEventListener('pointerdown', (e) => {
+  stop();
+  const t = e.target.closest('[data-a]');
+  if (S.menu >= 0 && !(t && /^(load|menu)/.test(t.dataset.a))) { S.menu = -1; draw(); return; }
+  if (!t || (e.button !== 0 && e.button !== 2)) return;
+  e.preventDefault();
+  stageEl.focus({ preventScroll: true });
+  if (S.finding && t.dataset.a !== 'find') S.finding = false;
+  S.flash = '';
+  const a = t.dataset.a, dir = e.button === 2 ? -1 : 1;
+  const again = (wait) => { const go = act(a, dir); draw(); if (go) timer = setTimeout(() => again(80), wait); };
+  again(340);
+});
+stageEl.addEventListener('contextmenu', (e) => e.preventDefault());
+for (const n of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(n, stop);
+// The pointer off the list: what was held in its place may move now.
+stageEl.addEventListener('pointermove', (e) => {
+  if (timer) return;
+  const zone = e.target.closest('.zone');
+  if (zone) return;
+  const zeros = S.sk.some((sk) => Object.values(sk).includes(0)) || Object.values(S.n).includes(0);
+  if (S.held || zeros) { S.held = null; settle(); draw(); }
+});
+stageEl.addEventListener('pointerleave', () => { stop(); if (S.held) { S.held = null; draw(); } });
+document.getElementById('bar').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-b]');
+  if (!t) return;
+  const [what, p] = t.dataset.b.split('|');
+  S.flash = '';
+  if (what === 'mock') goMock(p); else if (what === 'load') act(`load|${p}`, 1); else if (what === 'grey') S.grey = Number(p); else { document.getElementById('notes').scrollIntoView({ behavior: 'smooth' }); return; }
+  draw();
+  document.activeElement.blur();
+});
+
+// ---------- the stone the game's panels are cut from ----------
+(() => {
+  const w = 256, h = 112, cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = cv.getContext('2d'), im = g.createImageData(w, h);
+  const hash = (...ns) => { let q = 0x811c9dc5; for (const n of ns) { q ^= n | 0; q = Math.imul(q, 0x01000193); q ^= q >>> 13; q = Math.imul(q, 0x5bd1e995); q ^= q >>> 15; } return (q >>> 0) / 4294967296; };
+  const sm = (t) => t * t * (3 - 2 * t), node = (i, j) => hash(7, i % 16, j % 7) - 0.5;
+  const rgb = [1, 3, 5].map((k) => parseInt(DATA.theme.stone.slice(k, k + 2), 16));
+  for (let y = 0; y < h; y += 1) for (let i, j, u, v, k, xx = 0; xx < w; xx += 1) {
+    i = xx >> 4; j = y >> 4; u = sm((xx % 16) / 16); v = sm((y % 16) / 16);
+    const top = node(i, j) + (node(i + 1, j) - node(i, j)) * u, low = node(i, j + 1) + (node(i + 1, j + 1) - node(i, j + 1)) * u;
+    const f = 1 + (top + (low - top) * v) * 0.14 + (hash(8, xx, y) - 0.5) * 0.1 + ((xx + 2 * y) % 8 === 0 ? 0.03 : 0);
+    k = (y * w + xx) * 4; rgb.forEach((c, n) => { im.data[k + n] = c * f; }); im.data[k + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  stageEl.style.backgroundImage = `url(${cv.toDataURL()})`;
+})();
+
+takeKit('balanced');
+S.flash = '';
+document.fonts.load('14px deepholm').then(() => { draw(); document.documentElement.dataset.ready = 'yes'; });
+</script>
+</body>
+</html>
