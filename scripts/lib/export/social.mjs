@@ -92,7 +92,7 @@ export function exportThoughts() {
       out.push(
         compact({
           id: tid,
-          name: tid.replace(/_/g, ' '),
+          name: tid.replace(/_/g, ' ').replace(/\bgloam\b/, 'goblin'),
           text: unquote(row.text),
           value: numeric ? int(valueCell) : { formula: valueCell },
           hours: hoursCell === '' || hoursCell === '—' || hoursCell === 'standing' ? null : int(hoursCell),
@@ -208,7 +208,7 @@ export function exportNames() {
 
   const animals = /## Animal names\s*\n\s*[^:]*:\s*([^\n]*)/.exec(text);
   const squads = /## Squad names \(defaults\)\s*\n\s*([^\n]*)/.exec(text);
-  const gloam = /Gloam prefix \(([^)]*)\)/.exec(text);
+  const gloam = /goblin prefix \(([^)]*)\)/.exec(text);
   const needsSpace = /"needs space":\s*([^)]*)\)/.exec(text);
 
   return {

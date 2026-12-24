@@ -6,7 +6,7 @@ import { liningStone } from '../scenarios/three_years_fortress';
 
 /**
  * T-927: the three-year script built the soil lining's walls of any material (`materialChoice: 0`),
- * so a builder took the nearest log, and a Gloam powder charge at a gate door lit those walls a level
+ * so a builder took the nearest log, and a goblin powder charge at a gate door lit those walls a level
  * down (03 § Blasting: every burnable tile in the blast's shape and the ring of 1 around it) and they
  * burnt to floors, gaps for a sapper. The lining's walls are now of the stone most found near the
  * wall (`liningStone`), never of logs; of any material only when no stone is in reach.

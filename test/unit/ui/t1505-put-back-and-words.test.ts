@@ -272,7 +272,7 @@ describe('play-test 33\'s small faults', () => {
     w.step(1);
     const species = w.game.registry.table('creatures');
     const line = say(w, { type: 'Raised', id: 0, casterId: 0, corpseItemId: 0, fromSpecies: species.index('gloam_archer'), dwarfId: 0, name: '', tile: w.index(30, 30, Z), first: true } as unknown as GameEvent);
-    expect(line).toContain('dead gloam archer');
+    expect(line).toContain('dead goblin archer');
     expect(line).not.toMatch(/\ba (a|an) /i);
   });
 });

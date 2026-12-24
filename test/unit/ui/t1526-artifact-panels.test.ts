@@ -53,7 +53,7 @@ describe('T-1526 an artifact in the panels', () => {
     const h = hall('t1526-view');
     const dwarf = h.w.spawnDwarf({ at: h.at(8) });
     const name = h.w.readers.entities.get(dwarf, C.Creature)!.name;
-    const id = h.core.layArtifact(MIREBROW, 2, h.at(4), { road: 'captain', from: 'a gloam captain', how: 'taken', kills: 31, bearers: ['Dagna Ashbrow', 'Urist Flintfoot', name] });
+    const id = h.core.layArtifact(MIREBROW, 2, h.at(4), { road: 'captain', from: 'a goblin captain', how: 'taken', kills: 31, bearers: ['Dagna Ashbrow', 'Urist Flintfoot', name] });
     bear(h, id, dwarf);
     const view = (): string[] => drawn(38, 40, (s) => drawItemView(s, { col: 0, row: 0, cols: 38, rows: 40 }, h.w.readers, h.w.game.registry, strings, id, Z));
     const lines = view();
@@ -62,9 +62,9 @@ describe('T-1526 an artifact in the panels', () => {
     expect(lines[1]).toMatch(/^ Strength +4$/);
     expect(lines[2]).toMatch(/^ Old edge +3$/);
     expect(lines[3]).toBe('   Its blows do 50% more damage.');
-    expect(text).toMatch(/Gloam-forged +-1/);
+    expect(text).toMatch(/Goblin-forged +-1/);
     expect(text).toContain(`Borne by ${name}`);
-    expect(text).toContain('Taken Year 1 from a gloam captain');
+    expect(text).toContain('Taken Year 1 from a goblin captain');
     expect(text).toMatch(/Before: Urist Flintfoot, Dagna\s+Ashbrow/);
     expect(text).toMatch(/At \(8, 12/);
     for (const gone of ['Type', 'Material', 'Count', 'Owner', 'Flags', 'Carried by', 'Worn by']) expect(text).not.toContain(gone);
@@ -80,7 +80,7 @@ describe('T-1526 an artifact in the panels', () => {
     expect(view().join('\n')).toContain('Carried by');
   });
 
-  it('Stocks: no tabs without one; then those here, borne first, and those away, the Gloam\'s first', () => {
+  it('Stocks: no tabs without one; then those here, borne first, and those away, the goblins\'s first', () => {
     const h = hall('t1526-stocks');
     const panel = new StocksPanel();
     const draw = (): string[] => drawn(38, 40, (s) => drawStocksPanel(s, { col: 0, row: 0, cols: 38, rows: 40 }, panel, h.ctx));
@@ -102,7 +102,7 @@ describe('T-1526 an artifact in the panels', () => {
       'Stormfell, bronze great axe 4', `on the ground (4,12,z${h.w.readers.map.unpack(h.at(4)).z})`,
       '',
       'Away (2)',
-      expect.stringMatching(/^Deephand, steel pick \d$/), 'with the Gloam since Year 1',
+      expect.stringMatching(/^Deephand, steel pick \d$/), 'with the goblins since Year 1',
       expect.stringMatching(/^Grimsong, steel pick \d$/), 'destroyed, Year 1',
       '',
     ]);

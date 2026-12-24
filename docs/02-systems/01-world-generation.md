@@ -72,7 +72,7 @@ The table itself is content (`regions-biomes-and-traits.md`). The biome list, fi
 
 `ocean`, `glacier`, `tundra`, `taiga`, `cold_steppe`, `temperate_grassland`, `temperate_forest`, `wetland`, `temperate_hills`, `mountain`, `alpine`, `savanna`, `desert`, `badlands`, `tropical_forest`, `dark_forest`.
 
-`dark_forest` is not produced by the lookup; it is painted by the civilization stage around the Gloam home. `mountain` and `alpine` cover the mountain band by temperature. Local map generation, weather, plants and animals all key off the biome id.
+`dark_forest` is not produced by the lookup; it is painted by the civilization stage around the goblin home. `mountain` and `alpine` cover the mountain band by temperature. Local map generation, weather, plants and animals all key off the biome id.
 
 ### Rivers
 
@@ -93,13 +93,13 @@ The table itself is content (`regions-biomes-and-traits.md`). The biome list, fi
 Homes are placed in order with a preference score over regions and a minimum separation of `CIV_MIN_SEPARATION` regions:
 
 1. **Mountainhome**: highest score for `mountain` and `alpine` regions near the largest mountain cluster.
-2. **Gloam**: `badlands` or `taiga` far from the Mountainhome; the eight regions around the home become `dark_forest` if they are land.
+2. **Goblins**: `badlands` or `taiga` far from the Mountainhome; the eight regions around the home become `dark_forest` if they are land.
 3. **Hillfolk**: `temperate_grassland` or `savanna` with a river.
 4. **Wildwood**: the largest connected `temperate_forest` or `tropical_forest` area.
 
-The Gloam's distance score uses Chebyshev distance, as does home separation. Placement consumes no draws from `worldgen.civs`: scores and id ties determine it.
+The goblins' distance score uses Chebyshev distance, as does home separation. Placement consumes no draws from `worldgen.civs`: scores and id ties determine it.
 
-Then compute shortest `civDistance` over land with cost 1 per step (2 into mountain or alpine regions). A region with no land route has distance `size² × 2`, beyond every possible route, and contributes zero proximity peril. `nearestEdgeTo[civ]` follows the dominant axis toward the home, with horizontal ties; the home region itself faces `n`. The distance does not decide whether a civilization's caravans, raiders and immigrants arrive: they come in at `nearestEdgeTo[civ]` of the embark region whether or not a land route exists, or, when the sea lies along that edge, at the nearest land edge (02 § Local map specification, `civEdges`), and only the Gloam's distance bears on the region's peril.
+Then compute shortest `civDistance` over land with cost 1 per step (2 into mountain or alpine regions). A region with no land route has distance `size² × 2`, beyond every possible route, and contributes zero proximity peril. `nearestEdgeTo[civ]` follows the dominant axis toward the home, with horizontal ties; the home region itself faces `n`. The distance does not decide whether a civilization's caravans, raiders and immigrants arrive: they come in at `nearestEdgeTo[civ]` of the embark region whether or not a land route exists, or, when the sea lies along that edge, at the nearest land edge (02 § Local map specification, `civEdges`), and only the goblins' distance bears on the region's peril.
 
 ### Ratings
 
@@ -128,7 +128,7 @@ For each region whose biome is embarkable (neither ocean nor glacier), in id ord
 | `gemsprings` | wealth ≥ 2, river | Gem clusters near the surface and warm springs that never freeze |
 | `thunderhead` | temper ≥ 2 | Storms twice as frequent; lightning fires |
 | `beastwood` | forest biomes | Dense and aggressive wildlife; bears and wolves in packs |
-| `twilight_pass` | peril ≥ 3 | On the Gloam road: raids twice as frequent, thieves constant |
+| `twilight_pass` | peril ≥ 3 | On the goblin road: raids twice as frequent, thieves constant |
 | `deep_well` | deepness ≥ 120 | Cavern one is mostly a lake; water is everywhere below |
 | `starfall` | any land biome; rolled last, on its own stream | A crater of ash where a star fell, wild wyrmtongue in it, and under its centre one boulder of star iron: three bars of star steel |
 | `barrow_downs` | grassland, hills, cold steppe or tundra; rolled after `starfall`, on its own stream | Old Hillfolk graves under green mounds, a stone on each: bronze arms and a gold ring in every one, and a keeper that wakes when it is opened |
@@ -186,7 +186,7 @@ Values follow the balance model (see [`../03-content/balance.md`](../03-content/
 | `MAJOR_LENGTH` | 12 | Regions before a river becomes major (*unmeasured*) |
 | `VOLCANO_CHANCE_PERMILLE` | 40 | Per mountain region (*unmeasured*) |
 | `CIV_MIN_SEPARATION` | 10 | Regions between homes (*unmeasured*) |
-| `PERIL_DISTANCE_STEP` | 6 | Regions of distance from the Gloam per peril point (*unmeasured*) |
+| `PERIL_DISTANCE_STEP` | 6 | Regions of distance from the goblins per peril point (*unmeasured*) |
 | `TRAIT_MAX_PER_REGION` | 2 | *unmeasured* |
 
 ## Extension points

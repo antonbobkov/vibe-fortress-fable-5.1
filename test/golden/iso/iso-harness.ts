@@ -46,7 +46,7 @@ export interface IsoGolden {
   readonly fixture: string;
   /** Ticks played after the load. */
   readonly ticks: number;
-  /** A direct setup applied after the ticks: `raid`, a Gloam raid of six standing by the wagon. */
+  /** A direct setup applied after the ticks: `raid`, a goblin raid of six standing by the wagon. */
   readonly setup?: 'raid';
   readonly views: readonly IsoView[];
 }

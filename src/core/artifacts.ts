@@ -75,7 +75,7 @@ export interface LayOptions {
   readonly road: ArtifactRoad;
   /** The tick it came to be; absent: now. */
   readonly fromTick?: Tick;
-  /** The maker's name, or "a gloam captain". */
+  /** The maker's name, or "a goblin captain". */
   readonly from?: string;
   /** An inspired work's least worth. */
   readonly floor?: number;

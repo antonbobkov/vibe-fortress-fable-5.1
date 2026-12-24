@@ -26,7 +26,7 @@ import { CAPTAIN_QUALITY, kitMaterial, type GearTierRow } from './gear';
 export type CaptainArt = { design: ArtifactDesign; quality: number } | { returning: string };
 
 /** Whose it was, for the item view and the log of the day it is ours. */
-const CAPTAIN_FROM = 'a gloam captain';
+const CAPTAIN_FROM = 'a goblin captain';
 
 /** The slots an artifact takes the kit's place in. */
 export type CaptainSlot = 'weapon' | 'shield' | 'head' | 'body' | 'arms' | 'legs' | 'feet';

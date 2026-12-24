@@ -1638,7 +1638,7 @@ function itemName(readers: ReaderSet, registry: Registry, strings: Strings, id: 
   const material = agedMaterial(strings, registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '', rec.age);
   const meal = has(readers, '12') ? readers.of<{ mealName(itemId: EntityId): string | null }>('12').mealName(id) : null;
   const suffix = has(readers, '25') ? readers.of<MagicReader>('25').spellOf(id)?.suffix : undefined;
-  // 13 § Corpses: a corpse is named after whose it is ("gloam warrior corpse"), never its material.
+  // 13 § Corpses: a corpse is named after whose it is ("goblin warrior corpse"), never its material.
   const name = enchantedName(readers, id, corpseName({ readers, registry, strings }, id) ?? meal ?? materialItemName(material, def ?? { name: '' }));
   const full = suffix === undefined ? name : `${name} ${suffix}`;
   // 14 § Burial, Remains: a stranger's are called after whose they are ("the skull of Hrolf Notchbrow").

@@ -1,5 +1,5 @@
 /**
- * T-647: in the sweep's seed p4-6 at shift 150 a gloam archer stood in the barracks for ten days,
+ * T-647: in the sweep's seed p4-6 at shift 150 a goblin archer stood in the barracks for ten days,
  * and the squad at drill landed 404 blows on it for 0 damage. The squad preferred swords and had
  * none: each soldier held a wooden training sword, which scores above a real weapon of another
  * class (the class's bonus), and a training weapon does 0 damage (16 § Training). 16 § Training

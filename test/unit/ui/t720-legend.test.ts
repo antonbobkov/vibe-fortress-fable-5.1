@@ -20,7 +20,7 @@ function reedholmLog(): LogLine[] {
     log.push(line(day, 'note', `Note ${day}`));
     log.push(line(day, 'alert', strings.get('announce.starving_many', { n: names.length, names: names.join(', ') })));
     if (day >= 26) log.push(line(day, 'alert', strings.get('announce.restless_rose')));
-    if (day === 12) log.push(line(day, 'danger', strings.get('announce.died.killed_by', { name: 'Borin Wolfcloak', killer: 'a gloam warrior' })));
+    if (day === 12) log.push(line(day, 'danger', strings.get('announce.died.killed_by', { name: 'Borin Wolfcloak', killer: 'a goblin warrior' })));
     if (day === 30) log.push(line(day, 'danger', strings.get('announce.died.starvation', { name: 'Ulfhild Beareye' })));
     if (day === 38) log.push(line(day, 'danger', strings.get('announce.died.starvation', { name: 'Dagny' })));
   }
@@ -45,7 +45,7 @@ describe('T-720 the legend scrolls to its end, and its last words fold repeats',
     expect(words.filter((text) => text.startsWith('!! '))).toEqual([
       '!! Dagny has starved to death.',
       '!! Ulfhild Beareye has starved to death.',
-      '!! Borin Wolfcloak has been killed by a gloam warrior.',
+      '!! Borin Wolfcloak has been killed by a goblin warrior.',
     ]);
     expect(words).toContain('! A cavern has been breached.');
     expect(words).toHaveLength(6);

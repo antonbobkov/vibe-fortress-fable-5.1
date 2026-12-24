@@ -29,7 +29,7 @@ describe('T-1519 artifacts as items', () => {
   it('is worth the ordinary value times (4 + trait points) / 2, and no less than its floor', () => {
     const { core, at } = hall('t1519-worth');
     expect(core.value(core.layArtifact(STORMFELL, 4, at(4), { road: 'inspired', how: 'made' }))).toBe(2592);
-    expect(core.value(core.layArtifact(MIREBROW, 2, at(5), { road: 'captain', from: 'a gloam captain' }))).toBe(708);
+    expect(core.value(core.layArtifact(MIREBROW, 2, at(5), { road: 'captain', from: 'a goblin captain' }))).toBe(708);
     expect(core.value(core.layArtifact({ type: 'pick', material: 'steel', traits: ['rock_eager'], name: 'Deephand' }, 3, at(6), { road: 'trader' }))).toBe(1680);
     expect(core.value(core.layArtifact({ type: 'crutch', material: 'oak', traits: ['good_crutch'], name: 'Oldstep' }, 1, at(7), { road: 'inspired', floor: 900 }))).toBe(900);
     expect(core.wealth).toBe(core.recount().wealth);
@@ -118,7 +118,7 @@ describe('T-1519 artifacts as items', () => {
     const { w, reader, core, at } = hall('t1519-save');
     const state = (): Record<string, unknown> => (w.game.world.scheduler.byId('13') as ItemsSystem).serialize() as unknown as Record<string, unknown>;
     expect('artifacts' in state()).toBe(false);
-    const id = core.layArtifact(MIREBROW, 2, at(4), { road: 'captain', from: 'a gloam captain', how: 'taken', bearers: ['Asa'] });
+    const id = core.layArtifact(MIREBROW, 2, at(4), { road: 'captain', from: 'a goblin captain', how: 'taken', bearers: ['Asa'] });
     core.destroy(core.layArtifact(STORMFELL, 4, at(5), { road: 'vault', how: 'vault' }), 'melted');
     w.step(20);
     const loaded = roundTrip(w.game).game;
@@ -158,14 +158,14 @@ describe('T-1519 artifacts as items', () => {
   it('says in its view and in the log all that it does', () => {
     const { w, core, at } = hall('t1519-words');
     const strings = new Strings(w.game.world.registry);
-    const id = core.layArtifact(MIREBROW, 2, at(4), { road: 'captain', from: 'a gloam captain', kills: 2, bearers: ['Asa Forgehall'], flags: ItemFlag.Foreign });
+    const id = core.layArtifact(MIREBROW, 2, at(4), { road: 'captain', from: 'a goblin captain', kills: 2, bearers: ['Asa Forgehall'], flags: ItemFlag.Foreign });
     const words = { quality: 'Fine', enchant: null, creature: () => [] };
     const rows = artifactRows(w.readers, strings, id, words)?.flat().map((r) => `${r.spans.map((x) => x.text).join('')}${r.right === undefined ? '' : ` ${r.right}`}`);
     expect(rows).toEqual([
       'Fine · 708 ☼', 'Strength 4', 'Old edge 3', 'Its blows do 50% more damage.', 'Dread-song 2', 'A kill with it counts twice for morale.',
-      'Gloam-forged -1', 'Its bearer does not like carrying it: -2.',
+      'Goblin-forged -1', 'Its bearer does not like carrying it: -2.',
       'Borne by nobody', 'Borne only by order: it has a quirk.',
-      'Taken Year 1 from a gloam captain', 'Kills 2 · bearers 1', 'Before: Asa Forgehall',
+      'Taken Year 1 from a goblin captain', 'Kills 2 · bearers 1', 'Before: Asa Forgehall',
     ]);
     expect(artifactRows(w.readers, strings, w.spawnItem('mace', 'iron', at(6)), words)).toBeNull();
     const log = new AnnouncementLog(strings, w.game.world.registry);
@@ -175,7 +175,7 @@ describe('T-1519 artifacts as items', () => {
       return line === null ? null : [line.severity, line.line.text];
     };
     expect(said({ type: 'ArtifactGained', itemId: id, name: 'Mirebrow', how: 'taken' })).toEqual(['alert',
-      'Mirebrow, an iron mace, is ours, taken from a gloam captain. Its blows do 50% more damage. A kill with it counts twice for morale. Its bearer does not like carrying it: -2.']);
+      'Mirebrow, an iron mace, is ours, taken from a goblin captain. Its blows do 50% more damage. A kill with it counts twice for morale. Its bearer does not like carrying it: -2.']);
     expect(said({ type: 'ArtifactGained', itemId: id, name: 'Mirebrow', how: 'made' })).toBeNull();
     expect(said({ type: 'ArtifactLost', name: 'Mirebrow', how: 'sold', itemType: 'mace', material: 'iron' })).toEqual(['note', 'Mirebrow, an iron mace, is sold and gone.']);
   });

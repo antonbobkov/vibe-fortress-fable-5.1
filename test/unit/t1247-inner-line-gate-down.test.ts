@@ -6,7 +6,7 @@ import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, Z, checkFortressDefense, innerRingTiles, type FortressState } from '../scenarios/three_years_fortress';
 
 /**
- * T-1247: on `three-years-p4-5` at shift 100 (studies on, run 49731734186) a Gloam charge took the
+ * T-1247: on `three-years-p4-5` at shift 100 (studies on, run 49731734186) a goblin charge took the
  * gate's north door and the walls beside it on day 283; the look at the all-clear found wolves and
  * locked the second line outright (`endLook`). The script kept the line only while both gate doors
  * were placed, and the north door waited on its walls, which nobody behind the locked line could

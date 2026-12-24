@@ -187,7 +187,7 @@ describe('T-1486 what is said of him', () => {
 });
 
 describe('T-1486 the glyph map', () => {
-  it('draws him in the named dead\'s colour, a restless dead in its own, and a gloam warrior in the foes\' red', () => {
+  it('draws him in the named dead\'s colour, a restless dead in its own, and a goblin warrior in the foes\' red', () => {
     const w = flat('t1486-glyphs', at(0, 12));
     const tiles = [30, 32, 34].map((x) => w.index(x, 24, Z));
     const { spawn } = w.game.world.services;

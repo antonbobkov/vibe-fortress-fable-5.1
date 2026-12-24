@@ -65,7 +65,7 @@ describe('T-892 a locked door set to lock on the alert under a hearth alert keep
     expect(apply(w, { type: 'SetDoorMode', buildingId: door, mode: 'lock_on_alert' })).toBe(true);
     w.step(12);
     expect(w.reachable(outside, inside)).toBe(true);
-    // The Gloam steps out north: the door locks on 14's next tick, not at the grace's end.
+    // The goblin steps out north: the door locks on 14's next tick, not at the grace's end.
     expect(w.game.movement.teleport(hostile, w.index(42, 15, Z))).toBe(true);
     w.step(12);
     expect(w.reachable(outside, inside)).toBe(false);

@@ -46,7 +46,7 @@ describe('T-1352 hostiles with no way in', () => {
     expect(statusFields(w.readers, strings, z, 0).some((f) => f.startsWith('!'))).toBe(false);
     const text = threatsText(w);
     expect(text).toContain('Active: none');
-    expect(text).toContain('2 gloam warriors (no way in)');
+    expect(text).toContain('2 goblin warriors (no way in)');
     // A stair dug down to the pocket opens a way: they count at once.
     w.carve(w.index(20, 20, z), TileKind.StairsDown);
     for (let k = 1; k < 3; k += 1) w.carve(w.index(20, 20, z - k), TileKind.StairsUpDown);

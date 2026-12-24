@@ -7,8 +7,8 @@
  * Ironvein", "Keeping to Pasture #1", "Curled up in the pets' heap"). Never empty.
  *
  * {@link creatureActivitySpans} names more, over those words, in Look's own line: a fighter the foe
- * it holds ("Fighting a gloam warrior", "Attacking Hallveig Hollowcrown", "Shooting at Vera Deepmark",
- * "Casting at …"), a dwarf running from a hostile that hostile ("Fleeing from a gloam hexer"), each
+ * it holds ("Fighting a goblin warrior", "Attacking Hallveig Hollowcrown", "Shooting at Vera Deepmark",
+ * "Casting at …"), a dwarf running from a hostile that hostile ("Fleeing from a goblin hexer"), each
  * foe a link to its view; and a dwarf in a sulk the sulk ("Sulking: taking the day off", "Weeping at
  * the hearth"; `render/scene/sulk.ts`).
  */
@@ -81,7 +81,7 @@ function seen(readers: ReaderSet, id: EntityId): boolean {
   return h === undefined || !h.stealthed || h.spotted;
 }
 
-/** A foe by its own name, else its species' with an article ("a gloam warrior"), a link to its view. */
+/** A foe by its own name, else its species' with an article ("a goblin warrior"), a link to its view. */
 function foeSpan(ctx: ActivityContext, id: EntityId): Span[] {
   const c = ctx.readers.entities.get(id, C.Creature);
   return [{ text: creatureWords(ctx.strings, ctx.registry, c?.name, c?.species), target: { kind: 'creature', id } }];

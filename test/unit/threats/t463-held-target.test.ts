@@ -1,5 +1,5 @@
 /**
- * Found by T-463's twenty-seed run: on p4-1 a gloam ambush stood in a hall's doorway for days, its
+ * Found by T-463's twenty-seed run: on p4-1 a goblin ambush stood in a hall's doorway for days, its
  * members switching every think between two dogs at the same distance on two tiles. Each switch
  * restarted their path, so they never stepped, and the party outlived the 10-day invariant.
  * 18 § Engage: a member keeps the target it holds while that one is no farther than the nearest.

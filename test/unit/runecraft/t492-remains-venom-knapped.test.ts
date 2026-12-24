@@ -54,7 +54,7 @@ function corpseOf(w: TestWorld, id: EntityId): EntityId {
   return w.events('CorpseCreated').find((e) => e['creatureId'] === id)!['id'] as EntityId;
 }
 
-/** A weapon of `type` in `material` held by a dwarf of Strength 50 with the skill, a gloam warrior beside it. */
+/** A weapon of `type` in `material` held by a dwarf of Strength 50 with the skill, a goblin warrior beside it. */
 function duel(seed: string, type: string, material: string, skill: string, enchant = '', tier: Quality = 1): { w: TestWorld; dwarf: EntityId; foe: EntityId; weapon: EntityId } {
   const w = arena(seed);
   const at = w.index(30, 30, Z);

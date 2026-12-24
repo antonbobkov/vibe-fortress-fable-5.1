@@ -26,7 +26,7 @@ Examples: Ironvein, Coldhammer, Ashbrow, Deephand, Grimshield, Emberheart, Raven
 
 ## Artifact names
 
-An artifact is named as a hall is, by one first and one second word (Stormfell). A captain's takes its first word from the Gloam prefixes below (Mirebrow). The draws are 13's (§ Artifacts); the king's relic keeps the name 03 gave it.
+An artifact is named as a hall is, by one first and one second word (Stormfell). A captain's takes its first word from the goblin prefixes below (Mirebrow). The draws are 13's (§ Artifacts); the king's relic keeps the name 03 gave it.
 
 ## Fortress names (default suggestion at embark)
 
@@ -74,4 +74,4 @@ The Hearthguard, The Deep Wardens, The Iron Line, The Ember Watch, The Gate Axes
 
 ## Caravan and hostile names
 
-Traders and hostiles are unnamed ("a Hillfolk merchant", "a gloam captain"). A gloam captain who survives a raid and returns in a later one is named on the second appearance from the hall-name lists with a Gloam prefix (Gnash, Sneer, Rat, Grub, Mire, Skulk) and shown as "Gnashvein the captain, returned"; the legend records them.
+Traders and hostiles are unnamed ("a Hillfolk merchant", "a goblin captain"). A goblin captain who survives a raid and returns in a later one is named on the second appearance from the hall-name lists with a goblin prefix (Gnash, Sneer, Rat, Grub, Mire, Skulk) and shown as "Gnashvein the captain, returned"; the legend records them.

@@ -25,7 +25,7 @@ Each recipe below lists the files touched. If a recipe would require touching a 
 
 1. Row in `creatures.md`: body plan id, size, speed, diet, temperament, products, value, glyph, biome or cavern spawn rules, faction default, movement class, attacks (part, damage type, base damage), natural armor.
 2. If it needs a new body plan (a six-legged thing), add a row to `bodyPlans` listing parts with hit weights and functions (wield, walk, see). Health and combat read plans.
-3. If it is a hostile for the Gloam, reference it in `threat-schedules.md` party compositions.
+3. If it is a hostile for the goblins, reference it in `threat-schedules.md` party compositions.
 4. If it is a caravan animal, reference it in `caravan-goods.md`.
 
 ## Add an item type

@@ -1489,7 +1489,7 @@
   },
   {
     "id": "gloam_archer",
-    "name": "gloam archer",
+    "name": "goblin archer",
     "plan": "humanoid",
     "size": 50,
     "speed": 180,
@@ -1526,7 +1526,7 @@
   },
   {
     "id": "gloam_blaster",
-    "name": "gloam blaster",
+    "name": "goblin blaster",
     "plan": "humanoid",
     "size": 50,
     "speed": 165,
@@ -1596,7 +1596,7 @@
   },
   {
     "id": "gloam_captain",
-    "name": "gloam captain",
+    "name": "goblin captain",
     "plan": "humanoid",
     "size": 60,
     "speed": 165,
@@ -1633,7 +1633,7 @@
   },
   {
     "id": "gloam_catapult",
-    "name": "gloam catapult",
+    "name": "goblin catapult",
     "plan": "engine",
     "size": 200,
     "speed": 45,
@@ -1662,7 +1662,7 @@
   },
   {
     "id": "gloam_driver",
-    "name": "gloam driver",
+    "name": "goblin driver",
     "plan": "humanoid",
     "size": 50,
     "speed": 165,
@@ -1692,7 +1692,7 @@
   },
   {
     "id": "gloam_hexer",
-    "name": "gloam hexer",
+    "name": "goblin hexer",
     "plan": "humanoid",
     "size": 50,
     "speed": 165,
@@ -1729,7 +1729,7 @@
   },
   {
     "id": "gloam_picklock",
-    "name": "gloam picklock",
+    "name": "goblin picklock",
     "plan": "humanoid",
     "size": 45,
     "speed": 180,
@@ -1759,7 +1759,7 @@
   },
   {
     "id": "gloam_sapper",
-    "name": "gloam sapper",
+    "name": "goblin sapper",
     "plan": "humanoid",
     "size": 50,
     "speed": 165,
@@ -1789,7 +1789,7 @@
   },
   {
     "id": "gloam_snatcher",
-    "name": "gloam snatcher",
+    "name": "goblin snatcher",
     "plan": "humanoid",
     "size": 45,
     "speed": 225,
@@ -1820,7 +1820,7 @@
   },
   {
     "id": "gloam_warrior",
-    "name": "gloam warrior",
+    "name": "goblin warrior",
     "plan": "humanoid",
     "size": 55,
     "speed": 165,

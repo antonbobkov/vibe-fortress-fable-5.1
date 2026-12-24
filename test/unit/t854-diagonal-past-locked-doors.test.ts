@@ -64,7 +64,7 @@ describe('T-854-diagonal-past-locked-doors: the edge', () => {
     const dwarf = { faction: 'fortress' };
     const gloam = { faction: 'hostile:gloam', opensDoors: true };
     const trollkin = { faction: 'hostile:gloam' };
-    // Unlocked: a dwarf and a Gloam, who pass the doors, may cut the corner.
+    // Unlocked: a dwarf and a goblin, who pass the doors, may cut the corner.
     expect(graph.hasEdge(t.foot, t.corner, 'walker')).toBe(true);
     expect(graph.hasEdge(t.foot, t.corner, 'walker', dwarf)).toBe(true);
     expect(graph.hasEdge(t.foot, t.corner, 'walker', gloam)).toBe(true);
@@ -190,7 +190,7 @@ describe('T-854-diagonal-past-locked-doors: a path found before the lock', () =>
 });
 
 describe('T-854-diagonal-past-locked-doors: in the game', () => {
-  it('a second line locked on a dug corner holds: the labels split and a Gloam does not walk past it', () => {
+  it('a second line locked on a dug corner holds: the labels split and a goblin does not walk past it', () => {
     const Z = FLAT_TEST_SURFACE_Z;
     const w = new TestWorld({ seed: 't854-corner', world: 'flat-test', embark: 'none' });
     const granite = w.game.registry.table('materials').index('granite');
@@ -227,7 +227,7 @@ describe('T-854-diagonal-past-locked-doors: in the game', () => {
     expect(outcome).toBe('unreachable');
     const at = w.game.world.entities.get(gloam, C.Position)!;
     expect(at.x <= 40 && at.y <= 40).toBe(true);
-    // Unlocked, the doors let the fortress (and a Gloam) through again.
+    // Unlocked, the doors let the fortress (and a goblin) through again.
     for (const d of [east, south]) expect(w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: d, mode: 'open' }).ok).toBe(true);
     w.step(20);
     expect(w.reachable(outer, inner)).toBe(true);

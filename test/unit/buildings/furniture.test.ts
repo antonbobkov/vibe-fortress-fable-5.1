@@ -44,7 +44,7 @@ describe('T-M2-06 doors', () => {
       ['tame dog', 'walker', 'fortress', { faction: 'fortress', tame: true }, false, true, true],
       ['trader', 'walker', 'trader:hillfolk', { faction: 'trader:hillfolk' }, false, false, true],
       ['wild elk', 'walker', 'wild', { faction: 'wild' }, true, true, true],
-      ['gloam warrior (opens doors)', 'walker', 'hostile:gloam', { faction: 'hostile:gloam', opensDoors: true }, false, false, true],
+      ['goblin warrior (opens doors)', 'walker', 'hostile:gloam', { faction: 'hostile:gloam', opensDoors: true }, false, false, true],
       ['troll (breaks doors, cannot open)', 'walker', 'hostile:gloam', { faction: 'hostile:gloam' }, true, true, true],
       ['hollow crawler', 'walker', 'deep', { faction: 'deep' }, true, true, true],
       ['large fortress animal', 'large', 'fortress', { faction: 'fortress' }, true, true, true],

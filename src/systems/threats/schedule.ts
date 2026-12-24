@@ -200,8 +200,8 @@ export function initScheduleAtEmbark(
 /**
  * 18 § Schedule peril: how many perils renown lifts the schedule above the region's. A step is
  * gained at each multiple of `RENOWN_PERIL_STEP` and kept: the Gloam do not forget a fortress they
- * have heard of, however its renown swings afterwards. Peril 4 has no row above it, and
- * `serene_vale` (peril fixed at 0) never steps.
+ * have heard of, however its renown swings afterwards. Peril 4 has no row above it, and a quiet
+ * region never steps.
  */
 export function nextRenownStep(
   peril: number,
@@ -215,9 +215,17 @@ export function nextRenownStep(
   return step;
 }
 
+/**
+ * 18 § Schedule peril, the quiet hall: a region of peril 0 (every `serene_vale` is one) never steps,
+ * and no armed party comes to it. Its schedule has thieves and nothing else.
+ */
+export function isQuietRegion(peril: number, traits: readonly string[]): boolean {
+  return peril <= 0 || traits.includes('serene_vale');
+}
+
 /** The most steps renown can lift a region's schedule (§ Schedule peril). */
 export function maxRenownStep(peril: number, traits: readonly string[]): number {
-  if (traits.includes('serene_vale')) return 0;
+  if (isQuietRegion(peril, traits)) return 0;
   return Math.max(0, PERIL_MAX - peril);
 }
 

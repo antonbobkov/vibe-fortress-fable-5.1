@@ -21,7 +21,7 @@ import { TestWorld } from '../../scenarios/test-world';
 import { keymap, strings, surface } from './ui-fixture';
 
 const z = FLAT_TEST_SURFACE_Z;
-const RAID = 'A Gloam raid has come from the north!';
+const RAID = 'A goblin raid has come from the north!';
 const ALERT_TAIL = 'The alert is Calm: [m] [3] sends the civilians to shelter.';
 const SQUADS_TAIL = 'The alert is Calm: [m] [3] sends the civilians to shelter; Active [v] sends the squads.';
 const NO_SQUAD_TAIL = 'The alert is Calm: [m] [3] sends the civilians to shelter; [m] [+] makes a squad.';
@@ -110,7 +110,7 @@ describe('T-734 a raid on a Calm fortress names the alert and its keys', () => {
     const arrived = (kind: string, tick: number) =>
       log.announce({ type: 'RaidArrived', partyId: tick, kind, size: 5, tile: 0, edge: 'w' } as unknown as GameEvent, w.readers, tick);
     expect(arrived('bandits', 10)?.line.text).toBe(`Hillfolk bandits have come from the west! ${NO_SQUAD_TAIL}`);
-    expect(arrived('siege', 5000)?.line.text).toBe(`A Gloam siege has come from the west! ${NO_SQUAD_TAIL}`);
+    expect(arrived('siege', 5000)?.line.text).toBe(`A goblin siege has come from the west! ${NO_SQUAD_TAIL}`);
     expect(arrived('thief', 10000)).toBeNull();
   });
 });
@@ -197,7 +197,7 @@ describe('T-734 the alert hint shows again for a raid at a Calm fortress', () =>
     const s = surface(80, 42);
     screen.draw(s);
     const strip = s.lines().slice(layout.log.row, layout.log.row + layout.log.rows);
-    expect(strip.some((row) => row.includes('!! A Gloam raid has come from the north!'))).toBe(true);
+    expect(strip.some((row) => row.includes('!! A goblin raid has come from the north!'))).toBe(true);
     expect(strip.some((row) => row.includes('☼ Click a door'))).toBe(true);
   });
 });

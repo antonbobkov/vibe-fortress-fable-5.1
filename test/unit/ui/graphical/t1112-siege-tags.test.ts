@@ -1,7 +1,7 @@
 /**
  * T-1112: a siege's name tags do not pile into one another (24 § Graphical interface › The alert
  * moment). The tags are laid out nearest the map's middle first; a raider whose tag would meet a tag
- * of its kind is counted on it ("gloam warrior ×12"), one of another kind stacks a row or two above
+ * of its kind is counted on it ("goblin warrior ×12"), one of another kind stacks a row or two above
  * or below, and one with no free row is left out. No two tags drawn meet, and each is whole. A raid
  * whose tags never meet draws them as before, one a raider.
  */
@@ -52,7 +52,7 @@ function wordsFit(t: { text: string; rect: Rect }): boolean {
 
 describe('T-1112 a siege\'s name tags', () => {
   it('a 5 × 4 block of 20 raiders of three kinds draws no two tags that meet, each whole', () => {
-    const kinds = ['gloam warrior', 'gloam archer', 'gloam hexer'];
+    const kinds = ['goblin warrior', 'goblin archer', 'goblin hexer'];
     const raiders: Raider[] = [];
     // An iso block: each step east is half a tile right and a quarter down, each step south half left and a quarter down.
     for (let y = 0; y < 4; y += 1) {
@@ -76,19 +76,19 @@ describe('T-1112 a siege\'s name tags', () => {
 
   it('a crowd of one kind gets one tag with its count', () => {
     const raiders: Raider[] = [];
-    for (let k = 0; k < 12; k += 1) raiders.push({ name: 'gloam warrior', x: 900 + (k % 4) * 24, y: 500 + Math.floor(k / 4) * 12 });
+    for (let k = 0; k < 12; k += 1) raiders.push({ name: 'goblin warrior', x: 900 + (k % 4) * 24, y: 500 + Math.floor(k / 4) * 12 });
     const tags = lay(raiders);
     expect(tags).toHaveLength(1);
-    expect(tags[0]?.text).toBe('gloam warrior ×12');
+    expect(tags[0]?.text).toBe('goblin warrior ×12');
     expect(tags[0]?.count).toBe(12);
   });
 
   it('a raid whose tags never meet draws one whole tag a raider, where each stood before', () => {
     const raiders: Raider[] = [
-      { name: 'gloam warrior', x: 300, y: 400 },
-      { name: 'gloam warrior', x: 800, y: 400 },
-      { name: 'gloam archer', x: 1300, y: 400 },
-      { name: 'gloam warrior', x: 600, y: 700 },
+      { name: 'goblin warrior', x: 300, y: 400 },
+      { name: 'goblin warrior', x: 800, y: 400 },
+      { name: 'goblin archer', x: 1300, y: 400 },
+      { name: 'goblin warrior', x: 600, y: 700 },
     ];
     const tags = lay(raiders);
     expect(tags).toHaveLength(4);
@@ -103,8 +103,8 @@ describe('T-1112 a siege\'s name tags', () => {
 
   it('two kinds on one spot stack, the nearer the middle on its own row', () => {
     const raiders: Raider[] = [
-      { name: 'gloam archer', x: 976, y: 500 },
-      { name: 'gloam warrior', x: 960, y: 500 },
+      { name: 'goblin archer', x: 976, y: 500 },
+      { name: 'goblin warrior', x: 960, y: 500 },
     ];
     const tags = lay(raiders);
     expect(tags).toHaveLength(2);

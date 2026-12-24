@@ -1,7 +1,7 @@
 /**
  * T-1249: in graphics mode a kill order picks a creature drawn on the level below, seen through an
  * open tile of the view's level (23 § Graphical mode › Picking). Play-test 15's kill click on two
- * gloam warriors a level down read "Open space" and gave no order until `<`. The click takes the
+ * goblin warriors a level down read "Open space" and gave no order until `<`. The click takes the
  * creature whose picture is under the pointer, as the click ladder does; the hover line there
  * describes the creature's tile and says it is a level below. A tile pick (a station) on the same
  * pixel keeps the view's level. Glyph mode's look-down draws the creature below an open cell dimmed,
@@ -32,7 +32,7 @@ function at(x: number, y: number): PointerAction {
 }
 
 /**
- * A graphics game at 1920 × 1080 with a squad and a gloam warrior, the view one level above the
+ * A graphics game at 1920 × 1080 with a squad and a goblin warrior, the view one level above the
  * warrior's floor, and Military open. Reduced motion holds the warrior's picture still: its frame
  * otherwise follows the wall clock, and a pixel at its edge can fall outside the next frame's.
  */
@@ -103,7 +103,7 @@ describe('T-1249 a kill order picks a creature drawn on the level below', () => 
     g.fortress.military.settingKill = true;
     g.pointerMove(at(px.x, px.y));
     g.render();
-    expect(g.fortress.hoverLine()).toMatch(/^gloam warrior.* · 1 level below$/);
+    expect(g.fortress.hoverLine()).toMatch(/^goblin warrior.* · 1 level below$/);
     g.pointerDown(at(px.x, px.y));
     g.pointerUp(at(px.x, px.y));
     expect(g.fortress.military.settingKill, 'the pick is done').toBe(false);
@@ -128,7 +128,7 @@ describe('T-1249 a kill order picks a creature drawn on the level below', () => 
     g.fortress.military.settingKill = true;
     g.pointerMove(at(px.x, px.y));
     g.render();
-    expect(g.fortress.hoverLine()).toMatch(/^gloam warrior.* · 1 level below$/);
+    expect(g.fortress.hoverLine()).toMatch(/^goblin warrior.* · 1 level below$/);
     g.pointerDown(at(px.x, px.y));
     g.pointerUp(at(px.x, px.y));
     expect(g.fortress.military.settingKill, 'the pick is done').toBe(false);

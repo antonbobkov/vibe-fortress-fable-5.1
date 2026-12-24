@@ -104,12 +104,12 @@ describe('T-1494 the warning and the panel', () => {
     log.register(w.game.world.registrations.announcements);
     const say = (event: Record<string, unknown>): string | undefined => log.announce(event as never, w.readers, w.tick)?.line.text;
     expect(say({ type: 'ThreatWarning', kind: 'raid', civ: 'gloam', sizeBand: 'band', edge: 'n', breakers: ['picklock'], bonecaller: true }))
-      .toBe('A band of Gloam raiders has been seen at the northern edge, with a picklock and a bone-caller. They will come tomorrow.');
+      .toBe('A band of goblin raiders has been seen at the northern edge, with a picklock and a bone-caller. They will come tomorrow.');
     expect(say({ type: 'BonecallerWarned', kind: 'raid', edge: 'n', bodies: 7 }))
       .toBe('A bone-caller comes with them. It raises the dead it can see. 7 bodies lie in the open.');
     expect(say({ type: 'BonecallerWarned', kind: 'raid', edge: 'n', bodies: 1 })).toMatch(/1 body lies in the open\.$/);
     expect(comingText(strings, registry, { kind: 'raid', civ: 'gloam', sizeBand: 'horde', edge: 'n', arrivalTick: TICKS_PER_DAY + 10, bonecaller: true }, 10))
-      .toBe('Coming: a horde of Gloam from the north, with a bone-caller, tomorrow.');
+      .toBe('Coming: a horde of goblins from the north, with a bone-caller, tomorrow.');
   });
 
   it('a raid of year 3 at schedule peril 4 is warned with its bone-caller, through the stepped schedule', () => {

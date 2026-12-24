@@ -1,7 +1,7 @@
 /**
  * T-853: three things the Look panel said wrong (24 § Inspection). A charge line longer than the
  * 36-column sidebar wraps under itself, so "lit." is read; a corpse is named after whose it is
- * ("gloam warrior corpse"), never its stand-in material ("skull corpse"); a siege breaker at its
+ * ("goblin warrior corpse"), never its stand-in material ("skull corpse"); a siege breaker at its
  * work says the work ("Picking a lock"), and a raider whose party loiters says "Waiting", in Look
  * and in the Units panel's All tab alike.
  */
@@ -78,9 +78,9 @@ describe('T-853 a corpse is named after whose it is', () => {
     const at = w.index(20, 20, z);
     const gloam = corpse(w, 'gloam_warrior', at);
     const env = { readers: w.readers, registry: w.game.registry, strings };
-    expect(itemTitle(w.readers, w.game.registry, strings, gloam)).toBe('gloam warrior corpse');
-    expect(tileListRows(w.readers, w.game.registry, strings, at).map((r) => r.name)).toContain('gloam warrior corpse');
-    expect(stackName(env, gloam)).toBe('1 gloam warrior corpse');
+    expect(itemTitle(w.readers, w.game.registry, strings, gloam)).toBe('goblin warrior corpse');
+    expect(tileListRows(w.readers, w.game.registry, strings, at).map((r) => r.name)).toContain('goblin warrior corpse');
+    expect(stackName(env, gloam)).toBe('1 goblin warrior corpse');
     expect(itemTitle(w.readers, w.game.registry, strings, corpse(w, 'wolf', w.index(21, 20, z)))).toBe('wolf corpse');
     // A dwarf's by its name, and a species named as one creature by "corpse of".
     expect(itemTitle(w.readers, w.game.registry, strings, corpse(w, 'dwarf', w.index(22, 20, z), 'Ketil Ironvein'))).toBe('corpse of Ketil Ironvein');
@@ -94,7 +94,7 @@ describe('T-853 a corpse is named after whose it is', () => {
     w.game.world.emit({ type: 'DamageDealt', defenderId: id, attackerId: 0, part: 'torso', damageType: 'blunt', amount: 4 * torso });
     w.until(() => w.game.world.entities.with(C.Corpse).length > 0, 10);
     const made = w.game.world.entities.with(C.Corpse)[0] as EntityId;
-    expect(itemTitle(w.readers, w.game.registry, strings, made)).toBe('gloam warrior corpse');
+    expect(itemTitle(w.readers, w.game.registry, strings, made)).toBe('goblin warrior corpse');
   });
 });
 
@@ -103,7 +103,7 @@ describe('T-853 breakers at work and loiterers have their own words', () => {
     return new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: 10 * TICKS_PER_DAY });
   }
 
-  /** A Gloam party in `state` with members of `roles` standing from (20, 20) eastward, each `approach` as spawn leaves it. */
+  /** A goblin party in `state` with members of `roles` standing from (20, 20) eastward, each `approach` as spawn leaves it. */
   function party(w: TestWorld, state: string, members: readonly { species: string; role: string; at?: TileIndex; hostile?: Partial<Hostile> }[], breach: Record<string, BreachPlan> = {}): EntityId[] {
     const partyId = w.game.world.entities.create('party');
     const ids = members.map((m, k) => {

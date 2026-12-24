@@ -38,7 +38,7 @@ async function gameIn(mode: 'glyphs' | 'graphics', seed: string): Promise<Game> 
   return game;
 }
 
-/** A Gloam raid of four arrives from the east, its members on the map; the tick that tells it is played. */
+/** A goblin raid of four arrives from the east, its members on the map; the tick that tells it is played. */
 function raid(game: Game, size = 4): EntityId {
   const world = game.host.world;
   const rng = world.rngFor('18');
@@ -96,8 +96,8 @@ describe('T-962 the raid banner', () => {
     expect(card).toBeDefined();
     const lines = game.uiSurface?.lines() ?? [];
     const row = card?.rect.row ?? -1;
-    expect(lines[row]).toContain('A Gloam raid has come from the east!');
-    expect(lines[row + 1]).toMatch(/Gloam raid: \d+, coming/);
+    expect(lines[row]).toContain('A goblin raid has come from the east!');
+    expect(lines[row + 1]).toMatch(/Goblin raid: \d+, coming/);
     expect(lines[row + 2]).toContain('Sound the alarm');
     expect(lines.slice(row + 2, row + 4).join(' ')).toContain('Go there');
     // `Esc` closes it.
@@ -116,7 +116,7 @@ describe('T-962 the raid banner', () => {
     const map = underStockBar(game.compositor.layout.map); // T-1193: the boxes over the map lie under the stock bar.
     const feedCards = marks(game).filter((m) => m.kind === 'card' && m.rect.row > card.rect.row + card.rect.rows && m.rect.row < map.row + map.rows && m.rect.cols > 20);
     const lines = game.uiSurface?.lines() ?? [];
-    for (const m of feedCards) expect(lines[m.rect.row]).not.toContain('A Gloam raid has come');
+    for (const m of feedCards) expect(lines[m.rect.row]).not.toContain('A goblin raid has come');
     click(game, { col: card.rect.col + card.rect.cols - 2, row: card.rect.row });
     expect(bannerCard(game)).toBeUndefined();
   });
@@ -188,7 +188,7 @@ describe('T-962 the red edges and the raiders\' tags', () => {
     game.fortress.banner.close();
     game.render();
     const text = (game.uiSurface?.lines() ?? []).slice(map.row, map.row + map.rows).join('\n');
-    expect(text).toMatch(/gloam (warrior|archer|captain)/i);
+    expect(text).toMatch(/goblin (warrior|archer|captain)/i);
   });
 
   it('tints them while the hearth alert stands, with no raid', async () => {
@@ -248,7 +248,7 @@ describe('T-962 the Threats panel in graphics mode', () => {
     for (const p of portraits) {
       expect(p.rect.cols).toBe(2);
       expect(p.rect.rows).toBe(2);
-      expect(s.tooltipAt(p.rect.col, p.rect.row)?.text).toMatch(/gloam/i);
+      expect(s.tooltipAt(p.rect.col, p.rect.row)?.text).toMatch(/goblin/i);
     }
     const bars = s.marks.filter((m): m is Extract<UiMark, { kind: 'bar' }> => m.kind === 'bar' && inSide(m));
     // The morale gauge on the morale row, out of 100, its number and word in the tooltip.

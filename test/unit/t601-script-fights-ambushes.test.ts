@@ -115,7 +115,7 @@ function gatehouse(seed: string, count: number, where: 'hall' | 'gate'): { w: Te
   return { w, state, squadId, soldiers };
 }
 
-/** A sprung ambush of `size` Gloam warriors strung out north of the gate, the nearest first, in the journal's census. */
+/** A sprung ambush of `size` goblin warriors strung out north of the gate, the nearest first, in the journal's census. */
 function ambush(w: TestWorld, state: FortressState, size: number): EntityId[] {
   const ent = w.game.world.entities;
   const party = ent.create('party');

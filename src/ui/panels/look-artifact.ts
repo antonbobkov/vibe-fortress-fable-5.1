@@ -72,6 +72,15 @@ export function userOf(readers: ReaderSet, itemId: EntityId): EntityId {
 }
 
 /**
+ * Whom an artifact is from. A captain's is worded here and not read from the item: saves from before
+ * the goblins had their name (T-1565) hold the old one.
+ */
+export function artifactFrom(strings: Strings, art: { readonly road: string; readonly from?: string }): string {
+  const by = strings.get(`ui.look.artifact.by.${art.road}`);
+  return art.road === 'captain' ? by : art.from ?? by;
+}
+
+/**
  * The rows in groups, a line drawn between two: what it is and does; who bears it; where it is from
  * and what it has done. Null for an item that is no artifact.
  */
@@ -108,7 +117,7 @@ export function artifactRows(readers: ReaderSet, strings: Strings, itemId: Entit
   const now = bearer === 0 ? undefined : readers.entities.get(bearer, C.Creature)?.name;
   const count = names.length;
   if (now !== undefined && names[count - 1] === now) names.pop();
-  const from = art.from ?? say(`by.${art.road}`);
+  const from = artifactFrom(strings, art);
   const past: ArtifactRow[] = [row(art.fromTick === OLDER_THAN_THE_HALL ? say('from.ruin', { from }) : say(`from.${art.road}`, { year: yearOfTick(art.fromTick), from }))];
   const deeds = [...((art.kills ?? 0) > 0 ? [say('kills', { n: art.kills ?? 0 })] : []), ...(count > 0 ? [say('bearers', { n: count })] : [])];
   if (deeds.length > 0) past.push(row(deeds.join(' · ')));

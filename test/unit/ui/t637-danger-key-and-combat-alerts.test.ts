@@ -102,7 +102,7 @@ describe('T-637 a fight is one engagement line in the Alerts tab, its blows the 
     const lines = screen.log.lines;
     const alerts = filterLines(lines, 1);
     expect(alerts).toHaveLength(1);
-    expect(lineText(alerts[0]!, strings)).toBe('! 3 dwarves and a dog are fighting 4 gloam warriors and a gloam archer.');
+    expect(lineText(alerts[0]!, strings)).toBe('! 3 dwarves and a dog are fighting 4 goblin warriors and a goblin archer.');
     expect(alerts[0]?.category).toBe('combat');
     // Nine blows, each a note of the Combat tab, and the engagement line.
     const combat = filterLines(lines, 2);
@@ -125,10 +125,10 @@ describe('T-637 a fight is one engagement line in the Alerts tab, its blows the 
     expect(log.engage(blow(w1, a), w.readers, 10)?.severity).toBe('alert');
     expect(log.engage(blow(a, w2), w.readers, 10 + LOG_ENGAGEMENT_TICKS)).toBeNull();
     expect(log.lines).toHaveLength(1);
-    expect(log.lines[0]?.text).toBe('Halvar Ironfell is fighting 2 gloam warriors.');
+    expect(log.lines[0]?.text).toBe('Halvar Ironfell is fighting 2 goblin warriors.');
     expect(log.lines[0]?.tick).toBe(10 + LOG_ENGAGEMENT_TICKS);
     const again = log.engage(blow(w1, a), w.readers, 11 + 2 * LOG_ENGAGEMENT_TICKS);
-    expect(again?.line.text).toBe('Halvar Ironfell is fighting a gloam warrior.');
+    expect(again?.line.text).toBe('Halvar Ironfell is fighting a goblin warrior.');
     expect(log.lines).toHaveLength(2);
   });
 
@@ -155,15 +155,15 @@ describe('T-637 a fight is one engagement line in the Alerts tab, its blows the 
     const { screen, dwarves, warriors } = raid('t637-off');
     screen.settings.combatLog = 'off';
     screen.onEvents([blow(warriors[0] as number, dwarves[0] as number)]);
-    expect(screen.log.lines.map((l) => lineText(l, strings))).toEqual(['! Halvar Ironfell is fighting a gloam warrior.']);
+    expect(screen.log.lines.map((l) => lineText(l, strings))).toEqual(['! Halvar Ironfell is fighting a goblin warrior.']);
   });
 
   it('a hit that does no damage says so', () => {
     const { w, dwarves, archer } = raid('t637-harmless');
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
-    expect(log.announce(blow(archer, dwarves[0] as number, 0), w.readers, 1)?.line.text).toBe('A gloam archer hits Halvar but does no harm.');
-    expect(log.announce(blow(archer, dwarves[0] as number, 13), w.readers, 2)?.line.text).toBe('A gloam archer hits Halvar: 13 edge.');
+    expect(log.announce(blow(archer, dwarves[0] as number, 0), w.readers, 1)?.line.text).toBe('A goblin archer hits Halvar but does no harm.');
+    expect(log.announce(blow(archer, dwarves[0] as number, 13), w.readers, 2)?.line.text).toBe('A goblin archer hits Halvar: 13 edge.');
   });
 });
 

@@ -1,5 +1,5 @@
 /**
- * T-870: the Gloam powder crew packs against a raised drawbridge's span (18 § Siege breakers, the
+ * T-870: the goblin powder crew packs against a raised drawbridge's span (18 § Siege breakers, the
  * powder crew). Where no door serves, the outer tile of a raised bridge's span is a face, worked from
  * the bank before it. The blast is 03's cube: it takes the bridge (14 removes a building on its
  * tiles) and opens no channel, so a moat wider than the cube holds with its bridge gone, and a
@@ -106,7 +106,7 @@ function packAndBlow(w: TestWorld, bridge: EntityId, span: TileIndex): void {
   w.until((tw) => tw.events('PowderPacking').length > 0, 1500);
   const packing = w.events('PowderPacking')[0]!;
   expect(packing).toMatchObject({ tile: span, kind: 'bridge', material: 'granite', kegs: 1, id: blaster });
-  expect(announce(w, packing)).toBe('A Gloam powder crew is packing a charge against the north drawbridge (granite).');
+  expect(announce(w, packing)).toBe('A goblin powder crew is packing a charge against the north drawbridge (granite).');
   const p = w.game.world.entities.get(blaster, C.Position)!;
   expect(w.index(p.x, p.y, p.z)).toBe(w.index(24, y - 1, Z));
   w.until((tw) => tw.events('PowderFuseLit').length > 0, POWDER_PACK_TICKS + 200);

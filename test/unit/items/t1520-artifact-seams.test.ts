@@ -409,7 +409,7 @@ describe('T-1520 thoughts and the quirks', () => {
     expect(cold('t1520-cold', (w) => art(w, 'helm', ['wide_brimmed'], { quirk: 'cold' }))).toBeCloseTo(2 * plain, 6);
   });
 
-  it('bearer_thought: a Gloam-forged mace in hand is a standing -2, gone when it is put down', () => {
+  it('bearer_thought: a goblin-forged mace in hand is a standing -2, gone when it is put down', () => {
     const w = arena('t1520-gloam');
     const dwarf = fighter(w);
     const row = registry.table('thoughts').index('carrying_gloam_thing');

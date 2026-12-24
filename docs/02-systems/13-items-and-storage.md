@@ -345,7 +345,7 @@ Job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`, `retu
 | `MIASMA_DURATION` | 300 | Ticks (*unmeasured*) |
 | `FIND_RADIUS_MAX` | 48 | Tiles (*unmeasured*) |
 | `WEALTH_EVENT_STEP` | 250 | Marks (*unmeasured*) |
-| `RAISE_MAX_SIZE` | 99 | The largest species a bone-caller raises (§ Corpses): a dwarf, a human or a gloam, never a troll |
+| `RAISE_MAX_SIZE` | 99 | The largest species a bone-caller raises (§ Corpses): a dwarf, a human or a goblin, never a troll |
 | `CORPSE_ROT_DAYS` | 14 | Every corpse, whatever its species (*unmeasured*) |
 | `ENCHANT_STONE_VALUE_MULT` | 3 | An enchanted item's value adds its stone's value times this (*unmeasured*) |
 | `ENCHANT_VIAL_VALUE` | 15 | An enchanted item's value adds this per rune vial of its setting (*unmeasured*) |

@@ -11,6 +11,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { barrowsOpenedBy } from '@systems/terrain/barrow-cuts';
 import type { TerrainReader } from '@systems/terrain/reader';
 import { BANDIT_REPUTATION_LIMIT, RESTLESS_LEASH, WIGHT_REACH_DAY, WIGHT_REACH_NIGHT } from '@systems/threats/constants';
+import type { ThreatsReader } from '@systems/threats/reader';
 import type { TradeReader } from '@systems/trade';
 import { BARROW_AMENDS, BARROW_REP, CARAVAN_BAN_REP, REPUTATION_MIN } from '@systems/trade/constants';
 import type { Strings } from './strings';
@@ -74,8 +75,10 @@ export function sparingBarrows(readers: ReaderSet, commands: readonly Command[])
 export function barrowDialog(readers: ReaderSet, strings: Strings, n: number): Params {
   const now = standingOf(readers);
   const then = Math.max(REPUTATION_MIN, now + BARROW_REP * n);
+  // No bandits come to a region of peril 0 (18 § Schedule peril).
+  const bandits = !readers.has('18') || (readers.of<ThreatsReader>('18').schedulePreview()['bandits'] ?? null) !== null;
   const limits = [
-    now >= BANDIT_REPUTATION_LIMIT && then < BANDIT_REPUTATION_LIMIT ? strings.get('ui.barrow.bandits', { limit: BANDIT_REPUTATION_LIMIT }) : '',
+    bandits && now >= BANDIT_REPUTATION_LIMIT && then < BANDIT_REPUTATION_LIMIT ? strings.get('ui.barrow.bandits', { limit: BANDIT_REPUTATION_LIMIT }) : '',
     now >= 0 && then < 0 ? strings.get('ui.barrow.trade') : '',
     now > CARAVAN_BAN_REP && then <= CARAVAN_BAN_REP ? strings.get('ui.barrow.caravans', { limit: CARAVAN_BAN_REP }) : '',
   ].filter((text) => text !== '');

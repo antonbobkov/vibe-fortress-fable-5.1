@@ -80,9 +80,11 @@ export function renownText(strings: Strings, threats: ThreatsReader | null): str
 
 /**
  * The line under the renown (18 § Schedule peril): what renown has made of the schedule, and the
- * renown at which it next reads a higher peril; the plain line where renown cannot move it.
+ * renown at which it next reads a higher peril; the plain line where renown cannot move it; and that
+ * no armed party comes at all, in a region of peril 0.
  */
 export function attentionText(strings: Strings, peril: number, threats: ThreatsReader | null): string {
+  if (peril === 0) return strings.get('ui.threats.attention_quiet');
   const now = threats?.schedulePeril() ?? peril;
   const at = threats?.nextPerilRenown() ?? null;
   if (now > peril) {
@@ -129,7 +131,7 @@ const ACTIVE_KINDS_NAMED = 3;
 
 /**
  * What the hostiles in view are, by species in the order first seen: "a cave crab", "3 cave
- * crabs", "2 gloam warriors and a blind stalker", "… and 2 more".
+ * crabs", "2 goblin warriors and a blind stalker", "… and 2 more".
  */
 export function hostilesText(ctx: PanelContext, ids: readonly EntityId[]): string {
   const creatures = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');

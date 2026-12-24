@@ -74,7 +74,7 @@ async function gameIn(mode: 'glyphs' | 'graphics', seed: string): Promise<{ game
   return { game, canvas };
 }
 
-/** A Gloam raid arrives from the east, its members on the map; the tick that tells it is played. */
+/** A goblin raid arrives from the east, its members on the map; the tick that tells it is played. */
 function raid(game: Game, size = 4): EntityId {
   const world = game.host.world;
   const rng = world.rngFor('18');

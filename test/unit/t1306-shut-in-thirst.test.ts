@@ -10,7 +10,7 @@ import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, LINE_HOSTILE_LEVELS, Z, checkFortressDefense, innerRingTiles, type FortressState } from '../scenarios/three_years_fortress';
 
 /**
- * T-1306: on `three-years-p4-5` at shift 0 (day 237) a sprung ambush's gloam archer came into the gatehouse shaft,
+ * T-1306: on `three-years-p4-5` at shift 0 (day 237) a sprung ambush's goblin archer came into the gatehouse shaft,
  * where the squad, armed with training swords, could not hurt it. The script keeps its squads at the gatehouse stair
  * while a hostile stands in front of the second line (T-1175), and the alert locked the line: Katla Hearthaxe fought
  * the archer there for five days, her thirst at 100 for twenty hours with the fortress's drink behind the line

@@ -98,7 +98,7 @@ describe('T-1113 the legend tells sieges and losses', () => {
     w.game.world.emit({ type: 'RaidEnded', partyId: raid, outcome: 'repelled' });
     w.step(1);
     siegeEnds(w, 'looted');
-    w.game.world.emit({ type: 'CreatureDied', id: 99999, faction: 'gloam', species: DWARF, name: 'Gloam dwarf', cause: 'wounds', killerId: 0 });
+    w.game.world.emit({ type: 'CreatureDied', id: 99999, faction: 'gloam', species: DWARF, name: 'Goblin dwarf', cause: 'wounds', killerId: 0 });
     w.step(1);
     const milestones = w.game.world.fortress.milestones.map((m) => m.id);
     expect(milestones).toContain('m_raid');

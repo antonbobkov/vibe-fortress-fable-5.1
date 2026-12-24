@@ -20,7 +20,7 @@ import { equip } from '../../scenarios/wild-squad-arena';
 const Z = FLAT_TEST_SURFACE_Z;
 
 /**
- * A marksdwarf with an iron crossbow stationed at (20, 20) under the hearth alert, a gloam archer on an
+ * A marksdwarf with an iron crossbow stationed at (20, 20) under the hearth alert, a goblin archer on an
  * island at (28, 20) cut off by a trench three levels deep (in the crossbow's range and line of fire, out
  * of a walker's reach), and ale on a stockpile at (8, 21), beyond the archer's reach. `bolts` puts that
  * many bolts in its quiver; 0 leaves it empty.

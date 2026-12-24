@@ -117,7 +117,7 @@
   {
     "id": "hint_rockgnaw",
     "trigger": "first TunnelHeard by a rockgnaw",
-    "text": "A rockgnaw gnaws through rock, but never through anything built. Its driver walks behind it: kill the driver and the beast turns on the Gloam. Post a squad and an archer at the tunnel's mouth on the map, and keep a second line locked inside."
+    "text": "A rockgnaw gnaws through rock, but never through anything built. Its driver walks behind it: kill the driver and the beast turns on the goblins. Post a squad and an archer at the tunnel's mouth on the map, and keep a second line locked inside."
   },
   {
     "id": "hint_deep",

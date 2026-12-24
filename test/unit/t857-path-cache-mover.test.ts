@@ -78,14 +78,14 @@ describe('T-857-path-cache-mover: the key', () => {
     expect(settle(core, core.pathfinder.requestPath(4, b, t.target, 'walker', 'job', {}, DWARF))).toContain(t.gate);
   });
 
-  it('a mover with the same facts shares the route: another dwarf, and a Gloam that opens doors is not a trollkin', () => {
+  it('a mover with the same facts shares the route: another dwarf, and a goblin that opens doors is not a trollkin', () => {
     const map = solidMap(40, 20, 1);
     const t = corridor(map);
     const core = new PathingCore(map, doorHooks(new Set([t.gate])), { cache: true });
     settle(core, core.pathfinder.requestPath(1, map.index(2, 5, 0), t.target, 'walker', 'job', {}, DWARF));
     settle(core, core.pathfinder.requestPath(2, map.index(3, 5, 0), t.target, 'walker', 'job', {}, { faction: 'fortress', size: 60 }));
     expect(core.pathfinder.cacheSize).toBe(1);
-    // A walker's size does not change where it may walk: two Gloam of different sizes share a key.
+    // A walker's size does not change where it may walk: two goblins of different sizes share a key.
     settle(core, core.pathfinder.requestPath(3, map.index(2, 5, 0), t.target, 'walker', 'combat', {}, GLOAM));
     settle(core, core.pathfinder.requestPath(4, map.index(3, 5, 0), t.target, 'walker', 'combat', {}, { ...GLOAM, size: 90 }));
     expect(core.pathfinder.cacheSize).toBe(2);

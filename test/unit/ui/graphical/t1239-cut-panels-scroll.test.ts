@@ -17,7 +17,7 @@ import { MockCanvas, mockCanvasFactory } from '../../render/canvas-mock';
 
 const save = readFileSync('test/fixtures/played-fortress.deepholm');
 
-/** The played fixture in graphics mode, with `raids` Gloam raids of six arrived from the east (as the golden `gui-alert`). */
+/** The played fixture in graphics mode, with `raids` goblin raids of six arrived from the east (as the golden `gui-alert`). */
 async function fortress(width: number, height: number, raids: number): Promise<Game> {
   const g = new Game({ canvas: new MockCanvas(), seed: 't1239-cut', registry, createCanvas: mockCanvasFactory(), devicePixelRatio: 1, width, height });
   g.changeSettings({ hints: false, zoom: 1 }); // Interface size 1: the 120 × 67 grid of 16 px this was written for (graphics Auto is 14 px there since 2026-12-19).

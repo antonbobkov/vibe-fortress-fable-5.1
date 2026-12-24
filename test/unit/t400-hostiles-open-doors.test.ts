@@ -13,7 +13,7 @@ import { TestWorld } from '../scenarios/test-world';
 
 const Z = FLAT_TEST_SURFACE_Z;
 
-/** A wall across the map at y = 40 with one door at (40, 40); a Gloam warrior north of it. */
+/** A wall across the map at y = 40 with one door at (40, 40); a goblin warrior north of it. */
 function walled(seed: string): { w: TestWorld; door: EntityId; gloam: EntityId; beyond: TileIndex } {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none' });
   const granite = w.game.registry.table('materials').index('granite');
@@ -36,7 +36,7 @@ function walk(w: TestWorld, id: EntityId, to: TileIndex, ticks: number): string 
 }
 
 describe('T-400-hostiles-never-open-doors', () => {
-  it('a Gloam warrior walks through an unlocked door', () => {
+  it('a goblin warrior walks through an unlocked door', () => {
     const { w, gloam, beyond } = walled('t-new-doors-open');
     w.step(1);
     expect(walk(w, gloam, beyond, 600)).toBe('arrived');

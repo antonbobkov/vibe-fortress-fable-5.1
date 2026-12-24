@@ -49,6 +49,7 @@ import {
   applyScheduleStep,
   calculatePartySize,
   initScheduleAtEmbark,
+  isQuietRegion,
   nextRenownStep,
   renownForNextStep,
   renownSample,
@@ -935,7 +936,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
 
     // The rows of the saved schedule peril, then the saved ticks over them.
-    this.renownStep = state.renownStep ?? 0;
+    // A quiet hall's save from before T-1565 may hold a step, a raid or bandits: they are let go.
+    const quiet = isQuietRegion(this.peril, this.traits);
+    this.renownStep = quiet ? 0 : state.renownStep ?? 0;
+    if (quiet) this.pendingArrivals = this.pendingArrivals.filter((a) => a.kind === 'thief');
     this.renownEarned = state.renownEarned ?? 0;
     this.rockgnawYear = state.rockgnawYear ?? 0;
     this.renownParts = state.renownParts ? { ...state.renownParts } : null;
@@ -945,8 +949,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       const entry = this.schedule.get(k);
       if (entry) {
         entry.nextTick = s.nextTick;
-        entry.earliestTick = s.earliestTick;
-        entry.pendingSpawnTick = s.pendingSpawnTick;
+        entry.earliestTick = quiet && k !== 'thief' ? -1 : s.earliestTick;
+        entry.pendingSpawnTick = quiet && k !== 'thief' ? 0 : s.pendingSpawnTick;
       }
     }
 

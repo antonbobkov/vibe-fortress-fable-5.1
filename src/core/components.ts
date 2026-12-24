@@ -338,7 +338,7 @@ export interface ItemArt {
   quirk?: Idx<'ItemQuirkDef'>;
   road: 'vault' | 'trader' | 'captain' | 'inspired';
   fromTick: Tick;
-  /** The maker's name, or "a gloam captain". */
+  /** The maker's name, or "a goblin captain". */
   from?: string;
   /** An inspired work's least worth. */
   floor?: number;

@@ -16,7 +16,7 @@ Every plan maps its parts onto the six slots `head, torso, left_arm, right_arm, 
 | `fish` | hit 20, hp 0.5, see | hit 70, hp 1.0 | — 0 | — 0 | "tail" hit 5, hp 0.5, walk | "tail" hit 5, hp 0.5, walk | aquatic |
 | `amorphous` | "maw" hit 30, hp 0.8, see | hit 70, hp 1.0 | — 0 | — 0 | — 0 | — 0 | the Hollow Maw; nothing to lose but the whole |
 | `winged` | hit 12, hp 0.5, see | hit 40, hp 1.0 | "left wing" hit 15, hp 0.4, walk | "right wing" hit 15, hp 0.4, walk | "left talon" hit 9, hp 0.3 | "right talon" hit 9, hp 0.3 | the fliers: bats and the crag eagle; the wings carry it, so a lost wing halves its speed and two leave it where it is |
-| `engine` | "throwing arm" hit 25, hp 0.6 | "frame" hit 45, hp 1.0 | — 0 | — 0 | "left wheels" hit 15, hp 0.5, walk | "right wheels" hit 15, hp 0.5, walk | the Gloam catapult; a machine: its arm or its frame smashed wrecks it |
+| `engine` | "throwing arm" hit 25, hp 0.6 | "frame" hit 45, hp 1.0 | — 0 | — 0 | "left wheels" hit 15, hp 0.5, walk | "right wheels" hit 15, hp 0.5, walk | the goblin catapult; a machine: its arm or its frame smashed wrecks it |
 
 Parts with hit weight 0 are never hit. Head and torso destruction kill every plan.
 
@@ -25,16 +25,18 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 `speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
 
 - `bloodless`: it neither bleeds, nor feels pain, nor falls unconscious of its wounds, and none of them festers, so only a destroyed head or torso ends it. A stun still holds it ([17](../02-systems/17-health-and-medicine.md) § Bleeding, pain, consciousness).
-- `construct`: a machine, not a body (the Gloam catapult). It is `bloodless`; it leaves no corpse (18 drops its wreck), and is never butchered, caged or named.
+- `construct`: a machine, not a body (the goblin catapult). It is `bloodless`; it leaves no corpse (18 drops its wreck), and is never butchered, caged or named.
 - `dawnbound`: at sunrise it goes back to its rest, by 17's death with the cause `dawn` and no killer, and leaves its `bones` ([18](../02-systems/18-threats-monsters-and-raids.md) § Party composition, the dead who rise).
 - `mindless`: it never flees, and a party of none but the mindless has no morale, and never loots, loiters, stalls or retreats (18 § Party AI).
 - `bodiless`: it has no body. Nothing targets, wounds, cages, wards or mends it, no foe sees it, it holds no tile, discovers none and springs no trap, and fluid, fire, cold and miasma do nothing to it; it carries and wears nothing (16, 17, 19, 22, 25).
 - `no corpse`: no death of it leaves a corpse; what it wore and carried, and its `bones`, lie on its tile (17 § Death and corpses).
-- `own colour`: as a foe it is drawn on the glyph map in its row's `fg` rather than in `hostile` ([23](../02-systems/23-rendering.md) § Compositor, step 6), so the dead are told from the Gloam at a glance.
+- `own colour`: as a foe it is drawn on the glyph map in its row's `fg` rather than in `hostile` ([23](../02-systems/23-rendering.md) § Compositor, step 6), so the dead are told from the goblins at a glance.
 
 Two columns of the hostile table and of § Summons go with them: `bones`, the count and item that a `dawnbound` creature's dawn and a `no corpse` species' death leave (`—` nothing), and `named`, the glyph of one that carries a name, in place of the row's `glyph`, and the colour it takes where that is not the row's `fg` (`—` the same glyph). An `fg` cell may name a ground after the colour ("`bone_white` on `caller_ground`"): the background the glyph stands on.
 
-Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters, the restless dead, the revenant, the drowned and the barrow wight are `wild`; Hollow-born are `deep`; the Gloam, trollkin and the risen are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`; a lingerer is `fortress`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
+Ids keep `gloam`: they are in saves, the row order and tests. The people are goblins wherever a player reads, and `content:check` fails on a display text that says otherwise.
+
+Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters, the restless dead, the revenant, the drowned and the barrow wight are `wild`; Hollow-born are `deep`; the goblins, trollkin and the risen are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`; a lingerer is `fortress`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
 ## Dwarves and traders
 
@@ -153,21 +155,21 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 | `hollow_stalker` | hollow stalker | humanoid | 80 | 0.195 | walker | claw edge 20 size 3; bite edge 14 size 3 | 6 | S M N D | `H` | `hollow_violet` |
 | `hollow_maw` | the Hollow Maw | amorphous | 250 | 0.075 | large | engulf edge 50 size 12; crush blunt 40 size 10 | 15 | M D | `H` | `hollow_violet` |
 
-## Gloam, Hillfolk bandits, the restless dead (owned by 18)
+## Goblins, Hillfolk bandits, the restless dead (owned by 18)
 
 | id | name | plan | size | speed | class | attacks (unarmed) | armor | flee | flags | bones | gear (see caravan-goods and threat-schedules) | glyph | named | fg |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `gloam_snatcher` | gloam snatcher | humanoid | 45 | 0.225 | walker | dagger (carried) | 0 | 80 | S O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
-| `gloam_warrior` | gloam warrior | humanoid | 55 | 0.165 | walker | punch blunt 5 size 3 | 0 | 40 | O | — | weapon by gear tier, cap or helm, jerkin or mail, shield 50% | `G` | — | `hostile` |
-| `gloam_archer` | gloam archer | humanoid | 50 | 0.18 | walker | punch blunt 5 size 3 | 0 | 50 | O | — | bow, 30 arrows, dagger, cap, jerkin | `G` | — | `hostile` |
-| `gloam_captain` | gloam captain | humanoid | 60 | 0.165 | walker | punch blunt 6 size 3 | 0 | 30 | O | — | best gear tier + 1, helm, mail, shield | `G` | — | `hostile_bright` |
-| `gloam_hexer` | gloam hexer | humanoid | 50 | 0.165 | walker | punch blunt 5 size 3 | 0 | 50 | O | — | wand of frost, dagger, cap, jerkin | `G` | — | `hostile` |
+| `gloam_snatcher` | goblin snatcher | humanoid | 45 | 0.225 | walker | dagger (carried) | 0 | 80 | S O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
+| `gloam_warrior` | goblin warrior | humanoid | 55 | 0.165 | walker | punch blunt 5 size 3 | 0 | 40 | O | — | weapon by gear tier, cap or helm, jerkin or mail, shield 50% | `G` | — | `hostile` |
+| `gloam_archer` | goblin archer | humanoid | 50 | 0.18 | walker | punch blunt 5 size 3 | 0 | 50 | O | — | bow, 30 arrows, dagger, cap, jerkin | `G` | — | `hostile` |
+| `gloam_captain` | goblin captain | humanoid | 60 | 0.165 | walker | punch blunt 6 size 3 | 0 | 30 | O | — | best gear tier + 1, helm, mail, shield | `G` | — | `hostile_bright` |
+| `gloam_hexer` | goblin hexer | humanoid | 50 | 0.165 | walker | punch blunt 5 size 3 | 0 | 50 | O | — | wand of frost, dagger, cap, jerkin | `G` | — | `hostile` |
 | `gloam_bonecaller` | bone-caller | humanoid | 50 | 0.165 | walker | punch blunt 5 size 3 | 0 | 50 | O own colour | — | wand of raising, dagger, cap, jerkin | `G` | — | `bone_white` on `caller_ground` |
-| `gloam_picklock` | gloam picklock | humanoid | 45 | 0.18 | walker | dagger (carried) | 0 | 70 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
-| `gloam_sapper` | gloam sapper | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
-| `gloam_driver` | gloam driver | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
-| `gloam_blaster` | gloam blaster | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
-| `gloam_catapult` | gloam catapult | engine | 200 | 0.045 | large | — | 6 | — | construct | — | — | `¥` | — | `hostile` |
+| `gloam_picklock` | goblin picklock | humanoid | 45 | 0.18 | walker | dagger (carried) | 0 | 70 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
+| `gloam_sapper` | goblin sapper | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
+| `gloam_driver` | goblin driver | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
+| `gloam_blaster` | goblin blaster | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
+| `gloam_catapult` | goblin catapult | engine | 200 | 0.045 | large | — | 6 | — | construct | — | — | `¥` | — | `hostile` |
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | — | club | `T` | — | `hostile` |
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | — | club or dagger, cap, jerkin | `B` | — | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N dawnbound mindless own colour | 1 `bone_pile` | rusted weapon 30% | `Z` | — | `undead_gray` |
@@ -197,9 +199,9 @@ The catapult (`gloam_catapult`, role `engine`; 18 § Siege breakers, siege engin
 
 The ladder crews (role `ladder`; 18 § Siege breakers, ladders) are ordinary `gloam_warrior`s, two to a scaling ladder, who carry no shield.
 
-## Beasts of the Gloam (owned by 18)
+## Beasts of the goblins (owned by 18)
 
-Beasts a Gloam party drives, as members of the party (faction `hostile:gloam`), while chained. The rockgnaw (`rockgnaw`, role `rockgnaw`, T-825; 18 § Siege breakers) is blind and slow; it gnaws through natural rock, soil and ore toward the hearth, three to six hours a tile by the hardness of the stone. Loose, it is nobody's: it turns on the nearest creature for a few hours, then burrows away. Butchered, it gives its hide and its great teeth (§ Butcher parts). Every number is *unmeasured*.
+Beasts a goblin party drives, as members of the party (faction `hostile:gloam`), while chained. The rockgnaw (`rockgnaw`, role `rockgnaw`, T-825; 18 § Siege breakers) is blind and slow; it gnaws through natural rock, soil and ore toward the hearth, three to six hours a tile by the hardness of the stone. Loose, it is nobody's: it turns on the nearest creature for a few hours, then burrows away. Butchered, it gives its hide and its great teeth (§ Butcher parts). Every number is *unmeasured*.
 
 | id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | flags | glyph | fg |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

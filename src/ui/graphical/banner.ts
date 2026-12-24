@@ -116,7 +116,7 @@ export interface TagLaid {
  *
  * The raiders are taken nearest the map's middle first, but one with an artifact before all others. A raider whose tag would meet a tag of its
  * own kind (its name) already laid out, or lie on the row just above or below it across the same
- * columns, is counted on that tag instead (`gloam warrior ×12`), when the tag's longer words still
+ * columns, is counted on that tag instead (`goblin warrior ×12`), when the tag's longer words still
  * meet no other. Otherwise its tag stands on its own row if that meets no tag; if it does, the
  * raider is counted on a tag of its kind within {@link RAIDER_TAG_STACK_ROWS} rows of it across
  * the same columns, else its tag takes the first row up to that many above it and then below it
@@ -126,7 +126,7 @@ export function layTags(inner: Rect, scene: BannerScene, raiders: readonly Entit
   const cell = scene.cellPx;
   if (cell <= 0) return [];
   const wants: TagWant[] = [];
-  // 13 § Artifacts: a raider with one is named with it, "gloam captain, Mirebrow", and its tag is laid out first.
+  // 13 § Artifacts: a raider with one is named with it, "goblin captain, Mirebrow", and its tag is laid out first.
   const borne = new Map<EntityId, string>();
   for (const { itemId, name } of scene.readers.has('13') ? scene.readers.of<ItemsReader>('13').artifactList?.() ?? [] : []) {
     const by = itemId === 0 ? 0 : scene.readers.entities.get(itemId, C.Item)?.carriedBy ?? 0;

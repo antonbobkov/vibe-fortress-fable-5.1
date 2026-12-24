@@ -77,7 +77,7 @@ describe('T-389 a caged member leaves its party', () => {
 });
 
 /**
- * T-389, `three-years-p2-6`: a Gloam ambush whose walk to the hearth failed loitered at its arrival
+ * T-389, `three-years-p2-6`: a goblin ambush whose walk to the hearth failed loitered at its arrival
  * edge, and every `TilesChanged` of the fortress's miners sent it back to `approach` with a new
  * loiter clock; the walk failed again at once, so it loitered for ever (18 § Loiter: unrelated
  * terrain changes do not restart the timer; only a broken door sends it back to approach).

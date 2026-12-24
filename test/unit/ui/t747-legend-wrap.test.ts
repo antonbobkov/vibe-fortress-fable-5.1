@@ -4,10 +4,10 @@ import { LegendScreen, legendLines, legendRows, type LegendRecord } from '@ui/sc
 import { press, strings, surface } from './ui-fixture';
 
 /** The peril-4 playtest's fall: a cause, a milestone and two last words longer than a row of 76 cells. */
-const CAUSE = 'The hall fell silent on Day 24 of Autumn, Year 1. The last dwarf, Gunnar Copperroot, has been killed by a gloam captain of the northern warband.';
+const CAUSE = 'The hall fell silent on Day 24 of Autumn, Year 1. The last dwarf, Gunnar Copperroot, has been killed by a goblin captain of the northern warband.';
 const MILESTONE = 'The first raid was driven off at the gate by the three soldiers of the Ember Guard and their dogs.';
 const STOCKPILE = '! 26 food will rot within 3 days; the largest stack is 6 turnip in Stockpile #2 by the eastern door.';
-const FIGHT = '!! 3 dwarves are fighting 3 gloam archers, 5 gloam warriors and a gloam captain at the north gate.';
+const FIGHT = '!! 3 dwarves are fighting 3 goblin archers, 5 goblin warriors and a goblin captain at the north gate.';
 
 function record(extraWords: readonly string[] = []): LegendRecord {
   return {
@@ -64,7 +64,7 @@ describe('T-747 the legend wraps its lines at the screen width', () => {
   it('keeps the cause whole in the record and puts its date sentence and the last dwarf on lines of their own', () => {
     const lines = legendLines(record(), strings);
     expect(lines).toContain('The hall fell silent on Day 24 of Autumn, Year 1.');
-    expect(lines).toContain('The last dwarf, Gunnar Copperroot, has been killed by a gloam captain of the northern warband.');
+    expect(lines).toContain('The last dwarf, Gunnar Copperroot, has been killed by a goblin captain of the northern warband.');
     // A one-sentence cause stays one line.
     expect(legendLines({ ...record(), cause: 'Retired in Year 8 with 61 dwarves.' }, strings)).toContain('Retired in Year 8 with 61 dwarves.');
   });

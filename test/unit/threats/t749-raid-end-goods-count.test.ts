@@ -56,7 +56,7 @@ describe('T-749 a raid\'s end counts the escaped goods as its theft line does', 
     log.announce(ended as GameEvent, w.readers, w.tick);
     const texts = log.lines.map((l) => l.text);
     expect(texts).toContain('Raiders have escaped with 14 goods: iron arrows ×9, iron bars ×4 and an iron short sword!');
-    expect(texts).toContain('The Gloam raid is over: 3 raiders fled with 14 goods.');
+    expect(texts).toContain('The goblin raid is over: 3 raiders fled with 14 goods.');
   });
 
   it('one member with one item reads "fled with a stolen item", as before', () => {
@@ -65,6 +65,6 @@ describe('T-749 a raid\'s end counts the escaped goods as its theft line does', 
     w.step(1);
     expect(party.escapedLootCount).toBe(1);
     const ended = w.events('RaidEnded').find((e) => e['partyId'] === partyId);
-    expect(announcer(w).announce(ended as GameEvent, w.readers, w.tick)?.line.text).toBe('The Gloam raid is over: 1 raider fled with a stolen item.');
+    expect(announcer(w).announce(ended as GameEvent, w.readers, w.tick)?.line.text).toBe('The goblin raid is over: 1 raider fled with a stolen item.');
   });
 });

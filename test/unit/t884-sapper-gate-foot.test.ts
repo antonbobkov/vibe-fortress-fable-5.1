@@ -92,7 +92,7 @@ describe('T-884 the three-year script against sappers at the gate\'s foot', () =
     expect(station?.kind === 'station' ? station.tile : -1, 'the squad is posted behind the line, not at the mouth in the shaft').toBe(w.index(sx, sy + 2, HALL_Z));
     expect(innerModes(w, state), 'the line stands open for the squad at the gatehouse stair').toEqual(['open', 'open', 'open', 'open']);
 
-    // A Gloam already in the shaft: the line is not opened for anybody, and is locked outright.
+    // A goblin already in the shaft: the line is not opened for anybody, and is locked outright.
     const locked = ['locked', 'locked', 'locked', 'locked'];
     const inShaft = w.spawnCreature('gloam_warrior', w.index(sx, sy, Z - 2), 'hostile:gloam');
     checkFortressDefense(w, state);

@@ -17,7 +17,7 @@ Every feature in the original brief maps to at least one document in `02-systems
 | Fighting: armor, weapons, melee, shooting | 16 Combat | weapons-and-armor, skills-and-professions | Six body parts, three damage types |
 | Health, bleeding, medicine | 17 Health & Medicine | items (medical supplies) | Hospital zone, medic jobs, infection |
 | Monsters in caves | 18 Threats | creatures | Tiered by cavern; Hollow-born at the bottom |
-| Periodic raids | 18 Threats | creatures (Gloam, trollkin) | Announced a day ahead; scaled by peril and wealth |
+| Periodic raids | 18 Threats | creatures (goblins, trollkin) | Announced a day ahead; scaled by peril and wealth |
 | Traps and defense structures | 19 Defense & Traps, 14 Buildings | buildings-and-furniture | Levers, plates, bridges, floodgates, fortifications |
 | Storage, buildings | 13 Items & Storage, 14 Buildings & Rooms | items, buildings-and-furniture | Stockpiles with filters, containers |
 | Job assignments with priorities | 11 Jobs & Labor | jobs | Job board, labors, priorities 1–9, work orders |
@@ -31,7 +31,7 @@ Every feature in the original brief maps to at least one document in `02-systems
 | Colored ASCII graphics | 23 Rendering | glyphs-and-colors | Canvas glyph atlas |
 | A graphical mode beside the ASCII one, with a graphical UI and graphics for everything in the game (an owner request after version 1) | 23 Rendering § Graphical mode, 24 UI & Input § Graphical interface | every drawable row, by id; glyphs-and-colors for colours and the fallback | Code-drawn pixel art in a steep diagonal cut view; the player picks the mode; ASCII stays first-class |
 | Magic, as runecraft (an owner request after version 1) | 25 Runecraft | their rows in the `03-content` tables 25 names | A substance grown, distilled and spent. The player never casts; the hall raises no one; magic trails steel |
-| The unquiet dead (an owner request after version 1) | 10, 14, 15, 18, 25 | their rows in the `03-content` tables | Burial that counts, the dead who linger, old ground, a Gloam bone-caller. The hall raises no one; a grave ends every haunting |
+| The unquiet dead (an owner request after version 1) | 10, 14, 15, 18, 25 | their rows in the `03-content` tables | Burial that counts, the dead who linger, old ground, a goblin bone-caller. The hall raises no one; a grave ends every haunting |
 
 ## In scope for version 1
 
@@ -58,7 +58,7 @@ These are deliberately excluded. Where a hook is cheap it is noted so that later
 | World history and legends simulation | Cost far exceeds value for a fortress game | Civilizations have fixed personalities in content tables |
 | Multiplayer | A different architecture | Deterministic simulation with a command log makes lockstep possible later |
 | Nobles, mandates, justice | Source of unforgiving spirals | Positions exist; adding demands is a morale-system extension |
-| Necromancy by the hall, vampires, werebeasts | Tone | None. The one raising spell is the Gloam's: `spells.wielder` keeps it out of the hall's hands, and no recipe or command touches the dead |
+| Necromancy by the hall, vampires, werebeasts | Tone | None. The one raising spell is the goblins': `spells.wielder` keeps it out of the hall's hands, and no recipe or command touches the dead |
 | Procedurally generated creature anatomy | Cost; legibility | Body plans are content tables; new plans are rows |
 | Blood vessels, organs, nerves | Legibility | Six body parts with wound types |
 | Swimming as a skill | Complexity | Water ≥ `FLUID_DEEP_LEVEL` is impassable; creatures in it take drowning damage |
@@ -93,7 +93,7 @@ These are the foundations of the system designs and must not change silently:
 - Six body parts; three damage types for steel and two for rune; wounds with bleeding; infection as the only disease.
 - Mood 0–100 with five tiers; sulks as the ceiling of misbehavior.
 - Seven starting dwarves; a budget in marks that grows with peril.
-- Three trading civilizations on fixed seasons; the Gloam as the only raider civilization; the Hollow as the endgame.
+- Three trading civilizations on fixed seasons; the goblins as the only raider civilization; the Hollow as the endgame.
 - One hearth per fortress as a real building.
 - Positions: Thane, Warden, Broker, Chief Medic. No other titles.
 - The layered architecture, the system contract, commands in and events out, and determinism.

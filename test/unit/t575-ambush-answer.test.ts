@@ -73,7 +73,7 @@ function gatehouse(seed: string, armed: boolean): { w: TestWorld; state: Fortres
   return { w, state, squadId };
 }
 
-/** An ambush of `size` Gloam warriors north of the gate, hidden until `sprung`. */
+/** An ambush of `size` goblin warriors north of the gate, hidden until `sprung`. */
 function ambush(w: TestWorld, size: number, sprung: boolean): { party: EntityId; members: EntityId[] } {
   const ent = w.game.world.entities;
   const members = Array.from({ length: size }, (_, i) => {

@@ -187,11 +187,11 @@ const FACTION_BY_SECTION = {
   'Fliers (owned by 08)': () => 'wild',
   'Cavern monsters (owned by 18)': () => 'wild',
   'Hollow-born (faction `deep`; never flee; never loot)': () => 'deep',
-  'Gloam, Hillfolk bandits, the restless dead (owned by 18)': (sid) =>
+  'Goblins, Hillfolk bandits, the restless dead (owned by 18)': (sid) =>
     sid === 'hillfolk_bandit' ? 'hostile:hillfolk' : sid === 'restless_dead' || sid === 'revenant' || sid === 'drowned_dead' || sid === 'barrow_wight' ? 'wild' : 'hostile:gloam',
-  // T-825: beasts a Gloam party drives (the rockgnaw), members of the party while chained.
-  'Beasts of the Gloam (owned by 18)': () => 'hostile:gloam',
-  // The risen are the Gloam's: what a bone-caller raises (25 § Summons).
+  // T-825: beasts a goblin party drives (the rockgnaw), members of the party while chained.
+  'Beasts of the goblins (owned by 18)': () => 'hostile:gloam',
+  // The risen are the goblins': what a bone-caller raises (25 § Summons).
   'Summons (owned by 25)': (sid) => (sid === 'risen' ? 'hostile:gloam' : 'fortress'),
   // 10 § The lingering: the dead who have not left.
   'The lingering (owned by 10)': () => 'fortress',

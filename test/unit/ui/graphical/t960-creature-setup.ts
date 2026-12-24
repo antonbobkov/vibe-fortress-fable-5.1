@@ -2,7 +2,7 @@
  * T-960's creatures, which the `gui-dwarf` picture golden and the creature view test inspect. The
  * dwarf is the first of a default embark, a few hours on, given skills part of the way to their
  * next level, pressing needs (so a thought with a "Helps:" line), three more thoughts and wounds on
- * two parts, so every section of its view has something to draw. Also a gloam warrior and the
+ * two parts, so every section of its view has something to draw. Also a goblin warrior and the
  * embark's first animal.
  */
 
@@ -59,7 +59,7 @@ export function dressDwarf(game: Game): EntityId {
   return dwarf;
 }
 
-/** A gloam warrior two tiles from the first dwarf, hostile; its id. */
+/** A goblin warrior two tiles from the first dwarf, hostile; its id. */
 export function spawnGloam(game: Game): EntityId {
   const readers = game.host.readers;
   const dwarf = readers.of<{ list(): EntityId[] }>('10').list()[0] as EntityId;

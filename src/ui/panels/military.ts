@@ -218,8 +218,8 @@ export function bestCombatSkill(ctx: PanelContext, id: EntityId): string {
 }
 
 /**
- * A squad's kill and follow orders in words, the kill first: "kill: a gloam captain", "kill: a
- * gloam captain and 2 more; follow: Liv H."; '' with neither. A target gone from the map is not
+ * A squad's kill and follow orders in words, the kill first: "kill: a goblin captain", "kill: a
+ * goblin captain and 2 more; follow: Liv H."; '' with neither. A target gone from the map is not
  * named (16 drops its order).
  */
 export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders'> & Partial<Pick<SquadWithId, 'members' | 'mode'>>): string {
