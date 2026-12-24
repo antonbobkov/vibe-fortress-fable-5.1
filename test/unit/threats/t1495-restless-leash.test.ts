@@ -114,13 +114,11 @@ describe('T-1495 a shut door stops the dead', () => {
     for (let k = 0; k < 600; k++) {
       if (k % 20 === 0) w.game.world.services.combat?.setTarget(id, dwarf);
       w.step(1);
-      // She is held at the far end: a frightened dwarf in a dead end runs out by her own door, to him.
-      w.game.world.services.movement?.stopWalking(dwarf);
-      w.game.world.services.movement?.teleport(dwarf, inside);
       expect(xOf(w, id)).toBeLessThan(59);
     }
     expect(w.events('AttackResolved')).toHaveLength(0);
     expect(w.game.world.entities.alive(dwarf)).toBe(true);
+    expect(xOf(w, dwarf), 'she stays in (T-1516)').toBeGreaterThanOrEqual(60);
   });
 
   it('the site panel says so, and shows the whole of it at 1920x1080', () => {

@@ -67,6 +67,8 @@ export const NEED_PATH_CANDIDATES = 8;
 /** Tiles the breadth-first search of that ranking visits; a place beyond it ranks by straight-line distance. */
 export const NEED_PATH_NODE_LIMIT = 4096;
 export const THREAT_RADIUS = 8;
+/** Ticks between two looks of a civilian in hiding for a way the foe has found to it (§ Behavior selection, step 1). */
+export const HIDE_LOOK_TICKS = 10;
 /** Ticks without a melee or ranged attack opportunity before a civilian leaves combat. */
 export const CIVILIAN_COMBAT_TIMEOUT_TICKS = 200;
 /** Ticks a civilian ignores a hostile after giving up a fight with it that it cannot win (§ Behavior selection): a day. */
