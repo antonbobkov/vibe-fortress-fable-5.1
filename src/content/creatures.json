@@ -2500,8 +2500,8 @@
         "range": 8
       }
     ],
-    "naturalArmor": 6,
-    "fleeBloodPercent": 50,
+    "naturalArmor": 19,
+    "fleeBloodPercent": 67,
     "group": [
       1,
       1
@@ -2594,8 +2594,8 @@
         "ignites": true
       }
     ],
-    "naturalArmor": 18,
-    "fleeBloodPercent": 20,
+    "naturalArmor": 15,
+    "fleeBloodPercent": 85,
     "group": [
       1,
       1
@@ -2990,8 +2990,8 @@
         "size": 8
       }
     ],
-    "naturalArmor": 13,
-    "fleeBloodPercent": 12,
+    "naturalArmor": 8,
+    "fleeBloodPercent": 82,
     "group": [
       1,
       1
@@ -4230,7 +4230,7 @@
       }
     ],
     "naturalArmor": 11,
-    "fleeBloodPercent": 25,
+    "fleeBloodPercent": 80,
     "group": [
       1,
       1
@@ -4330,7 +4330,7 @@
       }
     ],
     "naturalArmor": 6,
-    "fleeBloodPercent": 35,
+    "fleeBloodPercent": 80,
     "group": [
       1,
       1
