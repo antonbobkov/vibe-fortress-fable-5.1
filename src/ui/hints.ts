@@ -120,6 +120,8 @@ export interface HintFacts {
   workshopBrought?: boolean;
   /** 12 § Studies: a corpse that could be butchered lies on the map and the butcher's shop is not known. */
   butcherUnknown?: boolean;
+  /** 13 § Artifacts: the fortress's first `ArtifactGained` (shown on its event). */
+  artifactGained?: boolean;
 }
 
 /** Each row is the predicate stated by its `03-content/ui-keymap-and-screens.md` content trigger. */
@@ -190,6 +192,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_thane': return f.thaneVacant === true;
     case 'hint_brought': return f.workshopBrought === true;
     case 'hint_butcher_unknown': return f.butcherUnknown === true;
+    case 'hint_artifact': return f.artifactGained === true;
     default: return false;
   }
 }
@@ -272,6 +275,7 @@ export class HintEngine {
       if (event.type === 'StudyCompleted') this.show('hint_study_done', readers.calendar.tick);
       if (event.type === 'SeasonChanged') this.thaneVacant(readers);
       if (event.type === 'WorkshopBrought') this.show('hint_brought', readers.calendar.tick);
+      if (event.type === 'ArtifactGained') this.show('hint_artifact', readers.calendar.tick);
       if (event.type === 'DayPassed' && readers.has('11')) {
         const jobs = readers.of<JobsReader>('11');
         if (jobs.wantsHaulingCount() > IDLE_HAULER_WARNING && jobs.workersWithLabor('hauling').length < HAULER_WARNING_MIN_WORKERS) {

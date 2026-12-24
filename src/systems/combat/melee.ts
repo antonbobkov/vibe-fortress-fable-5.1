@@ -274,9 +274,15 @@ export function weaponOf(entities: Pick<EntityStore, 'get' | 'alive'>, registry:
   return null;
 }
 
-export function shieldOf(entities: EntityStore, id: EntityId): EntityId {
+function borneCrutch(entities: Pick<EntityStore, 'get'>, registry: Registry, itemId: EntityId): boolean {
+  const item = entities.get(itemId, C.Item);
+  return item?.art !== undefined && registry.table<{ id: string; category: string }>('items').byIndex(item.type)?.category === 'tool/crutch';
+}
+
+/** The shield a creature blocks with, or 0: a crutch borne in that hand (§ Bearing an artifact) blocks nothing. */
+export function shieldOf(entities: Pick<EntityStore, 'get' | 'alive'>, registry: Registry, id: EntityId): EntityId {
   const equip = entities.get(id, C.Equipment);
-  if (equip && equip.shield !== 0 && entities.alive(equip.shield)) {
+  if (equip && equip.shield !== 0 && entities.alive(equip.shield) && !borneCrutch(entities, registry, equip.shield)) {
     return equip.shield;
   }
   return 0;
@@ -711,7 +717,7 @@ export function resolveMelee(
 
     // Block: two-handed excludes shields
     const isTwoHanded = defW !== null && defW.weaponDef.hands === 2;
-    const defShield = isTwoHanded ? 0 : shieldOf(entities, defenderId);
+    const defShield = isTwoHanded ? 0 : shieldOf(entities, registry, defenderId);
     if (defShield !== 0) {
       const isBuckler = shieldIsBuckler(registry, entities, defShield);
       const shieldSkill = getSkill(entities, registry, defenderId, 'shield');

@@ -323,5 +323,10 @@
     "id": "hint_walk_food",
     "trigger": "the last WALK_HINT_ERRANDS meals and drinks of the fortress (MealEaten, DrankAlcohol, DrankWater, DrankFromPlant) were walked to over WALK_HINT_TILES tiles on average; {tiles} is that average",
     "text": "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks."
+  },
+  {
+    "id": "hint_artifact",
+    "trigger": "the fortress's first ArtifactGained (13 § Artifacts), after its line",
+    "text": "A thief takes the dearest thing it can reach. Give an artifact a bearer (its view, [b]) or lock it up."
   }
 ]

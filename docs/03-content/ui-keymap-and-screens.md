@@ -434,12 +434,14 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `[c]` | creature or item view: center on it |
 | `[f]` | creature or item view: follow on or off |
 | `[p]` | a tame grazer's view: choose its pasture |
-| `[b]` | the view of a stranger's remains: order them buried; of a barrow's good: order it put back; again: withdraw the order |
+| `[b]` | the view of a stranger's remains: order them buried; of a barrow's good: order it put back; again: withdraw the order; of an artifact: choose its bearer |
 | `Backspace` | back to the view before |
 
 `[p]`, in the view of a tame grazer (an animal `AssignPasture` takes: 08 § Pastures and feeding), opens a picker in place of the view's sections: `Off pasture`, then every pasture with what its grass will feed with the animal on it (`Feeds 0 of 6 grazers`, in the alert colour when the grazers will be more than it feeds), the animal's pasture now chosen. `↑` `↓` move, `Enter` or a click on a row puts the animal there, `Esc` or `Backspace` (or `[p]` again) closes it; the status row says what it did as the Animals panel's `[p]` does. In any other view, and in the tile list, `p` keeps its other meaning (Population).
 
 `[b]`, in the view of a stranger's remains (a skull that carries a name: 14 § Burial, Remains), orders them buried, and pressed again withdraws the order until a dwarf has begun. In any other view, and in the tile list, `b` keeps its other meaning (Build).
+
+`[b]`, in an artifact's view, opens a picker in place of the view's sections (24 § Inspection): `Nobody` while someone bears it, then the grown dwarves with what each would put down for it. `↑` `↓` move, `Enter` or a click on a row chooses, `Esc` or `Backspace` (or `[b]` again) closes it.
 
 `[c]` centres the view on the creature or the item and goes to its level, once (on where it was last seen when it is gone). `[f]` is a switch: turning it on centres once, then the view moves only as far as it must to keep the thing inside the middle half of the map view, and goes to its level when the thing changes level; the foot reads `■ on` and status row 2 `Following Tova Forgemantle · move the view to stop`. Every way of moving the view ends it: the arrows, a middle drag (or `Space` and drag), a left drag that pans in graphics mode, `Shift` and the wheel, edge scrolling, a level key or the wheel, `Home`, a click on a place in the log, a job or another panel's list, and a danger line's jump; so do closing Look, opening another thing and the thing being gone. Zoom, a turn of the graphics camera, pause, speed and scrolling the panel leave it on. `c` and `f` are Look's own keys only in a creature's or an item's view: in the tile list they keep their other meanings (Civilizations, Overlays, a map selection's forbid); `k` or `Esc` closes Look. Every key of the three views is also a button at their foot.
 
@@ -857,6 +859,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_butcher_unknown` | a fortress that studies does not know the butcher's shop, and a corpse of a butcherable species fresh enough to butcher lies on the map, hourly | "A kill lies unbutchered: the hall has not worked out the butcher's shop. It is worked out at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under To work out." |
 | `hint_thane` | at a `SeasonChanged`, the fortress has no living Thane and at least `THANE_HINT_DWARVES` living dwarves, and had both at the `SeasonChanged` before (24 § Hints) | "Nobody is Thane. A Thane wishes for something each season, and a wish met cheers the whole fortress. Units [u], then [t] on a dwarf, to give a title." |
 | `hint_walk_food` | the last `WALK_HINT_ERRANDS` meals and drinks of the fortress (`MealEaten`, `DrankAlcohol`, `DrankWater`, `DrankFromPlant`) were walked to over `WALK_HINT_TILES` tiles on average; `{tiles}` is that average | "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks." |
+| `hint_artifact` | the fortress's first `ArtifactGained` (13 § Artifacts), after its line | "A thief takes the dearest thing it can reach. Give an artifact a bearer (its view, [b]) or lock it up." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 
@@ -955,6 +958,9 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_lower_alert` | "{threat}. Lower the alert to {level}?" | No |
 | `c_lower_alert_coming` | "{threat} Lower the alert to {level}?" | No |
 | `c_move_all_grazers` | "Move all {n} grazers to {pasture}? It feeds {fed} of them, and the rest will go hungry there." | No |
+| `c_melt_artifact` | "Melt {artifact}? It is worth {value} ☼, and nobody can make it again. The smelter gives back part of its metal as bars." | No |
+| `c_dump_artifact` | "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone." | No |
+| `c_trade_artifact` | "Trade away {artifact}? {n\|It\|They} will not come back." | No |
 
 ## Settings
 

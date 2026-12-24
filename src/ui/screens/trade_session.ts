@@ -13,11 +13,12 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
-import { materialItemName, ownName, qualityWord, reputationFigure, speciesPlural, withArticle, zoneName } from '../messages';
+import { listText, materialItemName, ownName, qualityWord, reputationFigure, speciesPlural, withArticle, zoneName } from '../messages';
 import { hospitalWantsItem } from '../hospital';
 import { nextSowings, seedShortfalls, seedsIn, type SeedShortfall } from '../farm-seeds';
 import { captionButtons, clampList, drawnCols, keyCells, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from '../panels/building';
+import { artifactsAmong, artifactWords } from '../panels/look-bearer';
 import { cellPortrait, graphics, rowMark } from '../panels/gfx';
 
 /** Graphics mode: the side of a good's picture, in cells, over its row's two lines (24 › Marks, Icon). */
@@ -34,6 +35,8 @@ export interface TradeSessionHost {
   back(): void;
   /** Hide the open session until the player asks for it again (`Esc`); the session stays open. */
   hide?(): void;
+  /** Ask a confirmation of the `confirmations` table; the answer is the player's. Absent, an offer goes unasked. */
+  confirm?(id: string, params: Readonly<Record<string, string | number>>, answer: (yes: boolean) => void): void;
 }
 
 export interface TradeTotals {
@@ -248,6 +251,14 @@ export class TradeSessionScreen implements Screen {
       const count = this.take.get(row.id) ?? 0;
       return count > 0 ? [{ itemId: row.id, count }] : [];
     });
+    // 13 § Artifacts: one that would go, sold or given, is asked for by its name first; a "no" changes nothing.
+    const words = { readers: this.host.readers, registry: this.host.registry, strings: this.strings };
+    const artifacts = artifactsAmong(this.host.readers, give.map((g) => g.itemId)).map((id) => artifactWords(words, id));
+    if (artifacts.length === 0 || this.host.confirm === undefined) { this.send(give, take); return; }
+    this.host.confirm('c_trade_artifact', { artifact: artifacts.length === 1 ? artifacts[0] as string : listText(this.strings, artifacts, 'and'), n: artifacts.length }, (yes) => { if (yes) this.send(give, take); });
+  }
+
+  private send(give: { itemId: EntityId; count: number }[], take: { itemId: EntityId; count: number }[]): void {
     const asked = this.trade().session()?.starSteelAsked === true;
     this.host.submit({ type: 'TradeOffer', give, take });
     this.host.commandTick();

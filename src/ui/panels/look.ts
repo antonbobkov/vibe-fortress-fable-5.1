@@ -1184,6 +1184,7 @@ export function drawItemView(
   last: TileIndex | null = null,
   open?: (target: LookTarget) => void,
   foot?: LookFoot,
+  picker?: (region: Rect) => void,
 ): void {
   const t = s.theme;
   const sink = view?.sink(`item:${id}`, open) ?? { links: [], focus: -1, open, seen: new Map() };
@@ -1240,7 +1241,9 @@ export function drawItemView(
   const feet = footRows(bottom - row, foot?.action === undefined ? 0 : 1);
   if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false);
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
-  scrolled(s, region, view, `item:${id}`, (pen) => itemFields(s, pen, readers, registry, strings, id), sink);
+  // A choice the view's own key opened (an artifact's bearer) takes the fields' place while it is open.
+  if (picker !== undefined) picker(region);
+  else scrolled(s, region, view, `item:${id}`, (pen) => itemFields(s, pen, readers, registry, strings, id), sink);
 }
 
 /** 13's item fields under the pinned lines, a label column and a value: type, material, quality, count, value, rot, maker, owner, flags, the reserving job, what it holds. */
