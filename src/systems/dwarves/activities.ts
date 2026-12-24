@@ -88,7 +88,7 @@ function reachable(ctx: Ground, from: TileIndex, tile: TileIndex): boolean {
   return ctx.readers.pathing.passable(tile, 'walker') && ctx.readers.pathing.reachable(from, tile, 'walker');
 }
 
-function distance(ctx: TickContext, a: TileIndex, b: TileIndex): number {
+function distance(ctx: Ground, a: TileIndex, b: TileIndex): number {
   const m = ctx.world.map;
   if (!m.validIndex(a) || !m.validIndex(b)) return Number.POSITIVE_INFINITY;
   return Math.max(Math.abs(m.xOf(a) - m.xOf(b)), Math.abs(m.yOf(a) - m.yOf(b))) + Math.abs(m.zOf(a) - m.zOf(b)) * 4;
@@ -110,7 +110,7 @@ function roomTier(ctx: TickContext, at: TileIndex): number {
   return tier;
 }
 
-function nearest(ctx: TickContext, from: TileIndex, choices: readonly TileIndex[]): TileIndex {
+function nearest(ctx: Ground, from: TileIndex, choices: readonly TileIndex[]): TileIndex {
   let best = -1;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const to of choices) {
@@ -536,26 +536,24 @@ export function water(ctx: Ground, from: TileIndex, allowed: (tile: TileIndex) =
 }
 
 /**
- * Whether a dwarf standing on `from` would find water to drink (10 § Eating and drinking): a working well with a
- * tile beside it that it reaches, or a stand tile by drinkable water, near or however deep. Reads only: 24's
- * drink line asks it of a hall short of drink, at most once a game hour.
+ * Where a dwarf standing on `from` would drink water (10 § Eating and drinking): the nearest tile it reaches
+ * beside a working well, else a stand tile by drinkable water, near or however deep; -1 for none. Reads only:
+ * 24's drink line asks it of a hall short of drink, at most once a game hour.
  */
-export function waterInReach(ctx: Ground, from: TileIndex): boolean {
-  if (from < 0) return false;
+export function drinkingWater(ctx: Ground, from: TileIndex): TileIndex {
+  if (from < 0) return -1;
   const map = ctx.world.map;
   const br = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
-  for (const id of br?.wells() ?? []) {
-    const at = br?.wellWorking(id) === true ? br.get(id)?.origin ?? -1 : -1;
-    if (at < 0) continue;
-    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-      if ((dx !== 0 || dy !== 0) && reachable(ctx, from, map.offset(at, dx, dy, 0))) return true;
-    }
-  }
-  return water(ctx, from, () => true) >= 0 || water(ctx, from, () => true, map.d, DRINK_SEARCH_LEVELS) >= 0;
+  const wells = (br?.wells() ?? []).filter((id) => br?.wellWorking(id) === true).map((id) => standBeside(ctx, from, br?.get(id)?.origin ?? -1));
+  const well = nearest(ctx, from, wells);
+  if (well >= 0) return well;
+  const near = water(ctx, from, () => true);
+  return near >= 0 ? near : water(ctx, from, () => true, map.d, DRINK_SEARCH_LEVELS);
 }
 
-function standBeside(ctx: TickContext, from: TileIndex, source: TileIndex): TileIndex {
+function standBeside(ctx: Ground, from: TileIndex, source: TileIndex): TileIndex {
   const map = ctx.world.map;
+  if (source < 0) return -1;
   const choices: TileIndex[] = [];
   for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
     if (dx === 0 && dy === 0) continue;

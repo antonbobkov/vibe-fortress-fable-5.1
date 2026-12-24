@@ -318,7 +318,7 @@ A *lingerer* is a dead dwarf that has not left: a creature of the species `linge
 - `dwarves.restingMakers()` — the dwarves who get no new idea yet, each with its days left, soonest first
 - `dwarves.keptByInspirations()` — what each held idea keeps from orders that name no material (12 § Materials kept for orders)
 - `dwarves.inspiredJob(benchId)` — the job of the inspired work at a bench, or 0 (12 § Operation)
-- `dwarves.waterInReach(tile)` — whether a dwarf standing on the tile would find water to drink, at a working well or open water, near or deep (§ Eating and drinking); a search of the map, which 24's drink line asks at most once an hour
+- `dwarves.drinkingWater(tile)` — the tile a dwarf standing on this one would drink water from, beside a working well or open water, near or deep (§ Eating and drinking), or −1; a search of the map, which 24's drink line asks at most once an hour
 - `dwarves.friends(id)`, `dwarves.isFriend(a, b)`
 - `dwarves.wagonTile()` — the wagon's tile from the arrival (02 § Arrival), the idle anchor before a hearth hall (D-057; 08 § Tame behavior, *Before the hall*); -1 with no arrival
 - `dwarves.bedHolder(bedId)` ? the living dwarf walking to or sleeping in the bed through its saved rest activity, or 0; patient holds are combined by 14

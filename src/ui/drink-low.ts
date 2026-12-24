@@ -5,8 +5,8 @@
  *
  * The hall is the walker region (22) most of the living dwarves stand in. Its drink is the units lying
  * there that it may drink: not those behind a locked door or a wall, forbidden, or at the trade depot. A
- * hall with water to drink in reach (a working well, a brook that has not frozen) is never low: ale
- * is then a comfort, and its want no danger.
+ * hall with water to drink in reach (a working well, a brook that has not frozen) is low only when none
+ * is left: ale is then a comfort, and its want a walk to the water and no danger.
  */
 import { C, ItemFlag, type WorkOrder } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
@@ -28,6 +28,8 @@ export interface DrinkStock {
   /** Units of the fortress's own that are locked away, forbidden or at the trade depot. */
   readonly away: number;
   readonly dwarves: number;
+  /** Where the hall drinks water instead, and how far that is; absent with no water in reach. */
+  readonly water?: { readonly at: TileIndex; readonly tiles: number };
 }
 
 /** The units `DRINK_LOW_DAYS` days of drinking take. */
@@ -75,23 +77,30 @@ export function drinkStock(readers: ReaderSet): DrinkStock | null {
   return { left, away, dwarves: list.length };
 }
 
-/** The hall has water to drink in reach: from the hearth (the wagon), when it stands with the hall, and from where a dwarf of it is. */
-function drinksWater(readers: ReaderSet): boolean {
+/** The water the hall has to drink in reach: from the hearth (the wagon), when it stands with the hall, or from where a dwarf of it is; null for none. */
+function hallWater(readers: ReaderSet): DrinkStock['water'] | null {
   const dwarves = readers.of<DwarvesReader>('10');
   const hall = hallOf(readers, dwarves.list());
-  if (hall === null) return false;
+  if (hall === null) return null;
+  const { map } = readers;
+  const waterFrom = (from: TileIndex): DrinkStock['water'] | null => {
+    const at = dwarves.drinkingWater(from);
+    if (at < 0) return null;
+    const [a, b] = [map.unpack(from), map.unpack(at)];
+    return { at, tiles: Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) + Math.abs(a.z - b.z) };
+  };
   if (readers.has('14')) {
     const buildings = readers.of<BuildingsReader>('14');
     const home = buildings.get(buildings.hearth() || buildings.wagon());
-    const { map, pathing } = readers;
+    const { pathing } = readers;
     const at = home === undefined ? undefined : map.unpack(home.origin);
     for (let dy = -1; at !== undefined && dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
       if (!map.inBounds(at.x + dx, at.y + dy, at.z)) continue;
       const tile = map.index(at.x + dx, at.y + dy, at.z);
-      if (pathing.labelOf(tile, 'walker') === hall.label && pathing.passable(tile, 'walker')) return dwarves.waterInReach(tile) || dwarves.waterInReach(hall.from);
+      if (pathing.labelOf(tile, 'walker') === hall.label && pathing.passable(tile, 'walker')) return waterFrom(tile) ?? waterFrom(hall.from);
     }
   }
-  return dwarves.waterInReach(hall.from);
+  return waterFrom(hall.from);
 }
 
 /** What the last look found: whether the food is low, and the hall's drink while it is low. */
@@ -109,8 +118,10 @@ export function lowStocks(readers: ReaderSet): LowStocks {
   if (population <= 0) return NONE;
   const food = readers.of<ItemsReader>('13').countMatching({ edible: true }) < Math.ceil((population * HINT_FOOD_DAYS) / HINT_FOOD_DAYS_PER_ITEM);
   const stock = drinkStock(readers);
-  const dry = stock !== null && stock.left < drinkMark(stock.dwarves) && !drinksWater(readers);
-  return { food, drink: dry ? stock : null };
+  if (stock === null || stock.left >= drinkMark(stock.dwarves)) return { food, drink: null };
+  const water = hallWater(readers);
+  if (water === null || water === undefined) return { food, drink: stock };
+  return { food, drink: stock.left === 0 ? { ...stock, water } : null };
 }
 
 /** {@link lowStocks} as the bar asks it, each frame: looked at once a game hour. Presentation state, not saved. */
@@ -130,15 +141,16 @@ export class StockWatch {
   }
 }
 
-/** The drink line last told (saved in the UI state): 1 that it runs low, 2 that none is left, and when. */
+/** The drink line last told (saved in the UI state): 0 that none is left but there is water, 1 that it runs low, 2 that none is left, and when. */
 export interface DrinkTold {
-  readonly level: 1 | 2;
+  readonly level: 0 | 1 | 2;
   readonly tick: number;
 }
 
 /**
  * What the drink line has to tell now, given what it told last: once that the drink runs low, once more when
- * none is left, and then nothing until the hall has held twice the mark, or a season has gone by.
+ * none is left, and then nothing until the hall has held twice the mark, or a season has gone by. A hall with
+ * water in reach is told once, when none is left; should its water go, the other two are still news.
  */
 export function drinkNews(readers: ReaderSet, low: LowStocks, told: DrinkTold | null): { told: DrinkTold | null; tell: DrinkStock | null } {
   const tick = readers.calendar.tick;
@@ -147,7 +159,7 @@ export function drinkNews(readers: ReaderSet, low: LowStocks, told: DrinkTold | 
     const stock = drinkStock(readers);
     return { told: stock !== null && stock.left >= 2 * drinkMark(stock.dwarves) ? null : told, tell: null };
   }
-  const level = low.drink.left === 0 ? 2 : 1;
+  const level = low.drink.water !== undefined ? 0 : low.drink.left === 0 ? 2 : 1;
   if (told !== null && level <= told.level && tick - told.tick < DAYS_PER_SEASON * TICKS_PER_DAY) return { told, tell: null };
   return { told: { level, tick }, tell: low.drink };
 }
@@ -207,9 +219,11 @@ function makesDrink(registry: Registry, recipe: RecipeRow): boolean {
 export function drinkWords(env: MessageEnv, stock: DrinkStock): { text: string; key: string; focus: TileIndex | undefined } {
   const s: Strings = env.strings;
   const days = Math.round((stock.left * DRINK_DAYS_PER_ITEM) / stock.dwarves);
-  const key = stock.left === 0 ? 'announce.drink_out' : days === 0 ? 'announce.drink_low_today' : 'announce.drink_low';
+  const { water } = stock;
+  const key = water !== undefined ? 'announce.drink_water' : stock.left === 0 ? 'announce.drink_out' : days === 0 ? 'announce.drink_low_today' : 'announce.drink_low';
   const brew = brewWords(env);
-  const head = s.get(key, { left: stock.left, days, n: stock.dwarves });
+  const place = water === undefined ? {} : { ...env.readers.map.unpack(water.at), tiles: water.tiles };
+  const head = s.get(key, { left: stock.left, days, n: stock.dwarves, ...place });
   const away = stock.away === 0 ? '' : ` ${s.get('announce.drink_low.away', { away: stock.away })}`;
-  return { text: `${head}${away}${brew.text === '' ? '' : ` ${brew.text}`}`, key, focus: brew.focus };
+  return { text: `${head}${away}${brew.text === '' ? '' : ` ${brew.text}`}`, key, focus: brew.focus ?? water?.at };
 }
