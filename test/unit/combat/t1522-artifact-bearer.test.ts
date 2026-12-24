@@ -12,6 +12,8 @@ import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import { killCreature } from '@systems/health/tick';
 import type { ItemsReader, ItemsSystem } from '@systems/items';
+import { artifactRows } from '@ui/panels/look-artifact';
+import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
 const Z = FLAT_TEST_SURFACE_Z;
@@ -160,7 +162,7 @@ describe('T-1522 the kit look', () => {
 
   it('takes a plain artifact by itself at half a point a trait point, and one with a quirk or a price never', () => {
     const f = hall('t1522-plain');
-    const asa = f.dwarf();
+    const asa = f.dwarf({ name: 'Asa Forgehall' });
     f.lay(design('short_sword', ['old_edge'], { material: 'steel', quirk: 'heavy', name: 'Quirk' }));
     f.lay(design('short_sword', ['thirsting'], { material: 'steel', name: 'Price' }));
     const ordinary = f.plain('short_sword', 'iron');
@@ -170,8 +172,13 @@ describe('T-1522 the kit look', () => {
     f.apply({ type: 'SetSquadEquipment', squadId: id, equipment: { weaponClass: 'any' } });
     expect(f.eq(asa).weapon).toBe(taken);
     expect(f.bearer(taken), 'worn, not borne by order').toBe(0);
+    const rows = () => artifactRows(f.w.readers, new Strings(f.w.game.registry), taken, { quality: '', enchant: null, creature: (who) => [{ text: f.w.game.world.entities.get(who, C.Creature)!.name }] })![1]!.map((r) => r.spans[0]!.text + (r.spans[1]?.text ?? ''));
+    expect(rows(), 'its view says who has it').toEqual(['Taken up by Asa Forgehall', 'As kit, by no order: a better piece may take its place.']);
+    f.w.step(1);
+    expect(f.w.events('ArtifactTakenUp').map((e) => [e['itemId'], e['dwarfId'], e['name']])).toEqual([[taken, asa, 'Plain']]);
     f.apply({ type: 'SetSquadMembers', squadId: id, members: [] });
     expect(f.eq(asa).weapon, 'and handed in').toBe(0);
+    expect(rows()).toEqual(['Borne by nobody']);
   });
 });
 

@@ -294,6 +294,7 @@ describe('T-M1-14 announcements', () => {
       ArtifactLost: 'note',
       ArtifactBit: 'note',
       BearerSet: 'alert',
+      ArtifactTakenUp: 'note',
       BarrowDisturbed: 'alert',
       BarrowUnkept: 'note',
       MereKnown: 'note',

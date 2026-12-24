@@ -44,7 +44,7 @@ import { HEALTH_PART_BAR_CELLS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
 import { creatureActivity, creatureActivitySpans } from './look-activity';
-import { artifactRows, bearerOf, type ArtifactRow } from './look-artifact';
+import { artifactRows, bearerOf, userOf, type ArtifactRow } from './look-artifact';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
 import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleNames, wearingSpans } from './look-dwarf';
@@ -1235,7 +1235,7 @@ export function drawItemView(
     for (const r of group) row = drawArtifactRow(s, rect.col + 1, row, width, bottom, r, sink);
     rule();
   }
-  const held = art === null || rec?.containerId !== 0 || (rec.carriedBy !== 0 && rec.carriedBy !== bearerOf(readers, id));
+  const held = art === null || rec?.containerId !== 0 || (rec.carriedBy !== 0 && rec.carriedBy !== (bearerOf(readers, id) || userOf(readers, id)));
   if (held) for (const r of wrapSpans(heldSpans(readers, registry, strings, id), width, 2)) {
     if (row >= bottom) break;
     drawSpanRow(s, rect.col + 1, row, width, r, t.text, sink);
