@@ -8,7 +8,7 @@
 
 - Part E's raising: the `wielder` column, the raise branch, `Risen`, the remains, the three new fade triggers. No caster carries it yet.
 
-The decisions that bind every part are in [T-1480](../../work/T-1480-the-unquiet-dead.md).
+The decisions that bind every part are in [T-1480](T-1480-the-unquiet-dead.md).
 
 ## Spec
 

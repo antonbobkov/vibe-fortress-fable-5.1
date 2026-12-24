@@ -120,6 +120,8 @@ export const RESTLESS_PER_NIGHT_MAX = 8;
 export const RESTLESS_LEASH = 7;
 /** 18 § The revenant: how far from where his skull lay he may rise, or his axe lie, in tiles. */
 export const REVENANT_SHIFT = 5;
+/** § Party AI, A mindless party: tiles searched from the walker, and from its goal, for the one before the shut door. */
+export const SHUT_DOOR_SEARCH = 12_000;
 /** § The revenant: tiles searched for the one nearest a dwarf he cannot come at. */
 export const REVENANT_SEARCH = 3000;
 /** 18 § Siege breakers: breaker work that makes progress holds a loiter clock for at most this many days more (T-822). */

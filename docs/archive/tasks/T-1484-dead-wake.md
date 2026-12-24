@@ -8,7 +8,7 @@
 
 - Part A rules 4 to 7.
 
-The decisions that bind every part are in [T-1480](../../work/T-1480-the-unquiet-dead.md).
+The decisions that bind every part are in [T-1480](T-1480-the-unquiet-dead.md).
 
 ## Spec
 

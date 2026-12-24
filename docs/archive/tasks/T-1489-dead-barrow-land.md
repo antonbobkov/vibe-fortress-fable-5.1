@@ -8,7 +8,7 @@
 
 - Part C2 rules 1 to 3: the trait's roll, the mound, the chamber, the goods, the stone. Merged only with T-1490.
 
-The decisions that bind every part are in [T-1480](../../work/T-1480-the-unquiet-dead.md).
+The decisions that bind every part are in [T-1480](T-1480-the-unquiet-dead.md).
 
 ## Spec
 
