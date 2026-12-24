@@ -21,3 +21,25 @@ This makes some patients bleed to death whom a medic now saves. It should be mea
 ## Tests
 
 A patient with four warriors by it: nobody sets out, and the reason is told. The four gone: a medic goes at once. One wolf by it: one medic goes, as now.
+
+## Reproduced
+
+The play-test's save was not kept. In a small world (a roofed hall with a hospital and four dwarves, a Hearth alert, a dwarf laid out 30 tiles off with eight Gloam warriors round it) three of the four walk out to it. Two causes:
+
+- *One dwarf for each hostile* (T-1530) is counted by job. A fallen dwarf has a carry, a bandage, a diagnosis and more, each of which may send one dwarf, and a job that remembers one raider is offered again when that one steps away and seven others stay.
+- A medic sees the party only within `THREAT_RADIUS`. By then it is outrun, and is the next patient.
+
+**A body is no patient.** Under Hearth 11 offers a sheltering dwarf care jobs only, and these end with the patient's life (in the small world nobody sets out once the fallen dwarf has bled to death). So the first medic set out while Gefjun still lived, and the second went for the first, who lay wounded and alive.
+
+## Decision
+
+The proposal, with these choices:
+
+- The party's ground is T-1532's (within `THREAT_RADIUS`, on the level, a way to walk there), so a patient in a shut hall is cared for with the raiders at its wall.
+- The jobs stay open and are passed over, as those under heavy fire are, instead of being blocked `threatened`: they are taken up at once when the party has gone, with nothing to save.
+- A carer already on the way turns back when the party comes to its patient.
+- At every alert, not under Hearth alone.
+- Only the patient's own place counts, not the way there: raiders by the way are met within sight of the door, and the ordinary flight answers them.
+- A conscious patient does not wait for a bandage there, but makes for its bed.
+
+Look says "Care: 8 foes stand near, and no one goes there until they are gone or killed.", and the Jobs panel "Nobody takes it: 8 foes stand near the patient."

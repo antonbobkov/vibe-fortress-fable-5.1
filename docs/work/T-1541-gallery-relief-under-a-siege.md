@@ -13,3 +13,7 @@ A careful player lets him down for the minute it takes. The room was shut all th
 ## Done when
 
 No marksdwarf stands parched in the gallery, and `p4-4` at shift 100, T-1466's case, still loses nobody by the stair.
+
+## Decision
+
+As proposed, in `keepGalleryHatch` (`test/scenarios/three_years_army.ts`). With a hostile near, a marksdwarf past his hold mark is let down while every wall and slit of the room stands, no ladder stands, lies or is being raised at it, and no hostile, seen or not, is in it. The hatch locks as soon as nobody in the room needs it, without the `GALLERY_HATCH_TICKS` (600) it stays open in peace, so he is locked out below until the foe has gone. A ladder takes an hour to raise and the script looks every 20 ticks, so an open hatch is locked before anyone can climb in.
