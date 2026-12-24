@@ -41,6 +41,13 @@ export function advanceNeeds(n: Needs, endurance: number, thirstPercent: number,
   };
 }
 
+/** 25 § Enchantments in combat, `need_percent`: the named need's rise of the hour is `percent` more; a fall is as it was. */
+export function raiseNeed(before: Needs, after: Needs, need: string, percent: number): Needs {
+  const name = NEED_NAMES.find((n) => n === need);
+  if (name === undefined || after[name] <= before[name]) return after;
+  return { ...after, [name]: clamp(before[name] + ((after[name] - before[name]) * (PERCENT + percent)) / PERCENT) };
+}
+
 /** Whether a want-level need is past the mark to which duty or shelter holds it back (`HOLD_MARK_SHARE`). */
 export function pastHoldMark(n: Needs, name: NeedName): boolean {
   const critical = CRITICAL[name];

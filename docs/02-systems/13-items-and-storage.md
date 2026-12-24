@@ -247,7 +247,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 
 - `Item` (with `cellarDays`, `age` and `compostAt`, each omitted when 0), `Container`, `Corpse` components; `itemsAtTile` via the spatial index; `wantsHauling`, `noHome`; `slotReservations`; `rotQueue`; `miasmaTiles`; `counts`; `wealthCached`; `Stockpile` components (with `cellar`, `cellarOk`, `cellarReason` and `cellarC`, each omitted when off or absent) and `stockpileTiles: Map<TileIndex, stockpileId>`.
 - `dirtyTypes`, `fullStockpiles` and `buildingWealth`; queued `pendingDeaths` retain foreign origin.
-- `Item.art` (§ Artifacts), and `artifacts`, the list; both absent when there is none.
+- `Item.art` (§ Artifacts), and `artifacts`, the list; both absent when there is none. 13 writes `art.kills` on `KillRecorded` of a hostile by a fortress creature that wields it, and `art.bitten` on `ArtifactBit`.
 - Rng stream (ammunition breakage, not used here; reserved).
 
 ## Interfaces
@@ -295,7 +295,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 
 ### Events consumed
 
-`CreatureDied` (release the creature's item ownership; drop a pack animal's load, § Containers in play; create corpse), `DayPassed` (judge the cellars and age what lies in the working ones; rot speeds sampled again), `HourPassed` (the compost heaps), `ZoneChanged` (stockpiles, hospitals and compost heaps), `MagmaContact`, `ItemMelted`, `FireStarted`/`FireSpread` (burn timers), `TilesChanged` (items on tiles that became open fall; hauls and dumps whose work tile nobody can stand on any more are cancelled, § Stockpiles), `BuildingCompleted`/`BuildingRemoved` (wealth; a building that blocks walkers on a haul's work tile cancels the haul, § Stockpiles), `ThiefEscaped` (wealth), `AttackResolved` (a pot or a clay jug its defender carries breaks, § Containers in play), `SeasonChanged` and `IceMelted` (every rot speed read again), `DamageDealt`, `Fell`, `CreatureStunned` and `CreatureUnconscious` (a jolt sets off the blasting oil its creature carries, § Items and hazards), `FireHit` (a fire hit sets off the powder its creature carries, 03 § Blasting, the hazards).
+`CreatureDied` (release the creature's item ownership; drop a pack animal's load, § Containers in play; create corpse), `DayPassed` (judge the cellars and age what lies in the working ones; rot speeds sampled again), `HourPassed` (the compost heaps), `ZoneChanged` (stockpiles, hospitals and compost heaps), `MagmaContact`, `ItemMelted`, `FireStarted`/`FireSpread` (burn timers), `TilesChanged` (items on tiles that became open fall; hauls and dumps whose work tile nobody can stand on any more are cancelled, § Stockpiles), `BuildingCompleted`/`BuildingRemoved` (wealth; a building that blocks walkers on a haul's work tile cancels the haul, § Stockpiles), `ThiefEscaped` (wealth), `AttackResolved` (a pot or a clay jug its defender carries breaks, § Containers in play), `SeasonChanged` and `IceMelted` (every rot speed read again), `DamageDealt`, `Fell`, `CreatureStunned` and `CreatureUnconscious` (a jolt sets off the blasting oil its creature carries, § Items and hazards), `FireHit` (a fire hit sets off the powder its creature carries, 03 § Blasting, the hazards), `KillRecorded` (`art.kills`) and `ArtifactBit` (`art.bitten`, § Artifacts).
 
 ### Events emitted
 

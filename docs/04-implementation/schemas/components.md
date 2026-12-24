@@ -180,7 +180,8 @@ interface Wild { state: string; homeChunk: ChunkIndex; stateUntil: Tick; hungry:
 interface Projectile { itemId: EntityId; from: TileIndex; to: TileIndex; progress: Fixed; shooterId: EntityId;
                        targetId: EntityId; hitRoll: number; damage: number; damageType: DamageType; line: TileIndex[];
                        spell?: Idx<SpellDef> /* a bolt's spell (25); absent: a missile */;
-                       spellPower?: number /* the casting channel's power in thousandths */ }
+                       spellPower?: number /* the casting channel's power in thousandths */;
+                       launcherId?: EntityId /* the launcher it left, when that is an artifact with a killer's trait (25 § Enchantments in combat) */ }
 interface Crop { plotZoneId: EntityId; plant: Idx<PlantDef>; stage: 0|1|2|3; growth: number; tile: TileIndex;
                  fertilized?: true /* planted with fertilizer (07 § Fertilizer); absent: not */,
                  fertilizedTwice?: true /* planted with a strong fertilizer, nitre (07 § Fertilizer); absent: not */ }

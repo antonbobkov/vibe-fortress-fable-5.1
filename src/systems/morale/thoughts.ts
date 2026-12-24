@@ -308,7 +308,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
     : def.id === 'first_vein' ? n(event, 'finderId')
       // 12 § Studies: the dwarf whose trial finished the study.
       : def.id === 'worked_out_craft' ? n(event, 'dwarfId')
-      : def.id === 'first_fossil' ? n(event, 'dwarfId')
+      : def.id === 'first_fossil' || def.id === 'bitten_by_blade' ? n(event, 'dwarfId')
       : def.id === 'set_a_fire' ? n(event, 'dwarfId')
       : def.id === 'harvest_in' ? n(event, 'farmerId')
         : def.id === 'killed_hostile' ? n(event, 'killerId')

@@ -3326,5 +3326,13 @@
   {
     "table": "itemQuirks",
     "id": "storm_called"
+  },
+  {
+    "table": "thoughts",
+    "id": "bitten_by_blade"
+  },
+  {
+    "table": "thoughts",
+    "id": "carrying_gloam_thing"
   }
 ]

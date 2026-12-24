@@ -776,6 +776,8 @@ export interface Projectile {
   spell?: Idx<'SpellDef'>;
   /** The casting channel's power in thousandths, for what the bolt's hit leaves. */
   spellPower?: number;
+  /** The launcher it left, when that is an artifact with a killer's trait (`25` § Enchantments in combat); absent: any other. */
+  launcherId?: EntityId;
 }
 
 export interface Crop {

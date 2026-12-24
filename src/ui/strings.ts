@@ -3283,6 +3283,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.first_runecaster': '{dwarf} is the fortress\'s first runecaster.',
   'announce.rune_spent': '{dwarf} is out of rune.',
   'announce.mishap_wisp_loose': '{dwarf} let a light loose from the rune circle.',
+  'announce.mishap_wild_cast': 'The spell left {dwarf}\'s hand as a loose light.',
+  'announce.artifact.bit': '{name} has bitten {dwarf}.',
   'announce.summon_turned': 'Something came through the call that was not called: {dwarf} turns on the fortress.',
   'announce.firebloom_burned': '{caster}\'s firebloom caught {target}.',
   'announce.stone_set': '{smith} has set a masterwork stone: {item}.',

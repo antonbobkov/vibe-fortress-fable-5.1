@@ -286,6 +286,23 @@
     "announce": false
   },
   {
+    "id": "bitten_by_blade",
+    "name": "bitten by blade",
+    "text": "It bit me.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 24,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "ArtifactBit",
+      "target": "the dwarf"
+    },
+    "announce": false
+  },
+  {
     "id": "bitter_cold",
     "name": "bitter cold",
     "text": "It is bitterly cold.",
@@ -393,6 +410,23 @@
     "trigger": {
       "event": "CaravanArrived",
       "target": "(everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "carrying_gloam_thing",
+    "name": "carrying gloam thing",
+    "text": "Carrying a Gloam thing.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": null,
+    "decay": "standing",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "Gloam",
+      "target": "-forged ([artifacts.md](artifacts.md))"
     },
     "announce": false
   },

@@ -31,6 +31,7 @@ import {
 import { StockpileStore } from './stockpiles';
 import { GraveReturns, returnKey } from './grave-returns';
 import { Hauling, type HolderWant, type JobsView } from './hauling';
+import { wieldedItem } from './item-effects';
 import { WEALTH_EVENT_STEP } from './constants';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
@@ -52,7 +53,7 @@ export { ItemFacts, categoryUnder, type ItemTypeRow } from './facts';
 export { isCraftCategory, itemValue, qualityPermille } from './value';
 export { isAvailable } from './counts';
 export { ARTIFACT_STREAMS, ArtifactFacts, artifactFacts, ofKind, type ArtifactPart, type ArtifactParts, type ItemArtEffect } from './artifacts';
-export { artifactEffects, itemEffect } from './item-effects';
+export { artifactEffects, borneArtEffects, itemEffect, kindPercent, wieldedItem } from './item-effects';
 export type { ArtifactRecord } from './artifact-list';
 export type { HaulState, ItemsReader, RotOutlook, StockCountView } from './reader';
 export { ItemSearch, matches, type ItemFilter, type SearchOptions } from './search';
@@ -99,7 +100,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   override readonly cadence = 10;
   override readonly phase = 1;
   override readonly subscribes: readonly EventType[] = ['TilesChanged', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ItemMelted', 'CreatureDied', 'CorpseCreated', 'SeasonChanged', 'ThiefEscaped', 'AttackResolved', 'DayPassed', 'HourPassed', 'IceMelted',
-    'DamageDealt', 'Fell', 'CreatureStunned', 'CreatureUnconscious', 'FireHit'];
+    'DamageDealt', 'Fell', 'CreatureStunned', 'CreatureUnconscious', 'FireHit',
+    'KillRecorded', 'ArtifactBit'];
   override readonly ownsCommands: readonly CommandType[] = [
     'ForbidItem',
     'ClaimItem',
@@ -436,6 +438,19 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       if (event.type === 'DamageDealt' && !(Number(event['amount']) > 0)) return;
       const carrier = event.type === 'DamageDealt' ? event['defenderId'] : event['id'];
       if (typeof carrier === 'number' && carrier !== 0) this.powderRef?.jolt(ctx, carrier);
+      return;
+    }
+    // § Artifacts, State: what an artifact has done, a foe killed with it and a dwarf it has cut.
+    if (event.type === 'KillRecorded') {
+      const killer = event['killerId'];
+      if (event['hostile'] !== true || typeof killer !== 'number' || core.host.entities.get(killer, C.Creature)?.faction !== 'fortress') return;
+      const art = core.get(wieldedItem(core.host.entities, killer))?.art;
+      if (art !== undefined) art.kills = (art.kills ?? 0) + 1;
+      return;
+    }
+    if (event.type === 'ArtifactBit') {
+      const art = core.get(event['itemId'] as EntityId)?.art;
+      if (art !== undefined) art.bitten = [...(art.bitten ?? []), event['dwarfId'] as EntityId];
       return;
     }
     if (event.type === 'CreatureDied') {

@@ -588,7 +588,7 @@ const artifactEffects = arr(obj({
   cap: opt(int),
   classes: opt(arr(enumOf(['ore', 'gem']), 1)),
   item: opt(itemRef),
-  thoughts: opt(arr(ref('thoughts', { allowWords: ['carrying_gloam_thing'] }), 1)),
+  thoughts: opt(arr(ref('thoughts'), 1)),
 }), 1);
 const artifactHeart = opt(obj({ item: itemRef, material: opt(materialRef), count: int }));
 const itemClasses = arr(enumOf(ITEM_CLASSES), 1);

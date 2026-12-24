@@ -160,6 +160,8 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | Put it back | A robbed Hillfolk grave can be made good: carry its sword, shield and ring back into the chamber and at sunrise its keeper lies down and the Hillfolk half forgive you. By daylight the keeper lets a dwarf who carries one of its goods walk in under its nose and out again; a dwarf who comes empty-handed is struck | [03](02-systems/03-terrain-and-mining.md) § Barrows; [18](02-systems/18-threats-monsters-and-raids.md) § Cavern monsters, the keeper of a barrow | `settleBarrows` in `terrain/api.ts` and `goodsBack` (`terrain/barrows.ts`) for the whole; `updateSpares` in `threats/barrow-keeper.ts` for the truce alone |
 | The keeper on its leash | A barrow's keeper stops dead at the edge of its reach and walks home, so a crossbow twelve tiles off can shoot it all night, and a dwarf can stand a step too far and be glared at | 18 § Cavern monsters, the keeper of a barrow | Not removable by this rule: the leash is the keeper; let `rouseKeeper` lift it for whoever shoots it |
 | The keeper in a cage | A keeper lured over a cage trap by night is an exhibit: the barrow is anybody's, and the grave goods no longer want to go home | 19 § Cages; 18 § Cavern monsters | A `caged` test for `keeper` hostiles in 19's trap targeting |
+| Blade that bites | An artifact with the quirk Bites cuts the arm of each dwarf that takes it up, once: "It bit me." | 17 § Wound creation | `health/bites.ts`, the quirk's row |
+| Wild staff | One cast in twenty of a wild wand or staff is a loose wisp beside the caster, and the spell is lost | 25 § Enchantments in combat | the `wild` row of `artifacts.md`, `castGoesWild` |
 
 ## Candidates, not yet planned
 

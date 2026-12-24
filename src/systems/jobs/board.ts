@@ -18,6 +18,7 @@ import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
+import { itemEffect } from '@systems/items/item-effects';
 import { choose, effectivePriority, estDistance, type Candidate } from './assign';
 import {
   ASSIGN_WORKERS_PER_TICK,
@@ -308,13 +309,17 @@ export class JobBoard implements JobsApi, JobSink {
   /**
    * T-828: the pace of the pick or axe the job needs, in thousandths: its metal's `toolMult` for the
    * one the worker holds; iron's 1000 for a job with no such tool or an item seam that cannot say.
+   * An artifact's `tool_percent` is on top of it (25 § Enchantments in combat).
    */
   toolPermille(workerId: EntityId, job: Job): number {
     const tool = job.tool;
     if (tool === null || !PACED_TOOLS.has(tool) || this.items.heldTool === undefined) return IRON_TOOL_PERMILLE;
     const item = this.items.heldTool(workerId, tool);
     const material = item === 0 ? undefined : this.world.entities.get(item, C.Item)?.material;
-    return material === undefined ? IRON_TOOL_PERMILLE : toolPermilleOf(this.registry, material);
+    if (material === undefined) return IRON_TOOL_PERMILLE;
+    const pace = toolPermilleOf(this.registry, material);
+    const percent = itemEffect(this.world.entities, this.registry, item, 'tool_percent');
+    return percent === 0 ? pace : Math.floor((pace * (100 + percent)) / 100);
   }
 
   /** `dwarves.productivity(id)` (15 × 17) when 10 is present; 100 otherwise. */

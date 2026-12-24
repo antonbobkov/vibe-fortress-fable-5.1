@@ -9,6 +9,7 @@ import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import { CRITICAL, type NeedName } from '@systems/dwarves/needs';
 import type { ItemsReader } from '@systems/items';
+import { borneArtEffects } from '@systems/items/item-effects';
 import { baseValue, tierValue, type ThoughtDef } from './thoughts';
 
 /**
@@ -171,5 +172,9 @@ export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: 
   if (items.unburiedDead(ctx.tick)) add('unburied_dead', baseValue(defs.get('unburied_dead') as ThoughtDef));
   const position = entities.get(id, C.Position);
   if (position !== undefined && items.isMiasma(ctx.world.map.index(position.x, position.y, position.z))) add('in_miasma', baseValue(defs.get('in_miasma') as ThoughtDef));
+  // 25 § Enchantments in combat, `bearer_thought`: an artifact its bearer does not like to carry; two weigh as one.
+  const borne = new Set<string>();
+  for (const e of borneArtEffects(entities, ctx.registry, id)) if (e.kind === 'bearer_thought') for (const t of e.thoughts ?? []) borne.add(t);
+  for (const name of borne) { const def = defs.get(name); if (def !== undefined) add(name, baseValue(def)); }
   return result;
 }
