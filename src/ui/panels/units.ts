@@ -32,7 +32,7 @@ import type { EntityId, MoodTier } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import type { CombatReader, SquadWithId } from '@systems/combat';
-import { CARRIED_ACTIVITY, DWARF_NAME_MAX, INSPIRED_JOB, NO_JOB, UNCONSCIOUS_ACTIVITY, type InspirationView } from '@systems/dwarves';
+import { CARRIED_ACTIVITY, DWARF_NAME_MAX, NO_JOB, UNCONSCIOUS_ACTIVITY, type InspirationView } from '@systems/dwarves';
 import type { HealthReader } from '@systems/health';
 import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
@@ -284,7 +284,6 @@ export function activityIcon(ctx: Pick<PanelContext, 'readers' | 'registry'>, id
   if (NEED_ACTIVITIES.has(raw)) return `icon:need/${MOURNING_ICON[raw] ?? raw}`;
   const job = readers.has('11') ? readers.of<JobsReader>('11').forWorker(id) : undefined;
   const type = job === undefined ? undefined : registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type);
-  if (type?.id === INSPIRED_JOB) return 'icon:job/craft';
   if (type !== undefined) return type.labor !== undefined && registry.table<{ id: string }>('labors').byId(type.labor) !== undefined ? `icon:labor/${type.labor}` : `icon:job/${type.id}`;
   return readers.entities.get(id, C.Soldier)?.onDuty === true ? 'icon:activity/duty' : 'icon:activity/other';
 }

@@ -462,6 +462,9 @@ describe('T-M1-14 announcements', () => {
       InspirationWaiting: 'note',
       InspirationReady: 'note',
       InspirationLapsed: 'note',
+      // 13 § Artifacts, by `how`: the last of its rows is the note.
+      ArtifactGained: 'note',
+      ArtifactLost: 'note',
       ArtifactMade: 'alert',
     });
   });

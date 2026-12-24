@@ -346,6 +346,7 @@ describe('T-1525 the work', () => {
       const loaded = roundTrip(h.w.game).game;
       expect([state, loaded.hash()]).toEqual([state, h.w.game.hash()]);
       expect(loaded.world.readers.of<DwarvesReader>('10').inspirations()).toEqual(h.dwarves.inspirations());
+      // Few ticks: `surfaceWildlife: 'none'` is the test world's alone, and a loaded copy grows its animals again.
       loaded.step(40);
       h.w.step(40);
       expect([state, loaded.hash()]).toEqual([state, h.w.game.hash()]);

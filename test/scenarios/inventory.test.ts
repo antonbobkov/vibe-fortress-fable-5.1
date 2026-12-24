@@ -165,6 +165,7 @@ const exceptions: Readonly<Record<'commands' | 'events' | 'jobs' | 'buildings', 
     SquadOrderIssued: { test: commandTest, reason: 'An accepted SquadOrder is dispatched through the following 50 ticks on both saved worlds.' },
   },
   jobs: {
+    inspired_work: { test: 'test/unit/dwarves/t1525-inspiration.test.ts', reason: 'The master fetches what the idea needs and works it at the forge to the end through the stepped job loop, a need interrupting it once.' },
     harvest_ice: { test: 'test/unit/t559-making-do-ice-and-fire.test.ts', reason: 'A miner with a pick cuts an ice block from a frozen pond, standing on the bank above, through the stepped job loop.' },
     ignite: { test: 'test/unit/t559-making-do-ice-and-fire.test.ts', reason: 'A woodcutter fetches and spends a firebrand on a grass tile through the stepped job loop.' },
     pack_charge: { test: 'test/unit/terrain/t829-blast.test.ts', reason: 'A miner fetches the kegs and packs a one-keg and a two-keg charge through the stepped job loop.' },
