@@ -125,6 +125,8 @@ export interface HintFacts {
   butcherUnknown?: boolean;
   /** 13 § Artifacts: the fortress's first `ArtifactGained` (shown on its event). */
   artifactGained?: boolean;
+  /** 18 § Artifacts in captains' hands: the first warning of a captain with an artifact (shown on its event). */
+  captainNamed?: boolean;
 }
 
 /** Each row is the predicate stated by its `03-content/ui-keymap-and-screens.md` content trigger. */
@@ -198,6 +200,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_brought': return f.workshopBrought === true;
     case 'hint_butcher_unknown': return f.butcherUnknown === true;
     case 'hint_artifact': return f.artifactGained === true;
+    case 'hint_named_captain': return f.captainNamed === true;
     default: return false;
   }
 }
@@ -278,6 +281,7 @@ export class HintEngine {
       }
       // 12 § Studies: the first study done, and the first workshop a dwarf brings, say how studies go.
       if (event.type === 'StudyCompleted') this.show('hint_study_done', readers.calendar.tick);
+      if (event.type === 'CaptainArtifactWarned') this.show('hint_named_captain', readers.calendar.tick);
       if (event.type === 'SeasonChanged') this.thaneVacant(readers);
       if (event.type === 'WorkshopBrought') this.show('hint_brought', readers.calendar.tick);
       // 10 § Inspiration: the first idea, and the first yes.

@@ -584,6 +584,12 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
 
   if (P.animalCarriers !== undefined && Object.keys(P.animalCarriers).length === 0) delete P.animalCarriers;
 
+  // 18 § Artifacts in captains' hands: 13 records it away when it goes, and the player is told it did.
+  if (P.captainIds?.includes(m) === true && ctx.readers.has('13')) {
+    for (const { itemId, name } of ctx.readers.of<ItemsReader>('13').artifacts()) {
+      if (itemId !== 0 && !escapedLoot.includes(itemId) && entities.get(itemId, C.Item)?.carriedBy === m) ctx.emit({ type: 'CaptainArtifactLeft', name });
+    }
+  }
   removeLeavingEquipment(ctx.world, m, escapedLoot);
   ctx.world.services.combat?.clearTarget(m);
   entities.destroy(m);

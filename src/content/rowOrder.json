@@ -3410,5 +3410,9 @@
   {
     "table": "palette",
     "id": "inspired_violet"
+  },
+  {
+    "table": "hints",
+    "id": "hint_named_captain"
   }
 ]

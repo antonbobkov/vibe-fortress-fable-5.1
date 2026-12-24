@@ -227,5 +227,7 @@ export const ARTIFACT_SIEGE_PERMILLE = 300;
 export const ARTIFACT_CAPTAIN_PERIL = 2;
 /** `18`: The year from which a captain may carry an artifact. */
 export const ARTIFACT_CAPTAIN_YEAR = 3;
+/** `18`: The same at schedule peril 4 (`PERIL_MAX`). */
+export const ARTIFACT_CAPTAIN_YEAR_WORST = 2;
 /** `18`: The chance, permille, that such a captain carries one taken from the hall, when any is away. */
 export const ARTIFACT_RETURN_PERMILLE = 500;

@@ -401,6 +401,14 @@ export function materialItemName(material: string, type: { readonly name: string
   return `${material} ${typeName}`;
 }
 
+/** 13 § Artifacts: an artifact by its name and what it is: "Mirebrow, an iron mace". A pair has no article: "steel gauntlets". */
+export function artifactWords(strings: Strings, name: string, type: { readonly name: string; readonly plural?: string | undefined; readonly category?: string | undefined } | undefined, material: string): string {
+  const noun = type === undefined ? '' : materialItemName(material, type).toLowerCase();
+  if (noun === '') return name;
+  const plain = type?.plural === undefined && noun.endsWith('s') ? noun : withArticle(strings, noun);
+  return strings.get('ui.item.named', { name, item: plain });
+}
+
 /** 13 § Aging in a cellar: the stage word an aged item puts before its material ("aged bellwine"), or ''. */
 export function ageWord(strings: Strings, age: number | undefined): string {
   if (age === 2) return strings.get('ui.item.vintage');

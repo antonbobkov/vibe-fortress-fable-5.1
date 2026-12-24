@@ -18,8 +18,9 @@ import type { KeyPress } from '@platform/input';
 import type { EntityId } from '@core/types';
 import { dayIndexOf } from '@core/calendar';
 import { hostilesSeen } from '../status';
+import type { Rgb } from '@render/palette';
 import { capitalize, listText, speciesPlural, withArticle } from '../messages';
-import { bonecallerLines, breakerLines, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
+import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
 import { creatureNameOf } from '../creature-name';
@@ -272,6 +273,10 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
           }
         }
         row += markRaiderPortraits(s, ctx, col + 2, row, width - 2, p, rect.row + rect.rows);
+        // 18 § Artifacts in captains' hands: what the captain carries and what it does.
+        for (const a of captainArtifacts(ctx.strings, ctx.registry, ctx.readers, p)) {
+          row = drawCaptainArtifact(s, { ...rect, row }, ctx.strings.get('ui.threats.captain_artifact', { artifact: a.artifact }), a.lines);
+        }
         // 18 § Siege breakers: what each breaker is working, under the makeup.
         for (const line of breakerLines(ctx.strings, ctx.registry, ctx.readers, p)) {
           for (const part of wrapHang(line, width, 2)) {
@@ -317,6 +322,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       label(s, col, row, part, { fg: t.alert, width, keys: false });
       row += 1;
     }
+    const art = comingArtifact(ctx.strings, ctx.registry, coming);
+    if (art !== null) row = drawCaptainArtifact(s, { ...rect, row }, art.text, art.lines);
   }
 
   // 18 § The revenant: from the sunrise that warns of him until he rises.
@@ -461,6 +468,26 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       }
     }
   }
+  return row;
+}
+
+/**
+ * The rows of a captain's artifact from `rect.row` (18 § Artifacts in captains' hands): its name two cells
+ * in, each of its sentences four in, all wrapped; returns the row after the last.
+ */
+function drawCaptainArtifact(s: Surface, rect: Rect, text: string, lines: readonly string[]): number {
+  const bottom = rect.row + rect.rows;
+  let row = rect.row;
+  const put = (words: string, indent: number, fg: Rgb): void => {
+    const width = rect.cols - 2 - indent;
+    for (const part of wrapHang(words, width, 0)) {
+      if (row >= bottom) return;
+      label(s, rect.col + 1 + indent, row, part, { fg, width, keys: false });
+      row += 1;
+    }
+  };
+  put(text, 2, s.color('artifact_gold'));
+  for (const line of lines) put(line, 4, s.theme.text);
   return row;
 }
 

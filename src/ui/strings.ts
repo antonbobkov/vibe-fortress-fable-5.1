@@ -833,6 +833,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.attention_drawn_next': 'Wealth and population have drawn the Gloam: they come as at peril {now}, and at renown {at} as at peril {next}.',
   'ui.threats.bonecaller': '  Bone-caller: can raise {left} more. {risen|risen stands|risen stand}.',
   'ui.threats.bonecaller_bodies': '  Bodies in the open: {n}',
+  // 18 Artifacts in captains' hands: a party still to come, one on the map, and the banner's row.
+  'ui.threats.captain_artifact_coming': 'Their captain carries {artifact}.',
+  'ui.threats.captain_artifact': 'The captain carries {artifact}.',
   'ui.threats.morale': '  Morale: {word}',
   'ui.threats.morale_tip': 'Morale {n} of 100: {word}',
   'ui.banner.party': '{party}: {count}, {doing}',
@@ -2272,6 +2275,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.building.unlinked': '{building} is no longer linked to {target}.',
   'ui.building.cage_holds': 'Holds {creature}',
   'ui.building.cage_holds_none': 'Empty',
+  'ui.building.cage_artifact': 'It carries {artifact}',
   'ui.building.lamp': 'Glowstone lamp: lights its 3 × 3 for glowcap.',
   'ui.building.cage_glows': 'Lights the four tiles beside its cage for glowcap.',
   'ui.building.cage_webs': 'Spins webs around its cage every day.',
@@ -3261,6 +3265,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.hostile.field.role': 'Role',
   'ui.look.hostile.field.leader': 'Leader',
   'ui.look.hostile.field.state': 'State',
+  'ui.look.hostile.field.carries': 'Carries',
   'ui.look.hostile.party': '{party}, {count}, {doing}',
   'ui.look.hostile.role.thief': 'thief',
   'ui.look.hostile.role.warriors': 'warrior',
@@ -3654,6 +3659,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.summon_faded': '{name} fades.',
   // 25 Hexers, The bone-caller
   'announce.threat.bonecaller': 'A bone-caller comes with them. It raises the dead it can see. {bodies|body lies|bodies lie} in the open.',
+  // 18 Artifacts in captains' hands
+  'announce.captain_artifact': 'Their captain carries {artifact}. {lines}',
+  'announce.captain_artifact.returned': 'Their captain carries {artifact}, which was ours.',
+  'announce.captain_artifact.left': '{name} has gone home with its captain.',
   'announce.raised': 'The bone-caller has raised a dead {body} at ({x},{y},z{z}).',
   'announce.raised.dwarf': 'The bone-caller has raised {name} at ({x},{y},z{z}). It is not {name}.',
   'announce.risen.fell.dwarf': '{name} is still again. The bones lie at ({x},{y},z{z}) and can be buried.',

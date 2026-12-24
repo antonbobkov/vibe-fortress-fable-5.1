@@ -338,5 +338,10 @@
     "id": "hint_artifact",
     "trigger": "the fortress's first ArtifactGained (13 § Artifacts), after its line",
     "text": "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does."
+  },
+  {
+    "id": "hint_named_captain",
+    "trigger": "the first CaptainArtifactWarned (18 § Artifacts in captains' hands), after its line",
+    "text": "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits."
   }
 ]

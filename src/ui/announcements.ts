@@ -36,7 +36,7 @@ import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
-import { capitalize, enchantedName, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { artifactWords, capitalize, enchantedName, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -276,15 +276,11 @@ export class AnnouncementLog {
     const materials = this.registry.table<NamedRow>('materials');
     const row = item === undefined ? items.byId(String(e['itemType'] ?? '')) : items.byIndex(item.type);
     const material = item === undefined ? materials.byId(String(e['material'] ?? '')) : materials.byIndex(item.material);
-    const noun = row === undefined ? '' : materialItemName(material?.name ?? '', row).toLowerCase();
-    // A pair of them has no article: "steel gauntlets".
-    const plain = noun === '' || (row?.plural === undefined && noun.endsWith('s')) ? noun : withArticle(this.strings, noun);
-    const name = String(e['name'] ?? '');
     const parts = itemId === 0 || !readers.has('13') ? null : readers.of<ItemsReader>('13').artifactParts(itemId);
     const by = readers.entities.get(Number(e['byId'] ?? 0), C.Creature)?.name;
     return {
-      artifact: plain === '' ? name : this.strings.get('ui.item.named', { name, item: plain }),
-      lines: parts === null ? '' : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' '),
+      artifact: artifactWords(this.strings, String(e['name'] ?? ''), row, material?.name ?? ''),
+      lines: parts === null ? (Array.isArray(e['lines']) ? e['lines'].join(' ') : '') : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' '),
       from: item?.art?.from ?? this.strings.get('announce.artifact.a_foe'),
       ...(by === undefined || by === null ? {} : { dwarf: by }),
     };
@@ -533,7 +529,7 @@ export class AnnouncementLog {
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
     // 13 § Artifacts: "Stormfell, a bronze great axe", what it does, whose it was and who took it up.
-    if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost' || event.type === 'TraderArtifactShown' || event.type === 'BearerSet') Object.assign(out, this.artifactParams(e, readers));
+    if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost' || event.type === 'TraderArtifactShown' || event.type === 'CaptainArtifactWarned' || event.type === 'BearerSet') Object.assign(out, this.artifactParams(e, readers));
     if (event.type === 'BearerSet') {
       out['dwarf'] = String(e['bearer'] ?? '');
       if (typeof e['tile'] === 'number' && e['tile'] >= 0) Object.assign(out, readers.map.unpack(e['tile']));

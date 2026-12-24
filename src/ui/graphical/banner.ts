@@ -21,7 +21,7 @@ import type { ItemsReader } from '@systems/items';
 import type { ThreatsReader } from '@systems/threats';
 import { lineText, type LogLine } from '../announcements';
 import { creatureNameOf } from '../creature-name';
-import { bannerPartyText, partyLeadTile, raidersShown } from '../raid-lines';
+import { bannerPartyText, captainArtifacts, partyLeadTile, raidersShown } from '../raid-lines';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { button, drawnCols, label, wrapHang, wrapLabel } from '../widgets';
@@ -263,7 +263,7 @@ function overlaps(a: Rect, b: Rect): boolean {
  * siege or bandits, or `AmbushSprung`) and shown until `Esc` or a click on it closes it, or its party
  * is gone; a new raid's line replaces it. It is a card across the map view's top, inside its edge:
  * the arrival's words, then the party, its count on the map, what it is doing, what it is made of and
- * its morale, then its buttons: `[m] [3] Sound the alarm` (dim while the alert is Hearth), `Go
+ * its morale, then the artifact its captain carries, then its buttons: `[m] [3] Sound the alarm` (dim while the alert is Hearth), `Go
  * there` (the party where it is now, else the line's focus), `[Space] Pause` (hot while paused) and
  * `[Esc] close`, on as many rows as they take.
  */
@@ -377,7 +377,10 @@ export class RaidBanner {
     // The party line wraps onto a second row when it does not fit (the banner grows by it).
     const partyText = bannerPartyText(strings, scene.registry, readers, party, morale);
     const partyRows = Math.min(PARTY_ROWS_MAX, wrapHang(partyText, textCols, 0).length);
-    const rows = 2 + partyRows + line;
+    // 18 § Artifacts in captains' hands: the name alone, on a row under the party.
+    const named = captainArtifacts(strings, scene.registry, readers, party).map((a) => strings.get('ui.threats.captain_artifact', { artifact: a.artifact }));
+    const under = 1 + partyRows + named.length;
+    const rows = under + 1 + line;
     if (rows > inner.rows) return null;
     const rect = { col: inner.col, row: inner.row, cols: inner.cols, rows };
     s.fill(rect, s.theme.black);
@@ -387,8 +390,9 @@ export class RaidBanner {
     const text = rect.col + 2;
     label(s, text, rect.row, lineText(raid.line, strings), { fg: s.theme.danger, width: textCols });
     wrapLabel(s, text, rect.row + 1, partyText, { fg: s.theme.text, width: textCols, keys: false, maxRows: PARTY_ROWS_MAX });
+    named.forEach((words, k) => label(s, text, rect.row + 1 + partyRows + k, words, { fg: s.color('artifact_gold'), width: textCols, keys: false }));
     for (const { col: at, line: k, spec } of placed) {
-      const row = rect.row + 1 + partyRows + k;
+      const row = rect.row + under + k;
       const n = button(s, text + at, row, '', spec.caption, spec.press, { enabled: spec.enabled, focused: spec.hot });
       const cells = { col: text + at, row, cols: n, rows: 1 };
       if (spec.tip !== null) s.tooltip(cells, spec.tip);

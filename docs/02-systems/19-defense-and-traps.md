@@ -38,7 +38,7 @@ No trap is loaded with an artifact (13 § Artifacts). A trap's load is installed
 
 `TrapTriggered { trapId, creatureId, kind, outcome }` is emitted for every trigger. A trap tile is walkable; dwarves cross their own traps safely under `enemies`.
 
-Caged creatures: the cage item with an occupant can be hauled to a stockpile accepting `furniture/cage`, placed as a `cage` building (14), sold to a caravan (20 values exotic creatures), tamed (08), or released (`ReleaseCage`: the creature reappears adjacent; hostile creatures resume hostility). A `dawnbound` creature does not outlast the sunrise in its cage (18 § Party composition, Dawn): what is left of it lies on the cage's tile, and the cage is empty again.
+Caged creatures: the cage item with an occupant can be hauled to a stockpile accepting `furniture/cage`, placed as a `cage` building (14), sold to a caravan (20 values exotic creatures; what it wears goes with it, and an artifact it carries is `sold`), tamed (08), or released (`ReleaseCage`: the creature reappears adjacent; hostile creatures resume hostility). A `dawnbound` creature does not outlast the sunrise in its cage (18 § Party composition, Dawn): what is left of it lies on the cage's tile, and the cage is empty again.
 
 ### Pressure plates
 
