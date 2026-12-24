@@ -14,6 +14,7 @@
 
 import { CAVERN_2_Z_MAX, CAVERN_3_Z_MAX, MAGMA_SEA_TOP_Z } from '@core/constants';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
+import type { ArtifactDesign } from '@core/artifacts';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TileIndex } from '@core/types';
@@ -60,7 +61,7 @@ export type VaultKind = 'treasure' | 'tomb' | 'drowned' | 'hollow';
 /** The kinds built; a kind not in it is drawn as a treasure vault, so a map's draws stay the same as kinds are built. */
 export const VAULT_KINDS_BUILT: ReadonlySet<VaultKind> = new Set<VaultKind>(['treasure', 'tomb', 'drowned', 'hollow']);
 
-/** One thing a vault holds, laid on its tile when the vault opens; `name`, a king's tomb's relic's. */
+/** One thing a vault holds, laid on its tile when the vault opens; `name`, a king's tomb's relic's or its artifact's. */
 export interface VaultContent {
   readonly type: string;
   readonly material: string;
@@ -68,6 +69,10 @@ export interface VaultContent {
   readonly quality: number;
   readonly tile: TileIndex;
   readonly name?: string;
+  /** It is the vault's artifact (`vault-artifacts.ts`): its traits and quirk, by id. */
+  readonly art?: Pick<ArtifactDesign, 'traits' | 'kind' | 'quirk'>;
+  /** The gem in an artifact staff, by material id. */
+  readonly stone?: string;
 }
 
 /**

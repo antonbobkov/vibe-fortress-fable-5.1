@@ -116,8 +116,11 @@ describe('T-832 the kinds at generation', () => {
       expect(a.result.vaults.length).toBe(b.result.vaults.length);
       expect(a.map.kind).toEqual(b.map.kind);
       expect(a.map.material).toEqual(b.map.material);
-      a.result.vaults.forEach((v, k) => {
-        const plain = b.result.vaults[k]!;
+      // Without the artifacts, whose draws are their own (T-1521).
+      const bare = (list: typeof a.result.vaults): typeof a.result.vaults => list.map((v) => ({ ...v, contents: v.contents.filter((c) => c.art === undefined || (v.kind === 'tomb' && VAULT_RELIC_WEAPONS.includes(c.type))).map(({ art: _, ...c }) => c) }));
+      const plains = bare(b.result.vaults);
+      bare(a.result.vaults).forEach((v, k) => {
+        const plain = plains[k]!;
         seen.add(v.kind);
         expect([v.x0, v.y0, v.z0, v.x1, v.y1, v.z1]).toEqual([plain.x0, plain.y0, plain.z0, plain.x1, plain.y1, plain.z1]);
         expect(plain.kind).toBe('treasure');

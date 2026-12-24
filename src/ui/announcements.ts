@@ -916,7 +916,8 @@ export class AnnouncementLog {
     if (params['dwarf'] === undefined) params['dwarf'] = this.strings.get('announce.unknown_dwarf');
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
-    const tail = raidArrival(fields) ? calmTail(this.strings, readers) : this.revenantTail(event, readers);
+    // 03 § Sealed vaults: a carving read names the artifact.
+    const tail = raidArrival(fields) ? calmTail(this.strings, readers) : this.carvingTail(event) ?? this.revenantTail(event, readers);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -940,6 +941,14 @@ export class AnnouncementLog {
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
+  }
+
+  /** 03 § Sealed vaults, the artifact: "The carving names a weapon, lightly cut."; null for a vault that holds none. */
+  private carvingTail(event: GameEvent): string | null {
+    if (event.type !== 'VaultCarvingRead' || typeof event['artClass'] !== 'string') return null;
+    return this.strings.get('announce.vault_carving_names', {
+      class: this.strings.get(`ui.vault.art.${event['artClass']}`), cut: this.strings.get(`ui.vault.cut.${String(event['artCut'])}`),
+    });
   }
 
   /**
