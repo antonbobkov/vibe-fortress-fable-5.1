@@ -166,6 +166,19 @@ Measured with the hill giant, 24 visits a case (`test/perf/t1569_beasts.test.ts`
 
 He turns for home in every one of these fights, some two hours in; most squads run him down, for he is slow and a kill order pursues.
 
+Measured with the hoard drake and the iron boar, 24 visits a case (`test/perf/t1571_beasts.test.ts`). Let be, with 30 silver bars in the hall, and 6 more, 4 goats, a wooden workshop and 80 crops outside, behind a shut door and behind an open one alike: nobody hurt, no door broken. The drake stays its three days and takes the 6 bars (150 ☼), 3 goats and the workshop; the boar has its 36 crops on the third day and goes. Sent to kill them, with a kill order:
+
+| Squad | Drake: slain, driven off, left | Dead a visit | Boar: slain, driven off | Dead a visit |
+|---|---|---|---|---|
+| five in copper, level 2, three marksdwarves and a runecaster | 0, 24, 0 | 3.6, at most 6 | 17, 7 | 0.9, at most 2 |
+| three in iron, level 2 | 0, 3, 21 | 3.0, at most 5 | 7, 17 | 1.5, at most 3 |
+| five in iron, level 2 | 0, 24, 0 | 1.8, at most 4 | 8, 16 | 1.1, at most 3 |
+| five in iron, level 8, two marksdwarves | 2, 22, 0 | 0.7, at most 2 | 16, 8 | 0.5, at most 2 |
+| five in steel, level 10 | 3, 21, 0 | 0.4, at most 1 | 19, 5 | 0.3, at most 1 |
+| steel, with marksdwarves and a runecaster | 11, 13, 0 | 0.3, at most 1 | 22, 2 | 0.1, at most 1 |
+
+Skill and steel tell against both. The drake is easier to send home than to kill, for it flies off hurt; three alone cannot turn it, and mostly die.
+
 ### Arrival and warning
 
 - Parties arrive at the map edge nearest the civ (the site's `civEdges[civ]`: `nearestEdgeTo`, or the nearest land edge when the sea lies along it, 02 § Local map specification), at a walkable outdoor tile at least `ARRIVAL_SPREAD` apart per member, spawned over `ARRIVAL_TICKS` so they trickle in (a bone-caller last, at its end, and not counted in the others' pace). Every civilization's edge is land, and on a map with the sea (water over more than half of the surface of some edge, 03 stage 2c) a tile under water never counts, so parties, caravans (20) and migrants (21) all come in on dry ground, never where the sea reaches round the corner of their edge. A member still to come when its party has ended does not come: a party whose first members leave or fall before the rest arrive (an ambush spotted on arrival and sent home, its members still standing at the edge where they came in) ends on its last member on the map, as any party does, and the rest of it never sets out.
