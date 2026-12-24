@@ -622,7 +622,7 @@
     "value": 500,
     "density": 100,
     "hardness": 100,
-    "color": "gold_yellow",
+    "color": "wyrm_red",
     "meltsAtC": 300,
     "burnable": false,
     "burnTicks": 0,

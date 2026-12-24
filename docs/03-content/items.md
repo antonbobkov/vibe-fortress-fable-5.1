@@ -169,7 +169,7 @@ A basket is a container of class `bin` that holds 15 items, woven of reeds at th
 | `reed` | reed | textile/reed | 1 | 10 | bin | 0 | | `\|` | `reed_green` | |
 | `salted_hide` | salted hide | textile/hide | 1 | 5 | bin | 0 | light | `≈` | material | |
 | `giant_knuckle` | giant's knuckle | textile/skull | 1 | 1 | none | 0 | heavy | `☻` | `bone_white` | |
-| `drake_heart` | drake's heart | textile/skull | 1 | 1 | none | 0 | heavy | `♥` | `gold_yellow` | |
+| `drake_heart` | drake's heart | textile/skull | 1 | 1 | none | 0 | heavy | `♥` | `wyrm_red` | |
 | `iron_bristle` | iron bristle | textile/skull | 1 | 1 | none | 0 | medium | `'` | `slate_gray` | |
 
 A `giant_knuckle` is what a dead hill giant leaves ([creatures.md](creatures.md) § Remains), of the material that shares its id: a trophy, worth 300 marks (*unmeasured*), that nothing is made of; a `drake_heart` is the same of a dead hoard drake, worth 500, and with it lie four wyrmscales (§ Medical and herbs); an `iron_bristle`, worth 150, is an iron boar's. A `horn` is of `horn`, a `tusk` of `ivory`, a `feather` of `feather`: the butcher parts of [creatures.md](creatures.md) § Butcher parts. A `salted_hide` keeps its raw hide's material: a hide salted on a drying rack, which never rots and tans as a raw hide does.
