@@ -1,8 +1,10 @@
 # T-1520 — Artifacts: the first wave of traits and quirks at their seams
 
-**Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** L · **Needs:** T-1519 · **Status:** open
+**Closed:** 2026-12-23.
 
-Part of [T-1517](T-1517-artifacts-and-inspiration.md); the design page is the starting point, its decisions are there.
+**Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** L · **Needs:** T-1519 · **Status:** open
+
+Part of [T-1517](../../work/T-1517-artifacts-and-inspiration.md); the design page is the starting point, its decisions are there.
 
 ## What to do
 
@@ -10,7 +12,7 @@ Part B, the first wave: the eighteen trait kinds and six quirk kinds, each read 
 
 ## Decision
 
-Every kind is read by kind at its seam; the table is in [25-runecraft.md](../02-systems/25-runecraft.md) § Enchantments in combat. Eighteen trait kinds; of the quirk kinds `size_delta` (Heavy), `first_touch_wound`, `bearer_thought` and `thought_percent`. `sole_artifact` and `min_skill` are rules of the order that gives an artifact ([T-1522](T-1522-artifact-bearing.md)), `no_trade` one of the trade session ([T-1524](T-1524-artifact-traders.md)).
+Every kind is read by kind at its seam; the table is in [25-runecraft.md](../../02-systems/25-runecraft.md) § Enchantments in combat. Eighteen trait kinds; of the quirk kinds `size_delta` (Heavy), `first_touch_wound`, `bearer_thought` and `thought_percent`. `sole_artifact` and `min_skill` are rules of the order that gives an artifact ([T-1522](../../work/T-1522-artifact-bearing.md)), `no_trade` one of the trade session ([T-1524](../../work/T-1524-artifact-traders.md)).
 
 Departures from the design:
 
@@ -33,8 +35,8 @@ Departures from the design:
 | Old edge | 9% | 9% | 15% | 15% |
 | a killer's +50%, beside them | 9% | 29% | 31% | 31% |
 
-Old edge is clearly under the bound: +30% on a blow of 30 often needs as many blows as before. Light in the hand and Bloodletter lie at or just under its lower end. No number is changed here: [T-1529](T-1529-artifact-measure.md)'s arena decides. Stalwart, Arrow-turner and Rock-eager kill nothing sooner; Rock-eager halves a dig's time.
+Old edge is clearly under the bound: +30% on a blow of 30 often needs as many blows as before. Light in the hand and Bloodletter lie at or just under its lower end. No number is changed here: [T-1529](../../work/T-1529-artifact-measure.md)'s arena decides. Stalwart, Arrow-turner and Rock-eager kill nothing sooner; Rock-eager halves a dig's time.
 
 ## Progress
 
-- 2026-12-23: all seams, `t1520-artifact-seams`.
+- 2026-12-23: all seams. Tests: `t1520-artifact-seams`. Sweep: skipped (light-testing week).
