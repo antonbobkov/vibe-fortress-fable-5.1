@@ -184,8 +184,8 @@ class WayRoundFoe {
   nearest(choices: readonly TileIndex[]): number {
     for (;;) {
       let best = -1;
-      for (const [k, at] of choices.entries()) {
-        const far = this.steps.get(at);
+      for (let k = 0; k < choices.length; k += 1) {
+        const far = this.steps.get(choices[k] as TileIndex);
         if (far !== undefined && (best < 0 || far < (this.steps.get(choices[best] as TileIndex) as number))) best = k;
       }
       if (best >= 0 || this.frontier.length === 0) return best;
