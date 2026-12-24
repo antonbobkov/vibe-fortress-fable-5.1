@@ -91,7 +91,7 @@ A Kind-killer's one setting. The trait's name is the stem and "-killer": Goblin-
 | `spider` | Spider | 1 | `giant_cave_spider` | — | — | giant cave spiders | vault, trader, inspired | — | 1 |
 | `stalker` | Stalker | 1 | `blind_stalker` | — | — | blind stalkers | vault, trader, inspired | — | 1 |
 | `wyrm` | Wyrm | 1 | `magma_wyrm` `hoard_drake` | — | — | wyrms and drakes | vault, trader, inspired | — | 1 |
-| `beast` | Beast | 1 | `wolf` `bear` `snow_leopard` `crocodile` `crag_eagle` `wolverine` `hyena` `night_cat` `dune_scorpion` | — | — | wild beasts | vault, trader, inspired | — | 1 |
+| `beast` | Beast | 1 | `wolf` `bear` `snow_leopard` `crocodile` `crag_eagle` `wolverine` `hyena` `night_cat` `dune_scorpion` `warg` `ice_bear` | — | — | wild beasts | vault, trader, inspired | — | 1 |
 | `bandit` | Bandit | 1 | `hillfolk_bandit` | — | — | bandits | vault, trader, inspired | — | 1 |
 | `bat` | Bat | 1 | `cave_bat` `blood_bat` | — | — | bats | vault, trader, inspired | — | 1 |
 | `rabbit` | Rabbit | 1 | `rabbit` | — | — | rabbits | vault, trader, inspired | — | 1 |

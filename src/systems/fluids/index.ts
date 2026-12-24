@@ -39,7 +39,7 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
   readonly order = 4;
   override readonly cadence = FLUID_TICK_CADENCE_WATER;
   override readonly phase = 0;
-  override readonly subscribes: readonly EventType[] = ['TilesChanged', 'BuildingStateChanged', 'EntitiesMoved', 'TemperatureTick'];
+  override readonly subscribes: readonly EventType[] = ['TilesChanged', 'BuildingStateChanged', 'EntitiesMoved', 'TemperatureTick', 'HabitActed'];
 
   private readonly options: FluidsOptions;
   private simRef: FluidSim | null = null;
@@ -139,6 +139,8 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       const tiles = event['tiles'] as readonly TileIndex[];
       this.freezer.tilesChanged(tiles);
       sim.opened(tiles);
+    } else if (event.type === 'HabitActed') {
+      if (event['act'] === 'dam') sim.builtOver(event['tile'] as TileIndex);
     } else if (event.type === 'TemperatureTick') {
       // `04` § Events consumed: "`TemperatureTick` (from 05: freeze and thaw list processing)", run
       // at 04's next tick (D-099).

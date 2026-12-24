@@ -19,9 +19,11 @@ import type { Registry } from '@core/registry';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { ForagingReader } from '@systems/foraging';
+import { FISH_ITEM, FISH_MATERIAL } from '@systems/foraging/constants';
 import type { ItemsReader } from '@systems/items';
 import { edgeTile, isEdgeTile, isRestTime, movementClassOf, tileOf, type BrainHost } from './brain';
-import { FORAGE_LOOK_TICKS, FORAGE_MAX_TICKS, FORAGE_TRIES, NEST_RADIUS } from './constants';
+import { FORAGE_LOOK_TICKS, FORAGE_MAX_TICKS, FORAGE_TRIES, NEST_RADIUS, SCATTER_TRIES, SMELL_EAT_RADIUS } from './constants';
 import type { ForageTarget, Habit } from './habits';
 
 interface ItemRowLike { readonly id: string; readonly category: string; readonly weight: string }
@@ -36,6 +38,8 @@ export interface ForageDeps {
   newNest(ctx: TickContext, tree: TileIndex, oneIn: number): void;
   /** `HabitActed`'s bookkeeping: whether this is the day's first of the species. */
   firstToday(species: number, tick: number): boolean;
+  /** Where a tame one that `brings` takes its catch: a tile of the hall; -1 for none. */
+  homeTile(): TileIndex;
 }
 
 /** What a forager may set out for: an item, or a building for `metal_door`. */
@@ -58,12 +62,16 @@ export class Foraging {
     const wanted = (row: ItemRowLike): boolean => {
       const c = row.category;
       switch (target) {
+        case 'food':
         case 'loose_food': return c.startsWith('food/') && c !== 'food/salt' && c !== 'food/wax' && c !== 'food/tallow';
         case 'meat': return c.startsWith('food/meat');
         case 'body': return c === 'refuse/corpse';
         case 'refuse': return c === 'refuse/skeleton' || c === 'refuse/rotten' || c === 'textile/bone' || c === 'textile/skull';
         case 'metal_bar': return c === 'bar/metal';
         case 'shiny':
+        case 'goods':
+        case 'fish':
+        case 'smell':
         case 'metal_door': return false;
       }
     };
@@ -119,8 +127,10 @@ export class Foraging {
   }
 
   /** Everything of a class a forager might want, in no order. */
-  private candidates(host: BrainHost, habit: Habit, target: ForageTarget, tick: number): readonly Candidate[] {
+  private candidates(host: BrainHost, habit: Habit, target: ForageTarget, tick: number, at: TileIndex): readonly Candidate[] {
     if (target === 'loose_food') return this.looseFood(host, tick);
+    if (target === 'fish') return this.banks(host, at, habit.params.reach ?? 0);
+    if (target === 'smell') return this.smells(host);
     const items = this.items(host);
     if (items === null) return [];
     const outdoor = (tile: TileIndex): boolean => host.map.hasFlag(tile, TileFlag.Outdoor);
@@ -135,7 +145,7 @@ export class Foraging {
       }
       return out;
     }
-    if (target === 'shiny') {
+    if (target === 'shiny' || target === 'goods') {
       const worth = habit.params.worth ?? 0;
       const table = this.deps.registry.table<ItemRowLike>('items');
       // Dearest first, so the look ends at the first that is worth too little.
@@ -144,7 +154,7 @@ export class Foraging {
         const it = host.entities.get(id, C.Item);
         if (it === undefined || items.value(id) < worth * it.count || table.byIndex(it.type)?.weight !== 'light') continue;
         const tile = this.lies(host, items, id);
-        if (tile >= 0 && outdoor(tile)) out.push({ id, tile });
+        if (tile >= 0 && (target === 'goods' || outdoor(tile))) out.push({ id, tile });
       }
       return out;
     }
@@ -152,13 +162,68 @@ export class Foraging {
       const it = host.entities.get(id, C.Item);
       if (it === undefined || (target === 'metal_bar' && !metals.has(it.material))) continue;
       const tile = this.lies(host, items, id);
-      if (tile < 0 || (target !== 'metal_bar' && !outdoor(tile))) continue;
+      if (tile < 0 || (target !== 'metal_bar' && target !== 'food' && !outdoor(tile)) || this.deps.isEgg(id)) continue;
       const corpse = host.entities.get(id, C.Corpse);
       // A dwarf's bones are left for its grave; its fresh body is not.
       if (target === 'body' ? corpse === undefined : corpse !== undefined && corpse.dwarfName !== null) continue;
       out.push({ id, tile });
     }
     return out;
+  }
+
+  private waters(host: BrainHost): ForagingReader | null {
+    return host.readers.has('09') ? host.readers.of<ForagingReader>('09') : null;
+  }
+
+  /** The banks within reach of water with a fish left in it (09 § Fishing), one of each body: the nearest. */
+  private banks(host: BrainHost, at: TileIndex, reach: number): readonly Candidate[] {
+    const waters = this.waters(host);
+    const { map } = host;
+    if (waters === null) return [];
+    const cls = 'amphibious';
+    for (let r = 0; r <= reach; r += 1) {
+      const ring: Candidate[] = [];
+      for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += Math.abs(dy) === r || r === 0 ? 1 : 2 * r) {
+        const x = map.xOf(at) + dx;
+        const y = map.yOf(at) + dy;
+        if (x < 0 || y < 0 || x >= map.w || y >= map.h) continue;
+        const z = map.columnSurfaceZ(x, y);
+        const tile = z < 0 ? -1 : map.index(x, y, z);
+        if (tile < 0 || map.fluidLevelAt(tile) > 0 || !waters.canFishAt(tile) || this.fishAt(waters, tile) < 1) continue;
+        if (tile === at || host.readers.pathing.reachable(at, tile, cls)) ring.push({ id: 0, tile });
+      }
+      if (ring.length > 0) return ring;
+    }
+    return [];
+  }
+
+  /** The fish left in the water a bank tile fishes. */
+  private fishAt(waters: ForagingReader, bank: TileIndex): number {
+    // The bodies are counted at the first question of the day; `bankBody` alone never counts them.
+    waters.waterBodyAt(bank);
+    return waters.bankBody(bank)?.fishPool ?? 0;
+  }
+
+  /** The strongest smell there is: every smokehouse, else every butcher's shop with a body in it, else everything dead or rotten that lies about. */
+  private smells(host: BrainHost): readonly Candidate[] {
+    const buildings = this.buildings(host);
+    const items = this.items(host);
+    if (buildings === null || items === null) return [];
+    const built = (type: string): Candidate[] => buildings.byType(type).filter((id) => buildings.get(id)?.state === 'built').map((id) => ({ id, tile: buildings.get(id)?.origin ?? -1 }));
+    const smoke = built('smokehouse');
+    if (smoke.length > 0) return smoke;
+    const lie = [...this.typesOf('body'), ...this.typesOf('refuse')].flatMap((t) => items.ofTypes([t])).map((id) => ({ id, tile: this.lies(host, items, id) }))
+      .filter((c) => c.tile >= 0 && this.reeks(host, c.id));
+    const bodies = new Set(lie.map((c) => c.tile));
+    const shops = built('butcher').filter((s) => (buildings.get(s.id)?.footprint ?? []).some((t) => bodies.has(t)));
+    return shops.length > 0 ? shops : lie;
+  }
+
+  /** A body, or what has gone bad: bones have no smell. */
+  private reeks(host: BrainHost, id: EntityId): boolean {
+    const it = host.entities.get(id, C.Item);
+    const category = it === undefined ? undefined : this.deps.registry.table<ItemRowLike>('items').byIndex(it.type)?.category;
+    return category === 'refuse/corpse' || category === 'refuse/rotten';
   }
 
   /** The nearest target of the first class that has one it can reach. */
@@ -170,13 +235,14 @@ export class Foraging {
     for (const other of host.entities.with(C.Wild)) {
       const f = other === id ? undefined : host.entities.get(other, C.Wild)?.forage;
       // Two rats may eat from one heap; a body or a door is one animal's.
-      if (f !== undefined && f.target !== 'loose_food') claimed.add(f.id);
+      if (f !== undefined && !['loose_food', 'food', 'fish', 'smell'].includes(f.target)) claimed.add(f.id);
     }
     for (const kind of habit.params.target ?? []) {
-      const list = this.candidates(host, habit, kind, tick).filter((c) => !claimed.has(c.id)).map((c) => ({ ...c, d: near(c.tile) }));
+      const reach = habit.params.reach ?? Number.MAX_SAFE_INTEGER;
+      const list = this.candidates(host, habit, kind, tick, at).filter((c) => !claimed.has(c.id)).map((c) => ({ ...c, d: near(c.tile) })).filter((c) => c.d <= reach);
       list.sort((a, b) => a.d - b.d || a.id - b.id);
       for (const c of list.slice(0, FORAGE_TRIES)) {
-        const stand = kind === 'metal_door' ? this.beside(host, at, c.tile, cls) : c.tile;
+        const stand = kind === 'metal_door' || (kind === 'smell' && !host.readers.pathing.passable(c.tile, cls)) ? this.beside(host, at, c.tile, cls) : c.tile;
         if (stand >= 0 && (stand === at || host.readers.pathing.reachable(at, stand, cls))) return { kind, id: c.id, tile: stand };
       }
     }
@@ -209,9 +275,17 @@ export class Foraging {
     w.state = 'forage';
     w.stateUntil = ctx.tick + FORAGE_MAX_TICKS;
     w.forage = { target: found.kind, id: found.id, to: found.tile };
+    if (found.kind === 'smell') this.tellSmell(host, ctx, id, habit, species, found.id, found.tile);
     host.movement?.stopWalking(id);
     this.walk(host, ctx, id, found.tile);
     return true;
+  }
+
+  /** What it smells, told as it sets out: the player has the walk to put it away. */
+  private tellSmell(host: BrainHost, ctx: TickContext, id: EntityId, habit: Habit, species: number, source: EntityId, tile: TileIndex): void {
+    const corpse = host.entities.get(source, C.Corpse);
+    const smell = this.buildings(host)?.get(source) !== undefined ? this.buildings(host)?.byType('smokehouse').includes(source) === true ? 'smokehouse' : 'butcher' : corpse === undefined ? 'refuse' : 'body';
+    ctx.emit({ type: 'HabitActed', id, species: host.facts.idOf(species), habit: habit.id, act: 'smell', count: 1, tile, smell, told: this.deps.firstToday(species, ctx.tick) ? 'smell' : 'none' });
   }
 
   private walk(host: BrainHost, ctx: TickContext, id: EntityId, to: TileIndex): 'pending' | 'moving' | 'arrived' | 'unreachable' {
@@ -248,6 +322,9 @@ export class Foraging {
 
   private stillThere(host: BrainHost, id: EntityId, errand: NonNullable<Wild['forage']>, carrying: boolean): boolean {
     if (errand.target === 'metal_door') return this.buildings(host)?.get(errand.id)?.state === 'built';
+    const waters = this.waters(host);
+    if (errand.target === 'fish' && !carrying) return waters !== null && waters.canFishAt(errand.to) && this.fishAt(waters, errand.to) >= 1;
+    if (errand.target === 'smell') return this.buildings(host)?.get(errand.id)?.state === 'built' || host.entities.has(errand.id, C.Item);
     const it = host.entities.get(errand.id, C.Item);
     if (it === undefined) return false;
     if (carrying) return it.carriedBy === id;
@@ -284,6 +361,41 @@ export class Foraging {
       ctx.emit({ type: 'DoorBreakAttempt', id, doorId: errand.id, eaten: true });
       return done();
     }
+    if (errand.target === 'fish') {
+      const body = this.waters(host)?.bankBody(at);
+      const material = body === undefined ? undefined : FISH_MATERIAL[body.kind];
+      if (body === undefined || material === undefined) return done();
+      const home = habit.params.brings === true && host.entities.has(id, C.Tame) ? this.deps.homeTile() : -1;
+      // 09 takes the fish from its water's pool on this event.
+      ctx.emit({ type: 'HabitActed', ...said, act: 'fish', itemType: FISH_ITEM, material, bodyId: body.id, told: 'none' });
+      if (home < 0 || api === null) return done();
+      const { items: types, materials } = { items: this.deps.registry.table('items'), materials: this.deps.registry.table('materials') };
+      const fish = ctx.spawn.item(types.index(FISH_ITEM), materials.index(material), at, 1, 1);
+      if (fish === 0) return done();
+      api.attachToCarrier(fish, id);
+      w.forage = { target: 'fish', id: fish, to: home, carrying: true };
+      w.stateUntil = ctx.tick + FORAGE_MAX_TICKS;
+      this.walk(host, ctx, id, home);
+      return true;
+    }
+    if (errand.target === 'smell') {
+      // It eats what it finds where the smell is: the nearest food or body within three tiles.
+      const items = this.items(host);
+      const food = items === null || api === null ? [] : items.ofTypes([...this.typesOf('food'), ...this.typesOf('body')]).filter((i) => {
+        const t = this.lies(host, items, i);
+        return t >= 0 && !this.deps.isEgg(i) && host.map.zOf(t) === host.map.zOf(at) && Math.max(Math.abs(host.map.xOf(t) - host.map.xOf(at)), Math.abs(host.map.yOf(t) - host.map.yOf(at))) <= SMELL_EAT_RADIUS &&
+          host.readers.pathing.lineOfSight(at, t);
+      });
+      const meal = food[0];
+      const what = meal === undefined ? undefined : host.entities.get(meal, C.Item);
+      if (meal === undefined || what === undefined) return done();
+      const dead = host.entities.get(meal, C.Corpse);
+      ctx.emit({ type: 'HabitActed', ...said, itemType: this.deps.registry.table('items').idOf(what.type), material: this.deps.registry.table('materials').idOf(what.material),
+        ...(dead === undefined ? {} : { of: host.facts.idOf(dead.species), ...(dead.dwarfName === null ? {} : { name: dead.dwarfName }) }), told: 'eat' });
+      api?.consume(meal, 1);
+      w.hungry = false;
+      return done();
+    }
     if (api === null || item === undefined) return done();
     switch (habit.params.act) {
       case 'strip':
@@ -306,6 +418,21 @@ export class Foraging {
         this.walk(host, ctx, id, to);
         return true;
       }
+      case 'pilfer': {
+        tell();
+        if (errand.target === 'food') {
+          api.consume(errand.id, 1);
+          return done();
+        }
+        const to = this.scatter(host, id, at, habit.params.scatters ?? 0);
+        if (to < 0) return done();
+        const unit = item.count > 1 ? api.split(errand.id, 1) : errand.id;
+        api.attachToCarrier(unit, id);
+        w.forage = { target: errand.target, id: unit, to, carrying: true };
+        w.stateUntil = ctx.tick + FORAGE_MAX_TICKS;
+        this.walk(host, ctx, id, to);
+        return true;
+      }
       case 'eat':
       case undefined:
       default: {
@@ -321,7 +448,22 @@ export class Foraging {
     }
   }
 
-  /** The end of a carry: the thing is in the nest, or off the map. */
+  /** An outdoor tile within `far` of where the thing lay, for it to be dropped on; -1 for none found. */
+  private scatter(host: BrainHost, id: EntityId, at: TileIndex, far: number): TileIndex {
+    const { map } = host;
+    const cls = movementClassOf(host, id);
+    for (let tries = 0; tries < SCATTER_TRIES; tries += 1) {
+      const x = map.xOf(at) + host.rng.int(-far, far);
+      const y = map.yOf(at) + host.rng.int(-far, far);
+      const z = x < 0 || y < 0 || x >= map.w || y >= map.h ? -1 : map.columnSurfaceZ(x, y);
+      if (z < 0) continue;
+      const t = map.index(x, y, z);
+      if (map.hasFlag(t, TileFlag.Outdoor) && map.fluidLevelAt(t) === 0 && host.readers.pathing.passable(t, cls) && host.readers.pathing.reachable(at, t, cls)) return t;
+    }
+    return -1;
+  }
+
+  /** The end of a carry: the thing is in the nest, dropped where it was bound for, or off the map. */
   private deliver(ctx: TickContext, habit: Habit, w: Wild, errand: NonNullable<Wild['forage']>): void {
     const api = ctx.world.services.items;
     if (habit.params.act === 'nest' && w.nest !== undefined) {
@@ -329,7 +471,8 @@ export class Foraging {
       // Out of the haulers' reach until the tree is felled.
       api?.setFlag(errand.id, ItemFlag.Forbidden, true);
       this.deps.hoard(w.nest, errand.id);
-    } else api?.destroy(errand.id, 'left_map');
+    } else if (habit.params.act === 'carry_off') api?.destroy(errand.id, 'left_map');
+    else api?.dropAt(errand.id, errand.to);
     delete w.forage;
     w.forageAt = ctx.tick + (habit.params.rest ?? 0);
   }

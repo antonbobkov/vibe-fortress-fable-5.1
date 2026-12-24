@@ -100,6 +100,10 @@ generate(seed: string, size: number, progress: (stage, pct) => void): WorldMap
         if st.chance(late.freq): r.traits.push(late)
   // 9. names
   st = stream(S, 'worldgen.names'); for each r: r.name = regionName(st, r)
+  // 10. fauna
+  for each region with an embarkable biome, each of its pools with more than FAUNA_SIGNATURE_MIN_POOL rows:
+    st = stream(S, 'worldgen.fauna', r.id)   // one a region, its pools in the order biome, cavern 1, 2, 3
+    r.fauna = the pools' draws, the small pools whole, and what its traits bring, in row order   // 01 § The signature set
   return { size, seed, regions, civHomes: homes, rivers }
 ```
 

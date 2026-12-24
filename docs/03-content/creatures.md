@@ -22,7 +22,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 
 ## Column key
 
-`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`), or `(charge: N tiles, ×M, knocks down)`: at the end of a straight run of N tiles it strikes M times as hard and knocks its target down (16 § Melee resolution, The charge), or `(ignites)` on a ranged one: the ground where it ends burns as a set fire (16 § Ranged resolution; 05 § Fire, A set fire); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; `habit` the row of [habits.md](habits.md) it lives by (`—` none); flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
+`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days, a wool of its own material in brackets; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`), or `(charge: N tiles, ×M, knocks down)`: at the end of a straight run of N tiles it strikes M times as hard and knocks its target down (16 § Melee resolution, The charge), or `(ignites)` on a ranged one: the ground where it ends burns as a set fire (16 § Ranged resolution; 05 § Fire, A set fire); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; `habit` the row of [habits.md](habits.md) it lives by (`—` none); flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
 
 - `fauna`: an animal of the later waves. It arrives on a stream of its own ([08](../02-systems/08-animals-and-domestication.md) § Fauna), so the animals above it keep their days in an old seed.
 - `vermin`: it lives on what the hall leaves about (08 § Vermin): it springs no trap, is not hunted by the hunters, and a wound of its bite is `clean`, never rolled for infection (17).
@@ -69,6 +69,8 @@ Traders and guards wear civ gear (see [caravan-goods.md](caravan-goods.md)).
 | `reindeer` | reindeer | quadruped | 70 | 0.195 | grazer | timid | walker | milk 6 | 4 | 7 | 45 | butt blunt 8 size 5 | 0 | 65 | 50 / 1 / 100 | B T | `R` | `reindeer_brown` | — |
 | `camel` | camel | quadruped | 110 | 0.15 | grazer | neutral | walker | milk 5, wool 28 | 4 | 8 | 80 | kick blunt 12 size 6 | 0 | 60 | 70 / 1 / 140 | B T | `K` | `camel_tan` | — |
 | `goose` | grey goose | bird | 8 | 0.15 | grazer | neutral | walker | eggs 4 | 2 | 0 | 15 | peck blunt 2 size 1 | 0 | 60 | egg hatching 14 / 3–6 / 40 | B T; fauna | `q` | `feather_white` | `sentry` |
+| `aurochs` | aurochs | quadruped | 140 | 0.165 | grazer | neutral | walker | milk 8 | 8 | 12 | 120 | gore pierce 18 size 7 | 1 | 40 | 60 / 1 / 140 | B T; fauna | `U` | `hide_brown` | `stampede` |
+| `musk_ox` | musk ox | quadruped | 120 | 0.15 | grazer | neutral | walker | wool 30 (`qiviut`) | 7 | 10 | 110 | butt blunt 16 size 7 | 2 | 30 | 55 / 1 / 130 | B T; fauna | `Q` | `dung_brown` | `herd_ring` |
 
 Horses come only from Hillfolk caravans at reputation ≥ 50. Yaks from the Mountainhome and in `frostmarrow` embarks.
 
@@ -83,6 +85,8 @@ Domestic species that also live wild, in herds that spawn on a stream of their o
 | `reindeer` | tundra 20, taiga 15 | 4–8 | all |
 | `camel` | desert 20, badlands 15, savanna 8 | 2–4 | all |
 | `goose` | wetland 15, temperate_grassland 10, tundra 10, taiga 8 | 4–8 | spring, autumn |
+| `aurochs` | temperate_grassland 15, cold_steppe 12, temperate_hills 8 | 4–10 | all |
+| `musk_ox` | tundra 15, alpine 10 | 4–8 | all |
 
 ## Vermin (owned by 08)
 
@@ -117,6 +121,12 @@ What lives in the hall itself on the food left loose ([08](../02-systems/08-anim
 | `dune_scorpion` | dune scorpion | crawler | 30 | 0.12 | carnivore | territorial | walker | 1 | 0 | 25 | sting pierce 12 size 3 (venom: pain +15 for 300 ticks); pinch blunt 6 size 2 | 4 | 30 | 1 | desert 12, badlands 10 | spring–autumn | S B; fauna | `x` | `brimstone_yellow` | — |
 | `night_cat` | night cat | quadruped | 50 | 0.24 | carnivore | aggressive | walker | 2 | 10 | 60 | bite edge 16 size 4; claw edge 12 size 3 | 0 | 40 | 1 | tropical_forest 10 | all | S N B T; fauna | `L` | `savanna_gold` | — |
 | `nosehorn` | nosehorn | quadruped | 170 | 0.15 | grazer | territorial | large | 9 | 12 | 150 | horn pierce 26 size 8 (charge: 4 tiles, ×2, knocks down); trample blunt 14 size 7 | 6 | 20 | 1–2 | savanna 8 | all | B; fauna | `N` | `slate_gray` | `charge` |
+| `beaver` | beaver | quadruped | 14 | 0.135 | grazer | neutral | amphibious | 1 | 5 | 20 | bite edge 5 size 2 | 0 | 70 | 2–4 | wetland 12, temperate_forest 10, taiga 10 (a brook on the map, by its habit) | spring–autumn | B; fauna | `t` | `hide_brown` | `dams` |
+| `otter` | otter | quadruped | 10 | 0.21 | carnivore | timid | amphibious | 1 | 4 | 25 | bite edge 3 size 1 | 0 | 80 | 2 | wetland 12, temperate_forest 8, taiga 8, temperate_hills 6 (a river or lake on the map, by its habit) | all | B T; fauna | `o` | `hide_brown` | `fishes` |
+| `warg` | warg | quadruped | 55 | 0.225 | carnivore | aggressive | walker | 3 | 7 | 40 | bite edge 14 size 4 | 1 | 25 | 2–4 | dark_forest 15, taiga 8, badlands 8 (region peril 2 or more, by its habit) | all | N B; fauna | `w` | `hematite_red` | `man_hunter` |
+| `ice_bear` | ice bear | quadruped | 150 | 0.165 | carnivore | aggressive | walker | 7 | 14 | 90 | claw edge 20 size 6; bite edge 18 size 5 | 2 | 30 | 1 | tundra 8 | all | B T W; fauna | `B` | `snow_white` | `drawn_by_smell` |
+| `saiga` | saiga | quadruped | 30 | 0.255 | grazer | timid | walker | 3 | 4 | 15 | — | 0 | 80 | 20–40 | cold_steppe 10, temperate_grassland 10 (in passage only, by its habit) | spring, autumn | B; fauna | `a` | `sand_tan` | `migrates` |
+| `troop_monkey` | troop monkey | quadruped | 9 | 0.21 | omnivore | neutral | small | 1 | 1 | 20 | bite edge 3 size 1 | 0 | 75 | 4–8 | tropical_forest 20 | all | O B T; fauna | `m` | `honey_amber` | `pilfers` |
 
 Wildlife follows the region-trait hooks: `beastwood` multiplies all wildlife caps by 1.5, then `wolf` and `bear` caps by 2, and doubles those species' group sizes; `serene_vale` removes `wolf`, `bear`, `snow_leopard` and doubles all grazer caps; `fungal_depths` multiplies cavern caps by 1.5. Cap multipliers round up.
 
@@ -124,7 +134,7 @@ Per-species caps per biome are `cap = weight / 5` (rounded up, minimum 2); the b
 
 ## Cavern fauna (non-hostile; owned by 08)
 
-The fauna cavern cell accepts an optional `initial N` after its weight and cap. When absent, `cavern.initial` is zero. The shipped rows therefore have zero initial fauna; a later nonzero row is initialized at first breach by 08 without changing code. Monsters use their separate initial/count/respawn cells and belong to 18.
+The fauna cavern cell accepts an optional `initial N` after its weight and cap, and after a semicolon another cavern the species lives in with its weight there; its cap is one, over both. When absent, `cavern.initial` is zero. The shipped rows therefore have zero initial fauna; a later nonzero row is initialized at first breach by 08 without changing code. Monsters use their separate initial/count/respawn cells and belong to 18.
 
 | id | name | plan | size | speed | diet | temper | class | meat | hide/shell | value | attacks | armor | flee | group | cavern (weight, cap) | flags | glyph | fg | habit |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -136,6 +146,7 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 | `ember_newt` | ember newt | serpent | 8 | 0.135 | none | timid | walker | 1 | 0 | 40 | — | 0 | 80 | 1–3 | 3 (30, cap 8) | M; lives within 5 of magma; sold to the Mountainhome | `n` | `ember_orange` | — |
 | `rust_grub` | rust grub | crawler | 20 | 0.075 | none | neutral | walker | 1 | shell 6 | 20 | — | 5 | 80 | 1–2 | 2 (10, cap 2) | B; fauna | `i` | `hematite_red` | `eats_metal` |
 | `slag_crab` | slag crab | crawler | 35 | 0.12 | carnivore | territorial | walker | 2 | shell 8 | 40 | pinch edge 14 size 4 | 7 | 30 | 1–2 | 3 (15, cap 4) | M B; fauna | `k` | `garnet_red` | — |
+| `cave_cricket` | cave cricket | crawler | 1 | 0.12 | none | timid | small | 0 | 0 | 6 | — | 0 | 95 | 3–8 | 1 (30, cap 10); 2 (20) | B; fauna | `c` | `rot_green` | `falls_silent` |
 
 ## Fliers (owned by 08)
 
@@ -317,6 +328,9 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `rust_grub` | `shell_piece` | `chitin` | 1 |
 | `slag_crab` | `shell_piece` | `cinder_shell` | 2 |
 | `nosehorn` | `tusk` | `ivory` | 1 |
+| `aurochs` | `horn` | `horn` | 2 |
+| `musk_ox` | `horn` | `horn` | 2 |
+| `saiga` | `horn` | `horn` | 2 |
 
 ## Cold tolerance
 
@@ -340,6 +354,11 @@ The animals of the cold biomes, furred or fat against it, take frostbite only be
 | `raven` | −40 |
 | `goose` | −30 |
 | `marmot` | −30 |
+| `musk_ox` | −60 |
+| `ice_bear` | −60 |
+| `warg` | −50 |
+| `saiga` | −40 |
+| `aurochs` | −30 |
 
 ## Plurals
 
@@ -359,6 +378,9 @@ More than one of a species is named by the plural of its name's last word: a wor
 | `risen` | risen dead |
 | `drowned_dead` | drowned dead |
 | `goose` | grey geese |
+| `musk_ox` | musk oxen |
+| `aurochs` | aurochs |
+| `saiga` | saiga |
 
 ## Fish pools
 

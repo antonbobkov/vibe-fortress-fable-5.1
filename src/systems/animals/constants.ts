@@ -280,3 +280,32 @@ export const HONEYCOMB_ITEM = 'honeycomb';
 export const HONEY_MATERIAL = 'honey';
 /** `Stung.source` of a bee sting (09's nettle is `nettle`). */
 export const STING_SOURCE_BEES = 'bees';
+
+/** `08` § Habits, herd_response: how near its kind a tame animal stands to be of one herd with it (*unmeasured*). */
+export const HERD_SENSE_RADIUS = 10;
+/** `08` § Habits, herd_response: the ticks a run may last, whatever stands in its way (*unmeasured*). */
+export const HERD_RUN_TICKS = 300;
+/** `08` § Habits, herd_response: a ring stands so long after the last foe near it (*unmeasured*). */
+export const HERD_RING_TICKS = 200;
+/** `08` § Habits, herd_response: how often a herd looks about for a foe. */
+export const HERD_LOOK_TICKS = 10;
+/** `08` § Habits, herd_response: a ring stands within this many tiles of its middle. */
+export const HERD_RING_RADIUS = 2;
+/** `08` § Habits, works_terrain: no dam within this many tiles of a building or zone of the fortress (*unmeasured*). */
+export const DAM_HALL_RADIUS = 8;
+/** `08` § Habits, works_terrain: no dam this near the map's edge, where the brook comes in and goes out. */
+export const DAM_EDGE_TILES = 4;
+/** `08` § Habits, passage: the chance that a season of the habit has its passage (*unmeasured*). */
+export const PASSAGE_PERMILLE = 700;
+/** `08` § Habits, passage: the passages' own stream, so no older draw moves. */
+export const PASSAGE_STREAM = '08.passage';
+/** `08` § Habits, passage: how far from its place in the crossing an animal strays before it walks on. */
+export const PASSAGE_STRAY_TILES = 4;
+/** `15` § Thoughts, `kept_awake_by_crickets`: how near a singing cage keeps a sleeper awake (*unmeasured*). */
+export const CRICKET_RADIUS = 3;
+/** `08` § Habits, `smell`: how near where the smell is it finds its meal. */
+export const SMELL_EAT_RADIUS = 3;
+/** `08` § Habits, `pilfer`: the tiles tried for a place to drop a thing. */
+export const SCATTER_TRIES = 12;
+/** `08` § Habits, herd_response: a run or a ring this near a dwarf is always told of; another only as the day's first. */
+export const HERD_TOLD_RADIUS = 25;

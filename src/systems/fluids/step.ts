@@ -228,6 +228,13 @@ export class FluidSim {
     this.touch(i);
   }
 
+  /** `08` § Habits, works_terrain: a dam has been laid on `i`: the water that stood there is gone. */
+  builtOver(i: TileIndex): void {
+    if (this.level(i) === 0 || this.isFrozen(i) || this.map.kindAt(i) !== TileKind.Wall) return;
+    this.destroyedUnits += this.level(i);
+    this.setLevel(i, 0, this.isMagma(i));
+  }
+
   /** Told of every level write (04 keeps `outdoorWaterTiles` with it, T-M3-05). */
   onLevel: ((i: TileIndex) => void) | null = null;
 

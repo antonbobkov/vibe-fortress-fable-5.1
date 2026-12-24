@@ -258,6 +258,7 @@ export function regionSpec(seed: string, region: Partial<RegionRecord> & { reado
     arrivalEdge: edges.mountainhome,
     ...(region.tempC === undefined ? {} : { tempC: region.tempC }),
     ...(region.civDistance === undefined ? {} : { civDistance: Object.freeze({ ...region.civDistance }) }),
+    ...(region.fauna === undefined ? {} : { fauna: Object.freeze([...region.fauna]) }),
     ...(coast.seaEdges.length === 0 ? {} : { seaEdges: Object.freeze(coast.seaEdges) }),
   });
 }

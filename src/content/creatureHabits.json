@@ -10,6 +10,20 @@
     "line": "Charges in a straight line. Step aside."
   },
   {
+    "id": "dams",
+    "hooks": [
+      "works_terrain"
+    ],
+    "params": {
+      "water": "brook",
+      "every": 3,
+      "fells": 6,
+      "most": 6,
+      "work": 200
+    },
+    "line": "Fells trees by the water and dams the brook."
+  },
+  {
     "id": "drags_off",
     "hooks": [
       "forage"
@@ -24,6 +38,22 @@
       "drawnTimes": 4
     },
     "line": "Comes for bodies left in the open, and takes them."
+  },
+  {
+    "id": "drawn_by_smell",
+    "hooks": [
+      "forage"
+    ],
+    "params": {
+      "target": [
+        "smell"
+      ],
+      "act": "eat",
+      "work": 100,
+      "rest": 1200,
+      "reach": 60
+    },
+    "line": "Walks to the strongest smell in the valley."
   },
   {
     "id": "eats_metal",
@@ -47,6 +77,38 @@
     "line": "Eats iron and steel. Leaves bronze. Nobody knows why."
   },
   {
+    "id": "falls_silent",
+    "hooks": [
+      "signal"
+    ],
+    "params": {
+      "trigger": "hidden",
+      "radius": 8,
+      "tells": [
+        "caged"
+      ]
+    },
+    "line": "Sings in a cage. Stops when something creeps near."
+  },
+  {
+    "id": "fishes",
+    "hooks": [
+      "forage"
+    ],
+    "params": {
+      "water": "any",
+      "target": [
+        "fish"
+      ],
+      "act": "eat",
+      "work": 50,
+      "rest": 1200,
+      "reach": 20,
+      "brings": true
+    },
+    "line": "Takes a fish a day from its water. Tame, it brings it home."
+  },
+  {
     "id": "herald",
     "hooks": [
       "signal"
@@ -62,6 +124,53 @@
     "line": "Gathers where a war party will come from, a day ahead."
   },
   {
+    "id": "herd_ring",
+    "hooks": [
+      "herd_response"
+    ],
+    "params": {
+      "startles": [
+        "struck",
+        "foe"
+      ],
+      "radius": 12,
+      "response": "ring",
+      "holds": 3
+    },
+    "line": "Closes into a ring when threatened. None flees while it stands."
+  },
+  {
+    "id": "man_hunter",
+    "hooks": [
+      "quarry_order"
+    ],
+    "params": {
+      "order": [
+        "dwarves",
+        "tame",
+        "game"
+      ],
+      "peril": 2
+    },
+    "line": "Hungry, it hunts dwarves before deer."
+  },
+  {
+    "id": "migrates",
+    "hooks": [
+      "passage"
+    ],
+    "params": {
+      "seasons": [
+        "spring",
+        "autumn"
+      ],
+      "crossing": 3,
+      "follower": "wolf",
+      "drawnTimes": 3
+    },
+    "line": "Crosses the land in a great herd, spring and autumn."
+  },
+  {
     "id": "picks_clean",
     "hooks": [
       "forage"
@@ -75,6 +184,24 @@
       "rest": 600
     },
     "line": "Picks a body clean in a day. Circles where something died."
+  },
+  {
+    "id": "pilfers",
+    "hooks": [
+      "forage"
+    ],
+    "params": {
+      "target": [
+        "food",
+        "goods"
+      ],
+      "act": "pilfer",
+      "worth": 5,
+      "rest": 600,
+      "reach": 40,
+      "scatters": 20
+    },
+    "line": "Walks in at any door that is not locked. Takes what it likes."
   },
   {
     "id": "plunders",
@@ -138,6 +265,23 @@
         "line": "Whistles when something creeps on the slope."
       }
     ]
+  },
+  {
+    "id": "stampede",
+    "hooks": [
+      "herd_response"
+    ],
+    "params": {
+      "startles": [
+        "struck",
+        "blast"
+      ],
+      "radius": 12,
+      "response": "run",
+      "run": 20,
+      "trample": 15
+    },
+    "line": "Struck, the whole herd runs in a line. Stand aside."
   },
   {
     "id": "steals_shiny",

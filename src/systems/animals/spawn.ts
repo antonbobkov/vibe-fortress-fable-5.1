@@ -74,6 +74,8 @@ export interface SpawnHost {
   lastFaunaDangerousTick?: number;
   /** `08` § Fauna: what the region's traits do to a species of the later fauna (`regions-biomes-and-traits.md`, `fauna`). */
   faunaRule?(species: number): FaunaRule | undefined;
+  /** `08` § Fauna: whether the region has this later species at all, its own set and its habit's water and peril looked at; absent: it has. */
+  hasFauna?(species: number): boolean;
   /** 13's `bodiesInTheOpen()`, which a habit's `drawnBy` waits for; 0 without 13. */
   bodiesInTheOpen?(): number;
 }
@@ -82,6 +84,10 @@ export interface SpawnHost {
 export interface FaunaRule {
   readonly cap?: number;
   readonly times?: number;
+  /** It comes at this weight where the biome does not have it. */
+  readonly comes?: number;
+  /** What its habit asks of the region's peril is waived. */
+  readonly anyPeril?: boolean;
 }
 
 /**
@@ -319,6 +325,29 @@ export function faunaWeight(host: Pick<SpawnHost, 'faunaRule'>, species: number,
   return weight * (host.faunaRule?.(species)?.times ?? 1);
 }
 
+/** The later species of one of the biome's lists that come here, with what the traits bring (`comes`), ascending species. */
+function comers(host: SpawnHost, list: readonly (readonly [number, number])[], herd: boolean, season: number): (readonly [number, number])[] {
+  const out = new Map(list);
+  for (const s of host.facts.fauna()) {
+    const row = host.facts.row(s);
+    const n = host.faunaRule?.(s)?.comes;
+    const seasons = herd ? row?.herd?.season : row?.season;
+    if (n === undefined || out.has(s) || (row?.herd !== undefined) !== herd || (seasons !== undefined && !seasons.includes(season))) continue;
+    out.set(s, n);
+  }
+  return Array.from(out).filter(([s]) => host.hasFauna?.(s) !== false).sort((a, b) => a[0] - b[0]);
+}
+
+/** `08` § Fauna: the later surface species of the region in a season. One that comes in passage only is not among them. */
+export function faunaSurface(host: SpawnHost, season: number): (readonly [number, number])[] {
+  return comers(host, host.facts.surfaceSpecies(host.biome, season, true), false, season).filter(([s]) => host.facts.habitOf(s)?.hooks.includes('passage') !== true);
+}
+
+/** `08` § Fauna: the later herds of the region in a season. */
+export function faunaHerds(host: SpawnHost, season: number): (readonly [number, number])[] {
+  return comers(host, host.facts.herdSpecies(host.biome, season, true), true, season);
+}
+
 /** `08` § Habits, `drawnBy`: while so many bodies lie in the open, a species drawn by them comes `drawnTimes` as readily. */
 function drawnTimes(host: SpawnHost, species: number): number {
   const p = host.facts.habitOf(species)?.params;
@@ -337,9 +366,9 @@ function faunaQuiet(host: SpawnHost, tick: number): boolean {
  * only on a map that has a later species, so a map without one never makes the stream.
  */
 export function dailyFauna(base: SpawnHost, stream: () => RngStream, season: number, tick: number): SpawnedGroup[] {
-  const surface = base.facts.surfaceSpecies(base.biome, season, true);
-  const herds = base.facts.herdSpecies(base.biome, season, true);
-  const caverns = base.breachedCaverns().map((tier) => ({ tier, list: base.facts.cavernSpecies(tier, true) })).filter((c) => c.list.length > 0);
+  const surface = faunaSurface(base, season);
+  const herds = faunaHerds(base, season);
+  const caverns = base.breachedCaverns().map((tier) => ({ tier, list: base.facts.cavernSpecies(tier, true).filter(([s]) => base.hasFauna?.(s) !== false) })).filter((c) => c.list.length > 0);
   if (surface.length === 0 && herds.length === 0 && caverns.length === 0) return [];
   const rng = stream();
   const host = Object.create(base, { rng: { value: rng } }) as SpawnHost;
@@ -372,7 +401,7 @@ export function dailyFauna(base: SpawnHost, stream: () => RngStream, season: num
   return out;
 }
 
-function spawnGroup(host: SpawnHost, species: number, anchor: TileIndex, cls: MovementClass, cap: number): SpawnedGroup {
+export function spawnGroup(host: SpawnHost, species: number, anchor: TileIndex, cls: MovementClass, cap: number): SpawnedGroup {
   const room = Math.max(0, cap - host.countWild(species));
   const n = Math.min(groupSize(host, species), room, Math.max(0, MAX_CREATURES - host.creatureCount()));
   const ids: EntityId[] = [];
@@ -391,7 +420,7 @@ export function leavers(host: SpawnHost, season: number, tick: number, wild: rea
   const caps = new Map<number, number>();
   for (const [species, weight] of regionSurfaceSpecies(host, season)) caps.set(species, surfaceCap(host, species, weight));
   for (const [species, weight] of host.facts.herdSpecies(host.biome, season)) caps.set(species, surfaceCap(host, species, weight));
-  for (const list of [host.facts.surfaceSpecies(host.biome, season, true), host.facts.herdSpecies(host.biome, season, true)]) {
+  for (const list of [faunaSurface(host, season), faunaHerds(host, season)]) {
     for (const [species, own] of list) caps.set(species, surfaceCap(host, species, faunaWeight(host, species, own)));
   }
   const over = new Map<number, number>();
@@ -402,6 +431,8 @@ export function leavers(host: SpawnHost, season: number, tick: number, wild: rea
     if (info === undefined) continue;
     // A colony is its roost's, and vermin the larder's (08 § Fliers, § Vermin).
     if (host.facts.row(info.species)?.roost !== undefined || host.facts.isVermin(info.species)) continue;
+    // One in passage goes when it has crossed (08 § Habits, passage).
+    if (host.facts.habitOf(info.species)?.hooks.includes('passage') === true) continue;
     if (tick - info.arrivedTick > lifetime) {
       out.push(id);
       continue;

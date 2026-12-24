@@ -8,7 +8,10 @@
  */
 
 import type { RngState } from '@core/rng';
+import type { Wild } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
+import type { HerdAct } from './herd';
+import type { PassageDue } from './passage';
 
 export interface SpeciesCount {
   wild: number;
@@ -43,6 +46,16 @@ export interface AnimalsStateV1 {
   calledOut?: EntityId[];
   /** `08` § Habits, `signal`: the due ticks of the war parties told of; omitted when none. */
   heralded?: number[];
+  /** `08` § Habits, `herd_response`: the herds running or in a ring; omitted when none. */
+  herds?: HerdAct[];
+  /** `08` § Habits, `works_terrain`: the dam tiles that stand; omitted when none. */
+  dams?: TileIndex[];
+  /** `08` § Habits, `works_terrain`: the tick of each species' last work, by species id; omitted when none. */
+  worked?: [string, number][];
+  /** `08` § Habits, `passage`: the herds due this season; omitted when none. */
+  passages?: PassageDue[];
+  /** `08` § Habits, `brings`: each tame animal's errand; omitted when none. */
+  errands?: [EntityId, Wild][];
   breedingCaps: [number, number][];
   speciesCounts: [number, SpeciesCount][];
   nestBoxes: EntityId[];

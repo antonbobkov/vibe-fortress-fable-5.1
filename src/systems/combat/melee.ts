@@ -409,6 +409,8 @@ export function armorCovering(
   const pieces: ArmorPiece[] = [];
   const itemsTable = registry.table<ItemRow>('items');
   const armorTable = registry.table<ArmorRow>('armor');
+  // `materials.md` § Animal products: a leather that armours better.
+  const materials = registry.table<{ id: string; armorBonus?: number }>('materials');
 
   // Armor slots
   for (const slot of ['head', 'body', 'arms', 'legs', 'feet'] as const) {
@@ -427,7 +429,7 @@ export function armorCovering(
         id: itemId,
         layer: armorRow.layer,
         // 25 § Enchantments in combat: the `armor` of its stone or its traits adds to the piece's own armor.
-        armor: item.enchant === undefined && item.art === undefined ? armorRow.armor : armorRow.armor + itemEffect(entities, registry, itemId, 'armor'),
+        armor: armorRow.armor + (materials.byIndex(item.material)?.armorBonus ?? 0) + (item.enchant === undefined && item.art === undefined ? 0 : itemEffect(entities, registry, itemId, 'armor')),
         armorMult: getMetalArmorMult(registry, item.material),
         coverage: cover.coverage,
         qualityArmorMult: QUALITY_COMBAT_MULT[item.quality] ?? 1.0,

@@ -66,6 +66,9 @@ function material(row, extra) {
   // materials.md § Animal products: a shell that armour of it lets part of a fire through (16 § Fire and armour).
   const fire = /lets\s+(\d+)% of fire through/.exec(plain(row.notes));
   if (fire !== null) merged.firePercent = Number(fire[1]);
+  // materials.md § Animal products: a leather that armours better (16 § Melee resolution).
+  const better = /has\s+(\d+) more point/.exec(plain(row.notes));
+  if (better !== null) merged.armorBonus = Number(better[1]);
   const tags = tagsFromNotes(row.notes);
   const mid = plain(row.id);
   if (['limestone', 'dolomite', 'marble', 'chalk'].includes(mid) && !tags.includes('flux')) tags.push('flux');
@@ -257,6 +260,10 @@ export function exportMaterials() {
       if (byMatId.has(next)) m.nextStage = next;
     } else if (m.id === 'wool') {
       if (byMatId.has('wool_thread')) m.nextStage = 'wool_thread';
+    } else if (m.id === 'qiviut') {
+      m.nextStage = 'qiviut_thread';
+    } else if (m.id === 'nosehorn_hide') {
+      m.nextStage = 'nosehorn_leather';
     } else if (m.id === 'silk_web') {
       // materials.md § Cloth and fiber: web silk is gathered as thread and woven straight to silk.
       if (byMatId.has('silk_cloth')) m.nextStage = 'silk_cloth';

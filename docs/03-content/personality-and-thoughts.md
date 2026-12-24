@@ -271,6 +271,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `cat_left_a_rat` | "Found a rat in the bed. The cat meant well." | +1 | 24 | linear | 1 | comfort | `VerminKilled` with a `gift`: the owner of the cat, whose bed it is |
 | `rats_in_the_larder` | "There are rats in the larder." | −2 | 24 | halflife | 1 | comfort | `MealEaten` while `LARDER_RATS` vermin or more live in the hall (08 § Vermin) |
 | `woken_by_geese` | "The geese woke me. It was the caravan." | −1 | 12 | halflife | 1 | comfort | `SentryCalled` for a stranger: each dwarf asleep within `GEESE_WAKE_RADIUS` of the animal |
+| `kept_awake_by_crickets` | "The crickets sang all night." | −1 | 12 | halflife | 1 | comfort | `Slept` within `CRICKET_RADIUS` of a built cage with a creature that sings in one (08 § Habits, signal) |
+| `warm_in_qiviut` | "Warm, in this cold." | +2 | 12 | halflife | 1 | comfort | `DwarfOutdoorsIn` a cold snap, the dwarf in `qiviut_cloth`, in place of `bitter_cold` |
 
 ## Announcement flags
 

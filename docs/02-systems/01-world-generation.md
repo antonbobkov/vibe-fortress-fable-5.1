@@ -33,6 +33,7 @@ Produce a world map from a seed: a grid of regions, each with the climate, geolo
 | `civDistance` | `Record<Civ, number>` | Travel distance in regions from each civilization's home, over land |
 | `nearestEdgeTo` | `Record<Civ, Edge>` | Which local-map edge faces each civilization; used for arrivals |
 | `name` | string | Generated place name |
+| `fauna?` | `Id<creatures>[]` | The later animals drawn for it (§ The signature set); absent: every one its biome has |
 
 ## Rules
 
@@ -49,6 +50,7 @@ Generation is a fixed sequence of stages, each with its own rng stream (`worldge
 7. `ratings`
 8. `traits`
 9. `names`
+10. `fauna`
 
 Each stage reports progress to the app. Generation is synchronous; the screen draws the completed preview after the call returns.
 
@@ -138,6 +140,17 @@ For each region whose biome is embarkable (neither ocean nor glacier), in id ord
 
 Region names come from the names table: a biome-flavored word list joined to a landform word (`Coldmere`, `Ashfell`, `Greenhollow`). A region with no biome flavor group, including ocean, has the empty name `''`. Names are for flavor and the legend page.
 
+### The signature set
+
+The later animals (08 § Fauna) of a region, so that two regions of a biome need not have the same.
+
+- *The pool.* Every row of the word `fauna` that names the region's biome (its own biomes or its herd's), in row order, whose habit finds here the water and the peril it asks for (08), less what the region's traits ban. For each cavern layer, the same by layer.
+- *A small pool*, of `FAUNA_SIGNATURE_MIN_POOL` rows or fewer, is the region's, whole. No pool is larger yet, so the stage draws nothing.
+- *A larger one* is drawn from, by weight and without return: `FAUNA_SIGNATURE_SIZE` of the biome's, `FAUNA_SIGNATURE_CAVERN` of a cavern's. What a trait brings (`comes`) is the region's besides, and takes no place in the draw.
+- *The record.* A region with a draw keeps its set in `fauna`, and its local map's spec has it (02); 08 brings no other later species there. One without has no `fauna`, so no world changes until there is a draw to make. The species of before are untouched.
+- *Its stream* is the region's own, `hash(S, 'worldgen.fauna', region id)`, so a region's set is a function of the seed, the region and the content: a world saved before its pool grew draws the same set when the region is settled. A fortress already founded keeps the animals it has.
+- The reader of a set is `regionFauna(S, region, registry)`: its species in row order, drawn or whole.
+
 ## State
 
 The `WorldMap` record: `size`, `seed`, `regions: RegionRecord[]`, `civHomes: Record<Civ, RegionId>`, `rivers: RiverRecord[]`, and `ruins?: RuinRecord[]`, the ruins ended fortresses left on their sites in the order they ended (02 § Ruins; absent on a new world). It is immutable after generation but for the ruins an ended fortress adds, and saved with the game.
@@ -188,6 +201,9 @@ Values follow the balance model (see [`../03-content/balance.md`](../03-content/
 | `CIV_MIN_SEPARATION` | 10 | Regions between homes (*unmeasured*) |
 | `PERIL_DISTANCE_STEP` | 6 | Regions of distance from the goblins per peril point (*unmeasured*) |
 | `TRAIT_MAX_PER_REGION` | 2 | *unmeasured* |
+| `FAUNA_SIGNATURE_MIN_POOL` | 6 | A pool of later animals larger than this is drawn from (*unmeasured*) |
+| `FAUNA_SIGNATURE_SIZE` | 4 | How many of it a region has (*unmeasured*) |
+| `FAUNA_SIGNATURE_CAVERN` | 2 | How many of a cavern's (*unmeasured*) |
 
 ## Extension points
 
