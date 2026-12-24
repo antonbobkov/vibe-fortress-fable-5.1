@@ -5,7 +5,7 @@
  */
 
 import { dayIndexOf } from '@core/calendar';
-import { C, type BreachPlan, type Party } from '@core/components';
+import { C, ItemFlag, type BreachPlan, type Party } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { TUNNEL_CLOSE_TILES } from '@systems/threats/constants';
 import { packTicks } from '@systems/threats/powder';
@@ -20,7 +20,7 @@ import type { ComingParty, ThreatsReader } from '@systems/threats';
 import type { ItemsReader } from '@systems/items/reader';
 import type { MagicReader } from '@systems/magic';
 import type { Said } from './announcements';
-import { artifactWords, capitalize, materialItemName, speciesPlural, withArticle } from './messages';
+import { artifactWords, capitalize, listText, materialItemName, speciesPlural, withArticle } from './messages';
 import type { Strings } from './strings';
 
 interface NamedRow {
@@ -116,6 +116,15 @@ export function carriedArtifacts(strings: Strings, registry: Registry, readers: 
     out.push({ itemId, artifact, lines: [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line) });
   }
   return out;
+}
+
+/** The names of the artifacts foes have left in the field: on a body nobody has stripped, or on the ground and not taken up since. */
+function fieldArtifacts(readers: ReaderSet): string[] {
+  if (!readers.has('13')) return [];
+  return (readers.of<ItemsReader>('13').artifactList?.() ?? []).filter(({ itemId }) => {
+    const item = itemId === 0 ? undefined : readers.entities.get(itemId, C.Item);
+    return item !== undefined && (item.flags & ItemFlag.Foreign) !== 0 && (item.carriedBy === 0 || readers.entities.has(item.carriedBy, C.Corpse));
+  }).map((r) => r.name);
 }
 
 /** 18 § Artifacts in captains' hands: what the captains of a party in view carry, while they are on the map and up. */
@@ -556,11 +565,16 @@ export function raidGone(readers: ReaderSet, partyId: number): boolean {
  * 18 § Player-facing behavior, "The alert can come down": the line said when the raids on the map are
  * gone. With a warned party still to come (`threats.coming()`, the soonest), it says what comes and to
  * keep the alert: "The raid is gone, but a band of Gloam comes from the south, tomorrow: keep the
- * alert."; with none, "The raid is gone: [m] [1] lowers the alert.". The key is the string's.
+ * alert."; with none, "The raid is gone: [m] [1] lowers the alert.". While the alert is Hearth it also
+ * names the artifacts the raid left in the field, which wait for that. The key is the string's.
  */
 export function raidGoneLine(strings: Strings, registry: Registry, readers: ReaderSet): { text: string; key: string } {
   const coming = readers.has('18') ? readers.of<ThreatsReader>('18').coming()[0] : undefined;
-  if (coming === undefined) return { text: strings.get('announce.raid_gone'), key: 'announce.raid_gone' };
+  if (coming === undefined) {
+    const left = readers.of<CombatReader>('16').alert() === 'hearth' ? fieldArtifacts(readers) : [];
+    const key = left.length === 0 ? 'announce.raid_gone' : 'announce.raid_gone_left';
+    return { text: strings.get(key, { list: listText(strings, left, 'and') }), key };
+  }
   const civ = civWords(registry, coming.civ);
   const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
   const when = whenWords(strings, coming.arrivalTick, readers.calendar.tick);

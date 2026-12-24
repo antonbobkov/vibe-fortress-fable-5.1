@@ -3747,6 +3747,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.raid_ended.caught': '{n} caged',
   'announce.raid_ended.caught_first': '{who} caged',
   'announce.raid_gone': 'The raid is gone: [m] [1] lowers the alert.',
+  'announce.raid_gone_left': 'The raid is gone: [m] [1] lowers the alert. Until then nobody goes out for {list}.',
   'announce.raid_gone_coming': 'The raid is gone, but {party} comes from the {edge}{with}, {when}: keep the alert.',
   'announce.raid_gone_coming_siege': 'The raid is gone, but a {civ} siege, {band}, comes from the {edge}{with}, {when}: keep the alert.',
   'announce.party.raid': '{civ} raid',

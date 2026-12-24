@@ -23,13 +23,14 @@ import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
+import { jobWaitText } from '../job-wait';
 import { stocksTopCategory } from '../stock-category';
 import { noDressingToBeHad } from '../hospital';
 import { locksHold } from '../shut-in';
 import type { MoraleReader } from '@systems/morale';
 import type { BuildingsReader } from '@systems/buildings';
 import type { FluidsReader } from '@systems/fluids';
-import type { ItemsReader } from '@systems/items';
+import { stripKey, type ItemsReader } from '@systems/items';
 import { IRON_TOOL_PERMILLE, toolPermilleOf, type JobsReader } from '@systems/jobs';
 import type { MagicReader, SpellView } from '@systems/magic';
 import type { PlantsReader } from '@systems/plants';
@@ -1348,11 +1349,15 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   for (const a of carriedArtifacts(strings, registry, readers, id)) {
     rows.push({ name: 'carries', value: [{ text: a.artifact, target: { kind: 'item', id: a.itemId }, gold: true }, { text: `. ${a.lines.join(' ')}` }] });
   }
+  // Why it still lies there: the strip's wait, as the Jobs panel says it (in shelter under the Hearth alert, a foe near).
+  const strip = rows.at(-1)?.name === 'carries' && readers.has('11') ? readers.of<JobsReader>('11').byKey(stripKey(id)) : undefined;
+  const waits = strip === undefined ? null : jobWaitText({ readers, registry, strings }, strip);
   for (const r of rows) {
     // The labels dim, as the mock-ups draw them; a value that wraps hangs under the value column.
     const head = strings.get(`ui.look.item.field.${r.name}`).padEnd(pad);
     pen.spans([{ text: head, fg: t.dim }, ...r.value], r.fg ?? t.text, pad);
   }
+  if (waits !== null) pen.wrapped('', waits, t.dim);
   const spell = spellLine(readers, strings, id, true);
   if (spell !== null) pen.wrapped('', spell, t.dim);
   const enchant = art === undefined ? enchantLine(readers, strings, id) : null;
