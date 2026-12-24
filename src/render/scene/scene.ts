@@ -36,7 +36,8 @@ import type { PlantsReader } from '@systems/plants';
 import type { TerrainReader } from '@systems/terrain';
 import { BARROW_MOUND_REACH } from '@systems/terrain/constants';
 import type { ThreatsReader } from '@systems/threats';
-import { greatSpecies, MonsterMarks } from './monsters';
+import { greatSpecies } from '@systems/threats/hidden-eyes';
+import { MonsterMarks } from './monsters';
 import { MERE_PEAT_RING } from '@systems/terrain/constants';
 import { ISO_HEARTH_REACH, ISO_TALK_REACH } from '../constants';
 import {

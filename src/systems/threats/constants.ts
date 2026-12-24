@@ -262,3 +262,5 @@ export const BEAST_LOOK_TICKS = 100;
 export const BEAST_CHASE_TICKS = 300;
 /** 18 § Great beasts: the most tiles of its ground it looks over. */
 export const BEAST_GROUND_LIMIT = 60_000;
+/** 18 § Great beasts: how near an outer door, or a fortress creature under the open sky, a hidden beast's eyes show. */
+export const BEAST_EYES_RADIUS = 12;

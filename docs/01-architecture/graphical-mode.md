@@ -22,6 +22,7 @@ src/
     map-marks.ts       MapMark: what the UI draws on the map (boxes, ghosts, rings, previews)
     scene/             per-tile decisions shared by both modes
       scene.ts         SceneLayers: beginFrame(readers, view) and the per-tile queries
+      monsters.ts      MonsterMarks: where a great beast is above, a hidden one's eyes show and a nest sits (both modes, the hover line)
       types.ts         SceneTerrain, SceneFluid, SceneBuilding, SceneItem, SceneCreature, SceneOverlay
       sulk.ts          the sulk a dwarf is in now, from 15's day off and its thoughts (the creatures layer, Look)
     iso/               the graphical map
@@ -32,7 +33,7 @@ src/
       draw-list.ts     DrawOp, DrawList (what a frame draws, backend-neutral)
       renderer.ts      IsoRenderer: scene + camera -> DrawList; the layer dispatch
       layers/          one file per map layer: terrain, fluids, buildings, items, plants,
-                       creatures, effects, overlays, marks, weather (effects' part wrecks.ts: a sulk's smashed furniture)
+                       creatures, beast-marks, effects, overlays, marks, weather (effects' part wrecks.ts: a sulk's smashed furniture)
       picking.ts       pick(px, py) -> tile or creature
       map-view-iso.ts  IsoMapView: the graphics MapView over IsoCamera and picking; writes the glyph camera back
       layer-cache.ts   static layer versions by chunk column and by chunk column and level; the layers built

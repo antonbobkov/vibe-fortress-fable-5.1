@@ -5,8 +5,8 @@
  * a magpie's nest in its tree. The frame's scene (`SceneLayers`) holds one {@link MonsterMarks} for
  * both renderers; the hover line and Look ask {@link monsterMarks} for a tile's words.
  *
- * The nests are 08's (`AnimalsReader.nests`). The eyes wait for 18: a hidden beast shows them when its
- * reader has a `hiddenEyes` that names it, and without that method none are drawn.
+ * The nests are 08's to give (`AnimalsReader.nests`), and which hidden beasts show their eyes is 18's
+ * (`ThreatsReader.hiddenEyes`).
  */
 
 import { C } from '@core/components';
@@ -14,34 +14,14 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import type { AnimalsReader } from '@systems/animals/reader';
+import type { ThreatsReader } from '@systems/threats';
+import { greatSpecies } from '@systems/threats/hidden-eyes';
 import { GREAT_BEAST_ABOVE_LEVELS } from '../constants';
-
-/** What 18's reader may answer: the hidden great beasts that show their eyes now, each still and near a door or a fortress creature in the dark. */
-export interface HiddenEyesReader {
-  hiddenEyes?(): readonly EntityId[];
-}
 
 /** A great beast over a tile: which, and how many levels up. */
 export interface BeastAbove {
   readonly entity: EntityId;
   readonly levels: number;
-}
-
-const greatByRegistry = new WeakMap<Registry, ReadonlySet<number>>();
-
-/** The species of the `greatBeasts` table, by registry index; none without the table. */
-export function greatSpecies(registry: Registry): ReadonlySet<number> {
-  let out = greatByRegistry.get(registry);
-  if (out === undefined) {
-    const set = new Set<number>();
-    if (registry.hasDerived('greatBeasts')) {
-      const creatures = registry.table<{ id: string }>('creatures');
-      for (const row of registry.derived<readonly { species: string }[]>('greatBeasts')) if (creatures.has(row.species)) set.add(creatures.index(row.species));
-    }
-    out = set;
-    greatByRegistry.set(registry, out);
-  }
-  return out;
 }
 
 export class MonsterMarks {
@@ -64,11 +44,9 @@ export class MonsterMarks {
       }
     }
     if (readers.has('18')) {
-      for (const id of readers.of<HiddenEyesReader>('18').hiddenEyes?.() ?? []) {
-        const h = entities.get(id, C.Hostile);
+      for (const id of readers.of<Partial<ThreatsReader>>('18').hiddenEyes?.() ?? []) {
         const p = entities.get(id, C.Position);
-        // Seen, it is a beast and not two eyes.
-        if (p !== undefined && h?.stealthed === true && h.spotted !== true) this.eyeTiles.add(map.index(p.x, p.y, p.z));
+        if (p !== undefined) this.eyeTiles.add(map.index(p.x, p.y, p.z));
       }
     }
     if (readers.has('08')) this.nests = readers.of<Partial<AnimalsReader>>('08').nests?.() ?? null;

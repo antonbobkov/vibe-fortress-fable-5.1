@@ -122,6 +122,8 @@ export interface ThreatsReader {
   mist(): MistSeen | null;
   /** 18 § Great beasts: what the player may know of them. */
   beasts(): BeastOutlook | null;
+  /** 18 § Great beasts: the hidden great beasts that show their two eyes, ascending; never another hidden foe. */
+  hiddenEyes(): readonly EntityId[];
 }
 
 export function makeThreatsReader(
@@ -144,11 +146,13 @@ export function makeThreatsReader(
   seenArt?: (art: CaptainArt) => CaptainArtSeen | null,
   getBeasts?: () => BeastOutlook,
   getDue?: (days: number) => readonly DueParty[],
+  getHiddenEyes?: () => readonly EntityId[],
 ): ThreatsReader {
   return {
     dueWithin: (days) => getDue?.(days) ?? [],
     mist: () => getMist?.() ?? null,
     beasts: () => getBeasts?.() ?? null,
+    hiddenEyes: () => getHiddenEyes?.() ?? [],
     activeParties: () => {
       const parties: EntityId[] = [];
       for (const id of entities.with(C.Party)) {

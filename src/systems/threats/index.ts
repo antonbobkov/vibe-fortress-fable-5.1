@@ -46,6 +46,7 @@ import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
 import { animalFelled, lineBroken, watchWrecks } from './wreck';
 import { humOfTheHidden } from './hum';
 import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
+import { hiddenEyes } from './hidden-eyes';
 import { makeThreatsReader, sizeBandOf, type DueParty, type ThreatsReader } from './reader';
 import {
   applyScheduleStep,
@@ -314,6 +315,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       (art) => captainArtSeen(ctx.registry, art, artifactRecords(ctx)),
       () => beastOutlook(this.beasts, this.hall(), ctx.world.calendar.tick, ctx.registry),
       (days) => this.dueWithin(days, ctx.world.calendar.tick),
+      () => hiddenEyes(ctx.world.entities, ctx.world.map, ctx.readers, ctx.registry),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {

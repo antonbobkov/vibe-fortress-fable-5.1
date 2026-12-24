@@ -21,6 +21,7 @@ import { ART_MODULES } from '@render/iso/painter';
 import { IsoRenderer } from '@render/iso/renderer';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
+import type { ThreatsReader } from '@systems/threats';
 import { tileContents } from '@ui/panels/look';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../../../scenarios/test-world';
@@ -111,16 +112,15 @@ describe('T-1573 a great beast on the map', () => {
 });
 
 describe('T-1573 two eyes in the dark', () => {
-  it('shows none until 18 names a hidden beast, then two, which blink but with Reduced motion', () => {
+  it('shows them, and nothing else, of a hidden great beast that stands still near; they blink but with Reduced motion', () => {
     const { w, at, foe, cell, drawn, hover } = world('t1573-eyes');
-    const { id, hostile } = foe('hill_giant', at(0));
+    const { hostile } = foe('hill_giant', at(0));
     hostile.stealthed = true;
     const ground = cell(at(0));
     expect(drawn('mark:eyes')).toHaveLength(0);
-    // The method a later task gives 18's reader.
-    Object.assign(w.readers.of<object>('18'), { hiddenEyes: (): readonly EntityId[] => [id] });
+    w.spawnDwarf({ at: at(5) });
     expect(cell(at(0))).toEqual({ glyph: ch(':'), fg: color('red'), bg: ground.bg });
-    expect(cell(at(0), BLINK)).toEqual(cell(at(1), BLINK).glyph === ground.glyph ? cell(at(1), BLINK) : { ...ground });
+    expect(cell(at(0), BLINK).glyph).not.toBe(ch(':'));
     expect(cell(at(0), BLINK, true).glyph).toBe(ch(':'));
     expect([drawn('mark:eyes', 100, false).length, drawn('mark:eyes', 300, false).length, drawn('mark:eyes', 100, true).length]).toEqual([0, 1, 1]);
     expect(drawn('creature:hill_giant')).toHaveLength(0);
@@ -129,6 +129,30 @@ describe('T-1573 two eyes in the dark', () => {
     hostile.spotted = true;
     expect(drawn('mark:eyes')).toHaveLength(0);
     expect(cell(at(0)).glyph).toBe(ch('J'));
+  });
+
+  it('18 names it within 12 tiles of an outer door or of one of the hall under the sky, standing still; never a thief', () => {
+    const { w, at, foe } = world('t1573-eyes-who');
+    const eyes = (): readonly EntityId[] => w.readers.of<ThreatsReader>('18').hiddenEyes();
+    const beast = foe('hill_giant', at(0));
+    const thief = foe('gloam_snatcher', at(1));
+    beast.hostile.stealthed = thief.hostile.stealthed = true;
+    expect(eyes()).toEqual([]);
+    const far = w.spawnDwarf({ at: at(13) });
+    expect(eyes()).toEqual([]);
+    w.game.world.entities.destroy(far);
+    const near = w.spawnDwarf({ at: at(12) });
+    expect(eyes()).toEqual([beast.id]);
+    const motion = w.game.world.entities.get(beast.id, C.Motion);
+    if (motion === undefined) throw new Error('no motion');
+    w.game.world.entities.add(beast.id, C.Motion, { ...motion, pathId: 7 });
+    expect(eyes()).toEqual([]);
+    w.game.world.entities.add(beast.id, C.Motion, { ...motion, pathId: 0 });
+    w.game.world.entities.destroy(near);
+    expect(eyes()).toEqual([]);
+    for (const y of [19, 21]) w.map.setKind(w.index(14, y, Z), TileKind.Wall, w.map.materialAt(at(0)));
+    w.buildUnchecked('door', at(-6), 'oak');
+    expect(eyes()).toEqual([beast.id]);
   });
 });
 
