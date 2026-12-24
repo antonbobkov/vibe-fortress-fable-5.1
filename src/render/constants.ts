@@ -121,6 +121,15 @@ export const ISO_ZONE_BORDER_PX = 2;
 export const ISO_ZONE_BORDER_SELECTED_PX = 3;
 export const ISO_ZONE_RULE_ALPHA = 0.6;
 
+/**
+ * The graphical map's shadow under a loose item outdoors: its strength, how much wider than the
+ * item's picture it is and the least it measures, px (it is half as tall as it is wide).
+ */
+export const ISO_ITEM_SHADOW_ALPHA = 0.4;
+export const ISO_ITEM_SHADOW_GROW_PX = 4;
+export const ISO_ITEM_SHADOW_MIN_W = 10;
+export const ISO_ITEM_SHADOW_MIN_H = 6;
+
 /** The graphical map's ring round the foot of a tree marked to chop: pale green, which the crown does not hide. */
 export const ISO_CHOP_RING_COLOR = 0xc8ffb4;
 

@@ -11,12 +11,14 @@ import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { loadContent } from '@content/loader';
 import { C, type Corpse, type Item } from '@core/components';
 import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
+import { TileFlag } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import { glyphChars } from '@render/atlas';
+import { ISO_ITEM_SHADOW_ALPHA, ISO_ITEM_SHADOW_GROW_PX, ISO_ITEM_SHADOW_MIN_W } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
-import type { DrawList, DrawOp, SpriteOp } from '@render/iso/draw-list';
+import type { DiamondOp, DrawList, DrawOp, SpriteOp } from '@render/iso/draw-list';
 import { drawItems, HEAP_OFFSET, itemLayers } from '@render/iso/layers/items';
 import { ART_MODULES } from '@render/iso/painter';
 import { toTurn } from '@render/iso/projection';
@@ -213,7 +215,32 @@ describe('T-940 the items layer', () => {
     // A body part (no row is one yet): its picture forced to corpse red.
     const ctx = { palette, atlas, registry, readers: { has: () => false }, materialColor: () => 0x808080, hasArt: (k: string) => atlas.resolve(k).def !== null } as unknown as LayerContext;
     const part: SceneItem = { entity: 1 as EntityId, type: registry.table('items').index('raw_meat'), typeId: 'raw_meat', material: 0, units: 1, count: 1, more: false, refuse: 'part', inContainer: false, charge: null };
-    expect(itemLayers(ctx, part, 0)).toEqual([{ key: 'item:raw_meat', anim: 'idle', dx: 0, dy: 0, tint: palette.color('corpse_red'), force: true, animated: false }]);
+    expect(itemLayers(ctx, part, 0)).toEqual([{ key: 'item:raw_meat', anim: 'idle', dx: 0, dy: 0, tint: palette.color('corpse_red'), force: true, animated: false, first: true }]);
+  });
+
+  it('T-1398: a loose item outdoors lies on a flat dark shadow a little wider than it; one indoors, or under a building, does not', () => {
+    const s = new Items();
+    s.item('mending_draught', 'ale', 0, 0);
+    s.item('mending_draught', 'ale', 2, 0);
+    s.item('mending_draught', 'ale', 4, 0);
+    s.corpse('dwarf', 6, 0, 'Urist Anvilbeard');
+    s.w.map.setFlag(s.at(2, 0), TileFlag.Outdoor, false);
+    s.w.build('table', s.at(4, 0), 'oak');
+    const list = s.build({ dx: 3 });
+    const shadows = (dx: number): DiamondOp[] => {
+      const at = s.anchor(dx, 0);
+      return drawn(list).filter((op): op is DiamondOp => op.kind === 'diamond' && op.fill && op.color === 0x000000 && op.alpha === ISO_ITEM_SHADOW_ALPHA && Math.abs(op.x - at.sx) < 16 && Math.abs(op.y - at.sy) < 12);
+    };
+    const frame = atlas.frame(atlas.resolve('item:mending_draught'), 'idle', 0, 0);
+    const w = Math.max(ISO_ITEM_SHADOW_MIN_W, frame.cut.w + ISO_ITEM_SHADOW_GROW_PX);
+    expect(shadows(0)).toEqual([expect.objectContaining({ w })]);
+    expect(w).toBeGreaterThan(frame.cut.w);
+    expect([shadows(2).length, shadows(4).length]).toEqual([0, 0]);
+    // A body of several layers over its blood has one.
+    expect(shadows(6)).toHaveLength(1);
+    // It lies on the ground, before the item's own picture.
+    const ops = drawn(list);
+    expect(ops.indexOf(shadows(0)[0] as DrawOp)).toBeLessThan(ops.indexOf(spritesAt(list, s.anchor(0, 0), 'item:mending_draught')[0] as SpriteOp));
   });
 
   it('has no facing: the same picture at its tile at every turn; drawn once, in the static layer or the moving pass', () => {

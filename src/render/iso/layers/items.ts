@@ -34,6 +34,9 @@
  *   the top one at {@link HEAP_OFFSET}, as it would be drawn alone: two logs lie as two logs.
  * - **On its floor** ({@link onFloor}): a dark item has a lit rim, as a dark creature has; on a
  *   stockpile's tile the rest are a step darker; off one, one in its floor's own colour a step lighter.
+ * - **Its shadow** ({@link shadowUnder}): a loose item outdoors lies on a dark flat shadow, so a small
+ *   or a green one is not lost on the grass; not on a building's tile, a crop's, a plant's or in a
+ *   fluid.
  * - **An artifact** (13 § Artifacts) wears a small gold star (`mark:artifact`) over the topmost pixel
  *   of its picture, dimmed with its tile by {@link ARTIFACT_STEPS_MAX} steps at most; under a building,
  *   the building's mark is in `artifact_gold`.
@@ -49,7 +52,7 @@
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { CHUNK_SIZE } from '@core/constants';
-import { ISO_CORPSE_PALLOR, ISO_FRAME_MS, ISO_OWN_FLOOR_ITEM_LIFT, ISO_STOCKPILE_GOODS_SHADE } from '../../constants';
+import { ISO_CORPSE_PALLOR, ISO_FRAME_MS, ISO_ITEM_SHADOW_ALPHA, ISO_ITEM_SHADOW_GROW_PX, ISO_ITEM_SHADOW_MIN_H, ISO_ITEM_SHADOW_MIN_W, ISO_OWN_FLOOR_ITEM_LIFT, ISO_STOCKPILE_GOODS_SHADE } from '../../constants';
 import type { MapReader } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items';
@@ -88,6 +91,8 @@ export interface ItemLayer {
   /** On the animation clock (a rotten thing's flies); else its first frame, or this frame of it. */
   readonly animated: boolean;
   readonly frame?: number;
+  /** The first picture of a thing (its body, not the blood under it): what its shadow lies under. */
+  readonly first?: boolean;
 }
 
 interface ItemRowLike {
@@ -160,7 +165,11 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
     moving.delete(tile.i);
     return;
   }
-  const lying = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
+  const layers = itemLayers(ctx, it, tile.i);
+  const lying = layers.map((l) => blitOf(ctx, l));
+  if (shadowed(ctx, tile.i)) layers.forEach((l, n) => {
+    if (l.first === true) shadowUnder(ctx, tile, lying[n] as Blit);
+  });
   if (ctx.scene.building(tile.i) !== null) under = { i: tile.i, color: markColor(ctx, it, lying) };
   const floor = onFloor(ctx, tile.i, lying);
   const blits = it.art === true || it.artUnder === true ? [...floor, starOf(ctx, floor[floor.length - 1])] : floor;
@@ -269,6 +278,25 @@ export function footprintFromFront(ctx: LayerContext, x0: number, y0: number, w:
   // Nearer first (the larger u + v); of two as near, the one further to the screen's left (the smaller u).
   out.sort((a, b) => b[2] - a[2] || a[3] - b[3]);
   return out.map(([x, y]) => [x, y] as const);
+}
+
+/** Whether what lies on a tile has a shadow under it: a loose item outdoors, on ground no building, crop, plant or fluid covers. */
+function shadowed(ctx: LayerContext, i: TileIndex): boolean {
+  const map = ctx.readers.map;
+  return map.isOutdoor(i) && ctx.scene.building(i) === null && ctx.scene.crop(i) === null && map.fluidLevelAt(i) === 0 && !overPlant(ctx, i);
+}
+
+/** T-1398: a flat dark shadow at the foot of a thing's picture, a little wider than it, on the ground under every standing picture. */
+function shadowUnder(ctx: LayerContext, tile: LayerTile, b: Blit): void {
+  const frame = b.frame ?? stillFrame(ctx.atlas, b.s, b.anim);
+  if (frame.cut.w === 0) return;
+  const w = Math.max(ISO_ITEM_SHADOW_MIN_W, frame.cut.w + ISO_ITEM_SHADOW_GROW_PX);
+  const h = Math.max(ISO_ITEM_SHADOW_MIN_H, Math.round(w / 2));
+  const x = Math.round(tile.sx + b.dx - frame.anchor.x + frame.cut.x + frame.cut.w / 2);
+  const y = Math.round(tile.sy + b.dy - frame.anchor.y + frame.cut.y + frame.cut.h) - 2;
+  ctx.flat(true);
+  ctx.push({ kind: 'diamond', x, y, w, h, color: 0x000000, alpha: ISO_ITEM_SHADOW_ALPHA, fill: true });
+  ctx.flat(false);
 }
 
 /** Whether a tile is a stockpile's (13's `stockpileAt`). */
@@ -515,6 +543,8 @@ function thingLayers(ctx: LayerContext, it: SceneItem, tileIndex: number): ItemL
     out.push(plain(look.own, full ? 'full' : 'idle', tint));
   } else if (units > 1 && look.stackable) out.push(plain(look.pile[0], look.pile[1], tint));
   else out.push(strewn(ctx, look.own, tint, tileIndex));
+  const at = out.findIndex((l) => l.anim !== 'stain');
+  if (at >= 0) out[at] = { ...(out[at] as ItemLayer), first: true };
   return out;
 }
 
