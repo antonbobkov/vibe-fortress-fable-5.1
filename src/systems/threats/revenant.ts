@@ -13,6 +13,7 @@ import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { isFleeing } from '@systems/combat/melee';
 import { REVENANT_SEARCH, REVENANT_SHIFT, THREATS_CADENCE } from './constants';
+import { beforeShutDoor } from './way';
 
 export const REVENANT_SPECIES = 'revenant';
 const REVENANT_TRAIT = 'old_battlefield';
@@ -118,7 +119,9 @@ export function prowl(ctx: TickContext, r: RevenantState): void {
   const at = movement?.tileOf(id) ?? -1;
   if (at < 0 || ctx.world.entities.get(id, C.Body)?.conscious === false || isFleeing(ctx.world.entities, id, ctx.tick)) return;
   if (r.goal === undefined || ctx.tick % THREATS_CADENCE === 0) r.goal = dwarfwards(ctx, at);
-  if (movement?.walkTo(id, r.goal, 'combat', ctx) === 'unreachable') r.goal = at;
+  if (movement?.walkTo(id, r.goal, 'combat', ctx) !== 'unreachable') return;
+  const near = beforeShutDoor(ctx, id, at, r.goal);
+  r.goal = near >= 0 ? near : at;
 }
 
 /** The tile of the nearest dwarf he can walk to; else the tile he can walk to nearest the nearest dwarf; else his own. */

@@ -174,15 +174,26 @@
 <main>
   <div class="eyebrow">Deepholm · design · 2026-12-23 · one design, decided, in spec form</div>
   <h1>Artifacts and Inspiration: Rules and Rows</h1>
-  <p class="lede">A few items in the world carry <b>traits</b>: plain sentences that make the item better at its work. Each trait costs points, each artifact has a budget, and its metal is paid from the same budget. Artifacts lie in vaults, come very rarely with a trader, and sometimes arrive in the hand of a raid's captain. A very skilled dwarf is now and then <b>inspired</b> to make one, in a metal the design names. This page turns that into rules and rows a build task can lift into the spec.</p>
+  <p class="lede">A few items in the world carry <b>traits</b>: plain sentences that make the item better at its work. Each trait costs points, and each artifact has a budget that buys traits and nothing else. Its metal is drawn on its own. Artifacts lie in vaults, come very rarely with a trader, and sometimes arrive in the hand of a raid's captain. A very skilled dwarf is now and then <b>inspired</b> to make one, in a metal the design names. This page turns that into rules and rows a build task can lift into the spec.</p>
   <p class="meta">It supersedes <a href="2026-12-23-artifacts-and-inspiration.html">Artifacts and Inspiration</a> (pass 2), which stays as the record of the options. Read from the specification only (<code>docs/</code>). No code, spec, backlog or other file is changed by this page. <b>Every number here is an unmeasured guess</b>, to be measured by section 11 before it is kept. Names of people and things in the sample lines are examples.</p>
+
+  <div class="callout">
+    <p><b>What changed since the first version of this page.</b> The owner removed the per-metal budget modifiers.</p>
+    <ul>
+      <li>A budget buys traits only. The metal-points rule (<code>tier − 3</code>), its four exceptions, the two bounds on the metal draw and the level table are gone.</li>
+      <li>Every budget is one lower, which is what the old one bought on steel; the relic's is two lower, which is what it bought on deepsilver. The top of the game is where it was: deepsilver with six points of traits.</li>
+      <li>Each source draws its metal from a short weighted list of its own (section 3). An inspired design still names its metal, it may be a poor one, and nothing makes up for it. Roughly three inspired designs in ten name a metal the hall would not choose.</li>
+      <li>Captains are the exception: a captain's artifact is never weaker than the kit piece it replaces (4 E, rule 4), and a stolen artifact that comes back is used only if it passes the same test.</li>
+      <li>A Hollow vault's artifact no longer has a point more than its depth's. Heavy is no longer drawn for a captain. The examples changed with the budgets: Stormfell is now Bloodletter and Bat-killer.</li>
+    </ul>
+  </div>
 
   <ol class="toc">
     <li><a href="#one">The design in one page</a></li>
     <li><a href="#decided">Decided here</a></li>
     <li><a href="#data">The data</a>
       <ul>
-        <li><a href="#d-metal">Metal points</a> · <a href="#d-budget">Budgets</a></li>
+        <li><a href="#d-metal">Metal</a> · <a href="#d-budget">Budgets</a> · <a href="#d-metals">How the metal is chosen</a></li>
         <li><a href="#d-traits">The <code>itemTraits</code> table</a></li>
         <li><a href="#d-killers"><code>killerKinds</code></a> · <a href="#d-quirks"><code>itemQuirks</code></a></li>
       </ul></li>
@@ -209,12 +220,12 @@
 
   <h2 id="one"><span class="num">1</span>The design in one page</h2>
   <div class="callout">
-    <p><b>The one sum.</b> <code>budget ≥ metal points + trait points + quirk points</code>, and a quirk's points are negative. The source gives the budget. A better metal uses up more of it, a worse one gives points back. Traits cost 1 to 4, an item carries at most three, and at most one quirk, a small visible drawback that gives a point back. Everything an artifact does is one sentence a trait prints on the item, with its numbers in it.</p>
+    <p><b>The one sum.</b> <code>budget ≥ trait points + quirk points</code>, and a quirk's points are negative. The source gives the budget, and it buys traits only. The metal is drawn apart and is not in the sum. Traits cost 1 to 4, an item carries at most three, and at most one quirk, a small visible drawback that gives a point back. Everything an artifact does is one sentence a trait prints on the item, with its numbers in it.</p>
   </div>
   <div class="tiles">
     <div class="tile"><div class="v">35 · 15 · 8</div><div class="k">trait rows, killer kinds, quirks</div></div>
-    <div class="tile"><div class="v">2–8</div><div class="k">the budget, by source: trader 2–4, captain 4–6, vault 4–6, relic 8, inspired 2–8</div></div>
-    <div class="tile"><div class="v">2.5×–7×</div><div class="k">its worth against the same item made plain</div></div>
+    <div class="tile"><div class="v">1–6</div><div class="k">the budget in trait points: trader 1–3, captain 3–5, vault 3–5, relic 6, inspired 1–6</div></div>
+    <div class="tile"><div class="v">2.5×–6×</div><div class="k">its worth against the same item made plain</div></div>
     <div class="tile"><div class="v">3–5</div><div class="k">artifacts in a five-year hall; 8–12 in ten</div></div>
   </div>
   <p><b>What the game gains.</b></p>
@@ -223,13 +234,13 @@
     <li><b>A reason to read a vault before opening it.</b> Every vault holds one artifact, stronger the deeper the vault lies, and the carving says what kind of thing and how strong.</li>
     <li><b>Captains worth a plan.</b> From year 3 a raid's captain sometimes carries an artifact. It works for the captain, the warning names it a day ahead, and it is the hall's if the captain falls.</li>
     <li><b>Masters who want something.</b> A dwarf of making skill 12 or more is sometimes inspired: one design, its metal named (often not the best one), its needs listed. The player says yes, not now or no. Skill sets how strong the design is, how many a dwarf holds at once and for how long.</li>
-    <li><b>Metal that is a choice.</b> A copper axe may carry what a steel one cannot. Steel and deepsilver stay the best, by the owner's decision: they cost only 1 and 2 points.</li>
+    <li><b>The luck of the draw.</b> Metal and traits are drawn apart. A lead maul may carry fine traits and a deepsilver axe a small one, so some artifacts are curiosities and a few are the best thing in the hall. A captain's is never a relief.</li>
   </ul>
   <p><b>The parts and what each stands on.</b></p>
   <div class="map">
     <div class="zero"><b>A · the artifact</b>The three tables, <code>Item.art</code>, the generator, the name, the worth, the item view. Needed by every other part. No change in play alone.</div>
     <div><b>B · seams</b>Thirty-one trait kinds and seven quirk kinds, each read where a stone's effect is read today. Ships a few at a time.</div>
-    <div><b>C · vaults</b>One artifact a vault, budget by depth; the king's relic at 8. Needs A and four seams. The smallest release.</div>
+    <div><b>C · vaults</b>One artifact a vault, budget by depth; the king's relic at 6. Needs A and four seams. The smallest release.</div>
     <div><b>G · bearing</b><code>SetBearer</code>, the kit score, the guards on melt, dump and trade. Needs A.</div>
     <div><b>E · captains</b>The draw, the second alert under the warning, the road back for a lost one. Needs A, B, G. Moves raids, by a bound.</div>
     <div><b>F · inspiration</b>The offer, the list, both clocks, the work. Needs A and G. The largest part.</div>
@@ -239,21 +250,21 @@
   <p>No new system is added: 13 owns the artifact, 10 the inspiration, 18 the captain's, 03 the vault's and 20 the trader's, and the tick order does not change. The work is 3 content tables (<code>itemTraits</code> 35 rows, <code>killerKinds</code> 15, <code>itemQuirks</code> 8), 1 extra-good row, 2 palette rows, 2 milestones, 7 thought rows, 3 hints, 14 events, 2 commands, 1 new confirmation, 4 rng streams, and optional fields on <code>Item</code> and on the states of 03, 10, 18 and 20.</p>
 
   <h2 id="decided"><span class="num">2</span>Decided here</h2>
-  <p>Lines marked <b>◆</b> are the owner's own decisions, from the three rounds of comments. The rest are the working decisions of this page: pass 2's suggested answers, taken as decided because the owner did not overturn them, and what the owner's last adjustments forced. Each has what was turned down, so that one line can be overruled without reading the rest. A change to a line marked <b>▲</b> changes more than its own part.</p>
+  <p>Lines marked <b>◆</b> are the owner's own decisions, from the four rounds of comments. The rest are the working decisions of this page: pass 2's suggested answers, taken as decided because the owner did not overturn them, and what the owner's last adjustments forced. Each has what was turned down, so that one line can be overruled without reading the rest. A change to a line marked <b>▲</b> changes more than its own part.</p>
   <div class="table-wrap">
     <table class="dense">
       <thead><tr><th>#</th><th>Decision</th><th>Turned down</th><th>Why</th></tr></thead>
       <tbody>
         <tr><td class="n">1 ◆▲</td><td>Traits cost points, an artifact has a budget, and it carries as many traits as the budget buys. A trait's numbers are fixed by its row.</td><td>One mark an item; numbers rolled in a range.</td><td>The owner's second round. A cost can only price a number that does not move.</td></tr>
-        <tr><td class="n">2 ◆▲</td><td>The metal is in the budget: steel +1, deepsilver +2, iron 0, poorer metals give points back. The rule that gives exactly these numbers is <code>tier − 3</code>, read from the metals table's own <code>tier</code> column.</td><td>Ten points for each 1.0 of the damage multiplier (pass 2: steel +3, deepsilver +6); a hand-written column.</td><td>The owner: "I don't want to penalize these too much." The tier column already orders the metals, so no new column is needed and a new metal prices itself.</td></tr>
+        <tr><td class="n">2 ◆▲</td><td>The budget buys traits only. The metal is not in it: each source draws the metal on its own, and nothing makes up for a poor one. Some artifacts are weak and a few are useless.</td><td>Metal points in the budget: the first version's <code>tier − 3</code> (steel +1, deepsilver +2, poor metals giving points back), and pass 2's ten points for each 1.0 of the multiplier.</td><td>The owner's fourth round: "remove per-metal budget modifiers. We'll accept some randomness in found/inspired artifacts, some being useless." A refund of two points never made a copper artifact competitive, and the rule cost a table, four exceptions and two bounds.</td></tr>
         <tr><td class="n">3 ◆▲</td><td>No trait costs 0. Every zero-cost flavor row is gone, and with it the free fourth trait. An item carries at most three traits.</td><td>A free flavor slot.</td><td>The owner's last round.</td></tr>
         <tr><td class="n">4 ◆</td><td>Dropped, in all: Grudge-keeper, Plunging, Wakeful, Water-wise, Soft-footed; Precious, Coveted, Kingly gift, Glittering, Well-loved, Hall-pride; Homing, Smells of bread, Good listener, Fish-wise; Boastful, Keeps count, Passed on, Named twice, Cat-loved, Followed, Thane's fancy, Deep mug, Moss-grown; the quirk Never finished.</td><td></td><td>The owner's three rounds.</td></tr>
         <tr><td class="n">5 ◆</td><td>Quirks are in from the first wave: eight rows, at most one an item, on one artifact in five. Seven give one point back; Storm-called gives two and waits for the second wave.</td><td>Quirks as an option for later.</td><td>The owner: "Quirks sound good." A Hollow vault's item and a captain's Gloam-forged piece need them from the start.</td></tr>
         <tr><td class="n">6</td><td>The trifling killers (Bat, Rabbit, Crab, Warden) cost 1, like every small trait. A point poorly spent is the joke.</td><td>Dropping them with the zero-cost rows.</td><td>The owner asked for a rat-killer that is "mostly flavor". Nothing breaks: they are drawn only when one point is left. Asked again in section 13.</td></tr>
         <tr><td class="n">7 ▲</td><td>A craft cannot be an artifact, nor can a fishing rod, a mug or any item no remaining trait fits. The classes that can: hand weapons, bows and crossbows, armour and clothing, shields, the pick, the axe, the crutch, wands and staffs, the circlet and the runed robe.</td><td>Keeping a flavor-only craft artifact.</td><td>With the value rows and the flavor rows gone, no trait fits a craft. An artifact with no sentence is only a price.</td></tr>
         <tr><td class="n">8 ◆</td><td>Storied stays, on weapons only, in the second wave.</td><td></td><td>The owner's second round.</td></tr>
-        <tr><td class="n">9 ▲</td><td>Budgets by source are re-tuned to the cheaper metals, so that the top of the game is what pass 2 made it: trader 2–4, captain 2 + schedule peril, vault 4, 5 or 6 by depth, a Hollow vault one more, the king's relic 8, an inspired work 2 to 8 by the maker's level.</td><td>Keeping pass 2's 3–12.</td><td>At 12 a deepsilver relic would carry ten points of traits, not six. The scale now reads as "trait points on iron".</td></tr>
-        <tr><td class="n">10 ◆</td><td>An artifact is worth <code>ordinary value × (2 + trait points / 2)</code>: two and a half times the same item made plain at the least, seven times at the most. An inspired work is also never worth less than 125% of the goods it consumed.</td><td>A flat 1,000 ☼ a mark (pass 1).</td><td>The owner's second round: "at least 2x", "more than the raw materials put into it".</td></tr>
+        <tr><td class="n">9 ▲</td><td>Budgets are trait points: trader 1 to 3, captain 1 + schedule peril, vault 3, 4 or 5 by depth, the king's relic 6, an inspired work 1 to 6 by the maker's level.</td><td>The first version's 2–4, 2 + peril, 4–6, 8 and 2–8, which paid for the metal too; keeping those numbers now that they buy traits only.</td><td>Each is what the old budget bought on steel, and the relic's what it bought on deepsilver. The top of the game is where it was: deepsilver with six points.</td></tr>
+        <tr><td class="n">10 ◆</td><td>An artifact is worth <code>ordinary value × (2 + trait points / 2)</code>: two and a half times the same item made plain at the least, six times at the most. An inspired work is also never worth less than 125% of the goods it consumed.</td><td>A flat 1,000 ☼ a mark (pass 1).</td><td>The owner's second round: "at least 2x", "more than the raw materials put into it".</td></tr>
         <tr><td class="n">11 ▲</td><td>Toward renown only, an artifact counts at most 14,000 ☼ (20 renown), or its ordinary value where that is more.</td><td>Counting it in full.</td><td>The relic would be 75,000 ☼: 107 renown, nearly two peril steps the day a tomb is opened, where today it is 21.</td></tr>
         <tr><td class="n">12</td><td>The content table is <code>itemTraits</code> and the item's field <code>Item.art</code>.</td><td><code>traits</code>; <code>Item.traits</code>.</td><td><code>traits</code> is already the personality table (<code>Personality.traits</code>, <code>Idx&lt;TraitDef&gt;</code>).</td></tr>
         <tr><td class="n">13</td><td>Traits are drawn dearest first: each draw is among the rows that cost at least half of what is left.</td><td>Any affordable row by weight.</td><td>Otherwise a budget of 6 is often three one-point traits and three points lost, and the budget stops meaning strength.</td></tr>
@@ -267,7 +278,7 @@
         <tr><td class="n">21</td><td>Dwarf-killer exists, on a captain's weapon only. In the hall it is a trophy.</td><td>No trait aimed at dwarves.</td><td>It is Old edge with a larger number and a better story, inside the same arena bound. Asked again in section 13.</td></tr>
         <tr><td class="n">22</td><td>An artifact that leaves the map with the Gloam (stolen, looted, or carried home by a captain who lived) is kept on a list. Each later captain due an artifact carries the oldest of them with 500‰ before a new one is drawn.</td><td>Lost for good.</td><td>A setback with a road back. <code>names.md</code> promises a captain who returns; 18 keeps none, so this list does not lean on that.</td></tr>
         <tr><td class="n">23</td><td>A caged captain keeps what it wears. The cage's panel names the artifact.</td><td>Stripping a caged raider.</td><td>The spec has no rule that takes a caged raider's kit (19 § Trap kinds). That gap is listed in section 9 and not closed here.</td></tr>
-        <tr><td class="n">24 ◆▲</td><td>An inspired design names its own metal, which may be a poor one, counted in the budget. The maker's skill sets the budget, how many inspirations the dwarf holds at once, and how long each is held.</td><td>The best metal the hall has; one inspiration a dwarf.</td><td>The owner's second round.</td></tr>
+        <tr><td class="n">24 ◆▲</td><td>An inspired design names its own metal, which may be a poor one. Nothing makes up for it. The maker's skill sets the budget, how many inspirations the dwarf holds at once, and how long each is held.</td><td>The best metal the hall has; one inspiration a dwarf.</td><td>The owner's second round.</td></tr>
         <tr><td class="n">25</td><td>Inspiration comes to a dwarf whose best making skill is 12 or more, among weaponsmithing, armorsmithing, carpentry, leatherworking, clothesmaking, crafting and runesmithing.</td><td>10 or 15; every making skill.</td><td>12 is Talented, reached about year 3. Metalcrafting and gem cutting make nothing a trait fits but a metal crutch.</td></tr>
         <tr><td class="n">26</td><td>Two clocks: 28 days to answer an offer, and the long hold only after a yes.</td><td>One clock from the offer.</td><td>An unanswered idea should not fill a dwarf's place for two years.</td></tr>
         <tr><td class="n">27</td><td>A dwarf holds 1 inspiration from level 12, 2 from 16, 3 at 20. The hall takes one new inspiration a season and holds at most 3 unanswered.</td><td>1, 2, 3 at 12, 15, 18; a hall-wide cap on accepted ones.</td><td>The season rule already feeds no more than four a year.</td></tr>
@@ -277,7 +288,7 @@
         <tr><td class="n">31</td><td>At most one line of a design's needs may name a thing the hall holds none of. If the metal is that line, the heart gives way to a cut gem.</td><td>No limit.</td><td>One errand is a story; two is a design nobody accepts.</td></tr>
         <tr><td class="n">32 ▲</td><td><code>SetBearer</code> gives one artifact to one dwarf. It is the first "this exact item" order and it is for artifacts only.</td><td>No such order (25 § Setting stones: "There is no 'this exact item' order").</td><td>Without it a trait with a price or a quirk cannot be used on purpose.</td></tr>
         <tr><td class="n">33</td><td>An artifact with a quirk, or a trait marked <code>price</code>, is never claimed by score. It is borne only by the player's word.</td><td>Claimed like any other.</td><td>Thirsting must never walk onto a soldier unasked.</td></tr>
-        <tr><td class="n">34</td><td>In the kit look an artifact scores 0.5 more for each trait point.</td><td>0.15 a point (pass 2).</td><td>A weapon's score is its metal's tier times quality. At 0.15 a copper artifact with seven points loses to plain iron, and nobody would bear it.</td></tr>
+        <tr><td class="n">34</td><td>In the kit look an artifact scores 0.5 more for each trait point.</td><td>0.15 a point (pass 2).</td><td>A weapon's score is its metal's tier times quality. At 0.15 a bronze axe with Old edge scores under the plain iron one it out-fights.</td></tr>
         <tr><td class="n">35</td><td>Melt, dump, forbid and trade by rectangle or by type pass over artifacts. Naming one by hand asks first, default No.</td><td>No guard.</td><td>One slip with a rectangle should not melt the relic.</td></tr>
         <tr><td class="n">36</td><td>Burial never destroys an artifact: one a dead dwarf wore as clothing drops on the coffin's tile.</td><td>Destroyed with the clothing (13 § Forbid, dump, melt, claim).</td><td>A Hearth-warm cloak should outlive its wearer.</td></tr>
         <tr><td class="n">37</td><td>In a ruin an artifact is one quality worse, loses its stone, and keeps its name and traits.</td><td>Weathered to a plain item.</td><td>The next hall digs up the last one's work.</td></tr>
@@ -288,7 +299,10 @@
         <tr><td class="n">42</td><td>Each road draws on a stream of its own: <code>terrain.artifacts</code>, <code>20.artifacts</code>, <code>18.artifacts</code>, <code>10.inspiration</code>.</td><td>Draws on the systems' own streams.</td><td>A map, a caravan and a raid with no artifact then draw exactly what they drew (25 § What no runecraft means).</td></tr>
         <tr><td class="n">43</td><td>Light in the hand is on two-handed weapons only (great axe, maul, pike).</td><td>Any weapon of size 6 or more (pass 2).</td><td>At size 6 three sizes less is a blow every 14 ticks, not 23: two thirds more blows for the price of Old edge's 30%.</td></tr>
         <tr><td class="n">44</td><td>"Not now" may be said once to an offer. It starts the 28 days again.</td><td>No such answer; any number of deferrals.</td><td>A real third answer, and an idea still cannot sit unanswered for a year.</td></tr>
-        <tr><td class="n">45</td><td>A design's metal is never so poor that three traits could not spend the points it gives back, and never so good that no trait is left: <code>budget − 9 ≤ metal points ≤ budget − 1</code>.</td><td>Any metal; points lost.</td><td>A budget should mean strength. The poor metals stay open to every budget up to 6.</td></tr>
+        <tr><td class="n">45</td><td>Each source draws its metal from a short weighted list of its own: a vault's leans to the old metals, a trader's to what that people sells, an inspired design's to iron and steel, or to a metal the dwarf likes.</td><td>One list for all; the best metal the hall holds; the first version's bounds by budget.</td><td>Roughly three inspired designs in ten come out in a metal the hall would not choose. That is the randomness the owner accepted, and the offer shows the metal before the answer.</td></tr>
+        <tr><td class="n">46 ◆▲</td><td>A captain's artifact is never weaker than the kit piece it replaces: the kit's own metal and quality, a type the kit could have rolled, traits on top, and no quirk that touches a captain.</td><td>A captain's metal drawn like any other artifact's.</td><td>The owner: "keep those relatively strong (no weaker than current non-artifact configuration)".</td></tr>
+        <tr><td class="n">47</td><td>A captain uses a stolen artifact that came back only if it passes the same test against the kit piece. Otherwise the captain carries it, and it drops with the corpse.</td><td>Used whatever it is (the first version).</td><td>The same rule as 46. A stolen copper dagger should not disarm a captain.</td></tr>
+        <tr><td class="n">48</td><td>A Hollow vault's artifact always has a quirk, where one fits, and no point more than its depth's.</td><td>One point more as well (the first version).</td><td>The quirk already gives a point back. With another it could pass the relic.</td></tr>
       </tbody>
     </table>
   </div>
@@ -296,61 +310,31 @@
   <h2 id="data"><span class="num">3</span>The data</h2>
   <p>Three new content tables and two small rules. A trait, a killer kind and a quirk are rows; what a row does is a list of <b>effects</b>, each an effect kind with its numbers, read by kind and never by the row's id (the rule of 25 § Enchantments in combat: "The resolution reads rows, never ids"). Section 4 B says where each kind is read.</p>
 
-  <h3 id="d-metal">Metal points</h3>
+  <h3 id="d-metal">Metal: not in the budget</h3>
   <div class="callout">
-    <p><b>The rule.</b> A metal's points are its <code>tier − 3</code> (<code>minerals-and-metals.md</code> § Metals). Iron is 0, steel +1, deepsilver +2. Nothing is added to the metals table.</p>
+    <p><b>The rule.</b> A budget buys traits and nothing else. An artifact's metal is drawn on its own, from a short list for its source, and nothing makes up for a poor one. So some artifacts are weak and a few are useless, and the owner accepts that. A captain's is the one exception (4 E, rule 4).</p>
   </div>
-  <div class="table-wrap">
-    <table class="dense">
-      <thead><tr><th>Points</th><th>Tier</th><th>Metals</th><th>Weapon and armour multiplier</th><th>The step down costs</th></tr></thead>
-      <tbody>
-        <tr><td class="n">+2</td><td class="n">5</td><td>deepsilver</td><td>1.60</td><td>22% of its damage, for 1 point back</td></tr>
-        <tr><td class="n">+1</td><td class="n">4</td><td>steel, star steel</td><td>1.25, 1.30</td><td>20%</td></tr>
-        <tr><td class="n">0</td><td class="n">3</td><td>iron</td><td>1.00</td><td>10%</td></tr>
-        <tr><td class="n">−1</td><td class="n">2</td><td>bronze, bismuth bronze</td><td>0.90, 0.92</td><td>11%</td></tr>
-        <tr><td class="n">−2</td><td class="n">1</td><td>copper, silver, brass</td><td>0.80, 0.70, 0.75</td><td>50%</td></tr>
-        <tr><td class="n">−3</td><td class="n">0</td><td>gold, lead, tin, zinc, platinum, electrum, pewter, bismuth</td><td>0.30 to 0.50</td><td></td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>Four cases the rule alone gets wrong, each one line, applied in this order:</p>
-  <ol>
-    <li><b>A staff</b> reads its shoe's <code>runeMult</code>, not its tier (25 § Channels): 1.6 or more is +2 (deepsilver), 1.3 or more +1 (silver, star steel), 1.0 or more 0 (steel, iron), under 1.0 −1 (every other metal).</li>
-    <li><b>An item of a material that is no metal</b> counts 0 where its row allows no metal (a bow, a wand, a leather or cloth piece, a wooden training weapon), and −3 where it does (an obsidian or bone blade, a wooden shield or crossbow).</li>
-    <li><b>An item no rule reads the metal of</b> counts 0: the circlet and the crutch.</li>
-    <li><b>Silver as a mace or a warhammer</b> counts −1, not −2: its +30% blunt bonus makes it 0.91.</li>
-  </ol>
-  <p><b>What this does to the level.</b> A trait point buys about a tenth more of the item's work (Old edge is +30% for 3). A metal point buys 10% to 28%. So good metal is the best buy on the sheet, by the owner's choice, and a poor metal's points come back as more sentences, not as more damage. Great axes, as multiples of a plain iron great axe's damage over time, the damage traits taken first:</p>
-  <div class="table-wrap">
-    <table class="dense">
-      <thead><tr><th>Budget</th><th>deepsilver</th><th>steel</th><th>iron</th><th>bronze</th><th>copper</th><th>lead</th></tr></thead>
-      <tbody>
-        <tr><td class="n">4</td><td>1.60 and 2 points more</td><td>1.63 to 1.74 (one 3-point trait)</td><td>1.30 to 1.39 and 1 point more</td><td>1.17 to 1.25 and 2 more</td><td>1.45 (both 3-point traits)</td><td>0.72 and 1 more</td></tr>
-        <tr><td class="n">6</td><td>2.08 to 2.23 and 1 more</td><td>1.63 to 1.74 and 2 more</td><td>1.81 (both)</td><td>1.63 and 1 more</td><td>1.45 and 2 more</td><td>0.72 and 3 more</td></tr>
-        <tr><td class="n">8</td><td>2.90 (both)</td><td>2.26 and 1 more</td><td>1.81 and 2 more</td><td>1.63 and 3 more</td><td>not drawn</td><td>not drawn</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="cite">Old edge is ×1.30. Light in the hand on a great axe is ×1.39 (a blow every 23 ticks, not 32, at Agility 50). Both are ×1.81. A plain steel great axe is 1.25 and a plain deepsilver one 1.60.</p>
+  <p>A metal does to an artifact what it does to any item (<code>minerals-and-metals.md</code> § Metals). On raw damage and on armour copper is 0.80, bronze 0.90, iron 1.00, steel 1.25, deepsilver 1.60, and the tier-0 metals 0.30 to 0.50; armour takes a flat amount off each blow, so the gap in a fight is wider than those numbers read. Traits multiply on top of the metal and do not mend it. Three honest cases:</p>
   <ul>
-    <li><b>At the same budget</b> deepsilver leads iron from 6 up, by 15% to 60%. Steel leads iron at every budget but one (4, 5, 7, 8) and trails it by 4% to 10% at 6, where iron fits a second 3-point trait and steel does not. Traits cost whole points; that step is the whole reason.</li>
-    <li><b>A poor metal never catches up in damage.</b> Copper at budget 6 has eight points of traits and does 1.45; steel with five does 1.63 or more. What copper has is a third sentence: it kills as two (Dread-song), or names a kind, or bleeds.</li>
-    <li><b>A two-handed artifact of budget 5 or more out-fights the same weapon made plain in steel</b>, whatever its metal, unless its metal is of tier 0. A small blade in copper does not (Old edge alone makes it 1.04): its worth is its other sentences. A lead artifact is a curiosity.</li>
+    <li><b>A lead maul with Old edge and Light in the hand</b>, six points of the best traits: 17 raw a blow every 26 ticks. A plain copper maul does 26 every 35 and out-fights it. It is a curiosity, and a superior one is worth 720 ☼ to a trader, which is its use.</li>
+    <li><b>A deepsilver great axe with Bat-killer</b>, one point poorly spent: still 1.60 of an iron axe on every blow, the best axe in the hall, and worth two and a half times a plain one.</li>
+    <li><b>A copper great axe with Old edge</b>: 1.04 of plain iron, under plain steel's 1.25. With Light in the hand as well (a budget of 6) it is 1.45, over plain steel. In a poor metal only the top budgets fight well.</li>
   </ul>
 
   <h3 id="d-budget">Budgets by source</h3>
+  <p>A budget is trait points. Each is one lower than in the first version of this page, which is what the old budget bought on steel; the relic's is two lower, which is what it bought on deepsilver. The top of the game is where it was: deepsilver with six points of traits.</p>
   <div class="table-wrap">
     <table class="dense">
-      <thead><tr><th>Source</th><th>Budget</th><th>Metal</th><th>Quality</th><th>How often</th><th>Stream</th></tr></thead>
+      <thead><tr><th>Source</th><th>Budget</th><th>Was</th><th>Metal</th><th>Quality</th><th>How often</th><th>Stream</th></tr></thead>
       <tbody>
-        <tr><td>Trader's old work</td><td><code>2 + rng(0..2)</code>: 2, 3 or 4</td><td>drawn, of what that people sells</td><td>fine, superior or exceptional (one draw)</td><td>60‰ a caravan, from year 3, at reputation 50</td><td><code>20.artifacts</code></td></tr>
-        <tr><td>Captain's piece</td><td><code>2 + schedule peril</code>: 4, 5 or 6</td><td>the captain's kit tier: bronze, iron or steel by the <em>region's</em> peril</td><td>fine (the kit's)</td><td>150‰ a raid, 300‰ a siege, schedule peril 2+, from year 3 (peril 4: year 2)</td><td><code>18.artifacts</code></td></tr>
-        <tr><td>Treasure or drowned vault, floor z 10 or higher</td><td class="n">4</td><td rowspan="3">drawn among copper, bronze, iron, steel, silver, deepsilver</td><td rowspan="3">superior or exceptional (one draw)</td><td rowspan="3">one a vault, always</td><td rowspan="5"><code>terrain.artifacts</code></td></tr>
-        <tr><td>… floor z 7 to 9</td><td class="n">5</td></tr>
-        <tr><td>… floor z 6 or lower</td><td class="n">6</td></tr>
-        <tr><td>Hollow vault</td><td>its depth's, plus 1: 5 to 7</td><td>as a vault's</td><td>exceptional</td><td>one, always with a quirk or a trait with a price</td></tr>
-        <tr><td>King's tomb</td><td class="n">8</td><td>deepsilver (the relic's)</td><td>masterwork (the relic's)</td><td>one: the relic, or the king's helm or shield beside a crown</td></tr>
-        <tr><td>Inspired work</td><td><code>2 + floor((level − 12) / 2) + rng(0..2)</code></td><td>named by the design</td><td>the maker's roll + 20</td><td>section 4 F</td><td><code>10.inspiration</code></td></tr>
+        <tr><td>Trader's old work</td><td><code>1 + rng(0..2)</code>: 1, 2 or 3</td><td>2–4</td><td>drawn from that people's list</td><td>fine, superior or exceptional (one draw)</td><td>60‰ a caravan, from year 3, at reputation 50</td><td><code>20.artifacts</code></td></tr>
+        <tr><td>Captain's piece</td><td><code>1 + schedule peril</code>: 3, 4 or 5</td><td>4–6</td><td>the kit's own: bronze, iron or steel by the <em>region's</em> peril</td><td>fine (the kit's)</td><td>150‰ a raid, 300‰ a siege, schedule peril 2+, from year 3 (peril 4: year 2)</td><td><code>18.artifacts</code></td></tr>
+        <tr><td>Treasure or drowned vault, floor z 10 or higher</td><td class="n">3</td><td class="n">4</td><td rowspan="4">drawn from the vault list</td><td rowspan="3">superior or exceptional (one draw)</td><td rowspan="3">one a vault, always</td><td rowspan="5"><code>terrain.artifacts</code></td></tr>
+        <tr><td>… floor z 7 to 9</td><td class="n">4</td><td class="n">5</td></tr>
+        <tr><td>… floor z 6 or lower</td><td class="n">5</td><td class="n">6</td></tr>
+        <tr><td>Hollow vault</td><td>its depth's: 3 to 5</td><td>5–7</td><td>exceptional</td><td>one, always with a quirk where one fits (so one point more of traits)</td></tr>
+        <tr><td>King's tomb</td><td class="n">6</td><td class="n">8</td><td>deepsilver (the relic's)</td><td>masterwork (the relic's)</td><td>one: the relic, or the king's helm or shield beside a crown</td></tr>
+        <tr><td>Inspired work</td><td><code>min(6, 1 + floor((level − 12) / 2) + rng(0..2))</code></td><td>2–8</td><td>named by the design, from the makers' list</td><td>the maker's roll + 20</td><td>section 4 F</td><td><code>10.inspiration</code></td></tr>
       </tbody>
     </table>
   </div>
@@ -358,14 +342,31 @@
     <table class="dense">
       <thead><tr><th>Maker's level</th><th>12–13 Talented</th><th>14–15 Adept</th><th>16–17 Expert</th><th>18–19 Master</th><th>20 Legendary</th></tr></thead>
       <tbody>
-        <tr><td>Inspired budget</td><td>2 to 4</td><td>3 to 5</td><td>4 to 6</td><td>5 to 7</td><td>6 to 8</td></tr>
+        <tr><td>Inspired budget</td><td>1 to 3</td><td>2 to 4</td><td>3 to 5</td><td>4 to 6</td><td>5, 6 or 6</td></tr>
         <tr><td>Held at once</td><td class="n">1</td><td class="n">1</td><td class="n">2</td><td class="n">2</td><td class="n">3</td></tr>
         <tr><td>Chance a season, each free place</td><td>40‰, 60‰</td><td>80‰, 100‰</td><td>120‰, 140‰</td><td>160‰, 180‰</td><td>200‰</td></tr>
-        <tr><td>Held after a yes, budget 4</td><td>140, 154 days</td><td>168, 182</td><td>196, 210</td><td>224, 238</td><td>252 days</td></tr>
+        <tr><td>Held after a yes</td><td>119 to 147 days</td><td>154 to 182</td><td>189 to 217</td><td>224 to 252</td><td>259 or 266 days</td></tr>
       </tbody>
     </table>
   </div>
-  <p>Two bounds tie the metal to the budget: <code>budget − 9 ≤ metal points ≤ budget − 1</code>. The upper one leaves at least one point for a trait (more, where the type's cheapest trait costs more: 4 A, rule 2). The lower one keeps a design from naming a metal so poor that three traits could not spend what it gives back. So a budget of 8 is never drawn in copper, and a budget of 2 is never drawn in deepsilver. The scale reads as "trait points on an iron item": the tomb's relic is deepsilver with six.</p>
+
+  <h3 id="d-metals">How the metal is chosen</h3>
+  <p>One draw from the source's list, in the list's order; a metal named twice is twice as likely. The budget is not read and the traits are drawn afterwards without looking at the metal. Only the metals the item type's row allows are candidates.</p>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead><tr><th>Source</th><th>The list</th><th>What comes out</th></tr></thead>
+      <tbody>
+        <tr><td>Vault</td><td>copper ×2, bronze ×3, iron ×3, steel ×2, silver ×1, deepsilver ×1</td><td>half under iron (the old folk worked what they had), a quarter steel or better, one in twelve deepsilver. The carving does not name the metal</td></tr>
+        <tr><td>King's tomb</td><td>deepsilver</td><td>the relic's own</td></tr>
+        <tr><td>Trader: Mountainhome</td><td>bronze ×1, iron ×2, steel ×2; deepsilver ×1 at reputation 75</td><td>four in five iron or better. The price shows the metal before anything is paid</td></tr>
+        <tr><td>Trader: Hillfolk</td><td>copper ×1, bronze ×2, iron ×2</td><td>three in five under iron</td></tr>
+        <tr><td>Trader: Wildwood</td><td>wood and cloth; a staff's shoe copper or silver</td><td>no metal to speak of</td></tr>
+        <tr><td>Captain</td><td>none: the kit's metal</td><td>never weaker than the kit (4 E, rule 4)</td></tr>
+        <tr><td>Inspired</td><td>a metal the dwarf likes, at 700‰; otherwise iron ×4, steel ×4, bronze ×3, copper ×2, silver ×1, deepsilver ×1, another ×1 (one more draw among brass, bismuth bronze, gold, lead, tin, zinc, platinum, electrum, pewter, bismuth)</td><td>by the list alone: 56% iron or better, 19% bronze, 25% copper, silver or a lesser metal. A dwarf who likes gold proposes gold seven times in ten</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>The rate of "no" this accepts.</b> Counting the dwarves whose liked metal is a poor one, roughly three inspired designs in ten name a metal the hall would not choose (under bronze), one in seven names bronze, and a little over half name iron, steel or deepsilver. The offer shows the metal, the traits and the list before the player answers, and a no costs a small sulk. A carpenter's, a leatherworker's, a clothier's and a wand-maker's designs have no metal to go wrong; a crafter's knapped blade is obsidian or bone and is always a curiosity. Star steel is on no list.</p>
 
   <h3 id="d-classes">Item classes</h3>
   <p>The <code>on</code> column of the tables below names classes, each a test on the item type's own row (<code>weapons-and-armor.md</code>, <code>items.md</code>), so a new weapon row joins its classes with no edit here.</p>
@@ -475,7 +476,7 @@
     <table class="dense">
       <thead><tr><th>id · name</th><th>Pts</th><th>On</th><th>Effects</th><th>The sentence on the item</th><th>Seen as</th><th>Roads</th><th>Wave</th></tr></thead>
       <tbody>
-        <tr><td><code>heavy</code> · Heavy</td><td class="n">−1</td><td><code>melee</code></td><td><code>size_delta</code> +1</td><td>Strikes as a weapon one size larger.</td><td>three ticks more between blows</td><td>V T C I</td><td class="n">1</td></tr>
+        <tr><td><code>heavy</code> · Heavy</td><td class="n">−1</td><td><code>melee</code></td><td><code>size_delta</code> +1</td><td>Strikes as a weapon one size larger.</td><td>three ticks more between blows</td><td>V T I</td><td class="n">1</td></tr>
         <tr><td><code>jealous</code> · Jealous</td><td class="n">−1</td><td>any</td><td><code>sole_artifact</code></td><td>Its bearer will carry no other artifact.</td><td>the bearer order for a second one is refused, and says why</td><td>V T C I</td><td class="n">1</td></tr>
         <tr><td><code>bites</code> · Bites</td><td class="n">−1</td><td><code>edged</code></td><td><code>first_touch_wound</code></td><td>Each new bearer is cut the first time: a scratch on the hand.</td><td>one light wound, a note, and the thought "It bit me."</td><td>V T C I</td><td class="n">1</td></tr>
         <tr><td><code>gloam_forged</code> · Gloam-forged</td><td class="n">−1</td><td>any</td><td><code>bearer_thought</code> carrying_gloam_thing</td><td>Its bearer does not like carrying it: −2.</td><td>a standing thought</td><td>C</td><td class="n">1</td></tr>
@@ -486,7 +487,7 @@
       </tbody>
     </table>
   </div>
-  <p>Eight quirks. Hearth-warm is never drawn beside Cold. Considered and left out: one that slows its bearer (the armour's weight rule already does) and one that doubles hunger (Thirsting is the better joke and has its own trait). Never finished is gone by the owner's word.</p>
+  <p>Eight quirks. Hearth-warm is never drawn beside Cold. Four may ride with a captain (Jealous, Bites, Gloam-forged, Ill-omened): none of them touches a captain. Considered and left out: one that slows its bearer (the armour's weight rule already does) and one that doubles hunger (Thirsting is the better joke and has its own trait). Never finished is gone by the owner's word.</p>
 
   <h2 id="parts"><span class="num">4</span>The rules in spec form</h2>
   <p>Each part is written as a system document is: owners, what the spec already gives, concepts, numbered rules, edge cases decided, state and interfaces. A build task lifts a part into the documents section 9 names.</p>
@@ -498,7 +499,7 @@
     <h4>Concepts</h4>
     <ul>
       <li><b>Artifact</b>: an item with <code>Item.art</code>. It has a name (<code>Item.name</code>), a count of 1, one to three traits and at most one quirk. It never stacks, merges or splits.</li>
-      <li><b>Strength</b>: <code>metal points + trait points + quirk points</code> (a quirk's are negative). It is what the item spent of its budget, and it is what the item view shows. The budget itself is not kept.</li>
+      <li><b>Strength</b>: <code>trait points + quirk points</code> (a quirk's are negative). The metal is not in it. It is what the item spent of its budget, and it is what the item view shows. The budget itself is not kept.</li>
       <li><b>Road</b>: how the artifact came to be: <code>vault</code>, <code>trader</code>, <code>captain</code>, <code>inspired</code>. A row's <code>roads</code> says which roads may draw it.</li>
       <li><b>Built row</b>: a row whose <code>wave</code> has shipped. The generator draws only among built rows, so a wave adds rows without changing what an older artifact is.</li>
     </ul>
@@ -508,10 +509,10 @@
       <li><b>One generator.</b> Every road makes its artifact through 13's <code>items.designArtifact(spec, rng)</code>, which returns a design <code>{ type, material, traits[], kind?, quirk?, name }</code> or nothing, and draws only on the stream it is handed. <code>spec</code> is <code>{ road, budget, type? | types[], material? | metals[], quirkPermille?, firstNames? }</code>. A road lays the item from the design when its own rule says (at the vault's opening, at the caravan's making, at the party's arrival, at the work's last tick).</li>
       <li><b>The draws, in order.</b> Each "one draw" is one <code>rng.int</code> over the candidates in the order named, so the same seed makes the same artifact.
         <ol>
-          <li><b>Type.</b> Given, or one draw among <code>types[]</code> in its listed order (a type listed twice is twice as likely).</li>
-          <li><b>Metal.</b> Given, or one draw among the candidates: the materials of <code>metals[]</code> that the type's row allows, with <code>budget − 9 ≤ points ≤ budget − cheapest</code>, in the metals table's row order. <code>cheapest</code> is the least cost among the built rows that fit the type and the road, so room is always left for one trait. No candidate: no artifact.</li>
+          <li><b>Type.</b> Given, or one draw among the types of <code>types[]</code> that some built row of the road fits at a cost within the budget, in the listed order (a type listed twice is twice as likely). No such type: no artifact.</li>
+          <li><b>Metal.</b> Given, or one draw among the materials of <code>metals[]</code> that the type's row allows, in the list's own order (a metal listed twice is twice as likely). The budget is not read, and no later step reads the metal but to fit a quirk. A type of no metal (a bow, a wand, a leather or cloth piece) takes a material of its row and draws nothing here.</li>
           <li><b>Quirk.</b> The candidates are the built <code>itemQuirks</code> rows that fit the type, the material and the road, in row order. If there is one or more: one draw <code>rng.int(0, 999)</code>, and under <code>quirkPermille</code> (default <code>QUIRK_PERMILLE</code>, 200) one more draw picks the quirk.</li>
-          <li><b>What is left.</b> <code>left = budget − metal points − quirk points</code>.</li>
+          <li><b>What is left.</b> <code>left = budget − quirk points</code>: a quirk's points are negative, so it adds one or two.</li>
           <li><b>Traits</b>, up to <code>ART_TRAITS_MAX</code> (3) times while <code>left &gt; 0</code>. The floor is <code>min(3, ceil(left / 2))</code>. The candidates are the built <code>itemTraits</code> rows, in row order, that fit the type and the road, cost from the floor to <code>left</code>, share no group and no effect kind with what the item already has (its quirk included), and are not kept apart by name (Hearth-warm and Cold). The killer row is a candidate when a kind of its road costs in that range. No candidate: the floor is dropped to 1 and the rows are looked at once more. Still none: stop, and what is left is lost. Otherwise one draw picks the row; for the killer row one more draw picks among the kinds in range, in kind order. <code>left</code> falls by the cost.</li>
           <li><b>Name.</b> Two draws (rule 3).</li>
         </ol>
@@ -524,13 +525,14 @@
             <tbody>
               <tr><td>Mirebrow, an iron mace, fine (a captain's)</td><td>15 × 7 × 1.5 = 158</td><td class="n">5</td><td>708 ☼</td></tr>
               <tr><td>Deephand, a steel pick, superior (a trader's)</td><td>40 × 6 × 2 = 480</td><td class="n">3</td><td>1,680 ☼</td></tr>
-              <tr><td>Stormfell, a bronze great axe, exceptional (inspired)</td><td>18 × 12 × 3 = 648</td><td class="n">7</td><td>3,564 ☼</td></tr>
+              <tr><td>Stormfell, a bronze great axe, exceptional (inspired)</td><td>18 × 12 × 3 = 648</td><td class="n">4</td><td>2,592 ☼</td></tr>
+              <tr><td>a gold dagger with Bat-killer, exceptional (inspired, by a dwarf who likes gold)</td><td>60 × 4 × 3 = 720</td><td class="n">1</td><td>1,800 ☼</td></tr>
               <tr><td>a steel breastplate, exceptional (a vault's)</td><td>40 × 20 × 3 = 2,400</td><td class="n">5</td><td>10,800 ☼</td></tr>
               <tr><td>Grimsong, a deepsilver great axe, masterwork (the relic)</td><td>250 × 12 × 5 = 15,000</td><td class="n">6</td><td>75,000 ☼</td></tr>
             </tbody>
           </table>
         </div>
-        One trait point makes it 2.5 times the plain item; the ten points three traits can reach make it 7 times.</li>
+        One trait point makes it 2.5 times the plain item; eight, the most a budget of 6 and a quirk can reach, make it 6 times. So every artifact is worth more than twice its plain self whatever its metal, and an inspired one more than the goods that went into it: the gold dagger took two gold bars, 120 ☼, and no dwarf will ever fight with it.</li>
       <li><b>Worth toward renown.</b> In 18 § Renown's goods term an artifact's value counts as <code>min(value, max(ARTIFACT_RENOWN_CAP, ordinary value))</code>, before the portable-value weighting. With the cap at 14,000 ☼ no artifact adds more than 20 renown unless it would have plain. Wealth, trade and room value read the full worth.</li>
       <li><b>The item view</b> prints, in this order: the name and the item; quality, worth and where it came from; the strength sum; each trait's name, cost and sentence; the quirk's; the stone if one is set; the bearer; its kills and who has borne it. Nothing an artifact does is anywhere but in those sentences.</li>
       <li><b>Seen at a glance.</b> An artifact's glyph and its name in any list are drawn in the palette's <code>artifact_gold</code>; the graphical mode adds a corner mark (section 10). Stocks gains a view <b>Artifacts</b>: every artifact the hall holds, with its place and bearer, and under them the ones away (rule 9).</li>
@@ -540,15 +542,15 @@
     <div class="screens">
       <div class="screen"><div class="cap">The item view: an inspired work</div>
 <pre><span class="g">Stormfell</span>, a bronze great axe
-exceptional · 3,564 ☼
+exceptional · 2,592 ☼
 made Year 4 by Brynja Coldhammer
 
-<span class="k">Strength 6</span>: bronze −1, traits 7
+<span class="k">Strength 4</span>: traits 4
  <span class="g">Bloodletter</span> (3)
   Wounds it makes bleed at twice
   the rate.
- <span class="g">Gloam-killer</span> (4)
-  +50% damage to the Gloam.
+ <span class="g">Bat-killer</span> (1)
+  +50% damage to bats.
 
 Borne by Asa Forgehall   <span class="d">b: change</span>
 Kills 14 · bearers 1</pre></div>
@@ -557,7 +559,7 @@ Kills 14 · bearers 1</pre></div>
 fine · 708 ☼
 taken Year 5 from a gloam captain
 
-<span class="k">Strength 4</span>: iron 0, traits 5,
+<span class="k">Strength 4</span>: traits 5,
             Gloam-forged −1
  <span class="g">Old edge</span> (3)
   Its blows do 30% more damage.
@@ -574,7 +576,7 @@ Borne by nobody          <span class="d">b: assign</span>
 
     <h4>Edge cases decided</h4>
     <ul>
-      <li><b>Nothing fits.</b> A given type and metal that leave no affordable built trait give no artifact, and the road lays the plain item or nothing (each road says which).</li>
+      <li><b>Nothing fits.</b> A given type whose cheapest built trait costs more than the budget gives no artifact, and the road lays the plain item or nothing (each road says which).</li>
       <li><b>Points left over</b> are lost. A crutch has one trait that fits it, so a crutch is strength 1 whatever its budget.</li>
       <li><b>Melted by hand</b> (after the question, part G): it gives its bars as any melt does and is recorded <code>destroyed</code>. Magma and fire take it by the material's own rule (13 § Hazards), and that too is <code>destroyed</code>.</li>
       <li><b>A pick of any strength</b> still cuts wardstone only if it is deepsilver (03 § Sealed vaults).</li>
@@ -612,7 +614,7 @@ Borne by nobody          <span class="d">b: assign</span>
     <ol>
       <li><b>One reader.</b> A seam asks <code>items.effect(itemId, kind)</code>. For an item with no <code>art</code> it returns what it returns today. For an artifact it returns the larger of the stone's sum and the traits' sum of that kind: they do not add (decision 14). A quirk's effects are in the traits' sum.</li>
       <li><b>Same arithmetic.</b> A fight, a dig or a cast with no artifact in it does the same sums in the same order and draws the same numbers. Two kinds draw, each only for an item that carries it: <code>cast_mishap</code> on stream 25, and <code>dig_bonus_drop</code> on a stream of its own, <code>03.gemluck</code>.</li>
-      <li><b>Whoever holds it.</b> A combat, health or magic seam reads the item in the hand or on the body, so a trait works for a Gloam captain as it does for a dwarf. The kinds that touch needs, thoughts, training, tools and the bearer order apply to fortress dwarves alone.</li>
+      <li><b>Whoever holds it.</b> A combat, health or magic seam reads the item in the hand or on the body, so a trait works for a Gloam captain as it does for a dwarf. The kinds that touch needs, thoughts, training, tools and the bearer order apply to fortress dwarves alone, and so does a blade that bites.</li>
       <li><b>Borne means in use.</b> A weapon counts while wielded, a worn piece while worn, a tool while it is the tool of the job. An aura counts only while its bearer is conscious.</li>
     </ol>
 
@@ -684,7 +686,7 @@ Borne by nobody          <span class="d">b: assign</span>
     <h4>Rules</h4>
     <ol>
       <li><b>Every vault holds one artifact.</b> At stage 10a, after every vault is placed and its contents drawn as today, 03 goes over the vaults in their order and designs one artifact for each on the stream <code>terrain.artifacts</code> (<code>RngStream.forStream(seed, 'terrain.artifacts')</code>). <code>terrain.vaults</code> draws what it drew.</li>
-      <li><b>Budget by depth.</b> By the chamber's floor level: 4 at z 10 or higher, 5 at z 7 to 9, 6 at z 6 or lower (<code>ARTIFACT_VAULT_MID_Z</code> 9, <code>ARTIFACT_VAULT_DEEP_Z</code> 6). A Hollow vault adds 1 and passes <code>quirkPermille</code> 1000. A king's tomb is 8 at any depth.</li>
+      <li><b>Budget by depth.</b> By the chamber's floor level: 3 at z 10 or higher, 4 at z 7 to 9, 5 at z 6 or lower (<code>ARTIFACT_VAULT_MID_Z</code> 9, <code>ARTIFACT_VAULT_DEEP_Z</code> 6). A Hollow vault's is its depth's, and it passes <code>quirkPermille</code> 1000: always a quirk, where one fits. A king's tomb is 6 at any depth.</li>
       <li><b>Type by kind</b> (one draw; a type named twice is twice as likely):
         <ul>
           <li>Treasure and drowned vaults: great axe, battle axe, short sword, mace, warhammer, maul, spear, pike; helm, mail shirt, breastplate, greaves, gauntlets, shield; pick, pick; crossbow; staff, staff.</li>
@@ -692,9 +694,9 @@ Borne by nobody          <span class="d">b: assign</span>
           <li>King's tomb: the relic itself where it is a weapon. Where it is the crown, one draw between a helm and a shield, of deepsilver, masterwork, laid beside the crown.</li>
         </ul>
         Every type here is of metal, so a blasted vault still gives up its artifact ("metal falls to the floor"). A staff's stone is one more draw among the stones a staff is made with.</li>
-      <li><b>Metal</b>: <code>metals[]</code> is copper, bronze, iron, steel, silver, deepsilver, inside the bounds of A2. The relic's is its own. <b>Quality</b>: one draw between superior and exceptional; a Hollow vault's is exceptional; the relic's is its own.</li>
+      <li><b>Metal</b>: <code>metals[]</code> is the vault list of section 3. Half of what the old folk left is under iron, and nothing makes up for it. The relic's is its own. <b>Quality</b>: one draw between superior and exceptional; a Hollow vault's is exceptional; the relic's is its own.</li>
       <li><b>In the record.</b> The design joins the vault's <code>contents</code> as one more entry with <code>art</code> and <code>name</code> (the tomb's relic entry gains <code>art</code> and keeps its name). Its tile is one draw among the chamber's floor tiles no other entry has. It is laid with the rest when the vault opens.</li>
-      <li><b>The carving says what kind and how strong, not what it does.</b> <code>VaultCarvingRead</code> gains <code>artClass</code> (<code>weapon</code>, <code>armour</code>, <code>tool</code>, <code>staff</code>) and <code>artCut</code> (the budget), and the line gains one sentence. The words for the cut: 4 "lightly cut", 5 "well cut", 6 "deeply cut", 7 and more "cut by a master's hand".</li>
+      <li><b>The carving says what kind and how strong, not what it does.</b> <code>VaultCarvingRead</code> gains <code>artClass</code> (<code>weapon</code>, <code>armour</code>, <code>tool</code>, <code>staff</code>) and <code>artCut</code> (the budget), and the line gains one sentence. The words for the cut: 3 "lightly cut", 4 "well cut", 5 "deeply cut", 6 "cut by a master's hand". The carving does not name the metal: that is read when the vault opens.</li>
       <li><b>The opening names it.</b> <code>VaultOpened</code> gains <code>artifact</code> (the name) and 13 emits <code>ArtifactGained { how: 'vault' }</code> on the same tick, an alert whose line gives every sentence. The item is the hall's from then (vault contents are not <code>foreign</code>), wherever the guardian stands.</li>
     </ol>
     <ul class="said">
@@ -708,7 +710,7 @@ Borne by nobody          <span class="d">b: assign</span>
       <li><b>A map made before this</b> keeps its vaults as they were: a vault record with no artifact entry lays none. A save is not regenerated.</li>
       <li><b>A new map from an old seed</b> has the same vaults in the same places with the same old contents, and one entry more in each. The world's hash for a new map therefore moves: a deliberate move, listed in section 7.</li>
       <li><b>A drowned vault's</b> artifact lies under the water with the rest and is fetched as the rest is.</li>
-      <li><b>A Hollow vault</b> with no quirk that fits (a staff today) draws none, and its item is then only one point stronger than its depth's. When a quirk for staffs exists it will be drawn.</li>
+      <li><b>A Hollow vault</b> with no quirk that fits (a staff today) draws none, and its item is then like any vault's of its depth. When a quirk for staffs exists it will be drawn.</li>
       <li><b>The relic's renown.</b> <code>RENOWN_TREASURE_VAULT</code> and the relic's own weight in renown are what they are today (A5: 15,000 ☼ counts as 15,000 ☼).</li>
       <li><b>A site with a ruin on it.</b> The site is generated again as it always was (02 § Ruins), vaults and artifacts with it. Whether an opened vault stays opened for the next hall is the existing vault rule's to say; the artifact follows the relic.</li>
     </ul>
@@ -724,13 +726,13 @@ Borne by nobody          <span class="d">b: assign</span>
     <h4>Rules</h4>
     <ol>
       <li><b>The roll.</b> When a caravan's goods are made, from year 3, for a people whose reputation is <code>ARTIFACT_TRADE_REP</code> (50) or more: if 20 holds an artifact that people showed once and did not sell (rule 5), it comes again and nothing is drawn. Otherwise one draw on the stream <code>20.artifacts</code> at <code>ARTIFACT_TRADE_PERMILLE</code> (60). The extra-goods row is <code>old_work</code>; like the oil it is outside the caravan's value budget and adds no animal.</li>
-      <li><b>The design.</b> Budget <code>2 + rng.int(0, 2)</code>. Type and metal by people:
+      <li><b>The design.</b> Budget <code>1 + rng.int(0, 2)</code>. Type and metal by people, the metal from that people's list with no eye to the budget:
         <div class="table-wrap">
           <table class="dense">
             <thead><tr><th>People</th><th>Types</th><th>Metals</th></tr></thead>
             <tbody>
-              <tr><td>Mountainhome</td><td>the eight hand weapons; helm, mail shirt, breastplate, shield; pick, pick</td><td>copper, bronze, iron, steel; deepsilver at reputation 75, as its bars</td></tr>
-              <tr><td>Hillfolk</td><td>short sword, battle axe, mace, spear; crossbow; shield; battle axe; crutch</td><td>copper, bronze, iron, silver</td></tr>
+              <tr><td>Mountainhome</td><td>the eight hand weapons; helm, mail shirt, breastplate, shield; pick, pick</td><td>bronze, iron, iron, steel, steel; deepsilver once more at reputation 75, as its bars</td></tr>
+              <tr><td>Hillfolk</td><td>short sword, battle axe, mace, spear; crossbow; shield; battle axe; crutch</td><td>copper, bronze, bronze, iron, iron</td></tr>
               <tr><td>Wildwood</td><td>bow, bow; wand; staff; cloak; runed robe</td><td>a staff's shoe: copper, silver. The rest are wood and cloth</td></tr>
             </tbody>
           </table>
@@ -751,8 +753,6 @@ Borne by nobody          <span class="d">b: assign</span>
     <ul>
       <li><b>The caravan is attacked or its merchants die.</b> The artifact is a merchant's good and follows 20's rule for those goods. If it ends on the floor as the hall's, 13 raises <code>ArtifactGained { how: 'found' }</code> when a dwarf first takes it up.</li>
       <li><b>Reputation falls under 50</b> while an artifact is held for a second showing: it still comes, once. The roll is what reads reputation.</li>
-      <li><b>Two peoples at once.</b> Each has its own held artifact; a season can show two.</li>
-      <li><b>A thief</b> does not take a merchant's goods (the <code>merchant</code> flag keeps an item from every claim).</li>
     </ul>
     <h4>State and interfaces</h4>
     <p>20's state: <code>heldArtifact?: Record&lt;civ, { item, shown: 1 | 2 }&gt;</code>, absent while empty. Event <code>TraderArtifactShown { civ, name, itemType, material, price, last }</code> at the caravan's arrival. Content: <code>caravan-goods.md</code> extras row <code>old_work</code> (permille 60, from year 3, reputation 50, stream <code>20.artifacts</code>).</p>
@@ -769,14 +769,17 @@ Borne by nobody          <span class="d">b: assign</span>
       <li><b>A new one.</b> Otherwise the design is drawn at once, so the warning can name it:
         <ul>
           <li>the slot, one draw: weapon, weapon, weapon, weapon, shield, shield, helm, helm, body, body;</li>
-          <li>the type: for a weapon one draw among short sword, battle axe, mace, warhammer, spear; a shield is <code>shield</code>, a helm <code>helm</code>, a body piece <code>mail_shirt</code>, or <code>breastplate</code> at kit tier 4;</li>
-          <li>the metal: the captain's kit tier, <code>min(min(region peril, 3) + 1 + (siege ? 1 : 0), 4)</code>: bronze, iron or steel;</li>
-          <li>the budget: <code>2 + schedule peril</code>;</li>
+          <li>the type: for a weapon, one draw among the weapons the kit's own entry names at the captain's tier (bronze: short sword, battle axe, mace; iron: battle axe, mace, spear; steel: battle axe, warhammer, spear); a shield is <code>shield</code>, a helm <code>helm</code>, a body piece <code>mail_shirt</code>, or <code>breastplate</code> at kit tier 4;</li>
+          <li>the metal and the quality: the kit's own. The tier is <code>min(min(region peril, 3) + 1 + (siege ? 1 : 0), 4)</code>: bronze, iron or steel, of fine quality;</li>
+          <li>the budget: <code>1 + schedule peril</code>: 3, 4 or 5 points of traits;</li>
           <li><code>designArtifact({ road: 'captain', budget, type, material, firstNames: the Gloam prefixes })</code>. Eight trait rows have the road: Old edge, Bloodletter, Dread-song, the killer (whose one kind on this road is Dwarf), Stalwart, Arrow-turner, Captain's voice, Staunch. No design: no artifact.</li>
         </ul>
         18 keeps the design with the scheduled threat until the party comes.</li>
+      <li><b>Never weaker than the kit.</b> A captain's artifact is never weaker than the kit piece it replaces. It is a piece the kit could have rolled for that slot, of the kit's own metal and quality, with traits added and nothing taken away. No trait on the captain's road has a price. No quirk on it touches a captain: Jealous, Bites, Gloam-forged and Ill-omened trouble only a dwarf who bears the piece later, and Heavy, Cold, Proud and Storm-called are not on the road.
+        <br><b>The invariant, for a test.</b> For every design the road can make, at every tier, slot and budget: the material is the tier's metal; the quality is the kit's; the type is in the tier's entry for the slot; it has at least one trait; and against the same piece made plain, in a captain's hands, its damage a blow, its armour value and its block chance are no lower and its cooldown is no longer.
+        <br><b>A returning artifact</b> (rule 2) is held to the same test against the kit: its type is one the tier's entry names for a slot, its metal's tier and its quality are the kit's or better, and none of its effects lowers a number in a captain's hands. If it passes, the captain uses it in place of the kit's piece. If it fails (a pick, a staff, a great axe, a copper dagger, a Heart-heavy mace) the captain wears the whole kit and carries it.</li>
       <li><b>The warning names it.</b> Beside <code>ThreatWarning</code> 18 emits <code>CaptainArtifactWarned { kind, edge, name, itemType, material, lines[], returned }</code>: an alert, with every sentence of the item. Fog that halves the warning halves this with it, for it is the same moment.</li>
-      <li><b>At arrival</b> the party's kits are rolled on 18's own stream exactly as today. Then the first captain's piece in the artifact's slot is not made, and the artifact is laid in its place through <code>items.layArtifact</code>, in the captain's hand or on its body, flagged <code>foreign</code>. A returned artifact that is no hand weapon, shield, helm or body piece (a pick, a staff, a bow) is carried and not used; a two-handed one takes the shield's place too.</li>
+      <li><b>At arrival</b> the party's kits are rolled on 18's own stream exactly as today. Then the first captain's piece in the artifact's slot is not made, and the artifact is laid in its place through <code>items.layArtifact</code>, in the captain's hand or on its body, flagged <code>foreign</code>. A returning artifact that fails rule 4 is carried and not used, and the kit is laid whole.</li>
       <li><b>In the captain's hands</b> every combat, health and magic seam reads it (B3). Needs, thoughts and the bearer order do not apply to a captain.</li>
       <li><b>The captain falls.</b> The artifact stays on the corpse with the rest of the kit. When <code>strip_corpse</code> completes, or a dwarf takes it up, the <code>foreign</code> flag clears and 13 emits <code>ArtifactGained { how: 'taken' }</code>, or <code>regained</code> for one that was the hall's.</li>
       <li><b>The captain leaves the map alive.</b> Its equipment is destroyed as <code>left_map</code> (18 § Party AI), and 13 records the artifact away, <code>carried_off</code>, with the Gloam. It may come back by rule 2. It was not the hall's, so the line is a note.</li>
@@ -796,10 +799,9 @@ Borne by nobody          <span class="d">b: assign</span>
     <ul>
       <li><b>The party has no captain at arrival</b> (a rule elsewhere removed it): the kept design is dropped, and a returning artifact stays away.</li>
       <li><b>A save made between the warning and the arrival</b> holds the design in 18's state and lays the same artifact.</li>
-      <li><b>A returned artifact with a trait no captain's design may draw</b> (the hall's own Helm-splitter, say) is used as it is. The warning gives its sentences a day ahead; that is the rail (section 8).</li>
-      <li><b>A returned artifact with a price or a quirk</b> works the same way: Thirsting costs a captain nothing, and Gloam-forged troubles no Gloam.</li>
+      <li><b>A returned artifact with a trait no captain's design may draw</b> (the hall's own Helm-splitter on a battle axe, say) is used if it passes rule 4. The warning gives its sentences a day ahead; that is the rail (section 8).</li>
+      <li><b>A returned artifact with a price or a quirk</b> is judged by what it does to a captain: Thirsting costs a captain nothing and passes; Heart-heavy and Heavy slow the blow and fail.</li>
       <li><b>The captain dies off the walkable map</b> (in a river, a chasm): the artifact lies where the corpse does, by 13's rule for any corpse's goods. If the corpse is lost, the artifact is <code>destroyed</code>.</li>
-      <li><b>Several artifacts away</b>: one comes back a party, the one longest away first.</li>
     </ul>
 
     <h4>State and interfaces</h4>
@@ -823,9 +825,9 @@ Borne by nobody          <span class="d">b: assign</span>
       <li><b>When.</b> On each <code>SeasonChanged</code>, after the Thane's whim. If the hall already has <code>INSPIRE_UNANSWERED_MAX</code> (3) offers unanswered, nothing is drawn. Otherwise each dwarf of rule 1, in id order, draws once on the stream <code>10.inspiration</code>: <code>rng.int(0, 999) &lt; 40 + 20 × (level − 12)</code>. If one landed, that dwarf is inspired. If several landed, one more draw picks among them. So the hall takes at most one new inspiration a season.</li>
       <li><b>The design</b>, drawn at once on the same stream:
         <ol>
-          <li><b>Budget</b>: <code>2 + floor((level − 12) / 2) + rng.int(0, 2)</code>.</li>
-          <li><b>Type.</b> The candidates are the artifact types the inspired skill makes (the table below) whose three dearest fitting built rows cost at least half the budget together, or all of the skill's types if none does. If the dwarf likes one of the candidates (an item-type like), one draw at <code>INSPIRE_LIKE_PERMILLE</code> (700) takes it. Otherwise one draw among the candidates.</li>
-          <li><b>Metal.</b> The candidates are the materials the type's recipe allows inside the bounds of A2, <em>whether or not the hall has any</em>. If the dwarf likes one of them (a material like), one draw at 700‰ takes it. Otherwise one draw among them. This is the one place a rule reads a like (decision 30).</li>
+          <li><b>Budget</b>: <code>min(INSPIRE_BUDGET_MAX, 1 + floor((level − 12) / 2) + rng.int(0, 2))</code>, the cap 6. All of it buys traits.</li>
+          <li><b>Type.</b> The candidates are the artifact types the inspired skill makes (the table below) that a built row fits within the budget and whose three dearest fitting built rows cost at least half the budget together, or every type a row fits if none does. If the dwarf likes one of the candidates (an item-type like), one draw at <code>INSPIRE_LIKE_PERMILLE</code> (700) takes it. Otherwise one draw among the candidates.</li>
+          <li><b>Metal.</b> The candidates are the metals the type's recipe allows, <em>whether or not the hall has any, and whatever the budget</em>. If the dwarf likes one of them (a material like), one draw at 700‰ takes it. Otherwise one draw from the makers' list of section 3, and one more among the ten lesser metals when it lands on "another". Nothing makes up for a poor metal: the design has the traits its budget buys, and the offer shows both. A type of wood takes the wood the dwarf likes, or any. This and the type are the one place a rule reads a like (decision 30).</li>
           <li><b>A channel's stone</b>: for a wand or a staff, one draw among the stones it is made with.</li>
           <li><b>Quirk, traits and name</b>: <code>items.designArtifact</code> with the type and metal given (A2, steps 3 to 6).</li>
         </ol>
@@ -837,7 +839,7 @@ Borne by nobody          <span class="d">b: assign</span>
           <li><b>The dwarf's own</b>: 2 units of a material the dwarf likes, in its raw form (logs, bars, or stone). Absent if the dwarf likes no material, or likes the design's own metal.</li>
         </ul>
       </li>
-      <li><b>At most one line the hall has none of</b> (<code>INSPIRE_MISSING_MAX</code>, 1), judged at the offer by 13's count of what lies in the fortress. If more are missing: the dwarf's own line is dropped; then the heart becomes 1 cut gem of any kind; then, if the metal is still one of two missing lines, the metal is drawn again among the candidates the hall holds a bar of. If that leaves no candidate, nobody is inspired this season and the dwarf does not rest.</li>
+      <li><b>At most one line the hall has none of</b> (<code>INSPIRE_MISSING_MAX</code>, 1), judged at the offer by 13's count of what lies in the fortress. If more are missing: the dwarf's own line is dropped; then the heart becomes 1 cut gem of any kind; then, if the metal is still one of two missing lines, the metal is drawn again among the metals of the list the hall holds a bar of. If it holds none of them, nobody is inspired this season and the dwarf does not rest.</li>
       <li><b>The offer.</b> 10 emits <code>InspirationOffered</code>: an alert that does not pause, and a row in the Inspirations list (in the units panel, key <code>I</code>). The offer shows everything: the name, the item, the strength sum, every sentence, each need with what the hall has, what quality to expect, the least it will be worth, the days left to answer and the days it would be held.</li>
       <li><b>The answer</b> is the command <code>AnswerInspiration { inspirationId, answer }</code>.
         <ul>
@@ -873,23 +875,23 @@ Borne by nobody          <span class="d">b: assign</span>
 Expert weaponsmith (16)
 
 <span class="g">Stormfell</span>, a bronze great axe
-Strength 6: bronze −1, traits 7
+Strength 4: traits 4
  <span class="g">Bloodletter</span> (3)
   Wounds it makes bleed at twice
   the rate.
- <span class="g">Gloam-killer</span> (4)
-  +50% damage to the Gloam.
+ <span class="g">Bat-killer</span> (1)
+  +50% damage to bats.
 
 She needs                    have
  6 bronze bars                 9
- 1 totem                       <span class="r">0</span>
+ 1 spider venom                <span class="r">0</span>
  2 oak logs <span class="d">(her own)</span>         31
 
 Exceptional or a masterwork.
-Worth 3,564 ☼ or more.
+Worth 2,592 ☼ or more.
 
 Answer within 28 days.
-Held 210 days after a yes.
+Held 196 days after a yes.
 
 <span class="d">y: yes  n: not now (once)  x: no</span></pre></div>
       <div class="screen"><div class="cap">The Inspirations list</div>
@@ -897,8 +899,8 @@ Held 210 days after a yes.
 
 <span class="g">Stormfell</span>, a bronze great axe
  Brynja Coldhammer · held
- 6/6 bars · <span class="r">0/1 totem</span> · 2/2 logs
- 174 days left
+ 6/6 bars · <span class="r">0/1 venom</span> · 2/2 logs
+ 160 days left
 
 <span class="g">Coldward</span>, an iron helm
  Dagna Ashbrow · offered
@@ -912,8 +914,8 @@ Held 210 days after a yes.
       <li><span class="sev">alert</span> Brynja Coldhammer is inspired: Stormfell, a bronze great axe. She has a list.</li>
       <li><span class="sev">note</span> Brynja Coldhammer still waits for an answer about Stormfell: 7 days.</li>
       <li><span class="sev">note</span> Brynja Coldhammer has what Stormfell needs and has gone to the forge.</li>
-      <li><span class="sev">alert</span> Brynja Coldhammer has made Stormfell, a bronze great axe. It is exceptional work. Wounds it makes bleed at twice the rate. +50% damage to the Gloam.</li>
-      <li><span class="sev">note</span> Brynja Coldhammer's Stormfell will fade in 28 days. It still wants 1 totem.</li>
+      <li><span class="sev">alert</span> Brynja Coldhammer has made Stormfell, a bronze great axe. It is exceptional work. Wounds it makes bleed at twice the rate. +50% damage to bats.</li>
+      <li><span class="sev">note</span> Brynja Coldhammer's Stormfell will fade in 28 days. It still wants 1 spider venom.</li>
       <li><span class="sev">note</span> Brynja Coldhammer has let Stormfell go. She says it was a good one.</li>
     </ul>
 
@@ -928,7 +930,6 @@ Held 210 days after a yes.
       <li><b>The design's type has two recipes</b> (a crossbow of wood or metal): the type is tied to the inspired skill, so the recipe is that skill's.</li>
       <li><b>The hall has no bench of the kind</b> at the offer: the offer says so in red. It is not counted as a missing line.</li>
       <li><b>A design with a price or a quirk</b> is offered like any other; the sentence is on the offer.</li>
-      <li><b>An old save</b> has no inspirations and draws its first at the next <code>SeasonChanged</code>.</li>
     </ul>
 
     <h4>State and interfaces</h4>
@@ -958,7 +959,7 @@ Held 210 days after a yes.
     <ol>
       <li><b>The bearer order.</b> <code>SetBearer { itemId, dwarfId }</code> gives one artifact to one adult dwarf of the fortress; <code>dwarfId: 0</code> takes it back. It is valid only for an item with <code>art</code> that the hall may claim. The dwarf fetches it at once as a kit claim is fetched and keeps it: a weapon, shield or armour piece takes its slot in the kit (the piece it replaces is dropped as a re-equip drops one), a worn thing is worn, a pick, an axe or a crutch becomes the tool that dwarf uses, a channel the one that caster casts with. A dwarf in no squad carries a borne weapon and fights with it if it must fight.</li>
       <li><b>Borne is kept.</b> No kit look, no other dwarf and no hauling job takes a borne artifact from its bearer, and the bearer's own kit look does not replace it.</li>
-      <li><b>The kit look.</b> For an artifact with no bearer set, no quirk and no trait marked <code>price</code>, <code>scoreWeapon</code> and <code>scoreArmorPiece</code> add <code>ARTIFACT_CLAIM_BONUS</code> (0.5) for each trait point. So a squad picks up a plain strong artifact unasked: a copper great axe with eight points scores 5.0 against plain steel's 4.0. The class a soldier prefers still decides which weapons it looks at.</li>
+      <li><b>The kit look.</b> For an artifact with no bearer set, no quirk and no trait marked <code>price</code>, <code>scoreWeapon</code> and <code>scoreArmorPiece</code> add <code>ARTIFACT_CLAIM_BONUS</code> (0.5) for each trait point. So a squad picks up a plain strong artifact unasked, in about the order they fight: a bronze great axe with Old edge scores 3.5, over plain iron's 3.0 and under plain steel's 4.0. The class a soldier prefers still decides which weapons it looks at.</li>
       <li><b>By order only.</b> An artifact with a quirk or a <code>price</code> trait is never claimed by score. Its item view says so.</li>
       <li><b>The bearer dies.</b> The artifact falls with the rest of the kit (13 § Corpses), unowned, and <code>art.bearerId</code> clears. An alert names the tile. It is not passed on by any rule: the player gives it to the next bearer.</li>
       <li><b>Burial</b> never destroys an artifact. One the dead dwarf wore as clothing drops on the coffin's tile with the weapon and armour (decision 36).</li>
@@ -1122,13 +1123,14 @@ Held 210 days after a yes.
         <tr><td><code>ARTIFACT_RENOWN_CAP</code></td><td class="n">14,000</td><td>The most of an artifact's worth that counts toward renown, unless its ordinary value is more <span class="um">unmeasured</span></td><td>18</td></tr>
         <tr><td><code>ARTIFACT_CLAIM_BONUS</code></td><td class="n">0.5</td><td>Added to a kit score for each trait point <span class="um">unmeasured</span></td><td>16</td></tr>
         <tr><td><code>AURA_REFRESH_TICKS</code></td><td class="n">50</td><td>How often an aura is given again, and how long it lasts</td><td>25</td></tr>
-        <tr><td><code>ARTIFACT_VAULT_MID_Z</code> / <code>_DEEP_Z</code></td><td class="n">9 / 6</td><td>A vault whose floor is at or under these holds a budget of 5 / 6, not 4 <span class="um">unmeasured</span></td><td>03</td></tr>
-        <tr><td><code>ARTIFACT_RELIC_BUDGET</code></td><td class="n">8</td><td>The king's tomb's artifact <span class="um">unmeasured</span></td><td>03</td></tr>
+        <tr><td><code>ARTIFACT_VAULT_MID_Z</code> / <code>_DEEP_Z</code></td><td class="n">9 / 6</td><td>A vault whose floor is at or under these holds a budget of 4 / 5, not 3 <span class="um">unmeasured</span></td><td>03</td></tr>
+        <tr><td><code>ARTIFACT_RELIC_BUDGET</code></td><td class="n">6</td><td>The king's tomb's artifact <span class="um">unmeasured</span></td><td>03</td></tr>
         <tr><td><code>ARTIFACT_TRADE_PERMILLE</code> / <code>_REP</code> / <code>_YEAR</code></td><td class="n">60 / 50 / 3</td><td>A caravan's chance of old work, the reputation and the year it needs <span class="um">unmeasured</span></td><td>20</td></tr>
         <tr><td><code>ARTIFACT_CAPTAIN_PERMILLE</code> / <code>ARTIFACT_SIEGE_PERMILLE</code></td><td class="n">150 / 300</td><td>A raid's and a siege's chance that its captain carries one <span class="um">unmeasured</span></td><td>18</td></tr>
         <tr><td><code>ARTIFACT_CAPTAIN_PERIL</code> / <code>_YEAR</code></td><td class="n">2 / 3</td><td>The schedule peril and year from which it can (year 2 at peril 4)</td><td>18</td></tr>
         <tr><td><code>ARTIFACT_RETURN_PERMILLE</code></td><td class="n">500</td><td>The chance such a captain carries one that was taken, when any is away <span class="um">unmeasured</span></td><td>18</td></tr>
         <tr><td><code>INSPIRE_MIN_LEVEL</code></td><td class="n">12</td><td>The making skill inspiration needs</td><td>10</td></tr>
+        <tr><td><code>INSPIRE_BUDGET_MAX</code></td><td class="n">6</td><td>The most an inspired design's budget can be: the relic's <span class="um">unmeasured</span></td><td>10</td></tr>
         <tr><td><code>INSPIRE_BASE_PERMILLE</code> / <code>INSPIRE_LEVEL_PERMILLE</code></td><td class="n">40 / 20</td><td>The chance a season, and what each level over 12 adds <span class="um">unmeasured</span></td><td>10</td></tr>
         <tr><td><code>INSPIRE_UNANSWERED_MAX</code></td><td class="n">3</td><td>Offers the hall may have unanswered</td><td>10</td></tr>
         <tr><td><code>INSPIRE_OFFER_DAYS</code></td><td class="n">28</td><td>Days to answer; "not now" starts them again, once</td><td>10</td></tr>
@@ -1155,6 +1157,7 @@ Held 210 days after a yes.
       <thead><tr><th>With</th><th>What happens</th><th>Ruled in</th></tr></thead>
       <tbody>
         <tr><td><b>Enchantment stones</b></td><td>A stone may be set in an artifact by the ordinary transform recipe, which already keeps a named item as its input 0. Where stone and traits share an effect kind the larger counts. A keen stone (+10%) on Old edge (+30%) adds nothing; a stone of another kind adds its own. The stone's value is added after the artifact's factor, so it is not multiplied.</td><td>A, B1</td></tr>
+        <tr><td><b>Metal</b></td><td>A metal does to an artifact what it does to any item, and no rule of this design reads it: not the budget, not the traits, not the worth factor. Only a captain's is fixed, by the kit.</td><td>section 3; E4</td></tr>
         <tr><td><b>Quality</b></td><td>Quality multiplies as on any item, in damage, armour and worth. A trait's numbers do not scale with quality. A vault's is superior or exceptional, a captain's fine, an inspired work's superior at the least.</td><td>section 3</td></tr>
         <tr><td><b>Wear</b></td><td>None. <code>Item.wear</code> is still written by nothing.</td><td>decision 41</td></tr>
         <tr><td><b>Runecraft</b></td><td>Channels, circlets and robes can be artifacts; four magic traits are built and two are not. An inspired work at the runeforge emits <code>DeepsilverWorked</code> for the deepsilver it consumes, as a recipe there does, so it raises the Deep's pressure like any deepsilver work. "Magic trails steel" is checked in section 8.</td><td>B; 12 § Operation</td></tr>
@@ -1162,8 +1165,8 @@ Held 210 days after a yes.
         <tr><td><b>Stockpiles</b></td><td>Stored by item type. One new setting makes a strongroom or keeps artifacts out of a pile.</td><td>G8</td></tr>
         <tr><td><b>Work orders and recipes</b></td><td>An artifact is no recipe's input and is not counted as stock for a "keep N" order, by the existing rule for named items. A held inspiration keeps its named materials from orders that name none.</td><td>A8, F9</td></tr>
         <tr><td><b>Trade</b></td><td>Bought at 120% of full worth; sold at full worth by preference, by hand only; a gift gives at most +10 reputation like any gift. Never requested.</td><td>D</td></tr>
-        <tr><td><b>Thieves and looters</b></td><td>No rule of theirs changes: they take the dearest reachable thing, and an artifact often is. It can come back in a captain's hand.</td><td>E2, E10</td></tr>
-        <tr><td><b>Traps and cages</b></td><td>A trap is not loaded with an artifact. A cage takes a captain whatever it carries, and it keeps the artifact while caged.</td><td>A8, E9</td></tr>
+        <tr><td><b>Thieves and looters</b></td><td>No rule of theirs changes: they take the dearest reachable thing, and an artifact often is. It can come back with a captain, who uses it only if it is no weaker than the kit.</td><td>E2, E4, E11</td></tr>
+        <tr><td><b>Traps and cages</b></td><td>A trap is not loaded with an artifact. A cage takes a captain whatever it carries, and it keeps the artifact while caged.</td><td>A8, E10</td></tr>
         <tr><td><b>Burial and tombs</b></td><td>A dead bearer's artifact drops on the corpse's tile, and at burial on the coffin's, clothing included. It is not laid in the coffin: the spec has no grave goods for the hall's own dead. A barrow's grave goods (<code>Item.graveOf</code>) are never artifacts, so <code>ReturnGraveGood</code> never meets one.</td><td>G5, G6</td></tr>
         <tr><td><b>The unquiet dead</b></td><td>Dead-killer's test is the five walking species (<code>restless_dead</code>, <code>revenant</code>, <code>barrow_wight</code>, <code>drowned_dead</code>, <code>risen</code>); the bodiless <code>lingerer</code> is not struck at all. Bloodletter does nothing to the <code>bloodless</code>. Dread-song is a morale rule and the dead of a mist night are no party with morale. A risen dwarf carries no artifact: the kit fell at death. A bone-caller's party may have a captain with one.</td><td>section 3; B</td></tr>
         <tr><td><b>Likes</b></td><td>An inspired design leans to a liked type and metal, and asks for a liked material. <code>glad_of_relic</code> now greets any artifact of a liked kind.</td><td>F3, F4; section 5</td></tr>
@@ -1208,18 +1211,19 @@ Held 210 days after a yes.
     <table class="dense">
       <thead><tr><th>Case</th><th>What it is</th><th>In numbers</th><th>What holds it</th></tr></thead>
       <tbody>
-        <tr><td><b>The strongest thing a hall finds</b></td><td>The relic: a masterwork deepsilver great axe with Old edge and Light in the hand</td><td>94 raw a blow every 23 ticks, where a plain masterwork steel great axe does 56 every 32: 2.3 times the damage over time. Plain, the relic was 72 every 32</td><td>One dwarf, behind a tomb's guardian, in one map in a few</td></tr>
-        <tr><td><b>The strongest thing a hall makes</b></td><td>A Legendary smith, budget 8, in deepsilver: 6 bars (1,500 ☼), always a masterwork</td><td>The same six points: 94 every 23 ticks; or Old edge and Giant-killer, 130 raw against anything of size 100 or more; with Storm-called, eight points: Old edge and the Gloam-killer, 130 against every Gloam</td><td>One smith at 20, a chance of 200‰ a season, a third of the draws at budget 8, and the design must name deepsilver. Rarely before year 8</td></tr>
+        <tr><td><b>The strongest thing a hall finds</b></td><td>The relic, budget 6: a masterwork deepsilver great axe with Old edge and Light in the hand. A deep vault's best is deepsilver (one in twelve) with five points</td><td>94 raw a blow every 23 ticks, where a plain masterwork steel great axe does 56 every 32: 2.3 times the damage over time. Plain, the relic was 72 every 32</td><td>One dwarf, behind a tomb's guardian, in one map in a few. The same six points on copper do 47 every 23 ticks: a little over the plain steel axe, and half the relic</td></tr>
+        <tr><td><b>The strongest thing a hall makes</b></td><td>A Legendary smith, budget 6, whose design names deepsilver: 6 bars (1,500 ☼), always a masterwork</td><td>The relic's equal: 94 every 23 ticks; or Old edge and Giant-killer, 130 raw against anything of size 100 or more; with a quirk, seven points: Old edge and the Gloam-killer, 130 against every Gloam. In steel, which is four designs in sixteen, the same traits do 73 every 23 ticks</td><td>One smith at 20, a chance of 200‰ a season, two designs in three at budget 6, and deepsilver named in one of sixteen unless the smith likes it. Rarely before year 8, and never by the player's choice</td></tr>
         <tr><td><b>With a stone</b></td><td>A hollowbane stone in a Giant-killer, against the Maw</td><td>The larger of the two kinds counts, not both: +100% and Old edge's 30, 166 raw</td><td>B1; the hollowbane stone alone already gives +100%</td></tr>
         <tr><td><b>The best armour</b></td><td>Stalwart on a masterwork deepsilver breastplate</td><td>55 where it was 43: 28% more</td><td>An adamant stone does not add to it</td></tr>
-        <tr><td><b>The strongest captain</b></td><td>Steel kit, schedule peril 4: budget 6, five points, six with Gloam-forged. Old edge and Dwarf-killer on a warhammer</td><td>59 raw against a dwarf every 26 ticks, where the same captain does 33 today. That is the hall's own masterwork steel great axe (56), in one enemy's hand</td><td>One a party, at most 300‰ a siege; named a day ahead; a cage, a drawbridge and a bolt all still work on him</td></tr>
+        <tr><td><b>The strongest captain</b></td><td>Steel kit, schedule peril 4: budget 5, six points with Gloam-forged. Old edge and Dwarf-killer on a warhammer</td><td>59 raw against a dwarf every 26 ticks, where the same captain does 33 today. That is the hall's own masterwork steel great axe (56), in one enemy's hand</td><td>One a party, at most 300‰ a siege; named a day ahead; a cage, a drawbridge and a bolt all still work on him</td></tr>
         <tr><td><b>The captain bolts cannot stop</b></td><td>Arrow-turner</td><td>80 missiles in 100 blocked, where 40 is the most a shield gives today</td><td>One creature of the party. Traps, blades and spells reach him</td></tr>
         <tr><td><b>The captain who quickens the rest</b></td><td>Captain's voice (wave 2)</td><td>Gloam within 4 tiles strike 15% faster</td><td>It ends when the captain falls, and a captain's fall already costs the party 30 morale</td></tr>
-        <tr><td><b>The hall's own, come back</b></td><td>A stolen budget-8 deepsilver axe in a captain's hand</td><td>94 every 23 ticks against the hall</td><td>It was left where a thief could reach it. The warning says "which was ours". Asked in section 13</td></tr>
+        <tr><td><b>The weakest captain's piece</b></td><td>Bronze kit, schedule peril 2: budget 3. A bronze shield with Arrow-turner, or a short sword with Old edge</td><td>Never under the plain kit: the same metal, quality and type, and three points of traits on top</td><td>E4: a rule and a test, not a number</td></tr>
+        <tr><td><b>The hall's own, come back</b></td><td>A stolen masterwork deepsilver battle axe with Old edge, in a captain's hand. A great axe would only be carried</td><td>69 raw every 23 ticks against the hall, where the captain's own steel axe does 30</td><td>It was left where a thief could reach it. The warning says "which was ours". Asked in section 13</td></tr>
         <tr><td><b>Magic</b></td><td>Wild on a masterwork deepsilver-shod staff</td><td>A bolt of 65 against the plain relic's 72</td><td>"Magic trails steel" holds; Blood-fed, which would cross it, is not built</td></tr>
-        <tr><td><b>Worth</b></td><td>An exceptional deepsilver short sword from a deep vault, four points</td><td>24,000 ☼; 72,000 ☼ to Mountainhome</td><td>No caravan carries that much to give. Renown counts 14,000</td></tr>
+        <tr><td><b>Worth</b></td><td>An exceptional deepsilver short sword from a deep vault, five points</td><td>27,000 ☼; 81,000 ☼ to Mountainhome</td><td>No caravan carries that much to give. Renown counts 14,000</td></tr>
+        <tr><td><b>The weakest thing a hall is offered</b></td><td>A master's design in gold or lead, or a small trait on a fine metal</td><td>A gold dagger does 5 raw; a lead maul with six points does 17 where plain copper does 26</td><td>The offer shows it first; a no costs −2 for three days; made anyway, it is worth more than its goods</td></tr>
         <tr><td><b>A quirk</b></td><td>Storm-called on a bearer outdoors through a storm</td><td>A strike lands somewhere on 250‰ of storm hours, and its pick now leans ten to one toward the bearer</td><td>By order only; the sentence says it; a roof ends it</td></tr>
-        <tr><td><b>Nagging</b></td><td>Three masters, all ignored</td><td>At most one new offer a season and three open; each lapse is −3 for a week</td><td>F2, F8</td></tr>
       </tbody>
     </table>
   </div>
@@ -1244,9 +1248,9 @@ Held 210 days after a yes.
         <tr><td><code>15-happiness-and-morale.md</code></td><td>§ Likes: "no rule of work, hauling or equipment reads one" gains "except the design an inspired dwarf proposes (10 § Inspiration)". The thought kinds <code>thought_block</code>, <code>thought_percent</code>, <code>bearer_thought</code>. Registrations for the seven thoughts.</td><td>B, F</td></tr>
         <tr><td><code>06-weather-and-seasons.md</code>, <code>19-defense-and-traps.md</code>, <code>02-embark-and-loadout.md</code>, <code>14-buildings-and-rooms.md</code></td><td>The strike's weight for a Storm-called bearer. A trap is not loaded with an artifact; the cage panel names a caged captain's. § Ruins: an artifact keeps its name and traits. § Burial: clothing that is an artifact is not destroyed.</td><td>B, G</td></tr>
         <tr><td><code>24-ui-and-input.md</code>, <code>ui-screens/*</code>, <code>ui-keymap-and-screens.md</code></td><td>The item view's artifact section; Stocks › Artifacts; Units › Inspirations and the offer; the three hints; the two milestones; the trade dialog; the legend's lines; the stockpile setting.</td><td>A, F, G</td></tr>
-        <tr><td><code>03-content/</code></td><td>A new <code>artifacts.md</code>: the three tables, the item classes, the metal-points rule, the budgets, the type lists by road. <code>names.md</code>: an artifact's name. <code>personality-and-thoughts.md</code>: seven rows and <code>glad_of_relic</code>'s trigger. <code>caravan-goods.md</code>: <code>old_work</code>. <code>threat-schedules.md</code>: the captain's piece. <code>row-order.md</code>. <code>balance.md</code>: artifacts by year, once measured.</td><td>all</td></tr>
+        <tr><td><code>03-content/</code></td><td>A new <code>artifacts.md</code>: the three tables, the item classes, the budgets, the type and metal lists by road. <code>names.md</code>: an artifact's name. <code>personality-and-thoughts.md</code>: seven rows and <code>glad_of_relic</code>'s trigger. <code>caravan-goods.md</code>: <code>old_work</code>. <code>threat-schedules.md</code>: the captain's piece. <code>row-order.md</code>. <code>balance.md</code>: artifacts by year, once measured.</td><td>all</td></tr>
         <tr><td><code>01-architecture/constants.md</code>, <code>04-implementation/*</code></td><td>The constants of section 5; <code>event-catalog.md</code>, <code>command-catalog.md</code>, <code>save-format.md</code>, <code>schemas/components.md</code>, <code>schemas/content-rows.md</code>, <code>schemas/system-state.md</code>; acceptance tests for each part.</td><td>all</td></tr>
-        <tr><td><code>fun-features.md</code></td><td>Candidates once seen in play: the Thirsting soldier who keeps leaving the wall for a drink; the one-legged hauler on the good crutch who outruns the hall; the Bat-killer; the Warden-killer found behind the warden; the blade that bites each new owner; a copper great axe that out-fights steel; the hall's own axe coming up the road in a captain's hand.</td><td></td></tr>
+        <tr><td><code>fun-features.md</code></td><td>Candidates once seen in play: the Thirsting soldier who keeps leaving the wall for a drink; the one-legged hauler on the good crutch who outruns the hall; the Bat-killer; the Warden-killer found behind the warden; the blade that bites each new owner; a lead maul with the best traits in the hall, and a deepsilver axe that kills bats; the hall's own axe coming up the road in a captain's hand.</td><td></td></tr>
       </tbody>
     </table>
   </div>
@@ -1280,13 +1284,14 @@ Held 210 days after a yes.
         <tr><td>Vaults by depth</td><td>budgets 4, 5, 6 at z ≥ 10, 7–9, ≤ 6</td><td>generate 200 maps; count vaults by floor level and kind</td><td>about half at 4, a third at 5, the rest at 6; else move the two z constants</td></tr>
         <tr><td>What the generator makes</td><td>dearest first; three traits</td><td>10,000 designs for each road and budget, no world needed: the share of budgets fully spent, of each row, of each kind</td><td>90% of designs spend all but one point at most; no row over a quarter of its class; a trifling killer under 5%</td></tr>
         <tr><td>A trait point is a tenth</td><td>Old edge, Bloodletter and Light in the hand at 3</td><td>arena: iron great axe with one trait against the same axe plain, on a gloam warrior, a trollkin and a troll: ticks to kill</td><td>each 3-point trait kills 25% to 40% sooner; one outside that is re-priced</td></tr>
-        <tr><td>Metal against traits</td><td>the table of section 3</td><td>arena: the budget-6 great axes of each metal against each other and against plain steel</td><td>the order of the table; copper over plain steel</td></tr>
-        <tr><td>A captain's piece</td><td>150‰ and 300‰; budget 2 + schedule peril</td><td>the defence-year seeds and the six-year probes, each played with the permille at 0 and at 1000, the strongest design forced</td><td>no seed that held loses its hall; dwarves lost to a raid with a named captain rise by one at most on the mean; else lower the budget before the chance</td></tr>
+        <tr><td>Metal by source</td><td>the lists of section 3; three inspired designs in ten under bronze</td><td>10,000 designs for each source; for inspiration, with the likes of the probes' real dwarves; and the six-year probes with a scripted player who refuses every metal under bronze</td><td>between two and four inspired designs in ten refused for their metal, and a hall still makes one work by year 5. If the owner finds that too many, the list is the dial</td></tr>
+        <tr><td>The captain's invariant</td><td>never weaker than the kit piece</td><td>a unit test over every design the captain's road can make, and a check on every captain's artifact the six-year probes lay</td><td>no failure, ever: it is a rule, not a number</td></tr>
+        <tr><td>A captain's piece</td><td>150‰ and 300‰; budget 1 + schedule peril</td><td>the defence-year seeds and the six-year probes, each played with the permille at 0 and at 1000, the strongest design forced</td><td>no seed that held loses its hall; dwarves lost to a raid with a named captain rise by one at most on the mean; else lower the budget before the chance</td></tr>
         <tr><td>Arrow-turner</td><td>80 in 100</td><td>the gallery arena: four marksdwarves against a raid whose captain has it</td><td>the raid still breaks; the captain reaches the gate in under half the runs</td></tr>
         <tr><td>Dread-song</td><td>a kill counts twice</td><td>the defence-year seeds with it on the squad's best weapon, and on the captain's</td><td>raids break 10% to 30% sooner; a captain's never turns a held defence</td></tr>
         <tr><td>When a maker reaches 12</td><td>about year 3</td><td>the three-year and six-year probes: the first tick any making skill is 12, and how many makers by year</td><td>the first between years 2 and 4; else move <code>INSPIRE_MIN_LEVEL</code></td></tr>
         <tr><td>Inspirations a year</td><td>40‰ + 20‰ a level; one a season</td><td>the six-year probes with a scripted yes to every offer</td><td>one to three offers a year from year 3; 3 to 5 artifacts in all by year 5 and 8 to 12 by year 10, all roads together</td></tr>
-        <tr><td>Can a yes be kept</td><td>hold 126 to 280 days; one missing line</td><td>the same runs: the share of accepted inspirations made before they lapse, and the days from yes to made</td><td>70% to 85% made; else lengthen the hold</td></tr>
+        <tr><td>Can a yes be kept</td><td>hold 119 to 266 days; one missing line</td><td>the same runs: the share of accepted inspirations made before they lapse, and the days from yes to made</td><td>70% to 85% made; else lengthen the hold</td></tr>
         <tr><td>The work</td><td>6,000 ticks</td><td>the same runs: calendar days from ready to made</td><td>10 to 20 days</td></tr>
         <tr><td>The kit bonus</td><td>0.5 a point</td><td>squads offered an artifact and a plain piece of each better metal: which is claimed, against which wins the arena</td><td>the claimed one is the arena's winner in 9 cases of 10</td></tr>
         <tr><td>Worth and renown</td><td>× (4 + points) / 2; cap 14,000</td><td>the six-year probes with and without artifacts: wealth by year, the day of each renown step</td><td>wealth inside <code>balance.md</code>'s bands; no renown step more than a season sooner</td></tr>
@@ -1303,14 +1308,14 @@ Held 210 days after a yes.
     <table class="dense">
       <thead><tr><th>Wave</th><th>Task</th><th>What lands</th><th>Play changes?</th></tr></thead>
       <tbody>
-        <tr><td rowspan="3">0 · groundwork</td><td>1 · the tables</td><td><code>artifacts.md</code> and its three tables with every row of section 3, the item classes, the metal-points rule, the loader's checks (every class resolves, every heart is a real item, every effect kind is known), <code>row-order.md</code></td><td>no</td></tr>
+        <tr><td rowspan="3">0 · groundwork</td><td>1 · the tables</td><td><code>artifacts.md</code> and its three tables with every row of section 3, the item classes, the metal lists by source, the loader's checks (every class resolves, every heart is a real item, every effect kind is known), <code>row-order.md</code></td><td>no</td></tr>
         <tr><td>2 · the item</td><td><code>Item.art</code>, <code>designArtifact</code>, <code>layArtifact</code>, the worth factor, the renown cap, 13's list, the events, the guards on scope commands</td><td>no</td></tr>
         <tr><td>3 · the first seams</td><td><code>items.effect</code> and the eighteen first-wave trait kinds and six quirk kinds of 4 B, each behind the reader</td><td>no: nothing carries them yet</td></tr>
         <tr><td rowspan="3">1 · <b>the smallest release</b></td><td>4 · the look</td><td>after the mock-ups of section 10: the item view, the gold mark, Stocks › Artifacts</td><td>no</td></tr>
         <tr><td>5 · vaults</td><td>part C whole: the design at stage 10a, the carving's sentence, the opening's alert, the relic</td><td>new maps; golden hashes move once</td></tr>
         <tr><td>6 · bearing</td><td>part G rules 1 to 7: <code>SetBearer</code>, the kit bonus, by order only, a bearer's death and burial, the dialogs</td><td>yes</td></tr>
-        <tr><td rowspan="2">2 · captains</td><td>7 · the captain's piece</td><td>part E rules 1 to 9, the second alert, the hint</td><td>yes: measured against section 11's bound before it merges</td></tr>
-        <tr><td>8 · away and back</td><td>E10 and E2: theft and loot recorded, the return, <code>artifact_lost</code></td><td>yes</td></tr>
+        <tr><td rowspan="2">2 · captains</td><td>7 · the captain's piece</td><td>part E rules 1 to 10, the second alert, the hint, the test of rule 4's invariant</td><td>yes: measured against section 11's bound before it merges</td></tr>
+        <tr><td>8 · away and back</td><td>E11 and E2: theft and loot recorded, the return and its test, <code>artifact_lost</code></td><td>yes</td></tr>
         <tr><td>3 · traders</td><td>9 · old work</td><td>part D whole</td><td>yes, rarely</td></tr>
         <tr><td rowspan="3">4 · inspiration</td><td>10 · the idea</td><td>F1 to F8: the roll, the design, the needs, the offer, the answer, the answer clock, the thoughts</td><td>yes: offers appear</td></tr>
         <tr><td>11 · the work</td><td>F9 to F13: kept materials, the job, the bench, the quality, the hold clock, <code>ArtifactMade</code>, the milestone</td><td>yes</td></tr>
@@ -1329,11 +1334,12 @@ Held 210 days after a yes.
     <li><b>Trifling killers at 1 point.</b> Bat-, Rabbit-, Crab- and Warden-killer cost a point and are drawn only when one point is left. <span class="rec">keep them.</span> The other way is to drop the four.</li>
     <li><b>A rat.</b> The owner's example was a rat-killer, and the game has no rat. <span class="rec">no new creature; the bat, the rabbit and the crab stand in.</span> A rat row is a small task of its own if wanted.</li>
     <li><b>Dwarf-killer on a captain's weapon.</b> It is the strongest thing a captain can carry: with Old edge, 59 raw against a dwarf where the captain does 33 today. <span class="rec">yes, inside the measured bound.</span></li>
-    <li><b>The hall's own artifact in a captain's hand.</b> A stolen artifact that comes back is used against the hall as it is, whatever its traits. <span class="rec">used.</span> The milder way is that it is only carried, and drops when the captain falls.</li>
+    <li><b>The hall's own artifact in a captain's hand.</b> A stolen artifact that comes back is used against the hall when it is a piece of the kit's kind and no weaker than the kit's, whatever its traits. <span class="rec">used.</span> The milder way is that it is only ever carried, and drops when the captain falls.</li>
     <li><b>Light in the hand on two-handed weapons only.</b> Pass 2 had it on anything of size 6 or more, where it was worth two thirds more blows. <span class="rec">two-handed only (great axe, maul, pike).</span></li>
-    <li><b>The relic and the Legendary smith are equals</b>: both top out at budget 8. <span class="rec">yes.</span> The other way is a relic at 9 that no dwarf can match.</li>
+    <li><b>The relic and the Legendary smith are equals</b>: both top out at budget 6, and the smith's only when the design happens to name deepsilver. <span class="rec">yes.</span> The other way is a relic at 7 that no dwarf can match.</li>
     <li><b>Likes read by a rule.</b> An inspired design leans to what the dwarf likes, which 15 says no rule does today. <span class="rec">yes, as the one exception.</span></li>
     <li><b>The order of release.</b> Vaults first, then captains, traders, inspiration. <span class="rec">as listed.</span> Inspiration can come second if the owner wants it sooner; it needs only wave 0 and bearing.</li>
+    <li><b>How often a master proposes a poor metal.</b> By the list, roughly three designs in ten are under bronze and are likely refused. <span class="rec">the list of section 3.</span> More iron and steel in the list lowers the rate; nothing else in the design depends on it.</li>
     <li><b>Blood-fed and Twin-voiced.</b> Listed at 4 points and built in no wave. <span class="rec">keep them listed.</span></li>
   </ol>
 </main>

@@ -70,6 +70,8 @@ export function creatureActivity(ctx: ActivityContext, id: EntityId): string {
 /** What Look asks of 16: whom a creature holds as its target. */
 interface CombatLike {
   targetOf(id: EntityId): EntityId;
+  /** The ally for whom a shooter holds its shot now; 0 when none. */
+  shotHeldFor(id: EntityId): EntityId;
 }
 
 /** A creature the map shows (a stealthed hostile not yet spotted is not), alive and somewhere. */
@@ -121,8 +123,11 @@ function foeWords(ctx: ActivityContext, id: EntityId): Span[] | null {
   // A dwarf fights while 10 says so or on duty with a target; any other creature while it does not flee.
   if (dwarf && raw !== FIGHTING_ACTIVITY && e.get(id, C.Soldier)?.onDuty !== true) return null;
   if (!dwarf && e.get(id, C.Hostile)?.behaviorState === 'flee') return null;
-  const foe = readers.of<CombatLike>('16').targetOf(id);
+  const combat = readers.of<CombatLike>('16');
+  const foe = combat.targetOf(id);
   if (!seen(readers, foe)) return null;
+  const friend = combat.shotHeldFor(id);
+  if (friend !== 0) return stringSpans(strings, 'ui.look.foe.held', { foe: foeSpan(ctx, foe), friend: foeSpan(ctx, friend) });
   return stringSpans(strings, strikeKey(ctx, id, foe, dwarf), { foe: foeSpan(ctx, foe) });
 }
 

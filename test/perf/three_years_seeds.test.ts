@@ -45,6 +45,7 @@ import { TimberWatch, type TimberFigures } from './timber_watch';
 import { DressingsWatch, type DressingsFigures } from './dressings_watch';
 import { DepotWatch, type DepotFigures } from './depot_watch';
 import { StudyWatch, type StudyFigures } from './study_watch';
+import { DeadWatch, type DeadFigures } from './dead_watch';
 import { SiegeFlierWatch, type SiegeFlierFigures } from './siege_flier_watch';
 
 export interface SeedConfig {
@@ -136,6 +137,8 @@ export interface ThreeYearsSeedResult {
   readonly studies?: StudyFigures;
   /** The 2026-12-22 features check: the ladders, the catapult and the fliers (`siege_flier_watch.ts`). */
   readonly siegeFliers?: SiegeFlierFigures;
+  /** T-1495: the moods, the mourning, the lingerers, the mist nights and the raisings (`dead_watch.ts`). */
+  readonly dead?: DeadFigures;
 }
 
 /** `observe`: a read-only look at the world as it is made (a trace of a seed, T-1399); it must not change it. */
@@ -241,6 +244,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   const timberWatch = new TimberWatch(w, state);
   const dressingsWatch = new DressingsWatch(w, state);
   const depotWatch = new DepotWatch(w);
+  const deadWatch = new DeadWatch(w);
   const watchState = new WatchState(w, watch);
   const totalTicks = 3 * DAYS_PER_YEAR * TICKS_PER_DAY;
   const year1Tick = DAYS_PER_YEAR * TICKS_PER_DAY;
@@ -274,6 +278,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     timberWatch.sample();
     dressingsWatch.sample();
     depotWatch.sample();
+    deadWatch.sample();
     checkFortressWorkOrders(w, state);
     checkFortressRooms(w, state);
     checkFortressCaveFarm(w, state);
@@ -296,6 +301,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   timberWatch.stop();
   dressingsWatch.stop();
   depotWatch.stop();
+  deadWatch.stop();
   studyWatch.stop();
   siegeFlierWatch.stop();
   stopInvariants();
@@ -405,6 +411,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     depot: depotWatch.figures,
     studies: studyWatch.figures,
     siegeFliers: siegeFlierWatch.figures,
+    dead: deadWatch.figures,
   };
   // Preserve the measurement even when a deterministic guarantee fails.
   console.log(`[three_years_seeds_detail] ${JSON.stringify(result)}`);
