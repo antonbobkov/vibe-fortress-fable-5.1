@@ -44,7 +44,7 @@ export function cavernAt(z: number): number {
 }
 
 /** Kinds that are rock, not part of a cavern's open region. */
-function isRock(kind: TileKind): boolean {
+export function isRock(kind: TileKind): boolean {
   return kind === TileKind.Wall || kind === TileKind.Boulder || kind === TileKind.Fortification;
 }
 
@@ -511,22 +511,23 @@ export class TerrainCore implements TerrainApi {
    * undiscovered, non-rock tile inside a cavern band whose cavern has not been breached, emit
    * `CavernBreached { cavern, tile }` and discover the band's connected open region plus one tile
    * of rock around it (`03` § Discovery, § Digging as a job). Returns the cavern, or 0. Call
-   * before {@link discoverAround}, which would otherwise hide the undiscovered neighbour.
+   * before {@link discoverAround}, which would otherwise hide the undiscovered neighbour. `cleared`
+   * is the rock the same blast opened, which is no cavern's.
    */
-  checkBreach(i: TileIndex): number {
+  checkBreach(i: TileIndex, cleared: ReadonlySet<TileIndex> | null = null): number {
     const map = this.map;
     const ns = map.neighbors26(i);
     for (let k = 0; k < ns.length; k += 1) {
       const n = ns[k] as TileIndex;
       const cavern = cavernAt(map.zOf(n));
       if (cavern === 0 || this.cavernBreached[cavern - 1] === true) continue;
-      if (map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n))) continue;
+      if (map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n)) || cleared?.has(n) === true) continue;
       // `03` § Sealed vaults: opening a vault's chamber breaches no cavern.
       if (this.vaults.length > 0 && this.vaultAt(n) >= 0) continue;
       this.cavernBreached[cavern - 1] = true;
       // Whether a walker can cross between the dug tile and the cavern now: a stair that meets the
       // cavern only at a corner past rock lets nothing in. One that cannot is watched until it can.
-      const open = this.walksInto(i, cavern);
+      const open = this.walksInto(i, cavern, cleared);
       if (!open) this.cavernWatch.push([cavern, i, this.landingTile(n)]);
       this.host.emit({ type: 'CavernBreached', cavern, tile: n, open });
       this.discoverCavern(n, cavern);
@@ -539,14 +540,14 @@ export class TerrainCore implements TerrainApi {
    * Whether a walker steps between the dug tile and one of its 26 neighbours that is the cavern's
    * (in its band, not rock, not yet discovered), either way. With no pathing, yes.
    */
-  private walksInto(i: TileIndex, cavern: number): boolean {
+  private walksInto(i: TileIndex, cavern: number, cleared: ReadonlySet<TileIndex> | null): boolean {
     const step = this.walkerStep;
     if (step === null) return true;
     const map = this.map;
     const ns = map.neighbors26(i);
     for (let k = 0; k < ns.length; k += 1) {
       const n = ns[k] as TileIndex;
-      if (cavernAt(map.zOf(n)) !== cavern || map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n))) continue;
+      if (cavernAt(map.zOf(n)) !== cavern || map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n)) || cleared?.has(n) === true) continue;
       if (step(i, n) || step(n, i)) return true;
     }
     return false;
