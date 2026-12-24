@@ -402,7 +402,7 @@ function civilianNeedsToolOf(ctx: TickContext, category: string | undefined): bo
   if (!ctx.readers.has('11')) return false;
   const entities = ctx.world.entities;
   const table = ctx.registry.table<ItemDefRow>('items');
-  const labor = category === 'tool/pick' ? 'mining' : category === 'tool/axe' ? 'woodcutting' : null;
+  const labor = laborOfTool(category);
   if (labor === null) return false;
   return ctx.readers.of<JobsReader>('11').workersWithLabor(labor).some((workerId) => {
     return ![entities.get(workerId, C.Worker)?.toolId ?? 0, entities.get(workerId, C.Equipment)?.weapon ?? 0]
@@ -847,6 +847,49 @@ export function reequipAllSquads(ctx: TickContext): void {
     pool = kitPool(ctx, pool);
     reequipSquad(ctx, squadId, pool);
   }
+}
+
+/** The labor whose workers hold a tool of this item category themselves (a pick, an axe), or null. */
+function laborOfTool(category: string | undefined): string | null {
+  return category === 'tool/pick' ? 'mining' : category === 'tool/axe' ? 'woodcutting' : null;
+}
+
+/**
+ * § Equipment, the kit handed in: a dwarf that left its squad puts its weapon, shield, armor, quiver,
+ * ammunition, vials and draughts down on its own tile, free stock again. It keeps its clothes, the tool
+ * it works with, and a pick or axe it wields when it has that tool's labor enabled. False, with nothing
+ * put down, while it is in danger or in care: an alert that is not calm, a target held, a flight, a retreat, a patient.
+ */
+export function handInKit(ctx: TickContext, id: EntityId, target: EntityId): boolean {
+  const entities = ctx.world.entities;
+  const items = ctx.world.services.items;
+  const equip = entities.get(id, C.Equipment);
+  const pos = entities.get(id, C.Position);
+  if (equip === undefined || pos === undefined || items === null) return true;
+  const behavior = entities.get(id, C.Brain)?.behavior;
+  if (ctx.world.fortress.alert !== 'calm' || target !== 0 || behavior === 'flee' || behavior === 'retreat' || behavior === 'patient') return false;
+  const table = ctx.registry.table<ItemDefRow>('items');
+  const tool = entities.get(id, C.Worker)?.toolId ?? 0;
+  const worksWith = (itemId: EntityId): boolean => {
+    if (itemId === tool) return true;
+    const labor = laborOfTool(table.byIndex(entities.get(itemId, C.Item)?.type ?? 0)?.category);
+    return labor !== null && ctx.readers.has('11') && ctx.readers.of<JobsReader>('11').workersWithLabor(labor).includes(id);
+  };
+  const kit = new Set<EntityId>([equip.weapon, equip.shield, ...Object.values(equip.armor), equip.quiver]);
+  // Ammunition, vials and draughts are carried in no slot; a claim made them the soldier's own (a hauler's load is not).
+  const types = kitTypes(ctx.registry);
+  const clothes = Object.values(equip.clothing);
+  for (const itemId of ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').carriedItems(id) : []) {
+    const item = entities.get(itemId, C.Item);
+    if (item !== undefined && item.ownerId === id && types[item.type] === true && !clothes.includes(itemId)) kit.add(itemId);
+  }
+  const tile = ctx.world.map.index(pos.x, pos.y, pos.z);
+  for (const itemId of [...kit].sort((a, b) => a - b)) {
+    if (itemId === 0 || !entities.alive(itemId) || worksWith(itemId)) continue;
+    items.setOwner(itemId, 0);
+    items.dropAt(itemId, tile);
+  }
+  return true;
 }
 
 /** Item destruction clears references before another tick or a save can observe stale gear. */

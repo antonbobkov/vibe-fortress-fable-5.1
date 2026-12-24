@@ -93,6 +93,23 @@ describe('T-1468: the gallery\'s hatch is in hand before its stair is dug', () =
     expect(galleryHatch(w, host), 'and the script holds it before the way in is closed').not.toBe(0);
   });
 
+  // T-1514: on `three-years-p4-4` at shifts 150 and 250 the forge's hatch order stood
+  // behind a pick and two studies put first after it, and was never made; the siege came down the open stair.
+  it('keeps the hatch\'s order first in its workshop\'s list until it is made', () => {
+    const { w, host, shops } = planned('t1468-order-first');
+    w.spawnItem('raw_stone', 'granite', w.index(sx - 6, sy - 10, Z), 10);
+    expect(askGalleryHatch(w, host, shops), 'asked for').toBe(true);
+    const recipes = w.game.registry.table('recipes');
+    const list = (): string[] => (w.game.world.entities.get(shops.mason, C.Workshop)?.orders ?? []).map((o) => (recipes.byIndex(o.recipe) as { id: string }).id);
+    expect(list()).toEqual(['make_hatch_stone']);
+    // Another order of the script's is put first after it.
+    expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: shops.mason, order: { recipeId: 'make_stone_block', mode: 'once', remaining: 4, priority: 5 } }).ok).toBe(true);
+    expect(w.game.world.applyCommand({ type: 'ReorderWorkOrder', workshopId: shops.mason, from: 1, to: 0 }).ok).toBe(true);
+    expect(list()).toEqual(['make_stone_block', 'make_hatch_stone']);
+    expect(askGalleryHatch(w, host, shops), 'not asked for twice').toBe(false);
+    expect(list(), 'back at the head of the list').toEqual(['make_hatch_stone', 'make_stone_block']);
+  });
+
   it(`digs the stair without a hatch after ${GALLERY_HATCH_WAIT_DAYS} days`, () => {
     const { w, host, finish } = planned('t1468-wait');
     const g = host.gallery!;
