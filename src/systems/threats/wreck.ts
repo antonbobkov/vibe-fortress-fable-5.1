@@ -13,6 +13,7 @@
  * Nothing here draws on a stream. The state is `Party.wreck`, made once a party has no way in.
  */
 
+import { raidOff } from '@core/raid-off';
 import { C, type Building, type Hostile, type Party, type UselessBreaker, type WreckBand, type WreckKind, type WreckState } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
@@ -326,7 +327,7 @@ function cropsOn(tiles: readonly TileIndex[], ctx: TickContext): number {
  * Its look for a way in starts anew each time a breaker has something to work at.
  */
 export function wreckParty(partyId: EntityId, P: Party, alive: readonly EntityId[], ctx: TickContext): boolean {
-  if (P.purpose !== 'raid' && P.purpose !== 'siege') return false;
+  if (raidOff.has('1563') || (P.purpose !== 'raid' && P.purpose !== 'siege')) return false;
   const callBack = (): void => { for (const band of P.wreck?.bands.slice() ?? []) disband(P.wreck as WreckState, band, ctx); };
   if (P.goalUnreachable !== true) {
     callBack();

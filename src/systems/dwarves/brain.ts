@@ -10,6 +10,7 @@
  * ```
  */
 
+import { raidOff } from '@core/raid-off';
 import { C, type Brain, type Needs } from '@core/components';
 import { shelterArea } from './shelter';
 import { moverOf, shutAway } from './shut-away';
@@ -813,8 +814,8 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     } else if (b.watchSince === undefined) b.watchSince = ctx.tick;
     // T-1555: by turns, and not while a raid is near: a raider on the stair above is out of sight, and all began their watch with the alert.
     let raidMemo: boolean | undefined;
-    const raid = (): boolean => (raidMemo ??= raiderNear(ctx, id));
-    const relieved = ordered && ctx.tick - (b.watchSince as number) >= WATCH_TICKS && squadSpares(ctx, id) && !raid();
+    const raid = (): boolean => (raidMemo ??= !raidOff.has('1555') && raiderNear(ctx, id));
+    const relieved = ordered && ctx.tick - (b.watchSince as number) >= WATCH_TICKS && (raidOff.has('1555') || squadSpares(ctx, id)) && !raid();
     if (ordered && b.watchLeft === true && !relieved) {
       b.watchSince = ctx.tick;
       delete b.watchLeft;

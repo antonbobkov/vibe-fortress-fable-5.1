@@ -2,6 +2,7 @@
  * 10 § Eating and drinking, *While a party is on the map*: the foe's ground and the ways round it, for a dwarf's food
  * and drink (T-1532) and for what a carer fetches for a patient (17 § Patients and hospitals, *Supplies in a raid*, T-1556).
  */
+import { raidOff } from '@core/raid-off';
 import { C } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import { TileFlag, type Map3D } from '@core/map3d';
@@ -112,7 +113,7 @@ function wayTo(view: GroundView, id: EntityId, from: TileIndex, foe: ReadonlySet
  */
 export function supplyPlaces(view: GroundView, id: EntityId, from: TileIndex): readonly ((tile: TileIndex) => boolean)[] | null {
   const { readers, world: { map } } = view;
-  if (from < 0 || !readers.has('pathing')) return null;
+  if (raidOff.has('1556') || from < 0 || !readers.has('pathing')) return null;
   const foe = keptGround(view);
   const hearth = readers.has('16') && readers.of<{ alert(): string }>('16').alert() === 'hearth';
   if (foe === null && !hearth) return null;

@@ -2,6 +2,7 @@
  * Threats, Monsters & Raids system: `02-systems/18-threats-monsters-and-raids.md`.
  */
 
+import { raidOff } from '@core/raid-off';
 import { seasonOf, yearOf } from '@core/calendar';
 import { C, type BeastTook } from '@core/components';
 import type { CommandType } from '@core/command-types';
@@ -668,7 +669,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           const members = calculatePartyComposition(kind, size, this.renownVal, this.peril + this.renownStep,
             this.traits.includes('twilight_pass'), year, breakers).length;
           const sizeBand = sizeBandOf(members);
-          const wary = this.heardOfTraps.has(civ) && (kind === 'raid' || kind === 'siege') ? { wary: true as const } : {};
+          const wary = !raidOff.has('1562') && this.heardOfTraps.has(civ) && (kind === 'raid' || kind === 'siege') ? { wary: true as const } : {};
           // The edge as its id (`n`); the announcement words it (`ui.edge.side.<edge>`).
           ctx.emit({
             type: 'ThreatWarning',

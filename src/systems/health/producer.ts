@@ -3,6 +3,7 @@
  * `03-content/jobs.md` Â§ Health, and `04-implementation/algorithms/combat-and-health.md`.
  */
 
+import { raidOff } from '@core/raid-off';
 import { C, type Wound } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityStore } from '@core/entities';
@@ -283,7 +284,9 @@ export class HealthProducer implements JobProducer {
     // bandaged (`nearest`), much nearer: a cloth at ten tiles is on before the bandage at fifty is fetched.
     const takeBandage = (forId: EntityId, nearest = false): boolean => {
       if (bandageCount() <= 0) return false;
-      if (clothCount() > 0) {
+      if (raidOff.has('1556')) {
+        if (clothCount() > 0 && !inReach(true, tileOf(forId)) && inReach(false, tileOf(forId))) return false;
+      } else if (clothCount() > 0) {
         const cloth = lies(false, forId);
         const bandage = cloth === null ? null : lies(true, forId);
         if (cloth !== null && (bandage === null || cloth.place < bandage.place || (nearest && cloth.place === bandage.place && cloth.far + DRESSING_FARTHER_TILES < bandage.far))) return false;

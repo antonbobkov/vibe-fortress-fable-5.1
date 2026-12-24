@@ -6,6 +6,7 @@
  * through it, and 10 queues workers and steps them through it (`steps.ts`).
  */
 
+import { raidOff } from '@core/raid-off';
 import { C, ItemFlag, type Worker } from '@core/components';
 import { PRIORITY_DEFAULT, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
@@ -1861,7 +1862,7 @@ export class JobBoard implements JobsApi, JobSink {
    * one that hostile, or a party, does not stand before.
    */
   private supplyPlacesOf(job: Job, workerId: EntityId): (((tile: TileIndex) => boolean) | null)[] {
-    if (job.producer !== 'health' || !this.readers.has('pathing') || !job.inputs.some((i) => i.filter.itemId === undefined)) return [null];
+    if (raidOff.has('1556') || job.producer !== 'health' || !this.readers.has('pathing') || !job.inputs.some((i) => i.filter.itemId === undefined)) return [null];
     const view = { world: this.world, readers: this.readers };
     const from = this.workerTile(workerId);
     const remembered = from < 0 || this.jobThreat(job) === null ? 0 : Number(job.data['threatHostile']);
@@ -2167,7 +2168,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (!this.threatHolds(job)) {
       const foe = this.avoidedThreat(workerId) || this.fledFrom(workerId);
       // T-1556: what it needs lies past the hostile it remembers already, not beside it.
-      if (foe === 0 && this.jobThreat(job) !== null) return true;
+      if (!raidOff.has('1556') && foe === 0 && this.jobThreat(job) !== null) return true;
       const pos = this.world.entities.get(foe, C.Position);
       const seen = this.avoidedThreatTile(workerId);
       job.data['threatHostile'] = foe;
