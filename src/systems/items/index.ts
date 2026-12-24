@@ -442,6 +442,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       const id = event['id']; const tile = event['tile'];
       const species = event['species'] ?? (typeof id === 'number' ? core.host.entities.get(id, C.Creature)?.species : undefined);
       const faction = event['faction'] ?? (typeof id === 'number' ? core.host.entities.get(id, C.Creature)?.faction : undefined);
+      if (typeof id === 'number') core.dying = id;
       if (typeof id === 'number' && !core.isItem(id)) this.dropLoad(ctx, id, typeof tile === 'number' ? tile : -1);
       if (typeof id === 'number') {
         for (const itemId of core.host.entities.with(C.Item)) {
@@ -496,6 +497,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
           this.rotRef.createCorpse(ctx, id, species, tile, death.name, death.wornItems, death.foreign, child);
         } else this.pendingDeaths.set(id, death);
       }
+      core.dying = 0;
     } else if (event.type === 'AttackResolved') {
       // § Containers in play: a pot or a clay jug a struck creature carries breaks.
       const defender = event['defenderId'];

@@ -336,6 +336,8 @@ export interface ItemArt {
   floor?: number;
   /** The dwarf it was given to (`16` § Equipment). */
   bearerId?: EntityId;
+  /** The dwarf who bore it last, once it is nobody's again (15: `artifact_lost`); absent: none yet, or one bears it now. */
+  lastBearerId?: EntityId;
   /** The last 8 who bore it, by name. */
   bearers?: string[];
   kills?: number;

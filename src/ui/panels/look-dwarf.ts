@@ -13,6 +13,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
+import { shieldOf } from '@systems/combat/melee';
 import { CRITICAL, cumulativeXp, NEED_NAMES, WANT, xpToNext, type DwarvesReader, type NeedName } from '@systems/dwarves';
 import { bodyPartNames } from '@systems/health';
 import type { ItemsReader } from '@systems/items';
@@ -171,7 +172,7 @@ export function kitSkills(readers: ReaderSet, registry: Registry, id: EntityId):
   const equip = readers.entities.get(id, C.Equipment);
   weaponSkill(heldWeapon(readers, registry, id));
   if (readers.has('13')) for (const item of readers.of<ItemsReader>('13').carriedItems(id)) weaponSkill(item);
-  if (equip !== undefined && equip.shield !== 0 && readers.entities.alive(equip.shield)) out.add('shield');
+  if (shieldOf(readers.entities, registry, id) !== 0) out.add('shield');
   if (equip !== undefined && Object.values(equip.armor).some((item) => item !== 0 && readers.entities.alive(item))) out.add('armor_use');
   if (out.size > 0) out.add('dodge');
   return out;

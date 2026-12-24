@@ -21,7 +21,7 @@ import {
   TRAIN_TAPER_LEVEL,
   TRAIN_XP,
 } from './constants';
-import { getSkill, weaponOf } from './melee';
+import { getSkill, shieldOf, weaponOf } from './melee';
 import { findAmmoForShooter } from './ranged';
 import { isChannelRow } from '@systems/magic/cast';
 
@@ -273,7 +273,7 @@ export function stepTraining(
           grantTrainingXp(ctx, m, 'dodge', wardenBonus);
 
           const equip = entities.get(m, C.Equipment);
-          if (equip && equip.shield !== 0) {
+          if (shieldOf(entities, registry, m) !== 0) {
             grantTrainingXp(ctx, m, 'shield', wardenBonus);
           }
           if (equip && Object.values(equip.armor).some((id) => id !== 0)) {
@@ -333,7 +333,7 @@ export function stepTraining(
         grantTrainingXp(ctx, m, 'dodge', soloXp);
 
         const equip = entities.get(m, C.Equipment);
-        if (equip && equip.shield !== 0) {
+        if (shieldOf(entities, registry, m) !== 0) {
           grantTrainingXp(ctx, m, 'shield', soloXp);
         }
         if (equip && Object.values(equip.armor).some((id) => id !== 0)) {

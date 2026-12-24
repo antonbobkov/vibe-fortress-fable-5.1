@@ -468,7 +468,7 @@ export function resolveProjectileHit(
 ): number {
   if (options?.out !== undefined) options.out.part = null;
   // Shield block check
-  const shieldId = shieldOf(entities, defenderId);
+  const shieldId = shieldOf(entities, registry, defenderId);
   const defConscious = isConscious(entities, defenderId);
   const defFleeing = isFleeing(entities, defenderId, ctx.tick);
 

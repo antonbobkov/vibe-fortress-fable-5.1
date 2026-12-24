@@ -71,9 +71,10 @@ export class ArtifactList {
     delete record.held;
     record.away = { how, tick: this.host.tick(), ...(civ === undefined ? {} : { civ }), item: kept };
     if (held) {
+      const bearer = it.art.bearerId ?? it.art.lastBearerId ?? 0;
       this.host.emit({
         type: 'ArtifactLost', name: record.name, how, itemType: kept.design.type, material: kept.design.material, ...(civ === undefined ? {} : { civ }),
-        ...(it.crafterId === 0 ? {} : { makerId: it.crafterId }), ...((it.art.bearerId ?? 0) === 0 ? {} : { bearerId: it.art.bearerId }),
+        ...(it.crafterId === 0 ? {} : { makerId: it.crafterId }), ...(bearer === 0 ? {} : { bearerId: bearer }),
       });
     }
   }
