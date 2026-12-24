@@ -142,6 +142,30 @@ describe('T-1492 the mist nights', () => {
     expect(mistOf(w).queue.filter((d) => d.find === undefined)).toHaveLength(1);
   });
 
+  it('let a body lie while the merchants hold it, and raise it again once a lost caravan has left it behind', () => {
+    const w = mereWorld('t1492-merchants');
+    warn(w);
+    dusk(w);
+    dawn(w);
+    const body = seen(w).bodies[0]!;
+    const { total } = seen(w);
+    const items = w.game.world.services.items!;
+    items.setFlag(body, ItemFlag.Merchant, true);
+    expect(seen(w)).toMatchObject({ bodies: [], total });
+    warn(w);
+    expect(w.events('MistGathering')[1]!['bodies']).toEqual([]);
+    dusk(w);
+    expect(w.game.world.entities.has(body, C.Item), 'the merchants keep it').toBe(true);
+    dawn(w);
+    items.setFlag(body, ItemFlag.Merchant, false);
+    expect(seen(w).bodies).toContain(body);
+    warn(w);
+    dusk(w);
+    expect(w.game.world.entities.has(body, C.Item)).toBe(false);
+    w.step(2);
+    expect(seen(w).total).toBe(total);
+  });
+
   it('pass with nothing walking when the shore has no way out, and when the mere has frozen since the warning; a frozen mere is not announced', () => {
     const w = mereWorld('t1492-passed');
     const { map } = w.game;
@@ -188,8 +212,12 @@ describe('T-1492 the mist nights', () => {
       }
     }
     warn(w);
-    w.game.world.entities.get(seen(w).bodies[0]!, C.Item)!.flags |= ItemFlag.Merchant;
+    const last = seen(w).bodies[0]!;
+    w.game.world.services.items!.setFlag(last, ItemFlag.Merchant, true);
     w.step(TICKS_PER_HOUR + 2);
+    expect(w.events('MereQuiet'), 'sold, and still at the depot').toEqual([]);
+    w.game.world.services.items!.destroy(last, 'caravan_departed');
+    w.step(2);
     expect(w.events('MereQuiet').map((e) => [e['buried'], e['total']])).toEqual([[1, 2]]);
     expect(say(w, 'MereQuiet')).toEqual(['The mere has no more dead to give up. The black mere is quiet.']);
     expect(seen(w).state).toBe('quiet');
