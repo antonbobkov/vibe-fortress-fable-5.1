@@ -962,7 +962,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_move_all_grazers` | "Move all {n} grazers to {pasture}? It feeds {fed} of them, and the rest will go hungry there." | No |
 | `c_melt_artifact` | "Melt {artifact}? It is worth {value} ☼, and nobody can make it again. The smelter gives back part of its metal as bars." | No |
 | `c_dump_artifact` | "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone." | No |
-| `c_trade_artifact` | "Trade away {artifact}? {n\|It\|They} will not come back." | No |
+| `c_trade_artifact` | "Trade away {artifact}? What is traded will not come back." | No |
 
 ## Settings
 

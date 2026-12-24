@@ -28,7 +28,7 @@ function visit(cloth: number, hospital: boolean): Command[] {
   const offers: Command[] = [];
   const trader = { activeCaravan: () => ({ civ: 'hillfolk', state: 'atDepot' }),
     sessionOpen: () => true, marginPercent: () => 8, depotItems: () => [1], merchantItems: () => [2, 4],
-    valuation: (_civ: string, id: number) => id === 1 ? 10 : 0, price: () => 12, dislikes: () => false };
+    valuation: (_civ: string, id: number) => id === 1 ? 10 : 0, price: () => 12, dislikes: () => false, refuses: () => false };
   const w = { tick: 243 * TICKS_PER_DAY,
     readers: { of: (id: string) => id === '20' ? trader
       : id === '14' ? { depots: () => [10], get: () => undefined, zonesOfType: (t: string) => hospital && t === 'hospital' ? [99] : [], zoneSetting: () => undefined }

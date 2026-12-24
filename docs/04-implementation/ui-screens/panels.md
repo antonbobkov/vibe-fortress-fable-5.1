@@ -512,7 +512,7 @@ Once the hall holds an artifact or has lost one (13 § Artifacts), the panel has
 │ Deephand, steel pick              3 │
 │   with the Gloam since Year 6       │
 │ Grimsong, deepsilver maul         6 │
-│   sold to Mountainhome, Year 5      │
+│   sold to the Mountainhome, Year 5  │
 │ ─────────────────────────────────── │
 │ [Enter] look  [c] center            │
 ```

@@ -19,7 +19,7 @@ describe('T-141 old fixture respects the rounded trade margin', () => {
     const offers: Command[] = [];
     const trader = { activeCaravan: () => ({ civ: 'mountainhome', state: 'atDepot' }),
       sessionOpen: () => true, marginPercent: () => 8, depotItems: () => [1], merchantItems: () => [2],
-      valuation: (_civ: string, id: number) => id === 1 ? 3.9 : 0, price: () => 12, dislikes: () => false };
+      valuation: (_civ: string, id: number) => id === 1 ? 3.9 : 0, price: () => 12, dislikes: () => false, refuses: () => false };
     const w = { tick: 243 * TICKS_PER_DAY,
       readers: { of: (id: string) => id === '20' ? trader : id === '14' ? { depots: () => [10], get: () => undefined, zonesOfType: () => [] }
         : id === '13' ? { available: () => 0, count: () => 0, countAvailable: () => 0 } : id === '10' ? { adults: () => [] }
