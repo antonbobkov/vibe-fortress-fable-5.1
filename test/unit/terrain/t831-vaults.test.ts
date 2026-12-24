@@ -369,6 +369,24 @@ describe('T-831 the carving', () => {
     }
   });
 
+  it('smoothing and engraving the wall opens nothing: the engraver reads it as the work is done, and the chamber stays unseen', () => {
+    const { w, face } = vaultWorld('t831-smoothed');
+    w.spawnDwarf({ at: w.index(41, 43, Z), skills: { engraving: 5 } });
+    const work = (kind: string, flag: TileFlag): void => {
+      expect(w.game.world.applyCommand({ type: 'Designate', kind, tiles: [face], priority: 1 }).ok).toBe(true);
+      w.until(() => w.map.hasFlag(face, flag), 4000);
+      expect(w.map.hasFlag(face, flag), kind).toBe(true);
+    };
+    work('smooth', TileFlag.Smoothed);
+    w.step(2);
+    expect(w.events('VaultCarvingRead')).toHaveLength(1);
+    work('engrave', TileFlag.Engraved);
+    w.step(100);
+    expect(w.map.hasFlag(w.index(51, 43, Z), TileFlag.Discovered)).toBe(false);
+    expect(w.events('VaultOpened')).toEqual([]);
+    expect(w.events('VaultCarvingRead')).toHaveLength(1);
+  });
+
   it('a vault found and read is saved and loaded with its treasure still shut in it', () => {
     const { w } = vaultWorld('t831-save', [], false);
     terrainOf(w).core.vaults[0]!.contents.push(...treasureAt(w));

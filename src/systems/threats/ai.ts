@@ -46,6 +46,7 @@ import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, ner
 import { driverThink, loiterAtGoal, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink } from './breakers';
 import { powderStepBack, powderThink } from './powder';
 import { engineerThink, engineThink, ENGINE_ROLE, ladderClimb, ladderThink } from './siege';
+import { beforeShutDoor } from './way';
 
 export interface FortressTarget {
   id: EntityId;
@@ -1485,7 +1486,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
         P.walkUnreachable = true;
         if (!P.goalUnreachable) {
           P.goalUnreachable = true;
-          const nearest = ctx.readers.pathing.nearestReachable(pos, P.goalTile, 'walker', 3000);
+          let nearest = ctx.readers.pathing.nearestReachable(pos, P.goalTile, 'walker', 3000);
+          // Its own goal back, though the walk failed: a door is shut to it and not locked.
+          if (mindless && nearest === P.goalTile) nearest = beforeShutDoor(ctx, m, pos, P.goalTile);
           P.goalTile = nearest >= 0 ? nearest : pos;
           const posAfter = positionOf(m, ctx);
           const sameZNew = posAfter >= 0 && map.zOf(posAfter) === map.zOf(P.goalTile);

@@ -36,7 +36,7 @@
   },
   {
     "id": "c_disband_squad",
-    "text": "Disband {squad}? Members keep their gear.",
+    "text": "Disband {squad}? Members put its gear down, once they are out of danger.",
     "default": "no"
   },
   {
@@ -191,7 +191,7 @@
   },
   {
     "id": "c_trade_artifact",
-    "text": "Trade away {artifact}? {n|It|They} will not come back.",
+    "text": "Trade away {artifact}? What is traded will not come back.",
     "default": "no"
   }
 ]

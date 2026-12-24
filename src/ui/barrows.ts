@@ -10,7 +10,7 @@ import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import { barrowsOpenedBy } from '@systems/terrain/barrow-cuts';
 import type { TerrainReader } from '@systems/terrain/reader';
-import { BANDIT_REPUTATION_LIMIT, WIGHT_REACH_DAY, WIGHT_REACH_NIGHT } from '@systems/threats/constants';
+import { BANDIT_REPUTATION_LIMIT, RESTLESS_LEASH, WIGHT_REACH_DAY, WIGHT_REACH_NIGHT } from '@systems/threats/constants';
 import type { TradeReader } from '@systems/trade';
 import { BARROW_AMENDS, BARROW_REP, CARAVAN_BAN_REP, REPUTATION_MIN } from '@systems/trade/constants';
 import type { Strings } from './strings';
@@ -129,6 +129,12 @@ export function keeperLine(readers: ReaderSet, strings: Strings, id: EntityId): 
   const keeper = readers.entities.get(id, C.Hostile)?.keeper;
   const at = keeper === undefined ? null : placeOf(readers, keeper.barrow);
   return at === null ? null : strings.get('ui.look.wight', { ...at, night: WIGHT_REACH_NIGHT, day: WIGHT_REACH_DAY });
+}
+
+/** Look's line on a restless dead: where it rose, how far from there it goes, and its end; null for any other creature. */
+export function restlessLine(readers: ReaderSet, strings: Strings, id: EntityId): string | null {
+  const rose = readers.entities.get(id, C.Hostile)?.rose;
+  return rose === undefined ? null : strings.get('ui.look.restless', { ...readers.map.unpack(rose), reach: RESTLESS_LEASH });
 }
 
 /** Look's line on a grave good: its barrow, and whether something wants it back; null for any other item. */

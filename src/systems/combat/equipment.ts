@@ -7,7 +7,7 @@ import { C, ItemFlag, type Equipment, type Item, type Squad } from '@core/compon
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { ItemsApi, TickContext } from '@core/system';
-import type { EntityId, TileIndex } from '@core/types';
+import type { Alert, EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { HealthReader } from '@systems/health/reader';
 import type { ItemsReader } from '@systems/items';
@@ -916,6 +916,12 @@ function laborOfTool(category: string | undefined): string | null {
   return category === 'tool/pick' ? 'mining' : category === 'tool/axe' ? 'woodcutting' : null;
 }
 
+/** § Equipment, the kit handed in: whether a dwarf that leaves its squad now keeps the kit for a while, in danger or in care. */
+export function keepsKit(entities: Pick<EntityStore, 'get'>, alert: Alert, id: EntityId, target: EntityId): boolean {
+  const behavior = entities.get(id, C.Brain)?.behavior;
+  return alert !== 'calm' || target !== 0 || behavior === 'flee' || behavior === 'retreat' || behavior === 'patient';
+}
+
 /**
  * § Equipment, the kit handed in: a dwarf that left its squad puts its weapon, shield, armor, quiver,
  * ammunition, vials and draughts down on its own tile, free stock again. It keeps its clothes, the tool
@@ -928,8 +934,7 @@ export function handInKit(ctx: TickContext, id: EntityId, target: EntityId): boo
   const equip = entities.get(id, C.Equipment);
   const pos = entities.get(id, C.Position);
   if (equip === undefined || pos === undefined || items === null) return true;
-  const behavior = entities.get(id, C.Brain)?.behavior;
-  if (ctx.world.fortress.alert !== 'calm' || target !== 0 || behavior === 'flee' || behavior === 'retreat' || behavior === 'patient') return false;
+  if (keepsKit(entities, ctx.world.fortress.alert, id, target)) return false;
   const table = ctx.registry.table<ItemDefRow>('items');
   const tool = entities.get(id, C.Worker)?.toolId ?? 0;
   const worksWith = (itemId: EntityId): boolean => {

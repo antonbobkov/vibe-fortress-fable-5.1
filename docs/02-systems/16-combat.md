@@ -225,6 +225,7 @@ The alert is the fortress's **engagement line**, one at a time. A blow between a
 - `combat.alert()`
 - `combat.weaponOf(id)`, `combat.armorOf(id)`, `combat.armorValue(id, part, damageType)` (for the inspector)
 - `combat.lineOfSight(from, to)` (delegates to 22; a glass wall does not block it)
+- `combat.shotHeldFor(id)`: the ally for whom a shooter holds its shot now (§ Ranged resolution, Held shot): its target is in range and in line, one of its own is on the line, and no other target is clear; 0 otherwise. It draws nothing. Look says it (`ui-screens/fortress-screen.md` § Inspection panel)
 - `combat.armorSpeedModifier(id)` — the percent of movement speed left by the weight of worn armor, after `armor_use`
 - `combat.bearerRefusal(itemId, dwarfId)`, `combat.bearerPutsDown(itemId, dwarfId)` (what the dwarf lays down for it), `combat.borneBy(dwarfId)` (§ Bearing an artifact)
 
