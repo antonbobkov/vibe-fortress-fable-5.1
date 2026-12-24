@@ -11,6 +11,8 @@ import type { PlantRow } from '@systems/plants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
+import { TICKS_PER_DAY } from '@core/constants';
+import type { DwarvesSystem } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { TerrainSystem } from '@systems/terrain';
 import type { TradeReader } from '@systems/trade';
@@ -44,6 +46,11 @@ function completeTargets(w: TestWorld): void {
   (w.game.world.scheduler.byId('03') as TerrainSystem).core.barrows.push({
     centre: w.index(90, 70, Z), stone: w.index(90, 70, Z + 1), openAt: -1, byId: 0, opened: true, goods: [], laid: [good],
   });
+  // An idea of a dwarf's, for AnswerInspiration.
+  (w.game.world.scheduler.byId('10') as DwarvesSystem).inspirations.all.push({
+    id: 1, dwarfId: entities.with(C.Labors)[0]!, skill: 'weaponsmithing', level: 12, budget: 1, recipe: 'forge_mace', state: 'offered', answerBy: w.game.world.calendar.tick + 28 * TICKS_PER_DAY,
+    design: { type: 'mace', material: 'iron', traits: ['old_edge'], name: 'Mirebrow' }, needs: [{ match: 'bar', material: 'iron', count: 4, part: 'stuff' }],
+  });
   const cageBuilding = w.build('cage_building', w.index(80, 70, Z), 'iron');
   const fox = w.spawnCreature('fox', w.index(81, 71, Z), 'wild');
   const foxCreature = entities.get(fox, C.Creature)!;
@@ -70,6 +77,7 @@ const previouslyUnaccepted = [
   'SetTrapMode',
   'ReleaseHeld',
   'SetRackDrying',
+  'AnswerInspiration',
 ] as const;
 
 function validTarget(game: HeadlessGame, type: string): Command | null {
@@ -169,6 +177,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, itemId: e.with(C.Item).find((id) => b.isRemains(id)) };
     case 'ReturnGraveGood':
       return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.graveOf !== undefined) };
+    case 'AnswerInspiration':
+      return { type, inspirationId: 1, answer: 'yes' };
     case 'SetTrapMode':
       return { type, trapId: b.byType('stone_fall_trap')[0], mode: 'all' };
     case 'ReleaseHeld':
@@ -198,7 +208,7 @@ const FIELDS: Record<string, string[]> = {
     'name',
   ],
   '09': ['species', 'on'],
-  '10': ['dwarfId', 'title', 'name', 'sleepStartHour'],
+  '10': ['dwarfId', 'title', 'name', 'sleepStartHour', 'inspirationId', 'answer'],
   '11': ['dwarfId', 'labor', 'on', 'priority', 'jobId', 'name'],
   '12': ['workshopId', 'order', 'index', 'patch', 'to', 'from', 'dwarfId', 'on'],
   '13': [
@@ -282,6 +292,7 @@ const OWN: Record<string, string[]> = {
   AssignTitle: ['dwarfId', 'title'],
   RenameDwarf: ['dwarfId', 'name'],
   SetSchedule: ['dwarfId', 'sleepStartHour'],
+  AnswerInspiration: ['inspirationId', 'answer'],
   AddWorkOrder: ['workshopId', 'order'],
   EditWorkOrder: ['workshopId', 'index', 'patch'],
   RemoveWorkOrder: ['workshopId', 'index'],

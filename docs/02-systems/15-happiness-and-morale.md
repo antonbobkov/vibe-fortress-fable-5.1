@@ -82,7 +82,7 @@ A masterwork, or a named relic (a king's tomb's, 03 § Sealed vaults), *comes in
 
 A dwarf is also glad of the liked things it lives with. One who sleeps in its own bed in its own bedroom (`Slept` with `ownBed`) is given `slept_near_liked` when the bedroom holds a built piece of furniture of a liked type or material, read as the room's score reads it (14 § Rooms and quality: a building with a footprint tile in the room, by its linked item, or by its own material when it has none), or an item such a piece holds (a mug on a table, a warhammer on a rack); the first piece by id names it ("Slept near my oak cabinet. Just what I like."). One who eats at a table (`MealEaten` with `atTable`; its `seat` is the chair) is given `ate_at_liked_table` when a built table beside the chair (an `eat_at` building 8-adjacent to its footprint on its level) is of a liked type or material, the first by id ("Ate at the oak table. Just what I like."). Both are small comforts in the scale of the room rows, +2 and +1 for a day with a cap of 1, so a dwarf who sleeps and eats among what it likes holds +3 at most, less than one step of its bedroom's tier.
 
-Likes make dwarves glad and nothing else: there are no dislikes, a like is no need, and no rule of work, hauling or equipment reads one. `glad_of_relic` is announced (§ Registrations); `glad_of_masterwork` is seen only in the thought list.
+Likes make dwarves glad and nothing else: there are no dislikes, a like is no need, and no rule of work, hauling or equipment reads one but the ideas of the inspired (10 § Inspiration). `glad_of_relic` is announced (§ Registrations); `glad_of_masterwork` is seen only in the thought list.
 
 ### Hall spirit
 

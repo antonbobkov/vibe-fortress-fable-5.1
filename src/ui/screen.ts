@@ -27,6 +27,7 @@ export type ScreenId =
   | 'trade_session'
   | 'labor_manager'
   | 'confirm'
+  | 'inspiration'
   | 'text_input'
   | 'playground';
 

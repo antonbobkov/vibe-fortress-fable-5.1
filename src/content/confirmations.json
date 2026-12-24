@@ -20,6 +20,11 @@
     "default": "no"
   },
   {
+    "id": "c_inspiration_no",
+    "text": "Tell {dwarf} no? {name} will not be made, and it takes a while to have another idea.",
+    "default": "no"
+  },
+  {
     "id": "c_remove_zone_crops",
     "text": "This plot has {n} growing crops. Remove it?",
     "default": "no"

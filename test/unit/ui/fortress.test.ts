@@ -457,6 +457,12 @@ describe('T-M1-14 announcements', () => {
       Raised: 'note',
       RisenFell: 'note',
       RisenReleased: 'note',
+      // 10 § Inspiration: an idea and a finished work are alerts, the rest notes.
+      InspirationOffered: 'alert',
+      InspirationWaiting: 'note',
+      InspirationReady: 'note',
+      InspirationLapsed: 'note',
+      ArtifactMade: 'alert',
     });
   });
 

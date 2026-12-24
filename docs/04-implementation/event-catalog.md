@@ -128,6 +128,12 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ItemMerged` | `id, into, count` | 13 (`items.merge`: stack `id` joined stack `into` and is gone, with no `ItemDestroyed`) | 11, ui |
 | `ArtifactGained` | `itemId, name, how[, byId]` | 13 (`how`: vault, bought, taken, made, regained, found; `byId` the dwarf who took it up) | 15, 24 (legend), ui |
 | `ArtifactLost` | `name, how, itemType, material[, civ, makerId, bearerId]` | 13 (one that was the hall's; `how`: stolen, looted, carried_off, sold, gifted, destroyed) | 15, 24 (legend), ui |
+| `InspirationOffered` | `inspirationId, dwarfId, name, itemType, material` | 10 (after `SeasonChanged`, at most one a season) | 24 (hint), ui |
+| `InspirationAnswered` | `inspirationId, dwarfId, name, itemType, material, answer` | 10 (`answer`: yes, later, no) | 15, 24 (hint), ui |
+| `InspirationWaiting` | `inspirationId, dwarfId, name, itemType, material, daysLeft, state, missing[]` | 10 (`INSPIRE_WAIT_ANSWER_DAYS` before an offer lapses, `INSPIRE_WAIT_HOLD_DAYS` before a hold does; `state`: offered, held; `missing`: `{ match, material?, count }` of each line short) | ui |
+| `InspirationReady` | `inspirationId, dwarfId, name, itemType, material, benchId, bench` | 10 (the job of the work is made; `bench` its workshop type) | ui |
+| `InspirationLapsed` | `inspirationId, dwarfId, name, itemType, material, why` | 10 (`why`: unanswered, unmade, maker_gone) | 15, ui |
+| `ArtifactMade` | `itemId, name, makerId, quality, inspirationId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 15, 24 (milestone, legend), ui |
 | `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
 | `PowderSpoiled` | `tile, itemType, count` | 13 (water or rain spoiled blasting powder or a keg to wet powder), 19 (water spoiled a blast trap's keg) | ui |
 | `ItemAged` | `id, stage` | 13 (a stage gained in a working cellar) | ui (none) |

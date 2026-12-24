@@ -8,7 +8,7 @@ Give the player every action by keyboard and by mouse and every fact by inspecti
 
 ## Concepts
 
-- **Screen**: a full-window mode on a stack: `intro`, `main_menu`, `world_gen`, `world_map`, `embark`, `fortress`, `legend`, `settings`, `load`, `trade_session` (modal over fortress), `labor_manager` (over fortress), `confirm` (modal dialog), `text_input` (modal).
+- **Screen**: a full-window mode on a stack: `intro`, `main_menu`, `world_gen`, `world_map`, `embark`, `fortress`, `legend`, `settings`, `load`, `trade_session` (modal over fortress), `labor_manager` (over fortress), `confirm` (modal dialog), `inspiration` (an idea and its answer, modal over fortress; 10 § Inspiration), `text_input` (modal).
 - **Panel**: a sidebar view inside the fortress screen, one active at a time, registered with a hotkey.
 - **Tool**: the current map interaction mode: `none` (inspect), a designation kind, a build placement, a zone type, a squad order, a selection for item commands.
 - **Widget**: an immediate-mode element: `List`, `Table`, `Menu`, `Toggle`, `Number`, `Text`, `Button`, `Tabs`, `Bar`, `Tree`, `Dropdown`, `Label`, `Separator`.
@@ -499,6 +499,7 @@ This entire document.
 | `BUILD_MAGMA_NAMED` | 3 | The magma-safe materials in stock a magma workshop's material line names at most (14 § Player-facing behavior) (*unmeasured*) |
 | `STOCKS_PLAIN_QUALITY` | 1 | The quality tier (12's common, the ordinary make) that a Stocks row does not name |
 | `MOOD_SUMMARY_THOUGHTS` | 5 | Thoughts the Mood panel's summary lists, those held by most dwarves (*unmeasured*) |
+| `INSPIRATION_COLS` | 64 | Width of the dialog of an idea, in cells (*unmeasured*) |
 | `UNITS_ACTIVITY_MIN_COLS` | 10 | Fewest cells the Units list leaves its activity column when it widens the name column (*unmeasured*) |
 | `GUI_KEYCAP_INSET_PX` | 1 | How far inside its row a key cap sits at the top and the bottom in graphics mode, px (*unmeasured*) |
 | `GUI_FEED_SECONDS` | 8 | How long an alert or danger line shows as a card over the map in graphics mode, seconds (*unmeasured*) |

@@ -45,6 +45,8 @@ export interface LogCreatures {
   readonly open: (id: EntityId) => void;
   /** The name of the creature or item a line names whose view `[v]` opens, or null when it is gone (T-679). */
   readonly subject?: (line: LogLine) => string | null;
+  /** Whether a line is about an idea a dwarf still has, which `Enter` opens (10 § Inspiration). */
+  readonly idea?: (line: LogLine) => boolean;
 }
 
 /** `0` all but the combat notes, `1` alerts and danger, `2` combat. */
@@ -288,7 +290,7 @@ export function drawLogPanel(
 function drawLogFooter(s: Surface, at: Rect, line: LogLine | null, strings: Strings, creatures?: LogCreatures): void {
   const name = line === null || creatures?.subject === undefined ? null : creatures.subject(line);
   const place = line?.focus !== undefined;
-  const text = place && name !== null ? strings.get('ui.log.actions_view', { name })
+  const text = place && name !== null ? strings.get(line !== null && creatures?.idea?.(line) === true ? 'ui.log.actions_idea' : 'ui.log.actions_view', { name })
     : place ? strings.get('ui.log.actions')
     : name !== null ? strings.get('ui.log.view_only', { name })
     : strings.get('ui.log.nowhere');

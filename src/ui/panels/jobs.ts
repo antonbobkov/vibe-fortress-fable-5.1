@@ -6,6 +6,7 @@
  * to the orders panel (M4/M5) and is dim.
  */
 
+import { INSPIRED_JOB } from '@systems/dwarves';
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import { PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_DAY } from '@core/constants';
@@ -546,5 +547,7 @@ export function jobIcon(ctx: Pick<PanelContext, 'registry'>, typeId: string | nu
   if (typeId === null) return null;
   const type = ctx.registry.table<{ id: string; labor?: string }>('jobTypes').byId(typeId);
   if (type?.labor !== undefined && ctx.registry.table('labors').has(type.labor)) return `icon:labor/${type.labor}`;
+  // 10 § Inspiration: the inspired work is a craft at a bench.
+  if (typeId === INSPIRED_JOB) return 'icon:job/craft';
   return JOB_ICONS.has(typeId) ? `icon:job/${typeId}` : null;
 }

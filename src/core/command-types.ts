@@ -91,6 +91,7 @@ export const COMMAND_TYPES = [
   'RenameFortress',
   'SetSanctumApprentices',
   'SetSquadStance',
+  'AnswerInspiration',
 ] as const;
 
 export type CommandType = (typeof COMMAND_TYPES)[number];
@@ -208,6 +209,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   RenameFortress: 'core',
   SetSanctumApprentices: '25',
   SetSquadStance: '16',
+  AnswerInspiration: '10',
 });
 
 /** The documented field list of each command. */
@@ -299,6 +301,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   RenameFortress: "name",
   SetSanctumApprentices: "zoneId, dwarfIds[]",
   SetSquadStance: "squadId, stance",
+  AnswerInspiration: "inspirationId, answer",
 });
 
 /** The fixed rejection reasons of command-catalog.md § Rejection reasons. */
@@ -349,6 +352,9 @@ export const REJECT_REASONS = [
   'not_on_ash',
   'not_traded',
   'not_known',
+  'no_inspiration',
+  'already_held',
+  'already_deferred',
 ] as const;
 
 export type RejectReason = (typeof REJECT_REASONS)[number];

@@ -118,5 +118,10 @@
     "id": "m_mere_quiet",
     "trigger": "MereQuiet",
     "text": "The black mere went quiet."
+  },
+  {
+    "id": "m_inspired_work",
+    "trigger": "first ArtifactMade",
+    "text": "A work of inspiration was made."
   }
 ]

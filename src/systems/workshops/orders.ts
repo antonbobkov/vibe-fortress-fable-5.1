@@ -190,8 +190,11 @@ export function applyWorkerCommand(op: WorkshopOperator, cmd: Command): CommandR
       const labors = op.byWorkshop.get(op.typeOf(id))?.map((recipe) => skills.byId(recipe.skill)?.labor).filter((labor): labor is string => typeof labor === 'string') ?? [];
       if (!labors.some((labor) => board.laborEnabled(dwarf, board.laborOf(labor)))) return reject('no_labor');
     }
-    if (ws.currentJobId !== 0) (op.ctx.world.services.jobs as JobBoard).cancel(ws.currentJobId, 'worker_changed');
-    op.save(id, { ...ws, assignedWorker: dwarf, currentJobId: 0 });
+    // A work of inspiration is its maker's, whoever works the bench (10 § Inspiration).
+    const board = op.ctx.world.services.jobs as JobBoard;
+    const theirs = (board.jobs.get(ws.currentJobId)?.producer ?? 'workshops') !== 'workshops';
+    if (ws.currentJobId !== 0 && !theirs) board.cancel(ws.currentJobId, 'worker_changed');
+    op.save(id, { ...ws, assignedWorker: dwarf, currentJobId: theirs ? ws.currentJobId : 0 });
     return OK;
   }
   return reject('not_found');

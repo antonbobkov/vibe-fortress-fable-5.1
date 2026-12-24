@@ -69,6 +69,7 @@ import { SIM_TICKS_PER_SECOND, STATUS_ROWS } from '@core/constants';
 import { BUNDLED_FONT_FAMILY, FLUID_ANIM_MS, LOG_ROWS } from '@render/constants';
 import { STUDIES_AT_EMBARK } from '@systems/workshops/constants';
 import { ConfirmScreen } from '@ui/screens/confirm';
+import { InspirationScreen } from '@ui/screens/inspiration';
 import { LoadScreen, type SaveListing } from '@ui/screens/load';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
 import { LaborManagerScreen, type LaborManagerOpen } from '@ui/screens/labor_manager';
@@ -433,6 +434,7 @@ export class Game {
       confirm: (id, params, answer) => this.confirm(id, params as Readonly<Record<string, string | number>>, answer),
       laborManager: (open) => this.openLaborManager(open),
       prompt: (spec, answer) => this.prompt(spec, answer),
+      inspiration: (id) => this.openInspiration(id),
       viewOnlyLine: () => this.viewOnlyLine(),
       // 24 § Playground: its materials and its clock keys.
       playground: () => (this.host.playground === null ? null : { materials: this.host.playground.materials }),
@@ -1322,6 +1324,25 @@ export class Game {
     this.render();
   }
 
+  /** An idea of an inspired dwarf over the fortress, to answer it (10 § Inspiration). The simulation keeps its speed under it. */
+  openInspiration(ideaId: number): void {
+    if (!this.host.started || this.top() !== FORTRESS) return;
+    const screen = new InspirationScreen(ideaId, {
+      readers: this.host.readers,
+      registry: this.registry,
+      strings: this.strings,
+      submit: (command) => this.host.submit(command),
+      confirm: (id, params, answer) => this.confirm(id, params, answer),
+      close: (notice) => {
+        if (this.top() === screen) this.popScreen();
+        if (notice !== undefined) this.fortress.notice(notice);
+        this.render();
+      },
+    });
+    this.pushScreen(screen);
+    this.render();
+  }
+
   /**
    * The labor manager over the fortress (`ui-screens/panels.md` § Labor manager, U-06). The
    * simulation keeps its speed under it; its commands apply at the next command phase.
@@ -2118,7 +2139,7 @@ export class Game {
    */
   private overFortress(): boolean {
     if (this.uiPainter === null || !this.host.started) return false;
-    const modal = (e: StackEntry): boolean => e instanceof GameMenuScreen || e instanceof ConfirmScreen || e instanceof TextInputScreen;
+    const modal = (e: StackEntry): boolean => e instanceof GameMenuScreen || e instanceof ConfirmScreen || e instanceof TextInputScreen || e instanceof InspirationScreen;
     if (!modal(this.top())) return false;
     for (let k = this.stack.length - 1; k >= 0; k -= 1) {
       const e = this.stack[k] as StackEntry;
