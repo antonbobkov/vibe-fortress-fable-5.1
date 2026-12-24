@@ -393,6 +393,20 @@ export const ISO_OWN_FLOOR_ITEM_LIFT = 1.3;
 export const ISO_CROWN_MIN_ZOOM = 2;
 export const ISO_WARD_SHELL_ALPHA: readonly [number, number] = [0.55, 0.8];
 
+// The great beasts, the nests and the vermin
+
+/** 23 § After step 9: how many levels over the level in view a great beast still marks the tile under it (*unmeasured*). */
+export const GREAT_BEAST_ABOVE_LEVELS = 5;
+/** 23 › Creatures: the ring under a great beast, px (another creature's is 22 × 12). */
+export const ISO_GREAT_RING: readonly [number, number] = [40, 22];
+/** 23 › Creatures: how far over its tree's foot a nest is drawn, px. */
+export const ISO_NEST_UP_PX = 20;
+/** 23 › Creatures: the hidden beast's eyes shut for `EYES_BLINK_MS` every `EYES_BLINK_PERIOD_MS`; on the glyph map for one frame of its clock. */
+export const EYES_BLINK_PERIOD_MS = 4000;
+export const EYES_BLINK_MS = 200;
+/** 23 › Creatures: where vermin stand on a tile with goods or with another creature on it, px off its middle, by id. */
+export const ISO_VERMIN_AT: readonly (readonly [number, number])[] = [[-9, 7], [9, 7], [0, 10]];
+
 // Graphical mode: fluids and weather
 
 /** Water's opacity by band of the water ramp (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows; deep water's starts at the third band's. */

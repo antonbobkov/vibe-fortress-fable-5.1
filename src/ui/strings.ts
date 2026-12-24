@@ -1154,6 +1154,14 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.any': 'any',
   'ui.build.material': 'Material: [x] {material} ({n})',
   'ui.look.under_fire': 'In a raider\'s line of fire: dwarves keep out of it while they can.',
+  // 08 § Habits, a nest in a tree: "Oak tree, with a magpie's nest: 3 things"; and 18 § Great beasts, the marks of one that hides or is above.
+  'ui.look.with_nest': '{tile}, with {nest}',
+  'ui.look.nest': 'a magpie\'s nest: {n} things',
+  'ui.look.nest_one': 'a magpie\'s nest: 1 thing',
+  'ui.look.nest_empty': 'a magpie\'s nest, empty',
+  'ui.look.eyes': 'Two eyes in the dark',
+  'ui.look.beast_up_one': '{name}, 1 level up',
+  'ui.look.beast_up': '{name}, {n} levels up',
   'ui.build.note.fortification': 'Shoot through it from beside it. Shots in at one beside it hit 1 time in 4, but a raider who stands beside it too shoots back at open odds, and on through it.',
   'ui.build.material_free': 'Material: [x] {material} (free)',
   'ui.build.magma_safe': 'magma-safe',
@@ -3322,6 +3330,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.help.legend.designation_steady': 'designation steady: blocked, or Reduced motion is on',
   'ui.status.here_one': '{summary} · {thing}',
   'ui.status.here_more': '{summary} · {n} more here',
+  // 08 § Vermin: after the goods they are among, "3 rats".
+  'ui.status.vermin': '{n} {animals}',
   // 24 § Fortress screen layout: the hover line on a creature drawn below the view, through an open tile (23 › Picking).
   'ui.status.levels_below': '{summary} · {n|level|levels} below',
   'ui.status.ground_below': '{summary} · ground {n|level|levels} down, on z{z}: [<] goes down',

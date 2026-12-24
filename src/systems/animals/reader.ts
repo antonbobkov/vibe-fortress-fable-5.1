@@ -3,7 +3,7 @@
  * and arrays returned are fresh copies; entity references are ids.
  */
 
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { SpeciesRow } from './facts';
 import type { Habit } from './habits';
 import type { PastureRest, PastureRoom } from './pastures';
@@ -45,6 +45,8 @@ export interface AnimalsReader {
   isDangerous(species: number | string): boolean;
   /** The species' habit (`habits.md`), with its own way of it; undefined for none (`08` § Habits). */
   habit(species: number | string): Habit | undefined;
+  /** `08` § Habits, `nest`: each nest tree with how many things lie in it, from the first brought there until the tree is felled. */
+  nests(): ReadonlyMap<TileIndex, number>;
   /** `08` § Vermin: it lives on what the hall leaves about. */
   isVermin(species: number | string): boolean;
   /** The vermin living in the hall now. */

@@ -90,7 +90,7 @@ What lives in the hall itself on the food left loose ([08](../02-systems/08-anim
 
 | id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | lives | flags | glyph | fg | habit |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `rat` | rat | quadruped | 2 | 0.18 | omnivore | timid | small | 0 | 0 | 0 | bite edge 1 size 1 | 0 | 95 | 1–3 | the hall, by loose food | fauna, vermin, no corpse | `r` | `dark_gray` | `raids_stores` |
+| `rat` | rat | quadruped | 2 | 0.18 | omnivore | timid | small | 0 | 0 | 0 | bite edge 1 size 1 | 0 | 95 | 1–3 | the hall, by loose food | fauna, vermin, no corpse | `r` | `pebble_gray` | `raids_stores` |
 
 ## Wild surface animals
 

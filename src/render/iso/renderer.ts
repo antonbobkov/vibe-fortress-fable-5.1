@@ -37,6 +37,7 @@ import { layerEvents } from './layer-events';
 import { FireLight, Lit, litSteps, nightVeil, warmth } from './fire-light';
 import { outdoorSteps } from './light';
 import { drawBuildings } from './layers/buildings';
+import { beastMarkTiles, drawBeastMarks, drawNest, nestTiles } from './layers/beast-marks';
 import { creatureTiles, drawCreatures } from './layers/creatures';
 import { drawEffects, drawStains, effectTiles } from './layers/effects';
 import { drawBlockFire, drawFluids, fluidTiles } from './layers/fluids';
@@ -205,6 +206,10 @@ export type MovingTilesFn = (ctx: LayerContext) => TileSet | 'marked' | null;
  */
 const ITEMS_OVER = TileLayer.Plant + 0.75;
 
+/** A nest after its tree, and a great beast's marks after the creatures of their tile. */
+const NEST_IN = TileLayer.Plant + 0.5;
+const MARKS_OVER = TileLayer.Creature + 0.5;
+
 /** The static layers in 23's within-tile order, with their place in it. */
 const STATIC_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
   [TileLayer.Terrain, drawTerrain],
@@ -227,7 +232,9 @@ const MOVING_LAYERS: readonly (readonly [number, TileLayerFn, MovingTilesFn | 'm
   [TileLayer.Item, drawItems, movingItemTiles],
   [TileLayer.Building, drawBuildings, 'marked'],
   [TileLayer.Plant, drawPlants, plantTiles],
+  [NEST_IN, drawNest, nestTiles],
   [TileLayer.Creature, drawCreatures, creatureTiles],
+  [MARKS_OVER, drawBeastMarks, beastMarkTiles],
   [TileLayer.Projectile, drawEffects, effectTiles],
   [TileLayer.Effect, drawWeather, weatherTiles],
 ];
