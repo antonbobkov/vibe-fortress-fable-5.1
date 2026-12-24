@@ -1,8 +1,10 @@
 # T-1568 — Ten more animals, five more hooks, and the region's own fauna
 
-**Source:** owner, 2026-12-24: implement [more monsters, detailed](../../reports/designs/2026-12-24-more-monsters-detailed.html) · **Size:** L · **Needs:** T-1566 · **Status:** open
+**Closed:** 2026-12-24, in 7d6421a27, a11790a06.
 
-Part of [T-1564](T-1564-more-monsters.md); the design page holds the detail, and its section numbers are used here.
+**Source:** owner, 2026-12-24: implement [more monsters, detailed](../../../reports/designs/2026-12-24-more-monsters-detailed.html) · **Size:** L · **Needs:** T-1566 · **Status:** open
+
+Part of [T-1564](../../work/T-1564-more-monsters.md); the design page holds the detail, and its section numbers are used here.
 
 ## What to do
 
@@ -24,11 +26,14 @@ The rules are 08 § Habits and § Fauna, and 01 § The signature set. Where they
 - *A passage* is rolled on the first day of spring and autumn, 700 in 1,000, told the day before. A new game's first season has no `SeasonChanged`, so none crosses in it. A passage sends no `AnimalSpawned`: the crossing is one line.
 - *Traits.* Two words more in the trait's `fauna`: `comes N` (a species its biome lacks) and `any peril`. `beastwood`'s wargs come at any peril, in the woods that have wargs.
 - *The set of a region* is drawn on a stream of the region's own, not one stream over all regions in order, so it is a function of seed, region and content, and an old world needs no upgrade. The pool leaves out what the region lacks the water or the peril for, or a trait bans, before the draw. The record is there only where there was a draw: no world's hash moves. The largest pool is taiga's, six with the goose, so nothing is drawn.
+- *The site screen* lists a later animal only where the region has it: no beaver without a brook, no warg under peril 2. The rest of the panels are T-1570's.
 - *Qiviut* makes whatever cloth makes but the cloak, whose recipe names wool cloth.
 
 ## Tests
 
 `test/unit/animals/t1568-more-animals.test.ts`: each of the ten does its habit, two of them saved and loaded in the midst of it; the hides, the cold. `test/unit/worldgen/t1568-region-fauna.test.ts`: the set.
+
+*Old seeds.* The flat world at ticks 1000 and 5000 is the old one, creature for creature and tile for tile, but for the hunting list (three new species) and the rolls on `08.fauna`. The world hashes and T-848's are recorded anew for those two; the world maps' and the local map's hashes did not move.
 
 ## For the sweep (T-1574)
 

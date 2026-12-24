@@ -2,7 +2,7 @@
  * T-1568: `08` § Habits, the hooks of the second wave, and its ten animals: each does its habit once.
  */
 import { describe, expect, it } from 'vitest';
-import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { FLAT_TEST_SPEC, FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { roundTrip } from '@app/game-save';
 import { contentRegistry } from '@content/loader';
 import { C } from '@core/components';
@@ -270,6 +270,16 @@ describe('08 § Habits, passage', () => {
     w.until(() => herdNow().length === 0, 3 * TICKS_PER_DAY);
     expect(herdNow()).toHaveLength(0);
     expect(w.events('CreatureDied')).toHaveLength(0);
+  });
+
+  it('a region with a set of its own has no other later animal', () => {
+    const has = (fauna?: readonly string[]): boolean => {
+      const spec = { ...FLAT_TEST_SPEC, biome: 'cold_steppe', ...(fauna === undefined ? {} : { fauna }) };
+      return new TestWorld({ seed: 't1568-own-set', world: 'flat-test', embark: 'none', spec }).animals.spawner.hasFauna!(registry.table('creatures').index('saiga'));
+    };
+    expect(has()).toBe(true);
+    expect(has(['saiga'])).toBe(true);
+    expect(has(['marmot'])).toBe(false);
   });
 
   it('they come in no other way, and only where the land has them', () => {

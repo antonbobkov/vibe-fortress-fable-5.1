@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { contentRegistry } from '@content/loader';
 import { WORLD_SIZE_SMALL } from '@core/constants';
 import { hash64 } from '@core/noise';
-import { AnimalsSystem } from '@systems/animals';
 import { localMapSpec } from '@systems/embark';
+import { siteSummary } from '@systems/embark/site';
 import { generate, regionFauna, stageFauna, type GenWorld, type WorldMap } from '@systems/worldgen';
 
 const registry = contentRegistry();
@@ -28,7 +28,7 @@ describe('01 § The signature set', () => {
     expect(regionFauna('s', { ...taiga, peril: 4, traits: ['serene_vale'] }, registry).species).not.toContain('warg');
   });
 
-  it('a larger pool is drawn from: the same for a seed, each region its own, and 08 brings no other', () => {
+  it('a larger pool is drawn from: the same for a seed, each region its own, and the site screen names no other', () => {
     const drawn = (): (readonly string[] | undefined)[] => {
       const regions = world.regions.map((r) => ({ ...r, fauna: undefined as string[] | undefined }));
       stageFauna({ ...world, s: hash64(world.seed), regions } as unknown as GenWorld, registry, sizes);
@@ -36,14 +36,20 @@ describe('01 § The signature set', () => {
     };
     const sets = drawn();
     expect(drawn()).toEqual(sets);
-    const mountains = world.regions.filter((r) => r.biome === 'temperate_hills' && r.traits.length === 0 && sets[r.id] !== undefined);
-    expect(mountains.length).toBeGreaterThan(1);
-    expect(new Set(mountains.map((r) => sets[r.id]!.join())).size).toBeGreaterThan(1);
-    const at = mountains[0]!;
+    const hills = world.regions.filter((r) => r.biome === 'temperate_hills' && r.traits.length === 0 && sets[r.id] !== undefined);
+    expect(hills.length).toBeGreaterThan(1);
+    expect(new Set(hills.map((r) => sets[r.id]!.join())).size).toBeGreaterThan(1);
+    const at = hills[0]!;
     const with4: WorldMap = { ...world, regions: world.regions.map((r) => (r.id === at.id ? { ...r, fauna: sets[at.id]! } : r)) };
     const spec = localMapSpec(with4, at.id, registry);
     expect(spec.fauna).toEqual(sets[at.id]);
     expect(localMapSpec(world, at.id, registry)).not.toHaveProperty('fauna');
-    expect(new AnimalsSystem({ spec })).toBeDefined();
+    // The site screen lists no animal the region has not.
+    const listed = (fauna: readonly string[]): string[] => {
+      const { dangerous, other } = siteSummary({ ...spec, fauna }, registry).wildlife;
+      return [...dangerous, ...other].filter((id) => registry.table<{ id: string; flags?: { fauna?: boolean } }>('creatures').byId(id)?.flags?.fauna === true);
+    };
+    expect(listed(['raven'])).toEqual(['raven']);
+    expect(listed([])).toEqual([]);
   });
 });

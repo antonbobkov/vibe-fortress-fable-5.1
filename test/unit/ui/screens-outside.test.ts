@@ -122,12 +122,12 @@ describe('T-M1-12 world generation screen', () => {
     expect(screen.size).toBe(WORLD_SIZE_SMALL);
     screen.key(press('g'));
     expect(generated).toEqual([{ seed: 'random-1', size: WORLD_SIZE_SMALL }]);
-    expect(screen.stage).toBe('names');
+    expect(screen.stage).toBe('fauna');
     expect(screen.stagePct).toBe(100);
     const s = surface(100, 40);
     screen.draw(s);
     const text = s.lines().join('\n');
-    expect(text).toContain('Stage: names');
+    expect(text).toContain('Stage: fauna');
     expect(text).toContain('Land ');
     expect(text).toContain('[Enter] Continue to the map');
     screen.key(press('Enter'));

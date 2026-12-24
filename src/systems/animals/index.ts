@@ -361,7 +361,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.smell', oneOf: { field: 'told', values: ['smell'] } });
     ctx.register.announcement('HabitActed', { severity: 'note', stringKey: 'announce.animal_habit', keyField: 'told', oneOf: { field: 'told', values: ['eat', 'nest', 'carry_off', 'strip', 'pilfer', 'dam'] } });
     ctx.register.announcement('HerdMoved', { severity: 'alert', stringKey: 'announce.herd_moved', keyField: 'told', oneOf: { field: 'told', values: ['run', 'ring'] } });
-    ctx.register.announcement('HerdPassage', { severity: 'note', stringKey: 'announce.herd_passage', keyField: 'when' });
+    ctx.register.announcement('HerdPassage', { severity: 'note', stringKey: 'announce.herd_passage', keyField: 'when', oneOf: { field: 'when', values: ['due', 'begun'] } });
     ctx.register.announcement('VerminSeen', { severity: 'note', stringKey: 'announce.vermin_seen' });
     ctx.register.announcement('FlierSwooped', { severity: 'alert', stringKey: 'announce.flier_swooped', category: 'combat' });
     // `08` § Player-facing behavior: "A pack of wolves has arrived from the north" (note) (T-M7-10).
