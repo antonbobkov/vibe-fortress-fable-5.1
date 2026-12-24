@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More monsters: eight look items (T-1567)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1860px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 28px 0 6px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; max-width: 1100px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 1100px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; max-width: 1400px; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0; }
+  .quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 18px; }
+  .quad figure { margin: 0; }
+  .quad img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .quad figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  img.px { image-rendering: pixelated; }
+  .sw { display: inline-block; width: 28px; height: 14px; border-radius: 3px; border: 1px solid var(--rule); vertical-align: -2px; margin-right: 6px; }
+  @media (max-width: 900px) { .grid, .quad { grid-template-columns: 1fr; } }
+  .opts { display: flex; flex-wrap: wrap; gap: 16px; margin: 14px 0 18px; align-items: flex-start; }
+  .opts .card { max-width: 100%; }
+  .opts .card p { max-width: 560px; }
+  .card img { display: block; max-width: 100%; height: auto; border-radius: 4px; margin: 6px 0; }
+  .prose { margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-24 · T-1567</div>
+<h1>More monsters: eight look items</h1>
+<p class="lede">Soon the hills get more animals, and now and then a <b>great beast</b> comes: one huge creature that wants one thing, stays a few days, and leaves if nobody fights it. This page is how all that looks, in graphics and in glyphs. For each: the game now, the options, and my pick. The picks get built; to change one, answer with its number and letter, such as "4: C".</p>
+<p class="meta">How: the real game at master <code>e77d42051</code>, on play-test saves, in a 1920 × 1080 window. The beasts, names and numbers are made up. Graphics are crops at full size, glyph maps at twice; click one to open it alone. Two whole screens: <a href="2026-12-24-more-monsters-mockups/full-beasts.webp">three beasts at the gate</a>, <a href="2026-12-24-more-monsters-mockups/full-region.webp">the world map</a>. The rules are in <a href="2026-12-24-more-monsters-detailed.html">more monsters, detailed</a>. The mock-up code is on branch <code>t-monster-mockups-code</code> under <code>test/mockups/T-1567/</code>, not for master. The new sprites are in <a href="2026-12-24-more-monsters-mockups/sprites.diff">sprites.diff</a>.</p>
+</div>
+<h2>Picks at a glance</h2>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Item</th><th>Pick</th><th>Why</th></tr></thead><tbody>
+<tr><td>1</td><td><a href="#i1">The bestiary</a></td><td>A: a third tab of the Animals panel, a line for each kind, the chosen one's story below</td><td>It sits beside the animals it explains</td></tr>
+<tr><td>2</td><td><a href="#i2">The region panel</a></td><td>C: a block "Who comes here", with a row for each great beast</td><td>You choose the difficulty here, so it says what each is after</td></tr>
+<tr><td>3</td><td><a href="#i3">The Threats panel</a></td><td>B: what comes in yellow, what it wants in white, "leaves if nobody fights it" in green; a quiet region is one sentence</td><td>The green line teaches the new rule</td></tr>
+<tr><td>4</td><td><a href="#i4">A great beast on the map</a></td><td>B: half as large again, a white letter on red; on a perch A, wings folded; from below A, a red triangle</td><td>Found at a glance, hides little</td></tr>
+<tr><td>5</td><td><a href="#i5">A hidden night visitor</a></td><td>A: two red eyes</td><td>A warning that does not give it away</td></tr>
+<tr><td>6</td><td><a href="#i6">What they leave</a></td><td>Dam A, a heap of logs; statue B, the troll in mid-blow; boulders B, one stack; nest A, in the crown, bright when full</td><td>Each says who did it</td></tr>
+<tr><td>7</td><td><a href="#i7">Rats in a larder</a></td><td>B: paler, beside the barrels; in glyphs they take turns with the goods</td><td>Reads as a problem, goods still readable</td></tr>
+<tr><td>8</td><td><a href="#i8">Giant, boar, drake</a></td><td>A: a bearded oaf with a tree for a club, a boar with iron plates, a gold drake that perches and breathes fire</td><td>One feature each that nothing else has</td></tr>
+</tbody></table></div>
+<h2 id="i1"><span class="num">1</span>The bestiary</h2>
+<p class="prose">A new list of what lives here, what may come, and what the hall has learned of each. Unseen kinds are dim; the numbers beside a wolf appear at first sight, the ways out of a great beast's visit after its first warning.</p>
+<h3>Graphics</h3>
+<div class="opts">
+<div class="card"><div class="label">Now</div>
+<a href="2026-12-24-more-monsters-mockups/1-now-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/1-now-g.webp" width="504" height="118" alt="The Animals panel, graphics" loading="lazy"></a>
+<p class="what">The Animals panel (<code>n</code>): Tame and Wild. What you have met is written nowhere.</p></div>
+<div class="card pick"><div class="label">A · a third tab, one line each<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/1-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/1-a-g.webp" width="504" height="540" alt="A bestiary tab with a magpie chosen, graphics" loading="lazy"></a>
+<p class="what">All 19 kinds at a glance. The chosen one tells its story under the list.</p>
+<p class="cost">You read one story at a time.</p></div>
+<div class="card pick"><div class="label">A, a great beast chosen<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/1-a2-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/1-a2-g.webp" width="504" height="608" alt="The bestiary with the hoard drake chosen, graphics" loading="lazy"></a>
+<p class="what">What it wants, every way to be rid of it, what it did last time.</p></div>
+<div class="card"><div class="label">B · a third tab, the line under each</div>
+<a href="2026-12-24-more-monsters-mockups/1-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/1-b-g.webp" width="504" height="664" alt="A bestiary tab with every line shown, graphics" loading="lazy"></a>
+<p class="what">Nothing to choose: you scroll and read.</p>
+<p class="cost">The great beasts are off the bottom. No room for counts or numbers.</p></div>
+</div>
+<div class="opts"><div class="card"><div class="label">C · a screen of its own</div>
+<a href="2026-12-24-more-monsters-mockups/1-c-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/1-c-g.webp" width="1920" height="380" alt="A full-screen bestiary, graphics" loading="lazy"></a>
+<p class="what">A large picture, and room to grow.</p>
+<p class="cost">Hides the hall, and most of the screen is empty. The game still runs behind it.</p></div></div>
+<h3>Glyphs</h3>
+<div class="opts">
+<div class="card pick"><div class="label">A<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/1-a-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/1-a-t.webp" width="550" height="584" alt="A bestiary tab, glyphs" loading="lazy"></a>
+<p class="what">As in graphics, with the animal's letter for its picture.</p></div>
+<div class="card pick"><div class="label">A, a great beast chosen<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/1-a2-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/1-a2-t.webp" width="550" height="664" alt="The bestiary with the hoard drake chosen, glyphs" loading="lazy"></a>
+<p class="what"></p></div>
+<div class="card"><div class="label">B</div>
+<a href="2026-12-24-more-monsters-mockups/1-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/1-b-t.webp" width="550" height="760" alt="A bestiary tab with every line shown, glyphs" loading="lazy"></a>
+<p class="what"></p></div>
+</div>
+<div class="callout"><p><b>Pick: A.</b> It sits beside the wild animals it explains, and a glance shows both what is new and what is dangerous.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>Exactly</th></tr></thead><tbody>
+<tr><td>Place, keys</td><td>Animals panel (<code>n</code>), third tab, <code>3</code>. Tabs take two rows: <code>[1] Tame (7)  [2] Wild (9)</code>, then <code>[3] Bestiary</code> and, 14 cells in, "12 of 14 known" dim. The open tab's name in value colour. The two rows are the same on every tab.</td></tr>
+<tr><td>The count</td><td>Kinds seen, of the region's animals, its vermin and the kinds of each breached cavern. Great beasts are not in it.</td></tr>
+<tr><td>Sections</td><td>Heads in key colour. "Animals", "Temper", "Seen": aggressive first, then territorial, then the rest, each A to Z; vermin last, once seen. "Below": breached caverns only. "Great beasts", "Stays", "Came": the order of their table. No "Great beasts" section in a quiet region.</td></tr>
+<tr><td>A row</td><td>Picture or glyph (2 cells); name from cell 2; temper from 16; year from 28, <code>Y1</code> or <code>—</code>. Temper: aggressive in bad colour, territorial in alert, timid and neutral in text. Never seen: the whole row dim, a beast's stay stays in text. A beast's year is that of its last visit.</td></tr>
+<tr><td>The entry, an animal</td><td>Under the list, after a rule. "magpie · timid" value; the habit's line; dim "First seen 4 Summer, Y2. Killed 2, caged 1." (only counts above 0); "Beside a wolf: tiny, does not bite, no armour, flees at a scratch."; "Gives 6 meat, 12 hide." once known, "Gives nothing." dim. Never seen: the first two lines and "Not seen yet." dim.</td></tr>
+<tr><td>The entry, a beast</td><td>"hoard drake · stays 3 days" value; its aim; "Leaves if nobody fights it." good colour; after its first warning, the other ways out, and dim "Leaves, if killed: ..."; then a dim line a visit, the newest first, 3 at most: "Spring, Y5: left. It took 640☼ of silver and 3 goats."</td></tr>
+<tr><td>Keys</td><td>Arrows or a click choose. <code>Enter</code>, or a second click, goes to the nearest one in sight; dim when there is none. The list scrolls when it must; the entry does not.</td></tr>
+</tbody></table></div>
+<h2 id="i2"><span class="num">2</span>The region panel on the world map</h2>
+<p class="prose">Choosing a region is choosing the difficulty, so the panel names everything on the surface. Shown: the hills of peril 2, and a quiet region of peril 0.</p>
+<h3>Graphics</h3>
+<div class="opts">
+<div class="card"><div class="label">Now</div>
+<a href="2026-12-24-more-monsters-mockups/2-now-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/2-now-g.webp" width="1020" height="600" alt="The region panel today" loading="lazy"></a>
+<p class="what">Wild animals are one line, cut short after two names. Raiders are a number.</p></div>
+<div class="card"><div class="label">A · the new lines where the old ones are</div>
+<a href="2026-12-24-more-monsters-mockups/2-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/2-a-g.webp" width="1020" height="470" alt="Lines added in place" loading="lazy"></a>
+<p class="what">Least change.</p>
+<p class="cost">The dangers are in three places, and the longest paragraph hangs under Peril.</p></div>
+<div class="card"><div class="label">B · a block, "Who comes here"</div>
+<a href="2026-12-24-more-monsters-mockups/2-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/2-b-g.webp" width="1020" height="470" alt="A block with names" loading="lazy"></a>
+<p class="what">One place for every danger.</p>
+<p class="cost">The beasts are only names to a new player.</p></div>
+<div class="card pick"><div class="label">C · the block, a row for each great beast<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/2-c-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/2-c-g.webp" width="1020" height="600" alt="A block with a row for each beast" loading="lazy"></a>
+<p class="what">The same block, and each beast says what it is after: you see at once whether you will mind.</p>
+<p class="cost">Five rows more. There is room.</p></div>
+</div>
+<h3>A quiet region</h3>
+<div class="opts">
+<div class="card"><div class="label">Now</div>
+<a href="2026-12-24-more-monsters-mockups/2-q-now-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/2-q-now-g.webp" width="1020" height="410" alt="A quiet region today" loading="lazy"></a>
+<p class="what"></p></div>
+<div class="card"><div class="label">A</div>
+<a href="2026-12-24-more-monsters-mockups/2-q-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/2-q-a-g.webp" width="1020" height="410" alt="A quiet region, lines in place" loading="lazy"></a>
+<p class="what"></p></div>
+<div class="card pick"><div class="label">B and C<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/2-q-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/2-q-b-g.webp" width="1020" height="410" alt="A quiet region with the block" loading="lazy"></a>
+<p class="what">One sentence takes the place of the goblins and the beasts.</p></div>
+</div>
+<h3>Glyphs, the pick</h3>
+<div class="opts">
+<div class="card pick"><div class="label">C<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/2-c-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/2-c-t.webp" width="910" height="848" alt="The block in glyphs" loading="lazy"></a>
+<p class="what"></p></div>
+<div class="card pick"><div class="label">C, a quiet region<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/2-q-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/2-q-b-t.webp" width="910" height="520" alt="A quiet region in glyphs" loading="lazy"></a>
+<p class="what"></p></div>
+</div>
+<div class="callout"><p><b>Pick: C.</b> A new player does not know a hill giant from a hoard drake. Seven words each settle it before the first day.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>Exactly</th></tr></thead><tbody>
+<tr><td>Order</td><td>As today to the trait. An empty row; "Who comes here" in key colour; its rows; an empty row; "Neighbours" in key colour; Mountainhome, Hillfolk, Wildwood as today. The rows Wildlife and the four peoples leave the top part.</td></tr>
+<tr><td>Rows</td><td>Label from cell 0, words from cell 20, wrapped to cell 20, in text colour: <b>Goblins</b> "61 regions (W). Raids from the second year."; <b>Great beasts</b>, alone on its row; <b>Dangerous animals</b> (aggressive, then territorial); <b>Other animals</b>; <b>Passing herds</b> "saiga, in spring and autumn", left out when there are none; <b>Below</b> "not known".</td></tr>
+<tr><td>A beast's row</td><td>Picture or glyph, name from cell 2, aim from cell 20, wrapped to cell 20. Hill giant: "eats the food and drink left outdoors". Iron boar: "roots up the fields". Hoard drake: "takes gold and gems left outdoors, burns buildings". Dawn troll: "breaks what is built outdoors, by night". Black hound: "comes for one dwarf, by night". Order: the table's, only those the region's peril lets in.</td></tr>
+<tr><td>Under Peril</td><td>Dim: "How many raiders come, how soon, and which great beasts."</td></tr>
+<tr><td>Quiet, peril 0</td><td>Under Peril, dim: "A quiet region: none of its dangers comes in arms." In the block, for the goblins and the beasts: "A quiet region. No raid, ambush, siege or great beast comes here, however rich the hall. A thief may."</td></tr>
+</tbody></table></div>
+<h2 id="i3"><span class="num">3</span>The Threats panel</h2>
+<p class="prose">Three things to say: that great beasts exist and how often; that one is coming, and that waiting is an answer; and that a quiet region is quiet.</p>
+<h3>A beast is coming, graphics</h3>
+<div class="opts">
+<div class="card"><div class="label">Now</div>
+<a href="2026-12-24-more-monsters-mockups/3-now-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-now-g.webp" width="504" height="384" alt="The Threats panel today, graphics" loading="lazy"></a>
+<p class="what">A young hall. No beasts yet.</p></div>
+<div class="card"><div class="label">A · one block, all in alert</div>
+<a href="2026-12-24-more-monsters-mockups/3-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-a-g.webp" width="504" height="482" alt="One alert paragraph, graphics" loading="lazy"></a>
+<p class="what">The design's words as they stand.</p>
+<p class="cost">Six yellow lines shout "leaves if nobody fights it" as loudly as the danger.</p></div>
+<div class="card pick"><div class="label">B · three lines, three colours<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/3-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-b-g.webp" width="504" height="468" alt="Three lines in three colours, graphics" loading="lazy"></a>
+<p class="what">What comes; what it wants; in green, that it will go.</p></div>
+<div class="card"><div class="label">C · a section with a row for each beast</div>
+<a href="2026-12-24-more-monsters-mockups/3-c-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-c-g.webp" width="504" height="454" alt="A beast section, graphics" loading="lazy"></a>
+<p class="what">Names and aims always in view.</p>
+<p class="cost">The coming one's stay is not said, and the rows repeat the bestiary.</p></div>
+</div>
+<h3>The other cases, the pick in graphics</h3>
+<div class="opts">
+<div class="card pick"><div class="label">It is here<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/3-here-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-here-g.webp" width="504" height="400" alt="A drake is here, graphics" loading="lazy"></a>
+<p class="what">Red for what is happening, green for how it ends.</p></div>
+<div class="card pick"><div class="label">A night visitor<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/3-hound-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-hound-g.webp" width="504" height="414" alt="A hound is here, graphics" loading="lazy"></a>
+<p class="what">The dwarf it wants is named every night.</p></div>
+<div class="card pick"><div class="label">Too poor for a beast<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/3-poor-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-poor-g.webp" width="504" height="372" alt="A poor hall, graphics" loading="lazy"></a>
+<p class="what">Says what would change it.</p></div>
+</div>
+<h3>A quiet region</h3>
+<div class="opts">
+<div class="card"><div class="label">A · every row says never</div>
+<a href="2026-12-24-more-monsters-mockups/3-q-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-q-a-g.webp" width="504" height="246" alt="Rows of never, graphics" loading="lazy"></a>
+<p class="what">Complete.</p>
+<p class="cost">Five lines to say one thing.</p></div>
+<div class="card pick"><div class="label">B · one sentence<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/3-q-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-q-b-g.webp" width="504" height="246" alt="One sentence for a quiet region, graphics" loading="lazy"></a>
+<p class="what">Only what can happen has a row.</p></div>
+</div>
+<h3>Glyphs, the pick</h3>
+<div class="opts">
+<div class="card pick"><div class="label">Coming<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/3-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-b-t.webp" width="550" height="512" alt="Coming, glyphs" loading="lazy"></a>
+<p class="what"></p></div>
+<div class="card pick"><div class="label">Here<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/3-here-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-here-t.webp" width="550" height="432" alt="Here, glyphs" loading="lazy"></a>
+<p class="what"></p></div>
+<div class="card pick"><div class="label">Quiet<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/3-q-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/3-q-b-t.webp" width="550" height="256" alt="Quiet, glyphs" loading="lazy"></a>
+<p class="what"></p></div>
+</div>
+<div class="callout"><p><b>Pick: B.</b> The green line teaches the one new rule of these visits: shut the door, wait, and it goes.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>Exactly</th></tr></thead><tbody>
+<tr><td>Coming</td><td>After "Active:". Alert: "Coming in 3 days: a hoard drake, from the south." Indented 2, text: its aim, the bestiary's sentence. Indented 2, good colour: "It leaves in 3 days if nobody fights it." The hound: "It wants Ketil Ironvein." and "It leaves after 3 nights."; the troll: "It leaves after 3 nights, or turns to stone at sunrise."</td></tr>
+<tr><td>Here</td><td>Bad colour: "Active: hoard drake, perched" (or coming, eating, taking, burning, waiting, attacking, leaving, away until dusk; a hidden one: "somewhere in the dark"). Under it, good: "It leaves in 2 days if nobody fights it." Once engaged, in text: "It was struck. It leaves in 2 days, or when it is hurt enough." A click on the row, or <code>End</code> on the map, goes to it.</td></tr>
+<tr><td>How often</td><td>The last row of the schedule, after Thieves: "Great beasts: about 1 in 4 years", its names dim and indented 2 under it. N as the design's formula says; 1 or less: "about 1 a year".</td></tr>
+<tr><td>In its place</td><td>"Great beasts from Spring, Y3" (names under it) before the first possible date; "Great beasts: none for a while. The last left in Spring, Y5."; "Great beasts: this hall is too poor to draw one. Renown 30 draws them."</td></tr>
+<tr><td>Quiet</td><td>After the bar, no note. Text: "A quiet region: no armed party comes here, whatever the hall is worth."; "Active: none"; "Thieves: one, now and then."; "Great beasts: none come to a quiet region." No rows for raids, sieges, breakers, ambushes or bandits.</td></tr>
+</tbody></table></div>
+<h2 id="i4"><span class="num">4</span>A great beast on the map</h2>
+<p class="prose">A hill giant weighs four dwarves and still stands on one tile. Shown: hill giant, hoard drake and iron boar among dwarves.</p>
+<div class="opts">
+<div class="card"><div class="label">A · as the game draws any creature</div>
+<a href="2026-12-24-more-monsters-mockups/4-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-a-g.webp" width="480" height="300" alt="Beasts one tile large, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/4-a-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-a-t.webp" width="440" height="320" alt="Beasts one tile large, glyphs" loading="lazy"></a>
+<p class="what">Inside its tile; a red letter.</p>
+<p class="cost">The giant is a fat dwarf, the boar a dark boar. In glyphs nothing sets them apart from a hunting wolf.</p></div>
+<div class="card pick"><div class="label">B · half as large again<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/4-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-b-g.webp" width="480" height="300" alt="Beasts larger than their tile, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/4-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-b-t.webp" width="440" height="320" alt="Beasts larger than their tile, glyphs" loading="lazy"></a>
+<p class="what">Taller than any dwarf, ring to match. In glyphs a white letter on red, which nothing else has.</p>
+<p class="cost">Hides a little of the tile behind it.</p></div>
+<div class="card"><div class="label">C · towering</div>
+<a href="2026-12-24-more-monsters-mockups/4-c-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-c-g.webp" width="480" height="300" alt="Beasts of three tiles, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/4-c-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-c-t.webp" width="440" height="320" alt="Beasts of three tiles, glyphs" loading="lazy"></a>
+<p class="what">Unmistakable.</p>
+<p class="cost">Hides dwarves and goods, and looks as if it held nine tiles: a dwarf in the "body" cannot be hit or helped by it.</p></div>
+</div>
+<div class="callout"><p><b>Pick: B.</b> You find it at a glance and still see what it stands beside.</p></div>
+<h3>A flier on its perch</h3>
+<p class="prose">The drake sits on the roof over the gate. The first two show the roof's level, the last three the level below, where the player usually is.</p>
+<div class="opts">
+<div class="card pick"><div class="label">A · sits, wings folded<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/4-p-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-p-a-g.webp" width="400" height="300" alt="A perched drake, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/4-p-a-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-p-a-t.webp" width="400" height="280" alt="A perched drake, glyphs" loading="lazy"></a>
+<p class="what">You see that it rests, and that a crossbow might reach it.</p></div>
+<div class="card"><div class="label">B · hovers, wings beating</div>
+<a href="2026-12-24-more-monsters-mockups/4-p-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-p-b-g.webp" width="400" height="300" alt="A hovering drake, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/4-p-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-p-b-t.webp" width="400" height="280" alt="A hovering drake, glyphs" loading="lazy"></a>
+<p class="what">The same as in flight.</p>
+<p class="cost">In glyphs A and B are one picture; the Threats panel says "perched".</p></div>
+</div>
+<div class="opts">
+<div class="card"><div class="label">From below, now</div>
+<a href="2026-12-24-more-monsters-mockups/4-l-now-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-l-now-g.webp" width="400" height="300" alt="Nothing seen from below, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/4-l-now-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-l-now-t.webp" width="400" height="280" alt="Nothing seen from below, glyphs" loading="lazy"></a>
+<p class="what">Nothing over the level you look at is drawn.</p>
+<p class="cost">The log says it burns the yard, and the map is empty.</p></div>
+<div class="card pick"><div class="label">A · a red triangle on its tile<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/4-l-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-l-a-g.webp" width="400" height="300" alt="A red triangle, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/4-l-a-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-l-a-t.webp" width="400" height="280" alt="A red triangle, glyphs" loading="lazy"></a>
+<p class="what">It says: up there. Hover or click for the name.</p></div>
+<div class="card"><div class="label">B · the drake itself</div>
+<a href="2026-12-24-more-monsters-mockups/4-l-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-l-b-g.webp" width="400" height="300" alt="The drake over the lower level, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/4-l-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/4-l-b-t.webp" width="400" height="280" alt="The drake over the lower level, glyphs" loading="lazy"></a>
+<p class="what">Nothing to learn.</p>
+<p class="cost">You cannot tell which level it is on, and the squad looks as if it could reach it.</p></div>
+</div>
+<div class="callout"><p><b>Pick: A and A.</b> Folded wings for rest; a small sign when it is over your head.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>Exactly</th></tr></thead><tbody>
+<tr><td>Size</td><td>Pictures larger than the tile, feet on the tile's middle: hill giant 1.6 times his mass, iron boar 1.5, hoard drake 1.45; the ground ring 40 × 22 sprite pixels (22 × 12 today) in <code>hostile</code> <span class="sw" style="background:#E60000"></span><code>#E60000</code>. One tile in every rule: a click, a path and a blow count only its own.</td></tr>
+<tr><td>Glyphs</td><td>White letter on <code>hostile</code> <span class="sw" style="background:#E60000"></span><code>#E60000</code> ground, for the species of the great beasts table only, from the moment it is on the map. Wounded and unconscious as every creature.</td></tr>
+<tr><td>Perch</td><td>A flier at rest: the <code>idle</code> picture, wings folded. Moving: <code>walk</code>, wings beating. Breath: <code>attack</code>.</td></tr>
+<tr><td>From below</td><td>A great beast above the level in view, within 5 levels, over an outdoor tile: <code>mark:above</code> on the tile straight below it, over what stands there; in glyphs <code>▲</code> in <code>hostile</code> <span class="sw" style="background:#E60000"></span><code>#E60000</code>, the ground kept. Steady, never dimmed by night. Tooltip and Look: "hoard drake, 1 level up". The Threats row and <code>End</code> change the level.</td></tr>
+</tbody></table></div>
+<h2 id="i5"><span class="num">5</span>A visitor hidden in the night</h2>
+<p class="prose">The black hound waits in the dark outside the light. The hall must know that it is there, but not have it as a target.</p>
+<div class="opts">
+<div class="card"><div class="label">Now · nothing</div>
+<a href="2026-12-24-more-monsters-mockups/5-now-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/5-now-g.webp" width="480" height="260" alt="A dark yard, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/5-now-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/5-now-t.webp" width="440" height="320" alt="A dark yard, glyphs" loading="lazy"></a>
+<p class="what">What is hidden is not drawn.</p>
+<p class="cost">The first sign is a dead dwarf.</p></div>
+<div class="card pick"><div class="label">A · two eyes<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/5-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/5-a-g.webp" width="480" height="260" alt="Two red eyes in the dark, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/5-a-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/5-a-t.webp" width="440" height="320" alt="Two red eyes in the dark, glyphs" loading="lazy"></a>
+<p class="what">Small, and enough. Nobody sends Ketil out for a turnip.</p>
+<p class="cost">Easy to miss, so the Threats panel says it too.</p></div>
+<div class="card"><div class="label">B · its tracks</div>
+<a href="2026-12-24-more-monsters-mockups/5-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/5-b-g.webp" width="480" height="260" alt="Tracks on the grass, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/5-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/5-b-t.webp" width="440" height="320" alt="Tracks on the grass, glyphs" loading="lazy"></a>
+<p class="what">A riddle for the morning.</p>
+<p class="cost">Tells where it was. Lost on dark ground.</p></div>
+<div class="card"><div class="label">C · drawn as any beast</div>
+<a href="2026-12-24-more-monsters-mockups/5-c-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/5-c-g.webp" width="480" height="260" alt="The hound in plain sight, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/5-c-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/5-c-t.webp" width="440" height="320" alt="The hound in plain sight, glyphs" loading="lazy"></a>
+<p class="what">Fair and clear.</p>
+<p class="cost">Then it is not hidden, and the lantern on the wall is worth nothing.</p></div>
+</div>
+<div class="callout"><p><b>Pick: A.</b> It is the story's own picture, and it warns without giving the hound away.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>Exactly</th></tr></thead><tbody>
+<tr><td>When</td><td>A great beast that is hidden, standing still, within 12 tiles of an outer door or of a fortress creature under the open sky. In light, or once struck, it is drawn as item 4 says.</td></tr>
+<tr><td>How</td><td>Graphics: <code>mark:eyes</code>. Glyphs: <code>:</code> in <code>red</code> <span class="sw" style="background:#FF5555"></span><code>#FF5555</code>, the ground kept. Drawn after the night's dimming. No ring, no shadow. Every 4 seconds a blink of a fifth of a second; none with Reduced motion.</td></tr>
+<tr><td>Words</td><td>Tooltip and Look: "Two eyes in the dark." No name, no orders; not a target for a squad or a marksdwarf.</td></tr>
+<tr><td>Threats</td><td>"Active: black hound, somewhere in the dark" in bad colour; under it, text: "It wants Ketil Ironvein. It leaves after 2 more nights." <code>End</code> does not go to it while it is hidden.</td></tr>
+</tbody></table></div>
+<h2 id="i6"><span class="num">6</span>What they leave behind</h2>
+<h3>A beavers' dam</h3>
+<div class="opts">
+<div class="card"><div class="label">Now</div>
+<a href="2026-12-24-more-monsters-mockups/6-d-now-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-d-now-g.webp" width="360" height="240" alt="A brook, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-d-now-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-d-now-t.webp" width="400" height="280" alt="A brook, glyphs" loading="lazy"></a>
+<p class="what">A brook, two beavers.</p></div>
+<div class="card pick"><div class="label">A · a heap of gnawed logs<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/6-d-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-d-a-g.webp" width="360" height="240" alt="A dam of logs, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-d-a-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-d-a-t.webp" width="400" height="280" alt="A dam of logs, glyphs" loading="lazy"></a>
+<p class="what">Reads as a dam, and as something you can take apart.</p>
+<p class="cost">One new picture.</p></div>
+<div class="card"><div class="label">B · a wooden wall</div>
+<a href="2026-12-24-more-monsters-mockups/6-d-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-d-b-g.webp" width="360" height="240" alt="A wooden wall in the brook, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-d-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-d-b-t.webp" width="400" height="280" alt="A wooden wall in the brook, glyphs" loading="lazy"></a>
+<p class="what">Nothing to draw.</p>
+<p class="cost">Looks like your own work.</p></div>
+<div class="card"><div class="label">C · a log in the water</div>
+<a href="2026-12-24-more-monsters-mockups/6-d-c-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-d-c-g.webp" width="360" height="240" alt="A log in the brook, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-d-c-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-d-c-t.webp" width="400" height="280" alt="A log in the brook, glyphs" loading="lazy"></a>
+<p class="what">Nothing to draw.</p>
+<p class="cost">Looks like a lost log, not like what stopped the brook.</p></div>
+</div>
+<h3>The troll that did not reach the hill</h3>
+<div class="opts">
+<div class="card"><div class="label">A · the game's statue</div>
+<a href="2026-12-24-more-monsters-mockups/6-s-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-s-a-g.webp" width="400" height="280" alt="A plain statue, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-s-a-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-s-a-t.webp" width="400" height="280" alt="A plain statue, glyphs" loading="lazy"></a>
+<p class="what">Nothing to draw.</p>
+<p class="cost">Any mason could have made it.</p></div>
+<div class="card pick"><div class="label">B · himself, in mid-blow<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/6-s-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-s-b-g.webp" width="400" height="280" alt="A stone troll with its club raised, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-s-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-s-b-t.webp" width="400" height="280" alt="A stone troll with its club raised, glyphs" loading="lazy"></a>
+<p class="what">His own picture in stone, club up. In glyphs his own letter, grey.</p></div>
+<div class="card"><div class="label">C · himself, toppled</div>
+<a href="2026-12-24-more-monsters-mockups/6-s-c-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-s-c-g.webp" width="400" height="280" alt="A stone troll on its side, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-s-c-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-s-c-t.webp" width="400" height="280" alt="A stone troll on its side, glyphs" loading="lazy"></a>
+<p class="what">Dead for certain.</p>
+<p class="cost">A heap. It could be a boulder.</p></div>
+</div>
+<h3>Boulders at the gate</h3>
+<div class="opts">
+<div class="card"><div class="label">A · loose stones</div>
+<a href="2026-12-24-more-monsters-mockups/6-b-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-b-a-g.webp" width="400" height="280" alt="Loose stones before the door, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-b-a-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-b-a-t.webp" width="400" height="280" alt="Loose stones before the door, glyphs" loading="lazy"></a>
+<p class="what">Nothing to draw.</p>
+<p class="cost">Like the leavings of any dig. Nobody would guess that the door is shut.</p></div>
+<div class="card pick"><div class="label">B · one stack before the door<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/6-b-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-b-b-g.webp" width="400" height="280" alt="A stack of boulders before the door, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-b-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-b-b-t.webp" width="400" height="280" alt="A stack of boulders before the door, glyphs" loading="lazy"></a>
+<p class="what">Somebody stacked these. The way is plainly shut.</p></div>
+<div class="card"><div class="label">C · three boulders</div>
+<a href="2026-12-24-more-monsters-mockups/6-b-c-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-b-c-g.webp" width="400" height="280" alt="Three boulders before the door, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-b-c-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-b-c-t.webp" width="400" height="280" alt="Three boulders before the door, glyphs" loading="lazy"></a>
+<p class="what">Heavy.</p>
+<p class="cost">Boulders lie about in the wild already, and these look the same.</p></div>
+</div>
+<h3>A magpie's nest</h3>
+<div class="opts">
+<div class="card"><div class="label">Now</div>
+<a href="2026-12-24-more-monsters-mockups/6-n-now-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-n-now-g.webp" width="360" height="240" alt="A tree and a magpie, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-n-now-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-n-now-t.webp" width="400" height="280" alt="A tree and a magpie, glyphs" loading="lazy"></a>
+<p class="what">A tree, a magpie.</p></div>
+<div class="card pick"><div class="label">A · in the crown, bright when it holds something<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/6-n-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-n-a-g.webp" width="360" height="240" alt="A nest with bright things in the crown, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-n-a-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-n-a-t.webp" width="400" height="280" alt="A nest with bright things in the crown, glyphs" loading="lazy"></a>
+<p class="what">Tells you which tree to fell, and when it is worth it.</p>
+<p class="cost">Larger than life.</p></div>
+<div class="card"><div class="label">B · at the foot of the tree</div>
+<a href="2026-12-24-more-monsters-mockups/6-n-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-n-b-g.webp" width="360" height="240" alt="A nest on the ground, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-n-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-n-b-t.webp" width="400" height="280" alt="A nest on the ground, glyphs" loading="lazy"></a>
+<p class="what">The tree stays whole.</p>
+<p class="cost">You would send a hauler, not a woodcutter. The bestiary says to fell the tree.</p></div>
+<div class="card"><div class="label">C · in the crown, always plain</div>
+<a href="2026-12-24-more-monsters-mockups/6-n-c-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-n-c-g.webp" width="360" height="240" alt="A plain nest in the crown, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/6-n-c-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/6-n-c-t.webp" width="400" height="280" alt="A plain nest in the crown, glyphs" loading="lazy"></a>
+<p class="what">You must fell it to know.</p>
+<p class="cost">You fell trees for nothing.</p></div>
+</div>
+<div class="callout"><p><b>Pick: A, B, B, A.</b> Each says who did it. No new colours.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>Exactly</th></tr></thead><tbody>
+<tr><td>Dam</td><td><code>building:beaver_dam</code>, one a tile, turned across the brook; its logs stand over the banks. Glyphs: <code>╪</code>, <code>meal_brown</code> <span class="sw" style="background:#A0703A"></span><code>#A0703A</code> on <code>water_bg</code> <span class="sw" style="background:#0A1840"></span><code>#0A1840</code>. Look: "Beavers' dam. The brook stops here. Take it apart for a log."</td></tr>
+<tr><td>Statue</td><td><code>building:troll_statue</code>: the troll's own picture at its blow, greyed, no ring. Glyphs: <code>T</code> in <code>pebble_gray</code> <span class="sw" style="background:#9A9080"></span><code>#9A9080</code> on black (alive he is white on red). Name "statue of a troll". Look: "It did not reach the hill by sunrise. A mason can break it up."</td></tr>
+<tr><td>Boulders</td><td><code>building:troll_boulders</code> on the tile outside the door, tinted <code>pebble_gray</code> <span class="sw" style="background:#9A9080"></span><code>#9A9080</code>; it blocks the tile. Glyphs: <code>Θ</code> in <code>pebble_gray</code> <span class="sw" style="background:#9A9080"></span><code>#9A9080</code> on black. Look: "Stacked boulders. Nobody stacked them." Clearing it is a hauler's job.</td></tr>
+<tr><td>Nest</td><td><code>mark:nest</code> on the tree's crown: 20 sprite pixels over the tile's middle, after the tree; <code>full</code> (bright things show) while it holds anything, else <code>idle</code>. Glyphs: in place of the tree's, <code>Ö</code> in <code>gold_yellow</code> <span class="sw" style="background:#FFD700"></span><code>#FFD700</code> when it holds something, <code>nut_brown</code> <span class="sw" style="background:#8B6B3B"></span><code>#8B6B3B</code> when empty. Shown once the magpie has been seen to steal, or a dwarf has come within 8 tiles. Tooltip: "oak, with a magpie's nest: 3 things".</td></tr>
+</tbody></table></div>
+<h2 id="i7"><span class="num">7</span>Twelve rats in a larder</h2>
+<div class="opts">
+<div class="card"><div class="label">Now, no rats</div>
+<a href="2026-12-24-more-monsters-mockups/7-now-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/7-now-g.webp" width="600" height="440" alt="A larder, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/7-now-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/7-now-t.webp" width="320" height="280" alt="A larder, glyphs" loading="lazy"></a>
+<p class="what">Barrels and loose food.</p></div>
+<div class="card"><div class="label">A · each drawn as any animal</div>
+<a href="2026-12-24-more-monsters-mockups/7-a-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/7-a-g.webp" width="600" height="440" alt="Rats on the barrels, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/7-a-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/7-a-t.webp" width="320" height="280" alt="Rats on the barrels, glyphs" loading="lazy"></a>
+<p class="what">No work.</p>
+<p class="cost">Black on grey: in graphics they sit on the barrels like lids; in glyphs the letters hide the food and are nearly black.</p></div>
+<div class="card pick"><div class="label">B · paler, beside the barrels<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/7-b-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/7-b-g.webp" width="600" height="440" alt="Pale rats between the barrels, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/7-b-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/7-b-t.webp" width="320" height="280" alt="Pale rats between the barrels, glyphs" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/7-b2-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/7-b2-t.webp" width="320" height="280" alt="Pale rats between the barrels, the other beat, glyphs" loading="lazy"></a>
+<p class="what">They scurry between the goods. In glyphs rat and goods take turns, so you still see what they eat: two beats shown.</p>
+<p class="cost">Lively. That is the point.</p></div>
+<div class="card"><div class="label">C · one rat for all</div>
+<a href="2026-12-24-more-monsters-mockups/7-c-g.webp"><img class="px" src="2026-12-24-more-monsters-mockups/7-c-g.webp" width="600" height="440" alt="A single rat, graphics" loading="lazy"></a>
+<a href="2026-12-24-more-monsters-mockups/7-c-t.webp"><img class="px" src="2026-12-24-more-monsters-mockups/7-c-t.webp" width="320" height="280" alt="A single rat, glyphs" loading="lazy"></a>
+<p class="what">Quiet.</p>
+<p class="cost">Twelve rats look like one, and one is no problem.</p></div>
+</div>
+<div class="callout"><p><b>Pick: B.</b> Twelve pale things on the move read as a problem, and the goods stay readable.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>Exactly</th></tr></thead><tbody>
+<tr><td>Colour</td><td>The rat's own colour is <code>pebble_gray</code> <span class="sw" style="background:#9A9080"></span><code>#9A9080</code>, not <code>dark_gray</code>, in both modes.</td></tr>
+<tr><td>Graphics</td><td>On a tile with goods the rat stands off the middle, by its id: 9 sprite pixels left and 7 down, 9 right and 7 down, or 10 down, and drawn after the goods. Its <code>attack</code> picture (head down, tail up) while it eats. On a bare floor: the middle.</td></tr>
+<tr><td>Glyphs</td><td><code>r</code> takes turns with the goods under it, as the dead do with their tile; half of the rats on each beat, by id. With Reduced motion the rat is drawn and the goods are not. A rat never hides a dwarf.</td></tr>
+<tr><td>Words</td><td>Tooltip on such a tile: the goods first, then "3 rats". No arrival alert; the design's note for the first is enough.</td></tr>
+</tbody></table></div>
+<h2 id="i8"><span class="num">8</span>The first three pictures</h2>
+<div class="opts">
+<div class="card pick"><div class="label">A · oaf, plated boar, long-necked drake<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/8-a.webp"><img class="px" src="2026-12-24-more-monsters-mockups/8-a.webp" width="520" height="360" alt="Giant with a red beard, plated boar, drake" loading="lazy"></a>
+<p class="what">A big man who came for his dinner; a boar with a ridge of iron plates and great tusks; a drake that holds its head up.</p></div>
+<div class="card"><div class="label">B · brute, smooth boar, wyrm</div>
+<a href="2026-12-24-more-monsters-mockups/8-b.webp"><img class="px" src="2026-12-24-more-monsters-mockups/8-b.webp" width="520" height="360" alt="Tusked brute, smooth boar, low wyrm" loading="lazy"></a>
+<p class="what">A tusked brute; a boar without plates; a long low wyrm.</p>
+<p class="cost">The brute looks like a trollkin, the boar like a rhinoceros, and the wyrm is wanted for the tundra's rime wyrm.</p></div>
+</div>
+<div class="opts">
+<div class="card pick"><div class="label">The giant when nobody strikes him<span class="tag">pick</span></div>
+<a href="2026-12-24-more-monsters-mockups/8-meal.webp"><img class="px" src="2026-12-24-more-monsters-mockups/8-meal.webp" width="360" height="240" alt="The giant sits and drinks from a barrel" loading="lazy"></a>
+<p class="what">He sits down before the gate and drinks from a barrel as from a mug.</p></div>
+</div>
+<h3>Every pose of the pick, from the front and from behind</h3>
+<div class="opts"><div class="card"><div class="label">Hill giant · stand, walk, club, lie, sleep, eat and drink</div>
+<a href="2026-12-24-more-monsters-mockups/8-poses-giant.webp"><img class="px" src="2026-12-24-more-monsters-mockups/8-poses-giant.webp" width="1736" height="304" alt="Every pose of the giant" loading="lazy"></a>
+<p class="what"></p></div><div class="card"><div class="label">Iron boar · stand, walk, gore, eat, lie</div>
+<a href="2026-12-24-more-monsters-mockups/8-poses-boar.webp"><img class="px" src="2026-12-24-more-monsters-mockups/8-poses-boar.webp" width="2496" height="336" alt="Every pose of the boar" loading="lazy"></a>
+<p class="what"></p></div><div class="card"><div class="label">Hoard drake · perch, fly, breathe fire, lie, sleep</div>
+<a href="2026-12-24-more-monsters-mockups/8-poses-drake.webp"><img class="px" src="2026-12-24-more-monsters-mockups/8-poses-drake.webp" width="1920" height="216" alt="Every pose of the drake" loading="lazy"></a>
+<p class="what"></p></div></div>
+<div class="callout"><p><b>Pick: A.</b> Each has one thing no other creature has: the club and beard, the plates, the gold wings. The brute is kept, as the dawn troll.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>Exactly</th></tr></thead><tbody>
+<tr><td>Sprites</td><td><a href="2026-12-24-more-monsters-mockups/sprites.diff">sprites.diff</a>, against master <code>e77d42051</code>, holds the picks: <code>creature:hill_giant</code>, <code>creature:iron_boar</code> (tinted <code>slate_gray</code>), <code>creature:hoard_drake</code> (tinted <code>gold_yellow</code>), and everything of items 4 to 6. Drafts of the dawn troll, the black hound and the rat are in it too.</td></tr>
+<tr><td>The giant's meal</td><td>A new animation, <code>feast</code>, 2 pictures: while he eats or drinks and is not engaged. Any other species falls back to <code>eat</code>.</td></tr>
+<tr><td>The drake</td><td><code>idle</code> perches, <code>walk</code> flies, <code>attack</code> is the breath. With what it took it flies as without; the panel says what it carries.</td></tr>
+<tr><td>Glyphs</td><td><code>J</code> giant, <code>B</code> boar, <code>W</code> drake, as the design's table; on the map as item 4 says.</td></tr>
+<tr><td>The other 27</td><td>In the same manner: one feature that no other creature has, large ones larger than their tile. Until then the fallback draws them.</td></tr>
+</tbody></table></div>
+</main>
+</body>
+</html>
