@@ -387,6 +387,8 @@ export class AnnouncementLog {
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
+      // 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of their captain.
+      out['heard'] = e['wary'] === true ? this.strings.get('announce.threat_warning.heard') : '';
       // 18 § Siege breakers: ", with trollkin and a ram".
       out['with'] = withWords(this.strings, String(e['kind'] ?? ''), bringing({ ...(Array.isArray(e['breakers']) ? { breakers: e['breakers'] as string[] } : {}), bonecaller: e['bonecaller'] }));
     }

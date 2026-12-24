@@ -3813,6 +3813,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.fight_given_up': '{dwarf} cannot hurt {foe} and gives up the fight.',
   // 18 Threats announcements
   'announce.threat_warning': 'Gloam scouts have been seen at {edge}. They will come {when}.',
+  'announce.threat_warning.heard': ' They have heard about your gateway: somebody else will walk in front of their captain.',
   'announce.raid_arrived': 'A raid has arrived!',
   'announce.raid_arrived.raid': 'A Gloam raid has come from the {edge}!',
   'announce.raid_arrived.siege': 'A Gloam siege has come from the {edge}!',

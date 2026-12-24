@@ -19,6 +19,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { ArtifactRecord } from '@systems/items/artifact-list';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
+import type { DefenseReader } from '@systems/defense/reader';
 import type { ItemsReader } from '@systems/items/reader';
 import type { TradeReader } from '@systems/trade/reader';
 import type { WeatherReader } from '@systems/weather/reader';
@@ -202,6 +203,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private renownEarned = 0;
   /** 18 § Siege breakers, the rockgnaw (T-825): the year a party was last named with one (at most one a year); 0: none yet. */
   private rockgnawYear = 0;
+  /** 18 § Party AI, Heard of the gateway: the peoples that lost a captain to a trap of this hall. */
+  private heardOfTraps = new Set<string>();
   /** 18 § Renown: the smoothed parts; null until the first day's parts start the mean. */
   private renownParts: RenownParts | null = null;
   /** 18 § Renown: `[day, marks]` of each trade within `RENOWN_TRADE_DAYS`. */
@@ -255,6 +258,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.renownStep = 0;
     this.renownEarned = 0;
     this.rockgnawYear = 0;
+    this.heardOfTraps.clear();
     this.renownParts = null;
     this.trades = [];
     this.mist = null;
@@ -440,6 +444,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     return out;
   }
 
+  /** Whether an entity is a trap of this hall: a ruin's old trap (19's mode `anyone`) is no one's. */
+  private ownTrap(id: EntityId, ctx: TickContext): boolean {
+    if (id === 0 || !ctx.readers.has('19')) return false;
+    const mode = ctx.readers.of<DefenseReader>('19').trapMode(id);
+    return mode !== null && mode !== 'anyone';
+  }
+
   /** 18 § Artifacts in captains' hands: what the first captain of a party warned of today will carry; null for nothing. */
   private captainArtFor(kind: string, year: number, ctx: TickContext): CaptainArt | null {
     if (ctx.world.services.items?.layArtifact === undefined) return null;
@@ -516,6 +527,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       }
       const pComp = ctx.world.entities.get(partyId, C.Party);
       if (pComp) {
+        if (a.wary === true) pComp.wary = true;
         chooseGoal(pComp, ctx);
       }
     }
@@ -595,6 +607,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           const members = calculatePartyComposition(kind, size, this.renownVal, this.peril + this.renownStep,
             this.traits.includes('twilight_pass'), year, breakers).length;
           const sizeBand = sizeBandOf(members);
+          const wary = this.heardOfTraps.has(civ) && (kind === 'raid' || kind === 'siege') ? { wary: true as const } : {};
           // The edge as its id (`n`); the announcement words it (`ui.edge.side.<edge>`).
           ctx.emit({
             type: 'ThreatWarning',
@@ -604,6 +617,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             edge,
             breakers,
             ...caller,
+            ...wary,
           });
           if (caller.bonecaller === true) ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies: ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() : 0 });
           const art = this.captainArtFor(kind, year, ctx);
@@ -620,6 +634,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             members,
             ...(breakers.length > 0 ? { breakers } : {}),
             ...caller,
+            ...wary,
             ...(art === null ? {} : { captainArt: art }),
           });
 
@@ -742,6 +757,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (partyId !== 0) {
         const P = ctx.world.entities.get(partyId, C.Party);
         if (P) {
+          if (event.type === 'CreatureDied' && P.captainIds?.includes(cId) === true && this.ownTrap(Number(event['killerId'] ?? 0), ctx)) this.heardOfTraps.add(P.civ);
           if (event.type === 'CreatureDied') releaseStolenAnimals(cId, event['tile'] as TileIndex, P, ctx);
           // 18 § Morale: a member killed or downed costs its party morale (its worst counts once).
           if (H !== undefined && event.type === 'CreatureDied') countCasualty(P, H, 'dead', ctx.tick, killPercent(ctx, Number(event['killerId'] ?? 0)));
@@ -785,6 +801,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           if (P !== undefined) {
             const outcome = event['outcome'];
             if (outcome !== 'miss' && outcome !== 'parried' && outcome !== 'blocked') shakeByTrap(P);
+            if (outcome === 'caged' && P.captainIds?.includes(cId) === true && this.ownTrap(Number(event['trapId'] ?? 0), ctx)) this.heardOfTraps.add(P.civ);
             if (outcome === 'caged') countCasualty(P, H, 'caged', ctx.tick);
             checkPartyCasualties(H.partyId, P, ctx);
           }
@@ -898,6 +915,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.renownStep > 0 ? { renownStep: this.renownStep } : {}),
       ...(this.renownEarned > 0 ? { renownEarned: this.renownEarned } : {}),
       ...(this.rockgnawYear > 0 ? { rockgnawYear: this.rockgnawYear } : {}),
+      ...(this.heardOfTraps.size > 0 ? { heardOfTraps: [...this.heardOfTraps].sort() } : {}),
       ...(this.renownParts !== null ? { renownParts: { ...this.renownParts } } : {}),
       ...(this.trades.length > 0 ? { trades: this.trades.map(([d, m]): [number, number] => [d, m]) } : {}),
       deepsilverTiles: [...this.deepsilverTiles],
@@ -938,6 +956,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.renownStep = state.renownStep ?? 0;
     this.renownEarned = state.renownEarned ?? 0;
     this.rockgnawYear = state.rockgnawYear ?? 0;
+    this.heardOfTraps = new Set(state.heardOfTraps ?? []);
     this.renownParts = state.renownParts ? { ...state.renownParts } : null;
     this.trades = (state.trades ?? []).map(([d, m]): [number, number] => [d, m]);
     setScheduleRows(this.schedule, ctx.registry, this.peril + this.renownStep, this.traits);

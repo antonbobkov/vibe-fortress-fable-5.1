@@ -544,6 +544,8 @@ export interface Party {
   captainIds?: EntityId[];
   /** 18 § Morale, 0 to 100; absent in older saves means the purpose's starting morale. */
   morale?: number;
+  /** 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of its captains; absent: no. */
+  wary?: true;
   /** The loss of the last captain has been taken from morale (once); absent: not yet. */
   captainLost?: boolean;
   /** Animal loot has no Position while held; this records its individual carrier. */

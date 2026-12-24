@@ -25,7 +25,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1559 | [Brightleaf is worth nothing, so a caravan gives it away](work/T-1559-brightleaf-has-no-price.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
 | T-1560 | [Ale runs out unsaid in a hall that has any water to drink](work/T-1560-ale-runs-out-by-the-sea.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
 | T-1561 | [A dwarf that places a coffin shuts itself in behind it](work/T-1561-builder-walls-itself-in.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
-| T-1562 | [A raid's captain walks in front, dies under the first stone-fall trap, and the raid goes home](work/T-1562-captain-dies-to-the-first-trap.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
 | T-1563 | [A siege that its ram and ladders cannot serve stands on the hill for a week, and nothing says why](work/T-1563-siege-below-a-high-gate.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | blocked (owner's pick: asked 2026-12-24) |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
