@@ -6,6 +6,8 @@
  * and what was expected, and every `Id<Table>` is checked against that table.
  */
 
+import { ARTIFACT_EFFECT_KINDS, ARTIFACT_ROADS, ITEM_CLASSES, artifactIssues } from './artifacts.ts';
+
 export interface ValidationIssue {
   table: string;
   row: string;
@@ -575,6 +577,23 @@ function list(fields: Record<string, V>): TableSchema {
   return { shape: 'list', row: obj(fields) };
 }
 
+/** `artifacts.md`: the effects of a trait or a quirk. */
+const artifactEffects = arr(obj({
+  kind: enumOf(ARTIFACT_EFFECT_KINDS),
+  value: int,
+  part: opt(nonEmptyStr),
+  effect: opt(enumOf(['haste', 'flee_immune'])),
+  radius: opt(int),
+  need: opt(nonEmptyStr),
+  cap: opt(int),
+  classes: opt(arr(enumOf(['ore', 'gem']), 1)),
+  item: opt(itemRef),
+  thoughts: opt(arr(ref('thoughts'), 1)),
+}), 1);
+const artifactHeart = opt(obj({ item: itemRef, material: opt(materialRef), count: int }));
+const itemClasses = arr(enumOf(ITEM_CLASSES), 1);
+const artifactRoads = arr(enumOf(ARTIFACT_ROADS));
+
 export const SCHEMAS: Record<string, TableSchema> = {
   rowOrder: list({ table: nonEmptyStr, id: nonEmptyStr }),
 
@@ -789,6 +808,27 @@ export const SCHEMAS: Record<string, TableSchema> = {
     only: opt(enumOf(['head', 'body', 'arms', 'legs', 'feet'])),
     /** The workshop its setting is made at; absent: the runeforge (`25` § Setting stones). */
     workshop: opt(ref('buildings')),
+  }),
+
+  itemTraits: rows({
+    id: nonEmptyStr, name: nonEmptyStr, points: int, on: itemClasses, effects: artifactEffects, line: nonEmptyStr,
+    group: opt(nonEmptyStr), price: opt(bool), roads: artifactRoads, heart: artifactHeart, apart: opt(ref('itemQuirks')), wave: int,
+  }),
+
+  killerKinds: rows({
+    id: nonEmptyStr, stem: nonEmptyStr, points: int,
+    test: obj({ species: opt(arr(speciesRef, 1)), faction: opt(nonEmptyStr), minSize: opt(int) }),
+    phrase: nonEmptyStr, roads: artifactRoads, heart: artifactHeart, wave: int,
+  }),
+
+  itemQuirks: rows({
+    id: nonEmptyStr, name: nonEmptyStr, points: int, on: itemClasses, metal: opt(bool), effects: artifactEffects, line: nonEmptyStr,
+    roads: artifactRoads, wave: int,
+  }),
+
+  artifactSources: list({
+    id: nonEmptyStr, road: enumOf(ARTIFACT_ROADS), budget: int, roll: opt(int), quirkPermille: opt(int), quality: arr(int),
+    types: arr(nonEmptyStr), materials: arr(nonEmptyStr), lesser: opt(arr(nonEmptyStr, 1)),
   }),
 
   bodyPlans: rows({
@@ -1536,6 +1576,8 @@ export function validateAll(data: Readonly<Record<string, unknown>>): Validation
     if (listed.has(key)) issues.push({ table: 'rowOrder', row: id, field: 'id', message: `listed twice for ${table}` });
     listed.add(key);
   }
+
+  issues.push(...artifactIssues(data));
 
   // 12 § Work orders: a transform recipe has no outputs; every other recipe has at least one.
   for (const r of (data['recipes'] ?? []) as { id: string; outputs?: unknown[]; transform?: boolean; enchant?: string }[]) {

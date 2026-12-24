@@ -44,6 +44,7 @@ import { cellIcon, panelIcon, rowMark } from '../panels/gfx';
 import { drawJobsPanel, JobsPanel, type WaitingOrders } from '../panels/jobs';
 import { drawLaborsPanel, LaborsPanel } from '../panels/labors';
 import { drawStocksPanel, StocksPanel } from '../panels/stocks';
+import { artifactCount } from '../panels/stocks-artifacts';
 import { drawUnitsPanel, dwarvesOf, idleCount, UnitsPanel } from '../panels/units';
 import { drawZonesPanel, removalConfirm, ZoneTool, zoneList } from '../panels/zones';
 import { countStep, drawOrdersPanel, drawWorkshopPanel, OrdersPanel } from '../panels/orders';
@@ -60,6 +61,7 @@ import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, 
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { lingererTile } from '../panels/look-lingerer';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
+import { BearerChoice, bearerFootText, drawBearerChoice, isArtifact } from '../panels/look-bearer';
 import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
 import type { ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
@@ -329,6 +331,8 @@ export class FortressScreen implements Screen {
   private pressOpen: TilePoint | null = null;
   /** A tame grazer's pasture picker in its view (24 § Inspection, `[p]`). */
   readonly lookPasture = new PastureChoice();
+  /** An artifact's view choosing who bears it (16 § Bearing an artifact). */
+  readonly lookBearer = new BearerChoice();
   /** How the things Look shows or can go back to ended: a death with its cause and body, an item's destruction (24 § Inspection). */
   private readonly lookEnds = new Map<EntityId, LookEnd>();
   logFilter: LogFilter = 0;
@@ -461,6 +465,11 @@ export class FortressScreen implements Screen {
       },
       openPanel: (id) => this.openPanel(id),
       inspect: (id) => this.inspectCreature(id),
+      inspectItem: (id) => {
+        const tile = host.readers.has('13') ? host.readers.of<ItemsReader>('13').tileOf(id) : -1;
+        if (tile >= 0) this.focusOn(tile);
+        this.showItem(id, 'fresh');
+      },
       shiftClick: () => this.clickShift,
       notice: (text, alert) => this.notice(text, alert),
       clearNotice: () => this.clearNotice(),
@@ -854,7 +863,8 @@ export class FortressScreen implements Screen {
     }
     if (key === 't') {
       const items = this.host.readers.has('13') ? this.host.readers.of<{ at(i: TileIndex): number[] }>('13') : null;
-      const ids = items === null ? [] : tiles.flatMap((tile) => items.at(tile));
+      // 13 § Artifacts: a rectangle passes over an artifact; only its own row in Stocks sends it to the depot.
+      const ids = items === null ? [] : tiles.flatMap((tile) => items.at(tile)).filter((id) => !isArtifact(this.host.readers.entities, id));
       if (ids.length > 0) this.host.submit({ type: 'MoveToDepot', itemIds: ids });
       else this.notice(this.strings.get('ui.status.no_goods'));
       return true;
@@ -2370,6 +2380,7 @@ export class FortressScreen implements Screen {
       this.lookEnds.clear();
       this.lookFollow = false;
       this.lookPasture.close();
+      this.lookBearer.close();
     }
     this.zones.byClick = false;
     // The log opens on its newest entry, unmarked: a choice holds while the panel stays open (24 § Announcements and the log).
@@ -2868,16 +2879,34 @@ export class FortressScreen implements Screen {
   }
 
   /**
-   * `[b]` in the view of a stranger's remains or of a barrow's good (nothing once a dwarf has begun). False in any
-   * other view, where the letter keeps its other meaning.
+   * `[b]` in an artifact's view: open its bearer picker, or close it. False in any other view.
+   */
+  private lookBearerToggle(): boolean {
+    const id = this.lookArtifact();
+    if (id === 0) return false;
+    if (this.lookBearer.showing(this.host.readers, id)) this.lookBearer.close();
+    else this.lookBearer.open(this.ctx, id);
+    return true;
+  }
+
+  /** The artifact whose view is open, or 0. */
+  private lookArtifact(): EntityId {
+    const at = this.lookAt;
+    return at.kind === 'item' && this.lookGone() === null && isArtifact(this.host.readers.entities, at.id) ? at.id : 0;
+  }
+
+  /**
+   * `[b]` in the view of a stranger's remains or of a barrow's good (nothing once a dwarf has begun), or of an
+   * artifact. False in any other view, where the letter keeps its other meaning.
    */
   private lookBury(): boolean {
+    if (this.lookBearerToggle()) return true;
     const cmd = this.lookBurial() ?? this.lookReturn();
     if (cmd !== null) this.host.submit(cmd);
     return this.lookRemains() !== 0 || this.lookGraveGood() !== 0;
   }
 
-  /** The keys at the foot of a creature's or an item's view, each a button; a tame grazer's adds its pasture, a stranger's remains their burial, a barrow's good the way back. */
+  /** The keys at the foot of a creature's or an item's view, each a button; a tame grazer's adds its pasture, a stranger's remains their burial, a barrow's good the way back, an artifact its bearer. */
   private lookFoot(): LookFoot {
     const at = this.lookAt;
     const grazer = at.kind === 'creature' && pastureGrazer(this.host.readers, at.id);
@@ -2893,6 +2922,7 @@ export class FortressScreen implements Screen {
       ...(grazer ? { action: { text: pastureFootText(this.ctx, at.id), run: () => void this.lookPastureToggle() } } : {}),
       ...(burial === null ? {} : { action: { text: this.strings.get(burial['cancel'] === true ? 'ui.look.remains.withdraw' : 'ui.look.remains.bury'), run: () => void this.lookBury() } }),
       ...(back === null ? {} : { action: { text: this.strings.get(back['cancel'] === true ? 'ui.look.return.withdraw' : 'ui.look.return.order'), run: () => void this.lookBury() } }),
+      ...(this.lookArtifact() === 0 ? {} : { action: { text: bearerFootText(this.ctx, at.kind === 'item' ? at.id : 0), run: () => void this.lookBearerToggle() } }),
     };
   }
 
@@ -2922,7 +2952,11 @@ export class FortressScreen implements Screen {
       const picker = this.lookPasture.showing(readers, at.id) ? (region: Rect): void => drawPastureChoice(surface, region, this.ctx, this.lookPasture, submit) : undefined;
       drawCreatureView(surface, body, readers, this.host.registry, this.strings, at.id, this.ui.z, this.lookView, at.last, open, this.lookFoot(), picker);
     }
-    else if (at.kind === 'item') drawItemView(surface, body, readers, this.host.registry, this.strings, at.id, this.ui.z, this.lookView, at.last, open, this.lookFoot());
+    else if (at.kind === 'item') {
+      const submit = (cmds: readonly Command[]): void => { for (const c of cmds) this.host.submit(c); };
+      const picker = this.lookBearer.showing(readers, at.id) ? (region: Rect): void => drawBearerChoice(surface, region, this.ctx, this.lookBearer, submit) : undefined;
+      drawItemView(surface, body, readers, this.host.registry, this.strings, at.id, this.ui.z, this.lookView, at.last, open, this.lookFoot(), picker);
+    }
     else drawTileList(surface, body, readers, this.host.registry, this.strings, this.cursorTile(), this.lookView, () => true, open);
   }
 
@@ -3397,6 +3431,7 @@ export class FortressScreen implements Screen {
       return;
     }
     if (this.ui.panel === 'look' && this.lookAt.kind === 'creature' && this.lookPasture.showing(this.host.readers, this.lookAt.id)) { this.lookPasture.close(); return; }
+    if (this.ui.panel === 'look' && this.lookAt.kind === 'item' && this.lookBearer.showing(this.host.readers, this.lookAt.id)) { this.lookBearer.close(); return; }
     if (this.military.settingStation || this.military.settingPatrol || this.military.settingKill || this.military.settingFollow || this.military.memberChoice) { this.military.cancel(); return; }
     if (this.zones.farmMenus.some((m) => m.open)) { for (const m of this.zones.farmMenus) m.open = false; return; }
     if (this.zones.cancelEditor()) return;
@@ -3810,13 +3845,13 @@ export class FortressScreen implements Screen {
 
   /**
    * Whether Look's binding of `press` acts in what Look shows (24 § Inspection): centre and follow in a
-   * creature's or an item's view, pasture in a tame grazer's, bury in the view of a stranger's remains and put back in a barrow's good's; its other keys always. Where one does not
+   * creature's or an item's view, pasture in a tame grazer's, bury in the view of a stranger's remains, put back in a barrow's good's and the bearer in an artifact's; its other keys always. Where one does not
    * act, its letter keeps its other meaning (a panel letter: `p` Population in a dwarf's view).
    */
   private lookViewOwns(press: KeyPress): boolean {
     if (!lookViewLetter(this.keymap, press)) return true;
     const id = this.keymap.resolve('look_panel', press)?.id;
-    if (id === 'bury') return this.lookRemains() !== 0 || this.lookGraveGood() !== 0;
+    if (id === 'bury') return this.lookRemains() !== 0 || this.lookGraveGood() !== 0 || this.lookArtifact() !== 0;
     if (id !== 'pasture') return this.lookAt.kind !== 'tile';
     return this.lookAt.kind === 'creature' && this.lookGone() === null && pastureGrazer(this.host.readers, this.lookAt.id);
   }
@@ -3969,6 +4004,8 @@ export class FortressScreen implements Screen {
       case 'look':
         // A tame grazer's pasture picker takes its arrows, `Enter` and `Backspace` first.
         if (this.lookAt.kind === 'creature' && this.lookPasture.showing(this.host.readers, this.lookAt.id) && !press.shift && this.lookPasture.key(ctx, press, submit)) return true;
+        // An artifact's bearer picker does the same.
+        if (this.lookAt.kind === 'item' && this.lookBearer.showing(this.host.readers, this.lookAt.id) && !press.shift && this.lookBearer.key(ctx, press, submit)) return true;
         // 24 § Inspection: the view scrolls a page; the arrows stay the map's.
         if (k === 'PageUp' || k === 'PageDown') { this.lookView.page(k === 'PageUp' ? -1 : 1); return true; }
         return false;
@@ -4046,6 +4083,14 @@ export class FortressScreen implements Screen {
           }
           return letter !== '' && this.zones.choose(letter);
       case 'stocks':
+        if (!this.stocks.depotSelection && (k === '1' || k === '2') && artifactCount(ctx).any) { this.stocks.artifacts.setTab(k === '1' ? 0 : 1); return true; }
+        if (!this.stocks.depotSelection && this.stocks.artifacts.shown(ctx)) {
+          if (!press.shift && (up || down)) this.stocks.artifacts.move(up ? -1 : 1, ctx);
+          else if (k === 'Enter') this.stocks.artifacts.look(ctx);
+          else if (letter === 'c') this.stocks.artifacts.center(ctx);
+          else return false;
+          return true;
+        }
         if (k === '/') { this.stocks.filter.focused = true; return true; }
         if (this.stocks.depotSelection) {
           if (!press.shift && (up || down)) { this.stocks.move(up ? -1 : 1, ctx); return true; }

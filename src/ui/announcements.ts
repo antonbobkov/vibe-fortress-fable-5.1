@@ -124,6 +124,7 @@ export function lineText(line: LogLine, strings: Strings): string {
 interface NamedRow {
   readonly id: string;
   readonly name: string;
+  readonly plural?: string;
 }
 
 /** A creature in the fortress's engagement, as it was when it first fought in it. */
@@ -263,6 +264,27 @@ export class AnnouncementLog {
       specs.push(row.spec);
       this.specs.set(row.type, specs);
     }
+  }
+
+  private artifactParams(e: Record<string, unknown>, readers: ReaderSet): Record<string, string> {
+    const itemId = Number(e['itemId'] ?? 0);
+    const item = itemId === 0 ? undefined : readers.entities.get(itemId, C.Item);
+    const items = this.registry.table<NamedRow>('items');
+    const materials = this.registry.table<NamedRow>('materials');
+    const row = item === undefined ? items.byId(String(e['itemType'] ?? '')) : items.byIndex(item.type);
+    const material = item === undefined ? materials.byId(String(e['material'] ?? '')) : materials.byIndex(item.material);
+    const noun = row === undefined ? '' : materialItemName(material?.name ?? '', row).toLowerCase();
+    // A pair of them has no article: "steel gauntlets".
+    const plain = noun === '' || (row?.plural === undefined && noun.endsWith('s')) ? noun : withArticle(this.strings, noun);
+    const name = String(e['name'] ?? '');
+    const parts = itemId === 0 || !readers.has('13') ? null : readers.of<ItemsReader>('13').artifactParts(itemId);
+    const by = readers.entities.get(Number(e['byId'] ?? 0), C.Creature)?.name;
+    return {
+      artifact: plain === '' ? name : this.strings.get('ui.item.named', { name, item: plain }),
+      lines: parts === null ? '' : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' '),
+      from: item?.art?.from ?? this.strings.get('announce.artifact.a_foe'),
+      ...(by === undefined || by === null ? {} : { dwarf: by }),
+    };
   }
 
   specFor(type: string): AnnouncementSpec | undefined {
@@ -507,6 +529,12 @@ export class AnnouncementLog {
     if (event.type === 'PlotNeedsSeeds') out['plot'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.farm_plot');
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
+    // 13 § Artifacts: "Stormfell, a bronze great axe", what it does, whose it was and who took it up.
+    if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost' || event.type === 'TraderArtifactShown' || event.type === 'BearerSet') Object.assign(out, this.artifactParams(e, readers));
+    if (event.type === 'BearerSet') {
+      out['dwarf'] = String(e['bearer'] ?? '');
+      if (typeof e['tile'] === 'number' && e['tile'] >= 0) Object.assign(out, readers.map.unpack(e['tile']));
+    }
     const crafter = e['crafterId'];
     if (typeof crafter === 'number') out['crafter'] = readers.entities.get(crafter, C.Creature)?.name ?? '';
     // An engraved masterwork's place: the zone its tile lies in ("Hearth hall #1"), or none.
@@ -916,7 +944,8 @@ export class AnnouncementLog {
     if (params['dwarf'] === undefined) params['dwarf'] = this.strings.get('announce.unknown_dwarf');
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
-    const tail = raidArrival(fields) ? calmTail(this.strings, readers) : this.revenantTail(event, readers);
+    // 03 § Sealed vaults: a carving read names the artifact.
+    const tail = raidArrival(fields) ? calmTail(this.strings, readers) : this.carvingTail(event) ?? this.revenantTail(event, readers);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -940,6 +969,14 @@ export class AnnouncementLog {
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
+  }
+
+  /** 03 § Sealed vaults, the artifact: "The carving names a weapon, lightly cut."; null for a vault that holds none. */
+  private carvingTail(event: GameEvent): string | null {
+    if (event.type !== 'VaultCarvingRead' || typeof event['artClass'] !== 'string') return null;
+    return this.strings.get('announce.vault_carving_names', {
+      class: this.strings.get(`ui.vault.art.${event['artClass']}`), cut: this.strings.get(`ui.vault.cut.${String(event['artCut'])}`),
+    });
   }
 
   /**

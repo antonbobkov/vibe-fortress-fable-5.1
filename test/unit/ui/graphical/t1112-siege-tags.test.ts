@@ -29,6 +29,7 @@ function lay(raiders: readonly Raider[], covers: readonly Rect[] = []): ReturnTy
   const at = (id: EntityId): Raider => raiders[id - 1] as Raider;
   const scene = {
     readers: {
+      has: () => false,
       entities: {
         get: (id: EntityId, comp: unknown) => (comp === C.Position ? { x: id, y: 0, z: 5 } : comp === C.Creature ? { species: 0, name: at(id).name } : undefined),
       },

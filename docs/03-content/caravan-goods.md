@@ -53,6 +53,8 @@ Extra goods sit outside the draw by weight. After the budget is spent, each roll
 
 Blasting oil is in no list: from year 3 any civilization's caravan may bring one cask on top of its goods, on a stream of its own ([20](../02-systems/20-trade-and-caravans.md) § Party, blasting oil).
 
+Old work is in no list either, and cannot be requested: from year 3, at reputation 50, any civilization's caravan may bring one artifact on top of its goods (60‰), on a stream of its own, of the types and metals of its row in [artifacts.md](artifacts.md) § Sources ([20](../02-systems/20-trade-and-caravans.md) § Party, Old work).
+
 ## Hillfolk (summer, from year 1)
 
 Merchants: humans. Guards: humans with iron spears, caps, leather jerkins, bucklers. Pack animals: mules.

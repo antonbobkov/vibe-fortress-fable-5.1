@@ -8,6 +8,7 @@ import type { GameEvent } from '@core/events';
 import type { EventType } from '@core/event-types';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
+import type { KeptArtifact } from '@core/artifacts';
 import type { Civ, EntityId, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark/spec';
 import { lacksMaterial, siteSignature, type SiteSignature } from '@systems/embark/signatures';
@@ -15,6 +16,7 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { CombatReader } from '@systems/combat/reader';
+import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
 import { removeLeavingEquipment } from '@systems/items/leaving';
 import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
@@ -23,6 +25,7 @@ import { STEP_COST } from '@core/path-constants';
 import { REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GUARD_FIGHT_DAYS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
 import { blastingOilGood, generateGoods, neverSold, rollBlastingOil } from './goods';
+import { rollOldWork } from './old-work';
 import { arrivalTick, initialSchedule, skipCaravan, TRADE_CIVS } from './schedule';
 import type { TradeReader } from './reader';
 import type { ActiveCaravan, OfferLine, ReputationEntry, TradeRequest, TradeSession, TradeStateV1 } from './state';
@@ -50,6 +53,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   private reputationEntries: ReputationEntry[] = [];
   /** § Requests: the fortress's trades of the last year, to measure what it can afford. */
   private recentTrades: { tick: number; given: number }[] = [];
+  /** § Old work: what each people's last caravan took home unsold, to bring once more. */
+  private heldArtifact: Partial<Record<Civ, KeptArtifact>> = {};
   private readerRef!: TradeReader;
   // A completion rejected in 10 is retried in 11 after the old job is removed.
   // This flag is cleared in the same atomic tick, before any save can observe it.
@@ -88,6 +93,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       valuation: (civ, id) => this.valuation(ctx, civ, id),
       price: (civ, id) => this.parts(ctx, id).reduce((sum, part) => sum + merchantPrice(this.ownValuation(ctx, civ, part)) * this.scarcityPercent(ctx, part) / 100, 0),
       dislikes: (civ, id) => this.dislikes(ctx, civ, id),
+      refuses: (id) => this.refuses(ctx, id),
       affordable: () => this.affordable(ctx.world.calendar.tick, false),
       isScarce: (id) => this.parts(ctx, id).some((part) => this.scarcityPercent(ctx, part) !== 100),
       depotItems: () => {
@@ -99,7 +105,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         return ids;
       },
       // § Party: a good packed in a container is offered with it, so only the container is listed.
-      merchantItems: () => this.active?.goods.filter((id) => ((ctx.world.entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id)) ?? [],
+      // § Party, Old work: the artifact it has to sell heads the list.
+      merchantItems: () => {
+        const work = this.active?.oldWork?.itemId ?? 0;
+        const goods = this.active?.goods.filter((id) => ((ctx.world.entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id)) ?? [];
+        return goods.includes(work) ? [work, ...goods.filter((id) => id !== work)] : goods;
+      },
       requests: (civ) => (this.requestsState[civ] ?? []).map((r) => ({ ...r })),
       lastBrought: (civ) => (this.lastBroughtState[civ] ?? []).slice(),
       caravanReach: (tiles) => TRADE_CIVS.map((civ) => {
@@ -155,6 +166,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('CaravanAtDepot', { severity: 'note', stringKey: 'announce.caravan_at_depot' });
     // § Blasting oil: the caravan that arrives a wagon short.
     ctx.register.announcement('CaravanOilLost', { severity: 'note', stringKey: 'announce.oil_wagon_lost' });
+    // § Old work: the artifact it has to sell; its people bring one that nobody bought once more.
+    ctx.register.announcement('TraderArtifactShown', { severity: 'note', stringKey: 'announce.trader_artifact.last', oneOf: { field: 'last', values: [true] } });
+    ctx.register.announcement('TraderArtifactShown', { severity: 'note', stringKey: 'announce.trader_artifact' });
     ctx.register.announcement('CaravanDeparted', { severity: 'note', stringKey: 'announce.caravan_departed' });
     ctx.register.announcement('CaravanLost', { severity: 'alert', stringKey: 'announce.caravan_lost' });
     ctx.register.announcement('TradeCompleted', { severity: 'note', stringKey: 'announce.trade_completed' });
@@ -252,6 +266,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (item === undefined) return false;
     const cls = ctx.registry.table<{ id: string; class: string }>('materials').byIndex(item.material)?.class ?? '';
     return tradeClass(ctx.registry, civ, item.type, cls) === 'wood';
+  }
+
+  /** § Old work: a good no merchant takes, as goods or as a gift: an artifact with a `no_trade` effect. */
+  private refuses(ctx: InitContext, id: EntityId): boolean {
+    return this.parts(ctx, id).some((part) => (ctx.world.services.items?.effect?.(part, 'no_trade') ?? 0) > 0);
   }
 
   private cancelTradeJob(ctx: TickContext, depotId: EntityId): void {
@@ -391,6 +410,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const g = give.map((line) => value(line, false));
     const t = take.map((line) => value(line, true));
     if ([...g, ...t].some((n) => n < 0)) return reject('not_at_depot');
+    if (give.some((line) => this.refuses(ctx, line.itemId))) return reject('ill_omened');
     const givenValue = g.reduce((sum, n) => sum + n, 0);
     const receivedValue = t.reduce((sum, n) => sum + merchantPrice(n), 0);
     const required = requiredValue(receivedValue, this.margin(ctx, a.civ));
@@ -429,6 +449,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       for (const inner of this.contents(ctx, id)) {
         ctx.world.services.items?.setFlag(inner, ItemFlag.Merchant, toMerchant);
         if (toMerchant && !a.goods.includes(inner)) a.goods.push(inner);
+      }
+      // § Old work: an artifact leaves the hall's list, or comes into it.
+      if (toMerchant) ctx.world.services.items?.loseArtifact?.(id, take.length === 0 ? 'gifted' : 'sold', a.civ);
+      else {
+        ctx.world.services.items?.gainArtifact?.(id, 'bought');
+        if (a.oldWork?.itemId === id) delete a.oldWork;
       }
       const occupant = ctx.world.entities.get(items.get(id)?.occupantId ?? 0, C.Creature);
       if (occupant) ctx.world.entities.add(items.get(id)?.occupantId ?? 0, C.Creature, { ...occupant, faction: toMerchant ? `trader:${a.civ}` : 'fortress' });
@@ -663,6 +689,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const edge = this.spec?.civEdges[civ] ?? 'n';
     this.active = spawnCaravan(ctx, civ, edge, this.spec?.peril ?? 0, this.spec?.traits.includes('twilight_pass') ?? false, rep, goods, this.rng);
     if (oil === 'lost' && this.active) ctx.emit({ type: 'CaravanOilLost', civ, partyId: this.active.partyId });
+    this.bringOldWork(ctx, civ, rep);
     this.sessionState = null;
     if (civ === 'hillfolk' && this.active) {
       const bandit = ctx.registry.table('creatures').index('hillfolk_bandit');
@@ -683,6 +710,28 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     this.lastBroughtState[civ] = goods.map((good) => good.species === undefined
       ? ctx.registry.table('items').idOf(good.type) : ctx.registry.table('creatures').idOf(good.species));
     this.seekDepot(ctx);
+  }
+
+  /**
+   * § Old work: the artifact this people's last caravan took home unsold comes once more, whatever they
+   * think of the fortress now; else a new one is rolled. It lies with the first pack animal's load, the
+   * last of the goods.
+   */
+  private bringOldWork(ctx: TickContext, civ: Civ, reputation: number): void {
+    const a = this.active;
+    const items = ctx.world.services.items;
+    if (!a || !items?.layArtifact) return;
+    const held = this.heldArtifact[civ];
+    delete this.heldArtifact[civ];
+    const work = held ?? rollOldWork(ctx.registry, items, civ, yearOf(ctx.tick), reputation, ctx.tick, () => ctx.world.rngFor(ARTIFACT_STREAMS.trader));
+    const carrier = a.animals[0];
+    if (work === null || carrier === undefined) return;
+    const itemId = items.layArtifact(work.design, work.quality, { containerId: carrier }, { ...work, flags: ItemFlag.Merchant });
+    if (itemId === 0) return;
+    a.goods.push(itemId);
+    a.oldWork = { itemId, ...(held === undefined ? {} : { last: true as const }) };
+    const { name, type, material } = work.design;
+    ctx.emit({ type: 'TraderArtifactShown', itemId, civ, name, itemType: type, material, price: Math.round(this.readerRef.price(civ, itemId)), last: held !== undefined });
   }
 
   private unload(ctx: TickContext, a: ActiveCaravan): void {
@@ -794,6 +843,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       }
       return false;
     };
+    // § Old work: shown once and still the merchants', it goes home to come again; one left on the map does not.
+    const unsold = a.oldWork?.last === true ? undefined : a.oldWork?.itemId;
     for (const id of a.goods) {
       const it = ctx.world.entities.get(id, C.Item);
       if (!it) continue;
@@ -806,6 +857,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         continue;
       }
       if ((it.flags & ItemFlag.Merchant) !== 0) {
+        const kept = id === unsold ? ctx.world.services.items?.artifactOf?.(id) : undefined;
+        if (kept !== undefined) this.heldArtifact[a.civ] = kept;
         if (it.occupantId && ctx.world.entities.alive(it.occupantId)) ctx.world.entities.destroy(it.occupantId);
         ctx.world.services.items?.destroy(id, 'caravan_departed');
       }
@@ -974,6 +1027,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       requests: structuredClone(this.requestsState), lastBrought: structuredClone(this.lastBroughtState), rng: this.rng.state(),
       session: this.sessionState && structuredClone(this.sessionState), reputationLog: structuredClone(this.reputationEntries),
       ...(this.recentTrades.length > 0 ? { recentTrades: structuredClone(this.recentTrades) } : {}),
+      ...(Object.keys(this.heldArtifact).length > 0 ? { heldArtifact: structuredClone(this.heldArtifact) } : {}),
     };
   }
 
@@ -989,6 +1043,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     this.sessionState = state.session ? structuredClone(state.session) : null;
     this.reputationEntries = structuredClone(state.reputationLog ?? []);
     this.recentTrades = structuredClone(state.recentTrades ?? []);
+    this.heldArtifact = structuredClone(state.heldArtifact ?? {});
     this.rng.setState(state.rng);
   }
 }

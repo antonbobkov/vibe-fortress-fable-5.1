@@ -47,6 +47,8 @@ Rates per hour (applied at the hourly boundary, scaled by Endurance for hunger a
 | purpose | 2 while idle; −10 per hour of work | working | 60 | none |
 | joy | 0.75 | hearth hall visit −30, which eating, drinking and sitting in the hall add up to; mist −30; a warm spring −30; fine meal −20 (a meal of fine quality or better, or a fine meal, a lavish meal or a feast's serving of any quality); seeing a masterwork −10 | 60 | none |
 
+A need rises faster by `need_percent` while its dwarf bears an artifact that has it (25 § Enchantments in combat).
+
 The purpose rates, the critical thresholds and joy's relief from mist, a warm spring, a fine meal and a masterwork are *unmeasured*; the other rates, reliefs and want thresholds are measured as need errands per dwarf-day and shares of a dwarf's time ([balance model](../03-content/balance.md#needs-and-consumption)).
 
 - A need at or above its critical threshold interrupts any job (11 returns the job to open with progress kept; an input in hand for a job at a building is delivered first, 11 § Job steps) and takes precedence in behavior selection. Hunger or thirst at `NEED_MAX` for `STARVE_DAYS` (hunger) or `DEHYDRATE_DAYS` (thirst) causes daily `Starvation { id, need }` damage through 17, naming hunger when both have run their time, so a death from thirst is told as one (17 § Death); at `NEED_MAX` one `Starving { id, need }` announcement (alert) fires per dwarf per day, naming hunger when both hunger and thirst are maxed; the log makes a day's of one need into one line that names them all, "starving" for hunger and "dying of thirst" for thirst (24 § Announcements and the log). Daily starvation requests fire once if either duration has elapsed.
@@ -375,6 +377,17 @@ Panel `units`; inspector section `creature › lingerer`; announcements of § Th
 | `RATTLE_RADIUS` | 8 | Tiles from the door its rattling is heard (§ The lingering) (*unmeasured*) |
 | `COMPANY_RELIEF` | 40 | Social relief of an hour in its company, a talk's (§ The lingering) (*unmeasured*) |
 | `WISH_SKILL_LEVEL` | 10 | Level of a craft from which a dwarf may wish for a masterwork of it (§ The lingering) (*unmeasured*) |
+| `INSPIRE_MIN_LEVEL` | 12 | The level of a making skill inspiration needs |
+| `INSPIRE_BUDGET_MAX` | 6 | The most an inspired design's budget can be: the relic's (*unmeasured*) |
+| `INSPIRE_BASE_PERMILLE` / `INSPIRE_LEVEL_PERMILLE` | 40 / 20 | A master's chance of inspiration a season, permille, and what each level over `INSPIRE_MIN_LEVEL` adds (*unmeasured*) |
+| `INSPIRE_UNANSWERED_MAX` | 3 | Offers the hall may have unanswered |
+| `INSPIRE_OFFER_DAYS` | 28 | Days to answer an offer; "not now" starts them again, once |
+| `INSPIRE_HOLD_DAYS` / `INSPIRE_HOLD_PER_LEVEL` / `INSPIRE_HOLD_PER_BUDGET` | 112 / 14 / 7 | Days an accepted inspiration is held, what each level over `INSPIRE_MIN_LEVEL` adds and what each point of its budget does (*unmeasured*) |
+| `INSPIRE_REST_DAYS` / `INSPIRE_REST_SHORT_DAYS` | 112 / 56 | Days a master has no new inspiration after a work, and after a lapse or a no |
+| `INSPIRE_WORK_TICKS` | 6000 | Bench time of an inspired work (*unmeasured*) |
+| `INSPIRE_QUALITY_BONUS` | 20 | Added to the maker's quality roll for an inspired work |
+| `INSPIRE_LIKE_PERMILLE` | 700 | The chance, permille, that a type or metal the master likes is the design's |
+| `INSPIRE_MISSING_MAX` | 1 | Lines of its needs the hall may hold none of when an inspiration is offered |
 
 Need rates and thresholds above follow the balance model; the consumption arithmetic is in [`../03-content/balance.md`](../03-content/balance.md).
 

@@ -410,6 +410,10 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       const tile = v.tile;
       s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(tile));
       row += 1;
+      // What its carving names of the artifact shut in it, while it is shut.
+      if (v.artClass === undefined || v.artCut === undefined || row >= rect.row + rect.rows) continue;
+      const names = ctx.strings.get('ui.threats.vault_art', { class: ctx.strings.get(`ui.vault.art.${v.artClass}`), cut: ctx.strings.get(`ui.vault.cut.${v.artCut}`) });
+      row += wrapLabel(s, col + 2, row, names, { fg: t.dim, width: width - 2, maxRows: rect.row + rect.rows - row, keys: false });
     }
     if (vaults.some((v) => v.kind === null) && row < rect.row + rect.rows) {
       for (const part of wrapHang(ctx.strings.get('ui.threats.vault_hint'), width, 0)) {

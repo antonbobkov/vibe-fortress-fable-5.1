@@ -1,0 +1,180 @@
+[
+  {
+    "id": "heavy",
+    "name": "Heavy",
+    "points": -1,
+    "on": [
+      "melee"
+    ],
+    "effects": [
+      {
+        "kind": "size_delta",
+        "value": 1
+      }
+    ],
+    "line": "Strikes as a weapon one size larger.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "jealous",
+    "name": "Jealous",
+    "points": -1,
+    "on": [
+      "any"
+    ],
+    "effects": [
+      {
+        "kind": "sole_artifact",
+        "value": 1
+      }
+    ],
+    "line": "Its bearer will carry no other artifact.",
+    "roads": [
+      "vault",
+      "trader",
+      "captain",
+      "inspired"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "bites",
+    "name": "Bites",
+    "points": -1,
+    "on": [
+      "edged"
+    ],
+    "effects": [
+      {
+        "kind": "first_touch_wound",
+        "value": 1
+      }
+    ],
+    "line": "Each new bearer is cut the first time: a scratch on the hand.",
+    "roads": [
+      "vault",
+      "trader",
+      "captain",
+      "inspired"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "gloam_forged",
+    "name": "Gloam-forged",
+    "points": -1,
+    "on": [
+      "any"
+    ],
+    "effects": [
+      {
+        "kind": "bearer_thought",
+        "value": 1,
+        "thoughts": [
+          "carrying_gloam_thing"
+        ]
+      }
+    ],
+    "line": "Its bearer does not like carrying it: -2.",
+    "roads": [
+      "captain"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "cold",
+    "name": "Cold",
+    "points": -1,
+    "on": [
+      "metal_armor"
+    ],
+    "effects": [
+      {
+        "kind": "thought_percent",
+        "value": 100,
+        "thoughts": [
+          "bitter_cold"
+        ]
+      }
+    ],
+    "line": "Its wearer minds the cold twice as much.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "ill_omened",
+    "name": "Ill-omened",
+    "points": -1,
+    "on": [
+      "any"
+    ],
+    "effects": [
+      {
+        "kind": "no_trade",
+        "value": 1
+      }
+    ],
+    "line": "No trader will take it, as goods or as a gift.",
+    "roads": [
+      "vault",
+      "captain",
+      "inspired"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "proud",
+    "name": "Proud",
+    "points": -1,
+    "on": [
+      "melee",
+      "launcher"
+    ],
+    "effects": [
+      {
+        "kind": "min_skill",
+        "value": 6
+      }
+    ],
+    "line": "It is borne only by a dwarf Competent or better with its kind.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "storm_called",
+    "name": "Storm-called",
+    "points": -2,
+    "on": [
+      "melee",
+      "metal_armor",
+      "staff"
+    ],
+    "metal": true,
+    "effects": [
+      {
+        "kind": "lightning_weight",
+        "value": 10
+      }
+    ],
+    "line": "Outdoors in a storm, lightning looks for its bearer first.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 2
+  }
+]

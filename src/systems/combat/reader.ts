@@ -10,11 +10,24 @@ import type { Alert, BodySlot, DamageType, EntityId, TileIndex } from '@core/typ
 import { isCreatureHostile } from './factions';
 import { armorReduction } from './melee';
 import type { TargetManager } from './targets';
+import type { BearerRefusal } from './bearer';
 import { armorSpeedModifier } from './equipment';
 
 export type SquadWithId = Squad & { id: EntityId };
 
-export interface CombatReader {
+/** § Bearing an artifact, as its order's rules answer it before the order is given. */
+export interface BearerRules {
+  /** Why `SetBearer` would refuse the dwarf, or null. */
+  bearerRefusal(itemId: EntityId, dwarfId: EntityId): BearerRefusal | null;
+  /** What the dwarf would put down to take it up. */
+  bearerPutsDown(itemId: EntityId, dwarfId: EntityId): EntityId[];
+  /** The artifacts the dwarf bears by order. */
+  borneBy(dwarfId: EntityId): EntityId[];
+}
+
+const NO_BEARERS: BearerRules = { bearerRefusal: () => 'not_artifact', bearerPutsDown: () => [], borneBy: () => [] };
+
+export interface CombatReader extends BearerRules {
   isHostile(a: EntityId, b: EntityId): boolean;
   factionOf(id: EntityId): string;
   targetOf(id: EntityId): EntityId;
@@ -49,9 +62,11 @@ export function makeCombatReader(
   losFn?: (from: TileIndex, to: TileIndex) => boolean,
   getTick: () => number = () => 0,
   postOf: (dwarfId: EntityId) => TileIndex | null = () => null,
+  bearer: BearerRules = NO_BEARERS,
   shotHeldFor: (id: EntityId) => EntityId = () => 0,
 ): CombatReader {
   return {
+    ...bearer,
     isHostile: (a: EntityId, b: EntityId): boolean => {
       return isCreatureHostile(entities, a, b, (id) => targets.targetOf(id));
     },

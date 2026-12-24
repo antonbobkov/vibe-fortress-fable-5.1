@@ -7,6 +7,7 @@ import type { EntityStore } from '@core/entities';
 import type { EntityReader } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
+import { itemEffect } from '@systems/items/item-effects';
 import { BODY_SLOTS } from '@core/types';
 import { PRODUCTIVITY_FLOOR } from './constants';
 
@@ -78,6 +79,11 @@ export const CRUTCH_SPEED_FACTOR = 0.75;
 export const ONE_LEG_SPEED_FACTOR = 0.5;
 
 export function hasCrutchItem(entities: EntityStore, registry: Registry, id: EntityId): boolean {
+  return crutchOf(entities, registry, id) !== 0;
+}
+
+/** The crutch in the creature's hands; 0 for none. */
+function crutchOf(entities: EntityStore, registry: Registry, id: EntityId): EntityId {
   const isCrutch = (itemId: EntityId): boolean => {
     const item = entities.get(itemId, C.Item);
     if (item === undefined) return false;
@@ -86,15 +92,21 @@ export function hasCrutchItem(entities: EntityStore, registry: Registry, id: Ent
   };
   const worker = entities.get(id, C.Worker);
   if (worker !== undefined) {
-    if (worker.carrying !== 0 && isCrutch(worker.carrying)) return true;
-    if (worker.toolId !== 0 && isCrutch(worker.toolId)) return true;
+    if (worker.carrying !== 0 && isCrutch(worker.carrying)) return worker.carrying;
+    if (worker.toolId !== 0 && isCrutch(worker.toolId)) return worker.toolId;
   }
   const equip = entities.get(id, C.Equipment);
   if (equip !== undefined) {
-    if (equip.weapon !== 0 && isCrutch(equip.weapon)) return true;
-    if (equip.shield !== 0 && isCrutch(equip.shield)) return true;
+    if (equip.weapon !== 0 && isCrutch(equip.weapon)) return equip.weapon;
+    if (equip.shield !== 0 && isCrutch(equip.shield)) return equip.shield;
   }
-  return false;
+  return 0;
+}
+
+/** § Permanent injuries: a one-legged creature's speed on the crutch it has, an artifact's `crutch_speed` where that is more. */
+function oneLegFactor(entities: EntityStore, registry: Registry, id: EntityId): number {
+  const crutch = crutchOf(entities, registry, id);
+  return crutch === 0 ? ONE_LEG_SPEED_FACTOR : Math.max(CRUTCH_SPEED_FACTOR, itemEffect(entities, registry, crutch, 'crutch_speed') / 100);
 }
 
 export function makeHealthReader(
@@ -162,7 +174,7 @@ export function makeHealthReader(
 
     let factor = 1.0;
     if (lostLeft || lostRight) {
-      factor *= hasCrutchItem(entities, registry, id) ? CRUTCH_SPEED_FACTOR : ONE_LEG_SPEED_FACTOR;
+      factor *= oneLegFactor(entities, registry, id);
     }
     if (perm.includes('badly_healed_left_leg')) factor *= 0.85;
     if (perm.includes('badly_healed_right_leg')) factor *= 0.85;

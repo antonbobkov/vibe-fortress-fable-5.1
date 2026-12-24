@@ -313,3 +313,9 @@ export const MERE_BODIES_MIN = 4;
 export const MERE_BODIES_MAX = 6;
 /** `03` § The black mere: a find's quality (fine). */
 export const MERE_FIND_QUALITY = 2;
+/** `03`: A vault whose floor is at or under this holds an artifact of a budget of 4, not 3. */
+export const ARTIFACT_VAULT_MID_Z = 10;
+/** `03`: A vault whose floor is at or under this holds one of 5. */
+export const ARTIFACT_VAULT_DEEP_Z = 8;
+/** `03`: The budget of the king's tomb's relic. */
+export const ARTIFACT_RELIC_BUDGET = 6;

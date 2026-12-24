@@ -17,6 +17,7 @@ import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import { grantXp } from '@systems/dwarves';
 import { woundTypeFor } from '@systems/health/wounds';
+import { itemEffect, kindPercent } from '@systems/items/item-effects';
 import { applyEnchantOnHit } from '@systems/magic/cast';
 import { effectSum, itemEnchantEffects } from '@systems/magic/enchant';
 import {
@@ -231,6 +232,14 @@ export interface WieldedWeapon {
   quality: Quality;
 }
 
+/** 25 § Enchantments in combat: an artifact's row as its traits have it: `size_delta` on its size, `range` on its launcher's. */
+function artifactRow(entities: Pick<EntityStore, 'get'>, registry: Registry, itemId: EntityId, row: WeaponRow): WeaponRow {
+  const size = itemEffect(entities, registry, itemId, 'size_delta');
+  const range = row.launcher === undefined ? 0 : itemEffect(entities, registry, itemId, 'range');
+  if (size === 0 && range === 0) return row;
+  return { ...row, size: row.size + size, ...(row.launcher === undefined ? {} : { launcher: { ...row.launcher, range: row.launcher.range + range } }) };
+}
+
 export function getWeaponDef(entities: Pick<EntityStore, 'get' | 'alive'>, registry: Registry, itemId: EntityId): WieldedWeapon | null {
   if (itemId === 0 || !entities.alive(itemId)) return null;
   const item = entities.get(itemId, C.Item);
@@ -241,7 +250,7 @@ export function getWeaponDef(entities: Pick<EntityStore, 'get' | 'alive'>, regis
   if (weaponRow === undefined) return null;
   return {
     item: itemId,
-    weaponDef: weaponRow,
+    weaponDef: item.art === undefined ? weaponRow : artifactRow(entities, registry, itemId, weaponRow),
     material: item.material,
     quality: item.quality,
   };
@@ -265,9 +274,15 @@ export function weaponOf(entities: Pick<EntityStore, 'get' | 'alive'>, registry:
   return null;
 }
 
-export function shieldOf(entities: EntityStore, id: EntityId): EntityId {
+function borneCrutch(entities: Pick<EntityStore, 'get'>, registry: Registry, itemId: EntityId): boolean {
+  const item = entities.get(itemId, C.Item);
+  return item?.art !== undefined && registry.table<{ id: string; category: string }>('items').byIndex(item.type)?.category === 'tool/crutch';
+}
+
+/** The shield a creature blocks with, or 0: a crutch borne in that hand (§ Bearing an artifact) blocks nothing. */
+export function shieldOf(entities: Pick<EntityStore, 'get' | 'alive'>, registry: Registry, id: EntityId): EntityId {
   const equip = entities.get(id, C.Equipment);
-  if (equip && equip.shield !== 0 && entities.alive(equip.shield)) {
+  if (equip && equip.shield !== 0 && entities.alive(equip.shield) && !borneCrutch(entities, registry, equip.shield)) {
     return equip.shield;
   }
   return 0;
@@ -399,8 +414,8 @@ export function armorCovering(
       pieces.push({
         id: itemId,
         layer: armorRow.layer,
-        // 25 § Enchantments in combat: an `armor` enchantment adds to the piece's own armor.
-        armor: item.enchant === undefined ? armorRow.armor : armorRow.armor + effectSum(itemEnchantEffects(entities, registry, itemId), 'armor'),
+        // 25 § Enchantments in combat: the `armor` of its stone or its traits adds to the piece's own armor.
+        armor: item.enchant === undefined && item.art === undefined ? armorRow.armor : armorRow.armor + itemEffect(entities, registry, itemId, 'armor'),
         armorMult: getMetalArmorMult(registry, item.material),
         coverage: cover.coverage,
         qualityArmorMult: QUALITY_COMBAT_MULT[item.quality] ?? 1.0,
@@ -702,7 +717,7 @@ export function resolveMelee(
 
     // Block: two-handed excludes shields
     const isTwoHanded = defW !== null && defW.weaponDef.hands === 2;
-    const defShield = isTwoHanded ? 0 : shieldOf(entities, defenderId);
+    const defShield = isTwoHanded ? 0 : shieldOf(entities, registry, defenderId);
     if (defShield !== 0) {
       const isBuckler = shieldIsBuckler(registry, entities, defShield);
       const shieldSkill = getSkill(entities, registry, defenderId, 'shield');
@@ -760,11 +775,12 @@ export function resolveMelee(
     raw = atkDamage * strengthFactor * warBonus;
   }
 
-  // 25 § Enchantments in combat: `damage_percent`, and `vs_deep_percent` against the deep, add to
-  // the blow before armor; `armor_percent` is the share of the target's armor that counts.
+  // 25 § Enchantments in combat: `damage_percent`, and what the weapon has against the target's kind
+  // (`vs_deep_percent`, a killer's `vs_kind_percent`), add to the blow before armor; `armor_percent`
+  // is the share of the target's armor that counts.
   let armorPercent: number | undefined;
-  if (enchant.length > 0) {
-    const percent = effectSum(enchant, 'damage_percent') + (creatureD?.faction === 'deep' ? effectSum(enchant, 'vs_deep_percent') : 0);
+  if (w !== null) {
+    const percent = itemEffect(entities, registry, w.item, 'damage_percent') + kindPercent(entities, registry, w.item, defenderId);
     if (percent !== 0) raw = (raw * (100 + percent)) / 100;
     for (const e of enchant) if (e.kind === 'armor_percent') armorPercent = Math.min(armorPercent ?? 100, e.value);
   }

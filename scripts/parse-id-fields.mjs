@@ -34,6 +34,9 @@ export const DEF_TABLES = Object.freeze({
   PlantDef: 'plants',
   SpellDef: 'spells',
   EnchantDef: 'enchants',
+  ItemTraitDef: 'itemTraits',
+  KillerKindDef: 'killerKinds',
+  ItemQuirkDef: 'itemQuirks',
 });
 
 /** Every `interface Name { … }` of the entities block, as `[name, body]`. */

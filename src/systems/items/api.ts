@@ -9,19 +9,24 @@
  */
 
 import { isBodiless } from '@core/species-flags';
-import { C, ItemFlag, type Container, type Item, type ItemEnchant, type Position } from '@core/components';
+import { C, ItemFlag, type Container, type Item, type ItemArt, type ItemEnchant, type Position } from '@core/components';
 import { FLUID_MAX_LEVEL } from '@core/path-constants';
 import { CHUNK_SIZE } from '@core/constants';
 import { TileKind, isSolidBottomed, type Map3D } from '@core/map3d';
 import { entityIndex, type EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
+import type { ArtifactDesign, ArtifactGain, ArtifactLoss, ArtifactSpec, KeptArtifact, LayOptions } from '@core/artifacts';
 import type { ItemsApi, SpatialWriter } from '@core/system';
+import type { RngStream } from '@core/rng';
 import type { EntityId, Idx, Quality, Tick, TileIndex } from '@core/types';
 import { AvailableUnits, StockCounts, UNRESERVABLE, isAvailable, type Contribution } from './counts';
 import type { ItemFacts } from './facts';
-import { CONTAINED_MEMO_KEPT } from './constants';
+import { ART_BEARERS_KEPT, CONTAINED_MEMO_KEPT } from './constants';
 import { raiseBody } from './bodies';
-import { isCraftCategory, itemValue, portableValue, weightUnits } from './value';
+import { ArtifactList } from './artifact-list';
+import { itemEffect } from './item-effects';
+import { artifactValue, isCraftCategory, itemValue, portableValue, weightUnits } from './value';
+import { ARTIFACT_RENOWN_CAP } from '@systems/threats/constants';
 
 /** 13 § Value: the stuffing that makes a featherbed (`items.md` § Furniture, `stuffed`). */
 const FEATHER_STUFFING = 'feather';
@@ -120,6 +125,9 @@ export class ItemCore implements ItemsApi {
   private portableTerms = new Float64Array(0);
   private termsCap: number | null = null;
   private renderStamps: Float64Array | null = null;
+
+  /** § Artifacts, The list. */
+  readonly artifacts: ArtifactList;
 
   /** Derived stock instances; rebuilt after load, never part of simulation state. */
   resetSearchIndex(): void {
@@ -372,6 +380,11 @@ export class ItemCore implements ItemsApi {
 
   constructor(host: ItemHost) {
     this.host = host;
+    this.artifacts = new ArtifactList({
+      tick: () => host.tick(),
+      emit: (event) => host.emit(event),
+      keep: (it, art) => this.keepArtifact(it, art),
+    });
     // An item destroyed by any path leaves portable wealth with it.
     host.entities.onDestroy((id) => {
       this.setPortable(id, null);
@@ -519,6 +532,25 @@ export class ItemCore implements ItemsApi {
   }
 
   valueOf(it: Item): number {
+    if (it.art !== undefined) return this.artifactWorth(it, it.art);
+    return this.ordinaryValue(it);
+  }
+
+  /** § Value, an artifact: the factor of its trait points after its quality and before its stone's addition. */
+  private artifactWorth(it: Item, art: ItemArt): number {
+    const facts = this.host.facts;
+    const row = facts.row(it.type);
+    const worth = artifactValue(facts.materialValue(it.material), row.mult, it.quality, row.quality, facts.artifacts.traitPoints(art), art.floor);
+    return it.enchant === undefined ? worth : worth + facts.enchantValue(it.enchant.id, it.count);
+  }
+
+  /** 18 § Renown: what of an item's worth counts toward renown: all of it, but for an artifact's at most `ARTIFACT_RENOWN_CAP` or its ordinary value. */
+  private renownValue(it: Item): number {
+    return it.art === undefined ? this.valueOf(it) : Math.min(this.valueOf(it), Math.max(ARTIFACT_RENOWN_CAP, this.ordinaryValue(it)));
+  }
+
+  /** `value(item)` as if it were no artifact. */
+  private ordinaryValue(it: Item): number {
     const row = this.host.facts.row(it.type);
     // 13 § Value: a stuffed item stuffed with feathers (a featherbed's bedding and pillow) is worth its type's `mult` × 2.
     const mult = it.stuffing !== undefined && this.host.facts.materialIdOf(it.stuffing) === FEATHER_STUFFING ? row.mult * 2 : row.mult;
@@ -780,15 +812,150 @@ export class ItemCore implements ItemsApi {
     if (isBodiless(this.entities, carrierId)) return;
     this.detach(itemId, carrierId);
     this.mutate(itemId, { carriedBy: carrierId });
-    if (this.entities.get(carrierId, C.Creature)?.faction === 'fortress') this.recoverLoot(itemId);
+    if (this.entities.get(carrierId, C.Creature)?.faction === 'fortress') {
+      this.recoverLoot(itemId, carrierId);
+      this.foundArtifact(itemId, carrierId);
+    }
     this.notify(itemId, 'lifted');
+    this.leftBearer(itemId);
   }
 
   /** 13 § Value: physical recovery includes the contents of a carried container or corpse. */
-  recoverLoot(itemId: EntityId): void {
+  recoverLoot(itemId: EntityId, byId: EntityId = 0): void {
+    const it = this.get(itemId);
     this.setFlag(itemId, ItemFlag.Foreign, false);
-    for (const id of this.container(itemId)?.contents ?? []) this.recoverLoot(id);
-    for (const id of this.entities.get(itemId, C.Corpse)?.wornItems ?? []) this.recoverLoot(id);
+    if (it?.art !== undefined && (it.flags & ItemFlag.Foreign) !== 0) this.gainArtifact(itemId, 'taken', byId);
+    for (const id of this.container(itemId)?.contents ?? []) this.recoverLoot(id, byId);
+    for (const id of this.entities.get(itemId, C.Corpse)?.wornItems ?? []) this.recoverLoot(id, byId);
+  }
+
+  // ---------- artifacts (§ Artifacts) ----------
+
+  /** `items.designArtifact(spec, rng)`: an artifact drawn on `rng`, its name on no record of the list; null when nothing fits. */
+  designArtifact(spec: ArtifactSpec, rng: RngStream): ArtifactDesign | null {
+    return this.host.facts.artifacts.design(spec, rng, (name) => this.artifacts.hasName(name));
+  }
+
+  /**
+   * `items.layArtifact(design, quality, at, options)`: the item of a design on a tile, in a container or
+   * in a creature's hands, and its record. With `how` it is the hall's at once (`ArtifactGained`).
+   */
+  layArtifact(design: ArtifactDesign, quality: number, at: TileIndex | { containerId: EntityId } | { carrierId: EntityId }, options: LayOptions): EntityId {
+    const { facts } = this.host;
+    const type = facts.typeIndex(design.type);
+    const material = facts.materialIndex(design.material);
+    if (type === 0 || material === 0) return 0;
+    const carrier = typeof at === 'object' && 'carrierId' in at ? at.carrierId : 0;
+    const id = this.create(type, material, typeof at === 'object' && 'carrierId' in at ? this.tileOf(at.carrierId) : at, 1, quality, options.flags ?? 0);
+    const art = facts.artifacts.artOf(design, options.road, options.fromTick ?? this.host.tick());
+    const { from, floor, bearers, kills, crafterId, stone, enchant } = options;
+    this.mutate(id, {
+      name: design.name,
+      art: {
+        ...art, ...(from === undefined ? {} : { from }), ...(floor === undefined ? {} : { floor }),
+        ...(bearers === undefined ? {} : { bearers: bearers.slice() }), ...(kills === undefined ? {} : { kills }),
+      },
+      ...(crafterId === undefined ? {} : { crafterId }),
+      ...(stone === undefined ? {} : { stone: facts.materialIndex(stone) as Idx<'MaterialDef'> }),
+      ...(enchant === undefined ? {} : { enchant: { id: facts.registry.table('enchants').index(enchant.id), tier: enchant.tier as Quality } }),
+    });
+    this.artifacts.laid(id, design.name);
+    this.notify(id, 'flags');
+    if (carrier !== 0) this.attachToCarrier(id, carrier);
+    if (options.how !== undefined) this.gainArtifact(id, options.how);
+    return id;
+  }
+
+  /** `items.artifactOf(itemId)`: an artifact apart from its entity, to lay again; undefined for any other item. */
+  artifactOf(itemId: EntityId): KeptArtifact | undefined {
+    const it = this.get(itemId);
+    return it?.art === undefined ? undefined : this.keepArtifact(it, it.art);
+  }
+
+  private keepArtifact(it: Item, art: ItemArt): KeptArtifact {
+    const { facts } = this.host;
+    return {
+      design: { type: facts.row(it.type).id, material: facts.materialIdOf(it.material), ...facts.artifacts.idsOf(art), name: it.name ?? '' },
+      quality: it.quality,
+      road: art.road,
+      fromTick: art.fromTick,
+      ...(art.from === undefined ? {} : { from: art.from }),
+      ...(art.floor === undefined ? {} : { floor: art.floor }),
+      ...(art.bearers === undefined ? {} : { bearers: art.bearers.slice() }),
+      ...(art.kills === undefined ? {} : { kills: art.kills }),
+      ...(it.crafterId === 0 ? {} : { crafterId: it.crafterId }),
+      ...(it.stone === undefined ? {} : { stone: facts.materialIdOf(it.stone) }),
+      ...(it.enchant === undefined ? {} : { enchant: { id: facts.registry.table('enchants').idOf(it.enchant.id), tier: it.enchant.tier } }),
+    };
+  }
+
+  /** `items.gainArtifact(itemId, how, byId)`: it is the hall's now; `ArtifactGained` once, `regained` for one that was. */
+  gainArtifact(itemId: EntityId, how: ArtifactGain, byId: EntityId = 0): void {
+    const it = this.get(itemId);
+    if (it?.art !== undefined) this.artifacts.gain(itemId, it.name ?? '', how, byId);
+  }
+
+  /** `items.loseArtifact(itemId, how, civ)`: it leaves the hall, recorded away; the caller then destroys it or hands it over. */
+  loseArtifact(itemId: EntityId, how: ArtifactLoss, civ?: string): void {
+    const it = this.get(itemId);
+    if (it !== undefined) this.artifacts.lose(itemId, it, how, civ);
+  }
+
+  /**
+   * `items.setBearer(itemId, dwarfId)` (16 § Bearing an artifact): the order's half that is the item's. The
+   * caller moves the item afterwards, so that no `fell` is told of a thing the player took back.
+   */
+  setBearer(itemId: EntityId, dwarfId: EntityId): void {
+    const art = this.get(itemId)?.art;
+    const prevId = art?.bearerId ?? 0;
+    if (art === undefined || prevId === dwarfId) return;
+    this.writeBearer(itemId, art, dwarfId);
+    this.host.emit({ type: 'BearerSet', itemId, dwarfId, prevId });
+  }
+
+  private writeBearer(itemId: EntityId, art: ItemArt, dwarfId: EntityId): void {
+    const { bearerId: prevId, lastBearerId: _last, ...rest } = art;
+    if (dwarfId === 0) {
+      this.mutate(itemId, { art: { ...rest, ...(prevId === undefined ? {} : { lastBearerId: prevId }) } });
+      return;
+    }
+    const name = this.entities.get(dwarfId, C.Creature)?.name ?? '';
+    const before = art.bearers ?? [];
+    const bearers = name === '' || before[before.length - 1] === name ? before : [...before, name].slice(-ART_BEARERS_KEPT);
+    this.mutate(itemId, { art: { ...rest, bearerId: dwarfId, bearers } });
+  }
+
+  /** An artifact is borne while it is in its bearer's hands: one that has left them by no order is nobody's, where it lies now. */
+  private leftBearer(itemId: EntityId): void {
+    const it = this.get(itemId);
+    const prevId = it?.art?.bearerId ?? 0;
+    if (it?.art === undefined || prevId === 0 || it.carriedBy === prevId) return;
+    const bearer = it.art.bearers?.[it.art.bearers.length - 1] ?? '';
+    this.writeBearer(itemId, it.art, 0);
+    const body = this.entities.get(prevId, C.Body);
+    this.host.emit({ type: 'BearerSet', itemId, dwarfId: 0, prevId, fell: body === undefined || this.dying === prevId ? 'death' : 'dropped', name: it.name ?? '', bearer, tile: this.tileOf(itemId) });
+  }
+
+  /** The creature whose death is being dealt with, while it is (`CreatureDied`): what falls from it falls by its death. */
+  dying: EntityId = 0;
+
+  /** `items.effect(itemId, kind)`: the larger of its stone's and its art's value of the kind, 0 for neither. */
+  effect(itemId: EntityId, kind: string): number {
+    return itemEffect(this.entities, this.host.facts.registry, itemId, kind);
+  }
+
+  /** One of nobody's (a ruin's, a lost caravan's) in a dwarf's hands for the first time. */
+  private foundArtifact(itemId: EntityId, byId: EntityId): void {
+    const it = this.get(itemId);
+    if (it?.art !== undefined && (it.flags & ItemFlag.Merchant) === 0) this.gainArtifact(itemId, 'found', byId);
+  }
+
+  /** An artifact is destroyed: recorded away by how it went, unless its road has recorded it already. */
+  private artifactDestroyed(itemId: EntityId, it: Item, reason: string): void {
+    const record = this.artifacts.of(itemId);
+    if (record === undefined) return;
+    if ((it.flags & ItemFlag.Merchant) !== 0 && record.held !== true && (reason === 'caravan_departed' || reason === 'left_map')) this.artifacts.forget(itemId);
+    else this.artifacts.lose(itemId, it, reason === 'stolen' ? 'stolen' : reason === 'left_map' ? 'carried_off' : reason === 'caravan_departed' ? 'sold' : 'destroyed');
   }
 
   /** `items.dropAt(itemId, tile)`: on the ground, falling where the tile has no bottom. */
@@ -797,6 +964,7 @@ export class ItemCore implements ItemsApi {
     this.detach(itemId);
     this.place(itemId, tile);
     this.notify(itemId, 'placed');
+    this.leftBearer(itemId);
   }
 
   /** Room left in a container: units for barrels, bags and buckets, items for bins and chests. */
@@ -850,6 +1018,7 @@ export class ItemCore implements ItemsApi {
     this.markDrawn(containerId, this.get(containerId));
     this.mutate(itemId, { containerId });
     if (notify) this.notify(itemId, 'contained');
+    this.leftBearer(itemId);
     return true;
   }
 
@@ -913,6 +1082,8 @@ export class ItemCore implements ItemsApi {
       x.enchant?.tier === y.enchant?.tier &&
       (x.age ?? 0) === (y.age ?? 0) &&
       x.graveOf === y.graveOf &&
+      x.art === undefined &&
+      y.art === undefined &&
       x.flags === y.flags &&
       x.ownerId === y.ownerId &&
       x.reservedBy === y.reservedBy &&
@@ -968,7 +1139,7 @@ export class ItemCore implements ItemsApi {
         const worn = this.get(wornId);
         if (wornId === itemId || worn?.carriedBy !== itemId) continue;
         // A corpse on no tile has left the map with its holder (escaped loot): what it wears goes with it.
-        if (tile < 0 || this.host.facts.row(worn.type).category.startsWith('clothing/')) {
+        if (tile < 0 || (worn.art === undefined && this.host.facts.row(worn.type).category.startsWith('clothing/'))) {
           this.destroy(wornId, reason);
         } else {
           this.setOwner(wornId, 0);
@@ -995,6 +1166,7 @@ export class ItemCore implements ItemsApi {
     }
     this.detach(itemId);
     const last = this.item(itemId);
+    if (last.art !== undefined) this.artifactDestroyed(itemId, last, reason);
     this.account(itemId, last, -1);
     this.entities.destroy(itemId);
     this.host.emit({ type: 'ItemDestroyed', id: itemId, itemType: this.host.facts.row(last.type).id, reason, crafterId: last.crafterId, quality: last.quality });
@@ -1068,6 +1240,7 @@ export class ItemCore implements ItemsApi {
     const it = this.item(itemId);
     this.mutate(itemId, { flags: (it.flags | ItemFlag.Installed) & ~ItemFlag.Reserved, reservedBy: 0 });
     this.notify(itemId, 'flags');
+    this.leftBearer(itemId);
   }
 
   /** `uninstall(itemId, tile)`: deconstruction returns the linked item to the ground (14 § Placement). */
@@ -1269,7 +1442,7 @@ export class ItemCore implements ItemsApi {
     if (i >= this.portableKind.length) this.growPortable(i + 1);
     const row = this.host.facts.row(it.type);
     this.portableKind[i] = isFoodCategory(row.category) ? PORTABLE_FOOD : PORTABLE_GOODS;
-    this.portableValues[i] = this.valueOf(it);
+    this.portableValues[i] = this.renownValue(it);
     this.portableWeights[i] = weightUnits(row.weight) * it.count;
     if (this.termsCap !== null && i < this.portableTerms.length) {
       this.portableTerms[i] = portableValue(this.portableValues[i] as number, this.portableWeights[i] as number, this.termsCap);
@@ -1308,6 +1481,7 @@ function drawnChanged(a: Item, b: Item): boolean {
     a.carriedBy !== b.carriedBy ||
     (a.age ?? 0) !== (b.age ?? 0) ||
     a.stuffing !== b.stuffing ||
+    (a.art === undefined) !== (b.art === undefined) ||
     a.enchant?.id !== b.enchant?.id ||
     a.enchant?.tier !== b.enchant?.tier
   );

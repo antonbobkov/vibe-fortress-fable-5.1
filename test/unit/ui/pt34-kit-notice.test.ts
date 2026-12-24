@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C } from '@core/components';
 import type { CombatReader } from '@systems/combat';
+import type { ItemsSystem } from '@systems/items';
 import type { PanelContext } from '@ui/panels/context';
 import { MilitaryPanel } from '@ui/panels/military';
 import { TestWorld } from '../../scenarios/test-world';
@@ -33,7 +34,7 @@ function squadOfOne(seed: string) {
     panel.openChoice(ctx, 'remove');
     for (const cmd of panel.commitChoice(ctx, 0)) w.game.world.applyCommand(cmd);
   };
-  return { w, held, sword, said, remove };
+  return { w, dwarf: id, held, sword, said, remove };
 }
 
 describe('play-test 34: a removal says where the kit goes', () => {
@@ -42,6 +43,17 @@ describe('play-test 34: a removal says where the kit goes', () => {
     f.remove();
     expect(f.said).toEqual(['Orm P. out of The Hearthguard: the gear lies where they stood, free for the next soldier.']);
     expect(f.held()).toBe(0);
+  });
+
+  it('a borne artifact stays with the leaver, and the line says so', () => {
+    const f = squadOfOne('pt34-kit-borne');
+    const { core } = f.w.game.world.scheduler.byId('13') as ItemsSystem;
+    const design = { type: 'short_sword', material: 'bronze', traits: ['old_edge'], name: 'Stormfell' };
+    const itemId = core.layArtifact(design, 1, f.w.index(32, 30, Z), { road: 'vault', how: 'vault' });
+    expect(f.w.game.world.applyCommand({ type: 'SetBearer', itemId, dwarfId: f.dwarf }).ok).toBe(true);
+    f.remove();
+    expect(f.said).toEqual(['Orm P. out of The Hearthguard: the gear lies where they stood, free for the next soldier. An artifact stays with its bearer.']);
+    expect(f.held()).toBe(itemId);
   });
 
   it('under an alert the leaver keeps it, and the line says until when', () => {
