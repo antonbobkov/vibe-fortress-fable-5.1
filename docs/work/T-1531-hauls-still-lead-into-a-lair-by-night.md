@@ -1,4 +1,4 @@
-# T-NEW — By night, haulers still walk to a waking keeper: a job kept over a sleep, and a keeper that has stepped out
+# T-1531 — By night, haulers still walk to a waking keeper: a job kept over a sleep, and a keeper that has stepped out
 
 **Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** — · **Status:** ready · **Severity:** moderate
 

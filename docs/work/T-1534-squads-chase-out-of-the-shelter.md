@@ -1,4 +1,4 @@
-# T-NEW — Under Hearth, squads on "pursue" still walk out one by one to meet a horde
+# T-1534 — Under Hearth, squads on "pursue" still walk out one by one to meet a horde
 
 **Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** the pick in "What to do" · **Status:** ready · **Severity:** moderate
 

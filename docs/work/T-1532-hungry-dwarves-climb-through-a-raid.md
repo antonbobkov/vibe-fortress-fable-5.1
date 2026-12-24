@@ -1,4 +1,4 @@
-# T-NEW — At Calm, hungry dwarves climb through a raid to food on the surface, past meals below
+# T-1532 — At Calm, hungry dwarves climb through a raid to food on the surface, past meals below
 
 **Source:** play-test 34, 2026-12-23 · **Size:** M · **Needs:** — · **Status:** ready · **Severity:** moderate
 

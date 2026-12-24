@@ -1,4 +1,4 @@
-# T-NEW — Gloam archers stand for hours behind one another, holding their fire
+# T-1535 — Gloam archers stand for hours behind one another, holding their fire
 
 **Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** a balance pick · **Status:** ready · **Severity:** minor
 

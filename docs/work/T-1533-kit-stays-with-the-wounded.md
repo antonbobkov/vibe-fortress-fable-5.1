@@ -1,4 +1,4 @@
-# T-NEW — A wounded or dismissed soldier keeps the squad's best kit through the siege
+# T-1533 — A wounded or dismissed soldier keeps the squad's best kit through the siege
 
 **Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** — · **Status:** ready · **Severity:** minor
 
