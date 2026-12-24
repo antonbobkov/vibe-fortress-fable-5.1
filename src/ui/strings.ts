@@ -869,7 +869,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.vaults': 'Sealed vaults',
   'ui.threats.vault_unread': '({x},{y},z{z}): its carving unread',
   'ui.threats.vault_sealed': '({x},{y},z{z}): {kind}, sealed',
-  'ui.threats.vault_art': '  its carving names {class}, {cut}',
+  'ui.threats.vault_art': 'its carving names {class}, {cut}',
   'ui.threats.vault_opened': '({x},{y},z{z}): {kind}, opened',
   'ui.threats.vault_kind.treasure': 'a treasure vault',
   'ui.threats.vault_kind.tomb': "a king's tomb",
