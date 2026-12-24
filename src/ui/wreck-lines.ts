@@ -3,9 +3,10 @@
  * breakers are of no use here, what it wrecks outside, and what was lost.
  */
 
-import type { Party, UselessBreaker, WreckState } from '@core/components';
+import { C, type Party, type UselessBreaker, type WreckState } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
+import { beastName } from './beast-lines';
 import { capitalize, listText, nearestPlace, withArticle } from './messages';
 import { faceWords } from './raid-lines';
 import type { Strings } from './strings';
@@ -59,11 +60,15 @@ export function wreckSaid(strings: Strings, registry: Registry, readers: ReaderS
     return list === '' ? null : say('announce.yard_lost', { list });
   }
   const how = String(event['how']);
+  // 18 § Great beasts: a beast's fire is not the goblins'.
+  const beast = readers.entities.get(Number(event['partyId']), C.Party)?.beast?.species;
+  const line = beast !== undefined && how === 'alight' ? 'announce.wrecked.beast_alight' : `announce.wrecked.${how}`;
+  const who = beast === undefined ? {} : { species: beastName(registry, beast) };
   if (how === 'torn_down') return say('announce.wrecked.torn_down');
-  if (event['what'] !== 'building') return say(`announce.wrecked.${how}`, { place: nearestPlace({ readers, registry, strings }, event['tile'] as number, 0) ?? strings.get('ui.threats.lost.field') });
+  if (event['what'] !== 'building') return say(line, { ...who, place: nearestPlace({ readers, registry, strings }, event['tile'] as number, 0) ?? strings.get('ui.threats.lost.field') });
   // The building may be gone when the line is made: the event says what it was.
   const type = String(event['buildingType']);
   const name = capitalize(registry.table<{ id: string; name: string }>('buildings').byId(type)?.name ?? type.replace(/_/g, ' '));
   const n = Number(event['number'] ?? 0);
-  return say(`announce.wrecked.${how}`, { place: n > 0 ? `${name} #${n}` : name });
+  return say(line, { ...who, place: n > 0 ? `${name} #${n}` : name });
 }

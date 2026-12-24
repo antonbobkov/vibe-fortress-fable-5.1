@@ -169,10 +169,11 @@
     "points": 1,
     "test": {
       "species": [
-        "magma_wyrm"
+        "magma_wyrm",
+        "hoard_drake"
       ]
     },
-    "phrase": "magma wyrms",
+    "phrase": "wyrms and drakes",
     "roads": [
       "vault",
       "trader",

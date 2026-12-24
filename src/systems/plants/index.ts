@@ -65,7 +65,7 @@ interface BiomeRow {
 }
 
 /** `CropDied { tile, reason }`: the reasons this system uses. */
-export type CropDeathReason = 'frost' | 'flooded' | 'tile' | 'zone_removed' | 'eaten' | 'trampled';
+export type CropDeathReason = 'frost' | 'flooded' | 'tile' | 'zone_removed' | 'eaten' | 'trampled' | 'burnt';
 
 export class PlantsSystem extends BaseSystem<PlantsStateV1> {
   readonly id = PLANTS_ID;
@@ -531,11 +531,12 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
       return;
     }
     if (event.type === 'OutdoorWrecked') {
-      // 18 § Siege breakers, Wrecking: raiders tread a field into the ground.
-      if (event['how'] !== 'trampled') return;
+      // 18 § Siege breakers, Wrecking: raiders tread a field into the ground; § Great beasts: a drake burns a piece of one.
+      const burnt = event['how'] === 'alight' && event['what'] === 'crops';
+      if (event['how'] !== 'trampled' && !burnt) return;
       for (const tile of (event['tiles'] as readonly TileIndex[]) ?? []) {
         const id = this.cropAtTile.get(tile);
-        if (id !== undefined) this.killCrop(ctx, id, 'trampled');
+        if (id !== undefined) this.killCrop(ctx, id, burnt ? 'burnt' : 'trampled');
       }
       return;
     }

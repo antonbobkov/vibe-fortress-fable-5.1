@@ -111,6 +111,7 @@ import {
 import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
 import { BEAST_KIND, BEAST_STREAM, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
+import { watchBeastFires } from './beast-air';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
@@ -954,6 +955,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     if (isDue(ctx.tick, THREATS_CADENCE, THREATS_PHASE)) {
       stepThreatParties(ctx);
       watchWrecks(ctx);
+      watchBeastFires(ctx);
     }
   }
 

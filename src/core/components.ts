@@ -594,13 +594,28 @@ export interface Party {
 
 /** 18 § Great beasts: one kind of thing a beast has taken, and how many. */
 export interface BeastTook {
-  /** `food`, `drink` or `animal`. */
+  /** `food`, `drink`, `hoard`, `crops` or `animal`. */
   what: string;
   /** The content id of the item's type, the crop's plant or the animal's species. */
   id: string;
   /** An item's material; absent for a crop and an animal. */
   material?: string;
   count: number;
+  /** What the lot is worth, in marks: a thing its row counts by worth (`hoard`); absent: counted in units. */
+  worth?: number;
+}
+
+/** 18 § Great beasts, A beast that flies: a thing of the hall's it means to set alight, and the tile it breathes from. */
+export interface BeastBurn {
+  what: 'building' | 'crops';
+  /** The building, or the field's plot. */
+  id: EntityId;
+  typeId: string;
+  number: number;
+  tiles: TileIndex[];
+  stand: TileIndex;
+  /** The tick it came to its stand; absent: not there yet. */
+  since?: Tick;
 }
 
 /** 18 § Great beasts: a great beast's visit, from its arrival. */
@@ -621,6 +636,18 @@ export interface BeastVisit {
   livestock?: number;
   /** The animal it goes for, since when; absent: none. */
   prey?: { id: EntityId; since: Tick };
+  /** A flier's leg of a long flight, and the goal it serves; absent: it flies straight there. */
+  leg?: { goal: TileIndex; tile: TileIndex };
+  /** Where a flier comes down to fight; absent: it is down. */
+  landing?: TileIndex;
+  /** The tick from which a foe has stood beside a flier on the ground; absent: none does. */
+  closeSince?: Tick;
+  /** What it is about to burn; absent: nothing. */
+  burn?: BeastBurn;
+  /** Things it set alight today; absent: none. */
+  burnt?: number;
+  /** The buildings it set alight, until the fires are out; absent: none. */
+  fires?: WreckFire[];
   /** The fortress dwarves it has killed; absent: none. */
   killed?: number;
   /** The next tick it takes a bite, or looks round again; absent: at once. */
@@ -819,7 +846,7 @@ export interface Hostile {
    * it unasked. Absent: no.
    */
   quiet?: true;
-  /** 18 § Great beasts: a great beast nobody has struck walks only on tiles under the open sky. Absent: anywhere. */
+  /** 18 § Great beasts: a great beast nobody has struck, and one that flies whatever has struck it, goes only on tiles under the open sky. Absent: anywhere. */
   outdoors?: true;
   /** 18 § Party composition, The dead who rise: the tile a restless dead stood up on; absent for every other hostile, and in older saves. */
   rose?: TileIndex;
@@ -912,6 +939,8 @@ export interface Projectile {
   spellPower?: number;
   /** The launcher it left, when that is an artifact with a killer's trait (`25` § Enchantments in combat); absent: any other. */
   launcherId?: EntityId;
+  /** A breath that lights the ground where it ends (16 § Ranged resolution); absent: it does not. */
+  ignites?: true;
   /** Through-shot: how many more creatures it may hit after its next; absent: it stops in the first. */
   pierce?: number;
   /** Those it has gone through, whom it does not hit again; absent: none. */

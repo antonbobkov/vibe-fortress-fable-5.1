@@ -51,7 +51,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `FireStarted` / `FireSpread` / `FireOut` | `tile` / `tiles[]` / `tiles[], set?` | 05 | 13, 14, 23, ui |
 | `BurnDamage` | `id, amount` | 05 | 17 |
 | `ItemMelted` | `id` | 05 | 13 |
-| `TileIgnited` | `tile, dwarfId, set?` | 03 (an `ignite` job done: the firebrand spent), 18 (`set`: a raider's torch) | 05 (queues the ignition), 15 |
+| `TileIgnited` | `tile, dwarfId, set?` | 03 (an `ignite` job done: the firebrand spent), 18 (`set`: a raider's torch, a hoard drake's breath on a building or a field), 16 (`set`: a breath that ignites) | 05 (queues the ignition), 15 |
 | `IceMelted` | `tiles[]` | 05 (ice walls and floors melted, at most once a day) | 13 (re-reads rot speeds), ui |
 | `WeatherChanged` | `from, to` | 06 | 05, 14 (a drying rack's day), 18, ui |
 | `LightningStrike` | `tile` | 06 | 05, 17 |
@@ -64,7 +64,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `AnimalStarving` | `id` | 08 | ui |
 | `PastureBrokenOut` | `zoneId, species` | 08 (a grazer has left its bare pasture to graze; once per pasture per season) | ui |
 | `GrassGrazed` | `tile` | 08 | 07 |
-| `ShrubGrazed` | `tile` | 08 | 07 |
+| `ShrubGrazed` | `tile` | 08, 18 (the iron boar) | 07 |
 | `ProductReady` | `id, product` | 08 | ui (first only) |
 | `AnimalTamed` / `AnimalTrained` | `id[, kind]` | 08 | ui |
 | `PetAdopted` | `animalId, dwarfId` | 08 | 10, 15, ui |
@@ -228,7 +228,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `EngineSmashed` | `partyId, id, tile` | 18 (a catapult smashed by the fortress: its frame or its arm destroyed) | ui |
 | `EngineTaken` | `partyId, id, tile, logs` | 18 (a catapult whose crew is gone, or whose party leaves, taken by the fortress) | ui |
 | `RaidShutOut` | `partyId, tile, nothing, why[]` | 18 (a raid or siege that finds no way in, once its look is over) | ui |
-| `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down) | 07 (trampled crops), 14 (a building broken or burned), ui |
+| `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down; a great beast set it alight) | 07 (trampled crops), 14 (a building broken or burned), ui |
 | `YardLost` | `partyId, buildings[], crops, goods, animals, fences` | 18 (what a party wrecked outside, once it has gone and its fires are out) | ui |
 | `RestlessRose` | `count[, rising]` | 18 | ui (`rising`, the risings row's id; absent for `restless_dead`) |
 | `RevenantKnown` | `name, tile, itemId` | 18 (the first tick of a fortress on an old battlefield; `itemId` his skull, `tile` where it lies) | ui |
@@ -264,7 +264,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `AttuneSession` | `id, xp, mishap` | 25 | 15 |
 | `Mishap` | `id, kind, buildingId, tile` | 25 | 05 (a mishap with a tile: `fire`, `blaze`), 14 (`scorched_circle`), 15, ui |
 | `FireHit` | `id, attackerId, tile` | 25 (an `ignite` effect landed on a creature: a `fire_tipped` hit, a `blaze` blow) | 13 (the powder it carries goes off, 03 § Blasting, the hazards) |
-| `CreatureStunned` | `id, until` | 25, 03 (knocked down by a blast) | 11, 17 |
+| `CreatureStunned` | `id, until` | 25, 03 (knocked down by a blast), 16 (by a charge, or a charger by a wall) | 11, 17 |
 | `FirstRunecaster` | `id` | 25 | 15, 24 (legend), ui |
 | `SpellCast` | `casterId, spellId, targetId, tile, burned` | 25 (casts ride 16's loop; a firebloom's bloom) | ui (a bloom that burned a fortress creature) |
 | `SpellBloomed` | `casterId, tile` | 25 (a firebloom's bloom) | ui (the compositor's flash) |

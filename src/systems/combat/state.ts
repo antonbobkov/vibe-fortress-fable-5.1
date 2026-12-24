@@ -3,6 +3,7 @@
  */
 
 import type { Alert, EntityId, Tick } from '@core/types';
+import type { ChargeRun } from './charge';
 
 export interface CombatStateV1 {
   version: 1;
@@ -29,4 +30,6 @@ export interface CombatStateV1 {
   reequipPhase?: number;
   /** § Equipment: the dwarves in no squad who still hold a squad's kit to hand in, by id (T-1515); absent when none, and in older saves. */
   kitOwed?: EntityId[];
+  /** § Melee resolution, The charge: each creature with a charging attack and a target, and its run, by id; absent when none, and in older saves. */
+  charges?: [EntityId, ChargeRun][];
 }

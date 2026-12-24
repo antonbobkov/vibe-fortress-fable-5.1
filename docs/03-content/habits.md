@@ -6,7 +6,7 @@ What an animal does that no other does: one thing a player can see, and a line t
 
 ## Creature habits
 
-- `hook`: the general rules that run the habit: `forage` (it picks a target of a named class, goes to it and does one named act), `signal` (it gives a notice when a named trigger holds), `infest` (a count of the species in the hall follows a stock the hall keeps). A habit may hold two.
+- `hook`: the general rules that run the habit: `forage` (it picks a target of a named class, goes to it and does one named act), `signal` (it gives a notice when a named trigger holds), `infest` (a count of the species in the hall follows a stock the hall keeps), `attack_trait` (its rule is the bracket of an attack in the creature's row). A habit may hold two.
 - `parameters`: what the hooks read, "name value; name value"; a value is a number, a word or a list of words with commas.
 - `line`: what Look says of a creature with the habit.
 
@@ -20,6 +20,7 @@ What an animal does that no other does: one thing a player can see, and a line t
 | `drags_off` | forage | target body; act carry_off; rest 600; drawnBy 3; drawnTimes 4 | "Comes for bodies left in the open, and takes them." |
 | `picks_clean` | forage | target body; act strip; work 1200; rest 600 | "Picks a body clean in a day. Circles where something died." |
 | `eats_metal` | forage | target metal_bar, metal_door; metals iron, steel; act eat; work 100; rest 1200; keeps 2 | "Eats iron and steel. Leaves bronze. Nobody knows why." |
+| `charge` | attack_trait | ground 9 | "Charges in a straight line. Step aside." |
 
 The parameters:
 
@@ -33,6 +34,7 @@ The parameters:
 - `stock`, `perHead` and `max`: the infestation's count is one for each `perHead` units of the stock, `max` at most.
 - `trigger`, what a signal answers: `hidden` (a hidden creature, or the arrival of a dangerous one, within `radius` tiles) or `war_party` (a raid, siege or ambush `days` days off).
 - `tells`, in which state it gives its notice to the fortress: `wild` or `tame`. `strangers yes`: it calls at caravans and migrants too.
+- `ground`, how near a dwarf comes before a `territorial` animal drives it off, in place of `TERRITORY_RADIUS`: a charge needs room.
 
 Every number is *unmeasured*.
 
@@ -44,4 +46,4 @@ Where one species' way of the habit differs: its own parameters over the habit's
 |---|---|---|---|
 | `sentry` | `marmot` | radius 12; tells wild; strangers no | "Whistles when something creeps on the slope." |
 
-A later wave adds five hooks (herd response, attack trait, quarry order, works terrain, passage); until a hook exists no row names it.
+A later wave adds four hooks (herd response, quarry order, works terrain, passage); until a hook exists no row names it.

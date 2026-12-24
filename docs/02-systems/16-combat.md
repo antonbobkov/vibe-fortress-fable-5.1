@@ -52,7 +52,7 @@ if rng < blockChance: outcome blocked; return
 part = weighted pick from defender.bodyPlan hit weights (attacks from unconscious targets: head weight doubled;
        a sleeper's weights are an awake creature's: sleep is not unconsciousness)
 raw  = weapon.baseDamage × metalTierMultiplier(weapon.material) × qualityMultiplier(weapon) × (50 + Strength(att)) / 100
-       // natural attacks: species attack damage × (50 + Strength)/100; war-trained animals +50% (08)
+       // natural attacks: species attack damage × (50 + Strength)/100; war-trained animals +50% (08); × M at the end of a charge
 raw  = raw × (100 + damage_percent + (defender of the deep faction ? vs_deep_percent : 0)) / 100    // the weapon's enchantment; an artifact's percents and its killer's: 25 § Enchantments in combat
 armorReduction = Σ over armor pieces covering `part` (outer layer first): piece.armorValue × metalTierArmor(piece.material) × coverage / 100 × qualityArmorMultiplier
                  × damageTypeVsLayer(damageType, piece.layer)
@@ -77,6 +77,12 @@ grant xp: attacker weapon skill; defender dodge (on miss), weapon skill (on parr
 
 Wound type from damage type (17): edge → `cut`; pierce → `puncture`; blunt → `bruise`, or `fracture` when `damage ≥ partMaxHp × FRACTURE_PERCENT / 100`; ember → `burn`; frost → `frost`. A natural attack of another type (the wyrm's `burn` breath in melee) is resolved as blunt.
 
+**The charge.** A natural attack may carry the bracket `(charge: N tiles, ×M, knocks down)` ([creatures.md](../03-content/creatures.md) § Column key). Its owner, with nothing in its hands, counts its run: the steps it has made in one direction, with no turn, on one level, and never more than `CHARGE_STOP_TICKS` on a tile. A blow at the target straight ahead after a run of N is the charge's: that attack and no other, M times its damage; and a hit knocks a target no bigger than itself down for `CHARGE_KNOCK_TICKS` (`CreatureStunned`, 17).
+
+- *The line.* A charger whose target stands more than N tiles off in a straight line (a row, a column or a true diagonal), in sight and with nothing in between, lowers its head and runs that line, whatever the target does, to `CHARGE_OVERRUN_TILES` past where the target stood. So a target that steps off the line is run past. Between two charges are `CHARGE_REST_TICKS`, in which it fights as any animal does.
+- *The wall.* A wall, a shut door, a raised bridge or anything else it cannot pass, on its line after a run of N, stuns the charger for `CHARGE_STUN_TICKS`.
+- It draws nothing. An animal on a hunt, which 08 walks, holds no line; a straight run of N counts for it all the same.
+
 The hit, parry, block, damage and Toughness formulas above are measured in stepped arenas ([combat pace](../../reports/audits/2026-10-21-combat-pace.md)): a Novice dwarf hits two skill-2 goblins 57% of its swings, they hit it 46% and its iron shield blocks one in eight of the rest; a hit lands on the part the body plan's weights pick, so a mail shirt leaves the head and legs bare. The terms of the ranged hit below are *unmeasured*.
 
 Two-handed weapons (`hands: 2`) cannot be used with a shield; the squad equipment logic respects this. A shield blocks a missile by the same chance as a blow; an artifact's `block_missile` is its chance against a missile where that is more.
@@ -100,6 +106,8 @@ spawn Projectile { itemId: one unit of ammunition (13 split), from, to, speed: P
 Perception, targeting, spotting and kiting use 22's `lineOfSight`, which a glass wall does not block (14 § Constructions, Glass); firing uses 22's `lineOfFire`, which it does: the shot above, the clear-shot search of the held shot below, a channel's bolt, burst or single and the reach of a spell's effect (25), and 09's hunting shot. So an archer behind a glass wall sees the raid and holds it as a target but cannot shoot it, and the raid sees the hall; a civilian with a launcher does nothing, and any other shooter walks to find a line of fire.
 
 The ammunition unit is attached to the projectile through the item API while in flight, so it is not unattended stock on the shooter's tile. A channel fires a bolt instead (25 § Casting): no ammunition item, `raw = round(spell.base × power(channel))` of the spell's damage type, the holder's rune spent at the cast; skill `runecraft`, the channel's size for the cooldown, and everything after it as for a missile. A bolt that hits with damage above 0 may leave an effect (Frostbind's slow).
+
+**A breath that ignites.** A natural ranged attack marked `(ignites)` ([creatures.md](../03-content/creatures.md) § Column key; the hoard drake's) lights the ground under whom it was meant for, hit or missed, else the tile where it ends: once, as a set fire (05 § Fire) that spreads to nothing, and only under the open sky. Who stands there leaves it (10) or burns.
 
 **Held shot.** A shooter with a launcher, ammunition or a channel's bolt alike, holds its shot while a creature of its own faction (for a fortress shooter, any fortress creature) stands on a tile of the projectile's ray before its target, or on one of the `HELD_SHOT_TILES_PAST` tiles of the ray past it, where a miss would fly on into it, unless it is careless this time:
 
@@ -215,6 +223,7 @@ The alert is the fortress's **engagement line**, one at a time. A blow between a
 - `sessionEnds: Map<EntityId, Tick>`: for each member who has drilled, the tick from which its next § Training session may start; saved are those still to come (an end at or before the next tick reads as none), by id (T-1448).
 - `reequipPhase` (0 to `REEQUIP_CHECK_DAYS - 1`): § Equipment's day refresh comes on the `DayPassed` of each day whose index plus the phase is a multiple of `REEQUIP_CHECK_DAYS`, which is every `REEQUIP_CHECK_DAYS`-th day of the game (the phase is set from the day the game begins on; 0 for a game begun on day 0). Saved, so that a load refreshes on the same days (T-1448); an older save without it takes 0.
 - `kitOwed: Set<EntityId>`: the dwarves who left a squad in danger or in care and still hold its kit or a part of it (§ Equipment), by id; an older save without it owes none (T-1515).
+- `charges: Map<EntityId, run>`: for each creature with a charging attack and a target, its tile, direction and run, the end of the line it charges on, and when it may charge again (§ Melee resolution, The charge); omitted when none.
 - Rng stream.
 
 ## Interfaces
@@ -246,7 +255,7 @@ The alert is the fortress's **engagement line**, one at a time. A blow between a
 
 ### Events emitted
 
-`AttackResolved { attackerId, defenderId, part, damageType, amount, outcome }`, `DamageDealt { defenderId, part, damageType, amount, attackerId, weaponId }`, `ProjectileFired { shooterId, targetId, itemId }`, `CreatureFled { id, from }`, `ThreatNearby { id, hostileId }`, `ArtifactTakenUp { itemId, dwarfId, name }`, `SquadOrderIssued { squadId, order }`, `AlertChanged { from, to }`, `KillRecorded { killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies }`, `TrainingSession { squadId, members }`.
+`AttackResolved { attackerId, defenderId, part, damageType, amount, outcome }`, `DamageDealt { defenderId, part, damageType, amount, attackerId, weaponId }`, `ProjectileFired { shooterId, targetId, itemId }`, `TileIgnited { tile, dwarfId: 0, set: true }` (§ Ranged resolution, A breath that ignites), `CreatureFled { id, from }`, `ThreatNearby { id, hostileId }`, `ArtifactTakenUp { itemId, dwarfId, name }`, `SquadOrderIssued { squadId, order }`, `AlertChanged { from, to }`, `CreatureStunned { id, until }` (§ Melee resolution, The charge), `KillRecorded { killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies }`, `TrainingSession { squadId, members }`.
 
 ### Registrations
 
@@ -296,6 +305,9 @@ Panel `military`; inspector section `creature › combat` (weapon, armor per par
 | `FORTIFICATION_COVER_PERCENT` | 25 | The share of its chance a missile keeps against a creature behind a fortification (§ Ranged resolution, Cover); measured in T-842's army arena, where four marksdwarves behind the slits of a gatehouse face a siege's archers ([army against the raid](../../reports/audits/2026-11-29-t842-army-against-the-raid.md)) |
 | `CARELESS_SAFE_SKILL` | 10 | Shooting skill (Proficient) from which a shooter is never careless; the chance falls evenly to it (*unmeasured*) |
 | `HOSTILE_SKILL_PER_TIER` | 2 | Combat skill per gear tier for spawned hostile party members; measured, a peril-2 raid of ten (skill 6) downs a squad of three Novices in the open in 21 of 24 trials, and at 1 a tier in 22 of 24 ([combat pace](../../reports/audits/2026-10-21-combat-pace.md)) |
+| `CHARGE_OVERRUN_TILES` | 3 | How far past where its target stood a charger runs on (§ Melee resolution, The charge; *unmeasured*) |
+| `CHARGE_KNOCK_TICKS` / `CHARGE_STUN_TICKS` | 50 / 100 | How long whom it knocks down stays down, as by a blast; and a charger that met a wall (*unmeasured*) |
+| `CHARGE_REST_TICKS` / `CHARGE_STOP_TICKS` | 150 / 30 | Ticks between two charges; the longest a run stands on one tile (*unmeasured*) |
 | `ARTIFACT_CLAIM_BONUS` | 0.5 | Added to a kit score for each trait point of an artifact no quirk or price keeps from the kit look (*unmeasured*) |
 
 Weapon and armor values, hit weights per body plan, and the damage-type-versus-layer table are content.

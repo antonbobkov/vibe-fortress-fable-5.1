@@ -274,7 +274,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
           row += 1;
         }
         // 18 § Great beasts: what it takes, and when it goes if nobody fights it.
-        for (const line of beastHereLines(ctx.strings, ctx.readers, p, ctx.readers.calendar.tick)) {
+        for (const line of beastHereLines(ctx.strings, ctx.registry, ctx.readers, p, ctx.readers.calendar.tick)) {
           row += wrapLabel(s, col + 2, row, line, { fg: t.alert, width: width - 2 });
         }
         // What the party is made of, by species, under its Active line (`panels.md` § Threats).

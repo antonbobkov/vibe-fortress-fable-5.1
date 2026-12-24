@@ -57,6 +57,14 @@ function parseOnHit(part) {
   return m === null ? undefined : { kind: 'pain', value: Number(m[1]), ticks: Number(m[2]) };
 }
 
+/** "(charge: 4 tiles, ×2, knocks down)" -> { tiles: 4, times: 2, knocks: true } (16 § Melee resolution, The charge). */
+function parseCharge(part) {
+  if (!/\(\s*charge:/.test(part)) return undefined;
+  const m = /\(\s*charge:\s*(\d+)\s+tiles,\s*×(\d+)(,\s*knocks down)?\s*\)/.exec(part);
+  if (m === null) throw new Error(`creatures.md: a charge reads "(charge: N tiles, ×M[, knocks down])", not "${part}"`);
+  return compact({ tiles: Number(m[1]), times: Number(m[2]), knocks: m[3] === undefined ? undefined : true });
+}
+
 /** "claw edge 18 size 6; bite pierce 16 size 4 (venom: pain +20 for 300 ticks)" -> AttackDef[]. */
 export function parseAttacks(cell) {
   if (isBlank(cell)) return [];
@@ -81,6 +89,8 @@ export function parseAttacks(cell) {
         size: size === null ? 1 : Number(size[1]),
         range: rng === null ? undefined : Number(rng[1]),
         onHit,
+        ignites: /\(ignites\)/.test(whole) ? true : undefined,
+        charge: parseCharge(whole),
       });
     })
     .filter((a) => a !== null);
@@ -394,6 +404,7 @@ export function exportGreatBeasts() {
       perDay: int(row['a day']),
       sated,
       livestock: beastCell(row, 'livestock', /^(\d+) a day of size (\d+) or less, from day (\d+)$/, (perDay, maxSize, fromDay) => ({ perDay, maxSize, fromDay })),
+      burnsPerDay: beastCell(row, 'burns', /^(\d+) a day$/, (n) => n),
       asleep: isBlank(row.asleep) ? undefined : plain(row.asleep),
       sack: beastCell(row, 'sack', /^(\d+) of (\d+)[–-](\d+)$/, (count, min, max) => ({ count, min, max })),
     });

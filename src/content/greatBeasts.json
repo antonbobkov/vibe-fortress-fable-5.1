@@ -41,5 +41,66 @@
       "min": 50,
       "max": 200
     }
+  },
+  {
+    "id": "hoard_drake",
+    "species": "hoard_drake",
+    "biomes": [
+      "mountain",
+      "alpine",
+      "temperate_hills",
+      "badlands"
+    ],
+    "peril": 2,
+    "weight": 15,
+    "seasons": [
+      0,
+      1,
+      2
+    ],
+    "warningDays": 3,
+    "stayDays": 3,
+    "aim": "hoard",
+    "perDay": 1000,
+    "sated": [
+      {
+        "what": "hoard",
+        "count": 1000
+      }
+    ],
+    "livestock": {
+      "perDay": 1,
+      "maxSize": 120,
+      "fromDay": 1
+    },
+    "burnsPerDay": 1
+  },
+  {
+    "id": "iron_boar",
+    "species": "iron_boar",
+    "biomes": [
+      "temperate_forest",
+      "temperate_grassland",
+      "temperate_hills",
+      "savanna",
+      "wetland"
+    ],
+    "peril": 1,
+    "weight": 30,
+    "seasons": [
+      0,
+      1,
+      2
+    ],
+    "warningDays": 2,
+    "stayDays": 5,
+    "aim": "crops",
+    "perDay": 12,
+    "sated": [
+      {
+        "what": "crops",
+        "count": 36
+      }
+    ]
   }
 ]

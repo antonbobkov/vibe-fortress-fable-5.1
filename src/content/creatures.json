@@ -2279,6 +2279,67 @@
     "fg": "hostile"
   },
   {
+    "id": "hoard_drake",
+    "name": "hoard drake",
+    "plan": "serpent",
+    "size": 230,
+    "speed": 180,
+    "diet": "none",
+    "temper": "aggressive",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 40,
+        "size": 9
+      },
+      {
+        "name": "claw",
+        "type": "edge",
+        "damage": 28,
+        "size": 7
+      },
+      {
+        "name": "fire breath",
+        "type": "burn",
+        "damage": 35,
+        "size": 10,
+        "range": 6,
+        "ignites": true
+      }
+    ],
+    "naturalArmor": 18,
+    "fleeBloodPercent": 20,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "magmaSafe": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "wyrmscale",
+        "count": 4
+      },
+      {
+        "item": "drake_heart",
+        "count": 1
+      }
+    ],
+    "coldC": -60,
+    "glyph": "W",
+    "fg": "gold_yellow"
+  },
+  {
     "id": "hollow_crawler",
     "name": "hollow crawler",
     "plan": "crawler",
@@ -2557,6 +2618,66 @@
     "habit": "drags_off",
     "glyph": "h",
     "fg": "savanna_gold"
+  },
+  {
+    "id": "iron_boar",
+    "name": "iron boar",
+    "plan": "quadruped",
+    "size": 200,
+    "speed": 165,
+    "diet": "none",
+    "temper": "territorial",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 6,
+    "hideValue": 14,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "tusk",
+        "type": "pierce",
+        "damage": 36,
+        "size": 9,
+        "charge": {
+          "tiles": 4,
+          "times": 2,
+          "knocks": true
+        }
+      },
+      {
+        "name": "trample",
+        "type": "blunt",
+        "damage": 20,
+        "size": 8
+      }
+    ],
+    "naturalArmor": 13,
+    "fleeBloodPercent": 12,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "iron_bristle",
+        "count": 1
+      }
+    ],
+    "butcherParts": [
+      {
+        "item": "tusk",
+        "material": "ivory",
+        "count": 2
+      }
+    ],
+    "glyph": "B",
+    "fg": "slate_gray"
   },
   {
     "id": "lingerer",
@@ -3077,6 +3198,74 @@
     "perception": 12,
     "glyph": "L",
     "fg": "savanna_gold"
+  },
+  {
+    "id": "nosehorn",
+    "name": "nosehorn",
+    "plan": "quadruped",
+    "size": 170,
+    "speed": 150,
+    "diet": "grazer",
+    "temper": "territorial",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 9,
+    "hideValue": 12,
+    "value": 150,
+    "attacks": [
+      {
+        "name": "horn",
+        "type": "pierce",
+        "damage": 26,
+        "size": 8,
+        "charge": {
+          "tiles": 4,
+          "times": 2,
+          "knocks": true
+        }
+      },
+      {
+        "name": "trample",
+        "type": "blunt",
+        "damage": 14,
+        "size": 7
+      }
+    ],
+    "naturalArmor": 6,
+    "fleeBloodPercent": 20,
+    "group": [
+      1,
+      2
+    ],
+    "biomes": [
+      {
+        "biome": "savanna",
+        "weight": 8
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "butcherParts": [
+      {
+        "item": "tusk",
+        "material": "ivory",
+        "count": 1
+      }
+    ],
+    "habit": "charge",
+    "glyph": "N",
+    "fg": "slate_gray"
   },
   {
     "id": "pig",

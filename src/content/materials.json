@@ -616,6 +616,19 @@
     ]
   },
   {
+    "id": "drake_heart",
+    "name": "drake's heart",
+    "class": "bone",
+    "value": 500,
+    "density": 100,
+    "hardness": 100,
+    "color": "wyrm_red",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
+  },
+  {
     "id": "dung",
     "name": "dung",
     "class": "plant",
@@ -1013,6 +1026,19 @@
     "tags": [
       "magma_safe"
     ]
+  },
+  {
+    "id": "iron_bristle",
+    "name": "iron bristle",
+    "class": "bone",
+    "value": 150,
+    "density": 100,
+    "hardness": 100,
+    "color": "slate_gray",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
   },
   {
     "id": "ironwood",

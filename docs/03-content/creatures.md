@@ -22,7 +22,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 
 ## Column key
 
-`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; `habit` the row of [habits.md](habits.md) it lives by (`—` none); flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
+`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`), or `(charge: N tiles, ×M, knocks down)`: at the end of a straight run of N tiles it strikes M times as hard and knocks its target down (16 § Melee resolution, The charge), or `(ignites)` on a ranged one: the ground where it ends burns as a set fire (16 § Ranged resolution; 05 § Fire, A set fire); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; `habit` the row of [habits.md](habits.md) it lives by (`—` none); flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
 
 - `fauna`: an animal of the later waves. It arrives on a stream of its own ([08](../02-systems/08-animals-and-domestication.md) § Fauna), so the animals above it keep their days in an old seed.
 - `vermin`: it lives on what the hall leaves about (08 § Vermin): it springs no trap, is not hunted by the hunters, and a wound of its bite is `clean`, never rolled for infection (17).
@@ -116,6 +116,7 @@ What lives in the hall itself on the food left loose ([08](../02-systems/08-anim
 | `hyena` | hyena | quadruped | 40 | 0.21 | carnivore | aggressive | walker | 2 | 4 | 20 | bite edge 12 size 4 | 0 | 50 | 3–5 | savanna 15, badlands 10, desert 8 | all | N B; fauna | `h` | `savanna_gold` | `drags_off` |
 | `dune_scorpion` | dune scorpion | crawler | 30 | 0.12 | carnivore | territorial | walker | 1 | 0 | 25 | sting pierce 12 size 3 (venom: pain +15 for 300 ticks); pinch blunt 6 size 2 | 4 | 30 | 1 | desert 12, badlands 10 | spring–autumn | S B; fauna | `x` | `brimstone_yellow` | — |
 | `night_cat` | night cat | quadruped | 50 | 0.24 | carnivore | aggressive | walker | 2 | 10 | 60 | bite edge 16 size 4; claw edge 12 size 3 | 0 | 40 | 1 | tropical_forest 10 | all | S N B T; fauna | `L` | `savanna_gold` | — |
+| `nosehorn` | nosehorn | quadruped | 170 | 0.15 | grazer | territorial | large | 9 | 12 | 150 | horn pierce 26 size 8 (charge: 4 tiles, ×2, knocks down); trample blunt 14 size 7 | 6 | 20 | 1–2 | savanna 8 | all | B; fauna | `N` | `slate_gray` | `charge` |
 
 Wildlife follows the region-trait hooks: `beastwood` multiplies all wildlife caps by 1.5, then `wolf` and `bear` caps by 2, and doubles those species' group sizes; `serene_vale` removes `wolf`, `bear`, `snow_leopard` and doubles all grazer caps; `fungal_depths` multiplies cavern caps by 1.5. Cap multipliers round up.
 
@@ -234,19 +235,23 @@ Beasts a goblin party drives, as members of the party (faction `hostile:gloam`),
 
 A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts; `threat-schedules.md` § Great beasts), stays some days and goes. Faction `hostile:beast`. All are over `CAGE_MAX_SIZE`, so no cage holds one. Every number is *unmeasured* unless 18 says so.
 
-| id | name | plan | size | speed | temper | class | attacks | armor | flee | flags | glyph | fg |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 6 | 50 | D | `J` | `hide_brown` |
+| id | name | plan | size | speed | temper | class | meat | hide | attacks | armor | flee | flags | glyph | fg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | 0 | 0 | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 6 | 50 | D | `J` | `hide_brown` |
+| `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | 0 | 0 | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 18 | 20 | M | `W` | `gold_yellow` |
+| `iron_boar` | iron boar | quadruped | 200 | 0.165 | territorial | large | 6 | 14 | tusk pierce 36 size 9 (charge: 4 tiles, ×2, knocks down); trample blunt 20 size 8 | 13 | 12 | B | `B` | `slate_gray` |
 
 ### Visits
 
-What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
+What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides. `burns` is the things of the hall under the open sky it sets alight a day. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
 
-| id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | asleep | sack |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | night | 3 of 50–200 |
+| id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | burns | asleep | sack |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | — | night | 3 of 50–200 |
+| `hoard_drake` | mountain, alpine, temperate_hills, badlands | 2 | 15 | spring–autumn | 3 | 3 | `hoard` | 1000 | 1000 hoard | 1 a day of size 120 or less, from day 1 | 1 a day | — | — |
+| `iron_boar` | temperate_forest, temperate_grassland, temperate_hills, savanna, wetland | 1 | 30 | spring–autumn | 2 | 5 | `crops` | 12 | 36 crops | — | — | — | — |
 
-Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three.
+Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three. One may have its own `announce.beast.<id>.engaged` and `.gone.<outcome>` in place of the common line, and `ui.threats.beast_ways.<id>`, what keeps it off or sends it home. `hoard` counts in marks, every other thing in units.
 
 ## Summons (owned by 25)
 
@@ -283,6 +288,8 @@ What a dead creature leaves on its corpse besides its gear: items made of the ma
 | `giant_cave_spider` | 1 `spider_venom` |
 | `ember_newt` | 1 `ember_gland` |
 | `hill_giant` | 1 `giant_knuckle` |
+| `hoard_drake` | 4 `wyrmscale`, 1 `drake_heart` |
+| `iron_boar` | 1 `iron_bristle` |
 | `dune_scorpion` | 1 `spider_venom` |
 
 ## Butcher parts
@@ -301,6 +308,7 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `chicken` | `feather` | `feather` | 2 |
 | `cave_crawler` | `shell_piece` | `chitin` | 2 |
 | `rockgnaw` | `tusk` | `ivory` | 2 |
+| `iron_boar` | `tusk` | `ivory` | 2 |
 | `crag_eagle` | `feather` | `feather` | 4 |
 | `goose` | `feather` | `feather` | 2 |
 | `raven` | `feather` | `feather` | 2 |
@@ -308,6 +316,7 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `dune_scorpion` | `shell_piece` | `chitin` | 2 |
 | `rust_grub` | `shell_piece` | `chitin` | 1 |
 | `slag_crab` | `shell_piece` | `cinder_shell` | 2 |
+| `nosehorn` | `tusk` | `ivory` | 1 |
 
 ## Cold tolerance
 
@@ -326,6 +335,7 @@ The animals of the cold biomes, furred or fat against it, take frostbite only be
 | `lynx` | −50 |
 | `bear` | −45 |
 | `hill_giant` | −60 |
+| `hoard_drake` | −60 |
 | `wolverine` | −50 |
 | `raven` | −40 |
 | `goose` | −30 |

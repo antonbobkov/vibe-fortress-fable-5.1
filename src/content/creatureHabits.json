@@ -1,5 +1,15 @@
 [
   {
+    "id": "charge",
+    "hooks": [
+      "attack_trait"
+    ],
+    "params": {
+      "ground": 9
+    },
+    "line": "Charges in a straight line. Step aside."
+  },
+  {
     "id": "drags_off",
     "hooks": [
       "forage"
