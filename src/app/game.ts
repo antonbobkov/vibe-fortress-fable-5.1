@@ -80,6 +80,7 @@ import { GameMenuScreen } from '@ui/screens/game_menu';
 import { killerWords } from '@ui/announcements';
 import { composeLegend, LegendStore, type EndReason } from '@app/legend';
 import { composeRuin } from '@app/ruins';
+import { surveyRoosts } from '@systems/terrain/generate/roost-survey';
 import { ruinsOf, withRuin } from '@systems/terrain/generate/ruins';
 import type { LegendReader } from '@systems/legend';
 import { SettingsStore } from '@app/settings-store';
@@ -1827,6 +1828,7 @@ export class Game {
           embark: (w, regionId) => this.openEmbark(w, regionId),
           back: () => this.popScreen(),
           ruins: (regionId) => (this.ruins.seed === world.seed ? this.ruins.byRegion.get(regionId) ?? [] : []),
+          roosts: (regionId) => surveyRoosts(localMapSpec(world, regionId, this.registry), this.registry, ruinsOf(world, regionId)),
           // 23 § Animation: the cursor blinks on the presentation clock, steady with Reduced motion.
           animation: () => ({ animFrame: Math.floor(Date.now() / FLUID_ANIM_MS), reducedMotion: this.userSettings.reducedMotion || this.forceReducedMotion }),
         },
@@ -1923,6 +1925,12 @@ export class Game {
     this.busy = message;
     this.render();
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+
+  /** Once a frame: the world map, while it is on top, looks closer at the site its cursor rests on. */
+  updateSiteLook(nowMs: number, hidden: boolean): void {
+    const top = this.top();
+    if (!hidden && top instanceof WorldMapScreen) top.look(nowMs);
   }
 
   /** The world map's cursor while it is on top (the e2e hook's `worldMapCursor`). */
@@ -2863,6 +2871,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     game.updateMusic();
     game.updateSounds();
     game.updateAmbience();
+    game.updateSiteLook(nowMs, hidden);
   });
 
   game.drawOnFrames();

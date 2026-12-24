@@ -25,11 +25,13 @@ import { RasterBackend } from '@render/iso/backend-raster';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList, DrawOp, SpriteOp } from '@render/iso/draw-list';
 import { creatureAtWorld, creatureBoxes } from '@render/iso/layers/creatures';
+import { pale } from '@render/iso/layers/items';
 import { ART_MODULES } from '@render/iso/painter';
 import { toTurn } from '@render/iso/projection';
 import { IsoRenderer } from '@render/iso/renderer';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
+import { appearanceOf, dwarfColors } from '@render/sprites/appearance';
 import { FACINGS } from '@render/sprites/registry';
 
 void ART_MODULES;
@@ -133,7 +135,7 @@ function spritesOf(list: DrawList, key: string): SpriteOp[] {
 }
 
 describe('T-1493 the risen on the graphical map', () => {
-  it('a stranger is its species gone dead, a dwarf its own layers washed under the red eyes', () => {
+  it('a stranger is its species gone dead, a dwarf its own layers in the pallor of the dead under the red eyes', () => {
     const s = new Scene();
     const raise = (x: number, from: string, name?: string): void => {
       const id = s.add('risen', x, 3, 'hostile:gloam', name);
@@ -147,7 +149,12 @@ describe('T-1493 the risen on the graphical map', () => {
     expect(spritesOf(list, 'risen:gloam_warrior')).toHaveLength(1);
     expect(spritesOf(list, 'creature:risen'), 'a body with no picture of its own').toHaveLength(1);
     expect(spritesOf(list, 'risen:eyes')).toHaveLength(1);
-    expect(moving(list).filter((op) => op.kind === 'sprite' && op.tint === 0xa09c84 && op.alpha === 0.72).length).toBeGreaterThanOrEqual(3);
+    const looks = dwarfColors(appearanceOf('Orm Ashbrow', 'dwarf'));
+    const tints = moving(list).flatMap((op) => (op.kind === 'sprite' ? [op.tint] : []));
+    for (const own of [looks.skin, looks.clothes, looks.hair]) {
+      expect(tints).toContain(pale(own));
+      expect(tints).not.toContain(own);
+    }
   });
 });
 

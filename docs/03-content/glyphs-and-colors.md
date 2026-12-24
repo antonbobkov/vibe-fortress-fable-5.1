@@ -168,7 +168,7 @@ The water bands are the ramp's; water from `FLUID_DEEP_LEVEL` (where a creature 
 | `zone_barracks` | #2A3038 |
 | `zone_range` | #2A3830 |
 | `zone_meeting` | #2E2E3F |
-| `zone_tomb` | #262626 |
+| `zone_tomb` | #2A2638 |
 | `zone_dump` | #3A3A1E |
 | `zone_fishing` | #1E2E3F |
 | `zone_gather` | #2E3A1E |

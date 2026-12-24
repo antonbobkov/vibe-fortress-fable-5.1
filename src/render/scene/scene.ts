@@ -23,6 +23,7 @@ import type { MapReader, ReaderSet } from '@core/readers';
 import { remainsBy } from '@core/remains';
 import type { Registry } from '@core/registry';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
+import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { DefenseReader } from '@systems/defense';
@@ -912,6 +913,7 @@ export class SceneLayers {
       rank,
       state: rank === CreatureRank.Dwarf ? this.stateKey(readers, id) : null,
       hostile: rank === CreatureRank.Hostile,
+      ...(rank === CreatureRank.Wild && readers.has('08') && readers.of<AnimalsReader>('08').isDangerous(species) ? { threat: true as const } : {}),
       unconscious,
       asleep,
       ward: effectValue(entities, id, 'ward', readers.calendar.tick) > 0,

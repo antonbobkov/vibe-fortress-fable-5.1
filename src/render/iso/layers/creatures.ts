@@ -692,9 +692,10 @@ function hostLevel(ctx: LayerContext, m: Memory): number {
 
 /**
  * One sprite drawn as `LayerContext.sprite` draws it, returning its frame. A species-coloured
- * picture whose colour is dark has a rim of that colour lifted toward `text` (23 › Creatures).
+ * picture whose colour is dark has a rim of that colour lifted toward `text` (23 › Creatures); an
+ * artifact's (`gold`) has a gold one.
  */
-function blit(ctx: LayerContext, tile: LayerTile, key: SpriteKey, x: number, y: number, anim: string, tMs: number, facing: number, tint: Rgb | null, alpha = 1, clip?: Bounds): FrameRef {
+function blit(ctx: LayerContext, tile: LayerTile, key: SpriteKey, x: number, y: number, anim: string, tMs: number, facing: number, tint: Rgb | null, alpha = 1, clip?: Bounds, gold = false): FrameRef {
   const s = ctx.atlas.resolve(key);
   const frame = frameOf(ctx, s, anim, tMs, facing);
   const white: Rgb = 0xffffff;
@@ -704,7 +705,8 @@ function blit(ctx: LayerContext, tile: LayerTile, key: SpriteKey, x: number, y: 
   if (tile.steps > 0 || warm > 0) c = ctx.palette.lit(c ?? white, tile.steps, warm);
   if (c === white) c = null;
   let rim = s.tint === 'species' && own !== null ? rimColor(own, ctx.palette.color('text')) : null;
-  if (rim !== null && (tile.steps > 0 || warm > 0)) rim = ctx.palette.lit(rim, tile.steps, warm);
+  if (gold) rim = ctx.palette.lit(ctx.palette.color('artifact_gold'), Math.min(tile.steps, ARTIFACT_STEPS_MAX), warm);
+  else if (rim !== null && (tile.steps > 0 || warm > 0)) rim = ctx.palette.lit(rim, tile.steps, warm);
   // Its fields in the order the spreads made them, made at once (no object made for each spread).
   let op: { -readonly [K in keyof SpriteOp]: SpriteOp[K] };
   if (frame.accent !== undefined || frame.glow !== undefined) {
@@ -732,10 +734,10 @@ interface Layer {
   readonly tint: Rgb | null;
   /** Part of the body for picking (a dwarf's held pike is not). */
   readonly body: boolean;
-  /** The items row of a piece held in the hand or worn on the head, where an artifact's star goes on it; absent: any other layer. */
+  /** The items row of a piece of gear, which an artifact's mark finds it by; absent: any other layer. */
   readonly shows?: string;
-  /** Washed in the tone of the dead (a raised dwarf's own layers); absent: not. */
-  readonly dead?: true;
+  /** A piece worn on the body, where no star goes. */
+  readonly worn?: true;
 }
 
 /** The equipment's pieces in the order {@link dwarfLayersOf} reads them, `hand` in the weapon's place. */
@@ -758,13 +760,14 @@ function handOf(ctx: LayerContext, id: EntityId, eq: Equipment, hold: EntityId |
 
 /**
  * A fortress dwarf's layers (23 › Creatures), worked out again only when its name, childhood or
- * equipment's items have changed since the last frame that drew it.
+ * equipment's items have changed since the last frame that drew it. A raised one (`grown`) is never a
+ * child: no child's body can be raised (25 § Summons), and the body that got up has no age of its own.
  */
-function dwarfPicture(ctx: LayerContext, st: LayerState, c: SceneCreature, hold: EntityId | null): Layer[] | null {
+function dwarfPicture(ctx: LayerContext, st: LayerState, c: SceneCreature, hold: EntityId | null, grown = false): Layer[] | null {
   const entities = ctx.readers.entities;
   const creature = entities.get(c.entity, C.Creature);
   if (creature === undefined) return null;
-  const child = ctx.readers.has('10') && ctx.readers.of<{ isChild(id: EntityId): boolean }>('10').isChild(c.entity);
+  const child = !grown && ctx.readers.has('10') && ctx.readers.of<{ isChild(id: EntityId): boolean }>('10').isChild(c.entity);
   const eq = child ? undefined : entities.get(c.entity, C.Equipment);
   const hand = eq === undefined ? 0 : handOf(ctx, c.entity, eq, hold);
   const gear: number[] = [];
@@ -830,18 +833,14 @@ function dwarfLayersOf(ctx: LayerContext, c: SceneCreature, name: string, child:
     colorOf.set(row, cloth && dye !== null ? tintPixel(color, dye) : color);
   }
   const gear = gearStack(ids).filter((g) => ctx.hasArt(g.key));
-  const layer = (g: (typeof gear)[number]): Layer => ({ key: g.key, tint: colorOf.get(g.item) ?? null, body: false, ...(g.group === 'worn' ? {} : { shows: g.item }) });
+  const layer = (g: (typeof gear)[number]): Layer => ({ key: g.key, tint: colorOf.get(g.item) ?? null, body: false, shows: g.item, ...(g.group === 'worn' ? { worn: true as const } : {}) });
   const [skin, clothes, ...hair] = body;
   return [skin as Layer, clothes as Layer, ...gear.filter((g) => g.group === 'worn').map(layer), ...hair, ...gear.filter((g) => g.group === 'helm').map(layer), ...gear.filter((g) => g.group === 'held').map(layer)];
 }
 
-/** The tone a raised dwarf's own layers are washed in, and how far. */
-const RISEN_WASH: Rgb = 0xa09c84;
-const RISEN_WASH_ALPHA = 0.72;
-
 /**
- * A body a bone-caller raised (25 § Summons, The risen): a dwarf in its own looks, washed in the tone
- * of the dead, with the risen's red eyes; anyone else its species' picture gone dead. Null for a
+ * A body a bone-caller raised (25 § Summons, The risen): a dwarf in its own looks and gear, their
+ * colours in a corpse's pallor, with the risen's red eyes; anyone else its species' picture gone dead. Null for a
  * creature that is no risen, or a body with no such picture.
  */
 function risenPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Layer[] | null {
@@ -849,8 +848,8 @@ function risenPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Laye
   if (risen === undefined) return null;
   const from = ctx.registry.table<{ id: string }>('creatures').byIndex(risen.fromSpecies)?.id ?? '';
   if (risen.name === undefined) return ctx.hasArt(`risen:${from}`) ? [{ key: `risen:${from}`, tint: null, body: true }] : null;
-  const own = dwarfPicture(ctx, st, { ...c, speciesId: from }, null);
-  return own === null ? null : [...own.map((l): Layer => ({ ...l, dead: true })), { key: 'risen:eyes', tint: null, body: false }];
+  const own = dwarfPicture(ctx, st, { ...c, speciesId: from }, null, true);
+  return own === null ? null : [...own.map((l): Layer => ({ ...l, tint: l.tint === null ? null : pale(l.tint) })), { key: 'risen:eyes', tint: null, body: false }];
 }
 
 /** A juvenile of a tame species. */
@@ -943,14 +942,14 @@ function carriedLayersOf(ctx: LayerContext, itemId: EntityId): CarriedMemo {
  * up, each to the side it faces on the screen (held at the hands behind it, in its middle); `low`,
  * at its hands on the floor before it, as it bends to take it up.
  */
-function drawCarried(ctx: LayerContext, tile: LayerTile, carried: CarriedMemo, lead: FrameRef, x: number, y: number, facing: number, behind: boolean, low: boolean, clip: Bounds | undefined): void {
+function drawCarried(ctx: LayerContext, tile: LayerTile, carried: CarriedMemo, lead: FrameRef, x: number, y: number, facing: number, behind: boolean, low: boolean, clip: Bounds | undefined, gold: boolean): void {
   const h = lead.anchor.y - opaqueTop(ctx.atlas, lead);
   const dir = facing === 1 || facing === 2 ? -1 : 1;
   const shoulder = carried.place === 'shoulder' && !low;
   // Held before the body, it shows beside the hip it faces; behind it, centred, so both its ends show past the body.
   const cx = x + dir * (shoulder ? CARRY_SHOULDER_SIDE : low ? CARRY_FLOOR_SIDE : behind ? 0 : CARRY_HANDS_SIDE);
   const cy = y - (low ? CARRY_FLOOR_UP : Math.round(h * (shoulder ? CARRY_SHOULDER_UP : CARRY_HANDS_UP)));
-  for (const layer of carried.layers) blit(ctx, tile, layer.key, cx, cy, 'idle', 0, facing, layer.tint, 1, clip);
+  for (const layer of carried.layers) blit(ctx, tile, layer.key, cx, cy, 'idle', 0, facing, layer.tint, 1, clip, gold);
 }
 
 /** Where a carried thing is held: its share of the carrier's height up from the feet, and px to the side it faces. */
@@ -1060,18 +1059,24 @@ function sulkMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[],
 const ART_MARK_SIDE = 9;
 const ART_MARK_DOWN = 2;
 
-/**
- * The star of whoever has an artifact on it (13 § Artifacts): a pixel over the topmost pixel of its
- * picture when it is held in the hand or worn on the head, else (a piece of the body, a creature of
- * one picture, busy hands) beside the head, on the side it faces, where a foe's picture has its weapon.
- */
-function artifactMark(ctx: LayerContext, tile: LayerTile, art: EntityId, layers: readonly Layer[], body: readonly FrameRef[], x: number, y: number, anim: string, tMs: number, facing: number, clip: Bounds | undefined): void {
+/** The layer an artifact on a creature shows as, or none (busy hands, a creature of one picture). */
+function artLayer(ctx: LayerContext, layers: readonly Layer[], art: EntityId): Layer | undefined {
   const type = ctx.readers.entities.get(art, C.Item)?.type ?? -1;
   const id = ctx.registry.table<{ id: string }>('items').byIndex(type)?.id;
-  const layer = layers.find((l) => l.shows !== undefined && l.shows === id);
+  return layers.find((l) => l.shows !== undefined && l.shows === id);
+}
+
+/**
+ * The star of a foe who has an artifact on it (13 § Artifacts), and of anyone else whose artifact does
+ * not show: a pixel over the topmost pixel of its picture when it is held in the hand or worn on the
+ * head, else (a piece of the body, a creature of one picture, busy hands) beside the head, on the side
+ * it faces, where a foe's picture has its weapon.
+ */
+function artifactMark(ctx: LayerContext, tile: LayerTile, art: EntityId, layers: readonly Layer[], body: readonly FrameRef[], x: number, y: number, anim: string, tMs: number, facing: number, clip: Bounds | undefined): void {
+  const layer = artLayer(ctx, layers, art);
   let mx: number;
   let my: number;
-  if (layer !== undefined) {
+  if (layer !== undefined && layer.worn !== true) {
     const head = headOf(ctx.atlas, frameOf(ctx, ctx.atlas.resolve(layer.key), anim, tMs, facing));
     mx = x + head.x;
     my = y + head.y - 1;
@@ -1293,18 +1298,21 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const behind = facing === 2 || facing === 3;
   const lead = carried === null || layers[0] === undefined ? null : frameOf(ctx, ctx.atlas.resolve(layers[0].key), anim, tMs, facing);
   const low = bend === true;
-  if (carried !== null && lead !== null && behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip);
+  // An artifact on anyone but a foe has the gold rim where it shows: a piece of the kit, or the thing in its arms.
+  const mine = c.art !== undefined && !c.hostile ? c.art : null;
+  const goldLoad = mine !== null && mine === c.carrying;
+  const goldLayer = mine === null || goldLoad ? undefined : artLayer(ctx, layers, mine);
+  if (carried !== null && lead !== null && behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip, goldLoad);
   for (const layer of layers) {
-    const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint, ghost ? LINGERER_ALPHA : 1, clip);
+    const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint, ghost ? LINGERER_ALPHA : 1, clip, layer === goldLayer);
     if (layer.body) body.push(frame);
-    if (layer.dead === true) wash(ctx, frame, x, y + limp, RISEN_WASH, RISEN_WASH_ALPHA, clip);
   }
   // The work's own tool (a hammer, a mallet and chisel, a rod), over the held gear.
   if (atWork && work.tool !== null && WORK_TOOL_LAYERS.has(work.tool) && ctx.hasArt(toolKey(work.tool))) blit(ctx, tile, toolKey(work.tool), x, y + limp, anim, tMs, facing, null, 1, clip);
   // A meal's mug or bread in the hand, standing or seated, over the beard.
   const meal = needy ? (NEED_PROPS[need.pose] ?? null) : seated && seat.eating && bends(ctx, c) ? (seat.drink ? 'mug' : 'bread') : null;
   if (meal !== null && ctx.hasArt(toolKey(meal))) blit(ctx, tile, toolKey(meal), x, y + limp, anim, tMs, facing, null, 1, clip);
-  if (carried !== null && lead !== null && !behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip);
+  if (carried !== null && lead !== null && !behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip, goldLoad);
   const top = body[0];
   if (top !== undefined) {
     // A hit the ward stopped is its glance (the effects layer's), not the red of an attack.
@@ -1318,7 +1326,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   if (atWork && chipsFly(work) && !ctx.reducedMotion) drawChips(ctx, tile, c, work, x, y, facing, clip);
   if (wade !== null) ripple(ctx, tile, x, wade.clip.y1, small, wade.ripple);
   wardShell(ctx, tile, c, m, x, y + limp);
-  if (c.art !== undefined) artifactMark(ctx, tile, c.art, layers, body, x, y + limp, anim, tMs, facing, clip);
+  if (c.art !== undefined && goldLayer === undefined && !(goldLoad && carried !== null)) artifactMark(ctx, tile, c.art, layers, body, x, y + limp, anim, tMs, facing, clip);
   st.crownTop = Infinity;
   const sulking = anim !== 'asleep' && anim !== 'lying' && c.rank === CreatureRank.Dwarf && sulkOf(ctx.readers, ctx.registry, c.entity) !== null;
   // T-1221: on a tile of sleepers the tile's one mark (`sleepersMark`) stands for every `z`.

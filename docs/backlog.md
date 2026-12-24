@@ -11,11 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1397 | [On grass, the graphical map's zone tints and chop marks all but vanish; a pasture cannot be seen](work/T-1397-iso-tints-on-grass.md) | [graphics parity 2](../reports/audits/2026-12-22-graphics-parity-2.md) | — | open |
-| T-1398 | [Small, dark or green loose items are specks on grass at the default zoom](work/T-1398-iso-small-items-on-grass.md) | [graphics parity 2](../reports/audits/2026-12-22-graphics-parity-2.md) | — | open |
-| T-1457 | [In glyph mode a wolf pack hunting the fort is grey `W`s in the forest, and nothing finds it](work/T-1457-glyph-hunting-wolves-look-like-stumps.md) | [play-test 30](../reports/audits/2026-12-22-playtest-30.md) | — | open |
-| T-1458 | [In glyph mode a tomb is a flat grey block: its coffins and stones are drawn grey on grey](work/T-1458-glyph-tomb-tint-hides-coffins.md) | [play-test 30](../reports/audits/2026-12-22-playtest-30.md) | — | open |
-| T-1476 | [Half of the land sites have no bat roost, so half of all forts never meet a bat](work/T-1476-half-of-sites-no-roost.md) | [play-test 31](../reports/audits/2026-12-23-playtest-31.md) | — | open |
 | T-1555 | [Relieved soldiers sit down to talk while the raid is at the door](work/T-1555-relief-leaves-the-fight.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
 | T-1556 | [Seven carers in turn run past the wounded dwarf to fetch a bandage from among the raiders](work/T-1556-medics-fetch-past-the-raiders.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
 | T-1557 | [A wounded soldier dies at the gate that the alert locked, and nothing says that it is outside](work/T-1557-wounded-soldier-at-the-locked-gate.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
@@ -28,6 +23,5 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1572 | [Five more great beasts: rime wyrm, roc, dawn troll, black hound, old root](work/T-1572-five-more-beasts.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | T-1571 | open |
 | T-1573 | [Pictures of the new animals and great beasts in graphical mode](work/T-1573-monster-pictures.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | T-1566, T-1567 | open |
 | T-1574 | [Measure the new animals and the visits](work/T-1574-monster-measurements.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | T-1568, T-1571 | open |
-| T-1575 | [Two look picks of the owner: the risen dwarf in graphics, and the artifact's mark in graphics](work/T-1575-two-look-picks.md) | owner 2026-12-24 | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

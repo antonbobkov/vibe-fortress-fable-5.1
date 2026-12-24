@@ -41,12 +41,13 @@
 
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
-import { TileKind } from '@core/map3d';
+import { Designation, TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { PlantsReader } from '@systems/plants';
+import { ISO_CHOP_RING_COLOR, ISO_TILE_H, ISO_TILE_W, ISO_ZONE_RULE_ALPHA } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
-import { SceneTerrainFlag } from '../../scene/types';
+import { OVERLAY_DESIGNATIONS, SceneTerrainFlag } from '../../scene/types';
 import { cropAnim, saplingAnim, shrubAnim, treeAnim } from '../../sprites/art/plants';
 import { CUT_UNDISCOVERED } from '../cut';
 import { registerDirtyRule } from '../layer-cache';
@@ -222,10 +223,25 @@ function plantAt(ctx: LayerContext, tile: LayerTile, i: TileIndex, x: number, y:
   const shade = ctx.surface.plantShade(WHITE, variant);
   if (kind === TileKind.Tree) {
     shaded(ctx, tile, key, treeAnim(season, treeShape(variant), snowed), shade, x, y, alpha, steps, light);
+    if (i === tile.i && tile.z === ctx.viewZ && map.designationAt(i) === Designation.Chop && ctx.scene.overlayOn(OVERLAY_DESIGNATIONS)) chopRing(ctx, x, y, steps);
     return;
   }
   const outdoor = map.isOutdoor(i);
   shaded(ctx, tile, key, shrubAnim(outdoor ? season : NO_SEASON, shrubFruit(ctx, i), outdoor && snowed), shade, x, y, alpha, steps, light);
+}
+
+/**
+ * A chop mark's outline drawn over the tree it marks (its diamond lies on the ground, under the
+ * crown): a pale ring round the foot, two lines with a dark rule inside, steady.
+ */
+function chopRing(ctx: LayerContext, x: number, y: number, steps: number): void {
+  const c = steps > 0 ? ctx.palette.dim(ISO_CHOP_RING_COLOR, steps) : ISO_CHOP_RING_COLOR;
+  const ring = (inset: number, color: Rgb, alpha: number): void => {
+    ctx.push({ kind: 'diamond', x, y, w: ISO_TILE_W - inset, h: ISO_TILE_H - inset, color, alpha, fill: false });
+  };
+  ring(4, c, 1);
+  ring(6, c, 1);
+  ring(8, 0x000000, ISO_ZONE_RULE_ALPHA);
 }
 
 /** A shrub has fruit to gather while it is mature; without 07 every shrub is. */

@@ -6,6 +6,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { loadContent } from '@content/loader';
+import { C } from '@core/components';
 import { STATUS_ROWS } from '@core/constants';
 import { LOG_ROWS } from '@render/constants';
 import { Compositor, CreatureRank, OVERLAY_PRIORITY_DIGITS } from '@render/compositor';
@@ -39,7 +40,7 @@ describe('T-M1-15 compositor: creatures', () => {
     const at = w.index(X, Y, Z);
     const wolf = w.spawnCreature('wolf', at, 'wild');
     w.step(1);
-    expect(cellAt(w)).toMatchObject({ glyph: glyphOf('w'), fg: palette.color('wolf_gray') });
+    expect(cellAt(w)).toMatchObject({ glyph: glyphOf('w'), fg: palette.color('hostile') });
     w.spawnCreature('dog', at, 'fortress');
     w.step(1);
     expect(cellAt(w).glyph).toBe(glyphOf('d'));
@@ -53,6 +54,24 @@ describe('T-M1-15 compositor: creatures', () => {
     compositor.compose(w.readers, { camX: X, camY: Y, z: Z, sidebarOpen: false, cursor: null }, 4, 9);
     expect(compositor.rankOf(w.readers, dwarf)).toBe(CreatureRank.Dwarf);
     expect(compositor.rankOf(w.readers, wolf)).toBe(CreatureRank.Wild);
+  });
+
+  it('draws a wild beast of a dangerous species in the hostile red, awake or asleep, a deer and a tame one in their own colours', () => {
+    const w = new TestWorld({ seed: 'creature-threat', world: 'flat-test', embark: 'none', startTick: DAYLIGHT_TICK });
+    const at = w.index(X, Y, Z);
+    const wolf = w.spawnCreature('wolf', at, 'wild');
+    for (const state of ['idle', 'sleep'] as const) {
+      const wild = w.game.world.entities.get(wolf, C.Wild);
+      if (wild === undefined) throw new Error('not wild');
+      wild.state = state;
+      expect(cellAt(w).fg, state).toBe(palette.color('hostile'));
+    }
+    w.game.world.entities.destroy(wolf);
+    const deer = w.spawnCreature('deer', at, 'wild');
+    expect(cellAt(w).fg).toBe(palette.color(registry.table<{ id: string; fg: string }>('creatures').byId('deer')?.fg ?? ''));
+    w.game.world.entities.destroy(deer);
+    w.spawnCreature('wolf', at, 'fortress');
+    expect(cellAt(w).fg).toBe(palette.color('wolf_gray'));
   });
 
   it('colors a child dwarf with dwarf_child', () => {
