@@ -45,7 +45,7 @@ vi.mock('@systems/dwarves/constants', async (original) => {
 
 const MAKING = ['weaponsmithing', 'armorsmithing', 'carpentry', 'leatherworking', 'clothesmaking', 'crafting', 'runesmithing'];
 /** Beasts big enough for bones, that the Hillfolk sell, and the size one has. */
-const LIVESTOCK = ['cow', 'pig', 'sheep'];
+const LIVESTOCK = ['cow', 'pig'];
 const BONE_SIZE = 25;
 const CIVS: readonly Civ[] = ['hillfolk', 'wildwood', 'mountainhome'];
 
@@ -58,7 +58,8 @@ const say = (n: Short): string => `${n.count} ${n.material ?? ''} ${n.match}`.re
 /** The one who gathers. */
 class Gatherer {
   readonly asked = new Set<string>();
-  readonly bought: string[] = [];
+  /** What it asks of each people beside the script's own requests. */
+  private readonly mine = new Map<Civ, Set<string>>();
   readonly log = new Map<string, number>();
   constructor(private readonly w: TestWorld, private readonly centre: { x: number; y: number }) {}
 
@@ -173,15 +174,18 @@ class Gatherer {
     const { w } = this;
     const trade = w.readers.of<TradeReader>('20');
     const items = w.game.registry.table('items');
+    const key = (r: { itemType: string; material?: string }): string => `${r.itemType}:${r.material ?? ''}`;
     for (const civ of CIVS) {
       const now = trade.requests(civ);
-      const beasts = civ === 'hillfolk' && wants.some((n) => /bone_pile|horn/.test(n.match)) ? LIVESTOCK.map((itemType) => ({ itemType, priority: 3 as const })).filter((r) => !now.some((o) => o.itemType === r.itemType)) : [];
-      const more = [...beasts, ...wants.map((n) => ({ itemType: n.match.split('|')[0]!, ...(n.material === undefined ? {} : { material: n.material }), priority: 3 as const }))
-        .filter((r) => items.has(r.itemType) && !now.some((o) => o.itemType === r.itemType && o.material === (r as { material?: string }).material))];
-      for (const r of more) {
-        const kept = trade.requests(civ);
-        if (!w.game.world.applyCommand({ type: 'SetRequests', civ, entries: [...kept, r] }).ok) w.game.world.applyCommand({ type: 'SetRequests', civ, entries: [r, ...kept.slice(0, 5)] });
-      }
+      const beasts = civ === 'hillfolk' && wants.some((n) => /bone_pile|horn/.test(n.match)) ? LIVESTOCK.map((itemType) => ({ itemType })) : [];
+      const mine = this.mine.get(civ) ?? new Set<string>();
+      const others = now.filter((r) => !mine.has(key(r)));
+      // Two at a time: the script adds its own to the list, which holds eight.
+      const more = [...beasts, ...wants.map((n) => ({ itemType: n.match.split('|')[0]!, ...(n.material === undefined ? {} : { material: n.material }) }))]
+        .filter((r) => (items.has(r.itemType) || LIVESTOCK.includes(r.itemType)) && !others.some((o) => key(o) === key(r)))
+        .slice(0, 2).map((r) => ({ ...r, priority: 3 as const }));
+      if (more.length === mine.size && more.every((r) => mine.has(key(r)))) continue;
+      if (w.game.world.applyCommand({ type: 'SetRequests', civ, entries: [...others, ...more] }).ok) this.mine.set(civ, new Set(more.map(key)));
     }
   }
 

@@ -172,7 +172,7 @@ export const INSPIRE_REST_DAYS = 56;
 /** `10`: The same after a lapse or a no. */
 export const INSPIRE_REST_SHORT_DAYS = 28;
 /** `10`: Bench time of an inspired work. */
-export const INSPIRE_WORK_TICKS = 6000;
+export const INSPIRE_WORK_TICKS = 10000;
 /** `10`: Added to the maker's quality roll for an inspired work. */
 export const INSPIRE_QUALITY_BONUS = 20;
 /** `10`: The chance, permille, that a type or metal the master likes is the design's. */

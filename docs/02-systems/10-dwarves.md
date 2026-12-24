@@ -420,7 +420,7 @@ Panel `units`; inspector section `creature › lingerer`; announcements of § Th
 | `INSPIRE_OFFER_DAYS` | 28 | Days to answer an offer; "not now" starts them again, once |
 | `INSPIRE_HOLD_DAYS` / `INSPIRE_HOLD_PER_LEVEL` / `INSPIRE_HOLD_PER_BUDGET` | 112 / 14 / 7 | Days an accepted inspiration is held, what each level over `INSPIRE_MIN_LEVEL` adds and what each point of its budget does (*unmeasured*) |
 | `INSPIRE_REST_DAYS` / `INSPIRE_REST_SHORT_DAYS` | 56 / 28 | Days a master has no new inspiration after a work, and after a lapse or a no |
-| `INSPIRE_WORK_TICKS` | 6000 | Bench time of an inspired work (*unmeasured*) |
+| `INSPIRE_WORK_TICKS` | 10000 | Bench time of an inspired work: some ten to fifteen days of the master's time |
 | `INSPIRE_QUALITY_BONUS` | 20 | Added to the maker's quality roll for an inspired work |
 | `INSPIRE_LIKE_PERMILLE` | 700 | The chance, permille, that a type or metal the master likes is the design's |
 | `INSPIRE_MISSING_MAX` | 1 | Lines of its needs the hall may hold none of when an inspiration is offered |
