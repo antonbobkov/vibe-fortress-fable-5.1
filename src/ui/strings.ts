@@ -2764,6 +2764,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.return.withdraw': '[b] do not put it back',
   'ui.look.return.waiting': 'To be put back by daylight',
   'ui.look.return.no_way': 'To be put back: no way in',
+  'ui.look.return.shut_in': 'To be put back: its container is forbidden',
   'ui.look.return.ready': 'To be put back',
   'ui.look.return.begun': 'On the way back to its barrow',
   'ui.look.grave_good_unkept': 'From the barrow at ({x},{y},z{z}).',

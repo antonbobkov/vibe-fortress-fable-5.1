@@ -1226,7 +1226,9 @@ export function drawItemView(
   if (order !== null) pinned(strings.get(`ui.look.remains.${order}`), order === 'waiting' ? t.alert : t.value);
   // 13 § Putting a grave good back: how far the order has come.
   const back = it.returnOrdered(id);
-  if (back !== null) pinned(strings.get(`ui.look.return.${back}`), back === 'no_way' ? t.alert : t.value);
+  if (back !== null) {
+    for (const part of wrapHang(strings.get(`ui.look.return.${back}`), width, 2)) pinned(part, back === 'no_way' || back === 'shut_in' ? t.alert : t.value);
+  }
   if (row < bottom) {
     separator(s, rect.col + 1, row, width);
     row += 1;
