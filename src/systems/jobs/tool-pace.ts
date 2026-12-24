@@ -6,6 +6,9 @@
  */
 
 import type { Registry } from '@core/registry';
+import type { EntityId } from '@core/types';
+import { itemEffect } from '@systems/items/item-effects';
+import type { EntityGet } from '@systems/magic/enchant';
 import type { Tool } from './state';
 
 /** The tools whose metal sets how fast they work. */
@@ -20,4 +23,11 @@ export function toolPermilleOf(registry: Registry, material: number): number {
   if (row === undefined) return IRON_TOOL_PERMILLE;
   const metals = registry.table<{ id: string; toolMult?: number }>('metals');
   return metals.has(row.id) ? (metals.byId(row.id)?.toolMult ?? IRON_TOOL_PERMILLE) : IRON_TOOL_PERMILLE;
+}
+
+/** The pace of this very tool, in thousandths: its metal's, and an artifact's `tool_percent` on top (25 § Enchantments in combat). */
+export function toolPaceOf(entities: EntityGet, registry: Registry, itemId: EntityId, material: number): number {
+  const pace = toolPermilleOf(registry, material);
+  const percent = itemEffect(entities, registry, itemId, 'tool_percent');
+  return percent === 0 ? pace : Math.floor((pace * (100 + percent)) / 100);
 }

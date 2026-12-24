@@ -333,7 +333,8 @@
     ],
     "materials": [
       "leather",
-      "shell"
+      "chitin",
+      "cave_crab_shell"
     ]
   },
   {

@@ -58,6 +58,26 @@ function placeOf(v: BearerView, itemId: EntityId, dwarfId: EntityId): Place | nu
   return { in: 'clothing', slot: slot === 'body' && body !== 0 && body !== itemId ? 'over' : slot as keyof Equipment['clothing'] };
 }
 
+/** The gear with the item in its place: what a bearer wears once it has put down what the item takes the place of. */
+function inPlace(equip: Equipment | undefined, place: Place, itemId: EntityId): Equipment {
+  const out = equip ?? { weapon: 0, shield: 0, armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 }, clothing: { body: 0, legs: 0, feet: 0, over: 0 }, quiver: 0 };
+  if (place.in === 'armor') out.armor[place.slot] = itemId;
+  else if (place.in === 'clothing') out.clothing[place.slot] = itemId;
+  else out[place.in] = itemId;
+  return out;
+}
+
+/** The dwarf's gear as it would be with the artifact borne, a copy; null for an artifact with no place. */
+export function gearWith(v: BearerView, itemId: EntityId, dwarfId: EntityId): Equipment | null {
+  const place = placeOf(v, itemId, dwarfId);
+  if (place === null) return null;
+  const down = putsDown(v, itemId, dwarfId);
+  const keep = (id: EntityId): EntityId => (down.includes(id) ? 0 : id);
+  const was = v.world.entities.get(dwarfId, C.Equipment);
+  const copy: Equipment | undefined = was === undefined ? undefined : { ...was, weapon: keep(was.weapon), shield: keep(was.shield), armor: { ...was.armor }, clothing: { ...was.clothing } };
+  return inPlace(copy, place, itemId);
+}
+
 /** The artifact's bearer by order, or 0. */
 export function bearerOf(entities: Pick<EntityStore, 'get'>, itemId: EntityId): EntityId {
   return itemId === 0 ? 0 : entities.get<Item>(itemId, C.Item)?.art?.bearerId ?? 0;
@@ -211,14 +231,8 @@ export function setBearer(ctx: TickContext, cmd: Command): CommandResult {
   }
   items.setBearer(itemId, dwarfId);
   claimItemForSoldier(entities, itemId, dwarfId, items);
-  const equip = entities.get(dwarfId, C.Equipment) ?? {
-    weapon: 0, shield: 0, armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 }, clothing: { body: 0, legs: 0, feet: 0, over: 0 }, quiver: 0,
-  };
   const place = placeOf(ctx, itemId, dwarfId) as Place;
-  if (place.in === 'armor') equip.armor[place.slot] = itemId;
-  else if (place.in === 'clothing') equip.clothing[place.slot] = itemId;
-  else equip[place.in] = itemId;
-  entities.add(dwarfId, C.Equipment, equip);
+  entities.add(dwarfId, C.Equipment, inPlace(entities.get(dwarfId, C.Equipment), place, itemId));
   if (wearer !== 0 && wearer !== dwarfId) reequipIfSoldier(ctx, wearer);
   reequipIfSoldier(ctx, dwarfId);
   return OK;

@@ -95,8 +95,8 @@ describe('T-784 a dwarf shut in from the food says so', () => {
     const ranulf = w.spawnDwarf({ at: w.index(16, 10, DEEP), name: 'Ranulf Ashbrow' });
     w.spawnDwarf({ at: w.index(12, 10, DEEP) });
     w.step(1);
-    expect(sealedBy(w.readers, [w.index(15, 10, DEEP)])).toEqual({ ids: [ranulf], home: 'hall' });
-    expect(sealedBy(w.readers, [w.index(13, 10, DEEP)])).toEqual({ ids: [ranulf], home: 'hall' });
+    expect(sealedBy(w.readers, [w.index(15, 10, DEEP)])).toEqual({ ids: [ranulf], out: [], home: 'hall' });
+    expect(sealedBy(w.readers, [w.index(13, 10, DEEP)])).toEqual({ ids: [ranulf], out: [], home: 'hall' });
     // One that leaves a way round seals no one.
     dig(w, 13, 11, DEEP, 3, 1);
     w.step(1);

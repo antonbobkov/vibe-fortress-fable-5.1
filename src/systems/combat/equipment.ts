@@ -7,7 +7,7 @@ import { C, ItemFlag, type Equipment, type Item, type Squad } from '@core/compon
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { ItemsApi, ReaderSetLike, TickContext } from '@core/system';
-import type { Alert, EntityId, TileIndex } from '@core/types';
+import type { Alert, BodySlot, EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { HealthReader } from '@systems/health/reader';
 import type { ItemsReader } from '@systems/items';
@@ -44,6 +44,7 @@ export interface ArmorDefRow {
   readonly id: string;
   readonly name: string;
   readonly armorSlot: 'head' | 'body' | 'arms' | 'legs' | 'feet' | 'shield';
+  readonly covers: readonly { readonly part: BodySlot; readonly coverage: number }[];
   readonly armor: number;
   readonly weight: number;
   readonly layer: string;

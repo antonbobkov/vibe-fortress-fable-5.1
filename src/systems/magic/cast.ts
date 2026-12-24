@@ -112,6 +112,13 @@ export function channelPower(registry: Registry, row: { readonly launcher?: { re
   return (launcher.power / 1000) * runeMult(registry, material) * (QUALITY_COMBAT_MULT[quality] ?? 1);
 }
 
+/** A channel's power with its artifact's `power_percent`. */
+export function channelPowerOf(entities: EntityStore, registry: Registry, itemId: EntityId, row: { readonly launcher?: { readonly power: number } }, material: number, quality: number): number {
+  const power = channelPower(registry, row, material, quality);
+  const percent = itemEffect(entities, registry, itemId, 'power_percent');
+  return percent === 0 ? power : (power * (100 + percent)) / 100;
+}
+
 /** The weapon row of an item, or undefined. */
 function weaponRowOf(registry: Registry, item: Item): ChannelRow | undefined {
   const typeId = registry.table<{ id: string }>('items').byIndex(item.type)?.id;
@@ -136,9 +143,7 @@ function channelSpell(entities: EntityStore, registry: Registry, itemId: EntityI
   const spells = registry.table<SpellDef>('spells');
   const spell = spells.rows.find((s) => s !== undefined && s.stone === stoneId);
   if (spell === undefined) return undefined;
-  let power = channelPower(registry, row, material, quality);
-  const percent = itemEffect(entities, registry, itemId, 'power_percent');
-  if (percent !== 0) power = (power * (100 + percent)) / 100;
+  const power = channelPowerOf(entities, registry, itemId, row, material, quality);
   const cheaper = itemEffect(entities, registry, itemId, 'spell_cost');
   return {
     spell,

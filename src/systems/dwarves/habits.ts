@@ -94,6 +94,8 @@ function putAway(ctx: TickContext, id: EntityId, at: TileIndex): void {
     for (const it of items.at(tile)) {
       // A haul nobody has taken up yet is cancelled by the move (13); one on its way has its item reserved.
       const state = items.haulState(it);
+      // An artifact is no clutter: it goes to its strongroom by a haul (13 § Stockpiles).
+      if (items.get(it)?.art !== undefined) continue;
       if (((items.get(it)?.flags ?? TAKEN) & (TAKEN | ItemFlag.Dump)) === 0 && (state === 'wants' || state === 'job')) loose.push(it);
     }
   }
