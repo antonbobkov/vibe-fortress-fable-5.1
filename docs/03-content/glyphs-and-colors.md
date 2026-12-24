@@ -281,7 +281,8 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | `camel_tan` | #C8A472 |  |  | `brimstone_yellow` | #C9B02A |  |
 | `ward_violet` | #7A5AA8 |  |  | `bat_brown` | #7A6450 |  |
 | `blood_red` | #B0303A |  |  | `eagle_brown` | #8A6238 |  |
-| `lingerer_pale` | #6CE2F0 |  |  |  |  |  |
+| `lingerer_pale` | #6CE2F0 |  |  | `artifact_gold` | #FFD24A |  |
+| `artifact_ground` | #6A4A00 |  |  | `artifact_captain` | #B00000 |  |
 
 ## Glyphs by thing
 
@@ -325,11 +326,11 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 
 ### Creatures
 
-Dwarves `☺` with state colors; traders `☺` in civ colors; animals by species glyph and color; hostiles as listed in [creatures.md](creatures.md). Unconscious: alternate with `_`. A lingerer: the dwarf's `☺` in `lingerer_pale`, alternating with the cell under it at the same rate.
+Dwarves `☺` with state colors; traders `☺` in civ colors; animals by species glyph and color; hostiles as listed in [creatures.md](creatures.md). Unconscious: alternate with `_`. A lingerer: the dwarf's `☺` in `lingerer_pale`, alternating with the cell under it at the same rate. One that has an artifact on it (`13` § Artifacts): its own glyph and colour on `artifact_ground`; a foe in `artifact_captain` on `artifact_gold`. The flash of a blow and a ward's ground win.
 
 ### Items
 
-By category (depth 2): food `%`, drink `☼`, seed `,`, stone raw `•`, block `■`, gem rough `*`, gem cut `♦`, ore `£`, log `≡`, bar `▬`, furniture per item, container per item, weapon `/` (melee) `)` (ranged), ammo `↑`, armor `[`, clothing `[`, tool per item, craft `♀` (mug `∂`), textile `~` (cloth `≈`), medical `♣` (brightleaf) `~` (bandage) `♠` (glowcap) `¡` (rune vial, hollow ichor, spider venom) `§` (wyrmscale) `♥` (ember gland) `■` (soap, brimstone salve) `║` (splint), powder `δ` (keg, cask of blasting oil) `■` (burst rune), refuse `%` in `corpse_red` / `bone_white` / `rot_green`. Color is the row's `fg`: for a row whose `fg` is `material` (most made things: blocks, bars, furniture, weapons, armour, crafts) it is the material's, since the material is what tells one apart from another of its kind; a row that names a colour (soap, salves and draughts, runes, kegs and casks, meals, cheese, coal, leather, bone) draws in that colour whatever it was made of, since its material is an ingredient that would hide what it is. Refuse takes its own colours first.
+By category (depth 2): food `%`, drink `☼`, seed `,`, stone raw `•`, block `■`, gem rough `*`, gem cut `♦`, ore `£`, log `≡`, bar `▬`, furniture per item, container per item, weapon `/` (melee) `)` (ranged), ammo `↑`, armor `[`, clothing `[`, tool per item, craft `♀` (mug `∂`), textile `~` (cloth `≈`), medical `♣` (brightleaf) `~` (bandage) `♠` (glowcap) `¡` (rune vial, hollow ichor, spider venom) `§` (wyrmscale) `♥` (ember gland) `■` (soap, brimstone salve) `║` (splint), powder `δ` (keg, cask of blasting oil) `■` (burst rune), refuse `%` in `corpse_red` / `bone_white` / `rot_green`. Color is the row's `fg`: for a row whose `fg` is `material` (most made things: blocks, bars, furniture, weapons, armour, crafts) it is the material's, since the material is what tells one apart from another of its kind; a row that names a colour (soap, salves and draughts, runes, kegs and casks, meals, cheese, coal, leather, bone) draws in that colour whatever it was made of, since its material is an ingredient that would hide what it is. Refuse takes its own colours first. An artifact lying loose draws its own glyph in `artifact_gold` on `artifact_ground`, over the tint of its stockpile or zone and before the light; in a container it has no mark.
 
 ### Buildings
 

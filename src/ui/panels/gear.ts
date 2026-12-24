@@ -159,7 +159,8 @@ export function whereWeaponMade(strings: Strings, registry: Registry, weaponClas
 
 /**
  * An item a creature carries, by name: "iron spear", "iron spear (fine)", "24 iron bolts". The
- * quality is written when it is not common; an enchantment's suffix is part of the name.
+ * quality is written when it is not common; an enchantment's suffix is part of the name. An artifact
+ * goes by its own name first: "Stormfell, bronze great axe (superior)".
  */
 export function gearName(readers: ReaderSet, registry: Registry, strings: Strings, itemId: EntityId): string {
   const item = readers.entities.get(itemId, C.Item);
@@ -167,6 +168,6 @@ export function gearName(readers: ReaderSet, registry: Registry, strings: String
   const type = registry.table<ItemRow>('items').byIndex(item.type);
   const material = registry.table<{ id: string; name: string }>('materials').byIndex(item.material)?.name ?? '';
   const name = enchantedName(readers, itemId, materialItemName(material, type ?? { name: '' }, item.count));
-  const counted = item.count > 1 ? `${item.count} ${name}` : name;
+  const counted = item.art !== undefined && item.name !== undefined ? strings.get('ui.item.named', { name: item.name, item: name }) : item.count > 1 ? `${item.count} ${name}` : name;
   return type?.quality === true && item.quality !== COMMON_QUALITY ? `${counted} (${qualityWord(strings, item.quality)})` : counted;
 }

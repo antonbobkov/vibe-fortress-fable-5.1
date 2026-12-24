@@ -226,6 +226,10 @@ export class Compositor {
   private readonly emberOrange: Rgb;
   private readonly boneWhite: Rgb;
   private readonly raiseMark: Rgb;
+  /** An artifact's mark (13 § Artifacts): the gold, the ground under it, a foe's own letter on the gold. */
+  private readonly artifactGold: Rgb;
+  private readonly artifactGround: Rgb;
+  private readonly artifactCaptain: Rgb;
   private readonly glowHalo: Rgb;
   private readonly glowCore: Rgb;
   private readonly registry: Registry;
@@ -295,6 +299,9 @@ export class Compositor {
     this.emberOrange = palette.color('ember_orange');
     this.boneWhite = palette.color('bone_white');
     this.raiseMark = palette.color('grave_red');
+    this.artifactGold = palette.color('artifact_gold');
+    this.artifactGround = palette.color('artifact_ground');
+    this.artifactCaptain = palette.color('artifact_captain');
     this.glowHalo = palette.color('glow_halo');
     this.glowCore = palette.color('glow_core');
     this.registry = options.registry;
@@ -478,19 +485,21 @@ export class Compositor {
     // Steps 3 to 7, each the layer of a system that arrives later.
     cell = this.fluidOver(cell, i);
     cell = this.buildingOver(cell, i);
-    cell = this.itemOver(cell, i);
+    const item = scene.items(i);
+    cell = this.itemOver(cell, item);
     const creatures = scene.creatures(i);
     const creature = creatures.length > 0;
     const glow = scene.glow(i);
     if (glow > 0) cell = { ...cell, bg: glow > 1 ? this.glowCore : this.glowHalo };
-    if (creature) cell = this.creatureCell(cell, creatures[scene.cycle(creatures.length)] as SceneCreature, creatures.length === 1);
+    const seen = creature ? (creatures[scene.cycle(creatures.length)] as SceneCreature) : null;
+    if (seen !== null) cell = this.creatureCell(cell, seen, creatures.length === 1);
     cell = this.projectileOver(cell, i);
     if (!creature) cell = this.env.particleOver(cell, i, x, y);
 
     // Steps 8 and 9. An empty sky cell already carries the night colour of step 2, so step 9
     // does not dim it a second time (D-103).
     const marks = scene.overlays(i);
-    cell = this.overlays(cell, marks, false, creature);
+    cell = this.artifactOver(this.overlays(cell, marks, false, creature), item, seen);
     if (!sky) cell = this.lighting(cell, shown);
     const mist = sky || !scene.misty ? null : scene.mist(i);
     if (mist !== null) cell = this.env.mereMistOver(cell, mist, i, !creature && scene.items(i) === null);
@@ -530,10 +539,12 @@ export class Compositor {
     let cell = this.cropOver(this.terrainCell(map, j), j);
     cell = this.fluidOver(cell, j);
     cell = this.buildingOver(cell, j);
-    cell = this.itemOver(cell, j);
+    const item = this.scene.items(j);
+    cell = this.itemOver(cell, item);
     const creatures = this.scene.creatures(j);
-    if (creatures.length > 0) cell = this.creatureCell(cell, creatures[this.scene.cycle(creatures.length)] as SceneCreature, creatures.length === 1);
-    return cell;
+    const seen = creatures.length > 0 ? (creatures[this.scene.cycle(creatures.length)] as SceneCreature) : null;
+    if (seen !== null) cell = this.creatureCell(cell, seen, creatures.length === 1);
+    return this.artifactOver(cell, item, seen);
   }
 
   /** `terrainCell(i)`: the scene's terrain (kind, finish, flags, material) as a glyph and colours. */
@@ -702,8 +713,7 @@ export class Compositor {
   }
 
   /** Step 5, items (13; T-M2-10), and over them a packed charge's face (T-837). */
-  private itemOver(cell: Cell, i: TileIndex): Cell {
-    const it = this.scene.items(i);
+  private itemOver(cell: Cell, it: SceneItem | null): Cell {
     return it === null ? cell : this.chargeOver(this.things.itemCell(cell, it), it);
   }
 
@@ -731,11 +741,21 @@ export class Compositor {
     // 23 § Animation: a lingerer alternates with the cell under it (among others on its tile, it has its turn of theirs).
     if (cr.rank === CreatureRank.Lingerer && alone && blink && !this.scene.reducedMotion) return cell;
     const glyph = cr.unconscious && blink ? this.glyphOf('_') : ((cr.named === true ? this.namedGlyph.get(cr.species) : undefined) ?? this.speciesGlyph[cr.species] ?? GLYPH_NONE);
-    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && !this.ownColor.has(cr.species) ? this.combatColors.hostile
+    const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && cr.art !== undefined && !cr.flash && !cr.ward ? this.artifactCaptain : cr.hostile && !this.ownColor.has(cr.species) ? this.combatColors.hostile
       : ((cr.named === true ? this.namedFg.get(cr.species) : undefined) ?? this.speciesFg[cr.species] ?? this.noMaterial);
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : this.ground.get(cr.species) ?? cell.bg;
     return { glyph, fg, bg };
+  }
+
+  /**
+   * An artifact's mark (13 § Artifacts), laid over the tint of the stockpile or zone and before the
+   * light: `artifact_ground` under one that lies loose and under whoever has one on it, a foe's on
+   * `artifact_gold` (its letter is in `artifact_captain`). An attack's flash and a ward's ground win.
+   */
+  private artifactOver(cell: Cell, item: SceneItem | null, seen: SceneCreature | null): Cell {
+    if (seen !== null) return seen.art === undefined || seen.flash || seen.ward ? cell : { ...cell, bg: seen.hostile ? this.artifactGold : this.artifactGround };
+    return item?.art === true || item?.artUnder === true ? { ...cell, bg: this.artifactGround } : cell;
   }
 
   /** Step 7: a projectile's current tile and direction from the last ray segment. */

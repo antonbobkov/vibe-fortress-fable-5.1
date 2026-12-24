@@ -1,4 +1,5 @@
 /** The selected trade depot's stock and actions (T-M7-03). */
+import { C } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { TradeReader } from '@systems/trade';
@@ -179,11 +180,13 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
     if (!fits) s.tooltip({ col, row, cols: width, rows: 1 }, `${goods}  ${value}`);
     if (graphics) s.mark({ kind: 'row', rect: { col, row, cols: width, rows: 1 }, selected: index === panel.list.selected, marked: false });
     // Graphics mode (24 § Graphical interface › Graphical layouts): the goods' picture after the cursor's mark.
-    if (icon === null) label(s, col, row, `${mark} ${words}`, { width });
+    // 13 § Artifacts: an artifact's row is in gold.
+    const fg = ctx.readers.entities.get(group.ids[0] ?? 0, C.Item)?.art === undefined ? s.theme.text : s.color('artifact_gold');
+    if (icon === null) label(s, col, row, `${mark} ${words}`, { fg, width });
     else {
       label(s, col, row, mark, { width: 1 });
       drawIcon(s, col + 2, row, icon);
-      label(s, col + 4, row, words, { width: width - 4 });
+      label(s, col + 4, row, words, { fg, width: width - 4 });
     }
     s.hit({ col, row, cols: width, rows: 1 }, () => { panel.list.selected = index; });
   }

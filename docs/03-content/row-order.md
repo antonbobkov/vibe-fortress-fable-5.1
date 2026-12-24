@@ -849,3 +849,6 @@ Every new row of every table goes at the end of this table, including generated 
 | confirmations | c_melt_artifact |
 | confirmations | c_dump_artifact |
 | confirmations | c_trade_artifact |
+| palette | artifact_gold |
+| palette | artifact_ground |
+| palette | artifact_captain |

@@ -3362,5 +3362,17 @@
   {
     "table": "confirmations",
     "id": "c_trade_artifact"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_gold"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_ground"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_captain"
   }
 ]

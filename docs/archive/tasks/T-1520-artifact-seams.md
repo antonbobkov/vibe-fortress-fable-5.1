@@ -12,7 +12,7 @@ Part B, the first wave: the eighteen trait kinds and six quirk kinds, each read 
 
 ## Decision
 
-Every kind is read by kind at its seam; the table is in [25-runecraft.md](../../02-systems/25-runecraft.md) § Enchantments in combat. Eighteen trait kinds; of the quirk kinds `size_delta` (Heavy), `first_touch_wound`, `bearer_thought` and `thought_percent`. `sole_artifact` and `min_skill` are rules of the order that gives an artifact ([T-1522](../../work/T-1522-artifact-bearing.md)), `no_trade` one of the trade session ([T-1524](../../work/T-1524-artifact-traders.md)).
+Every kind is read by kind at its seam; the table is in [25-runecraft.md](../../02-systems/25-runecraft.md) § Enchantments in combat. Eighteen trait kinds; of the quirk kinds `size_delta` (Heavy), `first_touch_wound`, `bearer_thought` and `thought_percent`. `sole_artifact` and `min_skill` are rules of the order that gives an artifact ([T-1522](T-1522-artifact-bearing.md)), `no_trade` one of the trade session ([T-1524](T-1524-artifact-traders.md)).
 
 Departures from the design:
 

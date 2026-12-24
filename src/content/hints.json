@@ -327,6 +327,6 @@
   {
     "id": "hint_artifact",
     "trigger": "the fortress's first ArtifactGained (13 § Artifacts), after its line",
-    "text": "A thief takes the dearest thing it can reach. Give an artifact a bearer (its view, [b]) or lock it up."
+    "text": "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does."
   }
 ]

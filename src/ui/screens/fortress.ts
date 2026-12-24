@@ -44,6 +44,7 @@ import { cellIcon, panelIcon, rowMark } from '../panels/gfx';
 import { drawJobsPanel, JobsPanel, type WaitingOrders } from '../panels/jobs';
 import { drawLaborsPanel, LaborsPanel } from '../panels/labors';
 import { drawStocksPanel, StocksPanel } from '../panels/stocks';
+import { artifactCount } from '../panels/stocks-artifacts';
 import { drawUnitsPanel, dwarvesOf, idleCount, UnitsPanel } from '../panels/units';
 import { drawZonesPanel, removalConfirm, ZoneTool, zoneList } from '../panels/zones';
 import { countStep, drawOrdersPanel, drawWorkshopPanel, OrdersPanel } from '../panels/orders';
@@ -464,6 +465,11 @@ export class FortressScreen implements Screen {
       },
       openPanel: (id) => this.openPanel(id),
       inspect: (id) => this.inspectCreature(id),
+      inspectItem: (id) => {
+        const tile = host.readers.has('13') ? host.readers.of<ItemsReader>('13').tileOf(id) : -1;
+        if (tile >= 0) this.focusOn(tile);
+        this.showItem(id, 'fresh');
+      },
       shiftClick: () => this.clickShift,
       notice: (text, alert) => this.notice(text, alert),
       clearNotice: () => this.clearNotice(),
@@ -4077,6 +4083,14 @@ export class FortressScreen implements Screen {
           }
           return letter !== '' && this.zones.choose(letter);
       case 'stocks':
+        if (!this.stocks.depotSelection && (k === '1' || k === '2') && artifactCount(ctx).any) { this.stocks.artifacts.setTab(k === '1' ? 0 : 1); return true; }
+        if (!this.stocks.depotSelection && this.stocks.artifacts.shown(ctx)) {
+          if (!press.shift && (up || down)) this.stocks.artifacts.move(up ? -1 : 1, ctx);
+          else if (k === 'Enter') this.stocks.artifacts.look(ctx);
+          else if (letter === 'c') this.stocks.artifacts.center(ctx);
+          else return false;
+          return true;
+        }
         if (k === '/') { this.stocks.filter.focused = true; return true; }
         if (this.stocks.depotSelection) {
           if (!press.shift && (up || down)) { this.stocks.move(up ? -1 : 1, ctx); return true; }

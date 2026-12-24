@@ -24,6 +24,8 @@ export interface Span {
   readonly target?: LookTarget | undefined;
   /** Its own colour for plain text (a field's dim label); the line's colour otherwise. */
   readonly fg?: Rgb | undefined;
+  /** An artifact's name, plain or a link: in `artifact_gold` (13 § Artifacts). */
+  readonly gold?: boolean;
 }
 
 /** The plain text of a line of spans. */
@@ -125,7 +127,7 @@ export function drawSpanRow(s: Surface, col: number, row: number, width: number,
     if (c >= end) return;
     const cells = Math.min(Array.from(run.text).length, end - c);
     const target = run.span.target;
-    if (target === undefined || sink === null) label(s, c, row, run.text, { fg: run.span.fg ?? fg, width: end - c, keys: false });
+    if (target === undefined || sink === null) label(s, c, row, run.text, { fg: run.span.gold === true ? s.color('artifact_gold') : run.span.fg ?? fg, width: end - c, keys: false });
     else {
       let n = sink.seen.get(run.span);
       if (n === undefined) {
@@ -134,7 +136,7 @@ export function drawSpanRow(s: Surface, col: number, row: number, width: number,
         sink.links.push(target);
       }
       const focused = sink.focus === n;
-      label(s, c, row, run.text, { fg: focused ? t.black : t.value, bg: focused ? t.value : t.black, width: end - c, keys: false });
+      label(s, c, row, run.text, { fg: focused ? t.black : run.span.gold === true ? s.color('artifact_gold') : t.value, bg: focused ? t.value : t.black, width: end - c, keys: false });
       const open = sink.open;
       if (open !== undefined) s.hit({ col: c, row, cols: cells, rows: 1 }, () => open(target));
     }
