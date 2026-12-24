@@ -245,10 +245,12 @@ describe('T-1224 the gallery lets a thirsty marksdwarf down', () => {
  * T-1466: a siege's ladder lands in the gallery's room over its one-course walls (18 § Siege breakers,
  * ladders). On `three-years-p4-4` at shift 100 the hatch stood open for a thirsty marksdwarf (T-1224)
  * as the siege came, and its ladder crews came down the stair into the halls behind the locked second
- * line (43 dead). The relief waits while a hostile is near the room, and an open hatch locks at once.
+ * line (43 dead). An open hatch locks at once when a hostile comes near the room.
+ * T-1541: a siege stood five days beside the gate, and a marksdwarf in the locked room parched. He is let down
+ * with a hostile near while the room is shut, no ladder is at it and no hostile is in it; the hatch locks behind him.
  */
-describe('T-1466 the gallery\'s hatch stays locked with a hostile near the room', () => {
-  it('gives a thirsty marksdwarf no relief while a raider stands near, locks an open hatch when one comes, and opens again once it is gone', () => {
+describe('T-1466, T-1541 the gallery\'s hatch with a hostile near the room', () => {
+  it('lets a thirsty marksdwarf down and locks behind him; stays locked with a ladder at the wall, a raider in the room or a wall gone', () => {
     const { w, host } = closedGallery('t1466-near');
     const item = w.spawnItem('hatch', 'granite', w.index(sx + 4, sy - 2, Z));
     const buildings = w.readers.of<BuildingsReader>('14');
@@ -263,19 +265,54 @@ describe('T-1466 the gallery\'s hatch stays locked with a hostile near the room'
     keepGalleryHatch(w, host, true, true, [mark], since);
     w.step(1);
     expect(buildings.get(hatch)?.mode, 'relief, nobody near: open').toBe('open');
-    // A raider comes within reach of the room, outside its walls: locked at once, relief or not.
+    // A raider comes within reach of the room, outside its walls: open still for the one in the room.
     const room = host.gallery!.room;
     const xs = room.map((t) => w.map.xOf(t));
     const raider = w.spawnCreature('gloam_warrior', w.index(Math.max(...xs) + GALLERY_HATCH_REACH - 1, w.map.yOf(room[0]!), Z), 'hostile:gloam');
     w.game.world.entities.add(raider, C.Hostile, { partyId: 0, role: 'ladder', behaviorState: 'wait', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 });
+    const mode = (): string | undefined => {
+      keepGalleryHatch(w, host, true, true, [mark], since);
+      w.step(1);
+      return buildings.get(hatch)?.mode as string | undefined;
+    };
+    expect(mode(), 'raider near, the room shut: open for him').toBe('open');
+    // Gone down: locked behind him at once, not after `GALLERY_HATCH_TICKS`.
+    w.movement.teleport(mark, w.index(sx + 4, sy, HALL_Z));
+    expect(mode(), 'below, raider near: locked').toBe('locked');
+    w.movement.teleport(mark, w.index(sx + 4, sy - 1, Z));
+    w.setNeed(mark, 'thirst', 30);
+    expect(mode(), 'not thirsty, raider near: locked').toBe('locked');
+    w.setNeed(mark, 'thirst', 70);
+    // A ladder: its crew only on the way, then raising it, up, and broken.
+    const wall = host.gallery!.walls[0]!;
+    const party = w.game.world.entities.create('party');
+    const ladder = (state: string, working: boolean): void => {
+      w.game.world.entities.add(party, C.Party, { members: [], loot: [], breach: { ladder: { ladder: state, working, tile: wall, landing: room[0], stands: [], targetId: 0, done: 0, plannedTick: 0 } } } as never);
+    };
+    ladder('carried', false);
+    expect(mode(), 'the crew on the way: open').toBe('open');
+    ladder('carried', true);
+    expect(mode(), 'being raised: locked').toBe('locked');
+    ladder('up', false);
+    expect(mode(), 'up: locked').toBe('locked');
+    ladder('broken', false);
+    expect(mode(), 'broken: open').toBe('open');
+    w.game.world.entities.destroy(party);
+    // A raider in the room itself.
+    const inside = w.spawnCreature('gloam_warrior', room[0]!, 'hostile:gloam');
+    w.game.world.entities.add(inside, C.Hostile, { ...w.game.world.entities.get(raider, C.Hostile)! });
     keepGalleryHatch(w, host, true, true, [mark], since);
     w.step(1);
-    expect(buildings.get(hatch)?.mode, 'raider near: locked').toBe('locked');
-    // Gone again: the relief opens it.
+    expect(buildings.get(hatch)?.mode, 'one in the room: locked').toBe('locked');
+    w.game.world.entities.destroy(inside);
+    // A wall gone with the raider near: locked, until he is gone too.
+    w.game.world.entities.destroy(buildings.at(wall));
+    w.step(1);
+    expect(galleryShut(w, host)).toBe(false);
+    expect(mode(), 'a wall gone: locked').toBe('locked');
     w.game.world.entities.destroy(raider);
     w.step(1);
-    keepGalleryHatch(w, host, true, true, [mark], since);
-    w.step(1);
-    expect(buildings.get(hatch)?.mode, 'raider gone: open').toBe('open');
+    w.setNeed(mark, 'thirst', 70);
+    expect(mode(), 'raider gone: open').toBe('open');
   });
 });

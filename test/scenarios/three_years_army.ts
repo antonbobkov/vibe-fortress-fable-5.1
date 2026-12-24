@@ -581,7 +581,7 @@ export function askGalleryHatch(w: TestWorld, host: GalleryHost, shops: HatchSho
  */
 export const GALLERY_HATCH_TICKS = 600;
 /**
- * T-1466: the hatch stays locked, relief or no relief, while a hostile the fortress can see stands
+ * T-1466: the hatch stays locked while a hostile the fortress can see stands
  * within this many tiles (horizontally, a level up or down) of the gallery's room: a siege's ladder
  * (18 § Siege breakers, ladders) lands in the room over its one-course walls. On `three-years-p4-4` at
  * shift 100 (master `f5ecd92b`, run 51244392392) the hatch, locked under the alert, was opened for a
@@ -589,6 +589,10 @@ export const GALLERY_HATCH_TICKS = 600;
  * gallery's wall and down the open stair (31, 16) into the halls behind the locked second line, and
  * 43 died in two days (*unmeasured*: a ladder's foot is two tiles from the room, and its raising
  * takes an hour).
+ * T-1541: a marksdwarf past his hold mark is let down all the same while the room is shut, no ladder
+ * stands or is raised at it and no hostile is in it, and the hatch is locked behind him. On
+ * `three-years-p2-3` at shift 0 (run 51543886056) a siege stood by the gate from day 249 to 254, and
+ * the last marksdwarf in the room stood there at thirst 100 for two days.
  */
 export const GALLERY_HATCH_REACH = 6;
 
@@ -608,6 +612,24 @@ export function hostileNearGallery(w: TestWorld, host: GalleryHost): boolean {
   });
 }
 
+/**
+ * T-1541: a ladder stands, lies or is being raised at the gallery (18 § Siege breakers, ladders): its wall or its
+ * landing is a tile of the room or beside one.
+ */
+function ladderAtGallery(w: TestWorld, g: Gallery): boolean {
+  const ent = w.game.world.entities;
+  const beside = (t: number): boolean => t >= 0 && g.room.some((r) => Math.abs(w.map.zOf(t) - w.map.zOf(r)) <= 1 &&
+    Math.max(Math.abs(w.map.xOf(t) - w.map.xOf(r)), Math.abs(w.map.yOf(t) - w.map.yOf(r))) <= 1);
+  return ent.with(C.Party).some((id) => Object.values(ent.get(id, C.Party)?.breach ?? {}).some((plan) =>
+    (plan.ladder === 'up' || plan.ladder === 'down' || (plan.ladder === 'carried' && plan.working)) && (beside(plan.tile) || beside(plan.landing ?? -1))));
+}
+
+/** T-1541: a hostile, seen or not, stands in the gallery's room. */
+function hostileInGallery(w: TestWorld, g: Gallery): boolean {
+  const ent = w.game.world.entities;
+  return ent.with(C.Hostile).some((id) => { const p = ent.get(id, C.Position); return p !== undefined && g.room.includes(w.index(p.x, p.y, p.z)); });
+}
+
 export function keepGalleryHatch(w: TestWorld, host: GalleryHost, alert: boolean, manned: boolean, marks: readonly number[], since: number): void {
   const id = galleryHatch(w, host);
   // T-1537: until the stair is through there is nothing to shut, and a digger below may want out.
@@ -624,12 +646,14 @@ export function keepGalleryHatch(w: TestWorld, host: GalleryHost, alert: boolean
     const n = ent.get(m, C.Needs);
     return n !== undefined && (pastHoldMark(n, 'thirst') || pastHoldMark(n, 'hunger'));
   };
-  // T-1466: no relief while a hostile is near the room, and a hatch open for one is locked again at once.
+  // T-1466: a hatch open with a hostile near the room is locked again at once. T-1541: but for the relief itself, while
+  // the room is shut, no ladder is at it and nobody has come in: he is let down, and it is locked behind him.
   const near = hostileNearGallery(w, host);
-  const relief = alert && manned && !near && marks.some((m) => ent.alive(m) && at(m) && wanting(m));
+  const safe = !near || (galleryShut(w, host) && !ladderAtGallery(w, g) && !hostileInGallery(w, g));
+  const relief = alert && manned && safe && marks.some((m) => ent.alive(m) && at(m) && wanting(m));
   if (relief) host.galleryRelief = w.tick;
   const opened = Math.max(since, host.galleryRelief ?? since);
-  const lock = near || (alert && !relief && (manned ? inRoom || w.tick - opened >= GALLERY_HATCH_TICKS : nobodyIn()));
+  const lock = (near && !relief) || (alert && !relief && (manned ? inRoom || w.tick - opened >= GALLERY_HATCH_TICKS : nobodyIn()));
   const buildings = w.readers.of<BuildingsReader>('14');
   const mode = lock ? 'locked' : 'open';
   if (buildings.get(id)?.mode !== mode) command(w, { type: 'SetHatchMode', buildingId: id, mode }, ['occupied']);
