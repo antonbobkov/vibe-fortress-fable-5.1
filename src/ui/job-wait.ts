@@ -31,7 +31,7 @@ import { jobBlockText, jobThreatText, threatAtText, type MessageEnv } from './me
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
-export type JobWaitReason = 'no_labor' | 'on_duty' | 'hurt' | 'sheltering' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'not_taken';
+export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'sheltering' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'not_taken';
 
 export interface JobWait {
   readonly reason: JobWaitReason;
@@ -125,6 +125,9 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   const combat = env.readers.has('16') ? env.readers.of<CombatReader>('16') : null;
   const health = env.readers.has('17') ? env.readers.of<HealthReader>('17') : null;
   const dwarves = env.readers.has('10') ? env.readers.of<DwarvesReader>('10') : null;
+  // 17 § Patients and hospitals, *A party by the patient*: nobody sets out for it, sheltering or not.
+  const foes = job.producer === 'health' && job.target.kind === 'entity' ? jobs.partyByPatient(job.target.ref) : 0;
+  if (foes > 0) return { reason: 'party', text: s.get('ui.job_wait.party', { n: foes }) };
   let duty = 0; let hurt = 0; let sheltering = 0;
   const available: EntityId[] = [];
   for (const id of workers) {

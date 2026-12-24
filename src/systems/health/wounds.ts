@@ -72,7 +72,8 @@ export function woundTreatmentNeeds(wounds: readonly Wound[]): string[] {
  * than `RESERVE_KEEP_TICKS` ago bleeds without a bandage, another dwarf has the medicine labor and
  * the patient's `stop_bleeding` job is not blocked (no cloth, no medic who can reach it), a conscious
  * patient does not walk to its bed and an unconscious one is not carried. A patient lying under fire
- * (19's line of fire) is not held for its bandage: it leaves the fire first.
+ * (19's line of fire) is not held for its bandage: it leaves the fire first; nor is one with a party by it
+ * (T-1547), whom nobody comes to.
  */
 export function awaitsBandage(readers: ReaderSetLike, id: EntityId, tick: Tick): boolean {
   const body = readers.entities.get(id, C.Body);
@@ -80,6 +81,7 @@ export function awaitsBandage(readers: ReaderSetLike, id: EntityId, tick: Tick):
     w.bleed > 0 && !w.bandaged && tick - w.createdTick < RESERVE_KEEP_TICKS))) return false;
   if (!readers.has('11') || liesUnderFire(readers, id)) return false;
   const jobs = readers.of<JobsReader>('11');
+  if (jobs.partyByPatient(id) > 0) return false;
   return jobs.byKey(`stop_bleeding:${id}`)?.state !== 'blocked' && jobs.workersWithLabor('medicine').some(w => w !== id);
 }
 

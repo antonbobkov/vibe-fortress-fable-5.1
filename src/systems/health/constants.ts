@@ -36,6 +36,8 @@ export const TREAT_TICKS = 200;
 export const BANDAGE_TICKS = 50;
 /** § Patients and hospitals, *The carry*: how far from a hostile shooter's line of fire a carrier lays a bleeding patient down for its bandage. */
 export const LAY_DOWN_CLEAR_TILES = 8;
+/** T-1547: with this many foes of a party by a patient nobody sets out to it (unmeasured). */
+export const CARE_PARTY_MIN = 3;
 export const TREAT_FAIL_PERMILLE = 200;
 export const DIAGNOSE_XP = 20;
 export const PAIN_DISCHARGE = 30;

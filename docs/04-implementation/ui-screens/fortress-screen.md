@@ -309,21 +309,22 @@ A runecaster (a creature with a `Rune`) has its rune line after the mood, in the
 
 A channel among the items of a tile is named with its spell's suffix (`iron staff of embers (fine)`, its count and value at the right), and a dim line under it gives the spell: `Emberbolt: 24 ember, range 12. Needs a runecaster.` An enchanted item is named with its enchantment's suffix, after the name for one that begins with "of" (`1 steel axe of embers (fine)`) and before it otherwise (`1 keen iron short sword (masterwork)`), and a dim line under it gives what it does at its tier: `+9 ember on a hit.` The stocks panel names an enchanted stack the same way (`keen iron ×1`). An item's view of a pick or an axe not of iron's pace ends with a dim line for it: `Digs 15% slower than an iron pick.` for copper, `Digs 30% faster than an iron pick.` for deepsilver.
 
-A dwarf who is a patient has a `Care:` line under the Health line, on top of the health details (an undiagnosed patient keeps `Health: Wounded, bleeding` and still has the line). It is the first of these that applies, and it is drawn in the alert color when the player must act (the first seven, and a missing supply) and in the normal color otherwise:
+A dwarf who is a patient has a `Care:` line under the Health line, on top of the health details (an undiagnosed patient keeps `Health: Wounded, bleeding` and still has the line). It is the first of these that applies, and it is drawn in the alert color when the player must act (the first eight, and a missing supply) and in the normal color otherwise:
 
 1. an unconscious patient's `carry_patient` job has no worker and the patient lies under heavy fire (19 § Hearth alert retreat, the line of fire), where nobody goes in to carry it out: `Care: lying where more than one raider shoots, and no one goes in to carry it out. Kill the shooters, or wall off their line.`
-2. its `carry_patient` job is blocked `threatened` (11 § Blocking and retry): `Care: lying by a cave crawler, and no one goes in to carry it out until it is gone.`, or, when the hostile is not by the patient but by the bed, `Care: A cave crawler is by its hospital bed, and no one carries it there until it is gone.`
-3. the patient's `stop_bleeding` job is blocked for a missing input: `Care: bleeding, and no bandage or cloth to bandage it. Buy them from a caravan, or weave cloth at a loom.`
-4. no hospital zone exists: `Care: no hospital. Make one in Zones [z] > Hospital.`
-5. the patient is not in a hospital bed and no hospital bed is free for them: `Care: no free hospital bed.`
-6. no living dwarf has the `medicine` labor on: `Care: no one has Medicine enabled ([l] Labors).`
-7. its `carry_patient` job is blocked `unreachable`: `Care: no one can reach it to carry it to its bed.`
-8. its `carry_patient` job has no worker: `Care: waiting to be carried to the hospital.`
-9. a treatment job of the patient's needs has a worker: `Care: {job} by {name}.` (`Care: diagnosis by Snorri Pinesong.`; the job words are bandaging, bone setting, suturing, wound cleaning, burn dressing, diagnosis, crutch fitting)
-10. its `carry_patient` job has a worker: `Care: {name} is on the way to carry it to the hospital.`, and once in its arms `Care: carried to the hospital by {name}.`
-11. a treatment job is blocked for a missing input: `Care: needs {item} ({n} in stock).`, with the count 13 reports as available
-12. otherwise, while a need remains: `Care: waiting for a medic.`
-13. with no need left: `Care: resting until healed.`
+2. `CARE_PARTY_MIN` foes of a party or more stand by the patient (17 § Patients and hospitals, *A party by the patient*), it is in no carrier's arms and no treatment of it has a worker: `Care: 8 foes stand near, and no one goes there until they are gone or killed.`
+3. its `carry_patient` job is blocked `threatened` (11 § Blocking and retry): `Care: lying by a cave crawler, and no one goes in to carry it out until it is gone.`, or, when the hostile is not by the patient but by the bed, `Care: A cave crawler is by its hospital bed, and no one carries it there until it is gone.`
+4. the patient's `stop_bleeding` job is blocked for a missing input: `Care: bleeding, and no bandage or cloth to bandage it. Buy them from a caravan, or weave cloth at a loom.`
+5. no hospital zone exists: `Care: no hospital. Make one in Zones [z] > Hospital.`
+6. the patient is not in a hospital bed and no hospital bed is free for them: `Care: no free hospital bed.`
+7. no living dwarf has the `medicine` labor on: `Care: no one has Medicine enabled ([l] Labors).`
+8. its `carry_patient` job is blocked `unreachable`: `Care: no one can reach it to carry it to its bed.`
+9. its `carry_patient` job has no worker: `Care: waiting to be carried to the hospital.`
+10. a treatment job of the patient's needs has a worker: `Care: {job} by {name}.` (`Care: diagnosis by Snorri Pinesong.`; the job words are bandaging, bone setting, suturing, wound cleaning, burn dressing, diagnosis, crutch fitting)
+11. its `carry_patient` job has a worker: `Care: {name} is on the way to carry it to the hospital.`, and once in its arms `Care: carried to the hospital by {name}.`
+12. a treatment job is blocked for a missing input: `Care: needs {item} ({n} in stock).`, with the count 13 reports as available
+13. otherwise, while a need remains: `Care: waiting for a medic.`
+14. with no need left: `Care: resting until healed.`
 
 The line reads 19's heavy fire, 14's hospital zones and beds, 11's labor and job readers and 13's stock; it is broken at spaces to the panel width, the continuation rows indented under the text.
 

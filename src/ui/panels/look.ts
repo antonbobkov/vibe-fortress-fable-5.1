@@ -291,6 +291,9 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
         readers.of<{ heavyFire?(tile: TileIndex): boolean }>('19').heavyFire?.(readers.map.index(pos.x, pos.y, pos.z)) === true) {
       return say('ui.look.care.under_fire', {}, true);
     }
+    // T-1547: a party stands by it: nobody sets out, unless a soldier on duty has its care in hand.
+    const foes = readers.of<JobsReader>('11').carrierOf(id) !== 0 ? 0 : readers.of<JobsReader>('11').partyByPatient(id);
+    if (foes > 0 && !patient.needs.some((kind) => (readers.of<JobsReader>('11').byKey(`${kind}:${id}`)?.workerId ?? 0) !== 0)) return say('ui.look.care.party', { n: foes }, true);
     // A hostile that drove a rescuer off stands by it, or by the bed it would go to: nobody carries it out until it is gone.
     if (carry?.state === 'blocked' && carry.blockedReason === 'threatened') {
       const hostile = Number(carry.data['threatHostile'] ?? 0);
