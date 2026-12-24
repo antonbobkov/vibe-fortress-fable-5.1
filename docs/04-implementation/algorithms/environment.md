@@ -28,6 +28,7 @@ At the first materials tick, compute magma and warm spring source reach and save
 ```
 for T in pendingIgnite (ascending T): if burnableTile(T) and no water: ignite(T), ignoring Wet/Snow; clear pendingIgnite
 for (T, s) in burning (ascending T):
+  if s.set: s.remainingTicks -= 10; out by rain or water as below, without ash; else items and creatures as below; at 0 clear Grass, extinguish(T, ash=true); continue   // 05 § Fire, A set fire: spreads to nothing
   if not burnableTile(T): extinguish(T, ash=false); continue
   s.remainingTicks -= 10
   if weather in {rain, storm} and outdoor(T) and rng.chance(RAIN_EXTINGUISH_PERMILLE*10): extinguish(T, ash=false); continue

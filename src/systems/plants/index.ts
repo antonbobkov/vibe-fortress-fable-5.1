@@ -65,7 +65,7 @@ interface BiomeRow {
 }
 
 /** `CropDied { tile, reason }`: the reasons this system uses. */
-export type CropDeathReason = 'frost' | 'flooded' | 'tile' | 'zone_removed' | 'eaten';
+export type CropDeathReason = 'frost' | 'flooded' | 'tile' | 'zone_removed' | 'eaten' | 'trampled';
 
 export class PlantsSystem extends BaseSystem<PlantsStateV1> {
   readonly id = PLANTS_ID;
@@ -81,6 +81,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
     'ShrubGrazed',
     'CropEaten',
     'FireOut',
+    'OutdoorWrecked',
     'JobCompleted',
   ];
   override readonly ownsCommands: readonly CommandType[] = ['SetPlotCrop', 'DesignateHarvest'];
@@ -526,6 +527,15 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
       const until = ctx.tick + ASH_DURATION_DAYS * TICKS_PER_DAY;
       for (const tile of (event['tiles'] as readonly TileIndex[]) ?? []) {
         if (this.map.validIndex(tile) && this.map.hasFlag(tile, TileFlag.Ash)) this.ashTiles.set(tile, until);
+      }
+      return;
+    }
+    if (event.type === 'OutdoorWrecked') {
+      // 18 § Siege breakers, Wrecking: raiders tread a field into the ground.
+      if (event['how'] !== 'trampled') return;
+      for (const tile of (event['tiles'] as readonly TileIndex[]) ?? []) {
+        const id = this.cropAtTile.get(tile);
+        if (id !== undefined) this.killCrop(ctx, id, 'trampled');
       }
       return;
     }

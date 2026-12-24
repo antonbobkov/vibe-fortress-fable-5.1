@@ -50,6 +50,8 @@ export const COLD_INJURY_C = -25;
  * gives no `burnTicks`: the plant-fibre duration of `materials.md` ("Cloth burns (300 ticks)").
  */
 export const PLANT_BURN_TICKS = 300;
+/** `05` § Fire, A set fire: how long what raiders put a torch to burns: three hours. */
+export const SET_FIRE_TICKS = 150;
 
 /** `tempOverride` is "clamped to ±120 °C": ±24 units of 5 °C. */
 export const TEMP_OVERRIDE_LIMIT = 24;

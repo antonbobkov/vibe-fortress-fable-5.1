@@ -17,7 +17,7 @@ import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { hourOf } from '@core/calendar';
-import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, COLD_WORK_HOURS, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_HOURS } from './constants';
+import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, COLD_WORK_HOURS, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_FOE_TILES, WATCH_HOURS } from './constants';
 import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
 import { Activities, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
@@ -811,7 +811,10 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       delete b.watchSince;
       delete b.watchLeft;
     } else if (b.watchSince === undefined) b.watchSince = ctx.tick;
-    const relieved = ordered && ctx.tick - (b.watchSince as number) >= WATCH_TICKS;
+    // T-1555: by turns, and not while a raid is near: a raider on the stair above is out of sight, and all began their watch with the alert.
+    let raidMemo: boolean | undefined;
+    const raid = (): boolean => (raidMemo ??= raiderNear(ctx, id));
+    const relieved = ordered && ctx.tick - (b.watchSince as number) >= WATCH_TICKS && squadSpares(ctx, id) && !raid();
     if (ordered && b.watchLeft === true && !relieved) {
       b.watchSince = ctx.tick;
       delete b.watchLeft;
@@ -840,13 +843,16 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       return hostiles.length === 0 ? safeTarget
         : (tile: TileIndex): boolean => tile >= 0 && (safeTarget === undefined || safeTarget(tile)) && !inReachOf(ctx, hostiles, tile);
     };
-    if (n !== undefined) {
-      if (sleepWindow && host.activities.start(ctx, id, 'rest', b, host.idleGoal(id), host.dwarfIds(), outOfReach())) {
+    if (n !== undefined && (wants.length > 0 || sleepWindow)) {
+      // T-1555: with a raid near, one that leaves for a need past its mark serves that one, and sits down to no talk on the way.
+      const only = ordered && raid();
+      if (sleepWindow && (!only || pastHoldMark(n, 'rest')) && host.activities.start(ctx, id, 'rest', b, host.idleGoal(id), host.dwarfIds(), outOfReach())) {
         host.setCombatTarget(id, 0);
         if (ordered) b.watchLeft = true;
         return;
       }
       for (const want of wants) {
+        if (only && !pastHoldMark(n, want)) continue;
         if (host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), outOfReach())) {
           host.setCombatTarget(id, 0);
           if (ordered) b.watchLeft = true;
@@ -919,6 +925,60 @@ export function onWatch(ctx: TickContext, id: EntityId, alert?: string): boolean
   const squad = combat.squadOf(id);
   return squad !== undefined &&
     (squad.station !== null || (squad.patrol !== null && squad.patrol.length > 0) || squad.orders.length > 0);
+}
+
+/**
+ * T-1555: whether the squad can spare the soldier from its post: at least half of the squad's members fit to
+ * stand, rounded down, are at theirs without it. Relieved all at once, as the alert had begun all their watches,
+ * a squad sat at its ale when the raid came.
+ */
+function squadSpares(ctx: TickContext, id: EntityId): boolean {
+  const entities = ctx.world.entities;
+  const fit = (ctx.readers.of<CombatReader>('16').squadOf(id)?.members ?? []).filter((m) =>
+    entities.alive(m) && !entities.has(m, C.Patient) && entities.get(m, C.Body)?.conscious !== false);
+  const posted = fit.filter((m) => m !== id && entities.get(m, C.Brain)?.behavior === 'duty').length;
+  return posted >= Math.floor(fit.length / 2);
+}
+
+/**
+ * T-1555: whether a raid is near the soldier: a hostile of a party, up, not hidden and not a great beast let be, that can walk to it and is
+ * within `WATCH_FOE_TILES` steps of way, on any level, in sight or not.
+ */
+function raiderNear(ctx: TickContext, id: EntityId): boolean {
+  const { entities, map } = ctx.world;
+  const p = entities.get(id, C.Position);
+  if (p === undefined || !ctx.readers.has('pathing')) return false;
+  const post = map.index(p.x, p.y, p.z);
+  const foes = new Set<TileIndex>();
+  for (const h of entities.with(C.Hostile)) {
+    const q = entities.get(h, C.Position);
+    const hostile = entities.get(h, C.Hostile);
+    if (q === undefined || hostile === undefined || hostile.partyId === 0 || hostile.stealthed || hostile.quiet === true || !entities.alive(h)) continue;
+    if (Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y), Math.abs(p.z - q.z)) > WATCH_FOE_TILES) continue;
+    if ((entities.get(h, C.Creature)?.cagedIn ?? 0) !== 0 || entities.get(h, C.Body)?.conscious === false) continue;
+    const at = map.index(q.x, q.y, q.z);
+    if (walksTo(ctx.readers, entities, h, at, post)) foes.add(at);
+  }
+  if (foes.size === 0) return false;
+  if (foes.has(post)) return true;
+  const steps = ctx.readers.pathing.searchEdges('walker', { faction: entities.get(id, C.Creature)?.faction });
+  const seen = new Set<TileIndex>([post]);
+  let frontier: TileIndex[] = [post];
+  let found = false;
+  for (let far = 0; far < WATCH_FOE_TILES && frontier.length > 0; far += 1) {
+    const next: TileIndex[] = [];
+    for (const tile of frontier) {
+      steps(tile, (to) => {
+        if (seen.has(to)) return;
+        seen.add(to);
+        next.push(to);
+        if (foes.has(to)) found = true;
+      });
+      if (found) return true;
+    }
+    frontier = next;
+  }
+  return false;
 }
 
 /**

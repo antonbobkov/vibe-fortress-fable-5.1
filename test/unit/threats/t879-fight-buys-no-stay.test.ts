@@ -49,6 +49,11 @@ function raid(w: TestWorld): Party {
   return P;
 }
 
+/** The party still looks for a way in (18 § Siege breakers, Wrecking, T-1563): with nothing outside to wreck it would else go home long before its loiter is over. */
+function looking(P: Party, tick: number): void {
+  if (P.wreck !== undefined) P.wreck.idleSince = tick;
+}
+
 describe('T-879 a fight buys no new stay at a line', () => {
   it('a raid drawn from its loiter at a locked gate into a fight goes on with its loiter clock when it comes back', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't879-fight', embark: 'none' });
@@ -62,7 +67,7 @@ describe('T-879 a fight buys no new stay at a line', () => {
     const first = P.stateSince;
     const gate = P.goalTile;
     // Late in its loiter a dwarf walks up outside: the raid fights, then comes back to the same gate.
-    w.until(() => w.tick >= first + LOITER - 600, LOITER);
+    w.until(() => { looking(P, w.tick); return w.tick >= first + LOITER - 600; }, LOITER);
     expect(P.state).toBe('loiter');
     w.spawnDwarf({ at: w.index(24, 12, Z) });
     let fought = false;

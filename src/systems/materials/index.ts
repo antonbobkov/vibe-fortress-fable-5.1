@@ -413,6 +413,11 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
       return;
     }
     if (event.type === 'TileIgnited') {
+      // § Fire, A set fire: raiders burn a thing, not the ground it stands on.
+      if (event['set'] === true) {
+        this.fire.pendingSet.add(event['tile'] as TileIndex);
+        return;
+      }
       // `05` § Fire, Fire on purpose: a dwarf's firebrand lights the tile at the next materials tick, as lightning does.
       this.fire.pendingIgnite.add(event['tile'] as TileIndex);
       return;
@@ -563,6 +568,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
         .map((t): [TileIndex, number] => [t, this.forced.get(t) as number]),
       itemBurn: this.serializeItemBurn(),
       pendingIgnite: this.serializePendingIgnite(),
+      ...(this.fire.pendingSet.size > 0 ? { pendingSet: Array.from(this.fire.pendingSet).sort((a, b) => a - b) } : {}),
       ...(this.smoke.size === 0 ? {} : { smoke: Array.from(this.smoke).sort((a, b) => a[0] - b[0]) }),
       ...(this.iceBuilt.size === 0 ? {} : { iceBuilt: Array.from(this.iceBuilt).sort((a, b) => a[0] - b[0]) }),
       ...(this.iceDayDue ? { iceDayDue: true as const } : {}),
@@ -613,6 +619,8 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     for (const [id, t] of state.itemBurn) fire.itemBurn.set(id, t);
     fire.pendingIgnite.clear();
     for (const t of state.pendingIgnite) fire.pendingIgnite.add(t);
+    fire.pendingSet.clear();
+    for (const t of state.pendingSet ?? []) fire.pendingSet.add(t);
   }
 }
 
