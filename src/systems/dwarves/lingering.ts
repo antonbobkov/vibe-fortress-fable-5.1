@@ -320,6 +320,8 @@ export class Lingerers {
     }
     // Raised in the night, it is gone from its haunt within the hour.
     for (const id of ids) if (this.bodyState(ctx, (ctx.world.entities.get(id, C.Lingering) as Lingering).dwarfId) === 'walking') this.hide(ctx, id);
+    // Its tile walled, built over or flooded in the night: it stands elsewhere, as at sunset.
+    for (const id of ids) this.giveWay(ctx, id);
     if (hour === 0) for (const id of ids) keepHabit(ctx, id, dwarves);
     for (const id of this.list(ctx)) this.sightings(ctx, id, dwarves);
   }
@@ -367,6 +369,14 @@ export class Lingerers {
       ctx.world.services.movement?.teleport(id, tile);
       return;
     }
+  }
+
+  /** Within the hour it leaves a tile that can no longer be stood on, for its haunt or the place after it; with none it is not seen for the rest of the night. */
+  private giveWay(ctx: TickContext, id: EntityId): void {
+    const at = ctx.world.services.movement?.tileOf(id) ?? -1;
+    if (at < 0 || ctx.readers.pathing.passable(at, 'walker')) return;
+    this.hide(ctx, id);
+    this.appear(ctx, id, true);
   }
 
   /** The tile, or the nearest seen one within `HAUNT_SHIFT` on its level that can be stood on (the lowest index of equals); -1 for none. */
