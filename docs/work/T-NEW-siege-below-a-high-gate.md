@@ -1,0 +1,25 @@
+# T-NEW — A siege that its ram and ladders cannot serve stands on the hill for a week, and nothing says why
+
+**Source:** [play-test 36](../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open (decide)
+
+## What was seen
+
+Autumn 6, Year 2: 58 raiders with a ram, ladders and a picklock, warned of a day ahead. The hall's one door stands down a stair. They stood on the hill for 5.7 days, never used ram or ladder, and left with 136 goods, 112 of them iron arrows that lay in the grass. The Threats panel listed the ram and the ladders all that time. A player waits for a blow that never comes.
+
+With the gate opened in the same save, the same siege killed 11 soldiers and all 22 dwarves in two days. So the choice is between nothing at all and the end of the hall.
+
+Play-test 35 saw the same standing about four times.
+
+## What to do
+
+At the least, words: "Their ram cannot come at Door #1: it stands down a stair" in the Threats panel and in one log line, so that a player knows the lock will hold.
+
+For the owner to decide: should a siege that cannot come in do more? Ideas: dig down at the hall's roof with sappers (slow, seen, and to be met); smoke the stair; burn the yard and the fields; send a challenger to the gate, one against one; ask a toll to go home. A challenge or a toll would give the player something to do on those six days.
+
+## How to reproduce
+
+Seed `hall-9`, Silenthowe, peril 4, wealth 3. Door at (42,47), one level below the ground. Year 2, Autumn 6, Hearth alert.
+
+## Done when
+
+The words are in, and the decision has its own task.
