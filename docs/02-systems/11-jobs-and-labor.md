@@ -182,6 +182,7 @@ Priority 1 jobs are done before a want-level need; priority ≥ 3 jobs yield to 
 - `jobs.holdsPatientCare(dwarfId)` — the dwarf holds a health job whose target is a patient
 - `jobs.carrierOf(creatureId)` — the dwarf that has this creature in its arms (17's `carry_patient`, from the lift to the bed; the job's `lifted`), or 0
 - `jobs.carriedBy(dwarfId)` — the creature this dwarf has in its arms, or 0
+- `jobs.partyByPatient(patientId)` — the hostiles of a party that stand by this patient when they are enough to keep everyone from it (17 § Patients and hospitals, *A party by the patient*), else 0
 - `jobs.holdsShelterWork(dwarfId)` — the dwarf holds a job that a sheltering civilian works under a `hearth` alert: patient care, the pull of a lever inside its shelter, or a job done wholly inside its shelter (the dwarf brain's test for work under the alert)
 - `jobs.isHuntQuarry(creatureId)` — a claimed hunt job has this creature as its quarry after the quarry has died (combat's test for a kill that `HuntKill` announces)
 - `jobs.hasWork(dwarfId)` — an open job exists that this worker could take
