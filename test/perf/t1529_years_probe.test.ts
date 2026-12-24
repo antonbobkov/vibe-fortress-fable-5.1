@@ -206,24 +206,37 @@ class Gatherer {
       if (it === undefined || it.art !== undefined || (!beast && (!n.match.split('|').includes(items.byIndex(it.type)?.id ?? '') || (n.material !== undefined && materials.byIndex(it.material)?.id !== n.material)))) continue;
       const visit = `beasts:${Math.floor(w.tick / TICKS_PER_DAY / 14)}`;
       if (beast && (this.log.get(visit) ?? 0) >= 3) continue;
-      const count = Math.min(n.count, it.count);
-      const cost = Math.ceil((trade.price(caravan.civ, id) / it.count) * count * (100 + trade.marginPercent(caravan.civ)) / 100);
-      const give: { itemId: number; count: number }[] = [];
-      let offered = 0;
-      for (const g of trade.depotItems()) {
-        const mine = ent.get(g, C.Item);
-        if (mine === undefined || offered >= cost + 1 || (mine.flags & ItemFlag.Merchant) !== 0 || trade.dislikes(caravan.civ, g) || trade.refuses(g)) continue;
-        const each = trade.valuation(caravan.civ, g) / mine.count;
-        if (each <= 0) continue;
-        const units = Math.min(mine.count, Math.ceil((cost + 1 - offered) / each));
-        give.push({ itemId: g, count: units });
-        offered += units * each;
-      }
-      const r = w.game.world.applyCommand({ type: 'TradeOffer', give, take: [{ itemId: id, count }] });
-      if (beast && r.ok) this.log.set(visit, (this.log.get(visit) ?? 0) + 1);
-      this.note(r.ok ? `bought ${beast ? 'a beast' : say(n)}` : `not bought ${n.match}`);
+      const ok = this.offer(id, Math.min(n.count, it.count));
+      if (beast && ok) this.log.set(visit, (this.log.get(visit) ?? 0) + 1);
+      this.note(ok ? `bought ${beast ? 'a beast' : say(n)}` : `not bought ${n.match}`);
       return;
     }
+    // Old work, once a session tick while it is there: with all that was brought to the depot, if that is enough.
+    const work = trade.merchantItems().find((id) => ent.get(id, C.Item)?.art !== undefined);
+    if (work === undefined || this.asked.has(`work:${work}`)) return;
+    this.asked.add(`work:${work}`);
+    this.note(this.offer(work, 1) ? `bought old work at ${Math.round(trade.price(caravan.civ, work))}` : `too dear: old work at ${Math.round(trade.price(caravan.civ, work))}`);
+  }
+
+  /** Offers goods of ours at the depot for `count` of a merchant's good, just enough of them. */
+  private offer(id: EntityId, count: number): boolean {
+    const { w } = this;
+    const ent = w.game.world.entities;
+    const trade = w.readers.of<TradeReader>('20');
+    const civ = trade.activeCaravan()!.civ;
+    const cost = Math.ceil(trade.price(civ, id) / ent.get(id, C.Item)!.count * count * (100 + trade.marginPercent(civ)) / 100);
+    const give: { itemId: number; count: number }[] = [];
+    let offered = 0;
+    for (const g of trade.depotItems()) {
+      const mine = ent.get(g, C.Item);
+      if (mine === undefined || offered >= cost + 1 || (mine.flags & ItemFlag.Merchant) !== 0 || trade.dislikes(civ, g) || trade.refuses(g)) continue;
+      const each = trade.valuation(civ, g) / mine.count;
+      if (each <= 0) continue;
+      const units = Math.min(mine.count, Math.ceil((cost + 1 - offered) / each));
+      give.push({ itemId: g, count: units });
+      offered += units * each;
+    }
+    return w.game.world.applyCommand({ type: 'TradeOffer', give, take: [{ itemId: id, count }] }).ok;
   }
 }
 
