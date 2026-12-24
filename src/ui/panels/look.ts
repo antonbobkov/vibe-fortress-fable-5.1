@@ -19,7 +19,7 @@ import type { Rgb } from '@render/palette';
 import { patternCell } from '@render/things';
 import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
-import { graveGoodLine, keeperLine } from '../barrows';
+import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
@@ -883,7 +883,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     for (const f of hostileFields({ readers, registry, strings, shown: (other) => creatureShown(readers, other) }, id)) {
       pen.spans([{ text: strings.get(`ui.look.hostile.field.${f.name}`).padEnd(pad), fg: t.dim }, ...f.value], t.text, pad);
     }
-    const keeps = keeperLine(readers, strings, id);
+    const keeps = keeperLine(readers, strings, id) ?? restlessLine(readers, strings, id);
     if (keeps !== null) wrapped('', keeps, t.text);
   }
   const skills = registry.table<{ id: string; name: string }>('skills');
