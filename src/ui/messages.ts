@@ -1156,7 +1156,8 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
     const short = s.get('ui.jobs.reason.threatened');
     if (what === '') return { short, long: s.get('ui.jobs.reason_long.threatened_any') };
     // A haul or a burial is held for the item it is to fetch, not for where it ends (11 § Blocked jobs).
-    const fetches = job.inputs.some((i) => {
+    // So is the carry of a fallen dwarf, for where it lies (17 § Patients and hospitals).
+    const fetches = typeof job.data?.['bedTile'] === 'number' || job.inputs.some((i) => {
       const id = (i.filter as { itemId?: number }).itemId;
       return id !== undefined && !i.delivered.includes(id);
     });

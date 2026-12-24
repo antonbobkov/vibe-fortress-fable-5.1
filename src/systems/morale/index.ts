@@ -382,7 +382,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     const statues = this.statuesByTile(ctx, buildings);
     const beside: { order: number; id: EntityId; itemId: EntityId }[] = [];
     for (const [id, , to] of moves) {
-      if (!ctx.world.entities.has(id, C.Brain) || !map.validIndex(to)) continue;
+      if (!ctx.world.entities.has(id, C.Brain) || !map.validIndex(to) || ctx.world.entities.get(id, C.Body)?.conscious === false) continue;
       const brain = ctx.world.entities.get(id, C.Brain);
       if ((brain?.daysUnderground ?? 0) >= 7 && map.hasFlag(to, TileFlag.Outdoor) && !this.sunlightSeen.has(id)) {
         const def = this.definitions.get('saw_sunlight');

@@ -35,7 +35,7 @@ import { hasShotToHand, hostileReaches, soldierReaches, walksTo } from '@systems
 export const NO_JOB = 'No job';
 /** 10 § Player-facing behavior: the activity text of a dwarf 17 holds unconscious, whatever its brain last said. */
 export const UNCONSCIOUS_ACTIVITY = 'Unconscious';
-/** The activity text of an unconscious dwarf while a `carry_patient` job has a worker to carry it. */
+/** The activity text of an unconscious dwarf in the arms of its `carry_patient` job's worker. */
 export const CARRIED_ACTIVITY = 'Carried to the hospital';
 /** The activity text of a civilian fighting a threat (10 § Behavior selection), which Look names the foe of. */
 export const FIGHTING_ACTIVITY = 'Fighting';
@@ -297,6 +297,11 @@ function holdsShelter(ctx: TickContext, id: EntityId, hostile: EntityId): boolea
   if (mine < 0 || theirs === undefined) return false;
   const inside = shelterAreaOf(ctx, shelter);
   return inside(mine) && inside(ctx.world.map.index(theirs.x, theirs.y, theirs.z));
+}
+
+/** Whether a dwarf that is no patient itself has a fallen dwarf in its arms (17's `carry_patient`). */
+function bringsPatient(ctx: TickContext, id: EntityId): boolean {
+  return ctx.readers.of<JobsReader>('11').carriedBy(id) !== 0 && !(ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id));
 }
 
 /** A conscious patient goes to its hospital bed under any alert (step 3); an unconscious one is carried. */
@@ -671,6 +676,13 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     } else {
       avoidTile = remembered;
     }
+  }
+  // One with a fallen dwarf in its arms brings it to its bed first, whatever it needs (17 § Patients and hospitals, *The carry*).
+  if (civ && host.hasJobs && bringsPatient(ctx, id)) {
+    host.clearIdle(id);
+    b.behavior = 'work';
+    b.activity = host.jobName(id);
+    return;
   }
   const safeTarget = safeTargetOf(ctx, avoidTile, id);
 

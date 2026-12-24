@@ -27,6 +27,7 @@ import { appearanceOf, dwarfColors } from '@render/sprites/appearance';
 import { CARRY_BODY_KEYS, carryKeyOf } from '@render/sprites/art/carried';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { FACINGS } from '@render/sprites/registry';
+import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from '../../../scenarios/test-world';
 
 void ART_MODULES;
@@ -90,6 +91,26 @@ describe('T-1106 what a creature carries', () => {
     for (const row of rows.ids().map((id) => rows.byId(id))) {
       expect(atlas.resolve(carryKeyOf(row?.category ?? '')).coverage).toBe('own');
     }
+  });
+
+  it('T-1530: draws a fallen dwarf in its carrier\'s arms in its own colours, and not a second time on the floor', () => {
+    const w = new TestWorld({ seed: 't1530-drawn', world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: NOON });
+    const [x, y] = [20, 20];
+    w.build('bed', w.index(50, y, Z), 'oak');
+    w.zone('hospital', [w.index(50, y, Z)]);
+    const patient = w.spawnDwarf({ at: w.index(x, y, Z), name: 'Revna Graniteshield' });
+    const carrier = w.spawnDwarf({ at: w.index(x + 1, y, Z), name: 'Knud Ironhand' });
+    const body = w.game.world.entities.get(patient, C.Body)!;
+    body.blood = Math.floor(body.maxBlood * 0.3);
+    body.conscious = false;
+    w.game.world.emit({ type: 'DamageDealt', defenderId: patient, attackerId: 0, part: 'torso', damageType: 'edge', amount: 1 });
+    w.until(() => w.readers.of<JobsReader>('11').carriedBy(carrier) === patient, 600);
+    const at = w.map.unpack(w.movement.tileOf(carrier));
+    const looks = dwarfColors(appearanceOf('Revna Graniteshield', 'dwarf'));
+    const ops = sprites(draw(w, at.x, at.y, 0));
+    const op = (key: string): SpriteOp | undefined => ops.find((o) => framesOf(key).has(o.frame.id));
+    expect([CARRY_BODY_KEYS.skin, CARRY_BODY_KEYS.clothes, CARRY_BODY_KEYS.hair].map((k) => op(k)?.tint)).toEqual([looks.skin, looks.clothes, looks.hair]);
+    expect(ops.filter((o) => framesOf('dwarf:body/adult').has(o.frame.id))).toHaveLength(1);
   });
 
   it('draws a dead dwarf across the carrier\'s arms in its pallor: in front facing the camera, behind facing away', () => {

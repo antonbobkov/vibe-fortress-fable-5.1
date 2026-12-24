@@ -211,7 +211,7 @@ export function isDown(ctx: Pick<PanelContext, 'readers'>, id: EntityId): boolea
 
 /**
  * The words of a creature that is down, over whatever it was doing when it fell: "Carried to the
- * hospital" while a dwarf's `carry_patient` job has a worker; "Unconscious in bed" on its patient's
+ * hospital" while a carrier has a dwarf in its arms (17's `carry_patient`); "Unconscious in bed" on its patient's
  * bed, "Unconscious on the stairs" on a stair, "Unconscious on a ramp" on a ramp, else "Unconscious".
  */
 function downLabel(ctx: Pick<PanelContext, 'readers' | 'strings'>, id: EntityId, raw: string): string {
