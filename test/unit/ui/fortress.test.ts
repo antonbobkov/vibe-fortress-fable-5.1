@@ -433,6 +433,9 @@ describe('T-M1-14 announcements', () => {
       EngineSet: 'danger',
       EngineSmashed: 'alert',
       EngineTaken: 'alert',
+      RaidShutOut: 'alert', // T-1563: no way in, each thing wrecked outside, and what was lost
+      OutdoorWrecked: 'note',
+      YardLost: 'alert',
       // T-M7-10: the rows the system documents name that no earlier task registered.
       // 04 § Player-facing behavior, 05 § Player-facing behavior.
       MistProduced: 'note',

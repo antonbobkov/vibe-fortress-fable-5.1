@@ -60,6 +60,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'SulkHappened',
     'DoorBreakAttempt',
     'LockPicked',
+    'OutdoorWrecked',
     'MechanismTriggered',
     'CorpseCreated',
     'CreatureDied',
@@ -315,6 +316,9 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
           this.doorBreakProgress.set(doorId, progress);
         }
       }
+    } else if (event.type === 'OutdoorWrecked') {
+      // 18 § Siege breakers, Wrecking: a building broken by hand, or burnt down.
+      if (event['how'] === 'broken' || event['how'] === 'burned') this.buildings.wreck(event['buildingId'] as EntityId);
     } else if (event.type === 'LockPicked') {
       // 14 § Doors and hatches; 18 § Siege breakers, the picklock (T-823): the lock is open, not
       // broken. The door (or hatch) is set `open`, as by hand, and can be locked again.

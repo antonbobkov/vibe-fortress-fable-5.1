@@ -38,9 +38,9 @@ interface FluidsState { stateVersion: 1; active: Uint32Array /* tile indices, al
   freezePending: boolean; mistTiles: [TileIndex, Tick][]; mistNow?: Tick; equalizeCounts?: [TileIndex, number][]; stepParity: 0|1; spreadRotation: 0|1|2|3;
   touched?: ChunkIndex[] /* the chunks touched since 04's last FluidsChanged (a TilesChanged or a building's change after its tick), ascending, which its next tick reports (04 § State, T-1449); omitted when none, absent in older saves means none */; rng: RngState }
 
-interface MaterialsState { stateVersion: 1; burning: [TileIndex, { remainingTicks: number; spreadCooldown: number }][]; warmSprings: TileIndex[];
+interface MaterialsState { stateVersion: 1; burning: [TileIndex, { remainingTicks: number; spreadCooldown: number; set?: true /* a set fire (05 § Fire) */ }][]; warmSprings: TileIndex[];
   magmaSourceChunks: ChunkIndex[]; magmaSignatures: [ChunkIndex, number][]; started: boolean; pendingChunks: ChunkIndex[];
-  forced: [TileIndex, number][]; pendingIgnite: TileIndex[]; itemBurn: [EntityId, number][]; rng: RngState;
+  forced: [TileIndex, number][]; pendingIgnite: TileIndex[]; pendingSet?: TileIndex[] /* tiles a raider's torch was put to, ascending; omitted when none */; itemBurn: [EntityId, number][]; rng: RngState;
   smoke?: [TileIndex, Tick][] /* each smoky workshop's centre tile and the tick its smoke clears, ascending (05 § Smoke); omitted when none */
   iceBuilt?: [TileIndex, Tick][] /* each ice wall or floor and the tick it was built, ascending (05 § Ice constructions); omitted when none */
   iceDayDue?: true /* a DayPassed came: the next materials tick checks the underground ice; omitted when false */

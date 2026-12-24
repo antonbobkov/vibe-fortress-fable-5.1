@@ -43,6 +43,7 @@ import { arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroye
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
+import { animalFelled, lineBroken, watchWrecks } from './wreck';
 import { humOfTheHidden } from './hum';
 import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
@@ -173,6 +174,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'AttackResolved',
     'DoorBroken',
     'WallBroken',
+    'LockPicked',
+    'TunnelBroke',
+    'PowderBlown',
     'EntitiesMoved',
     'TilesChanged',
     'CavernBreached',
@@ -345,6 +349,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('EngineSet', { severity: 'danger', stringKey: 'announce.engine_set' });
     ctx.register.announcement('EngineSmashed', { severity: 'alert', stringKey: 'announce.engine_smashed' });
     ctx.register.announcement('EngineTaken', { severity: 'alert', stringKey: 'announce.engine_taken' });
+    // 18 § Siege breakers, Wrecking (T-1563): no way in, each thing wrecked, and what was lost.
+    ctx.register.announcement('RaidShutOut', { severity: 'alert', stringKey: 'announce.raid_shut_out' });
+    ctx.register.announcement('OutdoorWrecked', { severity: 'note', stringKey: 'announce.wrecked', keyField: 'how', oneOf: { field: 'how', values: ['alight', 'broken', 'trampled', 'torn_down'] } });
+    ctx.register.announcement('YardLost', { severity: 'alert', stringKey: 'announce.yard_lost' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',
@@ -766,6 +774,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           checkPartyCasualties(partyId, P, ctx);
         }
       } else if (event['faction'] === 'fortress' || ctx.world.entities.get(cId, C.Creature)?.faction === 'fortress') {
+        if (event.type === 'CreatureDied') animalFelled(ctx, cId, Number(event['killerId'] ?? 0));
         steadyPartiesThatFelled(ctx, cId, event.type === 'CreatureDied' ? Number(event['killerId'] ?? 0) : 0);
       }
     } else if (event.type === 'SummonTurned') {
@@ -836,6 +845,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         const P = ctx.world.entities.get(pId, C.Party);
         if (P?.state === 'loiter' && P.walkUnreachable === true) P.walkUnreachable = false;
       }
+      lineBroken(ctx);
+    } else if (event.type === 'LockPicked' || event.type === 'TunnelBroke' || event.type === 'PowderBlown') {
+      lineBroken(ctx);
     } else if (event.type === 'TilesChanged') {
       // 18 § Cavern monsters: a dug tile that joins a sealed pocket to the halls heralds its monsters.
       heraldReached(ctx, this.monsterInfo);
@@ -877,6 +889,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     checkHollowWave(ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
     if (isDue(ctx.tick, THREATS_CADENCE, THREATS_PHASE)) {
       stepThreatParties(ctx);
+      watchWrecks(ctx);
     }
   }
 

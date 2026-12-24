@@ -25,6 +25,7 @@ import {
   MATERIALS_CADENCE,
   PLANT_BURN_TICKS,
   RAIN_EXTINGUISH_PERMILLE,
+  SET_FIRE_TICKS,
 } from './constants';
 import { floorUnderConstruction } from '@systems/terrain/rules/transitions';
 import type { BurningState } from './state';
@@ -78,6 +79,8 @@ export class Fire {
   readonly itemBurn = new Map<EntityId, number>();
   /** Tiles to ignite at the next materials tick if they are burnable: magma beside them or lightning. */
   readonly pendingIgnite = new Set<TileIndex>();
+  /** § Fire, A set fire: tiles raiders put a torch to, lit at the next materials tick whatever lies under them. */
+  readonly pendingSet = new Set<TileIndex>();
 
   constructor(host: FireHost) {
     this.host = host;
@@ -128,6 +131,30 @@ export class Fire {
     this.host.sourceChanged(i);
   }
 
+  /** § Fire, A set fire: a thing burns on the tile, which itself need not; it lasts `SET_FIRE_TICKS` and spreads to nothing. */
+  private setFire(i: TileIndex, ctx: FireContext): boolean {
+    if (this.burning.has(i) || this.map.kindAt(i) !== TileKind.Floor || this.hasWater(i)) return false;
+    this.burning.set(i, { remainingTicks: SET_FIRE_TICKS, spreadCooldown: 0, set: true });
+    ctx.terrain.setFlag(i, TileFlag.Burning, true);
+    this.map.markChunkDirty(i, true, true);
+    this.host.sourceChanged(i);
+    return true;
+  }
+
+  /** One materials tick of a set fire's tile: true once it is out, burnt down or put out by rain or water. */
+  private tickSet(t: TileIndex, s: BurningState, raining: boolean, ctx: FireContext): boolean {
+    s.remainingTicks -= MATERIALS_CADENCE;
+    if (this.hasWater(t) || (raining && this.map.hasFlag(t, TileFlag.Outdoor) && this.host.rng.chance(RAIN_EXTINGUISH_PERMILLE * MATERIALS_CADENCE))) {
+      this.extinguish(t, false, ctx);
+      return true;
+    }
+    this.burnThings(t, ctx);
+    if (s.remainingTicks > 0) return false;
+    if (this.map.hasFlag(t, TileFlag.Grass)) ctx.terrain.setFlag(t, TileFlag.Grass, false);
+    this.extinguish(t, true, ctx);
+    return true;
+  }
+
   /** `extinguish(T, ash)`. */
   extinguish(i: TileIndex, ash: boolean, ctx: FireContext): void {
     if (!this.burning.delete(i)) return;
@@ -174,10 +201,17 @@ export class Fire {
       }
     }
     this.pendingIgnite.clear();
+    const setOut: TileIndex[] = [];
+    for (const t of Array.from(this.pendingSet).sort((a, b) => a - b)) if (this.setFire(t, ctx)) spread.push(t);
+    this.pendingSet.clear();
     const raining = this.host.raining();
     for (const t of Array.from(this.burning.keys()).sort((a, b) => a - b)) {
       const s = this.burning.get(t);
       if (s === undefined || started.includes(t) || spread.includes(t)) continue;
+      if (s.set === true) {
+        if (this.tickSet(t, s, raining, ctx)) setOut.push(t);
+        continue;
+      }
       // A tile that stopped being burnable (dug, built over) stops burning (`TilesChanged`).
       if (!this.burnableTile(t)) {
         this.extinguish(t, false, ctx);
@@ -224,6 +258,7 @@ export class Fire {
     for (const t of started) ctx.emit({ type: 'FireStarted', tile: t });
     if (spread.length > 0) ctx.emit({ type: 'FireSpread', tiles: spread.sort((a, b) => a - b) });
     if (out.length > 0) ctx.emit({ type: 'FireOut', tiles: out.sort((a, b) => a - b) });
+    if (setOut.length > 0) ctx.emit({ type: 'FireOut', tiles: setOut, set: true });
   }
 
   /** Items on a burning tile burn after `ITEM_BURN_TICKS`; creatures take `BurnDamage`. */

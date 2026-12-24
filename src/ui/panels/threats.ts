@@ -23,6 +23,7 @@ import { hostilesSeen } from '../status';
 import type { Rgb } from '@render/palette';
 import { capitalize, listText, speciesPlural, withArticle } from '../messages';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
+import { wreckLines } from '../wreck-lines';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
 import { creatureNameOf } from '../creature-name';
@@ -283,6 +284,14 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
         }
         // 18 § Siege breakers: what each breaker is working, under the makeup.
         for (const line of breakerLines(ctx.strings, ctx.registry, ctx.readers, p)) {
+          for (const part of wrapHang(line, width, 2)) {
+            if (row >= rect.row + rect.rows) break;
+            label(s, col, row, part, { fg: t.bad, width, keys: false });
+            row += 1;
+          }
+        }
+        // 18 § Siege breakers, Wrecking: no way in, why, and what is lost.
+        for (const line of wreckLines(ctx.strings, ctx.registry, ctx.readers, p)) {
           for (const part of wrapHang(line, width, 2)) {
             if (row >= rect.row + rect.rows) break;
             label(s, col, row, part, { fg: t.bad, width, keys: false });

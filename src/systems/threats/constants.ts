@@ -68,6 +68,23 @@ export const ENGAGE_STALEMATE_TICKS = 2400;
 export const LOOT_RADIUS = 6;
 export const LOITER_DAYS_RAID = 2;
 export const LOITER_DAYS_SIEGE = 5;
+/** § Wrecking (T-1563): a raid or siege that has had no way in for this long gives up looking for one, four hours. */
+export const WRECK_LOOK_TICKS = 200;
+/** § Wrecking: with nothing outside to wreck it goes home after this, a raid and a siege: half a day, a day. */
+export const WRECK_NOTHING_TICKS = { raid: 600, siege: 1200 } as const;
+/** § Wrecking: the share of what stands outside, of each kind and of the whole, that a raid and a siege wreck. */
+export const WRECK_SHARE_PERCENT = { raid: 35, siege: 60 } as const;
+/** § Wrecking: the bands a party sends out at most, half of it at most in all, and the raiders in each. */
+export const WRECK_BANDS = 4;
+export const WRECK_BAND = 3;
+/** § Wrecking: how far from the party's loiter tile its bands go. */
+export const WRECK_RADIUS = 40;
+/** § Wrecking: a roofed tile this many steps from the open, with no door between, is outside too. */
+export const WRECK_ROOF_TILES = 5;
+/** § Wrecking: the raiders' ticks of work to break a building, set one or a pile of goods alight, tread nine tiles of a field, pull down a piece of fence. */
+export const WRECK_TICKS = { building: 1200, torch: 300, crops: 600, fence: 900 } as const;
+/** § Wrecking: a band that has done no work this long leaves the thing it cannot come at. */
+export const WRECK_GIVE_UP_TICKS = 600;
 export const RETREAT_LOSS_PERCENT = 50;
 /** 18 § Morale: a party's morale on arrival, by purpose; a purpose not named has none. */
 export const MORALE_START: Readonly<Partial<Record<string, number>>> = { siege: 100, raid: 90, ambush: 75, bandits: 60 };

@@ -47,6 +47,7 @@ import { inspirationParams } from './inspiration';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { bringing, calmTail, civAdjective, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { wreckSaid } from './wreck-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock } from './drink-low';
@@ -816,6 +817,15 @@ export class AnnouncementLog {
     if (event.type === 'PatientAdmitted' && typeof fields['id'] === 'number' && !readers.entities.has(fields['id'], C.Creature)) return null;
     // 03 § Barrows: a barrow's own line tells the standing it cost.
     if (event.type === 'ReputationChanged' && toldByBarrow(fields['reason'])) return null;
+    // 18 § Siege breakers, Wrecking (T-1563).
+    if (event.type === 'RaidShutOut' || event.type === 'OutdoorWrecked' || event.type === 'YardLost') {
+      const said = wreckSaid(this.strings, this.registry, readers, event);
+      if (said === null) return null;
+      const tile = typeof fields['tile'] === 'number' ? fields['tile'] : undefined;
+      return this.done(this.append(spec.severity, said.text, tick, tile, spec.category, said.key));
+    }
+    // 05 § Fire, A set fire: what the raiders burned is told by its own line.
+    if (event.type === 'FireOut' && fields['set'] === true) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
     if (event.type === 'ObsidianFormed') return this.announceObsidian(fields, readers, tick, spec);
     if (event.type === 'MistProduced') return this.announceMist(fields, readers, tick, spec);
