@@ -10,6 +10,8 @@ describe('T-M7-05 threat reputation and caravan guard readers', () => {
     const due = (reputation: number): number => {
       const w = new TestWorld({ seed: 'm7-bandit-suppression', world: 'flat-test', embark: 'none', startTick: 140 * TICKS_PER_DAY - 1 });
       const threats = w.game.world.scheduler.byId('18') as ThreatsSystem;
+      // No armed party comes to a quiet region (18 § Schedule peril), and the flat test world is one.
+      Object.assign(threats, { peril: 1, traits: [] });
       const state = threats.serialize();
       state.schedule = state.schedule.map(([kind, entry]) => [kind, kind === 'bandits' ? { ...entry, earliestTick: 0, nextTick: w.tick } : entry]);
       threats.deserialize(state, { world: w.game.world, registry: w.game.registry, rng: w.game.world.rngFor('18'), readers: w.readers, register: w.game.world.registrations });

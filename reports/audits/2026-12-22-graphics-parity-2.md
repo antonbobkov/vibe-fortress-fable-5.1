@@ -25,8 +25,8 @@ Severity as in the 12-08 audit: **blocks**, **confuses**, **polish**.
 
 | # | Where | What graphics mode shows | Glyph mode | Severity | Work |
 |---|---|---|---|---|---|
-| 1 | Zones and chop marks on outdoor grass | The 0.25 zone fill vanishes into the grass. A pasture is invisible except for its dashed green border. Farm plot, gather, compost, dining hall and dump are one olive. Range, barracks, tomb, meeting area, sanctum and stockpile are one pale veil. A chop mark is hidden under the tree's crown at zoom 2. On stone the same tints read. | Each zone a clear block of its colour; the chop tint behind the tree glyph | confuses | [T-NEW](../../docs/work/T-1397-iso-tints-on-grass.md) (look change: mock-ups) |
-| 2 | Loose items on grass at zoom 2 | Green items (brightleaf, draughts, venom) blend in. Small dark ones (ore, powder, peat brick, raw meat) are specks. All read at zoom 4 and on stone. | A full glyph on black | polish | [T-NEW](../../docs/work/T-1398-iso-small-items-on-grass.md) (look change: mock-ups) |
+| 1 | Zones and chop marks on outdoor grass | The 0.25 zone fill vanishes into the grass. A pasture is invisible except for its dashed green border. Farm plot, gather, compost, dining hall and dump are one olive. Range, barracks, tomb, meeting area, sanctum and stockpile are one pale veil. A chop mark is hidden under the tree's crown at zoom 2. On stone the same tints read. | Each zone a clear block of its colour; the chop tint behind the tree glyph | confuses | [T-NEW](../../docs/archive/tasks/T-1397-iso-tints-on-grass.md) (look change: mock-ups) |
+| 2 | Loose items on grass at zoom 2 | Green items (brightleaf, draughts, venom) blend in. Small dark ones (ore, powder, peat brick, raw meat) are specks. All read at zoom 4 and on stone. | A full glyph on black | polish | [T-NEW](../../docs/archive/tasks/T-1398-iso-small-items-on-grass.md) (look change: mock-ups) |
 
 ## Thing by thing
 

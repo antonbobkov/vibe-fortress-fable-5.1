@@ -49,6 +49,7 @@ import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { beastGoneText, beastTookText } from './beast-lines';
 import { bringing, calmTail, civAdjective, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { wreckSaid } from './wreck-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock } from './drink-low';
@@ -401,6 +402,8 @@ export class AnnouncementLog {
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
+      // 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of their captain.
+      out['heard'] = e['wary'] === true ? this.strings.get('announce.threat_warning.heard') : '';
       // 18 § Siege breakers: ", with trollkin and a ram".
       out['with'] = withWords(this.strings, String(e['kind'] ?? ''), bringing({ ...(Array.isArray(e['breakers']) ? { breakers: e['breakers'] as string[] } : {}), bonecaller: e['bonecaller'] }));
     }
@@ -826,6 +829,15 @@ export class AnnouncementLog {
     if (event.type === 'PatientAdmitted' && typeof fields['id'] === 'number' && !readers.entities.has(fields['id'], C.Creature)) return null;
     // 03 § Barrows: a barrow's own line tells the standing it cost.
     if (event.type === 'ReputationChanged' && toldByBarrow(fields['reason'])) return null;
+    // 18 § Siege breakers, Wrecking (T-1563).
+    if (event.type === 'RaidShutOut' || event.type === 'OutdoorWrecked' || event.type === 'YardLost') {
+      const said = wreckSaid(this.strings, this.registry, readers, event);
+      if (said === null) return null;
+      const tile = typeof fields['tile'] === 'number' ? fields['tile'] : undefined;
+      return this.done(this.append(spec.severity, said.text, tick, tile, spec.category, said.key));
+    }
+    // 05 § Fire, A set fire: what the raiders burned is told by its own line.
+    if (event.type === 'FireOut' && fields['set'] === true) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
     if (event.type === 'ObsidianFormed') return this.announceObsidian(fields, readers, tick, spec);
     if (event.type === 'MistProduced') return this.announceMist(fields, readers, tick, spec);
@@ -1538,7 +1550,7 @@ export class AnnouncementLog {
     const more = shut.ids.length - LOG_SHUT_OUT_NAMES;
     if (more > 0) names.push(s.get('announce.shut_out.more', { more }));
     const open = s.get(`announce.shut_out.open.${shut.by}`, { what: buildingName({ readers, registry: this.registry }, shut.buildingId) });
-    const key = shut.ids.length === 1 ? 'announce.shut_out.one' : shut.near ? 'announce.shut_out.near' : 'announce.shut_out.apart';
+    const key = shut.wounded === true ? (shut.ids.length === 1 ? 'announce.shut_out.wounded' : 'announce.shut_out.wounded_all') : shut.ids.length === 1 ? 'announce.shut_out.one' : shut.near ? 'announce.shut_out.near' : 'announce.shut_out.apart';
     const focus = readers.map.index(at.x, at.y, at.z);
     const line = this.append('alert', s.get(key, { names: listText(s, names, 'and'), x: at.x, y: at.y, z: at.z, open }), tick, focus, undefined, key);
     line.subject = first;

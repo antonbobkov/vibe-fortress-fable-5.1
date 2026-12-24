@@ -12,6 +12,7 @@ import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import { DOOR_BREAK_TICKS, DOOR_BREAK_TICKS_STONE, RAM_STRIKES } from '@systems/buildings/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
+import { WRECK_LOOK_TICKS, WRECK_NOTHING_TICKS } from '@systems/threats/constants';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -82,10 +83,22 @@ describe('T-841 a dropped ram slows the door', () => {
     expect(H?.breakingDoorId).toBe(0);
     const atDrop = done();
     expect(atDrop).toBeGreaterThan(0);
-    w.step(DOOR_BREAK_TICKS_STONE * RAM_STRIKES);
+    // It never strikes the door again while it is here. With no way in and nothing outside to wreck, the siege
+    // goes home (18 § Siege breakers, Wrecking, T-1563), and the survivor with it.
+    const leaves = WRECK_LOOK_TICKS + WRECK_NOTHING_TICKS.siege;
+    let here = 0;
+    for (let t = 0; t < DOOR_BREAK_TICKS_STONE * RAM_STRIKES; t += 1) {
+      w.step(1);
+      const left = w.game.world.entities.get(b, C.Hostile);
+      if (left === undefined) continue;
+      here += 1;
+      expect(left.breakingDoorId).toBe(0);
+    }
+    expect(here).toBeGreaterThanOrEqual(leaves);
+    expect(w.game.world.entities.alive(b)).toBe(false);
+    expect(w.events('RaidShutOut').map((e) => e['nothing'])).toEqual([true]);
     expect(done()).toBe(atDrop);
     expect(w.events('DoorBroken').length).toBe(0);
-    expect(w.game.world.entities.get(b, C.Hostile)?.breakingDoorId).toBe(0);
   });
 
   it('a plain trollkin that comes to the dropped ram face goes on with the ram work (T-852)', () => {

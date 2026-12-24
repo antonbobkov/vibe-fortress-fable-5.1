@@ -544,6 +544,8 @@ export interface Party {
   captainIds?: EntityId[];
   /** 18 § Morale, 0 to 100; absent in older saves means the purpose's starting morale. */
   morale?: number;
+  /** 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of its captains; absent: no. */
+  wary?: true;
   /** The loss of the last captain has been taken from morale (once); absent: not yet. */
   captainLost?: boolean;
   /** Animal loot has no Position while held; this records its individual carrier. */
@@ -584,6 +586,10 @@ export interface Party {
   lineLoiter?: { since: Tick; hold: number; goal: TileIndex };
   /** 18 § Great beasts: the visit of a party of purpose `beast`; absent for every other. */
   beast?: BeastVisit;
+  /** 18 § Siege breakers, Wrecking: a door, a wall or a lock of the hall gave while the party was here; absent: no. */
+  breached?: true;
+  /** 18 § Siege breakers, Wrecking (T-1563): what a raid or siege with no way in does to what stands outside. Absent: it has not looked in vain. */
+  wreck?: WreckState;
 }
 
 /** 18 § Great beasts: one kind of thing a beast has taken, and how many. */
@@ -625,6 +631,62 @@ export interface BeastVisit {
   seenBy?: EntityId[];
   /** Why it leaves, once it does: `left`, `sated` or `driven_off`. */
   leaving?: string;
+}
+
+/** 18 § Wrecking: a building, a pile of goods, a piece of a field, an animal, a piece of wooden fence. */
+export type WreckKind = 'building' | 'goods' | 'crops' | 'animal' | 'fence';
+
+/** 18 § Wrecking: a band and the thing it is at. */
+export interface WreckBand {
+  crew: EntityId[];
+  kind: WreckKind;
+  /** The building or the animal; the zone of goods and crops; 0 for a fence. */
+  id: EntityId;
+  tiles: TileIndex[];
+  stands: TileIndex[];
+  /** It puts a torch to the thing, and does not break it by hand. */
+  torch: boolean;
+  /** Raiders' ticks of work done. */
+  done: number;
+  /** The tick of its last work, else when it set out. */
+  since: Tick;
+}
+
+/** 18 § Wrecking: a fire a band set, until it is out. */
+export interface WreckFire {
+  since: Tick;
+  tiles: TileIndex[];
+  /** The building on fire, 0 for goods alone. */
+  id: EntityId;
+  typeId: string;
+  number: number;
+  /** The goods on its tiles when it was lit, and their counts. */
+  goods: [EntityId, number][];
+}
+
+/** 18 § Wrecking: why a breaker is of no use here (`role`, `reason`), and the door it is about. */
+export interface UselessBreaker { role: string; reason: string; tile?: TileIndex; material?: string }
+
+export interface WreckState {
+  /** The tick from which the party has had no way in the making; absent while it has one. */
+  idleSince?: Tick;
+  /** The tick it gave up looking (`RaidShutOut`); absent: it still looks. */
+  shutOut?: Tick;
+  /** There was nothing outside to wreck. */
+  nothing?: true;
+  why: UselessBreaker[];
+  /** How many more things of each kind it will wreck, and in all. */
+  left: Record<WreckKind, number>;
+  total: number;
+  /** Bands sent so far: each new one takes the next kind. */
+  sent: number;
+  bands: WreckBand[];
+  fires: WreckFire[];
+  /** The first tile of each thing no band could come at. */
+  skipped: TileIndex[];
+  lost: { buildings: [string, number][]; crops: number; goods: number; animals: number; fences: number };
+  /** What was lost has been told (`YardLost`). */
+  told?: true;
 }
 
 /**

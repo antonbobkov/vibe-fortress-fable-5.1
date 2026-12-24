@@ -49,6 +49,11 @@ function raid(w: TestWorld): Party {
   return P;
 }
 
+/** The party still looks for a way in (18 § Siege breakers, Wrecking, T-1563): with nothing outside to wreck it would else go home long before its loiter is over. */
+function looking(P: Party, tick: number): void {
+  if (P.wreck !== undefined) P.wreck.idleSince = tick;
+}
+
 function setup(seed: string): { w: TestWorld; P: Party; outer: EntityId } {
   const w = new TestWorld({ world: 'flat-test', seed, embark: 'none' });
   w.build('hearth', w.index(24, 24, Z), 'granite');
@@ -66,7 +71,7 @@ describe('T-861 a party has one stay at its goal', () => {
     expect(P.goalUnreachable).toBe(true);
     const first = P.stateSince;
     // Near the end of its loiter, the gate is opened: the hearth is reachable and the raid goes in.
-    w.until(() => w.tick >= first + LOITER - 300, LOITER);
+    w.until(() => { looking(P, w.tick); return w.tick >= first + LOITER - 300; }, LOITER);
     expect(P.state).toBe('loiter');
     w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: outer, mode: 'open' });
     let wentIn = false;
