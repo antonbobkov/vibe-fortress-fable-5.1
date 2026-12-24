@@ -29,6 +29,7 @@ import {
   LOITER_DAYS_RAID,
   LOITER_DAYS_SIEGE,
   LOOT_RADIUS,
+  RESTLESS_LEASH,
   RETREAT_LOSS_PERCENT,
   RETREAT_STUCK_TICKS,
   RETREAT_GIVE_UP_DAYS,
@@ -1244,6 +1245,23 @@ function risenWalk(m: EntityId, pos: TileIndex, ctx: TickContext, targets: reado
   if (to !== undefined) movement.walkTo(m, to.tile, 'combat', ctx);
 }
 
+/** 18 § Party composition, The dead who rise: whether a tile is within a restless dead's reach of where it rose, levels counted as tiles. */
+function withinLeash(rose: TileIndex, tile: TileIndex, ctx: TickContext): boolean {
+  const map = ctx.world.map;
+  return Math.max(Math.abs(map.xOf(tile) - map.xOf(rose)), Math.abs(map.yOf(tile) - map.yOf(rose)), Math.abs(map.zOf(tile) - map.zOf(rose))) <= RESTLESS_LEASH;
+}
+
+/** The same: a restless dead lets go of a quarry out of its sight or its reach, and stands where it is. */
+function letGo(m: EntityId, pos: TileIndex, rose: TileIndex, ctx: TickContext): void {
+  const combat = ctx.world.services.combat;
+  const quarry = combat?.targetOf(m) ?? 0;
+  if (quarry === 0) return;
+  const at = positionOf(quarry, ctx);
+  if (at >= 0 && withinLeash(rose, at, ctx) && ctx.readers.pathing.lineOfSight(pos, at)) return;
+  combat?.clearTarget(m);
+  ctx.world.services.movement?.stopWalking(m);
+}
+
 export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: TickContext, targets?: readonly FortressTarget[]): void {
   const entities = ctx.world.entities;
   if (!entities.alive(m)) return;
@@ -1338,7 +1356,10 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     const isLoitering = P?.state === 'loiter';
     const isArcher = shootsFromRange(H.role);
     const allowUnreachable = isLoitering && isArcher;
-    const found = findCombatTarget(m, pos, H.role, ctx, targets, !allowUnreachable);
+    const { rose } = H;
+    if (rose !== undefined) letGo(m, pos, rose, ctx);
+    const near = rose === undefined ? targets : (targets ?? fortressTargets(ctx)).filter((t) => withinLeash(rose, t.tile, ctx));
+    const found = findCombatTarget(m, pos, H.role, ctx, near, !allowUnreachable);
     const target = found === 0 ? 0 : keepHeldTarget(m, pos, found, isArcher, !allowUnreachable, ctx);
     if (target !== 0) {
       ctx.world.services.combat?.setTarget(m, target);

@@ -171,7 +171,7 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | — | club | `T` | — | `hostile` |
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | — | club or dagger, cap, jerkin | `B` | — | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N dawnbound mindless own colour | 1 `bone_pile` | rusted weapon 30% | `Z` | — | `undead_gray` |
-| `revenant` | revenant | humanoid | 70 | 0.12 | walker | axe edge 14 size 6 | 3 | — | N dawnbound mindless bloodless no corpse own colour | — | — | `Z` | `☻` `undead_named` | `undead_gray` |
+| `revenant` | revenant | humanoid | 70 | 0.12 | walker | axe edge 17 size 6 | 3 | — | N dawnbound mindless bloodless no corpse own colour | — | — | `Z` | `☻` `undead_named` | `undead_gray` |
 | `barrow_wight` | barrow wight | humanoid | 90 | 0.105 | walker | blade edge 15 size 6 | 6 | — | N bloodless, no corpse, own colour | 1 `bone_pile` | — | `Z` | — | `wight_pale` |
 | `drowned_dead` | drowned dead | humanoid | 60 | 0.09 | amphibious | claw edge 8 size 4 | 1 | — | N dawnbound mindless bloodless no corpse own colour | — | — | `Z` | — | `mere_teal` |
 

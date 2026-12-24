@@ -19,14 +19,14 @@
  *  - `careful`: as it is, for a careful start: a closed door between the stair and the hall, which a dwarf
  *    goes through and the dead do not, and two of the party with axe 2 on duty behind it, each with an iron
  *    axe and helm and a wooden shield. `careful-none`: that with no dead; `careful-old`: that with walks as
- *    before T-1503; `careful-in`: and everyone called in (the hearth alert) from 18:00 to 7:00 in autumn;
- *    `careful-letgo`: a restless dead lets go of a quarry out of its sight, or more than `LEASH` tiles from
- *    where it rose, and stands.
+ *    before T-1503; `careful-in`: and everyone called in (the hearth alert) from 18:00 to 7:00 in autumn.
+ *
+ * `T1495_LEASH` and `T1495_FIRST` play with another `RESTLESS_LEASH` and `RESTLESS_FIRST_AUTUMN_PERCENT`.
  *
  * `T1495_STAND=1`; `T1495_SITES=0,1,2` the sites; `T1495_OUT` the JSON lines. Not part of `npm test`.
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1495_standing_dead_probe.test.ts -f perf_env="T1495_STAND=1 T1495_SITES=0,1"
  */
-import { describe, it } from 'vitest';
+import { describe, it, vi } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { contentRegistry } from '@content/loader';
@@ -41,14 +41,21 @@ import { generate } from '@systems/worldgen';
 import { equip, makeSquad } from '../scenarios/wild-squad-arena';
 import { TestWorld } from '../scenarios/test-world';
 
+vi.mock('@systems/threats/constants', async (original) => {
+  const real = await original<typeof import('@systems/threats/constants')>();
+  return {
+    ...real,
+    RESTLESS_LEASH: Number(process.env['T1495_LEASH'] ?? real.RESTLESS_LEASH),
+    RESTLESS_FIRST_AUTUMN_PERCENT: Number(process.env['T1495_FIRST'] ?? real.RESTLESS_FIRST_AUTUMN_PERCENT),
+  };
+});
+
 const SITES = (process.env['T1495_SITES'] ?? '0').split(',').map(Number);
 const VARIANTS = (process.env['T1495_VARIANTS'] ?? 'asis,none,walk').split(',');
 const DAYS = Number(process.env['T1495_DAYS'] ?? 85);
 const OUT = process.env['T1495_OUT'] ?? 'out/t1495-standing-dead.jsonl';
 const PARTIES = process.env['T1495_PARTIES'] === '1';
 const DEPTH = 4;
-/** `-letgo`: a quarry this far from where the dead rose is let go. */
-const LEASH = 14;
 /** A dead within this of the stair's head, or below ground, has come to the hall. */
 const AT_HALL = 2;
 
@@ -147,21 +154,10 @@ function play(site: Site, variant: string): Row | null {
       return walkTo(id, target, ...rest);
     };
   }
-  const combat = w.game.world.scheduler.byId('16') as unknown as { targets: { targetOf(id: EntityId): EntityId; clearTarget(id: EntityId): void }; lineOfSight(from: TileIndex, to: TileIndex): boolean };
-  const letGo = (): void => {
-    for (const [id, rec] of records) {
-      const target = ent.alive(id) && ent.get(id, C.Creature)?.species === dead ? combat.targets.targetOf(id) : 0;
-      const [at, to] = [w.movement.tileOf(id), target === 0 ? -1 : w.movement.tileOf(target)];
-      if (at < 0 || to < 0 || (apart(to, rec.rose) <= LEASH && combat.lineOfSight(at, to))) continue;
-      combat.targets.clearTarget(id);
-      w.movement.stopWalking(id);
-    }
-  };
   const walks = variant === 'walk';
   const tickThreats = threats.tick.bind(threats);
   threats.tick = (ctx: TickContext): void => {
     tickThreats(ctx);
-    if (variant.endsWith('-letgo')) letGo();
     if (!walks) return;
     for (const id of records.keys()) {
       if (!ent.alive(id) || ent.get(id, C.Creature)?.species !== dead || ent.get(id, C.Position) === undefined) continue;
