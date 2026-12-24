@@ -34,6 +34,9 @@
  *   the top one at {@link HEAP_OFFSET}, as it would be drawn alone: two logs lie as two logs.
  * - **On its floor** ({@link onFloor}): a dark item has a lit rim, as a dark creature has; on a
  *   stockpile's tile the rest are a step darker; off one, one in its floor's own colour a step lighter.
+ * - **An artifact** (13 § Artifacts) wears a small gold star (`mark:artifact`) over the topmost pixel
+ *   of its picture, dimmed with its tile by {@link ARTIFACT_STEPS_MAX} steps at most; under a building,
+ *   the building's mark is in `artifact_gold`.
  * - **The dead.** A corpse is its species' `lying` picture over a blood stain (a dwarf's in its
  *   looks and worn gear, as the creatures layer draws it); a skeleton is its body plan's bones
  *   (`skeleton:<plan>`); a body part is its picture in `corpse_red`; a rotten item is its row's,
@@ -56,6 +59,7 @@ import { appearanceOf } from '../../sprites/appearance';
 import { dwarfLayers } from '../../sprites/art/creatures-humanoid';
 import { bloodStainKey, skeletonKey } from '../../sprites/art/effects';
 import { gearStack } from '../../sprites/art/gear-layers';
+import { ARTIFACT_MARK_KEY } from '../../sprites/art/artifact';
 import { ITEMS_MARK_KEY } from '../../sprites/art/items-base';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
@@ -113,6 +117,8 @@ interface Blit {
   readonly white: Rgb;
   /** A dark item's rim before the light (`tint.ts`'s `rimColor`, as a dark creature's), or null. */
   readonly rim: Rgb | null;
+  /** The steps of night and dark it takes at most (an artifact's star); absent: its tile's. */
+  readonly stepsMax?: number;
 }
 
 /**
@@ -155,8 +161,9 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
     return;
   }
   const lying = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
-  if (ctx.scene.building(tile.i) !== null) under = { i: tile.i, color: topColor(ctx, lying) };
-  const blits = onFloor(ctx, tile.i, lying);
+  if (ctx.scene.building(tile.i) !== null) under = { i: tile.i, color: markColor(ctx, it, lying) };
+  const floor = onFloor(ctx, tile.i, lying);
+  const blits = it.art === true || it.artUnder === true ? [...floor, starOf(ctx, floor[floor.length - 1])] : floor;
   if (blits.some((b) => b.frame === null || reach(ctx.atlas, b) > STATIC_REACH_PX) || ctx.readers.map.fluidLevelAt(tile.i) > 0) {
     moving.set(tile.i, blits);
     return;
@@ -245,7 +252,7 @@ function buildingMark(ctx: LayerContext, tile: LayerTile, here: Rgb | null): voi
     if (map.buildingAt(j) !== map.buildingAt(tile.i)) continue;
     const it = ctx.scene.items(j);
     if (it === null || it.entity === null) continue;
-    mark(ctx, tile, j === tile.i && here !== null ? here : topColor(ctx, itemLayers(ctx, it, j).map((l) => blitOf(ctx, l))));
+    mark(ctx, tile, j === tile.i && here !== null ? here : markColor(ctx, it, itemLayers(ctx, it, j).map((l) => blitOf(ctx, l))));
     return;
   }
 }
@@ -313,6 +320,45 @@ function topColor(ctx: LayerContext, blits: readonly Blit[]): Rgb {
     if (c !== null) return c;
   }
   return ctx.palette.color('gray');
+}
+
+/** The colour of the mark of items under a building: an artifact's gold, else the top item's own. */
+function markColor(ctx: LayerContext, it: SceneItem, blits: readonly Blit[]): Rgb {
+  return it.art === true || it.artUnder === true ? ctx.palette.color('artifact_gold') : topColor(ctx, blits);
+}
+
+/** The most steps of night and dark an artifact's star takes: it stays easy to find in an unlit hall. */
+export const ARTIFACT_STEPS_MAX = 2;
+
+/** An artifact's star, its middle a pixel over the topmost pixel of the artifact's picture, or of what lies on it. */
+function starOf(ctx: LayerContext, on: Blit | undefined): Blit {
+  const star = blitOf(ctx, plain(ARTIFACT_MARK_KEY, 'idle', null));
+  if (on === undefined || on.frame === null) return { ...star, dy: -8, stepsMax: ARTIFACT_STEPS_MAX };
+  const head = headOf(ctx.atlas, on.frame);
+  return { ...star, dx: on.dx + head.x, dy: on.dy + head.y - 1, stepsMax: ARTIFACT_STEPS_MAX };
+}
+
+/** Each frame's topmost opaque row, its middle, from the anchor, by atlas and frame id. */
+const heads = new WeakMap<SpriteAtlas, Map<number, { readonly x: number; readonly y: number }>>();
+
+/** The middle of a frame's topmost opaque row, px from its anchor: where an artifact's star goes. */
+export function headOf(atlas: SpriteAtlas, frame: FrameRef): { readonly x: number; readonly y: number } {
+  let kept = heads.get(atlas);
+  if (kept === undefined) heads.set(atlas, kept = new Map());
+  let head = kept.get(frame.id);
+  if (head === undefined) {
+    const px = atlas.pixels(frame);
+    let n = 0;
+    let sum = 0;
+    let y = 0;
+    for (; y < px.height; y += 1) {
+      for (let x = 0; x < px.width; x += 1) if (px.alphaAt(x, y) > 0) { n += 1; sum += x; }
+      if (n > 0) break;
+    }
+    head = n === 0 ? { x: 0, y: 0 } : { x: Math.round(sum / n) - frame.anchor.x, y: y - frame.anchor.y };
+    kept.set(frame.id, head);
+  }
+  return head;
 }
 
 /** The mark of the items under a building (`mark:items`, at the tile's front corner, inside its diamond) in the top item's colour, lit as the tile. */
@@ -592,7 +638,8 @@ function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
   const frame = b.frame ?? ctx.atlas.frame(b.s, b.anim, ctx.animMs, 0);
   let c = b.color;
   const warm = tile.light ?? 0;
-  if (tile.steps > 0 || warm > 0) c = ctx.palette.lit(c ?? WHITE, tile.steps, warm);
+  const steps = b.stepsMax === undefined ? tile.steps : Math.min(tile.steps, b.stepsMax);
+  if (steps > 0 || warm > 0) c = ctx.palette.lit(c ?? WHITE, steps, warm);
   if (c === WHITE) c = null;
   // A frame with layers of its own colour (a spent shot's head and fletching) carries the light step alone for them.
   const layered = frame.accent !== undefined || frame.glow !== undefined;

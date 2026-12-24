@@ -3334,5 +3334,17 @@
   {
     "table": "milestones",
     "id": "m_first_artifact"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_gold"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_ground"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_captain"
   }
 ]

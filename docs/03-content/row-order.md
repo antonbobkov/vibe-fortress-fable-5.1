@@ -842,3 +842,6 @@ Every new row of every table goes at the end of this table, including generated 
 | itemQuirks | storm_called |
 | thoughts | artifact_lost |
 | milestones | m_first_artifact |
+| palette | artifact_gold |
+| palette | artifact_ground |
+| palette | artifact_captain |

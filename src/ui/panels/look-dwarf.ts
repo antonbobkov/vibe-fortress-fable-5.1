@@ -226,7 +226,7 @@ export function wearingSpans(readers: ReaderSet, registry: Registry, strings: St
 
 /** Items by name, each a link to its view, joined by commas. */
 function itemLinks(readers: ReaderSet, registry: Registry, strings: Strings, items: readonly EntityId[]): Span[] {
-  return joinSpans(items.map((item) => [{ text: gearName(readers, registry, strings, item), target: { kind: 'item', id: item } }]), ', ');
+  return joinSpans(items.map((item) => [{ text: gearName(readers, registry, strings, item), target: { kind: 'item', id: item }, gold: readers.entities.get(item, C.Item)?.art !== undefined }]), ', ');
 }
 
 /**
