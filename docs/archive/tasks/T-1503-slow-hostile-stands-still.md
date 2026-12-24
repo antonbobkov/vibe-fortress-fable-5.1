@@ -50,3 +50,21 @@ A raid of 9 on the flat test map, 200 ticks after its captain came: he had walke
 **The held shot** (its own commit). With wolves that keep up with a soldier who walks, the owner's squad lost 6 fighters to its own bolts in 48 fights against six wolves and 19 against twelve, over T-544's limits. A trace of every own bolt that wounded: 27 of 30 (twelve wolves) struck a soldier who already stood one or two tiles behind the target, on the ray, when the bolt was shot. So a shooter's held shot now also looks `HELD_SHOT_TILES_PAST` (2) tiles past its target (16 § Ranged resolution, Held shot): 1 and 2 dead in the same fights. At a reach of 1 the dead are as many; 2 is taken because three of the bolts landed there.
 
 The hold costs a siege nothing (GitHub, 24 trials a row, before and after; runs 51451138755 and 51452218307, 51451142846 and 51452222359). T-842's army arena, twelve soldiers at the gatehouse mouth and four marksdwarves behind slits, raids and sieges at perils 2 and 4, in iron and in steel: 24,307 shots before, 24,337 after; 184 parties of 192 broken both times; the same soldiers and civilians dead; marksdwarves dead 75 and 77. T-600's ambushes against the owner's squad: 3,316 shots and 3,258, 189 dead and 180, of them by the squad's own missiles 15 and 9; all 144 won both times.
+
+**What it costs, and the decision** (coordinator, 2026-12-23: accepted as it is, no rebalancing). Three sweeps of 80 fortress-timelines, per twenty fortresses:
+
+| | Before (`67635dca`, 51438702171) | T-1503 alone (`e83a9eff`, 51445598965) | The finished branch (`5da61c10`, 51459802055) |
+|---|---|---|---|
+| Deaths in years 1 / 2 / 3 | 16 / 21.5 / 48.8 | 22.5 / 59 / 57.2 | 24.5 / 40.8 / 53.5 |
+| Dwarves killed by raiders | 69 | 119 | 102 |
+| Raiders dead | 132 | 166 | 159 |
+| Living at the end of years 1 / 2 / 3 | 295 / 766 / 1260 | 294 / 740 / 1184 | 289 / 751 / 1203 |
+| Fortresses fallen, of the 80 | 0 | 3 | 1 |
+| Deaths at peril 0 / 2 / 4 | 1 / 25.75 / 61.5 | 1 / 31.25 / 108.25 | 0.25 / 31.5 / 88.75 |
+| Year-2 deaths at peril 4 | 15.8 | 51 | 32.8 |
+| Parties that looted, years 1 / 2 / 3 | 15.2 / 29.2 / 24.2 | 16.5 / 28 / 25.5 | 16.2 / 28 / 26.2 |
+| Doors and walls breached, years 2 / 3 | 6.8 / 11.5 | 5.8 / 9.2 | 5.2 / 10.8 |
+
+Reasons: the cost sits at peril 4, which is meant to be hard; the deaths and the fallen fortresses stay under the row accepted before (201.5 and 1, balance.md § Three-year sweep); peril 0 is untouched and peril 2 is inside its noise. The finished branch is the new accepted row.
+
+**How the one fallen fortress fell** (`three-years-p4-4`, shift 100). On day 61 an ambush of six came up in the halls and killed four of the militia, untrained and none of them armed in metal. The script never made up for it: on day 182 its 26 adults had six soldiers in training, five of them without a weapon, and two marksdwarves at skill 5, with 18 iron bars and 64 iron ore in stock. A siege of 28 came on day 184, 27 days after a raid of 17 had picked the gate's lock and looted. It killed two dwarves outside, came down into the halls, and its captains and warriors killed the rest by day 186. A player had four months without a fit squad, and a raid through the gate, as warning.
