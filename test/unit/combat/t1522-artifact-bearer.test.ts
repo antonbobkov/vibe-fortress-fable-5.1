@@ -175,6 +175,22 @@ describe('T-1522 the kit look', () => {
   });
 });
 
+describe('T-1522 a Jealous artifact and the kit look', () => {
+  it('has the squad\'s look take no artifact beside it, and put down one it took', () => {
+    const f = hall('t1522-jealous-look');
+    const asa = f.dwarf();
+    const [helm, iron] = [f.lay(design('helm', ['stalwart'], { material: 'iron' })), f.plain('helm', 'iron')];
+    f.squad([asa]);
+    expect(f.eq(asa).armor.head).toBe(helm);
+    const sword = f.lay(design('short_sword', ['old_edge'], { quirk: 'jealous' }));
+    f.give(sword, asa);
+    expect([f.eq(asa).weapon, f.eq(asa).armor.head]).toEqual([sword, iron]);
+    expect(f.item(helm).carriedBy).toBe(0);
+    f.give(sword, 0);
+    expect(f.eq(asa).armor.head, 'and again once it is gone').toBe(helm);
+  });
+});
+
 describe('T-1522 a bearer at work', () => {
   it('uses the borne pick for the job, and no one else is handed it as a tool', () => {
     const f = hall('t1522-pick');
