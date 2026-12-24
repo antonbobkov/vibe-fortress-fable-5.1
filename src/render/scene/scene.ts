@@ -883,7 +883,7 @@ export class SceneLayers {
     const entities = readers.entities;
     const c = entities.get(id, C.Creature);
     const species = c?.species ?? -1;
-    const carried = this.carriedOf(entities, id, rank);
+    const carried = this.carriedOf(readers, id, rank);
     return {
       entity: id,
       species,
@@ -898,6 +898,7 @@ export class SceneLayers {
       flash: (this.flashUntil.get(id) ?? -1) > this.frame,
       glow: this.glowing.has(id),
       carrying: carried === 0 ? null : carried,
+      ...(rank === CreatureRank.Dwarf && this.isHeld(readers, id) ? { held: true as const } : {}),
     };
   }
 
@@ -1165,11 +1166,14 @@ export class SceneLayers {
 
   /**
    * What a creature carries (13's carrier), or 0: a worker's haul (a dwarf's goods, a body to its
-   * coffin); a raider's loot, the largest of its party's that it holds (ties to the first taken).
+   * coffin, a fallen dwarf to its bed); a raider's loot, the largest of its party's that it holds (ties to the first taken).
    * Its worn and held gear is not carried: it is drawn as gear.
    */
-  private carriedOf(entities: ReaderSet['entities'], id: EntityId, rank: CreatureRank): EntityId {
-    const hauled = entities.get(id, C.Worker)?.carrying ?? 0;
+  private carriedOf(readers: ReaderSet, id: EntityId, rank: CreatureRank): EntityId {
+    const entities = readers.entities;
+    const worker = entities.get(id, C.Worker);
+    const hauled = worker?.carrying ?? 0;
+    if (hauled === 0 && rank === CreatureRank.Dwarf && (worker?.jobId ?? 0) !== 0 && readers.has('11')) return readers.of<Partial<JobsReader>>('11').carriedBy?.(id) ?? 0;
     if (hauled !== 0 || rank !== CreatureRank.Hostile) return hauled;
     const partyId = entities.get(id, C.Hostile)?.partyId ?? 0;
     const loot = partyId === 0 ? undefined : entities.get(partyId, C.Party)?.loot;
@@ -1186,6 +1190,11 @@ export class SceneLayers {
       }
     }
     return best;
+  }
+
+  /** Whether a carrier has the dwarf in its arms (17's `carry_patient`). */
+  private isHeld(readers: ReaderSet, id: EntityId): boolean {
+    return readers.entities.get(id, C.Body)?.conscious === false && readers.has('11') && (readers.of<Partial<JobsReader>>('11').carrierOf?.(id) ?? 0) !== 0;
   }
 
   /** A worn light's 3×3 on its level: 2 under the wearer, 1 around it, 0 elsewhere. */

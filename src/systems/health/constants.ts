@@ -34,6 +34,8 @@ export const PRODUCTIVITY_FLOOR = 30;
 export const TREAT_TICKS = 200;
 /** T-576: the work of `stop_bleeding`, first aid: a bandage is put on in an hour, not in the four of a suture. */
 export const BANDAGE_TICKS = 50;
+/** § Patients and hospitals, *The carry*: how far from a hostile shooter's line of fire a carrier lays a bleeding patient down for its bandage. */
+export const LAY_DOWN_CLEAR_TILES = 8;
 export const TREAT_FAIL_PERMILLE = 200;
 export const DIAGNOSE_XP = 20;
 export const PAIN_DISCHARGE = 30;

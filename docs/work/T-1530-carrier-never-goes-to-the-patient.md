@@ -1,4 +1,4 @@
-# T-NEW — A fallen dwarf is carried to its bed by a carrier that never goes near it
+# T-1530 — A fallen dwarf is carried to its bed by a carrier that never goes near it
 
 **Source:** the check of T-1504's leftover, "rescuers walk to a wounded dwarf beside a hostile" · **Severity:** major (decide) — a rescue costs nothing and risks nobody · **Size:** M · **Needs:** nothing · **Status:** open
 

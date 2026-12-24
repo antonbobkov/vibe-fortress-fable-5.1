@@ -24,7 +24,7 @@
  * - **Carried things.** What a creature carries (the scene's `carrying`: a haul, a body, a raider's
  *   loot) is drawn by its kind at hand size (`art/carried.ts`): at its hands or on its shoulder, in
  *   front of the body while it faces the camera (facings 0 and 1) and behind it while it faces away;
- *   a dead dwarf across the arms in its looks' colours in their pallor. Not while it lies or sleeps.
+ *   a fallen dwarf across the arms in its looks' colours, a dead one in their pallor. Not while it lies or sleeps.
  *   The pictures are worked out when it takes the thing up and kept while it holds it.
  * - **Picking.** The sprite boxes of the last frame drawn, in world px, for `creatureAt`.
  */
@@ -627,8 +627,10 @@ function bends(ctx: LayerContext, c: SceneCreature): boolean {
 
 /** Whether a thing no longer carried was set down: it still lies somewhere (on the floor, in a container), not eaten, drunk or used up. */
 function setDown(ctx: LayerContext, itemId: EntityId): boolean {
-  const item = itemId === 0 ? undefined : ctx.readers.entities.get(itemId, C.Item);
-  return item !== undefined && item.carriedBy === 0;
+  if (itemId === 0) return false;
+  const item = ctx.readers.entities.get(itemId, C.Item);
+  // A fallen dwarf is laid down wherever its carrier leaves it.
+  return item === undefined ? ctx.readers.entities.has(itemId, C.Creature) : item.carriedBy === 0;
 }
 
 /** Whether its last step is still sliding in: within its slide's time of it (`ISO_STEP_TWEEN_MS`, or a fall's); never with Reduced motion. */
@@ -892,14 +894,25 @@ function carriedPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Ca
   return memo;
 }
 
+/** A dwarf across the arms, in its looks' colours toned by `tone` (the dead's pallor, or none for the living). */
+function bodyInArms(looks: { readonly skin: Rgb; readonly clothes: Rgb; readonly hair: Rgb }, tone: (c: Rgb) => Rgb): Layer[] {
+  return [
+    { key: CARRY_BODY_KEYS.skin, tint: tone(looks.skin), body: false },
+    { key: CARRY_BODY_KEYS.clothes, tint: tone(looks.clothes), body: false },
+    { key: CARRY_BODY_KEYS.hair, tint: tone(looks.hair), body: false },
+  ];
+}
+
 /**
- * A carried thing's pictures: a dead dwarf across the arms in its looks' colours in their pallor,
+ * A carried thing's pictures: a fallen dwarf across the arms in its looks' colours, a dead one in their pallor,
  * any other corpse a carcass in its species' colour in its pallor, a skeleton, a body part or a
  * rotten thing a bundle in its refuse colour, anything else by its kind in its row's colour, else
  * its material's.
  */
 function carriedLayersOf(ctx: LayerContext, itemId: EntityId): CarriedMemo {
   const entities = ctx.readers.entities;
+  const fallen = entities.get(itemId, C.Creature);
+  if (fallen !== undefined) return { item: itemId, layers: bodyInArms(dwarfColors(appearanceOf(fallen.name, 'dwarf')), (c) => c), place: 'hands' };
   const item = entities.get(itemId, C.Item);
   const row = item === undefined ? undefined : ctx.registry.table<CarriedRowLike>('items').byIndex(item.type);
   if (item === undefined || row === undefined) return { item: itemId, layers: [], place: 'hands' };
@@ -909,13 +922,7 @@ function carriedLayersOf(ctx: LayerContext, itemId: EntityId): CarriedMemo {
     const corpse = entities.get(itemId, C.Corpse);
     const species = corpse === undefined ? undefined : ctx.registry.table<{ id: string }>('creatures').byIndex(corpse.species);
     if (corpse !== undefined && species !== undefined && corpse.dwarfName !== null) {
-      const looks = dwarfColors(appearanceOf(corpse.dwarfName, species.id));
-      const layers: Layer[] = [
-        { key: CARRY_BODY_KEYS.skin, tint: pale(looks.skin), body: false },
-        { key: CARRY_BODY_KEYS.clothes, tint: pale(looks.clothes), body: false },
-        { key: CARRY_BODY_KEYS.hair, tint: pale(looks.hair), body: false },
-      ];
-      return { item: itemId, layers, place: 'hands' };
+      return { item: itemId, layers: bodyInArms(dwarfColors(appearanceOf(corpse.dwarfName, species.id)), pale), place: 'hands' };
     }
     const fg = species === undefined ? null : ctx.atlas.resolve(`creature:${species.id}`).fg;
     return one(CARRY_CARCASS_KEY, pale(fg ?? p.color('gray')));
@@ -1409,16 +1416,22 @@ function drawGlow(ctx: LayerContext, tile: LayerTile): void {
  * The creatures shown on a tile, in rank order, at most {@link CREATURES_PER_TILE}: the first ones
  * stay, the rest take the last place in turn on the 1000 ms clock (the scene's `cycle`).
  */
-export function shownCreatures(scene: SceneLayers, all: readonly SceneCreature[]): readonly SceneCreature[] {
+export function shownCreatures(scene: SceneLayers, here: readonly SceneCreature[]): readonly SceneCreature[] {
+  const all = afoot(here);
   if (all.length <= CREATURES_PER_TILE) return all;
   const fixed = all.slice(0, CREATURES_PER_TILE - 1);
   const rest = all.slice(CREATURES_PER_TILE - 1);
   return [...fixed, rest[scene.cycle(rest.length)] as SceneCreature];
 }
 
+/** The creatures of a tile but for a fallen dwarf in its carrier's arms, which is drawn there ({@link drawCarried}). */
+function afoot(here: readonly SceneCreature[]): readonly SceneCreature[] {
+  return here.some((c) => c.held === true) ? here.filter((c) => c.held !== true) : here;
+}
+
 /** The creatures drawn on a tile: the scene's, but for those drawn over it on their way down, and those coming down to a tile under it. */
 function tileCreatures(ctx: LayerContext, st: LayerState, tile: LayerTile): readonly SceneCreature[] {
-  const own = ctx.scene.creatures(tile.i);
+  const own = afoot(ctx.scene.creatures(tile.i));
   const guests = st.guests.get(tile.i);
   if (st.away.size === 0) return own;
   const out = own.filter((c) => !st.away.has(c.entity));

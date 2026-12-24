@@ -9,7 +9,7 @@ import type { EntityId, Fixed, Severity, Tick, TileIndex, WoundType } from '@cor
 import type { JobsReader } from '@systems/jobs';
 import { RESERVE_KEEP_TICKS } from '@systems/jobs/constants';
 import { FRACTURE_PERCENT } from '@systems/combat/constants';
-import { HEAL_BASE_TICKS, LIGHT_MAX, PAIN_DISCHARGE, SERIOUS_MAX } from './constants';
+import { HEAL_BASE_TICKS, LAY_DOWN_CLEAR_TILES, LIGHT_MAX, PAIN_DISCHARGE, SERIOUS_MAX } from './constants';
 
 /**
  * A cut, puncture or serious or grievous burn left uncovered: not cleaned, sutured or bandaged; it can
@@ -89,6 +89,16 @@ export function liesUnderFire(readers: ReaderSetLike, id: EntityId): boolean {
   const pos = readers.entities.get(id, C.Position);
   if (pos === undefined || !readers.map.inBounds(pos.x, pos.y, pos.z)) return false;
   return readers.of<{ underFire?(tile: TileIndex): boolean }>('19').underFire?.(readers.map.index(pos.x, pos.y, pos.z)) === true;
+}
+
+/** Whether no tile within `LAY_DOWN_CLEAR_TILES` of a creature is in a hostile shooter's line of fire: a carrier may lay it down for its bandage. */
+export function clearOfFire(readers: ReaderSetLike, id: EntityId): boolean {
+  const pos = readers.entities.get(id, C.Position);
+  if (!readers.has('19') || pos === undefined) return true;
+  return !(readers.of<{ fireLine?(): readonly TileIndex[] }>('19').fireLine?.() ?? []).some((t) => {
+    const { x, y, z } = readers.map.unpack(t);
+    return z === pos.z && Math.max(Math.abs(x - pos.x), Math.abs(y - pos.y)) <= LAY_DOWN_CLEAR_TILES;
+  });
 }
 
 export const BLEED_TABLE: Readonly<Record<WoundType, Readonly<Record<Severity, Fixed>>>> = {

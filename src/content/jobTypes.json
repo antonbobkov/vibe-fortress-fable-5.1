@@ -71,7 +71,7 @@
     "labor": "hauling",
     "skill": null,
     "target": "entity",
-    "workTile": "bed",
+    "workTile": "at",
     "baseTicks": 10,
     "tool": null,
     "xp": 0,

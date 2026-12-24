@@ -392,6 +392,10 @@ export class JobBoard implements JobsApi, JobSink {
     const map = this.world.map;
     const wt = job.workTile;
     if (typeof wt === 'number') return this.enterable(wt) ? [wt] : [];
+    if (isLifted(job)) {
+      const bed = this.carryBed(job);
+      return this.enterable(bed) ? [bed] : [];
+    }
     const target = this.anchorTile(job);
     if (!map.validIndex(target)) return [];
     const out: TileIndex[] = [];
@@ -408,6 +412,56 @@ export class JobBoard implements JobsApi, JobSink {
       if (!out.includes(extra) && this.readers.pathing.passable(extra, 'walker', FORTRESS_WALKER)) out.push(extra);
     }
     return out.sort((a, b) => a - b);
+  }
+
+  // ---------- the carry of a patient (17 § Patients and hospitals) ----------
+
+  /** The bed a `carry_patient` job brings its patient to (the producer keeps it the patient's own), or -1 for any other job. */
+  carryBed(job: Job): TileIndex {
+    const bed = job.data['bedTile'];
+    return typeof bed === 'number' && this.typeId(job) === CARRY_PATIENT ? bed : -1;
+  }
+
+  /** The job whose worker has this creature in its arms, or undefined. */
+  private carryOf(patientId: EntityId): Job | undefined {
+    const job = this.byKey(`${CARRY_PATIENT}:${patientId}`) as Job | undefined;
+    return job !== undefined && isLifted(job) ? job : undefined;
+  }
+
+  /** The dwarf that has this creature in its arms, or 0. */
+  carrierOf(patientId: EntityId): EntityId {
+    return this.carryOf(patientId)?.workerId ?? 0;
+  }
+
+  /** The creature a dwarf has in its arms, or 0. */
+  carriedBy(workerId: EntityId): EntityId {
+    const jobId = this.world.entities.get(workerId, C.Worker)?.jobId ?? 0;
+    const job = jobId === 0 ? undefined : this.jobs.get(jobId);
+    return job !== undefined && job.workerId === workerId && isLifted(job) ? job.target.ref : 0;
+  }
+
+  /** Whether somebody is at the patient's bandage this moment: a carrier waits for it, before it lifts and on the way. */
+  beingBandaged(patientId: EntityId): boolean {
+    return this.byKey(`stop_bleeding:${patientId}`)?.state === 'working';
+  }
+
+  /** The carrier takes the patient up: it is on the carrier's tile from now on, and the treatments under way on it follow it. */
+  lift(job: Job): void {
+    job.data['lifted'] = true;
+    delete job.data['standTile'];
+    for (const id of this.byEntityTarget.get(job.target.ref) ?? []) {
+      const other = this.jobs.get(id);
+      if (other === undefined || other === job || other.state !== 'working' || other.producer !== job.producer) continue;
+      other.state = 'travelling';
+      delete other.data['standTile'];
+    }
+    this.bringAlong(job);
+  }
+
+  /** A carried patient is where its carrier is. */
+  bringAlong(job: Job): void {
+    const at = this.workerTile(job.workerId);
+    if (isLifted(job) && at >= 0) this.movement?.teleport(job.target.ref, at);
   }
 
   /** T-1467: a job's `data.anchorTile` is moved here only, so `hasUrgent`'s kept candidates know of it. */
@@ -565,6 +619,9 @@ export class JobBoard implements JobsApi, JobSink {
     const from = this.workerTile(workerId);
     if (from < 0) return false;
     const label = this.readers.pathing.labelOf(from, 'walker');
+    // A carry ends at the bed: its carrier must reach the patient and the bed.
+    const bed = this.carryBed(job);
+    if (bed >= 0 && !(this.joined(from, label, bed) && this.enterable(bed))) return false;
     const wt = job.workTile;
     if (typeof wt === 'number') return this.joined(from, label, wt) && this.enterable(wt);
     const target = this.anchorTile(job);
@@ -732,7 +789,9 @@ export class JobBoard implements JobsApi, JobSink {
     const seats = this.laborSeats(labor);
     if (seats === null) return 'no_worker';
     // Some worker with the labor reaches a stand tile (`reachableStands` non-empty): a stand tile in its label and pocket.
-    return this.standTiles(job).some((t) => this.seated(seats, t)) ? null : 'unreachable';
+    const bed = this.carryBed(job);
+    if (bed >= 0 && !(this.enterable(bed) && this.seated(seats, bed))) return 'unreachable';
+    return this.standTiles(job).some((t) => this.seated(seats, t) && (bed < 0 || this.joined(t, this.readers.pathing.labelOf(t, 'walker'), bed))) ? null : 'unreachable';
   }
 
   /**
@@ -1180,6 +1239,9 @@ export class JobBoard implements JobsApi, JobSink {
   private freeWorker(job: Job, dropCarried: boolean): void {
     const w = job.workerId;
     if (w === 0) return;
+    // A patient in its arms is laid down where it stands.
+    this.bringAlong(job);
+    delete job.data['lifted'];
     const worker = this.world.entities.get(w, C.Worker);
     if (worker !== undefined && worker.jobId === job.id) {
       if (dropCarried && worker.carrying !== 0) this.items.dropAt(worker.carrying, this.workerTile(w));
@@ -1396,7 +1458,7 @@ export class JobBoard implements JobsApi, JobSink {
           availability = { plain: false, tools: [], restricted: [] };
           byLabor.set(labor, availability);
         }
-        if (job.data['assignedWorker'] !== undefined || job.data['minSkill'] !== undefined || job.data['toolMaterial'] !== undefined) {
+        if (this.typeId(job) === CARRY_PATIENT || job.data['assignedWorker'] !== undefined || job.data['minSkill'] !== undefined || job.data['toolMaterial'] !== undefined) {
           availability.restricted.push(job);
         } else if (job.tool === null) {
           availability.plain = true;
@@ -1449,7 +1511,7 @@ export class JobBoard implements JobsApi, JobSink {
       if (job === undefined || job.state !== 'open' || !this.summons(job)) continue;
       if (this.assignQueue.some((w) => this.workerOf(w).jobId === 0 && !this.isDown(w) && this.eligible(job, w))) continue;
       const patient = this.isPatientCare(job);
-      // Nearest to the patient itself (a `carry_patient` job's anchor is the bed); a call's nearest to its anchor.
+      // Nearest to the patient itself; a call's nearest to its anchor.
       const patientTile = patient && job.target.kind === 'entity' ? this.workerTile(job.target.ref) : -1;
       const anchor = map.unpack(patientTile >= 0 ? patientTile : this.anchorTile(job));
       let best: EntityId = 0;
@@ -1638,9 +1700,12 @@ export class JobBoard implements JobsApi, JobSink {
   /**
    * The tiles of the inputs a job names one by one (a haul's item, a burial's body) and has not fetched, where
    * `hostile` would mind who fetches them: a keeper lets by who comes by order for a good to put back in its barrow.
+   * A carry goes to its patient's tile and to the bed.
    */
   private namedInputTiles(job: Job, hostile: EntityId): TileIndex[] {
     const out: TileIndex[] = [];
+    const bed = this.carryBed(job);
+    if (bed >= 0) out.push(...[this.workerTile(job.target.ref), bed].filter((t) => this.world.map.validIndex(t)));
     if (this.typeId(job) === 'return_grave_good' && this.underTruce(job, hostile)) return out;
     for (const input of job.inputs) {
       const id = input.filter.itemId;
@@ -1765,7 +1830,8 @@ export class JobBoard implements JobsApi, JobSink {
     if (defense.underFire === undefined || defense.fireLine === undefined || defense.fireLine().length === 0) return false;
     if (this.readers.has('16') && this.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(workerId)) return false;
     // A rescue: a fallen dwarf is carried out of the fire unless it lies under heavy fire.
-    if (this.typeId(job) === 'carry_patient' && job.target.kind === 'entity' && defense.heavyFire?.(this.workerTile(job.target.ref)) === true) return true;
+    const bed = this.carryBed(job);
+    if (bed >= 0) return defense.heavyFire?.(this.workerTile(job.target.ref)) === true || defense.underFire(bed);
     const delivery = job.data['deliveryTile'];
     if (typeof delivery === 'number' && defense.underFire(delivery)) return true;
     if (this.namedInputTiles(job, 0).some((t) => defense.underFire?.(t) === true)) return true;
@@ -2054,6 +2120,8 @@ export class JobBoard implements JobsApi, JobSink {
       job.workerId = 0;
       job.state = 'open';
       this.invalidateWorkAvailability();
+      // A patient in its arms lies where the carrier's last step brought it.
+      delete job.data['lifted'];
       delete job.data['awaySince'];
       delete job.data['awayBack'];
       delete job.data['standTile'];
@@ -2207,6 +2275,14 @@ export class JobBoard implements JobsApi, JobSink {
     this.toolAway.clear();
     for (const [id, since] of state.toolAway ?? []) this.toolAway.set(id, since);
   }
+}
+
+/** The job type of 17's carry of a fallen dwarf to its bed. */
+export const CARRY_PATIENT = 'carry_patient';
+
+/** Whether a job's worker has its target in its arms (`data.lifted`: a `carry_patient` job from the lift to the bed). */
+export function isLifted(job: Readonly<Job>): boolean {
+  return job.data['lifted'] === true && job.workerId !== 0;
 }
 
 function structuredCopy(job: Job): Job {

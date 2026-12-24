@@ -20,7 +20,7 @@ import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS, HUNT_GIVE_UP_TICKS } from '@systems/foraging/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import { effortPerTick, effortRequired, estDistance, progressOf } from './assign';
-import type { JobBoard } from './board';
+import { CARRY_PATIENT, isLifted, type JobBoard } from './board';
 import { dropHeldToolBeforeEquip } from './items-adapter';
 import { SKILL_TIME_BONUS_PERCENT } from './constants';
 import { IRON_TOOL_PERMILLE } from './tool-pace';
@@ -117,6 +117,7 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
     stepHunt(board, job, workerId, ctx);
     return;
   }
+  if (jobType === CARRY_PATIENT && !stepCarry(board, job, workerId, ctx)) return;
   const movement = board.movement;
   switch (job.state) {
     case 'claimed':
@@ -178,6 +179,8 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
         return;
       }
       if (board.workerTile(workerId) === stand) {
+        // 17 § Patients and hospitals: one in a carrier's arms is bandaged on the way, and has its other care in its bed.
+        if (job.producer === 'health' && jobType !== CARRY_PATIENT && jobType !== 'stop_bleeding' && board.carrierOf(job.target.ref) !== 0) return;
         movement?.stopWalking(workerId);
         job.state = 'working';
         ctx.emit({ type: 'JobStarted', jobId: job.id, jobType: board.typeId(job), workerId, target: job.target.ref });
@@ -261,6 +264,38 @@ function complete(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
   const event = { type: 'JobCompleted' as const, jobId: job.id, jobType: board.typeId(job), workerId, target: job.target.ref };
   ctx.emit(event);
   producer?.onJobEvent?.(event);
+}
+
+/**
+ * 17 § Patients and hospitals: the carry of a fallen dwarf. The carrier walks to the patient, takes it up at
+ * once and walks to the bed with it, the patient on the carrier's tile; the job's work is laying it in the bed.
+ * It waits while a medic bandages the patient, before the lift and on the way. True when the ordinary step
+ * goes on from here: the walk to either, and the work at the bed.
+ */
+function stepCarry(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContext): boolean {
+  const patient = job.target.ref;
+  const entities = board.world.entities;
+  // Awake, or a patient no more: it is let down, and walks.
+  if (!entities.has(patient, C.Patient) || entities.get(patient, C.Body)?.conscious !== false) {
+    board.cancel(job.id, 'need_cleared');
+    return false;
+  }
+  if (job.state === 'claimed') return true;
+  if (!isLifted(job)) {
+    if (board.workerTile(workerId) !== chooseStand(board, job, workerId)) return true;
+    if (board.beingBandaged(patient)) return false;
+    board.movement?.stopWalking(workerId);
+    board.lift(job);
+  }
+  const bed = board.carryBed(job);
+  if (board.workerTile(workerId) === bed) return true;
+  job.state = 'travelling';
+  if (board.beingBandaged(patient)) return false;
+  // The walk starts on the lift's own tick: in wading water a dwarf that stands still leaves (10 § Behavior selection).
+  const walked = board.movement?.walkTo(workerId, bed, 'job', ctx) ?? 'unreachable';
+  if (walked === 'unreachable') board.unclaim(job, 'unreachable', bed);
+  else board.bringAlong(job);
+  return false;
 }
 
 function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContext): void {

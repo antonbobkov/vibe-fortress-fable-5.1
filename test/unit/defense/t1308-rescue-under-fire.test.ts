@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
-import { C, type Equipment } from '@core/components';
+import { C, type Equipment, type Motion } from '@core/components';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { DefenseReader } from '@systems/defense';
@@ -43,22 +43,28 @@ function archer(w: TestWorld, x: number, y: number): EntityId {
   const id = w.spawnCreature('gloam_archer', w.index(x, y, Z), 'hostile:gloam');
   assignHostileSkills(w.game.world.entities, w.game.registry, id, 4, false);
   w.game.world.entities.add(id, C.Hostile, { partyId: 0, role: 'archer', behaviorState: 'wait', stealthed: false, spotted: false, breakingDoorId: 0, breakingSince: 0 });
+  // It holds its place, as one of a line: the rescue is walked (T-1530), and takes its time.
+  w.game.world.entities.add(id, C.Motion, { ...(w.game.world.entities.get(id, C.Motion) as Motion), speed: 0 });
   arm(w, id);
   return id;
 }
 
 /**
  * A wall along y = 43 hides its south side from the archers west of the fallen dwarf at (45, 40);
- * its bed and a medic stand south of it. The dwarf bleeds and is out cold.
+ * its bed, a carrier and a medic stand south of it, round the wall's near end. The dwarf bleeds and is out cold.
  */
 function fallen(seed: string, archers: number) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
-  for (let x = 30; x <= 52; x += 1) w.carve(w.index(x, 43, Z), TileKind.Wall);
+  for (let x = 30; x <= 46; x += 1) w.carve(w.index(x, 43, Z), TileKind.Wall);
   for (let y = 30; y <= 43; y += 1) w.carve(w.index(30, y, Z), TileKind.Wall);
   const bed = w.index(45, 47, Z);
   w.build('bed', bed, 'oak');
   const patient = w.spawnDwarf({ at: w.index(45, 40, Z) });
   const medic = w.spawnDwarf({ at: w.index(45, 49, Z), skills: { medicine: 10 } });
+  // The carrier may be hit on its way through the fire; the medic waits at the bed.
+  const carrier = w.spawnDwarf({ at: w.index(46, 48, Z) });
+  w.setLabor(carrier, 'medicine', false);
+  w.setLabor(medic, 'hauling', false);
   w.spawnItem('cloth', 'flax_cloth', w.index(46, 49, Z), 3);
   const shooters = [archer(w, 36, 40)];
   if (archers > 1) shooters.push(archer(w, 36, 38));
@@ -70,7 +76,7 @@ function fallen(seed: string, archers: number) {
   const board = w.game.world.services.jobs as JobBoard;
   const defense = w.readers.of<DefenseReader>('19');
   const tileOf = (id: EntityId): TileIndex => w.game.movement.tileOf(id);
-  return { w, patient, medic, bed, shooters, board, defense, tileOf, start: w.index(45, 40, Z) };
+  return { w, patient, medic, carrier, bed, shooters, board, defense, tileOf, start: w.index(45, 40, Z) };
 }
 
 describe('T-1308 a dwarf fallen in the line of fire', () => {
@@ -105,8 +111,8 @@ describe('T-1308 a dwarf fallen in the line of fire', () => {
       expect(f.board.byKey(`carry_patient:${f.patient}`)?.workerId ?? 0).toBe(0);
       expect(f.tileOf(f.patient)).toBe(f.start);
     }
-    // The medic kept out of the fire.
-    expect(f.defense.underFire(f.tileOf(f.medic))).toBe(false);
+    // They kept out of the fire.
+    for (const id of [f.medic, f.carrier]) expect(f.defense.underFire(f.tileOf(id))).toBe(false);
   });
 
   it('when one of the two archers falls the fire thins, and the dwarf is carried out', () => {

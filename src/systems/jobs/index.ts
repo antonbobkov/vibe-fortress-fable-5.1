@@ -220,6 +220,8 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
       if (job !== undefined && (board.typeRow(job).interruptible || type === 'ThreatNearby')) {
         // § Job steps, interruptions (T-660): a critical need lets a worker carrying an input to a
         // building deliver it first; the job is interrupted when it has been put down.
+        // A carrier with a patient in its arms brings it to its bed first: the need waits for the few steps left.
+        if (type === 'NeedCritical' && board.carriedBy(id) !== 0) return;
         if (type === 'NeedCritical' && board.carriesInput(job, id)) job.data['interruptOnDelivery'] = true;
         else if (type === 'ThreatNearby') board.threatInterrupt(id, event['hostileId'] as EntityId);
         else board.interrupt(id, true);

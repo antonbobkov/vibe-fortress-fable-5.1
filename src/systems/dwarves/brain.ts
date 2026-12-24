@@ -35,7 +35,7 @@ import { hasShotToHand, hostileReaches, soldierReaches, walksTo } from '@systems
 export const NO_JOB = 'No job';
 /** 10 § Player-facing behavior: the activity text of a dwarf 17 holds unconscious, whatever its brain last said. */
 export const UNCONSCIOUS_ACTIVITY = 'Unconscious';
-/** The activity text of an unconscious dwarf while a `carry_patient` job has a worker to carry it. */
+/** The activity text of an unconscious dwarf in the arms of its `carry_patient` job's worker. */
 export const CARRIED_ACTIVITY = 'Carried to the hospital';
 /** The activity text of a civilian fighting a threat (10 § Behavior selection), which Look names the foe of. */
 export const FIGHTING_ACTIVITY = 'Fighting';
