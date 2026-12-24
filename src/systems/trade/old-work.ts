@@ -24,6 +24,6 @@ export function rollOldWork(registry: Registry, items: Pick<ItemsApi, 'designArt
   const design = items.designArtifact?.({ road: 'trader', types: source.types, materials, budget: source.budget + rng.int(0, source.roll ?? 0) }, rng) ?? null;
   if (design === null) return null;
   const quality = rng.pick(source.quality);
-  const gems = facts.channelGems(design.type);
+  const gems = facts.channelGems(design.type, design.traits);
   return { design, quality, road: 'trader', fromTick: tick, ...(gems.length === 0 ? {} : { stone: rng.pick(gems) }) };
 }

@@ -67,10 +67,10 @@ An item type in none of these classes cannot be an artifact: crafts, mugs, the c
 | `battle_staff` | Battle-staff | 1 | staff | `melee_as` 1 item maul | In melee it strikes as a maul of its metal. | vault, trader, inspired | — | — | — | — | 2 |
 | `blood_fed` | Blood-fed | 4 | wand, staff | `power_percent` 60; `cast_on_blood` 30 | +60% power. Out of rune it casts on: each cast costs its holder 30 blood, never below half. | — | — | yes | 1 `wyrmscale` | — | 0 |
 | `twin_voiced` | Twin-voiced | 4 | staff | `second_stone` 1 | Holds two stones and casts each by its own rule. | — | — | — | 1 `cut_gem` | — | 0 |
-| `singing` | Singing | 1 | melee, launcher, helm | `hidden_alert` 1 | It hums while a hidden foe is on the map. | vault, trader, inspired | — | — | — | — | 2 |
+| `singing` | Singing | 1 | melee, launcher, armor | `hidden_alert` 1 | It hums while a hidden foe is on the map. | vault, trader, inspired | — | — | — | — | 2 |
 | `hearth_warm` | Hearth-warm | 1 | worn | `thought_block` 1 thoughts bitter_cold | Its wearer does not mind the cold. | vault, trader, inspired | — | — | — | `cold` | 1 |
-| `wide_brimmed` | Wide-brimmed | 1 | helm | `thought_block` 1 thoughts caught_in_rain+caught_in_storm | Rain does not soak its wearer. | vault, trader, inspired | — | — | — | — | 1 |
-| `lantern_bright` | Lantern-bright | 1 | helm, shield, staff | `light` 1 | It lights the tiles around its bearer. | vault, trader, inspired | — | — | — | — | 2 |
+| `wide_brimmed` | Rain-shedding | 1 | worn | `thought_block` 1 thoughts caught_in_rain+caught_in_storm | Rain does not soak its wearer. | vault, trader, inspired | — | — | — | — | 1 |
+| `lantern_bright` | Lantern-bright | 1 | armor, shield, staff | `light` 1 | It lights the tiles around its bearer. | vault, trader, inspired | — | — | — | — | 2 |
 
 Beyond its group, an item never carries two effects of one kind, its quirk's included: Light in the hand and Heart-heavy never meet, and neither meets the quirk Heavy.
 

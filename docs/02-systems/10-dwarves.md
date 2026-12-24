@@ -216,7 +216,7 @@ Once in a while a master of a craft has an idea for one great work: a named arti
   - The budget is 1 + ⌊(level − 12) / 2⌋ + `int(0, 2)`, at most `INSPIRE_BUDGET_MAX`. All of it buys traits.
   - The type is one of the row's types that a trait fits within the budget and that a recipe of the skill makes; types whose three dearest traits come to less than half the budget are left out while others stand. A type the dwarf likes (15 § Likes) is taken at `INSPIRE_LIKE_PERMILLE`.
   - The material is one the type's recipe takes, whether the hall has it or not, drawn from the row's list, or one the dwarf likes at `INSPIRE_LIKE_PERMILLE`, on the list or not. A poor metal is made up for by nothing: the offer shows it. This and the type are the only rules of work that read a like.
-  - The traits, the quirk and the name are 13's (13 § Artifacts, *The draws*). No two of the hall's artifacts and ideas share a name.
+  - The traits, the quirk and the name are 13's (13 § Artifacts, *The draws*), and so are the gems a wand or a staff may ask for: its recipe is drawn after them, among those of such a gem. No two of the hall's artifacts and ideas share a name.
 - **The needs** are lines of a thing and a count; lines that ask for the same thing are one line.
   - *The stuff*: the inputs of the recipe twice over, in the design's material. Its fuel, when the recipe burns fuel and the bench is not on magma, twice over: a fuel bar, or `HALF_FUELS_PER_JOB` half fuels for each.
   - *The heart*: the heart of the dearest trait, the first on a tie; a killer's is its kind's. A trait without one asks for nothing.

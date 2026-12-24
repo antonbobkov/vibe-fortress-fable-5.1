@@ -808,7 +808,7 @@
     "on": [
       "melee",
       "launcher",
-      "helm"
+      "armor"
     ],
     "effects": [
       {
@@ -851,10 +851,10 @@
   },
   {
     "id": "wide_brimmed",
-    "name": "Wide-brimmed",
+    "name": "Rain-shedding",
     "points": 1,
     "on": [
-      "helm"
+      "worn"
     ],
     "effects": [
       {
@@ -879,7 +879,7 @@
     "name": "Lantern-bright",
     "points": 1,
     "on": [
-      "helm",
+      "armor",
       "shield",
       "staff"
     ],

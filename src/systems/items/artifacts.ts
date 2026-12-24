@@ -43,6 +43,9 @@ export interface ArtifactParts {
 
 interface Rows { readonly traits: readonly ItemTraitDef[]; readonly kinds: readonly KillerKindDef[]; readonly quirks: readonly ItemQuirkDef[] }
 
+/** The kinds of spell an artifact's `spell_reach_percent` carries further (25 § Enchantments in combat). */
+export const REACHING_SPELLS: ReadonlySet<string> = new Set(['ward', 'mend', 'dread']);
+
 const NO_CLASSES: ReadonlySet<ItemClass> = new Set();
 const isKiller = (t: ItemTraitDef): boolean => t.effects.some((e) => e.kind === 'vs_kind_percent');
 const shareKind = (a: ItemTraitDef | ItemQuirkDef, b: ItemTraitDef): boolean => a.effects.some((x) => b.effects.some((y) => x.kind === y.kind));
@@ -93,13 +96,20 @@ export class ArtifactFacts {
     return row;
   }
 
-  /** The gems a channel of the type may hold, in spell order: each stone that is a gem of a spell a dwarf may cast. Empty for a type that is no channel. */
-  channelGems(type: string): string[] {
+  /**
+   * The gems a channel of the type may hold, in spell order: each stone that is a gem of a spell a dwarf
+   * may cast, and of these only the ones on whose spell every trait of the channel does something (a
+   * Frugal one holds no spell of one rune). Empty for a type that is no channel.
+   */
+  channelGems(type: string, traits: readonly string[] = []): string[] {
     const on = this.classesOf(type);
     if (!on.has('wand') && !on.has('staff')) return [];
     const materials = this.registry.table<{ id: string; class: string }>('materials');
-    return this.registry.table<{ id: string; stone: string; wielder?: string }>('spells').rows
-      .flatMap((row) => (row === undefined || row.wielder === 'hostile' || materials.byId(row.stone)?.class !== 'gem' ? [] : [row.stone]));
+    const kinds = new Set(this.rows.traits.filter((t) => traits.includes(t.id)).flatMap((t) => t.effects.map((e) => e.kind)));
+    const idle = (spell: { cost: number; kind: string }): boolean =>
+      (kinds.has('spell_cost') && spell.cost <= 1) || (kinds.has('spell_reach_percent') && !REACHING_SPELLS.has(spell.kind));
+    return this.registry.table<{ id: string; stone: string; wielder?: string; cost: number; kind: string }>('spells').rows
+      .flatMap((row) => (row === undefined || row.wielder === 'hostile' || materials.byId(row.stone)?.class !== 'gem' || idle(row) ? [] : [row.stone]));
   }
 
   /** Whether an artifact of the type may be made of the material. */

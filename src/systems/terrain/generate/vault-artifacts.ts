@@ -60,7 +60,7 @@ export function withArtifact(map: Map3D, registry: Registry, st: RngStream, vaul
   const quality = st.pick(source.quality);
   const design = facts.design({ ...source, budget }, st, taken);
   if (design === null) return contents;
-  const gems = facts.channelGems(design.type);
+  const gems = facts.channelGems(design.type, design.traits);
   const stone = gems.length === 0 ? undefined : st.pick(gems);
   const used = new Set(contents.map((c) => c.tile));
   const free: TileIndex[] = [];

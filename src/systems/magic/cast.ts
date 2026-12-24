@@ -27,6 +27,7 @@ import { nearestClearTarget, type RayTo } from '@systems/combat/clear-shot';
 import { findAmmoForShooter } from '@systems/combat/ranged';
 import { BLOOD_UNCONSCIOUS_PERCENT, PAIN_UNCONSCIOUS } from '@systems/health/constants';
 import type { ItemsReader } from '@systems/items';
+import { REACHING_SPELLS } from '@systems/items/artifacts';
 import { itemEffect } from '@systems/items/item-effects';
 import type { MaterialsReader } from '@systems/materials/reader';
 import {
@@ -151,12 +152,9 @@ function channelSpell(entities: EntityStore, registry: Registry, itemId: EntityI
   };
 }
 
-/** The kinds of spell an artifact's `spell_reach_percent` carries further. */
-const REACHING: ReadonlySet<string> = new Set(['ward', 'mend', 'dread']);
-
 /** § Enchantments in combat, `spell_reach_percent`: a ward's, a mend's and a dread's reach; any other spell keeps its range. */
 function spellReach(entities: EntityStore, registry: Registry, itemId: EntityId, spell: SpellDef, range: number): number {
-  const percent = REACHING.has(spell.kind) ? itemEffect(entities, registry, itemId, 'spell_reach_percent') : 0;
+  const percent = REACHING_SPELLS.has(spell.kind) ? itemEffect(entities, registry, itemId, 'spell_reach_percent') : 0;
   return percent === 0 ? range : Math.floor((range * (100 + percent)) / 100);
 }
 

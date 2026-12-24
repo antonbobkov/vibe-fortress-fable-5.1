@@ -103,6 +103,27 @@ describe('T-1519 the artifact generator', () => {
     expect(facts.design(base, stream('e'), (name) => name === first)?.name).not.toBe(first);
   });
 
+  it('gives a channel a gem on whose spell each of its traits does something (T-1529)', () => {
+    expect(facts.channelGems('staff', ['deep_well', 'wild'])).toEqual(facts.channelGems('staff'));
+    expect(facts.channelGems('staff')).toEqual(expect.arrayContaining(['garnet', 'amethyst']));
+    const frugal = facts.channelGems('wand', ['frugal']);
+    expect([frugal.includes('garnet'), frugal.includes('amethyst'), frugal.includes('ruby')]).toEqual([false, false, true]);
+    expect(facts.channelGems('staff', ['far_speaking']).sort()).toEqual(['emerald', 'quartz', 'sapphire']);
+    expect(facts.channelGems('mace', ['frugal'])).toEqual([]);
+  });
+
+  it('gives no row to more than a third of the armor (T-1529: Hearth-warm was on two of three)', () => {
+    const rng = stream('worn');
+    let [warm, all] = [0, 0];
+    for (const id of ['vault', 'trader_mountainhome', 'inspired_armorsmithing', 'inspired_leatherworking']) for (let budget = 1; budget <= 6; budget += 1) for (let i = 0; i < 300; i += 1) {
+      const d = facts.design({ ...facts.source(id), budget }, rng);
+      if (d === null || !facts.classesOf(d.type).has('armor')) continue;
+      all += 1;
+      if (d.traits.includes('hearth_warm')) warm += 1;
+    }
+    expect(warm / all).toBeLessThan(1 / 3);
+  });
+
   it('files the item types under the classes the document lists', () => {
     const inClass = (c: string): string[] => registry.table<{ id: string }>('items').ids().filter((id) => facts.classesOf(id).has(c as never)).sort();
     expect(inClass('melee')).toEqual(['axe', 'dagger', 'great_axe', 'mace', 'maul', 'pike', 'short_sword', 'spear', 'warhammer']);
