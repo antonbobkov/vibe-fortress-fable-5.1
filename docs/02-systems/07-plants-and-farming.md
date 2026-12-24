@@ -137,7 +137,7 @@ Seeds come from: harvest (`SEEDS_PER_HARVEST`, and one more half the time, `SEED
 
 ### Events consumed
 
-`HourPassed` (growth), `DayPassed` (saplings, regrowth, grass, ash), `SeasonEffectsChanged`, `TilesChanged` (crop validity, bare soil), `ZoneChanged` (plots), `GrassGrazed { tile }` and `ShrubGrazed { tile }` (from 08), `CropEaten { tile, id }` (18 § Great beasts: the crop is pulled, `CropDied { reason: eaten }`), `JobCompleted` for `plant`, `harvest`, `gather`, `OutdoorWrecked` (18 § Siege breakers, Wrecking: one that was `trampled` kills the crops on its tiles, `CropDied` with reason `trampled`).
+`HourPassed` (growth), `DayPassed` (saplings, regrowth, grass, ash), `SeasonEffectsChanged`, `TilesChanged` (crop validity, bare soil), `ZoneChanged` (plots), `GrassGrazed { tile }` and `ShrubGrazed { tile }` (from 08), `CropEaten { tile, id, how? }` (18 § Great beasts: the crop is pulled, `CropDied { reason: eaten }`; with `how: trampled`, a running herd's, 08 § Habits, `reason: trampled`), `JobCompleted` for `plant`, `harvest`, `gather`, `OutdoorWrecked` (18 § Siege breakers, Wrecking: one that was `trampled` kills the crops on its tiles, `CropDied` with reason `trampled`).
 
 ### Events emitted
 

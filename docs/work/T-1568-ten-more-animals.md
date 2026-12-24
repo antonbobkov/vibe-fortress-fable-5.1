@@ -11,3 +11,28 @@ Wave 2 without its panels. The hooks herd response, attack trait, quarry order, 
 ## Done when
 
 Each of the ten does its habit in a test.
+
+## Decision
+
+The rules are 08 § Habits and § Fauna, and 01 § The signature set. Where they differ from the design:
+
+- *Dams* dry the brook below them and are a way across. They flood nothing: water never rises over its banks (04). So the harm is thirst, not a drowned pasture. None stands within 8 tiles of what the fortress built or zoned; the `remove` designation takes one down for a log.
+- *Doors.* Only a species with the word `O` passes an unlocked door: the monkeys. A door locked for an alert waits while a monkey stands in it, as for anyone. No animal breaks or unlocks one.
+- *A herd's run* is one straight line, 20 tiles, half as fast again as its walk, and hits each creature in the way once for a blunt 15 less armour. It stops short of the map's edge and at anything it cannot pass, so walls turn it. Two is a herd.
+- *A ring* goes for whoever strikes it only within 12 tiles. A crossbow further off shoots it at leisure (a trade-off, kept: docs/fun-features.md).
+- *A smell* is the smokehouse, working or not; with none a butcher's shop with a body in it; with none any body or rotten thing. Miasma is not asked.
+- *A passage* is rolled on the first day of spring and autumn, 700 in 1,000, told the day before. A new game's first season has no `SeasonChanged`, so none crosses in it. A passage sends no `AnimalSpawned`: the crossing is one line.
+- *Traits.* Two words more in the trait's `fauna`: `comes N` (a species its biome lacks) and `any peril`. `beastwood`'s wargs come at any peril, in the woods that have wargs.
+- *The set of a region* is drawn on a stream of the region's own, not one stream over all regions in order, so it is a function of seed, region and content, and an old world needs no upgrade. The pool leaves out what the region lacks the water or the peril for, or a trait bans, before the draw. The record is there only where there was a draw: no world's hash moves. The largest pool is taiga's, six with the goose, so nothing is drawn.
+- *Qiviut* makes whatever cloth makes but the cloak, whose recipe names wool cloth.
+
+## Tests
+
+`test/unit/animals/t1568-more-animals.test.ts`: each of the ten does its habit, two of them saved and loaded in the midst of it; the hides, the cold. `test/unit/worldgen/t1568-region-fauna.test.ts`: the set.
+
+## For the sweep (T-1574)
+
+- Thirst and wells in regions with a brook, below dams; a dam as a bridge for raiders; the water's load.
+- Saiga, up to forty at once: ticks, paths, the cap on creatures, and wolves that follow.
+- Dwarves killed by wargs in regions of peril 2 and more, and by herds; crops trodden.
+- Monkeys in the hall, and an alert's doors held open by one.

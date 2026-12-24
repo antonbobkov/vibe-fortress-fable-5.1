@@ -16,6 +16,8 @@ import { dailyFauna, findHuntTarget, Passages, type SpawnHost } from '@systems/a
 import type { ForagingReader } from '@systems/foraging';
 import { AnnouncementLog } from '@ui/announcements';
 import { Strings } from '@ui/strings';
+import { eventPredicate, worldPredicate, type ThoughtDef } from '@systems/morale/thoughts';
+import { resolveOutputMaterial, type RecipeRow } from '@systems/workshops/operate';
 import { TestWorld } from '../../scenarios/test-world';
 
 const registry = contentRegistry();
@@ -209,6 +211,7 @@ describe('08 § Habits, works_terrain', () => {
     w.game.world.entities.add(beaver, C.Wild, { ...wildOf(w, beaver), arrivedTick: w.tick - 4 * TICKS_PER_DAY });
     w.until(() => acted(w, 'dam') !== undefined, 2000);
     expect(w.map.kindAt(tree)).toBe(TileKind.Floor);
+    expect(roundTrip(w.game).game.hash()).toBe(w.hash());
     const dam = brook.find((t) => w.map.kindAt(t) === TileKind.Wall)!;
     expect(dam).toBeDefined();
     expect(w.map.hasFlag(dam, TileFlag.Constructed)).toBe(true);
@@ -250,6 +253,7 @@ describe('08 § Habits, passage', () => {
     expect(said(log)).toContain('note: Dust in the west: the saiga are coming, tomorrow.');
     expect(said(log)).toMatch(/note: The saiga are crossing, some (twenty|thirty|forty) of them\./);
     const n = herdNow().length;
+    expect(roundTrip(w.game).game.hash()).toBe(w.hash());
     expect(n).toBeGreaterThanOrEqual(20);
     // Half way through its three days it is about half way over.
     w.step(Math.floor(1.6 * TICKS_PER_DAY));
@@ -346,5 +350,29 @@ describe('08 § Habits, signal: the cave cricket', () => {
     w.until(() => w.events('SentryCalled').length > 0, 60);
     expect(w.events('SentryCalled')[0]).toMatchObject({ species: 'cave_cricket', cause: 'hidden', targetId: thief });
     expect(said(log)).toContain('The cave crickets are silent by');
+  });
+});
+
+describe('03 materials: qiviut and the nosehorn\'s hide', () => {
+  it('who wears qiviut is warm in a cold snap; who does not is bitterly cold', () => {
+    const w = arena('t1568-qiviut');
+    const row = (id: string): ThoughtDef => registry.table<ThoughtDef>('thoughts').byId(id) as ThoughtDef;
+    const snap = { type: 'DwarfOutdoorsIn', weather: 'cold_snap' } as never;
+    const plain = post(w, w.index(20, 20, Z));
+    const warm = post(w, w.index(22, 20, Z));
+    const tunic = item(w, 'tunic', 'qiviut_cloth', w.index(22, 20, Z));
+    const worn = w.game.world.entities.get(warm, C.Equipment)!;
+    w.game.world.entities.add(warm, C.Equipment, { ...worn, clothing: { ...worn.clothing, body: tunic } });
+    for (const [id, dwarf, has] of [['bitter_cold', plain, true], ['warm_in_qiviut', plain, false], ['bitter_cold', warm, false], ['warm_in_qiviut', warm, true]] as const) {
+      expect(eventPredicate(row(id), snap, registry) && worldPredicate(row(id), snap, tickOf(w), dwarf)).toBe(has);
+    }
+  });
+
+  it('nosehorn hide tans to its own leather, whose armour is a point better', () => {
+    const output = (registry.table('recipes').byId('tan_hide') as unknown as RecipeRow).outputs[0]!;
+    const tanned = (hide: string): string | undefined => materials.byIndex(resolveOutputMaterial(registry, output, [materials.index(hide)]))?.id;
+    expect(tanned('nosehorn_hide')).toBe('nosehorn_leather');
+    expect(tanned('leather')).toBe('leather');
+    expect(materials.byId('nosehorn_leather')).toMatchObject({ armorBonus: 1 });
   });
 });

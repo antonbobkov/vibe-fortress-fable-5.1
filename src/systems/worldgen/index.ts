@@ -18,6 +18,7 @@ import { stageCivilizations } from './stages/civilizations';
 import { stageRatings } from './stages/ratings';
 import { stageTraits } from './stages/traits';
 import { stageNames } from './stages/names';
+import { stageFauna } from './stages/fauna';
 
 export type {
   GenRegion,
@@ -36,6 +37,7 @@ export type {
   WorldgenState,
 } from './state';
 export { CIVS, EDGES } from './state';
+export { landHas, regionFauna, stageFauna, type RegionFauna } from './stages/fauna';
 export { hasLandRoute } from './stages/civilizations';
 export { matchesFilter, worldReader, type RegionFilter, type WorldgenReader } from './reader';
 
@@ -50,6 +52,7 @@ export const WORLDGEN_STAGES = [
   'ratings',
   'traits',
   'names',
+  'fauna',
 ] as const;
 
 export type WorldgenStage = (typeof WORLDGEN_STAGES)[number];
@@ -93,7 +96,7 @@ export function runPhysicalStages(g: GenWorld, registry: Registry, options: Gene
   progress('geology', 100, g);
 }
 
-/** Stages 6-9 on a working set whose physical stages have run. */
+/** Stages 6-10 on a working set whose physical stages have run. */
 export function runPoliticalStages(g: GenWorld, registry: Registry, options: GenerateOptions = {}): void {
   const progress = options.onProgress ?? ((): void => {});
   stageCivilizations(g);
@@ -104,9 +107,11 @@ export function runPoliticalStages(g: GenWorld, registry: Registry, options: Gen
   progress('traits', 100, g);
   stageNames(g, registry);
   progress('names', 100, g);
+  stageFauna(g, registry);
+  progress('fauna', 100, g);
 }
 
-/** `worldgen.generate(seed, size, onProgress): WorldMap`: all nine stages, then frozen. */
+/** `worldgen.generate(seed, size, onProgress): WorldMap`: all ten stages, then frozen. */
 export function generate(seed: string, size: number, registry: Registry, options: GenerateOptions = {}): WorldMap {
   const g = newGenWorld(seed, size);
   runPhysicalStages(g, registry, options);

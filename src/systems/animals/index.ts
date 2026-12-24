@@ -25,6 +25,7 @@ import type { JobsReader } from '@systems/jobs';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { PlantsReader } from '@systems/plants';
 import { arrivalTame, type LocalMapSpec } from '@systems/embark';
+import { landHas } from '@systems/worldgen';
 import { roostCeilingOver, type TerrainReader } from '@systems/terrain';
 import {
   ADOPT_PERMILLE,
@@ -116,7 +117,7 @@ interface BiomeRow {
 }
 
 export interface AnimalsOptions {
-  readonly spec: Pick<LocalMapSpec, 'biome' | 'traits'> & Partial<Pick<LocalMapSpec, 'peril' | 'river' | 'lake'>>;
+  readonly spec: Pick<LocalMapSpec, 'biome' | 'traits'> & Partial<Pick<LocalMapSpec, 'peril' | 'river' | 'lake' | 'fauna'>>;
   /** `08` § Bat roosts: the drop tiles 03 placed at generation (`LocalMapResult.roosts`). */
   readonly roosts?: readonly TileIndex[];
 }
@@ -381,13 +382,11 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     return true;
   }
 
-  /** `08` § Fauna: whether a later species comes to this region: the water and the peril its habit asks for. */
+  /** `08` § Fauna: whether a later species comes to this region: its own set (01 § The signature set), and the water and the peril its habit asks for. */
   private hasFauna(species: number): boolean {
     const { spec } = this.options;
-    const p = this.facts.habitOf(species)?.params;
-    if (p?.water === 'brook' && spec.river?.class !== 'brook') return false;
-    if (p?.water === 'any' && spec.lake !== true && (spec.river ?? null) === null) return false;
-    return p?.peril === undefined || this.faunaRules.get(species)?.anyPeril === true || (spec.peril ?? 0) >= p.peril;
+    if (spec.fauna !== undefined && !spec.fauna.includes(this.facts.idOf(species))) return false;
+    return landHas(this.facts.habitOf(species)?.params, spec, this.faunaRules.get(species)?.anyPeril === true);
   }
 
   private makeBrainHost(): BrainHost {

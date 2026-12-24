@@ -131,7 +131,7 @@ None directly. Channels, floodgates and bridges are 03 and 14 commands.
 
 ### Events consumed
 
-`EntitiesMoved` (destination entity checks), `TilesChanged` (touch, and waking the bodies the tiles join), `BuildingStateChanged` (floodgate, bridge, hatch: touch, and waking the bodies its footprint joins once open), `TemperatureTick` (from 05: freeze and thaw list processing).
+`EntitiesMoved` (destination entity checks), `TilesChanged` (touch, and waking the bodies the tiles join), `BuildingStateChanged` (floodgate, bridge, hatch: touch, and waking the bodies its footprint joins once open), `TemperatureTick` (from 05: freeze and thaw list processing), `HabitActed` with `act` `dam` (08 § Habits: the water on the dam's tile is gone).
 
 ### Events emitted
 

@@ -37,3 +37,9 @@ export const CIV_MIN_SEPARATION = 10;
 /** Regions of distance from the Gloam per peril point. */
 export const PERIL_DISTANCE_STEP = 6;
 export const TRAIT_MAX_PER_REGION = 2;
+/** A biome's pool of later animals larger than this is drawn from, each region its own. */
+export const FAUNA_SIGNATURE_MIN_POOL = 6;
+/** How many of such a pool a region has. */
+export const FAUNA_SIGNATURE_SIZE = 4;
+/** How many of a cavern's. */
+export const FAUNA_SIGNATURE_CAVERN = 2;

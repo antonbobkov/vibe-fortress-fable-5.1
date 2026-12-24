@@ -14,14 +14,16 @@ interface RuinRecord { fortress: string; regionId: number; endedTick: number; ti
     loaded?: { type: string; material: string; quality: number }[] /* a trap still armed: its loaded items, weathered; absent: a wreck */ }[] /* the workshops, hearths, depots and wells, then the mechanisms and traps, left as wrecks with the units they hold, or armed; absent in a ruin told before it: none */ }
 interface RegionRecord { id: number; elevation: number; tempC: number; rain: number; biome: Id<BiomeDef>; geology: string; volcano: boolean;
   river: { inflow: Edge[]; outflow: Edge | null; class: 'brook'|'river'|'major' } | null; lake: boolean; deepness: number;
-  wealth: number; peril: number; temper: number; traits: Id<RegionTraitDef>[]; civDistance: Record<Civ, number>; nearestEdgeTo: Record<Civ, Edge>; name: string }
+  wealth: number; peril: number; temper: number; traits: Id<RegionTraitDef>[]; civDistance: Record<Civ, number>; nearestEdgeTo: Record<Civ, Edge>; name: string;
+  fauna?: Id<CreatureDef>[] /* the later animals drawn for it (01 § The signature set); absent: all of its biome's */ }
 
 interface EmbarkState { stateVersion: 1; spec: LocalMapSpec }   // the session state is not part of the world
 interface LocalMapSpec { seed: string; regionId: number; biome: Id<BiomeDef>; elevation: number; relief: 0|1|2|3; soilDepth: number; geology: string;
   wealth: number; peril: number; temper: number; deepness: number; traits: Id<RegionTraitDef>[]; volcano: boolean;
   river: { inflowEdges: Edge[]; outflowEdge: Edge | null; class: string } | null; lake: boolean; civEdges: Record<Civ, Edge> /* each a land edge (02) */; arrivalEdge: Edge;
   tempC?: number; civDistance?: Record<Civ, number> /* the region's, 01; absent in older saves */;
-  seaEdges?: Edge[] /* the edges beside the ocean, n e s w, an island keeping its arrival edge as land (02); absent when none and in older saves */ }
+  seaEdges?: Edge[] /* the edges beside the ocean, n e s w, an island keeping its arrival edge as land (02); absent when none and in older saves */;
+  fauna?: Id<CreatureDef>[] /* the region's, 01; absent: all of its biome's */ }
 
 interface TerrainState { stateVersion: 1; designations: { tile: TileIndex; kind: Designation; priority: Priority; progress: Fixed }[];
   engravings: [TileIndex, { quality: Quality; engraverId: EntityId; motif: number }][]; forbiddenTiles: TileIndex[];
