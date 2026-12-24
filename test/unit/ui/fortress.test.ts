@@ -293,6 +293,9 @@ describe('T-M1-14 announcements', () => {
       ArtifactGained: 'note',
       ArtifactLost: 'note',
       ArtifactBit: 'note',
+      // T-1528: a blade that hums (18), a last stand (17).
+      ArtifactHums: 'note',
+      ArtifactStood: 'note',
       BearerSet: 'alert',
       ArtifactTakenUp: 'note',
       BarrowDisturbed: 'alert',
