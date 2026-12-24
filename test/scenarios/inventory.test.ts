@@ -26,7 +26,7 @@ const commandExceptions = [
   'CancelBuilding', 'DeconstructBuilding', 'SetBuildingPriority', 'ResizeZone',
   'RemoveZone', 'LinkMechanism', 'UnlinkMechanism', 'SetPlateTrigger', 'DisbandSquad',
   'SetSquadLeader', 'SetSquadPatrol', 'SquadOrder', 'SetTrapMode', 'NameAnimal',
-  'RenameSquad', 'RenameFortress', 'SetSquadStance',
+  'RenameSquad', 'RenameFortress', 'SetSquadStance', 'SetBearer',
 ] as const;
 const commandTest = 'test/property/t184-paused-command-catalog.test.ts';
 
@@ -52,6 +52,7 @@ const exceptions: Readonly<Record<'commands' | 'events' | 'jobs' | 'buildings', 
     ArtifactGained: { test: 'test/unit/items/t1519-artifact-items.test.ts', reason: 'In a stepped world a dwarf takes up an artifact that is nobody\'s (found), a captain\'s (taken) and one that was the hall\'s (regained), each told once.' },
     ArtifactLost: { test: 'test/unit/items/t1519-artifact-items.test.ts', reason: 'In a stepped world an artifact the hall holds is stolen and told once; one that was never its own leaves with its caravan untold.' },
     ArtifactBit: { test: 'test/unit/items/t1520-artifact-seams.test.ts', reason: 'In a stepped world a blade that bites cuts the dwarf that wields it within the hour, once.' },
+    BearerSet: { test: 'test/unit/combat/t1522-artifact-bearer.test.ts', reason: 'A dwarf given an artifact, another given it and the order that takes it back emit one each in a stepped world; a bearer\'s death and a lost arm emit one with `fell` and the tile.' },
     FightGivenUp: { test: 'test/unit/combat/t871-hopeless-fight.test.ts', reason: 'A stepped civilian whose training sword cannot hurt the cave crawler that caught her leaves the fight after HARMLESS_FIGHT_TICKS, though its bites cut her arms, and gives up on it.' },
     SmokyFuelBurned: { test: 'test/unit/t552-making-do-drying.test.ts', reason: 'A stepped kiln with no bar fires a brick from two peat bricks; the completion emits it, 05 makes the kiln smoky and 15 gives smoky_hall within its reach.' },
     WorldGenerated: { reason: 'World-map generation emits outside the simulation tick loop.' },

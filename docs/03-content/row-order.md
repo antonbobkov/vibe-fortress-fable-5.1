@@ -844,4 +844,9 @@ Every new row of every table goes at the end of this table, including generated 
 | milestones | m_first_artifact |
 | thoughts | bitten_by_blade |
 | thoughts | carrying_gloam_thing |
+| thoughts | bears_artifact |
+| hints | hint_artifact |
+| confirmations | c_melt_artifact |
+| confirmations | c_dump_artifact |
+| confirmations | c_trade_artifact |
 | hints | hint_named_captain |

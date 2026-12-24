@@ -325,6 +325,11 @@
     "text": "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks."
   },
   {
+    "id": "hint_artifact",
+    "trigger": "the fortress's first ArtifactGained (13 § Artifacts), after its line",
+    "text": "A thief takes the dearest thing it can reach. Give an artifact a bearer (its view, [b]) or lock it up."
+  },
+  {
     "id": "hint_named_captain",
     "trigger": "the first CaptainArtifactWarned (18 § Artifacts in captains' hands), after its line",
     "text": "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits."

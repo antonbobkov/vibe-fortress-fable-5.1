@@ -255,6 +255,8 @@ export interface ItemsApi {
   loseArtifact?(itemId: EntityId, how: ArtifactLoss, civ?: string): void;
   /** An artifact apart from its entity, to lay again; undefined for any other item. */
   artifactOf?(itemId: EntityId): KeptArtifact | undefined;
+  /** An artifact is given to a dwarf by order, or taken back (0): `BearerSet`; the caller then moves it (16 § Bearing an artifact). */
+  setBearer?(itemId: EntityId, dwarfId: EntityId): void;
   /** What the item's stone and its art come to for one effect kind: the larger, 0 for neither (25 § Enchantments in combat). */
   effect?(itemId: EntityId, kind: string): number;
   /** 25's Raise: the body's gear passes to the risen and the body is gone (13 § Corpses); the items passed. */

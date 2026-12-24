@@ -331,6 +331,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     artifactLine('ArtifactGained', 'note', ['bought', 'found']);
     artifactLine('ArtifactLost', 'alert', ['stolen', 'looted', 'carried_off', 'destroyed']);
     artifactLine('ArtifactLost', 'note', ['sold', 'gifted']);
+    // 16 § Bearing an artifact: one its bearer no longer holds, by no order; an order is told by the view it was given in.
+    ctx.register.announcement('BearerSet', { severity: 'alert', stringKey: 'announce.artifact.fell', keyField: 'fell', oneOf: { field: 'fell', values: ['death', 'dropped'] } });
     // 03 § Blasting, the hazards: water or rain spoiled powder or a keg.
     ctx.register.announcement('PowderSpoiled', { severity: 'note', stringKey: 'announce.powder_spoiled' });
     // `13` § Registrations: job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`, `return_grave_good`).
@@ -464,6 +466,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       const id = event['id']; const tile = event['tile'];
       const species = event['species'] ?? (typeof id === 'number' ? core.host.entities.get(id, C.Creature)?.species : undefined);
       const faction = event['faction'] ?? (typeof id === 'number' ? core.host.entities.get(id, C.Creature)?.faction : undefined);
+      if (typeof id === 'number') core.dying = id;
       if (typeof id === 'number' && !core.isItem(id)) this.dropLoad(ctx, id, typeof tile === 'number' ? tile : -1);
       if (typeof id === 'number') {
         for (const itemId of core.host.entities.with(C.Item)) {
@@ -518,6 +521,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
           this.rotRef.createCorpse(ctx, id, species, tile, death.name, death.wornItems, death.foreign, child);
         } else this.pendingDeaths.set(id, death);
       }
+      core.dying = 0;
     } else if (event.type === 'AttackResolved') {
       // § Containers in play: a pot or a clay jug a struck creature carries breaks.
       const defender = event['defenderId'];

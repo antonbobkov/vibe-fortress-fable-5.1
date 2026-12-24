@@ -291,6 +291,7 @@ describe('T-M1-14 announcements', () => {
       BarrowQuieted: 'note',
       // T-1519: 13 § Artifacts, the last row of each (bought or found; sold or given).
       ArtifactBit: 'note',
+      BearerSet: 'alert',
       ArtifactGained: 'note',
       ArtifactLost: 'note',
       BarrowDisturbed: 'alert',

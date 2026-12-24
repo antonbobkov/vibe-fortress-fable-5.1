@@ -114,7 +114,7 @@ Hauling is a family of job types produced by 13 (`haul_to_stockpile`), 12 (`haul
 
 For idle wake-up, `hasWork` summarizes open jobs once per tick by reachable connectivity label and enabled labor. Restricted jobs keep exact worker-specific eligibility and tool checks. A civilian holding a remembered threat uses exact target eligibility rather than the shared availability summary. Invalidate this availability index on job state changes and load; assignment and its scoring remain unchanged.
 
-A fetched tool's reservation ends when its worker equips it. Every released reservation whose item still exists emits exactly one `ItemReleased { itemId, jobId }`, including an equipped tool. A held tool remains unavailable to searches through `Worker.toolId` and the item's `carriedBy`, even after its reservation ends. Workers keep their equipped tool after the job. A worker holds one tool at a time (§ Assignment).
+A fetched tool's reservation ends when its worker equips it. Every released reservation whose item still exists emits exactly one `ItemReleased { itemId, jobId }`, including an equipped tool. A held tool remains unavailable to searches through `Worker.toolId` and the item's `carriedBy`, even after its reservation ends. Workers keep their equipped tool after the job. A worker holds one tool at a time (§ Assignment). No search for a tool or a hunter's kit finds an artifact: a worker uses one as its tool only when it bears it (16 § Bearing an artifact), and then puts down another of the kind it holds once no job in hand names that one's material.
 
 ### Blocking and retry
 

@@ -347,7 +347,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'creature or item view: center on it': 'centre',
   'creature or item view: follow on or off': 'follow_view',
   "a tame grazer's view: choose its pasture": 'pasture',
-  "the view of a stranger's remains: order them buried; of a barrow's good: order it put back; again: withdraw the order": 'bury',
+  "the view of a stranger's remains: order them buried; of a barrow's good: order it put back; again: withdraw the order; of an artifact: choose its bearer": 'bury',
   'back to the view before': 'back',
   'Keys / Legend / Start tabs': 'tab',
   'dump save': 'dump_save',
