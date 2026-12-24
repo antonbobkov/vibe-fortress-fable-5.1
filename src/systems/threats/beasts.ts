@@ -12,12 +12,13 @@ import type { MoverOptions } from '@core/pathfinding';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
-import { BODY_SLOTS, type Edge, type EntityId, type MovementClass, type TileIndex } from '@core/types';
+import type { Edge, EntityId, MovementClass, TileIndex } from '@core/types';
 import { APPROACH_RADIUS, TERRITORY_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { rangeOf } from '@systems/combat/threats';
 import { moverOf } from '@systems/dwarves/shut-away';
+import { PAIN_UNCONSCIOUS } from '@systems/health/constants';
 import { killCreature } from '@systems/health/tick';
 import type { ItemsReader } from '@systems/items/reader';
 import type { PlantsReader } from '@systems/plants/reader';
@@ -385,14 +386,10 @@ export function beastPartyThink(partyId: EntityId, P: Party, ctx: TickContext, t
   if (P.state !== 'retreat' && ctx.tick >= visit.stayUntil) leave({ ctx, id, H, P, visit }, 'left');
 }
 
-/** What it has left, percent: the least of its blood, its head and its torso. A beast this large is killed by a wound to one of the two long before it has bled half. */
+/** What it has left, percent: the lesser of its blood and of the pain it can still bear. A beast this large faints of its wounds (17) long before it has bled half. */
 function strengthLeft(body: Readonly<Body>): number {
-  let least = body.maxBlood > 0 ? (body.blood * 100) / body.maxBlood : 100;
-  BODY_SLOTS.forEach((slot, k) => {
-    const part = body.parts[k];
-    if ((slot === 'head' || slot === 'torso') && part !== undefined && part.maxHp > 0) least = Math.min(least, (part.hp * 100) / part.maxHp);
-  });
-  return least;
+  const blood = body.maxBlood > 0 ? (body.blood * 100) / body.maxBlood : 100;
+  return Math.min(blood, 100 - (body.pain * 100) / PAIN_UNCONSCIOUS);
 }
 
 /** 18's member think for a beast. */

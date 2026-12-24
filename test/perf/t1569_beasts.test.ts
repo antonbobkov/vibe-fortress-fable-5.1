@@ -93,6 +93,8 @@ function scheduleOfHall(peril: number, seed: string): { days: number[]; sieges: 
 
 interface Trial {
   outcome: string; days: number; food: number; drink: number; animals: number; dead: number; hurt: number; doors: number; blood: number;
+  /** Ticks from the first blow to its end, and from its turning to run. */
+  fight: number; ran: number;
 }
 
 /** A visit to the hall: behind its shut door, or with `squad` of `wild-squad-arena.ts` before it, sent to kill him as he comes. */
@@ -110,10 +112,15 @@ function finish(w: ReturnType<typeof beastHall>['w'], beast: EntityId, door: Ent
   const ent = w.game.world.entities;
   const from = w.tick;
   let blood = 100;
+  let turned = -1;
+  let struck = -1;
   for (let k = 0; k < 6 * TICKS_PER_DAY && w.events('BeastLeft').length === 0; k += 1) {
     w.step(1);
     const body = ent.alive(beast) ? ent.get(beast, C.Body) : undefined;
     if (body !== undefined) blood = Math.round((body.blood * 100) / body.maxBlood);
+    const visit = ent.get(ent.get(beast, C.Hostile)?.partyId ?? 0, C.Party)?.beast;
+    if (struck < 0 && visit?.engaged !== undefined) struck = w.tick;
+    if (turned < 0 && visit?.leaving === 'driven_off') turned = w.tick;
   }
   const left = w.events('BeastLeft')[0];
   const took = (left?.['took'] as readonly BeastTook[] | undefined) ?? [];
@@ -122,13 +129,13 @@ function finish(w: ReturnType<typeof beastHall>['w'], beast: EntityId, door: Ent
   const dead = dwarves.filter((d) => !ent.alive(d) || ent.has(d, C.Corpse)).length;
   const hurt = new Set(w.events('AttackResolved').filter((e) => e['outcome'] === 'hit' && Number(e['attackerId']) === beast).map((e) => Number(e['defenderId']))).size;
   return { outcome: String(left?.['outcome'] ?? 'timeout'), days, food: sum('food'), drink: sum('drink'), animals: sum('animal'), dead, hurt,
-    doors: ent.get(door, C.Building)?.state === 'built' ? 0 : 1, blood };
+    doors: ent.get(door, C.Building)?.state === 'built' ? 0 : 1, blood, fight: struck < 0 ? 0 : w.tick - struck, ran: turned < 0 ? 0 : w.tick - turned };
 }
 
 function report(name: string, trials: readonly Trial[]): void {
   const outcomes = new Map<string, number>();
   for (const t of trials) outcomes.set(t.outcome, (outcomes.get(t.outcome) ?? 0) + 1);
-  say(`${name}: n ${trials.length}, ${[...outcomes].map(([k, v]) => `${k} ${v}`).join(', ')}; days ${r1(mean(trials.map((t) => t.days)))}; took food ${r1(mean(trials.map((t) => t.food)))}, drink ${r1(mean(trials.map((t) => t.drink)))}, animals ${r1(mean(trials.map((t) => t.animals)))}; dwarves dead mean ${r1(mean(trials.map((t) => t.dead)))} max ${Math.max(...trials.map((t) => t.dead))}, hit ${r1(mean(trials.map((t) => t.hurt)))}; doors broken ${trials.reduce((a, t) => a + t.doors, 0)}; its blood at the end ${r1(mean(trials.map((t) => t.blood)))}%`);
+  say(`${name}: n ${trials.length}, ${[...outcomes].map(([k, v]) => `${k} ${v}`).join(', ')}; days ${r1(mean(trials.map((t) => t.days)))}; took food ${r1(mean(trials.map((t) => t.food)))}, drink ${r1(mean(trials.map((t) => t.drink)))}, animals ${r1(mean(trials.map((t) => t.animals)))}; dwarves dead mean ${r1(mean(trials.map((t) => t.dead)))} max ${Math.max(...trials.map((t) => t.dead))}, hit ${r1(mean(trials.map((t) => t.hurt)))}; doors broken ${trials.reduce((a, t) => a + t.doors, 0)}; its blood at the end ${r1(mean(trials.map((t) => t.blood)))}%; ticks from the first blow to its end ${r1(mean(trials.map((t) => t.fight)))}; turned to run ${trials.filter((t) => t.ran > 0).length}, ${r1(mean(trials.filter((t) => t.ran > 0).map((t) => t.ran)))} ticks before the end`);
 }
 
 describe('T-1569: great beasts', () => {
