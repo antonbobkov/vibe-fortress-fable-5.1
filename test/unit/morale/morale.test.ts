@@ -70,6 +70,10 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'drank_aged_drink') e.aged = 1;
   if (id === 'drank_vintage_drink') e.aged = 2;
   if (id === 'told_no') e.answer = 'no';
+  if (id === 'beast_went_away') { e.outcome = 'sated'; e.killed = 0; }
+  if (id === 'beast_driven_off') e.outcome = 'driven_off';
+  if (id === 'beast_slain') e.outcome = 'slain';
+  if (id === 'beast_took_mine') e.owners = [1];
   return e as GameEvent;
 }
 

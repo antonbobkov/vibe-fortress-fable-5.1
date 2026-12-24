@@ -186,12 +186,18 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `NoMedic` | `id` | 17 | ui |
 | `Frostbitten` | `id` | 17 | ui |
 | `TreatmentDone` | `patientId, medicId, kind` | 17 | 10 (xp) |
-| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?` | 18 | 24 (hint), ui |
+| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?[, species]` | 18 (`species` a great beast's, `kind` `beast`) | 24 (hint), ui |
 | `BonecallerWarned` | `kind, edge, bodies` | 18 (with a `ThreatWarning` whose party brings a bone-caller; `bodies`: 13's `bodiesInTheOpen`) | ui |
 | `CaptainArtifactWarned` | `kind, edge, name, itemType, material, lines[], returned` | 18 (with a `ThreatWarning` whose captain carries an artifact; `lines`: every sentence of its traits and its quirk; `returned`: it was the hall's) | 24 (hint), ui |
 | `CaptainArtifactLeft` | `name` | 18 (a captain leaves the map with the artifact it carries, not with one it looted) | ui |
 | `RaidArrived` | `partyId, kind, size, edge` | 18 | 15, 16, 20, 21, 25, ui |
 | `RaidEnded` | `partyId, outcome` | 18 | 15, 21, 24 (milestone), ui |
+| `BeastArrived` | `partyId, id, species, edge, tile` | 18 § Great beasts | ui |
+| `BeastSeen` | `partyId, id, species` | 18 § Great beasts (`id` a dwarf who sees the beast for the first time this visit) | 15 |
+| `BeastEngaged` | `partyId, id, species, by` | 18 § Great beasts (the fortress's first blow landed; `by` who struck, 0 for a trap) | ui |
+| `BeastFed` | `partyId, id, species, took[]` | 18 § Great beasts (at the day's end, what it took that day: `[{ what, id, material?, count }]`) | ui |
+| `BeastLeft` | `partyId, species, outcome, took[], engaged, owners[], killed` | 18 § Great beasts (`outcome`: `left`, `sated`, `driven_off` or `slain`; `owners` the dwarves whose own things or pets it took; `killed` the dwarves it killed) | 15, 24 (milestone, legend), ui |
+| `CropEaten` | `tile, id` | 18 § Great beasts (a beast has eaten the ripe crop) | 07 (pulls it) |
 | `ThiefSpotted` / `ThiefEscaped` | `id[, byId]` / `id, partyId, itemId, ownerId, itemType, material, count[, whose]` or `id, partyId, animalId, species` | 18 (`byId`, a lingerer that spotted the thief, § Stealth) | 13 (wealth), 15, ui |
 | `AmbushSprung` | `partyId` | 18 | 21, 25, ui |
 | `HostileSpawned` | `id, partyId` | 18 | 16 |

@@ -348,6 +348,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The king's helm nobody will buy | A king's tomb can hold a deepsilver helm worth a fortune that is ill-omened: no trader takes it, not even as a gift | 20 § Party, Old work; `artifacts.md` § Item quirks | `TradeSystem.refuses` |
 | Which was ours | An artifact stolen, looted or carried off can come back a year on in a raid captain's hand, and the warning says so: "Their captain carries Stormfell, a bronze great axe, which was ours." A captain keeps even one it cannot use, for spite | 18 § Artifacts in captains' hands | `ARTIFACT_RETURN_PERMILLE`; `captainUses` (`threats/captain-art.ts`) for the spare |
 | Sold with his axe | A captain caught in a cage keeps its artifact, so selling the cage to a caravan sells the artifact with it | 18 § Artifacts in captains' hands; 19 § Caged creatures | `TradeSystem.sellOccupant` |
+| The giant and the brewery | A hill giant who has smelled the ale sits down outside the gate for three days, eats what is left in the yard and sleeps at night. He hurts nobody who does not strike him, and forty meals and forty drinks laid out in the yard send him home a day early. Strike him and he comes for the larder, door by door | 18 § Great beasts | The `hill_giant` row of `greatBeasts`; the design of great beasts itself is the owner's |
 
 ## Declined
 

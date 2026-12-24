@@ -887,11 +887,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.world.entities.destroy(id);
   }
 
-  /** A raiding party (a raid, a siege or bandits) is warned of and still to come, or on the map (18). */
+  /** A raiding party (a raid, a siege, bandits or a great beast) is warned of and still to come, or on the map (18). */
   private raidOn(ctx: TickContext): boolean {
     if (!ctx.readers.has('18')) return false;
     const threats = ctx.readers.of<ThreatsReader>('18');
-    if (threats.coming().some((party) => RAIDING.includes(party.kind)) || threats.beasts()?.coming != null) return true;
+    if (threats.coming().some((party) => RAIDING.includes(party.kind)) || (threats.beasts()?.coming ?? null) !== null) return true;
     return threats.activeParties().some((id) => {
       const party = threats.party(id);
       return party !== undefined && RAIDING.includes(party.purpose);

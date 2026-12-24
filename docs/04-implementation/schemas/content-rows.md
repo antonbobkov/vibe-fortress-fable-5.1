@@ -186,6 +186,9 @@ interface ThreatScheduleDef { kind: string; peril: 0|1|2|3|4; earliest: { year: 
 interface PartyCompositionDef { kind: string; roles: { role: string; species: Id<SpeciesDef>; fraction: Fixed }[]; captain: boolean }
 interface RisingDef { id: string; trait: Id<RegionTraitDef>; species: Id<SpeciesDef>; when: { season?: Season; schedule?: string };
   where: 'band'; count: { min: number; max: number; base: number; divisor: number }; warningDays: number; party: boolean; line: string } /* threat-schedules.md § The dead who rise */
+interface GreatBeastDef { id: string; species: Id<SpeciesDef>; biomes: Id<BiomeDef>[]; peril: number; weight: number; seasons: number[] /* 0 spring to 3 winter */; warningDays: number; stayDays: number;
+  aim: 'larder'; perDay: number; sated: { what: 'food'|'drink'; count: number }[]; livestock?: { perDay: number; maxSize: number; fromDay: number }; asleep?: 'night';
+  sack?: { count: number; min: number; max: number } } /* creatures.md § Great beasts, Visits; 18 § Great beasts */
 interface GearTierDef { tier: number; metal: Id<MetalDef> | null; kits: Record<string, { item: Id<ItemTypeDef>; chance: Permille; count?: number }[]> }
 interface CavernSpawnDef { tier: 1|2|3; species: Id<SpeciesDef>; initial: string; cap: number; respawnPermille: Permille }
 interface DeepThresholdDef { level: number; pressure: number; emergence: { species: Id<SpeciesDef>; count: number }[]; text: string }

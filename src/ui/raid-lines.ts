@@ -53,8 +53,8 @@ export function whenWords(strings: Strings, tick: number, now: number): string {
  * "tomorrow" when 18 lists none.
  */
 export function warningWhen(strings: Strings, readers: ReaderSet, warning: Readonly<Record<string, unknown>>): string {
-  const beast = warning['kind'] === 'beast' && readers.has('18') ? readers.of<ThreatsReader>('18').beasts()?.coming : null;
-  if (beast != null) return whenWords(strings, beast.arrivalTick, readers.calendar.tick);
+  const beast = warning['kind'] === 'beast' && readers.has('18') ? readers.of<ThreatsReader>('18').beasts()?.coming ?? null : null;
+  if (beast !== null) return whenWords(strings, beast.arrivalTick, readers.calendar.tick);
   const coming = readers.has('18')
     ? readers.of<ThreatsReader>('18').coming().filter((c) => c.kind === warning['kind'] && c.civ === warning['civ'] && c.edge === warning['edge']).pop()
     : undefined;

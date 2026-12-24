@@ -181,11 +181,14 @@ describe('T-802 the threats system steps on DayPassed', () => {
     const sys = new ThreatsSystem({ spec: { peril, traits } as unknown as LocalMapSpec });
     const events: GameEvent[] = [];
     const entities = createEntityStore();
+    const beasts = new RngStream(1569);
     const fortress = { wealthCached: wealth, name: 'TestFort' };
     const world = {
       entities,
       fortress,
       emit: (e: GameEvent) => events.push(e),
+      // T-1569: the great beasts roll on a stream of their own.
+      rngFor: () => beasts,
       map: { w: 48, h: 48, columnSurfaceZ: () => 32, index: (x: number, y: number, z: number) => (z * 48 + y) * 48 + x, kindAt: () => 1, fluidLevelAt: () => 0 },
       services: { spawn: { creature: () => entities.create('creature'), item: () => entities.create('item') } },
     } as unknown as World;
