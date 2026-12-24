@@ -308,8 +308,14 @@ function hallTile(ctx: TickContext, from: TileIndex, wagon: TileIndex, allowed: 
   return wagon >= 0 && reachable(ctx, from, wagon) && allowed(wagon) ? wagon : -1;
 }
 
-function socialTile(ctx: TickContext, from: TileIndex, allowed: (tile: TileIndex) => boolean): TileIndex {
-  return nearest(ctx, from, activityTargets(ctx).social.filter((t) => reachable(ctx, from, t) && allowed(t)));
+/**
+ * `10` § Social, comfort, joy: where a social errand goes. The nearest social place within a talk's reach of one of
+ * `company` (the tiles of the dwarves to talk to), else the nearest of all.
+ */
+function socialTile(ctx: TickContext, from: TileIndex, allowed: (tile: TileIndex) => boolean, company: readonly TileIndex[]): TileIndex {
+  const places = activityTargets(ctx).social.filter((t) => reachable(ctx, from, t) && allowed(t));
+  const together = places.filter((t) => company.some((c) => inTalkReach(ctx, t, c)));
+  return nearest(ctx, from, together.length > 0 ? together : places);
 }
 
 /**
@@ -1005,7 +1011,7 @@ export class Activities {
     } else if (need === 'rest') p = bed(ctx, id, from, wagon, allowed);
     else if (need === 'social') {
       if (!dwarves.some((x) => x !== id && ctx.world.entities.alive(x))) return false;
-      const target = socialTile(ctx, from, allowed);
+      const target = socialTile(ctx, from, allowed, dwarves.filter((x) => x !== id && this.canTalk(ctx, x)).map((x) => tile(ctx, x)));
       if (target >= 0) p = plan(need, target);
     } else if (need === 'comfort') {
       const s = seat(ctx, from, false, allowed);
@@ -1108,6 +1114,8 @@ export class Activities {
           return false;
         }
         if (ctx.tick >= p.until) {
+          // Nobody came: other wants and work have their turn before it looks for company again.
+          this.setRetryUntil(id, 'social', ctx.tick + LEISURE_RETRY_TICKS);
           this.cancel(ctx, id);
           return true;
         }
