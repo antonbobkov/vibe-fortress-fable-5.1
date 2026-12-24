@@ -400,7 +400,7 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `RISEN_FOLLOW_TILES` | 8 | A risen goes on its way while a fortress creature is this near its end, *unmeasured* |
 | `RISEN_WAYS` | 3 | The nearest it takes in turn, *unmeasured* |
 | `ARTIFACT_RENOWN_CAP` | 14000 | The most of an artifact's worth that counts toward renown, unless its ordinary value is more (§ Renown) (*unmeasured*) |
-| `ARTIFACT_CAPTAIN_PERMILLE` / `ARTIFACT_SIEGE_PERMILLE` | 150 / 300 | The chance, permille, that a raid's and a siege's captain carries an artifact (*unmeasured*) |
+| `ARTIFACT_CAPTAIN_PERMILLE` / `ARTIFACT_SIEGE_PERMILLE` | 150 / 300 | The chance, permille, that a raid's and a siege's captain carries an artifact (T-1523: with one forced on every captain no fortress of the defence-year and peril 4 three-year seeds falls, and a raid kills at most 0.2 dwarves more) |
 | `ARTIFACT_CAPTAIN_PERIL` / `ARTIFACT_CAPTAIN_YEAR` | 2 / 3 | The schedule peril and the year from which a captain may carry one |
 | `ARTIFACT_CAPTAIN_YEAR_WORST` | 2 | The same year at schedule peril 4 (`PERIL_MAX`) |
 | `ARTIFACT_RETURN_PERMILLE` | 500 | The chance, permille, that such a captain carries one that was taken from the hall, when any is away (*unmeasured*) |

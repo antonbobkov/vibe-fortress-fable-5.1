@@ -1,8 +1,10 @@
 # T-1523 — Artifacts: the captain's piece, and the road back of a lost one
 
-**Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** L · **Needs:** T-1519, T-1520, T-1522 · **Status:** open
+**Closed:** 2026-12-23, in 7ccdaa309.
 
-Part of [T-1517](T-1517-artifacts-and-inspiration.md); the design page is the starting point, its decisions are there.
+**Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** L · **Needs:** T-1519, T-1520, T-1522 · **Status:** open
+
+Part of [T-1517](../../work/T-1517-artifacts-and-inspiration.md); the design page is the starting point, its decisions are there.
 
 ## Decision
 
@@ -16,6 +18,20 @@ Departures from the design, and what it left open:
 - A captain that leaves with its artifact is told by an event of its own, `CaptainArtifactLeft`; `ArtifactLost` is of the hall's own only.
 - A caged captain sold to a caravan takes its artifact along as `sold`; before, what a creature sold in its cage wore was left without a holder.
 - The cage's panel says what its creature carries, and a hint comes with the first such warning; both are additions.
+
+## Measured
+
+`test/perf/t1523_captain_probe.test.ts`, once on GitHub (15 jobs, adff3ddf7 and one job of 62244cf5f): the same seeds with no captain's artifact and with one forced on the captain of every raid and siege, in any year. `drawn` is the strongest that schedule peril 2 can draw (an axe, +50% to dwarves), `worst` the strongest any can (that and +30% damage).
+
+| Seeds | Arm | Raids and sieges | Dwarves they killed | Dwarves dead of all causes | Halls lost |
+|---|---|---|---|---|---|
+| `defence-year` 1 to 8, cadences 20 and 35, peril 2 | none | 16 | 1 | 24 | 0 |
+| | drawn | 16 | 2 | 26 | 0 |
+| | worst | 16 | 4 | 27 | 0 |
+| `three-years-p4` 1 to 6, shifts 0 and 100 | none | 71 | 28 | 192 | 0 |
+| | worst | 71 | 30, of them 11 by the captain | 182 | 0 |
+
+The bound holds: no hall is lost, and a raid with a named captain kills 0.2 dwarves more at peril 2 and 0.03 more at peril 4 on the mean, against one allowed. The chance (150 and 300 permille) and the budget (1 and the schedule peril) stay as designed. The defence-year hall says little by itself, since its cage trap takes the captain on most seeds, so the peril 4 seeds were added. Those raids mostly loot and go: what a captain carries rarely decides them.
 
 ## What to do
 
