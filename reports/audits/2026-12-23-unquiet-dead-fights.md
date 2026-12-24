@@ -13,7 +13,7 @@
 | 10, bone-caller noticed | Casts in 48 of 48 fights, 2.1 raisings a fight, two or more in every one | **pass** | none |
 | 11, raid not tilted | Raid wins 29 of 48 without it and 32 with it (six soldiers at level 6 against five raiders); 38 and 37 (six Novices against three) | **pass** | none |
 | 12, clearing the field | Raisings a forced raid: strewn 1.6, cleared 0.75 | cleared half passes; strewn half fails at 2 | line lowered to **1** |
-| The standing dead | @STAND@ | @STANDV@ | @STANDC@ |
+| The standing dead | Dwarves dead in the first autumn of a careful start: 6.5 a site as T-1503 left them, 1.4 with a leash of 7 tiles; 0.8 when also called in at night | failed; **passes** with the leash (at most 2, and 1) | new rule, `RESTLESS_LEASH` **7** |
 
 ## How the rows were read
 
@@ -55,7 +55,16 @@ Dwarves dead in the first autumn, and a site:
 
 The line: at most 2 a site for the careful start, at most 1 when called in as well. The first four rows have the revenant's axe at 14, the last three at 17. "Before T-1503" is the probe's imitation of it, which drops the walk at each new target.
 
-@FRESH@
+On these sites the leash alone missed the second line by a little, and the leash with a third fewer met it. Both were played again on 28 fresh sites (28 to 55):
+
+| Rule | Careful start | Called in as well | Bare start |
+|---|---|---|---|
+| Leash of 7, fresh sites | 37 (1.3) | 12 (0.4) | 56 (2.0) |
+| Leash of 7, all 55 sites | 78 (**1.4**) | 44 (**0.8**) | 113 (2.1) |
+| A third fewer as well, fresh sites | 21 (0.8) | 10 (0.4) | 39 (1.4) |
+| A third fewer as well, all 55 | 64 (1.2) | 20 (0.4) | 75 (1.4) |
+
+The leash alone meets both lines on the fresh sites and over both sets, though it missed the second on the first set. Fewer dead would save more, but one rule is easier to explain than two, so the leash stands alone.
 
 - The rule: a restless dead takes no quarry more than `RESTLESS_LEASH` tiles from where it rose, and lets go of one farther than that or out of its sight (18 § Party composition).
 - Told instead to walk to the nearest dwarf, 49% of them reach the hall (8% as they were), and seven dwarves are left over all the sites. Not built.

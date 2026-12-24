@@ -21,7 +21,7 @@
  *    axe and helm and a wooden shield. `careful-none`: that with no dead; `careful-old`: that with walks as
  *    before T-1503; `careful-in`: and everyone called in (the hearth alert) from 18:00 to 7:00 in autumn.
  *
- * `T1495_LEASH` and `T1495_FIRST` play with another `RESTLESS_LEASH` and `RESTLESS_FIRST_AUTUMN_PERCENT`.
+ * `T1495_LEASH` plays with another `RESTLESS_LEASH`.
  *
  * `T1495_STAND=1`; `T1495_SITES=0,1,2` the sites; `T1495_OUT` the JSON lines. Not part of `npm test`.
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1495_standing_dead_probe.test.ts -f perf_env="T1495_STAND=1 T1495_SITES=0,1"
@@ -46,7 +46,6 @@ vi.mock('@systems/threats/constants', async (original) => {
   return {
     ...real,
     RESTLESS_LEASH: Number(process.env['T1495_LEASH'] ?? real.RESTLESS_LEASH),
-    RESTLESS_FIRST_AUTUMN_PERCENT: Number(process.env['T1495_FIRST'] ?? real.RESTLESS_FIRST_AUTUMN_PERCENT),
   };
 });
 

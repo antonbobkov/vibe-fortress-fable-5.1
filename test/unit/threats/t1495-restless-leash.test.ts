@@ -1,19 +1,19 @@
 /**
  * T-1495: the restless dead of the autumn nights let go of a quarry out of their sight or too far from
- * where they rose, come fewer in a fortress's first autumn, and are stopped by a door that is only shut,
+ * where they rose, and are stopped by a door that is only shut,
  * as the revenant is (18 § Party composition, The dead who rise); and the site panel says so.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z, regionSpec } from '@app/headless';
 import { roundTrip } from '@app/game-save';
 import { C } from '@core/components';
-import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { WorldMapCompositor } from '@render/world-map';
-import { RESTLESS_FIRST_AUTUMN_PERCENT, RESTLESS_LEASH } from '@systems/threats/constants';
-import { inFirstAutumn, raise, risingRows } from '@systems/threats/risings';
+import { RESTLESS_LEASH } from '@systems/threats/constants';
+import { raise, risingRows } from '@systems/threats/risings';
 import { generate } from '@systems/worldgen';
 import { WorldMapScreen } from '@ui/screens/world_map';
 import { TestWorld } from '../../scenarios/test-world';
@@ -99,32 +99,6 @@ describe('T-1495 the restless dead keep near where they rose', () => {
     for (const id of raise(host, { ...autumn, id: 'drowned_dead' })) expect(e.get(id, C.Hostile)?.rose).toBeUndefined();
     w.step(1);
     expect(roundTrip(w.game).game.hash()).toBe(w.hash());
-  });
-});
-
-describe('T-1495 a fortress\'s first autumn', () => {
-  it('is the first after its founding, and a winter founding waits for the next year\'s', () => {
-    const w = flat('t1495-autumn');
-    const at = (founded: number, day: number): boolean => {
-      w.game.world.fortress.embarkTick = founded * TICKS_PER_DAY;
-      w.game.world.calendar.setTick(day * TICKS_PER_DAY);
-      return inFirstAutumn(ctxOf(w));
-    };
-    const [season, year] = [DAYS_PER_YEAR / 4, DAYS_PER_YEAR];
-    expect([at(0, season), at(0, 2 * season), at(0, 3 * season), at(0, year + 2 * season)]).toEqual([false, true, false, false]);
-    expect([at(2 * season + 3, 2 * season + 5), at(3 * season, year + 2 * season), at(3 * season, 2 * year + 2 * season)]).toEqual([true, true, false]);
-  });
-
-  it('raises its part of the count, and the whole of it after', () => {
-    const w = flat('t1495-count');
-    w.spawnDwarf({ at: w.index(24, 24, Z) });
-    const autumn = risingRows(w.game.registry).find((r) => r.id === 'restless_dead')!;
-    const rise = (renown: number): number =>
-      raise({ ctx: ctxOf(w), rng: w.game.world.rngFor('t1495'), renown, traits: ['old_battlefield'], arrivalEdge: 'n' }, autumn).length;
-    const part = (n: number): number => Math.max(1, Math.floor((n * RESTLESS_FIRST_AUTUMN_PERCENT) / 100));
-    expect([rise(0), rise(72)]).toEqual([part(2), part(8)]);
-    w.game.world.calendar.setTick(DUSK + DAYS_PER_YEAR * TICKS_PER_DAY);
-    expect([rise(0), rise(72)]).toEqual([2, 8]);
   });
 });
 

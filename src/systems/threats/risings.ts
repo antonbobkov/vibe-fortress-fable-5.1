@@ -5,7 +5,7 @@
  * ground, its count. A row's night and ground are named, and each name has one function here
  * ({@link RISING_SCHEDULES}, {@link RISING_PLACES}); a new kind that needs neither is a row alone.
  */
-import { seasonOf, yearOf } from '@core/calendar';
+import { seasonOf } from '@core/calendar';
 import { C } from '@core/components';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
@@ -15,7 +15,6 @@ import type { TickContext } from '@core/system';
 import type { Edge, EntityId, TileIndex } from '@core/types';
 import { killCreature } from '@systems/health/tick';
 import { BATTLEFIELD_BAND_MAX, BATTLEFIELD_BAND_MIN } from '@systems/terrain/constants';
-import { RESTLESS_FIRST_AUTUMN_PERCENT } from './constants';
 
 /** One row of the `risings` table. */
 export interface RisingRow {
@@ -80,14 +79,8 @@ export function risingCount(row: Pick<RisingRow, 'count'>, renown: number): numb
   return Math.min(max, Math.max(min, base + Math.floor(Math.max(0, renown) / divisor)));
 }
 
-/** The row whose dead keep near where they rose, and come fewer in a fortress's first autumn. */
+/** The row whose dead keep near where they rose. */
 const RESTLESS = 'restless_dead';
-
-/** Whether this is the first autumn since the fortress was founded; one founded in winter waits for the next year's. */
-export function inFirstAutumn(ctx: TickContext): boolean {
-  const founded = ctx.world.fortress.embarkTick;
-  return seasonOf(ctx.tick) === 2 && yearOf(ctx.tick) === yearOf(founded) + (seasonOf(founded) === 3 ? 1 : 0);
-}
 
 /** Each hour: at dusk the rows whose night it is rise, at dawn the `dawnbound` are laid to rest. */
 export function handleRisingsHour(host: RisingHost, wasDaylight: boolean, isDaylight: boolean, rows = risingRows(host.ctx.registry)): void {
@@ -138,8 +131,7 @@ export function raise(host: RisingHost, row: RisingRow, night: RisingNight = {})
   const { ctx, rng } = host;
   const place = RISING_PLACES.get(row.where);
   if (place === undefined) throw new Error(`risings: ${row.id}: no ground "${row.where}"`);
-  const full = night.count ?? risingCount(row, host.renown);
-  const count = row.id === RESTLESS && inFirstAutumn(ctx) ? Math.max(1, Math.floor((full * RESTLESS_FIRST_AUTUMN_PERCENT) / 100)) : full;
+  const count = night.count ?? risingCount(row, host.renown);
   const tiles = place(host, row);
 
   const risen: EntityId[] = [];
