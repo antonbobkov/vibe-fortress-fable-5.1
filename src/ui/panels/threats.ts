@@ -22,6 +22,7 @@ import { dayIndexOf } from '@core/calendar';
 import { hostilesSeen } from '../status';
 import type { Rgb } from '@render/palette';
 import { capitalize, listText, speciesPlural, withArticle } from '../messages';
+import { beastComingLines, beastHereLines, beastOutlookText, outlookOf } from '../beast-lines';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
@@ -230,6 +231,10 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats), { fg: t.dim, width }) - 1;
   row += 1;
 
+  // 18 § Great beasts: whether this hall draws them, how often and which.
+  const outlook = outlookOf(ctx.readers);
+  if (outlook !== null) row += wrapLabel(s, col, row, beastOutlookText(ctx.strings, ctx.registry, outlook), { fg: t.dim, width });
+
   // Active threats
   const active = threats ? visibleThreatParties(threats) : [];
   // D-U8: the status bar's `!n` and this line agree: hostiles in view without a party (a cavern
@@ -264,6 +269,10 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
           label(s, col, row, part, { fg: t.bad, width, keys: false });
           if (lead !== undefined && lead !== null) s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(lead));
           row += 1;
+        }
+        // 18 § Great beasts: what it takes, and when it goes if nobody fights it.
+        for (const line of beastHereLines(ctx.strings, ctx.readers, p, ctx.readers.calendar.tick)) {
+          row += wrapLabel(s, col + 2, row, line, { fg: t.alert, width: width - 2 });
         }
         // What the party is made of, by species, under its Active line (`panels.md` § Threats).
         const makeup = partyMakeupText(ctx.strings, ctx.registry, ctx.readers, p);
@@ -326,6 +335,11 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     }
     const art = comingArtifact(ctx.strings, ctx.registry, coming);
     if (art !== null) row = drawCaptainArtifact(s, { ...rect, row }, art.text, art.lines);
+  }
+
+  // 18 § Great beasts: the one warned of.
+  for (const line of outlook === null ? [] : beastComingLines(ctx.strings, ctx.registry, outlook, ctx.readers.calendar.tick)) {
+    row += wrapLabel(s, col + line.indent, row, line.text, { fg: t.alert, width: width - line.indent });
   }
 
   // 18 § The revenant: from the sunrise that warns of him until he rises.

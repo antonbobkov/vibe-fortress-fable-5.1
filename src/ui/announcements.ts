@@ -11,7 +11,7 @@
  */
 
 import { dayIndexOf, SEASON_NAMES, seasonOf } from '@core/calendar';
-import { C, ItemFlag } from '@core/components';
+import { C, type BeastTook, ItemFlag } from '@core/components';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
@@ -45,6 +45,7 @@ import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
+import { beastGoneText, beastTookText } from './beast-lines';
 import { bringing, calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
@@ -380,9 +381,15 @@ export class AnnouncementLog {
       out['why'] = tradeWaitFor({ readers, registry: this.registry, strings: this.strings }, 0, Number(e['traderId'] ?? 0), -1, true, Number(e['depotId'] ?? 0));
     }
     const edge = e['edge'];
-    if ((event.type === 'CaravanWaiting' || event.type === 'RaidArrived') && typeof edge === 'string' && this.strings.has(`ui.edge.${edge}`)) out['edge'] = this.strings.get(`ui.edge.${edge}`);
+    if ((event.type === 'CaravanWaiting' || event.type === 'RaidArrived' || event.type === 'BeastArrived') && typeof edge === 'string' && this.strings.has(`ui.edge.${edge}`)) out['edge'] = this.strings.get(`ui.edge.${edge}`);
     // 18 § Arrival and warning: a warning names the edge as a place ("the eastern edge").
     if (event.type === 'ThreatWarning' && typeof edge === 'string' && this.strings.has(`ui.edge.side.${edge}`)) out['edge'] = this.strings.get(`ui.edge.side.${edge}`);
+    // 18 § Great beasts: who struck it, and what it ate.
+    if (event.type === 'BeastEngaged') {
+      const who = readers.entities.get(Number(e['by'] ?? 0), C.Creature);
+      out['by'] = capitalize(this.formatCreatureName(who?.name, who?.species));
+    }
+    if (event.type === 'BeastFed') out['list'] = beastTookText(this.strings, this.registry, (e['took'] as readonly BeastTook[] | undefined) ?? []);
     // A warning words its size band ("a horde") and the day its party comes, as the Coming line does.
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
@@ -830,6 +837,7 @@ export class AnnouncementLog {
     if (event.type === 'Buried') return this.announceBuried(fields, readers, tick, spec);
     if (event.type === 'ThiefEscaped') return this.announceTheft(fields, readers, tick, spec);
     if (event.type === 'RaidEnded') return this.announceRaidEnded(fields, readers, tick, spec);
+    if (event.type === 'BeastLeft') return this.announceBeastLeft(fields, readers, tick, spec);
     if (event.type === 'MonsterSpawned') return this.announceMonster(fields, readers, tick, spec);
     if (event.type === 'MonsterEmerged') return this.announceEmerged(fields, readers, tick, spec);
     if (typeof idleWorkshop === 'number') { this.history.workshopIdleNotes.push(idleWorkshop); this.history.workshopIdleNotes.sort((a, b) => a - b); }
@@ -871,7 +879,11 @@ export class AnnouncementLog {
     if (event.type === 'ThreatWarning') {
       const which = fields['kind'] === 'siege' ? 'siege' : fields['kind'] === 'raid' ? String(fields['sizeBand']) : '';
       if (this.strings.has(`announce.threat_warning.${which}`)) key = `announce.threat_warning.${which}`;
+      // 18 § Great beasts: each kind's warning is its own.
+      if (fields['kind'] === 'beast') key = `announce.beast.${String(fields['species'])}.warned`;
     }
+    if (event.type === 'BeastArrived') key = `announce.beast.${String(fields['species'])}.arrived`;
+    if (event.type === 'BeastEngaged' && Number(fields['by'] ?? 0) === 0) key = 'announce.beast.engaged_trap';
     // 18 § Party composition: the dead who rise, each kind by its row's line.
     if (event.type === 'RestlessRose' && typeof fields['rising'] === 'string') {
       key = this.registry.derived<readonly { id: string; line: string }[]>('risings').find((r) => r.id === fields['rising'])?.line ?? key;
@@ -1352,6 +1364,15 @@ export class AnnouncementLog {
     const gone = goneLine === null ? null : this.append('alert', goneLine.text, tick, undefined, undefined, goneLine.key);
     const shown = gone ?? line;
     return shown === null ? null : { line: shown, severity: shown.severity, focus: undefined };
+  }
+
+  /** 18 § Great beasts: the end of a visit by its outcome, with what it took; then, as after a raid, that a raised alert can come down. */
+  private announceBeastLeft(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
+    const said = beastGoneText(this.strings, this.registry, { species: String(fields['species']), outcome: String(fields['outcome']), took: (fields['took'] as readonly BeastTook[] | undefined) ?? [] });
+    const line = this.append(spec.severity, said.text, tick, undefined, spec.category, said.key);
+    const gone = raidGone(readers, Number(fields['partyId'])) ? this.say('announce.beast.gone_alert') : null;
+    if (gone !== null) this.append('alert', gone.text, tick, undefined, undefined, gone.key);
+    return { line, severity: line.severity, focus: undefined };
   }
 
   /**
