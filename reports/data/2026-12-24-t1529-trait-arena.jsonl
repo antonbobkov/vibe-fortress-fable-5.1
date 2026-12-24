@@ -1,0 +1,726 @@
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"plain","down":191,"dead":225,"won":99.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"old_edge:damage_percent=30","down":123,"dead":140,"downSooner":35.7,"deadSooner":37.9,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"old_edge:damage_percent=40","down":123,"dead":140,"downSooner":35.7,"deadSooner":37.9,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"old_edge:damage_percent=50","down":123,"dead":140,"downSooner":35.7,"deadSooner":37.9,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"old_edge:damage_percent=60","down":123,"dead":140,"downSooner":35.7,"deadSooner":37.9,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"old_edge:damage_percent=75","down":123,"dead":140,"downSooner":35.7,"deadSooner":37.9,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"old_edge:damage_percent=100","down":123,"dead":140,"downSooner":35.7,"deadSooner":37.9,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"helm_splitter:part_weight=3","down":173,"dead":201,"downSooner":9.7,"deadSooner":10.5,"won":99.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"helm_splitter:part_weight=4","down":169,"dead":193,"downSooner":11.5,"deadSooner":14,"won":99.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"helm_splitter:part_weight=5","down":169,"dead":190,"downSooner":11.9,"deadSooner":15.3,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"heart_heavy:damage_percent=50","down":152,"dead":170,"downSooner":20.6,"deadSooner":24.2,"won":99.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"heart_heavy:damage_percent=75","down":152,"dead":170,"downSooner":20.6,"deadSooner":24.2,"won":99.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"heart_heavy:damage_percent=100","down":152,"dead":170,"downSooner":20.6,"deadSooner":24.2,"won":99.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"~heavy","down":199,"dead":233,"downSooner":-4.2,"deadSooner":-3.6,"won":98.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=100","down":139,"dead":160,"downSooner":27.1,"deadSooner":28.9,"won":99.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=125","down":137,"dead":157,"downSooner":28.4,"deadSooner":30.2,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=150","down":127,"dead":146,"downSooner":33.5,"deadSooner":35.1,"won":99.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"light_in_hand:size_delta=-3","down":150,"dead":183,"downSooner":21.8,"deadSooner":18.5,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior1","variant":"light_in_hand:size_delta=-4","down":133,"dead":169,"downSooner":30.4,"deadSooner":24.9,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"plain","down":245,"dead":277,"won":75.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"old_edge:damage_percent=30","down":205,"dead":226,"downSooner":16.3,"deadSooner":18.3,"won":77.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"old_edge:damage_percent=40","down":205,"dead":226,"downSooner":16.3,"deadSooner":18.3,"won":77.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"old_edge:damage_percent=50","down":187,"dead":204,"downSooner":23.8,"deadSooner":26.3,"won":84.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"old_edge:damage_percent=60","down":187,"dead":204,"downSooner":23.8,"deadSooner":26.3,"won":84.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"old_edge:damage_percent=75","down":187,"dead":204,"downSooner":23.8,"deadSooner":26.3,"won":84.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"old_edge:damage_percent=100","down":187,"dead":204,"downSooner":23.8,"deadSooner":26.3,"won":84.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"helm_splitter:part_weight=3","down":212,"dead":233,"downSooner":13.7,"deadSooner":15.6,"won":76.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"helm_splitter:part_weight=4","down":221,"dead":240,"downSooner":10,"deadSooner":13.2,"won":76}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"helm_splitter:part_weight=5","down":202,"dead":218,"downSooner":17.5,"deadSooner":21.1,"won":79.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"heart_heavy:damage_percent=50","down":228,"dead":248,"downSooner":7.1,"deadSooner":10.4,"won":71.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"heart_heavy:damage_percent=75","down":228,"dead":248,"downSooner":7.1,"deadSooner":10.4,"won":71.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"heart_heavy:damage_percent=100","down":228,"dead":248,"downSooner":7.1,"deadSooner":10.4,"won":71.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"~heavy","down":257,"dead":289,"downSooner":-4.8,"deadSooner":-4.3,"won":67.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=100","down":184,"dead":207,"downSooner":24.9,"deadSooner":25.3,"won":87.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=125","down":178,"dead":199,"downSooner":27.4,"deadSooner":28,"won":90.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=150","down":168,"dead":187,"downSooner":31.6,"deadSooner":32.3,"won":90.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"light_in_hand:size_delta=-3","down":203,"dead":231,"downSooner":17.2,"deadSooner":16.4,"won":81.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"warrior3","variant":"light_in_hand:size_delta=-4","down":181,"dead":211,"downSooner":26.1,"deadSooner":23.9,"won":88.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"plain","down":676,"dead":813,"won":5}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"old_edge:damage_percent=30","down":548,"dead":660,"downSooner":19,"deadSooner":18.8,"won":11.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"old_edge:damage_percent=40","down":546,"dead":656,"downSooner":19.3,"deadSooner":19.3,"won":11.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"old_edge:damage_percent=50","down":527,"dead":625,"downSooner":22,"deadSooner":23.1,"won":17.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"old_edge:damage_percent=60","down":531,"dead":625,"downSooner":21.4,"deadSooner":23.1,"won":19.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"old_edge:damage_percent=75","down":426,"dead":515,"downSooner":37,"deadSooner":36.7,"won":26.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"old_edge:damage_percent=100","down":343,"dead":430,"downSooner":49.2,"deadSooner":47.1,"won":48.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"helm_splitter:part_weight=3","down":613,"dead":710,"downSooner":9.3,"deadSooner":12.6,"won":11.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"helm_splitter:part_weight=4","down":586,"dead":667,"downSooner":13.3,"deadSooner":17.9,"won":13.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"helm_splitter:part_weight=5","down":577,"dead":653,"downSooner":14.6,"deadSooner":19.7,"won":12.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"heart_heavy:damage_percent=50","down":632,"dead":732,"downSooner":6.5,"deadSooner":10,"won":8.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"heart_heavy:damage_percent=75","down":507,"dead":598,"downSooner":24.9,"deadSooner":26.4,"won":19}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"heart_heavy:damage_percent=100","down":422,"dead":515,"downSooner":37.6,"deadSooner":36.7,"won":33.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"~heavy","down":715,"dead":850,"downSooner":-5.8,"deadSooner":-4.5,"won":4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=100","down":519,"dead":590,"downSooner":23.2,"deadSooner":27.4,"won":16.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=125","down":519,"dead":590,"downSooner":23.2,"deadSooner":27.4,"won":16.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=150","down":490,"dead":555,"downSooner":27.5,"deadSooner":31.8,"won":19.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"light_in_hand:size_delta=-3","down":517,"dead":655,"downSooner":23.5,"deadSooner":19.4,"won":15.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"trollkin","variant":"light_in_hand:size_delta=-4","down":455,"dead":593,"downSooner":32.7,"deadSooner":27.1,"won":22.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"plain","down":314,"dead":452,"won":81}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"old_edge:damage_percent=30","down":258,"dead":381,"downSooner":17.9,"deadSooner":15.7,"won":88.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"old_edge:damage_percent=40","down":234,"dead":317,"downSooner":25.5,"deadSooner":29.8,"won":89}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"old_edge:damage_percent=50","down":234,"dead":317,"downSooner":25.5,"deadSooner":29.8,"won":89}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"old_edge:damage_percent=60","down":234,"dead":317,"downSooner":25.5,"deadSooner":29.8,"won":89}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"old_edge:damage_percent=75","down":173,"dead":277,"downSooner":45,"deadSooner":38.8,"won":95.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"old_edge:damage_percent=100","down":163,"dead":235,"downSooner":48,"deadSooner":47.9,"won":97.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"helm_splitter:part_weight=3","down":284,"dead":367,"downSooner":9.4,"deadSooner":18.8,"won":86.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"helm_splitter:part_weight=4","down":267,"dead":327,"downSooner":14.9,"deadSooner":27.7,"won":85.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"helm_splitter:part_weight=5","down":258,"dead":299,"downSooner":17.7,"deadSooner":33.8,"won":88.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"heart_heavy:damage_percent=50","down":296,"dead":383,"downSooner":5.8,"deadSooner":15.2,"won":81.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"heart_heavy:damage_percent=75","down":219,"dead":333,"downSooner":30.3,"deadSooner":26.2,"won":91.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"heart_heavy:damage_percent=100","down":209,"dead":292,"downSooner":33.3,"deadSooner":35.4,"won":93.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"~heavy","down":337,"dead":478,"downSooner":-7.4,"deadSooner":-5.8,"won":75.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"bloodletter:bleed_dealt_percent=100","down":283,"dead":337,"downSooner":9.7,"deadSooner":25.5,"won":85.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"bloodletter:bleed_dealt_percent=125","down":283,"dead":336,"downSooner":9.9,"deadSooner":25.6,"won":85.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"bloodletter:bleed_dealt_percent=150","down":268,"dead":314,"downSooner":14.4,"deadSooner":30.5,"won":90}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"light_in_hand:size_delta=-3","down":226,"dead":352,"downSooner":28,"deadSooner":22,"won":90.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"troll","variant":"light_in_hand:size_delta=-4","down":195,"dead":314,"downSooner":37.9,"deadSooner":30.6,"won":95}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"plain","down":81,"dead":90,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=30","down":81,"dead":90,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=40","down":81,"dead":90,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=50","down":81,"dead":90,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=60","down":81,"dead":90,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=75","down":41,"dead":42,"downSooner":49.9,"deadSooner":53.1,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=100","down":41,"dead":42,"downSooner":49.9,"deadSooner":53.1,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"helm_splitter:part_weight=3","down":63,"dead":67,"downSooner":22,"deadSooner":25.2,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"helm_splitter:part_weight=4","down":52,"dead":55,"downSooner":35.8,"deadSooner":38.8,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"helm_splitter:part_weight=5","down":50,"dead":53,"downSooner":38.2,"deadSooner":41.6,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"heart_heavy:damage_percent=50","down":100,"dead":109,"downSooner":-22.8,"deadSooner":-21.2,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"heart_heavy:damage_percent=75","down":50,"dead":52,"downSooner":38.9,"deadSooner":42.5,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"heart_heavy:damage_percent=100","down":50,"dead":52,"downSooner":38.9,"deadSooner":42.5,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"~heavy","down":87,"dead":96,"downSooner":-7.4,"deadSooner":-7.1,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=100","down":71,"dead":77,"downSooner":13.2,"deadSooner":14.3,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=125","down":69,"dead":75,"downSooner":15.3,"deadSooner":16.3,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=150","down":66,"dead":71,"downSooner":19,"deadSooner":21.3,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"light_in_hand:size_delta=-3","down":60,"dead":67,"downSooner":26.2,"deadSooner":26,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"cave_crawler","variant":"light_in_hand:size_delta=-4","down":52,"dead":58,"downSooner":36.1,"deadSooner":35.4,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"plain","down":155,"dead":188,"won":95.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=30","down":146,"dead":178,"downSooner":5.5,"deadSooner":5.2,"won":96}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=40","down":85,"dead":95,"downSooner":45.2,"deadSooner":49.4,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=50","down":85,"dead":95,"downSooner":45.2,"deadSooner":49.4,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=60","down":85,"dead":95,"downSooner":45.2,"deadSooner":49.4,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=75","down":85,"dead":95,"downSooner":45.2,"deadSooner":49.4,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=100","down":85,"dead":95,"downSooner":45.2,"deadSooner":49.4,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=3","down":140,"dead":161,"downSooner":9.6,"deadSooner":14.5,"won":96.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=4","down":131,"dead":147,"downSooner":15.5,"deadSooner":21.9,"won":97.6}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=5","down":126,"dead":140,"downSooner":18.6,"deadSooner":25.3,"won":97.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=50","down":108,"dead":121,"downSooner":30.1,"deadSooner":35.5,"won":98.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=75","down":108,"dead":121,"downSooner":30.1,"deadSooner":35.5,"won":98.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=100","down":108,"dead":121,"downSooner":30.1,"deadSooner":35.5,"won":98.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"~heavy","down":166,"dead":199,"downSooner":-7.2,"deadSooner":-5.7,"won":94.2}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=100","down":132,"dead":150,"downSooner":14.5,"deadSooner":20.2,"won":99.4}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=125","down":129,"dead":146,"downSooner":16.8,"deadSooner":22.1,"won":98.8}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=150","down":122,"dead":139,"downSooner":21.1,"deadSooner":26.2,"won":99}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"light_in_hand:size_delta=-3","down":115,"dead":144,"downSooner":25.8,"deadSooner":23.5,"won":100}
+{"arena":"weapon","weapon":"iron great_axe","foe":"giant_cave_spider","variant":"light_in_hand:size_delta=-4","down":100,"dead":127,"downSooner":35.6,"deadSooner":32.5,"won":99}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"plain","down":123,"dead":140,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"old_edge:damage_percent=30","down":123,"dead":140,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"old_edge:damage_percent=40","down":123,"dead":140,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"old_edge:damage_percent=50","down":123,"dead":140,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"old_edge:damage_percent=60","down":123,"dead":140,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"old_edge:damage_percent=75","down":78,"dead":82,"downSooner":36.8,"deadSooner":41.1,"won":99.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"old_edge:damage_percent=100","down":78,"dead":82,"downSooner":36.8,"deadSooner":41.1,"won":99.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"helm_splitter:part_weight=3","down":99,"dead":107,"downSooner":19.2,"deadSooner":23.2,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"helm_splitter:part_weight=4","down":101,"dead":109,"downSooner":17.8,"deadSooner":21.9,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"helm_splitter:part_weight=5","down":85,"dead":90,"downSooner":30.7,"deadSooner":35.2,"won":99.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"heart_heavy:damage_percent=50","down":152,"dead":170,"downSooner":-23.4,"deadSooner":-22.1,"won":99.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"heart_heavy:damage_percent=75","down":98,"dead":104,"downSooner":20.5,"deadSooner":25.7,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"heart_heavy:damage_percent=100","down":98,"dead":104,"downSooner":20.5,"deadSooner":25.7,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"~heavy","down":134,"dead":152,"downSooner":-9.2,"deadSooner":-8.7,"won":99.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=100","down":106,"dead":118,"downSooner":13.8,"deadSooner":15.2,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=125","down":103,"dead":114,"downSooner":16.3,"deadSooner":18,"won":99.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=150","down":100,"dead":111,"downSooner":19,"deadSooner":20.8,"won":99.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"light_in_hand:size_delta=-3","down":91,"dead":104,"downSooner":26.1,"deadSooner":25.7,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior1","variant":"light_in_hand:size_delta=-4","down":80,"dead":92,"downSooner":35.2,"deadSooner":33.9,"won":99.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"plain","down":205,"dead":226,"won":77.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"old_edge:damage_percent=30","down":187,"dead":204,"downSooner":9,"deadSooner":9.7,"won":84.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"old_edge:damage_percent=40","down":187,"dead":204,"downSooner":9,"deadSooner":9.7,"won":84.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"old_edge:damage_percent=50","down":187,"dead":204,"downSooner":9,"deadSooner":9.7,"won":84.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"old_edge:damage_percent=60","down":187,"dead":204,"downSooner":9,"deadSooner":9.7,"won":84.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"old_edge:damage_percent=75","down":160,"dead":172,"downSooner":22.2,"deadSooner":24,"won":87.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"old_edge:damage_percent=100","down":130,"dead":135,"downSooner":36.6,"deadSooner":40.3,"won":91.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"helm_splitter:part_weight=3","down":171,"dead":181,"downSooner":16.9,"deadSooner":19.9,"won":86}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"helm_splitter:part_weight=4","down":169,"dead":178,"downSooner":17.7,"deadSooner":21.4,"won":88}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"helm_splitter:part_weight=5","down":153,"dead":160,"downSooner":25.3,"deadSooner":29.1,"won":87.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"heart_heavy:damage_percent=50","down":228,"dead":248,"downSooner":-11,"deadSooner":-9.8,"won":71.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"heart_heavy:damage_percent=75","down":191,"dead":205,"downSooner":6.7,"deadSooner":9.3,"won":79.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"heart_heavy:damage_percent=100","down":159,"dead":165,"downSooner":22.6,"deadSooner":26.9,"won":85.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"~heavy","down":220,"dead":241,"downSooner":-7.2,"deadSooner":-6.8,"won":76.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=100","down":161,"dead":177,"downSooner":21.6,"deadSooner":21.8,"won":90.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=125","down":158,"dead":171,"downSooner":23.2,"deadSooner":24.1,"won":92.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=150","down":154,"dead":169,"downSooner":25,"deadSooner":25.2,"won":90.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"light_in_hand:size_delta=-3","down":159,"dead":177,"downSooner":22.5,"deadSooner":21.7,"won":88.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"warrior3","variant":"light_in_hand:size_delta=-4","down":140,"dead":156,"downSooner":31.7,"deadSooner":31.2,"won":90.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"plain","down":592,"dead":714,"won":10.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"old_edge:damage_percent=30","down":531,"dead":625,"downSooner":10.3,"deadSooner":12.5,"won":19.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"old_edge:damage_percent=40","down":426,"dead":515,"downSooner":28,"deadSooner":27.9,"won":26.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"old_edge:damage_percent=50","down":368,"dead":469,"downSooner":37.9,"deadSooner":34.3,"won":39.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"old_edge:damage_percent=60","down":343,"dead":430,"downSooner":42,"deadSooner":39.7,"won":48.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"old_edge:damage_percent=75","down":343,"dead":430,"downSooner":42,"deadSooner":39.7,"won":48.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"old_edge:damage_percent=100","down":336,"dead":415,"downSooner":43.3,"deadSooner":41.9,"won":50}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"helm_splitter:part_weight=3","down":563,"dead":651,"downSooner":5,"deadSooner":8.9,"won":15.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"helm_splitter:part_weight=4","down":545,"dead":617,"downSooner":7.9,"deadSooner":13.6,"won":14.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"helm_splitter:part_weight=5","down":528,"dead":589,"downSooner":10.8,"deadSooner":17.6,"won":14.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"heart_heavy:damage_percent=50","down":442,"dead":546,"downSooner":25.3,"deadSooner":23.6,"won":25}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"heart_heavy:damage_percent=75","down":422,"dead":515,"downSooner":28.8,"deadSooner":28,"won":33.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"heart_heavy:damage_percent=100","down":407,"dead":495,"downSooner":31.2,"deadSooner":30.7,"won":35.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"~heavy","down":633,"dead":753,"downSooner":-6.9,"deadSooner":-5.5,"won":6.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=100","down":455,"dead":518,"downSooner":23.2,"deadSooner":27.5,"won":21.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=125","down":455,"dead":517,"downSooner":23.2,"deadSooner":27.6,"won":21.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=150","down":432,"dead":490,"downSooner":27.1,"deadSooner":31.4,"won":26.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"light_in_hand:size_delta=-3","down":452,"dead":578,"downSooner":23.6,"deadSooner":19.1,"won":22.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"trollkin","variant":"light_in_hand:size_delta=-4","down":397,"dead":523,"downSooner":33,"deadSooner":26.8,"won":31}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"plain","down":258,"dead":381,"won":88.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"old_edge:damage_percent=30","down":173,"dead":277,"downSooner":33,"deadSooner":27.3,"won":95.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"old_edge:damage_percent=40","down":173,"dead":277,"downSooner":33,"deadSooner":27.3,"won":95.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"old_edge:damage_percent=50","down":163,"dead":235,"downSooner":36.7,"deadSooner":38.1,"won":97.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"old_edge:damage_percent=60","down":163,"dead":235,"downSooner":36.7,"deadSooner":38.1,"won":97.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"old_edge:damage_percent=75","down":163,"dead":235,"downSooner":36.7,"deadSooner":38.1,"won":97.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"old_edge:damage_percent=100","down":163,"dead":235,"downSooner":36.7,"deadSooner":38.1,"won":97.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"helm_splitter:part_weight=3","down":249,"dead":329,"downSooner":3.5,"deadSooner":13.5,"won":89}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"helm_splitter:part_weight=4","down":240,"dead":306,"downSooner":6.8,"deadSooner":19.6,"won":90.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"helm_splitter:part_weight=5","down":233,"dead":283,"downSooner":9.5,"deadSooner":25.6,"won":90}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"heart_heavy:damage_percent=50","down":209,"dead":292,"downSooner":18.8,"deadSooner":23.4,"won":93.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"heart_heavy:damage_percent=75","down":209,"dead":292,"downSooner":18.8,"deadSooner":23.4,"won":93.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"heart_heavy:damage_percent=100","down":209,"dead":292,"downSooner":18.8,"deadSooner":23.4,"won":93.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"~heavy","down":280,"dead":403,"downSooner":-8.5,"deadSooner":-5.8,"won":84.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"bloodletter:bleed_dealt_percent=100","down":237,"dead":283,"downSooner":8,"deadSooner":25.5,"won":92.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"bloodletter:bleed_dealt_percent=125","down":237,"dead":283,"downSooner":8.1,"deadSooner":25.7,"won":91.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"bloodletter:bleed_dealt_percent=150","down":223,"dead":262,"downSooner":13.2,"deadSooner":31.2,"won":94.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"light_in_hand:size_delta=-3","down":187,"dead":300,"downSooner":27.6,"deadSooner":21.1,"won":96}
+{"arena":"weapon","weapon":"steel great_axe","foe":"troll","variant":"light_in_hand:size_delta=-4","down":161,"dead":268,"downSooner":37.5,"deadSooner":29.6,"won":96.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"plain","down":81,"dead":90,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=30","down":81,"dead":90,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=40","down":41,"dead":42,"downSooner":49.9,"deadSooner":53.1,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=50","down":41,"dead":42,"downSooner":49.9,"deadSooner":53.1,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=60","down":41,"dead":42,"downSooner":49.9,"deadSooner":53.1,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=75","down":41,"dead":42,"downSooner":49.9,"deadSooner":53.1,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"old_edge:damage_percent=100","down":41,"dead":42,"downSooner":49.9,"deadSooner":53.1,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"helm_splitter:part_weight=3","down":63,"dead":67,"downSooner":22,"deadSooner":25.2,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"helm_splitter:part_weight=4","down":52,"dead":55,"downSooner":35.8,"deadSooner":38.8,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"helm_splitter:part_weight=5","down":50,"dead":53,"downSooner":38.2,"deadSooner":41.6,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"heart_heavy:damage_percent=50","down":50,"dead":52,"downSooner":38.9,"deadSooner":42.5,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"heart_heavy:damage_percent=75","down":50,"dead":52,"downSooner":38.9,"deadSooner":42.5,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"heart_heavy:damage_percent=100","down":50,"dead":52,"downSooner":38.9,"deadSooner":42.5,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"~heavy","down":87,"dead":96,"downSooner":-7.4,"deadSooner":-7.1,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=100","down":71,"dead":77,"downSooner":13.2,"deadSooner":14.3,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=125","down":69,"dead":75,"downSooner":15.3,"deadSooner":16.3,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=150","down":66,"dead":71,"downSooner":19,"deadSooner":21.3,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"light_in_hand:size_delta=-3","down":60,"dead":67,"downSooner":26.2,"deadSooner":26,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"cave_crawler","variant":"light_in_hand:size_delta=-4","down":52,"dead":58,"downSooner":36.1,"deadSooner":35.4,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"plain","down":146,"dead":178,"won":96}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=30","down":85,"dead":95,"downSooner":42,"deadSooner":46.6,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=40","down":85,"dead":95,"downSooner":42,"deadSooner":46.6,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=50","down":85,"dead":95,"downSooner":42,"deadSooner":46.6,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=60","down":85,"dead":95,"downSooner":42,"deadSooner":46.6,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=75","down":85,"dead":95,"downSooner":42,"deadSooner":46.6,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=100","down":85,"dead":95,"downSooner":42,"deadSooner":46.6,"won":100}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=3","down":136,"dead":155,"downSooner":7,"deadSooner":13.2,"won":97.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=4","down":126,"dead":142,"downSooner":14.2,"deadSooner":20.6,"won":97.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=5","down":125,"dead":138,"downSooner":14.8,"deadSooner":22.6,"won":98.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=50","down":108,"dead":121,"downSooner":26,"deadSooner":32,"won":98.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=75","down":108,"dead":121,"downSooner":26,"deadSooner":32,"won":98.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=100","down":108,"dead":121,"downSooner":26,"deadSooner":32,"won":98.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"~heavy","down":158,"dead":192,"downSooner":-8.2,"deadSooner":-7.6,"won":95.8}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=100","down":130,"dead":147,"downSooner":10.9,"deadSooner":17.3,"won":98.2}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=125","down":127,"dead":144,"downSooner":13,"deadSooner":19.1,"won":98.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=150","down":120,"dead":136,"downSooner":18,"deadSooner":23.7,"won":99.6}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"light_in_hand:size_delta=-3","down":106,"dead":131,"downSooner":27.6,"deadSooner":26.7,"won":99.4}
+{"arena":"weapon","weapon":"steel great_axe","foe":"giant_cave_spider","variant":"light_in_hand:size_delta=-4","down":92,"dead":116,"downSooner":37.3,"deadSooner":35.2,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"plain","down":155,"dead":194,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"old_edge:damage_percent=30","down":150,"dead":183,"downSooner":3.5,"deadSooner":5.6,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"old_edge:damage_percent=40","down":150,"dead":183,"downSooner":3.5,"deadSooner":5.6,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"old_edge:damage_percent=50","down":103,"dead":120,"downSooner":33.4,"deadSooner":38,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"old_edge:damage_percent=60","down":95,"dead":111,"downSooner":38.9,"deadSooner":42.9,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"old_edge:damage_percent=75","down":91,"dead":104,"downSooner":41.3,"deadSooner":46.5,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"old_edge:damage_percent=100","down":91,"dead":104,"downSooner":41.3,"deadSooner":46.5,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"helm_splitter:part_weight=3","down":140,"dead":168,"downSooner":10,"deadSooner":13.4,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"helm_splitter:part_weight=4","down":135,"dead":160,"downSooner":12.7,"deadSooner":17.7,"won":99.8}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"helm_splitter:part_weight=5","down":131,"dead":152,"downSooner":15.7,"deadSooner":21.7,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"heart_heavy:damage_percent=50","down":134,"dead":152,"downSooner":13.7,"deadSooner":21.5,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"heart_heavy:damage_percent=75","down":123,"dead":140,"downSooner":20.6,"deadSooner":28,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"heart_heavy:damage_percent=100","down":123,"dead":140,"downSooner":20.6,"deadSooner":28,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"~heavy","down":169,"dead":208,"downSooner":-9.3,"deadSooner":-7.5,"won":99.8}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=100","down":121,"dead":140,"downSooner":22,"deadSooner":27.7,"won":99.8}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=125","down":117,"dead":135,"downSooner":24.7,"deadSooner":30.3,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=150","down":109,"dead":125,"downSooner":29.7,"deadSooner":35.5,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"plain","down":250,"dead":291,"won":83.2}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"old_edge:damage_percent=30","down":201,"dead":231,"downSooner":19.4,"deadSooner":20.8,"won":91.6}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"old_edge:damage_percent=40","down":203,"dead":231,"downSooner":18.6,"deadSooner":20.7,"won":90.6}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"old_edge:damage_percent=50","down":177,"dead":202,"downSooner":29.3,"deadSooner":30.7,"won":92.6}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"old_edge:damage_percent=60","down":176,"dead":200,"downSooner":29.7,"deadSooner":31.2,"won":91.8}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"old_edge:damage_percent=75","down":159,"dead":177,"downSooner":36.3,"deadSooner":39.3,"won":95.4}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"old_edge:damage_percent=100","down":144,"dead":158,"downSooner":42.3,"deadSooner":45.8,"won":95.6}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"helm_splitter:part_weight=3","down":235,"dead":268,"downSooner":5.8,"deadSooner":8.2,"won":85.6}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"helm_splitter:part_weight=4","down":231,"dead":260,"downSooner":7.5,"deadSooner":10.7,"won":85.2}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"helm_splitter:part_weight=5","down":223,"dead":247,"downSooner":10.8,"deadSooner":15.1,"won":83.6}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"heart_heavy:damage_percent=50","down":223,"dead":252,"downSooner":10.5,"deadSooner":13.4,"won":83.6}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"heart_heavy:damage_percent=75","down":205,"dead":226,"downSooner":17.8,"deadSooner":22.5,"won":86.6}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"heart_heavy:damage_percent=100","down":187,"dead":204,"downSooner":25.2,"deadSooner":30,"won":89.2}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"~heavy","down":270,"dead":312,"downSooner":-8.2,"deadSooner":-7.2,"won":82.8}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=100","down":181,"dead":206,"downSooner":27.4,"deadSooner":29.5,"won":92.2}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=125","down":177,"dead":200,"downSooner":29,"deadSooner":31.3,"won":92.8}
+{"arena":"weapon","weapon":"iron axe","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=150","down":172,"dead":193,"downSooner":31.1,"deadSooner":33.7,"won":94.2}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"plain","down":949,"dead":1288,"won":2.8}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"old_edge:damage_percent=30","down":519,"dead":669,"downSooner":45.3,"deadSooner":48.1,"won":32}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"old_edge:damage_percent=40","down":457,"dead":591,"downSooner":51.9,"deadSooner":54.1,"won":40.8}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"old_edge:damage_percent=50","down":458,"dead":588,"downSooner":51.7,"deadSooner":54.4,"won":40.8}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"old_edge:damage_percent=60","down":458,"dead":583,"downSooner":51.7,"deadSooner":54.8,"won":40.4}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"old_edge:damage_percent=75","down":421,"dead":535,"downSooner":55.6,"deadSooner":58.5,"won":50}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"old_edge:damage_percent=100","down":404,"dead":498,"downSooner":57.4,"deadSooner":61.4,"won":48.8}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"helm_splitter:part_weight=3","down":859,"dead":1068,"downSooner":9.4,"deadSooner":17.1,"won":9.4}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"helm_splitter:part_weight=4","down":826,"dead":974,"downSooner":13,"deadSooner":24.4,"won":9.8}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"helm_splitter:part_weight=5","down":820,"dead":930,"downSooner":13.6,"deadSooner":27.8,"won":13.6}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"heart_heavy:damage_percent=50","down":593,"dead":720,"downSooner":37.5,"deadSooner":44.1,"won":22}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"heart_heavy:damage_percent=75","down":548,"dead":660,"downSooner":42.3,"deadSooner":48.8,"won":26.2}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"heart_heavy:damage_percent=100","down":527,"dead":625,"downSooner":44.4,"deadSooner":51.5,"won":31.4}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"~heavy","down":1062,"dead":1438,"downSooner":-11.9,"deadSooner":-11.6,"won":2.4}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=100","down":885,"dead":1029,"downSooner":6.7,"deadSooner":20.1,"won":9.4}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=125","down":893,"dead":1036,"downSooner":5.9,"deadSooner":19.6,"won":9}
+{"arena":"weapon","weapon":"iron axe","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=150","down":875,"dead":1012,"downSooner":7.8,"deadSooner":21.4,"won":8.2}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"plain","down":227,"dead":398,"won":96.4}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"old_edge:damage_percent=30","down":228,"dead":387,"downSooner":-0.5,"deadSooner":2.8,"won":97}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"old_edge:damage_percent=40","down":226,"dead":352,"downSooner":0.5,"deadSooner":11.5,"won":96.8}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"old_edge:damage_percent=50","down":226,"dead":352,"downSooner":0.5,"deadSooner":11.5,"won":96.8}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"old_edge:damage_percent=60","down":187,"dead":300,"downSooner":17.8,"deadSooner":24.6,"won":98.4}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"old_edge:damage_percent=75","down":187,"dead":300,"downSooner":17.8,"deadSooner":24.6,"won":98.4}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"old_edge:damage_percent=100","down":169,"dead":239,"downSooner":25.4,"deadSooner":39.9,"won":99.4}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"helm_splitter:part_weight=3","down":218,"dead":360,"downSooner":3.8,"deadSooner":9.5,"won":96.8}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"helm_splitter:part_weight=4","down":211,"dead":329,"downSooner":7,"deadSooner":17.3,"won":97.2}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"helm_splitter:part_weight=5","down":207,"dead":310,"downSooner":8.7,"deadSooner":22.2,"won":97.2}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"heart_heavy:damage_percent=50","down":314,"dead":452,"downSooner":-38.2,"deadSooner":-13.5,"won":91.2}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"heart_heavy:damage_percent=75","down":258,"dead":381,"downSooner":-13.5,"deadSooner":4.3,"won":94}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"heart_heavy:damage_percent=100","down":234,"dead":317,"downSooner":-3,"deadSooner":20.4,"won":95.8}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"~heavy","down":256,"dead":426,"downSooner":-12.6,"deadSooner":-7.1,"won":94.8}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"bloodletter:bleed_dealt_percent=100","down":221,"dead":286,"downSooner":2.8,"deadSooner":28.2,"won":97.2}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"bloodletter:bleed_dealt_percent=125","down":221,"dead":286,"downSooner":2.8,"deadSooner":28.2,"won":97.2}
+{"arena":"weapon","weapon":"iron axe","foe":"troll","variant":"bloodletter:bleed_dealt_percent=150","down":215,"dead":267,"downSooner":5.3,"deadSooner":32.9,"won":98.4}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"plain","down":105,"dead":127,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"old_edge:damage_percent=30","down":60,"dead":67,"downSooner":42.6,"deadSooner":47.6,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"old_edge:damage_percent=40","down":60,"dead":67,"downSooner":42.6,"deadSooner":47.6,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"old_edge:damage_percent=50","down":60,"dead":67,"downSooner":42.6,"deadSooner":47.6,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"old_edge:damage_percent=60","down":60,"dead":67,"downSooner":42.6,"deadSooner":47.6,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"old_edge:damage_percent=75","down":60,"dead":67,"downSooner":42.6,"deadSooner":47.6,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"old_edge:damage_percent=100","down":60,"dead":67,"downSooner":42.6,"deadSooner":47.6,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"helm_splitter:part_weight=3","down":96,"dead":111,"downSooner":8.5,"deadSooner":12.7,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"helm_splitter:part_weight=4","down":92,"dead":102,"downSooner":12,"deadSooner":19.4,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"helm_splitter:part_weight=5","down":87,"dead":96,"downSooner":16.5,"deadSooner":24.2,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"heart_heavy:damage_percent=50","down":81,"dead":90,"downSooner":22.3,"deadSooner":29.1,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"heart_heavy:damage_percent=75","down":81,"dead":90,"downSooner":22.3,"deadSooner":29.1,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"heart_heavy:damage_percent=100","down":81,"dead":90,"downSooner":22.3,"deadSooner":29.1,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"~heavy","down":117,"dead":139,"downSooner":-11.6,"deadSooner":-9.5,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=100","down":90,"dead":101,"downSooner":14.1,"deadSooner":20.1,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=125","down":87,"dead":98,"downSooner":16.8,"deadSooner":22.7,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=150","down":82,"dead":93,"downSooner":21.6,"deadSooner":26.5,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"plain","down":127,"dead":166,"won":99.4}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=30","down":115,"dead":144,"downSooner":9.3,"deadSooner":13.5,"won":99.8}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=40","down":115,"dead":144,"downSooner":9.3,"deadSooner":13.5,"won":99.8}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=50","down":106,"dead":131,"downSooner":16.4,"deadSooner":21.4,"won":99.6}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=60","down":106,"dead":131,"downSooner":16.4,"deadSooner":21.4,"won":99.6}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=75","down":106,"dead":131,"downSooner":16.4,"deadSooner":21.4,"won":99.6}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"old_edge:damage_percent=100","down":62,"dead":70,"downSooner":51,"deadSooner":58.1,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=3","down":111,"dead":134,"downSooner":12.3,"deadSooner":19.3,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=4","down":98,"dead":115,"downSooner":22.5,"deadSooner":31.2,"won":99.6}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=5","down":95,"dead":108,"downSooner":24.9,"deadSooner":35.1,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=50","down":146,"dead":178,"downSooner":-15.5,"deadSooner":-7.1,"won":97.6}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=75","down":146,"dead":178,"downSooner":-15.5,"deadSooner":-7.1,"won":97.6}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=100","down":85,"dead":95,"downSooner":33.1,"deadSooner":42.8,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"~heavy","down":141,"dead":183,"downSooner":-11.1,"deadSooner":-9.7,"won":98.6}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=100","down":112,"dead":133,"downSooner":11.4,"deadSooner":20.2,"won":100}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=125","down":111,"dead":131,"downSooner":12.4,"deadSooner":21.5,"won":99.8}
+{"arena":"weapon","weapon":"iron axe","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=150","down":106,"dead":123,"downSooner":16.6,"deadSooner":26.3,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"plain","down":145,"dead":166,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"old_edge:damage_percent=30","down":145,"dead":166,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"old_edge:damage_percent=40","down":123,"dead":137,"downSooner":15.5,"deadSooner":17.8,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"old_edge:damage_percent=50","down":103,"dead":113,"downSooner":29.3,"deadSooner":31.9,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"old_edge:damage_percent=60","down":90,"dead":103,"downSooner":38,"deadSooner":37.9,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"old_edge:damage_percent=75","down":90,"dead":103,"downSooner":38,"deadSooner":37.9,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"old_edge:damage_percent=100","down":90,"dead":103,"downSooner":38,"deadSooner":37.9,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"helm_splitter:part_weight=3","down":132,"dead":148,"downSooner":9.5,"deadSooner":11.1,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"helm_splitter:part_weight=4","down":130,"dead":145,"downSooner":10.3,"deadSooner":12.6,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"helm_splitter:part_weight=5","down":126,"dead":140,"downSooner":13.4,"deadSooner":15.9,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"heart_heavy:damage_percent=50","down":130,"dead":143,"downSooner":10.9,"deadSooner":14.3,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"heart_heavy:damage_percent=75","down":122,"dead":140,"downSooner":15.8,"deadSooner":15.9,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"heart_heavy:damage_percent=100","down":122,"dead":140,"downSooner":15.8,"deadSooner":15.9,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"~heavy","down":156,"dead":179,"downSooner":-7.3,"deadSooner":-7.4,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=100","down":105,"dead":121,"downSooner":27.9,"deadSooner":27.4,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=125","down":98,"dead":113,"downSooner":32.3,"deadSooner":32.1,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior1","variant":"bloodletter:bleed_dealt_percent=150","down":93,"dead":107,"downSooner":36.1,"deadSooner":35.7,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"plain","down":205,"dead":232,"won":91.2}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"old_edge:damage_percent=30","down":183,"dead":204,"downSooner":10.4,"deadSooner":12.1,"won":94}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"old_edge:damage_percent=40","down":183,"dead":204,"downSooner":10.4,"deadSooner":12.1,"won":94}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"old_edge:damage_percent=50","down":172,"dead":191,"downSooner":15.9,"deadSooner":17.7,"won":94.6}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"old_edge:damage_percent=60","down":165,"dead":185,"downSooner":19.1,"deadSooner":20.3,"won":93.2}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"old_edge:damage_percent=75","down":142,"dead":156,"downSooner":30.8,"deadSooner":32.8,"won":96}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"old_edge:damage_percent=100","down":141,"dead":155,"downSooner":30.9,"deadSooner":33.1,"won":96}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"helm_splitter:part_weight=3","down":201,"dead":225,"downSooner":1.8,"deadSooner":3.1,"won":91.6}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"helm_splitter:part_weight=4","down":201,"dead":224,"downSooner":1.6,"deadSooner":3.4,"won":91.4}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"helm_splitter:part_weight=5","down":194,"dead":215,"downSooner":5,"deadSooner":7.3,"won":89.8}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"heart_heavy:damage_percent=50","down":208,"dead":229,"downSooner":-1.5,"deadSooner":1.2,"won":87.8}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"heart_heavy:damage_percent=75","down":180,"dead":198,"downSooner":11.9,"deadSooner":14.6,"won":91.6}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"heart_heavy:damage_percent=100","down":185,"dead":204,"downSooner":9.5,"deadSooner":12.2,"won":90.6}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"~heavy","down":220,"dead":249,"downSooner":-7.4,"deadSooner":-7.2,"won":90.4}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=100","down":147,"dead":166,"downSooner":28.3,"deadSooner":28.3,"won":96}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=125","down":141,"dead":158,"downSooner":31.3,"deadSooner":31.8,"won":95.8}
+{"arena":"weapon","weapon":"steel spear","foe":"warrior3","variant":"bloodletter:bleed_dealt_percent=150","down":135,"dead":153,"downSooner":33.8,"deadSooner":34.2,"won":97.4}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"plain","down":953,"dead":1083,"won":4}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"old_edge:damage_percent=30","down":454,"dead":521,"downSooner":52.3,"deadSooner":51.9,"won":38.2}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"old_edge:damage_percent=40","down":452,"dead":519,"downSooner":52.5,"deadSooner":52.1,"won":35.6}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"old_edge:damage_percent=50","down":451,"dead":517,"downSooner":52.7,"deadSooner":52.3,"won":35.6}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"old_edge:damage_percent=60","down":453,"dead":519,"downSooner":52.5,"deadSooner":52.1,"won":39.4}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"old_edge:damage_percent=75","down":422,"dead":482,"downSooner":55.7,"deadSooner":55.5,"won":45.8}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"old_edge:damage_percent=100","down":374,"dead":430,"downSooner":60.8,"deadSooner":60.3,"won":54.6}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"helm_splitter:part_weight=3","down":864,"dead":977,"downSooner":9.3,"deadSooner":9.8,"won":9}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"helm_splitter:part_weight=4","down":830,"dead":925,"downSooner":12.9,"deadSooner":14.6,"won":11.2}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"helm_splitter:part_weight=5","down":831,"dead":914,"downSooner":12.8,"deadSooner":15.6,"won":13.2}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"heart_heavy:damage_percent=50","down":545,"dead":618,"downSooner":42.8,"deadSooner":43,"won":25.4}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"heart_heavy:damage_percent=75","down":512,"dead":582,"downSooner":46.2,"deadSooner":46.3,"won":29.2}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"heart_heavy:damage_percent=100","down":452,"dead":511,"downSooner":52.6,"deadSooner":52.8,"won":37}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"~heavy","down":1074,"dead":1216,"downSooner":-12.7,"deadSooner":-12.3,"won":3}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=100","down":554,"dead":641,"downSooner":41.9,"deadSooner":40.9,"won":25.8}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=125","down":547,"dead":634,"downSooner":42.6,"deadSooner":41.5,"won":27.4}
+{"arena":"weapon","weapon":"steel spear","foe":"trollkin","variant":"bloodletter:bleed_dealt_percent=150","down":467,"dead":542,"downSooner":51,"deadSooner":50,"won":42.8}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"plain","down":275,"dead":345,"won":94.6}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"old_edge:damage_percent=30","down":278,"dead":344,"downSooner":-1.1,"deadSooner":0.2,"won":93.4}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"old_edge:damage_percent=40","down":273,"dead":329,"downSooner":0.7,"deadSooner":4.7,"won":94.4}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"old_edge:damage_percent=50","down":222,"dead":287,"downSooner":19.2,"deadSooner":16.6,"won":97.8}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"old_edge:damage_percent=60","down":222,"dead":287,"downSooner":19.2,"deadSooner":16.6,"won":97.8}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"old_edge:damage_percent=75","down":222,"dead":287,"downSooner":19.2,"deadSooner":16.6,"won":97.8}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"old_edge:damage_percent=100","down":194,"dead":239,"downSooner":29.2,"deadSooner":30.6,"won":97.2}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"helm_splitter:part_weight=3","down":266,"dead":330,"downSooner":3,"deadSooner":4.2,"won":93.2}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"helm_splitter:part_weight=4","down":256,"dead":314,"downSooner":6.7,"deadSooner":8.8,"won":95.2}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"helm_splitter:part_weight=5","down":255,"dead":305,"downSooner":7.2,"deadSooner":11.6,"won":95.4}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"heart_heavy:damage_percent=50","down":291,"dead":348,"downSooner":-6.1,"deadSooner":-0.9,"won":93.8}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"heart_heavy:damage_percent=75","down":291,"dead":348,"downSooner":-6.1,"deadSooner":-0.9,"won":93.8}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"heart_heavy:damage_percent=100","down":258,"dead":303,"downSooner":5.9,"deadSooner":12.2,"won":95}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"~heavy","down":302,"dead":369,"downSooner":-10,"deadSooner":-6.9,"won":90.4}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"bloodletter:bleed_dealt_percent=100","down":204,"dead":237,"downSooner":25.8,"deadSooner":31.1,"won":97.8}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"bloodletter:bleed_dealt_percent=125","down":194,"dead":226,"downSooner":29.3,"deadSooner":34.5,"won":97.6}
+{"arena":"weapon","weapon":"steel spear","foe":"troll","variant":"bloodletter:bleed_dealt_percent=150","down":181,"dead":210,"downSooner":34.2,"deadSooner":39.1,"won":98.4}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"plain","down":105,"dead":122,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"old_edge:damage_percent=30","down":60,"dead":66,"downSooner":43,"deadSooner":45.7,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"old_edge:damage_percent=40","down":60,"dead":66,"downSooner":43,"deadSooner":45.7,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"old_edge:damage_percent=50","down":60,"dead":66,"downSooner":43,"deadSooner":45.7,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"old_edge:damage_percent=60","down":60,"dead":66,"downSooner":43,"deadSooner":45.7,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"old_edge:damage_percent=75","down":60,"dead":66,"downSooner":43,"deadSooner":45.7,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"old_edge:damage_percent=100","down":60,"dead":66,"downSooner":43,"deadSooner":45.7,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"helm_splitter:part_weight=3","down":97,"dead":110,"downSooner":7.5,"deadSooner":10.2,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"helm_splitter:part_weight=4","down":92,"dead":102,"downSooner":12,"deadSooner":16.9,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"helm_splitter:part_weight=5","down":87,"dead":95,"downSooner":17,"deadSooner":22.8,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"heart_heavy:damage_percent=50","down":80,"dead":88,"downSooner":24.2,"deadSooner":28.1,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"heart_heavy:damage_percent=75","down":80,"dead":88,"downSooner":24.2,"deadSooner":28.1,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"heart_heavy:damage_percent=100","down":80,"dead":88,"downSooner":24.2,"deadSooner":28.1,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"~heavy","down":116,"dead":134,"downSooner":-10.3,"deadSooner":-9.2,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=100","down":84,"dead":96,"downSooner":19.9,"deadSooner":21.3,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=125","down":80,"dead":91,"downSooner":23.7,"deadSooner":25.6,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"cave_crawler","variant":"bloodletter:bleed_dealt_percent=150","down":76,"dead":87,"downSooner":27.6,"deadSooner":29,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"plain","down":134,"dead":158,"won":99.6}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"old_edge:damage_percent=30","down":125,"dead":141,"downSooner":6.6,"deadSooner":10.5,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"old_edge:damage_percent=40","down":125,"dead":141,"downSooner":6.6,"deadSooner":10.5,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"old_edge:damage_percent=50","down":109,"dead":130,"downSooner":18.3,"deadSooner":17.6,"won":99.4}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"old_edge:damage_percent=60","down":109,"dead":130,"downSooner":18.3,"deadSooner":17.6,"won":99.4}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"old_edge:damage_percent=75","down":109,"dead":130,"downSooner":18.3,"deadSooner":17.6,"won":99.4}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"old_edge:damage_percent=100","down":62,"dead":70,"downSooner":53.5,"deadSooner":55.9,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=3","down":118,"dead":132,"downSooner":11.5,"deadSooner":16.7,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=4","down":104,"dead":114,"downSooner":22.5,"deadSooner":28.1,"won":99.8}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=5","down":100,"dead":108,"downSooner":25.3,"deadSooner":31.8,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=50","down":147,"dead":173,"downSooner":-9.9,"deadSooner":-9.4,"won":98}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=75","down":147,"dead":173,"downSooner":-9.9,"deadSooner":-9.4,"won":98}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=100","down":85,"dead":95,"downSooner":36.6,"deadSooner":39.7,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"~heavy","down":146,"dead":170,"downSooner":-8.8,"deadSooner":-7.3,"won":99.2}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=100","down":104,"dead":119,"downSooner":22.4,"deadSooner":24.6,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=125","down":98,"dead":112,"downSooner":27.1,"deadSooner":29.1,"won":100}
+{"arena":"weapon","weapon":"steel spear","foe":"giant_cave_spider","variant":"bloodletter:bleed_dealt_percent=150","down":92,"dead":105,"downSooner":31,"deadSooner":33.4,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"plain","down":120,"dead":244,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"old_edge:damage_percent=30","down":116,"dead":215,"downSooner":3.2,"deadSooner":11.7,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"old_edge:damage_percent=40","down":108,"dead":162,"downSooner":9.7,"deadSooner":33.5,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"old_edge:damage_percent=50","down":103,"dead":118,"downSooner":14.1,"deadSooner":51.6,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"old_edge:damage_percent=60","down":103,"dead":118,"downSooner":14.1,"deadSooner":51.6,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"old_edge:damage_percent=75","down":103,"dead":118,"downSooner":14.1,"deadSooner":51.6,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"old_edge:damage_percent=100","down":103,"dead":118,"downSooner":14.1,"deadSooner":51.6,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"helm_splitter:part_weight=3","down":109,"dead":182,"downSooner":9.6,"deadSooner":25.3,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"helm_splitter:part_weight=4","down":108,"dead":173,"downSooner":10.2,"deadSooner":29.3,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"helm_splitter:part_weight=5","down":104,"dead":156,"downSooner":13.6,"deadSooner":36.2,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"heart_heavy:damage_percent=50","down":135,"dead":153,"downSooner":-12.1,"deadSooner":37.4,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"heart_heavy:damage_percent=75","down":135,"dead":153,"downSooner":-12.1,"deadSooner":37.4,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"heart_heavy:damage_percent=100","down":135,"dead":153,"downSooner":-12.1,"deadSooner":37.4,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior1","variant":"~heavy","down":134,"dead":268,"downSooner":-11.4,"deadSooner":-9.8,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"plain","down":185,"dead":308,"won":89.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"old_edge:damage_percent=30","down":184,"dead":260,"downSooner":0.8,"deadSooner":15.6,"won":91.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"old_edge:damage_percent=40","down":184,"dead":260,"downSooner":0.8,"deadSooner":15.6,"won":91.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"old_edge:damage_percent=50","down":150,"dead":185,"downSooner":18.9,"deadSooner":40.1,"won":94.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"old_edge:damage_percent=60","down":162,"dead":177,"downSooner":12.2,"deadSooner":42.4,"won":93.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"old_edge:damage_percent=75","down":162,"dead":177,"downSooner":12.2,"deadSooner":42.4,"won":93.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"old_edge:damage_percent=100","down":162,"dead":177,"downSooner":12.2,"deadSooner":42.4,"won":93.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"helm_splitter:part_weight=3","down":179,"dead":253,"downSooner":3,"deadSooner":17.8,"won":90.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"helm_splitter:part_weight=4","down":171,"dead":236,"downSooner":7.4,"deadSooner":23.4,"won":91.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"helm_splitter:part_weight=5","down":168,"dead":220,"downSooner":9.3,"deadSooner":28.5,"won":91.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"heart_heavy:damage_percent=50","down":191,"dead":239,"downSooner":-3.1,"deadSooner":22.4,"won":86.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"heart_heavy:damage_percent=75","down":209,"dead":231,"downSooner":-13.3,"deadSooner":24.9,"won":83}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"heart_heavy:damage_percent=100","down":209,"dead":231,"downSooner":-13.3,"deadSooner":24.9,"won":83}
+{"arena":"weapon","weapon":"iron warhammer","foe":"warrior3","variant":"~heavy","down":207,"dead":338,"downSooner":-12.2,"deadSooner":-9.8,"won":85.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"plain","down":1204,"dead":1436,"won":2.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"old_edge:damage_percent=30","down":701,"dead":905,"downSooner":41.8,"deadSooner":37,"won":13.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"old_edge:damage_percent=40","down":537,"dead":763,"downSooner":55.4,"deadSooner":46.9,"won":31.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"old_edge:damage_percent=50","down":316,"dead":567,"downSooner":73.8,"deadSooner":60.5,"won":65.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"old_edge:damage_percent=60","down":322,"dead":565,"downSooner":73.2,"deadSooner":60.6,"won":66}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"old_edge:damage_percent=75","down":273,"dead":489,"downSooner":77.4,"deadSooner":65.9,"won":74.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"old_edge:damage_percent=100","down":265,"dead":443,"downSooner":78,"deadSooner":69.1,"won":77.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"helm_splitter:part_weight=3","down":1101,"dead":1173,"downSooner":8.6,"deadSooner":18.3,"won":5.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"helm_splitter:part_weight=4","down":999,"dead":1034,"downSooner":17.1,"deadSooner":28,"won":7}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"helm_splitter:part_weight=5","down":922,"dead":947,"downSooner":23.5,"deadSooner":34.1,"won":8.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"heart_heavy:damage_percent=50","down":424,"dead":760,"downSooner":64.8,"deadSooner":47.1,"won":50.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"heart_heavy:damage_percent=75","down":365,"dead":648,"downSooner":69.7,"deadSooner":54.8,"won":61}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"heart_heavy:damage_percent=100","down":357,"dead":595,"downSooner":70.4,"deadSooner":58.5,"won":59.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"trollkin","variant":"~heavy","down":1350,"dead":1607,"downSooner":-12.1,"deadSooner":-11.9,"won":0.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"plain","down":383,"dead":625,"won":86.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"old_edge:damage_percent=30","down":151,"dead":394,"downSooner":60.7,"deadSooner":37,"won":98.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"old_edge:damage_percent=40","down":129,"dead":334,"downSooner":66.2,"deadSooner":46.7,"won":99.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"old_edge:damage_percent=50","down":129,"dead":334,"downSooner":66.2,"deadSooner":46.7,"won":99.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"old_edge:damage_percent=60","down":129,"dead":334,"downSooner":66.2,"deadSooner":46.7,"won":99.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"old_edge:damage_percent=75","down":119,"dead":240,"downSooner":68.9,"deadSooner":61.5,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"old_edge:damage_percent=100","down":86,"dead":220,"downSooner":77.6,"deadSooner":64.8,"won":99.4}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"helm_splitter:part_weight=3","down":351,"dead":444,"downSooner":8.3,"deadSooner":29,"won":88.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"helm_splitter:part_weight=4","down":332,"dead":394,"downSooner":13.4,"deadSooner":37,"won":89.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"helm_splitter:part_weight=5","down":313,"dead":351,"downSooner":18.4,"deadSooner":43.9,"won":92.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"heart_heavy:damage_percent=50","down":171,"dead":445,"downSooner":55.4,"deadSooner":28.8,"won":98.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"heart_heavy:damage_percent=75","down":158,"dead":322,"downSooner":58.8,"deadSooner":48.5,"won":99.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"heart_heavy:damage_percent=100","down":112,"dead":294,"downSooner":70.8,"deadSooner":53,"won":99.4}
+{"arena":"weapon","weapon":"iron warhammer","foe":"troll","variant":"~heavy","down":426,"dead":697,"downSooner":-11.4,"deadSooner":-11.5,"won":82}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"plain","down":93,"dead":138,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"old_edge:damage_percent=30","down":68,"dead":75,"downSooner":27.2,"deadSooner":45.6,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"old_edge:damage_percent=40","down":68,"dead":75,"downSooner":27.2,"deadSooner":45.6,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"old_edge:damage_percent=50","down":68,"dead":75,"downSooner":27.2,"deadSooner":45.6,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"old_edge:damage_percent=60","down":68,"dead":75,"downSooner":27.2,"deadSooner":45.6,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"old_edge:damage_percent=75","down":68,"dead":75,"downSooner":27.2,"deadSooner":45.6,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"old_edge:damage_percent=100","down":68,"dead":75,"downSooner":27.2,"deadSooner":45.6,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"helm_splitter:part_weight=3","down":90,"dead":121,"downSooner":2.6,"deadSooner":12.1,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"helm_splitter:part_weight=4","down":87,"dead":111,"downSooner":6.8,"deadSooner":19.2,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"helm_splitter:part_weight=5","down":84,"dead":104,"downSooner":9.9,"deadSooner":24.3,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"heart_heavy:damage_percent=50","down":88,"dead":98,"downSooner":4.9,"deadSooner":28.8,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"heart_heavy:damage_percent=75","down":88,"dead":98,"downSooner":4.9,"deadSooner":28.8,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"heart_heavy:damage_percent=100","down":88,"dead":98,"downSooner":4.9,"deadSooner":28.8,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"cave_crawler","variant":"~heavy","down":103,"dead":151,"downSooner":-11.1,"deadSooner":-10,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"plain","down":117,"dead":191,"won":99.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"old_edge:damage_percent=30","down":87,"dead":153,"downSooner":25.4,"deadSooner":19.9,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"old_edge:damage_percent=40","down":92,"dead":143,"downSooner":21,"deadSooner":25.5,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"old_edge:damage_percent=50","down":92,"dead":143,"downSooner":21,"deadSooner":25.5,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"old_edge:damage_percent=60","down":92,"dead":143,"downSooner":21,"deadSooner":25.5,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"old_edge:damage_percent=75","down":70,"dead":79,"downSooner":40.1,"deadSooner":58.9,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"old_edge:damage_percent=100","down":70,"dead":79,"downSooner":40.1,"deadSooner":58.9,"won":100}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=3","down":100,"dead":140,"downSooner":14.2,"deadSooner":26.9,"won":99.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=4","down":88,"dead":120,"downSooner":24.2,"deadSooner":37.4,"won":99.6}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=5","down":84,"dead":113,"downSooner":28,"deadSooner":41.2,"won":99.2}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=50","down":121,"dead":188,"downSooner":-3.4,"deadSooner":1.8,"won":99.4}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=75","down":92,"dead":104,"downSooner":21.2,"deadSooner":45.5,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=100","down":92,"dead":104,"downSooner":21.2,"deadSooner":45.5,"won":99.8}
+{"arena":"weapon","weapon":"iron warhammer","foe":"giant_cave_spider","variant":"~heavy","down":129,"dead":212,"downSooner":-10.8,"deadSooner":-10.9,"won":99.2}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"plain","down":143,"dead":212,"won":99.8}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"old_edge:damage_percent=30","down":135,"dead":153,"downSooner":5.7,"deadSooner":27.9,"won":99.6}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"old_edge:damage_percent=40","down":135,"dead":153,"downSooner":5.7,"deadSooner":27.9,"won":99.6}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"old_edge:damage_percent=50","down":135,"dead":153,"downSooner":5.7,"deadSooner":27.9,"won":99.6}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"old_edge:damage_percent=60","down":135,"dead":153,"downSooner":5.7,"deadSooner":27.9,"won":99.6}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"old_edge:damage_percent=75","down":135,"dead":153,"downSooner":5.7,"deadSooner":27.9,"won":99.6}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"old_edge:damage_percent=100","down":84,"dead":89,"downSooner":40.9,"deadSooner":58.2,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"helm_splitter:part_weight=3","down":114,"dead":142,"downSooner":20,"deadSooner":32.8,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"helm_splitter:part_weight=4","down":116,"dead":139,"downSooner":18.7,"deadSooner":34.3,"won":99.8}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"helm_splitter:part_weight=5","down":101,"dead":119,"downSooner":29.6,"deadSooner":43.6,"won":99.8}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"heart_heavy:damage_percent=50","down":168,"dead":190,"downSooner":-17.7,"deadSooner":10.1,"won":99.6}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"heart_heavy:damage_percent=75","down":168,"dead":190,"downSooner":-17.7,"deadSooner":10.1,"won":99.6}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"heart_heavy:damage_percent=100","down":104,"dead":110,"downSooner":27.2,"deadSooner":48.2,"won":99.4}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior1","variant":"~heavy","down":156,"dead":229,"downSooner":-9.5,"deadSooner":-8.4,"won":99.2}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"plain","down":241,"dead":339,"won":71.4}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"old_edge:damage_percent=30","down":209,"dead":231,"downSooner":13.3,"deadSooner":31.8,"won":76.4}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"old_edge:damage_percent=40","down":209,"dead":231,"downSooner":13.3,"deadSooner":31.8,"won":76.4}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"old_edge:damage_percent=50","down":209,"dead":231,"downSooner":13.3,"deadSooner":31.8,"won":76.4}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"old_edge:damage_percent=60","down":209,"dead":231,"downSooner":13.3,"deadSooner":31.8,"won":76.4}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"old_edge:damage_percent=75","down":209,"dead":231,"downSooner":13.3,"deadSooner":31.8,"won":76.4}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"old_edge:damage_percent=100","down":139,"dead":145,"downSooner":42.3,"deadSooner":57.3,"won":90}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"helm_splitter:part_weight=3","down":209,"dead":271,"downSooner":13.6,"deadSooner":20,"won":77.4}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"helm_splitter:part_weight=4","down":210,"dead":261,"downSooner":13.1,"deadSooner":22.9,"won":75.8}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"helm_splitter:part_weight=5","down":197,"dead":237,"downSooner":18.4,"deadSooner":30.1,"won":78.6}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"heart_heavy:damage_percent=50","down":251,"dead":275,"downSooner":-4.1,"deadSooner":18.8,"won":65.6}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"heart_heavy:damage_percent=75","down":251,"dead":275,"downSooner":-4.1,"deadSooner":18.8,"won":65.6}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"heart_heavy:damage_percent=100","down":168,"dead":175,"downSooner":30.6,"deadSooner":48.3,"won":84.2}
+{"arena":"weapon","weapon":"iron maul","foe":"warrior3","variant":"~heavy","down":262,"dead":363,"downSooner":-8.4,"deadSooner":-7.1,"won":64.2}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"plain","down":934,"dead":1182,"won":1.8}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"old_edge:damage_percent=30","down":365,"dead":648,"downSooner":61,"deadSooner":45.2,"won":48.6}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"old_edge:damage_percent=40","down":355,"dead":621,"downSooner":62,"deadSooner":47.5,"won":47.2}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"old_edge:damage_percent=50","down":357,"dead":595,"downSooner":61.8,"deadSooner":49.6,"won":49.6}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"old_edge:damage_percent=60","down":336,"dead":521,"downSooner":64,"deadSooner":56,"won":52}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"old_edge:damage_percent=75","down":246,"dead":442,"downSooner":73.7,"deadSooner":62.6,"won":69.4}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"old_edge:damage_percent=100","down":249,"dead":404,"downSooner":73.4,"deadSooner":65.8,"won":69.4}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"helm_splitter:part_weight=3","down":810,"dead":927,"downSooner":13.2,"deadSooner":21.6,"won":8.8}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"helm_splitter:part_weight=4","down":732,"dead":811,"downSooner":21.6,"deadSooner":31.4,"won":12.2}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"helm_splitter:part_weight=5","down":710,"dead":771,"downSooner":23.9,"deadSooner":34.8,"won":15.2}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"heart_heavy:damage_percent=50","down":454,"dead":747,"downSooner":51.4,"deadSooner":36.8,"won":34.6}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"heart_heavy:damage_percent=75","down":313,"dead":552,"downSooner":66.5,"deadSooner":53.3,"won":56.8}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"heart_heavy:damage_percent=100","down":314,"dead":505,"downSooner":66.3,"deadSooner":57.3,"won":57}
+{"arena":"weapon","weapon":"iron maul","foe":"trollkin","variant":"~heavy","down":1006,"dead":1275,"downSooner":-7.7,"deadSooner":-7.8,"won":1.6}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"plain","down":200,"dead":522,"won":94.6}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"old_edge:damage_percent=30","down":158,"dead":322,"downSooner":21,"deadSooner":38.3,"won":97}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"old_edge:damage_percent=40","down":158,"dead":322,"downSooner":21,"deadSooner":38.3,"won":97}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"old_edge:damage_percent=50","down":112,"dead":294,"downSooner":44.1,"deadSooner":43.7,"won":98.4}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"old_edge:damage_percent=60","down":112,"dead":294,"downSooner":44.1,"deadSooner":43.7,"won":98.4}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"old_edge:damage_percent=75","down":109,"dead":251,"downSooner":45.1,"deadSooner":52,"won":98.4}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"old_edge:damage_percent=100","down":109,"dead":251,"downSooner":45.1,"deadSooner":52,"won":98.4}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"helm_splitter:part_weight=3","down":181,"dead":339,"downSooner":9.1,"deadSooner":35,"won":95.2}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"helm_splitter:part_weight=4","down":171,"dead":307,"downSooner":14.3,"deadSooner":41.2,"won":95.2}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"helm_splitter:part_weight=5","down":168,"dead":271,"downSooner":15.6,"deadSooner":48,"won":96}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"heart_heavy:damage_percent=50","down":142,"dead":366,"downSooner":28.8,"deadSooner":29.9,"won":97}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"heart_heavy:damage_percent=75","down":139,"dead":311,"downSooner":30.3,"deadSooner":40.3,"won":96.8}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"heart_heavy:damage_percent=100","down":139,"dead":311,"downSooner":30.3,"deadSooner":40.3,"won":96.8}
+{"arena":"weapon","weapon":"iron maul","foe":"troll","variant":"~heavy","down":218,"dead":567,"downSooner":-9.4,"deadSooner":-8.8,"won":91.6}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"plain","down":88,"dead":98,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"old_edge:damage_percent=30","down":88,"dead":98,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"old_edge:damage_percent=40","down":88,"dead":98,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"old_edge:damage_percent=50","down":88,"dead":98,"downSooner":0,"deadSooner":0,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"old_edge:damage_percent=60","down":44,"dead":46,"downSooner":50,"deadSooner":53.2,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"old_edge:damage_percent=75","down":44,"dead":46,"downSooner":50,"deadSooner":53.2,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"old_edge:damage_percent=100","down":44,"dead":46,"downSooner":50,"deadSooner":53.2,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"helm_splitter:part_weight=3","down":69,"dead":74,"downSooner":22.1,"deadSooner":24.9,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"helm_splitter:part_weight=4","down":57,"dead":60,"downSooner":35.1,"deadSooner":38.4,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"helm_splitter:part_weight=5","down":55,"dead":57,"downSooner":37.6,"deadSooner":41.7,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"heart_heavy:damage_percent=50","down":110,"dead":121,"downSooner":-24.1,"deadSooner":-23,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"heart_heavy:damage_percent=75","down":53,"dead":55,"downSooner":40,"deadSooner":43.5,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"heart_heavy:damage_percent=100","down":53,"dead":55,"downSooner":40,"deadSooner":43.5,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"cave_crawler","variant":"~heavy","down":97,"dead":107,"downSooner":-9.3,"deadSooner":-9,"won":100}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"plain","down":121,"dead":188,"won":98.4}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"old_edge:damage_percent=30","down":92,"dead":104,"downSooner":23.8,"deadSooner":44.5,"won":99.2}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"old_edge:damage_percent=40","down":92,"dead":104,"downSooner":23.8,"deadSooner":44.5,"won":99.2}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"old_edge:damage_percent=50","down":92,"dead":104,"downSooner":23.8,"deadSooner":44.5,"won":99.2}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"old_edge:damage_percent=60","down":92,"dead":104,"downSooner":23.8,"deadSooner":44.5,"won":99.2}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"old_edge:damage_percent=75","down":92,"dead":104,"downSooner":23.8,"deadSooner":44.5,"won":99.2}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"old_edge:damage_percent=100","down":92,"dead":104,"downSooner":23.8,"deadSooner":44.5,"won":99.2}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=3","down":119,"dead":163,"downSooner":1.3,"deadSooner":13.1,"won":99}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=4","down":113,"dead":149,"downSooner":6.5,"deadSooner":20.8,"won":98.6}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"helm_splitter:part_weight=5","down":113,"dead":145,"downSooner":6.3,"deadSooner":22.8,"won":98.8}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=50","down":116,"dead":129,"downSooner":4.1,"deadSooner":31.2,"won":97}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=75","down":116,"dead":129,"downSooner":4.1,"deadSooner":31.2,"won":97}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"heart_heavy:damage_percent=100","down":116,"dead":129,"downSooner":4.1,"deadSooner":31.2,"won":97}
+{"arena":"weapon","weapon":"iron maul","foe":"giant_cave_spider","variant":"~heavy","down":133,"dead":201,"downSooner":-10.2,"deadSooner":-7,"won":98}
+{"arena":"armor","piece":"helm","foe":"warrior1","variant":"plain","down":1577,"dead":1770,"won":100}
+{"arena":"armor","piece":"helm","foe":"warrior1","variant":"stalwart:armor=5","down":1865,"dead":2077,"downLonger":18.2,"deadLonger":17.4,"won":100}
+{"arena":"armor","piece":"helm","foe":"warrior1","variant":"stalwart:armor=6","down":1865,"dead":2077,"downLonger":18.2,"deadLonger":17.4,"won":100}
+{"arena":"armor","piece":"helm","foe":"warrior1","variant":"stalwart:armor=8","down":1865,"dead":2077,"downLonger":18.2,"deadLonger":17.4,"won":100}
+{"arena":"armor","piece":"helm","foe":"warrior1","variant":"stalwart:armor=10","down":1865,"dead":2077,"downLonger":18.2,"deadLonger":17.4,"won":100}
+{"arena":"armor","piece":"helm","foe":"warrior1","variant":"staunch:bleed_taken_percent=-50","down":1738,"dead":1943,"downLonger":10.2,"deadLonger":9.8,"won":100}
+{"arena":"armor","piece":"helm","foe":"warrior1","variant":"staunch:bleed_taken_percent=-75","down":1738,"dead":1943,"downLonger":10.2,"deadLonger":9.8,"won":100}
+{"arena":"armor","piece":"helm","foe":"warrior3","variant":"plain","down":402,"dead":478,"won":82.4}
+{"arena":"armor","piece":"helm","foe":"warrior3","variant":"stalwart:armor=5","down":435,"dead":512,"downLonger":8.1,"deadLonger":7.1,"won":85.4}
+{"arena":"armor","piece":"helm","foe":"warrior3","variant":"stalwart:armor=6","down":435,"dead":518,"downLonger":8,"deadLonger":8.4,"won":85.4}
+{"arena":"armor","piece":"helm","foe":"warrior3","variant":"stalwart:armor=8","down":454,"dead":537,"downLonger":12.7,"deadLonger":12.3,"won":86.2}
+{"arena":"armor","piece":"helm","foe":"warrior3","variant":"stalwart:armor=10","down":454,"dead":537,"downLonger":12.7,"deadLonger":12.3,"won":86.2}
+{"arena":"armor","piece":"helm","foe":"warrior3","variant":"staunch:bleed_taken_percent=-50","down":416,"dead":493,"downLonger":3.5,"deadLonger":3.1,"won":84.4}
+{"arena":"armor","piece":"helm","foe":"warrior3","variant":"staunch:bleed_taken_percent=-75","down":427,"dead":505,"downLonger":6,"deadLonger":5.6,"won":84.6}
+{"arena":"armor","piece":"helm","foe":"trollkin","variant":"plain","down":413,"dead":486,"won":3}
+{"arena":"armor","piece":"helm","foe":"trollkin","variant":"stalwart:armor=5","down":430,"dead":505,"downLonger":4.2,"deadLonger":3.9,"won":4.6}
+{"arena":"armor","piece":"helm","foe":"trollkin","variant":"stalwart:armor=6","down":433,"dead":513,"downLonger":4.9,"deadLonger":5.7,"won":5.8}
+{"arena":"armor","piece":"helm","foe":"trollkin","variant":"stalwart:armor=8","down":452,"dead":533,"downLonger":9.4,"deadLonger":9.8,"won":6}
+{"arena":"armor","piece":"helm","foe":"trollkin","variant":"stalwart:armor=10","down":452,"dead":533,"downLonger":9.4,"deadLonger":9.8,"won":6}
+{"arena":"armor","piece":"helm","foe":"trollkin","variant":"staunch:bleed_taken_percent=-50","down":426,"dead":498,"downLonger":3,"deadLonger":2.4,"won":2.4}
+{"arena":"armor","piece":"helm","foe":"trollkin","variant":"staunch:bleed_taken_percent=-75","down":434,"dead":511,"downLonger":5.1,"deadLonger":5.2,"won":3.4}
+{"arena":"armor","piece":"helm","foe":"troll","variant":"plain","down":718,"dead":858,"won":95.8}
+{"arena":"armor","piece":"helm","foe":"troll","variant":"stalwart:armor=5","down":770,"dead":923,"downLonger":7.3,"deadLonger":7.5,"won":96.8}
+{"arena":"armor","piece":"helm","foe":"troll","variant":"stalwart:armor=6","down":770,"dead":923,"downLonger":7.3,"deadLonger":7.5,"won":96.8}
+{"arena":"armor","piece":"helm","foe":"troll","variant":"stalwart:armor=8","down":770,"dead":923,"downLonger":7.3,"deadLonger":7.5,"won":96.8}
+{"arena":"armor","piece":"helm","foe":"troll","variant":"stalwart:armor=10","down":754,"dead":914,"downLonger":5,"deadLonger":6.5,"won":96.8}
+{"arena":"armor","piece":"helm","foe":"troll","variant":"staunch:bleed_taken_percent=-50","down":746,"dead":893,"downLonger":4,"deadLonger":4.1,"won":95.8}
+{"arena":"armor","piece":"helm","foe":"troll","variant":"staunch:bleed_taken_percent=-75","down":755,"dead":917,"downLonger":5.3,"deadLonger":6.8,"won":95.8}
+{"arena":"armor","piece":"helm","foe":"cave_crawler","variant":"plain","down":3970,"dead":3972,"won":100}
+{"arena":"armor","piece":"helm","foe":"cave_crawler","variant":"stalwart:armor=5","down":3983,"dead":3983,"downLonger":0.3,"deadLonger":0.3,"won":100}
+{"arena":"armor","piece":"helm","foe":"cave_crawler","variant":"stalwart:armor=6","down":3983,"dead":3983,"downLonger":0.3,"deadLonger":0.3,"won":100}
+{"arena":"armor","piece":"helm","foe":"cave_crawler","variant":"stalwart:armor=8","down":3983,"dead":3983,"downLonger":0.3,"deadLonger":0.3,"won":100}
+{"arena":"armor","piece":"helm","foe":"cave_crawler","variant":"stalwart:armor=10","down":3983,"dead":3983,"downLonger":0.3,"deadLonger":0.3,"won":100}
+{"arena":"armor","piece":"helm","foe":"cave_crawler","variant":"staunch:bleed_taken_percent=-50","down":3967,"dead":3970,"downLonger":-0.1,"deadLonger":-0.1,"won":100}
+{"arena":"armor","piece":"helm","foe":"cave_crawler","variant":"staunch:bleed_taken_percent=-75","down":3967,"dead":3970,"downLonger":-0.1,"deadLonger":-0.1,"won":100}
+{"arena":"armor","piece":"helm","foe":"giant_cave_spider","variant":"plain","down":427,"dead":481,"won":99.8}
+{"arena":"armor","piece":"helm","foe":"giant_cave_spider","variant":"stalwart:armor=5","down":507,"dead":570,"downLonger":18.5,"deadLonger":18.4,"won":100}
+{"arena":"armor","piece":"helm","foe":"giant_cave_spider","variant":"stalwart:armor=6","down":507,"dead":570,"downLonger":18.5,"deadLonger":18.4,"won":100}
+{"arena":"armor","piece":"helm","foe":"giant_cave_spider","variant":"stalwart:armor=8","down":507,"dead":570,"downLonger":18.5,"deadLonger":18.4,"won":100}
+{"arena":"armor","piece":"helm","foe":"giant_cave_spider","variant":"stalwart:armor=10","down":507,"dead":570,"downLonger":18.5,"deadLonger":18.4,"won":100}
+{"arena":"armor","piece":"helm","foe":"giant_cave_spider","variant":"staunch:bleed_taken_percent=-50","down":454,"dead":512,"downLonger":6.2,"deadLonger":6.4,"won":100}
+{"arena":"armor","piece":"helm","foe":"giant_cave_spider","variant":"staunch:bleed_taken_percent=-75","down":468,"dead":529,"downLonger":9.5,"deadLonger":10,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior1","variant":"plain","down":1577,"dead":1770,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior1","variant":"stalwart:armor=5","down":1898,"dead":2047,"downLonger":20.3,"deadLonger":15.7,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior1","variant":"stalwart:armor=6","down":1898,"dead":2047,"downLonger":20.3,"deadLonger":15.7,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior1","variant":"stalwart:armor=8","down":2551,"dead":2652,"downLonger":61.7,"deadLonger":49.9,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior1","variant":"stalwart:armor=10","down":2552,"dead":2684,"downLonger":61.8,"deadLonger":51.7,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior1","variant":"staunch:bleed_taken_percent=-50","down":1850,"dead":2136,"downLonger":17.3,"deadLonger":20.7,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior1","variant":"staunch:bleed_taken_percent=-75","down":1842,"dead":2130,"downLonger":16.8,"deadLonger":20.4,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior3","variant":"plain","down":402,"dead":478,"won":82.4}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior3","variant":"stalwart:armor=5","down":431,"dead":508,"downLonger":7.2,"deadLonger":6.3,"won":82}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior3","variant":"stalwart:armor=6","down":448,"dead":530,"downLonger":11.4,"deadLonger":10.9,"won":84.2}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior3","variant":"stalwart:armor=8","down":487,"dead":578,"downLonger":21,"deadLonger":21,"won":87.4}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior3","variant":"stalwart:armor=10","down":554,"dead":656,"downLonger":37.6,"deadLonger":37.3,"won":93}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior3","variant":"staunch:bleed_taken_percent=-50","down":463,"dead":548,"downLonger":15,"deadLonger":14.6,"won":88.2}
+{"arena":"armor","piece":"mail_shirt","foe":"warrior3","variant":"staunch:bleed_taken_percent=-75","down":518,"dead":610,"downLonger":28.8,"deadLonger":27.6,"won":91}
+{"arena":"armor","piece":"mail_shirt","foe":"trollkin","variant":"plain","down":413,"dead":486,"won":3}
+{"arena":"armor","piece":"mail_shirt","foe":"trollkin","variant":"stalwart:armor=5","down":428,"dead":505,"downLonger":3.7,"deadLonger":3.9,"won":5.6}
+{"arena":"armor","piece":"mail_shirt","foe":"trollkin","variant":"stalwart:armor=6","down":449,"dead":528,"downLonger":8.7,"deadLonger":8.7,"won":7.4}
+{"arena":"armor","piece":"mail_shirt","foe":"trollkin","variant":"stalwart:armor=8","down":475,"dead":562,"downLonger":15,"deadLonger":15.8,"won":6.8}
+{"arena":"armor","piece":"mail_shirt","foe":"trollkin","variant":"stalwart:armor=10","down":568,"dead":672,"downLonger":37.5,"deadLonger":38.3,"won":16.4}
+{"arena":"armor","piece":"mail_shirt","foe":"trollkin","variant":"staunch:bleed_taken_percent=-50","down":482,"dead":565,"downLonger":16.6,"deadLonger":16.3,"won":4.8}
+{"arena":"armor","piece":"mail_shirt","foe":"trollkin","variant":"staunch:bleed_taken_percent=-75","down":537,"dead":622,"downLonger":29.9,"deadLonger":28.1,"won":10.4}
+{"arena":"armor","piece":"mail_shirt","foe":"troll","variant":"plain","down":718,"dead":858,"won":95.8}
+{"arena":"armor","piece":"mail_shirt","foe":"troll","variant":"stalwart:armor=5","down":869,"dead":998,"downLonger":21.1,"deadLonger":16.2,"won":97.6}
+{"arena":"armor","piece":"mail_shirt","foe":"troll","variant":"stalwart:armor=6","down":869,"dead":998,"downLonger":21.1,"deadLonger":16.2,"won":97.6}
+{"arena":"armor","piece":"mail_shirt","foe":"troll","variant":"stalwart:armor=8","down":919,"dead":1065,"downLonger":28,"deadLonger":24.1,"won":98}
+{"arena":"armor","piece":"mail_shirt","foe":"troll","variant":"stalwart:armor=10","down":919,"dead":1065,"downLonger":28,"deadLonger":24.1,"won":98}
+{"arena":"armor","piece":"mail_shirt","foe":"troll","variant":"staunch:bleed_taken_percent=-50","down":780,"dead":990,"downLonger":8.7,"deadLonger":15.4,"won":95.8}
+{"arena":"armor","piece":"mail_shirt","foe":"troll","variant":"staunch:bleed_taken_percent=-75","down":818,"dead":1050,"downLonger":14.1,"deadLonger":22.4,"won":95.8}
+{"arena":"armor","piece":"mail_shirt","foe":"cave_crawler","variant":"plain","down":3970,"dead":3972,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"cave_crawler","variant":"stalwart:armor=5","down":3991,"dead":3991,"downLonger":0.5,"deadLonger":0.5,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"cave_crawler","variant":"stalwart:armor=6","down":3991,"dead":3991,"downLonger":0.5,"deadLonger":0.5,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"cave_crawler","variant":"stalwart:armor=8","down":3991,"dead":3991,"downLonger":0.5,"deadLonger":0.5,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"cave_crawler","variant":"stalwart:armor=10","down":3991,"dead":3991,"downLonger":0.5,"deadLonger":0.5,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"cave_crawler","variant":"staunch:bleed_taken_percent=-50","down":3975,"dead":3977,"downLonger":0.1,"deadLonger":0.1,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"cave_crawler","variant":"staunch:bleed_taken_percent=-75","down":3975,"dead":3977,"downLonger":0.1,"deadLonger":0.1,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"giant_cave_spider","variant":"plain","down":427,"dead":481,"won":99.8}
+{"arena":"armor","piece":"mail_shirt","foe":"giant_cave_spider","variant":"stalwart:armor=5","down":553,"dead":625,"downLonger":29.4,"deadLonger":29.9,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"giant_cave_spider","variant":"stalwart:armor=6","down":553,"dead":625,"downLonger":29.4,"deadLonger":29.9,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"giant_cave_spider","variant":"stalwart:armor=8","down":752,"dead":833,"downLonger":76,"deadLonger":73.1,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"giant_cave_spider","variant":"stalwart:armor=10","down":766,"dead":846,"downLonger":79.2,"deadLonger":75.7,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"giant_cave_spider","variant":"staunch:bleed_taken_percent=-50","down":534,"dead":601,"downLonger":25,"deadLonger":24.9,"won":100}
+{"arena":"armor","piece":"mail_shirt","foe":"giant_cave_spider","variant":"staunch:bleed_taken_percent=-75","down":672,"dead":751,"downLonger":57.3,"deadLonger":56.2,"won":100}
+{"arena":"armor","piece":"greaves","foe":"warrior1","variant":"plain","down":1577,"dead":1770,"won":100}
+{"arena":"armor","piece":"greaves","foe":"warrior1","variant":"stalwart:armor=5","down":2212,"dead":2328,"downLonger":40.3,"deadLonger":31.6,"won":100}
+{"arena":"armor","piece":"greaves","foe":"warrior1","variant":"stalwart:armor=6","down":2212,"dead":2328,"downLonger":40.3,"deadLonger":31.6,"won":100}
+{"arena":"armor","piece":"greaves","foe":"warrior1","variant":"stalwart:armor=8","down":2212,"dead":2328,"downLonger":40.3,"deadLonger":31.6,"won":100}
+{"arena":"armor","piece":"greaves","foe":"warrior1","variant":"stalwart:armor=10","down":2212,"dead":2328,"downLonger":40.3,"deadLonger":31.6,"won":100}
+{"arena":"armor","piece":"greaves","foe":"warrior1","variant":"staunch:bleed_taken_percent=-50","down":1854,"dead":2101,"downLonger":17.5,"deadLonger":18.8,"won":100}
+{"arena":"armor","piece":"greaves","foe":"warrior1","variant":"staunch:bleed_taken_percent=-75","down":1872,"dead":2118,"downLonger":18.7,"deadLonger":19.7,"won":100}
+{"arena":"armor","piece":"greaves","foe":"warrior3","variant":"plain","down":402,"dead":478,"won":82.4}
+{"arena":"armor","piece":"greaves","foe":"warrior3","variant":"stalwart:armor=5","down":477,"dead":554,"downLonger":18.5,"deadLonger":16,"won":87.2}
+{"arena":"armor","piece":"greaves","foe":"warrior3","variant":"stalwart:armor=6","down":477,"dead":554,"downLonger":18.5,"deadLonger":16,"won":87.2}
+{"arena":"armor","piece":"greaves","foe":"warrior3","variant":"stalwart:armor=8","down":477,"dead":554,"downLonger":18.5,"deadLonger":16,"won":87.2}
+{"arena":"armor","piece":"greaves","foe":"warrior3","variant":"stalwart:armor=10","down":490,"dead":567,"downLonger":21.9,"deadLonger":18.6,"won":88}
+{"arena":"armor","piece":"greaves","foe":"warrior3","variant":"staunch:bleed_taken_percent=-50","down":434,"dead":514,"downLonger":7.7,"deadLonger":7.5,"won":85.2}
+{"arena":"armor","piece":"greaves","foe":"warrior3","variant":"staunch:bleed_taken_percent=-75","down":472,"dead":558,"downLonger":17.3,"deadLonger":16.7,"won":86.2}
+{"arena":"armor","piece":"greaves","foe":"trollkin","variant":"plain","down":413,"dead":486,"won":3}
+{"arena":"armor","piece":"greaves","foe":"trollkin","variant":"stalwart:armor=5","down":488,"dead":559,"downLonger":18.2,"deadLonger":15,"won":9}
+{"arena":"armor","piece":"greaves","foe":"trollkin","variant":"stalwart:armor=6","down":488,"dead":559,"downLonger":18.2,"deadLonger":15,"won":9}
+{"arena":"armor","piece":"greaves","foe":"trollkin","variant":"stalwart:armor=8","down":488,"dead":559,"downLonger":18.2,"deadLonger":15,"won":9}
+{"arena":"armor","piece":"greaves","foe":"trollkin","variant":"stalwart:armor=10","down":510,"dead":583,"downLonger":23.6,"deadLonger":20,"won":9.6}
+{"arena":"armor","piece":"greaves","foe":"trollkin","variant":"staunch:bleed_taken_percent=-50","down":437,"dead":517,"downLonger":5.8,"deadLonger":6.5,"won":4}
+{"arena":"armor","piece":"greaves","foe":"trollkin","variant":"staunch:bleed_taken_percent=-75","down":474,"dead":554,"downLonger":14.8,"deadLonger":14.1,"won":7}
+{"arena":"armor","piece":"greaves","foe":"troll","variant":"plain","down":718,"dead":858,"won":95.8}
+{"arena":"armor","piece":"greaves","foe":"troll","variant":"stalwart:armor=5","down":764,"dead":907,"downLonger":6.5,"deadLonger":5.7,"won":95.8}
+{"arena":"armor","piece":"greaves","foe":"troll","variant":"stalwart:armor=6","down":896,"dead":1038,"downLonger":24.9,"deadLonger":21,"won":97.4}
+{"arena":"armor","piece":"greaves","foe":"troll","variant":"stalwart:armor=8","down":920,"dead":1062,"downLonger":28.2,"deadLonger":23.8,"won":97.4}
+{"arena":"armor","piece":"greaves","foe":"troll","variant":"stalwart:armor=10","down":917,"dead":1050,"downLonger":27.9,"deadLonger":22.3,"won":97.4}
+{"arena":"armor","piece":"greaves","foe":"troll","variant":"staunch:bleed_taken_percent=-50","down":789,"dead":972,"downLonger":10,"deadLonger":13.2,"won":95.8}
+{"arena":"armor","piece":"greaves","foe":"troll","variant":"staunch:bleed_taken_percent=-75","down":779,"dead":966,"downLonger":8.5,"deadLonger":12.5,"won":95.8}
+{"arena":"armor","piece":"greaves","foe":"cave_crawler","variant":"plain","down":3970,"dead":3972,"won":100}
+{"arena":"armor","piece":"greaves","foe":"cave_crawler","variant":"stalwart:armor=5","down":3970,"dead":3972,"downLonger":0,"deadLonger":0,"won":100}
+{"arena":"armor","piece":"greaves","foe":"cave_crawler","variant":"stalwart:armor=6","down":3970,"dead":3972,"downLonger":0,"deadLonger":0,"won":100}
+{"arena":"armor","piece":"greaves","foe":"cave_crawler","variant":"stalwart:armor=8","down":3970,"dead":3972,"downLonger":0,"deadLonger":0,"won":100}
+{"arena":"armor","piece":"greaves","foe":"cave_crawler","variant":"stalwart:armor=10","down":3970,"dead":3972,"downLonger":0,"deadLonger":0,"won":100}
+{"arena":"armor","piece":"greaves","foe":"cave_crawler","variant":"staunch:bleed_taken_percent=-50","down":3970,"dead":3972,"downLonger":0,"deadLonger":0,"won":100}
+{"arena":"armor","piece":"greaves","foe":"cave_crawler","variant":"staunch:bleed_taken_percent=-75","down":3970,"dead":3972,"downLonger":0,"deadLonger":0,"won":100}
+{"arena":"armor","piece":"greaves","foe":"giant_cave_spider","variant":"plain","down":427,"dead":481,"won":99.8}
+{"arena":"armor","piece":"greaves","foe":"giant_cave_spider","variant":"stalwart:armor=5","down":503,"dead":561,"downLonger":17.7,"deadLonger":16.5,"won":100}
+{"arena":"armor","piece":"greaves","foe":"giant_cave_spider","variant":"stalwart:armor=6","down":503,"dead":561,"downLonger":17.7,"deadLonger":16.5,"won":100}
+{"arena":"armor","piece":"greaves","foe":"giant_cave_spider","variant":"stalwart:armor=8","down":503,"dead":561,"downLonger":17.7,"deadLonger":16.5,"won":100}
+{"arena":"armor","piece":"greaves","foe":"giant_cave_spider","variant":"stalwart:armor=10","down":503,"dead":561,"downLonger":17.7,"deadLonger":16.5,"won":100}
+{"arena":"armor","piece":"greaves","foe":"giant_cave_spider","variant":"staunch:bleed_taken_percent=-50","down":453,"dead":507,"downLonger":5.9,"deadLonger":5.4,"won":99.8}
+{"arena":"armor","piece":"greaves","foe":"giant_cave_spider","variant":"staunch:bleed_taken_percent=-75","down":503,"dead":561,"downLonger":17.7,"deadLonger":16.5,"won":100}

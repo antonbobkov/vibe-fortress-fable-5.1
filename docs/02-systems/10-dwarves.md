@@ -415,7 +415,7 @@ Panel `units`; inspector section `creature › lingerer`; announcements of § Th
 | `WISH_SKILL_LEVEL` | 10 | Level of a craft from which a dwarf may wish for a masterwork of it (§ The lingering) (*unmeasured*) |
 | `INSPIRE_MIN_LEVEL` | 12 | The level of a making skill inspiration needs |
 | `INSPIRE_BUDGET_MAX` | 6 | The most an inspired design's budget can be: the relic's (*unmeasured*) |
-| `INSPIRE_BASE_PERMILLE` / `INSPIRE_LEVEL_PERMILLE` | 300 / 20 | A master's chance of inspiration a season, permille, and what each level over `INSPIRE_MIN_LEVEL` adds |
+| `INSPIRE_BASE_PERMILLE` / `INSPIRE_LEVEL_PERMILLE` | 400 / 20 | A master's chance of inspiration a season, permille, and what each level over `INSPIRE_MIN_LEVEL` adds |
 | `INSPIRE_UNANSWERED_MAX` | 3 | Offers the hall may have unanswered |
 | `INSPIRE_OFFER_DAYS` | 28 | Days to answer an offer; "not now" starts them again, once |
 | `INSPIRE_HOLD_DAYS` / `INSPIRE_HOLD_PER_LEVEL` / `INSPIRE_HOLD_PER_BUDGET` | 168 / 14 / 7 | Days an accepted inspiration is held, what each level over `INSPIRE_MIN_LEVEL` adds and what each point of its budget does |
