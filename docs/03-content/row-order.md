@@ -926,3 +926,7 @@ Every new row of every table goes at the end of this table, including generated 
 | materials | iron_boar_meat |
 | materials | iron_boar_hide |
 | items | iron_bristle |
+| creatures | roc |
+| materials | roc_feather |
+| materials | roc_meat |
+| items | roc_feather |

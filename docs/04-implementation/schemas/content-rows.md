@@ -196,7 +196,7 @@ interface PartyCompositionDef { kind: string; roles: { role: string; species: Id
 interface RisingDef { id: string; trait: Id<RegionTraitDef>; species: Id<SpeciesDef>; when: { season?: Season; schedule?: string };
   where: 'band'; count: { min: number; max: number; base: number; divisor: number }; warningDays: number; party: boolean; line: string } /* threat-schedules.md § The dead who rise */
 interface GreatBeastDef { id: string; species: Id<SpeciesDef>; biomes: Id<BiomeDef>[]; peril: number; weight: number; seasons: number[] /* 0 spring to 3 winter */; warningDays: number; stayDays: number;
-  aim: 'larder'|'hoard'|'crops'; perDay: number; sated: { what: 'food'|'drink'|'hoard' /* in marks */|'crops'; count: number }[]; livestock?: { perDay: number; maxSize: number; fromDay: number }; burnsPerDay?: number; asleep?: 'night';
+  aim: 'larder'|'hoard'|'crops'|'herd'; perDay: number; sated: { what: 'food'|'drink'|'hoard' /* in marks */|'crops'|'animal'; count: number }[]; livestock?: { perDay: number; maxSize: number; fromDay: number; wild?: true }; burnsPerDay?: number; manner?: 'dives'[]; asleep?: 'night';
   sack?: { count: number; min: number; max: number } } /* creatures.md § Great beasts, Visits; 18 § Great beasts */
 interface GearTierDef { tier: number; metal: Id<MetalDef> | null; kits: Record<string, { item: Id<ItemTypeDef>; chance: Permille; count?: number }[]> }
 interface CavernSpawnDef { tier: 1|2|3; species: Id<SpeciesDef>; initial: string; cap: number; respawnPermille: Permille }

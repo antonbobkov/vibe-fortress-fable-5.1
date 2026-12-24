@@ -102,5 +102,41 @@
         "count": 36
       }
     ]
+  },
+  {
+    "id": "roc",
+    "species": "roc",
+    "biomes": [
+      "savanna",
+      "desert",
+      "badlands",
+      "mountain"
+    ],
+    "peril": 1,
+    "weight": 20,
+    "seasons": [
+      0,
+      1,
+      2
+    ],
+    "warningDays": 2,
+    "stayDays": 6,
+    "aim": "herd",
+    "perDay": 1,
+    "sated": [
+      {
+        "what": "animal",
+        "count": 4
+      }
+    ],
+    "livestock": {
+      "perDay": 1,
+      "maxSize": 120,
+      "fromDay": 1,
+      "wild": true
+    },
+    "manner": [
+      "dives"
+    ]
   }
 ]

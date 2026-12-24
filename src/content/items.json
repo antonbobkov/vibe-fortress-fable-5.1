@@ -2147,6 +2147,20 @@
     ]
   },
   {
+    "id": "roc_feather",
+    "name": "roc feather",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "/",
+    "fg": "eagle_brown",
+    "quality": false
+  },
+  {
     "id": "rope",
     "name": "rope",
     "category": "furniture/chain",

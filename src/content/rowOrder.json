@@ -3670,5 +3670,21 @@
   {
     "table": "items",
     "id": "iron_bristle"
+  },
+  {
+    "table": "creatures",
+    "id": "roc"
+  },
+  {
+    "table": "materials",
+    "id": "roc_feather"
+  },
+  {
+    "table": "materials",
+    "id": "roc_meat"
+  },
+  {
+    "table": "items",
+    "id": "roc_feather"
   }
 ]

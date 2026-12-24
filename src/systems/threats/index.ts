@@ -111,7 +111,7 @@ import {
 import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
 import { BEAST_KIND, BEAST_STREAM, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
-import { watchBeastFires } from './beast-air';
+import { beastDived, watchBeastFires } from './beast-air';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
@@ -885,6 +885,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       engageBeast(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
       // 18 § Morale: a hit from one of its own (a careless archer's arrow) shakes the party.
       if (event['outcome'] !== 'hit') return;
+      beastDived(ctx, event['attackerId'] as EntityId);
       // T-826: a blow on a powder crew's packer at work may set its charge off.
       powderHit(event['defenderId'] as EntityId, ctx);
       const a = ctx.world.entities.get(event['attackerId'] as EntityId, C.Hostile);

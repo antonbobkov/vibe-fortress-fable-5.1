@@ -106,7 +106,7 @@ describe('the schedule (18 § Great beasts)', () => {
     expect(drawBeast(rows.slice(0, 1), 'a', rng)?.id).toBe('a');
     expect(beastsOf(registry, 'temperate_hills', 1).map((r) => r.id)).toEqual(['hill_giant', 'iron_boar']);
     expect(beastsOf(registry, 'temperate_hills', 2).map((r) => r.id)).toEqual(['hill_giant', 'hoard_drake', 'iron_boar']);
-    expect(beastsOf(registry, 'desert', 4)).toEqual([]);
+    expect(beastsOf(registry, 'desert', 4).map((r) => r.id)).toEqual(['roc']);
   });
 
   it('a sack holds goods worth 50 to 200', () => {

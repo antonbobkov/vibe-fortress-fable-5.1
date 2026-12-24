@@ -273,6 +273,9 @@ export const BEAST_LEG_TILES = 24;
 /** 18 § Great beasts, A beast that flies: how long it stands to whoever has come up to it, and how far off it lands next. */
 export const BEAST_HOP_TICKS = 60;
 export const BEAST_HOP_TILES = 4;
+/** 18 § Great beasts, A beast that flies: how long one that dives hangs in the air after a blow, and how many levels up. */
+export const BEAST_DIVE_REST_TICKS = 60;
+export const BEAST_DIVE_LEVELS = 2;
 /** 18 § Great beasts, A beast that flies: the side of the piece of a field it burns, how long it waits for a building to be clear, and how near powder it lets a thing be. */
 export const BEAST_BURN_SIDE = 5;
 export const BEAST_BURN_TICKS = 100;

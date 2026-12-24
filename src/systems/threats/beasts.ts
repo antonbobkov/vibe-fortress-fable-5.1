@@ -24,7 +24,7 @@ import { killCreature } from '@systems/health/tick';
 import { neverSold } from '@systems/trade/goods';
 import type { WeatherReader } from '@systems/weather/reader';
 import { chebyshevDist, findCombatTarget, fortressTargets, hearthGoalTarget, isAtEdge, positionOf, retreatMember, type FortressTarget } from './ai';
-import { burnIt, findBurn, flies, flyHome, goTo, hunted, landingTile, perchTile, skyGround } from './beast-air';
+import { burnIt, findBurn, flies, flyHome, goTo, hanging, hunted, landingTile, perchTile, skyGround } from './beast-air';
 import { BEAST_AIMS, beastSated, inOpen, note, standFor, type Beast, type BeastAim } from './beast-aims';
 import { BEAST_KIND, greatBeastRow, type BeastState, type GreatBeastRow } from './beast-schedule';
 import { BEAST_BITE_TICKS, BEAST_CHARGE_GROUND, BEAST_CHASE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_HOP_TICKS, BEAST_LOOK_TICKS, SHUT_DOOR_SEARCH } from './constants';
@@ -110,22 +110,29 @@ function gateTile(b: Beast, ground: ReadonlySet<TileIndex>): TileIndex {
   return best;
 }
 
-/** The nearest pastured animal it may take today, on its ground. */
+/** The nearest pastured animal it may take today, on its ground; with none, for one that takes them, the nearest wild grazer. */
 function findPrey(b: Beast, ground: ReadonlySet<TileIndex>): EntityId {
   const { ctx, row, visit, P } = b;
   const rule = row.livestock;
   // One that flies comes to its perch first: what it chased from the map's edge would be home before it.
   if (rule === undefined || (P.state === 'approach' && flies(ctx, b.id)) || (visit.livestock ?? 0) >= rule.perDay || dayIndexOf(ctx.tick) - dayIndexOf(P.arrivedTick) + 1 < rule.fromDay) return 0;
-  let best: EntityId = 0;
-  let least = Infinity;
-  for (const id of ctx.world.entities.with(C.Tame)) {
-    if ((ctx.world.entities.get(id, C.Tame)?.pastureId ?? 0) === 0 || (ctx.world.entities.get(id, C.Creature)?.sizeClass ?? Infinity) > rule.maxSize) continue;
-    const at = positionOf(id, ctx);
-    if (!ctx.world.entities.alive(id) || at < 0 || standFor(b, at, ground) < 0) continue;
-    const far = chebyshevDist(b.pos, at, ctx.world.map);
-    if (far < least) { best = id; least = far; }
-  }
-  return best;
+  const { entities } = ctx.world;
+  const nearest = (ids: readonly EntityId[], food: (id: EntityId) => boolean): EntityId => {
+    let best: EntityId = 0;
+    let least = Infinity;
+    for (const id of ids) {
+      if (!food(id) || (entities.get(id, C.Creature)?.sizeClass ?? Infinity) > rule.maxSize) continue;
+      const at = positionOf(id, ctx);
+      if (!entities.alive(id) || at < 0 || standFor(b, at, ground) < 0) continue;
+      const far = chebyshevDist(b.pos, at, ctx.world.map);
+      if (far < least) { best = id; least = far; }
+    }
+    return best;
+  };
+  const pastured = nearest(entities.with(C.Tame), (id) => (entities.get(id, C.Tame)?.pastureId ?? 0) !== 0);
+  if (pastured !== 0 || rule.wild !== true) return pastured;
+  const species = ctx.registry.table<{ id: string; diet: string }>('creatures');
+  return nearest(entities.with(C.Wild), (id) => species.byIndex(entities.get(id, C.Creature)?.species ?? -1)?.diet === 'grazer');
 }
 
 /** It goes for the animal it chose; false once there is nothing more to do about it. An animal it cannot catch is left be for the day. */
@@ -205,6 +212,7 @@ function leave(b: Pick<Beast, 'ctx' | 'id' | 'H' | 'P' | 'visit'>, why: 'left' |
   delete visit.prey;
   delete visit.burn;
   delete visit.leg;
+  delete visit.up;
   P.state = 'retreat';
   P.stateSince = ctx.tick;
   P.goalEntity = 0;
@@ -404,6 +412,7 @@ function fight(b: Beast, targets: readonly FortressTarget[]): boolean {
  * down to do it, on ground its foe can walk to, and breathes from there: nobody is burnt from out of reach.
  */
 function fightFromTheAir(b: Beast, targets: readonly FortressTarget[]): boolean {
+  if (hanging(b)) return true;
   const { ctx, id, P, pos } = b;
   const { map } = ctx.world;
   const range = rangeOf(ctx.world.entities, ctx.registry, id) ?? 1;

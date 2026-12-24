@@ -293,5 +293,8 @@ const CROPS: BeastAim = {
   },
 };
 
+/** The herd: animals alone, pastured or wild, which its `livestock` rule hunts (`beasts.ts`). Nothing lies about that it wants. */
+const HERD: BeastAim = { find: () => null, at: () => -1, take: () => undefined };
+
 /** The aims a row of `greatBeasts` may name. */
-export const BEAST_AIMS: ReadonlyMap<string, BeastAim> = new Map([['larder', LARDER], ['hoard', HOARD], ['crops', CROPS]]);
+export const BEAST_AIMS: ReadonlyMap<string, BeastAim> = new Map([['larder', LARDER], ['hoard', HOARD], ['crops', CROPS], ['herd', HERD]]);

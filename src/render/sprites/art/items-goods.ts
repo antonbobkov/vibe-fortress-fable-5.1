@@ -1773,6 +1773,20 @@ const ROWS: Readonly<Record<string, Row>> = {
       q.part().add(pTube([[-0.09, -0.055, 0.04], [-0.09, 0, 0.075], [-0.09, 0.055, 0.04]], [0.018]), W);
     },
   },
+  // A roc's feather, as long as a dwarf: a bent quill and a barred vane, split where the wind has had it.
+  roc_feather: {
+    head: 5,
+    scale: 1.25,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, -35);
+      for (let i = 0; i < 9; i += 1) {
+        const x = -0.1 + i * 0.043;
+        const w = 0.075 * Math.sin(((i + 1.4) / 10.4) * Math.PI);
+        q.part().add(pEll(x, 0, 0.03 + 0.01 * Math.sin(i), 0.03, Math.max(0.018, w), 0.012), i % 3 === 1 ? D : i % 3 === 2 ? M : L);
+      }
+      q.part().add(pTube([[-0.27, 0, 0.02], [0, 0, 0.046], [0.27, 0, 0.03]], [0.014, 0.012, 0.005]), W);
+    },
+  },
   cloth: {
     head: 6,
     draw: (k) => {

@@ -11,3 +11,14 @@ Wave 5. Each is a row and one small rule, with its arena (§ 3.6). The black hou
 ## Done when
 
 Each arena is run and its figures are here.
+
+## Progress
+
+- **Roc: done** (row, aim `herd`, `manner` dives, `roc_feather`, lines, unit tests, arena at 6 visits a case). Order after it: old root, rime wyrm, dawn troll, black hound.
+
+## Departures from the design
+
+The roc:
+
+- **Armor 6 and flee 35**, not 3 and 40, as T-1571 found: armor is what makes one tough.
+- **It eats a wild grazer only on a day no pastured animal is there**, so a herd under a roof is safe and the visit still ends.

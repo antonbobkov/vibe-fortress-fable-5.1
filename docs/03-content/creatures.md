@@ -240,16 +240,18 @@ A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-t
 | `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | 0 | 0 | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 6 | 50 | D | `J` | `hide_brown` |
 | `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | 0 | 0 | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 18 | 20 | M | `W` | `gold_yellow` |
 | `iron_boar` | iron boar | quadruped | 200 | 0.165 | territorial | large | 6 | 14 | tusk pierce 36 size 9 (charge: 4 tiles, ×2, knocks down); trample blunt 20 size 8 | 13 | 12 | B | `B` | `slate_gray` |
+| `roc` | roc | winged | 180 | 0.30 | neutral | flier | 5 | 0 | talons edge 30 size 8; beak pierce 24 size 6 | 6 | 35 | B | `R` | `eagle_brown` |
 
 ### Visits
 
-What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides. `burns` is the things of the hall under the open sky it sets alight a day. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
+What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides; with `else wild`, a wild grazer under the open sky on a day no pastured one is there to take. `burns` is the things of the hall under the open sky it sets alight a day. `manner` is what it does that is a rule of its own (18 § Great beasts): `dives`, it strikes once and lifts away. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
 
-| id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | burns | asleep | sack |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | — | night | 3 of 50–200 |
-| `hoard_drake` | mountain, alpine, temperate_hills, badlands | 2 | 15 | spring–autumn | 3 | 3 | `hoard` | 1000 | 1000 hoard | 1 a day of size 120 or less, from day 1 | 1 a day | — | — |
-| `iron_boar` | temperate_forest, temperate_grassland, temperate_hills, savanna, wetland | 1 | 30 | spring–autumn | 2 | 5 | `crops` | 12 | 36 crops | — | — | — | — |
+| id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | burns | manner | asleep | sack |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | — | — | night | 3 of 50–200 |
+| `hoard_drake` | mountain, alpine, temperate_hills, badlands | 2 | 15 | spring–autumn | 3 | 3 | `hoard` | 1000 | 1000 hoard | 1 a day of size 120 or less, from day 1 | 1 a day | — | — | — |
+| `iron_boar` | temperate_forest, temperate_grassland, temperate_hills, savanna, wetland | 1 | 30 | spring–autumn | 2 | 5 | `crops` | 12 | 36 crops | — | — | — | — | — |
+| `roc` | savanna, desert, badlands, mountain | 1 | 20 | spring–autumn | 2 | 6 | `herd` | 1 | 4 animal | 1 a day of size 120 or less, from day 1, else wild | — | dives | — | — |
 
 Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three. One may have its own `announce.beast.<id>.engaged` and `.gone.<outcome>` in place of the common line, and `ui.threats.beast_ways.<id>`, what keeps it off or sends it home. `hoard` counts in marks, every other thing in units.
 
@@ -290,6 +292,7 @@ What a dead creature leaves on its corpse besides its gear: items made of the ma
 | `hill_giant` | 1 `giant_knuckle` |
 | `hoard_drake` | 4 `wyrmscale`, 1 `drake_heart` |
 | `iron_boar` | 1 `iron_bristle` |
+| `roc` | 6 `roc_feather` |
 | `dune_scorpion` | 1 `spider_venom` |
 
 ## Butcher parts

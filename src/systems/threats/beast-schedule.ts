@@ -39,8 +39,10 @@ export interface GreatBeastRow {
   readonly aim: string;
   readonly perDay: number;
   readonly sated: readonly { readonly what: string; readonly count: number }[];
-  readonly livestock?: { readonly perDay: number; readonly maxSize: number; readonly fromDay: number };
+  readonly livestock?: { readonly perDay: number; readonly maxSize: number; readonly fromDay: number; readonly wild?: true };
   readonly burnsPerDay?: number;
+  /** The rules of its own: `dives`. */
+  readonly manner?: readonly string[];
   readonly asleep?: string;
   readonly sack?: { readonly count: number; readonly min: number; readonly max: number };
 }

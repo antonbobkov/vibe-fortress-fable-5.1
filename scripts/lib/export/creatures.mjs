@@ -403,8 +403,10 @@ export function exportGreatBeasts() {
       aim: id(row.aim),
       perDay: int(row['a day']),
       sated,
-      livestock: beastCell(row, 'livestock', /^(\d+) a day of size (\d+) or less, from day (\d+)$/, (perDay, maxSize, fromDay) => ({ perDay, maxSize, fromDay })),
+      livestock: beastCell(row, 'livestock', /^(\d+) a day of size (\d+) or less, from day (\d+)(?:, else wild)?$/, (perDay, maxSize, fromDay) =>
+        compact({ perDay, maxSize, fromDay, wild: /, else wild$/.test(plain(row.livestock)) ? true : undefined })),
       burnsPerDay: beastCell(row, 'burns', /^(\d+) a day$/, (n) => n),
+      manner: isBlank(row.manner) ? undefined : plain(row.manner).split(',').map((m) => m.trim()),
       asleep: isBlank(row.asleep) ? undefined : plain(row.asleep),
       sack: beastCell(row, 'sack', /^(\d+) of (\d+)[–-](\d+)$/, (count, min, max) => ({ count, min, max })),
     });

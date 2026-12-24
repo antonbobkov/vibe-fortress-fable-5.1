@@ -3707,6 +3707,54 @@
     "fg": "hostile"
   },
   {
+    "id": "roc",
+    "name": "roc",
+    "plan": "winged",
+    "size": 180,
+    "speed": 300,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 5,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "talons",
+        "type": "edge",
+        "damage": 30,
+        "size": 8
+      },
+      {
+        "name": "beak",
+        "type": "pierce",
+        "damage": 24,
+        "size": 6
+      }
+    ],
+    "naturalArmor": 6,
+    "fleeBloodPercent": 35,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "roc_feather",
+        "count": 6
+      }
+    ],
+    "glyph": "R",
+    "fg": "eagle_brown"
+  },
+  {
     "id": "rockgnaw",
     "name": "rockgnaw",
     "plan": "quadruped",

@@ -642,6 +642,8 @@ export interface BeastVisit {
   landing?: TileIndex;
   /** The tick from which a foe has stood beside a flier on the ground; absent: none does. */
   closeSince?: Tick;
+  /** One that dives has struck and lifted: where it hangs, and until when; absent: it is down, or on its way. */
+  up?: { tile: TileIndex; until: Tick };
   /** What it is about to burn; absent: nothing. */
   burn?: BeastBurn;
   /** Things it set alight today; absent: none. */
