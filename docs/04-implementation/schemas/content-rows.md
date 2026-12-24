@@ -75,9 +75,10 @@ interface BodyPlanDef extends RowBase {
 }
 interface AttackDef { name: string; type: DamageType | 'burn'; damage: number; size: number; range?: number;
                     onHit?: { kind: 'pain'; value: number; ticks: number } /* creatures.md's "(venom: pain +V for T ticks)" */;
-                    ignites?: true /* "(ignites)", 16 § Ranged resolution */ }
+                    ignites?: true /* "(ignites)", 16 § Ranged resolution */;
+                    charge?: { tiles: number; times: number; knocks?: true } /* "(charge: N tiles, ×M, knocks down)", 16 § Melee resolution */ }
 interface CreatureHabitDef extends RowBase { // habits.md; the hooks and parameters of 08 § Habits
-  hooks: ('forage'|'signal'|'infest')[]; params: Record<string, number | string | boolean | string[]>; line: string;
+  hooks: ('forage'|'signal'|'infest'|'attack_trait')[]; params: Record<string, number | string | boolean | string[]>; line: string;
   own?: { species: Id<SpeciesDef>; params: Record<string, number | string | boolean | string[]>; line?: string }[];
 }
 interface SpeciesDef extends RowBase {

@@ -62,6 +62,7 @@ import { allyOn, allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } 
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { FLEE_TICKS, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import { stepFled } from './fled';
+import { chargeOf, Charges } from './charge';
 
 export type { CombatReader, SquadWithId } from './reader';
 export type { BearerMeasure, BearerWorth, WorthUnit } from './bearer-worth';
@@ -149,6 +150,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
    * out of danger hand it in. Saved, omitted when none.
    */
   private readonly kitOwed = new Set<EntityId>();
+  /** § Melee resolution, The charge: the runs of the creatures that charge. */
+  private readonly charges = new Charges();
   /** Event dispatch sees all items created by the previous tick before any ItemCreated handler. */
   private lastItemReequipTick = -1;
 
@@ -561,6 +564,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
     // § Targeting: a fight that harms no one is counted from the tick a creature takes up its target.
     this.targets.refreshHarmless(tick);
+    this.charges.prune((id) => this.targets.targetOf(id));
 
     for (const id of this.targets.allWithTarget()) {
       if (entities.get(id, C.Creature)?.cagedIn) { this.targets.clearTarget(id); continue; }
@@ -679,12 +683,20 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         continue;
       }
 
+      // § The charge: a creature whose row has one, with nothing in its hands, runs its line.
+      const charge = w === null && creatureA !== undefined ? chargeOf(ctx.registry, creatureA.species) : undefined;
+      const ready = (this.targets.cooldownUntil.get(id) ?? 0) <= tick;
+      const charging = charge === undefined ? 'none' : this.charges.step(ctx, id, tileA, tileT, charge.trait, ready, (from, to) => this.lineOfSight(from, to));
+      if (charging === 'runs') {
+        this.targets.unreachableSince.delete(id);
+        continue;
+      }
+
       if (isAdjacent) {
         this.targets.unreachableSince.delete(id);
-        const cooldown = this.targets.cooldownUntil.get(id) ?? 0;
-        if (cooldown <= tick) {
+        if (ready) {
           this.targets.engagements.set(id, tick);
-          resolveMelee(ctx, id, target, this.targets.cooldownUntil);
+          resolveMelee(ctx, id, target, this.targets.cooldownUntil, charging === 'strikes' && charge !== undefined ? { charge: charge.attack } : undefined);
         }
       } else if (
         isRanged &&
@@ -985,6 +997,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       ...(this.reequipPhase !== 0 ? { reequipPhase: this.reequipPhase } : {}),
       ...(this.kitOwed.size > 0 ? { kitOwed: Array.from(this.kitOwed).sort((a, b) => a - b) } : {}),
       ...(this.threatThrottles.size > 0 ? { threatThrottles: Array.from(this.threatThrottles).sort((a, b) => a[0] - b[0]) } : {}),
+      ...(this.charges.runs.size > 0 ? { charges: this.charges.save() } : {}),
       alert: this.alertState,
       targets: this.targetManager ? Array.from(this.targetManager.targets.entries()) : [],
       cooldownUntil: this.targetManager ? Array.from(this.targetManager.cooldownUntil.entries()) : [],
@@ -1007,6 +1020,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     this.reequipPhase = state.reequipPhase ?? 0;
     this.kitOwed.clear();
     for (const id of state.kitOwed ?? []) this.kitOwed.add(id);
+    this.charges.load(state.charges);
     if (this.targetManager !== null) {
       this.targetManager.targets.clear();
       for (const [k, v] of state.targets ?? []) this.targetManager.targets.set(k, v);

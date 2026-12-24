@@ -3625,6 +3625,22 @@
   },
   {
     "table": "creatures",
+    "id": "nosehorn"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "charge"
+  },
+  {
+    "table": "materials",
+    "id": "nosehorn_meat"
+  },
+  {
+    "table": "materials",
+    "id": "nosehorn_hide"
+  },
+  {
+    "table": "creatures",
     "id": "hoard_drake"
   },
   {

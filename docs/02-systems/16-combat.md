@@ -52,7 +52,7 @@ if rng < blockChance: outcome blocked; return
 part = weighted pick from defender.bodyPlan hit weights (attacks from unconscious targets: head weight doubled;
        a sleeper's weights are an awake creature's: sleep is not unconsciousness)
 raw  = weapon.baseDamage × metalTierMultiplier(weapon.material) × qualityMultiplier(weapon) × (50 + Strength(att)) / 100
-       // natural attacks: species attack damage × (50 + Strength)/100; war-trained animals +50% (08)
+       // natural attacks: species attack damage × (50 + Strength)/100; war-trained animals +50% (08); × M at the end of a charge
 raw  = raw × (100 + damage_percent + (defender of the deep faction ? vs_deep_percent : 0)) / 100    // the weapon's enchantment; an artifact's percents and its killer's: 25 § Enchantments in combat
 armorReduction = Σ over armor pieces covering `part` (outer layer first): piece.armorValue × metalTierArmor(piece.material) × coverage / 100 × qualityArmorMultiplier
                  × damageTypeVsLayer(damageType, piece.layer)
@@ -76,6 +76,12 @@ grant xp: attacker weapon skill; defender dodge (on miss), weapon skill (on parr
 `damageTypeVsLayer` (content, `03-content/weapons-and-armor.md`; the constant `DAMAGE_VS_LAYER` in `combat/melee.ts`, which a test holds to the content): edge is reduced well by mail and plate, poorly by leather; pierce is reduced moderately by mail, well by plate, poorly by padding; blunt is reduced well by padding and leather, poorly by mail, moderately by plate; scale reads its own column (edge 1.0, pierce 0.7, blunt 0.8, ember 0.6, frost 0.7), between leather and mail against an edge and a point; rune's ember and frost pass mail and are stopped best by a ward (25). A type with no row multiplies by 1.0. `metalTierMultiplier` for weapons and `metalTierArmor` for armor are in the metals table (copper 1, bronze 2, iron 3, steel 4, deepsilver 5 with multipliers 0.8, 0.9, 1.0, 1.25, 1.6; silver is a blunt weapon material with a bonus; wood, bone and obsidian weapons are tier 0 at 0.4, 0.5 and 0.7: the knapped daggers and short swords of a fortress with no metal, below copper).
 
 Wound type from damage type (17): edge → `cut`; pierce → `puncture`; blunt → `bruise`, or `fracture` when `damage ≥ partMaxHp × FRACTURE_PERCENT / 100`; ember → `burn`; frost → `frost`. A natural attack of another type (the wyrm's `burn` breath in melee) is resolved as blunt.
+
+**The charge.** A natural attack may carry the bracket `(charge: N tiles, ×M, knocks down)` ([creatures.md](../03-content/creatures.md) § Column key). Its owner, with nothing in its hands, counts its run: the steps it has made in one direction, with no turn, on one level, and never more than `CHARGE_STOP_TICKS` on a tile. A blow at the target straight ahead after a run of N is the charge's: that attack and no other, M times its damage; and a hit knocks a target no bigger than itself down for `CHARGE_KNOCK_TICKS` (`CreatureStunned`, 17).
+
+- *The line.* A charger whose target stands more than N tiles off in a straight line (a row, a column or a true diagonal), in sight and with nothing in between, lowers its head and runs that line, whatever the target does, to `CHARGE_OVERRUN_TILES` past where the target stood. So a target that steps off the line is run past. Between two charges are `CHARGE_REST_TICKS`, in which it fights as any animal does.
+- *The wall.* A wall, a shut door, a raised bridge or anything else it cannot pass, on its line after a run of N, stuns the charger for `CHARGE_STUN_TICKS`.
+- It draws nothing. An animal on a hunt, which 08 walks, holds no line; a straight run of N counts for it all the same.
 
 The hit, parry, block, damage and Toughness formulas above are measured in stepped arenas ([combat pace](../../reports/audits/2026-10-21-combat-pace.md)): a Novice dwarf hits two skill-2 goblins 57% of its swings, they hit it 46% and its iron shield blocks one in eight of the rest; a hit lands on the part the body plan's weights pick, so a mail shirt leaves the head and legs bare. The terms of the ranged hit below are *unmeasured*.
 
@@ -217,6 +223,7 @@ The alert is the fortress's **engagement line**, one at a time. A blow between a
 - `sessionEnds: Map<EntityId, Tick>`: for each member who has drilled, the tick from which its next § Training session may start; saved are those still to come (an end at or before the next tick reads as none), by id (T-1448).
 - `reequipPhase` (0 to `REEQUIP_CHECK_DAYS - 1`): § Equipment's day refresh comes on the `DayPassed` of each day whose index plus the phase is a multiple of `REEQUIP_CHECK_DAYS`, which is every `REEQUIP_CHECK_DAYS`-th day of the game (the phase is set from the day the game begins on; 0 for a game begun on day 0). Saved, so that a load refreshes on the same days (T-1448); an older save without it takes 0.
 - `kitOwed: Set<EntityId>`: the dwarves who left a squad in danger or in care and still hold its kit or a part of it (§ Equipment), by id; an older save without it owes none (T-1515).
+- `charges: Map<EntityId, run>`: for each creature with a charging attack and a target, its tile, direction and run, the end of the line it charges on, and when it may charge again (§ Melee resolution, The charge); omitted when none.
 - Rng stream.
 
 ## Interfaces
@@ -248,7 +255,7 @@ The alert is the fortress's **engagement line**, one at a time. A blow between a
 
 ### Events emitted
 
-`AttackResolved { attackerId, defenderId, part, damageType, amount, outcome }`, `DamageDealt { defenderId, part, damageType, amount, attackerId, weaponId }`, `ProjectileFired { shooterId, targetId, itemId }`, `TileIgnited { tile, dwarfId: 0, set: true }` (§ Ranged resolution, A breath that ignites), `CreatureFled { id, from }`, `ThreatNearby { id, hostileId }`, `ArtifactTakenUp { itemId, dwarfId, name }`, `SquadOrderIssued { squadId, order }`, `AlertChanged { from, to }`, `KillRecorded { killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies }`, `TrainingSession { squadId, members }`.
+`AttackResolved { attackerId, defenderId, part, damageType, amount, outcome }`, `DamageDealt { defenderId, part, damageType, amount, attackerId, weaponId }`, `ProjectileFired { shooterId, targetId, itemId }`, `TileIgnited { tile, dwarfId: 0, set: true }` (§ Ranged resolution, A breath that ignites), `CreatureFled { id, from }`, `ThreatNearby { id, hostileId }`, `ArtifactTakenUp { itemId, dwarfId, name }`, `SquadOrderIssued { squadId, order }`, `AlertChanged { from, to }`, `CreatureStunned { id, until }` (§ Melee resolution, The charge), `KillRecorded { killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies }`, `TrainingSession { squadId, members }`.
 
 ### Registrations
 
@@ -298,6 +305,9 @@ Panel `military`; inspector section `creature › combat` (weapon, armor per par
 | `FORTIFICATION_COVER_PERCENT` | 25 | The share of its chance a missile keeps against a creature behind a fortification (§ Ranged resolution, Cover); measured in T-842's army arena, where four marksdwarves behind the slits of a gatehouse face a siege's archers ([army against the raid](../../reports/audits/2026-11-29-t842-army-against-the-raid.md)) |
 | `CARELESS_SAFE_SKILL` | 10 | Shooting skill (Proficient) from which a shooter is never careless; the chance falls evenly to it (*unmeasured*) |
 | `HOSTILE_SKILL_PER_TIER` | 2 | Combat skill per gear tier for spawned hostile party members; measured, a peril-2 raid of ten (skill 6) downs a squad of three Novices in the open in 21 of 24 trials, and at 1 a tier in 22 of 24 ([combat pace](../../reports/audits/2026-10-21-combat-pace.md)) |
+| `CHARGE_OVERRUN_TILES` | 3 | How far past where its target stood a charger runs on (§ Melee resolution, The charge; *unmeasured*) |
+| `CHARGE_KNOCK_TICKS` / `CHARGE_STUN_TICKS` | 50 / 100 | How long whom it knocks down stays down, as by a blast; and a charger that met a wall (*unmeasured*) |
+| `CHARGE_REST_TICKS` / `CHARGE_STOP_TICKS` | 150 / 30 | Ticks between two charges; the longest a run stands on one tile (*unmeasured*) |
 | `ARTIFACT_CLAIM_BONUS` | 0.5 | Added to a kit score for each trait point of an artifact no quirk or price keeps from the kit look (*unmeasured*) |
 
 Weapon and armor values, hit weights per body plan, and the damage-type-versus-layer table are content.

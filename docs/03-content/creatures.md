@@ -22,7 +22,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 
 ## Column key
 
-`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`), or `(ignites)` on a ranged one: the ground where it ends burns as a set fire (16 § Ranged resolution; 05 § Fire, A set fire); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; `habit` the row of [habits.md](habits.md) it lives by (`—` none); flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
+`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`), or `(charge: N tiles, ×M, knocks down)`: at the end of a straight run of N tiles it strikes M times as hard and knocks its target down (16 § Melee resolution, The charge), or `(ignites)` on a ranged one: the ground where it ends burns as a set fire (16 § Ranged resolution; 05 § Fire, A set fire); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; `habit` the row of [habits.md](habits.md) it lives by (`—` none); flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
 
 - `fauna`: an animal of the later waves. It arrives on a stream of its own ([08](../02-systems/08-animals-and-domestication.md) § Fauna), so the animals above it keep their days in an old seed.
 - `vermin`: it lives on what the hall leaves about (08 § Vermin): it springs no trap, is not hunted by the hunters, and a wound of its bite is `clean`, never rolled for infection (17).
@@ -116,6 +116,7 @@ What lives in the hall itself on the food left loose ([08](../02-systems/08-anim
 | `hyena` | hyena | quadruped | 40 | 0.21 | carnivore | aggressive | walker | 2 | 4 | 20 | bite edge 12 size 4 | 0 | 50 | 3–5 | savanna 15, badlands 10, desert 8 | all | N B; fauna | `h` | `savanna_gold` | `drags_off` |
 | `dune_scorpion` | dune scorpion | crawler | 30 | 0.12 | carnivore | territorial | walker | 1 | 0 | 25 | sting pierce 12 size 3 (venom: pain +15 for 300 ticks); pinch blunt 6 size 2 | 4 | 30 | 1 | desert 12, badlands 10 | spring–autumn | S B; fauna | `x` | `brimstone_yellow` | — |
 | `night_cat` | night cat | quadruped | 50 | 0.24 | carnivore | aggressive | walker | 2 | 10 | 60 | bite edge 16 size 4; claw edge 12 size 3 | 0 | 40 | 1 | tropical_forest 10 | all | S N B T; fauna | `L` | `savanna_gold` | — |
+| `nosehorn` | nosehorn | quadruped | 170 | 0.15 | grazer | territorial | large | 9 | 12 | 150 | horn pierce 26 size 8 (charge: 4 tiles, ×2, knocks down); trample blunt 14 size 7 | 6 | 20 | 1–2 | savanna 8 | all | B; fauna | `N` | `slate_gray` | `charge` |
 
 Wildlife follows the region-trait hooks: `beastwood` multiplies all wildlife caps by 1.5, then `wolf` and `bear` caps by 2, and doubles those species' group sizes; `serene_vale` removes `wolf`, `bear`, `snow_leopard` and doubles all grazer caps; `fungal_depths` multiplies cavern caps by 1.5. Cap multipliers round up.
 
@@ -311,6 +312,7 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `dune_scorpion` | `shell_piece` | `chitin` | 2 |
 | `rust_grub` | `shell_piece` | `chitin` | 1 |
 | `slag_crab` | `shell_piece` | `cinder_shell` | 2 |
+| `nosehorn` | `tusk` | `ivory` | 1 |
 
 ## Cold tolerance
 

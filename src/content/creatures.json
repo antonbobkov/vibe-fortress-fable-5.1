@@ -3140,6 +3140,74 @@
     "fg": "savanna_gold"
   },
   {
+    "id": "nosehorn",
+    "name": "nosehorn",
+    "plan": "quadruped",
+    "size": 170,
+    "speed": 150,
+    "diet": "grazer",
+    "temper": "territorial",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 9,
+    "hideValue": 12,
+    "value": 150,
+    "attacks": [
+      {
+        "name": "horn",
+        "type": "pierce",
+        "damage": 26,
+        "size": 8,
+        "charge": {
+          "tiles": 4,
+          "times": 2,
+          "knocks": true
+        }
+      },
+      {
+        "name": "trample",
+        "type": "blunt",
+        "damage": 14,
+        "size": 7
+      }
+    ],
+    "naturalArmor": 6,
+    "fleeBloodPercent": 20,
+    "group": [
+      1,
+      2
+    ],
+    "biomes": [
+      {
+        "biome": "savanna",
+        "weight": 8
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "butcherParts": [
+      {
+        "item": "tusk",
+        "material": "ivory",
+        "count": 1
+      }
+    ],
+    "habit": "charge",
+    "glyph": "N",
+    "fg": "slate_gray"
+  },
+  {
     "id": "pig",
     "name": "pig",
     "plan": "quadruped",

@@ -440,6 +440,11 @@ function walk(host: BrainHost, ctx: TickContext, id: EntityId, target: TileIndex
   return movement.walkTo(id, target, 'wander', ctx);
 }
 
+/** How near a dwarf comes before a `territorial` animal drives it off: `TERRITORY_RADIUS`, or its habit's `ground` (a charge needs room). */
+function groundOf(host: BrainHost, species: number): number {
+  return host.facts.habitOf(species)?.params.ground ?? TERRITORY_RADIUS;
+}
+
 /** One think of a wild animal; the caller writes the returned record back. */
 export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): Wild {
   const next: Wild = { ...w, lastThinkTick: ctx.tick };
@@ -495,7 +500,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       }
       // "for `territorial`, … any dwarf within `TERRITORY_RADIUS` triggers `attack`"; an
       // aggressive animal "ignores dwarves unless approached within 3 tiles".
-      const provokeRadius = temper === 'territorial' ? TERRITORY_RADIUS : temper === 'aggressive' ? APPROACH_RADIUS : 0;
+      const provokeRadius = temper === 'territorial' ? groundOf(host, species) : temper === 'aggressive' ? APPROACH_RADIUS : 0;
       if (provokeRadius > 0) {
         const dwarf = nearestDwarf(host, at, provokeRadius);
         if (dwarf !== 0) {
@@ -550,7 +555,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
     }
     case 'forage': {
       // 08 § Habits: a habit never overrides flight, nor a temper: what would flee flees, what would attack attacks.
-      const provokeRadius = temper === 'territorial' ? TERRITORY_RADIUS : temper === 'aggressive' ? APPROACH_RADIUS : 0;
+      const provokeRadius = temper === 'territorial' ? groundOf(host, species) : temper === 'aggressive' ? APPROACH_RADIUS : 0;
       const dwarf = provokeRadius > 0 ? nearestDwarf(host, at, provokeRadius) : 0;
       if (threats.length > 0) {
         host.foraging?.giveUp(ctx, host, id, next);
@@ -635,7 +640,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       if (next.defendFrom !== undefined) {
         // A defending animal drives the intruder out and leaves a beaten one alone.
         const from = next.defendFrom;
-        const radius = temper === 'aggressive' ? APPROACH_RADIUS : TERRITORY_RADIUS;
+        const radius = temper === 'aggressive' ? APPROACH_RADIUS : groundOf(host, species);
         const out = host.map.zOf(to) !== host.map.zOf(from) || chebyshev(host, to, from) > radius;
         if (out || host.entities.get(target, C.Body)?.conscious === false) {
           host.setTarget(id, 0);

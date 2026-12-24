@@ -22,8 +22,10 @@ import { artifactEffects, itemEffect, kindPercent } from '@systems/items/item-ef
 import type { ItemArtEffect } from '@systems/items/artifacts';
 import { applyEnchantOnHit } from '@systems/magic/cast';
 import { effectSum, itemEnchantEffects } from '@systems/magic/enchant';
+import type { ChargeTrait } from './charge';
 import {
   BLUNT_THROUGH_PERCENT,
+  CHARGE_KNOCK_TICKS,
   CREATURE_ATTRIBUTE_DEFAULT,
   CREATURE_BASE_SKILL,
   MIN_ATTACK_COOLDOWN,
@@ -102,6 +104,8 @@ interface AttackDef {
   readonly size: number;
   /** A venom the attack carries (creatures.md: "(venom: pain +20 for 300 ticks)"). */
   readonly onHit?: { readonly kind: 'pain'; readonly value: number; readonly ticks: number };
+  /** The bracket of a charge (creatures.md: "(charge: 4 tiles, ×2, knocks down)"). */
+  readonly charge?: ChargeTrait;
 }
 
 interface SpeciesRow {
@@ -592,6 +596,8 @@ export interface MeleeOptions {
   weaponId?: EntityId;
   overrideSkill?: number;
   surprised?: boolean;
+  /** § The charge: this blow ends a charge, with the attack of the row at this place. */
+  charge?: number;
 }
 
 /** 25 § Enchantments in combat, `melee_as`: hand to hand it is the named weapon, of its own metal and quality; any other weapon is itself. */
@@ -670,6 +676,7 @@ export function resolveMelee(
   let atkSkill = 'unarmed';
   let isLauncherMelee = false;
   let atkOnHit: AttackDef['onHit'];
+  let charge: ChargeTrait | undefined;
 
   if (w !== null) {
     const blow = blowProfile(w);
@@ -682,8 +689,9 @@ export function resolveMelee(
     // Natural attack
     const sp = creatureA ? speciesTable.byIndex(creatureA.species) : undefined;
     if (sp && sp.attacks.length > 0) {
-      const idx = rng.int(0, sp.attacks.length - 1);
+      const idx = options?.charge ?? rng.int(0, sp.attacks.length - 1);
       const attack = sp.attacks[idx] as AttackDef;
+      if (options?.charge !== undefined) charge = attack.charge;
       atkDamage = attack.damage;
       atkSize = attack.size;
       atkType = isDamageType(attack.type) ? attack.type : 'blunt';
@@ -809,6 +817,7 @@ export function resolveMelee(
 
   // Raw damage calculation
   let raw = rawBlow(entities, registry, attackerId, isLauncherMelee ? null : w, atkDamage, atkType);
+  if (charge !== undefined) raw *= charge.times;
 
   // 25 § Enchantments in combat: `damage_percent`, and what the weapon has against the target's kind
   // (`vs_deep_percent`, a killer's `vs_kind_percent`), add to the blow before armor; `armor_percent`
@@ -870,6 +879,11 @@ export function resolveMelee(
   // A natural attack's venom (the giant cave spider's bite): the same timed pain as a venomed blade.
   if (damage > 0 && atkOnHit !== undefined) {
     applyEnchantOnHit(ctx, [{ kind: atkOnHit.kind, value: atkOnHit.value, type: '', chance: 0, ticks: atkOnHit.ticks }], attackerId, defenderId, part, 0);
+  }
+
+  // § The charge: whom it hits it knocks down, unless they are the bigger.
+  if (charge?.knocks === true && (creatureD?.sizeClass ?? 0) <= (creatureA?.sizeClass ?? 0)) {
+    ctx.emit({ type: 'CreatureStunned', id: defenderId, until: tick + CHARGE_KNOCK_TICKS });
   }
 
   return { outcome: 'hit', damage, part, damageType: atkType };
