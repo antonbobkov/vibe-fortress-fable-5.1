@@ -105,10 +105,15 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
                  cellarDays?: number /* days aged in a working cellar toward the next stage (13 § Aging in a cellar); absent: 0 */;
                  age?: 1|2 /* aged, vintage; absent: young */;
                  compostAt?: Tick /* the tick it turns to compost on a compost heap (13 § The compost heap); absent: no count */;
-                 name?: string /* its own name: a king's tomb's relic (03 § Sealed vaults), or whose a stranger's remains are (14 § Burial, Remains); absent: none */;
+                 name?: string /* its own name: a king's tomb's relic (03 § Sealed vaults), an artifact's (13 § Artifacts), or whose a stranger's remains are (14 § Burial, Remains); absent: none */;
+                 art?: ItemArt /* what makes it an artifact (13 § Artifacts); absent: an ordinary item */;
                  graveOf?: number /* the barrow it was laid in, by its place in 03's `barrows` (03 § Barrows); absent: no grave good */;
                  returning?: true /* ordered put back in its barrow (13 § Putting a grave good back); absent: no */ }
 interface ItemEnchant { id: Idx<EnchantDef>; tier: Quality /* the setting's quality roll; scales the row's numbers */ }
+interface ItemArt { traits: Idx<ItemTraitDef>[]; kind?: Idx<KillerKindDef> /* the killer trait's kind */; quirk?: Idx<ItemQuirkDef>;
+                    road: 'vault'|'trader'|'captain'|'inspired'; fromTick: Tick; from?: string /* the maker's name, or "a gloam captain" */;
+                    floor?: number /* an inspired work's least worth */; bearerId?: EntityId /* the dwarf it was given to */; bearers?: string[] /* the last 8 who bore it, by name */;
+                    kills?: number; bitten?: EntityId[] /* Bites: the dwarves it has cut */; stoodDay?: number /* Last stand: the day it last held its wearer up */ }
 interface Container { contents: EntityId[]; capacity: number; classId: 'barrel'|'bag'|'bin'|'chest'|'bucket'|'cage'|'wagon' }
 interface Corpse { species: Idx<SpeciesDef>; diedTick: Tick; wornItems: EntityId[]; dwarfName: string | null; juvenile?: boolean }
 interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 'planned'|'constructing'|'built'|'ruined' /* ruined: a ruin's wreck (14 § Wrecks) */;
@@ -175,7 +180,8 @@ interface Wild { state: string; homeChunk: ChunkIndex; stateUntil: Tick; hungry:
 interface Projectile { itemId: EntityId; from: TileIndex; to: TileIndex; progress: Fixed; shooterId: EntityId;
                        targetId: EntityId; hitRoll: number; damage: number; damageType: DamageType; line: TileIndex[];
                        spell?: Idx<SpellDef> /* a bolt's spell (25); absent: a missile */;
-                       spellPower?: number /* the casting channel's power in thousandths */ }
+                       spellPower?: number /* the casting channel's power in thousandths */;
+                       launcherId?: EntityId /* the launcher it left, when that is an artifact with a killer's trait (25 § Enchantments in combat) */ }
 interface Crop { plotZoneId: EntityId; plant: Idx<PlantDef>; stage: 0|1|2|3; growth: number; tile: TileIndex;
                  fertilized?: true /* planted with fertilizer (07 § Fertilizer); absent: not */,
                  fertilizedTwice?: true /* planted with a strong fertilizer, nitre (07 § Fertilizer); absent: not */ }

@@ -1,0 +1,900 @@
+[
+  {
+    "id": "old_edge",
+    "name": "Old edge",
+    "points": 3,
+    "on": [
+      "melee"
+    ],
+    "effects": [
+      {
+        "kind": "damage_percent",
+        "value": 30
+      }
+    ],
+    "line": "Its blows do 30% more damage.",
+    "group": "damage",
+    "roads": [
+      "vault",
+      "trader",
+      "captain",
+      "inspired"
+    ],
+    "heart": {
+      "item": "cut_gem",
+      "count": 2
+    },
+    "wave": 1
+  },
+  {
+    "id": "bloodletter",
+    "name": "Bloodletter",
+    "points": 3,
+    "on": [
+      "edged"
+    ],
+    "effects": [
+      {
+        "kind": "bleed_dealt_percent",
+        "value": 100
+      }
+    ],
+    "line": "Wounds it makes bleed at twice the rate.",
+    "roads": [
+      "vault",
+      "trader",
+      "captain",
+      "inspired"
+    ],
+    "heart": {
+      "item": "spider_venom",
+      "count": 1
+    },
+    "wave": 1
+  },
+  {
+    "id": "light_in_hand",
+    "name": "Light in the hand",
+    "points": 3,
+    "on": [
+      "two_handed"
+    ],
+    "effects": [
+      {
+        "kind": "size_delta",
+        "value": -3
+      }
+    ],
+    "line": "Strikes as a weapon three sizes smaller.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "feather",
+      "count": 10
+    },
+    "wave": 1
+  },
+  {
+    "id": "helm_splitter",
+    "name": "Helm-splitter",
+    "points": 3,
+    "on": [
+      "melee"
+    ],
+    "effects": [
+      {
+        "kind": "part_weight",
+        "value": 3,
+        "part": "head"
+      }
+    ],
+    "line": "The head is three times as likely to be struck.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "horn",
+      "count": 2
+    },
+    "wave": 2
+  },
+  {
+    "id": "kin_warder",
+    "name": "Kin-warder",
+    "points": 3,
+    "on": [
+      "melee",
+      "shield"
+    ],
+    "effects": [
+      {
+        "kind": "aura",
+        "value": 1,
+        "effect": "flee_immune",
+        "radius": 3
+      }
+    ],
+    "line": "While its bearer stands, no ally within 3 tiles is put to flight.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "bar",
+      "material": "gold",
+      "count": 1
+    },
+    "wave": 2
+  },
+  {
+    "id": "heart_heavy",
+    "name": "Heart-heavy",
+    "points": 2,
+    "on": [
+      "melee"
+    ],
+    "effects": [
+      {
+        "kind": "damage_percent",
+        "value": 50
+      },
+      {
+        "kind": "size_delta",
+        "value": 3
+      }
+    ],
+    "line": "+50% damage. Strikes as a weapon three sizes larger.",
+    "group": "damage",
+    "price": true,
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "bar",
+      "material": "lead",
+      "count": 2
+    },
+    "wave": 2
+  },
+  {
+    "id": "thirsting",
+    "name": "Thirsting",
+    "points": 2,
+    "on": [
+      "melee"
+    ],
+    "effects": [
+      {
+        "kind": "damage_percent",
+        "value": 40
+      },
+      {
+        "kind": "need_percent",
+        "value": 100,
+        "need": "thirst"
+      }
+    ],
+    "line": "+40% damage. Its bearer's thirst rises twice as fast.",
+    "group": "damage",
+    "price": true,
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "charcoal_bar",
+      "count": 5
+    },
+    "wave": 1
+  },
+  {
+    "id": "dread_song",
+    "name": "Dread-song",
+    "points": 2,
+    "on": [
+      "melee"
+    ],
+    "effects": [
+      {
+        "kind": "morale_kill_percent",
+        "value": 100
+      }
+    ],
+    "line": "A kill with it counts twice for morale.",
+    "roads": [
+      "vault",
+      "trader",
+      "captain",
+      "inspired"
+    ],
+    "heart": {
+      "item": "totem",
+      "count": 1
+    },
+    "wave": 1
+  },
+  {
+    "id": "old_master",
+    "name": "Old Master",
+    "points": 2,
+    "on": [
+      "melee",
+      "training"
+    ],
+    "effects": [
+      {
+        "kind": "train_xp_percent",
+        "value": 100
+      }
+    ],
+    "line": "Sparring with it teaches both dwarves twice as much.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "leather_piece",
+      "count": 2
+    },
+    "wave": 1
+  },
+  {
+    "id": "killer",
+    "name": "Kind-killer",
+    "points": 1,
+    "on": [
+      "melee",
+      "launcher"
+    ],
+    "effects": [
+      {
+        "kind": "vs_kind_percent",
+        "value": 50
+      }
+    ],
+    "line": "+50% damage to {kind}.",
+    "group": "killer",
+    "roads": [
+      "vault",
+      "trader",
+      "captain",
+      "inspired"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "storied",
+    "name": "Storied",
+    "points": 1,
+    "on": [
+      "melee",
+      "launcher"
+    ],
+    "effects": [
+      {
+        "kind": "value_per_kill_percent",
+        "value": 5,
+        "cap": 200
+      }
+    ],
+    "line": "Worth 5% more for each foe it kills, up to three times its worth.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 2
+  },
+  {
+    "id": "far_reaching",
+    "name": "Far-reaching",
+    "points": 2,
+    "on": [
+      "launcher"
+    ],
+    "effects": [
+      {
+        "kind": "range",
+        "value": 6
+      }
+    ],
+    "line": "+6 range.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "feather",
+      "count": 10
+    },
+    "wave": 1
+  },
+  {
+    "id": "through_shot",
+    "name": "Through-shot",
+    "points": 2,
+    "on": [
+      "launcher"
+    ],
+    "effects": [
+      {
+        "kind": "pierce_through",
+        "value": 1
+      }
+    ],
+    "line": "A missile that hits flies on to the next creature in its line.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "horn",
+      "count": 2
+    },
+    "wave": 3
+  },
+  {
+    "id": "stalwart",
+    "name": "Stalwart",
+    "points": 3,
+    "on": [
+      "armor"
+    ],
+    "effects": [
+      {
+        "kind": "armor",
+        "value": 5
+      }
+    ],
+    "line": "+5 armor.",
+    "roads": [
+      "vault",
+      "trader",
+      "captain",
+      "inspired"
+    ],
+    "heart": {
+      "item": "cut_gem",
+      "count": 2
+    },
+    "wave": 1
+  },
+  {
+    "id": "arrow_turner",
+    "name": "Arrow-turner",
+    "points": 3,
+    "on": [
+      "shield"
+    ],
+    "effects": [
+      {
+        "kind": "block_missile",
+        "value": 80
+      }
+    ],
+    "line": "Blocks a missile eight times in ten.",
+    "roads": [
+      "vault",
+      "trader",
+      "captain",
+      "inspired"
+    ],
+    "heart": {
+      "item": "shell_piece",
+      "count": 5
+    },
+    "wave": 1
+  },
+  {
+    "id": "captains_voice",
+    "name": "Captain's voice",
+    "points": 3,
+    "on": [
+      "helm"
+    ],
+    "effects": [
+      {
+        "kind": "aura",
+        "value": 15,
+        "effect": "haste",
+        "radius": 4
+      }
+    ],
+    "line": "Allies within 4 tiles of its wearer strike 15% faster.",
+    "roads": [
+      "vault",
+      "trader",
+      "captain",
+      "inspired"
+    ],
+    "heart": {
+      "item": "bar",
+      "material": "gold",
+      "count": 1
+    },
+    "wave": 2
+  },
+  {
+    "id": "staunch",
+    "name": "Staunch",
+    "points": 2,
+    "on": [
+      "body",
+      "limbs"
+    ],
+    "effects": [
+      {
+        "kind": "bleed_taken_percent",
+        "value": -50
+      }
+    ],
+    "line": "Wounds on the parts it covers bleed at half the rate.",
+    "roads": [
+      "vault",
+      "trader",
+      "captain",
+      "inspired"
+    ],
+    "heart": {
+      "item": "leather_piece",
+      "count": 3
+    },
+    "wave": 1
+  },
+  {
+    "id": "last_stand",
+    "name": "Last stand",
+    "points": 2,
+    "on": [
+      "body"
+    ],
+    "effects": [
+      {
+        "kind": "stand_on",
+        "value": 300
+      }
+    ],
+    "line": "Once a day, when its wearer would fall senseless, they stand 300 ticks more.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "ember_gland",
+      "count": 1
+    },
+    "wave": 3
+  },
+  {
+    "id": "rune_quiet",
+    "name": "Rune-quiet",
+    "points": 1,
+    "on": [
+      "metal_armor"
+    ],
+    "effects": [
+      {
+        "kind": "rune_free",
+        "value": 1
+      }
+    ],
+    "line": "It drinks no rune.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 2
+  },
+  {
+    "id": "rock_eager",
+    "name": "Rock-eager",
+    "points": 3,
+    "on": [
+      "pick"
+    ],
+    "effects": [
+      {
+        "kind": "tool_percent",
+        "value": 100
+      }
+    ],
+    "line": "Digs at twice the pace.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "blasting_oil",
+      "count": 1
+    },
+    "wave": 1
+  },
+  {
+    "id": "vein_finder",
+    "name": "Vein-finder",
+    "points": 2,
+    "on": [
+      "pick"
+    ],
+    "effects": [
+      {
+        "kind": "dig_reveal",
+        "value": 3,
+        "classes": [
+          "ore",
+          "gem"
+        ]
+      }
+    ],
+    "line": "Each tile it digs shows the ore and gems within 3 tiles.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "rough_gem",
+      "count": 3
+    },
+    "wave": 2
+  },
+  {
+    "id": "gem_lucky",
+    "name": "Gem-lucky",
+    "points": 2,
+    "on": [
+      "pick"
+    ],
+    "effects": [
+      {
+        "kind": "dig_bonus_drop",
+        "value": 40,
+        "item": "rough_gem"
+      }
+    ],
+    "line": "One stone tile in 25 it digs also drops a rough gem.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "cut_gem",
+      "count": 2
+    },
+    "wave": 3
+  },
+  {
+    "id": "timber_wise",
+    "name": "Timber-wise",
+    "points": 1,
+    "on": [
+      "axe"
+    ],
+    "effects": [
+      {
+        "kind": "fell_bonus_logs",
+        "value": 1
+      }
+    ],
+    "line": "Each tree it fells gives one log more.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 2
+  },
+  {
+    "id": "good_crutch",
+    "name": "The good crutch",
+    "points": 1,
+    "on": [
+      "crutch"
+    ],
+    "effects": [
+      {
+        "kind": "crutch_speed",
+        "value": 100
+      }
+    ],
+    "line": "A dwarf on it walks at full speed.",
+    "roads": [
+      "trader",
+      "inspired"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "deep_well",
+    "name": "Deep well",
+    "points": 2,
+    "on": [
+      "circlet",
+      "robe",
+      "staff"
+    ],
+    "effects": [
+      {
+        "kind": "rune_max",
+        "value": 25
+      }
+    ],
+    "line": "+25 rune.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "glowcap",
+      "count": 10
+    },
+    "wave": 1
+  },
+  {
+    "id": "frugal",
+    "name": "Frugal",
+    "points": 2,
+    "on": [
+      "wand",
+      "staff"
+    ],
+    "effects": [
+      {
+        "kind": "spell_cost",
+        "value": -1
+      }
+    ],
+    "line": "Its spell costs one rune less, never under 1.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "bar",
+      "material": "silver",
+      "count": 1
+    },
+    "wave": 1
+  },
+  {
+    "id": "far_speaking",
+    "name": "Far-speaking",
+    "points": 2,
+    "on": [
+      "wand",
+      "staff"
+    ],
+    "effects": [
+      {
+        "kind": "spell_reach_percent",
+        "value": 100
+      }
+    ],
+    "line": "Its ward, mend and dread reach twice as far.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "glowcap",
+      "count": 10
+    },
+    "wave": 2
+  },
+  {
+    "id": "wild",
+    "name": "Wild",
+    "points": 2,
+    "on": [
+      "wand",
+      "staff"
+    ],
+    "effects": [
+      {
+        "kind": "power_percent",
+        "value": 25
+      },
+      {
+        "kind": "cast_mishap",
+        "value": 50
+      }
+    ],
+    "line": "+25% power. One cast in 20 looses a wisp instead.",
+    "price": true,
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "heart": {
+      "item": "ember_gland",
+      "count": 1
+    },
+    "wave": 1
+  },
+  {
+    "id": "battle_staff",
+    "name": "Battle-staff",
+    "points": 1,
+    "on": [
+      "staff"
+    ],
+    "effects": [
+      {
+        "kind": "melee_as",
+        "value": 1,
+        "item": "maul"
+      }
+    ],
+    "line": "In melee it strikes as a maul of its metal.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 2
+  },
+  {
+    "id": "blood_fed",
+    "name": "Blood-fed",
+    "points": 4,
+    "on": [
+      "wand",
+      "staff"
+    ],
+    "effects": [
+      {
+        "kind": "power_percent",
+        "value": 60
+      },
+      {
+        "kind": "cast_on_blood",
+        "value": 30
+      }
+    ],
+    "line": "+60% power. Out of rune it casts on: each cast costs its holder 30 blood, never below half.",
+    "price": true,
+    "roads": [],
+    "heart": {
+      "item": "wyrmscale",
+      "count": 1
+    },
+    "wave": 0
+  },
+  {
+    "id": "twin_voiced",
+    "name": "Twin-voiced",
+    "points": 4,
+    "on": [
+      "staff"
+    ],
+    "effects": [
+      {
+        "kind": "second_stone",
+        "value": 1
+      }
+    ],
+    "line": "Holds two stones and casts each by its own rule.",
+    "roads": [],
+    "heart": {
+      "item": "cut_gem",
+      "count": 1
+    },
+    "wave": 0
+  },
+  {
+    "id": "singing",
+    "name": "Singing",
+    "points": 1,
+    "on": [
+      "melee",
+      "launcher",
+      "helm"
+    ],
+    "effects": [
+      {
+        "kind": "hidden_alert",
+        "value": 1
+      }
+    ],
+    "line": "It hums while a hidden foe is on the map.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 2
+  },
+  {
+    "id": "hearth_warm",
+    "name": "Hearth-warm",
+    "points": 1,
+    "on": [
+      "worn"
+    ],
+    "effects": [
+      {
+        "kind": "thought_block",
+        "value": 1,
+        "thoughts": [
+          "bitter_cold"
+        ]
+      }
+    ],
+    "line": "Its wearer does not mind the cold.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "apart": "cold",
+    "wave": 1
+  },
+  {
+    "id": "wide_brimmed",
+    "name": "Wide-brimmed",
+    "points": 1,
+    "on": [
+      "helm"
+    ],
+    "effects": [
+      {
+        "kind": "thought_block",
+        "value": 1,
+        "thoughts": [
+          "caught_in_rain",
+          "caught_in_storm"
+        ]
+      }
+    ],
+    "line": "Rain does not soak its wearer.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "lantern_bright",
+    "name": "Lantern-bright",
+    "points": 1,
+    "on": [
+      "helm",
+      "shield",
+      "staff"
+    ],
+    "effects": [
+      {
+        "kind": "light",
+        "value": 1
+      }
+    ],
+    "line": "It lights the tiles around its bearer.",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
+    ],
+    "wave": 2
+  }
+]

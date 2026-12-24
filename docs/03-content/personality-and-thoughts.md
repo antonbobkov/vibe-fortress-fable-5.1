@@ -77,6 +77,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `no_bedroom` | "I have no room of my own." | −2 | room | no assigned bedroom (checked daily; after the first 14 days) |
 | `unburied_dead` | "The dead lie unburied." | −4 | loss | any dwarf corpse unburied > `UNBURIED_DAYS` |
 | `the_dead_linger` | "Someone has not left." | −1 for each lingerer, min −4 | loss | `dwarves.lingerers()` is not empty (everyone) |
+| `carrying_gloam_thing` | "Carrying a Gloam thing." | −2 | none | bears an artifact with the quirk Gloam-forged ([artifacts.md](artifacts.md)) |
 | `unclothed` | "I have no proper clothes." | −3 | comfort | missing any clothing slot |
 | `in_miasma` | "The stench is unbearable." | −5 | comfort | standing in miasma |
 | `in_pain` | "It hurts." | −(pain / 10), min −8 | none | pain ≥ 20 |
@@ -178,6 +179,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `rune_sick` | "Too much rune. My teeth hum." | −4 | 24 | halflife | 1 | none | `VialDrunk` a fourth vial in a day |
 | `forged_the_star` | "I forged the steel the sky made." | +6 | 168 | linear | 1 | craft | `ItemCrafted` of a piece of `star_steel` (not a bar), the crafter |
 | `set_a_fire` | "Set a fire. On purpose, this time." | +1 | 12 | linear | 1 | none | `TileIgnited` the dwarf |
+| `bitten_by_blade` | "It bit me." | −1 | 24 | halflife | 1 | none | `ArtifactBit` the dwarf |
 
 ### Weather
 
@@ -203,6 +205,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `child_died` | "A child died." | −10 | 336 | halflife | 1 | loss | `CreatureDied` child (everyone) |
 | `saw_death` | "Watched someone die." | −4 | 72 | halflife | 2 | fear | `CreatureDied` within 8 tiles and line of sight, fortress creature |
 | `masterwork_lost` | "My masterwork is gone." | −8 | 168 | halflife | 1 | craft | `ItemDestroyed` masterwork, crafter |
+| `artifact_lost` | "{artifact} is gone." | −6 | 168 | halflife | 1 | none | `ArtifactLost` its maker and its last bearer; `{artifact}` is its name |
 | `was_wounded` | "I was hurt." | −4 | 72 | halflife | 1 | fear | `WoundInflicted` serious or worse |
 | `saw_hostile` | "Saw an enemy." | −3 | 24 | halflife | 1 | fear | `ThreatNearby` |
 | `raid_arrived` | "Raiders are at the gate." | −4 | 48 | halflife | 1 | fear | `RaidArrived` (everyone) |
@@ -250,7 +253,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `saw_the_star` | "Stood where the star fell." | +3 | 168 | linear | 1 | pride | `CraterEntered` the dwarf |
 | `lit_the_fuse` | "Lit the fuse and walked away. Did not look back." | +3 | 48 | linear | 1 | pride | `Blasted` of a packed charge or a burst rune, its miner |
 | `stood_in_the_ribs` | "Stood inside the ribs of something enormous." | +2 | 72 | linear | 1 | pride | `RibsEntered` the dwarf |
-| `glad_of_relic` | "The old king's {relic} is ours now. Just what I like." | +6 | 168 | linear | 1 | pride | a named relic of a liked kind or material first stored in the fortress (every dwarf who likes it); `{relic}` is its name |
+| `glad_of_relic` | "{relic} is ours now. Just what I like." | +6 | 168 | linear | 1 | pride | a named relic of a liked kind or material first stored in the fortress, or an artifact of one that becomes the hall's (`ArtifactGained`) (every dwarf who likes it); `{relic}` is its name |
 | `glad_of_masterwork` | "A masterwork {item} is ours. Just what I like." | +3 | 72 | linear | 2 | craft | a masterwork of a liked kind or material made in the fortress or first stored in it (every dwarf who likes it); `{item}` is its material and type |
 | `slept_near_liked` | "Slept near my {item}. Just what I like." | +2 | 24 | linear | 1 | room | slept in its own bed in its own bedroom, which holds a piece of furniture of a liked kind or material, or an item a piece holds; `{item}` is its material and type |
 | `ate_at_liked_table` | "Ate at the {item}. Just what I like." | +1 | 24 | linear | 1 | room | ate at a seat beside a table of a liked kind or material; `{item}` is its material and type |
@@ -259,7 +262,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 
 ## Announcement flags
 
-`announce: true` for `made_masterwork`, `legendary`, `hearth_lit`, `raid_repelled`, `argued`, `glad_of_relic` (its line names the relic: '3 dwarves: "The old king's Grimsong is ours now. Just what I like."'), and every sulk. Everything else is visible only in the dwarf's thought list and the mood panel. `stood_in_the_ribs` is not flagged: its event, `RibsEntered`, is a note of its own ("{dwarf} stood inside the ribs of something enormous."), and the flag would say it twice.
+`announce: true` for `made_masterwork`, `legendary`, `hearth_lit`, `raid_repelled`, `argued`, `glad_of_relic` (its line names the relic: '3 dwarves: "Grimsong is ours now. Just what I like."'), and every sulk. Everything else is visible only in the dwarf's thought list and the mood panel. `stood_in_the_ribs` is not flagged: its event, `RibsEntered`, is a note of its own ("{dwarf} stood inside the ribs of something enormous."), and the flag would say it twice.
 
 ## Consistency check with the mood formula
 

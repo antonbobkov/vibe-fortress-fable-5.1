@@ -1,0 +1,414 @@
+[
+  {
+    "id": "vault",
+    "road": "vault",
+    "budget": 3,
+    "quality": [
+      3,
+      4
+    ],
+    "types": [
+      "great_axe",
+      "axe",
+      "short_sword",
+      "mace",
+      "warhammer",
+      "maul",
+      "spear",
+      "pike",
+      "helm",
+      "mail_shirt",
+      "breastplate",
+      "greaves",
+      "gauntlets",
+      "shield",
+      "pick",
+      "pick",
+      "crossbow",
+      "staff",
+      "staff"
+    ],
+    "materials": [
+      "copper",
+      "copper",
+      "bronze",
+      "bronze",
+      "bronze",
+      "iron",
+      "iron",
+      "iron",
+      "steel",
+      "steel",
+      "silver",
+      "deepsilver"
+    ]
+  },
+  {
+    "id": "hollow_vault",
+    "road": "vault",
+    "budget": 3,
+    "quirkPermille": 1000,
+    "quality": [
+      4
+    ],
+    "types": [
+      "great_axe",
+      "axe",
+      "short_sword",
+      "mace",
+      "warhammer",
+      "maul",
+      "spear",
+      "pike",
+      "staff",
+      "staff",
+      "staff",
+      "staff"
+    ],
+    "materials": [
+      "copper",
+      "copper",
+      "bronze",
+      "bronze",
+      "bronze",
+      "iron",
+      "iron",
+      "iron",
+      "steel",
+      "steel",
+      "silver",
+      "deepsilver"
+    ]
+  },
+  {
+    "id": "tomb",
+    "road": "vault",
+    "budget": 6,
+    "quality": [
+      5
+    ],
+    "types": [
+      "helm",
+      "shield"
+    ],
+    "materials": [
+      "deepsilver"
+    ]
+  },
+  {
+    "id": "trader_mountainhome",
+    "road": "trader",
+    "budget": 1,
+    "roll": 2,
+    "quality": [
+      2,
+      3,
+      4
+    ],
+    "types": [
+      "great_axe",
+      "axe",
+      "short_sword",
+      "mace",
+      "warhammer",
+      "maul",
+      "spear",
+      "pike",
+      "helm",
+      "mail_shirt",
+      "breastplate",
+      "shield",
+      "pick",
+      "pick"
+    ],
+    "materials": [
+      "bronze",
+      "iron",
+      "iron",
+      "steel",
+      "steel"
+    ]
+  },
+  {
+    "id": "trader_hillfolk",
+    "road": "trader",
+    "budget": 1,
+    "roll": 2,
+    "quality": [
+      2,
+      3,
+      4
+    ],
+    "types": [
+      "short_sword",
+      "axe",
+      "axe",
+      "mace",
+      "spear",
+      "crossbow",
+      "shield",
+      "crutch"
+    ],
+    "materials": [
+      "copper",
+      "bronze",
+      "bronze",
+      "iron",
+      "iron"
+    ]
+  },
+  {
+    "id": "trader_wildwood",
+    "road": "trader",
+    "budget": 1,
+    "roll": 2,
+    "quality": [
+      2,
+      3,
+      4
+    ],
+    "types": [
+      "bow",
+      "bow",
+      "wand",
+      "staff",
+      "cloak",
+      "rune_robe"
+    ],
+    "materials": [
+      "copper",
+      "silver",
+      "oak",
+      "yew",
+      "wool_cloth",
+      "sporecloth_cloth"
+    ]
+  },
+  {
+    "id": "captain",
+    "road": "captain",
+    "budget": 1,
+    "quality": [
+      2
+    ],
+    "types": [],
+    "materials": []
+  },
+  {
+    "id": "inspired_weaponsmithing",
+    "road": "inspired",
+    "budget": 1,
+    "roll": 2,
+    "quality": [],
+    "types": [
+      "dagger",
+      "short_sword",
+      "axe",
+      "great_axe",
+      "mace",
+      "warhammer",
+      "maul",
+      "spear",
+      "pike",
+      "pick",
+      "crossbow"
+    ],
+    "materials": [
+      "iron",
+      "iron",
+      "iron",
+      "iron",
+      "steel",
+      "steel",
+      "steel",
+      "steel",
+      "bronze",
+      "bronze",
+      "bronze",
+      "copper",
+      "copper",
+      "silver",
+      "deepsilver",
+      "lesser"
+    ],
+    "lesser": [
+      "brass",
+      "bismuth_bronze",
+      "gold",
+      "lead",
+      "tin",
+      "zinc",
+      "platinum",
+      "electrum",
+      "pewter",
+      "bismuth"
+    ]
+  },
+  {
+    "id": "inspired_armorsmithing",
+    "road": "inspired",
+    "budget": 1,
+    "roll": 2,
+    "quality": [],
+    "types": [
+      "helm",
+      "mail_shirt",
+      "breastplate",
+      "gauntlets",
+      "greaves",
+      "metal_boots",
+      "shield",
+      "buckler"
+    ],
+    "materials": [
+      "iron",
+      "iron",
+      "iron",
+      "iron",
+      "steel",
+      "steel",
+      "steel",
+      "steel",
+      "bronze",
+      "bronze",
+      "bronze",
+      "copper",
+      "copper",
+      "silver",
+      "deepsilver",
+      "lesser"
+    ],
+    "lesser": [
+      "brass",
+      "bismuth_bronze",
+      "gold",
+      "lead",
+      "tin",
+      "zinc",
+      "platinum",
+      "electrum",
+      "pewter",
+      "bismuth"
+    ]
+  },
+  {
+    "id": "inspired_carpentry",
+    "road": "inspired",
+    "budget": 1,
+    "roll": 2,
+    "quality": [],
+    "types": [
+      "bow",
+      "crossbow",
+      "crutch",
+      "training_axe",
+      "training_sword",
+      "training_spear"
+    ],
+    "materials": [
+      "oak",
+      "pine",
+      "birch",
+      "ash",
+      "maple",
+      "willow",
+      "yew"
+    ]
+  },
+  {
+    "id": "inspired_leatherworking",
+    "road": "inspired",
+    "budget": 1,
+    "roll": 2,
+    "quality": [],
+    "types": [
+      "cap",
+      "leather_jerkin",
+      "bracers",
+      "leggings",
+      "leather_boots",
+      "scale_shirt",
+      "scale_skirt",
+      "sling"
+    ],
+    "materials": [
+      "leather",
+      "shell"
+    ]
+  },
+  {
+    "id": "inspired_clothesmaking",
+    "road": "inspired",
+    "budget": 1,
+    "roll": 2,
+    "quality": [],
+    "types": [
+      "gambeson",
+      "cloak",
+      "tunic"
+    ],
+    "materials": [
+      "wool_cloth"
+    ]
+  },
+  {
+    "id": "inspired_crafting",
+    "road": "inspired",
+    "budget": 1,
+    "roll": 2,
+    "quality": [],
+    "types": [
+      "dagger",
+      "short_sword"
+    ],
+    "materials": [
+      "obsidian",
+      "bone"
+    ]
+  },
+  {
+    "id": "inspired_runesmithing",
+    "road": "inspired",
+    "budget": 1,
+    "roll": 2,
+    "quality": [],
+    "types": [
+      "wand",
+      "staff",
+      "circlet",
+      "rune_robe"
+    ],
+    "materials": [
+      "iron",
+      "iron",
+      "iron",
+      "iron",
+      "steel",
+      "steel",
+      "steel",
+      "steel",
+      "bronze",
+      "bronze",
+      "bronze",
+      "copper",
+      "copper",
+      "silver",
+      "deepsilver",
+      "oak",
+      "sporecloth_cloth",
+      "lesser"
+    ],
+    "lesser": [
+      "brass",
+      "bismuth_bronze",
+      "gold",
+      "lead",
+      "tin",
+      "zinc",
+      "platinum",
+      "electrum",
+      "pewter",
+      "bismuth"
+    ]
+  }
+]

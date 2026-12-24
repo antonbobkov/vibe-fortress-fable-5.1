@@ -104,7 +104,7 @@ interface Job { id: number; key: string; type: Idx<JobTypeDef>; producer: string
 // Job.data.inputsInvalidated?: true remembers a destroyed input already pruned from the lists, until the next delivered-input validation; absent means no pending invalidation.
 interface ItemFilter { itemId?: EntityId; type?: Idx<ItemTypeDef>; types?: Idx<ItemTypeDef>[]; category?: string; tag?: string; materialClass?: MaterialClass; materialId?: Idx<MaterialDef>;
   minQuality?: Quality; edible?: boolean; drinkable?: boolean; emptyContainer?: string; unoccupied?: boolean; excludeIds?: EntityId[];
-  excludeMaterialIds?: Idx<MaterialDef>[] /* none of these materials: units kept for another order (12 § Materials kept for orders) */; noEnchant?: boolean /* only an item with no enchantment: a transform recipe's input 0 */; unnamed?: boolean /* only an item with no name of its own (12 § Operation) */ }
+  excludeMaterialIds?: Idx<MaterialDef>[] /* none of these materials: units kept for another order (12 § Materials kept for orders) */; noArt?: boolean /* no artifact: added at a job's search, never saved (13 § Artifacts) */; noEnchant?: boolean /* only an item with no enchantment: a transform recipe's input 0 */; unnamed?: boolean /* only an item with no name of its own (12 § Operation) */ }
 
 interface WorkshopsState { stateVersion: 1; globalOrders: WorkOrder[]; nextOrderSerial?: number /* absent means 0; never reuse a removed serial */; professionCache: [EntityId, string][]; rng: RngState;
   ticked: boolean /* registration was connected before the saved tick (D-082) */;
@@ -117,8 +117,14 @@ interface ItemsState { stateVersion: 1; wantsHauling: EntityId[]; noHome: Entity
   noHomeReview?: { at: EntityId; lapStart: EntityId; wrapped: boolean } /* the goods without a home still to go back to the wants set (13 § The "wants hauling" set): the next id, where the lap began, and whether it has gone round to the lowest id; omitted when none, absent in older saves means none */;
   pendingDeaths: { id: EntityId; species: number; tile: TileIndex; name: string | null; wornItems: EntityId[]; foreign?: boolean }[];
   rotRecords: { id: EntityId; type: Idx<ItemTypeDef>; progress: number; sampledTick: Tick; speed: number; due: Tick }[] /* each perishable's decay so far under its last sampled place and temperature, by id (13 § Rot) */;
-  incomingContainers: [EntityId, EntityId][] /* empty containers on their way to a stockpile that wants them, [container, stockpile] */; rng: RngState }
+  incomingContainers: [EntityId, EntityId][] /* empty containers on their way to a stockpile that wants them, [container, stockpile] */;
+  artifacts?: ArtifactRecord[] /* 13 § Artifacts, The list, in the order seen; omitted when empty */; rng: RngState }
 // rotRecords and incomingContainers: absent in older saves means none.
+interface ArtifactRecord { name: string; itemId: EntityId /* 0 while it is not on the map */; held?: true /* the hall's now */; had?: true /* it is or was the hall's */;
+  away?: { how: 'stolen'|'looted'|'carried_off'|'sold'|'gifted'|'destroyed'; tick: Tick; civ?: string; item: KeptArtifact } }
+interface KeptArtifact { design: ArtifactDesign; quality: Quality; road: 'vault'|'trader'|'captain'|'inspired'; fromTick: Tick; from?: string; floor?: number; bearers?: string[]; kills?: number;
+  crafterId?: EntityId; stone?: string /* a channel's gem */; enchant?: { id: string; tier: Quality } } // everything of the item but its place; ids as strings
+interface ArtifactDesign { type: string; material: string; traits: string[]; kind?: string; quirk?: string; name: string } // content ids, as `items.designArtifact` answers
 interface StockCount { total: number; available: number; byClass: [MaterialClass, number][]; byQuality: number[] }
 
 interface BuildingsState { stateVersion: 1; zoneAt: [TileIndex, EntityId][]; hearthId: EntityId; depots: EntityId[]; coffins: EntityId[];

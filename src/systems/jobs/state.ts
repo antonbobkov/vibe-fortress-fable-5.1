@@ -45,6 +45,8 @@ export interface ItemFilter {
   noEnchant?: boolean;
   /** Only an item without a name of its own (`12` § Operation). */
   unnamed?: boolean;
+  /** No artifact (`13` § Artifacts); set at the search, never saved. */
+  noArt?: boolean;
 }
 
 export interface JobInput {

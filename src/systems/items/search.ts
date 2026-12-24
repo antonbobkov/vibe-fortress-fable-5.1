@@ -61,6 +61,8 @@ export interface ItemFilter {
   noEnchant?: boolean;
   /** Only an item without a name of its own (`12` § Operation: a named item is no recipe's input). */
   unnamed?: boolean;
+  /** No artifact (§ Artifacts): what a job takes by type or material, a trap's load, a building's part. */
+  noArt?: boolean;
 }
 
 export interface SearchOptions {
@@ -126,6 +128,7 @@ export function matches(core: ItemCore, id: EntityId, it: Item, filter: ItemFilt
   if (filter.unoccupied === true && (it.occupantId ?? 0) !== 0) return false;
   if (filter.noEnchant === true && it.enchant !== undefined) return false;
   if (filter.unnamed === true && it.name !== undefined) return false;
+  if (filter.noArt === true && it.art !== undefined) return false;
   return true;
 }
 

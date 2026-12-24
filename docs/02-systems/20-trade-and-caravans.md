@@ -187,6 +187,8 @@ Job producer `trade` (`haul_to_depot`, `trade`); panel `civilizations` (reputati
 | `TRADE_REPUTATION_VALUE` | 500 | ☼ of goods taken per point of a trade's reputation, up to 5 (*unmeasured*) |
 | `TRADE_REPUTATION_BIG` / `TRADE_REPUTATION_BIG_DELTA` | 100 / 2 | A trade taking more than 100 ☼ gives at least +2 (*unmeasured*) |
 | `GIFT_REPUTATION_VALUE` / `GIFT_REPUTATION_CAP` | 100 / 10 | ☼ of gift per point, rounded up; most points a caravan's gifts give (*unmeasured*) |
+| `ARTIFACT_TRADE_PERMILLE` | 60 | A caravan's chance, permille, of bringing an artifact to sell (*unmeasured*) |
+| `ARTIFACT_TRADE_REP` / `ARTIFACT_TRADE_YEAR` | 50 / 3 | The reputation and the year it needs (*unmeasured*) |
 
 Goods lists and preferences are content.
 

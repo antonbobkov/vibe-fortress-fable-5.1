@@ -3094,5 +3094,253 @@
   {
     "table": "jobTypes",
     "id": "return_grave_good"
+  },
+  {
+    "table": "itemTraits",
+    "id": "old_edge"
+  },
+  {
+    "table": "itemTraits",
+    "id": "bloodletter"
+  },
+  {
+    "table": "itemTraits",
+    "id": "light_in_hand"
+  },
+  {
+    "table": "itemTraits",
+    "id": "helm_splitter"
+  },
+  {
+    "table": "itemTraits",
+    "id": "kin_warder"
+  },
+  {
+    "table": "itemTraits",
+    "id": "heart_heavy"
+  },
+  {
+    "table": "itemTraits",
+    "id": "thirsting"
+  },
+  {
+    "table": "itemTraits",
+    "id": "dread_song"
+  },
+  {
+    "table": "itemTraits",
+    "id": "old_master"
+  },
+  {
+    "table": "itemTraits",
+    "id": "killer"
+  },
+  {
+    "table": "itemTraits",
+    "id": "storied"
+  },
+  {
+    "table": "itemTraits",
+    "id": "far_reaching"
+  },
+  {
+    "table": "itemTraits",
+    "id": "through_shot"
+  },
+  {
+    "table": "itemTraits",
+    "id": "stalwart"
+  },
+  {
+    "table": "itemTraits",
+    "id": "arrow_turner"
+  },
+  {
+    "table": "itemTraits",
+    "id": "captains_voice"
+  },
+  {
+    "table": "itemTraits",
+    "id": "staunch"
+  },
+  {
+    "table": "itemTraits",
+    "id": "last_stand"
+  },
+  {
+    "table": "itemTraits",
+    "id": "rune_quiet"
+  },
+  {
+    "table": "itemTraits",
+    "id": "rock_eager"
+  },
+  {
+    "table": "itemTraits",
+    "id": "vein_finder"
+  },
+  {
+    "table": "itemTraits",
+    "id": "gem_lucky"
+  },
+  {
+    "table": "itemTraits",
+    "id": "timber_wise"
+  },
+  {
+    "table": "itemTraits",
+    "id": "good_crutch"
+  },
+  {
+    "table": "itemTraits",
+    "id": "deep_well"
+  },
+  {
+    "table": "itemTraits",
+    "id": "frugal"
+  },
+  {
+    "table": "itemTraits",
+    "id": "far_speaking"
+  },
+  {
+    "table": "itemTraits",
+    "id": "wild"
+  },
+  {
+    "table": "itemTraits",
+    "id": "battle_staff"
+  },
+  {
+    "table": "itemTraits",
+    "id": "blood_fed"
+  },
+  {
+    "table": "itemTraits",
+    "id": "twin_voiced"
+  },
+  {
+    "table": "itemTraits",
+    "id": "singing"
+  },
+  {
+    "table": "itemTraits",
+    "id": "hearth_warm"
+  },
+  {
+    "table": "itemTraits",
+    "id": "wide_brimmed"
+  },
+  {
+    "table": "itemTraits",
+    "id": "lantern_bright"
+  },
+  {
+    "table": "killerKinds",
+    "id": "gloam"
+  },
+  {
+    "table": "killerKinds",
+    "id": "giant"
+  },
+  {
+    "table": "killerKinds",
+    "id": "dwarf"
+  },
+  {
+    "table": "killerKinds",
+    "id": "hollow"
+  },
+  {
+    "table": "killerKinds",
+    "id": "crawler"
+  },
+  {
+    "table": "killerKinds",
+    "id": "dead"
+  },
+  {
+    "table": "killerKinds",
+    "id": "spider"
+  },
+  {
+    "table": "killerKinds",
+    "id": "stalker"
+  },
+  {
+    "table": "killerKinds",
+    "id": "wyrm"
+  },
+  {
+    "table": "killerKinds",
+    "id": "beast"
+  },
+  {
+    "table": "killerKinds",
+    "id": "bandit"
+  },
+  {
+    "table": "killerKinds",
+    "id": "bat"
+  },
+  {
+    "table": "killerKinds",
+    "id": "rabbit"
+  },
+  {
+    "table": "killerKinds",
+    "id": "crab"
+  },
+  {
+    "table": "killerKinds",
+    "id": "warden"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "heavy"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "jealous"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "bites"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "gloam_forged"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "cold"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "ill_omened"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "proud"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "storm_called"
+  },
+  {
+    "table": "thoughts",
+    "id": "artifact_lost"
+  },
+  {
+    "table": "milestones",
+    "id": "m_first_artifact"
+  },
+  {
+    "table": "thoughts",
+    "id": "bitten_by_blade"
+  },
+  {
+    "table": "thoughts",
+    "id": "carrying_gloam_thing"
   }
 ]

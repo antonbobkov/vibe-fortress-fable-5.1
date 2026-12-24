@@ -38,7 +38,7 @@ import { arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroye
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
-import { countCasualty, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
+import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
 import {
   applyScheduleStep,
@@ -714,7 +714,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         if (P) {
           if (event.type === 'CreatureDied') releaseStolenAnimals(cId, event['tile'] as TileIndex, P, ctx);
           // 18 § Morale: a member killed or downed costs its party morale (its worst counts once).
-          if (H !== undefined) countCasualty(P, H, event.type === 'CreatureDied' ? 'dead' : 'down', ctx.tick);
+          if (H !== undefined && event.type === 'CreatureDied') countCasualty(P, H, 'dead', ctx.tick, killPercent(ctx, Number(event['killerId'] ?? 0)));
+          else if (H !== undefined) countCasualty(P, H, 'down', ctx.tick);
           checkPartyCasualties(partyId, P, ctx);
         }
       } else if (event['faction'] === 'fortress' || ctx.world.entities.get(cId, C.Creature)?.faction === 'fortress') {

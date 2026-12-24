@@ -12,6 +12,7 @@
 import { C, type Hostile, type Party } from '@core/components';
 import type { EntityId, Tick } from '@core/types';
 import type { TickContext } from '@core/system';
+import { itemEffect, wieldedItem } from '@systems/items/item-effects';
 import {
   MORALE_BREAK,
   MORALE_BREAK_LEADERLESS,
@@ -58,10 +59,11 @@ export function shake(P: Party, amount: number): void {
 /**
  * A member's casualty, by its worst so far: a member that falls and then dies costs the death's
  * share, not both. The share is for a party of ten, scaled by the party's size. A casualty moves a
- * fight on: the party's stalemate is counted again from it (18 § Engage).
+ * fight on: the party's stalemate is counted again from it (18 § Engage). `percent` is what the
+ * weapon of a kill adds to its weight ({@link killPercent}).
  */
-export function countCasualty(P: Party, H: Hostile, kind: Casualty, tick: Tick): void {
-  const weight = MORALE_CASUALTY[kind];
+export function countCasualty(P: Party, H: Hostile, kind: Casualty, tick: Tick, percent = 0): void {
+  const weight = (MORALE_CASUALTY[kind] * (100 + percent)) / 100;
   const counted = H.moraleLoss ?? 0;
   if (weight <= counted) return;
   H.moraleLoss = weight;
@@ -73,7 +75,12 @@ export function countCasualty(P: Party, H: Hostile, kind: Casualty, tick: Tick):
 export function shakeByTrap(P: Party): void { shake(P, -MORALE_TRAP); }
 export function shakeByOwnFire(P: Party): void { shake(P, -MORALE_OWN_FIRE); }
 export function steadyByLoot(P: Party): void { shake(P, MORALE_LOOT); }
-export function steadyByFoeFelled(P: Party): void { shake(P, MORALE_FOE_FELLED); }
+export function steadyByFoeFelled(P: Party, percent = 0): void { shake(P, (MORALE_FOE_FELLED * (100 + percent)) / 100); }
+
+/** 25 § Enchantments in combat, `morale_kill_percent`: how much more a kill weighs for the weapon in the killer's hand; 0 for no killer. */
+export function killPercent(ctx: TickContext, killer: EntityId): number {
+  return killer === 0 ? 0 : itemEffect(ctx.world.entities, ctx.registry, wieldedItem(ctx.world.entities, killer), 'morale_kill_percent');
+}
 
 /** 18 § Engage: someone fell on either side; a party that has engaged counts its stalemate from now. */
 export function fightMoved(P: Party, tick: Tick): void {
@@ -107,7 +114,7 @@ export function steadyPartiesThatFelled(ctx: TickContext, victim: EntityId, kill
     const felled = partyId === killerParty ||
       P.members.some((m) => entities.alive(m) && ctx.world.services.combat?.targetOf(m) === victim);
     if (felled) {
-      steadyByFoeFelled(P);
+      steadyByFoeFelled(P, partyId === killerParty ? killPercent(ctx, killer) : 0);
       fightMoved(P, ctx.tick);
     }
   }

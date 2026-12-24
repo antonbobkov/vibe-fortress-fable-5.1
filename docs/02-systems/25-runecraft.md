@@ -99,7 +99,7 @@ metal percent = max(METAL_RUNE_FLOOR_PERCENT, 100 − METAL_RUNE_PENALTY_PERCENT
                 // n = worn pieces of layer mail or plate whose material is class metal, except a piece with a rune property
 ```
 
-The robe percent and the circlet bonus come from the worn armor's `rune` property ([weapons-and-armor.md](../03-content/weapons-and-armor.md) § Armor): the runed robe's `regen ×1.5` makes the robe percent 150, the circlet's `max +10` adds 10 rune; with neither they are 100 and 0, and several multiply and add. The pieces counted are the `Equipment.armor` slots; clothing is padding and never counts, and a piece with a `rune` property never counts toward the metal penalty, so a silver circlet costs no regen. Only a soldier wears armor, so a robe and a circlet serve a runecaster in a squad (16 § Equipment).
+The robe percent and the circlet bonus come from the worn armor's `rune` property ([weapons-and-armor.md](../03-content/weapons-and-armor.md) § Armor): the runed robe's `regen ×1.5` makes the robe percent 150, the circlet's `max +10` adds 10 rune; with neither they are 100 and 0, and several multiply and add. An artifact worn or held with `rune_max` adds the largest of theirs to the bonus (§ Enchantments in combat). The pieces counted are the `Equipment.armor` slots; clothing is padding and never counts, and a piece with a `rune` property never counts toward the metal penalty, so a silver circlet costs no regen. Only a soldier wears armor, so a robe and a circlet serve a runecaster in a squad (16 § Equipment).
 
 Integers: `current` is in milli-rune; `regen` truncates to milli-rune. On `HourPassed`, 25 adds `regen` to every `Rune` on a creature without `Hostile`, capped at `max`; a hostile creature's rune never comes back. A Proficient runecaster fills from 0 in 50 hours in a tunic (measured), 34 in a robe (measured: 1,500 milli-rune an hour), 84 in an iron helm and mail (measured: 600 milli-rune an hour).
 
@@ -305,6 +305,8 @@ The resolution reads rows, never ids. A row: `{ id, slot, stone, vials, suffix, 
 
 Where each kind is read. Every seam reads `Item.enchant` first, so an unenchanted fight does the same arithmetic, in the same order, and draws the same numbers. Only `flee` and `ignite` draw, and only for an item that carries them.
 
+An artifact ([13](13-items-and-storage.md) § Artifacts) is read at the same seams by `items.effect(itemId, kind)`: the larger of its stone's sum of the kind and its art's, so the two never add. An item with no `art` costs one more field read and the same arithmetic. A seam reads the item in the hand or on the body: borne means in use. In combat, health and magic it works for any creature that bears it, a Gloam captain too; needs, thoughts, training and a blade that bites are for fortress dwarves. The kinds only artifacts have are in the second table below.
+
 | kind | seam |
 |---|---|
 | `to_hit` | `resolveMelee`, the `hit` sum before the clamp, from the weapon. `fireRanged`, the `hit` before the clamp and the roll, from the unit of ammunition taken (`calculateRangedHit`'s `bonus`); a bystander's half chance has none |
@@ -322,6 +324,25 @@ Where each kind is read. Every seam reads `Item.enchant` first, so an unenchante
 | `spot_radius` | `threats/ai.ts`, where fortress targets get `spotRadius`: a dwarf's `SPOT_RADIUS` plus the largest `spot_radius` among the pieces it wears (`wornSpotRadius`); pieces do not add to each other |
 | `ignite` | `applyEnchantOnHit` (`igniteOnHit`), after a hit with damage above 0: one draw on stream 25 at `chance` percent (`blaze`: 2; `fire_tipped`: 100). When it lands it emits `FireHit { id: struck, attackerId, tile }`, and 13 sets off the powder the struck creature carries (03 § Blasting, the hazards), whatever its tile; and when the struck creature's tile can burn (05's `burnableTile`: grass, a shrub, a wooden floor, your own too), it emits `Mishap { id: attacker, kind: 'blaze', tile }`, and 05 lights the tile at its next tick as it lights a sanctum's fire. Announced as an alert: "Urist's blow of blaze set the ground alight." On ammunition the kind is `fire_ammo` ("Urist's fire arrow set the ground alight."), and a missile that misses draws the same where it lands (`igniteWhereItLands` in `magic/cast.ts`, from 16's three miss paths: past its range, blocked, at its line's end), so a miss on a burnable floor starts a fire too. Plain ammunition draws nothing |
 | `light` | 07's growth, `plants/index.ts` `grow`: a `glow` crop on a dark tile with no lamp grows when a creature on that tile's 3×3, on its level, wears a piece with it (`wornLightAt` in `magic/enchant.ts`, through the spatial index). It is asked for no other crop, so with no such crop nothing is looked up. It is not a lamp: no `lit` flag, no coverage in 14, no glow plot |
+
+| kind of an artifact | seam |
+|---|---|
+| `vs_kind_percent` | the same line of `resolveMelee` as `damage_percent`, to which it adds: the largest of the stone's `vs_deep_percent` against the deep and the killer's percent when the target is of its kind (`kindPercent` in `items/item-effects.ts`; [artifacts.md](../03-content/artifacts.md) § Killer kinds). A launcher's goes with its missile (`Projectile.launcherId`), and `resolveProjectileHit` puts it on the raw damage before armor, whoever is struck |
+| `size_delta`, `range` | `getWeaponDef` in `combat/melee.ts`: the weapon's row with that much more size (16 § Attack cooldown reads it, no other rule does) and its launcher with that much more range, so aim, held shots, a hunt and the missile's flight all have it. The hit still loses 2 a tile |
+| `block_missile` | `resolveProjectileHit`, a missile with an item (no bolt of a spell, breath or bloom): the block chance is the larger of the usual and this |
+| `bleed_dealt_percent`, `bleed_taken_percent` | 17 § Wound creation |
+| `morale_kill_percent` | 18 § Morale, for the weapon in the killer's hand when its victim dies |
+| `train_xp_percent` | 16 § Training |
+| `need_percent` | the named need's rise of the hour × (100 + it) / 100 while the artifact is borne (`raiseNeed`, 10 § Needs); a need that falls is not touched |
+| `tool_percent` | the pace of the job's pick or axe × (100 + it) / 100 (`JobBoard.toolPermille`, 11 § Job steps) |
+| `crutch_speed` | 17 § Permanent injuries: the speed of a dwarf with one leg on that crutch, in percent |
+| `rune_max` | `runeGear`: added to the bonus of the rune's max, the largest of what is worn and held |
+| `spell_cost`, `power_percent` | `channelSpell` in `magic/cast.ts`: the cost in rune, never under 1, and the channel's power × (100 + it) / 100, with all that power scales |
+| `cast_mishap` | `castGoesWild`, at the cast of any spell: one draw on stream 25 at this permille, only for a channel that carries it. When it lands the rune is spent and the cooldown set, no spell comes, and a loose wisp appears beside the caster (`looseWisp`, § Summons); `Mishap { id, kind: 'wild_cast' }` |
+| `thought_block`, `thought_percent` | 15 § Thoughts, where a thought is given: a thought it names is not given to its bearer, or weighs (100 + it) percent |
+| `bearer_thought` | 15's standing thoughts: the named one while it is borne |
+| `first_touch_wound` | 17 § Wound creation |
+| `sole_artifact`, `min_skill`, `no_trade` | the order that gives an artifact to a dwarf (16 § Equipment), and the trade session (20) |
 
 Enchanted ammunition stays enchanted through `split`, and `canMerge` keeps it apart. The unit split off for a shot carries the stone in flight; its effects are read from `proj.itemId` at the hit, before the unit drops or breaks. A bolt that drops keeps its stone; one that breaks is gone with it.
 
@@ -506,11 +527,11 @@ The `interface:check` script compares this section with the code.
 
 ### Events emitted
 
-`AttuneSession { id, xp, mishap }`, `Mishap { id, kind, buildingId?, tile? }` (also a `blaze` hit's fire, with the attacker as `id`), `FireHit { id, attackerId, tile }` (an `ignite` effect landed on a creature, a `fire_tipped` hit or a `blaze` blow, whether or not its tile can burn: 13 sets off the powder it carries, 03 § Blasting, the hazards), `CreatureStunned { id, until }` (a blackout; a Daze), `FirstRunecaster { id }`, `SpellCast { casterId, spellId, targetId, tile, burned }` (every cast, from 16's loop through `cast.ts`, with `burned: false`; a bloom that caught one of the caster's own, with `burned: true`), `RuneSpent { id }`, `VialDrunk { id, sick }` (a desperate fourth vial: 15's `rune_sick`), `Warded { id }`, `Mended { id, casterId }` (a Mend; a draught of mending, its giver or 0), `DraughtDrunk { id, draughtId, calm, again }`, `SummonCalled { id, casterId }` (24's milestone), `SummonTurned { id }` (18, 15), `SummonFaded { id }` (17), `Raised { id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first }` and `RisenReleased { casterId, count, reason }` (§ Summons, The risen), `WispAppeared { id, tile }` (15's `saw_wisp`), `PutToFlight { id, sourceId }` (a Dread or a fearsome blow that sent a creature running: 15's `put_to_flight`), `SpellBloomed { casterId, tile }` (the compositor's flash), and 16's `DamageDealt` (a mishap's light burn, `attackerId` 0; a bloom, through `resolveProjectileHit`).
+`AttuneSession { id, xp, mishap }`, `Mishap { id, kind, buildingId?, tile? }` (also a `blaze` hit's fire, with the attacker as `id`, and a `wild_cast`, with the caster), `FireHit { id, attackerId, tile }` (an `ignite` effect landed on a creature, a `fire_tipped` hit or a `blaze` blow, whether or not its tile can burn: 13 sets off the powder it carries, 03 § Blasting, the hazards), `CreatureStunned { id, until }` (a blackout; a Daze), `FirstRunecaster { id }`, `SpellCast { casterId, spellId, targetId, tile, burned }` (every cast, from 16's loop through `cast.ts`, with `burned: false`; a bloom that caught one of the caster's own, with `burned: true`), `RuneSpent { id }`, `VialDrunk { id, sick }` (a desperate fourth vial: 15's `rune_sick`), `Warded { id }`, `Mended { id, casterId }` (a Mend; a draught of mending, its giver or 0), `DraughtDrunk { id, draughtId, calm, again }`, `SummonCalled { id, casterId }` (24's milestone), `SummonTurned { id }` (18, 15), `SummonFaded { id }` (17), `Raised { id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first }` and `RisenReleased { casterId, count, reason }` (§ Summons, The risen), `WispAppeared { id, tile }` (15's `saw_wisp`), `PutToFlight { id, sourceId }` (a Dread or a fearsome blow that sent a creature running: 15's `put_to_flight`), `SpellBloomed { casterId, tile }` (the compositor's flash), and 16's `DamageDealt` (a mishap's light burn, `attackerId` 0; a bloom, through `resolveProjectileHit`).
 
 ### Registrations
 
-Job producer `magic` (`attune`, `give_draught`); inspector sections `creature › rune` (with the channel line), `zone › sanctum` (the sanctum panel, in 14's zones panel) and `item › stone`; announcements: `Mishap` (note for `singed`, `blackout`, `surge`, `wisp_loose`; alert for `scorched_circle`, `fire`, `blaze`), `FirstRunecaster` (note), `SummonTurned` (danger), `Raised` (alert for a dwarf and for a caller's first, else note), `RisenFell` (note, a dwarf's only; 13 emits it), `RisenReleased` (note, by its reason), `StoneSet` (note, a masterwork setting only; 12 emits it), `RuneSpent` (note; a fortress caster's only), `SpellCast` with `burned: true` (alert: "Urist's firebloom caught Tova."). Service `world.services.magic` (`MagicApi.addBloom`).
+Job producer `magic` (`attune`, `give_draught`); inspector sections `creature › rune` (with the channel line), `zone › sanctum` (the sanctum panel, in 14's zones panel) and `item › stone`; announcements: `Mishap` (note for `singed`, `blackout`, `surge`, `wisp_loose`, `wild_cast`; alert for `scorched_circle`, `fire`, `blaze`), `FirstRunecaster` (note), `SummonTurned` (danger), `Raised` (alert for a dwarf and for a caller's first, else note), `RisenFell` (note, a dwarf's only; 13 emits it), `RisenReleased` (note, by its reason), `StoneSet` (note, a masterwork setting only; 12 emits it), `RuneSpent` (note; a fortress caster's only), `SpellCast` with `burned: true` (alert: "Urist's firebloom caught Tova."). Service `world.services.magic` (`MagicApi.addBloom`).
 
 ## Player-facing behavior
 
@@ -556,6 +577,7 @@ All *unmeasured* unless the row says what was measured. They are in `src/systems
 | `DEEP_DRAUGHT_LEVEL` | 2 | The Deep's level from which its stirring and emergences make soldiers drink the `deep` draughts |
 | `HEXER_RUNE` | 20 | A hexer's rune at arrival; measured: in the open it never spent it, at peril 4 its party wins as often with it as without, within noise ([hexers measured](../../reports/audits/2026-11-04-t479-hexers.md)) |
 | `BONECALLER_RUNE` | 12 | A bone-caller's rune at arrival: four raisings, of which it spends about two in a fight |
+| `AURA_REFRESH_TICKS` | 50 | How often an artifact's aura is given again, and how long it lasts |
 
 ## Acceptance
 

@@ -27,6 +27,7 @@ import {
   exportSpells,
   exportWeapons,
 } from './lib/export/items.mjs';
+import { exportArtifactSources, exportItemQuirks, exportItemTraits, exportKillerKinds } from './lib/export/artifacts.mjs';
 import { exportBodyPlans, exportCreatures } from './lib/export/creatures.mjs';
 import { exportDraughts, exportDrying } from './lib/export/items.mjs';
 import { exportPlants } from './lib/export/plants.mjs';
@@ -124,6 +125,10 @@ function build() {
     damageVsLayer: exportDamageVsLayer(),
     spells: exportSpells(),
     enchants: exportEnchants(),
+    itemTraits: exportItemTraits(),
+    killerKinds: exportKillerKinds(),
+    itemQuirks: exportItemQuirks(),
+    artifactSources: exportArtifactSources(),
     bodyPlans: exportBodyPlans(),
     creatures: exportCreatures(),
     plants: exportPlants(),

@@ -101,7 +101,7 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
     ctx.register.inspector('zone', { id: SANCTUM, order: 40 });
     ctx.register.inspector('item', { id: 'stone', order: 20 });
     // One line per kind; a scorched circle and a fire are alerts, and so is a `blaze` hit's fire.
-    for (const kind of ['singed', 'blackout', 'surge', 'wisp_loose', 'scorched_circle', 'fire', 'blaze', 'fire_ammo']) {
+    for (const kind of ['singed', 'blackout', 'surge', 'wisp_loose', 'wild_cast', 'scorched_circle', 'fire', 'blaze', 'fire_ammo']) {
       const severity = kind === 'scorched_circle' || kind === 'fire' || kind === 'blaze' || kind === 'fire_ammo' ? 'alert' : 'note';
       ctx.register.announcement('Mishap', { severity, stringKey: `announce.mishap_${kind}`, oneOf: { field: 'kind', values: [kind] } });
     }
@@ -434,7 +434,7 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
       id: cs.spell.id,
       name: cs.spell.name,
       kind: cs.spell.kind,
-      cost: cs.spell.cost,
+      cost: cs.costMilli / MILLI,
       range: cs.range,
       damage: cs.damage,
       type: cs.spell.type ?? '',

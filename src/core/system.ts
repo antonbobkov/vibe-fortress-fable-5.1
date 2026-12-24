@@ -18,6 +18,7 @@ import type { EntityId, MovementClass, Tick, TileIndex } from './types';
 import type { Designation, Map3D, TileFlag, TileKind } from './map3d';
 import type { EntityStore } from './entities';
 import type { CalendarReader, EntityReader, FortressReader, MapReader, PathingReader, SpatialReader } from './readers';
+import type { ArtifactDesign, ArtifactGain, ArtifactLoss, ArtifactSpec, KeptArtifact, LayOptions } from './artifacts';
 import type { FortressState, ItemEnchant } from './components';
 
 /** A system number from `02-systems/README.md` (`'03'`, `'21'`), or `'core'`. */
@@ -244,6 +245,18 @@ export interface ItemsApi {
   /** A name of its own (`Item.name`): a relic's (`03` § Sealed vaults), or the dead one's on remains (`14` § Burial). */
   setName?(itemId: EntityId, name: string): void;
   destroy(itemId: EntityId, reason: string): void;
+  /** An artifact drawn on the road's own stream, or null when nothing fits (13 § Artifacts, The draws). */
+  designArtifact?(spec: ArtifactSpec, rng: RngStream): ArtifactDesign | null;
+  /** The item of a design, on a tile, in a container or in a creature's hands, and its record; 0 when its type or material is no row. */
+  layArtifact?(design: ArtifactDesign, quality: number, at: TileIndex | { containerId: EntityId } | { carrierId: EntityId }, options: LayOptions): EntityId;
+  /** It is the hall's now: `ArtifactGained`, once. Nothing for an item that is no artifact. */
+  gainArtifact?(itemId: EntityId, how: ArtifactGain, byId?: EntityId): void;
+  /** It leaves the hall: recorded away, `ArtifactLost`. Called before the caller destroys it or hands it over. */
+  loseArtifact?(itemId: EntityId, how: ArtifactLoss, civ?: string): void;
+  /** An artifact apart from its entity, to lay again; undefined for any other item. */
+  artifactOf?(itemId: EntityId): KeptArtifact | undefined;
+  /** What the item's stone and its art come to for one effect kind: the larger, 0 for neither (25 § Enchantments in combat). */
+  effect?(itemId: EntityId, kind: string): number;
   /** 25's Raise: the body's gear passes to the risen and the body is gone (13 § Corpses); the items passed. */
   raiseBody?(corpseId: EntityId, risenId: EntityId): EntityId[];
   setFlag(itemId: EntityId, flag: number, on: boolean): void;

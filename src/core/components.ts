@@ -306,8 +306,10 @@ export interface Item {
   stuffing?: Idx<'MaterialDef'>;
   /** The tick it turns to compost on a compost heap (`13` § The compost heap); absent: no count. */
   compostAt?: Tick;
-  /** Its own name: a king's tomb's relic (`03` § Sealed vaults); absent: none. */
+  /** Its own name: a king's tomb's relic (`03` § Sealed vaults), an artifact's (`13` § Artifacts); absent: none. */
   name?: string;
+  /** What makes it an artifact (`13` § Artifacts); absent: an ordinary item. */
+  art?: ItemArt;
   /** The barrow it was laid in, by its place in 03's `barrows` (`03` § Barrows); absent: no grave good. */
   graveOf?: number;
   /** Ordered put back in its barrow (`13` § Putting a grave good back); absent: no. */
@@ -318,6 +320,29 @@ export interface Item {
 export interface ItemEnchant {
   id: Idx<'EnchantDef'>;
   tier: Quality;
+}
+
+/** An artifact's traits, its quirk and its history (`13` § Artifacts). */
+export interface ItemArt {
+  traits: Idx<'ItemTraitDef'>[];
+  /** The killer trait's kind. */
+  kind?: Idx<'KillerKindDef'>;
+  quirk?: Idx<'ItemQuirkDef'>;
+  road: 'vault' | 'trader' | 'captain' | 'inspired';
+  fromTick: Tick;
+  /** The maker's name, or "a gloam captain". */
+  from?: string;
+  /** An inspired work's least worth. */
+  floor?: number;
+  /** The dwarf it was given to (`16` § Equipment). */
+  bearerId?: EntityId;
+  /** The last 8 who bore it, by name. */
+  bearers?: string[];
+  kills?: number;
+  /** Bites: the dwarves it has cut. */
+  bitten?: EntityId[];
+  /** Last stand: the day it last held its wearer up. */
+  stoodDay?: number;
 }
 
 export interface Container {
@@ -751,6 +776,8 @@ export interface Projectile {
   spell?: Idx<'SpellDef'>;
   /** The casting channel's power in thousandths, for what the bolt's hit leaves. */
   spellPower?: number;
+  /** The launcher it left, when that is an artifact with a killer's trait (`25` § Enchantments in combat); absent: any other. */
+  launcherId?: EntityId;
 }
 
 export interface Crop {
