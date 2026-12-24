@@ -3,8 +3,10 @@ import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
 import type { EventType } from '@core/event-types';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
+import type { ArtifactGain, ArtifactLoss } from '@core/artifacts';
 import { dayIndexOf } from '@core/calendar';
-import { LEGEND_DECADE_YEAR, LEGEND_FIFTY_POPULATION, LEGEND_LINGERED } from './constants';
+import { wieldedItem } from '@systems/items/item-effects';
+import { LEGEND_ARTIFACTS, LEGEND_DECADE_YEAR, LEGEND_FIFTY_POPULATION, LEGEND_LINGERED } from './constants';
 
 /**
  * A doer's kill tally: its name, its count, and the doer as of its latest kill: its species' content
@@ -16,6 +18,15 @@ export interface LegendKill {
   readonly count: number;
   readonly species?: string;
   readonly child?: true;
+  /** The name of the artifact it last killed with; absent: none. */
+  readonly with?: string;
+}
+
+/** An artifact gained or lost by the hall (13 § Artifacts), and how. */
+export interface LegendArtifact {
+  readonly name: string;
+  readonly how: ArtifactGain | ArtifactLoss;
+  readonly tick: number;
 }
 
 /** The day the most fortress dwarves died: the tick of the death that made it so, and how many died that day. */
@@ -49,6 +60,8 @@ export interface LegendStateV1 {
   readonly blackDay?: LegendBlackDay;
   /** The lingerers laid to rest, the latest `LEGEND_LINGERED` of them; absent while there is none. */
   readonly lingered?: readonly LegendLingered[];
+  /** The artifacts gained and lost, the latest `LEGEND_ARTIFACTS` of them; absent while there is none. */
+  readonly artifacts?: readonly LegendArtifact[];
 }
 
 export interface LegendReader {
@@ -61,6 +74,8 @@ export interface LegendReader {
   blackDay?(): LegendBlackDay | null;
   /** The lingerers laid to rest, oldest first. */
   lingered?(): readonly LegendLingered[];
+  /** The artifacts gained and lost, oldest first. */
+  artifacts?(): readonly LegendArtifact[];
 }
 
 interface MilestoneRow { readonly id: string; readonly trigger: string; readonly text: string }
@@ -73,7 +88,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     'HearthLit', 'ItemCrafted', 'CavernBreached', 'DeepsilverMined', 'CreatureDied',
     'RaidEnded', 'BuildingCompleted', 'RoomQualityChanged', 'YearPassed',
     'LegendaryReached', 'ImmigrantsArrived', 'EntitiesMoved', 'StoneSet', 'FirstRunecaster', 'SummonCalled',
-    'StudyCompleted', 'WorkshopBrought', 'RevenantRested', 'MereQuiet', 'LaidToRest', 'ArtifactGained',
+    'StudyCompleted', 'WorkshopBrought', 'RevenantRested', 'MereQuiet', 'LaidToRest', 'ArtifactGained', 'ArtifactLost',
   ];
   private peak = 0;
   private seeded = false;
@@ -83,6 +98,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
   private deathDay: [number, number] | null = null;
   private worst: LegendBlackDay | null = null;
   private lingered: LegendLingered[] = [];
+  private artifacts: LegendArtifact[] = [];
   private registry!: InitContext['registry'];
   private rows: readonly MilestoneRow[] = [];
   /** Every workshop type of the content, for `m_benches`. */
@@ -105,6 +121,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       dwarvesLost: () => this.lost,
       blackDay: () => this.worst,
       lingered: () => this.lingered,
+      artifacts: () => this.artifacts,
     };
   }
 
@@ -168,7 +185,8 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       case 'StudyCompleted': this.studied(ctx, true); break;
       case 'WorkshopBrought': this.studied(ctx, false); break;
       case 'RevenantRested': this.award('m_captain_rested', ctx, String(event['name'] ?? '')); break;
-      case 'ArtifactGained': this.award('m_first_artifact', ctx, String(event['name'] ?? '')); break;
+      case 'ArtifactGained': this.award('m_first_artifact', ctx, String(event['name'] ?? '')); this.keepArtifact(event, ctx.tick); break;
+      case 'ArtifactLost': this.keepArtifact(event, ctx.tick); break;
       case 'LaidToRest':
         this.lingered = [...this.lingered, { name: String(event['name']), days: Number(event['days']), why: event['by'] === 'grave' ? 'a_grave' : String(event['wish']), ...(typeof event['what'] === 'string' ? { what: event['what'] } : {}) }].slice(-LEGEND_LINGERED);
         break;
@@ -226,6 +244,10 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     if (this.workshopTypes.every((type) => workshops.knowsWorkshop(type))) this.award('m_benches', ctx);
   }
 
+  private keepArtifact(event: GameEvent, tick: number): void {
+    this.artifacts = [...this.artifacts, { name: String(event['name'] ?? ''), how: event['how'] as LegendArtifact['how'], tick }].slice(-LEGEND_ARTIFACTS);
+  }
+
   /**
    * A fortress dwarf's death: counted, and counted to its day; the day with the most deaths is the
    * black day, the first such day on a tie.
@@ -245,12 +267,16 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
    */
   private countKill(id: number, killer: { readonly name: string; readonly species: number }, ctx: TickContext): void {
     const name = killer.name;
-    const count = (this.killCounts.get(name)?.count ?? 0) + 1;
+    const before = this.killCounts.get(name);
+    const count = (before?.count ?? 0) + 1;
+    const weapon = ctx.world.entities.get(wieldedItem(ctx.world.entities, id), C.Item);
+    const by = weapon?.art === undefined ? before?.with : weapon.name;
+    const armed = by === undefined ? {} : { with: by };
     const species = this.registry.table<{ id: string }>('creatures').byIndex(killer.species)?.id;
-    if (species === undefined) { this.killCounts.set(name, { name, count }); return; }
+    if (species === undefined) { this.killCounts.set(name, { name, count, ...armed }); return; }
     const dwarf = ctx.world.entities.has(id, C.Personality) && ctx.readers.has('10');
     const child = dwarf && ctx.readers.of<{ isChild(id: number): boolean }>('10').isChild(id);
-    this.killCounts.set(name, { name, count, species, ...(child ? { child: true } : {}) });
+    this.killCounts.set(name, { name, count, species, ...(child ? { child: true } : {}), ...armed });
   }
 
   override serialize(): LegendStateV1 {
@@ -260,6 +286,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       ...(this.deathDay === null ? {} : { deathDay: [this.deathDay[0], this.deathDay[1]] as const }),
       ...(this.worst === null ? {} : { blackDay: { tick: this.worst.tick, deaths: this.worst.deaths } }),
       ...(this.lingered.length === 0 ? {} : { lingered: this.lingered.map((entry) => ({ ...entry })) }),
+      ...(this.artifacts.length === 0 ? {} : { artifacts: this.artifacts.map((entry) => ({ ...entry })) }),
     };
   }
 
@@ -272,12 +299,14 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     this.deathDay = state.deathDay === undefined ? null : [state.deathDay[0], state.deathDay[1]];
     this.worst = state.blackDay === undefined ? null : { tick: state.blackDay.tick, deaths: state.blackDay.deaths };
     this.lingered = (state.lingered ?? []).map((entry) => ({ ...entry }));
+    this.artifacts = (state.artifacts ?? []).map((entry) => ({ ...entry }));
     this.killCounts.clear();
     for (const entry of state.kills) {
       this.killCounts.set(entry.name, {
         name: entry.name, count: entry.count,
         ...(entry.species === undefined ? {} : { species: entry.species }),
         ...(entry.child === true ? { child: true } : {}),
+        ...(entry.with === undefined ? {} : { with: entry.with }),
       });
     }
   }

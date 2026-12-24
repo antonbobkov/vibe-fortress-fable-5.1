@@ -458,14 +458,16 @@ export class StockpileStore {
 
   /**
    * `spFilterAccepts`' answers by stockpile and by the item's kind (type, material, quality, whether rotted), which is all
-   * it reads of the item, kept while no stockpile and no zone is written.
+   * it reads of the item past the artifact setting, kept while no stockpile and no zone is written.
    */
   private filterKept: { readonly key: number; readonly bySp: Map<EntityId, Map<number, boolean>> } | null = null;
 
   /** The filter part of `accept` for a stockpile: its filter, and a hospital's supplies added after its record was made. */
   private spFilterAccepts(spId: EntityId, filter: StockpileFilter, it: Item): boolean {
+    const sp = this.stockpile(spId);
+    if (sp?.artifacts !== undefined && (sp.artifacts === 'only') !== (it.art !== undefined)) return false;
     // (Kept only for the stockpile's own filter, and for a kind one number holds apart.)
-    if (it.material < 0 || it.material >= 65536 || it.quality < 0 || it.quality >= 8 || this.stockpile(spId)?.filter !== filter) {
+    if (it.material < 0 || it.material >= 65536 || it.quality < 0 || it.quality >= 8 || sp?.filter !== filter) {
       return this.spFilterAccepts1(spId, filter, it);
     }
     const key = this.entities.revision(C.Stockpile) + this.entities.revision(C.Zone);

@@ -1,7 +1,8 @@
 /**
  * 13's stockpile commands: `04-implementation/command-catalog.md` rows `SetStockpileFilter`
  * (`zoneId, filter`; "zone is a stockpile; category nodes exist") and `SetStockpileContainers` /
- * `SetStockpilePriority` / `LinkStockpile` (`zoneId, …`), `SetStockpileCellar` (`zoneId, on`), and `13`
+ * `SetStockpilePriority` / `LinkStockpile` (`zoneId, …`), `SetStockpileCellar` (`zoneId, on`),
+ * `SetStockpileArtifacts` (`zoneId, artifacts`), and `13`
  * §§ Stockpiles, Aging in a cellar.
  *
  * `filter` is a preset name (`food`, `ore_and_bars`, … `everything`) or a filter object whose
@@ -147,6 +148,20 @@ export function applyLinkStockpile(host: StockpileCommandHost, cmd: Command): Co
   if (on) links.push(source);
   links.sort((a, b) => a - b);
   host.store.write(id, { linkedSources: links });
+  host.changed(id);
+  return OK;
+}
+
+/** `SetStockpileArtifacts { zoneId, artifacts }` (13 § Stockpiles): a stockpile zone (not a hospital) takes `any` item its filter does, `only` the artifacts among them, or `none` of those. */
+export function applySetStockpileArtifacts(host: StockpileCommandHost, cmd: Command): CommandResult {
+  const id = stockpileOf(host, cmd);
+  if (id === null || host.store.host.zone(id)?.type !== 'stockpile') return reject('not_found');
+  const setting = cmd['artifacts'];
+  if (setting !== 'any' && setting !== 'only' && setting !== 'none') return reject('bad_setting');
+  const sp = host.store.stockpile(id);
+  if (sp === undefined) return reject('not_found');
+  const { artifacts: _was, ...rest } = sp;
+  host.store.host.core.host.entities.add(id, C.Stockpile, setting === 'any' ? rest : { ...rest, artifacts: setting });
   host.changed(id);
   return OK;
 }

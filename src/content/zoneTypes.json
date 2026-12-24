@@ -189,7 +189,8 @@
       "containers",
       "priority",
       "links",
-      "cellar"
+      "cellar",
+      "artifacts"
     ],
     "consumers": [
       "13"

@@ -98,7 +98,7 @@ See [workshops-and-recipes.md](workshops-and-recipes.md) for inputs and recipes.
 
 | id | name | room | requirements to count | settings | consumers | value types |
 |---|---|---|---|---|---|---|
-| `stockpile` | stockpile | no | — | filter, containers, priority, links, cellar | 13 | 13's dedicated commands; filter tree, container counts, priority, links and the cellar (`SetStockpileCellar`) |
+| `stockpile` | stockpile | no | — | filter, containers, priority, links, cellar, artifacts | 13 | 13's dedicated commands; filter tree, container counts, priority, links, the cellar (`SetStockpileCellar`) and artifacts (`SetStockpileArtifacts`) |
 | `farm_plot` | farm plot | no | soil, mud or cave loam tiles | crop per season, fertilize | 07 | four season slots: 0 or a farmed plant id/index matching plot light; fertilize a boolean (absent: off) |
 | `pasture` | pasture | no | walkable | — | 08 | — |
 | `bedroom` | bedroom | yes | a bed | owner | 14, 10, 15 | 0 or a living dwarf, with AssignRoom checks |

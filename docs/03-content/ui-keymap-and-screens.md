@@ -217,6 +217,7 @@ The keys of a selected zone, shown in the menu's place, before the panel letters
 | `[v]` | open allowed material classes | materials button |
 | `[o]` | open the bedroom's owner picker, or the sanctum's apprentice picker | owner or apprentices button |
 | `[c]` | a stockpile: turn the cellar setting on or off | the `[c] cellar` caption |
+| `[t]` | a stockpile: take any artifacts, only artifacts or none | the `[t] Artifacts` line |
 | `[a]` | a farm plot: the highlighted row's crop for every season in which that crop can grow | the `[a] all seasons` caption |
 | `[w]` | a farm plot: turn fertilize on or off | the `[w] fertilize` caption |
 | `[m]` | a pasture: move every tame grazer to it (confirm when it would feed fewer than it holds) | the `[m] move all grazers here` row |

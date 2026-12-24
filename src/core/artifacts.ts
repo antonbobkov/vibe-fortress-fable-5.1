@@ -1,10 +1,13 @@
 /**
  * What the systems that make artifacts say to 13 (`02-systems/13-items-and-storage.md` § Artifacts):
- * types only, everything by content id, so that any system's state may hold a design.
+ * types, and one mark of time, everything by content id, so that any system's state may hold a design.
  */
 
 import type { ItemArt } from './components';
 import type { EntityId, Tick } from './types';
+
+/** The `fromTick` of an artifact an older hall left in its ruin (`02` § Ruins): it is of no year of this one. */
+export const OLDER_THAN_THE_HALL = -1;
 
 /** How an artifact came to be. */
 export type ArtifactRoad = ItemArt['road'];

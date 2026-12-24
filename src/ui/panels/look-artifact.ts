@@ -4,6 +4,7 @@
  * has done. Nothing an artifact does is anywhere but in its rows' sentences.
  */
 
+import { OLDER_THAN_THE_HALL } from '@core/artifacts';
 import { TICKS_PER_YEAR } from '@core/constants';
 import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
@@ -21,7 +22,8 @@ export function artifactLines(readers: ReaderSet, strings: Strings, itemId: Enti
   const say = (key: string, params: Record<string, string | number> = {}): string => strings.get(`ui.look.artifact.${key}`, params);
   const out: ArtifactLine[] = [];
   const year = Math.floor(art.fromTick / TICKS_PER_YEAR) + 1;
-  out.push({ text: say(`from.${art.road}`, { year, from: art.from ?? say(`by.${art.road}`) }), tone: 'dim' });
+  if (art.fromTick === OLDER_THAN_THE_HALL) out.push({ text: say('from.ruin', { from: art.from ?? '' }), tone: 'dim' });
+  else out.push({ text: say(`from.${art.road}`, { year, from: art.from ?? say(`by.${art.road}`) }), tone: 'dim' });
   out.push({
     text: parts.quirk === undefined ? say('strength', { n: parts.strength, traits: parts.traitPoints })
       : say('strength_quirk', { n: parts.strength, traits: parts.traitPoints, quirk: parts.quirk.name, points: parts.quirk.points }),

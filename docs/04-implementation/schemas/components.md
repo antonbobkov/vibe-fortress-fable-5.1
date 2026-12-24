@@ -139,6 +139,7 @@ interface Zone { type: Idx<ZoneTypeDef>; tiles: TileIndex[] /* sorted */; settin
 interface StockpileFilter { categories: string[]; materialClasses: string[] | 'any'; materialTags?: string[]; minQuality: Quality; maxQuality: Quality; allowRot: boolean }
 interface Stockpile { filter: StockpileFilter; containersWanted: { barrel: number; bag: number; bin: number };
                       priority: Priority; linkedSources: EntityId[];
+                      artifacts?: 'only'|'none' /* a strongroom, or no artifacts (13 § Stockpiles); absent: any */;
                       cellar?: true /* the cellar setting (13 § Aging in a cellar); absent: off */;
                       cellarOk?: true /* the last judgement: a working cellar */;
                       cellarReason?: 'lit'|'too_warm'|'too_cold' /* why not, at the last judgement */;

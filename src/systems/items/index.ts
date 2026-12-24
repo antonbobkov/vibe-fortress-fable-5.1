@@ -22,6 +22,7 @@ import { breakCarried, fragileMaterials } from './breakage';
 import { applyClaimItem, applyDumpItem, applyForbidItem, applyMeltItem, type ItemCommandHost } from './commands';
 import {
   applyLinkStockpile,
+  applySetStockpileArtifacts,
   applySetStockpileCellar,
   applySetStockpileContainers,
   applySetStockpileFilter,
@@ -88,6 +89,7 @@ const STOCKPILE_HANDLERS: Partial<Record<CommandType, (host: StockpileCommandHos
   SetStockpilePriority: applySetStockpilePriority,
   LinkStockpile: applyLinkStockpile,
   SetStockpileCellar: applySetStockpileCellar,
+  SetStockpileArtifacts: applySetStockpileArtifacts,
 };
 
 interface ZoneViewLike {
@@ -113,6 +115,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     'SetStockpilePriority',
     'LinkStockpile',
     'SetStockpileCellar',
+    'SetStockpileArtifacts',
     'ReturnGraveGood',
   ];
 

@@ -468,6 +468,8 @@ export interface Stockpile {
   containersWanted: { barrel: number; bag: number; bin: number };
   priority: Priority;
   linkedSources: EntityId[];
+  /** 13 § Stockpiles: `only` artifacts (a strongroom) or `none`; absent: any. */
+  artifacts?: 'only' | 'none';
   /** The cellar setting (`13` § Aging in a cellar); absent: off. */
   cellar?: true;
   /** A cellar's last judgement: a working cellar; absent: not (or not a cellar). */

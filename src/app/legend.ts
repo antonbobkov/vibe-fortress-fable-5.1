@@ -61,6 +61,7 @@ export function composeLegend(
   const lost = journal.dwarvesLost?.() ?? 0;
   const remembered = readers.has('14') ? readers.of<BuildingsReader>('14').remembered().slice(-LEGEND_EPITAPHS).reverse() : [];
   const lingered = journal.lingered?.() ?? [];
+  const artifacts = journal.artifacts?.() ?? [];
   const notable = journal.kills().filter((entry) => entry.count > 0).slice(0, LEGEND_NOTABLE_KILLS);
   return {
     id: finalSaveId(fortress.name),
@@ -91,6 +92,7 @@ export function composeLegend(
     // Each kill's doer by its species, for the graphics portrait; a journal entry from an older save has none.
     ...(notable.some((entry) => entry.species !== undefined) ? { killDoers: notable.map(doerOf) } : {}),
     ...(lingered.length > 0 ? { lingered: lingered.map((l) => strings.get(`ui.legend.lingered.${l.why}`, { name: l.name, n: l.days, what: l.what === undefined ? '' : grantedWords(registry, strings, l.why, l.what) })) } : {}),
+    ...(artifacts.length > 0 ? { artifacts: artifacts.map((a) => strings.get(`ui.legend.artifact.${a.how}`, { name: a.name, year: Math.floor(a.tick / TICKS_PER_YEAR) + 1 })) } : {}),
     lastWords: lastWords(log, strings),
     cause: endText(tick, population, reason, strings),
     ...(fortress.testing === true ? { testing: true } : {}),
@@ -122,6 +124,7 @@ function milestonesOf(
 function killLine(registry: Registry, strings: Strings, entry: LegendKill): string {
   const row = entry.species === undefined ? undefined : registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(entry.species);
   if (row !== undefined && entry.name === row.name) return strings.get('ui.legend.kill_beasts', { beasts: speciesPlural(row), n: entry.count });
+  if (entry.with !== undefined) return strings.get('ui.legend.kill_with', { name: entry.name, n: entry.count, weapon: entry.with });
   return strings.get('ui.legend.kill', { name: entry.name, n: entry.count });
 }
 
