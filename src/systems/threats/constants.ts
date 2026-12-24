@@ -288,6 +288,10 @@ export const BEAST_COLD_SLOW = 30;
 export const BEAST_COLD_NUMB = 100;
 export const BEAST_COLD_TICKS = 20;
 /** 18 § Great beasts, A beast that flies: the side of the piece of a field it burns, how long it waits for a building to be clear, and how near powder it lets a thing be. */
+/** 18 § Great beasts, By night: hours before sunrise it turns in; how far it looks for ground to lie in; the stones in its heap. */
+export const BEAST_TURNS_HOURS = 2;
+export const BEAST_BED_RADIUS = 8;
+export const BEAST_BED_STONES = 3;
 export const BEAST_BURN_SIDE = 5;
 export const BEAST_BURN_TICKS = 100;
 export const BEAST_POWDER_RADIUS = 3;

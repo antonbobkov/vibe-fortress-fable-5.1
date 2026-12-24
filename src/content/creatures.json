@@ -1012,6 +1012,56 @@
     "fg": "croc_green"
   },
   {
+    "id": "dawn_troll",
+    "name": "dawn troll",
+    "plan": "humanoid",
+    "size": 260,
+    "speed": 150,
+    "diet": "none",
+    "temper": "aggressive",
+    "movementClass": "large",
+    "nocturnal": true,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "fist",
+        "type": "blunt",
+        "damage": 42,
+        "size": 10
+      },
+      {
+        "name": "thrown boulder",
+        "type": "blunt",
+        "damage": 26,
+        "size": 8,
+        "range": 6
+      }
+    ],
+    "naturalArmor": 13,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "breaksDoors": true,
+      "trainable": "none",
+      "bloodless": true
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "troll_heartstone",
+        "count": 1
+      }
+    ],
+    "glyph": "T",
+    "fg": "pebble_gray"
+  },
+  {
     "id": "deep_shade",
     "name": "deep shade",
     "plan": "humanoid",

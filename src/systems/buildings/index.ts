@@ -61,6 +61,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'DoorBreakAttempt',
     'LockPicked',
     'OutdoorWrecked',
+    'BeastBuilt',
     'MechanismTriggered',
     'CorpseCreated',
     'CreatureDied',
@@ -325,6 +326,9 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     } else if (event.type === 'OutdoorWrecked') {
       // 18 § Siege breakers, Wrecking: a building broken by hand, or burnt down.
       if (event['how'] === 'broken' || event['how'] === 'burned') this.buildings.wreck(event['buildingId'] as EntityId);
+    } else if (event.type === 'BeastBuilt') {
+      // 18 § Great beasts, By night: the heap of stones a troll sleeps under, and the statue it is in the sun.
+      this.buildings.placeLeft(String(event['buildingType']), event['tile'] as TileIndex, event['inputs'] as readonly string[], Number(event['under']) as EntityId);
     } else if (event.type === 'LockPicked') {
       // 14 § Doors and hatches; 18 § Siege breakers, the picklock (T-823): the lock is open, not
       // broken. The door (or hatch) is set `open`, as by hand, and can be locked again.

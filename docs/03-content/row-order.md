@@ -937,3 +937,8 @@ Every new row of every table goes at the end of this table, including generated 
 | materials | rime_heart |
 | materials | rime_wyrm_meat |
 | items | rime_heart |
+| creatures | dawn_troll |
+| materials | troll_heartstone |
+| items | troll_heartstone |
+| buildings | troll_boulders |
+| buildings | troll_statue |

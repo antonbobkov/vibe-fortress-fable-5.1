@@ -3714,5 +3714,25 @@
   {
     "table": "items",
     "id": "rime_heart"
+  },
+  {
+    "table": "creatures",
+    "id": "dawn_troll"
+  },
+  {
+    "table": "materials",
+    "id": "troll_heartstone"
+  },
+  {
+    "table": "items",
+    "id": "troll_heartstone"
+  },
+  {
+    "table": "buildings",
+    "id": "troll_boulders"
+  },
+  {
+    "table": "buildings",
+    "id": "troll_statue"
   }
 ]

@@ -44,7 +44,7 @@ function drawPadded(d: SpriteDef, frame: number): Raster {
 
 describe('T-949 goods item art', () => {
   it('draws every item row outside the gear categories, and nothing else', () => {
-    expect(rows.length).toBe(96);
+    expect(rows.length).toBe(97);
     expect([...GOODS_ITEM_IDS]).toEqual(rows.map((r) => r.id).sort());
   });
 

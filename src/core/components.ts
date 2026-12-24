@@ -654,6 +654,10 @@ export interface BeastVisit {
   alight?: Tick;
   /** One that chills: the tile 05 has its cold at; absent: none yet. */
   cold?: TileIndex;
+  /** One that comes by night and digs itself in: the ground it is on its way to; absent: none. */
+  bed?: TileIndex;
+  /** One that comes by night: where it was when it was gone for the day; absent: it is on the map. */
+  under?: TileIndex;
   /** What it is about to burn; absent: nothing. */
   burn?: BeastBurn;
   /** Things it set alight today; absent: none. */
@@ -668,7 +672,7 @@ export interface BeastVisit {
   owners?: EntityId[];
   /** The dwarves who have seen it, ascending (15's `saw_great_beast` is once a visit); absent: none. */
   seenBy?: EntityId[];
-  /** Why it leaves, once it does: `left`, `sated` or `driven_off`. */
+  /** Why it leaves, once it does: `left`, `sated`, `driven_off` or `dawn`. */
   leaving?: string;
 }
 

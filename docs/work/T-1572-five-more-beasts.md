@@ -17,7 +17,8 @@ Each arena is run and its figures are here.
 - **Roc: done** (row, aim `herd`, `manner` dives, `roc_feather`, lines, unit tests, arena at 6 visits a case). 
 - **Old root: done** (row, aim `wood`, `breaks`, manners sows and catches, Damage taken, `heartwood`, Wildwood −5, unit tests, arena at 4 visits a case).
 - **Rime wyrm: done** (row, aim `water`, manner chills, 05's `ColdMoved`, the effect `numb`, `rime_heart`, unit tests, arena at 10 visits a case).
-- Next: dawn troll, black hound.
+- **Dawn troll: done** (row, aim `works`, manners nights and stone in `beast-nights.ts`, the heap and the statue as buildings of 14, outcome `dawn`, `troll_heartstone`, unit tests, arena at 4 visits a case).
+- Next: black hound (it shares `nights`).
 
 ## Departures from the design
 
@@ -40,3 +41,11 @@ The rime wyrm:
 - **It puts no fires out.** Fire is the answer to it instead: it takes the cold off those beside it and does it double harm.
 - **Its heart is a trophy** (500 ☼). It cools no room.
 - Armor 11 and flee 25.
+
+The dawn troll:
+
+- **By day it lies under a heap of boulders where it is**, and does not walk to its edge and back: at its pace the walk would have been most of the night. The heap is also the design's stack of stones, one a night, laid where it shuts no way and never at the gate.
+- **It bleeds and faints of nothing** (`bloodless`). With flesh, pain felled it in four hours and the sunrise only finished it; now five in iron cannot kill it in a night and the sun can.
+- **Speed 0.15**, not 0.105, so that a night is long enough for it to do something.
+- **Three buildings a night.** Its heap cannot be taken off it by day: that would have been a free kill.
+- **Killed in the dark it leaves its heartstone** as well, without the statue.

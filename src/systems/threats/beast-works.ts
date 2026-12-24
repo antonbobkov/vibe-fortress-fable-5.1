@@ -23,7 +23,7 @@ export function findWork(b: Beast, ground: ReadonlySet<TileIndex>): boolean {
   for (const id of ctx.world.entities.with(C.Building)) {
     const view = buildings.get(id);
     const type = view === undefined ? undefined : rows.get(view.typeId);
-    if (view === undefined || type === undefined || view.typeId === 'trade_depot' || type.tags.includes('bridge')) continue;
+    if (view === undefined || type === undefined || view.typeId === 'trade_depot' || view.typeId.startsWith('troll_') || type.tags.includes('bridge')) continue;
     if (!breakable(view, id, type.category, type.tags, buildings) || (row.breaks.wooden === true && !burns(view.material, ctx))) continue;
     const far = chebyshevDist(pos, view.footprint[0] ?? pos, ctx.world.map);
     if (far >= least || !view.footprint.every((t) => inOpen(ctx, t))) continue;

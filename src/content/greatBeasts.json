@@ -197,5 +197,35 @@
     "manner": [
       "chills"
     ]
+  },
+  {
+    "id": "dawn_troll",
+    "species": "dawn_troll",
+    "biomes": [
+      "mountain",
+      "alpine",
+      "temperate_hills",
+      "tundra"
+    ],
+    "peril": 2,
+    "weight": 20,
+    "seasons": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "warningDays": 1,
+    "stayDays": 3,
+    "aim": "works",
+    "perDay": 0,
+    "sated": [],
+    "breaks": {
+      "perDay": 3
+    },
+    "manner": [
+      "nights",
+      "stone"
+    ]
   }
 ]

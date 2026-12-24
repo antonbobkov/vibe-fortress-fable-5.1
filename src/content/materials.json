@@ -1966,6 +1966,19 @@
     "sharpness": 400
   },
   {
+    "id": "troll_heartstone",
+    "name": "troll heartstone",
+    "class": "bone",
+    "value": 400,
+    "density": 100,
+    "hardness": 100,
+    "color": "pebble_gray",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
+  },
+  {
     "id": "wardstone",
     "name": "wardstone",
     "class": "ward",

@@ -27,6 +27,7 @@ import { chebyshevDist, findCombatTarget, fortressTargets, hearthGoalTarget, isA
 import { burnIt, findBurn, flies, flyHome, goTo, hanging, hunted, landingTile, perchTile, skyGround } from './beast-air';
 import { BEAST_AIMS, beastSated, inOpen, note, standFor, type Beast, type BeastAim } from './beast-aims';
 import { chill, thaw, waterside } from './beast-cold';
+import { byNight, turnIn, turningTick } from './beast-nights';
 import { smoulder, sow } from './beast-root';
 import { breakWork, findWork } from './beast-works';
 import { BEAST_KIND, greatBeastRow, type BeastState, type GreatBeastRow } from './beast-schedule';
@@ -191,7 +192,7 @@ export function beastArrives(state: BeastState, ctx: TickContext): void {
   world.entities.add(partyId, C.Party, {
     civ: BEAST_KIND, purpose: BEAST_KIND, members: [id], leaderId: id, state: 'approach', goalTile: 0, goalEntity: 0, arrivedTick: ctx.tick,
     stateSince: ctx.tick, loot: [], edge: coming.edge, size: 1,
-    beast: { species: row.id, stayUntil: (dayIndexOf(ctx.tick) + row.stayDays - 1) * TICKS_PER_DAY + BEAST_GOES_HOUR * TICKS_PER_HOUR, took: [] },
+    beast: { species: row.id, stayUntil: byNight(row) ? turningTick(ctx, ctx.tick, row.stayDays) : (dayIndexOf(ctx.tick) + row.stayDays - 1) * TICKS_PER_DAY + BEAST_GOES_HOUR * TICKS_PER_HOUR, took: [] },
   });
   ctx.emit({ type: 'HostileSpawned', id, partyId });
   ctx.emit({ type: 'BeastArrived', partyId, id, species: row.id, edge: coming.edge, tile });
@@ -239,7 +240,8 @@ export function beastPartyThink(partyId: EntityId, P: Party, ctx: TickContext, t
     visit.seenBy = [...(visit.seenBy ?? []), t.id].sort((a, b) => a - b);
     ctx.emit({ type: 'BeastSeen', partyId, id: t.id, species: visit.species });
   }
-  if (P.state !== 'retreat' && ctx.tick >= visit.stayUntil) leave({ ctx, id, H, P, visit }, 'left');
+  // One that comes by night goes as it turns in, on its last morning.
+  if (P.state !== 'retreat' && ctx.tick >= visit.stayUntil && !byNight(greatBeastRow(ctx.registry, visit.species))) leave({ ctx, id, H, P, visit }, 'left');
 }
 
 /** What it has left, percent: the lesser of its blood and of the pain it can still bear. A beast this large faints of its wounds (17) long before it has bled half. */
@@ -277,6 +279,7 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
     H.behaviorState = 'asleep';
     return;
   }
+  if (turnIn(b)) return;
   if (hunt(b) || burnIt(b) || breakWork(b)) return;
   graze(b, BEAST_AIMS.get(row.aim));
 }
@@ -547,6 +550,7 @@ export function engageBeast(ctx: TickContext, beast: EntityId, by: EntityId): vo
   delete visit.prey;
   delete visit.burn;
   delete visit.work;
+  delete visit.bed;
   P.goalEntity = 0;
   if (H.behaviorState === 'asleep') H.behaviorState = 'approach';
   ctx.emit({ type: 'BeastEngaged', partyId: H.partyId, id: beast, species: visit.species, by });
@@ -571,7 +575,8 @@ export function beastDayOver(ctx: TickContext): void {
     delete visit.eaten;
     delete visit.livestock;
     delete visit.burnt;
-    delete visit.broke;
+    // A night is one night, midnight or not.
+    if (!byNight(greatBeastRow(ctx.registry, visit.species))) delete visit.broke;
   }
 }
 
@@ -579,7 +584,7 @@ export function beastDayOver(ctx: TickContext): void {
 export function beastGone(partyId: EntityId, P: Party, ctx: TickContext): void {
   const visit = P.beast;
   if (visit === undefined) return;
-  const outcome = (P.despawnedCount ?? 0) > 0 ? visit.leaving ?? 'left' : 'slain';
+  const outcome = (P.despawnedCount ?? 0) > 0 ? visit.leaving ?? 'left' : visit.leaving === 'dawn' ? 'dawn' : 'slain';
   P.outcome = outcome;
   thaw(ctx, P.leaderId, visit);
   ctx.emit({ type: 'BeastLeft', partyId, species: visit.species, outcome, took: visit.took, engaged: visit.engaged !== undefined, owners: visit.owners ?? [], killed: visit.killed ?? 0 });

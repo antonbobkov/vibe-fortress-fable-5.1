@@ -14,7 +14,8 @@
 import { describe, it } from 'vitest';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { C, type BeastTook } from '@core/components';
-import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { hourOf } from '@core/calendar';
 import type { EntityId } from '@core/types';
 import { beastComes, beastHall, YARD, Z } from '../scenarios/beast-arena';
 import type { TestWorld } from '../scenarios/test-world';
@@ -35,6 +36,12 @@ interface Trial { outcome: string; days: number; took: Map<string, number>; dead
 /** The season one is measured in, in seasons from the first; the others in spring. */
 const SEASON: Readonly<Record<string, number>> = { rime_wyrm: 3.25 };
 
+/** The hour one that comes by night is measured from: its dusk. */
+const HOUR: Readonly<Record<string, number>> = { dawn_troll: 18 };
+
+/** The hour the squad is sent out at in `help`: it waits behind the door until the sun is near. */
+const LATE: Readonly<Record<string, number>> = { dawn_troll: 2 };
+
 /** What the player does besides sending soldiers, each tick of the fight: a burning bolt every two hours, which sets old root alight, and the ground under the rime wyrm. */
 const HELP: Readonly<Record<string, (w: TestWorld, beast: EntityId, engaged: boolean) => void>> = {
   old_root(w, beast, engaged) {
@@ -47,18 +54,26 @@ const HELP: Readonly<Record<string, (w: TestWorld, beast: EntityId, engaged: boo
 
 function visit(species: string, kind: 'doors' | 'open' | ArenaSquad, seed: number, help = false): Trial {
   const squad = kind === 'doors' || kind === 'open' ? null : kind;
-  const { w, door, dwarves } = beastHall({ seed: `t1572-${species}-${kind}-${seed}`, dwarves: squad === null ? 30 : 12, yard: 40, larder: 90, goats: 4, silver: [6, 30], crops: 80, logs: 30, locked: kind === 'doors', ...(SEASON[species] === undefined ? {} : { startTick: SEASON[species] * DAYS_PER_SEASON * TICKS_PER_DAY }), pool: species === 'rime_wyrm' });
+  const { w, door, dwarves } = beastHall({ seed: `t1572-${species}-${kind}-${seed}`, dwarves: squad === null ? 30 : 12, yard: 40, larder: 90, goats: 4, silver: [6, 30], crops: 80, logs: 30, locked: kind === 'doors', startTick: (SEASON[species] ?? 0) * DAYS_PER_SEASON * TICKS_PER_DAY + (HOUR[species] ?? 0) * TICKS_PER_HOUR, pool: species === 'rime_wyrm' });
   w.build('carpenter', w.index(YARD.x - 12, YARD.y, Z), 'oak');
   const ent = w.game.world.entities;
-  const f = squad === null ? null : fieldSquad(w, squad, 48, 47, Z);
+  const late = help ? LATE[species] : undefined;
+  const f = squad === null ? null : fieldSquad(w, squad, 48, late === undefined ? 47 : 55, Z);
   if (f !== null) w.step(50);
   const beast = beastComes(w, species);
-  if (f !== null) for (const squadId of [f.guard, f.bolts]) if (squadId !== 0) w.game.world.applyCommand({ type: 'SquadOrder', squadId, order: { kind: 'kill', targetId: beast.id } });
+  let sent = false;
+  const send = (): void => {
+    if (f === null || sent || (late !== undefined && hourOf(w.tick) !== late)) return;
+    sent = true;
+    for (const squadId of [f.guard, f.bolts]) if (squadId !== 0) w.game.world.applyCommand({ type: 'SquadOrder', squadId, order: { kind: 'kill', targetId: beast.id } });
+  };
+  send();
   const all = f === null ? dwarves : [...dwarves, ...f.soldiers, ...f.casters, ...f.marks];
   const from = w.tick;
   const last = { blood: 100, pain: 0, struck: -1 };
   for (let k = 0; k < 7 * TICKS_PER_DAY && w.events('BeastLeft').length === 0; k += 1) {
     if (help) HELP[species]?.(w, beast.id, beast.party()?.beast?.engaged !== undefined);
+    send();
     w.step(1);
     const body = ent.alive(beast.id) ? ent.get(beast.id, C.Body) : undefined;
     if (body !== undefined) { last.blood = Math.round((body.blood * 100) / body.maxBlood); last.pain = Math.round(body.pain); }
@@ -92,7 +107,7 @@ describe('T-1572: five more great beasts', () => {
         report(`${species}, ${kind}`, Array.from({ length: N }, (_, k) => visit(species, kind, k)));
       }, 3_000_000);
     }
-    it.runIf(KINDS.includes('help') && HELP[species] !== undefined)(`${species}, one squad and its help`, () => {
+    it.runIf(KINDS.includes('help') && (HELP[species] !== undefined || LATE[species] !== undefined))(`${species}, one squad and its help`, () => {
       report(`${species}, squad iron5 with help`, Array.from({ length: N }, (_, k) => visit(species, 'iron5', k, true)));
     }, 3_000_000);
     it.runIf(KINDS.includes('squad'))(`${species}, one squad`, () => {

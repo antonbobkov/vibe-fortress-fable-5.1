@@ -957,6 +957,9 @@ export class BuildingStore {
     if (b.state !== 'built' && b.state !== 'ruined') return reject('precondition_failed');
     const row = this.row(b.type);
     if (row.tags.includes('hearth') && b.state === 'built' && this.host.dwarvesAlive()) return reject('hearth_is_home');
+    // 18 § Great beasts, By night: the troll under its heap is out of it at dusk.
+    const under = (b.settings['under'] as EntityId | undefined) ?? 0;
+    if (under !== 0 && this.host.entities.alive(under) && !this.host.entities.has(under, C.Position)) return reject('under_it');
     const priority = (b.settings['priority'] as number | undefined) ?? PRIORITY_DEFAULT;
     if (row.category === 'construction') {
       for (const t of b.footprint) this.host.services.terrain.setDesignation(t, Designation.Remove, priority);
@@ -1553,6 +1556,51 @@ export class BuildingStore {
     for (const t of tiles) map.markChunkDirty(t, true, true);
     this.host.emit({ type: 'BuildingPlaced', id, buildingType: row.id, tiles: tiles.slice() });
     this.host.emit({ type: 'BuildingCompleted', id, buildingType: row.id, value: this.valueOf(this.get(id) as Building) });
+    return id;
+  }
+
+  private materialNamed(id: string): number {
+    const at = this.materials.findIndex((m) => m?.id === id);
+    return at < 0 ? 0 : at;
+  }
+
+  /**
+   * 18 § Great beasts, By night: what a troll leaves, the heap it sleeps under or itself in stone, built at once of
+   * granite on `tile` or the nearest free floor beside it. Taken apart it gives `inputs` back; with no such floor they
+   * lie on `tile` instead. A heap with somebody `under` it is not taken apart until they are out.
+   */
+  placeLeft(buildingType: string, tile: TileIndex, inputs: readonly string[], under: EntityId): EntityId {
+    const type = this.typeOf(buildingType);
+    const { map } = this;
+    const material = this.materialNamed('granite');
+    const things = inputs.map((id) => ({ type: id, material: id === 'raw_stone' ? material : (this.materialNamed(id) || material) }));
+    const at = map.validIndex(tile) ? [tile, ...map.neighbors26(tile).filter((n) => map.zOf(n) === map.zOf(tile))].find((t) => map.kindAt(t) === TileKind.Floor && map.buildingAtTile(t) === 0) : undefined;
+    if (type === 0 || at === undefined) {
+      for (const u of things) this.host.services.spawn.item(this.itemIndex.get(u.type) ?? 0, u.material, tile, 1);
+      return 0;
+    }
+    const number = this.nextNumber(type);
+    const id = this.host.entities.create('building');
+    this.host.entities.add(id, C.Building, {
+      type: type as Idx<'BuildingDef'>,
+      number,
+      material: material as Idx<'MaterialDef'>,
+      state: 'built',
+      origin: at,
+      footprint: [at],
+      orientation: 0,
+      itemId: 0,
+      mode: '',
+      linkedIds: [],
+      ownerId: 0,
+      settings: { priority: PRIORITY_DEFAULT, materialChoice: material, inputs: things, ...(under === 0 ? {} : { under }) },
+      toggled: false,
+    });
+    map.setBuildingAt(at, id);
+    map.markChunkDirty(at, true, true);
+    this.host.emit({ type: 'BuildingPlaced', id, buildingType, tiles: [at] });
+    this.onFootprintChanged([at]);
+    this.host.emit({ type: 'BuildingCompleted', id, buildingType, value: this.valueOf(this.get(id) as Building) });
     return id;
   }
 

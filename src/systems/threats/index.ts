@@ -113,6 +113,7 @@ import { handleRisingsHour } from './risings';
 import { BEAST_KIND, BEAST_STREAM, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
 import { beastDived, watchBeastFires } from './beast-air';
 import { beastCatches } from './beast-root';
+import { beastsAtDusk, beastsAtSunrise } from './beast-nights';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
@@ -429,8 +430,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § Great beasts. Its warning is a `ThreatWarning`, worded by its species.
     ctx.register.announcement('BeastArrived', { severity: 'danger', stringKey: 'announce.beast.arrived' });
     ctx.register.announcement('BeastEngaged', { severity: 'alert', stringKey: 'announce.beast.engaged' });
+    ctx.register.announcement('BeastWentUnder', { severity: 'note', stringKey: 'announce.beast.went_under' });
+    ctx.register.announcement('BeastRose', { severity: 'alert', stringKey: 'announce.beast.rose' });
     ctx.register.announcement('BeastFed', { severity: 'note', stringKey: 'announce.beast.fed' });
-    ctx.register.announcement('BeastLeft', { severity: 'alert', stringKey: 'announce.beast.gone', keyField: 'outcome', oneOf: { field: 'outcome', values: ['left', 'sated', 'driven_off', 'slain'] } });
+    ctx.register.announcement('BeastLeft', { severity: 'alert', stringKey: 'announce.beast.gone', keyField: 'outcome', oneOf: { field: 'outcome', values: ['dawn', 'left', 'sated', 'driven_off', 'slain'] } });
     ctx.register.announcement('PerilRose', {
       severity: 'alert',
       stringKey: 'announce.peril_rose',
@@ -748,6 +751,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (mist !== null && this.wasDaylight && !isDaylight) mistDusk(mist, night);
       if (mist !== null && !this.wasDaylight && isDaylight) mistDawn(mist, night);
       if (this.revenant !== null) handleRevenantHour(ctx, this.revenant, this.wasDaylight, isDaylight);
+      if (this.wasDaylight && !isDaylight) beastsAtDusk(ctx);
+      if (!this.wasDaylight && isDaylight) beastsAtSunrise(ctx);
       this.wasDaylight = isDaylight;
       humOfTheHidden(ctx);
     } else if (event.type === 'Embarked') {

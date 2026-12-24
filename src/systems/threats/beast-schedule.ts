@@ -15,6 +15,7 @@ import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { Edge, Tick } from '@core/types';
 import type { WeatherReader } from '@systems/weather/reader';
+import { byNight, duskOf } from './beast-nights';
 import { BEAST_RENOWN_MIN, FIRST_ROLL_DAYS } from './constants';
 import { isAtEdge } from './ai';
 import { findEdgeTiles } from './parties';
@@ -42,7 +43,7 @@ export interface GreatBeastRow {
   readonly livestock?: { readonly perDay: number; readonly maxSize: number; readonly fromDay: number; readonly wild?: true };
   readonly burnsPerDay?: number;
   readonly breaks?: { readonly perDay: number; readonly wooden?: true };
-  /** The rules of its own: `dives`, `sows`, `catches`, `chills`. */
+  /** The rules of its own: `dives`, `sows`, `catches`, `chills`, `nights`, `stone`. */
   readonly manner?: readonly string[];
   readonly asleep?: string;
   readonly sack?: { readonly count: number; readonly min: number; readonly max: number };
@@ -181,7 +182,7 @@ export function beastDay(state: BeastState | null, hall: BeastHall, ctx: TickCon
       const edge = edges[rng.int(0, edges.length - 1)] as Edge;
       const seen = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').visibilityModifier() : 100;
       const lead = Math.floor((beast.warningDays * TICKS_PER_DAY * seen) / 100);
-      state.coming = { species: beast.id, edge, arrivalTick: tick + lead + 1 };
+      state.coming = { species: beast.id, edge, arrivalTick: byNight(beast) ? duskOf(ctx, tick + lead) : tick + lead + 1 };
       ctx.emit({ type: 'ThreatWarning', kind: BEAST_KIND, civ: BEAST_KIND, sizeBand: 'few', edge, species: beast.id, breakers: [] });
     }
   }

@@ -1812,6 +1812,17 @@ const ROWS: Readonly<Record<string, Row>> = {
       }
     },
   },
+  // The heart of a dawn troll: a grey pebble as big as a head, split across, with something glittering in the split.
+  troll_heartstone: {
+    head: 6,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, 20).part();
+      q.add(pEll(-0.08, 0.03, 0.12, 0.13, 0.12, 0.12), mottled(M, L, D, 0.05, 37));
+      q.add(pEll(0.1, -0.02, 0.1, 0.1, 0.1, 0.1), mottled(M, L, D, 0.05, 41));
+      q.add(pTube([[0.03, -0.1, 0.06], [0.01, -0.09, 0.13], [0.04, -0.06, 0.2]], [0.012, 0.02, 0.012]), K);
+      q.add(pEll(0.015, -0.105, 0.12, 0.014, 0.012, 0.03), W);
+    },
+  },
   cloth: {
     head: 6,
     draw: (k) => {

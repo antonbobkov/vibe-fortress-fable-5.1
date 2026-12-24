@@ -243,10 +243,11 @@ A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-t
 | `roc` | roc | winged | 180 | 0.30 | neutral | flier | 5 | 0 | talons edge 30 size 8; beak pierce 24 size 6 | 6 | 35 | B | `R` | `eagle_brown` |
 | `old_root` | old root | humanoid | 280 | 0.05 | neutral | large | 0 | 0 | limb blunt 36 size 10 | 10 | — | D | `I` | `jungle_green` |
 | `rime_wyrm` | rime wyrm | serpent | 200 | 0.12 | territorial | large | 5 | 0 | bite edge 34 size 8; tail blunt 24 size 8; frost breath frost 20 ranged 5 size 8 | 11 | 25 | B | `W` | `frost_blue` |
+| `dawn_troll` | dawn troll | humanoid | 260 | 0.15 | aggressive | large | 0 | 0 | fist blunt 42 size 10; thrown boulder blunt 26 ranged 6 size 8 | 13 | — | D N; bloodless | `T` | `pebble_gray` |
 
 ### Visits
 
-What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides; with `else wild`, a wild grazer under the open sky on a day no pastured one is there to take. `burns` is the things of the hall under the open sky it sets alight a day. `breaks` is the buildings under the open sky it knocks down a day; `wooden`, those of wood alone, doors too. `manner` is what it does that is a rule of its own (18 § Great beasts): `dives`, it strikes once and lifts away; `sows`, saplings grow where it has walked; `catches`, fire that touches it stays on it; `chills`, a cold goes about with it. With `sated` `—` nothing sends it home before its days are up. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
+What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides; with `else wild`, a wild grazer under the open sky on a day no pastured one is there to take. `burns` is the things of the hall under the open sky it sets alight a day. `breaks` is the buildings under the open sky it knocks down a day; `wooden`, those of wood alone, doors too. `manner` is what it does that is a rule of its own (18 § Great beasts): `dives`, it strikes once and lifts away; `sows`, saplings grow where it has walked; `catches`, fire that touches it stays on it; `chills`, a cold goes about with it; `nights`, it comes at dusk and is gone by day, and `stay` counts its nights; `stone`, the sun turns it to stone. With `sated` `—` nothing sends it home before its days are up. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
 
 | id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | burns | breaks | manner | asleep | sack |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -256,6 +257,7 @@ What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (
 | `roc` | savanna, desert, badlands, mountain | 1 | 20 | spring–autumn | 2 | 6 | `herd` | 1 | 4 animal | 1 a day of size 120 or less, from day 1, else wild | — | — | dives | — | — |
 | `old_root` | temperate_forest, dark_forest, tropical_forest, taiga | 1 | 20 | spring–autumn | 3 | 5 | `wood` | 10 | 20 wood | — | — | 1 a day, wooden | sows, catches | — | — |
 | `rime_wyrm` | tundra, alpine, taiga | 1 | 20 | autumn–spring | 2 | 4 | `water` | 0 | — | — | — | — | chills | — | — |
+| `dawn_troll` | mountain, alpine, temperate_hills, tundra | 2 | 20 | all | 1 | 3 | `works` | 0 | — | — | — | 3 a day | nights, stone | — | — |
 
 Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three. One may have its own `announce.beast.<id>.engaged` and `.gone.<outcome>` in place of the common line, and `ui.threats.beast_ways.<id>`, what keeps it off or sends it home. `hoard` counts in marks, every other thing in units.
 
@@ -299,6 +301,7 @@ What a dead creature leaves on its corpse besides its gear: items made of the ma
 | `roc` | 6 `roc_feather` |
 | `old_root` | 6 `heartwood` |
 | `rime_wyrm` | 1 `rime_heart` |
+| `dawn_troll` | 1 `troll_heartstone` |
 | `dune_scorpion` | 1 `spider_venom` |
 
 ## Butcher parts

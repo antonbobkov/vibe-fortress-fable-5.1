@@ -79,7 +79,7 @@ export function beastOutlookText(strings: Strings, registry: Registry, o: BeastO
   if (o.early) return get('early', { when: seasonYear(strings, o.from.season, o.from.year) });
   const last = o.visits.at(-1);
   if (o.resting && last !== undefined) {
-    return get(last.outcome === 'slain' ? 'resting_slain' : 'resting', { when: seasonYear(strings, seasonOf(last.tick), yearOf(last.tick)) });
+    return get(last.outcome === 'slain' || last.outcome === 'dawn' ? 'resting_slain' : 'resting', { when: seasonYear(strings, seasonOf(last.tick), yearOf(last.tick)) });
   }
   if (o.chance <= 0) return get('poor', { n: BEAST_RENOWN_MIN });
   const list = listText(strings, o.sends.map((id) => beastName(registry, id)), 'and');
@@ -92,7 +92,7 @@ function rowOf(registry: Registry, id: string): GreatBeastRow | undefined {
 
 function takesText(strings: Strings, registry: Registry, id: string): string {
   const key = `ui.threats.beast_takes.${id}`;
-  return strings.has(key) ? strings.get(key, { a_day: rowOf(registry, id)?.perDay ?? 0, ground: BEAST_CHARGE_GROUND, cold: BEAST_CHILL_RADIUS }) : '';
+  return strings.has(key) ? strings.get(key, { a_day: rowOf(registry, id)?.perDay || (rowOf(registry, id)?.breaks?.perDay ?? 0), ground: BEAST_CHARGE_GROUND, cold: BEAST_CHILL_RADIUS }) : '';
 }
 
 /** What keeps it off or sends it home, for a beast that has such a line of its own (`ui.threats.beast_ways.<id>`); '' for any other. */
@@ -120,6 +120,7 @@ export function beastHereLines(strings: Strings, registry: Registry, readers: Re
   const visit = party.beast;
   if (visit === undefined || party.state === 'retreat' || beastOf(readers, party) === undefined) return [];
   const when = whenWords(strings, visit.stayUntil, now);
+  if (visit.under !== undefined) return [strings.get(`ui.threats.beast_under.${visit.species}`), strings.get('ui.threats.beast_goes', { when })];
   if (visit.engaged !== undefined) return [strings.get('ui.threats.beast_fights', { when })];
   return [takesText(strings, registry, visit.species), waysText(strings, registry, visit.species), strings.get('ui.threats.beast_goes', { when })].filter((t) => t !== '');
 }

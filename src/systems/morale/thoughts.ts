@@ -179,7 +179,7 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     // 18 § Great beasts: how the visit ended.
     case 'beast_went_away': return ['left', 'sated'].includes(s(event, 'outcome')) && n(event, 'killed') === 0;
     case 'beast_driven_off': return s(event, 'outcome') === 'driven_off';
-    case 'beast_slain': return s(event, 'outcome') === 'slain';
+    case 'beast_slain': return ['slain', 'dawn'].includes(s(event, 'outcome'));
     case 'beast_took_mine': return ((event['owners'] as readonly EntityId[] | undefined) ?? []).length > 0;
     case 'raid_repelled': return ['repelled', 'wiped'].includes(s(event, 'outcome'));
     // 25 § Hexers: only a dwarf raised, and only a dwarf's bones, are a friend's.

@@ -2810,6 +2810,20 @@
     ]
   },
   {
+    "id": "troll_heartstone",
+    "name": "troll's heartstone",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "heavy",
+    "materials": "any",
+    "glyph": "♥",
+    "fg": "pebble_gray",
+    "quality": false
+  },
+  {
     "id": "trousers",
     "name": "trousers",
     "category": "clothing/legs",
