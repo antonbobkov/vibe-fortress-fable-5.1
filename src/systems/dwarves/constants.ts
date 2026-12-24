@@ -66,6 +66,8 @@ export const NEED_RETRY_TICKS = 50;
 export const NEED_PATH_CANDIDATES = 8;
 /** Tiles the breadth-first search of that ranking visits; a place beyond it ranks by straight-line distance. */
 export const NEED_PATH_NODE_LIMIT = 4096;
+/** The same for the search of a way to food or drink round the foe, while a hostile party is on the map; a place beyond it has none. */
+export const RAID_PATH_NODE_LIMIT = 16384;
 export const THREAT_RADIUS = 8;
 /** Ticks after its last flight from a hostile during which a dwarf takes no job that begins within the hostile's reach (§ Behavior selection, step 1). */
 export const FLED_AVOID_TICKS = 200;

@@ -135,7 +135,8 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
   if (n === undefined) return false;
   const indoors = (tile: TileIndex): boolean => !ctx.world.map.hasFlag(tile, TileFlag.Outdoor);
   for (const critical of ranked(n, true)) {
-    const indoorsFirst = critical === 'hunger' || critical === 'thirst';
+    // With a party on the map every search for food and drink looks indoors first, and round the foe (`sourceInRaid`).
+    const indoorsFirst = (critical === 'hunger' || critical === 'thirst') && host.activities.foeGround(ctx) === null;
     if ((indoorsFirst && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), indoors))
       || host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds())) {
       host.setCombatTarget(id, 0);

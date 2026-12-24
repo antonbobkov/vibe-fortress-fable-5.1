@@ -9,8 +9,9 @@ import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
+import { walksTo } from '@systems/combat/threats';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
-import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
+import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, RAID_PATH_NODE_LIMIT, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ActivityPlan } from './state';
 import { talkedTogether } from './ties';
@@ -160,6 +161,46 @@ export function nearestByPath(ctx: Pick<TickContext, 'world' | 'readers'>, id: E
     frontier = next;
   }
   return 0;
+}
+
+/**
+ * 10 § Eating and drinking, *While a party is on the map* (T-1532): the ways a dwarf has from `from` that do not lead
+ * over the foe's ground: breadth first by legal steps with its faction, as far as it is asked, at most
+ * `RAID_PATH_NODE_LIMIT` tiles.
+ */
+class WayRoundFoe {
+  private readonly steps = new Map<TileIndex, number>();
+  private frontier: TileIndex[];
+  private depth = 0;
+  private readonly edges: (i: TileIndex, fn: (to: TileIndex) => void) => void;
+
+  constructor(ctx: Pick<TickContext, 'world' | 'readers'>, id: EntityId, from: TileIndex, private readonly foe: ReadonlySet<TileIndex>) {
+    this.edges = ctx.readers.pathing.searchEdges('walker', { faction: ctx.world.entities.get(id, C.Creature)?.faction });
+    this.steps.set(from, 0);
+    this.frontier = [from];
+  }
+
+  /** The index of the choice the fewest steps away, ties by the order given; -1 when every way to them leads over the foe's ground. */
+  nearest(choices: readonly TileIndex[]): number {
+    for (;;) {
+      let best = -1;
+      for (const [k, at] of choices.entries()) {
+        const far = this.steps.get(at);
+        if (far !== undefined && (best < 0 || far < (this.steps.get(choices[best] as TileIndex) as number))) best = k;
+      }
+      if (best >= 0 || this.frontier.length === 0) return best;
+      this.depth += 1;
+      const next: TileIndex[] = [];
+      for (const at of this.frontier) {
+        this.edges(at, (to) => {
+          if (this.steps.has(to) || this.foe.has(to) || this.steps.size >= RAID_PATH_NODE_LIMIT) return;
+          this.steps.set(to, this.depth);
+          next.push(to);
+        });
+      }
+      this.frontier = next;
+    }
+  }
 }
 
 /** {@link nearestByPath}'s tiles seen. */
@@ -785,12 +826,15 @@ export class Activities {
    * stand tile beside a working well or drinkable water (`item` 0). Null when there is none. Reads only.
    * With `byPath`, the dwarf's id, a want-level need's: each kind of source in the order below is
    * the one of its kind the fewest legal steps away (`nearestByPath`): of the places of the
-   * `NEED_PATH_CANDIDATES` nearest items by straight-line distance, and of the working wells.
+   * `NEED_PATH_CANDIDATES` nearest items by straight-line distance, and of the working wells. With `way`,
+   * so too, of the sources it has a way to round the foe.
    */
   private source(ctx: TickContext, from: TileIndex, need: 'hunger' | 'thirst', allowed: (tile: TileIndex) => boolean,
-    searchOptions: SearchOptions, byPath?: EntityId): { item: EntityId; target: TileIndex; plant?: boolean } | null {
+    searchOptions: SearchOptions, byPath?: EntityId, way?: WayRoundFoe): { item: EntityId; target: TileIndex; plant?: boolean } | null {
     const its = items(ctx);
     const stocked = its !== null && ctx.world.services.items !== null ? its : null;
+    const pick = (choices: readonly TileIndex[]): number => (choices.length === 0 ? -1 : way !== undefined ? way.nearest(choices)
+      : byPath === undefined ? 0 : nearestByPath(ctx, byPath, from, choices));
     const find = (filter: ItemFilter, opts: SearchOptions): EntityId => {
       if (stocked === null) return 0;
       if (byPath === undefined) return stocked.findItem(filter, from, 'walker', opts);
@@ -806,7 +850,7 @@ export class Activities {
         if (t < 0 || taken.has(t)) break;
         taken.add(t); ids.push(found); tiles.push(t);
       }
-      return ids.length === 0 ? 0 : ids[nearestByPath(ctx, byPath, from, tiles)] as EntityId;
+      return ids[pick(tiles)] ?? 0;
     };
     const placed = (item: EntityId, plant = false): { item: EntityId; target: TileIndex; plant?: boolean } | null => {
       if (item === 0 || stocked === null) return null;
@@ -834,22 +878,71 @@ export class Activities {
       const wellStands = wells.map((x) => standBeside(ctx, from, br.get(x)?.origin ?? -1)).filter((t) => t >= 0 && reachable(ctx, from, t) && allowed(t));
       const ranked = byPath === undefined ? wellStands
         : [...wellStands].sort((x, y) => distance(ctx, from, x) - distance(ctx, from, y) || x - y);
-      const target = ranked.length === 0 ? -1 : byPath === undefined ? nearest(ctx, from, ranked) : ranked[nearestByPath(ctx, byPath, from, ranked)] as TileIndex;
+      const target = ranked.length === 0 ? -1 : byPath === undefined ? nearest(ctx, from, ranked) : ranked[pick(ranked)] ?? -1;
       if (target >= 0) return { item: 0, target };
     }
     const w = water(ctx, from, allowed);
-    if (w >= 0) return { item: 0, target: w };
+    if (w >= 0 && (way === undefined || pick([w]) === 0)) return { item: 0, target: w };
     // D-120: alcohol out of any barrel is still drinkable when no barrel, well or water exists.
     const any = stocked === null ? null : placed(find({ drinkable: true }, searchOptions));
     if (any !== null) return any;
     // 10 § Eating and drinking: with no drink in the near search, any water the dwarf can reach, however deep
     // (a cavern lake under a dry site), before a plant. The near search's levels held none (T-1395).
     const deep = water(ctx, from, allowed, ctx.world.map.d, DRINK_SEARCH_LEVELS);
-    if (deep >= 0) return { item: 0, target: deep };
+    if (deep >= 0 && (way === undefined || pick([deep]) === 0)) return { item: 0, target: deep };
     if (stocked === null) return null;
     // 10 § Eating and drinking: after every drink source, a plant whose material is `drinkable` (a cactus).
     const plantFood = drinkablePlantFilter(ctx);
     return plantFood === null ? null : placed(find(plantFood, searchOptions), true);
+  }
+
+  /** {@link foeGround}'s answer this tick. Derived; not saved. */
+  private foes: { readonly tick: number; readonly ground: ReadonlySet<TileIndex> | null } = { tick: -1, ground: null };
+
+  /**
+   * § Eating and drinking, *While a party is on the map*: the ground of the hostiles of the parties on the map that are
+   * not hidden: the tiles within `THREAT_RADIUS` of one on its level that it can walk to. Null while there is no such hostile.
+   */
+  foeGround(ctx: TickContext): ReadonlySet<TileIndex> | null {
+    if (this.foes.tick === ctx.tick) return this.foes.ground;
+    const { entities, map } = ctx.world;
+    let ground: Set<TileIndex> | null = null;
+    for (const id of entities.with(C.Hostile)) {
+      const h = entities.get(id, C.Hostile);
+      const p = entities.get(id, C.Position);
+      if (h === undefined || h.partyId === 0 || h.stealthed || p === undefined || !entities.alive(id)) continue;
+      ground ??= new Set();
+      const at = map.index(p.x, p.y, p.z);
+      for (let y = Math.max(0, p.y - THREAT_RADIUS); y <= Math.min(map.h - 1, p.y + THREAT_RADIUS); y += 1) {
+        for (let x = Math.max(0, p.x - THREAT_RADIUS); x <= Math.min(map.w - 1, p.x + THREAT_RADIUS); x += 1) {
+          const to = map.index(x, y, p.z);
+          if (ground.has(to) || ctx.readers.pathing.labelOf(to, 'walker') === 0) continue;
+          if (walksTo(ctx.readers, entities, id, at, to)) ground.add(to);
+        }
+      }
+    }
+    this.foes = { tick: ctx.tick, ground };
+    return ground;
+  }
+
+  /**
+   * § Eating and drinking, *While a party is on the map*: what the dwarf goes to for its hunger or thirst past `foe`:
+   * the nearest by the walk off the foe's ground, with a way there that does not cross it, indoors first; at a critical
+   * need else what it would take in peace, indoors first. A dwarf on that ground already is not kept from crossing it.
+   */
+  private sourceInRaid(ctx: TickContext, id: EntityId, from: TileIndex, need: 'hunger' | 'thirst', foe: ReadonlySet<TileIndex>,
+    allowTarget: ((tile: TileIndex) => boolean) | undefined, critical: boolean): { item: EntityId; target: TileIndex; plant?: boolean } | null {
+    const hall = activityTargets(ctx).hallSet;
+    const indoors = (t: TileIndex): boolean => !ctx.world.map.hasFlag(t, TileFlag.Outdoor) || hall.has(t);
+    const within = (test: (t: TileIndex) => boolean, way?: WayRoundFoe): { item: EntityId; target: TileIndex; plant?: boolean } | null => {
+      const allowed = (t: TileIndex): boolean => t >= 0 && (allowTarget === undefined || allowTarget(t)) && test(t);
+      return this.source(ctx, from, need, allowed, { reservable: true, allowedTile: allowed }, way === undefined && critical ? undefined : id, way);
+    };
+    const inIt = foe.has(from);
+    const way = inIt ? undefined : new WayRoundFoe(ctx, id, from, foe);
+    const clear = (t: TileIndex): boolean => inIt || !foe.has(t);
+    const found = within((t) => indoors(t) && clear(t), way) ?? within(clear, way);
+    return found !== null || !critical || inIt ? found : within(indoors) ?? within(() => true);
   }
 
   /**
@@ -873,7 +966,12 @@ export class Activities {
     if (need === 'hunger' || need === 'thirst') {
       // A want-level hunger or thirst takes the source the fewest steps away; a critical one the nearest in a straight line.
       const level = ctx.world.entities.get(id, C.Needs)?.[need] ?? 0;
-      const found = this.source(ctx, from, need, allowed, searchOptions, level >= (CRITICAL[need] as number) ? undefined : id);
+      const critical = level >= (CRITICAL[need] as number);
+      const foe = this.foeGround(ctx);
+      const found = foe !== null ? this.sourceInRaid(ctx, id, from, need, foe, allowTarget, critical)
+        : this.source(ctx, from, need, allowed, searchOptions, critical ? undefined : id);
+      // Nothing it may go to past the foe: it looks again in an hour.
+      if (found === null && foe !== null && !critical && allowTarget === undefined) this.setRetryUntil(id, need, ctx.tick + NEED_RETRY_TICKS);
       const its = items(ctx);
       if (found !== null && found.item === 0) p = plan(need, found.target);
       else if (found !== null && its !== null && ctx.world.services.items !== null) {
@@ -1000,8 +1098,9 @@ export class Activities {
         const threat = ctx.readers.has('10') ? ctx.readers.of<{ avoidedThreatTile?(id: EntityId): TileIndex }>('10').avoidedThreatTile?.(id) ?? -1 : -1;
         const critical = (ctx.world.entities.get(id, C.Needs)?.hunger ?? 0) >= (CRITICAL.hunger as number);
         const m = ctx.world.map;
-        const s = seat(ctx, at, true, (to) => critical || threat < 0 || m.zOf(to) !== m.zOf(threat) ||
-          Math.max(Math.abs(m.xOf(to) - m.xOf(threat)), Math.abs(m.yOf(to) - m.yOf(threat))) > THREAT_RADIUS, critical ? undefined : id);
+        const foe = this.foeGround(ctx);
+        const s = seat(ctx, at, true, (to) => foe?.has(to) !== true && (critical || threat < 0 || m.zOf(to) !== m.zOf(threat) ||
+          Math.max(Math.abs(m.xOf(to) - m.xOf(threat)), Math.abs(m.yOf(to) - m.yOf(threat))) > THREAT_RADIUS), critical ? undefined : id);
         if (s !== null) { p.target = s.tile; p.roomTier = s.tier; p.phase = 'seat'; p.atTable = true; b.targetTile = s.tile; return false; }
       }
       p.phase = 'use';
