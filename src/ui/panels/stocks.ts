@@ -18,10 +18,12 @@ import type { Surface } from '../surface';
 import { buildTree, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
 import { buildingName, zoneName } from '../messages';
+import { artifactWords, isArtifact } from './look-bearer';
 import { nextSowings, seedsHeld } from '../farm-seeds';
 import { categoryIcon, itemIcon, type IconCell } from './building';
 import { stocksCategory, treeCategory } from '../stock-category';
 import { graphics, listIcons } from './gfx';
+import { ArtifactTab, drawArtifactTab, drawStocksTabs } from './stocks-artifacts';
 import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, remainsWhose, rotText, wrapHang } from '../messages';
 import { TICKS_PER_DAY } from '@core/constants';
 import { ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
@@ -67,6 +69,11 @@ function isStackRow(id: string): boolean {
   return id.startsWith('item:') || id.startsWith(STACKS_ROW);
 }
 
+/** 13 § Artifacts: an order for a row passes over an artifact unless the row is its own. */
+function passedOver(rec: { art?: unknown } | undefined, node: string): boolean {
+  return rec?.art !== undefined && !node.startsWith('item:');
+}
+
 /** The marks that keep a stack on a row apart from unmarked ones (`panels.md` § Stocks). */
 const STACK_MARKS = ItemFlag.Forbidden | ItemFlag.Dump | ItemFlag.Melt;
 
@@ -93,6 +100,8 @@ function lazyNode(id: string, name: string, open: boolean, build: () => TreeNode
 export class StocksPanel {
   readonly tree: TreeState = { selected: 0, scroll: 0, expanded: new Set<string>() };
   readonly filter = new PanelFilter();
+  /** The Artifacts tab, there once the fortress has had one (13 § Artifacts). */
+  readonly artifacts = new ArtifactTab();
   depotSelection = 0;
   readonly depotChosen = new Set<EntityId>();
   /** The rot a pick of a category left behind, for the pick's count ("12 rotten left"). */
@@ -258,8 +267,10 @@ export class StocksPanel {
       const outlook = rec === undefined ? null : it.rotOutlook(id);
       const alert = outlook !== null && (outlook.stage >= 1 || (outlook.toRot !== null && outlook.toRot <= ROT_ALERT_DAYS * TICKS_PER_DAY));
       const label = note === '' ? name : `${name} (${note})`;
+      // 13 § Artifacts: in gold, and by its own name alone where the whole does not fit.
+      const own = ctx.readers.entities.get(id, C.Item)?.art === undefined ? undefined : rec?.name;
       // The units are in the count column too: a row too narrow for them drops them from its name.
-      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: label, children: [], ...(alert ? { alert } : {}) };
+      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: own ?? label, children: [], ...(alert ? { alert } : {}), ...(own === undefined ? {} : { gold: true }) };
       const key = rec === undefined ? `${id}` : stackKey(rec, label, alert);
       const group = groups.get(key);
       if (group === undefined) groups.set(key, { name: label, alert, rows: [row], ids: [id] });
@@ -311,6 +322,7 @@ export class StocksPanel {
 
   /** The panel opens: the cursor and the scroll on the first row, the food; the rows opened before stay open. */
   openAtTop(): void {
+    this.artifacts.setTab(0);
     this.tree.selected = 0;
     this.tree.scroll = 0;
   }
@@ -336,7 +348,7 @@ export class StocksPanel {
     if (!node || !reader) return [];
     return this.rowItems(ctx, node).filter((id) => {
       const item = reader.get(id);
-      return item !== undefined && (item.flags & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0;
+      return item !== undefined && (item.flags & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0 && !passedOver(item, node);
     });
   }
 
@@ -370,6 +382,7 @@ export class StocksPanel {
     let open = 0;
     for (const id of this.rowItems(ctx, node)) {
       if (this.depotChosen.has(id)) chosen += 1;
+      else if (passedOver(reader?.get(id), node)) continue;
       else if (((reader?.get(id)?.flags ?? ItemFlag.Merchant) & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0) open += 1;
     }
     return chosen === 0 ? 'none' : open === 0 ? 'all' : 'partial';
@@ -575,8 +588,16 @@ export class StocksPanel {
    */
   flag(ctx: PanelContext, kind: 'ForbidItem' | 'DumpItem' | 'MeltItem'): void {
     const commands = this.flagCommands(ctx, kind);
+    const node = this.selectedNode(ctx) ?? '';
+    const lone = node.startsWith('item:') ? Number(node.slice(5)) : 0;
     if (commands.length === 0) {
-      ctx.notice?.(ctx.strings.get(kind === 'MeltItem' ? 'ui.stocks.no_metal' : 'ui.stocks.nothing_selected'));
+      const art = this.selectedItems(ctx).some((id) => passedOver(items(ctx)?.get(id), node));
+      ctx.notice?.(ctx.strings.get(art ? 'ui.stocks.artifact_alone' : kind === 'MeltItem' ? 'ui.stocks.no_metal' : 'ui.stocks.nothing_selected'));
+      return;
+    }
+    // 16 § Bearing an artifact: what a dwarf bears is taken back before it is given up.
+    if (lone !== 0 && commands[0]?.['on'] === true && (items(ctx)?.get(lone)?.art?.bearerId ?? 0) !== 0) {
+      ctx.notice?.(ctx.strings.get('ui.stocks.borne', { artifact: artifactWords(ctx, lone) }), true);
       return;
     }
     const send = (): void => { for (const c of commands) ctx.submit(c); };
@@ -588,7 +609,10 @@ export class StocksPanel {
       send();
       ctx.notice?.(ctx.strings.get(on ? 'ui.stocks.forbidden_note' : 'ui.stocks.allowed_note', { what, n: units }));
     } else if (!commands.some((c) => c['on'] === true)) send();
-    else {
+    else if (isArtifact(ctx.readers.entities, lone)) {
+      // 13 § Artifacts: an artifact is asked for by its name and its worth.
+      confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_artifact' : 'c_dump_artifact', { artifact: artifactWords(ctx, lone), value: marks(items(ctx)?.value(lone) ?? 0) }, send);
+    } else {
       // The confirmation names the units the marks cover and the row's words: "Mark 119 units of plant for dumping?".
       const n = commands.reduce((sum, c) => sum + (items(ctx)?.get(Number(c['itemId']))?.count ?? 0), 0);
       confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_items' : 'c_dump_items', { what: this.selectedName(ctx), n }, send);
@@ -631,7 +655,8 @@ export class StocksPanel {
   private typeCommands(ctx: PanelContext, kind: 'ForbidItem' | 'DumpItem' | 'MeltItem', type: number, flag: ItemFlag): Command[] {
     const it = items(ctx);
     if (it === null) return [];
-    const ids = this.totals(ctx).itemIds.get(type) ?? [];
+    const all = this.totals(ctx).itemIds.get(type) ?? [];
+    const ids = all.filter((id) => it.get(id)?.art === undefined);
     const chosen = kind === 'MeltItem' ? ids.filter((id) => this.isMetal(ctx, it.get(id)?.material ?? -1)) : ids;
     if (chosen.length === 0) return [];
     const on = chosen.some((id) => ((it.get(id)?.flags ?? 0) & flag) === 0);
@@ -654,7 +679,14 @@ export function wealthLines(ctx: PanelContext, width: number): string[] {
   return Array.from(one).length <= width ? [one] : [wealth, `  ${parts}`];
 }
 
-export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx: PanelContext): void {
+export function drawStocksPanel(s: Surface, whole: Rect, panel: StocksPanel, ctx: PanelContext): void {
+  // The pick for the depot is of goods alone: it has no tabs.
+  const top = panel.depotSelection === 0 ? drawStocksTabs(s, whole, panel.artifacts, ctx) : 0;
+  const rect = top === 0 ? whole : { ...whole, row: whole.row + top, rows: whole.rows - top };
+  if (top > 0 && panel.artifacts.shown(ctx)) {
+    drawArtifactTab(s, rect, panel.artifacts, ctx);
+    return;
+  }
   const t = s.theme;
   const strings = ctx.strings;
   const { totals } = panel.totals(ctx);

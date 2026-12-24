@@ -3,7 +3,7 @@
  * `02-systems/16-combat.md` § Equipment.
  */
 
-import { C, ItemFlag, type Squad } from '@core/components';
+import { C, ItemFlag, type Equipment, type Item, type Squad } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { ItemsApi, TickContext } from '@core/system';
@@ -12,8 +12,11 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { HealthReader } from '@systems/health/reader';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs/reader';
+import { artifactFacts } from '@systems/items/artifacts';
+import { itemEffect } from '@systems/items/item-effects';
 import {
   ARMOR_MIN_SPEED_PERCENT,
+  ARTIFACT_CLAIM_BONUS,
   QUALITY_COMBAT_MULT,
   SOLDIER_AMMO,
 } from './constants';
@@ -176,6 +179,39 @@ export function isAvailableItem(entities: EntityStore, itemId: EntityId): boolea
 }
 
 /**
+ * § Bearing an artifact: what its art adds to an item's claim score, `ARTIFACT_CLAIM_BONUS` a trait
+ * point; null for one with a quirk or a price, which no kit look takes. 0 for an ordinary item.
+ */
+function artClaim(registry: Registry, item: Item): number | null {
+  if (item.art === undefined) return 0;
+  const parts = artifactFacts(registry).parts(item.art);
+  return parts.byOrder ? null : parts.traitPoints * ARTIFACT_CLAIM_BONUS;
+}
+
+/** Whether the item in a slot is an artifact its holder bears by order: no kit look puts it down. */
+function borne(entities: EntityStore, itemId: EntityId, holder: EntityId): boolean {
+  return itemId !== 0 && entities.get(itemId, C.Item)?.art?.bearerId === holder;
+}
+
+/** Whether the holder bears, by order, an artifact that suffers no other beside it (`sole_artifact`). */
+function bearsAlone(entities: EntityStore, registry: Registry, equip: Equipment, holder: EntityId): boolean {
+  const worn = [equip.weapon, equip.shield, ...Object.values(equip.armor), ...Object.values(equip.clothing)];
+  return worn.some((id) => borne(entities, id, holder) && itemEffect(entities, registry, id, 'sole_artifact') > 0);
+}
+
+/** The artifacts a kit look took, borne by no order, are put down. */
+function putDownArtifacts(ctx: TickContext, equip: Equipment, barracksZoneId: EntityId, holder: EntityId): void {
+  const { entities } = ctx.world;
+  const taken = (id: EntityId): boolean => id !== 0 && entities.get(id, C.Item)?.art !== undefined && !borne(entities, id, holder);
+  for (const hand of ['weapon', 'shield'] as const) {
+    if (taken(equip[hand])) { dropItemAtBarracks(ctx, equip[hand], barracksZoneId, holder); equip[hand] = 0; }
+  }
+  for (const slot of ARMOR_SLOTS) {
+    if (taken(equip.armor[slot])) { dropItemAtBarracks(ctx, equip.armor[slot], barracksZoneId, holder); equip.armor[slot] = 0; }
+  }
+}
+
+/**
  * Score a weapon for claiming: highest metalTier * qualityMult. With `drill` false (16 § Training: a
  * soldier with a hostile in hand), a training weapon scores -1: it is never claimed and any real
  * weapon replaces it.
@@ -201,6 +237,8 @@ export function scoreWeapon(
   // A channel (25) is claimed only by a runecaster, before this score is asked for.
   if (isChannelRow(wRow)) return -1;
   if (!drill && wRow.training === true) return -1;
+  const art = artClaim(registry, item);
+  if (art === null) return -1;
 
   if (isRanged) {
     if (!wRow.launcher) return -1;
@@ -229,7 +267,7 @@ export function scoreWeapon(
   // 25 § Setting stones: of two otherwise equal weapons, the enchanted one is taken.
   if (item.enchant !== undefined) baseScore += ENCHANT_CLAIM_BONUS;
 
-  return baseScore;
+  return baseScore + art;
 }
 
 /**
@@ -250,6 +288,8 @@ export function scoreShield(
   const armorTable = registry.table<ArmorDefRow>('armor');
   const aRow = armorTable.byId(itemRow.id);
   if (!aRow || aRow.armorSlot !== 'shield') return -1;
+  const art = artClaim(registry, item);
+  if (art === null) return -1;
 
   const materialsTable = registry.table<MaterialDefRow>('materials');
   const matRow = materialsTable.byIndex(item.material);
@@ -261,7 +301,7 @@ export function scoreShield(
   }
   const qualityMult = QUALITY_COMBAT_MULT[item.quality] ?? 1.0;
 
-  return (metalTier + 1) * qualityMult;
+  return (metalTier + 1) * qualityMult + art;
 }
 
 /**
@@ -284,6 +324,8 @@ export function scoreArmorPiece(
   const armorTable = registry.table<ArmorDefRow>('armor');
   const aRow = armorTable.byId(itemRow.id);
   if (!aRow || aRow.armorSlot !== slot) return -1;
+  const art = artClaim(registry, item);
+  if (art === null) return -1;
 
   const materialsTable = registry.table<MaterialDefRow>('materials');
   const matRow = materialsTable.byIndex(item.material);
@@ -301,7 +343,7 @@ export function scoreArmorPiece(
   }
   const qualityMult = QUALITY_COMBAT_MULT[item.quality] ?? 1.0;
 
-  return aRow.armor * armorMult * qualityMult + (item.enchant !== undefined ? ENCHANT_CLAIM_BONUS : 0);
+  return aRow.armor * armorMult * qualityMult + (item.enchant !== undefined ? ENCHANT_CLAIM_BONUS : 0) + art;
 }
 
 /** An armor piece of the slot with a `rune` property, scored past the squad's armor preference; -1 for anything else. */
@@ -394,7 +436,8 @@ export function realWeaponFree(ctx: TickContext, ranged: boolean): boolean {
 /** An enabled civilian without this tool has first claim on picks and axes. */
 function neededCivilianTool(ctx: TickContext, itemId: EntityId): boolean {
   const item = ctx.world.entities.get(itemId, C.Item);
-  return item !== undefined && civilianNeedsToolOf(ctx, ctx.registry.table<ItemDefRow>('items').byIndex(item.type)?.category);
+  // An artifact is no job's tool but its bearer's (§ Bearing an artifact): no civilian waits for one.
+  return item !== undefined && item.art === undefined && civilianNeedsToolOf(ctx, ctx.registry.table<ItemDefRow>('items').byIndex(item.type)?.category);
 }
 
 /** Whether an enabled civilian lacks a held tool of this item category (a pick or an axe). */
@@ -516,7 +559,10 @@ export function reequipSoldier(
   let current = pooled;
   const pool = (): readonly EntityId[] => (current = kitPool(ctx, current)).items;
   /** The pool for a loop that skips every item `isAvailableItem` refuses. */
-  const free = (): readonly EntityId[] => kitFree(entities, (current = kitPool(ctx, current)));
+  const free = (): readonly EntityId[] => {
+    const all = kitFree(entities, (current = kitPool(ctx, current)));
+    return alone ? all.filter((id) => entities.get(id, C.Item)?.art === undefined) : all;
+  };
 
   let equip = entities.get(soldierId, C.Equipment);
   if (!equip) {
@@ -530,7 +576,15 @@ export function reequipSoldier(
     entities.add(soldierId, C.Equipment, equip);
   }
 
-  const isRanged = squad.equipment.ranged;
+  // § Bearing an artifact: beside a borne one that suffers no other (`sole_artifact`), the look takes none and puts down what it took.
+  const alone = bearsAlone(entities, registry, equip, soldierId);
+  if (alone) putDownArtifacts(ctx, equip, squad.barracksZoneId, soldierId);
+  // A borne weapon stays, and beside a borne shield or crutch only a one-handed one is taken.
+  const keepsWeapon = borne(entities, equip.weapon, soldierId);
+  const keepsShield = borne(entities, equip.shield, soldierId);
+  const oneHandFree = (itemId: EntityId): boolean => !keepsShield || weaponHands(entities, registry, itemId) !== 2;
+  const channelAllowed = (itemId: EntityId): boolean => oneHandFree(itemId) && !(alone && entities.get(itemId, C.Item)?.art !== undefined);
+  const isRanged = squad.equipment.ranged && !keepsShield;
   const preferredWeaponClass = squad.equipment.weaponClass;
   const armorPreference = squad.equipment.armor;
   // 16 § Training: a training weapon is for drill; a soldier with a hostile in hand claims none.
@@ -541,15 +595,15 @@ export function reequipSoldier(
 
   // 1. Weapon selection. A runecaster first claims the strongest channel, whatever the squad
   // prefers (25 § Channels); holding one, it looks for no other weapon.
-  const holdsChannel = runecasterClaimsChannel(ctx, squad, soldierId, equip, pool);
+  const holdsChannel = keepsWeapon ? channelScore(ctx, equip.weapon) >= 0 : runecasterClaimsChannel(ctx, squad, soldierId, equip, pool, channelAllowed);
   const currentWeaponScore = equip.weapon !== 0 && entities.alive(equip.weapon)
     ? scoreWeapon(registry, entities, equip.weapon, preferredWeaponClass, isRanged, drill)
     : -1;
   let bestWeaponId = equip.weapon;
   let bestWeaponScore = currentWeaponScore;
 
-  for (const itemId of holdsChannel ? [] : free()) {
-    if (!isAvailableItem(entities, itemId) || neededCivilianTool(ctx, itemId) || !canWieldWeapon(ctx, soldierId, itemId)) continue;
+  for (const itemId of holdsChannel || keepsWeapon ? [] : free()) {
+    if (!isAvailableItem(entities, itemId) || neededCivilianTool(ctx, itemId) || !canWieldWeapon(ctx, soldierId, itemId) || !oneHandFree(itemId)) continue;
     const sc = scoreWeapon(registry, entities, itemId, preferredWeaponClass, isRanged, drill);
     if (sc > bestWeaponScore) {
       bestWeaponScore = sc;
@@ -573,24 +627,14 @@ export function reequipSoldier(
   // 2. Shield selection (two-handed/shield exclusion)
   const itemsTable = registry.table<ItemDefRow>('items');
   const weaponsTable = registry.table<WeaponDefRow>('weapons');
-  let isTwoHanded = false;
-  if (equip.weapon !== 0 && entities.alive(equip.weapon)) {
-    const wItem = entities.get(equip.weapon, C.Item);
-    if (wItem) {
-      const itemRow = itemsTable.byIndex(wItem.type);
-      const wRow = itemRow ? weaponsTable.byId(itemRow.id) : undefined;
-      if (wRow && wRow.hands === 2) {
-        isTwoHanded = true;
-      }
-    }
-  }
+  const isTwoHanded = weaponHands(entities, registry, equip.weapon) === 2;
 
   if (isTwoHanded || !canWield(ctx, soldierId, 2)) {
     if (equip.shield !== 0 && entities.alive(equip.shield)) {
       dropItemAtBarracks(ctx, equip.shield, squad.barracksZoneId, soldierId);
       equip.shield = 0;
     }
-  } else {
+  } else if (!keepsShield) {
     const currentShieldScore = equip.shield !== 0 && entities.alive(equip.shield)
       ? scoreShield(registry, entities, equip.shield)
       : -1;
@@ -626,6 +670,7 @@ export function reequipSoldier(
 
   for (const slot of slots) {
     const currentPieceId = equip.armor[slot];
+    if (borne(entities, currentPieceId, soldierId)) continue;
     const held = currentPieceId !== 0 && entities.alive(currentPieceId);
     // 25 § Setting stones: a member holding a channel claims a piece with a `rune` property for the
     // slot first, past the squad's armor preference; with none held or free, the ordinary rule.
@@ -663,10 +708,10 @@ export function reequipSoldier(
     }
   }
 
-  // 4. Ranged specific: quiver and SOLDIER_AMMO
-  if (isRanged) {
+  // 4. Ranged specific: quiver and SOLDIER_AMMO, for a borne launcher in any squad
+  if (isRanged || keepsWeapon) {
     // Quiver
-    if (equip.quiver === 0 || !entities.alive(equip.quiver)) {
+    if ((equip.quiver === 0 || !entities.alive(equip.quiver)) && (isRanged || ammoOf(entities, registry, equip.weapon) !== undefined)) {
       for (const itemId of free()) {
         if (!isAvailableItem(entities, itemId)) continue;
         const item = entities.get(itemId, C.Item);
@@ -786,7 +831,9 @@ function channelScore(ctx: TickContext, itemId: EntityId): number {
   // 25 § Channels: nor one set with a stone only the hall's foes may use (`spells.wielder`).
   const cs = spellOfItem(ctx.world.entities, ctx.registry, itemId);
   if (cs === undefined || cs.spell.wielder === 'hostile') return -1;
-  return channelPower(ctx.registry, weapon, item.material, item.quality);
+  // § Bearing an artifact: a borne channel is held whatever its quirk; the look takes none that has one.
+  const art = item.art?.bearerId === undefined ? artClaim(ctx.registry, item) : 0;
+  return art === null ? -1 : channelPower(ctx.registry, weapon, item.material, item.quality) + art;
 }
 
 /**
@@ -800,6 +847,7 @@ function runecasterClaimsChannel(
   soldierId: EntityId,
   equip: { weapon: EntityId },
   pool: () => readonly EntityId[],
+  allowed: (itemId: EntityId) => boolean,
 ): boolean {
   const entities = ctx.world.entities;
   const runecraft = ctx.registry.table('skills').index('runecraft');
@@ -809,7 +857,7 @@ function runecasterClaimsChannel(
   let best = equip.weapon;
   let bestScore = held;
   for (const itemId of pool()) {
-    if (!isAvailableItem(entities, itemId) || !canWieldWeapon(ctx, soldierId, itemId)) continue;
+    if (!isAvailableItem(entities, itemId) || !canWieldWeapon(ctx, soldierId, itemId) || !allowed(itemId)) continue;
     const sc = channelScore(ctx, itemId);
     if (sc > bestScore) {
       bestScore = sc;
@@ -849,6 +897,20 @@ export function reequipAllSquads(ctx: TickContext): void {
   }
 }
 
+/** The hands a weapon takes; 0 for item 0 and for what is no weapon. */
+function weaponHands(entities: EntityStore, registry: Registry, itemId: EntityId): number {
+  const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
+  const row = item === undefined ? undefined : registry.table<ItemDefRow>('items').byIndex(item.type);
+  return row === undefined ? 0 : registry.table<WeaponDefRow>('weapons').byId(row.id)?.hands ?? 0;
+}
+
+/** The ammunition a launcher shoots; undefined for anything else. */
+function ammoOf(entities: EntityStore, registry: Registry, itemId: EntityId): string | undefined {
+  const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
+  const row = item === undefined ? undefined : registry.table<ItemDefRow>('items').byIndex(item.type);
+  return row === undefined ? undefined : registry.table<WeaponDefRow>('weapons').byId(row.id)?.launcher?.ammo;
+}
+
 /** The labor whose workers hold a tool of this item category themselves (a pick, an axe), or null. */
 function laborOfTool(category: string | undefined): string | null {
   return category === 'tool/pick' ? 'mining' : category === 'tool/axe' ? 'woodcutting' : null;
@@ -863,7 +925,7 @@ export function keepsKit(entities: Pick<EntityStore, 'get'>, alert: Alert, id: E
 /**
  * § Equipment, the kit handed in: a dwarf that left its squad puts its weapon, shield, armor, quiver,
  * ammunition, vials and draughts down on its own tile, free stock again. It keeps its clothes, the tool
- * it works with, and a pick or axe it wields when it has that tool's labor enabled. False, with nothing
+ * it works with, a pick or axe it wields when it has that tool's labor enabled, and an artifact it bears by order. False, with nothing
  * put down, while it is in danger or in care: an alert that is not calm, a target held, a flight, a retreat, a patient.
  */
 export function handInKit(ctx: TickContext, id: EntityId, target: EntityId): boolean {
@@ -876,7 +938,8 @@ export function handInKit(ctx: TickContext, id: EntityId, target: EntityId): boo
   const table = ctx.registry.table<ItemDefRow>('items');
   const tool = entities.get(id, C.Worker)?.toolId ?? 0;
   const worksWith = (itemId: EntityId): boolean => {
-    if (itemId === tool) return true;
+    // § Bearing an artifact: what it bears by order stays with it out of a squad as in one.
+    if (itemId === tool || borne(entities, itemId, id)) return true;
     const labor = laborOfTool(table.byIndex(entities.get(itemId, C.Item)?.type ?? 0)?.category);
     return labor !== null && ctx.readers.has('11') && ctx.readers.of<JobsReader>('11').workersWithLabor(labor).includes(id);
   };

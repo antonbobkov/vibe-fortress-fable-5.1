@@ -33,6 +33,8 @@ import type { BodySlot, EntityId, TileIndex } from '@core/types';
 import { BODY_SLOTS } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
+import { armorCovering } from '@systems/combat/melee';
+import { itemEffect } from '@systems/items/item-effects';
 import type { ItemsReader } from '@systems/items/reader';
 import type { JobsReader } from '@systems/jobs';
 import { createWound, exposed, severityFor, woundTreatmentNeeds, woundTypeFor } from './wounds';
@@ -420,6 +422,21 @@ export function updatePatient(
   }
 }
 
+/**
+ * § Wound creation: a new wound's bleeding after what made it (`bleed_dealt_percent`) and what covers the
+ * part (`bleed_taken_percent`, the strongest of several pieces), rounded down.
+ */
+function bleedOf(ctx: TickContext, id: EntityId, part: BodySlot, bleed: number, weaponId: EntityId): number {
+  if (bleed <= 0) return bleed;
+  const entities = ctx.world.entities;
+  const dealt = itemEffect(entities, ctx.registry, weaponId, 'bleed_dealt_percent');
+  const worn = Object.values(entities.get(id, C.Equipment)?.armor ?? {}).filter((piece) => itemEffect(entities, ctx.registry, piece, 'bleed_taken_percent') !== 0);
+  if (dealt === 0 && worn.length === 0) return bleed;
+  const covering = worn.length === 0 ? [] : armorCovering(entities, ctx.registry, id, part).filter((p) => worn.includes(p.id));
+  const taken = Math.min(0, ...covering.map((p) => itemEffect(entities, ctx.registry, p.id, 'bleed_taken_percent')));
+  return Math.floor((bleed * (100 + dealt) * (100 + taken)) / 10_000);
+}
+
 export function applyDamage(
   ctx: TickContext,
   id: EntityId,
@@ -435,6 +452,8 @@ export function applyDamage(
   clean = false,
   /** The wound is `light` whatever its share of the part (heat stroke and frostbite, § Wound creation). */
   light = false,
+  /** What struck, for what an artifact does to its wounds; 0 for none. */
+  weaponId: EntityId = 0,
 ): void {
   if (amount <= 0) return;
   const entities = ctx.world.entities;
@@ -473,6 +492,7 @@ export function applyDamage(
     }
     // Add grievous cut at stump
     const stumpWound = createWound('cut', 'grievous', maxHp, ctx.tick);
+    stumpWound.bleed = bleedOf(ctx, id, slotName as BodySlot, stumpWound.bleed, weaponId);
     part.wounds.push(stumpWound);
     woundedSet.add(id);
     // The name and species are taken now: a blow in the same tick may kill the creature before the log names it.
@@ -486,6 +506,7 @@ export function applyDamage(
   // Non-destroyed part: create wound
   const wType = woundTypeFor(damageType, amount, maxHp);
   const wound = createWound(wType, sev, amount, ctx.tick);
+  wound.bleed = bleedOf(ctx, id, BODY_SLOTS[partIndex] as BodySlot, wound.bleed, weaponId);
   if (clean) wound.cleaned = true;
   part.wounds.push(wound);
   woundedSet.add(id);

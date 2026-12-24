@@ -28,6 +28,10 @@ On `DamageDealt { defender, part, damageType, amount }`:
 1. `ratio = amount / maxHp(part)`. `severity`: `light` if `ratio < LIGHT_MAX`, `serious` if `< SERIOUS_MAX`, else `grievous`.
 2. `part.hp −= amount`. If `part.hp ≤ 0`: the part is **destroyed**: for `head` or `torso` the creature dies (`CreatureDied { cause: killed, killerId }`); for a limb the limb is lost (`permanent: lost_<part>`, `LimbLost` event, the `lost_limb` thought), its wounds are removed, and a grievous `cut` remains at the stump with heavy bleeding.
 3. Otherwise add a wound with type from `damageType` (16's mapping; rune's `ember` is a `burn`), `bleed` and `pain` from the wound table (type × severity; content), `healRemaining = HEAL_BASE_TICKS × severityMultiplier`.
+
+An artifact changes a new wound's `bleed`, the stump's too: `floor(bleed × (100 + d) × (100 + t) / 10,000)`, where `d` is the `bleed_dealt_percent` of what struck (`DamageDealt.weaponId`) and `t` the `bleed_taken_percent` of the worn piece that covers the part, the strongest of several (25 § Enchantments in combat).
+
+**A blade that bites.** On `HourPassed` an artifact with `first_touch_wound` in the hand of a fortress dwarf (its weapon, or the tool of its job) that it has not cut before (`art.bitten`) cuts it: a `light` cut of 1 on the right arm, or on the left where the right is lost or could be taken by it. `ArtifactBit { itemId, dwarfId, name }`; 13 writes the dwarf in `art.bitten`, and 15 gives `bitten_by_blade`.
 4. Toughness reduces combat hits in 16's resolution (`min(10, Toughness / 10)` percent). Environmental damage is not reduced.
 
 Environmental sources create wounds through the same path with synthetic damage:
@@ -72,7 +76,7 @@ Each `DayPassed`, for each creature in the `wounded` list in ascending entity-id
 | Permanent | Effect |
 |---|---|
 | `lost_left_arm` / `lost_right_arm` | cannot use two-handed weapons or shields; one lost arm: crafting speed −25%; both: no jobs, cannot eat unaided (care jobs) |
-| `lost_left_leg` / `lost_right_leg` | speed 50%; a `crutch` item (carried) restores to 75%; both legs: bedridden (`bedridden` thought, no jobs, care jobs feed them) |
+| `lost_left_leg` / `lost_right_leg` | speed 50%; a `crutch` item (carried) restores to 75%, or to an artifact's `crutch_speed`; both legs: bedridden (`bedridden` thought, no jobs, care jobs feed them) |
 | `badly_healed_<limb>` | arm: −10% crafting; leg: −15% speed |
 | `badly_healed_torso` | max blood −`BADLY_HEALED_TORSO_BLOOD_PERCENT`% (rounded down), once, when the fracture heals; blood above the new max is lost |
 | `badly_healed_head` | flavor only |
@@ -148,7 +152,7 @@ Tame animals get bandaging only, and a summon (a creature with `Summoned`) gets 
 
 ### Events emitted
 
-`WoundInflicted { id, part, type, severity }`, `LimbLost { id, part, name, species }`, `CreatureUnconscious { id }`, `CreatureConscious { id }`, `CreatureDied { id, cause, killerId }`, `PatientAdmitted`, `PatientDischarged`, `PatientHealed { id, hospitalTier }`, `InfectionStarted { id }`, `InfectionCured { id }`, `NoDressing { id, reason? }`, `NoMedic { id }`, `Frostbitten { id }`, `TreatmentDone { patientId, medicId, kind }`, 04's `CreatureSubmerged { id, tile }` (each health tick, for every creature its own drowning check finds submerged), and 14's `ZoneChanged { zoneId, zoneType, change: settings, tiles }` (`SetHospitalSupplies`, as 14's `SetZoneSetting` raises it).
+`WoundInflicted { id, part, type, severity }`, `ArtifactBit { itemId, dwarfId, name }` (§ Wound creation), `LimbLost { id, part, name, species }`, `CreatureUnconscious { id }`, `CreatureConscious { id }`, `CreatureDied { id, cause, killerId }`, `PatientAdmitted`, `PatientDischarged`, `PatientHealed { id, hospitalTier }`, `InfectionStarted { id }`, `InfectionCured { id }`, `NoDressing { id, reason? }`, `NoMedic { id }`, `Frostbitten { id }`, `TreatmentDone { patientId, medicId, kind }`, 04's `CreatureSubmerged { id, tile }` (each health tick, for every creature its own drowning check finds submerged), and 14's `ZoneChanged { zoneId, zoneType, change: settings, tiles }` (`SetHospitalSupplies`, as 14's `SetZoneSetting` raises it).
 
 ### Registrations
 

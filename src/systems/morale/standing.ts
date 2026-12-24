@@ -9,6 +9,7 @@ import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import { CRITICAL, type NeedName } from '@systems/dwarves/needs';
 import type { ItemsReader } from '@systems/items';
+import { borneArtEffects } from '@systems/items/item-effects';
 import { baseValue, tierValue, type ThoughtDef } from './thoughts';
 
 /**
@@ -97,7 +98,7 @@ export function tierRuleOf(def: ThoughtDef, tierIds: readonly string[]): TierRul
 }
 
 /** A standing thought; `withinMargin` marks need pressure that leaves the needs-met floor at 20 (T-767). */
-export interface StandingThought { readonly id: string; readonly value: number; readonly withinMargin?: true }
+export interface StandingThought { readonly id: string; readonly value: number; readonly withinMargin?: true; /** What fills the text's word (`bears_artifact`'s artifact). */ readonly detail?: string }
 
 const tierIdsOf = new WeakMap<object, readonly string[]>();
 
@@ -160,6 +161,12 @@ export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: 
   const ancestors = defs.get('ancestors_near');
   const near = ancestors === undefined ? null : buildings.ancestorTier?.() ?? null;
   if (ancestors !== undefined && near !== null) add('ancestors_near', tierValue(ancestors, near - ANCESTORS_MIN_TIER));
+  // 16 § Bearing an artifact: the first it bears that it does not mind to (a `bearer_thought` is that one's own).
+  const bears = defs.get('bears_artifact');
+  if (bears !== undefined && ctx.readers.has('16')) {
+    const glad = ctx.readers.of<CombatReader>('16').borneBy(id).find((item) => !items.artifactEffects(item).some((e) => e.kind === 'bearer_thought'));
+    if (glad !== undefined) result.push({ id: 'bears_artifact', value: baseValue(bears), detail: entities.get(glad, C.Item)?.name ?? '' });
+  }
   // 10 § The lingering: a point for each of the dead who has not left, down to the row's floor.
   const lingering = dwarves.lingerers().length;
   const linger = lingering === 0 ? undefined : defs.get('the_dead_linger');
@@ -171,5 +178,9 @@ export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: 
   if (items.unburiedDead(ctx.tick)) add('unburied_dead', baseValue(defs.get('unburied_dead') as ThoughtDef));
   const position = entities.get(id, C.Position);
   if (position !== undefined && items.isMiasma(ctx.world.map.index(position.x, position.y, position.z))) add('in_miasma', baseValue(defs.get('in_miasma') as ThoughtDef));
+  // 25 § Enchantments in combat, `bearer_thought`: an artifact its bearer does not like to carry; two weigh as one.
+  const borne = new Set<string>();
+  for (const e of borneArtEffects(entities, ctx.registry, id)) if (e.kind === 'bearer_thought') for (const t of e.thoughts ?? []) borne.add(t);
+  for (const name of borne) { const def = defs.get(name); if (def !== undefined) add(name, baseValue(def)); }
   return result;
 }

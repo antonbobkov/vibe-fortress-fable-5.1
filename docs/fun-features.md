@@ -160,6 +160,8 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | Put it back | A robbed Hillfolk grave can be made good: carry its sword, shield and ring back into the chamber and at sunrise its keeper lies down and the Hillfolk half forgive you. By daylight the keeper lets a dwarf who carries one of its goods walk in under its nose and out again; a dwarf who comes empty-handed is struck | [03](02-systems/03-terrain-and-mining.md) § Barrows; [18](02-systems/18-threats-monsters-and-raids.md) § Cavern monsters, the keeper of a barrow | `settleBarrows` in `terrain/api.ts` and `goodsBack` (`terrain/barrows.ts`) for the whole; `updateSpares` in `threats/barrow-keeper.ts` for the truce alone |
 | The keeper on its leash | A barrow's keeper stops dead at the edge of its reach and walks home, so a crossbow twelve tiles off can shoot it all night, and a dwarf can stand a step too far and be glared at | 18 § Cavern monsters, the keeper of a barrow | Not removable by this rule: the leash is the keeper; let `rouseKeeper` lift it for whoever shoots it |
 | The keeper in a cage | A keeper lured over a cage trap by night is an exhibit: the barrow is anybody's, and the grave goods no longer want to go home | 19 § Cages; 18 § Cavern monsters | A `caged` test for `keeper` hostiles in 19's trap targeting |
+| Blade that bites | An artifact with the quirk Bites cuts the arm of each dwarf that takes it up, once: "It bit me." | 17 § Wound creation | `health/bites.ts`, the quirk's row |
+| Wild staff | One cast in twenty of a wild wand or staff is a loose wisp beside the caster, and the spell is lost | 25 § Enchantments in combat | the `wild` row of `artifacts.md`, `castGoesWild` |
 
 ## Candidates, not yet planned
 
@@ -335,6 +337,8 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Free timber from a siege | Chase off or kill a catapult's two engineers and the machine is the fortress's: six oak logs lying in the field, the Gloam's gift | 18 § Siege breakers, the catapult | `takeEngine` (`threats/siege.ts`), `ENGINE_TAKEN_LOGS` |
 | Sell the captain | Selling the revenant's skull to a caravan ends his risings: "Where he rises now is their affair." The next hall's trouble for a few marks | 18 § The revenant, rule 7 | A named skull that no caravan takes (`skullLost`, `threats/revenant.ts`) |
 | "That makes 3 times." | A hall that will not bury him can strike the same dead man down every autumn; from the third time the log counts | 18 § The revenant, rule 4 | `REVENANT_TIMES_TOLD` (`ui/constants.ts`), or the clause dropped |
+| Come back with the money | A people whose old work the hall could not pay for brings it once more a year on, even to a hall that has since offended them, and says it is the last time | 20 § Party, Old work | `heldArtifact` (`trade/index.ts`) |
+| The king's helm nobody will buy | A king's tomb can hold a deepsilver helm worth a fortune that is ill-omened: no trader takes it, not even as a gift | 20 § Party, Old work; `artifacts.md` § Item quirks | `TradeSystem.refuses` |
 
 ## Declined
 

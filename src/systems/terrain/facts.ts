@@ -86,7 +86,10 @@ export class TerrainFacts implements MaterialFacts {
   private readonly lineStops: boolean[] = [];
   readonly materialIds: readonly string[];
 
+  readonly registry: Registry;
+
   constructor(registry: Registry) {
+    this.registry = registry;
     const materials = registry.table<MaterialRow>('materials');
     const minerals = registry.table<MineralRow>('minerals');
     const plants = registry.table<PlantRow>('plants');

@@ -17,6 +17,7 @@ import type { BodySlot, DamageType, EntityId, TileIndex } from '@core/types';
 import { grantXp } from '@systems/dwarves';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
+import { artifactEffects, itemEffect, kindPercent } from '@systems/items/item-effects';
 import { applyEnchantOnHit, applySpellOnHit, castAtTarget, castBolt, igniteWhereItLands } from '@systems/magic/cast';
 import { effectSum, itemEnchantEffects } from '@systems/magic/enchant';
 import {
@@ -464,18 +465,27 @@ export function resolveProjectileHit(
   rawDamage: number,
   damageType: DamageType,
   weaponDef: WieldedWeapon['weaponDef'],
-  options?: { skipXp?: boolean | undefined; out?: { part: BodySlot | null } | undefined },
+  options?: {
+    skipXp?: boolean | undefined;
+    out?: { part: BodySlot | null } | undefined;
+    /** A missile, which a shield may turn better than a blow (`block_missile`); absent: a bolt, breath or bloom. */
+    missile?: boolean | undefined;
+    /** The launcher it left, when that has a killer's trait. */
+    launcherId?: EntityId | undefined;
+  },
 ): number {
   if (options?.out !== undefined) options.out.part = null;
   // Shield block check
-  const shieldId = shieldOf(entities, defenderId);
+  const shieldId = shieldOf(entities, registry, defenderId);
   const defConscious = isConscious(entities, defenderId);
   const defFleeing = isFleeing(entities, defenderId, ctx.tick);
 
   // 16 § Ranged resolution (T-1407): a sleeper, like the unconscious and the fleeing, does not block.
   if (shieldId !== 0 && defConscious && !defFleeing && !isAsleep(entities, ctx.world.map, defenderId)) {
     const isBuckler = shieldIsBuckler(registry, entities, shieldId);
-    if (rng.int(0, 99) < blockChance(isBuckler, getSkill(entities, registry, defenderId, 'shield'))) {
+    const usual = blockChance(isBuckler, getSkill(entities, registry, defenderId, 'shield'));
+    const block = options?.missile === true ? Math.max(usual, itemEffect(entities, registry, shieldId, 'block_missile')) : usual;
+    if (rng.int(0, 99) < block) {
       ctx.emit({
         type: 'AttackResolved',
         attackerId: shooterId,
@@ -504,6 +514,10 @@ export function resolveProjectileHit(
   if (plan !== undefined) {
     part = weightedPickPart(rng, plan, bodyD, !defConscious);
   }
+
+  // 25 § Enchantments in combat: a killer launcher's percent against the kind it struck.
+  const kind = kindPercent(entities, registry, options?.launcherId ?? 0, defenderId);
+  if (kind !== 0) rawDamage = (rawDamage * (100 + kind)) / 100;
 
   // Armor reduction
   const red = armorReduction(entities, registry, defenderId, part, damageType, ctx.tick);
@@ -694,6 +708,7 @@ export function fireRanged(
     line,
     skipXp: options?.skipXp,
     ...(spell === undefined ? {} : { spell, spellPower: spellPower ?? 1000 }),
+    ...(!naturalRanged && w !== null && artifactEffects(entities, registry, w.item).some((e) => e.kind === 'vs_kind_percent') ? { launcherId: w.item } : {}),
   });
   if (projectileItemId !== 0) ctx.world.services.items?.attachToCarrier(projectileItemId, projId);
   entities.add(projId, C.Position, {
@@ -818,7 +833,7 @@ function advanceSingleProjectile(
           proj.damage,
           proj.damageType,
           wDef,
-          proj.skipXp ? { skipXp: true, out } : { out },
+          { out, skipXp: proj.skipXp, missile: proj.itemId !== 0, launcherId: proj.launcherId },
         );
         if (proj.spell !== undefined && dealt > 0) applySpellOnHit(ctx, proj.spell, proj.spellPower ?? 1000, proj.shooterId, proj.targetId, dealt);
         ammoOnHit(ctx, proj.itemId, proj.shooterId, proj.targetId, out.part, dealt);
@@ -879,7 +894,7 @@ function advanceSingleProjectile(
           proj.damage,
           proj.damageType,
           wDef,
-          proj.skipXp ? { skipXp: true, out } : { out },
+          { out, skipXp: proj.skipXp, missile: proj.itemId !== 0, launcherId: proj.launcherId },
         );
         if (proj.spell !== undefined && dealt > 0) applySpellOnHit(ctx, proj.spell, proj.spellPower ?? 1000, proj.shooterId, bystander, dealt);
         ammoOnHit(ctx, proj.itemId, proj.shooterId, bystander, out.part, dealt);

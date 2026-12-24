@@ -53,6 +53,7 @@ import type { JobsReader } from '@systems/jobs/reader';
 import { TargetManager } from './targets';
 import { threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
+import { bearerRefusal, borneBy, putsDown, setBearer } from './bearer';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
@@ -100,6 +101,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'RenameSquad',
     'SetSquadStance',
     'SetAlert',
+    'SetBearer',
   ];
 
   override readonly subscribes: readonly EventType[] = [
@@ -179,6 +181,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       (from, to) => this.lineOfSight(from, to),
       () => this.world?.calendar.tick ?? 0,
       (id) => this.world === null ? null : memberPost({ world: this.world, readers: ctx.readers, tick: this.world.calendar.tick }, this.alertState, id),
+      {
+        bearerRefusal: (itemId, dwarfId) => bearerRefusal(ctx, itemId, dwarfId),
+        bearerPutsDown: (itemId, dwarfId) => putsDown(ctx, itemId, dwarfId),
+        borneBy: (dwarfId) => borneBy(ctx, dwarfId),
+      },
       (id) => this.shotHeldFor(id),
     );
 
@@ -925,6 +932,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     }
     if (cmd.type === 'SetSquadStance') {
       return setSquadStance(ctx.world.entities, cmd);
+    }
+    if (cmd.type === 'SetBearer') {
+      return setBearer(ctx, cmd);
     }
 
     return reject('not_found');

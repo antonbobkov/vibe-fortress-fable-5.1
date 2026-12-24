@@ -10,6 +10,7 @@ import type { EntityId, MoodTier } from '@core/types';
 import { likesItem, type DwarvesReader } from '@systems/dwarves';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
+import { borneArtEffects } from '@systems/items/item-effects';
 import { TileFlag } from '@core/map3d';
 import { currentValue, moodValue, productivity, tierOf } from './mood';
 import { baseValue, eventPredicate, eventTargets, griefFactor, personalityBase, personalityMultiplier, thoughtDetail, triggerEvent, worldPredicate, type ThoughtDef } from './thoughts';
@@ -28,7 +29,7 @@ export type { MoraleReader, ThoughtView } from './reader';
 export const MORALE_ID = '15';
 const AUTHORED = authoredThoughts as ThoughtDef[];
 const SUBSCRIBES = Array.from(new Set<EventType>([
-  'HourPassed', 'DayPassed', 'Slept', 'RoomQualityChanged', 'MasterworkCreated', 'JobCompleted',
+  'HourPassed', 'DayPassed', 'Slept', 'RoomQualityChanged', 'MasterworkCreated', 'ArtifactGained', 'ArtifactLost', 'JobCompleted',
   ...AUTHORED.map(triggerEvent).filter((e): e is EventType => e !== null),
 ]));
 const FRIEND_DIED = 'friend_died';
@@ -148,8 +149,14 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     if (!entities.alive(id) || !entities.has(id, C.Brain)) return;
     const mood = this.ensure(id);
     const traits = entities.get(id, C.Personality)?.traits ?? [];
-    const value = baseValue(def, event) * personalityMultiplier(ctx.registry, traits, def, baseValue(def, event)) *
+    let value = baseValue(def, event) * personalityMultiplier(ctx.registry, traits, def, baseValue(def, event)) *
       griefFactor(def, baseValue(def, event), entities.get(id, C.Attributes)?.wil ?? ATTRIBUTE_BASELINE);
+    // 25 § Enchantments in combat: an artifact the dwarf bears keeps a thought off it, or makes one weigh more.
+    for (const e of borneArtEffects(entities, ctx.registry, id)) {
+      if (e.thoughts?.includes(def.id) !== true) continue;
+      if (e.kind === 'thought_block') return;
+      if (e.kind === 'thought_percent') value = (value * (100 + e.value)) / 100;
+    }
     if (value === 0) return;
     const index = this.indices.get(def.id);
     if (index === undefined) return;
@@ -209,6 +216,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     if (event.type === 'ItemCrafted') this.spoiledBatch(event, ctx);
     if (event.type === 'EntitiesMoved') this.movementThoughts(event, ctx);
     if (event.type === 'MasterworkCreated' && Number(event['itemId'] ?? 0) !== 0) this.arrived(Number(event['itemId']), ctx);
+    if (event.type === 'ArtifactGained') this.arrived(Number(event['itemId']), ctx);
     if (event.type === 'JobCompleted' && event['jobType'] === HAUL_JOB) this.stored(Number(event['target'] ?? 0), ctx);
     if (event.type === 'Slept' && event['ownBed'] === true && event['onFloor'] !== true) this.sleptNearLiked(Number(event['id']), ctx);
     if (event.type === 'MealEaten' && event['atTable'] === true && Number(event['seat'] ?? 0) !== 0) this.ateAtLikedTable(Number(event['id']), Number(event['seat']), ctx);
@@ -256,8 +264,8 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
   private arrived(itemId: EntityId, ctx: TickContext): void {
     const item = ctx.world.entities.get(itemId, C.Item);
     if (item === undefined || this.welcomed.has(itemId)) return;
-    // A relic is a masterwork with a name; a stranger's skull and a revenant's axe have names, and are neither.
-    if (item.quality !== MASTERWORK) return;
+    // A relic is a masterwork with a name, or an artifact; a stranger's skull and a revenant's axe have names, and are neither.
+    if (item.quality !== MASTERWORK && item.art === undefined) return;
     const relic = item.name !== undefined;
     this.welcomed.add(itemId);
     const def = this.definitions.get(relic ? GLAD_OF_RELIC : GLAD_OF_MASTERWORK);
@@ -472,7 +480,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
         const def = this.definitions.get(stand.id) as ThoughtDef;
         if (stand.withinMargin === true) withinMargin.add(this.indices.get(stand.id) as number);
         const scaled = stand.value * personalityMultiplier(ctx.registry, traits, def, stand.value) * griefFactor(def, stand.value, willpower);
-        next.push({ thought: this.indices.get(stand.id) as number, startTick: ctx.tick, baseValue: scaled });
+        next.push({ thought: this.indices.get(stand.id) as number, startTick: ctx.tick, baseValue: scaled, ...(stand.detail === undefined ? {} : { detail: stand.detail }) });
       }
       const values = next.map((thought) => {
         const def = thoughts.byIndex(thought.thought) as ThoughtDef;

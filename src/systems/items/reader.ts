@@ -7,7 +7,10 @@ import { C, type Container, type Item } from '@core/components';
 import type { EntityReader } from '@core/readers';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { ItemCore } from './api';
+import type { ArtifactRecord } from './artifact-list';
+import type { ArtifactParts, ItemArtEffect } from './artifacts';
 import type { ItemTypeRow } from './facts';
+import { artifactEffects } from './item-effects';
 import type { ReturnOrder } from './grave-returns';
 import type { ItemFilter, ItemSearch, SearchOptions } from './search';
 import type { ContainerNeeded, Slot, StockpileStore } from './stockpiles';
@@ -31,6 +34,16 @@ export interface RotOutlook {
 }
 
 export interface ItemsReader {
+  /** § Artifacts, The list: a record for each the fortress has seen, in that order (copies). */
+  artifacts(): ArtifactRecord[];
+  /** The same records as they stand, not copied: for the map, which asks every frame, and only reads. */
+  artifactList(): readonly Readonly<ArtifactRecord>[];
+  /** An artifact's traits and quirk in words, its trait points and its strength; null for any other item. */
+  artifactParts(itemId: EntityId): ArtifactParts | null;
+  /** What the item's stone and its art come to for one effect kind: the larger, 0 for neither (25 § Enchantments in combat). */
+  effect(itemId: EntityId, kind: string): number;
+  /** Every effect of an artifact with its settings, its quirk's last; empty for any other item. */
+  artifactEffects(itemId: EntityId): readonly ItemArtEffect[];
   /** The `Item` record (a copy). */
   get(id: EntityId): Item | undefined;
   /** `value(item)` in marks. */
@@ -162,6 +175,14 @@ export function makeReader(
       return it === undefined ? undefined : { ...it };
     },
     value: (id) => core.value(id),
+    artifacts: () => core.artifacts.serialize(),
+    artifactList: () => core.artifacts.records,
+    artifactParts: (id) => {
+      const art = core.get(id)?.art;
+      return art === undefined ? null : facts.artifacts.parts(art);
+    },
+    effect: (id, kind) => core.effect(id, kind),
+    artifactEffects: (id) => artifactEffects(core.host.entities, facts.registry, id),
     rotStage: (id) => core.get(id)?.rotStage ?? 0,
     rotOutlook,
     isMiasma,

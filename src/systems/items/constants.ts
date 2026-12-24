@@ -62,6 +62,17 @@ export const WEIGHT_UNITS_LIGHT = 1;
 export const WEIGHT_UNITS_MEDIUM = 3;
 /** 13 § Portable value: the carry weight of one unit of a `heavy` item type. */
 export const WEIGHT_UNITS_HEAVY = 10;
+/** § Artifacts: the most traits one carries. */
+export const ART_TRAITS_MAX = 3;
+export const ART_BEARERS_KEPT = 8;
+/** § Artifacts: the chance, permille, that one has a quirk where one fits. */
+export const QUIRK_PERMILLE = 200;
+/** § Artifacts: the generator draws only rows of the waves 1 to this. */
+export const ARTIFACT_WAVE_BUILT = 1;
+/** § Artifacts: how often a name already in use is drawn again. */
+export const ART_NAME_TRIES = 8;
+/** § Artifacts: an inspired work's least worth, percent of the goods it consumed (`10` § Inspiration). */
+export const INSPIRE_FLOOR_PERCENT = 125;
 
 /**
  * `12-workshops-and-professions.md` § Quality, "Value multiplier" column, in permille, by quality

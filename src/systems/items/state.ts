@@ -5,6 +5,7 @@
 
 import type { RngState } from '@core/rng';
 import type { EntityId, Tick, TileIndex } from '@core/types';
+import type { ArtifactRecord } from './artifact-list';
 
 export interface StockCountV1 {
   total: number;
@@ -42,6 +43,8 @@ export interface ItemsStateV1 {
   explicitPriority: EntityId[];
   /** Superset: empty containers on their way to a stockpile that wants them, `[containerId, stockpileId]`. */
   incomingContainers: [EntityId, EntityId][];
+  /** § Artifacts, The list; omitted when empty. */
+  artifacts?: ArtifactRecord[];
   /** Superset: the goods without a home still to go back to the set since the last notice (`Hauling.review`); omitted when none. */
   noHomeReview?: { at: EntityId; lapStart: EntityId; wrapped: boolean };
 }

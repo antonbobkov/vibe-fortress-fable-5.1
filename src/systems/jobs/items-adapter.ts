@@ -93,7 +93,7 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
   const freeKit = (workerId: EntityId, from: TileIndex): { launcher: EntityId; ammo: EntityId } | null => {
     const excludeIds: EntityId[] = [];
     for (;;) {
-      const launcher = reader.findItem({ ...toolFilter('ranged'), excludeIds }, from, 'walker', { reservable: true });
+      const launcher = reader.findItem({ ...toolFilter('ranged'), noArt: true, excludeIds }, from, 'walker', { reservable: true });
       if (launcher === 0) return null;
       const kind = ammoOf(launcher);
       if (kind !== null && workerId !== 0 && holdsAmmo(workerId, kind)) return { launcher, ammo: 0 };
@@ -102,13 +102,16 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
       excludeIds.push(launcher);
     }
   };
+  /** 13 § Artifacts: a job is handed an artifact only as that very item, marked by the player (melting), or as the input a stone is set in; never as its tool, which only a bearer brings (16 § Bearing an artifact). */
+  const noArt = (filter: ItemFilter): ItemFilter =>
+    (filter.itemId !== undefined || filter.requiredFlags !== undefined || filter.noEnchant === true ? filter : { ...filter, noArt: true });
   return {
-    findItems: (filter, n, from, allowed) => reader.findItems(filter, n, from, 'walker', { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) }),
+    findItems: (filter, n, from, allowed) => reader.findItems(noArt(filter), n, from, 'walker', { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) }),
     findUnits: (filter, n, from, split = true, allowed) => {
       const opts = { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) };
       /** The first `limit` matches in the order `findItem` would return them one after the other, and whether that is all. */
       const matches = (limit: number): { candidates: { id: EntityId; count: number; order: number }[]; all: boolean } => {
-        const ids = reader.findItems({ ...filter }, limit, from, 'walker', opts);
+        const ids = reader.findItems(noArt(filter), limit, from, 'walker', opts);
         const out: { id: EntityId; count: number; order: number }[] = [];
         for (const id of ids) {
           const count = reader.get(id)?.count ?? 0;
@@ -189,7 +192,7 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
     findTool: (tool, from, material) => {
       // A ranged tool is a launcher with its own ammunition; ammunition is never the tool.
       if (tool === 'ranged') return freeKit(0, from)?.launcher ?? 0;
-      const filter = material === undefined ? toolFilter(tool) : { ...toolFilter(tool), materialId: material };
+      const filter = noArt(material === undefined ? toolFilter(tool) : { ...toolFilter(tool), materialId: material });
       // T-1433: with every such tool carried, forbidden or reserved, no search finds one.
       if (reader.reservableUnits(filter) < 1) return 0;
       return reader.findItem(filter, from, 'walker', { reservable: true });
@@ -335,6 +338,26 @@ export function dropStrandedTools(board: JobBoard, ctx: TickContext): void {
       if (itemId === worker.toolId || itemId === worker.carrying || worn.includes(itemId) || !isPickOrAxe(items, itemId)) continue;
       dropTool(board, ctx, id, itemId, tile);
     }
+  }
+}
+
+/**
+ * 16 § Bearing an artifact: a bearer works with the pick, axe or launcher it bears. Another of the kind,
+ * fetched for a job that asked for its metal (03's wardstone), it puts down when no such job is in hand.
+ */
+export function dropSpareTools(board: JobBoard, ctx: TickContext): void {
+  if (ctx.world.services.items === null || !ctx.readers.has('13')) return;
+  const items = ctx.readers.of<ItemsReader>('13');
+  for (const id of board.workers()) {
+    const { toolId, jobId } = board.workerOf(id);
+    if (toolId === 0) continue;
+    const borne = items.get(ctx.world.entities.get(id, C.Equipment)?.weapon ?? 0);
+    const tool = items.get(toolId);
+    if (borne?.art?.bearerId !== id || tool === undefined || tool.carriedBy !== id || items.categoryOf(tool.type) !== items.categoryOf(borne.type)) continue;
+    const tile = board.workerTile(id);
+    if (tile < 0 || (jobId !== 0 && board.jobs.get(jobId)?.data['toolMaterial'] !== undefined)) continue;
+    if (isLauncher(items, toolId)) dropLauncherWithAmmo(board, ctx, id, toolId, tile);
+    else dropTool(board, ctx, id, toolId, tile);
   }
 }
 

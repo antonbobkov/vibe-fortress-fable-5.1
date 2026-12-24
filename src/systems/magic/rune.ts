@@ -8,7 +8,8 @@
  * metal percent = max(METAL_RUNE_FLOOR_PERCENT, 100 − METAL_RUNE_PENALTY_PERCENT × n)
  * ```
  *
- * The robe percent and the circlet bonus come from the worn armor's `rune` property.
+ * The robe percent and the circlet bonus come from the worn armor's `rune` property. An artifact worn
+ * or held with `rune_max` adds the largest of theirs to the max.
  */
 
 import { C } from '@core/components';
@@ -17,6 +18,7 @@ import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { EntityId } from '@core/types';
 import { jobXp } from '@systems/dwarves/rules/skills';
+import { borneArtEffects } from '@systems/items/item-effects';
 import {
   ATTUNE_XP,
   METAL_RUNE_FLOOR_PERCENT,
@@ -57,7 +59,7 @@ function wornArmor(entities: EntityStore, registry: Registry, id: EntityId): { i
   return out;
 }
 
-/** What the worn pieces with a `rune` property give: the regen percent (100 with none) and the max bonus in whole rune. */
+/** What the worn pieces with a `rune` property give, and an artifact's `rune_max`: the regen percent (100 with none) and the max bonus in whole rune. */
 export function runeGear(entities: EntityStore, registry: Registry, id: EntityId): { regenPercent: number; maxBonus: number } {
   let regenPercent = 100;
   let maxBonus = 0;
@@ -66,6 +68,8 @@ export function runeGear(entities: EntityStore, registry: Registry, id: EntityId
     regenPercent = Math.floor((regenPercent * (row.rune.regenPercent ?? 100)) / 100);
     maxBonus += row.rune.maxBonus ?? 0;
   }
+  const own = borneArtEffects(entities, registry, id).filter((e) => e.kind === 'rune_max').map((e) => e.value);
+  if (own.length > 0) maxBonus += Math.max(...own);
   return { regenPercent, maxBonus };
 }
 

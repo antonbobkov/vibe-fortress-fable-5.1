@@ -13,11 +13,12 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
-import { materialItemName, ownName, qualityWord, reputationFigure, speciesPlural, withArticle, zoneName } from '../messages';
+import { listText, materialItemName, ownName, qualityWord, reputationFigure, speciesPlural, withArticle, zoneName } from '../messages';
 import { hospitalWantsItem } from '../hospital';
 import { nextSowings, seedShortfalls, seedsIn, type SeedShortfall } from '../farm-seeds';
 import { captionButtons, clampList, drawnCols, keyCells, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from '../panels/building';
+import { artifactsAmong, artifactWords } from '../panels/look-bearer';
 import { cellPortrait, graphics, rowMark } from '../panels/gfx';
 
 /** Graphics mode: the side of a good's picture, in cells, over its row's two lines (24 › Marks, Icon). */
@@ -34,6 +35,8 @@ export interface TradeSessionHost {
   back(): void;
   /** Hide the open session until the player asks for it again (`Esc`); the session stays open. */
   hide?(): void;
+  /** Ask a confirmation of the `confirmations` table; the answer is the player's. Absent, an offer goes unasked. */
+  confirm?(id: string, params: Readonly<Record<string, string | number>>, answer: (yes: boolean) => void): void;
 }
 
 export interface TradeTotals {
@@ -180,7 +183,10 @@ export class TradeSessionScreen implements Screen {
       if (group === undefined) groups.set(key, { ...row });
       else { group.count += row.count; group.value += row.value; group.members = [...group.members, ...row.members]; }
     }
-    return [...groups.values()].map(row => ({ ...row, name: this.rowName(row.id, row.count) }));
+    // 13 § Artifacts: first in either column.
+    const rows = [...groups.values()].map(row => ({ ...row, name: this.rowName(row.id, row.count) }));
+    const isArt = (row: GoodsRow): boolean => this.artifactLines(row.id) !== null;
+    return rows.some(isArt) ? [...rows.filter(isArt), ...rows.filter((row) => !isArt(row))] : rows;
   }
 
   totals(): TradeTotals {
@@ -204,6 +210,8 @@ export class TradeSessionScreen implements Screen {
   setQuantity(side: 'merchant' | 'fortress', id: EntityId, value: number): void {
     const row = this.goods(side).find((r) => r.members.some(member => member.id === id));
     if (!row) return;
+    // 20 § Old work: an ill-omened artifact is never part of an offer.
+    if (value > 0 && side === 'fortress' && this.refused(row)) { this.notice = this.strings.get('ui.trade.ill_omened'); return; }
     const quantity = Math.max(0, Math.min(row.count, Math.round(value)));
     const chosen = side === 'merchant' ? this.take : this.give;
     let remaining = quantity;
@@ -213,6 +221,17 @@ export class TradeSessionScreen implements Screen {
       else chosen.set(member.id, count);
       remaining -= count;
     }
+  }
+
+  /** A good of ours no merchant takes (20 § Old work). */
+  private refused(row: GoodsRow): boolean {
+    return row.members.some((member) => this.trade().refuses(member.id));
+  }
+
+  /** Every sentence of an artifact, its quirk's last; null for any other good. */
+  private artifactLines(id: EntityId): string | null {
+    const parts = this.host.readers.entities.get(id, C.Item)?.art === undefined ? null : this.items().artifactParts(id);
+    return parts === null ? null : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((part) => part.line).join(' ');
   }
 
   private change(delta: number): void {
@@ -233,6 +252,14 @@ export class TradeSessionScreen implements Screen {
       const count = this.take.get(row.id) ?? 0;
       return count > 0 ? [{ itemId: row.id, count }] : [];
     });
+    // 13 § Artifacts: one that would go, sold or given, is asked for by its name first; a "no" changes nothing.
+    const words = { readers: this.host.readers, registry: this.host.registry, strings: this.strings };
+    const artifacts = artifactsAmong(this.host.readers, give.map((g) => g.itemId)).map((id) => artifactWords(words, id));
+    if (artifacts.length === 0 || this.host.confirm === undefined) { this.send(give, take); return; }
+    this.host.confirm('c_trade_artifact', { artifact: artifacts.length === 1 ? artifacts[0] as string : listText(this.strings, artifacts, 'and') }, (yes) => { if (yes) this.send(give, take); });
+  }
+
+  private send(give: { itemId: EntityId; count: number }[], take: { itemId: EntityId; count: number }[]): void {
     const asked = this.trade().session()?.starSteelAsked === true;
     this.host.submit({ type: 'TradeOffer', give, take });
     this.host.commandTick();
@@ -364,7 +391,11 @@ export class TradeSessionScreen implements Screen {
         const selected = state.selected === i && this.side === side;
         // Graphics mode: the good's words start past its two-cell picture, on both lines.
         const words = graphics(surface) ? 1 + GOOD_PICTURE : 2;
-        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.name}`, { fg: selected ? t.key : t.text, width: width - 10 });
+        // 13 § Artifacts: its name in gold, chosen or not; dim when no merchant takes it.
+        const art = this.artifactLines(row.id);
+        const refused = side === 'fortress' && this.refused(row);
+        const nameFg = refused ? t.dim : art !== null ? surface.color('artifact_gold') : selected ? t.key : t.text;
+        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.name}`, { fg: nameFg, width: width - 10 });
         // Graphics mode: a good is a row over its two lines, on brass when chosen, ticked while part of
         // the offer; its item's picture two cells square after the mark (24 › Marks, Icon).
         if (graphics(surface)) {
@@ -372,8 +403,15 @@ export class TradeSessionScreen implements Screen {
           const icon = itemIcon(this.host.registry, this.host.registry.table('items').idOf(row.type), row.material);
           if (icon !== null) drawIcon(surface, col + 1, y, icon, GOOD_PICTURE);
         }
-        label(surface, col + width - 9, y, String(Math.round(row.value)), { fg: t.value, width: 9 });
+        label(surface, col + width - 9, y, refused ? '-' : String(Math.round(row.value)), { fg: refused ? t.dim : t.value, width: 9, keys: false });
         surface.hit({ col, row: y, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
+        if (refused) {
+          const why = this.strings.get('ui.trade.ill_omened');
+          label(surface, col + words, y + 1, why, { fg: t.bad, width: width - words, keys: false });
+          surface.tooltip({ col: col + words, row: y + 1, cols: width - words, rows: 1 }, art === null ? why : `${why} ${art}`);
+          surface.hit({ col, row: y + 1, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
+          continue;
+        }
         const q = this.quantity(side, row.id);
         // The buttons are measured on the caption as drawn: a rebound `-` or `+` has another name.
         const caption = `[-] ${q} [+]`;
@@ -393,7 +431,13 @@ export class TradeSessionScreen implements Screen {
         const ends = side === 'fortress' && revenantSkull !== 0 && row.members.some((member) => member.id === revenantSkull || this.items().inContainer(member.id).includes(revenantSkull));
         const mark = ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
         const scarceCol = col + words + drawn + 2;
-        if (mark !== null && scarceCol < col + width - 1) {
+        // 13 § Artifacts: what it does stands where a good's note would, but for a warning of ours.
+        if (art !== null && !ends && !disliked) {
+          const room = col + width - scarceCol;
+          const line = side === 'merchant' ? this.strings.get('ui.trade.old_work', { lines: art }) : art;
+          label(surface, scarceCol, y + 1, line, { fg: surface.color('artifact_gold'), width: room, keys: false });
+          surface.tooltip({ col: scarceCol, row: y + 1, cols: room, rows: 1 }, scarce ? `${line} (${this.strings.get('ui.trade.scarce')})` : line);
+        } else if (mark !== null && scarceCol < col + width - 1) {
           label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
           if (oil || ends) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
         }

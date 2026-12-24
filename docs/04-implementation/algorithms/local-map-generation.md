@@ -159,6 +159,10 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
     contents (treasure): vt.chance(500) ? one stack of vt.int(VAULT_BARS_MIN, VAULT_BARS_MAX) deepsilver bars : vt.int(VAULT_ITEMS_MIN, VAULT_ITEMS_MAX) deepsilver axe/helm/breastplate (vt.pick);
       vt.int(VAULT_GEMS_MIN, VAULT_GEMS_MAX) cut gems of vt.pick(gems but glowstone); vt.int(VAULT_GOLD_MIN, VAULT_GOLD_MAX) gold ring/amulet/figurine; each on vt.pick(chamber floor tiles)
     vaults.push({ kind, shell, contents })   // not spawned: laid when the vault opens
+  at = stream(S, 'terrain.artifacts')   // 03 § Sealed vaults, The artifact
+  each vault, in order: tomb with a relic weapon: the relic's contents entry gains the art of design({ tomb, budget 6, its type, metal and name }, at)
+    else: quality = at.pick(source.quality) (no draw where one is named); d = design({ source, budget by depth }, at); a staff: stone = at.pick(gems of the spells a dwarf may cast);
+      contents.push(d at at.pick(chamber floor tiles nothing lies on, y then x))
   // 03 stage 10a: the barrows, after the vaults, before the ruins
   if barrow_downs: bt = stream(S, 'terrain.barrows'); n = bt.int(BARROWS_MIN, BARROWS_MAX)
     repeat n times:

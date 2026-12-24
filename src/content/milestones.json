@@ -118,5 +118,10 @@
     "id": "m_mere_quiet",
     "trigger": "MereQuiet",
     "text": "The black mere went quiet."
+  },
+  {
+    "id": "m_first_artifact",
+    "trigger": "first ArtifactGained",
+    "text": "{name} was the hall's first artifact."
   }
 ]

@@ -4,6 +4,7 @@
  */
 
 import type { Registry } from '@core/registry';
+import { artifactFacts, type ArtifactFacts } from './artifacts';
 import { BAG_CAPACITY, BARREL_CAPACITY, BIN_CAPACITY, CHEST_CAPACITY, ENCHANT_STONE_VALUE_MULT, ENCHANT_VIAL_VALUE } from './constants';
 
 export interface ItemTypeRow {
@@ -62,6 +63,7 @@ const CLASS_CAPACITY: Readonly<Record<string, number>> = Object.freeze({
 const UNIT_CLASSES: ReadonlySet<string> = new Set(['barrel', 'bag', 'bucket']);
 
 export class ItemFacts {
+  readonly registry: Registry;
   readonly types: (ItemTypeRow | undefined)[] = [];
   readonly typeCount: number;
   private readonly materialValues: number[] = [];
@@ -74,6 +76,7 @@ export class ItemFacts {
   readonly materialIdOf: (index: number) => string;
 
   constructor(registry: Registry) {
+    this.registry = registry;
     const items = registry.table<ItemTypeRow>('items');
     this.typeCount = items.size;
     for (let t = 1; t <= items.size; t += 1) this.types[t] = items.byIndex(t);
@@ -103,6 +106,11 @@ export class ItemFacts {
     this.typeIndex = (id) => (items.has(id) ? items.index(id) : 0);
     this.materialIndex = (id) => (materials.has(id) ? materials.index(id) : 0);
     this.materialIdOf = (index) => (materials.byIndex(index) === undefined ? '' : materials.idOf(index));
+  }
+
+  /** The artifact tables (`artifacts.md`). */
+  get artifacts(): ArtifactFacts {
+    return artifactFacts(this.registry);
   }
 
   row(type: number): ItemTypeRow {

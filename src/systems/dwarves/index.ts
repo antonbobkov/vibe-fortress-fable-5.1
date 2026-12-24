@@ -24,8 +24,9 @@ import type { DwarvesStateV1, ThreatMemory, TitleName } from './state';
 import { TileFlag } from '@core/map3d';
 import type { WeatherReader } from '@systems/weather';
 import type { ItemsReader } from '@systems/items';
+import { borneArtEffects } from '@systems/items/item-effects';
 import type { BuildingsReader } from '@systems/buildings';
-import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, type NeedName } from './needs';
+import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, raiseNeed, type NeedName } from './needs';
 import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
 import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand } from './activities';
@@ -308,7 +309,9 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       // only lying asleep (core's `liesAsleep`, which a dwarf on its way to bed is not).
       const sleepErrand = brain?.behavior === 'need' && brain.activity === 'sleep';
       const working = brain?.behavior === 'work' && (entities.get(id, C.Worker)?.jobId ?? 0) !== 0;
-      const after = advanceNeeds(before, end, thirstPercent, sleepErrand, working, sleepErrand ? this.activities.restPercent(ctx, id) : 100);
+      let after = advanceNeeds(before, end, thirstPercent, sleepErrand, working, sleepErrand ? this.activities.restPercent(ctx, id) : 100);
+      // 25 § Enchantments in combat: an artifact the dwarf bears that makes it thirst.
+      for (const e of borneArtEffects(entities, ctx.registry, id)) if (e.kind === 'need_percent') after = raiseNeed(before, after, e.need ?? '', e.value);
       entities.add(id, C.Needs, after);
       this.recordCrossings(id, before, after, (e) => ctx.emit(e));
       // 10 § Sleeping: a dwarf on the sleep errand whose hunger or thirst is further over its critical mark than any

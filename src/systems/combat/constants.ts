@@ -56,3 +56,5 @@ export const QUALITY_COMBAT_MULT: readonly number[] = [0.8, 1.0, 1.1, 1.2, 1.35,
 
 /** A creature under a `flee` effect walks to a tile this far from the effect's source (25 § Effects). */
 export const FLEE_EFFECT_TILES = 12;
+/** `16`: Added to a kit score for each trait point of an artifact the kit look may take. */
+export const ARTIFACT_CLAIM_BONUS = 0.5;

@@ -72,6 +72,10 @@ import dryingJson from './drying.json';
 import embarkCatalogJson from './embarkCatalog.json';
 import embarkPresetsJson from './embarkPresets.json';
 import enchantsJson from './enchants.json';
+import itemTraitsJson from './itemTraits.json';
+import killerKindsJson from './killerKinds.json';
+import itemQuirksJson from './itemQuirks.json';
+import artifactSourcesJson from './artifactSources.json';
 import fluxStonesJson from './fluxStones.json';
 import gearTiersJson from './gearTiers.json';
 import gemsJson from './gems.json';
@@ -155,6 +159,10 @@ export function rawTables(): Record<string, unknown> {
     embarkCatalog: embarkCatalogJson,
     embarkPresets: embarkPresetsJson,
     enchants: enchantsJson,
+    itemTraits: itemTraitsJson,
+    killerKinds: killerKindsJson,
+    itemQuirks: itemQuirksJson,
+    artifactSources: artifactSourcesJson,
     fluxStones: fluxStonesJson,
     gearTiers: gearTiersJson,
     gems: gemsJson,
@@ -324,6 +332,7 @@ export function loadContent(options: LoadOptions = {}): Registry {
     ['cavernSpawns', Object.freeze(data['cavernSpawns'])],
     ['deepThresholds', Object.freeze(data['deepThresholds'])],
     ['caravanGoods', Object.freeze(data['caravanGoods'])],
+    ['artifactSources', Object.freeze(data['artifactSources'])],
     ['preferences', Object.freeze(data['preferences'])],
     ['reputationEvents', Object.freeze(data['reputationEvents'])],
     // Step 4's appended rows by table: the rows numbered after version 1, in their order.

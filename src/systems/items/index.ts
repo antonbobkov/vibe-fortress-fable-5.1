@@ -31,6 +31,7 @@ import {
 import { StockpileStore } from './stockpiles';
 import { GraveReturns, returnKey } from './grave-returns';
 import { Hauling, type HolderWant, type JobsView } from './hauling';
+import { wieldedItem } from './item-effects';
 import { WEALTH_EVENT_STEP } from './constants';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
@@ -51,6 +52,9 @@ export { ItemCore, type ItemChange, type ItemListener } from './api';
 export { ItemFacts, categoryUnder, type ItemTypeRow } from './facts';
 export { isCraftCategory, itemValue, qualityPermille } from './value';
 export { isAvailable } from './counts';
+export { ARTIFACT_STREAMS, ArtifactFacts, artifactFacts, ofKind, type ArtifactPart, type ArtifactParts, type ItemArtEffect } from './artifacts';
+export { artifactEffects, borneArtEffects, itemEffect, kindPercent, wieldedItem } from './item-effects';
+export type { ArtifactRecord } from './artifact-list';
 export type { HaulState, ItemsReader, RotOutlook, StockCountView } from './reader';
 export { ItemSearch, matches, type ItemFilter, type SearchOptions } from './search';
 export {
@@ -96,7 +100,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   override readonly cadence = 10;
   override readonly phase = 1;
   override readonly subscribes: readonly EventType[] = ['TilesChanged', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ItemMelted', 'CreatureDied', 'CorpseCreated', 'SeasonChanged', 'ThiefEscaped', 'AttackResolved', 'DayPassed', 'HourPassed', 'IceMelted',
-    'DamageDealt', 'Fell', 'CreatureStunned', 'CreatureUnconscious', 'FireHit'];
+    'DamageDealt', 'Fell', 'CreatureStunned', 'CreatureUnconscious', 'FireHit',
+    'KillRecorded', 'ArtifactBit'];
   override readonly ownsCommands: readonly CommandType[] = [
     'ForbidItem',
     'ClaimItem',
@@ -319,6 +324,15 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     ctx.register.panel({ id: 'stocks', title: 'Stocks', hotkey: 's' });
     ctx.register.announcement('StockpileFull', { severity: 'note', stringKey: 'announce.stockpile_full' });
     ctx.register.announcement('MiasmaSpread', { severity: 'alert', stringKey: 'announce.miasma' });
+    // § Artifacts: how one came or went is its line's key; `made` has 10's line.
+    const artifactLine = (event: 'ArtifactGained' | 'ArtifactLost', severity: 'note' | 'alert', values: readonly string[]): void =>
+      ctx.register.announcement(event, { severity, stringKey: event === 'ArtifactGained' ? 'announce.artifact.gained' : 'announce.artifact.lost', keyField: 'how', oneOf: { field: 'how', values } });
+    artifactLine('ArtifactGained', 'alert', ['vault', 'taken', 'regained']);
+    artifactLine('ArtifactGained', 'note', ['bought', 'found']);
+    artifactLine('ArtifactLost', 'alert', ['stolen', 'looted', 'carried_off', 'destroyed']);
+    artifactLine('ArtifactLost', 'note', ['sold', 'gifted']);
+    // 16 § Bearing an artifact: one its bearer no longer holds, by no order; an order is told by the view it was given in.
+    ctx.register.announcement('BearerSet', { severity: 'alert', stringKey: 'announce.artifact.fell', keyField: 'fell', oneOf: { field: 'fell', values: ['death', 'dropped'] } });
     // 03 § Blasting, the hazards: water or rain spoiled powder or a keg.
     ctx.register.announcement('PowderSpoiled', { severity: 'note', stringKey: 'announce.powder_spoiled' });
     // `13` § Registrations: job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`, `return_grave_good`).
@@ -435,10 +449,24 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       if (typeof carrier === 'number' && carrier !== 0) this.powderRef?.jolt(ctx, carrier);
       return;
     }
+    // § Artifacts, State: what an artifact has done, a foe killed with it and a dwarf it has cut.
+    if (event.type === 'KillRecorded') {
+      const killer = event['killerId'];
+      if (event['hostile'] !== true || typeof killer !== 'number' || core.host.entities.get(killer, C.Creature)?.faction !== 'fortress') return;
+      const art = core.get(wieldedItem(core.host.entities, killer))?.art;
+      if (art !== undefined) art.kills = (art.kills ?? 0) + 1;
+      return;
+    }
+    if (event.type === 'ArtifactBit') {
+      const art = core.get(event['itemId'] as EntityId)?.art;
+      if (art !== undefined) art.bitten = [...(art.bitten ?? []), event['dwarfId'] as EntityId];
+      return;
+    }
     if (event.type === 'CreatureDied') {
       const id = event['id']; const tile = event['tile'];
       const species = event['species'] ?? (typeof id === 'number' ? core.host.entities.get(id, C.Creature)?.species : undefined);
       const faction = event['faction'] ?? (typeof id === 'number' ? core.host.entities.get(id, C.Creature)?.faction : undefined);
+      if (typeof id === 'number') core.dying = id;
       if (typeof id === 'number' && !core.isItem(id)) this.dropLoad(ctx, id, typeof tile === 'number' ? tile : -1);
       if (typeof id === 'number') {
         for (const itemId of core.host.entities.with(C.Item)) {
@@ -493,6 +521,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
           this.rotRef.createCorpse(ctx, id, species, tile, death.name, death.wornItems, death.foreign, child);
         } else this.pendingDeaths.set(id, death);
       }
+      core.dying = 0;
     } else if (event.type === 'AttackResolved') {
       // § Containers in play: a pot or a clay jug a struck creature carries breaks.
       const defender = event['defenderId'];
@@ -506,6 +535,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     } else if (event.type === 'ThiefEscaped') {
       const itemId = event['itemId'] as number | undefined;
       if (typeof itemId === 'number' && core.host.entities.alive(itemId)) {
+        const party = ctx.world.entities.get(Number(event['partyId'] ?? 0), C.Party);
+        if (party !== undefined && party.purpose !== 'thief') core.loseArtifact(itemId, 'looted');
         core.destroy(itemId, 'stolen');
       }
     } else if (event.type === 'DayPassed') {
@@ -597,6 +628,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       incomingContainers: Array.from(this.stockpiles.incomingContainers.keys())
         .sort((a, b) => a - b)
         .map((c): [number, number] => [c, this.stockpiles.incomingContainers.get(c) as number]),
+      ...(core.artifacts.records.length > 0 ? { artifacts: core.artifacts.serialize() } : {}),
       ...(this.hauling.review !== null ? { noHomeReview: { ...this.hauling.review } } : {}),
     };
   }
@@ -626,6 +658,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   deserialize(state: ItemsStateV1, ctx: InitContext): void {
     if (this.coreRef === null) this.init(ctx);
     const core = this.core;
+    core.artifacts.restore(state.artifacts ?? []);
     core.rebuildStockCounts();
     // T-1161: each item's portable term at renown's cap is written at the load, not by the first new day's renown (18),
     // which read 25,000 items in a loop run once.

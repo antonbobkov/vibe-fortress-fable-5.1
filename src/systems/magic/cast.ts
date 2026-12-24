@@ -27,6 +27,7 @@ import { nearestClearTarget, type RayTo } from '@systems/combat/clear-shot';
 import { findAmmoForShooter } from '@systems/combat/ranged';
 import { BLOOD_UNCONSCIOUS_PERCENT, PAIN_UNCONSCIOUS } from '@systems/health/constants';
 import type { ItemsReader } from '@systems/items';
+import { itemEffect } from '@systems/items/item-effects';
 import type { MaterialsReader } from '@systems/materials/reader';
 import {
   CALM_REST_DAYS,
@@ -44,7 +45,7 @@ import {
 import { itemEnchantEffects, wearsFleeImmune, wearsSlowImmune, wornDazeResist, type EnchantEffectView } from './enchant';
 import { MILLI, runeGear, runeMaxMilli, skillLevel } from './rune';
 import { answerRaise, planRaise } from './raise';
-import { answerCall, planCall } from './summon';
+import { answerCall, looseWisp, planCall } from './summon';
 
 /** The slice of a weapon row casting reads. */
 interface ChannelRow {
@@ -72,11 +73,11 @@ export interface ChannelSpell {
   readonly spell: SpellDef;
   /** The spell's row index, for `Projectile.spell`. */
   readonly index: number;
-  /** `launcher.power × runeMult(material) × QUALITY_COMBAT_MULT[quality]`. */
+  /** `launcher.power × runeMult(material) × QUALITY_COMBAT_MULT[quality]`, and an artifact's `power_percent`. */
   readonly power: number;
   /** Tiles: the spell's own range, or the channel's. */
   readonly range: number;
-  /** Milli-rune spent at the cast. */
+  /** Milli-rune spent at the cast: the spell's cost, with an artifact's `spell_cost` and never under one rune. */
   readonly costMilli: number;
   /** `round(base × power)`, 0 for a spell with no base. */
   readonly damage: number;
@@ -126,22 +127,25 @@ export function spellOfItem(entities: EntityStore, registry: Registry, itemId: E
   if (item === undefined || item.stone === undefined || item.stoneSplit === true) return undefined;
   const row = weaponRowOf(registry, item);
   if (row === undefined || !isChannelRow(row)) return undefined;
-  return channelSpell(registry, row, item.material, item.quality, item.stone);
+  return channelSpell(entities, registry, itemId, row, item.material, item.quality, item.stone);
 }
 
-function channelSpell(registry: Registry, row: ChannelRow, material: number, quality: number, stone: number): ChannelSpell | undefined {
+function channelSpell(entities: EntityStore, registry: Registry, itemId: EntityId, row: ChannelRow, material: number, quality: number, stone: number): ChannelSpell | undefined {
   const stoneId = registry.table<{ id: string }>('materials').byIndex(stone)?.id;
   if (stoneId === undefined) return undefined;
   const spells = registry.table<SpellDef>('spells');
   const spell = spells.rows.find((s) => s !== undefined && s.stone === stoneId);
   if (spell === undefined) return undefined;
-  const power = channelPower(registry, row, material, quality);
+  let power = channelPower(registry, row, material, quality);
+  const percent = itemEffect(entities, registry, itemId, 'power_percent');
+  if (percent !== 0) power = (power * (100 + percent)) / 100;
+  const cheaper = itemEffect(entities, registry, itemId, 'spell_cost');
   return {
     spell,
     index: spells.index(spell.id),
     power,
     range: spell.range ?? row.launcher?.range ?? 0,
-    costMilli: spell.cost * MILLI,
+    costMilli: (cheaper === 0 ? spell.cost : Math.max(1, spell.cost + cheaper)) * MILLI,
     damage: spell.base === undefined ? 0 : Math.round(spell.base * power),
     ticks: spell.ticks === undefined ? 0 : Math.round(spell.ticks * power),
   };
@@ -152,7 +156,7 @@ function heldSpell(entities: EntityStore, registry: Registry, held: Held | null 
   if (held === null || held === undefined || !isChannelRow(held.weaponDef)) return undefined;
   const item = entities.get(held.item, C.Item);
   if (item?.stone === undefined || item.stoneSplit === true) return undefined;
-  return channelSpell(registry, held.weaponDef, held.material, held.quality, item.stone);
+  return channelSpell(entities, registry, held.item, held.weaponDef, held.material, held.quality, item.stone);
 }
 
 /** The kind of the spell in a held channel (`bolt`, `ward`, …), or undefined. */
@@ -314,6 +318,21 @@ function spendRune(ctx: TickContext, casterId: EntityId, rune: Rune, cs: Channel
   if (out) ctx.emit({ type: 'RuneSpent', id: casterId });
 }
 
+/**
+ * § Enchantments in combat, `cast_mishap`: one draw on stream 25 for a channel that carries it, at the
+ * cast. When it lands the cast is spent, rune and cooldown, and the spell is a wild wisp beside the caster
+ * ({@link looseWisp}). Any other channel draws nothing.
+ */
+function castGoesWild(ctx: TickContext, casterId: EntityId, held: Held, rune: Rune, cs: ChannelSpell, cooldownUntil: Map<EntityId, number>): boolean {
+  const permille = itemEffect(ctx.world.entities, ctx.registry, held.item, 'cast_mishap');
+  if (permille <= 0 || !ctx.world.rngFor('25').chance(permille)) return false;
+  spendRune(ctx, casterId, rune, cs);
+  setCastCooldown(ctx, casterId, held.weaponDef.size, cooldownUntil);
+  looseWisp(ctx, tileOf(ctx, casterId));
+  ctx.emit({ type: 'Mishap', id: casterId, kind: 'wild_cast' });
+  return true;
+}
+
 function emitCast(ctx: TickContext, casterId: EntityId, cs: ChannelSpell, targetId: EntityId, tile: TileIndex): void {
   ctx.emit({ type: 'SpellCast', casterId, spellId: cs.spell.id, targetId, tile, burned: false });
 }
@@ -351,17 +370,20 @@ export function castBolt(ctx: TickContext, casterId: EntityId, held: Held | null
  * `fireRanged` passes a `burst` or a `single` here before it spawns anything. Firebloom queues its
  * bloom on the target's tile with 25 (`services.magic`); Daze stuns the target unless it resists.
  * Neither rolls to hit. Returns false when the spell is no burst or single, or cannot be cast now;
- * true when it was cast (the rune spent and the cooldown set by 16's rule).
+ * true when it was cast (the rune spent and the cooldown set by 16's rule). A bolt of a channel with
+ * `cast_mishap` goes wild here, before 16 fires it: true then too.
  */
 export function castAtTarget(ctx: TickContext, casterId: EntityId, held: Held | null, targetId: EntityId, cooldownUntil: Map<EntityId, number>): boolean {
   const entities = ctx.world.entities;
   const rune = entities.get(casterId, C.Rune);
   const cs = heldSpell(entities, ctx.registry, held);
   if (rune === undefined || cs === undefined || held === null) return false;
+  if (cs.spell.kind === 'bolt') return rune.current >= cs.costMilli && castGoesWild(ctx, casterId, held, rune, cs, cooldownUntil);
   if (cs.spell.kind !== 'burst' && cs.spell.kind !== 'single') return false;
   if (!canCastBolt(ctx, casterId, held, targetId)) return false;
   const magic = ctx.world.services.magic;
   if (cs.spell.kind === 'burst' && magic === null) return false;
+  if (castGoesWild(ctx, casterId, held, rune, cs, cooldownUntil)) return true;
   const tile = tileOf(ctx, targetId);
   spendRune(ctx, casterId, rune, cs);
   emitCast(ctx, casterId, cs, targetId, tile);
@@ -428,6 +450,7 @@ export function castSupport(ctx: TickContext, casterId: EntityId, held: Held | n
     // § Summons, The risen: a body in sight stands up.
     const plan = planRaise(ctx, casterId, cs.spell, cs.range, (from, to) => host.lineOfSight(from, to));
     if (plan === null) return false;
+    if (castGoesWild(ctx, casterId, held, rune, cs, host.cooldownUntil)) return true;
     spendRune(ctx, casterId, rune, cs);
     emitCast(ctx, casterId, cs, 0, plan.from);
     setCastCooldown(ctx, casterId, held.weaponDef.size, host.cooldownUntil);
@@ -436,6 +459,7 @@ export function castSupport(ctx: TickContext, casterId: EntityId, held: Held | n
   } else {
     return false;
   }
+  if (castGoesWild(ctx, casterId, held, rune, cs, host.cooldownUntil)) return true;
   spendRune(ctx, casterId, rune, cs);
   emitCast(ctx, casterId, cs, castAt, tileOf(ctx, castAt));
   setCastCooldown(ctx, casterId, held.weaponDef.size, host.cooldownUntil);

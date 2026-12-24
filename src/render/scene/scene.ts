@@ -271,6 +271,8 @@ export class SceneLayers {
   /** A glowing wearer's 3×3 this frame: 2 on the wearer's own tile and 1 around it. */
   private readonly glowTiles = new Map<TileIndex, number>();
   private readonly glowing = new Set<EntityId>();
+  /** Who has an artifact on it, and which. */
+  private readonly artBearers = new Map<EntityId, EntityId>();
   /** 18 § Siege breakers (T-824): heard tunnels' tiles, 2 dug and 1 still to dig. */
   private readonly tunnels = new Map<TileIndex, number>();
   /** 18 § Siege breakers, ladders: the ladders raised or lying this frame, and their overlays by tile. */
@@ -378,6 +380,7 @@ export class SceneLayers {
     this.fluidSet = undefined;
     this.indexProjectiles(readers);
     this.indexGlow(readers);
+    this.indexArtifacts(readers);
     this.indexTunnels(readers);
     this.indexLadders(readers);
     this.indexFire(readers);
@@ -699,6 +702,7 @@ export class SceneLayers {
     let topValue = Number.NaN;
     let it: Item | undefined;
     let count = 0;
+    let art = false;
     if (readers.has('13')) {
       const reader = readers.of<ItemsReader>('13');
       const entities = readers.entities;
@@ -706,6 +710,7 @@ export class SceneLayers {
         const item = entities.get(id, C.Item);
         if (item === undefined) continue;
         count += 1;
+        if (item.art !== undefined && item.containerId === 0) art = true;
         const corpse = isBody(this.itemRows[item.type], item);
         if (top === null) {
           top = id;
@@ -745,6 +750,7 @@ export class SceneLayers {
       more: count > 1,
       refuse: REFUSE[row?.category ?? ''] ?? null,
       inContainer: it.containerId !== 0,
+      ...(!art ? {} : it.art !== undefined && it.containerId === 0 ? { art: true as const } : { artUnder: true as const }),
       charge,
     };
   }
@@ -884,6 +890,7 @@ export class SceneLayers {
     const c = entities.get(id, C.Creature);
     const species = c?.species ?? -1;
     const carried = this.carriedOf(readers, id, rank);
+    const art = this.artBearers.size === 0 ? undefined : this.artBearers.get(id);
     return {
       entity: id,
       species,
@@ -897,6 +904,7 @@ export class SceneLayers {
       ward: effectValue(entities, id, 'ward', readers.calendar.tick) > 0,
       flash: (this.flashUntil.get(id) ?? -1) > this.frame,
       glow: this.glowing.has(id),
+      ...(art === undefined ? {} : { art }),
       carrying: carried === 0 ? null : carried,
       ...(rank === CreatureRank.Dwarf && this.isHeld(readers, id) ? { held: true as const } : {}),
     };
@@ -1360,6 +1368,16 @@ export class SceneLayers {
         const strength = dx === 0 && dy === 0 ? 2 : 1;
         if ((this.glowTiles.get(tile) ?? 0) < strength) this.glowTiles.set(tile, strength);
       }
+    }
+  }
+
+  /** Who has an artifact on it (13 § Artifacts), read off the list, so a map without one asks nothing of its creatures. */
+  private indexArtifacts(readers: ReaderSet): void {
+    this.artBearers.clear();
+    const list = this.itemsReader?.artifactList?.() ?? [];
+    for (const { itemId } of list) {
+      const by = itemId === 0 ? 0 : (readers.entities.get(itemId, C.Item)?.carriedBy ?? 0);
+      if (by !== 0 && (!this.artBearers.has(by) || readers.entities.get(by, C.Equipment)?.weapon === itemId)) this.artBearers.set(by, itemId);
     }
   }
 

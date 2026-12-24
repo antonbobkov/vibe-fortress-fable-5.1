@@ -24,6 +24,7 @@ import {
   LIGHTNING_BURN_PERCENT,
   STARVE_PERCENT,
 } from './constants';
+import { biteNewBearers } from './bites';
 import { HealthProducer } from './producer';
 import { validHospitalSupplies } from './supplies';
 import { type HealthReader, makeHealthReader } from './reader';
@@ -121,6 +122,7 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
       severity: 'alert',
       stringKey: 'announce.frostbitten',
     });
+    ctx.register.announcement('ArtifactBit', { severity: 'note', stringKey: 'announce.artifact.bit' });
     ctx.register.announcement('LimbLost', {
       severity: 'alert',
       stringKey: 'announce.limb_lost',
@@ -234,7 +236,8 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
       const damageType = (event['damageType'] ?? 'blunt') as string;
       const amount = (event['amount'] as number) ?? 0;
       // A `clean` hit (25's mishap burn) makes a wound that cannot take infection.
-      applyDamage(ctx, defender, part, damageType, amount, attacker, this.wounded, this.lastAttacker, 'killed', this.lastHospitalTier, event['clean'] === true);
+      applyDamage(ctx, defender, part, damageType, amount, attacker, this.wounded, this.lastAttacker, 'killed', this.lastHospitalTier, event['clean'] === true, false,
+        Number(event['weaponId'] ?? 0));
       return;
     }
 
@@ -338,6 +341,7 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
     }
 
     if (event.type === 'HourPassed') {
+      biteNewBearers(ctx, this.wounded, this.lastAttacker);
       handleHourlyTemperature(ctx, this.rng, this.wounded, this.lastAttacker, this.frostbite);
       return;
     }

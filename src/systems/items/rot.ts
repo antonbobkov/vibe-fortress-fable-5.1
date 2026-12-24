@@ -251,9 +251,10 @@ export class RotQueue {
     if (foreign) this.core.setFlag(id, ItemFlag.Foreign, true);
     // 13 § Forbid, dump, melt, claim (T-541): a dwarf falls out of its kit. Everything it carried
     // that is not clothing (weapon, shield, armor, quiver, ammunition) drops on its tile, fortress
-    // stock again for the squad's next look; it keeps its clothing, in which it is buried.
+    // stock again for the squad's next look; it keeps its clothing, in which it is buried. An artifact
+    // falls with the kit, a cloak too: none goes into a grave (16 § Bearing an artifact).
     const dwarf = speciesId === 'dwarf';
-    const kept = dwarf ? wornItems.filter((worn) => !this.core.isItem(worn) || this.isClothing(worn)) : wornItems;
+    const kept = dwarf ? wornItems.filter((worn) => !this.core.isItem(worn) || (this.isClothing(worn) && this.core.get(worn)?.art === undefined)) : wornItems;
     const corpse: Corpse = { species, diedTick: ctx.tick, wornItems: kept.slice(), dwarfName: dwarf ? name : null,
       weight: ctx.registry.table<{ id: string; size: number }>('creatures').byIndex(species)?.size ?? 0, ...(child ? { juvenile: true } : {}) };
     ctx.world.entities.add(id, C.Corpse, corpse);

@@ -29,6 +29,7 @@ import { stageStarfall } from './starfall';
 import { stageBoneyards } from './boneyards';
 import { stageRuins } from './ruins';
 import { stageVaults, type VaultRecord } from './vaults';
+import { stageVaultArtifacts } from './vault-artifacts';
 import { robbedBarrows, stageBarrows, type BarrowRecord } from './barrows';
 import { bareMereBank, layMereBodies, layPeat, stageMere, type MereRecord } from './mere';
 import type { RuinBuilding, RuinRecord, RuinWreck } from '@systems/worldgen';
@@ -214,6 +215,8 @@ export function generateLocal(
       stageStarfall(g);
       // Stage 10a: the sealed vaults, on their own stream, after every other feature and before the ruins.
       stageVaults(g);
+      // An artifact in each, on a stream of its own.
+      stageVaultArtifacts(g);
       // And after the vaults, each on its own stream: the barrows, and the bodies in the black mere.
       stageBarrows(g);
       layMereBodies(g);

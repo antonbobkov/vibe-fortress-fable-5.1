@@ -52,11 +52,22 @@ export function addressed(host: ItemCommandHost, cmd: Command): EntityId[] | nul
   return Array.from(out).sort((a, b) => a - b);
 }
 
+/**
+ * § Artifacts, The guards: an order to melt, dump or forbid by tiles or by type passes over artifacts; one that names the
+ * item takes it. `on: false` lifts a mark from every item, artifact or not.
+ */
+function passOverArtifacts(host: ItemCommandHost, cmd: Command, ids: EntityId[], on: boolean): EntityId[] {
+  return !on || typeof cmd['itemId'] === 'number' ? ids : ids.filter((id) => host.core.get(id)?.art === undefined);
+}
+
 function flagCommand(host: ItemCommandHost, cmd: Command, flag: ItemFlag, on: boolean): CommandResult {
-  const ids = addressed(host, cmd);
-  if (ids === null) return reject('precondition_failed');
+  const all = addressed(host, cmd);
+  if (all === null) return reject('precondition_failed');
+  const ids = passOverArtifacts(host, cmd, all, on);
   if (ids.length === 0) return reject('not_found');
   const core = host.core;
+  // 16 § Bearing an artifact: what a dwarf bears is taken back before it is given up.
+  if (on && ids.some((id) => (core.item(id).art?.bearerId ?? 0) !== 0)) return reject('borne');
   if (flag === ItemFlag.Melt && on) {
     for (const id of ids) if (core.host.facts.materialClass(core.item(id).material) !== 'metal') return reject('not_metal');
   }

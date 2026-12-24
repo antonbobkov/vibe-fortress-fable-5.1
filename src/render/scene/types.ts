@@ -170,6 +170,10 @@ export interface SceneItem {
   readonly refuse: SceneRefuse | null;
   /** The top item lies in a container. */
   readonly inContainer: boolean;
+  /** The top item is an artifact, and in no container: it is drawn in gold and marked (23 § Compositor, An artifact's mark). Absent: no. */
+  readonly art?: true;
+  /** An artifact lies under the top item (a captain's body): the tile is marked, the top item keeps its colour. Absent: no. */
+  readonly artUnder?: true;
   /** The items row id of a charge packed and waiting on this face (03 § Blasting), or null. */
   readonly charge: string | null;
 }
@@ -197,6 +201,8 @@ export interface SceneCreature {
   readonly flash: boolean;
   /** Wears a `light` piece (25 § Enchantments in combat). */
   readonly glow: boolean;
+  /** The artifact it bears, wears or carries (its weapon's, with several): it wears the mark. Absent: none. */
+  readonly art?: EntityId;
   /** The thing it carries and the graphical map draws in its hands (a haul, a body, a fallen dwarf on the way to its bed, a raider's loot), or null. */
   readonly carrying: EntityId | null;
   /** A fallen dwarf in the arms of a carrier (17's `carry_patient`): the graphical map draws it there, not on the floor (absent otherwise). */

@@ -795,7 +795,9 @@ export class MilitaryPanel {
     const combat = ctx.readers.of<CombatReader>('16');
     const keep = ids.filter((id) => keepsKit(ctx.readers.entities, combat.alert(), id, combat.targetOf(id)));
     const names = (keep.length > 0 ? keep : ids).map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
-    ctx.notice?.(ctx.strings.get(keep.length > 0 ? 'ui.military.kit_kept' : 'ui.military.kit_down', { names, squad }));
+    // What a leaver bears by order is no kit of the squad's and stays with it (16 § Bearing an artifact).
+    const bears = ids.some((id) => combat.borneBy(id).length > 0) ? ` ${ctx.strings.get('ui.military.kit_borne')}` : '';
+    ctx.notice?.(`${ctx.strings.get(keep.length > 0 ? 'ui.military.kit_kept' : 'ui.military.kit_down', { names, squad })}${bears}`);
   }
 
   /** `[S-n]`: the `text_input` dialog, then `RenameSquad`. */

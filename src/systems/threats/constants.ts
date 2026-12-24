@@ -8,6 +8,8 @@ export const THREATS_PHASE = 31;
 
 /** 18 § Renown: marks a unit of carry weight at which an item counts in full toward renown (13 § Portable value). */
 export const RENOWN_PORTABLE_CAP = 20;
+/** § Renown: the most of an artifact's worth that counts, unless its ordinary value is more. */
+export const ARTIFACT_RENOWN_CAP = 14_000;
 /** 18 § Renown: marks of portable wealth per renown point. */
 export const RENOWN_GOODS_DIVISOR = 700;
 /** 18 § Renown: food's and drink's share of their portable value, percent. */
@@ -217,3 +219,13 @@ export const RISEN_LOOK_TICKS = 25;
 export const RISEN_FOLLOW_TILES = 8;
 /** 18 § Party AI, the risen: how many of the nearest it takes in turn. */
 export const RISEN_WAYS = 3;
+/** `18`: Artifacts in captains' hands: the chance, permille, that a raid's captain carries one. */
+export const ARTIFACT_CAPTAIN_PERMILLE = 150;
+/** `18`: The same for a siege's captain. */
+export const ARTIFACT_SIEGE_PERMILLE = 300;
+/** `18`: The schedule peril from which a captain may carry an artifact. */
+export const ARTIFACT_CAPTAIN_PERIL = 2;
+/** `18`: The year from which a captain may carry an artifact. */
+export const ARTIFACT_CAPTAIN_YEAR = 3;
+/** `18`: The chance, permille, that such a captain carries one taken from the hall, when any is away. */
+export const ARTIFACT_RETURN_PERMILLE = 500;

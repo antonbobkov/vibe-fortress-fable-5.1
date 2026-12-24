@@ -23,6 +23,8 @@ export interface TreeNode {
   readonly children: readonly TreeNode[];
   /** Draw the name in the alert colour (a stocks row whose food is stale or rots soon). */
   readonly alert?: boolean;
+  /** Draw the name in `artifact_gold` (a stocks row that is an artifact, 13 § Artifacts). */
+  readonly gold?: boolean;
   /**
    * Whether the node can be opened, for a node whose children are built only when first read (a
    * Stocks type's stacks): the arrow is drawn without building them. Absent, the children say.
@@ -182,7 +184,7 @@ export function tree(
     const ticked = handlers.markChecked === true && checked !== null && checked(n) !== 'none';
     s.mark({ kind: 'row', rect: { col: rect.col, row, cols: rect.cols, rows: 1 }, selected: index === state.selected, marked: ticked });
     // A name keeps a blank cell before the box, so a cut name never runs into it.
-    label(s, rect.col, row, head, { width: checked !== null ? nameWidth - 1 : nameWidth, keys: false, ...(n.alert === true ? { fg: s.theme.alert } : {}) });
+    label(s, rect.col, row, head, { width: checked !== null ? nameWidth - 1 : nameWidth, keys: false, ...(n.gold === true ? { fg: s.color('artifact_gold') } : n.alert === true ? { fg: s.theme.alert } : {}) });
     let col = rect.col + nameWidth;
     if (checked !== null) {
       const box = `[${stateGlyph(checked(n))}]`;

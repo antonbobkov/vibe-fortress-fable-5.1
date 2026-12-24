@@ -17,6 +17,7 @@ import type { TickContext } from '@core/system';
 import type { BuildingsReader } from '@systems/buildings';
 import { grantXp } from '@systems/dwarves';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
+import { itemEffect } from '@systems/items/item-effects';
 import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS, HUNT_GIVE_UP_TICKS } from '@systems/foraging/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import { effortPerTick, effortRequired, estDistance, progressOf } from './assign';
@@ -467,7 +468,7 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
       const itemRow = ctx.registry.table<{ id: string }>('items').byIndex(item.type);
       if (itemRow) {
         const weaponRow = ctx.registry.table<{ id: string; launcher?: { range: number } }>('weapons').byId(itemRow.id);
-        if (weaponRow?.launcher?.range) range = weaponRow.launcher.range;
+        if (weaponRow?.launcher?.range) range = weaponRow.launcher.range + itemEffect(entities, ctx.registry, weaponId, 'range');
       }
     }
   }
