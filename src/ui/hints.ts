@@ -497,7 +497,7 @@ export class HintEngine {
     return category === 'food' || category.startsWith('food/');
   }
 
-  /** A hostile that attacks from range hit a dwarf of the fortress that is not on duty, from beyond arm's reach. */
+  /** A hostile that attacks from range hit a dwarf of the fortress indoors that is not on duty, from beyond arm's reach. */
   private shotCivilian(readers: ReaderSet, attacker: number, defender: number): boolean {
     if (!this.fortressDwarf(readers, defender)) return false;
     const faction = readers.entities.get(attacker, C.Creature)?.faction ?? '';
@@ -505,7 +505,8 @@ export class HintEngine {
     if (readers.has('16') && readers.of<CombatReader>('16').onDuty(defender)) return false;
     const a = readers.entities.get(attacker, C.Position);
     const d = readers.entities.get(defender, C.Position);
-    return a !== undefined && d !== undefined && (a.z !== d.z || Math.max(Math.abs(a.x - d.x), Math.abs(a.y - d.y)) > 1);
+    // The hint is about the halls: a dwarf shot under the open sky is no shot into them.
+    return a !== undefined && d !== undefined && !readers.map.isOutdoor(readers.map.index(d.x, d.y, d.z)) && (a.z !== d.z || Math.max(Math.abs(a.x - d.x), Math.abs(a.y - d.y)) > 1);
   }
 
   private fortressDwarf(readers: ReaderSet, id: number): boolean {
@@ -568,6 +569,8 @@ export class HintEngine {
   }
 
   private noMiners(readers: ReaderSet): boolean {
+    // With no dwarf left the hall is silent: nobody is there to turn the labor on for.
+    if (!readers.entities.with(C.Creature).some((id) => readers.entities.alive(id) && this.fortressDwarf(readers, id))) return false;
     const enabled = this.laborEnabledByDwarf(readers, this.registry.table('labors').index('mining'));
     if (enabled) return false;
     const map = readers.map;

@@ -17,7 +17,7 @@
  */
 
 import { C, ItemFlag, type StockpileFilter, type WorkOrder } from '@core/components';
-import { Designation } from '@core/map3d';
+import { Designation, TileKind } from '@core/map3d';
 import { liesAsleep } from '@core/movement';
 import type { Command } from '@core/commands';
 import type { ReaderSet } from '@core/readers';
@@ -264,6 +264,8 @@ export function tradeBlocked(env: MessageEnv, depotId: EntityId): string | null 
   if (active?.state === 'atDepot') return null;
   // 20 § The session: a trade may be asked for while the caravan walks to this depot; it is sent when it arrives.
   if (active !== null && (active.state === 'toDepot' || active.state === 'unload') && (active.depotId ?? depotId) === depotId && caravanUnreachable(env, depotId) === null) return null;
+  // 20 § Movement: its stay is over and it packs or walks off; it takes no more trade this visit.
+  if (active?.state === 'pack' || active?.state === 'leave') return s.get('ui.status.caravan_leaving', { civ: civName(active.civ, s) });
   if (active !== null) return caravanUnreachable(env, depotId) ?? s.get('ui.status.caravan_coming', { civ: civName(active.civ, s) });
   const when = Object.entries(trade.schedule()).map(([civ, season]) => s.get('ui.status.caravan_when', { civ: civName(civ, s), season }));
   return when.length === 0 ? s.get('ui.status.no_caravan_soon') : s.get('ui.status.no_caravan', { when: when.join(', ') });
@@ -651,14 +653,35 @@ function whimSkill(registry: Registry, whimId: string, readers: ReaderSet): { qu
  * With `readers`, a workshop the fortress has not worked out says where it is worked out (12 § Studies):
  * "a farmer's workshop (worked out at the kitchen)".
  */
-function workshopList(registry: Registry, types: readonly string[], strings: Strings, readers?: ReaderSet): string {
+function workshopList(registry: Registry, types: readonly string[], strings: Strings, readers?: ReaderSet, itemIds: readonly string[] = []): string {
   if (types.length === 0 || types.length > 3) return '';
   const buildings = registry.table<NamedRow>('buildings');
   return listText(strings, types.map((type) => {
     const name = withArticle(strings, buildings.byId(type)?.name ?? type);
-    const host = readers === undefined ? null : studyHostOf(registry, readers, type, strings);
-    return host === null ? name : strings.get('ui.study.worked_out_at', { workshop: name, host });
+    if (readers === undefined) return name;
+    const host = studyHostOf(registry, readers, type, strings);
+    if (host !== null) return strings.get('ui.study.worked_out_at', { workshop: name, host });
+    const study = recipeStudyFirst(registry, readers, type, itemIds);
+    return study === null ? name : strings.get('ui.study.recipe_first', { workshop: name, study });
   }), 'or');
+}
+
+/**
+ * 12 § Studies: the recipe study to work out before a workshop type can make any of the items ("Fittings"
+ * for a chest at the carpenter's); null when the fortress knows a recipe for one there, or does not study.
+ */
+function recipeStudyFirst(registry: Registry, readers: ReaderSet, type: string, itemIds: readonly string[]): string | null {
+  if (itemIds.length === 0 || !readers.has('12') || !registry.hasTable('studies')) return null;
+  const workshops = readers.of<WorkshopsReader>('12');
+  if (!workshops.studying()) return null;
+  const recipes = registry.table<RecipeRow>('recipes');
+  const makes = recipes.ids().filter((id) => {
+    const recipe = recipes.byId(id);
+    return recipe?.workshop === type && recipe.outputs.some((o) => itemIds.includes(o.item));
+  });
+  if (makes.length === 0 || makes.some((id) => workshops.knowsRecipe(id))) return null;
+  const studies = registry.table<StudyRow>('studies');
+  return studies.ids().map((id) => studies.byId(id)).find((study) => study?.recipes?.some((id) => makes.includes(id)) === true)?.name ?? null;
 }
 
 /**
@@ -698,7 +721,7 @@ export function producersOf(registry: Registry, itemId: string): string[] {
  * With `readers`, one the fortress has not worked out says where it is worked out ({@link studyHostOf}).
  */
 export function whereMade(registry: Registry, itemIds: readonly string[], strings: Strings, readers?: ReaderSet): string {
-  return workshopList(registry, Array.from(new Set(itemIds.flatMap((id) => producerTypesOf(registry, id)))), strings, readers);
+  return workshopList(registry, Array.from(new Set(itemIds.flatMap((id) => producerTypesOf(registry, id)))), strings, readers, itemIds);
 }
 
 /** A building row's inputs as the buildings table gives them. */
@@ -839,7 +862,7 @@ export function sourceOf(env: MessageEnv, itemIds: readonly string[]): { where: 
     .filter((row): row is BuildingInputsRow => row !== undefined && (!takes(row) || built(row) || buildable(row)));
   const stone = itemIds.some((id) => /^stone\/(raw|block)$/.test(items.byId(id)?.category ?? ''));
   if (stone && !listed.some((row) => built(row) || buildable(row))) return { where: '', count: 0, advice: stoneAdvice(env) };
-  return { where: workshopList(env.registry, listed.map((row) => row.id), env.strings, env.readers), count: listed.length, advice: '' };
+  return { where: workshopList(env.registry, listed.map((row) => row.id), env.strings, env.readers, itemIds), count: listed.length, advice: '' };
 }
 
 /** The tile a command is about, for the log line's focus (24 § Announcements: "jumps to the focus"). */
@@ -1081,6 +1104,18 @@ function nothingToStandOn(env: MessageEnv, job: BlockedJob): boolean {
   return true;
 }
 
+/** Of a job with {@link nothingToStandOn}: its place and all its neighbours on its level are undug (a dig planned inside the hill), so a floor is no help. */
+function rockAllRound(env: MessageEnv, job: BlockedJob): boolean {
+  const map = env.readers.map;
+  const { x, y, z } = map.unpack(jobPlace(env, job));
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      if (map.inBounds(x + dx, y + dy, z) && map.kindAt(map.index(x + dx, y + dy, z)) !== TileKind.Wall) return false;
+    }
+  }
+  return true;
+}
+
 /**
  * The hostile a job remembers and where it stood, in words: "a cave crawler at (18,29,z21)"; '' when
  * the job remembers none (11 § Job steps: a threat's interruption).
@@ -1183,7 +1218,7 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
     return {
       short,
       get long(): string {
-        if (nothingToStandOn(env, job)) return s.get('ui.jobs.reason_long.unreachable_footing');
+        if (nothingToStandOn(env, job)) return s.get(rockAllRound(env, job) ? 'ui.jobs.reason_long.unreachable_rock' : 'ui.jobs.reason_long.unreachable_footing');
         const landing = bridgeBlocking(env.registry, env.readers, jobPlace(env, job));
         if (landing === null) return s.get('ui.jobs.reason_long.unreachable');
         const { x, y } = env.readers.map.unpack(landing.floor);
@@ -1241,6 +1276,8 @@ export interface InputLack {
    */
   readonly property?: string;
   readonly plain?: number;
+  /** The input takes flux stone alone (steel's): limestone, dolomite, marble or chalk, no other stone. */
+  readonly flux?: true;
 }
 
 /** T-1443: a lack's input as the line names it, its material property first: "brewable plant". */
@@ -1300,12 +1337,15 @@ export function inputLackOf(env: MessageEnv, recipe: WorkshopRecipe, input: Work
   const { materialProperty: _property, ...plainInput } = input;
   const named = recipeInputFilter(env.registry, input.material === 'flux' ? { ...plainInput, material: 'any' } : plainInput, bound);
   const have = items.countAvailable(filter);
-  const units = (n: number): string => `${n} ${inputName(env, input.match, named, n, input.flagged)}`;
+  // Steel's stone is flux stone: any other in stock is no help, so the lack does not call it "stone".
+  const flux = input.material === 'flux';
+  const word = (n: number): string => flux ? env.strings.get(n === 1 ? 'ui.orders.input.flux' : 'ui.orders.input.flux_many') : inputName(env, input.match, named, n, input.flagged);
+  const units = (n: number): string => `${n} ${word(n)}`;
   // Enough in stock of a same-material input but too few of each material: the materials there are.
   if (have >= input.count && input.sameMaterial === true) {
     const mixed = materialsInStock(env, items, filter, input.match);
     if (mixed.length === 0 || (mixed[0] as { n: number }).n >= input.count) return null;
-    return { item: inputName(env, input.match, named, 1, input.flagged), need: input.count, have, depot: 0, reserved: 0, reservedAt: '', units,
+    return { item: word(1), need: input.count, have, depot: 0, reserved: 0, reservedAt: '', units,
       mixed: mixed.map((m) => `${m.n} ${m.name}`) };
   }
   // Enough in stock: the wait is another (distinct items), told as before.
@@ -1325,7 +1365,7 @@ export function inputLackOf(env: MessageEnv, recipe: WorkshopRecipe, input: Work
     }
   }
   const property = input.materialProperty;
-  return { item: inputName(env, input.match, named, 1, input.flagged), need: input.count, have, depot, reserved, reservedAt, units, ...(input.flagged === 'melt' ? { melt: true } : {}),
+  return { item: word(1), need: input.count, have, depot, reserved, reservedAt, units, ...(flux ? { flux: true as const } : {}), ...(input.flagged === 'melt' ? { melt: true } : {}),
     ...(property === undefined ? {} : { property, plain: items.countAvailable(named) }) };
 }
 
@@ -1406,6 +1446,12 @@ export function materialKept(env: MessageEnv, reason: string | null): { item: st
   return { item, material, recipe: env.registry.table<NamedRow>('recipes').byId(keeper)?.name ?? keeper };
 }
 
+/** The stones steel's flux may be, as a line names them: "chalk, dolomite, limestone or marble". */
+function fluxNames(env: MessageEnv): string {
+  const materials = env.registry.table<NamedRow & { readonly tags?: readonly string[] }>('materials');
+  return listText(env.strings, materials.ids().map((id) => materials.byId(id)).filter((m) => m?.tags?.includes('flux') === true).map((m) => m?.name ?? '').sort(), 'or');
+}
+
 /** The cloth to be had (12 § Cloth kept for dressings: an order waiting on the kept cloth names it). */
 export function clothInStock(env: MessageEnv): number {
   return env.readers.has('13') ? env.readers.of<ItemsReader>('13').countAvailable({ category: 'textile/cloth' }) : 0;
@@ -1458,7 +1504,8 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
     const text = lack?.mixed !== undefined ? s.get('ui.block.one_material', { what: lack.units(lack.need), list: lack.mixed.join(', ') })
       : lack?.property !== undefined && other > 0
         ? s.get('ui.block.waiting_for_property', { item: lackItemName(env, lack), n: lack.have, other, others: matchName(env.registry, waiting.match, other, s), property: propertyWord(s, lack.property) })
-        : s.get('ui.block.waiting_for', { item: lack?.property === undefined ? waiting.item : lackItemName(env, lack), n: lack?.have ?? waiting.n });
+        : s.get('ui.block.waiting_for', { item: lack === null || (lack.property === undefined && lack.flux !== true) ? waiting.item : lackItemName(env, lack), n: lack?.have ?? waiting.n });
+    if (lack?.flux === true) return s.get('ui.block.advice', { text, advice: s.get('ui.advice.flux', { stones: fluxNames(env) }) });
     // Where it comes from, as a blocked job's line says it (jobBlockText): stone says where the rock is.
     const source = sourceOf(env, waiting.match.split('|'));
     if (source.advice !== '') return s.get('ui.block.advice', { text, advice: source.advice });

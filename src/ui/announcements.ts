@@ -459,6 +459,7 @@ export class AnnouncementLog {
         const named = propertyInputName({ readers, registry: this.registry, strings: this.strings }, e['workshopId'], e['input']);
         if (named !== null) out['input'] = named;
       }
+      if (typeof e['input'] === 'string' && takesFlux(readers, e['workshopId'], e['input'], e['recipeId'])) out['input'] = this.strings.get('ui.orders.input.flux');
     }
     // 12 § Studies: a study done names the workshop it opens, or its recipes, and where it was done;
     // a workshop brought names the workshop with its article.
@@ -2429,6 +2430,17 @@ export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopI
       planned: order.mode === 'once' ? Math.min(input.count * order.remaining, usable) : 0 });
   }
   return out;
+}
+
+/** Whether the input a workshop's order lacks is steel's flux stone, not any stone: the order's recipe, or with none named one ordered there, says so. */
+function takesFlux(readers: ReaderSet, workshopId: EntityId, input: string, recipeId: unknown): boolean {
+  if (!readers.has('12')) return false;
+  const workshops = readers.of<WorkshopsReader>('12');
+  const flux = (id: string | number): boolean => workshops.recipe(id)?.inputs.some((i) => i.match === input && i.material === 'flux') === true;
+  if (typeof recipeId === 'string' || typeof recipeId === 'number') return flux(recipeId);
+  const orders = workshops.allOrders().filter((o) => o.workshopId === workshopId || o.workshopId === 0);
+  const taking = orders.filter((o) => workshops.recipe(o.order.recipe)?.inputs.some((i) => i.match === input) === true);
+  return taking.length > 0 && taking.every((o) => flux(o.order.recipe));
 }
 
 /**
