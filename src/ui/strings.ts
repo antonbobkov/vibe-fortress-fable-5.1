@@ -1077,6 +1077,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.civ.request_cost': '{item}: about {price} ☼.',
   'ui.civ.request_cost_lot': '{item}: about {price} ☼ for {count}.',
   'ui.civ.request_dear': 'More than our {afford} ☼ of trade this year: one lot comes.',
+  'ui.civ.request_never': '{item}: no {civ} caravan brings it.',
   'ui.civ.request_none': 'no good matches the filter',
   'ui.civ.request_keys1': '[↑↓] item  [←→] material',
   'ui.civ.request_keys2': '[Enter] add  [Esc] cancel',
