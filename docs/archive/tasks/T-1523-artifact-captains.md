@@ -4,7 +4,7 @@
 
 **Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** L · **Needs:** T-1519, T-1520, T-1522 · **Status:** open
 
-Part of [T-1517](../../work/T-1517-artifacts-and-inspiration.md); the design page is the starting point, its decisions are there.
+Part of [T-1517](T-1517-artifacts-and-inspiration.md); the design page is the starting point, its decisions are there.
 
 ## Decision
 

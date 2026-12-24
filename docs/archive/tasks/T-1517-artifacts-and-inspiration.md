@@ -1,6 +1,8 @@
 # T-1517 — Artifacts and inspiration: build the detailed design
 
-**Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** L (T-1518 to T-1529) · **Needs:** T-1518 to T-1529 · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** L (T-1518 to T-1529) · **Needs:** T-1518 to T-1529 · **Status:** open
 
 ## What
 

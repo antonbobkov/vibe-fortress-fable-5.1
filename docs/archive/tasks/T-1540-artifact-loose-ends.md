@@ -4,7 +4,7 @@
 
 **Source:** the play-through of the second artifacts release, 2026-12-24 · **Size:** S · **Needs:** nothing · **Status:** open
 
-Part of [T-1517](../../work/T-1517-artifacts-and-inspiration.md).
+Part of [T-1517](T-1517-artifacts-and-inspiration.md).
 
 ## What to do
 

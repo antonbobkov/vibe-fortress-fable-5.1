@@ -19,7 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1476 | [Half of the land sites have no bat roost, so half of all forts never meet a bat](work/T-1476-half-of-sites-no-roost.md) | [play-test 31](../reports/audits/2026-12-23-playtest-31.md) | — | blocked (owner's pick: asked 2026-12-23) |
 | T-1481 | [Unquiet dead: mock-ups of its ten look items, in both modes](work/T-1481-dead-mockups.md) | [the unquiet dead, detailed](../reports/designs/2026-12-23-the-unquiet-dead-detailed.html) | — | blocked (owner's picks: asked 2026-12-23; built with the page's picks meanwhile) |
 | T-1496 | [Embark: another way to choose skills and items, mock-ups](work/T-1496-embark-selection-interface.md) | [choosing at the embark, mock-ups](../reports/designs/2026-12-23-embark-selection-mocks.html) | — | blocked (owner's pick: asked 2026-12-23) |
-| T-1517 | [Artifacts and inspiration: build the detailed design](work/T-1517-artifacts-and-inspiration.md) | [artifacts and inspiration, detailed](../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html) | — | open |
 | T-1548 | [An inspired crafter only ever thinks of a bone or an obsidian blade](work/T-1548-more-works-for-an-inspired-crafter.md) | [the artifact measurements](../reports/audits/2026-12-24-artifact-measurements.md) | — | open |
 | T-1549 | [A people's regard grows so slowly by trade that its upper half is never seen](work/T-1549-reputation-by-trade-is-slow.md) | [the artifact measurements](../reports/audits/2026-12-24-artifact-measurements.md) | — | open |
 
