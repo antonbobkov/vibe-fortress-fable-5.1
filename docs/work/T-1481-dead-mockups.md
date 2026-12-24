@@ -8,7 +8,7 @@
 - One page under `reports/designs/` with, for each item, the provisional look the build uses and one or two alternatives, pros and cons, and a pick.
 - The build does not wait for it: every part is built with the provisional look, kept in content rows and sprite tables so that a pick changes data only.
 
-The decisions that bind every part are in [T-1480](T-1480-the-unquiet-dead.md).
+The decisions that bind every part are in [T-1480](../archive/tasks/T-1480-the-unquiet-dead.md).
 
 ## Spec
 

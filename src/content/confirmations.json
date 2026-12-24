@@ -31,7 +31,7 @@
   },
   {
     "id": "c_disband_squad",
-    "text": "Disband {squad}? Members keep their gear.",
+    "text": "Disband {squad}? Members put its gear down, once they are out of danger.",
     "default": "no"
   },
   {

@@ -931,7 +931,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_quickload` | "Load the quick save? Unsaved progress will be lost." | No |
 | `c_remove_zone_crops` | "This plot has {n} growing crops. Remove it?" | No |
 | `c_remove_stockpile_items` | "This stockpile holds {n} items. They will stay where they are. Remove it?" | No |
-| `c_disband_squad` | "Disband {squad}? Members keep their gear." | No |
+| `c_disband_squad` | "Disband {squad}? Members put its gear down, once they are out of danger." | No |
 | `c_deconstruct_workshop` | "This workshop has {n} orders. Deconstruct it?" | No |
 | `c_load_snapshot` | "Load the {season} snapshot? The current game continues to exist as its own saves." | No |
 | `c_delete_save` | "Delete {save}? This cannot be undone." | No |

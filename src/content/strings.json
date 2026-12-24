@@ -145,7 +145,7 @@
   "confirm.c_deepsilver": "Deepsilver is the finest metal in the world. Taking it wakes the Hollow: creatures will come up through the rock where it was mined. Working it at the runeforge or the laboratory wakes the Hollow too. Mine it?",
   "confirm.c_delete_loadout": "Delete the loadout {loadout}? This cannot be undone.",
   "confirm.c_delete_save": "Delete {save}? This cannot be undone.",
-  "confirm.c_disband_squad": "Disband {squad}? Members keep their gear.",
+  "confirm.c_disband_squad": "Disband {squad}? Members put its gear down, once they are out of danger.",
   "confirm.c_dump_artifact": "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone.",
   "confirm.c_dump_items": "Mark {n|unit|units} of {what} for dumping? Dwarves will carry every one of them to a dump zone.",
   "confirm.c_dump_selection": "Dump everything on these {n} tiles? Dwarves will carry it to a dump zone.",

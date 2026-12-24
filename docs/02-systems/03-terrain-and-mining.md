@@ -422,7 +422,7 @@ Job producer `terrain` (designation jobs); overlay `designations`; inspector sec
 | `MERE_CLEARANCE` / `MERE_CLEARANCE_MIN` | 8 / 2 | Dry tiles between the mere and the edges and other water, and the least they fall to where no place is so clear (*unmeasured*) |
 | `MERE_MIDDLE` | 20 | Least distance of the mere's middle from the map's (*unmeasured*) |
 | `MERE_PEAT_RING` | 3 | The mere's bank of bare peat, in tiles from its disc (*unmeasured*) |
-| `MERE_BODIES_MIN` / `MERE_BODIES_MAX` | 4 / 6 | Bog bodies in the mere (*unmeasured*) |
+| `MERE_BODIES_MIN` / `MERE_BODIES_MAX` | 4 / 6 | Bog bodies in the mere |
 | `MERE_FIND_QUALITY` | 2 | The quality of what lies with one, fine |
 | `ARTIFACT_VAULT_MID_Z` / `ARTIFACT_VAULT_DEEP_Z` | 10 / 8 | A sealed vault whose floor is at or under the first holds an artifact of a budget of 4, at or under the second 5, above them 3; over 200 generated maps (T-1521) 60% of the vaults lie above the first, 26% between and 14% at or under the second |
 | `ARTIFACT_RELIC_BUDGET` | 6 | The budget of the king's tomb's relic (*unmeasured*) |

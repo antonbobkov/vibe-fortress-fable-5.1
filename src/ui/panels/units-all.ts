@@ -101,7 +101,7 @@ const PARTY_STATES: readonly string[] = ['approach', 'engage', 'loiter', 'retrea
  * ("picking a lock", "ramming a door", "digging a tunnel"; `ui.units.work.<role>`), and any other
  * hostile at a door it breaks "breaking a door"; one fleeing says so; one with no state of its own
  * (neither attacking nor fleeing) says its party's, as the Threats panel has it ("waiting" while the
- * party loiters); any other its own. '' when it has none.
+ * party loiters); a restless dead with no quarry waits; any other its own. '' when it has none.
  */
 export function hostileStateWords(readers: ReaderSet, strings: Strings, id: EntityId): string {
   const h = readers.entities.get(id, C.Hostile);
@@ -118,6 +118,8 @@ export function hostileStateWords(readers: ReaderSet, strings: Strings, id: Enti
     if (powder?.working === true && powder.packerId === id) return strings.get('ui.units.work.powder');
     if (h.breakingDoorId !== 0) return strings.get('ui.units.work.door');
   }
+  // 18 § Party composition: a restless dead with no quarry goes nowhere; it stands and waits.
+  if (h.rose !== undefined && h.behaviorState === 'approach') return stateWords(strings, 'loiter');
   const state = party !== undefined && PARTY_STATES.includes(h.behaviorState) ? party.state : h.behaviorState;
   return state === '' ? '' : stateWords(strings, state);
 }
