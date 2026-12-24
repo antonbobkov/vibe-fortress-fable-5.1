@@ -79,6 +79,9 @@ export function risingCount(row: Pick<RisingRow, 'count'>, renown: number): numb
   return Math.min(max, Math.max(min, base + Math.floor(Math.max(0, renown) / divisor)));
 }
 
+/** The row whose dead keep near where they rose. */
+const RESTLESS = 'restless_dead';
+
 /** Each hour: at dusk the rows whose night it is rise, at dawn the `dawnbound` are laid to rest. */
 export function handleRisingsHour(host: RisingHost, wasDaylight: boolean, isDaylight: boolean, rows = risingRows(host.ctx.registry)): void {
   if (wasDaylight && !isDaylight) {
@@ -170,6 +173,7 @@ function standUp(host: RisingHost, row: RisingRow, tile: TileIndex): EntityId {
     spotted: true,
     breakingDoorId: 0,
     breakingSince: 0,
+    ...(row.id === RESTLESS ? { rose: tile } : {}),
   });
   if (weaponPercent > 0 && rng.chance(weaponPercent * 10)) giveRustedWeapon(ctx, id, tile);
   const target = nearestDwarf(ctx, tile);

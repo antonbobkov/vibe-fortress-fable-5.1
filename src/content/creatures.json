@@ -72,7 +72,7 @@
       {
         "name": "blade",
         "type": "edge",
-        "damage": 14,
+        "damage": 15,
         "size": 6
       }
     ],
@@ -2814,7 +2814,7 @@
       {
         "name": "axe",
         "type": "edge",
-        "damage": 14,
+        "damage": 17,
         "size": 6
       }
     ],

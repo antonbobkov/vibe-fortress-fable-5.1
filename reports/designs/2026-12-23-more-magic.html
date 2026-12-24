@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More Magic (Deepholm design, 2026-12-23)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8; --panel: #fffdf9; --panel-2: #efe9df;
+    --accent: #9a4a1c; --accent-soft: #f3e2d6; --ok: #3f6b3a; --warn: #8a5a00; --danger: #a3302a;
+    --code-bg: #ece5d9; --screen: #1b1814; --screen-fg: #d9d2c4; --screen-dim: #8c8475;
+    --screen-key: #e0a252; --screen-new: #8cc083; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c; --panel: #1f1c16; --panel-2: #29251d;
+      --accent: #e08a52; --accent-soft: #3a2517; --ok: #8cc083; --warn: #e0b45a; --danger: #f07b72;
+      --code-bg: #2c2820; --screen: #0f0d0a; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1000px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .eyebrow { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 26px 0 8px; }
+  h3 .num { color: var(--accent); margin-right: 6px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 5px; }
+  a { color: var(--accent); }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  blockquote { margin: 8px 0 12px; padding: 6px 14px; border-left: 3px solid var(--rule); color: var(--muted); }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .callout { background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 16px 0; }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  .fork { background: var(--accent-soft); }
+  .toc { columns: 2; column-gap: 28px; font-size: 14px; padding-left: 20px; margin: 10px 0 0; }
+  .toc li { break-inside: avoid; margin-bottom: 4px; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 9px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  tr.grp td { background: var(--panel-2); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  table.cat { font-size: 13px; }
+  table.cat td:nth-child(2) { font-style: italic; }
+  table.cat td:nth-child(4) { color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 24px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .tag { font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 0 5px; white-space: nowrap; border: 1px solid var(--muted); color: var(--muted); font-style: normal; }
+  .tag.s { background: var(--ok); border-color: var(--ok); color: var(--panel); }
+  .tag.g { border-color: var(--accent); color: var(--accent); }
+  .tag.p { border-color: var(--warn); color: var(--warn); }
+  .tag.r { border-color: var(--danger); color: var(--danger); }
+  .how { display: block; font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--muted); font-style: normal; margin-top: 2px; }
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 14px 0 10px; align-items: start; }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; margin: 12px 0; }
+  .screens .screen { margin: 0; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px 10px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 10px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 3px; color: var(--ok); }
+  .rec::before { content: "Suggested: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 12px; }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toc { columns: 1; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design · 2026-12-23 · options to pick from, nothing built</div>
+  <h1>More Magic</h1>
+  <p class="lede">Runecraft today is ten spell rows, two kinds of stick and one room, and every spell waits for a fight. This page counts what is there, offers <b>54 candidate spells</b> in thirteen classes, and <b>nine ways</b> to make magic a larger system. In all nine the player never casts.</p>
+  <p class="meta">The owner's request of 2026-12-23: "new design: more magic. Existing magic system is small. How can we expand it and have more spells/mechanics?" This page read the specification only (<code>docs/</code>). No code, spec or backlog is changed. <b>Every new number on this page is an unmeasured guess</b>; numbers quoted from the spec are marked with their section. Tags: <span class="tag s">start</span> in the suggested first fifteen, <span class="tag g">goofy</span>, <span class="tag p">price</span> a drawback built in, <span class="tag r">crosses</span> or <span class="tag r">presses</span> on a line of the spec (§ 3).</p>
+
+  <ol class="toc">
+    <li><a href="#short">In short</a></li>
+    <li><a href="#today">What exists today, counted</a></li>
+    <li><a href="#lines">The lines this theme presses on</a></li>
+    <li><a href="#catalogue">The spell catalogue</a></li>
+    <li><a href="#options">Nine ways to grow the system</a></li>
+    <li><a href="#steer">Who decides what</a></li>
+    <li><a href="#numbers">Numbers beside today's</a></li>
+    <li><a href="#menu">A menu of single mechanics</a></li>
+    <li><a href="#side">Side by side</a></li>
+    <li><a href="#rec">Recommendation and phasing</a></li>
+    <li><a href="#rails">Guard rails and measures</a></li>
+    <li><a href="#sisters">Where it meets the sister designs</a></li>
+    <li><a href="#questions">Questions for the owner</a></li>
+  </ol>
+
+  <h2 id="short"><span class="num">1</span>In short</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">8</div><div class="k">spells the hall can cast today, on 9 rows; a tenth row is the Gloam's</div></div>
+    <div class="tile"><div class="v">0</div><div class="k">of them do anything outside a fight</div></div>
+    <div class="tile"><div class="v">8 of 8</div><div class="k">gems already carry a spell: no stone is free for a new one</div></div>
+    <div class="tile"><div class="v">54</div><div class="k">candidate spells here; 15 suggested to start</div></div>
+  </div>
+  <ul>
+    <li><b>Why it feels small.</b> Three things, all in the spec. A spell is cast only inside combat's loop, so on every day without a fight a runecaster's rune does nothing. A caster is one kind of dwarf with one stick. And the hall itself holds no magic: take the caster away and nothing is left but stock.</li>
+    <li><b>The catalogue</b> (§ 4) is mostly peace-time magic: softened rock, frozen water, quickened crops, a forge that burns no coal, a rune under the stair. Runecraft's own promise is "reach and utility" (25 § Purpose); the catalogue takes it at its word.</li>
+    <li><b>The nine options</b> (§ 5) are carriers for those spells: more stones (A), casting as a job (B), runes carved into the hall (C), four callings of caster (D), standing workings and rites (E), magic that comes from the map (F), familiars and made things (G), the other side's magic and the hall's answers (H), and war-casters (I), the one that lets magic pass steel.</li>
+    <li><b>My pick</b> is A, then B, then C, in that order, each worth having alone; then one of D or E when the owner wants depth. I is a separate decision about one sentence of the spec (§ 3).</li>
+  </ul>
+
+  <h2 id="today"><span class="num">2</span>What exists today, counted</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Thing</th><th class="n">Count</th><th>What they are</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>Spell rows</td><td class="n">10</td><td>Emberbolt (garnet), Frostbind, Ward, Mend, Dread, Firebloom, Daze, Call, Emberbolt again on brimstone, and Raise, which only a foe's hand works. Eight distinct spells for the hall. Costs 1 to 3 rune.</td><td class="cite">weapons-and-armor.md § Spells; 25 § Spells</td></tr>
+        <tr><td>Spell kinds</td><td class="n">8</td><td><code>bolt</code>, <code>burst</code>, <code>single</code>, <code>ward</code>, <code>mend</code>, <code>dread</code>, <code>call</code>, <code>raise</code>. Each kind is one "cast when / does" rule.</td><td class="cite">25 § Spells</td></tr>
+        <tr><td>Channels</td><td class="n">2</td><td>Wand (power 0.70, range 8) and staff (1.20, range 12). One stone each.</td><td class="cite">weapons-and-armor.md § Channels</td></tr>
+        <tr><td>Enchantment rows</td><td class="n">27</td><td>12 on weapons, 9 on armour, 6 on ammunition; 4 of them are brimstone or gland twins of another row and 2 are the bowyer's, with no rune. 17 effect kinds read in combat.</td><td class="cite">weapons-and-armor.md § Enchantments; 25 § Enchantments in combat</td></tr>
+        <tr><td>Draughts</td><td class="n">7</td><td>Mending, stoutness, quickness, calming, hollowsight, wyrmblood, and the murky one that does nothing.</td><td class="cite">items.md § Draughts</td></tr>
+        <tr><td>Summons</td><td class="n">3 + 1</td><td>Wisp, stone warden, deep shade, each for a day, two to a caster. The fourth, the risen, is the bone-caller's.</td><td class="cite">25 § Summons; creatures.md § Summons</td></tr>
+        <tr><td>Timed effects</td><td class="n">9</td><td><code>slow</code>, <code>ward</code>, <code>flee</code>, <code>heal_rate</code>, <code>pain_half</code>, <code>pain</code>, <code>haste</code>, <code>fire_immune</code>, <code>spot_radius</code>; and the stun, which is 17's.</td><td class="cite">25 § Effects</td></tr>
+        <tr><td>Skills</td><td class="n">3</td><td><code>runecraft</code> (the caster), <code>runesmithing</code> (the runeforge), <code>alchemy</code> (the laboratory). None can be bought at embark or arrive with a migrant.</td><td class="cite">25 § Workshops; skills-and-professions.md</td></tr>
+        <tr><td>Places</td><td class="n">4</td><td>One room (sanctum), one circle, two workshops (runeforge, laboratory). Plus the glowstone lamp over a plot.</td><td class="cite">25 § The sanctum, § Workshops; 14 § Special buildings</td></tr>
+        <tr><td>Enemy casters</td><td class="n">2</td><td>The Gloam hexer, in two kits (frost, or dread for one in three), and the bone-caller. No neutral caster exists.</td><td class="cite">25 § Hexers</td></tr>
+        <tr><td>Mishaps</td><td class="n">6</td><td>All at the circle, none in the field: singed, blackout, scorched circle, fire, surge, loose wisp. None kills.</td><td class="cite">25 § The sanctum</td></tr>
+        <tr><td>Player verbs</td><td class="n">1 + 1</td><td><code>SetSanctumApprentices</code>, and the draught list inside <code>SetSquadEquipment</code>. Everything else is an ordinary work order or squad order.</td><td class="cite">25 § Commands, § Draughts</td></tr>
+        <tr><td>Also</td><td class="n"></td><td>2 jobs (<code>attune</code>, <code>give_draught</code>), 2 rune-wear pieces (robe, circlet), 1 inscribed rune (the burst rune), 4 rare materials from creatures, 2 rune damage types, 12 thoughts, 3 milestones.</td><td class="cite">25 § The burst rune, § Rare materials, § Morale</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>Three things keep it small, and each is a seam an option can open.</b></p>
+  <ul>
+    <li><b>Rune is spent only in a fight.</b> "Casting rides in 16's creature loop. 25 has no casting loop of its own" (25 § Casting). A Mend is weighed only for a caster that holds a hostile target. A Proficient runecaster regains 24 rune a day (25 § Rune of one's own) and on most days spends none. Options B, C and E give that rune work.</li>
+    <li><b>The stone is the spell, and the stones have run out.</b> There are eight gems (minerals-and-metals.md § Gems) and eight are taken. Brimstone, a raw ore, already shows the way out: "A raw ore, not a cut gem" (25 § Channels). Option A takes other materials as stones; option B gives each of the eight gems a second, peace-time use.</li>
+    <li><b>One kind of caster, and the hall holds nothing.</b> Every runecaster is the same dwarf at a different level, and nothing magical stands in the fortress but one circle. Options C, D and G change that.</li>
+  </ul>
+  <p class="cite">Hooks already there that the options stand on: the spell row's <code>wielder</code> column (25 § Channels); a stone that is not a gem (brimstone, bone); enchantment rows set at another workshop (25 § Setting stones); the metal's <code>summon</code> column; timed effects as one table; the trap targeting modes (19 § Trap targeting); a building that wants a consumable (the candle stand, 14 § Candle stands and lanterns); link targets (14 § Mechanisms and links); the wake as a gathering that calls no one from urgent work (10 § Mourning); studies that open recipe groups (12 § Studies); the "deliberate moves" list that names where runecraft changed a number on purpose (25 § What no runecraft means); and the spec's own invitation: "More stones: a row in <code>spells</code> and <code>enchants</code>" (25 § Extension points).</p>
+  <div class="callout">
+    <p><b>Slips met while reading</b> (none blocks anything here): 25 § Spells lists the table's rows and leaves out <code>raise</code>, the tenth; 25 § Concepts counts stun among the timed effects and § Effects says "Stun is not an effect"; the mishap count is 62 in § The sanctum and 61 in § Tuning constants; vision.md's pillar 1 still says "three damage types" where scope.md's foundations say three for steel and two for rune; the systems index's summary of 12 lists no runeforge or laboratory, and its summary of 25 names seven systems read where the document depends on eleven.</p>
+  </div>
+
+  <h2 id="lines"><span class="num">3</span>The lines this theme presses on</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Line</th><th>The spec's words</th><th>Where each option stands</th></tr></thead>
+      <tbody>
+        <tr><td><b>The player never casts</b></td><td>"The player never casts. They choose the stone on the staff, who sits in the sanctum and what a squad carries. The dwarf casts by rules the player can read." <span class="cite">25 § Purpose; scope.md, Magic row</span></td><td><b>All nine stay inside.</b> No option adds a command that names a spell and a target creature. The player designates tiles, sets zones and buildings, assigns dwarves and stocks goods (§ 6).</td></tr>
+        <tr><td><b>The hall raises no one</b></td><td>"Nothing a fortress creature casts, makes or orders raises the dead or commands them. No curses, no vampires, no werebeasts, no mind control. A fortress summon is a light, a stone or a shadow, and it fades." <span class="cite">25 § Purpose; vision.md § What Deepholm keeps; scope.md § Out of scope</span></td><td><b>All nine stay inside "raises no one".</b> Three places press on the rest of the sentence: G's warden on a plinth does not fade (a variant that fades at dawn is offered); the Forgetting and Grudge-mend spells act on a dwarf's mind (§ 13, question 5); H gives the Gloam more hexes, which the line allows, since it binds the hall only.</td></tr>
+        <tr><td><b>Magic trails steel</b></td><td>"A deepsilver axe out-damages the best staff. Runecraft's worth is reach and utility." <span class="cite">25 § Purpose</span> "Steel keeps the top of the table: a stone is set in a weapon, never in a channel, so an enchanted axe only widens its lead over the best staff." <span class="cite">25 § Spells</span> The table's top rows: a masterwork deepsilver staff's Emberbolt 52, the same axe 72.</td><td><b>A to H stay inside</b>: the strongest new single hit is Skybolt's 40, and D's and F's bonuses lift the best bolt to 65 at most. <b>I crosses</b>, on purpose, and says what that costs the smith and the squad. Nothing else needs the line moved.</td></tr>
+        <tr><td><b>Opt-in</b></td><td>"A fortress that never touches runecraft plays as before." "No new rng draw on any existing stream unless a channel, an enchanted item, a draught or a hexer is in play." "No existing number moves." <span class="cite">25 § Purpose, § What no runecraft means</span></td><td><b>A, B, C, D, E, G, I stay inside</b>: every new thing is built or ordered first. <b>F</b> needs its map features drawn on a stream of their own, as <code>starfall</code>'s crater is (01, the trait table), and they lie inert until used. <b>H</b> moves raids with no magic in play unless enemy casters come only against a hall that has casters; the spec has a precedent for the other choice, the hexers in the "deliberate moves" list.</td></tr>
+        <tr><td><b>Foundations</b></td><td>"Six body parts; three damage types for steel and two for rune." "Positions: Thane, Warden, Broker, Chief Medic. No other titles." <span class="cite">scope.md § Design foundations</span></td><td>No option adds a damage type or a position. D's callings are profession names, as "Runecaster" is, not titles.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="catalogue"><span class="num">4</span>The spell catalogue</h2>
+  <p>Fifty-four candidates. The second column is the sentence the game would print in the look panel. Under each name is <b>how it is carried</b>, which is the option it needs: <code>staff</code> and its stone (A), <code>job</code> and the wand that is its tool (B), <code>rune</code> carved in the hall (C), <code>working</code> or <code>rite</code> (E), <code>made</code> (G). Costs are in the dwarf's own rune or in vials. For scale: today's spells cost 1 to 3 rune, a Proficient caster holds 50 and regains 24 a day, a vial is 5 rune and two glowcap, and four lamps grow 190 vials a year (25 § Rune of one's own; workshops-and-recipes.md § Laboratory). Build size assumes the carrier exists.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th style="min-width:150px">Spell</th><th>The rule the game prints</th><th>Cost and limits</th><th>Bends</th><th>Use</th><th>Build</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="6">Fighting</td></tr>
+        <tr><td><b class="name">Foemark</b> <span class="tag s">start</span><span class="how">staff · glass</span></td><td>The marked foe is hit at +15 by everyone for 300 ticks.</td><td>2 rune, range 8; one mark a caster. Captains and breakers first.</td><td>16 § Melee resolution, the hit sum; a fleeing foe is +10 today</td><td>strong</td><td>S</td></tr>
+        <tr><td><b class="name">Windshove</b> <span class="tag s">start</span><span class="how">staff · horn</span></td><td>Throws the target 2 tiles straight back from the caster. Over an edge, it falls.</td><td>2 rune, range 6; not a creature of size 180 or more. No damage of its own.</td><td>16 § Ranged resolution; the fall is the pit's (19 § Doors, bridges, floodgates as defense)</td><td>situational</td><td>M</td></tr>
+        <tr><td><b class="name">Rootfoot</b><span class="how">staff · ivory</span></td><td>The target cannot leave its tile for 150 ticks. It still fights.</td><td>2 rune, range 6. Picks a ram's crew first.</td><td>18 § Siege breakers: both of a ram's crew must stand at the face</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Thunderclap</b> <span class="tag g">goofy</span> <span class="tag p">price</span><span class="how">staff · shell</span></td><td>Everything within 2 of the caster is knocked down for 60 ticks, friend and foe. The hall hears it.</td><td>3 rune; cast with three foes beside the caster.</td><td>03 § Blasting, the knock-down ring</td><td>situational</td><td>S</td></tr>
+        <tr class="grp"><td colspan="6">Protecting</td></tr>
+        <tr><td><b class="name">Stand-fast</b> <span class="tag s">start</span><span class="how">staff · salt</span></td><td>The hall's creatures within 4 cannot be put to flight for 600 ticks, and those running stop.</td><td>2 rune. Cast when one of its own is under a <code>flee</code>.</td><td>25 § Effects, <code>flee</code>; the timed twin of the <code>calm</code> setting</td><td>strong</td><td>S</td></tr>
+        <tr><td><b class="name">Hush</b> <span class="tag s">start</span><span class="how">staff · obsidian</span></td><td>A hostile caster within 8 loses 6 rune, and its next cast waits 100 ticks.</td><td>2 rune. A hexer arrives with 20 rune, a bone-caller with 12, and neither regains.</td><td>25 § Hexers</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Oathshield</b> <span class="tag p">price</span><span class="how">staff · chitin</span></td><td>For 600 ticks half of every wound dealt to the nearest squadmate lands on the caster instead.</td><td>3 rune. The caster's robe is armour 3.</td><td>16 § Melee resolution; 17 § Wound creation</td><td>strong</td><td>M</td></tr>
+        <tr><td><b class="name">Windwall</b> <span class="tag p">price</span><span class="how">staff · feather</span></td><td>Missiles crossing the 3×3 around the caster miss half the time for 300 ticks. The hall's own too.</td><td>2 rune. Cast when a shooter holds the caster's squad as target.</td><td>16 § Ranged resolution</td><td>situational</td><td>M</td></tr>
+        <tr><td><b class="name">Barfast</b><span class="how">rune on a door · quartz</span></td><td>A ram needs twice the strikes on this door, and no picklock opens it while the rune is lit.</td><td>1 vial per 50 strikes taken; idle, 1 a season.</td><td>18 § Siege breakers, the ram and the picklock; 14 § Doors and hatches</td><td>situational</td><td>M</td></tr>
+        <tr class="grp"><td colspan="6">Healing and bodies</td></tr>
+        <tr><td><b class="name">Rotdraw</b> <span class="tag s">start</span> <span class="tag p">price</span><span class="how">job · emerald</span></td><td>Ends an infection. The patient sleeps a day.</td><td>6 rune a patient. Infection is the one disease and kills over weeks.</td><td>17 § Infection</td><td>strong</td><td>S</td></tr>
+        <tr><td><b class="name">Boneknit</b><span class="how">job · emerald</span></td><td>A splinted fracture heals three times as fast for a day.</td><td>4 rune a patient a day. The <code>heal_rate</code> effect exists (a mending draught gives 200).</td><td>17 § Patients and hospitals; 25 § Effects</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Waken</b> <span class="tag p">price</span><span class="how">staff · nitre</span></td><td>An ally within 4 knocked out by pain gets up with its pain halved for 200 ticks, then sleeps 12 hours.</td><td>2 rune. Does nothing for blood loss.</td><td>17 § Bleeding, pain, consciousness</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Rune-leg</b> <span class="tag g">goofy</span><span class="how">made · runeforge</span></td><td>A dwarf with a lost leg walks at 90% on a runed leg. It hums on stone floors, and its wearer spots hidden creatures 2 tiles short.</td><td>1 bar, 1 quartz, 4 vials. A crutch gives 75%.</td><td>17 § Permanent injuries</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Clearhead</b> <span class="tag g">goofy</span><span class="how">job · quartz</span></td><td>A tipsy dwarf at a marked workshop is sober at once.</td><td>1 rune. Tipsy is 10% slower work and twice the talk.</td><td>10 § Tipsy</td><td>flavor</td><td>S</td></tr>
+        <tr class="grp"><td colspan="6">Work and industry</td></tr>
+        <tr><td><b class="name">Emberheart</b> <span class="tag s">start</span><span class="how">job · garnet</span></td><td>A forge or a smelter under it burns no fuel for a day.</td><td>4 rune a building a day. A magma forge needs none already.</td><td>12 § Fuel and charcoal</td><td>strong</td><td>S</td></tr>
+        <tr><td><b class="name">Maker's mark</b> <span class="tag s">start</span> <span class="tag p">price</span><span class="how">rune on a workshop · diamond</span></td><td>Work here rolls quality as if its worker were 2 levels better.</td><td>1 vial per 10 jobs. Better goods are wealth, and wealth brings raids.</td><td>12 § Quality: <code>skill × 5 + 0..40</code></td><td>strong</td><td>S</td></tr>
+        <tr><td><b class="name">Lightload</b><span class="how">rune in a stockpile · quartz</span></td><td>What is lifted within 3 of the rune weighs half until it is set down.</td><td>1 vial every 2 weeks.</td><td>10 § Attributes: the weight carried at full speed</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Third hand</b> <span class="tag g">goofy</span> <span class="tag p">price</span><span class="how">made · a bound wisp</span></td><td>Jobs at this workshop take 10% less time. One job in 50 the wisp wanders off with the tool and the job starts again.</td><td>1 glowstone and 3 vials to bind; 1 vial a season.</td><td>12 § Operation; 25 § Summons</td><td>flavor</td><td>M</td></tr>
+        <tr class="grp"><td colspan="6">Farming and food</td></tr>
+        <tr><td><b class="name">Quicken</b> <span class="tag s">start</span> <span class="tag p">price</span><span class="how">job · emerald</span></td><td>Crops on the plot grow half as fast again for 3 days. A quickened harvest sets no seed.</td><td>1 rune per 3 tiles.</td><td>07 § Growth, § Seeds</td><td>strong</td><td>S</td></tr>
+        <tr><td><b class="name">Frostward</b><span class="how">rune by a plot · garnet</span></td><td>Surface crops within 3 are not killed by frost and grow through a cold snap.</td><td>1 vial a week, autumn and winter only.</td><td>07 § Growth: <code>FROST_KILL_C</code>, <code>tempOk</code></td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Stillcold</b><span class="how">rune in a stockpile · amethyst</span></td><td>Nothing within 2 of the rune rots: food, hides or the dead.</td><td>1 vial every 2 weeks. A barrel on a stockpile already slows rot to a quarter.</td><td>13 § Rot</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Foamhead</b> <span class="tag g">goofy</span><span class="how">job · garnet</span></td><td>A blessed barrel is drunk first and makes its drinkers tipsy, as spirits do.</td><td>2 rune a barrel.</td><td>10 § Tipsy; 10 § Eating and drinking</td><td>flavor</td><td>S</td></tr>
+        <tr class="grp"><td colspan="6">Digging and stone</td></tr>
+        <tr><td><b class="name">Stonesoft</b> <span class="tag s">start</span><span class="how">job · quartz</span></td><td>Marked rock digs at a third of its hardness for a day. Not wardstone, not deepsilver.</td><td>1 rune per 2 tiles.</td><td>03 § Digging as a job, the work-time formula</td><td>strong</td><td>S</td></tr>
+        <tr><td><b class="name">Lodesong</b> <span class="tag s">start</span> <span class="tag p">price</span><span class="how">job · diamond</span></td><td>A caster listens at a marked wall: every ore, gem and hollow within 4 tiles is shown, undug. Below the third cavern something listens back (−3 for a day).</td><td>5 rune a listening.</td><td>03 § Discovery</td><td>strong</td><td>M</td></tr>
+        <tr><td><b class="name">Stoneknit</b><span class="how">job · quartz</span></td><td>Fills a marked dug tile with the rock around it, as natural wall.</td><td>4 rune a tile. Refuses a tile something stands on.</td><td>03 § Tile transitions; § Support and collapse: natural rock never falls</td><td>situational</td><td>M</td></tr>
+        <tr><td><b class="name">Skyhold</b> <span class="tag g">goofy</span> <span class="tag p">price</span><span class="how">rune on a construction · quartz</span></td><td>Constructions within 2 of the rune stand with no support. Three days after its last vial they fall.</td><td>1 vial a week. The three days are an alert, counted down.</td><td>03 § Support and collapse</td><td>flavor</td><td>M</td></tr>
+        <tr class="grp"><td colspan="6">Water and magma</td></tr>
+        <tr><td><b class="name">Rimehand</b> <span class="tag s">start</span><span class="how">job · amethyst</span></td><td>Marked water freezes for 2 days, underground too: a deep tile to an ice wall, a shallow one to an ice floor.</td><td>2 rune a tile.</td><td>04 § Freezing and thawing: "Underground water never freezes"</td><td>strong</td><td>M</td></tr>
+        <tr><td><b class="name">Thaw</b><span class="how">job · garnet</span></td><td>Marked ice melts and stays water for 2 days.</td><td>1 rune a tile.</td><td>04 § Freezing and thawing; 06 § Rivers and lakes</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Quench</b><span class="how">job · amethyst</span></td><td>A marked magma tile of level 3 or less cools to an obsidian floor; a deeper one loses a level.</td><td>4 rune a tile. The Sea of Fire refills itself.</td><td>04 § Water and magma contact</td><td>situational</td><td>M</td></tr>
+        <tr><td><b class="name">Dryfoot</b> <span class="tag p">price</span><span class="how">job · garnet</span></td><td>Marked floors lose water of level 2 or less, and their mud.</td><td>1 rune per 4 tiles. A plot on rock needs its mud.</td><td>04 § Mud: "Mud persists until…"</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Mistveil</b> <span class="tag g">goofy</span><span class="how">rune · glowstone</span></td><td>The rune breathes mist over its 3×3, as a waterfall does.</td><td>1 vial every 2 weeks. Dwarves passing take <code>felt_mist</code>.</td><td>04 § Mist; 15 § Thoughts</td><td>flavor</td><td>S</td></tr>
+        <tr class="grp"><td colspan="6">Weather and seasons</td></tr>
+        <tr><td><b class="name">Raincall</b> <span class="tag p">price</span><span class="how">rite</span></td><td>Rain within 12 hours, for 6. The next clear spell comes overcast instead.</td><td>5 vials, a leader and 4 dwarves, 3 hours. Once a season.</td><td>06 § Weather transitions</td><td>situational</td><td>M</td></tr>
+        <tr><td><b class="name">Skybreak</b><span class="how">rite</span></td><td>The sky clears for a day: no storm, snow or fog.</td><td>5 vials, a leader and 4. Fog halves a raid's warning distance.</td><td>06 § Effects of each state</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Skybolt</b> <span class="tag p">price</span><span class="how">staff · copper</span></td><td>Outdoors, in rain or a storm only: lightning strikes the target's tile for 40 burn, and what can burn there burns.</td><td>4 rune; half the damage in plain rain.</td><td>06 § Effects of each state, <code>LightningStrike</code>; 05 § Fire</td><td>situational</td><td>M</td></tr>
+        <tr class="grp"><td colspan="6">Moods and the mind</td></tr>
+        <tr><td><b class="name">Hearthsong</b><span class="how">working</span></td><td>At dusk every dwarf in the hearth hall takes <code>hearthsong</code>, +2 for a day.</td><td>3 rune and 1 vial a day. Inside the positive cap.</td><td>15 § Mood</td><td>strong</td><td>S</td></tr>
+        <tr><td><b class="name">Forgetting</b> <span class="tag g">goofy</span> <span class="tag p">price</span> <span class="tag r">presses</span><span class="how">job · sapphire</span></td><td>A Miserable dwarf loses its worst thought, and its best.</td><td>5 rune; once a season a dwarf.</td><td>15 § Thoughts; 25 § Purpose, "no mind control"</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Stillbed</b><span class="how">rune by a bed · amethyst</span></td><td>Whoever sleeps beside it rests as in a made-up bed and wakes only for a hearth alert.</td><td>1 vial a season.</td><td>10 § Sleeping: rest percent, what interrupts sleep</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Grudge-mend</b> <span class="tag g">goofy</span> <span class="tag r">presses</span><span class="how">job · emerald</span></td><td>Ends a grudge between two dwarves. For a week each seeks the other out to talk first.</td><td>3 rune.</td><td>10 § Relationships</td><td>flavor</td><td>S</td></tr>
+        <tr class="grp"><td colspan="6">Animals</td></tr>
+        <tr><td><b class="name">Gentling</b><span class="how">job · emerald</span></td><td>A caged wild animal under it is tamed at twice the chance.</td><td>3 rune a try.</td><td>08 § Training and taming</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Homecall</b><span class="how">working</span></td><td>On a hearth alert the hall's tame animals shelter as its civilians do.</td><td>2 rune a day.</td><td>19 § Hearth alert retreat; 08 § Tame behavior</td><td>situational</td><td>M</td></tr>
+        <tr><td><b class="name">Beewrath</b> <span class="tag s">start</span> <span class="tag g">goofy</span> <span class="tag p">price</span><span class="how">staff · beeswax</span></td><td>The bees of every hive within 8 of the target sting each foe within 3 of their hive: 10 pain for 200 ticks. Those hives make no honey this season.</td><td>2 rune. A hive stands outdoors on soil.</td><td>08 § Hives; 25 § Effects, <code>pain</code></td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Borrowed eyes</b> <span class="tag g">goofy</span><span class="how">working</span></td><td>By night the hall spots hidden creatures within 6 of any cave bat of a found roost.</td><td>2 rune a night.</td><td>18 § Stealth; 08 § Bat roosts</td><td>flavor</td><td>M</td></tr>
+        <tr class="grp"><td colspan="6">Trade and visitors</td></tr>
+        <tr><td><b class="name">Honey-tongue</b><span class="how">job at the depot · sapphire</span></td><td>While a caster stands at the depot the merchant's margin is 5 points lower.</td><td>4 rune a session.</td><td>20 § The session</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Roadward</b><span class="how">job · quartz</span></td><td>Merchants, guards and pack animals carry a ward of 4 from the edge to the depot and back.</td><td>6 rune a caravan. A caravan that dies on the map costs standing.</td><td>20 § Movement; 25 § Spells, Ward</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Farword</b><span class="how">rite</span></td><td>A Mountainhome pedlar comes in winter: one merchant, a third of a caravan's goods, your requests first.</td><td>8 vials, a leader and 3. Once a year.</td><td>20 § Schedule: "No caravan in winter"</td><td>situational</td><td>M</td></tr>
+        <tr><td><b class="name">Glamour</b> <span class="tag g">goofy</span> <span class="tag p">price</span><span class="how">job at the depot · glass</span></td><td>One good at the depot looks one quality better to this caravan. It turns back on the road: −5 standing with that people.</td><td>3 rune a good.</td><td>20 § Valuation, § Reputation effects</td><td>flavor</td><td>S</td></tr>
+        <tr class="grp"><td colspan="6">Seeing and warning</td></tr>
+        <tr><td><b class="name">Long eye</b><span class="how">working</span></td><td>Raids and sieges are seen two days ahead, not one, and the warning gives their number.</td><td>3 rune and 1 vial a day.</td><td>18 § Arrival and warning: <code>WARNING_DAYS</code> 1; "the exact count is not shown"</td><td>strong</td><td>S</td></tr>
+        <tr><td><b class="name">Tell-tale</b> <span class="tag s">start</span><span class="how">rune on a floor · glowstone</span></td><td>A hidden creature that steps on the rune is seen, and the rune chimes.</td><td>1 vial a season.</td><td>18 § Stealth: "or any trap trigger"</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Weather-eye</b><span class="how">working</span></td><td>The status bar shows tomorrow's weather.</td><td>1 rune a day.</td><td>06 § Weather transitions: the next state is drawn a day early</td><td>flavor</td><td>S</td></tr>
+        <tr><td><b class="name">Corpse-candle</b><span class="how">working</span></td><td>A wisp stands over every dwarf of the hall that lies unburied.</td><td>2 rune a day. The unburied begin to linger after a count of days.</td><td>10 § The lingering; 25 § Summons, the wisp</td><td>situational</td><td>S</td></tr>
+        <tr class="grp"><td colspan="6">The hall itself</td></tr>
+        <tr><td><b class="name">Swiftstair</b> <span class="tag s">start</span><span class="how">rune on a floor · glowstone</span></td><td>A dwarf of the hall who steps on it is hasted by 25% for 100 ticks.</td><td>1 vial a week.</td><td>25 § Effects, <code>haste</code></td><td>strong</td><td>S</td></tr>
+        <tr><td><b class="name">Rest-rune</b> <span class="tag s">start</span><span class="how">rune on a floor · salt</span></td><td>Nothing dead gets up from this tile or the eight around it.</td><td>1 vial a season.</td><td>25 § Spells, Raise; 18 § Mist nights: a bog body "gets up where it lies"</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Warmword</b><span class="how">rune on a floor · garnet</span></td><td>The 5×5 around the rune is 4 °C warmer.</td><td>1 vial every 2 weeks. The hearth's square gives 2 °C.</td><td>14 § Special buildings, <code>HEARTH_WARMTH_C</code>; 07 § Under a skylight</td><td>situational</td><td>S</td></tr>
+        <tr><td><b class="name">Hearth-call</b><span class="how">working</span></td><td>On a hearth alert, civilians run to shelter hasted by 25%.</td><td>2 rune a day.</td><td>19 § Hearth alert retreat</td><td>situational</td><td>S</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>By use:</b> 13 strong and general, 32 situational, 9 mostly flavor. Each class has one plain useful spell and one that changes what the player does: Windshove makes a ledge a weapon, Barfast makes a door worth the vials, Emberheart ends the charcoal run, Frostward opens winter fields, Lodesong replaces blind tunnels, Rimehand builds bridges of ice, Skybolt makes a storm the day to fight outside, Homecall lets herds graze beyond the wall, Farword breaks winter's silence, Long eye buys a second day, Rest-rune decides where the killing ground is.</p>
+  <div class="callout">
+    <p><b>The starting fifteen</b>, chosen to be small, useful and spread across the three cheapest carriers:</p>
+    <ul>
+      <li><b>Five stones for the staff (A):</b> Foemark, Windshove, Stand-fast, Hush, Beewrath.</li>
+      <li><b>Six work spells (B):</b> Stonesoft, Lodesong, Quicken, Rimehand, Rotdraw, Emberheart.</li>
+      <li><b>Four carved runes (C):</b> Tell-tale, Swiftstair, Maker's mark, Rest-rune.</li>
+    </ul>
+    <p>That takes the hall from 8 spells to 23, and from none that work in peace to ten.</p>
+  </div>
+
+  <h2 id="options"><span class="num">5</span>Nine ways to grow the system</h2>
+  <p>Each is a mechanic, not a spell list: a new place for magic to live. They mix; § 9 sets them side by side. A is the smallest and I the boldest.</p>
+
+  <h3 id="opt-a"><span class="num">A</span>More stones on the same staff <span class="tag">S–M</span> <span class="tag">inside every line</span></h3>
+  <p>The smallest step. A new spell is a row of <code>spells</code>; the staff, the sanctum and the squad stay as they are. The gems are used up, so the new stones are other things a hall already has.</p>
+  <ul>
+    <li>A stone is any material a spell row names, set as one unit of it, as brimstone is today. Eleven are proposed: glass, horn, ivory, shell, chitin, salt, obsidian, feather, nitre, beeswax and a copper bar (materials.md; minerals-and-metals.md § Metals).</li>
+    <li>A new <code>kind</code> is one "cast when / does" pair in 25 § Spells. Each of the eleven staff spells of § 4 is a new kind; four of them (Foemark, Rootfoot, Stand-fast, Waken) are no more than one timed effect.</li>
+    <li><b>The player says who holds which staff.</b> Today a caster claims "the available channel with the highest <code>power(item)</code>" (25 § Channels, Who claims). That was enough with one useful staff a squad. With twenty stones it is not: the squad panel gains a line per caster, "Tova: of warding, else any".</li>
+    <li><b>The wood counts, a little.</b> One tilt a wood, as a metal has one <code>runeMult</code>: yew +2 range, ironwood +10% power, willow one rune off a support spell, never under 1.</li>
+  </ul>
+  <p><b>Shows.</b> <span class="line">1 oak wand of the hive (fine). Beewrath: the bees within 8 sting. Needs a runecaster.</span> <span class="line">Asa Emberbrow called the bees. The bees came.</span> A thought: <span class="line">The bees were on our side today.</span></p>
+  <p class="cite"><b>Touches</b> weapons-and-armor.md § Spells, row-order.md, 25 § Spells and § Channels, 16 § Equipment and <code>SetSquadEquipment</code> (the channel line); the wand and staff recipes are generated from the rows. A study could open them (12 § Studies). <b>Can go wrong:</b> a caster still holds one staff, so ten new spells are ten reasons to wish for two hands more. B and C take that pressure off. <b>Forgiving and legible:</b> every spell is one look-panel sentence; nothing here does more than Skybolt's flat 40.</p>
+
+  <h3 id="opt-b"><span class="num">B</span>Spellwork: casting as a job <span class="tag">M</span> <span class="tag">inside every line</span></h3>
+  <p>Give the caster a trade. The player marks rock, water, plots, patients and workshops; a runecaster with the labor walks there with the right wand and casts, paying from its own rune.</p>
+  <ul>
+    <li>A new labor <code>spellwork</code> (skill <code>runecraft</code>), on for a dwarf when it gains its rune, off for the dwarves of an older save (25 § Row numbering).</li>
+    <li>A work spell is a <code>spells</code> row of kind <code>work</code> on one of the eight gems, so each gem gets a second, peace-time use. Its job is <code>cast</code>, and the job's tool is a wand or staff set with that gem, fetched as a miner fetches a pick (03 § Digging as a job).</li>
+    <li>Targets come from three places the player already uses: a <b>designation</b> (soften, freeze, thaw, quench, dry, fill, listen), a <b>zone setting</b> (a plot's "quicken", a hospital's "knit" and "draw"), a <b>building setting</b> (a forge's "emberheart").</li>
+    <li>The cast spends the dwarf's own rune. A job whose caster is short waits and says why. No vial is drunk for work unless the player allows it.</li>
+    <li><b>The reserve.</b> One number for the hall: spellwork never takes a caster below that share of its rune (50% to begin). It is the trade between a quick harvest and a caster with something left when the horn sounds.</li>
+    <li>A cast grants 2 <code>runecraft</code> xp, against 25 for a session at the circle (25 § The sanctum).</li>
+  </ul>
+  <p><b>Numbers.</b> A Proficient caster's 24 rune a day is 48 softened tiles, or 12 frozen ones, or 72 plot tiles quickened, or 4 infections drawn, or 6 forges fed. A Legendary caster doubles it.</p>
+  <div class="screen">
+    <div class="cap">Glyph mode · the designation menu and the jobs panel</div>
+<pre><span class="k">[d]</span> Designate › <span class="k">[u]</span> Spellwork
+  <span class="k">s</span>  soften rock     quartz     1 rune / 2 tiles
+  <span class="k">f</span>  freeze water    amethyst   2 rune / tile
+  <span class="k">t</span>  thaw ice        garnet     1 rune / tile
+  <span class="k">q</span>  quench magma    amethyst   4 rune / tile
+  <span class="k">l</span>  listen here     diamond    5 rune
+<span class="d">Casters with the labor: 2.  Rune to spend today: 31.  Reserve: 50% kept for the alarm.</span>
+
+Jobs   soften (14,22,z-6) ×18    Tova Coldhammer   <span class="g">walking, wand of warding (oak)</span>
+       freeze (40,9,z-12) ×6     <span class="k">waits: no rune (Orm has 1, needs 2; full in 9 hours)</span></pre>
+  </div>
+  <p><b>Shows.</b> <span class="line">Orm Ashbrow listened at the north wall: hematite, four tiles in, and a hollow below it.</span> <span class="line">Tova Coldhammer softened the east face. The miners are pleased and will not say so.</span> A thought: <span class="line">Sang to a wall all morning. The wall gave way first.</span></p>
+  <p class="cite"><b>Touches</b> 11 (a labor, the <code>cast</code> job, the tool rule), jobs.md § Magic, 25 (the producer, beside <code>attune</code>), one flag each in 03, 04, 07, 12 and 17, a designation submenu and one overlay (24, 23). <b>Can go wrong:</b> casters replace trades in place of helping them (§ 11 holds a caster's day under one more miner's); casters arrive at the gate empty (the reserve); xp comes too fast. <b>Forgiving and legible:</b> a softened tile, a quickened plot and a fed forge each say until when in the look panel; a work spell never harms anyone.</p>
+
+  <h3 id="opt-c"><span class="num">C</span>Carved runes: the hall holds rune <span class="tag">M–L</span> <span class="tag">inside every line</span></h3>
+  <p>A runesmith cuts a rune into a floor, a door, a wall or a workshop, and it works with no caster near, as a trap works with no soldier near. It drinks vials.</p>
+  <ul>
+    <li>A rune is a small building placed from Build › Runes; job <code>carve_rune</code> (labor <code>smithing</code>, skill <code>runesmithing</code>), inputs its stone and 2 vials. Its kinds are rows of a new table, <code>runes</code>.</li>
+    <li>It <b>wants vials</b>, as a candle stand wants candles (14 § Candle stands and lanterns). A haul refills it. Empty, it goes dark and says so once.</li>
+    <li>It acts on the trigger its row names: a <b>step</b> (with a trap's modes, <code>enemies</code> or <code>all</code>, 19 § Trap targeting), a <b>signal</b> (a rune joins the link targets of 14 § Mechanisms and links, so a lever or a plate can wake it), or <b>always</b> (an area of 3×3 or 5×5).</li>
+    <li><b>A hall keeps lit two runes for each level of its best runesmith</b>: 20 at Proficient, 40 at Legendary. The panel counts them.</li>
+    <li>Trap runes exist too: of embers (18 ember a step, 20 steps a vial), of rime, of stillness. A weapon trap with three steel axes does more, on purpose.</li>
+    <li>A rune inlaid with a deepsilver bar holds twice the vials, and wakes the Hollow as a worked bar does (25 § Deepsilver).</li>
+  </ul>
+  <div class="screen">
+    <div class="cap">Glyph mode · the east gate, and the runes panel</div>
+<pre><span class="d">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+·····<span class="g">◘</span>··<span class="d">◘</span>··<span class="g">◘</span>··<span class="k">+</span>··<span class="g">◘</span>·····☺    <span class="d">◘ lit, rune_cyan · ◘ dark, ward_cyan</span>
+<span class="d">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+     │  │  │  │  └ swiftstair       lit    1 vial a week
+     │  │  │  └ barfast (the door)  lit    46 strikes left
+     │  │  └ rune of rime           lit    14 of 20 steps
+     │  └ rune of embers            <span class="k">DARK   wants 1 vial</span>
+     └ tell-tale                    lit    1 vial a season
+<span class="d">Runes lit: 4 of 20 (Runesmith 10).  Vials: 23.  Upkeep: 0.2 a day.</span></pre>
+  </div>
+  <p><b>Numbers.</b> Upkeep runs from a vial a season to a vial a week. Twelve runes at a vial a week are 192 vials a year, the whole yield of four lamps (190). <b>Shows.</b> <span class="line">The rune at the east gate has gone dark. It wants a vial.</span> (alert) <span class="line">The tell-tale under the cellar stair chimed. Something is standing on it.</span> (danger) A thought: <span class="line">The rune under the stair hurries me. I did not ask to be hurried.</span></p>
+  <p class="cite"><b>Glyph.</b> <code>◘</code>, which no content table uses today, in <code>rune_cyan</code>, and in <code>ward_cyan</code> when dark; in graphics a cut sign that glows, falling back to the glyph. <b>Touches</b> buildings-and-furniture.md, the new <code>runes</code> table, 14 (wants, links), 19 (targeting), one reader each in 07, 10, 12, 13 and 18. <b>Can go wrong:</b> passive defence is strong already: "most raids loot outside a locked gate" (25 § Hexers). Runes must slow and warn, not finish. The vial sink competes with apprentices, and that is meant. <b>Forgiving:</b> a dark rune does nothing bad except Skyhold, which counts three days down in an alert.</p>
+
+  <h3 id="opt-d"><span class="num">D</span>Callings: four kinds of caster <span class="tag">L</span> <span class="tag">inside every line</span></h3>
+  <p>Today every runecaster is the same dwarf with a different stick. A calling makes four: <b>Emberhand, Rimewright, Stonesinger, Greenwarden</b>, each attuned at its own circle, in its own kind of place.</p>
+  <ul>
+    <li><b>A circle has a kind, and a kind needs a place.</b> Ember: within 3 tiles of magma or a lit forge. Rime: within 3 of water or ice. Stone: below the first cavern. Green: on soil, outdoors or under a skylight. The build ghost says which rule fails, as the beehive's does (14 § Special buildings).</li>
+    <li><b>A dwarf takes the calling of the first circle it attunes at, for life.</b> Its profession reads by it. A caster of today has none, stays a plain Runecaster and casts exactly as now.</li>
+    <li>Every spell has a calling. Ember: Emberbolt, Firebloom, Emberheart, Thaw. Rime: Frostbind, Daze, Dread, Rimehand, Quench, the weather. Stone: Ward, Call, Stonesoft, Lodesong, the doors. Green: Mend, Quicken, Rotdraw, the animals, the moods.</li>
+    <li>A called caster casts its own calling's spells at +25% power, and alone can cast its <b>deep spells</b>, which also ask a level of 10 or 15. Anyone with rune casts the rest at today's numbers.</li>
+    <li><b>Rune comes back by place</b>: twice as fast within 5 tiles of the calling's kind of place (the Emberhand by the forge, the Rimewright by the river, the Stonesinger in the deep, the Greenwarden in daylight). The rune line shows it as it shows the metal penalty today.</li>
+    <li><b>Leaning.</b> Each calling names an attribute: ember Agility, rime Wits, stone Toughness, green Charm. A dwarf whose highest attribute that is attunes there 25% faster. The apprentice picker shows the lean beside the Wits it shows now.</li>
+  </ul>
+  <div class="screen">
+    <div class="cap">Glyph mode · the apprentice picker at a circle of embers</div>
+<pre>Circle of embers <span class="g">○</span>   within 3 of magma: yes   tier: decent
+  Asa Emberbrow     · Smith · Agility 66 · <span class="g">leans to ember (+25% here)</span>
+  Kolbein Frosthelm · Mason · Toughness 61 · <span class="d">leans to stone</span>
+<span class="d">Tova Coldhammer, Rimewright 12 · rune 41/60, +2.4 an hour (by the river ice ×2)</span></pre>
+  </div>
+  <p><b>Numbers.</b> The best bolt becomes 52 × 1.25 = 65, still under the axe's 72. Four circles are four rooms; an apprentice still eats 2 glowcap a day. <b>Shows.</b> <span class="line">Asa Emberbrow has taken the ember calling.</span> A thought: <span class="line">The fire knows my name now. I am not sure I told it.</span></p>
+  <p class="cite"><b>Touches</b> 25 (a <code>calling</code> on the <code>Rune</code>, the regen and power formulas, three more circle rows), 14 (placement), skills-and-professions.md (profession names; no position is added), <code>spells.calling</code> and <code>minLevel</code>. <b>Can go wrong:</b> glowcap spread over four rooms; a map with no magma has no Emberhand until it has a forge, which is the point and must be said plainly; "for life" may chafe. <b>Opt-in:</b> the bonus is added for the called; nothing is taken from the uncalled.</p>
+
+  <h3 id="opt-e"><span class="num">E</span>Workings and rites: what the hall keeps up, and what it gathers for <span class="tag">M–L</span> <span class="tag">inside every line</span></h3>
+  <p>Two scales above the single cast. A <b>working</b> is a standing effect on the whole hall, paid for each dawn by a keeper. A <b>rite</b> is a gathering: a leader, several dwarves, a place, a day, goods on the floor, one large effect.</p>
+  <ul>
+    <li>Workings are rows of <code>workings</code>, lit from the sanctum's panel. A sanctum keeps one; a fine one keeps two.</li>
+    <li>Each dawn a caster takes the <code>keep_working</code> job at the circle (200 ticks) and pays the day's rune and vial. Unpaid by dusk, an alert says so. Unpaid by the next dawn, the working lapses.</li>
+    <li>Rites are rows of <code>rites</code>, held from the same panel (<code>HoldRite { riteId, zoneId }</code>). The leader is the sanctum's best caster. The rest are any free adults, called as a wake calls its mourners and with the same exclusions: no soldier on duty, no patient, no one with a critical need (10 § Mourning).</li>
+    <li>A rite takes hours and nobody at it works. Its goods are laid at the circle first and are used up.</li>
+    <li>Short of dwarves, a rite <b>goes thin</b>: half the effect, and one roll on the mishap table.</li>
+    <li>Some rites have a season. The panel counts the days to each.</li>
+  </ul>
+  <p><b>Beyond the catalogue's ten:</b> a <b>Muster</b> (held at a raid's warning: every soldier takes <code>pain_half</code> and <code>haste</code> 10 for the raid's day, and the leader's rune is spent to nothing) and the <b>Year's Turning</b> <span class="tag g">goofy</span> <span class="tag p">price</span> (midwinter: +4 for a week; a hall that has kept one and skips the next takes −2, "We did not keep the Turning": a custom binds). Three mishaps for a thin rite: it rains in the sanctum; three wisps get loose; every cat in the hall sits facing the circle until dawn.</p>
+  <div class="screen">
+    <div class="cap">Glyph mode · the sanctum panel</div>
+<pre>Sanctum · fine · circle <span class="g">○</span>                              <span class="k">[w]</span> workings  <span class="k">[h]</span> hold a rite
+Kept    <span class="g">Long eye</span>     3 rune + 1 vial a day    keeper: Tova Coldhammer (31/50)
+        <span class="d">raids are seen 2 days ahead, with their number</span>
+Free    1 more: a fine sanctum keeps two
+Rites   Raincall     5 vials, a leader and 4, 3 hours      once a season
+        Farword      8 vials, a leader and 3               <span class="d">winter only: in 41 days</span>
+<span class="d">Vials: 23.  A year of the Long eye is 112 vials, about what one apprentice eats.</span></pre>
+  </div>
+  <p><b>Shows.</b> <span class="line">Rain was called. It is raining. Ketil Ironvein is taking the credit.</span> <span class="line">The Long eye was not kept today. It closes at dawn.</span> (alert) A thought: <span class="line">Stood in a ring for three hours. Something happened. I am told it was rain.</span></p>
+  <p class="cite"><b>Touches</b> 25 (two tables, the keeper job, state), 10 (the gathering errand), 06 (one forced transition, drawn on stream 25 and only when a rite is held), 15, 18, 19, 20, the sanctum panel. <b>Build:</b> workings alone M; rites M–L. <b>Can go wrong:</b> Raincall is the first rule by which the hall writes to the weather. <b>Forgiving:</b> a lapse is warned a day ahead, and a thin rite rolls on a table where nothing kills. <b>Not the rejected page:</b> the forbidden-knowledge design offered rites as secret gatherings at night. These stand in a panel with their price printed and need nothing found first.</p>
+
+  <h3 id="opt-f"><span class="num">F</span>Magic of the place <span class="tag">M–L</span> <span class="tag">inside, if drawn on its own stream</span></h3>
+  <p>Where the hall stands and how deep it digs decide what magic it has. Rune is found as well as grown.</p>
+  <ul>
+    <li><b>Lodes.</b> Generation lays 0 to 3 rune lodes on a map, last and on a stream of its own: a standing stone on the surface, a singing vein in a cavern wall, an ember seam by the magma. The look cursor reads one from the first day.</li>
+    <li>A circle within 3 of a lode attunes at double xp. A caster within 8 of one regains rune twice as fast. A carved rune within 8 needs half the vials.</li>
+    <li><b>Tides.</b> Frost spells are 25% stronger in winter and under snow; ember spells in summer and within 5 tiles of magma. The status bar says so: "Rune: winter, rime high."</li>
+    <li><b>Depth.</b> Rune comes back half as fast again below the second cavern, twice as fast below the third.</li>
+    <li>A tide and a calling do not add: the larger counts, as the largest effect of a kind counts today (25 § Effects). So the best bolt stays at 65.</li>
+    <li><b>The site's stones</b> (with A): horn and ivory where herds are, shell on a coast, obsidian by a volcano, salt in dry rock. The embark screen lists them: "Rune: one lode (surface). Stones: horn, salt."</li>
+    <li>A region trait, <code>runewell</code>: three lodes and twice the wild glowcap patches.</li>
+  </ul>
+  <p><b>Shows.</b> <span class="line">A standing stone on the north ridge. It hums when Tova Coldhammer walks past it.</span> (a note at arrival, as a map's barrows are named on the first tick) A thought: <span class="line">Slept near the stone. Dreamt in a language I do not have.</span></p>
+  <p class="cite"><b>Touches</b> 01 (the trait), 03 (one generation stage), 02 (the embark screen), 25 (regen and power), the calendar and 06 as readers, the status bar. <b>Can go wrong:</b> a new stage must not move one existing draw; <code>starfall</code>'s crater shows how (01: "rolled last, on its own stream"), and an older map simply has no lode, as a map from before vaults has none (03 § Sealed vaults). A lode on the surface pulls the sanctum outside the walls. That is the interesting part, and also where the Gloam walk. <b>Legible:</b> every multiplier is a term in the rune line.</p>
+
+  <h3 id="opt-g"><span class="num">G</span>Familiars and made things <span class="tag">M</span> <span class="tag r">one clause pressed</span></h3>
+  <p>A summon today is a guard dog for a day. This option makes things that stay: a familiar that lives with its caster, a wisp bound to a bench, a warden on a plinth, a leg of iron and rune. Stone and light only; nothing here was ever alive and dead.</p>
+  <ul>
+    <li><b>Familiar.</b> A pet whose dwarf reaches <code>runecraft</code> 5 becomes its familiar. What it gives is a column of its species row, never a check of the species: a cat halves its caster's mishap chance at the circle, a dog shares its caster's ward. Each gives +10 rune while within 8 tiles, as a circlet does.</li>
+    <li><b>The price.</b> When a familiar dies its caster's rune falls to 0 and stays there a week, beside the grief a pet's death gives (08 § Pets).</li>
+    <li><b>Bound wisp.</b> The runeforge binds a wisp into a lantern (1 lantern, 1 glowstone, 3 vials). By a workshop it is the Third hand; anywhere, a lamp. Unfed for a season, it gets loose, as the mishap's wisp does.</li>
+    <li><b>Warden on a plinth.</b> A plinth (3 stone blocks, 1 cut quartz, 4 vials) holds one stone warden, which guards within a war animal's radius and goes back. 2 vials a week. A hall holds one plinth for each 5 levels of its best runecaster.</li>
+    <li><b>Made at the runeforge:</b> the Rune-leg, and settings on tools, a new <code>tool</code> slot of <code>enchants</code> (a keen pick digs 15% faster; a sure axe fells 15% faster).</li>
+  </ul>
+  <p><b>The clause.</b> "A fortress summon is a light, a stone or a shadow, and it fades" (25 § Purpose). A warden that stands a season does not fade. <b>The variant that stays inside:</b> the warden fades each dusk and a caster calls it again each dawn as a job, for 3 rune. Same guard, a keeper, the sentence intact. A warden fights at 22 blunt with armour 8 (creatures.md § Summons), far under an axe's 72.</p>
+  <p><b>Shows.</b> <span class="line">The cat has become Ketil Ironvein's familiar. This time Ketil was consulted.</span> <span class="line">The wisp at the jeweler's has taken the chisel again.</span> A thought: <span class="line">My cat looked at the circle and the circle behaved.</span></p>
+  <p class="cite"><b>Touches</b> creatures.md (a <code>familiar</code> column), 08 § Pets and § Summons, two building rows, 25 § Summons, the <code>enchants</code> table and 11's tool speed. <b>Can go wrong:</b> the creature cap (600); a familiar's death is a sharp loss, so the bond is announced and the stake is in the pet's look line. It stays inside 15's caps.</p>
+
+  <h3 id="opt-h"><span class="num">H</span>The other side's magic, and the hall's answers <span class="tag">M</span> <span class="tag">inside, if magic answers magic</span></h3>
+  <p>Two hexer kits and a bone-caller are all the magic ever used against the hall, and nobody neutral uses any. Widen that, and the hall's own magic has something to answer.</p>
+  <ul>
+    <li><b>More Gloam casters, as kit rows</b> (threat-schedules.md § Hostile gear by tier): an ember hexer who sets wooden works alight, a hush hexer who drains the hall's casters by 6 rune a cast, a ward-shaman who wards the ram's crew. The warning names each, as it names breakers and a bone-caller (18 § Arrival and warning).</li>
+    <li><b>Magic answers magic.</b> The new casters come only against a hall with casters of its own: one for each three runecasters of level 5 or more, from the year after the third. A hall with none meets none. The other choice is by schedule peril, as hexers come now; it moves raids for every hall and joins the "deliberate moves".</li>
+    <li><b>Neutral casters at the depot</b> sell a service, not a good: a Wildwood leaf-singer quickens every plot for a week; a Hillfolk weather-wife sells three fair days; a Mountainhome runewright stays a season in a fine sanctum and doubles attunement. One row each on the trade screen, with a price.</li>
+    <li><b>Answers.</b> Hush, Stand-fast, Windwall, Rest-rune and Barfast are in § 4. One rule more, <b>the unmaking</b>: a caster holding a staff of hush unmakes a hostile cast aimed within 4 of it, for 2 rune, with no order.</li>
+    <li><b>Spells that meet.</b> A table <code>reactions</code> of five rows, one sentence each: frost on a wet creature slows twice as long; ember ends a slow; a creature shoved on ice slides twice as far; a bloom over shallow water makes mist; a marked foe under a Skybolt is always struck.</li>
+  </ul>
+  <p><b>Shows.</b> <span class="line">A band of Gloam raiders has been seen at the northern edge, with a hexer of embers.</span> <span class="line">Tova Coldhammer unmade a hex.</span> A thought: <span class="line">Their hexer looked at me and nothing happened. I had the staff for it.</span></p>
+  <p class="cite"><b>Touches</b> 18 § Party composition, threat-schedules.md, 20 (services), 25 § Hexers and § Spells. <b>Can go wrong:</b> the opt-in rule, as above; reactions multiply the cases to test, so five rows and no more. Measured in the open, a hexer barely moves a fight (25 § Hexers); a hush hexer against a hall that leans on casters will. <b>Forgiving:</b> each new caster is named in the warning, a day ahead.</p>
+
+  <h3 id="opt-i"><span class="num">I</span>War-casters: magic beside steel <span class="tag">M to build, L to measure</span> <span class="tag r">crosses "magic trails steel"</span></h3>
+  <p>Let a master caster be the strongest thing on the field for a few seconds, at a price steel never pays.</p>
+  <ul>
+    <li><b>Great spells:</b> rows that ask <code>runecraft</code> 15 and cost 25 rune, a quarter of a Legendary caster's hundred. Emberstorm (a bloom of base 30 over 5×5, 40 ticks after the cast). Winter's hand (12 frost over 5×5, slows all in it, freezes the water under it). Stonewrath (a line of 6: 30 blunt and a knock-down).</li>
+    <li><b>Overdraw.</b> A caster out of rune may cast once more. It costs a light burn on an arm (the mishap <code>singed</code>); a second overdraw in a day is a blackout. The squad sets it: never, in need, freely.</li>
+    <li><b>Resonance.</b> Two casters with the same stone within 3 of each other cast at +25%.</li>
+    <li>No foe's hand works a great spell: the <code>wielder</code> column gains <code>fortress</code>.</li>
+  </ul>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Attack, on a bare part</th><th class="n">Raw</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td>Emberbolt, masterwork deepsilver staff</td><td class="n">52</td><td class="cite">25 § Spells, worked numbers</td></tr>
+        <tr><td>Masterwork deepsilver great axe</td><td class="n">72</td><td class="cite">the same table</td></tr>
+        <tr><td>The same axe, keen / of blaze</td><td class="n">82.8 / 72 + 21</td><td class="cite">the same table</td></tr>
+        <tr><td>Emberstorm, iron staff (30 × 1.2)</td><td class="n">36</td><td class="cite">new, on every creature in 25 tiles</td></tr>
+        <tr><td><b>Emberstorm, masterwork deepsilver staff (30 × 2.88)</b></td><td class="n"><b>86</b></td><td class="cite">new: over the plain axe, about level with the best enchanted one</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>What loosening costs.</b></p>
+  <ul>
+    <li><b>The smith.</b> Today the best thing a hall makes is a deepsilver axe and the plate behind it, about a dozen bars a soldier. A war-caster's kit is one bar, three cloth and a gem. If the staff tops the table, the whole descent to the pale metal pays out in one staff shoe, and plate, only a fair answer to rune (weapons-and-armor.md § Damage type versus layer), matters less than a ward.</li>
+    <li><b>The squad.</b> Measured, one warding caster is worth about two soldiers (25 § Spells, How strong). By these guesses a caster with four Emberstorms ends a peril-2 raid of ten at the gate. The squad becomes the caster's escort.</li>
+    <li><b>What keeps steel a place:</b> the delay, in which soldiers walk into the bloom, as they do into Firebloom today; a caster in a robe of armour 3, since "iron drinks the rune"; four casts and then a club. Steel still wins every fight longer than a minute.</li>
+    <li><b>The sentence would become</b> something like: "Steel is steadier; rune is brighter and briefer." Every raid and siege number in 18 was measured without this and would be measured again.</li>
+  </ul>
+
+  <h2 id="steer"><span class="num">6</span>Who decides what</h2>
+  <p>The player never casts in any option. This is the whole list of what the player would do, and what the dwarves then decide by a rule printed in a panel.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>The player designates, builds, assigns or sets</th><th>The dwarves then decide, by a rule the player can read</th></tr></thead>
+      <tbody>
+        <tr><td><b>A</b></td><td>Orders a wand or staff by stone, wood and metal. Names the stone each caster of a squad should hold. Gives the squad its station and kill orders, as now.</td><td>When to cast: the row's "cast when" line. Whether to hold a bolt for an ally on the line. When to drink a vial.</td></tr>
+        <tr><td><b>B</b></td><td>Marks tiles. Ticks a plot's, a hospital's or a forge's setting. Turns the labor on. Sets the reserve and whether work may drink vials. Sets a job's priority.</td><td>Which caster takes which job: 11's score of priority, distance and skill. Fetching the wand. Waiting when short of rune, with the reason shown.</td></tr>
+        <tr><td><b>C</b></td><td>Places a rune and picks its kind and mode. Links it to a lever or a plate. Keeps vials in stock.</td><td>The runesmith carves; haulers feed; the rune fires on its trigger and on nothing else.</td></tr>
+        <tr><td><b>D</b></td><td>Builds a circle of a kind where its place rule allows. Assigns apprentices to it, reading each one's lean.</td><td>The dwarf takes its circle's calling at its first session. Rune returns by place. A called caster prefers a staff of its calling when the squad's line says "any".</td></tr>
+        <tr><td><b>E</b></td><td>Lights a working. Holds a rite, on a day the panel allows. Lays in the goods.</td><td>A keeper pays at dawn. Who attends a rite: the wake's rule. Whether it goes thin: a count against the row's number.</td></tr>
+        <tr><td><b>F</b></td><td>Picks the site. Builds the sanctum by the lode. Picks the season and the depth to fight in.</td><td>Nothing new. The same rules with other numbers, each a term in the rune line.</td></tr>
+        <tr><td><b>G</b></td><td>Builds plinths and lanterns. Assigns a dog as a pet; cats choose for themselves (08 § Pets).</td><td>The bond forms at level 5. A warden guards as a war animal does. A wisp wanders on its roll.</td></tr>
+        <tr><td><b>H</b></td><td>Reads the warning. Sets the staff of hush in a squad. Buys a service at the depot.</td><td>The unmaking, by its rule. Hostile casters, by 18's party AI.</td></tr>
+        <tr><td><b>I</b></td><td>Sets a squad's overdraw: never, in need, freely. Stations casters together or apart.</td><td>A great spell is thrown when three foes stand in its square and no creature of the hall does, as Firebloom is held today.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="numbers"><span class="num">7</span>Numbers beside today's</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Measure</th><th>Today (spec)</th><th>With the options (guesses)</th></tr></thead>
+      <tbody>
+        <tr><td>Rune a caster holds and regains</td><td>50 and 24 a day at Proficient; 100 and 48 at Legendary; a robe ×1.5, each piece of metal −20% <span class="cite">25 § Rune of one's own</span></td><td>D and F: ×2 in the right place, ×1.5 to ×2 in the deep. G: +10 with a familiar near.</td></tr>
+        <tr><td>What a cast costs</td><td>1 to 3 rune <span class="cite">§ Spells</span></td><td>Staff spells 2 to 4. Work spells 1 to 6 a job. Great spells 25.</td></tr>
+        <tr><td>Supply</td><td>A lamp grows 0.42 vials a day; four lamps 190 a year. An apprentice eats 2 glowcap a day, one vial's worth: 112 a year. <span class="cite">workshops-and-recipes.md § Laboratory; 25 § Workshops</span></td><td>A carved rune: 4 to 16 vials a year. A working: 112. A rite: 5 to 8. So four lamps carry one apprentice and five weekly runes, or one working and a few rites, not all of it. More magic is more dark plots.</td></tr>
+        <tr><td>The hardest single hit</td><td>Staff 52; axe 72 <span class="cite">§ Spells</span></td><td>Skybolt 40, flat. A trap rune 18. A warden 22. With a calling or a tide, the best bolt is 65. Emberstorm 86, in I only.</td></tr>
+        <tr><td>What one caster is worth in a fight</td><td>About two soldiers, warding <span class="cite">§ Spells, How strong</span></td><td>The same target for A to H. I moves it, by design.</td></tr>
+        <tr><td>Time to Proficient</td><td>73 days and 145 glowcap <span class="cite">§ The sanctum</span></td><td>B adds 2 xp a cast: a day of spellwork is about one session. D's lean and F's lode each take a quarter to a half off.</td></tr>
+        <tr><td>Mishaps</td><td>60 in a thousand sessions at level 0, floor 10; none kills <span class="cite">§ The sanctum</span></td><td>One roll for a thin rite. None in the field unless § 8's row is taken. The promise stands: none kills, maims or touches a stockpile.</td></tr>
+        <tr><td>The warning before a raid</td><td>1 day, a size band, no count <span class="cite">18 § Arrival and warning</span></td><td>Long eye: 2 days and the count, for 112 vials a year.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="menu"><span class="num">8</span>A menu of single mechanics</h2>
+  <p>Each can be added to any option, or alone.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Mechanic</th><th>What it does</th><th>Leans on</th><th>Size</th></tr></thead>
+      <tbody>
+        <tr><td><b>Tool settings</b></td><td>A <code>tool</code> slot for <code>enchants</code>: a keen pick digs 15% faster, a sure axe fells 15% faster, a glowing pick lights its miner's tile.</td><td class="cite">25 § Setting stones; 11's tool speed</td><td>S</td></tr>
+        <tr><td><b>Six more draughts</b></td><td>Night-eyes (spots 4 farther by night). The mole (digs 25% faster for a day). Bear-sleep (sleeps two days, wakes with light and serious wounds healed). Courage (no flight for a day). Long road (hauls at full speed whatever the load). Forgetfulness (the Forgetting, bottled).</td><td class="cite">items.md § Draughts; the <code>trigger</code> column</td><td>S each</td></tr>
+        <tr><td><b>Field mishaps</b> <span class="tag g">goofy</span></td><td>A caster under level 5 fizzles one cast in 50: a loose wisp or a singed arm, never worse.</td><td class="cite">25 § The sanctum, the mishap rows</td><td>S</td></tr>
+        <tr><td><b>Residue</b> <span class="tag g">goofy</span></td><td>Where a mishap, a thin rite or a rune gone dark was, the tile glimmers for a season, and glowcap grows on it with no lamp. A failed working feeds the next crop.</td><td class="cite">07 § Growth, <code>lightOk</code></td><td>S–M</td></tr>
+        <tr><td><b>Rune-ale</b> <span class="tag g">goofy</span> <span class="tag p">price</span></td><td>The still brews a barrel with 2 vials. Its drinker is tipsy and gains 3 rune. A tipsy caster is careless with its bolts, whatever its skill.</td><td class="cite">10 § Tipsy; 25 § Casting, the careless caster</td><td>S</td></tr>
+        <tr><td><b>A rune-touched cousin</b></td><td>One migrant in forty arrives with <code>runecraft</code> 3 and an old wand. Found magic. Bends "Immigrants cannot arrive with them" (25 § Workshops).</td><td class="cite">21 § Composition</td><td>S</td></tr>
+        <tr><td><b>Born to it</b> <span class="tag g">goofy</span></td><td>A child of two runecasters comes of age with <code>runecraft</code> 1 and a rune of its own. Bred magic. "Solveig sneezed and the candle lit."</td><td class="cite">10 § Children and aging</td><td>S</td></tr>
+        <tr><td><b>Master and apprentice</b></td><td>An apprentice attuning beside a caster ten levels above it has half the mishap chance and half as much xp again. Learned magic.</td><td class="cite">25 § The sanctum</td><td>S</td></tr>
+        <tr><td><b>A cat on the circle</b> <span class="tag g">goofy</span></td><td>A session with a cat within a tile of the circle has no mishap. Nobody can make the cat sit there.</td><td class="cite">08 § Pets</td><td>S</td></tr>
+        <tr><td><b>Glowcap strains</b></td><td>Red-cap and blue-cap crops distil to ember and rime vials. A spell of that kind paid in its own vial costs half.</td><td class="cite">plants.md; workshops-and-recipes.md § Laboratory</td><td>M</td></tr>
+        <tr><td><b>Old stones</b></td><td>A staff found in a vault or on an old battlefield with a stone the runeforge cannot set: a spell row with no recipe, as <code>raise</code> has none.</td><td class="cite">25 § Channels; 03 § Sealed vaults</td><td>S</td></tr>
+        <tr><td><b>A sanctum chest</b></td><td>Glowcap kept in the room, so attunement does not wait on a haul. The spec names it already.</td><td class="cite">25 § Extension points</td><td>S</td></tr>
+        <tr><td><b>A salt line</b> <span class="tag g">goofy</span></td><td>Salt strewn on a floor tile: the risen and the drowned will not step on it. Rain washes it out.</td><td class="cite">18 § Mist nights; 25 § Summons, The risen</td><td>S–M</td></tr>
+        <tr><td><b>A caster's quirk</b> <span class="tag g">goofy</span> <span class="tag p">price</span></td><td>At Legendary a caster gains one from a short table. Sparks: singes whoever stands beside it when an alert is raised. Hums: sleepers within 3 take −1. Glows: glowcap grows where it sleeps.</td><td class="cite">the sister design's quirks</td><td>S</td></tr>
+        <tr><td><b>Wisp post</b></td><td>A kept wisp carries a hearth alert to every dwarf outdoors at once.</td><td class="cite">19 § Hearth alert retreat</td><td>S</td></tr>
+        <tr><td><b>A dowsing rod</b></td><td>Lodesong as an item a miner carries: one listening a day, radius 2, no rune.</td><td class="cite">03 § Discovery</td><td>S</td></tr>
+        <tr><td><b>Rune-scarred</b> <span class="tag g">goofy</span></td><td>A caster who has had five mishaps is never singed again and is proud of it: "The circle has done its worst."</td><td class="cite">25 § The sanctum; 15 § Thoughts</td><td>S</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="side"><span class="num">9</span>Side by side</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Option</th><th class="n">Catalogue spells it carries</th><th>Magic in peace-time</th><th>Running cost</th><th>Build</th><th>Main risk</th><th>Lines</th></tr></thead>
+      <tbody>
+        <tr><td><b>A</b> More stones</td><td class="n">11</td><td>no</td><td>none new</td><td>S–M</td><td>one staff a caster</td><td>inside</td></tr>
+        <tr><td><b>B</b> Spellwork</td><td class="n">19</td><td>yes, daily</td><td>the casters' own rune</td><td>M</td><td>casters replace trades</td><td>inside</td></tr>
+        <tr><td><b>C</b> Carved runes</td><td class="n">12</td><td>yes, standing</td><td>4 to 16 vials a rune a year</td><td>M–L</td><td>passive defence grows</td><td>inside</td></tr>
+        <tr><td><b>D</b> Callings</td><td class="n">sorts all</td><td>some</td><td>more rooms, the same glowcap</td><td>L</td><td>size; glowcap spread thin</td><td>inside (65 under 72)</td></tr>
+        <tr><td><b>E</b> Workings and rites</td><td class="n">10</td><td>yes, hall-wide</td><td>112 vials a working a year; dwarf-hours a rite</td><td>M–L</td><td>the hall writes to the weather</td><td>inside</td></tr>
+        <tr><td><b>F</b> Magic of the place</td><td class="n">tilts all</td><td>some</td><td>none</td><td>M–L</td><td>generation draws</td><td>inside, on its own stream</td></tr>
+        <tr><td><b>G</b> Familiars, made things</td><td class="n">2, and tool settings</td><td>some</td><td>vials for plinths and wisps</td><td>M</td><td>a familiar's death</td><td>presses "and it fades"</td></tr>
+        <tr><td><b>H</b> The other side</td><td class="n">5 answers</td><td>no</td><td>marks at the depot</td><td>M</td><td>opt-in</td><td>inside, if magic answers magic</td></tr>
+        <tr><td><b>I</b> War-casters</td><td class="n">3 great spells</td><td>no</td><td>none</td><td>M, and L to measure</td><td>steel's place; every raid number</td><td>crosses "magic trails steel"</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="rec"><span class="num">10</span>Recommendation and phasing</h2>
+  <p><b>Take A, then B, then C.</b> Together they answer the three reasons magic feels small: more stones, rune that works every day, and a hall that holds magic of its own. They carry 42 of the 54 spells, cross no line, and reuse what the spec already has: the brimstone precedent, the miner's tool rule, the candle stand's wants, the trap's modes. B is the centre of it. It is the one option that changes what a runecaster <i>is</i>, from a soldier with a stick to a tradesdwarf whose trade is rune, and it is where the owner's taste for useful, priced things fits best.</p>
+  <ol class="steps">
+    <li><b>Five stones and the channel line.</b> Foemark, Windshove, Stand-fast, Hush, Beewrath; the squad's "who holds which staff" line; tool settings from § 8. Small, and worth having alone: 8 spells become 13.</li>
+    <li><b>Spellwork.</b> The labor, the <code>cast</code> job, the reserve, and six work spells: Stonesoft, Lodesong, Quicken, Rimehand, Rotdraw, Emberheart. Measure a caster's day against a miner's and a farmer's before adding more.</li>
+    <li><b>Carved runes.</b> The <code>runes</code> table, the vial want, the cap by runesmith, and four runes: Tell-tale, Swiftstair, Maker's mark, Rest-rune. Trap runes only after the gate has been measured with the first four.</li>
+    <li><b>One deeper step, the owner's choice.</b> E's workings (Long eye, Hearthsong, Homecall) are the cheaper one and give the sanctum a second use. D's callings are the larger one and give casters character. I would take E's workings first and hold D until the catalogue is wide enough to sort into four.</li>
+    <li><b>The other side.</b> H's hush hexer and the unmaking, once the hall has answers worth testing. F and G whenever a map or a cat asks for them.</li>
+  </ol>
+  <p><b>I stands apart.</b> It is not a later phase but a decision about one sentence. If the owner wants a caster to be able to out-hit an axe, the cheapest honest form is Overdraw plus one great spell, measured in the arena against the peril-2 raid the spec already uses.</p>
+
+  <h2 id="rails"><span class="num">11</span>Guard rails and measures</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rail</th><th>How to measure it</th></tr></thead>
+      <tbody>
+        <tr><td><b>The player never casts.</b> No command names a spell together with a target creature.</td><td>A check on the command catalogue: every new command names a tile, a zone, a building, a squad or a row.</td></tr>
+        <tr><td><b>A hall with no magic plays as before.</b></td><td>The spec's own instruments: the annual row and <code>pp_defence</code> give the same figures with the same draws (25 § Acceptance). New draws go on stream 25 and only when the new thing is in play.</td></tr>
+        <tr><td><b>Steel keeps the top of the table</b> (unless I is taken).</td><td>The worked-numbers table gains each new damaging row, and a test pins that none passes 72 on a bare part.</td></tr>
+        <tr><td><b>One caster stays worth about two soldiers.</b></td><td>The combat-pace arena against the peril-2 raid of ten, with each new staff spell in turn (25 § Spells, How strong).</td></tr>
+        <tr><td><b>A caster helps a trade and does not replace it.</b></td><td>A day of Stonesoft adds fewer dug tiles than one more miner; a day of Quicken fewer meals than one more farmer. Scripted, on the three-year file.</td></tr>
+        <tr><td><b>Vials stay scarce.</b> Four lamps cannot run everything.</td><td>Vials grown, spent and left over each year in the three-year file, by sink: apprentices, settings, runes, workings, rites.</td></tr>
+        <tr><td><b>Runes slow and warn; soldiers finish.</b></td><td>A runed corridor against the peril-2 raid with no squad: the raid must still reach the door.</td></tr>
+        <tr><td><b>Maker's mark does not drown the hall in wealth.</b></td><td>Wealth and renown at year 3 with and without it; the schedule peril must not rise a step sooner.</td></tr>
+        <tr><td><b>No working harms.</b> No mishap kills, maims or touches a stockpile; every lapse is warned a day ahead.</td><td>A thousand thin rites and a thousand lapses, as the thousand sessions are counted today.</td></tr>
+        <tr><td><b>Every rule is one sentence, and every number shows.</b></td><td>Each spell row carries its look-panel line; each multiplier is a term of the rune line. A content check fails a row without its sentence.</td></tr>
+        <tr><td><b>Both display modes.</b></td><td>Each new building, item and creature has a glyph, a colour and a picture that falls back to the glyph. Runes on a floor, a softened wall and a quickened plot each need a mock-up before they are built.</td></tr>
+        <tr><td><b>Older saves.</b></td><td>New rows number after the old (row-order.md); new state is optional; a save from today loads with no callings, runes or workings.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="sisters"><span class="num">12</span>Where it meets the sister designs</h2>
+  <ul>
+    <li><b>Artifacts and inspiration</b> (<code>2026-12-23-artifacts-and-inspiration.html</code>, and its detailed version being written now). Its magic traits sit on the item: Deep well, Frugal, Far-speaking, Wild, Battle-staff, Blood-fed, Twin-voiced. This page's spells sit in the stone. They multiply each other and do not overlap: a Far-speaking staff of Stand-fast reaches 8; a Frugal wand makes a work spell a rune cheaper; Twin-voiced, its costliest trait, is worth far more once a caster has twenty stones to choose two from. <b>Blood-fed is I's Overdraw as one item</b>, and is that page's one row across "magic trails steel"; if I is declined here, Blood-fed is the only place the line is crossed, on one rare staff. "Old stones" (§ 8) are that page's found artifacts. Its rule that an inspired work names its stone should read the widened table.</li>
+    <li><b>The unquiet dead</b> (<code>2026-12-23-the-unquiet-dead-detailed.html</code>). Its rule is "The hall raises no one", and nothing here raises, commands or speaks with the dead. Three things here work <i>against</i> the dead getting up: the Rest-rune, on a killing ground or a corpse stockpile; Hush, whose 6 rune are two of a bone-caller's four raisings; the salt line. Corpse-candle finds the unburied before they linger. Stillcold keeps a body from rotting, and a quiet question follows: does a body that does not rot still count its unburied days? I would say yes: the rune stops the rot, not the clock. Forgetting can take a grief thought; whether it should is question 5.</li>
+    <li><b>The rejected page on forbidden knowledge.</b> Nothing here is hidden, found first or gated behind a secret. Every row is in a panel from the day its carrier is built.</li>
+  </ul>
+
+  <h2 id="questions"><span class="num">13</span>Questions for the owner</h2>
+  <ol class="questions">
+    <li><b>Should magic stay behind steel?</b> Everything from A to H fits under 72. I does not. <span class="rec">Keep the line for now. If a taste of the other side is wanted, take Overdraw alone: it is a price, not a power.</span></li>
+    <li><b>Which carriers first?</b> <span class="rec">A, then B, then C, with the starting fifteen of § 4. B is the one I would not skip.</span></li>
+    <li><b>May non-gems be stones?</b> Horn, shell, salt, beeswax, a copper bar. <span class="rec">Yes. Brimstone and bone already are, and it ties spells to what a site has.</span></li>
+    <li><b>Should the hall hold magic with no caster near?</b> Runes that work on their own are the biggest change in feel. <span class="rec">Yes, fed with vials, capped by the best runesmith, and weaker than a weapon trap where they do harm.</span></li>
+    <li><b>Spells on a dwarf's own mind.</b> Forgetting and Grudge-mend press on "no mind control". <span class="rec">Allow Forgetting, with its price and once a season; it gives no orders. Drop Grudge-mend if it reads as meddling.</span></li>
+    <li><b>One kind of caster, or callings?</b> <span class="rec">Not yet. Widen the catalogue first; sort it into four when there are thirty spells to sort.</span></li>
+    <li><b>May the hall change the weather?</b> <span class="rec">Yes, rain and clear sky only, by a rite with a price. Never snow, storm or fog, and never on the day a raid is due.</span></li>
+    <li><b>More enemy casters: for every hall, or only against a hall that casts?</b> <span class="rec">Only against a hall that casts. It keeps the opt-in rule whole and reads well: magic answers magic.</span></li>
+    <li><b>A warden that does not fade?</b> It crosses "and it fades". <span class="rec">Take the variant that fades at dusk and is called again at dawn.</span></li>
+    <li><b>One fuel, or strains of glowcap?</b> <span class="rec">One fuel. The vial budget is the lever that keeps all of this in check, and one number is easier to read than three.</span></li>
+    <li><b>How goofy?</b> Twelve catalogue rows and eight menu rows are marked. <span class="rec">Keep Beewrath, Thunderclap, Rune-leg, Forgetting, the cat on the circle and Rune-ale. Each does something and has a cost.</span></li>
+  </ol>
+</main>
+</body>
+</html>

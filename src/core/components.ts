@@ -670,6 +670,8 @@ export interface Hostile {
   leftFaceId?: EntityId;
   /** 18 § Cavern monsters, the keeper of a barrow; absent for every other hostile. */
   keeper?: Keeper;
+  /** 18 § Party composition, The dead who rise: the tile a restless dead stood up on; absent for every other hostile, and in older saves. */
+  rose?: TileIndex;
 }
 
 /** 18 § Cavern monsters: a barrow's keeper, whose `home` is the barrow's middle. */

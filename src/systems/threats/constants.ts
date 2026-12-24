@@ -116,6 +116,8 @@ export const BONECALLERS_PER_SIEGE = 1;
 export const DREAD_HEXER_EVERY = 3;
 export const RESTLESS_PER_NIGHT_MIN = 2;
 export const RESTLESS_PER_NIGHT_MAX = 8;
+/** 18 § Party composition, The dead who rise: a restless dead takes no quarry farther than this many tiles from where it rose, and lets go of one. */
+export const RESTLESS_LEASH = 7;
 /** 18 § The revenant: how far from where his skull lay he may rise, or his axe lie, in tiles. */
 export const REVENANT_SHIFT = 5;
 /** § The revenant: tiles searched for the one nearest a dwarf he cannot come at. */

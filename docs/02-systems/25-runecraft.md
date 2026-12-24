@@ -555,7 +555,7 @@ All *unmeasured* unless the row says what was measured. They are in `src/systems
 | `SUMMON_TICKS` / `MAX_SUMMONS_PER_CASTER` / `SHADE_TURN_PERMILLE` | 1200 / 2 / 50 | A summon's day; summons a caster holds; turning per mille. Measured: 50 turned in 1,000 castings of a deepsilver staff |
 | `DEEP_DRAUGHT_LEVEL` | 2 | The Deep's level from which its stirring and emergences make soldiers drink the `deep` draughts |
 | `HEXER_RUNE` | 20 | A hexer's rune at arrival; measured: in the open it never spent it, at peril 4 its party wins as often with it as without, within noise ([hexers measured](../../reports/audits/2026-11-04-t479-hexers.md)) |
-| `BONECALLER_RUNE` | 12 | A bone-caller's rune at arrival: four raisings, *unmeasured* |
+| `BONECALLER_RUNE` | 12 | A bone-caller's rune at arrival: four raisings, of which it spends about two in a fight |
 
 ## Acceptance
 
