@@ -1,5 +1,7 @@
 # T-1530 — A fallen dwarf is carried to its bed by a carrier that never goes near it
 
+**Closed:** 2026-12-23, in 130250c17, 2fb60048e.
+
 **Source:** the check of T-1504's leftover, "rescuers walk to a wounded dwarf beside a hostile" · **Severity:** major (decide) — a rescue costs nothing and risks nobody · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## Why
