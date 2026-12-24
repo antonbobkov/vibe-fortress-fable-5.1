@@ -592,14 +592,26 @@ export interface Stolen {
   readonly name: string;
   readonly plural: string;
   readonly n: number;
+  /** A name that takes no article of its own: "the body of Dagny Copperspark". */
+  readonly whole?: boolean;
 }
 
 /** What one `ThiefEscaped` took, from the event's content ids (the item is gone when the line is made). */
-export function stolenOf(registry: Registry, fields: Readonly<Record<string, unknown>>): Stolen | null {
+export function stolenOf(strings: Strings, registry: Registry, fields: Readonly<Record<string, unknown>>): Stolen | null {
   const species = fields['species'];
   if (typeof fields['animalId'] === 'number' && typeof species === 'string' && species !== '') {
     const name = (registry.table<NamedRow>('creatures').byId(species)?.name ?? species.replace(/_/g, ' ')).toLowerCase();
     return { name, plural: name, n: 1 };
+  }
+  const whose = fields['whose'];
+  if (typeof whose === 'string' && whose !== '') {
+    // As `corpseName`: a proper name, one with a capital in it, is whose body it is; a kind is what it was.
+    if (whose !== whose.toLowerCase()) {
+      const name = strings.get('announce.theft.body', { whose });
+      return { name, plural: name, n: 1, whole: true };
+    }
+    const name = strings.get('ui.item.corpse', { whose });
+    return { name, plural: `${name}s`, n: 1 };
   }
   const type = fields['itemType'];
   if (typeof type !== 'string' || type === '') return null;
@@ -622,10 +634,11 @@ export function stolenGoodsText(strings: Strings, stolen: readonly Stolen[]): st
     if (at < 0) groups.push({ ...s });
     else groups[at] = { ...groups[at] as Stolen, n: (groups[at] as Stolen).n + s.n };
   }
+  const one = (g: Stolen): string => g.whole === true ? g.name : withArticle(strings, g.name);
   const total = groups.reduce((sum, g) => sum + g.n, 0);
   const only = groups.length === 1 ? groups[0] : undefined;
-  if (only !== undefined) return only.n === 1 ? withArticle(strings, only.name) : `${only.n} ${only.plural}`;
-  const word = (g: Stolen): string => g.n === 1 ? withArticle(strings, g.name) : strings.get('announce.theft.many_of', { n: g.n, name: g.plural });
+  if (only !== undefined) return only.n === 1 ? one(only) : `${only.n} ${only.plural}`;
+  const word = (g: Stolen): string => g.n === 1 ? one(g) : strings.get('announce.theft.many_of', { n: g.n, name: g.plural });
   const shown = groups.slice(0, THEFT_GROUPS_LISTED).map(word);
   const rest = groups.length - shown.length;
   const list = rest > 0

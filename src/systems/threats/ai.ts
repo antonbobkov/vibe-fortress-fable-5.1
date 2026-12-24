@@ -550,6 +550,7 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
     const it = entities.get(lootId, C.Item);
     if (it && it.carriedBy === m) {
       const ownerId = it.ownerId;
+      const corpse = entities.get(lootId, C.Corpse);
       // What was taken, by content id, for the line that names it: the item is gone when it is read.
       ctx.emit({
         type: 'ThiefEscaped',
@@ -560,6 +561,10 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
         itemType: ctx.registry.table<{ id: string }>('items').byIndex(it.type)?.id ?? '',
         material: ctx.registry.table<{ id: string }>('materials').byIndex(it.material)?.id ?? '',
         count: it.count,
+        // A body is named after whose it is: its material is a stand-in (13 § Corpses).
+        ...(corpse === undefined ? {} : {
+          whose: corpse.dwarfName || (ctx.registry.table<{ id: string; name: string }>('creatures').byIndex(corpse.species)?.name ?? ''),
+        }),
       });
       // Counted in units, as the theft line counts them (18 § The Party): a stack of 9 is 9 goods.
       P.escapedLootCount = (P.escapedLootCount ?? 0) + Math.max(1, it.count);

@@ -4,7 +4,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { Civ } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
-import { eligibleGoodsEntries, neverSold, REQUEST_MAX, requestEstimate, type TradeReader, type TradeRequest } from '@systems/trade';
+import { eligibleGoodsEntries, everBrings, neverSold, REQUEST_MAX, requestEstimate, type TradeReader, type TradeRequest } from '@systems/trade';
 import type { Registry } from '@core/registry';
 import { itemName, reputationFigure, tradeWait, wrapHang } from '../messages';
 import { DEPOT_WARNING_ROWS } from '../constants';
@@ -338,11 +338,18 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
       for (const line of lines) label(s, col, row++, line, { fg: s.theme.dim, width });
     }
   }
+  // One that no caravan of theirs ever has on its list costs nothing and never comes: said of the chosen row and of the editor's good.
+  const asked = panel.choosingRequest ? panel.candidateRequest(ctx) : chosen ?? null;
+  const never = asked === null || everBrings(ctx.registry, civ, trade.reputation(civ), asked.itemType) ? []
+    : wrapHang(ctx.strings.get('ui.civ.request_never', { item: requestText(ctx.registry, ctx.strings, asked), civ: civName(ctx, civ) }), width, 2).slice(0, 3);
+  const sayNever = (): void => { for (const line of never) if (row < rect.row + rect.rows - 4) label(s, col, row++, line, { fg: s.theme.bad, width }); };
+  if (!panel.choosingRequest) sayNever();
   if (panel.choosingRequest && row < rect.row + rect.rows - 5) {
     const request = panel.candidateRequest(ctx);
     const any = request !== null && request.material === undefined && panel.candidateMaterials(ctx).length > 1;
     const what = request === null ? ctx.strings.get('ui.civ.request_none') : any ? ctx.strings.get('ui.civ.request_any', { item: requestText(ctx.registry, ctx.strings, request) }) : requestText(ctx.registry, ctx.strings, request);
     label(s, col, row++, ctx.strings.get('ui.civ.request_add', { what }), { fg: s.theme.key, width });
+    sayNever();
     drawPanelFilter(s, col, row++, width, panel.filter, ctx);
     // Every action row is clickable (`panels.md`): each piece does what its key does; a two-arrow key's halves step either way.
     captionButtons(s, col, row++, ctx.strings.get('ui.civ.request_keys1'), [pair(ctx, '↑', '↓'), pair(ctx, '←', '→')], { fg: s.theme.dim, width });

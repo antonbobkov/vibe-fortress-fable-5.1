@@ -36,6 +36,7 @@ import type { MagicReader, SpellView } from '@systems/magic';
 import type { PlantsReader } from '@systems/plants';
 import type { ChargeSeen } from '@systems/terrain';
 import { BLASTING_OIL } from '@systems/terrain/api';
+import { VAULT_CARVING_SKILL } from '@systems/terrain/constants';
 import { THREAT_RADIUS } from '@systems/dwarves/constants';
 import { bodyPartNames, permanentText } from '@systems/health';
 import { DREAD_MAX_TARGETS, FIREBLOOM_DELAY_TICKS, FROSTBIND_SLOW_PERCENT, MAX_SUMMONS_PER_CASTER, METAL_RUNE_PENALTY_PERCENT, VIALS_PER_DAY } from '@systems/magic/constants';
@@ -674,7 +675,7 @@ function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[]
     const terrain = readers.of<TerrainReaderLike>('03');
     const info = terrain.inspect(i);
     // 03 § Sealed vaults: what wardstone is, on any discovered tile of it.
-    if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone'));
+    if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone', { skill: VAULT_CARVING_SKILL }));
     // 03 § Barrows: what a barrow stone marks, and whether the grave under it is still shut.
     const barrow = info.discovered ? terrain.barrowStoneAt?.(i) ?? -1 : -1;
     if (barrow >= 0) out.push(strings.get(terrain.barrows?.()[barrow]?.opened === true ? 'ui.look.barrow_stone_opened' : 'ui.look.barrow_stone'));

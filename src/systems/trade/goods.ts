@@ -218,6 +218,20 @@ export function requestedEntry(entries: readonly GoodsEntry[], request: TradeReq
 }
 
 /**
+ * § Requests: whether some caravan of the people can bring what a request asks for. An entry that waits on
+ * the site (`GoodsSite`) counts, since who asks may not know the site, and so does the oil no list holds
+ * (§ Blasting oil); so `false` is sure.
+ */
+export function everBrings(registry: Registry, civ: Civ, reputation: number, itemType: string): boolean {
+  if (itemType === BLASTING_OIL_ITEM) return true;
+  const types = registry.table<ItemRow>('items');
+  const tags = types.has(itemType) ? types.byId(itemType)?.tags ?? [] : [];
+  const holds = (e: GoodsEntry): boolean => keysOf(e).some((key) => key === itemType || tags.includes(key));
+  return eligibleGoodsEntries(registry, civ, reputation, { wildwoodFarther: true }).some(holds) ||
+    entriesFor(registry, civ).some((e) => e.biomes !== undefined && holds(e));
+}
+
+/**
  * An extra good's roll (`caravan-goods.md` § Extra goods): its permille, raised when a request names
  * it (the entry `requestedEntry` finds for the request among `entries`: "seed: glowcap", "rune vial",
  * not a bare "seed"): to 1000 at high priority, by half of the rest at medium.

@@ -1309,7 +1309,7 @@ export class AnnouncementLog {
    */
   private announceTheft(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
     const partyId = typeof fields['partyId'] === 'number' ? fields['partyId'] : 0;
-    const stolen = stolenOf(this.registry, fields);
+    const stolen = stolenOf(this.strings, this.registry, fields);
     const prev = partyId === 0 ? undefined : this.theftLines.get(partyId);
     const merges = prev !== undefined && stolen !== null && this.lines.includes(prev.line) &&
       (tick - prev.line.tick <= LOG_DEDUP_TICKS || dayIndexOf(prev.line.tick) === dayIndexOf(tick));

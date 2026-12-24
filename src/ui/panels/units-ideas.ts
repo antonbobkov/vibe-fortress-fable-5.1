@@ -9,11 +9,12 @@ import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import type { EntityId } from '@core/types';
 import type { DwarvesReader, InspirationView } from '@systems/dwarves';
-import { tierName } from '@systems/dwarves';
+import { INSPIRED_JOB, tierName } from '@systems/dwarves';
 import { INSPIRE_UNANSWERED_MAX } from '@systems/dwarves/constants';
+import type { JobsReader } from '@systems/jobs';
 import { IDEAS_MIN_ROWS, IDEAS_PANEL_PERCENT } from '../constants';
 import { benchName, ideaThing, makerName, missingText, needStep, needText, shortOf } from '../inspiration';
-import { capitalize, withArticle } from '../messages';
+import { capitalize, jobBlockText, withArticle } from '../messages';
 import type { Surface } from '../surface';
 import { button, label, separator, wrapHang } from '../widgets';
 import { marks, type PanelContext } from './context';
@@ -77,11 +78,21 @@ export function lookIdeaRows(ctx: Ctx, dwarfId: EntityId): { readonly id: number
   });
 }
 
+/** Why the work of an idea stands still, as the Jobs panel says it of the job; null while nothing holds it up. */
+function workStops(ctx: Ctx, idea: InspirationView): string | null {
+  if (!ctx.readers.has('11')) return null;
+  const jobs = ctx.readers.of<JobsReader>('11');
+  const job = jobs.list('blocked').find((j) => j.data['inspirationId'] === idea.id && jobs.typeOf(j.id) === INSPIRED_JOB);
+  return job === undefined ? null : capitalize(jobBlockText(ctx, job).long);
+}
+
 /** How long an idea has: to be answered, to be held, or how far the work is. */
 function timeRow(ctx: Ctx, idea: InspirationView): IdeaRow {
   const s = ctx.strings;
   if (idea.state === 'offered') return { text: s.get('ui.inspiration.answer_within', { n: idea.answerDays }), tone: 'violet' };
   if (idea.state === 'held') return { text: s.get('ui.inspiration.hold_left', { n: idea.holdDays ?? 0 }), tone: 'text' };
+  const stops = workStops(ctx, idea);
+  if (stops !== null) return { text: stops, tone: 'bad' };
   return { text: s.get((idea.progress ?? 0) === 0 ? 'ui.inspiration.gathering' : 'ui.inspiration.at_work', { percent: tenths(idea), bench: benchName(ctx, idea.bench) }), tone: 'text' };
 }
 
