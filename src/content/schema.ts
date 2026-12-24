@@ -615,6 +615,7 @@ const habitParams = obj({
   days: opt(int),
   tells: opt(arr(enumOf(['wild', 'tame']), 1)),
   strangers: opt(bool),
+  ground: opt(int),
 });
 
 export const SCHEMAS: Record<string, TableSchema> = {
@@ -891,6 +892,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
         size: int,
         range: opt(int),
         onHit: opt(obj({ kind: enumOf(['pain']), value: int, ticks: int })),
+        /** "(charge: N tiles, ×M, knocks down)": 16 § Melee resolution, The charge. */
+        charge: opt(obj({ tiles: int, times: int, knocks: opt(bool) })),
       }),
     ),
     naturalArmor: int,
@@ -948,7 +951,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
   // habits.md: what an animal does that no other does (08 § Habits). A species of `own` differs in its parameters and its line.
   creatureHabits: rows({
     id: nonEmptyStr,
-    hooks: arr(enumOf(['forage', 'signal', 'infest']), 1),
+    hooks: arr(enumOf(['forage', 'signal', 'infest', 'attack_trait']), 1),
     params: habitParams,
     line: nonEmptyStr,
     own: opt(arr(obj({ species: ref('creatures'), params: habitParams, line: nonEmptyStr }), 1)),
@@ -1691,7 +1694,7 @@ export function validateAll(data: Readonly<Record<string, unknown>>): Validation
   // habits.md: each hook of a habit has what it reads, and a creature's own way of one is of a creature that has it (08 § Habits).
   const habitOf = new Map(((data['creatures'] ?? []) as { id: string; habit?: string }[]).map((c) => [c.id, c.habit]));
   for (const h of (data['creatureHabits'] ?? []) as { id: string; hooks: string[]; params: Record<string, unknown>; own?: { species: string }[] }[]) {
-    const needs: Record<string, readonly string[]> = { forage: ['target', 'act', 'rest'], signal: ['trigger', 'tells'], infest: ['stock', 'perHead', 'max'] };
+    const needs: Record<string, readonly string[]> = { forage: ['target', 'act', 'rest'], signal: ['trigger', 'tells'], infest: ['stock', 'perHead', 'max'], attack_trait: ['ground'] };
     for (const hook of h.hooks) for (const name of needs[hook] ?? []) {
       if (h.params[name] === undefined) issues.push({ table: 'creatureHabits', row: h.id, field: `params.${name}`, message: `the ${hook} hook reads "${name}"` });
     }

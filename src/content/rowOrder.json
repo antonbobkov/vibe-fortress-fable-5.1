@@ -3622,5 +3622,21 @@
   {
     "table": "materials",
     "id": "bone_vulture_meat"
+  },
+  {
+    "table": "creatures",
+    "id": "nosehorn"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "charge"
+  },
+  {
+    "table": "materials",
+    "id": "nosehorn_meat"
+  },
+  {
+    "table": "materials",
+    "id": "nosehorn_hide"
   }
 ]

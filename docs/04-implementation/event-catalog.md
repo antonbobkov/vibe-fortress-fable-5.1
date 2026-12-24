@@ -264,7 +264,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `AttuneSession` | `id, xp, mishap` | 25 | 15 |
 | `Mishap` | `id, kind, buildingId, tile` | 25 | 05 (a mishap with a tile: `fire`, `blaze`), 14 (`scorched_circle`), 15, ui |
 | `FireHit` | `id, attackerId, tile` | 25 (an `ignite` effect landed on a creature: a `fire_tipped` hit, a `blaze` blow) | 13 (the powder it carries goes off, 03 § Blasting, the hazards) |
-| `CreatureStunned` | `id, until` | 25, 03 (knocked down by a blast) | 11, 17 |
+| `CreatureStunned` | `id, until` | 25, 03 (knocked down by a blast), 16 (by a charge, or a charger by a wall) | 11, 17 |
 | `FirstRunecaster` | `id` | 25 | 15, 24 (legend), ui |
 | `SpellCast` | `casterId, spellId, targetId, tile, burned` | 25 (casts ride 16's loop; a firebloom's bloom) | ui (a bloom that burned a fortress creature) |
 | `SpellBloomed` | `casterId, tile` | 25 (a firebloom's bloom) | ui (the compositor's flash) |

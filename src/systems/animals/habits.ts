@@ -6,7 +6,7 @@
 
 import type { Registry } from '@core/registry';
 
-export type HabitHook = 'forage' | 'signal' | 'infest';
+export type HabitHook = 'forage' | 'signal' | 'infest' | 'attack_trait';
 export type ForageTarget = 'loose_food' | 'shiny' | 'meat' | 'body' | 'refuse' | 'metal_bar' | 'metal_door';
 export type ForageAct = 'eat' | 'nest' | 'carry_off' | 'strip';
 
@@ -31,6 +31,7 @@ export interface HabitParams {
   readonly days?: number;
   readonly tells?: readonly ('wild' | 'tame')[];
   readonly strangers?: boolean;
+  readonly ground?: number;
 }
 
 interface HabitRow {

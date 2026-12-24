@@ -58,6 +58,17 @@ export const CARELESS_SAFE_SKILL = 10;
  */
 export const QUALITY_COMBAT_MULT: readonly number[] = [0.8, 1.0, 1.1, 1.2, 1.35, 1.5];
 
+/** § Melee resolution, The charge: how far past where its target stood a charger runs on (*unmeasured*). */
+export const CHARGE_OVERRUN_TILES = 3;
+/** The charge: how long a charger that meets a wall, a shut door or a raised bridge lies stunned (*unmeasured*). */
+export const CHARGE_STUN_TICKS = 100;
+/** The charge: how long a creature knocked down stays down, as by a blast (03) (*unmeasured*). */
+export const CHARGE_KNOCK_TICKS = 50;
+/** The charge: ticks from the end of one charge to the next (*unmeasured*). */
+export const CHARGE_REST_TICKS = 150;
+/** The charge: longer than this on one tile and the run is broken (*unmeasured*). */
+export const CHARGE_STOP_TICKS = 30;
+
 /** A creature under a `flee` effect walks to a tile this far from the effect's source (25 § Effects). */
 export const FLEE_EFFECT_TILES = 12;
 /** `16`: Added to a kit score for each trait point of an artifact the kit look may take. */
