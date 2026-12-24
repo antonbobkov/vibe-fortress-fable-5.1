@@ -2,7 +2,7 @@
 
 **Owner:** content (`embarkCatalog`) · **Depends on:** [`../02-systems/02-embark-and-loadout.md`](../02-systems/02-embark-and-loadout.md), [items.md](items.md), [creatures.md](creatures.md), [`../01-architecture/constants.md`](../01-architecture/constants.md)
 
-Price = value × (100 + `EMBARK_MARKUP_PERCENT`) / 100, rounded up, at common quality (13 § Value). An item entry's value is its items' and its container's (a barrel of ale is the ale and the pine barrel; flour's bag is linen); a seed entry counts its seeds alone (§ Seeds); an animal entry is its species' value per animal ([creatures.md](creatures.md)), twice that for a war-trained one. One entry is priced by hand: brightleaf, worth nothing in the fortress (13), costs 24 for 5. A content test prices every entry by this rule (`embarkRulePrice`). Quantities are per unit unless the entry is a stack. `max` is the most that can be bought of an entry.
+Price = value × (100 + `EMBARK_MARKUP_PERCENT`) / 100, rounded up, at common quality (13 § Value). An item entry's value is its items' and its container's (a barrel of ale is the ale and the pine barrel; flour's bag is linen); a seed entry counts its seeds alone (§ Seeds); an animal entry is its species' value per animal ([creatures.md](creatures.md)), twice that for a war-trained one. A content test prices every entry by this rule (`embarkRulePrice`). Quantities are per unit unless the entry is a stack. `max` is the most that can be bought of an entry.
 
 ## Tools and weapons
 

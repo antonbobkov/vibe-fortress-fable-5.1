@@ -10,7 +10,7 @@ Take the chosen region and the player's spending decisions and produce the start
 
 - **Budget**: marks available to spend. `EMBARK_BUDGET_BASE + EMBARK_BUDGET_PER_PERIL × region.peril`. Harder regions grant more, so the trade is more supplies now for more danger later.
 - **Party**: the seven dwarves. Each has a generated name, rolled attributes and personality, and player-assigned skills.
-- **Catalog**: the list of purchasable items and animals with prices (`embark-catalog.md`). Prices are the value plus a fixed markup (`EMBARK_MARKUP_PERCENT`) for items and animals alike, with the exceptions the catalog names (seeds are not charged their bag; a war-trained animal costs double; brightleaf is priced by hand).
+- **Catalog**: the list of purchasable items and animals with prices (`embark-catalog.md`). Prices are the value plus a fixed markup (`EMBARK_MARKUP_PERCENT`) for items and animals alike, with the exceptions the catalog names (seeds are not charged their bag; a war-trained animal costs double).
 - **Preset**: a named fill of skills and supplies that fits the base budget.
 - **Wagon**: a 3×3 building placed on arrival, containing the supplies, deconstructable for logs.
 

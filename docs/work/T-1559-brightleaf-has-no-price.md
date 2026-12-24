@@ -19,3 +19,9 @@ It changes wealth a little, and world hashes. Is another good at 0? A content te
 ## Done when
 
 Brightleaf has a price at the depot, and the content test holds.
+
+## Decision
+
+- Brightleaf's material is worth 1, so a sprig is worth 4 (its item's multiplier) and five at the embark come to 24 by the catalog's own rule; the hand price is gone.
+- Every good on the caravans' lists was looked at. Loads of sand and clay, and dung (whose sack has a price), are worth nothing too. They stay so: a merchant who throws in the sand is a kept fun feature, and the lots are small. The content test names these three, so a fourth fails it.
+- The Wildwood's caravan brings about a tenth less of it (at renown 10 a mean of 139 for 160, at renown 60 a mean of 401 for 453, over 200 drawn caravans). Its lists and weights are left as they are: it is a people of herbs, and now each sprig is paid for.
