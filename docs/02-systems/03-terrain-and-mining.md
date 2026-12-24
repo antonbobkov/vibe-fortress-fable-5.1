@@ -417,7 +417,7 @@ Job producer `terrain` (designation jobs); overlay `designations`; inspector sec
 | `MERE_CLEARANCE` / `MERE_CLEARANCE_MIN` | 8 / 2 | Dry tiles between the mere and the edges and other water, and the least they fall to where no place is so clear (*unmeasured*) |
 | `MERE_MIDDLE` | 20 | Least distance of the mere's middle from the map's (*unmeasured*) |
 | `MERE_PEAT_RING` | 3 | The mere's bank of bare peat, in tiles from its disc (*unmeasured*) |
-| `MERE_BODIES_MIN` / `MERE_BODIES_MAX` | 4 / 6 | Bog bodies in the mere (*unmeasured*) |
+| `MERE_BODIES_MIN` / `MERE_BODIES_MAX` | 4 / 6 | Bog bodies in the mere |
 | `MERE_FIND_QUALITY` | 2 | The quality of what lies with one, fine |
 
 Hardness per material and layer templates are content.

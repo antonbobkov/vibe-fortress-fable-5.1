@@ -290,7 +290,7 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `RENOWN_PERIL_STEP` | 60 | Renown per step of the schedule peril (§ Schedule peril): playtest 7's peril-2 fortress passed it in Year 4. Measured over six years of the three-year script: the early game is unchanged ([peril grows with renown](../../reports/audits/2026-11-28-peril-grows-with-renown.md)); with renown from portable wealth both six-year seeds at peril 2 meet their first siege in Year 4, on days 384 and 401 ([renown from portable wealth](../../reports/audits/2026-11-29-renown-from-portable-wealth.md)) |
 | `PERIL_MAX` | 4 | The highest peril; the schedule peril never reads a row above it |
 | `WARNING_DAYS` | 1 | Measured: every raid and siege of the peril-2 and peril-4 sweeps was announced one day ahead ([raid sizes and renown](../../reports/audits/2026-10-21-raid-sizes-and-renown.md)) |
-| `MIST_DAYS_MIN` / `MIST_DAYS_MAX` | 12 / 28 | Days from one mist night to the next: four to seven a year, fewer under a long frost (*unmeasured*) |
+| `MIST_DAYS_MIN` / `MIST_DAYS_MAX` | 12 / 28 | Days from one mist night to the next: four to seven a year, fewer under a long frost |
 | `PARTY_HISTORY_DAYS` | 1 | Days to retain an ended Party entity (*unmeasured*) |
 | `ARRIVAL_SPREAD` | 2 | *unmeasured* |
 | `ARRIVAL_TICKS` | 100 | *unmeasured* |
