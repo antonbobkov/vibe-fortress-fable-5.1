@@ -43,6 +43,7 @@ import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
+import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { bringing, calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
@@ -383,6 +384,10 @@ export class AnnouncementLog {
     if ((event.type === 'CaravanWaiting' || event.type === 'RaidArrived') && typeof edge === 'string' && this.strings.has(`ui.edge.${edge}`)) out['edge'] = this.strings.get(`ui.edge.${edge}`);
     // 18 § Arrival and warning: a warning names the edge as a place ("the eastern edge").
     if (event.type === 'ThreatWarning' && typeof edge === 'string' && this.strings.has(`ui.edge.side.${edge}`)) out['edge'] = this.strings.get(`ui.edge.side.${edge}`);
+    // 08 § Habits and § Vermin (T-1566): the kind as a plural, its voice, the place, and the thing.
+    if (event.type === 'SentryCalled' || event.type === 'HeraldGathered' || event.type === 'HabitActed' || event.type === 'VerminSeen') {
+      Object.assign(out, habitParams({ readers, registry: this.registry, strings: this.strings }, e));
+    }
     // A warning words its size band ("a horde") and the day its party comes, as the Coming line does.
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);

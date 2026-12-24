@@ -87,6 +87,7 @@ All wood is burnable and melts (burns) at 300 °C for the melting rule. Wood's w
 | `horn` | horn | bone | 3 | 120 | `horn_gray` | horn bows, drinking horns, scale |
 | `ivory` | ivory | bone | 13 | 180 | `ivory_cream` | a craft of it is worth about 40 |
 | `soap` | soap | liquid | 3 | 100 | `soap_white` | tallow and potash boiled at the kitchen; a hospital supply |
+| `cinder_shell` | cinder shell | shell | 30 | 130 | `garnet_red` | the slag crab's shell; as armour it lets 50% of fire through to the part it covers |
 
 ## Salt
 

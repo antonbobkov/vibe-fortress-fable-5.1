@@ -65,8 +65,8 @@ describe('T-M4-03 animals: tuning constants', () => {
     for (const r of rows) expect([r.name, values[r.name]]).toEqual([r.name, r.value]);
   });
 
-  it('the nine states of 08 § Wild behavior', () => {
-    expect([...WILD_STATES]).toEqual(['idle', 'graze', 'wander', 'flee', 'hunt', 'attack', 'eat', 'sleep', 'leave']);
+  it('the nine states of 08 § Wild behavior, and the forage of § Habits', () => {
+    expect([...WILD_STATES]).toEqual(['idle', 'graze', 'wander', 'flee', 'hunt', 'attack', 'eat', 'sleep', 'leave', 'forage']);
   });
 });
 

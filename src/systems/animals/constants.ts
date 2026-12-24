@@ -33,6 +33,31 @@ export const SPAWN_MIN_DISTANCE = 25;
 export const HERD_SPAWN_PERMILLE = 30;
 /** `08` § Wild herds: the stream the herds draw on, so the ordinary wild spawning draws as before. */
 export const HERDS_STREAM = '08.herds';
+/** `08` § Fauna: the stream of the later animals: their arrivals, their brains and the vermin, so every older draw stays where it was. */
+export const FAUNA_STREAM = '08.fauna';
+/** `08` § Habits: ticks between a forager's looks for a target (each look reads kept lists, never the map; *unmeasured*). */
+export const FORAGE_LOOK_TICKS = 100;
+/** `08` § Habits: a forager gives up what it set out for after this long (*unmeasured*). */
+export const FORAGE_MAX_TICKS = 2400;
+/** `08` § Habits: candidates of a class a forager asks 22 about in one look, the nearest first (*unmeasured*). */
+export const FORAGE_TRIES = 6;
+/** `08` § Habits, `nest`: tiles from its home within which a nest tree is picked (*unmeasured*). */
+export const NEST_RADIUS = 24;
+/** `08` § Habits, `signal`: ticks between a sentry's looks about it. */
+export const SENTRY_LOOK_TICKS = 10;
+/** `08` § Habits, `signal`: a sentry does not call twice within this (*unmeasured*). */
+export const SENTRY_QUIET_TICKS = 600;
+/** `08` § Vermin: tiles within which a ratter goes for vermin (*unmeasured*). */
+export const RATTER_RADIUS = 10;
+/** `08` § Vermin: the largest ratter; a larger one does not fit behind the barrels. */
+export const RATTER_MAX_SIZE = 30;
+/** `08` § Vermin: one rat in this many a pet kills is left on its dwarf's bed. */
+export const RATTER_GIFT_ONE_IN = 3;
+/** `08` § Fauna: how near a timid animal notices a wild hunter of the word `stealth`, in place of its perception. */
+export const STEALTH_NOTICE_RADIUS = 4;
+/** `08` § Habits, `nest`: what a nest sometimes holds that was never the hall's. */
+export const NEST_TRINKET = 'ring';
+export const NEST_TRINKET_MATERIAL = 'silver';
 /** `08` § Products, The camel spits: a milking or shearing of a spitting species ends in a spit this often (*unmeasured*). */
 export const SPIT_PERMILLE = 50;
 /** `08` § Products, The camel spits: the species that spit. */

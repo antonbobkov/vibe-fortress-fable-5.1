@@ -63,6 +63,9 @@ function material(row, extra) {
   // materials.md § Wood: a row may name its own, "weapons and bolts at 0.60 (sharpness)".
   const ownSharpness = /at\s+(\d\.\d+)\s*\(sharpness\)/.exec(plain(row.notes));
   if (ownSharpness !== null) merged.sharpness = Math.round(Number(ownSharpness[1]) * 1000);
+  // materials.md § Animal products: a shell that armour of it lets part of a fire through (16 § Fire and armour).
+  const fire = /lets\s+(\d+)% of fire through/.exec(plain(row.notes));
+  if (fire !== null) merged.firePercent = Number(fire[1]);
   const tags = tagsFromNotes(row.notes);
   const mid = plain(row.id);
   if (['limestone', 'dolomite', 'marble', 'chalk'].includes(mid) && !tags.includes('flux')) tags.push('flux');

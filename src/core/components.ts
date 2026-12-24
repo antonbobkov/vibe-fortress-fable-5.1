@@ -772,6 +772,14 @@ export interface Wild {
   swoops?: number;
   /** 08 § Fliers: its first swoop at a fortress creature has been announced; absent: not yet. */
   swooped?: true;
+  /** 08 § Habits, `forage`: what it has set out for: the target's class, the item (or door), the tile it goes to, the end of its work there, and whether it carries the thing. */
+  forage?: { target: string; id: EntityId; to: TileIndex; doneAt?: Tick; carrying?: true };
+  /** 08 § Habits, `forage`: it looks for nothing before this tick; absent: it may look. */
+  forageAt?: Tick;
+  /** 08 § Habits, `nest`: its nest tree; absent: none yet. */
+  nest?: TileIndex;
+  /** 08 § Habits, `keeps`: units eaten; absent: none. */
+  eaten?: number;
 }
 
 export interface Projectile {

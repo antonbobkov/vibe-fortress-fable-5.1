@@ -4,7 +4,8 @@
  * a value, in the Animals panel's words. A tame animal has `Species`, `State` (tame, young, pregnant,
  * marked for slaughter), `Owner` (the dwarf whose pet it is, else the fortress), `With` (the dwarf it
  * is assigned to), a grazer's `Pasture` and `Hunger` (08's condition, with the Animals panel's
- * words for it), and `Training`; a wild one `Species`, `State` (wild, dangerous, hungry) and `Hunted`.
+ * words for it), and `Training`; a wild one `Species`, `State` (wild, dangerous, hungry) and `Hunted`. Either ends with its `Habit`,
+ * the line of its species' habit (08 § Habits), when it has one.
  */
 
 import { C } from '@core/components';
@@ -27,7 +28,7 @@ export interface AnimalField {
 }
 
 /** Every label of the sections, in their order; `ui.look.animal.field.<name>`. */
-export const ANIMAL_FIELDS = ['species', 'state', 'owner', 'with', 'pasture', 'hunger', 'training', 'hunted'] as const;
+export const ANIMAL_FIELDS = ['species', 'state', 'owner', 'with', 'pasture', 'hunger', 'training', 'hunted', 'habit'] as const;
 export type AnimalFieldName = (typeof ANIMAL_FIELDS)[number];
 
 interface AnimalContext {
@@ -59,6 +60,8 @@ export function animalFields(ctx: AnimalContext, id: EntityId): AnimalField[] {
   const row = (name: AnimalFieldName, value: readonly Span[], tone: AnimalField['tone'] = 'text'): void => { out.push({ name, value, tone }); };
   const text = (value: string): Span[] => [{ text: value }];
   row('species', text(def?.name ?? ''));
+  // 08 § Habits: what it does that no other does, last of its rows.
+  const habit = r.habit(species)?.line;
   const tame = readers.entities.get(id, C.Tame);
   if (tame === undefined) {
     const wild = readers.entities.get(id, C.Wild);
@@ -67,6 +70,7 @@ export function animalFields(ctx: AnimalContext, id: EntityId): AnimalField[] {
     if (wild?.hungry === true) state.push(strings.get('ui.look.animal.hungry'));
     row('state', text(state.join(', ')));
     if (readers.has('09')) row('hunted', text(strings.get(readers.of<ForagingReader>('09').isHuntable(species) ? 'ui.animals.hunt_on' : 'ui.animals.hunt_off')));
+    if (habit !== undefined) row('habit', text(habit));
     return out;
   }
   const now = readers.calendar.tick;
@@ -93,5 +97,6 @@ export function animalFields(ctx: AnimalContext, id: EntityId): AnimalField[] {
       : tame.trained === 'hunting' ? 'ui.animals.detail.trained_hunting'
         : typeof trainable === 'string' && trainable !== 'none' ? 'ui.look.animal.untrained' : 'ui.look.animal.untrainable';
   row('training', text(strings.get(training)));
+  if (habit !== undefined) row('habit', text(habit));
   return out;
 }

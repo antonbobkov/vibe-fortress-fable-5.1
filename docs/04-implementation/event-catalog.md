@@ -198,7 +198,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MonsterSpawned` / `MonsterEmerged` | `id, cavern` / `ids[], tile` | 18 | ui; 25 (`MonsterEmerged`: the `deep` draughts) |
 | `DeepStirred` | `level` | 18 | 15, 25 (the `deep` draughts), ui |
 | `HostileFled` | `id[, nerve, species]` | 18 | ui (a note when `nerve`: a raider that lost its nerve, 18 § Morale) |
-| `DoorBreakAttempt` | `id, doorId[, ram, strikes, engine]` (`strikes`: the strikes it counts, for a catapult's stone; `engine`: a catapult's) | 18 | 14 |
+| `DoorBreakAttempt` | `id, doorId[, ram, strikes, engine, eaten]` (`eaten`: the door is gone at once, into something's belly; `strikes`: the strikes it counts, for a catapult's stone; `engine`: a catapult's) | 18, 08 (`eaten`, § Habits) | 14 |
 | `RamDropped` | `partyId, id, tile` | 18 | ui |
 | `LockPickHeard` | `partyId, id, doorId, tile, kind, material, by` | 18 | ui |
 | `LockPicked` | `partyId, id, doorId, tile, kind, material[, wrong]` | 18 | 14, ui |
@@ -273,6 +273,11 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `Raised` | `id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first` | 25 (a bone-caller's Raise answered; `dwarfId` 0 and no name for a stranger; `first`: its caller's first) | 15, 18, ui |
 | `RisenFell` | `id, dwarfId, name, tile, cause, itemId` | 13 (a risen's death; `itemId` its skeleton or bones) | 15, ui |
 | `RisenReleased` | `casterId, count, reason` | 25 (`reason`: `caller_died`, `caller_caged` or `caller_left`) | ui |
+| `SentryCalled` | `id, species, cause, tile[, targetId][, who, civ]` (`cause`: `hidden`, `dangerous` or `stranger`; `who`: `caravan` or `migrants`) | 08 (§ Habits, signal) | 18 (`hidden`: `targetId` is spotted), 15 (`stranger`), ui |
+| `HeraldGathered` | `species, edge` | 08 (§ Habits, signal: a war party due) | ui |
+| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name]` (`told`: `alert`, `note` or `none`; `of`: a body's species, `name` a dwarf's) | 08 (§ Habits, forage) | ui |
+| `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |
+| `VerminKilled` | `species, by[, gift]` (`gift`: the pet's dwarf, on whose bed it lies) | 08 (§ Vermin) | 15 |
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

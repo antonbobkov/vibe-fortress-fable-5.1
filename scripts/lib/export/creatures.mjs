@@ -116,6 +116,10 @@ function parseFlags(cell, sid) {
       mindless: words.has('mindless') ? true : undefined,
       bloodless: words.has('bloodless') ? true : undefined,
       bodiless: words.has('bodiless') ? true : undefined,
+      // 08 § Fauna and § Vermin: the later animals, the hall's vermin, and what hunts them.
+      fauna: words.has('fauna') ? true : undefined,
+      vermin: words.has('vermin') ? true : undefined,
+      ratter: words.has('ratter') ? true : undefined,
       noCorpse: /\bno corpse\b/.test(plain(cell)) ? true : undefined,
       ownColor: /\bown colour\b/.test(plain(cell)) ? true : undefined,
     }),
@@ -181,6 +185,8 @@ const FACTION_BY_SECTION = {
   'Dwarves and traders': (sid) =>
     sid === 'dwarf' ? 'fortress' : sid === 'human' ? 'trader:hillfolk' : 'trader:wildwood',
   'Domestic animals': () => 'fortress',
+  // 08 § Vermin: what lives in the hall on the food left loose.
+  'Vermin (owned by 08)': () => 'wild',
   'Wild surface animals': () => 'wild',
   'Cavern fauna (non-hostile; owned by 08)': () => 'wild',
   // 22 § Flight: the bats of the roosts and the crag eagle.
@@ -328,6 +334,7 @@ export function exportCreatures() {
           remains: remains.get(sid),
           butcherParts: butcherParts.get(sid),
           herd: herds.get(sid),
+          habit: isBlank(row.habit) ? undefined : id(row.habit),
           roost: roosts.get(sid),
           coldC: coldC.get(sid),
           glyph: glyph(row.glyph),

@@ -76,26 +76,26 @@ How the local map's surface looks and lies, beyond its soil and plants. Columns:
 
 ## Region traits
 
-Columns: `freq` permille among eligible regions; `companion` whether a second trait may be rolled; hooks are implemented by the named systems.
+Columns: `freq` permille among eligible regions; `companion` whether a second trait may be rolled; hooks are implemented by the named systems. `fauna` what the trait does to the later animals ([08](../02-systems/08-animals-and-domestication.md) § Fauna): `none` keeps a species away, `cap N` is its cap in place of its own, `×N` multiplies its weight.
 
-| id | name | requirements | freq | companion | hooks |
-|---|---|---|---|---|---|
-| `serene_vale` | Serene Vale | peril 0; `temperate_grassland`, `temperate_forest`, `temperate_hills`, `wetland`; river | 60 | no | 03: soil depth +2, `loam` only; 06: no storm, heatwave, cold snap; 08: herbivore caps ×2, no wolves, bears, snow leopards; 18: thieves only |
-| `wyrm_roost` | Wyrm Roost | wealth ≥ 3; `mountain`, `alpine`, `temperate_hills` | 80 | yes | 03: 9×9 chamber in cavern 3 with a deepsilver vein adjacent; 18: one `magma_wyrm` asleep in the chamber, wakes on cavern 3 breach or when a dwarf enters within 12 tiles |
-| `fungal_depths` | Fungal Depths | deepness ≥ 160 | 120 | yes | 03: cavern open fraction +0.15; 07: cavern shrub density ×2; 08 and 18: cavern caps ×1.5 |
-| `glasslands` | Glasslands | volcano | 1000 (every volcano region) | yes | 03: surface soil replaced by `obsidian`, pipe radius 3, two shallow magma pools; 07: `treeDensity` 0.01; 01: temper +1 |
-| `frostmarrow` | Frostmarrow | frozen or cold band | 100 | yes | 06: winter values in autumn and spring, summer growth 80%; 08: adds `yak` (wild, tameable, group 2–4) and `snow_leopard` cap +2; 07: surface crops grow only in summer |
-| `old_battlefield` | Old Battlefield | peril ≥ 2; not `ocean`, `glacier` | 90 | yes | 03: `BATTLEFIELD_ITEM_COUNT` rusted (poor quality) iron weapons and armor plus 40 `bone_pile` and 6 `skull` on the surface band; one skull with a name; 18: `restless_dead` on autumn nights, and the revenant on the first of them |
-| `sunken_halls` | Sunken Halls | `temperate_hills`, `mountain`, `alpine`, `taiga` | 70 | yes | 03: the hall template (entrance, 6 rooms 3×3, stairwell 2 levels, vault 5×5 sealed by plain rock, not wardstone) with 12 common furniture items and, in the vault, `VAULT_TREASURE` deepsilver items (1 axe, 1 helm, 1 breastplate) and one sleeping `blind_stalker` |
-| `ironheart` | Ironheart | geology igneous or metamorphic | 80 | yes | minerals: `hematite` 12, `magnetite` 6 regardless of wealth; 01: wealth +1 |
-| `gemsprings` | Gemsprings | wealth ≥ 2; river | 70 | yes | minerals: gem clusters ×2, half within 6 levels of the surface; 03: three 2×2 warm springs on the surface; 05: springs never freeze |
-| `thunderhead` | Thunderhead | temper ≥ 2 | 100 | yes | 06: storm weight ×2; `LIGHTNING_PER_HOUR_PERMILLE` ×1.5 |
-| `beastwood` | Beastwood | `temperate_forest`, `taiga`, `dark_forest`, `tropical_forest` | 100 | yes | 08: `wolf` and `bear` groups ×2, caps ×2; all wildlife caps ×1.5; no quiet spell between dangerous arrivals (08 § Wild spawning) |
-| `twilight_pass` | Twilight Pass | peril ≥ 3 | 150 | yes | 18: all intervals halved; thief frequency ×2; caravans bring +1 guard |
-| `deep_well` | Deep Well | deepness ≥ 120 | 80 | yes | 03: cavern 1 open fraction 0.7 with 60% of its floor as lake; 09: cavern 1 lake fish ×2 |
-| `starfall` | Starfall | any land biome; not `ocean`, `glacier` | 15 | yes | 01: rolled on its own stream after the other traits; 03: a crater of radius 3–5, its floor one level down and of `ash_soil`, wild wyrmtongue on it, one `star_iron` boulder one level below its centre |
-| `barrow_downs` | Barrow Downs | `temperate_grassland`, `temperate_hills`, `cold_steppe`, `tundra` | 60 | yes | 01: rolled on its own stream after `starfall`; 03: `BARROWS_MIN`–`BARROWS_MAX` barrows, each a mound with a stone on it, a sealed chamber under it and three grave goods (a bronze weapon, a bronze helm or shield, a gold ring); 18: a `barrow_wight` wakes when one is opened; 20: the Hillfolk's standing falls for it |
-| `black_mere` | Black Mere | peril ≥ 1; `wetland`, `taiga`, `dark_forest`, `tundra` | 60 | yes | 01: rolled on its own stream after `barrow_downs`; 03: a second lake on the half of the map far from the arrival edge, in banks of bare `peat`, holding `MERE_BODIES_MIN`–`MERE_BODIES_MAX` bog bodies; 18: `drowned_dead` on mist nights, warned a day ahead, until the mere has given up its dead and they are buried |
+| id | name | requirements | freq | companion | hooks | fauna |
+|---|---|---|---|---|---|---|
+| `serene_vale` | Serene Vale | peril 0; `temperate_grassland`, `temperate_forest`, `temperate_hills`, `wetland`; river | 60 | no | 03: soil depth +2, `loam` only; 06: no storm, heatwave, cold snap; 08: herbivore caps ×2, no wolves, bears, snow leopards; 18: thieves only | `wolverine` none, `night_cat` none, `hyena` none |
+| `wyrm_roost` | Wyrm Roost | wealth ≥ 3; `mountain`, `alpine`, `temperate_hills` | 80 | yes | 03: 9×9 chamber in cavern 3 with a deepsilver vein adjacent; 18: one `magma_wyrm` asleep in the chamber, wakes on cavern 3 breach or when a dwarf enters within 12 tiles | `slag_crab` cap 6 |
+| `fungal_depths` | Fungal Depths | deepness ≥ 160 | 120 | yes | 03: cavern open fraction +0.15; 07: cavern shrub density ×2; 08 and 18: cavern caps ×1.5 | — |
+| `glasslands` | Glasslands | volcano | 1000 (every volcano region) | yes | 03: surface soil replaced by `obsidian`, pipe radius 3, two shallow magma pools; 07: `treeDensity` 0.01; 01: temper +1 | — |
+| `frostmarrow` | Frostmarrow | frozen or cold band | 100 | yes | 06: winter values in autumn and spring, summer growth 80%; 08: adds `yak` (wild, tameable, group 2–4) and `snow_leopard` cap +2; 07: surface crops grow only in summer | — |
+| `old_battlefield` | Old Battlefield | peril ≥ 2; not `ocean`, `glacier` | 90 | yes | 03: `BATTLEFIELD_ITEM_COUNT` rusted (poor quality) iron weapons and armor plus 40 `bone_pile` and 6 `skull` on the surface band; one skull with a name; 18: `restless_dead` on autumn nights, and the revenant on the first of them | `raven` ×2 |
+| `sunken_halls` | Sunken Halls | `temperate_hills`, `mountain`, `alpine`, `taiga` | 70 | yes | 03: the hall template (entrance, 6 rooms 3×3, stairwell 2 levels, vault 5×5 sealed by plain rock, not wardstone) with 12 common furniture items and, in the vault, `VAULT_TREASURE` deepsilver items (1 axe, 1 helm, 1 breastplate) and one sleeping `blind_stalker` | — |
+| `ironheart` | Ironheart | geology igneous or metamorphic | 80 | yes | minerals: `hematite` 12, `magnetite` 6 regardless of wealth; 01: wealth +1 | `rust_grub` cap 4 |
+| `gemsprings` | Gemsprings | wealth ≥ 2; river | 70 | yes | minerals: gem clusters ×2, half within 6 levels of the surface; 03: three 2×2 warm springs on the surface; 05: springs never freeze | — |
+| `thunderhead` | Thunderhead | temper ≥ 2 | 100 | yes | 06: storm weight ×2; `LIGHTNING_PER_HOUR_PERMILLE` ×1.5 | — |
+| `beastwood` | Beastwood | `temperate_forest`, `taiga`, `dark_forest`, `tropical_forest` | 100 | yes | 08: `wolf` and `bear` groups ×2, caps ×2; all wildlife caps ×1.5; no quiet spell between dangerous arrivals (08 § Wild spawning) | — |
+| `twilight_pass` | Twilight Pass | peril ≥ 3 | 150 | yes | 18: all intervals halved; thief frequency ×2; caravans bring +1 guard | — |
+| `deep_well` | Deep Well | deepness ≥ 120 | 80 | yes | 03: cavern 1 open fraction 0.7 with 60% of its floor as lake; 09: cavern 1 lake fish ×2 | — |
+| `starfall` | Starfall | any land biome; not `ocean`, `glacier` | 15 | yes | 01: rolled on its own stream after the other traits; 03: a crater of radius 3–5, its floor one level down and of `ash_soil`, wild wyrmtongue on it, one `star_iron` boulder one level below its centre | — |
+| `barrow_downs` | Barrow Downs | `temperate_grassland`, `temperate_hills`, `cold_steppe`, `tundra` | 60 | yes | 01: rolled on its own stream after `starfall`; 03: `BARROWS_MIN`–`BARROWS_MAX` barrows, each a mound with a stone on it, a sealed chamber under it and three grave goods (a bronze weapon, a bronze helm or shield, a gold ring); 18: a `barrow_wight` wakes when one is opened; 20: the Hillfolk's standing falls for it | `raven` ×2 |
+| `black_mere` | Black Mere | peril ≥ 1; `wetland`, `taiga`, `dark_forest`, `tundra` | 60 | yes | 01: rolled on its own stream after `barrow_downs`; 03: a second lake on the half of the map far from the arrival edge, in banks of bare `peat`, holding `MERE_BODIES_MIN`–`MERE_BODIES_MAX` bog bodies; 18: `drowned_dead` on mist nights, warned a day ahead, until the mere has given up its dead and they are buried | — |
 
 ## Civilizations
 

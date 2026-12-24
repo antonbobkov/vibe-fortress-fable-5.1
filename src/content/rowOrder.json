@@ -3418,5 +3418,165 @@
   {
     "table": "jobTypes",
     "id": "fetch_artifact"
+  },
+  {
+    "table": "creatures",
+    "id": "goose"
+  },
+  {
+    "table": "creatures",
+    "id": "rat"
+  },
+  {
+    "table": "creatures",
+    "id": "marmot"
+  },
+  {
+    "table": "creatures",
+    "id": "wolverine"
+  },
+  {
+    "table": "creatures",
+    "id": "hyena"
+  },
+  {
+    "table": "creatures",
+    "id": "dune_scorpion"
+  },
+  {
+    "table": "creatures",
+    "id": "night_cat"
+  },
+  {
+    "table": "creatures",
+    "id": "rust_grub"
+  },
+  {
+    "table": "creatures",
+    "id": "slag_crab"
+  },
+  {
+    "table": "creatures",
+    "id": "raven"
+  },
+  {
+    "table": "creatures",
+    "id": "magpie"
+  },
+  {
+    "table": "creatures",
+    "id": "bone_vulture"
+  },
+  {
+    "table": "materials",
+    "id": "cinder_shell"
+  },
+  {
+    "table": "killerKinds",
+    "id": "rat"
+  },
+  {
+    "table": "thoughts",
+    "id": "cat_left_a_rat"
+  },
+  {
+    "table": "thoughts",
+    "id": "rats_in_the_larder"
+  },
+  {
+    "table": "thoughts",
+    "id": "woken_by_geese"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "raids_stores"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "sentry"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "herald"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "steals_shiny"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "plunders"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "drags_off"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "picks_clean"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "eats_metal"
+  },
+  {
+    "table": "materials",
+    "id": "goose_meat"
+  },
+  {
+    "table": "materials",
+    "id": "marmot_meat"
+  },
+  {
+    "table": "materials",
+    "id": "marmot_hide"
+  },
+  {
+    "table": "materials",
+    "id": "wolverine_meat"
+  },
+  {
+    "table": "materials",
+    "id": "wolverine_hide"
+  },
+  {
+    "table": "materials",
+    "id": "hyena_meat"
+  },
+  {
+    "table": "materials",
+    "id": "hyena_hide"
+  },
+  {
+    "table": "materials",
+    "id": "dune_scorpion_meat"
+  },
+  {
+    "table": "materials",
+    "id": "night_cat_meat"
+  },
+  {
+    "table": "materials",
+    "id": "night_cat_hide"
+  },
+  {
+    "table": "materials",
+    "id": "rust_grub_meat"
+  },
+  {
+    "table": "materials",
+    "id": "rust_grub_shell"
+  },
+  {
+    "table": "materials",
+    "id": "slag_crab_meat"
+  },
+  {
+    "table": "materials",
+    "id": "slag_crab_shell"
+  },
+  {
+    "table": "materials",
+    "id": "bone_vulture_meat"
   }
 ]
