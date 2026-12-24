@@ -15,7 +15,7 @@ Measured and changed as in [the report](../../../reports/audits/2026-12-24-artif
 - Obsidian is asked for only where it lies in the hall, against T-1543's "obsidian always can".
 - Hearth-warm got no weight: three other one-point rows fit more pieces, and Wide-brimmed became Rain-shedding.
 - A staff or a wand draws its gem after its traits, among the spells on which each trait does something. Frugal itself is as it was.
-- The captain's piece is T-1523's. Its bound was measured before Old edge, Stalwart and the killer grew stronger here, so it needs one more run.
+- The captain's piece is T-1523's. Its bound was played again with the stronger Old edge and killer, and holds.
 
 ## What to do
 
