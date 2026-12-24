@@ -5,6 +5,7 @@ import { TileKind } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { WeatherReader } from '@systems/weather';
+import { checkInvariants, watchInvariants } from '../../scenarios/invariants';
 import { TestWorld } from '../../scenarios/test-world';
 
 /** 10 § The lingering, Its haunt: a tile that can no longer be stood on in the night is left within the hour. */
@@ -39,6 +40,25 @@ describe('T-1495: a lingerer leaves a tile that is walled in the night', () => {
     const p = at()!;
     expect(Math.max(Math.abs(p.x - 30), Math.abs(p.y - 30))).toBe(1);
     expect(w.readers.pathing.passable(w.index(p.x, p.y, p.z), 'walker')).toBe(true);
+  }, 60_000);
+
+  it('the check of a played fortress gives it that hour, and no longer', () => {
+    const run = (held: boolean): string[] => {
+      const { w, id } = lingering('t1495-check');
+      const { world } = w.game;
+      const step = world.step.bind(world);
+      // Held in the wall by the test, it is one that does not leave.
+      if (held) world.step = () => { step(); world.entities.add(id, C.Position, { x: 30, y: 30, z: Z }); };
+      watchInvariants(w.game, () => {});
+      w.carve(w.index(30, 30, Z), TileKind.Wall);
+      w.step(1);
+      const found = () => checkInvariants(w.game).filter((f) => /impassable|inside-wall/.test(f.inv)).map((f) => `${f.inv} ${f.cls}`);
+      expect(found()).toEqual([]);
+      w.step(TICKS_PER_HOUR + 5);
+      return found();
+    };
+    expect(run(false)).toEqual([]);
+    expect(run(true)).toEqual(['creature.on-impassable lingerer/kind1']);
   }, 60_000);
 
   it('is not seen for the rest of the night when no place is left', () => {

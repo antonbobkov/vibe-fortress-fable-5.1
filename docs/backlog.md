@@ -25,7 +25,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1527 | [Inspiration: the offer, the list and the dwarf's mark](work/T-1527-inspiration-look.md) | [artifacts and inspiration, detailed](../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html) | T-1518, T-1525 | open |
 | T-1528 | [Artifacts: the later traits, strongrooms, ruins and the legend](work/T-1528-artifact-second-rows.md) | [artifacts and inspiration, detailed](../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html) | T-1520, T-1522 | open |
 | T-1529 | [Artifacts: the measurements](work/T-1529-artifact-measure.md) | [artifacts and inspiration, detailed](../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html) | T-1521 to T-1525 | open |
-| T-1536 | [A soldier stands two days at his post, parched](work/T-1536-soldier-parched-at-his-post.md) | [the unquiet dead in the sweeps](../reports/audits/2026-12-23-unquiet-dead-sweeps.md) | — | open |
 | T-1537 | [A raid walks down an open stair past every locked door](work/T-1537-open-gallery-stair.md) | [the trace of T-1530](archive/tasks/T-1530-carrier-never-goes-to-the-patient.md) | — | open |
 | T-1538 | [A tamed animal appears beside the kennel, though nobody brings its cage there](work/T-1538-tamed-animal-appears-by-the-kennel.md) | [the trace of T-1530](archive/tasks/T-1530-carrier-never-goes-to-the-patient.md) | — | open |
 
