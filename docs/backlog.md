@@ -20,7 +20,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1481 | [Unquiet dead: mock-ups of its ten look items, in both modes](work/T-1481-dead-mockups.md) | [the unquiet dead, detailed](../reports/designs/2026-12-23-the-unquiet-dead-detailed.html) | — | blocked (owner's picks: asked 2026-12-23; built with the page's picks meanwhile) |
 | T-1496 | [Embark: another way to choose skills and items, mock-ups](work/T-1496-embark-selection-interface.md) | [choosing at the embark, mock-ups](../reports/designs/2026-12-23-embark-selection-mocks.html) | — | blocked (owner's pick: asked 2026-12-23) |
 | T-1517 | [Artifacts and inspiration: build the detailed design](work/T-1517-artifacts-and-inspiration.md) | [artifacts and inspiration, detailed](../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html) | — | open |
-| T-1529 | [Artifacts: the measurements](work/T-1529-artifact-measure.md) | [artifacts and inspiration, detailed](../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html) | T-1521 to T-1525 | open |
 | T-1541 | [A marksdwarf parches in the script's locked gallery while a siege stands by](work/T-1541-gallery-relief-under-a-siege.md) | [T-1537](archive/tasks/T-1537-open-gallery-stair.md) | — | open |
 | T-1547 | [Medics walk out one after another to the last one's body while the raiders stand by it](work/T-1547-medics-follow-each-other-out.md) | [play-test 35](../reports/audits/2026-12-24-playtest-35.md) | — | open |
 

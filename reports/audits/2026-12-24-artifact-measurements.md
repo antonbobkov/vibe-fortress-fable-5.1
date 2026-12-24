@@ -1,6 +1,6 @@
 # T-1529: artifacts and inspirations, measured
 
-**Task:** T-1529 · **Date:** 2026-12-24 · **Code:** branch `t-art-measure` · **Source:** section 11 of [the design](../designs/2026-12-23-artifacts-and-inspiration-detailed.html); [the work file](../../docs/work/T-1529-artifact-measure.md)
+**Task:** T-1529 · **Date:** 2026-12-24 · **Code:** branch `t-art-measure` · **Source:** section 11 of [the design](../designs/2026-12-23-artifacts-and-inspiration-detailed.html); [the work file](../../docs/archive/tasks/T-1529-artifact-measure.md)
 
 ## The table
 
@@ -20,13 +20,13 @@ A number that failed was changed, not its bound.
 | Heavy (−1) | about a tenth worse | 8% | near enough | | |
 | Frugal, Far-speaking | do something on every channel | nothing on some gems | failed | the gem is drawn among those the traits work on | every one |
 | Hearth-warm | on a third of worn items at most | 61% | failed | three other one-point rows fit more pieces | 26% |
-| A maker reaches 12 | first between years 2 and 4 | 8 of 15 halls in year 3, days 231 to 312; none sooner | met, by the halls that got there | | |
-| Offers a year from year 3 | 1 to 3 | 1 in 15 halls by the end of year 3 | failed | chance a season 4% to 30%; rest 112 and 56 days to 56 and 28 | 0.7 in year 3, 1.2 in years 4 and 5 |
-| Yeses made | 70% to 85% | 1 of 11 with the first player, 13 of 27 with a better one | failed | see below | 9 of 10 at level 12 and over; 8 of 10 of year 3's at level 6 |
-| Ready to made | 10 to 20 days | 7 to 8 days | failed | 6,000 ticks to 10,000 | 12 to 16 days |
-| Artifacts by year 5 | 3 to 5, every road | not reached: next to no offers | not settled | | 2.2 from ideas and traders alone |
+| A maker reaches 12 | first between years 2 and 4 | 8 of 15 halls in year 3, days 231 to 312; none sooner | met, by the halls that got there | | 8 of 12 halls, days 231 to 389; four had none in five years |
+| Offers a year from year 3 | 1 to 3 | 1 in 15 halls by the end of year 3 | failed | chance a season 4% to 40%; rest 112 and 56 days to 56 and 28 | met by halls with a master: 1.4 a year from the day there is one (28 in 8 halls) |
+| Yeses made | 70% to 85% | 1 of 11 with the first player, 13 of 27 with a better one | failed | see below | over the bound, on few: all 10 offered by day 365 were made. Of the 18 later ones 4 were made and 14 still open at the end; 70% in poorer halls with ideas forced early |
+| Ready to made | 10 to 20 days | 7 to 8 days | failed | 6,000 ticks to 10,000 | 11 to 21 days, the middle 13 |
+| Artifacts by year 5 | 3 to 5, every road | not reached: next to no offers | not settled | | 1.5 a hall from ideas and traders alone, 2.3 in halls with a master |
 | Old work's price | a rich hall of year 3 or 4 can pay, with an effort | deepsilver 16,200 to 108,000, and 2.5 times that where the site lacks it | failed | sold at its worth and the markup, no more | deepsilver 5,400 to 36,000, the middle 10,800 |
-| Old work brought | now and then from year 3 | never: no hall had the reputation | failed | reputation 50 to 5, 60‰ to 150‰ | 4 in 12 hall-years of years 4 and 5 |
+| Old work brought | now and then from year 3 | never: no hall had the reputation | failed | reputation 50 to 5, 60‰ to 150‰ | 8 in 24 hall-years of years 4 and 5 |
 
 ## The traits
 
@@ -55,29 +55,35 @@ Pairs in the real combat code, level 8, 500 a row, against a gloam warrior in co
 
 ## Inspirations
 
-The three-year script with a player on top that says yes to all, orders the recipes, asks the caravans, buys, studies and builds the workshops, and butchers for bones. `test/perf/t1529_years_probe.test.ts`; 15 of the 20 seeds as it was, 10 with ideas forced at level 6 to have enough of them, 6 for five years with the final rules. The last five seeds were not run.
+The three-year script with a player on top that says yes to all, orders the recipes, asks the caravans, buys, studies and builds the workshops, and butchers for bones. `test/perf/t1529_years_probe.test.ts`. The old numbers: 15 of the 20 seeds for three years (runs 51530919115, 51537807116, 51537810139). Ideas forced at level 6, to have enough of them: 10 seeds for four years (51562286955, 51562290391). The final rules, with master's T-1543 merged in: 12 seeds for five years (51583083665, 51583087498, 51583091675, 51583095450).
 
-- **Only the crafter gets there.** Each hall had one maker of 12 or more, always in crafting, because the script makes trade crafts. A player who arms a large squad will have a second. With one maker a hall gets about one offer a year, the bound's lower end; two or three makers give up to about two.
-- **Why yeses failed.** What was missing was nearly always the stuff itself. Four changes:
-  - no design of a stone the hall lacks: obsidian was asked for where there was none, and no caravan sells it;
+| Final rules, twelve halls | Year 1 | Year 2 | Year 3 | Year 4 | Year 5 |
+|---|---|---|---|---|---|
+| Offers, all halls | 0 | 0 | 5 | 10 | 13 |
+| Artifacts held at its end, the mean | 0 | 0 | 0.3 | 0.7 | 1.5 |
+| The same, the 8 halls that got a master | 0 | 0 | 0.5 | 1.0 | 2.3 |
+
+- **Only the crafter gets there.** Every master of level 12 or more was a crafter, because the script makes trade crafts. A second master, such as a smith who arms a large squad, should bring more offers; that was not measured. The four halls without one were two of peril 4 and two poor ones.
+- **Nearly every idea was a bone blade**, since `inspired_crafting` knows only blades of bone and obsidian. Filed as a follow-up.
+- **Why yeses failed before.** What was missing was nearly always the stuff itself. Four changes:
+  - obsidian is asked for only where it lies in the hall. Of seven ideas that asked for it none was made, three lapsed and four were open at the end. The script never casts any, so a player at the magma might have. T-1543 had it as always within reach;
   - at most one line the hall is *short* of, where one bone of four used to count as having bones;
   - held 168 days and more, not 112, so that each people's caravan comes once after it was asked;
   - more chances a year, so that a lapse costs less.
-- The level-6 halls of years 1 and 2 still keep little more than half (15 of 27): they are poorer than any hall with a real master.
-- **By year** (final rules, six halls): offers 0, 0, 0.7, 1.2, 1.2; artifacts held at the end of years 3, 4 and 5: 0.3, 0.8 and 2.2 (1.5 made, 0.7 bought). The script opens no vault and every map has two, and no captain's piece was won, so 3 to 5 by year 5 is likely for a hall that uses every road, but it is not measured. Year 10 was not run.
-- Six halls at five years and ten decided yeses are few. The direction is sure, the percentages are not.
+- **Is it too easy now?** Ten of ten is over the bound's 85%, but ten are too few to tell it from 80%. The 14 open ones say nothing yet: a hold is 168 days or more, and the oldest came on day 393. With ideas forced at level 6, in poorer halls, 32 of 46 were made (70%). The numbers were left there.
+- **3 to 5 artifacts by year 5** is not shown. The script opens no vault, and every one of the twelve maps had two; no captain's piece was counted. A hall with a master that also opens its vaults would be in the bound; one without would not. Year 10 was not run.
 
 ## Traders
 
-| Year | Goods traded away, a rich hall | A poor hall | Wealth, all halls |
+| Year | Goods traded away, the 8 halls with a master | The other four | Wealth, all twelve halls |
 |---|---|---|---|
-| 3 | 9,000 to 14,000 | 400 to 4,000 | 42,000 to 111,000 |
-| 4 | 14,500 to 41,000 | not run | 90,000 to 200,000 |
-| 5 | 29,000 to 64,000 | not run | 110,000 to 224,000 |
+| 3 | 7,000 to 14,000 | 300 to 1,700 | 13,000 to 111,000 |
+| 4 | 3,000 to 36,000 | 300 to 5,400 | 26,000 to 183,000 |
+| 5 | 22,000 to 64,000 | 3,700 to 7,000 | 56,000 to 204,000 |
 
-- **The price.** Deepsilver work cost three times its worth with the Mountainhome, and two and a half times that again as a scarce good. An artifact is now worth to every people what it is worth, bought or sold, so none can be bought from one and sold to another at a gain. The middle piece of deepsilver, 10,800 ☼, is a rich hall's whole trade of year 3 or a third to three quarters of year 4's. The dearest, 36,000, waits for year 5. Work of iron or steel is 320 to 5,800.
-- **The reputation.** A trade gives 1 to 5, a year takes 1 back, and each people comes once a year. The halls stood at 1 to 4 at the end of year 3 and 6 to 12 in year 5; 50 is some fifteen years away. Old work now needs 5, and deepsilver among it 20, which takes year 7 by trade alone or two rich gifts sooner.
-- **How often.** Four came to six halls in years 4 and 5, one hall-year in three; none in year 3. The player bought all it was offered but one.
+- **The price.** Deepsilver work cost three times its worth with the Mountainhome, and two and a half times that again as a scarce good. An artifact is now worth to every people what it is worth, bought or sold, so none can be bought from one and sold to another at a gain. The middle piece of deepsilver, 10,800 ☼, is a rich hall's whole trade of year 3 and a third to a half of a rich one's in year 4. The dearest, 36,000, is all of the best year 4. Prices are from the price table (`test/perf/t1529_prices.test.ts`): no deepsilver piece came in these runs, since none had the reputation of 20.
+- **The reputation.** A trade gives 5 at most, a year takes 1 back, and each people comes once a year. The halls stood at 0 to 4 at the end of year 3 and at 2 to 12 in year 5. By trade alone 50 is more than ten years away; gifts give up to 10 a caravan, and the script gives none. Old work now needs 5, and deepsilver among it 20: about year 7 by trade alone, or two rich gifts sooner. Filed as a follow-up for the other bands.
+- **How often.** Eight came to twelve halls in years 4 and 5, one hall-year in three, at 134 to 1,440 ☼. The player bought five of them. None came in year 3.
 
 ## The one-point rows
 
