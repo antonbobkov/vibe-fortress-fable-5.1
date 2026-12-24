@@ -1,4 +1,5 @@
 import type { Civ, EntityId } from '@core/types';
+import type { KeptArtifact } from '@core/artifacts';
 import type { RngState } from '@core/rng';
 import type { CaravanSchedule } from './schedule';
 
@@ -40,6 +41,8 @@ export interface ActiveCaravan {
   tradeAsked?: boolean;
   /** The day-before-leaving alert has been raised for this stay (omitted while false). */
   leavingWarned?: boolean;
+  /** § Old work: the artifact it brought to sell, until the fortress buys it; `last` the second time (omitted when none). */
+  oldWork?: { itemId: EntityId; last?: true };
 }
 
 export interface TradeStateV1 {
@@ -52,5 +55,7 @@ export interface TradeStateV1 {
   reputationLog?: ReputationEntry[];
   /** The fortress's trades of the last year: when, and the valuation it gave (omitted while empty). */
   recentTrades?: { tick: number; given: number }[];
+  /** § Old work: by civilization, the artifact its last caravan took home unsold and its next brings once more (omitted while empty). */
+  heldArtifact?: Partial<Record<Civ, KeptArtifact>>;
   rng: RngState;
 }
