@@ -42,6 +42,7 @@ import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import type { ItemsReader } from '@systems/items';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
 import { nextNumber, numberUnnumbered } from './numbers';
+import { tilesWithWayHome } from './way-home';
 import { CONSTRUCTION_KIND, constructionFlags, fellsTrees, isClearablePlant, onRuleHolds, onRuleOf, standsAt, supported, treeRefuses, type OnRule } from './constructions';
 import { BRIDGE_MAX, BUILD_BASE_TICKS, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, GATE_SEARCH_LIMIT, HATCH_MODES, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
 import { ALERT_LOCK_GRACE_TICKS, ALERT_OUTSIDE_CLEAR_TICKS } from '@systems/defense/constants';
@@ -1050,6 +1051,7 @@ export class BuildingStore {
       },
       onWorkTick: (job, done, required) => this.onWorkTick(job as JobLike, done, required),
       extraStandTiles: (job) => this.extraStandTiles(job as JobLike),
+      finishingStands: (job, stands) => this.finishingStands(job as JobLike, stands),
       onJobEvent: (event) => {
         if (event.type === 'JobClaimed' && event['jobType'] === 'build') {
           const id = event['target'] as EntityId;
@@ -1085,6 +1087,37 @@ export class BuildingStore {
     if (below < 0) return [];
     const k = this.map.kindAt(below);
     return k === TileKind.StairsUp || k === TileKind.StairsDown || k === TileKind.StairsUpDown ? [below] : [];
+  }
+
+  /**
+   * 14 § Placement: a build that shuts its tiles (a wall, a coffin, a statue) is finished from a side that keeps
+   * the way home, to the hearth or, with none, the wagon. Where the stands beside the anchor are all on the
+   * wrong side (a wide building), the tiles round the footprint on the right one. Undefined when any stand will do.
+   */
+  private finishingStands(job: JobLike, stands: readonly TileIndex[]): readonly TileIndex[] | undefined {
+    const id = job.data['building'];
+    const b = typeof id === 'number' ? this.get(id) : undefined;
+    const { searchSteps, regionOf } = this.host;
+    if (b === undefined || stands.length === 0 || searchSteps === undefined || regionOf === undefined || job.key !== buildKey(id as EntityId)) return undefined;
+    const row = this.row(b.type);
+    const shut = new Set(b.footprint.filter((tile) => this.sealsTile(b, row, tile)));
+    if (shut.size === 0) return undefined;
+    // A builder on a tile that closes steps off it as it is done, and is judged by where that puts it.
+    const ends = new Map<TileIndex, TileIndex>();
+    for (const t of stands) {
+      const end = shut.has(t) ? this.stepOffTile(b, t) : t;
+      if (end >= 0) ends.set(t, end);
+    }
+    const region = regionOf(stands[0] as TileIndex);
+    const round = new Set(ends.values());
+    for (const t of shut) for (const n of this.map.neighbors8(t)) if (!shut.has(n) && this.host.walkable(n) && regionOf(n) === region) round.add(n);
+    const tiles = [...round].sort((x, y) => x - y);
+    const home = this.get(this.hearthId) ?? this.get(this.byType('wagon')[0] ?? 0);
+    const doorstep = (home?.footprint ?? []).flatMap((t) => hearthDoorstep(this.map, t, (i) => this.host.walkable(i)));
+    const kept = tilesWithWayHome(this.map, tiles, shut, new Set(doorstep), searchSteps());
+    if (kept === null) return undefined;
+    const good = stands.filter((t) => kept.has(ends.get(t) ?? -1));
+    return good.length > 0 ? good : [...kept];
   }
 
   private produce(ctx: TickContext, sink?: BuildSink): void {
@@ -1380,26 +1413,32 @@ export class BuildingStore {
   private stepOffBlockedTiles(b: Building): void {
     const movement = this.host.services.movement;
     if (movement === null || movement === undefined) return;
-    const footprint = new Set(b.footprint);
     for (const tile of b.footprint) {
       if (!this.blocksMovementAt(tile, 'walker', undefined)) continue;
       const standing = this.host.creaturesAt(tile).slice();
       if (standing.length === 0) continue;
-      let best = -1;
-      let bestD = Number.POSITIVE_INFINITY;
-      for (const t of b.footprint) {
-        for (const n of this.map.neighbors8(t)) {
-          if (footprint.has(n) || !this.host.walkable(n)) continue;
-          const d = Math.max(Math.abs(this.map.xOf(n) - this.map.xOf(tile)), Math.abs(this.map.yOf(n) - this.map.yOf(tile)));
-          if (d < bestD || (d === bestD && n < best)) {
-            best = n;
-            bestD = d;
-          }
-        }
-      }
+      const best = this.stepOffTile(b, tile);
       if (best < 0) continue;
       for (const creature of standing) movement.teleport(creature, best);
     }
+  }
+
+  /** The passable tile beside the footprint nearest to `tile`, ties by tile index; -1 for none. */
+  private stepOffTile(b: Building, tile: TileIndex): TileIndex {
+    const footprint = new Set(b.footprint);
+    let best = -1;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (const t of b.footprint) {
+      for (const n of this.map.neighbors8(t)) {
+        if (footprint.has(n) || !this.host.walkable(n)) continue;
+        const d = Math.max(Math.abs(this.map.xOf(n) - this.map.xOf(tile)), Math.abs(this.map.yOf(n) - this.map.yOf(tile)));
+        if (d < bestD || (d === bestD && n < best)) {
+          best = n;
+          bestD = d;
+        }
+      }
+    }
+    return best;
   }
 
   /**

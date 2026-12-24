@@ -92,7 +92,7 @@ stepWorker(w, ctx):
         else: walkTo(w, dest, 'job')
       if no undelivered inputs and no tool to fetch: job.state = 'travelling'
     travelling:
-      t = workTileOf(job); if job.workTile == 'adjacent': t = nearest walkable 8-neighbor of target with the worker's label
+      t = workTileOf(job); if job.workTile == 'adjacent': t = nearest walkable 8-neighbor of target with the worker's label (of producer.finishingStands(job, those), when it gives any)
       if at(w, t): job.state = 'working'; emit JobStarted
       else: r = walkTo(w, t, 'job'); if r == 'unreachable': release(w, job, 'unreachable')
     working:
