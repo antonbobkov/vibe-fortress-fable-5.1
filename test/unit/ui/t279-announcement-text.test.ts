@@ -32,10 +32,11 @@ function sample(type: EventType, ids: { dwarf: number; beast: number; item: numb
     else if (name === 'tile') event[name] = ids.tile;
     else if (name === 'barrow') event[name] = 0;
     else if (name === 'bodies') event[name] = type === 'MistGathering' ? [{ itemId: ids.item, tile: 100 }] : 2;
+    else if (name === 'missing') event[name] = [{ match: 'cut_gem', count: 1 }];
     else if (name === 'thoughtId') event[name] = registry.table<{ id: string }>('thoughts').ids()[0];
     else if (name === 'id' || /Id$/.test(name)) event[name] = name === 'targetId' || name === 'victimId' || name === 'creatureId' ? ids.beast : ids.dwarf;
     else if (name === 'species' || /Species$/.test(name)) event[name] = 'wolf';
-    else if (/^(count|children|n|amount|delta|tier|size|level|value|total|year|day|hour|tile|diedTick)$/.test(name)) event[name] = 99;
+    else if (/^(count|children|n|amount|delta|tier|size|level|value|total|year|day|daysLeft|hour|tile|diedTick)$/.test(name)) event[name] = 99;
     else event[name] = 'other';
   }
   if (keyField !== undefined) event[keyField] = keyValue;
