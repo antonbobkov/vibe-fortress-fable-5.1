@@ -6,6 +6,8 @@
  * 13's item, 14's building and zone, and a creature's 10, 11, 15, 16, 17 and 25 sections.
  */
 
+import { artifactRows, drawRows } from './mock-artifact';
+import { MOCK } from '@render/mock-looks';
 import { glyphOfCreature, isBloodless } from '@core/species-flags';
 import type { ThreatsReader } from '@systems/threats';
 import { C, ItemFlag, type Risen, type Summoned } from '@core/components';
@@ -883,6 +885,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     for (const f of hostileFields({ readers, registry, strings, shown: (other) => creatureShown(readers, other) }, id)) {
       pen.spans([{ text: strings.get(`ui.look.hostile.field.${f.name}`).padEnd(pad), fg: t.dim }, ...f.value], t.text, pad);
     }
+    for (const m of ((MOCK.data['hostileLines'] ?? {}) as Record<number, { label: string; text: string; fg: number }[]>)[id] ?? []) pen.spans([{ text: m.label.padEnd(pad), fg: t.dim }, { text: m.text, fg: m.fg }, { text: (m as { more?: string }).more ?? '' }], t.text, pad);
     const keeps = keeperLine(readers, strings, id);
     if (keeps !== null) wrapped('', keeps, t.text);
   }
@@ -1199,8 +1202,15 @@ export function drawItemView(
     return;
   }
   const it = readers.of<ItemsReader>('13');
-  pinned(itemSummary(readers, strings, id));
-  for (const r of wrapSpans(heldSpans(readers, registry, strings, id), width, 2)) {
+  const art = MOCK.arts.get(id);
+  const how = MOCK.opt['item'] ?? '';
+  if (art !== undefined && (how === 'B' || how === 'C')) {
+    const words = `${capitalize(qualityWord(strings, it.get(id)?.quality ?? 0))} · ${strings.get('ui.look.item.value', { value: Number(MOCK.data['worth'] ?? it.value(id)).toLocaleString('en-US') })}`;
+    row += drawRows(s, { col: rect.col + 1, row, cols: width, rows: bottom - row }, artifactRows(art, how, words));
+    separator(s, rect.col + 1, row, width);
+    row += 1;
+  } else pinned(itemSummary(readers, strings, id));
+  for (const r of art !== undefined && art.bearer !== undefined && (how === 'B' || how === 'C') ? [] : wrapSpans(heldSpans(readers, registry, strings, id), width, 2)) {
     if (row >= bottom) break;
     drawSpanRow(s, rect.col + 1, row, width, r, t.text, sink);
     row += 1;
@@ -1258,6 +1268,8 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   if (rec.crafterId !== 0 && readers.entities.has(rec.crafterId, C.Creature)) rows.push({ name: 'made_by', value: creatureLink(readers, registry, rec.crafterId) });
   rows.push({ name: 'owner', value: rec.ownerId !== 0 && readers.entities.has(rec.ownerId, C.Creature) ? creatureLink(readers, registry, rec.ownerId) : [{ text: strings.get('ui.look.item.no_one') }] });
   const flags = flagWords(strings, rec.flags);
+  const art0 = MOCK.arts.has(id);
+  const how0 = MOCK.opt['item'] === 'B' || MOCK.opt['item'] === 'C';
   rows.push({ name: 'flags', value: [{ text: flags.length > 0 ? flags.join(', ') : strings.get('ui.look.item.none') }] });
   if (rec.reservedBy !== 0 && has(readers, '11')) {
     const jobs = readers.of<JobsReader>('11');
@@ -1268,10 +1280,16 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   }
   const held = (it.containerRecord(id)?.contents ?? []).filter((inner) => it.get(inner) !== undefined);
   if (held.length > 0) rows.push({ name: 'holds', value: heldGroups(readers, registry, strings, held) });
+  if (art0 && how0) for (const drop of ['type', 'material', 'owner', 'quality', 'count', 'value', ...(flags.length === 0 ? ['flags'] : [])]) { const k = rows.findIndex((r) => r.name === drop); if (k >= 0) rows.splice(k, 1); }
   for (const r of rows) {
     // The labels dim, as the mock-ups draw them; a value that wraps hangs under the value column.
     const head = strings.get(`ui.look.item.field.${r.name}`).padEnd(pad);
     pen.spans([{ text: head, fg: t.dim }, ...r.value], r.fg ?? t.text, pad);
+  }
+  const art = MOCK.arts.get(id);
+  if (art !== undefined && MOCK.opt['item'] === 'A') for (const r of artifactRows(art, 'A', '')) {
+    if (r.rule === true) pen.wrapped('', ' ', t.dim);
+    else pen.wrapped(' '.repeat(r.indent ?? 0), `${r.text ?? ''}${r.right === undefined ? '' : ` ${r.right}`}`, r.fg ?? t.text);
   }
   const spell = spellLine(readers, strings, id, true);
   if (spell !== null) pen.wrapped('', spell, t.dim);

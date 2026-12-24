@@ -18,6 +18,7 @@
  * readers once a frame.
  */
 
+import { MOCK } from '../mock-looks';
 import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import { C } from '@core/components';
@@ -209,6 +210,8 @@ export class LayerCache<T extends Versioned = Versioned> {
     }
   }
 
+  private mock = '{}';
+
   markAll(): void {
     for (let k = 0; k < this.versions.length; k += 1) this.versions[k] = ((this.versions[k] ?? 0) + 1) >>> 0;
   }
@@ -232,6 +235,9 @@ export class LayerCache<T extends Versioned = Versioned> {
    * one's position, or everything when one is gone.
    */
   resolve(readers: ReaderSet): void {
+    const mock = JSON.stringify(MOCK.opt);
+    if (mock !== this.mock) this.markAll();
+    this.mock = mock;
     for (const poll of this.polls) poll(readers, this.marks);
     if (this.pendingBuildings.size === 0) return;
     for (const id of this.pendingBuildings) {

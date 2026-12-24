@@ -52,6 +52,8 @@ import type { SpriteKey } from '../../sprites/keys';
 import type { Raster } from '../../sprites/raster';
 import { DIGIT_H, DIGIT_W, digitKey, TIMES_KEY } from '../../sprites/art/marks';
 import { TALK_KEY } from '../../sprites/art/talk';
+import { ARTIFACT_GOLD, MOCK } from '../../mock-looks';
+import { ARTIFACT_MARK_KEY, INSPIRED_KEY } from '../../sprites/art/artifact';
 import { rimColor, tintPixel } from '../../sprites/tint';
 import { DrawOrder, TileLayer } from '../order';
 import { pickSprite, type SpriteBox } from '../picking';
@@ -1046,6 +1048,47 @@ function sulkMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[],
   ctx.sprite(tile, 'fx:sulk', x, top - 1, { anim: 'idle', tMs: ctx.reducedMotion ? 0 : ctx.animMs * 0.5 });
 }
 
+/** T-1518 mock-up: the mark on the bearer of an artifact, on a captain with one, and on an inspired dwarf. */
+function mockMarks(ctx: LayerContext, tile: LayerTile, c: SceneCreature, layers: readonly Layer[], body: readonly FrameRef[], x: number, y: number, anim: string, tMs: number, facing: number, behind: boolean): void {
+  let top = Infinity;
+  for (const f of body) top = Math.min(top, y - f.anchor.y + opaqueTop(ctx.atlas, f));
+  if (top === Infinity) return;
+  const steps = Math.min(tile.steps, 2);
+  const eq = ctx.readers.entities.get(c.entity, C.Equipment);
+  const held = eq === undefined ? 0 : [eq.weapon, eq.shield].find((id) => MOCK.arts.has(id)) ?? 0;
+  if (held !== 0) {
+    const opt = MOCK.opt[c.hostile ? 'captain' : 'bear'] ?? '';
+    const gear = layers.filter((l) => !l.body && l.key.startsWith('gear:') && l.key.includes(ctx.registry.table<{ id: string }>('items').idOf(ctx.readers.entities.get(held, C.Item)?.type ?? 0)));
+    const layer = gear[gear.length - 1];
+    if (opt === 'A') {
+      // The star at the weapon's head: the topmost pixel of the held picture; a creature of one picture, over its shoulder.
+      if (layer !== undefined) {
+        const f = frameOf(ctx, ctx.atlas.resolve(layer.key), anim, tMs, facing);
+        const px = pixelsOf(ctx.atlas, f);
+        const j = opaqueTop(ctx.atlas, f);
+        let n = 0;
+        let sum = 0;
+        for (let i = 0; i < f.w; i += 1) if (px.alphaAt(i, j) > 0) { n += 1; sum += i; }
+        ctx.sprite(tile, ARTIFACT_MARK_KEY, Math.round(x - f.anchor.x + sum / Math.max(1, n)), y - f.anchor.y + j - 1, { anim: 'idle', steps });
+      } else ctx.sprite(tile, ARTIFACT_MARK_KEY, x + (behind ? -9 : 9), top + 2, { anim: 'idle', steps });
+    } else if (opt === 'B' && layer !== undefined) {
+      const lit = (color: Rgb): Rgb => (tile.steps > 0 || (tile.light ?? 0) > 0 ? ctx.palette.lit(color, tile.steps, tile.light ?? 0) : color);
+      ctx.push({ kind: 'sprite', frame: frameOf(ctx, ctx.atlas.resolve(layer.key), anim, tMs, facing), x, y, tint: lit(layer.tint ?? 0xffffff), rim: lit(ARTIFACT_GOLD), alpha: 1 });
+    } else if (opt === 'B') ctx.sprite(tile, ARTIFACT_MARK_KEY, x, top - 6, { anim: 'idle', steps });
+    else if (opt === 'C') {
+      ctx.push({ kind: 'diamond', x, y, w: 28, h: 15, color: ARTIFACT_GOLD, alpha: 1, fill: false });
+    }
+  }
+  const idea = MOCK.inspired.get(c.entity);
+  const how = MOCK.opt['inspired'] ?? '';
+  if (idea === undefined || how === '' || anim === 'lying') return;
+  if (how === 'A' && idea === 'offered') ctx.sprite(tile, INSPIRED_KEY, x + 2, top - 1, { anim: 'idle', steps: 0 });
+  if (how === 'B' || (how === 'C' && idea === 'offered')) {
+    for (const f of how === 'B' ? body : []) wash(ctx, f, x, y, 0xc79bff, 0.35);
+    if (how === 'C') ctx.sprite(tile, ARTIFACT_MARK_KEY, x, top - 6, { anim: 'idle', steps });
+  }
+}
+
 /** A talker's speech puff (`fx:talk`) over its head and a little to the side, its tail a pixel over the head's top. */
 function talkMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[], x: number, y: number): void {
   let top = Infinity;
@@ -1269,6 +1312,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   } else if (sulking) sulkMark(ctx, tile, body, x, y + limp);
   // The Thane wears its crown, standing (the sulk's cloud, the sleeper's `z` and a fallen body go without).
   else if (anim !== 'lying' && crowned(ctx, c)) st.crownTop = crownMark(ctx, tile, body, x, y + limp);
+  mockMarks(ctx, tile, c, layers, body, x, y + limp, anim, tMs, facing, behind);
   // A talker's puff over its head on the beat its hand is up (held there with Reduced motion); a sulker's cloud wins.
   if (needy && need.pose === 'chat' && !sulking && Math.floor(tMs / ISO_FRAME_MS) % 2 === 0) talkMark(ctx, tile, body, x, y + limp);
   const focused = ctx.focus === c.entity;

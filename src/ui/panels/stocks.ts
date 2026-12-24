@@ -8,6 +8,8 @@
  * unless every item there already carries it (D-077).
  */
 
+import { MOCK } from '@render/mock-looks';
+import { drawRows, stockRows, type MockStock } from './mock-artifact';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { C, ItemFlag } from '@core/components';
 import type { Command } from '@core/commands';
@@ -15,7 +17,7 @@ import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, categoryUnder } from '@systems/items';
 import type { Surface } from '../surface';
-import { buildTree, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
+import { buildTree, drawnCols, label, separator, tabs, tree, type TreeNode, type TreeState } from '../widgets';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
 import { buildingName, zoneName } from '../messages';
 import { nextSowings, seedsHeld } from '../farm-seeds';
@@ -658,6 +660,21 @@ export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx:
   const t = s.theme;
   const strings = ctx.strings;
   const { totals } = panel.totals(ctx);
+  const how = MOCK.opt['stocks'] ?? '';
+  const held = (MOCK.data['held'] ?? []) as MockStock[];
+  const away = (MOCK.data['away'] ?? []) as MockStock[];
+  if (how === 'B' || how === 'C' || how === 'Bg') {
+    tabs(s, rect.col + 1, rect.row, [{ key: '1', label: 'Goods' }, { key: '2', label: `Artifacts (${held.length})` }], how === 'Bg' ? 0 : 1, () => undefined, 2);
+    rect = { ...rect, row: rect.row + 1, rows: rect.rows - 1 };
+    if (how !== 'Bg') {
+      drawRows(s, { col: rect.col + 1, row: rect.row, cols: rect.cols - 2, rows: rect.rows - 3 }, stockRows(held, away, how));
+      separator(s, rect.col + 1, rect.row + rect.rows - 2, rect.cols - 2);
+      label(s, rect.col + 1, rect.row + rect.rows - 1, '[Enter] look  [c] center', { width: rect.cols - 2 });
+      return;
+    }
+  }
+  const mockForest = how === 'A' ? [{ id: 'art', name: 'Artifacts', gold: true, children: [...held.map((a, k) => ({ id: `art:${k}`, name: a.name, gold: true, children: [] })), ...away.map((a, k) => ({ id: `art:w${k}`, name: `${a.name}, away`, children: [] }))] }] : [];
+  if (how === 'A') panel.tree.expanded.add('art');
   drawPanelFilter(s, rect.col + 1, rect.row, rect.cols - 2, panel.filter, ctx);
   // Under the tree: the line about the selected row (wrapped, the tree giving up its rows), the usable
   // line (two rows), the wealth (wrapped) and two rows of actions.
@@ -682,7 +699,7 @@ export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx:
   const shown = tree(
     s,
     { col: rect.col + 1, row: rect.row + 1, cols: rect.cols - 2, rows: height },
-    panel.visibleForest(ctx),
+    [...mockForest, ...panel.visibleForest(ctx)],
     state,
     picking ? (node) => panel.depotMark(ctx, node.id) : null,
     {
@@ -695,6 +712,8 @@ export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx:
       }, markChecked: true } : {}),
     },
     (n) => {
+      if (n.id === 'art') return `${String(held.length).padStart(6)} ${marks(9240).padStart(8)}`;
+      if (n.id.startsWith('art:')) return `${n.id.startsWith('art:w') ? '' : '1'}`.padStart(6) + ' ' + (n.id.startsWith('art:w') ? '' : marks(708)).padStart(8);
       const it = items(ctx);
       const v = isStackRow(n.id) || n.id.startsWith('type:') || (panel.filter.value !== '' && panel.isFiltered(n.id))
         ? panel.rowItems(ctx, n.id).reduce((sum, id) => ({ count: sum.count + (it?.get(id)?.count ?? 0), value: sum.value + (it?.value(id) ?? 0) }), { count: 0, value: 0 })

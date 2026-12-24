@@ -20,6 +20,8 @@
  * Dwarves tab.
  */
 
+import { MOCK } from '@render/mock-looks';
+import { drawOfferPage, drawRows, listRows, mockOffer, type MockListRow } from './mock-artifact';
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import { SQUAD_MAX_SIZE } from '@core/constants';
@@ -792,6 +794,18 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const t = s.theme;
   const strings = ctx.strings;
   panel.marks.prune(dwarvesOf(ctx));
+  const offer = mockOffer();
+  if (offer !== null && MOCK.opt['offer'] !== undefined) {
+    if (MOCK.opt['offer'] === 'panel') drawOfferPage(s, whole, offer, 'check');
+    if (MOCK.opt['offer'] === 'plain') drawOfferPage(s, whole, offer, 'plain');
+    if (MOCK.opt['offer'] !== 'box') return;
+  }
+  if (MOCK.opt['list'] === 'page') {
+    label(s, whole.col + 1, whole.row, 'Inspirations 3 of 3', { fg: s.theme.key, width: whole.cols - 2, keys: false });
+    drawRows(s, { col: whole.col + 1, row: whole.row + 1, cols: whole.cols - 2, rows: whole.rows - 3 }, listRows(MOCK.data['list'] as MockListRow[], String(MOCK.data['resting'] ?? ''), 'long'));
+    label(s, whole.col + 1, whole.row + whole.rows - 1, '[Enter] open  [y] [n] [x] answer', { width: whole.cols - 2 });
+    return;
+  }
   if (panel.choice !== null) {
     drawChoice(s, whole, panel, ctx);
     return;
@@ -823,7 +837,9 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   });
   // 10 § The lingering: the dead who have not left, under the dwarves; no row is taken while none has.
   const lingerers = dwarves?.lingerers?.() ?? [];
-  const lingering = lingerers.length === 0 ? 0 : lingerers.length + 2;
+  const section = MOCK.opt['list'] === 'section' ? listRows(MOCK.data['list'] as MockListRow[], String(MOCK.data['resting'] ?? ''), 'short') : [];
+  const ideas = section.length === 0 ? 0 : section.length + 5;
+  const lingering = (lingerers.length === 0 ? 0 : lingerers.length + 2) + ideas;
   const height = Math.max(2, rect.rows - 2 - ACTION_ROWS - top - lingering);
   const area = { col: rect.col + 1, row: rect.row + 1 + top, cols: rect.cols - 2, rows: height };
   // The name column widens to the longest name shown (with its title mark), as far as the activity
@@ -862,6 +878,12 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     (index) => panel.marks.has(rows[index] as EntityId),
   );
   drawLingering(s, { col: area.col, row: area.row + Math.min(height, rows.length + 1) + 1, cols: area.cols, rows: lingering - 1 }, lingerers, ctx);
+  if (ideas > 0) {
+    const at = { col: area.col, row: area.row + Math.min(height, rows.length + 1) + 1, cols: area.cols, rows: ideas - 1 };
+    label(s, at.col, at.row, 'Inspirations 3 of 3', { fg: t.key, width: at.cols - 10, keys: false });
+    label(s, at.col + at.cols - 8, at.row, '[S-i] go', { width: 8 });
+    drawRows(s, { ...at, row: at.row + 1, rows: at.rows - 1 }, section);
+  }
   // An empty idle list says so, under the header, as Jobs and the Log do.
   if (rows.length === 0 && panel.idleOnly) label(s, area.col, area.row + 1, strings.get('ui.units.no_idle'), { fg: t.dim, width: area.cols, keys: false });
   // The mood tier glyph after the name, in its tier's colour (inverted with the cursor's row).
@@ -891,6 +913,16 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     if (gfx) {
       markPortrait(s, ctx, { col: area.col + 1, row: cells.row, cols: 1, rows: 1 }, id);
       s.mark({ kind: 'icon', rect: { col: iconCol, row: cells.row, cols: 1, rows: 1 }, sprite: activityIcon(ctx, id) });
+    }
+    const idea = MOCK.inspired.get(id);
+    const how = MOCK.opt['inspiredList'] ?? '';
+    if (idea !== undefined && how !== '') {
+      const VIOLET = 0xc79bff;
+      const text = names[index] as string;
+      const nameCol = area.col + 1 + lead;
+      if (how === 'A') label(s, nameCol + Math.min(Array.from(text).length, nameCols - 4 - lead) + 1, cells.row, '*', { fg: VIOLET, width: 1, keys: false });
+      if (how === 'B') label(s, nameCol, cells.row, fitName(text, nameCols - 2 - lead, names), { fg: VIOLET, width: nameCols - 2 - lead, keys: false });
+      if (how === 'C') label(s, activityCol, cells.row, (idea === 'offered' ? 'Inspired: answer' : idea === 'held' ? 'Inspired: waits' : 'Inspired: at work').padEnd(activityCols), { fg: VIOLET, width: activityCols, keys: false });
     }
     const titles = holders.get(id) ?? [];
     const tip = { name: names[index] as string, profession: professionOf(ctx, id), titles: titles.map((title) => strings.get(`ui.title.${title}`)).join(', ') };

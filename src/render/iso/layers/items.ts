@@ -43,6 +43,8 @@
  *   not on the tile, and the building shows.
  */
 
+import { ARTIFACT_GOLD, MOCK } from '../../mock-looks';
+import { ARTIFACT_MARK_KEY } from '../../sprites/art/artifact';
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { CHUNK_SIZE } from '@core/constants';
@@ -156,7 +158,14 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
   }
   const lying = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
   if (ctx.scene.building(tile.i) !== null) under = { i: tile.i, color: topColor(ctx, lying) };
-  const blits = onFloor(ctx, tile.i, lying);
+  let blits = onFloor(ctx, tile.i, lying);
+  if (MOCK.arts.has(it.entity)) {
+    if (MOCK.opt['mark'] === 'B') blits = blits.map((b) => ({ ...b, color: b.color ?? WHITE, rim: ARTIFACT_GOLD }));
+    if (MOCK.opt['mark'] === 'C') {
+      ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: 26, h: 14, color: ARTIFACT_GOLD, alpha: 0.3, fill: true });
+      ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: 26, h: 14, color: ARTIFACT_GOLD, alpha: 1, fill: false });
+    }
+  }
   if (blits.some((b) => b.frame === null || reach(ctx.atlas, b) > STATIC_REACH_PX) || ctx.readers.map.fluidLevelAt(tile.i) > 0) {
     moving.set(tile.i, blits);
     return;
@@ -167,6 +176,23 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
     return;
   }
   still(ctx, tile, blits);
+  mockMark(ctx, tile, it.entity, blits);
+}
+
+/** T-1518 mock-up: the mark of an artifact on the floor. */
+function mockMark(ctx: LayerContext, tile: LayerTile, id: number, blits: readonly Blit[]): void {
+  if (!MOCK.arts.has(id)) return;
+  if (MOCK.opt['mark'] !== 'A') return;
+  // The star on the thing itself: at the topmost pixel of its topmost picture, not at the tile's corner.
+  const top = blits[blits.length - 1];
+  if (top === undefined) return;
+  const frame = top.frame ?? ctx.atlas.frame(top.s, top.anim, 0, 0);
+  const px = ctx.atlas.pixels(frame);
+  let n = 0;
+  let sum = 0;
+  let j = 0;
+  for (; j < px.height && n === 0; j += 1) for (let i = 0; i < px.width; i += 1) if ((px.data[(j * px.width + i) * 4 + 3] as number) > 0) { n += 1; sum += i; }
+  ctx.sprite(tile, ARTIFACT_MARK_KEY, tile.sx + top.dx - frame.anchor.x + Math.round(sum / Math.max(1, n)), tile.sy + top.dy - frame.anchor.y + j - 1, { anim: 'idle', steps: Math.min(tile.steps, 2) });
 }
 
 /** Each frame's reach, the px its opaque pixels lie left or right of its anchor at most, by atlas and frame id. */

@@ -236,7 +236,8 @@ export class ThingLayers {
     else if (it.refuse === 'skeleton') fg = this.colors['bone'] as Rgb;
     else if (it.refuse === 'rotten') fg = this.colors['rot'] as Rgb;
     const bg = it.more ? blend(cell.bg, this.colors['gray'] as Rgb, ZONE_TINT_ALPHA) : cell.bg;
-    return { glyph: this.glyphOf(Array.from(row?.glyph ?? '?')[0] ?? '?'), fg, bg };
+    const glyph = this.glyphOf(Array.from(row?.glyph ?? '?')[0] ?? '?');
+    return { glyph, fg, bg };
   }
 
   // ---------- step 8 ----------

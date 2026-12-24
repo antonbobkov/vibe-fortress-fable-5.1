@@ -20,6 +20,8 @@
  * asks too; the compositor turns each scene record into a glyph and two colours.
  */
 
+import { C } from '@core/components';
+import { ARTIFACT_GOLD, ARTIFACT_GROUND, INSPIRED_VIOLET, MOCK } from './mock-looks';
 import { LEVELS_VISIBLE_BELOW } from '@core/constants';
 import { Designation, TileKind } from '@core/map3d';
 import type { GameEvent } from '@core/events';
@@ -381,7 +383,10 @@ export class Compositor {
   }
 
   /** `render.compose(readers, uiState) → CellBuffer` (23 § Interfaces). */
+  private readers0: ReaderSet | null = null;
+
   compose(readers: ReaderSet, ui: ViewState, cols: number, rows: number): CellBuffer {
+    this.readers0 = readers;
     const layout = computeLayout(cols, rows, ui.sidebarOpen, ui.sidebarOver ?? null);
     this.lastLayout = layout;
     this.cursorCell = null;
@@ -491,6 +496,7 @@ export class Compositor {
     // does not dim it a second time (D-103).
     const marks = scene.overlays(i);
     cell = this.overlays(cell, marks, false, creature);
+    cell = this.mockOver(cell, i, creature ? creatures[scene.cycle(creatures.length)] as SceneCreature : null);
     if (!sky) cell = this.lighting(cell, shown);
     const mist = sky || !scene.misty ? null : scene.mist(i);
     if (mist !== null) cell = this.env.mereMistOver(cell, mist, i, !creature && scene.items(i) === null);
@@ -735,7 +741,29 @@ export class Compositor {
       : ((cr.named === true ? this.namedFg.get(cr.species) : undefined) ?? this.speciesFg[cr.species] ?? this.noMaterial);
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : this.ground.get(cr.species) ?? cell.bg;
+    const idea = MOCK.inspired.get(cr.entity);
+    const how = MOCK.opt['inspired'] ?? '';
+    if (idea !== undefined && how !== '') {
+      if (how === 'A' && idea === 'offered' && MOCK.data['beat'] === 1) return { glyph: this.glyphOf('*'), fg: INSPIRED_VIOLET, bg };
+      if (how === 'B') return { glyph, fg: INSPIRED_VIOLET, bg };
+      if (how === 'C' && idea === 'offered') return { glyph, fg, bg: 0x3c2060 };
+    }
     return { glyph, fg, bg };
+  }
+
+  /** T-1518 mock-up: an artifact's cell, laid over the tint of the stockpile or zone it lies in. */
+  private mockOver(cell: Cell, i: TileIndex, cr: SceneCreature | null): Cell {
+    if (cr !== null) {
+      const eq = this.readers0?.entities.get(cr.entity, C.Equipment);
+      const opt = MOCK.opt[cr.hostile ? 'captain' : 'bear'] ?? '';
+      if (eq === undefined || cr.flash || ![eq.weapon, eq.shield].some((id) => MOCK.arts.has(id))) return cell;
+      if (cr.hostile && opt === 'C') return { ...cell, fg: 0xb00000, bg: ARTIFACT_GOLD };
+      return opt === 'B' ? { ...cell, bg: ARTIFACT_GROUND } : opt === 'C' ? { ...cell, fg: 0x201400, bg: ARTIFACT_GOLD } : cell;
+    }
+    const it = this.scene.items(i);
+    if (it === null || it.entity === null || !MOCK.arts.has(it.entity)) return cell;
+    const opt = MOCK.opt['mark'] ?? '';
+    return opt === 'A' ? { ...cell, fg: ARTIFACT_GOLD } : opt === 'B' ? { ...cell, fg: ARTIFACT_GOLD, bg: ARTIFACT_GROUND } : opt === 'C' ? { ...cell, fg: 0x201400, bg: ARTIFACT_GOLD } : cell;
   }
 
   /** Step 7: a projectile's current tile and direction from the last ray segment. */

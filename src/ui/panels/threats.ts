@@ -3,6 +3,7 @@
  * Spec: 18 § Player-facing behavior, § Renown, § Schedule, § The Deep.
  */
 
+import { MOCK } from '@render/mock-looks';
 import type { Rect } from '@render/cellbuffer';
 import { C, type Party } from '@core/components';
 import type { AnimalsReader } from '@systems/animals';
@@ -209,6 +210,16 @@ export function drawThreatsPanel(
 }
 
 /** The panel's lines from the top of `rect`; returns the row after the last. */
+/** T-1518 mock-up: lines of `MOCK.data[key]`, each with its indent and colour. */
+function mockLines(s: Surface, col: number, row: number, width: number, key: string, t: Surface['theme']): number {
+  let n = 0;
+  for (const l of (MOCK.data[key] ?? []) as { text: string; fg?: number; indent?: number }[]) {
+    const pad = l.indent ?? 2;
+    for (const part of wrapHang(l.text, width - pad, 0)) { label(s, col + pad, row + n, part, { fg: l.fg ?? t.bad, width: width - pad, keys: false }); n += 1; }
+  }
+  return n;
+}
+
 function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: boolean, breaches: readonly (readonly [number, number])[]): number {
   const t = s.theme;
   const col = rect.col + 1;
@@ -272,6 +283,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
           }
         }
         row += markRaiderPortraits(s, ctx, col + 2, row, width - 2, p, rect.row + rect.rows);
+        row += mockLines(s, col, row, width, 'activeLines', t);
         // 18 § Siege breakers: what each breaker is working, under the makeup.
         for (const line of breakerLines(ctx.strings, ctx.registry, ctx.readers, p)) {
           for (const part of wrapHang(line, width, 2)) {
@@ -318,6 +330,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       row += 1;
     }
   }
+  row += mockLines(s, col, row, width, 'comingLines', t);
 
   // 18 § The revenant: from the sunrise that warns of him until he rises.
   const revenant = threats?.revenant?.() ?? null;

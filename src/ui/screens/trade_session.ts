@@ -1,4 +1,5 @@
 /** The paused, two-column exchange of ui-screens/trade-session.md (T-M7-03). */
+import { MOCK } from '@render/mock-looks';
 import { C, type Item } from '@core/components';
 import type { Command } from '@core/commands';
 import type { ReaderSet } from '@core/readers';
@@ -349,7 +350,9 @@ export class TradeSessionScreen implements Screen {
     const revenantSkull = revenant?.state === 'unburied' ? revenant.skullId : 0;
     const sides = ['merchant', 'fortress'] as const;
     for (const side of sides) {
-      const rows = this.goods(side);
+      const how = MOCK.opt['trade'] ?? '';
+      const artOf = (r: GoodsRow): number => r.members.find((m) => MOCK.arts.has(m.id))?.id ?? 0;
+      const rows = [...this.goods(side)].sort((a, b) => Number(artOf(b) !== 0) - Number(artOf(a) !== 0));
       const state = side === 'merchant' ? this.left : this.right;
       const col = side === 'merchant' ? 2 : right;
       const shown = side === 'fortress' && hauls > 0 ? Math.max(1, Math.floor((footer - 5) / 2)) : visible;
@@ -364,7 +367,12 @@ export class TradeSessionScreen implements Screen {
         const selected = state.selected === i && this.side === side;
         // Graphics mode: the good's words start past its two-cell picture, on both lines.
         const words = graphics(surface) ? 1 + GOOD_PICTURE : 2;
-        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.name}`, { fg: selected ? t.key : t.text, width: width - 10 });
+        const own = MOCK.arts.get(artOf(row));
+        const bad = own?.quirk?.name === 'Ill-omened' && how !== '';
+        const refused = bad && (how === 'A' || how === 'B');
+        const gold = own !== undefined && how !== '' && !refused;
+        if (bad && how === 'C') continue;
+        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.name}`, { fg: refused ? t.dim : gold ? 0xffd24a : selected ? t.key : t.text, width: width - 10 });
         // Graphics mode: a good is a row over its two lines, on brass when chosen, ticked while part of
         // the offer; its item's picture two cells square after the mark (24 › Marks, Icon).
         if (graphics(surface)) {
@@ -372,13 +380,19 @@ export class TradeSessionScreen implements Screen {
           const icon = itemIcon(this.host.registry, this.host.registry.table('items').idOf(row.type), row.material);
           if (icon !== null) drawIcon(surface, col + 1, y, icon, GOOD_PICTURE);
         }
-        label(surface, col + width - 9, y, String(Math.round(row.value)), { fg: t.value, width: 9 });
+        label(surface, col + width - 9, y, refused && how === 'A' ? '-' : String(((MOCK.data['prices'] ?? {}) as Record<string, number>)[own?.name ?? ''] ?? Math.round(row.value)), { fg: refused ? t.dim : t.value, width: 9 });
         surface.hit({ col, row: y, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
         const q = this.quantity(side, row.id);
         // The buttons are measured on the caption as drawn: a rebound `-` or `+` has another name.
         const caption = `[-] ${q} [+]`;
-        const captionOptions = { fg: t.text, width: width - words };
-        const drawn = label(surface, col + words, y + 1, caption, captionOptions);
+        const captionOptions = { fg: refused ? t.dim : t.text, width: width - words };
+        const drawn = refused && how === 'A' ? -2 : label(surface, col + words, y + 1, caption, captionOptions);
+        if (own !== undefined && how !== '') {
+          const at = col + words + drawn + 2;
+          const said = refused ? 'Ill-omened: no trader will take it.' : how === 'B' ? 'old work' : `${side === 'merchant' ? 'Old work. ' : ''}${own.traits.map((x) => x.line).join(' ')}`;
+          label(surface, at, y + 1, said, { fg: refused ? t.bad : 0xffd24a, width: col + width - 1 - at, keys: false });
+          continue;
+        }
         // 20 § The scarcity price: a merchant good the site lacks says so beside its quantity.
         const scarce = side === 'merchant' && row.members.some((member) => this.trade().isScarce(member.id));
         // 17 § Player-facing behavior: cloth or bandages while the hospitals hold fewer dressings than they want.

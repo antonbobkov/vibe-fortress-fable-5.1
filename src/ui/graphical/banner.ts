@@ -10,6 +10,7 @@
  * red rings are the creatures layer's (`render/iso/layers/creatures.ts`).
  */
 
+import { MOCK } from '@render/mock-looks';
 import { C, type Party } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -130,7 +131,8 @@ export function layTags(inner: Rect, scene: BannerScene, raiders: readonly Entit
     if (feet === null) return;
     const up = scene.view.screenOf({ x: p.x, y: p.y, z: p.z + 1 });
     const level = up === null ? 0 : feet.y - up.y;
-    const name = creatureNameOf(scene.readers, scene.registry, id);
+    const own = (MOCK.data['tag'] ?? {}) as Record<number, string>;
+    const name = own[id] ?? creatureNameOf(scene.readers, scene.registry, id);
     const row = Math.floor((feet.y - level * RAIDER_TAG_LIFT_LEVELS) / cell) - 1;
     const below = Math.min(inner.row + inner.rows, Math.floor(feet.y / cell));
     wants.push({ name, x: feet.x, y: feet.y, row, below, order });
@@ -366,7 +368,8 @@ export class RaidBanner {
     // The party line wraps onto a second row when it does not fit (the banner grows by it).
     const partyText = bannerPartyText(strings, scene.registry, readers, party, morale);
     const partyRows = Math.min(PARTY_ROWS_MAX, wrapHang(partyText, textCols, 0).length);
-    const rows = 2 + partyRows + line;
+    const more = (MOCK.data['bannerLines'] ?? []) as { text: string; fg: number }[];
+    const rows = 2 + partyRows + more.length + line;
     if (rows > inner.rows) return null;
     const rect = { col: inner.col, row: inner.row, cols: inner.cols, rows };
     s.fill(rect, s.theme.black);
@@ -376,8 +379,9 @@ export class RaidBanner {
     const text = rect.col + 2;
     label(s, text, rect.row, lineText(raid.line, strings), { fg: s.theme.danger, width: textCols });
     wrapLabel(s, text, rect.row + 1, partyText, { fg: s.theme.text, width: textCols, keys: false, maxRows: PARTY_ROWS_MAX });
+    more.forEach((m, k) => label(s, text, rect.row + 1 + partyRows + k, m.text, { fg: m.fg, width: textCols, keys: false }));
     for (const { col: at, line: k, spec } of placed) {
-      const row = rect.row + 1 + partyRows + k;
+      const row = rect.row + 1 + partyRows + more.length + k;
       const n = button(s, text + at, row, '', spec.caption, spec.press, { enabled: spec.enabled, focused: spec.hot });
       const cells = { col: text + at, row, cols: n, rows: 1 };
       if (spec.tip !== null) s.tooltip(cells, spec.tip);
