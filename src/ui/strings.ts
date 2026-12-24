@@ -1463,6 +1463,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stockpile.links': 'Links: {names}',
   'ui.units.tipsy': '{activity} · Tipsy',
   'ui.units.whim_met': 'The Thane wishes for {whim} by the end of {season}: {progress}, met.',
+  // 10 § The Thane's whim: once met, a wish is met for its season, whatever is used after.
+  'ui.units.whim_done': 'The Thane wished for {whim}: met, and it stays met. The next wish comes with the next season.',
   'ui.units.whim_unmet': 'The Thane wishes for {whim} by the end of {season}: {progress}, not yet.',
   'ui.units.whim_where': '{text} Made at {where}.',
   // 10 § The Thane's whim: a whim of a quality says what skill makes it and the fortress's best.

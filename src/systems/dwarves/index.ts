@@ -232,9 +232,23 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   }
 
   /**
-   * `10` § The Thane's whim: on `SeasonChanged`, the whim of the season ending is judged
-   * (`WhimJudged`; 15 gives everyone `thane_pleased` or the Thane alone `thane_grumbled`), then, if the
-   * fortress has a Thane, one possible whim is drawn on `WHIMS_STREAM` (`WhimSet`): not the whim
+   * `10` § The Thane's whim: each hour, a whim the fortress has met is judged met (`WhimJudged`; 15
+   * gives everyone `thane_pleased`) and stays so for its season, whatever is eaten or sold after.
+   */
+  private whimHour(ctx: TickContext): void {
+    if (this.whim === null || this.whim.met === true) return;
+    const row = whimRows(ctx.registry).find((r) => r.id === this.whim?.id);
+    this.seedTitles();
+    const thane = this.titles.thane !== 0 && ctx.world.entities.alive(this.titles.thane) ? this.titles.thane : 0;
+    if (row === undefined || !whimMet(ctx.readers, ctx.registry, row, thane, this.whim)) return;
+    this.whim = { ...this.whim, met: true };
+    ctx.emit({ type: 'WhimJudged', thaneId: thane, whimId: row.id, met: true });
+  }
+
+  /**
+   * `10` § The Thane's whim: on `SeasonChanged`, the whim of the season ending is judged, unless it was
+   * met in the season (`WhimJudged`; 15 gives everyone `thane_pleased` or the Thane alone
+   * `thane_grumbled`), then, if the fortress has a Thane, one possible whim is drawn on `WHIMS_STREAM` (`WhimSet`): not the whim
    * just judged while another is possible, and never the whim just judged not met (no whim when it
    * was the only one possible). A `tier` whim keeps the tier wished for.
    */
@@ -246,8 +260,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     let missed = false;
     if (this.whim !== null) {
       const row = rows.find((r) => r.id === this.whim?.id);
-      const met = row !== undefined && whimMet(ctx.readers, ctx.registry, row, thane, this.whim);
-      ctx.emit({ type: 'WhimJudged', thaneId: thane, whimId: this.whim.id, met });
+      const met = this.whim.met === true || (row !== undefined && whimMet(ctx.readers, ctx.registry, row, thane, this.whim));
+      if (this.whim.met !== true) ctx.emit({ type: 'WhimJudged', thaneId: thane, whimId: this.whim.id, met });
       missed = !met;
       this.whim = null;
     }
@@ -272,7 +286,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     if (row === undefined) return null;
     this.seedTitles();
     const { have, count } = whimProgress(this.readersRef, this.registryRef, row, this.titles.thane, this.whim);
-    return { id: row.id, text: row.text, met: count > 0 && have >= count, kind: row.kind, count, have };
+    const done = this.whim.met === true;
+    return { id: row.id, text: row.text, met: done || (count > 0 && have >= count), kind: row.kind, count, have, ...(done ? { done } : {}) };
   }
 
   /** TestWorld's direct setup helper uses the same crossing rule as an hourly update. */
@@ -662,6 +677,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       this.hourly(ctx, event['hour'] as number);
       this.mourning.hour(ctx, event['hour'] as number, this.reader());
       this.lingerers.hour(ctx, event['hour'] as number, this.reader().list());
+      this.whimHour(ctx);
       return;
     }
     if (event.type === 'DayPassed') { this.daily(ctx); this.inspirations.day(ctx); return; }
