@@ -1,5 +1,7 @@
 # T-1535 — Gloam archers stand for hours behind one another, holding their fire
 
+**Closed:** 2026-12-23, in e5ce2c39a.
+
 **Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** a balance pick · **Status:** done · **Severity:** minor
 
 ## What was seen

@@ -1,5 +1,7 @@
 # T-1531 — By night, haulers still walk to a waking keeper: a job kept over a sleep, and a keeper that has stepped out
 
+**Closed:** 2026-12-23, in d510abf82, e5ce2c39a.
+
 **Source:** play-test 34, 2026-12-23 · **Size:** S · **Needs:** — · **Status:** done · **Severity:** moderate
 
 T-1504 stopped most of this. Two ways are left, and together they killed Jorunn.
@@ -20,7 +22,7 @@ Amberhollow (play-test 33's `amber-sp10-snorri`), peril 2, Spring 10, by night. 
 1. When a worker comes back to a held job that remembers a hostile, ask `threatHolds`, and block it `threatened` if it does.
 2. For a hostile with a home (a keeper's barrow, a restless dead's `rose`), test the tiles round the home as well as round where it stands. The barrow's truce by day stays.
 3. A worker that has just been driven off by a hostile takes no job that starts within its reach until it has forgotten it, on whatever level the hostile stands.
-4. Spec: [11](../02-systems/11-jobs-and-labor.md) § Assignment step 1 and § Job steps, interruptions. Tests beside T-1504's.
+4. Spec: [11](../../02-systems/11-jobs-and-labor.md) § Assignment step 1 and § Job steps, interruptions. Tests beside T-1504's.
 
 `board.ts` was another branch's on the day this was found, so nothing was changed here.
 
@@ -31,3 +33,9 @@ Built as written, with these choices.
 - Point 1 holds for a claim too: a job that remembers a hostile which threatens it now is blocked when a worker would take it.
 - Point 2: the home counts at all times, and the keeper's own words (`mayMind`: quiet, reach) and the truce still decide.
 - Point 3: a civilian keeps the hostile it fled in mind for `FLED_AVOID_TICKS` (200) and passes over jobs by where that hostile stands now, or by its home. Levels are not counted as tiles: a raider at the head of the stair would have stopped all work in the hall under it.
+
+## Measured
+
+Paired sweep 51525471754 (2a89699ef) against 51495459721 (0938d57b), 80 seed-shifts: pass, no measurable effect. Pooled deaths 115 to 114.25 (-0.75 ± 12.79), living 1190.5 to 1218.25 (+27.75 ± 40.73). The comparison also holds T-1532, T-1533 and what play-test 34's branch had already changed in the simulation since the base.
+
+Deaths over the four shifts, base to change: peril 0, 1 to 1; peril 2, 140 to 129 (killed 48 to 36, bled out 90 to 91, infection 2 to 2); peril 4, 308 to 322 (killed 145 to 147, bled out 162 to 172, infection 0 to 3, starvation 1 to 0). The fall in deaths expected at peril 4 is not there: +3.5 ± 12.84 a sweep.
