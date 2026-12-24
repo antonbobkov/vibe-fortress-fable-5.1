@@ -1,0 +1,158 @@
+/**
+ * T-1495: what the unquiet dead do to a sweep's seed, read only: it changes nothing in the timeline.
+ * Once a day it looks at every dwarf's mood and positive thoughts (the mean, the share of dwarf-days at
+ * `POSITIVE_CAP`, each positive thought's mean, and the same mood reckoned again without the thoughts of
+ * the remembered dead, 10 § Mourning), and it counts the jobs done, the wakes and visits, the lingerers
+ * with their nights of work, the mist nights and the raisings.
+ */
+import { C } from '@core/components';
+import { MOOD_BASELINE, MOOD_MIN, TICKS_PER_DAY } from '@core/constants';
+import { HEARTH_TIER_BONUS, MOOD_NEEDS_MET_FLOOR, NEED_PRESSURE_CAP, NEGATIVE_CAP, POSITIVE_CAP } from '@systems/morale/mood';
+import type { MoraleReader } from '@systems/morale/reader';
+import { NEED_PRESSURE_THOUGHTS } from '@systems/morale/standing';
+import { personalityBase } from '@systems/morale/thoughts';
+import type { BuildingsReader } from '@systems/buildings';
+import type { TestWorld } from '../scenarios/test-world';
+
+/** What part A gives beyond the 8 of a friend's burial, which was there before it. */
+const MOURNING = new Set(['ancestors_near', 'kept_the_wake', 'sat_with_the_dead', 'night_of_names']);
+const PLAIN_BURIAL = 8;
+
+export interface DeadFigures {
+  dwarfDays: number;
+  /** Sums over the dwarf-days: divide by `dwarfDays`. */
+  mood: number;
+  /** The mood by the formula, with all thoughts and without the remembered dead's. */
+  reckoned: number;
+  reckonedWithout: number;
+  atCap: number;
+  atCapWithout: number;
+  positive: Record<string, number>;
+  negative: Record<string, number>;
+  /** Mean mood by day (index: day − 1), rounded to a tenth. */
+  byDay: number[];
+  jobs: number;
+  jobsByType: Record<string, number>;
+  /** The day a tomb first had ancestors in it, and the dwarf-days any did. */
+  ancestorsFrom: number | null;
+  wakes: number;
+  wakeCame: number;
+  visits: number;
+  buried: Record<string, number>;
+  lingered: { day: number; body: string; wish: string }[];
+  laidToRest: { by: string; days: number }[];
+  /** Lingerer-days, and the habits done by row; the most nights one lingerer worked. */
+  lingererDays: number;
+  habits: Record<string, number>;
+  mostNights: number;
+  seen: number;
+  risings: Record<string, number>;
+  mist: Record<string, number>;
+  raised: number;
+  raisedDwarves: number;
+  risenFell: number;
+  /** Dwarves killed by what species. */
+  killers: Record<string, number>;
+}
+
+export class DeadWatch {
+  readonly figures: DeadFigures = {
+    dwarfDays: 0, mood: 0, reckoned: 0, reckonedWithout: 0, atCap: 0, atCapWithout: 0, positive: {}, negative: {}, byDay: [], jobs: 0, jobsByType: {},
+    ancestorsFrom: null, wakes: 0, wakeCame: 0, visits: 0, buried: {}, lingered: [], laidToRest: [], lingererDays: 0, habits: {}, mostNights: 0, seen: 0,
+    risings: {}, mist: {}, raised: 0, raisedDwarves: 0, risenFell: 0, killers: {},
+  };
+  private day = -1;
+  private readonly nights = new Map<number, Set<number>>();
+  private readonly unsub: () => void;
+
+  constructor(private readonly w: TestWorld) {
+    const f = this.figures;
+    const add = (r: Record<string, number>, k: string, n = 1): void => { r[k] = (r[k] ?? 0) + n; };
+    const creatures = w.game.registry.table<{ id: string }>('creatures');
+    this.unsub = w.game.world.onEvents((events) => {
+      const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
+      for (const e of events) {
+        const type: string = e.type;
+        switch (type) {
+          case 'JobCompleted': f.jobs += 1; add(f.jobsByType, String(e['jobType'])); break;
+          case 'WakeHeld': f.wakes += 1; f.wakeCame += Number(e['came']); break;
+          case 'SatWithTheDead': f.visits += 1; break;
+          case 'Buried': add(f.buried, Number(e['coffinId']) === 0 ? 'slab' : String(e['tombTier'])); break;
+          case 'Lingered': f.lingered.push({ day, body: String(e['body']), wish: String(e['wish']) }); break;
+          case 'LaidToRest': f.laidToRest.push({ by: String(e['by']), days: Number(e['days']) }); break;
+          case 'HabitDone': {
+            add(f.habits, String(e['habit']));
+            const id = Number(e['id']);
+            const nights = this.nights.get(id) ?? new Set();
+            nights.add(day);
+            this.nights.set(id, nights);
+            f.mostNights = Math.max(f.mostNights, nights.size);
+            break;
+          }
+          case 'LingererSeen': f.seen += 1; break;
+          case 'RestlessRose': add(f.risings, String(e['rising'] ?? 'restless_dead'), Number(e['count'])); add(f.mist, `nights:${String(e['rising'] ?? 'restless_dead')}`); break;
+          case 'MistPassed': add(f.mist, `passed:${String(e['reason'])}`); break;
+          case 'BogBodySurfaced': add(f.mist, 'surfaced'); break;
+          case 'MereQuiet': f.mist['quietDay'] = day; add(f.mist, 'mereBuried', Number(e['buried'])); break;
+          case 'Raised': f.raised += 1; if (Number(e['dwarfId'] ?? 0) !== 0) f.raisedDwarves += 1; break;
+          case 'RisenFell': f.risenFell += 1; break;
+          case 'CreatureDied':
+            if (e['faction'] === 'fortress' && creatures.byIndex(Number(e['species']))?.id === 'dwarf') {
+              add(f.killers, typeof e['killerSpecies'] === 'number' ? creatures.byIndex(e['killerSpecies'])?.id ?? '?' : String(e['cause']));
+            }
+            break;
+          default:
+        }
+      }
+    });
+  }
+
+  /** The first look of each day. */
+  sample(): void {
+    const { w, figures: f } = this;
+    const day = Math.floor(w.tick / TICKS_PER_DAY);
+    if (day === this.day) return;
+    this.day = day;
+    const ents = w.game.world.entities;
+    const morale = w.readers.of<MoraleReader>('15');
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const hearth = buildings.hearthHallTier() * HEARTH_TIER_BONUS;
+    f.lingererDays += ents.with(C.Lingering).length;
+    if (f.ancestorsFrom === null && (buildings.ancestorTier?.() ?? null) !== null) f.ancestorsFrom = day + 1;
+    let sum = 0;
+    let n = 0;
+    for (const id of ents.with(C.Labors)) {
+      if (ents.get(id, C.Creature)?.faction !== 'fortress') continue;
+      n += 1;
+      sum += morale.mood(id);
+      const base = MOOD_BASELINE + hearth + personalityBase(w.game.registry, ents.get(id, C.Personality)?.traits ?? []);
+      let up = 0, mourned = 0, down = 0, need = 0;
+      for (const t of morale.thoughts(id)) {
+        if (t.value > 0) {
+          up += t.value;
+          f.positive[t.id] = (f.positive[t.id] ?? 0) + t.value;
+          if (MOURNING.has(t.id)) mourned += t.value;
+          else if (t.id === 'buried_friend') mourned += Math.max(0, t.value - PLAIN_BURIAL);
+        } else {
+          down -= t.value;
+          f.negative[t.id] = (f.negative[t.id] ?? 0) + t.value;
+          if (NEED_PRESSURE_THOUGHTS.has(t.id)) need -= t.value;
+        }
+      }
+      const pressure = Math.floor(Math.min(NEED_PRESSURE_CAP, need));
+      const mood = (positives: number): number =>
+        Math.max(MOOD_MIN, Math.min(100, Math.max(base + Math.min(POSITIVE_CAP, positives) - Math.min(NEGATIVE_CAP, down) - pressure, MOOD_NEEDS_MET_FLOOR - pressure)));
+      f.reckoned += mood(up);
+      f.reckonedWithout += mood(up - mourned);
+      if (up >= POSITIVE_CAP) f.atCap += 1;
+      if (up - mourned >= POSITIVE_CAP) f.atCapWithout += 1;
+    }
+    f.dwarfDays += n;
+    f.mood += sum;
+    f.byDay[day] = n === 0 ? -1 : Math.round((sum / n) * 10) / 10;
+  }
+
+  stop(): void {
+    this.unsub();
+  }
+}

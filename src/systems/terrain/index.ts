@@ -37,6 +37,7 @@ import type { BarrowState, Engraving, TerrainStateV1, VaultState } from './state
 import type { BarrowRecord } from './generate/barrows';
 import type { MereRecord } from './generate/mere';
 import { VAULT_KINDS, type VaultRecord } from './generate/vaults';
+import { vaultCarving } from './generate/vault-artifacts';
 import type { StackLayer } from './generate/common';
 import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
 import { chargeDrowned, fireTiles, powderIgnitesAt } from './powder';
@@ -329,7 +330,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
   /**
    * `03` § Sealed vaults: a found vault whose chamber has a discovered tile is open; and once an hour
    * a dwarf of engraving skill `VAULT_CARVING_SKILL` or more standing beside a found vault's shell
-   * (within a tile of it, inside or out) reads its carving, the lowest entity id first.
+   * (within a tile of it, inside or out) reads its carving, the lowest entity id first; one who smooths
+   * or engraves there reads it when the work is done (`onEvent`).
    */
   private watchVaults(ctx: TickContext): void {
     const core = this.core;
@@ -342,14 +344,19 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       }
       core.openVault(k, v.openAt);
     });
-    if (ctx.tick % TICKS_PER_HOUR !== 0) return;
+    if (ctx.tick % TICKS_PER_HOUR === 0) this.readCarvings(ctx);
+  }
+
+  /** Reads the carving of each found vault that has one of the readers beside its shell; `only`: that dwarf alone, who has just smoothed or engraved. */
+  private readCarvings(ctx: TickContext, only?: EntityId): void {
+    const core = this.core;
     const unread = core.vaults.some((v) => v.seenAt >= 0 && !v.read);
     if (!unread) return;
     const skills = ctx.registry.table('skills');
     if (!skills.has('engraving')) return;
     const engraving = skills.index('engraving');
     const readers = ctx.world.entities.with(C.Skills, C.Position)
-      .filter((id) => core.isFortressCreature(id) && ((ctx.world.entities.get(id, C.Skills)?.level[engraving] ?? 0) as number) >= VAULT_CARVING_SKILL)
+      .filter((id) => (only === undefined || id === only) && core.isFortressCreature(id) && ((ctx.world.entities.get(id, C.Skills)?.level[engraving] ?? 0) as number) >= VAULT_CARVING_SKILL)
       .sort((a, b) => a - b);
     if (readers.length === 0) return;
     core.vaults.forEach((v, k) => {
@@ -358,7 +365,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
         const p = ctx.world.entities.get(id, C.Position);
         if (p === undefined || p.x < v.x0 - 1 || p.x > v.x1 + 1 || p.y < v.y0 - 1 || p.y > v.y1 + 1 || p.z < v.z0 - 1 || p.z > v.z1 + 1) continue;
         v.read = true;
-        ctx.emit({ type: 'VaultCarvingRead', vault: k, kind: v.kind, dwarfId: id, tile: v.seenAt });
+        ctx.emit({ type: 'VaultCarvingRead', vault: k, kind: v.kind, dwarfId: id, tile: v.seenAt, ...vaultCarving(v, ctx.registry) });
         return;
       }
     });
@@ -419,6 +426,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       const sealed = this.core.barrows.filter((b) => !b.opened);
       if (sealed.length > 0) ctx.emit({ type: 'BarrowsKnown', count: sealed.length, tile: (sealed[0] as BarrowState).stone });
       if (this.core.mere !== null) ctx.emit({ type: 'MereKnown', tile: this.core.mereLanding(wagonTileOf(ctx.readers)) });
+    } else if (event.type === 'JobCompleted' && (event['jobType'] === 'smooth' || event['jobType'] === 'engrave') && this.core.vaults.length > 0) {
+      this.readCarvings(ctx, Number(event['workerId'] ?? 0));
     }
     // `JobCompleted` and `JobCancelled` reach 03's job producer (T-M1-10) through the jobs system;
     // `BuildingCompleted` re-checks support once 14 builds constructions (M2).

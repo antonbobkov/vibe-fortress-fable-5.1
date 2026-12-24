@@ -1760,8 +1760,9 @@ export class JobBoard implements JobsApi, JobSink {
 
   /**
    * `11` § Assignment (19 § Hearth alert retreat, the line of fire): a civilian is offered no job whose
-   * stand tiles all lie in a hostile shooter's line of fire, or whose delivery tile does; it waits, as a
-   * job on a forbidden tile waits. A soldier on duty is not held back.
+   * stand tiles all lie in a hostile shooter's line of fire, or whose delivery tile does, or an input it
+   * names and has not fetched (a haul's item, a burial's body); it waits, as a job on a forbidden tile waits.
+   * A soldier on duty is not held back.
    */
   private underFire(job: Job, workerId: EntityId): boolean {
     if (!this.readers.has('19')) return false;
@@ -1772,6 +1773,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.typeId(job) === 'carry_patient' && job.target.kind === 'entity' && defense.heavyFire?.(this.workerTile(job.target.ref)) === true) return true;
     const delivery = job.data['deliveryTile'];
     if (typeof delivery === 'number' && defense.underFire(delivery)) return true;
+    if (this.namedInputTiles(job, 0).some((t) => defense.underFire?.(t) === true)) return true;
     const stands = this.standTiles(job);
     return stands.length > 0 ? stands.every((t) => defense.underFire?.(t) === true) : defense.underFire(this.anchorTile(job));
   }

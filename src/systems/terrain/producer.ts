@@ -440,9 +440,12 @@ export class TerrainProducer implements JobProducer {
     core.clearDesignation(tile);
 
     // Discovery: a breach first (it needs the undiscovered neighbours), then the changed tiles.
-    for (const c of result.changes) core.checkBreach(c.tile);
-    for (const c of result.changes) core.discoverAround(c.tile, worker);
-    extra?.reveal?.();
+    // Smoothing and engraving open nothing: a wall still stands, and what is behind it stays unseen.
+    if (kind !== Designation.Smooth && kind !== Designation.Engrave) {
+      for (const c of result.changes) core.checkBreach(c.tile);
+      for (const c of result.changes) core.discoverAround(c.tile, worker);
+      extra?.reveal?.();
+    }
 
     // `03` § State `rockDug`: the fortress has dug a tile of rock (the workshops' stone advice reads it).
     if (mines && cls === 'stone') core.rockDug = true;

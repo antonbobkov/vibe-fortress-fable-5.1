@@ -785,7 +785,8 @@ export class TerrainCore implements TerrainApi {
    * tiles (on the first floor below one a blast opened), except what is not metal on a tile a blast
    * cleared while it was shut: the cube destroyed it; a relic takes its name. Emits `VaultOpened`,
    * with the chamber's middle floor tile (`centre`), a king's tomb's guardian (`species`) and its
-   * relic (`relic`, `relicType`, `relicMaterial`).
+   * relic (`relic`, `relicType`, `relicMaterial`), and the name of its artifact (`artifact`), which is
+   * the hall's from then on.
    */
   openVault(index: number, tile: TileIndex): void {
     const v = this.vaults[index];
@@ -795,13 +796,20 @@ export class TerrainCore implements TerrainApi {
     const materials = this.host.facts;
     if (v.kind === 'drowned') this.floodChamber(v);
     let relic: VaultContent | null = null;
+    let artifact: { id: EntityId; name: string } | null = null;
     for (const c of v.contents) {
       const m = materials.materialIds.indexOf(c.material);
       if (sortedIndexOf(v.blasted, c.tile) >= 0 && !(m > 0 && materials.isMetal(m))) continue;
       const at = isSolidBottomed(map.kindAt(c.tile)) ? c.tile : this.landingTile(c.tile);
+      if (c.name !== undefined && relic === null && v.kind === 'tomb') relic = c;
+      if (c.art !== undefined && c.name !== undefined) {
+        const id = this.host.services.items?.layArtifact?.({ type: c.type, material: c.material, name: c.name, ...c.art }, c.quality, at,
+          { road: 'vault', ...(c.stone === undefined ? {} : { stone: c.stone }) }) ?? 0;
+        if (id !== 0) artifact = { id, name: c.name };
+        continue;
+      }
       const id = this.drop(c.type, c.material, c.count, at, 'vault', c.quality);
       if (c.name === undefined) continue;
-      relic = c;
       const item = id === 0 ? undefined : this.host.entities.get(id, C.Item);
       if (item !== undefined) this.host.services.items?.setName?.(id, c.name);
     }
@@ -812,7 +820,10 @@ export class TerrainCore implements TerrainApi {
       type: 'VaultOpened', vault: index, kind: v.kind, tile, centre,
       ...(v.guardian === undefined ? {} : { species: v.guardian }),
       ...(relic === null || relic.name === undefined ? {} : { relic: relic.name, relicType: relic.type, relicMaterial: relic.material }),
+      ...(artifact === null ? {} : { artifact: artifact.name }),
     });
+    // After the opening's own line, so that the log tells the vault first and then what it held.
+    if (artifact !== null) this.host.services.items?.gainArtifact?.(artifact.id, 'vault');
   }
 
   /** `03` § Sealed vaults, the drowned vault: every open tile of the chamber holds water at `VAULT_WATER_LEVEL`; 04 is told by `TilesChanged`. */

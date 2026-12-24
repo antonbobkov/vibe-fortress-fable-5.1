@@ -20,8 +20,8 @@ import type { ItemCore } from './api';
 import { RETURN_TICKS_PER_TILE } from './constants';
 import type { JobsView } from './hauling';
 
-/** How far an order to put a good back has come: held for daylight, no way into the chamber, waiting for a dwarf, or on its way. */
-export type ReturnOrder = 'waiting' | 'no_way' | 'ready' | 'begun';
+/** How far an order to put a good back has come: shut in a forbidden container, held for daylight, no way into the chamber, waiting for a dwarf, or on its way. */
+export type ReturnOrder = 'shut_in' | 'waiting' | 'no_way' | 'ready' | 'begun';
 
 type Barrow = ReturnType<TerrainReader['barrows']>[number];
 
@@ -59,9 +59,17 @@ export class GraveReturns {
     const b = it?.returning === true ? this.barrows()[it.graveOf ?? -1] : undefined;
     if (b === undefined) return null;
     const state = this.jobsView()?.byKey(returnKey(id))?.state;
-    if (state !== undefined) return state === 'open' || state === 'blocked' ? 'ready' : 'begun';
+    if (state !== undefined && state !== 'open' && state !== 'blocked') return 'begun';
+    if (this.shutIn(id)) return 'shut_in';
+    if (state !== undefined) return 'ready';
     if (this.layTile(b, id) < 0) return 'no_way';
     return this.timeEnough(b, id, false) ? 'ready' : 'waiting';
+  }
+
+  /** Whether the good lies in a forbidden container, which nobody takes anything from (13's search), an ordered good either. */
+  private shutIn(id: EntityId): boolean {
+    const holder = this.core.get(id)?.containerId ?? 0;
+    return holder !== 0 && this.core.hasFlag(holder, ItemFlag.Forbidden);
   }
 
   /** `ReturnGraveGood { itemId, cancel? }`: order a good put back, or withdraw an order no dwarf has begun. */
@@ -115,10 +123,11 @@ export class GraveReturns {
     // A bearer who died dropped it as fortress stock: it is held for this haul alone again.
     core.setFlag(id, ItemFlag.Forbidden, true);
     if (job !== undefined) {
-      if (!this.timeEnough(b, id, true) || typeof job.workTile !== 'number' || !this.passable(job.workTile)) ctx.jobs.cancel(job.id, 'target_invalid');
+      const waits = job.state === 'open' || job.state === 'blocked';
+      if ((waits && this.shutIn(id)) || !this.timeEnough(b, id, true) || typeof job.workTile !== 'number' || !this.passable(job.workTile)) ctx.jobs.cancel(job.id, 'target_invalid');
       return;
     }
-    if (it.carriedBy !== 0 || (it.flags & NOT_FREE) !== 0 || !this.timeEnough(b, id, false)) return;
+    if (it.carriedBy !== 0 || (it.flags & NOT_FREE) !== 0 || this.shutIn(id) || !this.timeEnough(b, id, false)) return;
     const tile = this.layTile(b, id);
     if (tile < 0) return;
     ctx.jobs.create(returnKey(id), { type: 'return_grave_good', priority: HAUL_PRIORITY, target: { kind: 'entity', ref: id },

@@ -2071,6 +2071,7 @@ export class Game {
         commandTick: () => this.host.step(1),
         back: () => this.popScreen(),
         hide: () => { this.tradeHidden = true; },
+        confirm: (id, params, answer) => this.confirm(id, params, answer),
         strings: this.strings,
       });
       this.pushScreen(this.tradeScreen);

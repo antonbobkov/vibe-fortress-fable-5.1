@@ -112,7 +112,7 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
 interface ItemEnchant { id: Idx<EnchantDef>; tier: Quality /* the setting's quality roll; scales the row's numbers */ }
 interface ItemArt { traits: Idx<ItemTraitDef>[]; kind?: Idx<KillerKindDef> /* the killer trait's kind */; quirk?: Idx<ItemQuirkDef>;
                     road: 'vault'|'trader'|'captain'|'inspired'; fromTick: Tick; from?: string /* the maker's name, or "a gloam captain" */;
-                    floor?: number /* an inspired work's least worth */; bearerId?: EntityId /* the dwarf it was given to */; bearers?: string[] /* the last 8 who bore it, by name */;
+                    floor?: number /* an inspired work's least worth */; bearerId?: EntityId /* the dwarf it was given to, who holds it */; lastBearerId?: EntityId /* who bore it last, once nobody does */; bearers?: string[] /* the last 8 who bore it, by name */;
                     kills?: number; bitten?: EntityId[] /* Bites: the dwarves it has cut */; stoodDay?: number /* Last stand: the day it last held its wearer up */; humDay?: number /* Singing: the day it last hummed */ }
 interface Container { contents: EntityId[]; capacity: number; classId: 'barrel'|'bag'|'bin'|'chest'|'bucket'|'cage'|'wagon' }
 interface Corpse { species: Idx<SpeciesDef>; diedTick: Tick; wornItems: EntityId[]; dwarfName: string | null; juvenile?: boolean }

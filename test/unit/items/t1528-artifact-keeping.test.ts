@@ -17,7 +17,7 @@ import type { LegendReader } from '@systems/legend';
 import { ruinsOf, withRuin } from '@systems/terrain/generate/ruins';
 import { generate } from '@systems/worldgen';
 import { Strings } from '@ui/strings';
-import { artifactLines } from '@ui/panels/look-artifact';
+import { artifactRows } from '@ui/panels/look-artifact';
 import { deedDoer, legendLines } from '@ui/screens/legend';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -77,7 +77,8 @@ describe('T-1528 a ruin and a legend', () => {
     const relic = next.world.entities.with(C.Item).find((id) => next.world.entities.get(id, C.Item)!.art !== undefined)!;
     const item = next.world.entities.get(relic, C.Item)!;
     expect([item.name, item.quality, item.enchant, item.art!.kills, item.art!.bearers]).toEqual(['Stormfell', 2, undefined, undefined, undefined]);
-    expect(artifactLines(next.world.readers, strings, relic)[0]?.text).toBe(`Older than this hall: ${ruin.fortress} left it behind.`);
+    const rows = artifactRows(next.world.readers, strings, relic, { quality: 'superior', enchant: null, creature: () => [] });
+    expect(rows?.flat().flatMap((r) => r.spans.map((x) => x.text))).toContain(`Older than this hall, left behind by ${ruin.fortress}`);
     const dwarf = next.world.entities.with(C.Brain)[0]!;
     coreOf(next).attachToCarrier(relic, dwarf);
     next.step(1);

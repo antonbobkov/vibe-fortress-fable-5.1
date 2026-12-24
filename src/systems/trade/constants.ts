@@ -108,3 +108,5 @@ export const ARTIFACT_TRADE_PERMILLE = 60;
 export const ARTIFACT_TRADE_REP = 50;
 /** `20`: The year from which a caravan may bring one. */
 export const ARTIFACT_TRADE_YEAR = 3;
+/** The metal the Mountainhome's old work may also be of from `DEEPSILVER_SALE_REP`. */
+export const ARTIFACT_TRADE_DEEP_METAL = 'deepsilver';

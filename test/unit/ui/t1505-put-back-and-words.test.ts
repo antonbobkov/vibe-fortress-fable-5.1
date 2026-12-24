@@ -174,6 +174,25 @@ describe('T-1505 a grave good is ordered put back', () => {
     }
   }, 60_000);
 
+  it('from a forbidden container nobody fetches it, Look says so, and it goes home once the container is free', () => {
+    const { w, middle, sword, lies } = robbed('t1505-shut-in', 12);
+    w.game.world.entities.destroy(barrow(w).keeperId!);
+    const bin = w.spawnItem('bin', 'oak', lies);
+    w.game.world.services.items?.putIn(sword, bin);
+    const forbid = (on: boolean) => w.game.world.applyCommand({ type: 'ForbidItem', itemId: bin, on });
+    expect(forbid(true)).toEqual({ ok: true });
+    expect(w.game.world.applyCommand({ type: 'ReturnGraveGood', itemId: sword })).toEqual({ ok: true });
+    w.step(200);
+    expect(items(w).returnOrdered(sword)).toBe('shut_in');
+    expect(haul(w, sword)).toBeUndefined();
+    const { f, text } = screen(w);
+    f.openTarget({ kind: 'item', id: sword });
+    expect(text()).toMatch(/To be put back: its container is +\n.*│ +forbidden/);
+    expect(forbid(false)).toEqual({ ok: true });
+    w.until(() => items(w).returnOrdered(sword) === null, 12 * TICKS_PER_HOUR);
+    expect(tilesApart(w.game.world.map, items(w).tileOf(sword), middle)).toBeLessThanOrEqual(1);
+  });
+
   it('a grave whose keeper is slain asks for no daylight', () => {
     const { w, sword } = robbed('t1505-slain', 12);
     w.game.world.entities.destroy(barrow(w).keeperId!);

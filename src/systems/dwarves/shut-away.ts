@@ -4,12 +4,13 @@
  */
 import { C } from '@core/components';
 import { mayMind } from '@core/keeper';
+import type { Map3D } from '@core/map3d';
 import type { MoverOptions } from '@core/pathfinding';
 import type { TickContext } from '@core/system';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { CombatReader } from '@systems/combat/reader';
 import { attacksFromRange, walksTo } from '@systems/combat/threats';
-import { CIVILIAN_FLEE_NODE_LIMIT, THREAT_RADIUS } from './constants';
+import { CIVILIAN_FLEE_NODE_LIMIT, SHUT_SPACE_NODE_LIMIT, THREAT_RADIUS } from './constants';
 
 /** The words of a `creatures` row about doors. */
 interface DoorRow {
@@ -35,21 +36,67 @@ export function moverOf(ctx: TickContext, id: EntityId): { cls: MovementClass; m
 
 type Tiles = (tile: TileIndex) => boolean;
 
-/** The tiles around `from` that a creature could walk to from there, or null when they hold `foe` or are more than the search visits. */
-function closedOff(ctx: TickContext, from: TileIndex, foe: TileIndex, cls: MovementClass, mover: MoverOptions): Tiles | null {
+/** The tiles one kind of mover can walk to from any of them; `shut` when that is all of them, not `SHUT_SPACE_NODE_LIMIT` of a larger space. */
+interface Space {
+  readonly tiles: ReadonlySet<TileIndex>;
+  readonly shut: boolean;
+}
+
+/**
+ * The spaces found on a map since its connectivity labels last changed, by kind of mover: a hall full of frightened
+ * dwarves is searched once. Derived, never saved: a step goes both ways, so every tile of a space finds the same one.
+ */
+const found = new WeakMap<Map3D, { revision: number; readonly spaces: Map<string, Space[]> }>();
+
+/** The spaces kept for a kind of mover, or null while the map has changes the labels have yet to take in (22: at the tick's end). */
+function keptSpaces(ctx: TickContext, kind: string): Space[] | null {
+  const { map } = ctx.world;
+  for (let c = 0; c < map.chunkCount; c += 1) if (map.chunk(c)?.dirtyPath === true) return null;
+  const revision = ctx.readers.pathing.connectivityRevision();
+  let kept = found.get(map);
+  if (kept?.revision !== revision) found.set(map, (kept = { revision, spaces: new Map() }));
+  let spaces = kept.spaces.get(kind);
+  if (spaces === undefined) kept.spaces.set(kind, (spaces = []));
+  return spaces;
+}
+
+/** The space round `from`, searched over the mover's steps, at most `limit` tiles of it. */
+function spaceOf(ctx: TickContext, from: TileIndex, cls: MovementClass, mover: MoverOptions, limit: number): Space {
   const steps = ctx.readers.pathing.searchEdges(cls, mover);
-  const area = new Set<TileIndex>([from]);
+  const tiles = new Set<TileIndex>([from]);
   const queue = [from];
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
-    if (cursor >= CIVILIAN_FLEE_NODE_LIMIT) return null;
+    if (cursor >= limit) return { tiles, shut: false };
     steps(queue[cursor] as TileIndex, (to) => {
-      if (area.has(to)) return;
-      area.add(to);
+      if (tiles.has(to)) return;
+      tiles.add(to);
       queue.push(to);
     });
-    if (area.has(foe)) return null;
   }
-  return (tile) => area.has(tile);
+  return { tiles, shut: true };
+}
+
+/** The tiles around `from` that a creature could walk to from there, or null when they hold `foe` or are more than the search visits. */
+function closedOff(ctx: TickContext, from: TileIndex, foe: TileIndex, cls: MovementClass, mover: MoverOptions): Tiles | null {
+  const { pathing } = ctx.readers;
+  // No door is in the labels of `large`: where they join the two, the foe has a way round every door. So the search
+  // below is made only where a door, a stair or water parts them, and not for each dwarf that runs in the open.
+  const open = pathing.labelOf(from, 'large');
+  if (cls !== 'aquatic' && open !== 0 && open === pathing.labelOf(foe, 'large')) return null;
+  let space: Space | undefined;
+  if (pathing.passable(from, cls, mover)) {
+    const spaces = keptSpaces(ctx, `${cls}|${mover.faction}|${mover.tame}`);
+    space = spaces?.find((s) => s.tiles.has(from));
+    if (space === undefined) {
+      space = spaceOf(ctx, from, cls, mover, SHUT_SPACE_NODE_LIMIT);
+      spaces?.push(space);
+    }
+  } else {
+    // In a doorway, which is in no space of the foe's: both its sides, seen near by.
+    space = spaceOf(ctx, from, cls, mover, CIVILIAN_FLEE_NODE_LIMIT);
+  }
+  const { tiles, shut } = space;
+  return shut && !tiles.has(foe) ? (tile) => tiles.has(tile) : null;
 }
 
 /**

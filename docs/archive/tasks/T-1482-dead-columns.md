@@ -9,7 +9,7 @@
 - Section 3 whole: the flag words, `bones`, `namedGlyph`, `Party.mindless`, the risings table with its first row, each exception replaced.
 - The wording slips of section 8 (14, 15, 16, 18, 19), and what a caged restless dead does at dawn, written down as it is today.
 
-The decisions that bind every part are in [T-1480](../../work/T-1480-the-unquiet-dead.md).
+The decisions that bind every part are in [T-1480](T-1480-the-unquiet-dead.md).
 
 ## Spec
 

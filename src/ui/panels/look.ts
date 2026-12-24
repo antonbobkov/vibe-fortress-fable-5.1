@@ -19,7 +19,7 @@ import type { Rgb } from '@render/palette';
 import { patternCell } from '@render/things';
 import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
-import { graveGoodLine, keeperLine } from '../barrows';
+import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
@@ -44,7 +44,7 @@ import { HEALTH_PART_BAR_CELLS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
 import { creatureActivity, creatureActivitySpans } from './look-activity';
-import { artifactLines } from './look-artifact';
+import { artifactRows, bearerOf, type ArtifactRow } from './look-artifact';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
 import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleNames, wearingSpans } from './look-dwarf';
@@ -506,6 +506,8 @@ export interface TileListRow {
   /** The glyph the map draws for it, or '' for a thing inside another. */
   readonly glyph: string;
   readonly name: string;
+  /** The name in `artifact_gold` (13 § Artifacts); absent: no. */
+  readonly gold?: boolean;
   /** One fact at the right: the activity, the count and value, the state, the size. */
   readonly fact: string;
   /** Rows of what it holds, indented under it. */
@@ -558,10 +560,12 @@ function itemRow(readers: ReaderSet, registry: Registry, strings: Strings, id: E
   const grave = graveGoodLine(readers, strings, id);
   if (grave !== null) notes.push({ text: grave, tone: 'dim' });
   const items = registry.table<{ id: string; glyph?: string }>('items');
+  const gold = isArtifact(readers, id);
   return {
     target: opens ? { kind: 'item', id } : null,
     glyph: inner ? '' : firstGlyph(rec === undefined ? undefined : items.byIndex(rec.type)?.glyph),
-    name: inner ? `${rec?.count ?? 0} ${name}` : name,
+    name: inner && !gold ? `${rec?.count ?? 0} ${name}` : name,
+    ...(gold ? { gold } : {}),
     fact: strings.get('ui.look.item_fact', { n: rec?.count ?? 0, value: rec === undefined ? 0 : it.value(id) }),
     inner,
     notes,
@@ -736,7 +740,7 @@ export function drawTileList(
         label(s, rect.col + 3, r, row.inner ? '' : row.glyph, { keys: false });
         // An item's quality word is a fact: a name too long is cut before it (24 § Input model), the whole in its tooltip.
         const name = cutKeepingBrackets(row.name, nameCols);
-        label(s, rect.col + 1 + Array.from(lead).length, r, name, { fg: row.inner && !can ? t.dim : t.text, width: nameCols, keys: false });
+        label(s, rect.col + 1 + Array.from(lead).length, r, name, { fg: row.gold === true ? s.color('artifact_gold') : row.inner && !can ? t.dim : t.text, width: nameCols, keys: false });
         if (name !== row.name) s.tooltip({ col: rect.col + 1 + Array.from(lead).length, row: r, cols: nameCols, rows: 1 }, row.name);
         if (factCols > 0) label(s, rect.col + 1 + width - factCols, r, fact, { fg: t.dim, keys: false });
         if (can && open !== undefined) s.hit({ col: rect.col + 1, row: r, cols: width, rows: 1 }, () => open(target as LookTarget));
@@ -887,7 +891,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     for (const f of hostileFields({ readers, registry, strings, shown: (other) => creatureShown(readers, other) }, id)) {
       pen.spans([{ text: strings.get(`ui.look.hostile.field.${f.name}`).padEnd(pad), fg: t.dim }, ...f.value], t.text, pad);
     }
-    const keeps = keeperLine(readers, strings, id);
+    const keeps = keeperLine(readers, strings, id) ?? restlessLine(readers, strings, id);
     if (keeps !== null) wrapped('', keeps, t.text);
   }
   const skills = registry.table<{ id: string; name: string }>('skills');
@@ -1089,7 +1093,12 @@ function creatureLink(readers: ReaderSet, registry: Registry, id: EntityId): Spa
 /** An item by its name (with its count when more than one), a link to its view. */
 function itemLink(readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId): Span[] {
   const count = readers.of<ItemsReader>('13').get(id)?.count ?? 1;
-  return [{ text: count > 1 ? itemName(readers, registry, strings, id) : itemTitle(readers, registry, strings, id), target: { kind: 'item', id } }];
+  return [{ text: count > 1 ? itemName(readers, registry, strings, id) : itemTitle(readers, registry, strings, id), target: { kind: 'item', id }, gold: isArtifact(readers, id) }];
+}
+
+/** 13 § Artifacts: its name is in gold wherever it is written. */
+function isArtifact(readers: ReaderSet, id: EntityId): boolean {
+  return readers.entities.get(id, C.Item)?.art !== undefined;
 }
 
 /**
@@ -1109,7 +1118,7 @@ function heldGroups(readers: ReaderSet, registry: Registry, strings: Strings, he
   const out: Span[] = [];
   for (const [name, group] of groups) {
     if (out.length > 0) out.push({ text: ', ' });
-    out.push({ text: group.count > 1 ? `${group.count} ${name}` : name, target: { kind: 'item', id: group.first } });
+    out.push({ text: group.count > 1 ? `${group.count} ${name}` : name, target: { kind: 'item', id: group.first }, gold: isArtifact(readers, group.first) });
   }
   return out;
 }
@@ -1184,6 +1193,7 @@ export function drawItemView(
   last: TileIndex | null = null,
   open?: (target: LookTarget) => void,
   foot?: LookFoot,
+  picker?: (region: Rect) => void,
 ): void {
   const t = s.theme;
   const sink = view?.sink(`item:${id}`, open) ?? { links: [], focus: -1, open, seen: new Map() };
@@ -1203,8 +1213,21 @@ export function drawItemView(
     return;
   }
   const it = readers.of<ItemsReader>('13');
-  pinned(itemSummary(readers, strings, id));
-  for (const r of wrapSpans(heldSpans(readers, registry, strings, id), width, 2)) {
+  const rule = (): void => {
+    if (row >= bottom) return;
+    separator(s, rect.col + 1, row, width);
+    row += 1;
+  };
+  // An artifact's own rows take the place of the summary (13 § Artifacts), and how it is held is said only where "Borne by" and the place do not.
+  const rec = it.get(id);
+  const art = artifactRows(readers, strings, id, { quality: capitalize(qualityWord(strings, rec?.quality ?? 1)), enchant: enchantLine(readers, strings, id), creature: (who) => creatureLink(readers, registry, who) });
+  if (art === null) pinned(itemSummary(readers, strings, id));
+  else for (const group of art) {
+    for (const r of group) row = drawArtifactRow(s, rect.col + 1, row, width, bottom, r, sink);
+    rule();
+  }
+  const held = art === null || rec?.containerId !== 0 || (rec.carriedBy !== 0 && rec.carriedBy !== bearerOf(readers, id));
+  if (held) for (const r of wrapSpans(heldSpans(readers, registry, strings, id), width, 2)) {
     if (row >= bottom) break;
     drawSpanRow(s, rect.col + 1, row, width, r, t.text, sink);
     row += 1;
@@ -1230,15 +1253,30 @@ export function drawItemView(
   if (order !== null) pinned(strings.get(`ui.look.remains.${order}`), order === 'waiting' ? t.alert : t.value);
   // 13 § Putting a grave good back: how far the order has come.
   const back = it.returnOrdered(id);
-  if (back !== null) pinned(strings.get(`ui.look.return.${back}`), back === 'no_way' ? t.alert : t.value);
-  if (row < bottom) {
-    separator(s, rect.col + 1, row, width);
-    row += 1;
+  if (back !== null) {
+    for (const part of wrapHang(strings.get(`ui.look.return.${back}`), width, 2)) pinned(part, back === 'no_way' || back === 'shut_in' ? t.alert : t.value);
   }
+  rule();
   const feet = footRows(bottom - row, foot?.action === undefined ? 0 : 1);
   if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false);
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
-  scrolled(s, region, view, `item:${id}`, (pen) => itemFields(s, pen, readers, registry, strings, id), sink);
+  // A choice the view's own key opened (an artifact's bearer) takes the fields' place while it is open.
+  if (picker !== undefined) picker(region);
+  else scrolled(s, region, view, `item:${id}`, (pen) => itemFields(s, pen, readers, registry, strings, id), sink);
+}
+
+/** Draw one row of an artifact's part of the item view, wrapped before what stands at its right; returns the row under it. */
+function drawArtifactRow(s: Surface, col: number, row: number, width: number, bottom: number, r: ArtifactRow, sink: LinkSink | null): number {
+  const t = s.theme;
+  const fg = r.tone === 'sum' ? s.color('artifact_gold') : r.tone === 'dim' ? t.dim : r.tone === 'value' ? t.value : r.tone === 'bad' ? t.bad : t.text;
+  const right = r.right === undefined ? 0 : Array.from(r.right).length;
+  wrapSpans(r.spans, width - r.indent - (right === 0 ? 0 : right + 1), r.hang - r.indent).forEach((line, k) => {
+    if (row >= bottom) return;
+    drawSpanRow(s, col + r.indent, row, width - r.indent, line, fg, sink);
+    if (k === 0 && r.right !== undefined) label(s, col + width - right, row, r.right, { fg, keys: false });
+    row += 1;
+  });
+  return row;
 }
 
 /** 13's item fields under the pinned lines, a label column and a value: type, material, quality, count, value, rot, maker, owner, flags, the reserving job, what it holds. */
@@ -1251,18 +1289,20 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   const fields = ['type', 'material', 'quality', 'count', 'value', 'rot', 'made_by', 'owner', 'flags', 'for', 'holds'];
   const pad = Math.max(...fields.map((f) => Array.from(strings.get(`ui.look.item.field.${f}`)).length)) + 2;
   const rows: { name: string; value: Span[]; fg?: Rgb }[] = [];
+  // An artifact's pinned rows have said these already (13 § Artifacts).
+  const art = readers.entities.get(id, C.Item)?.art;
   const material = agedMaterial(strings, registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '', rec.age);
-  rows.push({ name: 'type', value: [{ text: def?.name ?? '' }] });
-  if (material !== '') rows.push({ name: 'material', value: [{ text: material }] });
-  if (def?.quality === true) rows.push({ name: 'quality', value: [{ text: qualityWord(strings, rec.quality) }] });
-  rows.push({ name: 'count', value: [{ text: String(rec.count) }] });
-  rows.push({ name: 'value', value: [{ text: strings.get('ui.look.item.value', { value: it.value(id) }) }] });
+  if (art === undefined) rows.push({ name: 'type', value: [{ text: def?.name ?? '' }] });
+  if (art === undefined && material !== '') rows.push({ name: 'material', value: [{ text: material }] });
+  if (art === undefined && def?.quality === true) rows.push({ name: 'quality', value: [{ text: qualityWord(strings, rec.quality) }] });
+  if (art === undefined) rows.push({ name: 'count', value: [{ text: String(rec.count) }] });
+  if (art === undefined) rows.push({ name: 'value', value: [{ text: strings.get('ui.look.item.value', { value: it.value(id) }) }] });
   const rot = itemRotText({ readers, strings }, id);
   if (rot !== '') rows.push({ name: 'rot', value: [{ text: rot }], fg: it.rotStage(id) >= 1 ? t.alert : t.dim });
-  if (rec.crafterId !== 0 && readers.entities.has(rec.crafterId, C.Creature)) rows.push({ name: 'made_by', value: creatureLink(readers, registry, rec.crafterId) });
-  rows.push({ name: 'owner', value: rec.ownerId !== 0 && readers.entities.has(rec.ownerId, C.Creature) ? creatureLink(readers, registry, rec.ownerId) : [{ text: strings.get('ui.look.item.no_one') }] });
+  if (rec.crafterId !== 0 && art?.road !== 'inspired' && readers.entities.has(rec.crafterId, C.Creature)) rows.push({ name: 'made_by', value: creatureLink(readers, registry, rec.crafterId) });
+  if (art === undefined || (rec.ownerId !== 0 && rec.ownerId !== bearerOf(readers, id))) rows.push({ name: 'owner', value: rec.ownerId !== 0 && readers.entities.has(rec.ownerId, C.Creature) ? creatureLink(readers, registry, rec.ownerId) : [{ text: strings.get('ui.look.item.no_one') }] });
   const flags = flagWords(strings, rec.flags);
-  rows.push({ name: 'flags', value: [{ text: flags.length > 0 ? flags.join(', ') : strings.get('ui.look.item.none') }] });
+  if (art === undefined || flags.length > 0) rows.push({ name: 'flags', value: [{ text: flags.length > 0 ? flags.join(', ') : strings.get('ui.look.item.none') }] });
   if (rec.reservedBy !== 0 && has(readers, '11')) {
     const jobs = readers.of<JobsReader>('11');
     const type = jobs.typeOf(rec.reservedBy) ?? '';
@@ -1279,8 +1319,7 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   }
   const spell = spellLine(readers, strings, id, true);
   if (spell !== null) pen.wrapped('', spell, t.dim);
-  for (const line of artifactLines(readers, strings, id)) pen.wrapped('', line.text, line.tone === 'dim' ? t.dim : t.text);
-  const enchant = enchantLine(readers, strings, id);
+  const enchant = art === undefined ? enchantLine(readers, strings, id) : null;
   if (enchant !== null) pen.wrapped('', enchant, t.dim);
   const pace = toolPaceLine(readers, registry, strings, id);
   if (pace !== null) pen.wrapped('', pace, t.dim);

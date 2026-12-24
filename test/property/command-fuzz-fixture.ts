@@ -11,7 +11,7 @@ import type { PlantRow } from '@systems/plants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
-import type { ItemsReader } from '@systems/items';
+import type { ItemsReader, ItemsSystem } from '@systems/items';
 import type { TerrainSystem } from '@systems/terrain';
 import type { TradeReader } from '@systems/trade';
 import { TestWorld } from '../scenarios/test-world';
@@ -44,6 +44,9 @@ function completeTargets(w: TestWorld): void {
   (w.game.world.scheduler.byId('03') as TerrainSystem).core.barrows.push({
     centre: w.index(90, 70, Z), stone: w.index(90, 70, Z + 1), openAt: -1, byId: 0, opened: true, goods: [], laid: [good],
   });
+  // An artifact on the ground, for SetBearer.
+  (w.game.world.scheduler.byId('13') as ItemsSystem).core.layArtifact(
+    { type: 'mace', material: 'iron', traits: ['old_edge'], name: 'Stormfell' }, 2, w.index(68, 70, Z), { road: 'vault', how: 'vault' });
   const cageBuilding = w.build('cage_building', w.index(80, 70, Z), 'iron');
   const fox = w.spawnCreature('fox', w.index(81, 71, Z), 'wild');
   const foxCreature = entities.get(fox, C.Creature)!;
@@ -70,6 +73,7 @@ const previouslyUnaccepted = [
   'SetTrapMode',
   'ReleaseHeld',
   'SetRackDrying',
+  'SetBearer',
 ] as const;
 
 function validTarget(game: HeadlessGame, type: string): Command | null {
@@ -185,6 +189,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, buildingId: b.byType('bed')[0] };
     case 'SetRackDrying':
       return { type, buildingId: b.byType('drying_rack')[0], rows: ['dry_peat', 'dry_meat'] };
+    case 'SetBearer':
+      return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.art !== undefined), dwarfId: dwarf };
     case 'SetSquadStance':
       return { type, squadId: e.with(C.Squad)[0], stance: 'hold' };
     default:
@@ -360,6 +366,7 @@ const OWN: Record<string, string[]> = {
   RenameSquad: ['squadId', 'name'],
   RenameFortress: ['name'],
   SetSquadStance: ['squadId', 'stance'],
+  SetBearer: ['itemId', 'dwarfId'],
 };
 
 let seed = 987654321;

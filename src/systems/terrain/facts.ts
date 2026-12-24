@@ -86,7 +86,7 @@ export class TerrainFacts implements MaterialFacts {
   private readonly lineStops: boolean[] = [];
   readonly materialIds: readonly string[];
 
-  private readonly registry: Registry;
+  readonly registry: Registry;
 
   constructor(registry: Registry) {
     this.registry = registry;

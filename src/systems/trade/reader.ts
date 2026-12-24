@@ -19,6 +19,8 @@ export interface TradeReader {
   isScarce(itemId: EntityId): boolean;
   /** A good that people take offence at when it is offered: wood to the Wildwood (20 § The session). */
   dislikes(civ: Civ, itemId: EntityId): boolean;
+  /** A good no merchant takes, as goods or as a gift: an ill-omened artifact (20 § Old work). */
+  refuses(itemId: EntityId): boolean;
   /** What a request may cost before it comes only once: the fortress's trade of the last year, at least `REQUEST_AFFORD_MIN` (20 § Requests). */
   affordable(): number;
   depotItems(): readonly EntityId[];

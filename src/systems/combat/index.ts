@@ -53,10 +53,11 @@ import type { JobsReader } from '@systems/jobs/reader';
 import { TargetManager } from './targets';
 import { threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
+import { bearerRefusal, borneBy, putsDown, setBearer } from './bearer';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
-import { allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
+import { allyOn, allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { FLEE_TICKS, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import { stepFled } from './fled';
@@ -100,6 +101,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'RenameSquad',
     'SetSquadStance',
     'SetAlert',
+    'SetBearer',
   ];
 
   override readonly subscribes: readonly EventType[] = [
@@ -179,6 +181,12 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       (from, to) => this.lineOfSight(from, to),
       () => this.world?.calendar.tick ?? 0,
       (id) => this.world === null ? null : memberPost({ world: this.world, readers: ctx.readers, tick: this.world.calendar.tick }, this.alertState, id),
+      {
+        bearerRefusal: (itemId, dwarfId) => bearerRefusal(ctx, itemId, dwarfId),
+        bearerPutsDown: (itemId, dwarfId) => putsDown(ctx, itemId, dwarfId),
+        borneBy: (dwarfId) => borneBy(ctx, dwarfId),
+      },
+      (id) => this.shotHeldFor(id),
     );
 
     // Registrations
@@ -388,6 +396,38 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       : nearestClearTarget(ctx, id, target, launcher.range, isHostile, () => true, rayTo, true);
     if (other === 0 && weigh.drew) this.holdAim(ctx, id, w);
     return other;
+  }
+
+  /**
+   * § Ranged resolution, Held shot, for Look: the ally who keeps a creature from shooting the target it
+   * holds, or 0: the target is in range, one of its own is on the line and no other target is clear.
+   * Draws nothing and says nothing of a careless shot.
+   */
+  private shotHeldFor(id: EntityId): EntityId {
+    const ctx = this.shotCtx();
+    const target = this.targets.targetOf(id);
+    if (ctx === null || target === 0) return 0;
+    const entities = ctx.world.entities;
+    const a = entities.get(id, C.Position);
+    const b = entities.get(target, C.Position);
+    const w = weaponOf(entities, ctx.registry, id);
+    const launcher = w?.weaponDef.launcher;
+    if (a === undefined || b === undefined || launcher === undefined) return 0;
+    const channel = launcher.ammo === undefined;
+    if (channel ? heldSpellKind(ctx, w) !== 'bolt' : naturalRangedOf(ctx, id) !== undefined) return 0;
+    const across = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    const levels = Math.abs(a.z - b.z);
+    if ((levels === 0 && across <= 1) || across + levels * 2 > launcher.range) return 0;
+    const map = ctx.world.map;
+    const rayTo = this.rayFrom(ctx, map.index(a.x, a.y, a.z), launcher.range);
+    const held = rayTo(target);
+    const ally = held === null ? 0 : allyOn(ctx, id, held.tile, held.ray);
+    if (ally === 0) return 0;
+    const isHostile = (x: EntityId, y: EntityId): boolean => isCreatureHostile(entities, x, y, (e) => this.targets.targetOf(e));
+    const other = channel
+      ? otherBoltTarget(ctx, id, w, target, isHostile, rayTo)
+      : nearestClearTarget(ctx, id, target, launcher.range, isHostile, () => true, rayTo, true);
+    return other === 0 ? ally : 0;
   }
 
   /**
@@ -892,6 +932,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     }
     if (cmd.type === 'SetSquadStance') {
       return setSquadStance(ctx.world.entities, cmd);
+    }
+    if (cmd.type === 'SetBearer') {
+      return setBearer(ctx, cmd);
     }
 
     return reject('not_found');

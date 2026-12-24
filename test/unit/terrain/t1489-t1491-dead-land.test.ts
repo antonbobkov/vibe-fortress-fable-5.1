@@ -10,7 +10,7 @@ import { contentRegistry } from '@content/loader';
 import { C } from '@core/components';
 import { WORLD_SIZE_STANDARD } from '@core/constants';
 import { tilesApart } from '@core/keeper';
-import { Designation, TileFlag, TileKind, type Map3D } from '@core/map3d';
+import { Designation, Map3D, TileFlag, TileKind } from '@core/map3d';
 import { StateHasher } from '@core/serialize';
 import type { TileIndex } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -31,9 +31,11 @@ import {
   MERE_RADIUS_MAX,
   MERE_RADIUS_MIN,
 } from '@systems/terrain/constants';
-import { generateLocalMap } from '@systems/terrain/generate';
+import { generateLocalMap, newLocalGen } from '@systems/terrain/generate';
 import { barrowWeapons } from '@systems/terrain/generate/barrows';
-import { MERE_FINDS } from '@systems/terrain/generate/mere';
+import { stageHeight } from '@systems/terrain/generate/height';
+import { MERE_FINDS, stageMere } from '@systems/terrain/generate/mere';
+import { stageRivers } from '@systems/terrain/generate/rivers';
 import { generate } from '@systems/worldgen';
 import { drawTileList } from '@ui/panels/look';
 import { TestWorld } from '../../scenarios/test-world';
@@ -227,6 +229,21 @@ describe('the black mere (03 § The black mere)', () => {
       for (let i = 0; i < plain.map.fluid.length; i += 1) if (plain.map.fluidLevelAt(i) > 0 && map.zOf(i) > 25) expect(map.fluidLevelAt(i)).toBe(plain.map.fluidLevelAt(i));
     });
   }
+
+  it('finds its place, as the site summary promises, on the map with the most water: the sea on three edges, a lake, and a major river from every side', () => {
+    const map = new Map3D();
+    for (let k = 0; k < 20; k += 1) {
+      const spec = regionSpec(`mere-crowded-${k}`, {
+        biome: 'taiga', relief: 3, lake: true, seaEdges: ['n', 'e', 's', 'w'], river: { inflow: ['n', 'e', 'w'], outflow: 's', class: 'major' }, traits: ['black_mere'],
+      });
+      expect(spec.seaEdges).toHaveLength(3);
+      const g = newLocalGen(spec, map, registry);
+      stageHeight(g);
+      stageRivers(g);
+      stageMere(g);
+      expect(g.mereWork, spec.seed).not.toBeNull();
+    }
+  });
 
   it('is named at arrival, has a shore of dry outdoor tiles beside its unfrozen water, counts as water on the site summary, and is saved', () => {
     const spec = regionSpec('t1491-shore', { biome: 'taiga', relief: 1, traits: ['black_mere'] });

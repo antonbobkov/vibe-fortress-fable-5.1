@@ -79,6 +79,8 @@ export const COLD_SHELTER_C = -15;
 export const WAGON_STAND_RADIUS = 3;
 /** Legal tile visits in the civilian escape fallback search. */
 export const CIVILIAN_FLEE_NODE_LIMIT = 256;
+/** The most tiles of a shut space in which a dwarf is found shut away from its foe (§ Behavior selection, *Shut away from the foe*). */
+export const SHUT_SPACE_NODE_LIMIT = 4096;
 /** Maximum legal tile visits in the search of a dwarf running from a fire for ground that cannot burn. */
 export const FIRE_FLEE_NODE_LIMIT = 2048;
 /** Ticks after its last flight from a fire during which a dwarf takes no work and starts no want near a fire. */
@@ -117,9 +119,9 @@ export const CACTUS_THIRST_RELIEF = 40;
 /** `10` § Concepts, likes (`15` § Likes): the chance a dwarf likes two things, not one, in thousandths. */
 export const LIKES_TWO_PERMILLE = 500;
 
-/** `10` § Mourning: the mourners a wake calls at most (*unmeasured*). */
+/** `10` § Mourning: the mourners a wake calls at most. */
 export const WAKE_MAX = 12;
-/** `10` § Mourning: ticks a dwarf stands by a coffin or slab (*unmeasured*). */
+/** `10` § Mourning: ticks a dwarf stands by a coffin or slab. */
 export const GRAVE_VISIT_TICKS = 50;
 /** `10` § Mourning: hours of daylight that must be left for a visit to a grave outdoors (*unmeasured*). */
 export const GRAVE_DAYLIGHT_HOURS = 2;
@@ -133,7 +135,7 @@ export const LINGERERS_MAX = 4;
 export const LINGER_SEE_RADIUS = 8;
 /** `10` § The lingering: tiles a haunt that cannot be stood on may move. */
 export const HAUNT_SHIFT = 3;
-/** `10` § The lingering, habits: the nights a lingerer keeps its habit, a season (*unmeasured*). */
+/** `10` § The lingering, habits: the nights a lingerer keeps its habit, a season. */
 export const LINGER_HABIT_DAYS = 28;
 /** `10` § The lingering, habits: how far a lingerer reaches for a loose thing, a mug or a door (*unmeasured*). */
 export const HABIT_RADIUS = 6;

@@ -287,6 +287,21 @@
     "announce": false
   },
   {
+    "id": "bears_artifact",
+    "name": "bears artifact",
+    "text": "{artifact} is mine to carry.",
+    "value": 2,
+    "hours": null,
+    "decay": "standing",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "Bearing",
+      "target": "an artifact), one with no bearer_thought of its own; {artifact} is its name"
+    },
+    "announce": false
+  },
+  {
     "id": "bedridden",
     "name": "bedridden",
     "text": "I cannot leave my bed.",

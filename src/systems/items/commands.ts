@@ -66,6 +66,8 @@ function flagCommand(host: ItemCommandHost, cmd: Command, flag: ItemFlag, on: bo
   const ids = passOverArtifacts(host, cmd, all, on);
   if (ids.length === 0) return reject('not_found');
   const core = host.core;
+  // 16 § Bearing an artifact: what a dwarf bears is taken back before it is given up.
+  if (on && ids.some((id) => (core.item(id).art?.bearerId ?? 0) !== 0)) return reject('borne');
   if (flag === ItemFlag.Melt && on) {
     for (const id of ids) if (core.host.facts.materialClass(core.item(id).material) !== 'metal') return reject('not_metal');
   }

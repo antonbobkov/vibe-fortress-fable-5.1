@@ -93,6 +93,15 @@ export class ArtifactFacts {
     return row;
   }
 
+  /** The gems a channel of the type may hold, in spell order: each stone that is a gem of a spell a dwarf may cast. Empty for a type that is no channel. */
+  channelGems(type: string): string[] {
+    const on = this.classesOf(type);
+    if (!on.has('wand') && !on.has('staff')) return [];
+    const materials = this.registry.table<{ id: string; class: string }>('materials');
+    return this.registry.table<{ id: string; stone: string; wielder?: string }>('spells').rows
+      .flatMap((row) => (row === undefined || row.wielder === 'hostile' || materials.byId(row.stone)?.class !== 'gem' ? [] : [row.stone]));
+  }
+
   /** Whether an artifact of the type may be made of the material. */
   takesMaterial(type: string, material: string): boolean {
     const items = this.registry.table<ClassItemRow & { id: string }>('items');

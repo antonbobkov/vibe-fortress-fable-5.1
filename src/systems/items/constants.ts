@@ -64,6 +64,7 @@ export const WEIGHT_UNITS_MEDIUM = 3;
 export const WEIGHT_UNITS_HEAVY = 10;
 /** § Artifacts: the most traits one carries. */
 export const ART_TRAITS_MAX = 3;
+export const ART_BEARERS_KEPT = 8;
 /** § Artifacts: the chance, permille, that one has a quirk where one fits. */
 export const QUIRK_PERMILLE = 200;
 /** § Artifacts: the generator draws only rows of the waves 1 to this. */
