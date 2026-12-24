@@ -1056,7 +1056,7 @@ const ART_MARK_DOWN = 2;
 /**
  * The star of whoever has an artifact on it (13 § Artifacts): a pixel over the topmost pixel of its
  * picture when it is held in the hand or worn on the head, else (a piece of the body, a creature of
- * one picture, busy hands) beside the head, behind which it faces.
+ * one picture, busy hands) beside the head, on the side it faces, where a foe's picture has its weapon.
  */
 function artifactMark(ctx: LayerContext, tile: LayerTile, art: EntityId, layers: readonly Layer[], body: readonly FrameRef[], x: number, y: number, anim: string, tMs: number, facing: number, clip: Bounds | undefined): void {
   const type = ctx.readers.entities.get(art, C.Item)?.type ?? -1;
@@ -1072,7 +1072,7 @@ function artifactMark(ctx: LayerContext, tile: LayerTile, art: EntityId, layers:
     let top = Infinity;
     for (const f of body) top = Math.min(top, y - f.anchor.y + opaqueTop(ctx.atlas, f));
     if (top === Infinity) return;
-    mx = x + (facing === 1 || facing === 2 ? ART_MARK_SIDE : -ART_MARK_SIDE);
+    mx = x + (facing === 1 || facing === 2 ? -ART_MARK_SIDE : ART_MARK_SIDE);
     my = top + ART_MARK_DOWN;
   }
   if (clip !== undefined && my >= clip.y1) return;

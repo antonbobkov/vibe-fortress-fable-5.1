@@ -830,6 +830,21 @@
     "action": "in the depot list: mark the goods"
   },
   {
+    "context": "stocks_panel",
+    "key": "1",
+    "action": "goods / artifacts tab"
+  },
+  {
+    "context": "stocks_panel",
+    "key": "2",
+    "action": "goods / artifacts tab"
+  },
+  {
+    "context": "stocks_panel",
+    "key": "[c]",
+    "action": "on the Artifacts tab: center the map on the artifact"
+  },
+  {
     "context": "depot_panel",
     "key": "[m]",
     "action": "move goods to the depot"

@@ -845,3 +845,4 @@ Every new row of every table goes at the end of this table, including generated 
 | palette | artifact_gold |
 | palette | artifact_ground |
 | palette | artifact_captain |
+| hints | hint_artifact |

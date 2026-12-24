@@ -1,19 +1,23 @@
 /**
  * T-1526, 24 § Inspection and § Panels, artifacts in the panels: the item view's rows, the Stocks
- * panel's Artifacts tab with the ones away, and the trade screen's rows, an ill-omened one's too.
+ * panel's Artifacts tab with the ones away, the trade screen's rows, an ill-omened one's too, and the hint at the first.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import type { ArtifactDesign } from '@core/artifacts';
 import { C, ItemFlag, type Item } from '@core/components';
+import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsSystem } from '@systems/items';
 import type { TradeReader } from '@systems/trade';
+import { AnnouncementLog } from '@ui/announcements';
+import { HintEngine } from '@ui/hints';
 import type { PanelContext } from '@ui/panels/context';
 import { drawItemView } from '@ui/panels/look';
 import { drawStocksPanel, StocksPanel } from '@ui/panels/stocks';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
+import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings, surface } from './ui-fixture';
 
@@ -131,5 +135,14 @@ describe('T-1526 an artifact in the panels', () => {
     expect(screen.quantity('fortress', bad)).toBe(0);
     screen.setQuantity('fortress', ours[1] as EntityId, 1);
     expect(screen.quantity('fortress', ours[1] as EntityId)).toBe(1);
+  });
+
+  it('the first artifact gained brings its hint, once', () => {
+    const h = hall('t1526-hint');
+    const ui = defaultUiState(0);
+    const hints = new HintEngine(h.w.game.registry, ui, new AnnouncementLog(strings, h.w.game.registry));
+    const gained = { type: 'ArtifactGained', itemId: 1, name: 'Stormfell', how: 'vault' } as unknown as GameEvent;
+    hints.onEvents([gained, gained], h.w.readers);
+    expect(ui.hintsShown.filter((id) => id === 'hint_artifact')).toHaveLength(1);
   });
 });

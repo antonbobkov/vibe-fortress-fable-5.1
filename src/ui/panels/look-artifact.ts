@@ -11,6 +11,7 @@ import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { ItemsReader } from '@systems/items';
 import type { Strings } from '../strings';
+import { markFigure } from './context';
 import { stringSpans, type Span } from './look-links';
 
 /** The colour of a row's words: `sum` is `artifact_gold`, the rest the theme's. */
@@ -62,7 +63,7 @@ export function artifactRows(readers: ReaderSet, strings: Strings, itemId: Entit
   const under = { indent: 2, hang: 2 };
 
   const does: ArtifactRow[] = [
-    row(say('worth', { quality: words.quality, value: items.value(itemId) })),
+    row(say('worth', { quality: words.quality, value: markFigure(items.value(itemId)) })),
     row(say('strength'), 'sum', { right: String(parts.strength) }),
   ];
   for (const part of parts.traits) does.push(row(part.name, 'value', { right: String(part.points) }), row(part.line, 'text', under));

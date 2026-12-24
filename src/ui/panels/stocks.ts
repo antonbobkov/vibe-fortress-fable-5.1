@@ -261,8 +261,10 @@ export class StocksPanel {
       const outlook = rec === undefined ? null : it.rotOutlook(id);
       const alert = outlook !== null && (outlook.stage >= 1 || (outlook.toRot !== null && outlook.toRot <= ROT_ALERT_DAYS * TICKS_PER_DAY));
       const label = note === '' ? name : `${name} (${note})`;
+      // 13 § Artifacts: in gold, and by its own name alone where the whole does not fit.
+      const own = ctx.readers.entities.get(id, C.Item)?.art === undefined ? undefined : rec?.name;
       // The units are in the count column too: a row too narrow for them drops them from its name.
-      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: label, children: [], ...(alert ? { alert } : {}), ...(ctx.readers.entities.get(id, C.Item)?.art === undefined ? {} : { gold: true }) };
+      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: own ?? label, children: [], ...(alert ? { alert } : {}), ...(own === undefined ? {} : { gold: true }) };
       const key = rec === undefined ? `${id}` : stackKey(rec, label, alert);
       const group = groups.get(key);
       if (group === undefined) groups.set(key, { name: label, alert, rows: [row], ids: [id] });
