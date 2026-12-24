@@ -1510,7 +1510,7 @@ export class AnnouncementLog {
     const more = shut.ids.length - LOG_SHUT_OUT_NAMES;
     if (more > 0) names.push(s.get('announce.shut_out.more', { more }));
     const open = s.get(`announce.shut_out.open.${shut.by}`, { what: buildingName({ readers, registry: this.registry }, shut.buildingId) });
-    const key = shut.ids.length === 1 ? 'announce.shut_out.one' : shut.near ? 'announce.shut_out.near' : 'announce.shut_out.apart';
+    const key = shut.wounded === true ? (shut.ids.length === 1 ? 'announce.shut_out.wounded' : 'announce.shut_out.wounded_all') : shut.ids.length === 1 ? 'announce.shut_out.one' : shut.near ? 'announce.shut_out.near' : 'announce.shut_out.apart';
     const focus = readers.map.index(at.x, at.y, at.z);
     const line = this.append('alert', s.get(key, { names: listText(s, names, 'and'), x: at.x, y: at.y, z: at.z, open }), tick, focus, undefined, key);
     line.subject = first;

@@ -3609,6 +3609,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.shut_out.one': '{names} is shut outside, at ({x},{y},z{z}): {open}.',
   'announce.shut_out.near': '{names} are shut outside, at ({x},{y},z{z}) and near: {open}.',
   'announce.shut_out.apart': '{names} are shut outside, the first at ({x},{y},z{z}): {open}.',
+  'announce.shut_out.wounded': '{names} is wounded and shut outside, at ({x},{y},z{z}): {open}.',
+  'announce.shut_out.wounded_all': '{names} are wounded and shut outside, the first at ({x},{y},z{z}): {open}.',
   'announce.shut_out.titled': '{name} ({title})',
   'announce.shut_out.more': '{more} more',
   'announce.shut_out.open.alert': '[m] [1] opens {what} for them',

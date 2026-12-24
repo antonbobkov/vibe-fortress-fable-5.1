@@ -9,6 +9,7 @@ import { C } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import { computeLayout } from '@render/cellbuffer';
+import type { BuildingsReader } from '@systems/buildings';
 import { ALERT_LOCK_GRACE_TICKS } from '@systems/defense/constants';
 import { mayPart, sealedBy } from '@ui/seal-check';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
@@ -118,6 +119,26 @@ describe('T-1546 the dwarves shut outside are named', () => {
     f.hold(ALERT_LOCK_GRACE_TICKS + 120);
     expect(f.lines()).toHaveLength(1);
     expect(f.lines()[0]).toMatch(/^Jarl Stormfist is shut outside, at \(\d+,\d+,z32\): \[m\] \[1\] opens Door #[12] for them\.$/);
+  });
+
+  it('T-1557: a soldier sent out is named once it is wounded, once for each closing', () => {
+    const f = fort('t1557-soldier', [40], ['Knud Coldward']);
+    const knud = f.outside[0] as EntityId;
+    const e = f.w.game.world.entities;
+    expect(f.w.game.world.applyCommand({ type: 'CreateSquad', name: 'Guard', leaderId: knud }).ok).toBe(true);
+    const door = f.w.build('door', f.w.index(40, 20, Z), 'oak');
+    expect(f.w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'lock_on_alert' }).ok).toBe(true);
+    f.w.step(1);
+    expect(f.w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' }).ok).toBe(true);
+    f.hold(ALERT_LOCK_GRACE_TICKS + 120);
+    expect(f.w.readers.of<BuildingsReader>('14').mechanismState(door)).toBe('locked');
+    expect(f.lines()).toEqual([]);
+    f.w.game.world.emit({ type: 'DamageDealt', defenderId: knud, attackerId: 0, part: 'left_arm', damageType: 'edge', amount: 9 });
+    f.hold(60);
+    expect(e.has(knud, C.Patient)).toBe(true);
+    expect(f.lines()).toHaveLength(1);
+    expect(f.lines()[0]).toMatch(/^Knud Coldward is wounded and shut outside, at \(\d+,\d+,z32\): \[m\] \[1\] opens Door #1 for them\.$/);
+    expect(f.screen.log.lines.find((l) => l.key === 'announce.shut_out.wounded')?.count).toBe(1);
   });
 
   it('the build tool counts them before the click, and looks no farther than the tile on open ground', () => {
