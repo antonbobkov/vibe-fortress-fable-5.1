@@ -348,6 +348,10 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The king's helm nobody will buy | A king's tomb can hold a deepsilver helm worth a fortune that is ill-omened: no trader takes it, not even as a gift | 20 § Party, Old work; `artifacts.md` § Item quirks | `TradeSystem.refuses` |
 | Which was ours | An artifact stolen, looted or carried off can come back a year on in a raid captain's hand, and the warning says so: "Their captain carries Stormfell, a bronze great axe, which was ours." A captain keeps even one it cannot use, for spite | 18 § Artifacts in captains' hands | `ARTIFACT_RETURN_PERMILLE`; `captainUses` (`threats/captain-art.ts`) for the spare |
 | Sold with his axe | A captain caught in a cage keeps its artifact, so selling the cage to a caravan sells the artifact with it | 18 § Artifacts in captains' hands; 19 § Caged creatures | `TradeSystem.sellOccupant` |
+| Found a rat in the bed | A cat that kills a rat leaves it on its dwarf's bed one time in three: "Found a rat in the bed. The cat meant well." | [08](02-systems/08-animals-and-domestication.md) § Vermin, Ratters | `RATTER_GIFT_ONE_IN`; the thought `cat_left_a_rat` |
+| The geese do not know who is a guest | Tame geese give away a hidden thief, and honk just as hard at every caravan and every migrant, and wake whoever sleeps beside them: "It was the caravan." | 08 § Habits, signal | The word `strangers` in the `sentry` row of `habits.md` |
+| Fell the tree | A magpie takes a silver ring from the yard to its nest. The ring comes back when somebody fells the tree, now and then with one that was never yours | 08 § Habits, forage | The row `steals_shiny` of `habits.md` |
+| It ate the door | A rust grub eats iron and steel, doors too, and leaves bronze. Butchered, it gives a bar in two back | 08 § Habits, forage | `metal_door` in the row `eats_metal` of `habits.md` |
 
 ## Declined
 

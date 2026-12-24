@@ -267,7 +267,7 @@ export class Foraging {
     const item = host.entities.get(errand.id, C.Item);
     const corpse = host.entities.get(errand.id, C.Corpse);
     const said = {
-      type: 'HabitActed', id, species: host.facts.idOf(species), habit: habit.id, act: habit.params.act ?? 'eat', count: 1, tile: at,
+      id, species: host.facts.idOf(species), habit: habit.id, act: habit.params.act ?? 'eat', count: 1, tile: at,
       ...(item === undefined ? {} : { itemType: this.deps.registry.table('items').idOf(item.type), material: this.deps.registry.table('materials').idOf(item.material) }),
       ...(corpse === undefined ? {} : { of: host.facts.idOf(corpse.species), ...(corpse.dwarfName === null ? {} : { name: corpse.dwarfName }) }),
     } as const;
@@ -275,7 +275,7 @@ export class Foraging {
       // One note a day a species, and none of vermin, whose line is the larder's; a dwarf's body taken is always an alert.
       const alert = said.act === 'carry_off' && 'name' in said;
       const told = alert ? 'alert' : host.facts.isVermin(species) || !this.deps.firstToday(species, ctx.tick) ? 'none' : 'note';
-      ctx.emit({ ...said, ...extra, told } as never);
+      ctx.emit({ type: 'HabitActed', ...said, ...extra, told });
     };
     if (errand.target === 'metal_door') {
       const b = this.buildings(host)?.get(errand.id);

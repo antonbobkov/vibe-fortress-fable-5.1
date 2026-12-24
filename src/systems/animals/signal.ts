@@ -95,7 +95,7 @@ export class Signals {
 
   private call(host: BrainHost, ctx: TickContext, s: { id: EntityId; species: number }, cause: string, tile: TileIndex, extra: Readonly<Record<string, unknown>>): void {
     this.called.set(s.id, ctx.tick);
-    ctx.emit({ type: 'SentryCalled', id: s.id, species: host.facts.idOf(s.species), cause, tile, ...extra } as never);
+    ctx.emit({ type: 'SentryCalled', id: s.id, species: host.facts.idOf(s.species), cause, tile, ...extra });
   }
 
   /** Each hour: the war parties due within the habit's days that nobody was told of. */
