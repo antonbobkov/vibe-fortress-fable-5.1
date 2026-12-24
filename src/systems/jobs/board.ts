@@ -16,6 +16,7 @@ import type { EntityId, Priority, TileIndex } from '@core/types';
 import { hostileReaches, walksTo } from '@systems/combat/threats';
 import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
+import { placesNotPast, supplyPlaces } from '@systems/dwarves/foe-ground';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
 import { CARE_PARTY_MIN } from '@systems/health/constants';
@@ -1150,7 +1151,8 @@ export class JobBoard implements JobsApi, JobSink {
    * nothing more reserved for the short input, when an input cannot be found. The item a failed fetch
    * walk was bound for (`data.unreachableItem`) is passed by in this one search.
    */
-  private reserveInputs(job: Job, from: TileIndex, inside: ((tile: TileIndex) => boolean) | null = null, threatened: ((tile: TileIndex) => boolean) | null = null): boolean {
+  private reserveInputs(job: Job, from: TileIndex, inside: ((tile: TileIndex) => boolean) | null = null, threatened: ((tile: TileIndex) => boolean) | null = null,
+    places: readonly (((tile: TileIndex) => boolean) | null)[] = [null]): boolean {
     const avoid = job.data['unreachableItem'];
     delete job.data['unreachableItem'];
     for (const input of job.inputs) {
@@ -1166,11 +1168,16 @@ export class JobBoard implements JobsApi, JobSink {
       // nobody takes an item it reaches only through forbidden tiles (T-859).
       // Nor an item by a hostile, unless the job is for that very item (T-1504): then nobody was offered it.
       const clear = threatened === null || input.filter.itemId !== undefined ? inside : (t: TileIndex): boolean => !threatened(t) && inside?.(t) !== false;
-      const allowed = this.searchAllowed(from, clear) ?? undefined;
-      // A partial stack is split, for a build as for a workshop (T-568): seven pallets share one stack of cloth.
-      const found = units && this.items.findUnits !== undefined
-        ? this.items.findUnits(filter, needed, from, true, allowed)
-        : this.items.findItems(filter, needed, from, allowed);
+      let found: EntityId[] = [];
+      // 17 § Patients and hospitals, *Supplies in a raid* (T-1556): place after place, until one has enough.
+      for (const place of input.filter.itemId === undefined ? places : [null]) {
+        const allowed = this.searchAllowed(from, place === null ? clear : (t: TileIndex): boolean => clear?.(t) !== false && place(t)) ?? undefined;
+        // A partial stack is split, for a build as for a workshop (T-568): seven pallets share one stack of cloth.
+        found = units && this.items.findUnits !== undefined
+          ? this.items.findUnits(filter, needed, from, true, allowed)
+          : this.items.findItems(filter, needed, from, allowed);
+        if (found.reduce((sum, id) => sum + count(id), 0) >= needed) break;
+      }
       if (found.reduce((sum, id) => sum + count(id), 0) < needed) return false;
       for (const it of found) {
         this.items.reserve(it, job.id);
@@ -1837,6 +1844,19 @@ export class JobBoard implements JobsApi, JobSink {
     return (t) => under?.(t) === true || (remembered >= 0 && this.nearTile(t, remembered)) || fled?.(t) === true;
   }
 
+  /**
+   * `17` § Patients and hospitals, *Supplies in a raid* (T-1556): the places a claim of a job of care looks for its
+   * inputs in, one after another. Last comes any place, but for a job that a hostile drove a carer from: then only
+   * one that hostile, or a party, does not stand before.
+   */
+  private supplyPlacesOf(job: Job, workerId: EntityId): (((tile: TileIndex) => boolean) | null)[] {
+    if (job.producer !== 'health' || !this.readers.has('pathing') || !job.inputs.some((i) => i.filter.itemId === undefined)) return [null];
+    const view = { world: this.world, readers: this.readers };
+    const from = this.workerTile(workerId);
+    const remembered = from < 0 || this.jobThreat(job) === null ? 0 : Number(job.data['threatHostile']);
+    return [...(supplyPlaces(view, workerId, from) ?? []), remembered === 0 ? null : placesNotPast(view, workerId, from, remembered)];
+  }
+
   /** Let go the unnamed inputs a job holds beside the hostile it remembers, so the next claim looks for others. */
   private releaseThreatened(job: Job): void {
     const under = this.jobThreat(job);
@@ -2068,7 +2088,7 @@ export class JobBoard implements JobsApi, JobSink {
     const origin = sheltered ? from : this.inputOrigin(job, workerId);
     const inside = sheltered ? this.shelterInside(workerId) : null;
     const threatened = this.threatenedInputs(job, workerId);
-    if (!this.reserveInputs(job, origin, inside, threatened)) {
+    if (!this.reserveInputs(job, origin, inside, threatened, this.supplyPlacesOf(job, workerId))) {
       this.unclaim(job, threatened !== null && this.onlyByThreat(job, workerId, origin, inside) ? 'threatened' : 'missing_input');
       return false;
     }
@@ -2135,6 +2155,8 @@ export class JobBoard implements JobsApi, JobSink {
     job.data['threatInput'] = true;
     if (!this.threatHolds(job)) {
       const foe = this.avoidedThreat(workerId) || this.fledFrom(workerId);
+      // T-1556: what it needs lies past the hostile it remembers already, not beside it.
+      if (foe === 0 && this.jobThreat(job) !== null) return true;
       const pos = this.world.entities.get(foe, C.Position);
       const seen = this.avoidedThreatTile(workerId);
       job.data['threatHostile'] = foe;

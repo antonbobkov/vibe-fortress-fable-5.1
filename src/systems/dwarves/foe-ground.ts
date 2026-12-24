@@ -1,0 +1,131 @@
+/**
+ * 10 § Eating and drinking, *While a party is on the map*: the foe's ground and the ways round it, for a dwarf's food
+ * and drink (T-1532) and for what a carer fetches for a patient (17 § Patients and hospitals, *Supplies in a raid*, T-1556).
+ */
+import { C } from '@core/components';
+import type { EntityStore } from '@core/entities';
+import { TileFlag, type Map3D } from '@core/map3d';
+import type { ReaderSetLike } from '@core/system';
+import type { EntityId, TileIndex } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings/reader';
+import { walksTo } from '@systems/combat/threats';
+import { RAID_PATH_NODE_LIMIT, THREAT_RADIUS } from './constants';
+
+/** The part of a world and its readers these searches read: a tick context, or a system's own hold of both. */
+export interface GroundView {
+  readonly world: { readonly entities: EntityStore; readonly map: Map3D };
+  readonly readers: ReaderSetLike;
+}
+
+/** Adds to `ground` the tiles within `THREAT_RADIUS` of a hostile on its level that it can walk to. */
+export function addGroundOf({ world: { entities, map }, readers }: GroundView, id: EntityId, ground: Set<TileIndex>): void {
+  const p = entities.get(id, C.Position);
+  if (p === undefined) return;
+  const at = map.index(p.x, p.y, p.z);
+  for (let y = Math.max(0, p.y - THREAT_RADIUS); y <= Math.min(map.h - 1, p.y + THREAT_RADIUS); y += 1) {
+    for (let x = Math.max(0, p.x - THREAT_RADIUS); x <= Math.min(map.w - 1, p.x + THREAT_RADIUS); x += 1) {
+      const to = map.index(x, y, p.z);
+      if (ground.has(to) || readers.pathing.labelOf(to, 'walker') === 0) continue;
+      if (walksTo(readers, entities, id, at, to)) ground.add(to);
+    }
+  }
+}
+
+/** The ground of the hostiles of the parties on the map that are not hidden or caged; null while there is no such hostile. */
+export function foeGroundOf(view: GroundView): Set<TileIndex> | null {
+  const { entities } = view.world;
+  let ground: Set<TileIndex> | null = null;
+  for (const id of entities.with(C.Hostile)) {
+    const h = entities.get(id, C.Hostile);
+    if (h === undefined || h.partyId === 0 || h.stealthed || !entities.has(id, C.Position) || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
+    ground ??= new Set();
+    addGroundOf(view, id, ground);
+  }
+  return ground;
+}
+
+const groundMemo = new WeakMap<EntityStore, { readonly key: string; readonly ground: Set<TileIndex> | null }>();
+
+/** {@link foeGroundOf}, kept for the tick while nobody moves and no way changes. Derived; not saved. */
+function keptGround(view: GroundView): Set<TileIndex> | null {
+  const e = view.world.entities;
+  const key = `${view.readers.calendar.tick}|${e.revision(C.Position)}|${view.readers.pathing.connectivityRevision()}`;
+  const kept = groundMemo.get(e);
+  if (kept?.key === key) return kept.ground;
+  const ground = foeGroundOf(view);
+  groundMemo.set(e, { key, ground });
+  return ground;
+}
+
+/**
+ * The ways a creature of the fortress has from `from` that do not lead over the foe's ground: breadth first by legal
+ * steps with its faction, as far as it is asked, at most `RAID_PATH_NODE_LIMIT` tiles.
+ */
+export class WayRoundFoe {
+  private readonly steps = new Map<TileIndex, number>();
+  private frontier: TileIndex[];
+  private depth = 0;
+  private readonly edges: (i: TileIndex, fn: (to: TileIndex) => void) => void;
+
+  constructor(view: GroundView, id: EntityId, from: TileIndex, private readonly foe: ReadonlySet<TileIndex>) {
+    this.edges = view.readers.pathing.searchEdges('walker', { faction: view.world.entities.get(id, C.Creature)?.faction });
+    this.steps.set(from, 0);
+    this.frontier = [from];
+  }
+
+  /** The index of the choice the fewest steps away, ties by the order given; -1 when every way to them leads over the foe's ground. */
+  nearest(choices: readonly TileIndex[]): number {
+    for (;;) {
+      let best = -1;
+      for (let k = 0; k < choices.length; k += 1) {
+        const far = this.steps.get(choices[k] as TileIndex);
+        if (far !== undefined && (best < 0 || far < (this.steps.get(choices[best] as TileIndex) as number))) best = k;
+      }
+      if (best >= 0 || this.frontier.length === 0) return best;
+      this.depth += 1;
+      const next: TileIndex[] = [];
+      for (const at of this.frontier) {
+        this.edges(at, (to) => {
+          if (this.steps.has(to) || this.foe.has(to) || this.steps.size >= RAID_PATH_NODE_LIMIT) return;
+          this.steps.set(to, this.depth);
+          next.push(to);
+        });
+      }
+      this.frontier = next;
+    }
+  }
+}
+
+/** Whether a tile is off `foe` with a way to it (or beside it, for a chest that cannot be stood on) round it, from `from`; one on that ground already is not kept from crossing it. */
+function wayTo(view: GroundView, id: EntityId, from: TileIndex, foe: ReadonlySet<TileIndex>): (tile: TileIndex) => boolean {
+  if (foe.has(from)) return (t) => !foe.has(t);
+  const { map } = view.world;
+  const { pathing } = view.readers;
+  const way = new WayRoundFoe(view, id, from, foe);
+  return (t) => !foe.has(t) && way.nearest(pathing.labelOf(t, 'walker') !== 0 ? [t] : map.neighbors8(t).filter((n) => n >= 0)) >= 0;
+}
+
+/**
+ * 17 § Patients and hospitals, *Supplies in a raid*: where a carer looks for a patient's supplies, the first place
+ * first: indoors with a way round the foe, then anywhere with one. Null in peace: neither a hostile of a party on
+ * the map nor a `hearth` alert.
+ */
+export function supplyPlaces(view: GroundView, id: EntityId, from: TileIndex): readonly ((tile: TileIndex) => boolean)[] | null {
+  const { readers, world: { map } } = view;
+  if (from < 0 || !readers.has('pathing')) return null;
+  const foe = keptGround(view);
+  const hearth = readers.has('16') && readers.of<{ alert(): string }>('16').alert() === 'hearth';
+  if (foe === null && !hearth) return null;
+  const hall = new Set(readers.has('14') ? readers.of<BuildingsReader>('14').hearthHallTiles() : []);
+  const indoors = (t: TileIndex): boolean => !map.hasFlag(t, TileFlag.Outdoor) || hall.has(t);
+  if (foe === null) return [indoors];
+  const clear = wayTo(view, id, from, foe);
+  return [(t) => indoors(t) && clear(t), clear];
+}
+
+/** *Supplies in a raid*, for a job that remembers `hostile`: the places not past it, or past any party on the map. */
+export function placesNotPast(view: GroundView, id: EntityId, from: TileIndex, hostile: EntityId): (tile: TileIndex) => boolean {
+  const foe = new Set(keptGround(view) ?? []);
+  addGroundOf(view, hostile, foe);
+  return wayTo(view, id, from, foe);
+}
