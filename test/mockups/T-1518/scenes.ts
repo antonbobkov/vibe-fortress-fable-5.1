@@ -160,10 +160,12 @@ SCENES['captain'] = async (out) => {
       set();
       s.ui.openPanel('threats');
       out(`${mode}-threats-${opt}`, s.shot());
+    }
+    for (const [opt, set] of Object.entries(looks)) {
+      set();
       s.ui.inspectCreature(cap);
       s.centre(cx, cy, z);
       out(`${mode}-look-${opt}`, s.shot());
-      s.ui.openPanel(null);
     }
   }
 };
