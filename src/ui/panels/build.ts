@@ -22,7 +22,7 @@ import type { Registry } from '@core/registry';
 import { workshopHasWork } from '@core/workshop-use';
 import { BUILD_MAGMA_NAMED } from '../constants';
 import { acceleratorLabel } from '../keymap';
-import { alternativesName, blockedText, buildingName, capitalize, itemName, listText, sourceOf, waitingFor, wrapHang, wrapText } from '../messages';
+import { alternativesName, blockedText, buildingName, cagedInStock, capitalize, itemName, listText, sourceOf, waitingFor, wrapHang, wrapText } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { drawnCols, label, separator, type ListState } from '../widgets';
@@ -66,6 +66,7 @@ function offered(row: BuildingRow, ctx: PanelContext): boolean {
 /** The inputs as the menu shows them, by content name with every alternative: "1 table+1 stone", "n blocks", "3 fiber, straw or reed". */
 export function inputText(row: BuildingRow, registry: Registry, strings: Strings): string {
   if (row.inputs.length === 0) return '';
+  if (row.tags.includes('cage')) return strings.get('ui.item.caged_creature', { n: 1 });
   return row.inputs.map((i) => {
     const n = i.count === 'tiles' ? 2 : i.count;
     const item = alternativesName(registry, i.match, n, strings);
@@ -177,6 +178,8 @@ export interface DragPlan {
 export interface StockOffer {
   /** The input as the build menu matches it ("door", "block|log"). */
   readonly match: string;
+  /** The input is a caught animal in its cage (a built cage): no order makes one. */
+  readonly caged?: boolean;
   /** Units of the input in stock now. */
   readonly have: number;
   /** Buildings that wait for it. */
@@ -435,7 +438,7 @@ export class BuildTool {
   available(ctx: PanelContext, row: BuildingRow): number {
     const inputs = this.inputsFor(ctx, row);
     const first = row.id === 'magma_forge' ? inputs.find((input) => input.match === 'stone_block') : inputs[0];
-    return first === undefined ? 0 : this.units(ctx, first.match);
+    return first === undefined ? 0 : this.stockOf(ctx, row, first.match);
   }
 
   /** Units of one input available now (13 `countAvailable`), every alternative counted; taken once a tick. */
@@ -454,6 +457,11 @@ export class BuildTool {
     return n;
   }
 
+  /** Units of `row`'s input available now; for a cage, the full cages, as it is placed with its creature (14 § Special buildings). */
+  private stockOf(ctx: PanelContext, row: BuildingRow | undefined, match: string): number {
+    return row?.tags.includes('cage') === true ? cagedInStock(ctx.readers) : this.units(ctx, match);
+  }
+
   /**
    * The input the stock covers least: the fewest buildings' worth of it in stock, the first of
    * equals; undefined for a building with no counted input (none, or one per tile).
@@ -463,7 +471,7 @@ export class BuildTool {
     let fewest = Infinity;
     for (const input of this.inputsFor(ctx, row)) {
       if (input.count === 'tiles' || input.count <= 0) continue;
-      const n = Math.floor(this.units(ctx, input.match) / input.count);
+      const n = Math.floor(this.stockOf(ctx, row, input.match) / input.count);
       if (n < fewest) {
         fewest = n;
         best = { match: input.match, count: input.count };
@@ -484,7 +492,8 @@ export class BuildTool {
     if (inputs.length === 0) return '';
     let fewest = Infinity;
     for (const input of inputs) {
-      const have = this.units(ctx, input.match);
+      const have = this.stockOf(ctx, row, input.match);
+      if (have === 0 && row.tags.includes('cage')) return ctx.strings.get('ui.build.none_caught');
       if (have === 0) return ctx.strings.get('ui.build.count_none', { item: alternativesName(ctx.registry, input.match, 1, ctx.strings) });
       const per = input.count === 'tiles' ? 1 : Math.max(1, input.count);
       // 12 § Cloth kept for dressings: a build takes no kept cloth, so one with no other choice to hand waits.
@@ -558,6 +567,8 @@ export class BuildTool {
     for (const id of ctx.readers.entities.with(C.Item)) {
       const rec = it.get(id as EntityId);
       if (rec === undefined || !types.has(rec.type)) continue;
+      // A cage is placed with its creature; every other building takes an empty one.
+      if ((rec.occupantId ?? 0) !== 0 !== row.tags.includes('cage')) continue;
       if ((rec.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Installed)) !== 0) continue;
       per.set(rec.material, (per.get(rec.material) ?? 0) + rec.count);
       total += rec.count;
@@ -726,7 +737,7 @@ export class BuildTool {
   /** Units of `input` the stock cannot give `n` more buildings of the current type. */
   private shortFor(ctx: PanelContext, input: { match: string; count: number }, n: number): number {
     if (input.count <= 0 || n <= 0) return 0;
-    return Math.max(0, n * input.count - Math.max(0, this.units(ctx, input.match) - this.covered(ctx)));
+    return Math.max(0, n * input.count - Math.max(0, this.stockOf(ctx, this.current(ctx), input.match) - this.covered(ctx)));
   }
 
   /** Record `n` buildings of the current type as placed: those the stock cannot supply wait (D-U6). */
@@ -761,6 +772,8 @@ export class BuildTool {
     const per = first.count;
     const units = (first.match === this.shortMatch ? this.short ?? 0 : 0) + this.shortFor(ctx, first, extra);
     if (units <= 0) return null;
+    // No workshop makes a caught animal: the advice is a trap.
+    if (row.tags.includes('cage')) return { match: first.match, caged: true, have: this.stockOf(ctx, row, first.match), waiting: units, itemId: null, recipeId: null, workshops: '', advice: ctx.strings.get('ui.advice.caged_creature') };
     // The item an order makes: the first alternative of the input that some recipe produces.
     const items = ctx.registry.table<{ id: string }>('items');
     const recipes = ctx.registry.table<{ id: string; workshop: string; outputs: readonly { item: string }[] }>('recipes');
@@ -796,7 +809,7 @@ export class BuildTool {
   /** "0 doors in stock: 5 will wait", then "[o] order 5" or the workshop to build first; `key` is the Orders key. */
   offerText(ctx: PanelContext, offer: StockOffer, key: string): { stock: string; action: string } {
     const s = ctx.strings;
-    const stock = s.get('ui.build.stock.short', { have: offer.have, items: alternativesName(ctx.registry, offer.match, offer.have, s), n: offer.waiting });
+    const stock = offer.caged === true ? s.get('ui.build.stock.caged', { have: offer.have, n: offer.waiting }) : s.get('ui.build.stock.short', { have: offer.have, items: alternativesName(ctx.registry, offer.match, offer.have, s), n: offer.waiting });
     if (offer.recipeId !== null) return { stock, action: s.get('ui.build.stock.order', { key, n: offer.waiting }) };
     if (offer.advice !== undefined && offer.advice !== '') return { stock, action: offer.advice };
     if (offer.itemId === null || offer.workshops === '') return { stock, action: '' };

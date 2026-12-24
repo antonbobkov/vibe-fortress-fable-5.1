@@ -29,7 +29,7 @@ import {
 } from '../constants';
 import { inputStep } from '../input-step';
 import { jobLabor, jobWait } from '../job-wait';
-import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -793,6 +793,8 @@ export class OrdersPanel {
       // A workshop placed and not yet built is a plan, not a missing workshop (a ruin's wreck is neither).
       const planned = (this.buildings(ctx)?.byType(recipe.workshop) ?? []).some((id) => this.buildings(ctx)?.get(id)?.state !== 'ruined');
       if (planned) return s.get(ctx.paused?.() === false ? 'ui.orders.added_planned_running' : 'ui.orders.added_planned', { qty, recipe: recipe.name, workshop });
+      const host = studyHostOf(ctx.registry, ctx.readers, recipe.workshop, s);
+      if (host !== null) return s.get('ui.orders.added_unknown_workshop', { qty, recipe: recipe.name, workshop, host });
       return s.get('ui.orders.added_no_workshop', { qty, recipe: recipe.name, workshop });
     }
     if (reader !== null && !where.some((id) => reader.isRunnable(recipe.id, id).runnable)) {
@@ -1351,7 +1353,8 @@ export class OrdersPanel {
     const workshops = workshopId === 0 ? this.workshopsOfType(ctx, recipe.workshop) : [workshopId];
     if (workshops.length === 0) {
       const workshop = ctx.registry.table<{ id: string; name: string }>('buildings').byId(recipe.workshop)?.name ?? recipe.workshop.replace(/_/g, ' ');
-      return { kind: 'no_workshop', short: s.get('ui.orders.status.no_workshop', { workshop }), long: s.get('ui.orders.long.no_workshop', { workshop }) };
+      const host = studyHostOf(ctx.registry, ctx.readers, recipe.workshop, s);
+      return { kind: 'no_workshop', short: s.get('ui.orders.status.no_workshop', { workshop }), long: host === null ? s.get('ui.orders.long.no_workshop', { workshop }) : s.get('ui.orders.long.unknown_workshop', { workshop, host }) };
     }
     const working = workshopId === 0
       ? jobs?.byKey(`craft:global:${index}`) !== undefined

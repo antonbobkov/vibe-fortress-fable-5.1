@@ -8,6 +8,8 @@ import { C, type Party } from '@core/components';
 import type { AnimalsReader } from '@systems/animals';
 import { NEAR_DWARF_RADIUS } from '@systems/animals/constants';
 import type { SchedulePreview, ThreatsReader } from '@systems/threats';
+import { BANDIT_REPUTATION_LIMIT } from '@systems/threats/constants';
+import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import type { Surface } from '../surface';
 import { bar, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
@@ -365,6 +367,12 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   }
   if (preview['ambush'] !== undefined && preview['ambush'] !== null) {
     label(s, col, row, ctx.strings.get('ui.threats.ambushes', { when: shortSchedule(ctx.strings, preview['ambush']) }), { width });
+    row += 1;
+  }
+  // 18 § Arrival and warning: bandits come only while the Hillfolk think little of the fortress.
+  const hillfolk = ctx.readers.has('20') ? ctx.readers.of<TradeReader>('20').reputation('hillfolk') : 0;
+  if (preview['bandits'] !== undefined && preview['bandits'] !== null && hillfolk < BANDIT_REPUTATION_LIMIT) {
+    label(s, col, row, ctx.strings.get('ui.threats.bandits', { when: shortSchedule(ctx.strings, preview['bandits']) }), { width });
     row += 1;
   }
   label(s, col, row, ctx.strings.get('ui.threats.thieves', { when: shortSchedule(ctx.strings, preview['thief']) }), { width });

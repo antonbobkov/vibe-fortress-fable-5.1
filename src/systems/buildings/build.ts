@@ -592,7 +592,8 @@ export class BuildingStore {
     return inputsOf(row, ofBlocks).map((input) => ({
       filter: { types: this.typesOf(input.match),
         ...(input.match === 'barrel' ? { emptyContainer: 'barrel' } : {}),
-        unoccupied: true,
+        // A cage is placed with the creature that is in it: an empty one could never be filled. Every other part is an empty cage.
+        ...(row.tags.includes('cage') ? { occupied: true } : { unoccupied: true }),
         ...(material !== 0 && input.match !== 'anvil' ? { materialId: material } : {}),
         ...(row.id === 'magma_forge' && input.match === 'anvil'
           ? { materialIds: ['iron', 'steel'].map((id) => this.host.registry.table('materials').index(id)) } : {}) },

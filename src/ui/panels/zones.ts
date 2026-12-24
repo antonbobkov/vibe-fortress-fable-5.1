@@ -842,7 +842,8 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     row += used;
   }
   const cropIds = plants.crops().filter((id) => plants.cropInfo(id)?.plotZoneId === zone.id);
-  const ready = cropIds.filter((id) => (plants.cropInfo(id)?.stage ?? 0) === 3).length;
+  // 07 § Growth: the last stage grows too; a crop is ripe once it is run out, as its picture and the harvest have it.
+  const ready = cropIds.filter((id) => plants.cropReady(plants.cropInfo(id)?.tile ?? -1)).length;
   if (row < rect.row + rect.rows) {
     // `07` § Farm plots: a tile without a crop that cannot be sown is counted apart, with why.
     const cropTiles = new Set(cropIds.map((id) => plants.cropInfo(id)?.tile ?? -1));

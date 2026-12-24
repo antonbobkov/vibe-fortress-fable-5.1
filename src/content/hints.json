@@ -91,13 +91,13 @@
   },
   {
     "id": "hint_line_of_fire",
-    "trigger": "the first hit from beyond arm's reach by a hostile that attacks from range on a dwarf of the fortress not on duty",
+    "trigger": "the first hit from beyond arm's reach by a hostile that attacks from range on a dwarf of the fortress indoors and not on duty",
     "text": "Raiders are shooting into the halls. The tiles they can shoot into show red on the map, and dwarves keep out of them while they can. A raider beside a fortification shoots through it: wall off the way from the slits into the hall, or set the slits back behind a ditch."
   },
   {
     "id": "hint_cage",
     "trigger": "first cage trap built",
-    "text": "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed, with a kennel, or sold."
+    "text": "Cage traps catch anything smaller than a wyrm. Place a full cage with [b] [f] Cage: there the beast can be tamed, with a kennel, kept or let go. Or sell it as it is."
   },
   {
     "id": "hint_troll",
@@ -141,7 +141,7 @@
   },
   {
     "id": "hint_no_miners",
-    "trigger": "a dig designation exists and no living dwarf has mining enabled; hourly",
+    "trigger": "a dig designation exists, the fortress has a living dwarf and none has mining enabled; hourly",
     "text": "No one has mining enabled. Turn it on in Labors [l]."
   },
   {

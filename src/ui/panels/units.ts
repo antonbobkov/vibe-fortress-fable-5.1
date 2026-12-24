@@ -49,7 +49,7 @@ import { ideaOf, inspiredJobText } from '../inspiration';
 import { drawIdeaPage, ideasInOrder, layoutSection } from './units-ideas';
 import { accel, confirmThen, type PanelContext } from './context';
 import { nightsOf } from '@systems/dwarves';
-import { isWeaponSkill } from '@systems/workshops';
+import { isWeaponSkill, TRIAL_PREFIX } from '@systems/workshops';
 import { allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREATURE_KINDS, type CreatureKind, type CreatureRow } from './units-all';
 
 type TitleId = (typeof TITLE_IDS)[number];
@@ -252,6 +252,11 @@ export function activityLabel(ctx: Pick<PanelContext, 'readers' | 'registry' | '
   const RECIPE = ' (recipe)';
   if (raw.endsWith(RECIPE) && ctx.readers.has('11')) {
     const recipe = ctx.readers.of<JobsReader>('11').forWorker(id)?.data['recipe'];
+    // 12 § Studies: a trial goes by the study it works out, which is no recipe of the table.
+    if (typeof recipe === 'string' && recipe.startsWith(TRIAL_PREFIX) && ctx.registry.hasTable('studies')) {
+      const study = ctx.registry.table<{ id: string; name: string }>('studies').byId(recipe.slice(TRIAL_PREFIX.length))?.name;
+      if (study !== undefined) return ctx.strings.get('ui.units.study_job', { study: `${study.charAt(0).toLowerCase()}${study.slice(1)}` });
+    }
     const name = typeof recipe === 'string' ? ctx.registry.table<{ id: string; name: string }>('recipes').byId(recipe)?.name : undefined;
     if (name !== undefined && name !== '') {
       return ctx.strings.get('ui.units.recipe_job', { job: raw.slice(0, -RECIPE.length), recipe: `${name.charAt(0).toLowerCase()}${name.slice(1)}` });
