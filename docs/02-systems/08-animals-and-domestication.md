@@ -101,7 +101,7 @@ A species with a `habit` ([habits.md](../03-content/habits.md)) runs its hook on
 
 **works_terrain.** Every `every` days (the first time, so long after it came) one of the kind goes to a tree within `fells` tiles of the brook, works `work` ticks and fells it (its logs are used up), then works as long at the brook and lays one tile of dam: a constructed wall of that wood on the bed (state `work`).
 
-- *Where.* On a surface bed of running water: no source, not frozen, nothing on it, `DAM_EDGE_TILES` or more from the map's edge, and never within `DAM_HALL_RADIUS` of a building or a zone of the fortress, so no mill, well or gate is dammed up. The next tile goes nearest the first dam. At most `most` stand on a map.
+- *Where.* On a surface bed of running water: no source, not frozen, nothing on it, `DAM_EDGE_TILES` or more from the map's edge, and never within `DAM_HALL_RADIUS` of a building, a zone or a constructed wall or floor of the fortress, so no mill, well, gate or moat under a wall is dammed up. The next tile goes nearest the first dam. At most `most` stand on a map.
 - *What it does.* The brook runs dry below the dam, and the dam is a way across it. Water never rises over its banks (04), so nothing is flooded.
 - *Undoing it.* It is a constructed wall like any other: the `remove` designation takes it down for a log, and the brook runs again. "Beavers have dammed the brook by the southern side." (a note, the day's first).
 
@@ -364,7 +364,7 @@ A *dangerous* species is a surface species (it has biomes) that is not `timid` a
 | `HERD_LOOK_TICKS` | 10 | How often a herd looks about for a foe (*unmeasured*) |
 | `HERD_RING_RADIUS` | 2 | Tiles of its middle a ring stands within (*unmeasured*) |
 | `HERD_TOLD_RADIUS` | 25 | A run or ring this near a dwarf is always told of (*unmeasured*) |
-| `DAM_HALL_RADIUS` | 8 | No dam within this many tiles of the fortress's buildings and zones (*unmeasured*) |
+| `DAM_HALL_RADIUS` | 8 | No dam within this many tiles of the fortress's buildings, zones and constructions (*unmeasured*) |
 | `DAM_EDGE_TILES` | 4 | No dam this near the map's edge (*unmeasured*) |
 | `PASSAGE_PERMILLE` | 700 | A season of the habit has its passage (*unmeasured*) |
 | `PASSAGE_STRAY_TILES` | 4 | How far an animal in passage strays from its place (*unmeasured*) |

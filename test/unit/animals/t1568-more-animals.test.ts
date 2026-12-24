@@ -225,17 +225,24 @@ describe('08 § Habits, works_terrain', () => {
     expect(w.readers.entities.at(dam).some((id) => w.game.world.entities.get(id, C.Item)?.type === items.index('log'))).toBe(true);
   });
 
-  it('no dam within eight tiles of what the fortress built', () => {
-    const w = arena('t1568-dam-hall');
-    noon(w);
-    pool(w, 28, 30, 5);
-    w.carve(w.index(30, 27, Z), TileKind.Tree, materials.index('oak'));
-    w.build('table', w.index(30, 34, Z));
-    const beaver = w.spawnCreature('beaver', w.index(30, 24, Z), 'wild');
-    w.game.world.entities.add(beaver, C.Wild, { ...wildOf(w, beaver), arrivedTick: w.tick - 4 * TICKS_PER_DAY });
-    w.step(500);
-    expect(wildOf(w, beaver).work).toBeUndefined();
-    expect(w.map.kindAt(w.index(30, 27, Z))).toBe(TileKind.Tree);
+  it('no dam within eight tiles of what the fortress built, a moat under a wall least of all', () => {
+    for (const what of ['table', 'wall'] as const) {
+      const w = arena(`t1568-dam-${what}`);
+      noon(w);
+      pool(w, 28, 30, 5);
+      w.carve(w.index(30, 27, Z), TileKind.Tree, materials.index('oak'));
+      const by = w.index(30, 34, Z);
+      if (what === 'table') w.build('table', by);
+      else {
+        w.carve(by, TileKind.Wall, materials.index('granite'));
+        w.map.setFlag(by, TileFlag.Constructed, true);
+      }
+      const beaver = w.spawnCreature('beaver', w.index(30, 24, Z), 'wild');
+      w.game.world.entities.add(beaver, C.Wild, { ...wildOf(w, beaver), arrivedTick: w.tick - 4 * TICKS_PER_DAY });
+      w.step(500);
+      expect(wildOf(w, beaver).work).toBeUndefined();
+      expect(w.map.kindAt(w.index(30, 27, Z))).toBe(TileKind.Tree);
+    }
   });
 });
 

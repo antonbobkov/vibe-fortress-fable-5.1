@@ -240,11 +240,11 @@ export function resolveOutputMaterial(registry: Registry, output: RecipeRow['out
       return materials.index(row.nextStage);
     }
   }
-  // `materials.md` § Cloth and fiber, Stages: a hide with a next stage of its own tans into that.
+  // `materials.md` § Cloth and fiber, Stages: what has a next stage of its own, of the class of the recipe's fixed output, becomes that (a hide that tans into its own leather).
   if ('fixed' in output.material) {
     const materials = registry.table<MaterialRow>('materials');
-    const next = materials.byIndex(inputMaterials[0] ?? 0)?.nextStage;
-    if (next !== undefined && materials.byIndex(inputMaterials[0] ?? 0)?.class === 'leather' && materials.byIndex(source)?.class === 'leather' && materials.has(next)) return materials.index(next);
+    const used = materials.byIndex(inputMaterials[0] ?? 0);
+    if (used?.nextStage !== undefined && used.class === materials.byIndex(source)?.class && materials.has(used.nextStage)) return materials.index(used.nextStage);
   }
   return source;
 }

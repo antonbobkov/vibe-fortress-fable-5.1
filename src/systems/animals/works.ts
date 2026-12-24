@@ -5,7 +5,7 @@
  * down as any constructed wall. It draws on no stream.
  *
  * A dam tile is never a source's, a frozen or a taken tile, never at the map's edge, never within
- * `DAM_HALL_RADIUS` of a building or a zone of the fortress, and there are at most `most` on the map.
+ * `DAM_HALL_RADIUS` of a building, a zone or a constructed wall or floor of the fortress, and there are at most `most` on the map.
  */
 
 import { C, type Wild } from '@core/components';
@@ -58,7 +58,21 @@ export class Works {
     const up = map.above(bed);
     if (!wet(map, bed) || map.fluidSourceAt(bed) || map.fluidFrozenAt(bed) || map.kindAt(bed) !== TileKind.Floor || up < 0 || map.kindAt(up) !== TileKind.Open) return false;
     if (host.readers.entities.at(bed).length > 0 || host.readers.entities.at(up).length > 0) return false;
-    return !near.some((t) => distance(map, t, bed) <= DAM_HALL_RADIUS);
+    return !near.some((t) => distance(map, t, bed) <= DAM_HALL_RADIUS) && !this.builtNear(map, bed);
+  }
+
+  /** Whether the fortress has built a wall or a floor near: a moat's water is not a brook's. */
+  private builtNear(map: Map3D, bed: TileIndex): boolean {
+    const [x, y, z] = [map.xOf(bed), map.yOf(bed), map.zOf(bed)];
+    for (let k = z; k <= Math.min(z + 1, map.d - 1); k += 1) {
+      for (let j = Math.max(0, y - DAM_HALL_RADIUS); j <= Math.min(map.h - 1, y + DAM_HALL_RADIUS); j += 1) {
+        for (let i = Math.max(0, x - DAM_HALL_RADIUS); i <= Math.min(map.w - 1, x + DAM_HALL_RADIUS); i += 1) {
+          const t = map.index(i, j, k);
+          if (map.hasFlag(t, TileFlag.Constructed) && !this.dams.has(t)) return true;
+        }
+      }
+    }
+    return false;
   }
 
   private fortressTiles(host: BrainHost): TileIndex[] {

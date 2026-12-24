@@ -16,7 +16,7 @@ Each of the ten does its habit in a test.
 
 The rules are 08 § Habits and § Fauna, and 01 § The signature set. Where they differ from the design:
 
-- *Dams* dry the brook below them and are a way across. They flood nothing: water never rises over its banks (04). So the harm is thirst, not a drowned pasture. None stands within 8 tiles of what the fortress built or zoned; the `remove` designation takes one down for a log.
+- *Dams* dry the brook below them and are a way across. They flood nothing: water never rises over its banks (04). So the harm is thirst, not a drowned pasture. None stands within 8 tiles of what the fortress built, constructed or zoned, so a moat under a wall is safe; a moat with nothing built near it is a brook to a beaver; the `remove` designation takes one down for a log.
 - *Doors.* Only a species with the word `O` passes an unlocked door: the monkeys. A door locked for an alert waits while a monkey stands in it, as for anyone. No animal breaks or unlocks one.
 - *A herd's run* is one straight line, 20 tiles, half as fast again as its walk, and hits each creature in the way once for a blunt 15 less armour. It stops short of the map's edge and at anything it cannot pass, so walls turn it. Two is a herd.
 - *A ring* goes for whoever strikes it only within 12 tiles. A crossbow further off shoots it at leisure (a trade-off, kept: docs/fun-features.md).
