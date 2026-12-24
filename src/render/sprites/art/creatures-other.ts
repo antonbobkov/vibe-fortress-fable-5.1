@@ -27,14 +27,14 @@
  * other game's art. The giant cave spider and the bird take their look from T-921's mock.
  */
 
-import { defineSprite, type SpriteDef, type SpriteDrawContext } from '../registry';
-import { QUADRUPED_CLASSES, type QuadrupedClass, quadrupedClass } from './creatures-quadruped';
-import { grey, outline, type Point, type Raster, type SpriteBasis, STEEP_OBJECT_BASIS } from '../raster';
+import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
+import { GREAT_FRAME, QUADRUPED_CLASSES, type QuadrupedClass, quadrupedClass } from './creatures-quadruped';
+import { grey, outline, type Point, type Raster, type Rgb, shade, type SpriteBasis, STEEP_OBJECT_BASIS } from '../raster';
 
 // ---------- vectors and turns ----------
 
 /** A point or direction in a creature's own space: forward (f), side toward the viewer (s), up (h). */
-type V3 = readonly [number, number, number];
+export type V3 = readonly [number, number, number];
 /** A 3 × 3 matrix, row-major. */
 type M3 = readonly [number, number, number, number, number, number, number, number, number];
 
@@ -90,9 +90,9 @@ function rollM(a: number): M3 {
   return [1, 0, 0, 0, c, -s, 0, s, c];
 }
 
-const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const lerp = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const lerp = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 // ---------- the model ----------
 
@@ -105,6 +105,7 @@ interface Ellipsoid {
   readonly tone: number;
   readonly glow: boolean;
   readonly part: number;
+  readonly paint?: Paint | undefined;
 }
 
 /** A thin limb: a one-pixel line through points, at one light. */
@@ -113,6 +114,13 @@ interface Line {
   readonly pts: readonly V3[];
   readonly tone: number;
   readonly part: number;
+  readonly paint?: Paint | undefined;
+}
+
+/** A part in a colour of its own, not the species': an accent lit as the rest, or, with `shines`, a light no night dims. */
+export interface Paint {
+  readonly color: Rgb;
+  readonly shines?: true;
 }
 
 type Prim = Ellipsoid | Line;
@@ -125,10 +133,11 @@ interface PartOpts {
   readonly glow?: boolean;
   /** Join an earlier part, so no seam is drawn between them. */
   readonly part?: number;
+  readonly paint?: Paint | undefined;
 }
 
 /** A creature's frame as parts in its own space, the ground at h = 0. */
-class Model {
+export class Model {
   prims: Prim[] = [];
   private parts = 0;
 
@@ -141,7 +150,7 @@ class Model {
   ell(c: V3, r: V3, o: PartOpts = {}): number {
     const turn = mul(yawM(o.yaw ?? 0), mul(pitchM(o.pitch ?? 0), rollM(o.roll ?? 0)));
     const part = o.part ?? this.newPart();
-    this.prims.push({ kind: 'ell', c, m: mul(turn, diag(r)), tone: o.tone ?? 1, glow: o.glow ?? false, part });
+    this.prims.push({ kind: 'ell', c, m: mul(turn, diag(r)), tone: o.tone ?? 1, glow: o.glow ?? false, part, paint: o.paint });
     return part;
   }
 
@@ -157,7 +166,7 @@ class Model {
     const part = o.part ?? this.newPart();
     const r1 = o.r1 ?? r;
     if (Math.max(r, r1) < 0.9) {
-      this.prims.push({ kind: 'line', pts, tone: o.tone ?? 0.5, part });
+      this.prims.push({ kind: 'line', pts, tone: o.tone ?? 0.5, part, paint: o.paint });
       return part;
     }
     let total = 0;
@@ -170,7 +179,7 @@ class Model {
       const n = Math.max(1, Math.ceil(len / 0.4));
       for (let j = k === 1 ? 0 : 1; j <= n; j += 1) {
         const t = (run + (len * j) / n) / Math.max(total, 1e-6);
-        this.ball(lerp(a, b, j / n), r + (r1 - r) * t, { tone: o.tone ?? 1, glow: o.glow ?? false, part });
+        this.ball(lerp(a, b, j / n), r + (r1 - r) * t, { tone: o.tone ?? 1, glow: o.glow ?? false, part, paint: o.paint });
       }
       run += len;
     }
@@ -256,6 +265,7 @@ class Canvas {
   readonly light: Float32Array;
   readonly depth: Float32Array;
   readonly part: Int16Array;
+  readonly paint: (Paint | undefined)[] = [];
 
   constructor(readonly w: number, readonly h: number) {
     this.light = new Float32Array(w * h).fill(-1);
@@ -263,13 +273,14 @@ class Canvas {
     this.part = new Int16Array(w * h);
   }
 
-  put(x: number, y: number, d: number, light: number, part: number): void {
+  put(x: number, y: number, d: number, light: number, part: number, paint: Paint | undefined): void {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     const i = y * this.w + x;
     if (d <= (this.depth[i] as number)) return;
     this.depth[i] = d;
     this.light[i] = light;
     this.part[i] = part;
+    this.paint[i] = paint;
   }
 }
 
@@ -320,8 +331,8 @@ function shadowOf(v: View, m: Model): { x: number; y: number; rx: number; ry: nu
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + 0.5, rx, ry: Math.min(Math.max(1.2, (y1 - y0) / 2 + 0.5), rx * 0.45) };
 }
 
-/** Cast a model onto a raster with its ground origin at `anchor`. */
-function cast(r: Raster, model: Model, v: View, anchor: Point): void {
+/** Cast a model onto a raster with its ground origin at `anchor`; its painted parts go into the accent and glow layers `ctx` gives. */
+function cast(r: Raster, model: Model, v: View, anchor: Point, ctx: SpriteDrawContext): void {
   const cv = new Canvas(r.width, r.height);
   const S = v.sin;
   const C = v.cos;
@@ -336,7 +347,7 @@ function cast(r: Raster, model: Model, v: View, anchor: Point): void {
           const t = j / n;
           const x = Math.floor(anchor.x + a.x + (b.x - a.x) * t);
           const y = Math.floor(anchor.y + a.y + (b.y - a.y) * t);
-          cv.put(x, y, a.d + (b.d - a.d) * t, p.tone, p.part);
+          cv.put(x, y, a.d + (b.d - a.d) * t, p.tone, p.part, p.paint);
         }
       }
       continue;
@@ -366,7 +377,7 @@ function cast(r: Raster, model: Model, v: View, anchor: Point): void {
           const len = Math.hypot(n[0], n[1], n[2]) || 1;
           light = p.tone * faceLight([n[0] / len, n[1] / len, n[2] / len], v.back);
         }
-        cv.put(px, py, d, light, p.part);
+        cv.put(px, py, d, light, p.part, p.paint);
       }
     }
   }
@@ -406,6 +417,13 @@ function cast(r: Raster, model: Model, v: View, anchor: Point): void {
       if (a * a + b * b <= 1 && r.alphaAt(x, y) === 0) r.set(x, y, 0x000000, SHADOW_ALPHA);
     }
   }
+  // The painted parts over their greys, in their own colours.
+  cv.paint.forEach((paint, i) => {
+    if (paint === undefined) return;
+    const was = setPaint(ctx, paint.shines === true ? 'glow' : 'accent');
+    r.set(i % cv.w, Math.floor(i / cv.w), shade(paint.color, Math.min(1, out[i] as number)));
+    setPaint(ctx, was);
+  });
 }
 
 /** The screen extent of a cast model relative to its anchor, outline and shadow included. */
@@ -460,19 +478,19 @@ export function poseOf(anim: string, frame: number): Pose {
 }
 
 /** A foot's step in the walk: its offset along the walk (−1 … 1) and its lift (0 … 1); two groups half a cycle apart. */
-function gait(p: Pose, group: number): { off: number; lift: number } {
+export function gait(p: Pose, group: number): { off: number; lift: number } {
   if (p.walk < 0) return { off: 0, lift: 0 };
   const a = 2 * Math.PI * p.walk + group * Math.PI;
   return { off: -Math.cos(a), lift: Math.max(0, Math.sin(a)) };
 }
 
 /** The walk's bob: up on the frames between the strides. */
-function bob(p: Pose, amount: number): number {
+export function bob(p: Pose, amount: number): number {
   return p.walk >= 0 && p.frame % 2 === 1 ? amount : 0;
 }
 
 /** A jointed leg: hip, a knee raised between, the foot. */
-interface LegSpec {
+export interface LegSpec {
   /** The hip, on the +s side (mirrored to −s). */
   readonly hip: V3;
   /** The foot on the ground: forward and out. */
@@ -498,7 +516,7 @@ interface LegsOpts {
 }
 
 /** Both sides' legs in a pose: walking, splayed when hurt, curled when lying, tucked asleep. */
-function legs(m: Model, p: Pose, specs: readonly LegSpec[], o: LegsOpts): void {
+export function legs(m: Model, p: Pose, specs: readonly LegSpec[], o: LegsOpts): void {
   specs.forEach((sp, i) => {
     for (const side of [1, -1]) {
       const g = gait(p, o.groupOf ? o.groupOf(i, side) : (i + (side > 0 ? 0 : 1)) % 2);
@@ -531,7 +549,7 @@ function legs(m: Model, p: Pose, specs: readonly LegSpec[], o: LegsOpts): void {
 
 // ---------- the species ----------
 
-type Build = (p: Pose) => Model;
+export type Build = (p: Pose) => Model;
 
 /** The giant cave spider: a dark body high on eight jointed legs, eight glowing eyes, fangs. */
 function spider(p: Pose): Model {
@@ -1252,6 +1270,8 @@ export interface OtherCreature {
   readonly build: Build;
   /** Drawn larger than life, so a small body keeps enough pixels to read. */
   readonly scale?: number;
+  /** Drawn in a frame of its own size, not its class's: a great beast, larger than a tile. */
+  readonly great?: boolean;
 }
 
 /** The 17 species of `creatures.json` whose plan is neither humanoid nor quadruped, alphabetical. */
@@ -1320,9 +1340,30 @@ function anchorFor(c: OtherCreature, cls: SizeClass): Point {
   return { x: Math.round(cls.w / 2 - (x0 + x1) / 2), y: Math.round(cls.h / 2 - (y0 + y1) / 2) };
 }
 
+/** A great beast's frame: the union of its frames, with two clear pixels round the edge. */
+function greatFrame(c: OtherCreature): SizeClass {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const facing of [0, 3]) {
+    const v = viewOf(facing, STEEP_OBJECT_BASIS);
+    for (const anim of Object.keys(OTHER_FRAMES)) {
+      for (let f = 0; f < (OTHER_FRAMES[anim] as number); f += 1) {
+        const e = extentOf(modelOf(c, poseOf(anim, f)), v);
+        x0 = Math.min(x0, e.x0);
+        y0 = Math.min(y0, e.y0);
+        x1 = Math.max(x1, e.x1);
+        y1 = Math.max(y1, e.y1);
+      }
+    }
+  }
+  return { ...GREAT_FRAME, w: 2 * Math.ceil((x1 - x0) / 2) + 4, h: 2 * Math.ceil((y1 - y0) / 2) + 4 };
+}
+
 /** The sprite of a species. */
 export function otherSprite(c: OtherCreature): SpriteDef {
-  const cls = sizeClass(c.size);
+  const cls = c.great === true ? greatFrame(c) : sizeClass(c.size);
   const anchor = anchorFor(c, cls);
   return {
     key: `creature:${c.id}`,
@@ -1332,7 +1373,7 @@ export function otherSprite(c: OtherCreature): SpriteDef {
     frames: OTHER_FRAMES,
     tint: 'species',
     draw(r: Raster, ctx: SpriteDrawContext) {
-      cast(r, modelOf(c, poseOf(ctx.anim, ctx.frame)), viewOf(ctx.facing, ctx.object), anchor);
+      cast(r, modelOf(c, poseOf(ctx.anim, ctx.frame)), viewOf(ctx.facing, ctx.object), anchor, ctx);
     },
   };
 }
