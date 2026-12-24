@@ -528,7 +528,10 @@ export class AnnouncementLog {
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
     // 13 § Artifacts: "Stormfell, a bronze great axe", what it does, whose it was and who took it up.
     if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost' || event.type === 'BearerSet') Object.assign(out, this.artifactParams(e, readers));
-    if (event.type === 'BearerSet') out['dwarf'] = String(e['bearer'] ?? '');
+    if (event.type === 'BearerSet') {
+      out['dwarf'] = String(e['bearer'] ?? '');
+      if (typeof e['tile'] === 'number' && e['tile'] >= 0) Object.assign(out, readers.map.unpack(e['tile']));
+    }
     const crafter = e['crafterId'];
     if (typeof crafter === 'number') out['crafter'] = readers.entities.get(crafter, C.Creature)?.name ?? '';
     // An engraved masterwork's place: the zone its tile lies in ("Hearth hall #1"), or none.

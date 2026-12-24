@@ -1,8 +1,10 @@
 # T-1522 — Artifacts: giving one to a bearer, the kit look, death and burial
 
-**Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** M · **Needs:** T-1519 · **Status:** open
+**Closed:** 2026-12-23, in e9ad20597, 81fc050a4.
 
-Part of [T-1517](T-1517-artifacts-and-inspiration.md); the design page is the starting point, its decisions are there.
+**Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** M · **Needs:** T-1519 · **Status:** open
+
+Part of [T-1517](../../work/T-1517-artifacts-and-inspiration.md); the design page is the starting point, its decisions are there.
 
 ## What to do
 
