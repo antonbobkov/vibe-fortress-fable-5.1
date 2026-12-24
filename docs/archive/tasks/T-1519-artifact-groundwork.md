@@ -1,8 +1,10 @@
 # T-1519 — Artifacts: the tables, the item, the generator and the shared contract
 
-**Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** L · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-23, in cd275d303, b2b3ba325.
 
-Part of [T-1517](T-1517-artifacts-and-inspiration.md); the design page is the starting point, its decisions are there.
+**Source:** owner, 2026-12-23: implement [artifacts and inspiration, detailed](../../../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html), "as before, don't treat as strict spec" · **Size:** L · **Needs:** nothing · **Status:** open
+
+Part of [T-1517](../../work/T-1517-artifacts-and-inspiration.md); the design page is the starting point, its decisions are there.
 
 ## What to do
 
