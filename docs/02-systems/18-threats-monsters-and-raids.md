@@ -331,9 +331,9 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `HOLLOW_WAVE_DAYS` | 28 | *unmeasured* |
 | `HEXER_FIRST_YEAR` | peril 3: year 3; peril 4: year 2 | The first year a raid or siege brings hexers, by the schedule peril; no other peril brings any (25 § Hexers) |
 | `HEXERS_PER_RAID` / `HEXERS_PER_SIEGE` | 1 / 2 | Hexers on top of the party's size |
-| `BONECALLER_PERIL` | 4 | The schedule peril at which a raid or siege brings a bone-caller (25 § Hexers), *unmeasured* |
-| `BONECALLER_FIRST_YEAR` | 3 | The first year one comes, *unmeasured* |
-| `BONECALLERS_PER_RAID` / `BONECALLERS_PER_SIEGE` | 1 / 1 | Bone-callers on top of the party's size, *unmeasured* |
+| `BONECALLER_PERIL` | 4 | The schedule peril at which a raid or siege brings a bone-caller (25 § Hexers) |
+| `BONECALLER_FIRST_YEAR` | 3 | The first year one comes |
+| `BONECALLERS_PER_RAID` / `BONECALLERS_PER_SIEGE` | 1 / 1 | Bone-callers on top of the party's size |
 | `DREAD_HEXER_EVERY` | 3 | A hexer whose entity id is a multiple of it carries a wand of dread instead of frost (25 § Hexers); no draw, *unmeasured* |
 | `RESTLESS_PER_NIGHT` | 2–8 | `clamp(2, 8, 2 + renown / 12)` ([threat-schedules.md](../03-content/threat-schedules.md) § The dead who rise) (*unmeasured*) |
 | `REVENANT_SHIFT` | 5 | Tiles, and levels, the revenant looks round his home for ground to stand on (§ The revenant) (*unmeasured*) |

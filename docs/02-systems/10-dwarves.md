@@ -352,15 +352,15 @@ Panel `units`; inspector section `creature › lingerer`; announcements of § Th
 | `LIKES_TWO_PERMILLE` | 500 | The chance a dwarf likes two things, not one, in thousandths (15 § Likes) (*unmeasured*) |
 | `TIPSY_TICKS` | 100 | Ticks a dwarf stays tipsy after a drink of spirits: two hours (*unmeasured*) |
 | `TIPSY_SLOW_PERCENT` | 10 | A tipsy dwarf walks and works this much slower, percent (the owner's call, 2026-11-13: the slowdown stays) (*unmeasured*) |
-| `WAKE_MAX` | 12 | The mourners a wake calls at most; about one dwarf in four is `gregarious`, so a large hall is held to it (§ Mourning) (*unmeasured*) |
-| `GRAVE_VISIT_TICKS` | 50 | An hour by a grave (§ Mourning) (*unmeasured*) |
+| `WAKE_MAX` | 12 | The mourners a wake calls at most; about one dwarf in four is `gregarious`, so a large hall is held to it (§ Mourning) |
+| `GRAVE_VISIT_TICKS` | 50 | An hour by a grave (§ Mourning) |
 | `GRAVE_DAYLIGHT_HOURS` | 2 | The daylight that must be left for a visit to a grave outdoors (§ Mourning) (*unmeasured*) |
 | `NAMES_READ` | 3 | The names the Night of Names' line tells; more are counted (§ Mourning) |
 | `NAMES_LONG` | 10 | The names from which the reading "took a while" (§ Mourning) |
 | `LINGERERS_MAX` | 4 | The dead that linger at once; the others wait (§ The lingering) (*unmeasured*) |
 | `LINGER_SEE_RADIUS` | 8 | Tiles from which a dwarf sees a lingerer (§ The lingering) (*unmeasured*) |
 | `HAUNT_SHIFT` | 3 | Tiles a haunt that cannot be stood on may move (§ The lingering) |
-| `LINGER_HABIT_DAYS` | 28 | Nights a lingerer keeps its habit, a season (§ The lingering) (*unmeasured*) |
+| `LINGER_HABIT_DAYS` | 28 | Nights a lingerer keeps its habit, a season (§ The lingering) |
 | `HABIT_RADIUS` | 6 | Tiles a lingerer reaches for a loose thing, a mug or a door (§ The lingering) (*unmeasured*) |
 | `HABIT_NEAR` | 2 | Tiles within which a dwarf sits in its company or sleeps in its room (§ The lingering) |
 | `WEEP_RADIUS` | 4 | Tiles its weeping is heard (§ The lingering) (*unmeasured*) |
