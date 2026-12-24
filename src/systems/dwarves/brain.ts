@@ -12,12 +12,12 @@
 
 import { C, type Brain, type Needs } from '@core/components';
 import { shelterArea } from './shelter';
+import { moverOf, shutAway } from './shut-away';
 import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
-import type { EntityId, MovementClass, TileIndex } from '@core/types';
-import type { MoverOptions } from '@core/pathfinding';
+import type { EntityId, TileIndex } from '@core/types';
 import { hourOf } from '@core/calendar';
-import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_HOURS } from './constants';
+import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_HOURS } from './constants';
 import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
 import { Activities, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
@@ -41,6 +41,8 @@ export const CARRIED_ACTIVITY = 'Carried to the hospital';
 export const FIGHTING_ACTIVITY = 'Fighting';
 /** The activity text of a civilian running from a threat (10 § Behavior selection), which Look names the threat of. */
 export const FLEEING_ACTIVITY = 'Fleeing';
+/** The activity text of a civilian waiting where a threat cannot come at it (10 § Behavior selection), which Look names the threat of. */
+export const HIDING_ACTIVITY = 'Hiding';
 /**
  * 10 § Player-facing behavior: where a conscious patient rests (step 3). "Resting in hospital" only on
  * its bed in a hospital zone, "Resting in bed" on another bed, "Going to …" on the walk to either, and
@@ -356,18 +358,6 @@ function leisureOrIdle(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
   startIdle(host, ctx, id, b);
 }
 
-/** The movement class and mover options a creature paths with (22 § Passability). */
-function moverOf(ctx: TickContext, id: EntityId): { cls: MovementClass; mover: MoverOptions } {
-  const creature = ctx.world.entities.get(id, C.Creature);
-  const species = ctx.registry.table<{ id: string; flags?: { opensDoors?: boolean } }>('creatures');
-  return {
-    cls: ctx.world.entities.get(id, C.Motion)?.movementClass ?? 'walker',
-    mover: { faction: creature?.faction, size: creature?.sizeClass,
-      opensDoors: creature !== undefined && species.byIndex(creature.species)?.flags?.opensDoors === true,
-      tame: ctx.world.entities.has(id, C.Tame) },
-  };
-}
-
 /**
  * Legal edges make the escape search obey stairs, ramps, corners, hatches and traffic.
  *
@@ -394,7 +384,8 @@ export function fireTest(ctx: TickContext): ((tile: TileIndex) => boolean) | nul
   return (tile) => defense.underFire?.(tile) === true;
 }
 
-function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, sealed: boolean, fire: ((tile: TileIndex) => boolean) | null): TileIndex {
+function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, sealed: boolean, fire: ((tile: TileIndex) => boolean) | null,
+  inside: ((tile: TileIndex) => boolean) | null = null): TileIndex {
   const map = ctx.world.map;
   const posA = ctx.world.entities.get(id, C.Position);
   const posT = ctx.world.entities.get(threatId, C.Position);
@@ -408,7 +399,7 @@ function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, se
     .some((other) => other === threatId || (combat?.isHostile(id, other) ?? false));
   const safer = (tile: TileIndex): boolean => (fire === null || !fire(tile)) && (map.zOf(tile) !== posT.z ||
     Math.max(Math.abs(map.xOf(tile) - posT.x), Math.abs(map.yOf(tile) - posT.y)) > currentDist);
-  const hallTiles = !sealed && ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14').hearthHallTiles() : [];
+  const hallTiles = !sealed && inside === null && ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14').hearthHallTiles() : [];
   const hall = new Set(hallTiles.filter((tile) => tile !== from && safer(tile) && !occupied(tile) &&
     ctx.readers.pathing.passable(tile, 'walker', mover) && ctx.readers.pathing.reachable(from, tile, 'walker')));
   // Breadth first by legal step count, then tile index within a frontier.
@@ -423,7 +414,7 @@ function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, se
   let next: TileIndex[] = [];
   let barrier = false;
   const visit = (to: TileIndex): void => {
-    if (seen.has(to) || occupied(to)) return;
+    if (seen.has(to) || occupied(to) || inside?.(to) === false) return;
     seen.add(to);
     if (barrier) behindBarrier.add(to);
     next.push(to);
@@ -454,6 +445,31 @@ function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, se
     return [...hall].sort((a, b) => a - b)[0] as TileIndex;
   }
   return fallback;
+}
+
+/**
+ * Step 1, *Shut away from the foe* (T-1516): a civilian no hostile near it can come at runs only over the
+ * tiles shut away with it, to the nearest one farther from the threat, and with none it hides where it stands.
+ */
+function hide(ctx: TickContext, id: EntityId, threatId: EntityId, b: Brain, inside: (tile: TileIndex) => boolean): void {
+  const farther = fleeTileAvoiding(ctx, id, threatId, false, null, inside);
+  ctx.world.services.movement?.stopWalking(id);
+  b.behavior = 'flee';
+  b.targetTile = farther >= 0 ? farther : ctx.world.services.movement?.tileOf(id) ?? -1;
+  b.activity = farther >= 0 ? FLEEING_ACTIVITY : HIDING_ACTIVITY;
+  b.behaviorUntil = ctx.tick + HIDE_LOOK_TICKS;
+}
+
+/**
+ * Whether a dwarf shut away from the foe has its place inside with it: the shelter of the `hearth` alert
+ * (step 2), or a conscious patient's bed (step 3). It keeps to that rather than hide.
+ */
+function placeInside(ctx: TickContext, id: EntityId, inside: (tile: TileIndex) => boolean): boolean {
+  if (walksToHospital(ctx, id)) return inside(patientBedTile(ctx, id));
+  const alert = ctx.readers.has('16') ? ctx.readers.of<{ alert(): string }>('16').alert() : ctx.world.fortress.alert;
+  if (alert !== 'hearth' || !ctx.readers.has('19')) return false;
+  const shelter = ctx.readers.of<{ retreatTile(id: EntityId): TileIndex }>('19').retreatTile(id);
+  return shelter >= 0 && inside(shelter);
 }
 
 function startFight(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, threatId: EntityId): void {
@@ -597,6 +613,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     const myPos = ctx.world.entities.get(id, C.Position);
     const needs = ctx.world.entities.get(id, C.Needs);
     const critical = needs !== undefined && ranked(needs, true).length > 0;
+    const near = threatPos !== undefined && myPos !== undefined && myPos.z === threatPos.z &&
+      Math.max(Math.abs(myPos.x - threatPos.x), Math.abs(myPos.y - threatPos.y)) <= THREAT_RADIUS;
+    const inside = near && ctx.world.entities.alive(threatId) ? shutAway(ctx, id, threatId, fireTest(ctx)) : null;
     const underAttack = attackedBy(ctx, threatId, id);
     const remembered = host.threatTile?.(id) ?? (threatPos === undefined ? -1 : ctx.world.map.index(threatPos.x, threatPos.y, threatPos.z));
     if (
@@ -605,8 +624,21 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       !myPos || remembered < 0
     ) {
       host.clearThreat(id);
-    } else if (myPos.z === threatPos.z && Math.max(Math.abs(myPos.x - threatPos.x), Math.abs(myPos.y - threatPos.y)) <= THREAT_RADIUS &&
-        !(b.behavior === 'flee' && critical && !underAttack)) {
+    } else if (inside !== null) {
+      // Shut away from the foe (T-1516): the dwarf does not go out to it, but for a critical need.
+      avoidTile = remembered;
+      host.release?.(id);
+      host.setCombatTarget(id, 0);
+      if (b.activity === FIGHTING_ACTIVITY) b.activity = NO_JOB;
+      if (!placeInside(ctx, id, inside)) {
+        for (const need of needs === undefined ? [] : ranked(needs, true)) {
+          if (host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds(), inside) ||
+            host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds())) return;
+        }
+        hide(ctx, id, threatId, b, inside);
+        return;
+      }
+    } else if (near && !(b.behavior === 'flee' && critical && !underAttack)) {
       avoidTile = remembered;
       if (host.caught?.(id) === true && !stillHeld(ctx, threatId, id)) host.release?.(id);
       const caught = host.caught?.(id) === true;
@@ -1051,7 +1083,9 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
       host.activities.cancel(ctx, id);
       movement?.stopWalking(id);
       reselect = true;
-    } else if (interrupted && host.threatOf(id) !== 0 && (!keepCritical || attackedBy(ctx, host.threatOf(id), id))) {
+    } else if (interrupted && host.threatOf(id) !== 0 && (!keepCritical || attackedBy(ctx, host.threatOf(id), id)) &&
+        // A dwarf shut away from the foe (T-1516) sleeps, eats or drinks on inside.
+        shutAway(ctx, id, host.threatOf(id), fireTest(ctx))?.(b.targetTile) !== true) {
       host.activities.cancel(ctx, id);
       reselect = true;
     } else if (interrupted && critical !== undefined && critical !== currentNeed) {
@@ -1133,7 +1167,8 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     } else if (movement !== null) {
       const myTile = movement.tileOf(id);
       if (myTile === b.targetTile || b.targetTile < 0) {
-        reselect = true;
+        // One in hiding looks again at each threat scan, and every `HIDE_LOOK_TICKS` between.
+        reselect = b.activity !== HIDING_ACTIVITY || interrupted || ctx.tick >= b.behaviorUntil;
       } else {
         const outcome = movement.walkTo(id, b.targetTile, 'flee', ctx);
         if (outcome === 'unreachable') {
@@ -1167,8 +1202,11 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
         reselect = true;
       } else {
         const caught = host.caught?.(id) === true;
-        const escapeTile = holdsShelter(ctx, id, threatId) ? -1 : findFleeTile(ctx, id, threatId, caught);
-        if (escapeTile >= 0) {
+        const shut = shutAway(ctx, id, threatId, fireTest(ctx)) !== null;
+        const escapeTile = shut || holdsShelter(ctx, id, threatId) ? -1 : findFleeTile(ctx, id, threatId, caught);
+        if (shut) {
+          reselect = true;
+        } else if (escapeTile >= 0) {
           if (caught) host.release?.(id);
           host.setCombatTarget(id, 0);
           b.behavior = 'flee';

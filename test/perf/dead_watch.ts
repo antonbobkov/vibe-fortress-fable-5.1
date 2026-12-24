@@ -201,6 +201,18 @@ export class DeadWatch {
       const near = (limit: number): number[] => (q === undefined ? [] : at(w.readers.pathing.nearestReachable(from, w.map.index(q.x, q.y, q.z), 'walker', limit)));
       ends.push([id, p.x, p.y, p.z, party?.state ?? '-', party?.goalUnreachable === true ? 1 : 0, ...(process.env['TRACE_GOAL'] === '1' && party !== undefined ? [party.leaderId === id ? 'leads' : '', 'goal', at(party.goalTile), 'quarry', kind(party.goalEntity), q === undefined ? [] : [q.x, q.y, q.z], '3000', near(3000), '60000', near(60000), 'idle', party.goalIdleSince === undefined ? -1 : w.tick - party.goalIdleSince] : [])]);
     }
+    // How those inside bear with them at the door: [looks, dwarves inside, of them in flight, dwarves outside in flight].
+    if (Number(walk['toGate']) <= 5 && ends.length > 0) {
+      const door = (walk['door'] ??= [0, 0, 0, 0]) as number[];
+      door[0]! += 1;
+      for (const id of ents.with(C.Labors)) {
+        const q = ents.get(id, C.Position);
+        if (q === undefined || ents.get(id, C.Creature)?.faction !== 'fortress') continue;
+        const flees = ents.get(id, C.Brain)?.behavior === 'flee';
+        if (w.map.hasFlag(w.map.index(q.x, q.y, q.z), TileFlag.Outdoor)) door[3]! += flees ? 1 : 0;
+        else { door[1]! += 1; door[2]! += flees ? 1 : 0; }
+      }
+    }
     const trail = walk['trail'] as unknown[];
     if (ends.length > 0 && w.tick - Number(walk['tick']) >= trail.length * 100) trail.push(ends);
     if (ends.length > 0) walk['ends'] = ends;

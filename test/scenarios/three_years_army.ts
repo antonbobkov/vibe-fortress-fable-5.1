@@ -511,6 +511,11 @@ export function hatchInHand(w: TestWorld): boolean {
  * on day 373. True when an order was added.
  * T-1468: owed from the gallery's planning (phase `build`), not its closing, so that one is in hand when
  * the stair is dug (`keepGallery`).
+ * T-1514: and kept first in its list until it is made, as the feller's axe is
+ * (T-1363). Put first once, it was pushed back by the orders put first after it: on `three-years-p4-4` at
+ * shifts 150 (day 158) and 250 (day 172) the forge's order for it stood fourth, behind a pick and two studies
+ * at ROUTINE that the one smith did not come to for weeks, while GALLERY_HATCH_WAIT_DAYS ran out and the stair
+ * was dug; the siege of day 184 came over the gallery's wall by its ladders and down the open stair.
  */
 export function askGalleryHatch(w: TestWorld, host: GalleryHost, shops: HatchShops): boolean {
   const g = host.gallery;
@@ -531,7 +536,11 @@ export function askGalleryHatch(w: TestWorld, host: GalleryHost, shops: HatchSho
     const index = ready(shops[key]) ? workshops.ordersOf(shops[key]).findIndex((o) => o.recipe === recipes.index(recipe)) : -1;
     return index < 0 ? [] : [{ key, recipe, metal, index }];
   });
-  if (standing.some((o) => canNow(o.key, o.recipe, o.metal))) return false;
+  const making = standing.find((o) => canNow(o.key, o.recipe, o.metal));
+  if (making !== undefined) {
+    if (making.index > 0) command(w, { type: 'ReorderWorkOrder', workshopId: shops[making.key], from: making.index, to: 0 });
+    return false;
+  }
   const now = HATCH_RECIPES.find(([key, recipe, metal]) => canNow(key, recipe, metal));
   if (now === undefined && standing.length > 0) return false;
   const [key, recipe, metal] = now ?? HATCH_RECIPES[1]!;
