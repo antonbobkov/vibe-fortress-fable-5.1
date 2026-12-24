@@ -938,6 +938,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_benches` | every workshop type known, in a fortress that studies | "The hall knew every workshop." |
 | `m_captain_rested` | first `RevenantRested` | "{name} was buried and rose no more." |
 | `m_mere_quiet` | `MereQuiet` | "The black mere went quiet." |
+| `m_first_artifact` | first `ArtifactGained` | "{name} was the hall's first artifact." |
 | `m_inspired_work` | first `ArtifactMade` | "A work of inspiration was made." |
 
 ## Confirmations

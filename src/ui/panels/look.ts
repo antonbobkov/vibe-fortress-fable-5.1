@@ -44,6 +44,7 @@ import { HEALTH_PART_BAR_CELLS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
 import { creatureActivity, creatureActivitySpans } from './look-activity';
+import { artifactLines } from './look-artifact';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
 import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleNames, wearingSpans } from './look-dwarf';
@@ -549,6 +550,9 @@ function itemRow(readers: ReaderSet, registry: Registry, strings: Strings, id: E
   if (rot !== '') notes.push({ text: rot, tone: it.get(id) !== undefined && readers.of<ItemsReader>('13').rotStage(id) >= 1 ? 'alert' : 'dim' });
   const spell = spellLine(readers, strings, id, true);
   if (spell !== null) notes.push({ text: spell, tone: 'dim' });
+  // 13 § Artifacts: what its traits and its quirk do.
+  const parts = readers.of<ItemsReader>('13').artifactParts?.(id) ?? null;
+  if (parts !== null) notes.push({ text: [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' '), tone: 'dim' });
   const enchant = enchantLine(readers, strings, id);
   if (enchant !== null) notes.push({ text: enchant, tone: 'dim' });
   const grave = graveGoodLine(readers, strings, id);
@@ -1275,6 +1279,7 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   }
   const spell = spellLine(readers, strings, id, true);
   if (spell !== null) pen.wrapped('', spell, t.dim);
+  for (const line of artifactLines(readers, strings, id)) pen.wrapped('', line.text, line.tone === 'dim' ? t.dim : t.text);
   const enchant = enchantLine(readers, strings, id);
   if (enchant !== null) pen.wrapped('', enchant, t.dim);
   const pace = toolPaceLine(readers, registry, strings, id);

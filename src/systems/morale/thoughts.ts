@@ -268,7 +268,7 @@ export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContex
   if (def.id === 'kept_the_wake') return s(event, 'wake');
   if (def.id === 'made_artifact') return s(event, 'name');
   if (def.id === 'sat_with_the_dead' || def.id === 'the_captain_rests' || def.id === 'they_raised_my_friend' || def.id === 'friend_is_still') return s(event, 'name');
-  if (NAMES_THE_DEAD.includes(def.id)) return s(event, 'name');
+  if (NAMES_THE_DEAD.includes(def.id) || def.id === 'artifact_lost') return s(event, 'name');
   if (def.id !== 'smelled_smokehouse') return undefined;
   const material = ctx.world.entities.get(n(event, 'itemId'), C.Item)?.material;
   const row = material === undefined ? undefined : ctx.registry.table<{ id: string; name: string }>('materials').byIndex(material);
@@ -307,6 +307,8 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   if (def.id === 'came_of_age') return [];
   if (def.id === 'finished_big_job') return ctx.readers.of<JobsReader>('11').workersWithLabor('mining');
   if (def.id === 'talked_with_friend' || def.id === 'talked_with_someone') return [n(event, 'a'), n(event, 'b')].filter((id) => all.includes(id));
+  // 13 § Artifacts: an artifact's maker and its last bearer.
+  if (def.id === 'artifact_lost') return Array.from(new Set([n(event, 'makerId'), n(event, 'bearerId')])).filter((id) => all.includes(id));
   if (def.id === 'argued') return [n(event, 'id'), n(event, 'partnerId')].filter((id) => all.includes(id));
   const target = def.id === 'made_masterwork' || def.id === 'made_fine_item' || def.id === 'masterwork_lost' || def.id === 'forged_the_star' ? n(event, 'crafterId')
     : def.id === 'first_vein' ? n(event, 'finderId')

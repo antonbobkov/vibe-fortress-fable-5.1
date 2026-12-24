@@ -140,4 +140,4 @@ What each source of artifacts hands the generator. `budget` is the least budget,
 
 ## Name words
 
-An artifact's name is one of the 40 first words and one of the 32 second words of [names.md](names.md) § Hall-names, joined: Deephand, Stormfell. A captain's takes its first word from the Gloam prefixes: Mirebrow.
+An artifact's name is one of the 40 first words and one of the 32 second words of [names.md](names.md) § Artifact names, joined: Deephand, Stormfell. A captain's takes its first word from the Gloam prefixes: Mirebrow.

@@ -840,6 +840,8 @@ Every new row of every table goes at the end of this table, including generated 
 | itemQuirks | ill_omened |
 | itemQuirks | proud |
 | itemQuirks | storm_called |
+| thoughts | artifact_lost |
+| milestones | m_first_artifact |
 | jobTypes | inspired_work |
 | thoughts | made_artifact |
 | thoughts | inspiration_faded |

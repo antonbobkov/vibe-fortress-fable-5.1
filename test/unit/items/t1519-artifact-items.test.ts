@@ -4,10 +4,15 @@
  */
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
-import { C, ItemFlag } from '@core/components';
+import { C, ItemFlag, type Personality } from '@core/components';
 import type { ArtifactDesign } from '@core/artifacts';
 import type { ItemsReader, ItemsSystem } from '@systems/items';
+import { itemSourceOf } from '@systems/jobs';
+import type { MoraleReader } from '@systems/morale';
 import { ARTIFACT_RENOWN_CAP, RENOWN_PORTABLE_CAP } from '@systems/threats/constants';
+import { AnnouncementLog } from '@ui/announcements';
+import { artifactLines } from '@ui/panels/look-artifact';
+import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
 const STORMFELL: ArtifactDesign = { type: 'great_axe', material: 'bronze', traits: ['bloodletter', 'killer'], kind: 'bat', name: 'Stormfell' };
@@ -122,5 +127,59 @@ describe('T-1519 artifacts as items', () => {
     expect(again.core.get(id)?.art).toEqual(w.game.world.entities.get(id, C.Item)?.art);
     expect(again.core.artifacts.records).toEqual(reader.artifacts());
     expect(again.core.artifacts.records.map((r) => r.away?.how)).toEqual([undefined, 'destroyed']);
+  });
+
+  it('is loaded in no trap and built in none, but goes to the job that names it', () => {
+    const { w, reader, core, at } = hall('t1519-trap');
+    const art = core.layArtifact(MIREBROW, 2, at(4), { road: 'vault', how: 'vault' });
+    const adapter = itemSourceOf(w.items, reader as never, w.readers.entities, w.game.world.registry);
+    const types = [w.game.world.registry.table('items').index('mace')];
+    expect(adapter.findItems({ types }, 1, at(5))).toEqual([]);
+    expect(adapter.findItems({ itemId: art }, 1, at(5))).toEqual([art]);
+    const plain = w.spawnItem('mace', 'iron', at(8));
+    expect(adapter.findItems({ types }, 1, at(5))).toEqual([plain]);
+  });
+
+  it('gladdens who likes its kind, is missed by its maker, and is the hall\'s first in the legend', () => {
+    const { w, core, at } = hall('t1519-thoughts');
+    const dwarf = w.spawnDwarf({ at: at(8) });
+    const mind = w.game.world.entities.get(dwarf, C.Personality) as Personality;
+    w.game.world.entities.add(dwarf, C.Personality, { ...mind, likes: [w.game.world.registry.table('likes').index('great_axe') as never] });
+    const id = core.layArtifact(STORMFELL, 3, at(4), { road: 'inspired', how: 'made', crafterId: dwarf });
+    w.step(2);
+    const texts = (): string[] => w.readers.of<MoraleReader>('15').thoughts(dwarf).map((t) => t.text);
+    expect(texts()).toContain('Stormfell is ours now. Just what I like.');
+    expect(w.game.world.fortress.milestones).toContainEqual(expect.objectContaining({ id: 'm_first_artifact', name: 'Stormfell' }));
+    core.destroy(id, 'melted');
+    w.step(2);
+    expect(texts()).toContain('Stormfell is gone.');
+  });
+
+  it('says in its view and in the log all that it does', () => {
+    const { w, core, at } = hall('t1519-words');
+    const strings = new Strings(w.game.world.registry);
+    const id = core.layArtifact(MIREBROW, 2, at(4), { road: 'captain', from: 'a gloam captain', kills: 2, bearers: ['Asa Forgehall'], flags: ItemFlag.Foreign });
+    expect(artifactLines(w.readers, strings, id).map((l) => l.text)).toEqual([
+      "It was a gloam captain's, Year 1.",
+      'Strength 4: traits 5, Gloam-forged -1.',
+      'Old edge (3): Its blows do 30% more damage.',
+      'Dread-song (2): A kill with it counts twice for morale.',
+      'Gloam-forged (-1): Its bearer does not like carrying it: -2.',
+      'Borne by nobody.',
+      'Borne only by order: it has a quirk.',
+      'Kills with it: 2.',
+      'Who has borne it: Asa Forgehall.',
+    ]);
+    expect(artifactLines(w.readers, strings, w.spawnItem('mace', 'iron', at(6)))).toEqual([]);
+    const log = new AnnouncementLog(strings, w.game.world.registry);
+    log.register(w.game.world.registrations.announcements);
+    const said = (event: Record<string, unknown>): [string, string] | null => {
+      const line = log.announce(event as never, w.readers, w.tick);
+      return line === null ? null : [line.severity, line.line.text];
+    };
+    expect(said({ type: 'ArtifactGained', itemId: id, name: 'Mirebrow', how: 'taken' })).toEqual(['alert',
+      'Mirebrow, an iron mace, is ours, taken from a gloam captain. Its blows do 30% more damage. A kill with it counts twice for morale. Its bearer does not like carrying it: -2.']);
+    expect(said({ type: 'ArtifactGained', itemId: id, name: 'Mirebrow', how: 'made' })).toBeNull();
+    expect(said({ type: 'ArtifactLost', name: 'Mirebrow', how: 'sold', itemType: 'mace', material: 'iron' })).toEqual(['note', 'Mirebrow, an iron mace, is sold and gone.']);
   });
 });

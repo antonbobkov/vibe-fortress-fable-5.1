@@ -268,6 +268,25 @@ export class AnnouncementLog {
     }
   }
 
+  private artifactParams(e: Record<string, unknown>, readers: ReaderSet): Record<string, string> {
+    const itemId = Number(e['itemId'] ?? 0);
+    const item = itemId === 0 ? undefined : readers.entities.get(itemId, C.Item);
+    const items = this.registry.table<NamedRow>('items');
+    const materials = this.registry.table<NamedRow>('materials');
+    const row = item === undefined ? items.byId(String(e['itemType'] ?? '')) : items.byIndex(item.type);
+    const material = item === undefined ? materials.byId(String(e['material'] ?? '')) : materials.byIndex(item.material);
+    const plain = row === undefined ? '' : withArticle(this.strings, materialItemName(material?.name ?? '', row).toLowerCase());
+    const name = String(e['name'] ?? '');
+    const parts = itemId === 0 || !readers.has('13') ? null : readers.of<ItemsReader>('13').artifactParts(itemId);
+    const by = readers.entities.get(Number(e['byId'] ?? 0), C.Creature)?.name;
+    return {
+      artifact: plain === '' ? name : this.strings.get('ui.item.named', { name, item: plain }),
+      lines: parts === null ? '' : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' '),
+      from: item?.art?.from ?? this.strings.get('announce.artifact.a_foe'),
+      ...(by === undefined || by === null ? {} : { dwarf: by }),
+    };
+  }
+
   specFor(type: string): AnnouncementSpec | undefined {
     const specs = this.specs.get(type);
     return specs?.[specs.length - 1];
@@ -510,6 +529,8 @@ export class AnnouncementLog {
     if (event.type === 'PlotNeedsSeeds') out['plot'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.farm_plot');
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
+    // 13 § Artifacts: "Stormfell, a bronze great axe", what it does, whose it was and who took it up.
+    if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost') Object.assign(out, this.artifactParams(e, readers));
     const crafter = e['crafterId'];
     if (typeof crafter === 'number') out['crafter'] = readers.entities.get(crafter, C.Creature)?.name ?? '';
     // An engraved masterwork's place: the zone its tile lies in ("Hearth hall #1"), or none.

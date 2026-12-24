@@ -57,6 +57,15 @@ interface EnchantDef { id: string; slot: 'weapon'|'armor'|'ammo'; stone: Id<Mate
                        effects: { kind: string; value: number; type?: DamageType; chance?: Percent; ticks?: number; scales: 'value'|'ticks'|'none' }[] /* at least 1 */;
                        only?: 'head'|'body'|'arms'|'legs'|'feet';
                        workshop?: Id<BuildingDef> /* where its setting is made, with that workshop's skill; absent: the runeforge (25) */ }
+interface ArtifactEffect { kind: string /* 13 § Artifacts, by kind */; value: number; part?: string; effect?: 'haste'|'flee_immune'; radius?: number; need?: string; cap?: number;
+                           classes?: ('ore'|'gem')[]; item?: Id<ItemTypeDef>; thoughts?: Id<ThoughtDef>[] }
+interface ItemTraitDef { id: string; name: string; points: 1|2|3|4; on: ItemClass[] /* artifacts.md § Item classes */; effects: ArtifactEffect[]; line: string; group?: string; price?: true;
+                         roads: ('vault'|'trader'|'captain'|'inspired')[]; heart?: { item: Id<ItemTypeDef>; material?: Id<MaterialDef>; count: number }; apart?: Id<ItemQuirkDef>; wave: number /* 0: listed, not built */ }
+interface KillerKindDef { id: string; stem: string; points: number; test: { species?: Id<CreatureDef>[]; faction?: string; minSize?: number } /* every one named holds */; phrase: string;
+                          roads: string[]; heart?: { item: Id<ItemTypeDef>; material?: Id<MaterialDef>; count: number }; wave: number }
+interface ItemQuirkDef { id: string; name: string; points: -1|-2; on: ItemClass[]; metal?: true; effects: ArtifactEffect[]; line: string; roads: string[]; wave: number }
+interface ArtifactSourceDef { id: string; road: string; budget: number; roll?: number; quirkPermille?: Permille; quality: Quality[]; types: Id<ItemTypeDef>[]; materials: (Id<MaterialDef>|'lesser')[] /* n times is n times as likely */;
+                              lesser?: Id<MaterialDef>[] } // a derived list (`registry.derived('artifactSources')`), not numbered
 interface DraughtDef { id: Id<ItemTypeDef> /* the draught's item */; effects: { kind: 'mend'|'ease'|'heal_rate'|'pain_half'|'haste'|'fire_immune'|'spot_radius'; value: number }[];
                        trigger: 'wounded'|'raid'|'deep'|'fire'|'miserable'|'never' }   // items.md § Draughts; 25 § Draughts
 

@@ -4,7 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ArtifactEffect, ItemQuirkDef, ItemTraitDef, KillerKindDef } from '@content/artifacts';
-import { contentRegistry } from '@content/loader';
+import { applyGenerated } from '@content/generate';
+import { contentRegistry, rawTables } from '@content/loader';
+import { validateAll } from '@content/schema';
 import type { ArtifactDesign, ArtifactSpec } from '@core/artifacts';
 import { RngStream } from '@core/rng';
 import { artifactFacts, ofKind } from '@systems/items';
@@ -58,7 +60,7 @@ describe('T-1519 the artifact generator', () => {
           if (d.quirk !== undefined) n.quirk += 1;
           if (d.traits.some((t) => trait(t).price === true)) n.price += 1;
           if (d.kind !== undefined) n.killer += 1;
-          if (spent + (d.quirk === undefined ? 0 : quirk(d.quirk).points) < budget) n.lost += 1;
+          if (spent + (d.quirk === undefined ? 0 : quirk(d.quirk).points) < budget - 1) n.lost += 1;
         }
         const pct = (x: number): string => `${(x / 10_000 * 100).toFixed(1)}%`;
         lines.push(`| ${id} | ${budget} | ${pct(n.one)} / ${pct(n.two)} / ${pct(n.three)} | ${(n.points / 10_000).toFixed(2)} | ${pct(n.quirk)} | ${pct(n.price)} | ${pct(n.killer)} | ${pct(n.lost)} |`);
@@ -124,5 +126,27 @@ describe('T-1519 the artifact generator', () => {
     expect(facts.heartOf({ ...base, traits: ['dread_song', 'old_edge'] })).toEqual({ item: 'cut_gem', count: 2 });
     expect(facts.heartOf({ ...base, traits: ['old_edge', 'killer'], kind: 'gloam' })).toEqual({ item: 'totem', count: 1 });
     expect(facts.heartOf({ ...base, traits: ['killer'], kind: 'bat' })).toBeUndefined();
+  });
+
+  it('is refused by the loader with an unknown class, a source nothing fits or a wave-0 row on a road', () => {
+    const told = (tables: Record<string, unknown>): string[] => {
+      const data = { ...rawTables(), ...tables };
+      applyGenerated(data);
+      return validateAll(data).map((i) => `${i.table} ${i.row}: ${i.message}`);
+    };
+    const raw = rawTables() as Record<string, Record<string, unknown>[]>;
+    const change = (table: string, id: string, patch: Record<string, unknown>): Record<string, unknown> =>
+      ({ [table]: (raw[table] as Record<string, unknown>[]).map((r) => (r['id'] === id ? { ...r, ...patch } : r)) });
+    expect(told({})).toEqual([]);
+    for (const [bad, about] of [
+      [change('itemTraits', 'old_edge', { on: ['hammer'] }), 'old_edge'],
+      [change('itemTraits', 'blood_fed', { roads: ['vault'] }), 'blood_fed: a row of wave 0'],
+      [change('artifactSources', 'tomb', { types: ['mug'] }), 'tomb: no trait'],
+      [change('artifactSources', 'tomb', { materials: ['oak'] }), 'tomb: none is a material'],
+      [change('itemQuirks', 'heavy', { points: 1 }), 'heavy: a quirk gives back'],
+    ] as const) {
+      const issues = told(bad);
+      expect(issues.some((i) => i.includes(about)), about).toBe(true);
+    }
   });
 });
