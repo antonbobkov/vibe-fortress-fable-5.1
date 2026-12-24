@@ -8,7 +8,8 @@
 
 import { defineSprite, setPaint, type SpriteDrawContext, SPRITES } from '../registry';
 import { drawBox, hash01, litBox, outline, type Raster, type Rgb, shade } from '../raster';
-import { greyed } from './greys';
+import { toGreys } from './greys';
+import './creatures-monsters';
 
 const BARK: Rgb = 0x7a5230;
 const PALE: Rgb = 0xc8a070;
@@ -102,6 +103,15 @@ defineSprite({
   },
 });
 
-/** The dawn troll caught by the sun: his own picture, in stone. */
+/** The dawn troll caught by the sun, in stone: his own picture with his fists up for the blow, turned to greys. */
 const troll = SPRITES.get('creature:dawn_troll');
-if (troll !== undefined) defineSprite(greyed(troll, 'building:troll_statue'));
+if (troll !== undefined) {
+  defineSprite({
+    key: 'building:troll_statue', size: troll.size, anchor: troll.anchor, facings: troll.facings, frames: { idle: 1 }, tint: 'material',
+    draw(r: Raster, ctx: SpriteDrawContext) {
+      const { paint: _paint, ...plain } = ctx;
+      troll.draw(r, { ...plain, anim: 'attack', frame: 0 });
+      toGreys(r);
+    },
+  });
+}

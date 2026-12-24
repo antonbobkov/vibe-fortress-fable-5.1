@@ -92,6 +92,8 @@ describe('T-950 the quadrupeds\' art', () => {
   });
 
   it('draws every frame of every facing inside its frame, in greys and the outline, the front and back drawings different', () => {
+    // The parts these keep in colours of their own (a horn, a face, an eye that shines) are no greys.
+    const painted = new Set(QUADRUPED_BUILDS.filter((b) => [b.hornColor, b.faceColor, b.eyeShine, b.incisors, b.saddle].some((v) => v !== undefined)).flatMap((b) => [`creature:${b.id}`, `creature-young:${b.id}`]));
     const clipped: string[] = [];
     for (const def of QUADRUPED_SPRITES) {
       for (const anim of Object.keys(def.frames)) {
@@ -105,7 +107,7 @@ describe('T-950 the quadrupeds\' art', () => {
               if ((r.data[at + 3] as number) === 0) continue;
               const c = ((r.data[at] as number) << 16) | ((r.data[at + 1] as number) << 8) | (r.data[at + 2] as number);
               const greyPixel = r.data[at] === r.data[at + 1] && r.data[at + 1] === r.data[at + 2];
-              if (!greyPixel) expect(c, `${def.key}: a pixel neither grey nor the outline`).toBe(OUTLINE_COLOR);
+              if (!greyPixel && !painted.has(def.key)) expect(c, `${def.key}: a pixel neither grey nor the outline`).toBe(OUTLINE_COLOR);
             }
           }
           expect(Buffer.from((drawn[0] as Raster).data).equals(Buffer.from((drawn[1] as Raster).data)), `${def.key} ${anim} ${f}`).toBe(false);

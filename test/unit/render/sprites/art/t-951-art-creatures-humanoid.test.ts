@@ -28,8 +28,10 @@ interface CreatureRow {
   readonly plan: string;
 }
 const creatures = registry.table<CreatureRow>('creatures');
-// A lingerer is drawn with the parts of the dwarf it was (23 › Creatures), so its row has no art.
-const humanoids = creatures.ids().filter((id) => (creatures.byId(id) as CreatureRow).plan === 'humanoid' && id !== 'lingerer');
+// A lingerer is drawn with the parts of the dwarf it was (23 › Creatures), so its row has no art; the great beasts
+// built of stone and wood have theirs in `creatures-monsters.ts`.
+const ELSEWHERE = ['lingerer', 'dawn_troll', 'old_root'];
+const humanoids = creatures.ids().filter((id) => (creatures.byId(id) as CreatureRow).plan === 'humanoid' && !ELSEWHERE.includes(id));
 
 describe('T-951 art: the dwarf body and the humanoids', () => {
   it('gives every humanoid row art of its own', () => {

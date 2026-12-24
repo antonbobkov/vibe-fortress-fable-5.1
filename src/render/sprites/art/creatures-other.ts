@@ -28,7 +28,7 @@
  */
 
 import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
-import { GREAT_FRAME, QUADRUPED_CLASSES, type QuadrupedClass, quadrupedClass } from './creatures-quadruped';
+import { QUADRUPED_CLASSES, type QuadrupedClass, quadrupedClass } from './creatures-quadruped';
 import { grey, outline, type Point, type Raster, type Rgb, shade, type SpriteBasis, STEEP_OBJECT_BASIS } from '../raster';
 
 // ---------- vectors and turns ----------
@@ -134,6 +134,8 @@ interface PartOpts {
   /** Join an earlier part, so no seam is drawn between them. */
   readonly part?: number;
   readonly paint?: Paint | undefined;
+  /** A limb's balls stand this far apart: more for a thick one, which needs fewer. */
+  readonly step?: number;
 }
 
 /** A creature's frame as parts in its own space, the ground at h = 0. */
@@ -176,7 +178,7 @@ export class Model {
       const a = pts[k - 1] as V3;
       const b = pts[k] as V3;
       const len = Math.hypot(...sub(b, a));
-      const n = Math.max(1, Math.ceil(len / 0.4));
+      const n = Math.max(1, Math.ceil(len / (o.step ?? 0.4)));
       for (let j = k === 1 ? 0 : 1; j <= n; j += 1) {
         const t = (run + (len * j) / n) / Math.max(total, 1e-6);
         this.ball(lerp(a, b, j / n), r + (r1 - r) * t, { tone: o.tone ?? 1, glow: o.glow ?? false, part, paint: o.paint });
@@ -240,11 +242,11 @@ interface View {
   readonly cos: number;
 }
 
-function viewOf(facing: number, basis: SpriteBasis): View {
+function viewOf(facing: number, basis: SpriteBasis, turn = 0): View {
   const back = facing === 3;
   const sin = basis.ay / basis.ax;
   const cos = -basis.cy / (basis.ax * Math.SQRT2);
-  return { L: yawM(back ? -TURN : TURN), back, sin, cos };
+  return { L: yawM(back ? -TURN - turn : TURN + turn), back, sin, cos };
 }
 
 /** How far up a surface must face to be lit as a top. */
@@ -1265,13 +1267,15 @@ function catapult(p: Pose): Model {
 /** One species of this batch: its row's `size` (the size class must stay the row's) and its build. */
 export interface OtherCreature {
   readonly id: string;
-  readonly plan: 'crawler' | 'serpent' | 'bird' | 'fish' | 'amorphous' | 'winged' | 'engine';
+  readonly plan: 'crawler' | 'serpent' | 'bird' | 'fish' | 'amorphous' | 'winged' | 'engine' | 'humanoid';
   readonly size: number;
   readonly build: Build;
   /** Drawn larger than life, so a small body keeps enough pixels to read. */
   readonly scale?: number;
   /** Drawn in a frame of its own size, not its class's: a great beast, larger than a tile. */
   readonly great?: boolean;
+  /** How far more it is turned toward the viewer (or, seen from behind, away), in radians: one that stands upright shows its face. */
+  readonly turn?: number;
 }
 
 /** The 17 species of `creatures.json` whose plan is neither humanoid nor quadruped, alphabetical. */
@@ -1316,17 +1320,14 @@ function modelOf(c: OtherCreature, p: Pose): Model {
   return m;
 }
 
-/**
- * The anchor (the tile's top centre, where the creature's ground origin stands) that centres the
- * union of every frame of both drawings in the class's frame.
- */
-function anchorFor(c: OtherCreature, cls: SizeClass): Point {
+/** The union of every frame of both drawings, about the creature's ground origin. */
+function extents(c: OtherCreature): { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number } {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
   for (const facing of [0, 3]) {
-    const v = viewOf(facing, STEEP_OBJECT_BASIS);
+    const v = viewOf(facing, STEEP_OBJECT_BASIS, c.turn);
     for (const anim of Object.keys(OTHER_FRAMES)) {
       for (let f = 0; f < (OTHER_FRAMES[anim] as number); f += 1) {
         const e = extentOf(modelOf(c, poseOf(anim, f)), v);
@@ -1337,34 +1338,15 @@ function anchorFor(c: OtherCreature, cls: SizeClass): Point {
       }
     }
   }
-  return { x: Math.round(cls.w / 2 - (x0 + x1) / 2), y: Math.round(cls.h / 2 - (y0 + y1) / 2) };
+  return { x0, y0, x1, y1 };
 }
 
-/** A great beast's frame: the union of its frames, with two clear pixels round the edge. */
-function greatFrame(c: OtherCreature): SizeClass {
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  for (const facing of [0, 3]) {
-    const v = viewOf(facing, STEEP_OBJECT_BASIS);
-    for (const anim of Object.keys(OTHER_FRAMES)) {
-      for (let f = 0; f < (OTHER_FRAMES[anim] as number); f += 1) {
-        const e = extentOf(modelOf(c, poseOf(anim, f)), v);
-        x0 = Math.min(x0, e.x0);
-        y0 = Math.min(y0, e.y0);
-        x1 = Math.max(x1, e.x1);
-        y1 = Math.max(y1, e.y1);
-      }
-    }
-  }
-  return { ...GREAT_FRAME, w: 2 * Math.ceil((x1 - x0) / 2) + 4, h: 2 * Math.ceil((y1 - y0) / 2) + 4 };
-}
-
-/** The sprite of a species. */
+/** The sprite of a species, its ground origin where the union of its frames is in the frame's middle. */
 export function otherSprite(c: OtherCreature): SpriteDef {
-  const cls = c.great === true ? greatFrame(c) : sizeClass(c.size);
-  const anchor = anchorFor(c, cls);
+  const e = extents(c);
+  // A great beast's frame is its own: the union, with two clear pixels round the edge.
+  const cls = c.great === true ? { w: 2 * Math.ceil((e.x1 - e.x0) / 2) + 4, h: 2 * Math.ceil((e.y1 - e.y0) / 2) + 4 } : sizeClass(c.size);
+  const anchor = { x: Math.round(cls.w / 2 - (e.x0 + e.x1) / 2), y: Math.round(cls.h / 2 - (e.y0 + e.y1) / 2) };
   return {
     key: `creature:${c.id}`,
     size: { w: cls.w, h: cls.h },
@@ -1373,7 +1355,7 @@ export function otherSprite(c: OtherCreature): SpriteDef {
     frames: OTHER_FRAMES,
     tint: 'species',
     draw(r: Raster, ctx: SpriteDrawContext) {
-      cast(r, modelOf(c, poseOf(ctx.anim, ctx.frame)), viewOf(ctx.facing, ctx.object), anchor, ctx);
+      cast(r, modelOf(c, poseOf(ctx.anim, ctx.frame)), viewOf(ctx.facing, ctx.object, c.turn), anchor, ctx);
     },
   };
 }
