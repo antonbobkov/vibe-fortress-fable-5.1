@@ -321,11 +321,14 @@ A *dangerous* species is a surface species (it has biomes) that is not `timid` a
 | `SWOOP_REST_TICKS` | 600 | A predator flier's rest between dives (§ Fliers; *unmeasured*) |
 | `SWOOPS_BEFORE_LEAVING` | 6 | Dives unfed before a crag eagle leaves (§ Fliers; *unmeasured*) |
 | `FLIER_PERIL_STEP` | 3 | Schedule peril steps per dangerous flier more in a group and the cap (§ Fliers; *unmeasured*) |
-| `FORAGE_LOOK_TICKS` / `FORAGE_TRIES` | 100 / 6 | How often a forager with nothing to do looks for a target, and how many of the nearest it asks the way to (§ Habits; *unmeasured*) |
+| `FORAGE_LOOK_TICKS` | 100 | How often a forager with nothing to do looks for a target (§ Habits; *unmeasured*) |
+| `FORAGE_TRIES` | 6 | Of how many of the nearest targets a forager asks the way (*unmeasured*) |
 | `FORAGE_MAX_TICKS` | 2400 | An errand longer than this is given up (*unmeasured*) |
 | `NEST_RADIUS` | 24 | How far off a thief's nest tree is, at most (*unmeasured*) |
-| `SENTRY_LOOK_TICKS` / `SENTRY_QUIET_TICKS` | 10 / 600 | How often sentries look about, and how long one that has called is quiet (*unmeasured*) |
-| `RATTER_RADIUS` / `RATTER_MAX_SIZE` | 10 / 30 | From how far a ratter goes for vermin, and the largest that does (§ Vermin; *unmeasured*) |
+| `SENTRY_LOOK_TICKS` | 10 | How often sentries look about (*unmeasured*) |
+| `SENTRY_QUIET_TICKS` | 600 | How long one that has called is quiet (*unmeasured*) |
+| `RATTER_RADIUS` | 10 | From how far a ratter goes for vermin (§ Vermin; *unmeasured*) |
+| `RATTER_MAX_SIZE` | 30 | The largest species that hunts vermin so (*unmeasured*) |
 | `RATTER_GIFT_ONE_IN` | 3 | A pet's kill that is left on its dwarf's bed (*unmeasured*) |
 | `STEALTH_NOTICE_RADIUS` | 4 | How near a timid animal notices a wild hunter by stealth (§ Fauna; *unmeasured*) |
 | `PET_PILE_MAX` | 4 | Pets heaped on the pets' spot by the hearth, and cats on the cats' corner (T-482, T-510, fun features; *unmeasured*) |

@@ -611,11 +611,11 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   Raised: "id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first",
   RisenFell: "id, dwarfId, name, tile, cause, itemId",
   RisenReleased: "casterId, count, reason",
-  SentryCalled: "id, species, cause, tile[, targetId][, who, civ] (cause: hidden, dangerous or stranger; who: caravan or migrants)",
+  SentryCalled: "id, species, cause, tile[, targetId][, who, civ]",
   HeraldGathered: "species, edge",
-  HabitActed: "id, species, habit, act, count, tile, told[, itemType, material][, of, name] (told: alert, note or none; of: a body's species, name a dwarf's)",
+  HabitActed: "id, species, habit, act, count, tile, told[, itemType, material][, of, name]",
   VerminSeen: "species, count, loose",
-  VerminKilled: "species, by[, gift] (gift: the pet's dwarf, on whose bed it lies)",
+  VerminKilled: "species, by[, gift]",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

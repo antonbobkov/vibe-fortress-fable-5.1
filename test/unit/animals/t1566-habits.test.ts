@@ -21,6 +21,8 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { eventPredicate, eventTargets, worldPredicate, type ThoughtDef } from '@systems/morale/thoughts';
 import { AnnouncementLog } from '@ui/announcements';
 import { animalFields } from '@ui/panels/look-animal';
+import type { PanelContext } from '@ui/panels/context';
+import { StocksPanel } from '@ui/panels/stocks';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -150,7 +152,7 @@ describe('08 § Habits, forage', () => {
     const vulture = w.spawnCreature('bone_vulture', w.index(22, 20, Z + 1), 'wild');
     w.until(() => acted(w, vulture) !== undefined, 4 * TICKS_PER_DAY);
     w.step(2);
-    expect(acted(w, vulture)).toMatchObject({ act: 'strip', of: 'gloam_warrior', told: 'note' });
+    expect(acted(w, vulture)).toMatchObject({ act: 'strip', of: 'gloam_warrior', told: 'strip' });
     expect(w.game.world.entities.has(goblin, C.Item)).toBe(false);
     expect(tileOf(w, axe)).toBe(at);
     const bones = w.game.world.entities.with(C.Item).filter((i) => items.idOf(w.game.world.entities.get(i, C.Item)!.type) === 'bone_pile');
@@ -273,6 +275,10 @@ describe('08 § Vermin', () => {
     const w = larder('t1566-rats', 8);
     const log = logOf(w);
     expect(reader(w).looseFood()).toBe(160);
+    // The stocks panel's food row, its first, counts it.
+    const stocks = new StocksPanel();
+    const ctx = { readers: w.readers, registry, strings } as unknown as PanelContext;
+    expect(stocks.rotLine(ctx).text).toContain('160 lie loose, in no barrel');
     w.until(() => w.events('VerminSeen').length > 0, 2 * TICKS_PER_DAY);
     expect(reader(w).verminCount()).toBe(1);
     expect(said(log)).toContain('note: There are rats in the larder: 8 barrels would hold what lies loose.');
@@ -280,7 +286,6 @@ describe('08 § Vermin', () => {
     expect(w.events('HabitActed')[0]).toMatchObject({ species: 'rat', act: 'eat', count: 1, told: 'none' });
     w.until(() => reader(w).verminCount() >= 2, 2 * TICKS_PER_DAY);
     expect(w.events('VerminSeen')).toHaveLength(1);
-    // Under a roof but in the open sky's reach or in a container, food draws none.
     for (const id of w.game.world.entities.with(C.Item)) if (items.idOf(w.game.world.entities.get(id, C.Item)!.type) === 'raw_meat') w.items.destroy(id, 'test');
     expect(reader(w).looseFood()).toBe(0);
     w.until(() => reader(w).verminCount() === 0, 6 * TICKS_PER_DAY);

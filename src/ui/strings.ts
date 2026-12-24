@@ -3328,6 +3328,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // T-1566: habits and vermin (08 § Habits, § Vermin).
   'ui.look.animal.field.habit': 'Habit',
   'ui.units.state.forage': 'foraging',
+  'ui.stocks.loose': '{n} lie loose, in no barrel',
   'ui.sentry.verb.goose': 'honking',
   'ui.sentry.verb.marmot': 'whistling',
   'ui.sentry.verb.other': 'calling',

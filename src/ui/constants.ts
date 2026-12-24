@@ -216,6 +216,8 @@ export const DRINK_LOW_DAYS = 5;
 export const DRINK_DAYS_PER_ITEM = 3;
 /** 13 § Rot: the stocks panel counts, and the alert warns of, food that rots within this many days (24 § Panels). */
 export const ROT_ALERT_DAYS = 3;
+/** 08 § Vermin: the stocks panel's food row counts the loose food from this many units, what one rat lives on (24 § Panels). */
+export const LOOSE_FOOD_NOTE_MIN = 40;
 /** Rows under the stocks tree for the selected row's usable line (`panels.md` § Stocks). */
 export const STOCKS_USE_ROWS = 2;
 /** The magma-safe materials in stock a magma workshop's material line names at most (14 § Player-facing behavior). */

@@ -337,8 +337,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('SentryCalled', { severity: 'alert', stringKey: 'announce.sentry', keyField: 'cause', oneOf: { field: 'cause', values: ['hidden', 'dangerous'] } });
     ctx.register.announcement('SentryCalled', { severity: 'note', stringKey: 'announce.sentry.stranger' });
     ctx.register.announcement('HeraldGathered', { severity: 'alert', stringKey: 'announce.herald_gathered' });
-    ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.habit.body_taken', oneOf: { field: 'told', values: ['alert'] } });
-    ctx.register.announcement('HabitActed', { severity: 'note', stringKey: 'announce.habit', keyField: 'act', oneOf: { field: 'told', values: ['note'] } });
+    ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.body_taken', oneOf: { field: 'told', values: ['alert'] } });
+    ctx.register.announcement('HabitActed', { severity: 'note', stringKey: 'announce.animal_habit', keyField: 'told', oneOf: { field: 'told', values: ['eat', 'nest', 'carry_off', 'strip'] } });
     ctx.register.announcement('VerminSeen', { severity: 'note', stringKey: 'announce.vermin_seen' });
     ctx.register.announcement('FlierSwooped', { severity: 'alert', stringKey: 'announce.flier_swooped', category: 'combat' });
     // `08` § Player-facing behavior: "A pack of wolves has arrived from the north" (note) (T-M7-10).
@@ -1063,7 +1063,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
 
   /** A nest tree is a tree no more: its hoard is anyone's again. */
   private spillHoards(ctx: TickContext): void {
-    for (const [tree, items] of this.hoards) {
+    for (const [tree, items] of Array.from(this.hoards.entries()).sort((a, b) => a[0] - b[0])) {
       if (this.map.kindAt(tree) === TileKind.Tree) continue;
       this.hoards.delete(tree);
       for (const id of items) if (ctx.world.entities.has(id, C.Item)) ctx.world.services.items?.setFlag(id, ItemFlag.Forbidden, false);

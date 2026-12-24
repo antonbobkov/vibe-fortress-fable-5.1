@@ -1,5 +1,5 @@
 /**
- * The placeholders of the habits' lines (08 § Habits and § Vermin, `announce.sentry`, `announce.habit`,
+ * The placeholders of the habits' lines (08 § Habits and § Vermin, `announce.sentry`, `announce.animal_habit`,
  * `announce.herald_gathered`, `announce.vermin_seen`): `{animals}`, the kind as a plural ("grey geese"),
  * `{animals_cap}`, `{verb}` the kind's voice, `{place}`, `{who}` the strangers, `{target}` the dangerous
  * animal, `{thing}` what was eaten or taken, `{name}` a dwarf's, `{edge}` and `{barrels}`.
@@ -51,6 +51,6 @@ export function habitParams(env: MessageEnv, e: Readonly<Record<string, unknown>
     const words = materialItemName(material.toLowerCase(), { ...row, name: row.name.toLowerCase() }, n);
     out['thing'] = n === 1 ? withArticle(strings, words) : `${n} ${words}`;
   }
-  if (typeof e['loose'] === 'number') out['barrels'] = Math.ceil(e['loose'] / BARREL_UNITS);
+  if (e['loose'] !== undefined) out['barrels'] = Math.max(1, Math.ceil((Number(e['loose']) || 0) / BARREL_UNITS));
   return out;
 }

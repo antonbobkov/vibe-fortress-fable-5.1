@@ -274,7 +274,7 @@ export class Foraging {
     const tell = (extra: Record<string, unknown> = {}): void => {
       // One note a day a species, and none of vermin, whose line is the larder's; a dwarf's body taken is always an alert.
       const alert = said.act === 'carry_off' && 'name' in said;
-      const told = alert ? 'alert' : host.facts.isVermin(species) || !this.deps.firstToday(species, ctx.tick) ? 'none' : 'note';
+      const told = alert ? 'alert' : host.facts.isVermin(species) || !this.deps.firstToday(species, ctx.tick) ? 'none' : said.act;
       ctx.emit({ type: 'HabitActed', ...said, ...extra, told });
     };
     if (errand.target === 'metal_door') {
