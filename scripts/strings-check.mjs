@@ -317,7 +317,7 @@ export const LITERAL_ALLOWED = new Map([
   // The world map's filter rows: `x` marks a ticked row (`[x]`), a mark like the stockpile editor's `■`, not a word.
   ['src/ui/screens/world_map.ts', ['x']],
   // A catalog row's `condition` (`embark.md` § Supplies), parsed; and the presets menu's option id.
-  ['src/ui/screens/embark.ts', [' or ', '@loadouts']],
+  ['src/ui/screens/embark.ts', [' or ', '@loadouts', '@startover']],
   // The close button's caption measured for its column; `button` draws it from the key and the string.
   ['src/ui/screens/labor_manager.ts', ['[Esc] ${}']],
   // src/app. Error names (`error.name`), and errors thrown to the console, the tests and the

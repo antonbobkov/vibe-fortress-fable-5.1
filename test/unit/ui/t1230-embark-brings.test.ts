@@ -69,14 +69,17 @@ describe('T-1230 the embark screen says what the party brings', () => {
     const rule = plain.findIndex((l) => l.includes('The party brings'));
     expect(rule).toBeGreaterThan(0);
     expect(plain[rule + 1]).toContain('nothing more');
-    expect(plain[rule + 2]).toContain("Every hall can build the carpenter's workshop, kitchen, mason's workshop and still.");
+    // T-1496: under the party, wrapped to its list.
+    const starts = plain.slice(rule + 2, rule + 7).map((l) => l.slice(0, 30).trim()).join(' ').trim();
+    expect(starts).toContain("Every hall can build the carpenter's workshop, kitchen, mason's workshop and still.");
     expect(s.partyBrings()).toEqual([]);
     const dwarf = masonAtMechanicsFive(s);
     const name = s.session.party[dwarf]!.name;
     expect(s.partyBrings()).toEqual([{ workshop: 'mechanic', dwarves: [name] }]);
     const edited = lines(s).lines;
     const at = edited.findIndex((l) => l.includes('The party brings'));
-    expect(edited[at + 1]).toContain(`Mechanic's workshop · ${name}`);
+    expect(edited[at + 1]!.slice(0, 30)).toContain("Mechanic's workshop");
+    expect(edited[at + 2]!.slice(0, 30)).toContain(name);
     expect(edited.some((l) => l.includes('nothing more'))).toBe(false);
   });
 
@@ -122,7 +125,7 @@ describe('T-1230 the embark screen says what the party brings', () => {
     const { lines: all, surf } = lines(s, 'graphics');
     const icons = surf.marks.filter((m) => m.kind === 'icon' && 'sprite' in m && m.sprite === 'building:mechanic');
     const mechanicsRow = all.findIndex((l) => /[▶ ] Mechanics +\[-\]/.test(l.slice(32)));
-    const sectionRow = all.findIndex((l) => l.includes("Mechanic's workshop ·"));
+    const sectionRow = all.findIndex((l) => l.slice(2).startsWith("Mechanic's workshop"));
     const rows = icons.map((m) => ('rect' in m ? m.rect.row : -1));
     expect(rows).toContain(mechanicsRow);
     expect(rows).toContain(sectionRow);

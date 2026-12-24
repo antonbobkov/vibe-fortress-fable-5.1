@@ -162,6 +162,9 @@ describe('T-M1-13 embark: supplies and animals', () => {
   it('lists supplies by category with quantities and totals, animals on their own tab', () => {
     const { s } = screen();
     s.key(press('2'));
+    // T-1496: the first view is the whole catalog; `→` goes to the groups.
+    expect(s.rows().some((r) => r.category === 'animals')).toBe(true);
+    s.key(press('→'));
     expect(s.rows().every((r) => r.category === 'tools')).toBe(true);
     s.key(press('+'));
     const row = s.rows()[0] as CatalogRow;

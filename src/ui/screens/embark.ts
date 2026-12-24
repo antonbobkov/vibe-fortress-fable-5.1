@@ -4,6 +4,9 @@
  * `ui-keymap-and-screens.md` (`1` `2` `3` tabs, `+` `-` adjust, `0` clear, `r` reroll, `n` rename,
  * `p` presets, `l` loadouts, `Enter` Embark; `/` finds, § Finding things of the wireframe).
  *
+ * Every list keeps one fixed order whatever is chosen (§ Choosing of the wireframe): what is not
+ * chosen is grey, a press on a row adds one, a right press takes one away.
+ *
  * The screen edits an {@link EmbarkSession} only through the session's commands (`SetSkill`,
  * `RerollDwarf`, `RenameDwarf`, `SetSupply`, `ApplyPreset`, `SetFortressName`, `ConfirmEmbark`),
  * so the budget and skill rules are the session's. "Embark is disabled while over budget and shows
@@ -14,6 +17,7 @@ import { ATTRIBUTE_MAX, EMBARK_SKILL_MAX_PER_SKILL, EMBARK_SKILL_POINTS_PER_DWAR
 import type { Attributes } from '@core/components';
 import type { Registry } from '@core/registry';
 import type { KeyPress } from '@platform/input';
+import type { Rgb } from '@render/palette';
 import {
   EMBARK_REROLL_COST,
   EMBARK_TESTING_MAX_COUNT,
@@ -30,10 +34,11 @@ import { DRAFT_ROWS, TestingDraft, testingStep } from './embark-testing';
 import { applyLoadout, loadoutOf, loadoutTotal, type LoadoutResult, type SavedLoadout } from '@systems/embark';
 import { bringsOf, startingWorkshops } from '@systems/workshops';
 import { CRAFT_KNOWN_LEVEL } from '@systems/workshops/constants';
-import { EMBARK_DEFAULT_PRESET, EMBARK_HINT_SECONDS, EMBARK_PRESET_SPACING, EMBARK_PRESETS_WIDTH, EMBARK_WHEEL_ROWS, UI_NORMAL_SPACING, UI_COMPACT_SPACING } from '../constants';
+import { EMBARK_DEFAULT_PRESET, EMBARK_HINT_SECONDS, EMBARK_PRESET_SPACING, EMBARK_PRESETS_WIDTH, EMBARK_REPEAT_FIRST_MS, EMBARK_REPEAT_MS, EMBARK_WHEEL_ROWS, UI_NORMAL_SPACING, UI_COMPACT_SPACING } from '../constants';
 import type { KeyContext, Keymap } from '../keymap';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import type { Strings } from '../strings';
+import type { Rect } from '@render/cellbuffer';
 import type { Surface } from '../surface';
 import {
   bar,
@@ -54,10 +59,11 @@ import {
   type DropdownOption,
   type DropdownState,
   type ListState,
+  type NumberOptions,
   type TextFieldState,
 } from '../widgets';
 import { LoadoutsPanel, type LoadoutLibrary } from './embark_loadouts';
-import { findMatches, linePicture, markDwarfPortrait, markLinePicture, markRow, presetSummary, skillSummary } from './embark_lists';
+import { findMatches, levelBoxes, linePicture, markDwarfPortrait, markLinePicture, markRow, offColour, presetSummary, skillSummary } from './embark_lists';
 import type { TextInputSpec } from './text_input';
 import { capitalize, wrapText } from '../messages';
 import { buildingIcon, drawIcon } from '../panels/building';
@@ -92,8 +98,10 @@ interface TraitRow {
 /** The supply groups of `embark-catalog.md`, in the document's order; animals have their own tab. */
 export const SUPPLY_CATEGORIES = ['tools', 'food', 'drink', 'seeds', 'materials', 'furniture'] as const;
 
-/** The Supplies tab's last view, after the groups: every chosen line, supplies and animals (`ui-screens/embark.md` § Finding things). */
-export const CHOSEN_VIEW = SUPPLY_CATEGORIES.length;
+/** The Supplies tab's views in the bar's order: the whole catalog, each group, and every chosen line; the first and the last hold animals too. */
+export const SUPPLY_VIEWS = ['all', ...SUPPLY_CATEGORIES, 'chosen'] as const;
+export const ALL_VIEW = 0;
+export const CHOSEN_VIEW = SUPPLY_VIEWS.length - 1;
 
 /** The attributes in the wireframe's order. */
 const ATTRIBUTES: readonly (keyof Attributes)[] = ['str', 'agi', 'tou', 'end', 'wil', 'wit', 'cha'];
@@ -106,6 +114,10 @@ const SUPPLY_PICTURE = 2;
 const SUPPLY_NAME_COLS = 26;
 /** The cells a line keeps after its name: its price, its count's field and its cost. */
 const SUPPLY_TAIL_COLS = 29;
+/** A supply or animal line's columns whole, its group's name included: what a press adds to, and its highlight in graphics mode. */
+const SUPPLY_LINE_COLS = 75;
+/** A skill's name's columns: the mark, the icon's blank and the name. */
+const SKILL_NAME_COLS = 18;
 
 /** The Dwarves tab's party list's columns; on the large-text grid it narrows to leave the detail {@link NARROW_DETAIL_COLS}. */
 const DWARF_LIST_COLS = 30;
@@ -176,6 +188,8 @@ export interface PartyBrings {
 
 /** The presets menu's last option, which opens the saved loadouts panel. */
 export const LOADOUTS_OPTION = '@loadouts';
+/** The presets menu's option that empties the party's skills and the wagon. */
+export const START_OVER_OPTION = '@startover';
 
 /** What the party's supply list lacks for a working start (D-U3). */
 export interface MissingSupplies {
@@ -192,6 +206,8 @@ export interface EmbarkRegion {
 }
 
 type Focus = 'party' | 'skills' | 'items' | 'name' | 'rename' | 'filter';
+
+const inside = (r: Rect, p: { readonly col: number; readonly row: number }): boolean => p.col >= r.col && p.col < r.col + r.cols && p.row >= r.row && p.row < r.row + r.rows;
 
 export class EmbarkScreen implements Screen {
   readonly id = 'embark' as const;
@@ -223,6 +239,14 @@ export class EmbarkScreen implements Screen {
   /** Anything edited since the last preset (or since the screen opened). */
   edited = false;
   private last: Surface | null = null;
+  /** Where a right press takes one away, as last drawn: each row's cells and what it lowers. */
+  private lowering: { readonly rect: Rect; readonly run: () => void }[] = [];
+  /** A press held on a row: what it repeats, the cells it must stay over, and when it acts next. */
+  private held: { readonly rect: Rect; readonly run: () => boolean; at: number } | null = null;
+  /** Lines taken to 0 in the Chosen view, which stay in it until the hand leaves the list (§ Choosing). */
+  private readonly keptChosen = new Set<string>();
+  /** The cells of the supply or animal list as last drawn. */
+  private itemArea: Rect | null = null;
   private readonly catalog: CatalogRow[];
   /** The skills offered in normal play (`embark` not `no`). */
   private readonly embarkSkillRows: SkillRow[];
@@ -362,10 +386,17 @@ export class EmbarkScreen implements Screen {
    */
   toggleTesting(): void {
     if (!this.testing) {
-      this.session.apply({ type: 'SetEmbarkMode', mode: 'testing' });
+      this.setMode('testing');
       return;
     }
     this.choosePreset(EMBARK_DEFAULT_PRESET);
+  }
+
+  /** The mode's skill list is longer or shorter: the cursor keeps its skill. */
+  private setMode(mode: 'normal' | 'testing'): void {
+    const change = (): void => void this.session.apply({ type: 'SetEmbarkMode', mode });
+    if (this.tab === 0) this.keepCursor(change);
+    else change();
   }
 
   /** `a` on the Dwarves tab: a new dwarf with no skills, selected. */
@@ -396,17 +427,18 @@ export class EmbarkScreen implements Screen {
   }
 
   /**
-   * The catalog rows of the current tab. On the Supplies tab: the find field's matches over every
-   * entry, animals too, by name or group; else the chosen lines (the last view); else one group.
+   * The catalog rows of the current tab, in the catalog's order whatever is chosen. On the Supplies
+   * tab: the find field's matches over every entry, animals too, by name or group; else the whole
+   * catalog (the first view), the chosen lines (the last view) or one group.
    */
   rows(): CatalogRow[] {
     const needle = this.filter.value.trim();
     const rows = this.catalog.filter((row) => {
       if (this.tab === 2) return row.category === 'animals';
       if (needle.length > 0) return findMatches(needle, row.entry, this.categoryName(row.category));
-      if (this.category === CHOSEN_VIEW) return this.count(row.id) > 0;
-      if (row.category === 'animals') return false;
-      return row.category === SUPPLY_CATEGORIES[this.category];
+      if (this.category === ALL_VIEW) return true;
+      if (this.category === CHOSEN_VIEW) return this.count(row.id) > 0 || this.keptChosen.has(row.id);
+      return row.category === SUPPLY_VIEWS[this.category];
     });
     if (!this.mixed()) return rows;
     // Lines of several groups come group by group, in the bar's order, the animals last.
@@ -422,120 +454,66 @@ export class EmbarkScreen implements Screen {
     return category === undefined ? '' : this.strings.get(`ui.embark.category.${category}`);
   }
 
-  /** Whether the Supplies list shows lines of several groups (a find, or the chosen lines), so each names its group. */
+  /** Whether the Supplies list shows lines of several groups (a find, the whole catalog, or the chosen lines), so each names its group. */
   private mixed(): boolean {
-    return this.tab === 1 && (this.filter.value.trim().length > 0 || this.category === CHOSEN_VIEW);
+    return this.tab === 1 && (this.filter.value.trim().length > 0 || this.category === ALL_VIEW || this.category === CHOSEN_VIEW);
   }
 
-  /**
-   * The skills the Dwarves tab lists: all that can be chosen at embark, or the find field's matches;
-   * the selected dwarf's trained skills first (highest first, then A to Z), then the untrained A to Z.
-   */
+  /** The skills the Dwarves tab lists, always A to Z: all that can be chosen at embark, or the find field's matches. */
   visibleSkills(): readonly SkillRow[] {
-    return this.skillGroups().rows;
-  }
-
-  /** {@link visibleSkills} and how many of them lead as the selected dwarf's trained skills. */
-  skillGroups(): { rows: readonly SkillRow[]; trained: number } {
     const needle = this.skillFind.value.trim();
-    const found = needle.length === 0 ? this.skillRows : this.skillRows.filter((row) => findMatches(needle, row.name));
-    // A click on a skill's [-] or [+] holds the order while the pointer stays over the list, so the
-    // next click lands on the same skill (ui-screens/embark.md).
-    const held = this.heldSkills;
-    if (held !== null && held.dwarf === this.party.selected && held.find === this.skillFind.value) {
-      const byId = new Map(found.map((row) => [row.id, row]));
-      return { rows: held.order.flatMap((id) => byId.get(id) ?? []), trained: held.trained };
-    }
-    this.heldSkills = null;
-    const skills = this.session.party[this.party.selected]?.skills ?? {};
-    const level = (row: SkillRow): number => skills[row.id] ?? 0;
-    // The rows are A to Z already, and the sort keeps that order between equal levels.
-    const trained = found.filter((row) => level(row) > 0).sort((a, b) => level(b) - level(a));
-    return { rows: [...trained, ...found.filter((row) => level(row) === 0)], trained: trained.length };
+    return needle.length === 0 ? this.skillRows : this.skillRows.filter((row) => findMatches(needle, row.name));
   }
 
-  /**
-   * The skill list's order while it is held: set by a click on a skill's [-] or [+], for the dwarf
-   * and the find it was made with; let go when the pointer leaves the list, at any key, or when the
-   * dwarf or the find changes.
-   */
-  private heldSkills: { dwarf: number; find: string; order: readonly string[]; trained: number } | null = null;
-
-  /** The cells of the skill list's rows as last drawn, which the pointer must stay over to hold its order. */
-  private skillArea: { col: number; row: number; cols: number; rows: number } | null = null;
-
-  /** Hold the skill list in its order now: a click on a skill's [-] or [+] is about to change a level. */
-  private holdSkills(): void {
-    if (this.heldSkills !== null) return;
-    const { rows, trained } = this.skillGroups();
-    this.heldSkills = { dwarf: this.party.selected, find: this.skillFind.value, order: rows.map((row) => row.id), trained };
+  /** The id of the row the cursor is on in the skill list or the catalog list, or null. */
+  private cursorId(): string | null {
+    return (this.tab === 0 ? this.visibleSkills()[this.skills.selected] : this.rows()[this.items.selected])?.id ?? null;
   }
 
-  private inSkillArea(p: CellPointer): boolean {
-    const a = this.skillArea;
-    return a !== null && this.tab === 0 && p.col >= a.col && p.col < a.col + a.cols && p.row >= a.row && p.row < a.row + a.rows;
+  /** Run a change of what a list shows (a find ends, a zeroed line leaves Chosen) with the cursor kept on its row, or on the list's first when the row is gone. */
+  private keepCursor(change: () => void, gone: 'first' | 'here' = 'first'): void {
+    const id = this.cursorId();
+    change();
+    const rows = this.tab === 0 ? this.visibleSkills() : this.rows();
+    const list = this.tab === 0 ? this.skills : this.items;
+    const at = id === null ? -1 : rows.findIndex((row) => row.id === id);
+    if (at >= 0) list.selected = at;
+    else if (gone === 'first') list.selected = 0;
   }
 
-  /**
-   * The skill list's rows as drawn: the skills, with the rule between the trained and the untrained
-   * when both are there. `at(row)` is the skill on a drawn row (null on the rule); `rowOf(index)` the
-   * drawn row of a skill.
-   */
-  /** The skill whose [-] or [+] the click being handled pressed, for {@link followSkill}. */
-  private pointedSkill: string | null = null;
-
-  private skillLines(): { rows: readonly SkillRow[]; count: number; rule: number; at(row: number): number | null; rowOf(index: number): number } {
-    const { rows, trained } = this.skillGroups();
-    const rule = trained > 0 && trained < rows.length ? trained : -1;
-    return {
-      rows,
-      count: rows.length + (rule < 0 ? 0 : 1),
-      rule,
-      at: (row) => (row === rule ? null : rule >= 0 && row > rule ? row - 1 : row),
-      rowOf: (index) => (rule >= 0 && index >= rule ? index + 1 : index),
-    };
-  }
-
-  /**
-   * Run a key, click or wheel notch so the skill cursor stays on its skill when the list's order
-   * changes under it: a skill given its first point moves up into the trained group, another dwarf
-   * orders the list by its own skills. A move of the cursor, or a new find, is left as it is; a
-   * click on a skill's [-] or [+] moves the cursor to that skill.
-   */
-  private followSkill<T>(action: () => T): T {
-    const index = this.skills.selected;
-    const find = this.skillFind.value;
-    const before = this.visibleSkills()[index]?.id;
-    this.pointedSkill = null;
-    const result = action();
-    const pointed = this.pointedSkill;
-    this.pointedSkill = null;
-    if (pointed !== null) {
-      const at = this.visibleSkills().findIndex((row) => row.id === pointed);
-      if (at >= 0) this.skills.selected = at;
-    } else if (before !== undefined && this.skills.selected === index && this.skillFind.value === find) {
-      const at = this.visibleSkills().findIndex((row) => row.id === before);
-      if (at >= 0) this.skills.selected = at;
-    }
-    return result;
+  /** The hand has left the Chosen view's list: the lines taken to 0 leave it now. */
+  private settleChosen(): void {
+    if (this.keptChosen.size > 0) this.keepCursor(() => this.keptChosen.clear(), 'here');
   }
 
   available(row: CatalogRow): boolean {
     return conditionHolds(row.condition, this.region.tempC);
   }
 
+  /** Set a line's count; one taken to 0 in the Chosen view keeps its row there for now. */
+  private putSupply(entry: string, count: number): boolean {
+    if (count === 0 && this.tab === 1 && this.category === CHOSEN_VIEW) this.keptChosen.add(entry);
+    return this.apply({ type: 'SetSupply', entry, count });
+  }
+
   setSupply(row: CatalogRow, delta: number): boolean {
     if (this.testing) {
-      return this.apply({ type: 'SetSupply', entry: row.id, count: testingStep(this.count(row.id), delta) });
+      const count = this.count(row.id);
+      const next = testingStep(count, delta);
+      return next !== count && this.putSupply(row.id, next);
     }
-    if (!this.available(row)) return false;
+    if (!this.available(row)) {
+      this.flash = this.strings.get('ui.embark.unavailable', { condition: row.condition ?? '' });
+      return false;
+    }
     const count = this.count(row.id);
     if (delta > 0 && count >= row.max) {
       this.flash = this.strings.get('ui.embark.supply_max', { max: row.max, entry: row.entry });
       return false;
     }
     const next = Math.max(0, Math.min(row.max, count + delta));
-    return this.apply({ type: 'SetSupply', entry: row.id, count: next });
+    if (next === count) return false;
+    return this.putSupply(row.id, next);
   }
 
   /**
@@ -574,10 +552,37 @@ export class EmbarkScreen implements Screen {
       return;
     }
     const row = this.rows()[this.items.selected];
-    if (row !== undefined && this.count(row.id) > 0) this.apply({ type: 'SetSupply', entry: row.id, count: 0 });
+    if (row !== undefined && this.count(row.id) > 0) this.putSupply(row.id, 0);
   }
 
-  /** The presets, each with its total and its dwarves' main skills, then the saved loadouts. */
+  /**
+   * A press on box `box` (from 1) of a skill: the skill at that level, or one lower when it is there
+   * already. With too few points left it goes as far as they reach, and says so.
+   */
+  setSkillLevel(dwarf: number, skill: string, box: number): boolean {
+    const d = this.session.party[dwarf];
+    if (d === undefined) return false;
+    const now = d.skills[skill] ?? 0;
+    const want = now === box ? box - 1 : box;
+    const left = this.testing ? Infinity : EMBARK_SKILL_POINTS_PER_DWARF - skillPoints(d);
+    if (want > now && left <= 0) return this.setSkill(dwarf, skill, 1);
+    const next = Math.min(want, now + left);
+    if (next < want) this.flash = this.strings.get('ui.embark.few_points', { name: d.name, n: next - now });
+    return this.apply({ type: 'SetSkill', dwarf, skill, level: next });
+  }
+
+  /** The presets menu's "Start over": no skills, an empty wagon (and no free lines), in the mode the screen is in. */
+  startOver(): void {
+    this.pendingPreset = null;
+    this.session.party.forEach((d, dwarf) => {
+      for (const skill of Object.keys(d.skills)) this.session.apply({ type: 'SetSkill', dwarf, skill, level: 0 });
+    });
+    for (const line of this.session.supplies.slice()) this.session.apply({ type: 'SetSupply', entry: line.entry, count: 0 });
+    while (this.session.items.length > 0 && this.session.apply({ type: 'SetItemCount', index: this.session.items.length - 1, count: 0 }).ok);
+    this.edited = false;
+  }
+
+  /** The presets, each with its total and its dwarves' main skills, then the testing preset, Start over and the saved loadouts. */
   presetOptions(): DropdownOption[] {
     const library = this.host.loadouts;
     const loadoutsLabel = this.strings.get('ui.embark.loadouts.option');
@@ -597,6 +602,7 @@ export class EmbarkScreen implements Screen {
       };
     });
     options.push({ id: TESTING_PRESET_ID, label: TESTING_PRESET.name, detail: this.strings.get('ui.embark.testing_preset_detail') });
+    options.push({ id: START_OVER_OPTION, label: this.strings.get('ui.embark.start_over'), detail: this.strings.get('ui.embark.start_over_detail') });
     if (library !== undefined) {
       options.push({ id: LOADOUTS_OPTION, label: loadoutsLabel, detail: this.strings.get('ui.embark.loadouts.count', { n: library.list().length }) });
     }
@@ -613,13 +619,19 @@ export class EmbarkScreen implements Screen {
       this.pendingPreset = id;
       return;
     }
-    this.applyPreset(id);
+    this.applyChoice(id);
+  }
+
+  /** A choice of the presets menu, asked about already where it had to be. */
+  private applyChoice(id: string): void {
+    if (id === START_OVER_OPTION) this.startOver();
+    else this.applyPreset(id);
   }
 
   /** A normal preset plays normally (leaving testing mode); the testing preset plays in testing mode. */
   applyPreset(id: string): void {
     this.pendingPreset = null;
-    if (id !== TESTING_PRESET_ID && this.testing) this.session.apply({ type: 'SetEmbarkMode', mode: 'normal' });
+    if (id !== TESTING_PRESET_ID && this.testing) this.setMode('normal');
     if (this.session.apply({ type: 'ApplyPreset', preset: id }).ok) this.edited = false;
     if (this.tab >= this.tabCount()) this.setTab(0);
   }
@@ -764,7 +776,9 @@ export class EmbarkScreen implements Screen {
   // ---------- drawing ----------
 
   draw(surface: Surface): void {
+    this.repeatHeld();
     this.last = surface;
+    this.lowering = [];
     const s = this.strings;
     const t = surface.theme;
     const cols = surface.cols;
@@ -824,7 +838,7 @@ export class EmbarkScreen implements Screen {
       }, () => this.togglePresets(), listWidth, true);
     }
     if (this.pendingPreset !== null) {
-      const text = s.get('ui.embark.replace', { preset: this.presetName(this.pendingPreset) });
+      const text = this.pendingPreset === START_OVER_OPTION ? s.get('ui.embark.start_over_ask') : s.get('ui.embark.replace', { preset: this.presetName(this.pendingPreset) });
       surface.fill({ col: 0, row: surface.rows - 5, cols, rows: 1 }, t.panelBg);
       label(surface, 1, surface.rows - 5, text, { bg: t.panelBg, width: cols - 2 });
     }
@@ -844,7 +858,9 @@ export class EmbarkScreen implements Screen {
     // beside it, and the dwarf's buttons, attributes and find stand on rows of their own.
     const narrow = surface.cols < MIN_VIEW_COLS;
     const listCols = narrow ? Math.max(16, Math.min(DWARF_LIST_COLS, surface.cols - NARROW_DETAIL_COLS - 2)) : DWARF_LIST_COLS;
-    const keys = this.keysLines(surface, this.testing ? 'ui.embark.keys.dwarves_testing' : 'ui.embark.keys.dwarves');
+    // The long line names `PageUp` `PageDown` too, where it fits.
+    const wide = 'ui.embark.keys.dwarves_wide';
+    const keys = this.keysLines(surface, this.testing ? 'ui.embark.keys.dwarves_testing' : drawnCols(surface, s.get(wide)) <= surface.cols - 2 ? wide : 'ui.embark.keys.dwarves');
     // The body's last rows are the keys line; testing mode keeps the list's last row for `[a] add  [x] remove`.
     // Testing mode's `[a] add dwarf  [x] remove`, on two rows when the narrowed list is too narrow for one.
     const addCaption = `[a] ${s.get('ui.embark.add_dwarf')}`;
@@ -883,6 +899,11 @@ export class EmbarkScreen implements Screen {
       const row = top + height - keys.length - actionRows;
       const n = button(surface, 1, row, 'a', s.get('ui.embark.add_dwarf'), () => this.addDwarf());
       button(surface, actionRows === 1 ? 1 + n + 2 : 1, row + actionRows - 1, 'x', s.get('ui.embark.remove'), () => this.removeDwarf(), { enabled: party.length > 1 });
+    }
+    // While the new game studies, "The party brings" stands under the party.
+    if (this.showsBrings) {
+      const from = top + Math.min(shown, party.length) * perDwarf + 1;
+      this.drawPartyBrings(surface, from, listCols, top + listHeight);
     }
     const rule = surface.glyphs.index('│');
     for (let r = 0; r < height - keys.length; r += 1) surface.put(listCols, top + r, rule, t.border, t.black);
@@ -937,61 +958,44 @@ export class EmbarkScreen implements Screen {
       button(surface, narrow ? c : surface.cols - Array.from(`[/] ${caption}`).length - 3, row, '/', caption, () => this.setFocus('filter'));
     }
     row += 1;
-    // The dwarf's trained skills first, then a rule, then the untrained (`skillLines`): the list
-    // scrolls by drawn rows, the selection is a skill's index.
-    const lines = this.skillLines();
-    const skills = lines.rows;
-    // While the new game studies, "The party brings" stands under the list: the list ends above it.
-    const detailCols = surface.cols - c - 1;
-    const brought = this.showsBrings ? this.partyBrings() : null;
-    const starts = brought === null ? [] : wrapText(s.get('ui.embark.hall_starts', { workshops: this.workshopList(startingWorkshops(this.registry), false) }), Math.max(1, detailCols - 2), 3);
-    const sectionRows = brought === null ? 0 : 1 + Math.max(1, brought.length) + starts.length;
-    const listRows = Math.max(1, top + height - keys.length - row);
-    const skillHeight = brought === null ? listRows : Math.max(1, Math.min(Math.max(1, lines.count), listRows - sectionRows));
+    // The skills A to Z, the same order for every dwarf and whatever is chosen.
+    const skills = this.visibleSkills();
+    const skillHeight = Math.max(1, top + height - keys.length - row);
     this.shown.skills = skillHeight;
-    this.skillArea = { col: c, row, cols: surface.cols - c, rows: skillHeight };
-    this.skills.selected = Math.max(0, Math.min(skills.length - 1, this.skills.selected));
-    const view = { selected: lines.rowOf(this.skills.selected), scroll: this.skills.scroll };
-    clampList(view, lines.count, skillHeight);
-    this.skills.scroll = view.scroll;
+    clampList(this.skills, skills.length, skillHeight);
     if (skills.length === 0) label(surface, c, row, s.get('ui.embark.no_match', { text: this.skillFind.value.trim() }), { fg: t.dim, width: surface.cols - c - 1 });
+    const dwarf = this.party.selected;
     for (let r = 0; r < skillHeight; r += 1) {
-      const line = this.skills.scroll + r;
-      if (line >= lines.count) break;
-      const index = lines.at(line);
-      if (index === null) {
-        separator(surface, c, row + r, surface.cols - c - 1, s.get('ui.embark.untrained'));
-        continue;
-      }
+      const index = this.skills.scroll + r;
       const skill = skills[index];
       if (skill === undefined) break;
       const level = d.skills[skill.id] ?? 0;
       const selected = index === this.skills.selected;
+      const focused = selected && this.focus === 'skills';
       const y = row + r;
-      markRow(surface, { col: c, row: y, cols: 18, rows: 1 }, selected && this.focus === 'skills');
-      label(surface, c, y, `${selected ? '▶ ' : '  '}${skill.name}`, { width: 18 });
-      if (selected && this.focus === 'skills') surface.invert({ col: c, row: y, cols: 18, rows: 1 });
+      // What the dwarf has not is grey: its name, its number and its picture.
+      const off = level > 0 ? null : offColour(surface, focused);
+      const box = { col: c, row: y, cols: surface.cols - c - 1, rows: 1 };
+      markRow(surface, surface.mode === 'graphics' ? box : { ...box, cols: SKILL_NAME_COLS }, focused);
+      label(surface, c, y, `${selected ? '▶ ' : '  '}${skill.name}`, { width: SKILL_NAME_COLS, fg: off ?? t.text });
+      if (focused) surface.invert({ col: c, row: y, cols: SKILL_NAME_COLS, rows: 1 });
       // Graphics mode: the skill's icon in the blank after the mark.
-      if (surface.mode === 'graphics') surface.mark({ kind: 'icon', rect: { col: c + 1, row: y, cols: 1, rows: 1 }, sprite: `icon:skill/${skill.id}` });
-      surface.hit({ col: c, row: y, cols: 18, rows: 1 }, () => {
+      if (surface.mode === 'graphics') surface.mark({ kind: 'icon', rect: { col: c + 1, row: y, cols: 1, rows: 1 }, sprite: `icon:skill/${skill.id}`, ...(off === null ? {} : { faded: true }) });
+      const field = c + SKILL_NAME_COLS + 1;
+      const change = (delta: number): boolean => {
         this.skills.selected = index;
         this.setFocus('skills');
+        return this.setSkill(dwarf, skill.id, delta);
+      };
+      const w = this.chooser(surface, box, field, level, change, { min: 0, max: this.testing ? maxLevel : Math.min(maxLevel, level + left), ...(off === null ? {} : { fg: off }) });
+      const barCol = field + w + 2;
+      const boxes = Math.max(0, Math.min(maxLevel, surface.cols - barCol - 1));
+      levelBoxes(surface, barCol, y, level, boxes, (at) => {
+        this.skills.selected = index;
+        this.setFocus('skills');
+        this.setSkillLevel(dwarf, skill.id, at);
       });
-      const dwarf = this.party.selected;
-      const w = numberField(surface, c + 19, y, level, (delta) => {
-        // A click on a skill's [-] or [+] puts the cursor on that skill, which it then follows, and
-        // holds the list's order while the pointer stays over it.
-        this.pointedSkill = skill.id;
-        this.holdSkills();
-        void this.setSkill(dwarf, skill.id, delta);
-      }, {
-        min: 0,
-        max: this.testing ? maxLevel : Math.min(maxLevel, level + left),
-      });
-      const barCol = c + 19 + w + 2;
-      const barWidth = Math.max(0, Math.min(level, surface.cols - barCol - 1));
-      if (level > 0) bar(surface, barCol, y, level, level, barWidth);
-      // What the skill brings, past the longest bar: in graphics mode each workshop's picture before "brings".
+      // What the skill brings, past the boxes: in graphics mode each workshop's picture before "brings".
       const note = this.skillBrings(skill.id, level);
       if (note !== null) {
         let col = barCol + EMBARK_SKILL_MAX_PER_SKILL + 2;
@@ -999,38 +1003,51 @@ export class EmbarkScreen implements Screen {
           note.workshops.forEach((workshop, k) => drawIcon(surface, col + k, y, buildingIcon(this.registry, workshop)));
           col += note.workshops.length + 1;
         }
-        label(surface, col, y, note.text, { fg: note.brings ? t.good : t.dim, width: Math.max(1, surface.cols - col - 1), keys: false });
+        label(surface, col, y, note.text, { fg: note.brings ? t.good : off ?? t.dim, width: Math.max(1, surface.cols - col - 1), keys: false });
       }
     }
-    if (brought !== null) this.drawPartyBrings(surface, c, row + skillHeight, detailCols, brought, starts);
   }
 
   /**
-   * "The party brings" (`ui-screens/embark.md`): a rule, each workshop type the party brings with the
-   * dwarves who bring it (in graphics mode its picture before it), or "nothing more", then the
-   * workshops the hall starts with.
+   * A row that chooses (a skill, a supply, an animal): its `[-] n [+]` at `field`, a press anywhere on
+   * `box` adding one, a right press taking one away, and either repeating while it is held. The whole
+   * height of the `[-]` lowers, dim or not, so a press meant to lower never adds. Returns the field's cells.
    */
-  private drawPartyBrings(surface: Surface, c: number, top: number, cols: number, brought: readonly PartyBrings[], starts: readonly string[]): void {
+  private chooser(surface: Surface, box: Rect, field: number, value: number, change: (delta: number) => boolean, options: NumberOptions): number {
+    const lower = (): void => this.press(box, () => change(-1));
+    surface.hit(box, () => this.press(box, () => change(1)));
+    const w = numberField(surface, field, box.row, value, (delta) => this.press(box, () => change(delta)), options);
+    surface.hit({ col: field, row: box.row, cols: 3, rows: box.rows }, lower);
+    this.lowering.push({ rect: box, run: lower });
+    return w;
+  }
+
+  /**
+   * "The party brings" (`ui-screens/embark.md`), under the party from row `top` to before row `end`: a
+   * rule, each workshop type the party brings (in graphics mode its picture before it) with the
+   * dwarves who bring it under it, or "nothing more", then the workshops the hall starts with. What
+   * does not fit is left off.
+   */
+  private drawPartyBrings(surface: Surface, top: number, cols: number, end: number): void {
     const s = this.strings;
     const t = surface.theme;
+    const brought = this.partyBrings();
     let row = top;
-    separator(surface, c, row, cols, s.get('ui.embark.party_brings'));
+    const line = (text: string, col: number, fg: Rgb): void => {
+      if (row < end) label(surface, col, row, text, { fg, width: cols - col, keys: false });
+      row += 1;
+    };
+    if (row >= end) return;
+    separator(surface, 0, row, cols, s.get('ui.embark.party_brings'));
     row += 1;
-    if (brought.length === 0) {
-      label(surface, c + 2, row, s.get('ui.embark.party_brings_none'), { fg: t.dim, width: cols - 2, keys: false });
-      row += 1;
-    }
+    if (brought.length === 0) line(s.get('ui.embark.party_brings_none'), 2, t.dim);
     for (const { workshop, dwarves } of brought) {
-      if (surface.mode === 'graphics') drawIcon(surface, c + 1, row, buildingIcon(this.registry, workshop));
-      const n = label(surface, c + 2, row, capitalize(this.workshopName(workshop)), { fg: t.good, width: cols - 2, keys: false });
-      const by = s.get('ui.embark.brought_by', { dwarves: dwarves.join(s.get('ui.embark.list_comma')) });
-      if (n + 1 < cols - 2) label(surface, c + 2 + n + 1, row, by, { fg: t.dim, width: cols - 2 - n - 1, keys: false });
-      row += 1;
+      if (surface.mode === 'graphics' && row < end) drawIcon(surface, 1, row, buildingIcon(this.registry, workshop));
+      line(capitalize(this.workshopName(workshop)), 2, t.good);
+      for (const names of wrapText(dwarves.join(s.get('ui.embark.list_comma')), cols - 3, 3)) line(names, 3, t.dim);
     }
-    for (const line of starts) {
-      label(surface, c + 2, row, line, { fg: t.dim, width: cols - 2, keys: false });
-      row += 1;
-    }
+    const starts = s.get('ui.embark.hall_starts', { workshops: this.workshopList(startingWorkshops(this.registry), false) });
+    for (const text of wrapText(starts, cols - 2, 5)) line(text, 2, t.dim);
   }
 
   private drawCatalog(surface: Surface, top: number, height: number): void {
@@ -1041,8 +1058,8 @@ export class EmbarkScreen implements Screen {
     if (this.tab === 1) {
       label(surface, 1, row, s.get('ui.embark.filter'));
       textField(surface, 10, row, 10, this.filter, () => this.setFocus('filter'));
-      // The groups, then the chosen lines; the separators close up when the bar would not fit.
-      const views = [...SUPPLY_CATEGORIES.map((cat) => s.get(`ui.embark.category.${cat}`)), s.get('ui.embark.category.chosen')];
+      // The whole catalog, the groups, then the chosen lines; the separators close up when the bar would not fit.
+      const views = SUPPLY_VIEWS.map((view) => s.get(`ui.embark.category.${view}`));
       const width = views.reduce((sum, v) => sum + Array.from(v).length, 0);
       // A grid too narrow for them beside the filter (the large-text grid) puts them on the row under it.
       const under = 26 + width + (views.length - 1) > surface.cols - 1;
@@ -1051,7 +1068,11 @@ export class EmbarkScreen implements Screen {
       const gap = start + width + 3 * (views.length - 1) <= surface.cols - 1 ? ' │ ' : '│';
       let c = start;
       views.forEach((view, k) => {
-        if (k > 0) c += label(surface, c, row, gap, { fg: t.border });
+        // Still too narrow for all of them (the large-text grid): the rest go on to another row.
+        if (k > 0 && c + gap.length + Array.from(view).length > surface.cols - 1) {
+          row += 1;
+          c = start;
+        } else if (k > 0) c += label(surface, c, row, gap, { fg: t.border });
         const n = label(surface, c, row, view);
         const rect = { col: c, row, cols: n, rows: 1 };
         // Graphics mode: each group is a tab.
@@ -1076,6 +1097,7 @@ export class EmbarkScreen implements Screen {
     const perLine = surface.mode === 'graphics' && listHeight >= SUPPLY_PICTURE ? SUPPLY_PICTURE : 1;
     const shown = Math.max(1, Math.floor(listHeight / perLine));
     this.shown.items = shown;
+    this.itemArea = { col: 0, row, cols: surface.cols, rows: listHeight };
     clampList(this.items, rows.length, shown);
     if (rows.length === 0) {
       const empty = finding ? s.get('ui.embark.no_match', { text: this.filter.value.trim() }) : s.get('ui.embark.none_chosen');
@@ -1089,30 +1111,36 @@ export class EmbarkScreen implements Screen {
       const selected = index === this.items.selected;
       const ok = this.testing || this.available(entry);
       const name = entry.entry.charAt(0).toUpperCase() + entry.entry.slice(1);
-      const box = { col: 1, row: y, cols: nameCols, rows: perLine };
-      markRow(surface, box, selected && this.focus === 'items');
+      const count = this.count(entry.id);
+      const focused = selected && this.focus === 'items';
+      // What is not in the wagon is grey: its name, its price, its number and its picture.
+      const off = count > 0 ? null : offColour(surface, focused);
+      const box = { col: 1, row: y, cols: Math.min(SUPPLY_LINE_COLS, surface.cols - 2), rows: perLine };
+      const named = { ...box, cols: nameCols };
+      markRow(surface, surface.mode === 'graphics' ? box : named, focused);
       // Graphics mode: the name starts past the two-cell picture and a blank.
       const gap = perLine > 1 ? ' '.repeat(SUPPLY_PICTURE + 1) : ' ';
-      label(surface, 1, y, `${selected ? '▶' : ' '}${gap}${name}`, { width: nameCols, fg: ok ? t.text : t.dim });
-      if (selected && this.focus === 'items') surface.invert(box);
+      label(surface, 1, y, `${selected ? '▶' : ' '}${gap}${name}`, { width: nameCols, fg: off ?? t.text });
+      if (focused) surface.invert(named);
       // Graphics mode: the line's item or animal after the mark, over its two rows.
-      markLinePicture(surface, 2, y, linePicture(this.registry, entry), perLine);
-      surface.hit(box, () => {
+      markLinePicture(surface, 2, y, linePicture(this.registry, entry), perLine, off !== null);
+      const price = `${String(entry.price).padStart(4)} ☼`;
+      label(surface, nameCols + 2, y, price, { fg: off ?? t.value });
+      const field = nameCols + 10;
+      const change = (delta: number): boolean => {
         this.items.selected = index;
         this.setFocus('items');
-      });
-      const price = `${String(entry.price).padStart(4)} ☼`;
-      label(surface, nameCols + 2, y, price, { fg: t.value });
-      const count = this.count(entry.id);
-      const field = nameCols + 10;
-      const w = numberField(surface, field, y, count, (delta) => void this.setSupply(entry, delta), {
+        return this.setSupply(entry, delta);
+      };
+      const w = this.chooser(surface, box, field, count, change, {
         min: 0,
         max: this.testing ? EMBARK_TESTING_MAX_COUNT : ok ? entry.max : count,
         width: this.testing ? 3 : 2,
+        ...(off === null ? {} : { fg: off }),
       });
       if (count > 0) label(surface, field + w + 2, y, `= ${String(entry.price * count).padStart(this.testing ? 5 : 4)}`, { fg: t.value });
       // Lines of several groups name theirs.
-      if (mixed) label(surface, field + w + 10, y, this.categoryName(entry.category), { fg: t.dim, width: Math.max(1, surface.cols - (field + w + 11)) });
+      if (mixed) label(surface, field + w + 10, y, this.categoryName(entry.category), { fg: off ?? t.dim, width: Math.max(1, surface.cols - (field + w + 11)) });
     }
     const current = rows[this.items.selected];
     const noteRow = row + listHeight;
@@ -1207,6 +1235,7 @@ export class EmbarkScreen implements Screen {
   // ---------- input ----------
 
   setTab(index: number): void {
+    this.keptChosen.clear();
     const last = this.tabCount() - 1;
     const next = Math.max(0, Math.min(last, index));
     if (next !== this.tab) this.tabChanges += 1;
@@ -1218,8 +1247,9 @@ export class EmbarkScreen implements Screen {
     this.setFocus(this.tab === 0 ? 'party' : 'items');
   }
 
-  /** A Supplies view: a group, or the chosen lines ({@link CHOSEN_VIEW}); choosing one ends a find. */
+  /** A Supplies view ({@link SUPPLY_VIEWS}); choosing one ends a find. */
   setCategory(index: number): void {
+    this.keptChosen.clear();
     this.category = index;
     this.filter.value = '';
     this.items.selected = 0;
@@ -1283,17 +1313,13 @@ export class EmbarkScreen implements Screen {
   }
 
   key(press: KeyPress): boolean {
-    // A key lets the held skill order go: the cursor follows its skill instead.
-    return this.followSkill(() => {
-      this.heldSkills = null;
-      return this.keyPress(press);
-    });
-  }
-
-  private keyPress(press: KeyPress): boolean {
+    this.held = null;
+    // Any key but those that change a count lets the lines taken to 0 leave the Chosen view.
+    const does = this.keymap.resolve('embark', press)?.id;
+    if (does !== 'adjust' && does !== 'clear') this.settleChosen();
     this.flash = null;
     if (this.pendingPreset !== null) {
-      if (press.key === 'y') this.applyPreset(this.pendingPreset);
+      if (press.key === 'y') this.applyChoice(this.pendingPreset);
       else this.pendingPreset = null;
       return true;
     }
@@ -1319,7 +1345,7 @@ export class EmbarkScreen implements Screen {
       // On the Dwarves tab `Tab` goes on round to the dwarves, and `Shift`+`Tab` back to the skills.
       const find = this.tab === 0 ? this.skillFind : this.filter;
       const list = this.tab === 0 ? this.skills : this.items;
-      if (press.key === 'Esc') find.value = '';
+      if (press.key === 'Esc') this.keepCursor(() => { find.value = ''; });
       if (press.key === 'Enter' || press.key === 'Tab' || press.key === 'Esc' || press.key === '↓' || press.key === '↑') {
         this.setFocus(this.tab === 0 && press.key === 'Tab' && !press.shift ? 'party' : this.listFocus());
         return true;
@@ -1351,12 +1377,8 @@ export class EmbarkScreen implements Screen {
       // A find in use is the first thing `Esc` takes back; then the screen, after asking when there are edits to lose.
       const find = this.tab === 0 ? this.skillFind : this.tab === 2 ? null : this.filter;
       if (find !== null && find.value.length > 0) {
-        find.value = '';
-        if (this.tab !== 3) {
-          const list = this.tab === 0 ? this.skills : this.items;
-          list.selected = 0;
-          list.scroll = 0;
-        }
+        if (this.tab === 3) find.value = '';
+        else this.keepCursor(() => { find.value = ''; });
       } else this.leave();
       return true;
     }
@@ -1414,6 +1436,11 @@ export class EmbarkScreen implements Screen {
           this.draft.adjust(this.items.selected, panel.arg === '←' ? -1 : 1, this.filter.value, this.session, (cmd) => this.apply(cmd));
           return true;
         }
+        if (this.tab === 0) {
+          // The party is on the left, the skills on the right.
+          this.setFocus(panel.arg === '←' ? 'party' : 'skills');
+          return true;
+        }
         if (this.tab !== 1) return false;
         const d = panel.arg === '←' ? -1 : 1;
         this.setCategory((this.category + d + CHOSEN_VIEW + 1) % (CHOSEN_VIEW + 1));
@@ -1427,6 +1454,12 @@ export class EmbarkScreen implements Screen {
         return true;
       }
       case 'scroll': {
+        if (this.tab === 0) {
+          // The next or the last dwarf, from either list; the cursor keeps its skill.
+          const n = this.session.party.length;
+          this.party.selected = (this.party.selected + Number(panel.arg) + n) % n;
+          return true;
+        }
         const { list, size, page } = this.focusedList();
         list.selected = Math.max(0, Math.min(size - 1, list.selected + Number(panel.arg) * Math.max(1, page - 1)));
         if (this.tab === 3) this.filter.value = '';
@@ -1466,40 +1499,56 @@ export class EmbarkScreen implements Screen {
     if (row !== undefined) this.setSupply(row, delta);
   }
 
-  pointerDown(p: CellPointer): void {
-    this.flash = null;
-    this.followSkill(() => {
-      if (!this.inSkillArea(p)) this.heldSkills = null;
-      clickHit(this.last, p);
-    });
+  /**
+   * A press on a row or a control of it, at once and again while it is held: the first time after
+   * `EMBARK_REPEAT_FIRST_MS`, then every `EMBARK_REPEAT_MS`, until `run` changes nothing, the button is
+   * let go, or the pointer leaves `rect`.
+   */
+  private press(rect: Rect, run: () => boolean): void {
+    const now = this.host.now;
+    this.held = run() && now !== undefined ? { rect, run, at: now() + EMBARK_REPEAT_FIRST_MS } : null;
   }
 
-  /** The pointer off the skill list lets its held order go (`holdSkills`). */
+  /** A held press acts again when its time has come; the screen is drawn every frame. */
+  private repeatHeld(): void {
+    const held = this.held;
+    const now = this.host.now?.();
+    if (held === null || now === undefined || now < held.at) return;
+    if (held.run()) held.at = now + EMBARK_REPEAT_MS;
+    else this.held = null;
+  }
+
+  pointerDown(p: CellPointer): void {
+    this.flash = null;
+    this.held = null;
+    if (p.button !== 2) {
+      clickHit(this.last, p);
+      return;
+    }
+    // A right press takes one away, but not through an open menu, panel or question.
+    if (this.presets.open || this.pendingPreset !== null || this.loadouts?.open === true) return;
+    this.lowering.find((l) => inside(l.rect, p))?.run();
+  }
+
+  pointerUp(): void {
+    this.held = null;
+  }
+
   pointerMove(p: CellPointer): void {
-    if (this.heldSkills !== null && !this.inSkillArea(p)) this.followSkill(() => { this.heldSkills = null; });
+    if (this.held !== null && !inside(this.held.rect, p)) this.held = null;
+    if (this.itemArea === null || !inside(this.itemArea, p)) this.settleChosen();
   }
 
   /** The wheel scrolls the list under the pointer, three rows a notch; the selection stays in view. */
   wheel(w: CellWheel): void {
-    this.followSkill(() => this.wheelNotch(w));
-  }
-
-  private wheelNotch(w: CellWheel): void {
+    this.held = null;
     const step = Math.sign(w.dy) * EMBARK_WHEEL_ROWS;
     const scroll = (list: ListState, size: number, page: number): void => {
       list.scroll = Math.max(0, Math.min(Math.max(0, size - page), list.scroll + step));
       list.selected = Math.max(list.scroll, Math.min(list.scroll + page - 1, list.selected));
     };
     if (this.tab === 0 && w.col < 30) scroll(this.party, this.session.party.length, this.shown.party);
-    else if (this.tab === 0) {
-      // The skill list scrolls by drawn rows (its rule is one); the selection stays on a skill in view.
-      const lines = this.skillLines();
-      const page = this.shown.skills;
-      this.skills.scroll = Math.max(0, Math.min(Math.max(0, lines.count - page), this.skills.scroll + step));
-      const first = lines.at(this.skills.scroll) ?? lines.rule;
-      const last = lines.at(Math.min(lines.count, this.skills.scroll + page) - 1) ?? lines.rule - 1;
-      this.skills.selected = Math.max(first, Math.min(last, this.skills.selected));
-    }
+    else if (this.tab === 0) scroll(this.skills, this.visibleSkills().length, this.shown.skills);
     // The Items tab draws its form and lines whole: the wheel moves the selection.
     else if (this.tab === 3) this.items.selected = Math.max(0, Math.min(this.draft.rowCount(this.session) - 1, this.items.selected + step));
     else scroll(this.items, this.rows().length, this.shown.items);

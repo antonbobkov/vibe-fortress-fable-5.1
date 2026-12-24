@@ -200,7 +200,7 @@ export type UiMark =
   | { kind: 'tab'; rect: Rect; active: boolean; icon?: SpriteKey }
   | { kind: 'row'; rect: Rect; selected: boolean; marked: boolean }
   | { kind: 'keycap'; rect: Rect }
-  | { kind: 'icon'; rect: Rect; sprite: SpriteKey; anim?: string; over?: IconLayer[] }   // over: sprites laid on its frame, anchor to anchor, each in its own tint, before it is fitted
+  | { kind: 'icon'; rect: Rect; sprite: SpriteKey; anim?: string; over?: IconLayer[]; faded?: boolean }   // over: sprites laid on its frame, anchor to anchor, each in its own tint, before it is fitted; faded: see-through, a row that is not chosen
   | { kind: 'portrait'; rect: Rect; creature: EntityId; name: string; look: PortraitLook }   // look: a dwarf's appearance, child and helm, or a species
   | { kind: 'body'; rect: Rect; plan: string; parts: (BodyPartHealth | null)[]; at: number; of: number }   // row `at` of a body outline `of` rows tall
   | { kind: 'toggle'; rect: Rect; on: boolean; look?: 'switch' | 'lamp'; part?: boolean }   // look: none a one-cell box's socket (a wider box a switch), a slide switch, a lamp filling its cells; part: a group partly on

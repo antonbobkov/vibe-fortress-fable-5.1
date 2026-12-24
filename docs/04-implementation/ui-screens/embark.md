@@ -12,12 +12,13 @@
 │    Masonry 5, Mechanics 3    │ Wil ▓▓░░░ 40  Wit ▓▓▓░░ 52  Cha ▓▓▓░░ 47                  │
 │   Orm Ashbrow          10/10 │ Stoic · Gregarious · Patient                              │
 │    Farming 5, Brewing 5      │ ── Skills (points left: 0) ─────────────────── [/] find ─ │
-│   Solveig Deephand     10/10 │ ▶ Mining          [-] 5 [+]  ▓▓▓▓▓                        │
-│    Cooking 5, Herbalism 3 +1 │   Building        [-] 3 [+]  ▓▓▓                          │
-│   Halvar Grimshield    10/10 │   Axe             [-] 2 [+]  ▓▓                           │
-│    Medicine 4, Crossbow 3 +1 │ ── Untrained ──────────────────────────────────────────── │
-│   Tova Emberheart       0/10 │   Animal care     [-] 0 [+]                               │
-│    no skills yet             │   … (the untrained skills offered at embark, A to Z)      │
+│   Solveig Deephand     10/10 │   Animal care     [-] 0 [+]  ·····                        │
+│    Cooking 5, Herbalism 3 +1 │   …                                                       │
+│   Halvar Grimshield    10/10 │   Axe             [-] 2 [+]  ▓▓···                        │
+│    Medicine 4, Crossbow 3 +1 │   …                                                       │
+│   Tova Emberheart       0/10 │   Building        [-] 3 [+]  ▓▓▓··                        │
+│    no skills yet             │   … (every skill offered at embark, A to Z)               │
+│                              │ ▶ Mining          [-] 5 [+]  ▓▓▓▓▓                        │
 │ [Tab] list  [↑][↓] select  [+][-] points  [0] clear  [/] find skill                     │
 ├──────────────────────────────┴───────────────────────────────────────────────────────────┤
 │ Fortress name [ Emberhall__________ ]        Budget 1,600 ☼   Spent 1,478   Left 122     │
@@ -27,27 +28,34 @@
 
 Each dwarf takes two lines in the party list: the name and points spent, then the dwarf's skills, highest first, as many as fit and a count of the rest ("Masonry 5, Mechanics 3 +1"), or "no skills yet". A party too long for two lines each takes one line each; the list scrolls.
 
-The skill list holds every skill offered at embark. The selected dwarf's trained skills (those with points) come first, highest first and A to Z among equals; then a rule titled "Untrained"; then the untrained skills A to Z. A dwarf with no skills, or none untrained, has no rule. The cursor stays on its skill when the order changes under it: a skill given its first point moves up into the trained group with the cursor on it, one lowered to 0 moves down with it, and selecting another dwarf keeps the cursor on the same skill in that dwarf's order. A click on a skill's `[-]` or `[+]` puts the cursor on that skill, and holds the list in its order while the pointer stays over the list: the clicked skill keeps its row under the pointer even as its level passes another's or reaches 0 or 1, so clicking `[+]` again raises the same skill. The list takes its order again when the pointer leaves it, at any key (the cursor then follows its skill as above), or when another dwarf is selected or the find changes. The rule is a row of the list (the wheel and the scrollbar count it) that the cursor passes over. A find (`/`) narrows both groups and keeps them in this order. In graphics mode the rule is a rule as the skills heading is; on the large-text grid it is the detail's width.
+The skill list holds every skill offered at embark, A to Z, the same for every dwarf.
+
+## Choosing
+
+Skills, supplies and animals are chosen the same way (T-1496).
+
+- **Nothing moves.** A list has one order, the skills A to Z and the catalog as [embark-catalog.md](../../03-content/embark-catalog.md) lists it, group by group, whatever is chosen and whichever dwarf is selected. The cursor stays on its row when another dwarf is selected and when a find ends. The one list whose rows depend on what is chosen is Chosen (§ Finding things): a line taken to 0 there stays, grey, until the pointer leaves the list or a key other than `+` `-` `0` is pressed.
+- **What is not chosen is grey**: the name, the price, the number and the group's name are in `text_dim` (#808080, 5.3:1 on glyph mode's black and 4.6:1 on graphics mode's dark stone), and in graphics mode the picture shows `GUI_FADED_ICON_ALPHA` (0.46) of itself. What is chosen has its name in the text's white, its price and number in the value colour and its picture whole. In graphics mode the row with the focus lies on brass, where that grey could not be read: there it is #BABABA (5.0:1).
+- **One press.** A press anywhere on a row adds one and puts the cursor on it; a right press takes one away. `[-]` and `[+]` do as they say; a dim `[-]` does nothing, and a dim `[+]` says why. A row pressed and held repeats, first after `EMBARK_REPEAT_FIRST_MS` (340), then every `EMBARK_REPEAT_MS` (80), until the button is let go, the pointer leaves the row, or nothing more changes.
+- **Boxes.** Each skill has a box for every level it can have at embark, those it has filled (`▓`, the others `·`; pips in graphics mode). A press on a box sets that level; on the box of the level it has, one less. With too few points it goes as far as they reach: "{name} had only 2 points left."
 
 **What the party brings.** While a new game studies (`02-systems/12-workshops-and-professions.md` § Studies: `STUDIES_AT_EMBARK`) and the screen is not in testing mode, the Dwarves tab says what the crafts bring, from the content alone (a skill's workshops through 12's `bringsOf`):
 
 ```
-│ ── Skills (points left: 0) ─────────────────── [/] find ─
-│ ▶ Masonry         [-] 5 [+]  ▓▓▓▓▓
-│   Mechanics       [-] 5 [+]  ▓▓▓▓▓  brings the mechanic's workshop
-│ ── Untrained ────────────────────────────────────────────
-│   Animal care     [-] 0 [+]
-│   Animal training [-] 0 [+]         at 5: the kennel
-│   …
-│ ── The party brings ─────────────────────────────────────
-│   Mechanic's workshop · Ulf Darkbeard
-│   Every hall can build the carpenter's workshop, kitchen, mason's workshop and still.
+│   Solveig Deephand     10/10 │   Masonry         [-] 5 [+]  ▓▓▓▓▓
+│    Cooking 5, Herbalism 3 +1 │ ▶ Mechanics       [-] 5 [+]  ▓▓▓▓▓  brings the mechanic's workshop
+│                              │   Medicine        [-] 0 [+]  ·····
+│ ── The party brings ──────── │   Metalcrafting   [-] 0 [+]  ·····  at 5: the forge
+│   Mechanic's workshop        │   …
+│    Ulf Darkbeard             │
+│   Every hall can build the   │
+│   carpenter's workshop, …    │
 ```
 
-- Beside a skill's bar, two cells past the longest bar an embark skill can have, a skill at `CRAFT_KNOWN_LEVEL` or more that brings workshops says "brings the {workshops}" in the good colour; one below it that would says "at 5: the {workshops}" in dim. The workshops are named in the buildings table's order, "the smelter and the wood furnace". A skill that brings nothing says nothing.
-- Under the skill list, the rule "The party brings", then a row for each workshop type the party brings, in the buildings table's order: its name in the good colour and, dim, the dwarves who bring it ("Mechanic's workshop · Ulf Darkbeard"); with none, "nothing more" in dim. Then, dim, "Every hall can build the carpenter's workshop, kitchen, mason's workshop and still.": the workshop types no study opens, wrapped to the detail's width (three lines at most). The section follows the last skill when the list fits above it; a longer list ends above it and scrolls.
+- Beside a skill's boxes, two cells past the last, a skill at `CRAFT_KNOWN_LEVEL` or more that brings workshops says "brings the {workshops}" in the good colour; one below it that would says "at 5: the {workshops}" in dim. The workshops are named in the buildings table's order, "the smelter and the wood furnace". A skill that brings nothing says nothing.
+- Under the party, a blank row below it, the rule "The party brings", then each workshop type the party brings, in the buildings table's order: its name in the good colour and under it, dim, the dwarves who bring it; with none, "nothing more" in dim. Then, dim, "Every hall can build the carpenter's workshop, kitchen, mason's workshop and still.": the workshop types no study opens, wrapped to the party list's width. It stands beside the skill list, so what it says never changes how many skills are in view; rows that do not fit are left off.
 - In the presets menu each preset whose party brings workshops has a second row under it, two cells in, in the good colour: "brings the mechanic's workshop, the smelter and the wood furnace" (Miner's Guild), "brings the forge" (Warband). Balanced and Farmstead bring nothing and keep one row. The row is part of its option: the mark, the highlight and a click cover both.
-- In graphics mode each workshop's picture (`building:<type>`, one cell) stands before "brings", one a workshop with a blank after them; a workshop row of "The party brings" has its picture in the cell after the mark's, where a skill has its icon; a preset's second row has its workshops' pictures before its text.
+- In graphics mode each workshop's picture (`building:<type>`, one cell) stands before "brings", one a workshop with a blank after them; a workshop row of "The party brings" has its picture in the cell after the mark's, where a dwarf has its portrait; a preset's second row has its workshops' pictures before its text.
 
 A new game on the test site, a fortress that knows everything and testing mode show none of it, and the screen is drawn as it is without studies.
 
@@ -55,13 +63,13 @@ Supplies tab:
 
 ```
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
-│ /filter: [ __________ ]  Tools │ Food │ Drink │ Seeds │ Materials │ Furniture │ Chosen   │
-│ ▶ Iron anvil              270 ☼  [-]  0 [+]                                              │
-│   Iron axe                144 ☼  [-]  1 [+]  =  144                                      │
-│   25 copper bolts          60 ☼  [-]  1 [+]  =   60                                      │
-│   Crossbow                 36 ☼  [-]  1 [+]  =   36                                      │
-│   Iron pick               108 ☼  [-]  2 [+]  =  216                                      │
-│   Quiver                   22 ☼  [-]  1 [+]  =   22                                      │
+│ /filter: [ _______ ] All │ Tools │ Food │ Drink │ Seeds │ Materials │ Furniture │ Chosen │
+│ ▶ Iron anvil              270 ☼  [-]  0 [+]             Tools                            │
+│   Iron axe                144 ☼  [-]  1 [+]  =  144     Tools                            │
+│   25 copper bolts          60 ☼  [-]  1 [+]  =   60     Tools                            │
+│   Crossbow                 36 ☼  [-]  1 [+]  =   36     Tools                            │
+│   Iron pick               108 ☼  [-]  2 [+]  =  216     Tools                            │
+│   Quiver                   22 ☼  [-]  1 [+]  =   22     Tools                            │
 │   …                                                                                      │
 │ Hint: two picks and one axe are the minimum for a working start.                         │
 │                                                                                          │
@@ -70,22 +78,23 @@ Supplies tab:
 
 On the supplies tab the hint turns over every `EMBARK_HINT_SECONDS` (5) of real time and on each tab change, through "Hint: two picks and one axe are the minimum for a working start.", "Hint: boars, wolves and bears come in the first season. Bring an iron spear for each soldier; clubs lose to boars." and "Hint: bring linen. Without cloth or bandages no wound can be bandaged, and a deep cut bleeds to death.", in that order; it has two lines, so a longer one wraps whole at 80 columns. A selected entry's note or unavailable condition takes its place.
 
-Attributes use up to five cells, filled with `floor(value × barCells / ATTRIBUTE_MAX)`; skill bars use one cell per level. Supply groups and animal notes come from the catalog's `category` and `note`; an entry whose temperature condition fails is dim and shows that condition.
+Attributes use up to five cells, filled with `floor(value × barCells / ATTRIBUTE_MAX)`; a skill has one box per level (§ Choosing). Supply groups and animal notes come from the catalog's `category` and `note`; an entry whose temperature condition fails has both its controls dim, and shows that condition when it is selected or pressed.
 
 Animals tab: rows `species · sex · price · [-] n [+]`, with a note line for species needing pasture or nest boxes. The `max` per entry disables `[+]` at the limit.
 
-Presets menu (`p`): Balanced, Farmstead, Miner's Guild, Warband, each with its total and a one-line description, the main skill of each of its dwarves (the highest; on a tie the one the preset names first), a skill shared by several counted once ("Balanced 1,478 ☼ Mining x2·Woodcutting·Masonry·Farming·Cooking·Medicine"). The screen opens with the last embark's preset applied (saved with the settings, kept by Reset to defaults and not shown in Settings): the preset chosen last, or the testing preset when that embark was in testing mode; before the first embark, or when that preset no longer exists, `balanced`. An embark from a loaded loadout in normal mode leaves the remembered preset as it was (T-672). The menu opens on the preset the loadout started from and is at most `EMBARK_PRESETS_WIDTH` cells wide (24 § Tuning constants). Choosing replaces skills and supplies after a confirm if anything was edited. Its last option, "Saved loadouts" with the number saved, opens the saved loadouts panel. In glyph mode the open menu has a line round it (its field is the top edge, and its foot a row under the last option), so the dwarf card's text beside it never reads as part of an option.
+Presets menu (`p`): Balanced, Farmstead, Miner's Guild, Warband, each with its total and a one-line description, the main skill of each of its dwarves (the highest; on a tie the one the preset names first), a skill shared by several counted once ("Balanced 1,478 ☼ Mining x2·Woodcutting·Masonry·Farming·Cooking·Medicine"). The screen opens with the last embark's preset applied (saved with the settings, kept by Reset to defaults and not shown in Settings): the preset chosen last, or the testing preset when that embark was in testing mode; before the first embark, or when that preset no longer exists, `balanced`. An embark from a loaded loadout in normal mode leaves the remembered preset as it was (T-672). The menu opens on the preset the loadout started from and is at most `EMBARK_PRESETS_WIDTH` cells wide (24 § Tuning constants). Choosing replaces skills and supplies after a confirm if anything was edited. After the presets and the testing one (§ Testing mode), "Start over" ("no skills, an empty wagon") takes every skill and every line away, in the mode the screen is in, asking "Start over with no skills and an empty wagon?" if anything was edited. Its last option, "Saved loadouts" with the number saved, opens the saved loadouts panel. In glyph mode the open menu has a line round it (its field is the top edge, and its foot a row under the last option), so the dwarf card's text beside it never reads as part of an option.
 
-In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Screens outside the fortress) the screen keeps its cells, words, keys and clicks, and adds pictures in the blank cell after each row's `▶`: a party dwarf's portrait (one cell, from the looks its name gives it, so it looks the same once it has arrived), a skill's icon (`icon:skill/<skill>`), a supply line's item in its material's colour and an animal line's species (`item:<item>`, `creature:<species>`, each over its glyph in that colour, which shows when it has no picture yet), and an Items line's item. The Supplies and Animals tabs' lines are two rows tall, their picture two cells square after the `▶` and their name a blank past it, the price, the count's field and its total on the first row; a page holds half as many lines. The Items tab's lines keep one cell. A row inverted as the focused list's selection is on brass; the Supplies tab's groups are tabs, the one shown joined to the list; the tabs, buttons, bars and key caps are as everywhere; the saved loadouts panel is a stone panel titled by its title, its selected loadout on brass.
+In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Screens outside the fortress) the screen keeps its cells, words, keys and clicks, and adds pictures in the blank cell after each row's `▶`: a party dwarf's portrait (one cell, from the looks its name gives it, so it looks the same once it has arrived), a skill's icon (`icon:skill/<skill>`), a supply line's item in its material's colour and an animal line's species (`item:<item>`, `creature:<species>`, each over its glyph in that colour, which shows when it has no picture yet), and an Items line's item. The Supplies and Animals tabs' lines are two rows tall, their picture two cells square after the `▶` and their name a blank past it, the price, the count's field and its total on the first row; a page holds half as many lines. The row with the focus is on brass, and the row under the pointer washed, over all of its cells (a supply line's are 75). The Items tab's lines keep one cell. A row inverted as the focused list's selection is on brass; the Supplies tab's groups are tabs, the one shown joined to the list; the tabs, buttons, bars and key caps are as everywhere; the saved loadouts panel is a stone panel titled by its title, its selected loadout on brass.
 
 ## Finding things
 
-- **The keys line.** The body's last line names each tab's keys: `[Tab] list  [↑][↓] select  [+][-] points  [0] clear  [/] find skill` on Dwarves, `[←][→] group  [↑][↓] select  [+][-] count  [0] none  [/] find  [l] loadouts` on Supplies, `[↑][↓] select  [+][-] count  [0] none  [/] find` on Animals. A key that did nothing says why on that line until the next key or click: "No skill points left for {name}: lower another skill first.", "{skill} is at most 5 at embark.", "At most {max} of {entry} at embark."
-- **Finding a supply or an animal.** `/` (on Supplies or Animals) starts a new find in the `/filter:` field on Supplies; each typed word must appear in an entry's name or its group's name, in any order and case ("thread", "war dog", "seeds"). A find lists matches from every group, animals too, group by group, each line naming its group after its cost; no group is marked in the bar while a find is in use. `Enter`, `Tab`, `↑` or `↓` hand the keys back to the list with the find kept; `Esc` in the field, or on the list while a find is in use, empties it; choosing a group ends it. With no match the list reads "Nothing matches "{text}".".
+- **The keys line.** The body's last line names each tab's keys: `[Tab] list  [↑][↓] select  [+][-] points  [0] clear  [/] find skill` on Dwarves (with `[PageUp][PageDown] dwarf` after `select` where the line has room), `[←][→] group  [↑][↓] select  [+][-] count  [0] none  [/] find  [l] loadouts` on Supplies, `[↑][↓] select  [+][-] count  [0] none  [/] find` on Animals. A key that did nothing says why on that line until the next key or click: "No skill points left for {name}: lower another skill first.", "{skill} is at most 5 at embark.", "At most {max} of {entry} at embark.", "Not offered here: {condition}."
+- **Finding a supply or an animal.** `/` (on Supplies or Animals) starts a new find in the `/filter:` field on Supplies; each typed word must appear in an entry's name or its group's name, in any order and case ("thread", "war dog", "seeds"). A find lists matches from every group, animals too, group by group, each line naming its group after its cost; no group is marked in the bar while a find is in use. `Enter`, `Tab`, `↑` or `↓` hand the keys back to the list with the find kept; `Esc` in the field, or on the list while a find is in use, empties it, leaving the cursor on the row it was on; choosing a group ends it. With no match the list reads "Nothing matches "{text}".".
 - **Finding a skill.** On Dwarves, `/` starts a find over the skill list, in a field at the right end of the skills rule (a `[/] find` caption until it is in use); it works as the supplies find over skill names, but `Tab` goes on from it to the dwarves: `Tab` goes round the dwarves, the skills and the find field, and `Shift`+`Tab` goes from the field to the skills and from them to the dwarves. On the Items tab of testing mode, `/` is the same find over the selected field's choices (§ Testing mode). So `/` finds on every tab, and `Esc` empties a find before it leaves the screen.
-- **The chosen lines.** The supplies bar ends with Chosen, every line with a count, supplies and animals, group by group, each naming its group, to review and trim the whole loadout in one place; "Nothing chosen yet." when empty. `←` `→` cycle the groups and Chosen, wrapping.
-- **Quantities.** `+` `-` (and `=`) step the selected skill or line by one; `0` sets it to none. A click on `[-]` or `[+]` does the same; a control at its bound is dim.
-- **Scrolling.** The mouse wheel scrolls the list under the pointer by `EMBARK_WHEEL_ROWS` (3) rows a notch, keeping the selection in view, so every skill is within reach of the mouse at 80 × 50 cells. `PageUp` `PageDown` move the selection a page.
+- **The whole catalog.** The supplies bar begins with All, the view the tab opens on: every supply, then the animals, each naming its group.
+- **The chosen lines.** The bar ends with Chosen, every line with a count, supplies and animals, group by group, each naming its group, to review and trim the whole loadout in one place; "Nothing chosen yet." when empty. `←` `→` cycle All, the groups and Chosen, wrapping.
+- **Quantities.** `+` `-` (and `=`) step the selected skill or line by one; `0` sets it to none. The mouse does the same (§ Choosing); a control at its bound is dim.
+- **Scrolling.** The mouse wheel scrolls the list under the pointer by `EMBARK_WHEEL_ROWS` (3) rows a notch, keeping the selection in view, so every skill is within reach of the mouse at 80 × 50 cells. `PageUp` `PageDown` move the selection a page; on Dwarves they go to the last or the next dwarf from either list, wrapping, and `←` `→` to the party and to the skills.
 - **Leaving.** `Esc` (or the Back button) after any edit asks "Go back to the world map? The skills and supplies you have set here are lost." (`c_leave_embark`, default No); with no edits it goes back at once.
 
 ## Saved loadouts

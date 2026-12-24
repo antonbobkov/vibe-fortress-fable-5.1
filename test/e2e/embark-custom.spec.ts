@@ -55,16 +55,16 @@ test('embark-custom', async ({ page }) => {
   // 1. Change a skill on dwarf 0:
   // Tab to skills list.
   await page.keyboard.press('Tab');
-  // Move down to 'Axe'.
+  // Move down to 'Axe' (the skills are A to Z, T-1496).
   while (!(await textOf(page)).includes('► Axe')) {
     await page.keyboard.press('ArrowDown');
   }
   // Reduce Axe skill by 1 (2 -> 1).
   await page.keyboard.press('-');
 
-  // Move down past the rule to 'Animal care', the first untrained skill, and increase by 1 (0 -> 1).
+  // Move back up to 'Animal care', the first of them, and increase by 1 (0 -> 1).
   while (!(await textOf(page)).includes('► Animal care')) {
-    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowUp');
   }
   await page.keyboard.press('+');
 
@@ -82,8 +82,8 @@ test('embark-custom', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toContain('Urist Custom');
 
-  // 2b. Raise the mason's (dwarf 3: Masonry 5, Mechanics 3 and a third skill at 2) mechanics to 5:
-  // the third skill gives its two points, and the screen says what mechanics 5 brings.
+  // 2b. Raise the mason's (dwarf 3: Masonry 5, Mechanics 3, Building 2) mechanics to 5:
+  // Building gives its two points, and the screen says what mechanics 5 brings.
   for (let k = 0; k < 2; k += 1) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Tab');
   const cursorTo = async (name: string): Promise<void> => {
@@ -93,7 +93,7 @@ test('embark-custom', async ({ page }) => {
   };
   await cursorTo('Mechanics');
   expect(await textOf(page)).toContain("at 5: the mechanic's workshop");
-  await page.keyboard.press('ArrowDown');
+  await cursorTo('Building');
   await page.keyboard.press('-');
   await page.keyboard.press('-');
   await cursorTo('Mechanics');
@@ -101,7 +101,7 @@ test('embark-custom', async ({ page }) => {
   await page.keyboard.press('+');
   await expect.poll(() => textOf(page)).toContain("brings the mechanic's workshop");
   expect(await textOf(page)).toContain('The party brings');
-  expect(await textOf(page)).toMatch(/Mechanic's workshop · \S/);
+  expect(await textOf(page)).toMatch(/^ +Mechanic's workshop /m);
   await page.keyboard.press('Shift+Tab');
 
   // 3. Change a supply count:
