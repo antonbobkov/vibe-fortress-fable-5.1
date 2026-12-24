@@ -97,7 +97,7 @@
   {
     "id": "hint_cage",
     "trigger": "first cage trap built",
-    "text": "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed, with a kennel, or sold."
+    "text": "Cage traps catch anything smaller than a wyrm. Place a full cage with [b] [f] Cage: there the beast can be tamed, with a kennel, kept or let go. Or sell it as it is."
   },
   {
     "id": "hint_troll",

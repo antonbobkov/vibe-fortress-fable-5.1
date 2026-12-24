@@ -54,6 +54,8 @@ export interface ItemFilter {
   emptyContainer?: string;
   /** An item with no occupant: a cage that holds no creature. */
   unoccupied?: boolean;
+  /** An item with an occupant: a cage with the creature that was caught in it (`14` § Special buildings: a built cage is placed with its creature). */
+  occupied?: boolean;
   excludeIds?: readonly EntityId[];
   /** Item flags that must all be present (12's marked-for-melting input). */
   requiredFlags?: number;
@@ -126,6 +128,7 @@ export function matches(core: ItemCore, id: EntityId, it: Item, filter: ItemFilt
     if (c === undefined || c.classId !== filter.emptyContainer || c.contents.length > 0) return false;
   }
   if (filter.unoccupied === true && (it.occupantId ?? 0) !== 0) return false;
+  if (filter.occupied === true && (it.occupantId ?? 0) === 0) return false;
   if (filter.noEnchant === true && it.enchant !== undefined) return false;
   if (filter.unnamed === true && it.name !== undefined) return false;
   if (filter.noArt === true && it.art !== undefined) return false;

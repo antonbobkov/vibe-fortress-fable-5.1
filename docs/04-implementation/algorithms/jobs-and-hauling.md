@@ -180,7 +180,7 @@ findItem(filter, from, cls, opts):
   // fallback through the stock index
   for it in all matching items (stockpile items first, each group ascending id): same checks; return first
   return 0
-match(it, filter): type/category/tag/materialClass/materialId/minQuality/edible/drinkable/emptyContainer/unoccupied as in 13
+match(it, filter): type/category/tag/materialClass/materialId/minQuality/edible/drinkable/emptyContainer/unoccupied/occupied as in 13
 ```
 
 `findItems(filter, n, from, cls)` returns what `findItem` returns when repeated with `excludeIds` accumulating, stopping at `n`, and finds it in one pass: the matches of the first radius that holds any, nearest first (ties in the radius list's order), then those of each larger radius, then the stock index in its order. A unit input asks for every match (`n` unbounded) and chooses its stacks from them.

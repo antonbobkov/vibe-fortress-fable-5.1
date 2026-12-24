@@ -198,7 +198,7 @@
   "hint.hint_breach": "A cavern lies open to the fortress, and what lives there can walk in. Wall the opening off [b > Constructions] or hang a door in it set to Lock on alert.",
   "hint.hint_brought": "A dwarf with a workshop's craft at level 5 brings that workshop: the hall can build it without working it out. Migrants bring theirs when they come, and a dwarf brings one on reaching level 5.",
   "hint.hint_butcher_unknown": "A kill lies unbutchered: the hall has not worked out the butcher's shop. It is worked out at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under To work out.",
-  "hint.hint_cage": "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed, with a kennel, or sold.",
+  "hint.hint_cage": "Cage traps catch anything smaller than a wyrm. Place a full cage with [b] [f] Cage: there the beast can be tamed, with a kennel, kept or let go. Or sell it as it is.",
   "hint.hint_cap": "The fortress has reached its population cap: [p] raises it. The idle wait in the hearth hall. For more to do, put a squad on Train [m], dig down to the caverns and what the deep holds, or build a runeforge [b > Workshops] for runecraft.",
   "hint.hint_cellar": "A cellar must be dark and between 2 and 14 °C. Oak barrels age in a year, other wood in two.",
   "hint.hint_containers": "Stockpiles need barrels for drink and bags for seeds. The carpenter makes barrels; the clothier makes bags.",

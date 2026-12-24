@@ -10,6 +10,8 @@ With the gate opened in the same save, the same siege killed 11 soldiers and all
 
 Play-test 35 saw the same standing about four times.
 
+Sappers come from Spring, Year 3, and they close this gap for a hall dug in soil: the raid of Autumn 4, Year 3, met the same locked gate and tunnelled into the hall sixteen hours after it came, with the digging heard and said beforehand. That was the best fight of the game. So the dull case is Year 2, and any hall in hard rock.
+
 ## What to do
 
 At the least, words: "Their ram cannot come at Door #1: it stands down a stair" in the Threats panel and in one log line, so that a player knows the lock will hold.

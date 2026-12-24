@@ -4,7 +4,7 @@
 
 ## What was seen
 
-Three raids of 17, 27 and 29 at peril 4 came at a gateway with stone-fall traps (four by the third raid). Each time the captain led, the first trap killed him, and the raid broke within the hour. 27 of the 29 fled and no dwarf was hurt. It is very funny. It also makes a cliff: a few traps beat every raid, and then the first siege, with three captains among 58, went through the same open gate and killed the hall.
+Three raids of 17, 27 and 29 at peril 4 came at a gateway with stone-fall traps (four by the third raid). Each time the captain led, the first trap killed him, and the raid broke within the hour. 27 of the 29 fled and no dwarf was hurt. (A fourth, in Year 3, came by a tunnel with no trap in it, and it took a soldier to kill him.) It is very funny. It also makes a cliff: a few traps beat every raid, and then the first siege, with three captains among 58, went through the same open gate and killed the hall.
 
 ## What to decide
 

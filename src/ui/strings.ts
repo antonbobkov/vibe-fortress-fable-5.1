@@ -263,6 +263,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.item.material_class.stone': 'stone',
   'ui.item.material_class.wood': 'wood',
   'ui.item.empty_container': 'empty {item}',
+  'ui.item.caged_creature': '{n|caged creature|caged creatures}',
   'ui.creature.the_species': 'the {species}',
   // A creature whose species row is gone.
   'ui.creature.unknown': 'creature',
@@ -1099,12 +1100,14 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.build_skipped_one': '{tool} ×{n} placed, 1 tile skipped: {rule}',
   'ui.status.build_none': 'No {tool} placed: every tile is blocked ({blocked}): {rule}',
   'ui.status.build_single': '{tool} is placed one at a time: [Enter] places it.',
+  'ui.build.stock.caged': '{have|caged creature|caged creatures} in stock: {n} will wait',
   'ui.build.stock.short': '{have} {items} in stock: {n} will wait',
   'ui.build.stock.order': '[{key}] order {n}',
   'ui.build.stock.needs_workshop': 'build {workshop} to make them',
   'ui.build.stock.needs_workshop_item': 'build {workshop} to make {item}',
   'ui.build.stock.a_workshop': 'a workshop',
   'ui.build.count_none': 'no {item}',
+  'ui.build.none_caught': 'none caught',
   'ui.build.cloth_kept': 'cloth kept for wounds',
   'ui.build.lamp_row': '{name} / lamp',
   // A building input counted by the tiles it covers ("n blocks").
@@ -2430,6 +2433,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.block.one_material': 'Waiting for {what} of one material ({list})',
   'ui.block.order_at': '{text} — order at {where}',
   'ui.block.advice': '{text} — {advice}',
+  'ui.advice.caged_creature': 'a cage trap catches one',
   'ui.advice.flux': 'it is {stones}; steel can be made with bone ash or shell instead',
   'ui.advice.stone_dig': 'dig down to rock: the soil here is {n|level|levels} deep',
   'ui.advice.stone_rock': 'dig into the rock for stone',
@@ -3187,6 +3191,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // What kind of remains it is, by the item's type.
   'ui.look.remains.about.bog_body': 'One of the mere\'s dead. It will walk on the next mist night unless it is buried.',
   'ui.look.item.none': 'none',
+  'ui.look.item.caged': 'Place it to tame, keep or free what is in it: [b] [f] Cage. Or sell it to a caravan.',
   // An item's flags (13's `ItemFlag`), by name.
   'ui.look.item.flag.forbidden': 'forbidden',
   'ui.look.item.flag.dump': 'dump',

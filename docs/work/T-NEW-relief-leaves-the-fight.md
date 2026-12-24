@@ -6,6 +6,8 @@
 
 An ambush of 24 on Autumn 18, Year 1, peril 4. The squads stood in the hall under the gate, eight soldiers. Raiders came down the stair one by one. In the first minutes seven of the eight were off duty in all but name: "Talking", "Resting", "Drinking", "Eating", with five to eight raiders within twelve tiles, two levels up. Two soldiers climbed to the gate alone, one after the other, against seven raiders. One of them died, while the others sat below. Played again from the same save, two again fell at the gate one at a time.
 
+The same in Autumn, Year 3, with a raid of 34 inside the hall itself: four of the nine soldiers were at their wants while the others fought.
+
 Traced over 3,000 ticks: each soldier's watch was 1,200 to 2,200 ticks old (`WATCH_HOURS` is 24 hours, 1,200 ticks). The alert had stood for longer than a day, so all their watches ended within hours of each other, as the raid came.
 
 ## Why

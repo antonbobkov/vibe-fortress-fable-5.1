@@ -731,6 +731,20 @@ interface BuildingInputsRow {
   readonly inputs?: readonly { readonly match: string; readonly count: number | 'tiles' }[];
 }
 
+/**
+ * The cages with a creature in them that a build may take (14 § Special buildings: a built cage is placed with its
+ * creature), of one material or of any (0). They are no available stock (13 § Stock counts), so no count has them.
+ */
+export function cagedInStock(readers: ReaderSet, material = 0): number {
+  if (!readers.has('13')) return 0;
+  const it = readers.of<ItemsReader>('13');
+  const held = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Installed | ItemFlag.Foreign;
+  return it.occupiedCages().filter((id) => {
+    const rec = it.get(id);
+    return rec !== undefined && (rec.flags & held) === 0 && rec.carriedBy === 0 && (material === 0 || rec.material === material);
+  }).length;
+}
+
 /** Units of a building input in stock, every alternative counted (13 `countAvailable`). */
 export function inputUnits(readers: ReaderSet, match: string): number {
   const b = buildingsOf(readers);
@@ -1020,6 +1034,8 @@ export function materialClassWord(strings: Strings, materialClass: string): stri
 }
 
 export function filterText(registry: Registry, filter: Readonly<Record<string, unknown>>, n: number, strings: Strings): string {
+  // A built cage's part is a cage with its creature, never an empty one.
+  if (filter['occupied'] === true) return strings.get('ui.item.caged_creature', { n });
   const items = registry.table<NamedRow>('items');
   const nameOf = (index: number): string => {
     const row = items.byIndex(index);
@@ -1151,7 +1167,8 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
   if (reason === 'missing_input') {
     const it = env.readers.has('13') ? env.readers.of<ItemsReader>('13') : null;
     const owed = (i: BlockedJob['inputs'][number]): number => i.count - i.delivered.length - (i.reserved?.length ?? 0);
-    const short = it === null ? undefined : job.inputs.find((i) => owed(i) > 0 && it.countAvailable(i.filter as ItemFilterLike) < owed(i));
+    const had = (filter: ItemFilterLike): number => (filter as { occupied?: boolean }).occupied === true ? cagedInStock(env.readers, (filter as { materialId?: number }).materialId ?? 0) : it?.countAvailable(filter) ?? 0;
+    const short = it === null ? undefined : job.inputs.find((i) => owed(i) > 0 && had(i.filter as ItemFilterLike) < owed(i));
     // 12 § Cloth kept for dressings: a build that keeps off the cloth (a pallet) and lacks its other choice says so.
     if (short !== undefined && job.data?.['clothKept'] === true) {
       const kept = keptDressings(env.readers.has('14') ? env.readers.of<BuildingsReader>('14') : null);
@@ -1176,6 +1193,7 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
       return {
         short: text,
         get long(): string {
+          if (filter['occupied'] === true) return s.get('ui.block.advice', { text, advice: s.get('ui.advice.caged_creature') });
           const source = sourceOf(env, filterItemIds(env.registry, filter));
           return source.advice !== '' ? s.get('ui.block.advice', { text, advice: source.advice })
             : source.where === '' ? text : s.get('ui.block.order_at', { text, where: source.where });

@@ -1349,6 +1349,9 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   }
   const held = (it.containerRecord(id)?.contents ?? []).filter((inner) => it.get(inner) !== undefined);
   if (held.length > 0) rows.push({ name: 'holds', value: heldGroups(readers, registry, strings, held) });
+  // 13 § Concepts: the creature a cage holds, and what to do with it (14 § Cages).
+  const caged = readers.entities.get(id, C.Item)?.occupantId ?? 0;
+  if (caged !== 0 && readers.entities.has(caged, C.Creature)) rows.push({ name: 'holds', value: creatureLink(readers, registry, caged) });
   // 13 § Artifacts: a body keeps what it had on it until it is stripped, a fallen captain's artifact too.
   for (const a of carriedArtifacts(strings, registry, readers, id)) {
     rows.push({ name: 'carries', value: [{ text: a.artifact, target: { kind: 'item', id: a.itemId }, gold: true }, { text: `. ${a.lines.join(' ')}` }] });
@@ -1362,6 +1365,7 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
     pen.spans([{ text: head, fg: t.dim }, ...r.value], r.fg ?? t.text, pad);
   }
   if (waits !== null) pen.wrapped('', waits, t.dim);
+  if (caged !== 0 && (rec.flags & (ItemFlag.Foreign | ItemFlag.Merchant)) === 0) pen.wrapped('', strings.get('ui.look.item.caged'), t.dim);
   const spell = spellLine(readers, strings, id, true);
   if (spell !== null) pen.wrapped('', spell, t.dim);
   const enchant = art === undefined ? enchantLine(readers, strings, id) : null;
