@@ -17,7 +17,7 @@ import type { ReaderSet } from '@core/readers';
 import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
-import type { CombatReader, SquadWithId } from '@systems/combat';
+import { type CombatReader, keepsKit, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
@@ -785,7 +785,17 @@ export class MilitaryPanel {
     const picked = choice.marks.size > 0 ? choice.marks.list(rows) : at === undefined ? [] : [at];
     if (picked.length === 0) return [];
     const members = choice.kind === 'add' ? [...squad.members, ...picked].slice(0, SQUAD_MAX_SIZE) : squad.members.filter((m) => !picked.includes(m));
+    if (choice.kind === 'remove') this.sayKit(ctx, squad.name, picked);
     return [{ type: 'SetSquadMembers', squadId: squad.id, members }];
+  }
+
+  /** What becomes of the squad's kit when these members leave it (16 § Equipment): who keeps it for now, else that it is put down. */
+  private sayKit(ctx: PanelContext, squad: string, ids: readonly EntityId[]): void {
+    if (!ctx.readers.has('16')) return;
+    const combat = ctx.readers.of<CombatReader>('16');
+    const keep = ids.filter((id) => keepsKit(ctx.readers.entities, combat.alert(), id, combat.targetOf(id)));
+    const names = (keep.length > 0 ? keep : ids).map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
+    ctx.notice?.(ctx.strings.get(keep.length > 0 ? 'ui.military.kit_kept' : 'ui.military.kit_down', { names, squad }));
   }
 
   /** `[S-n]`: the `text_input` dialog, then `RenameSquad`. */

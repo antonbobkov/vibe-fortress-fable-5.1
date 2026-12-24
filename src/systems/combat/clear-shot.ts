@@ -40,22 +40,27 @@ export function carelessThisTime(rng: RngStream, skill: number): { drew: boolean
 export type RayTo = (target: EntityId) => { tile: TileIndex; ray: readonly TileIndex[] } | null;
 
 /**
- * A creature of the shooter's own faction (for a fortress shooter, any fortress creature) stands on
- * a tile of `ray` other than `targetTile`, which a miss passes over. `ray` is 16's projectile ray
- * from the shooter toward the target and a little past it ({@link RayTo}).
+ * The first creature of the shooter's own faction (for a fortress shooter, any fortress creature) that
+ * stands on a tile of `ray` other than `targetTile`, which a miss passes over; 0 when there is none.
+ * `ray` is 16's projectile ray from the shooter toward the target and a little past it ({@link RayTo}).
  */
-export function allyOnLine(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[]): boolean {
+export function allyOn(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[]): EntityId {
   const entities = ctx.world.entities;
   const faction = entities.get(shooterId, C.Creature)?.faction;
-  if (faction === undefined) return false;
+  if (faction === undefined) return 0;
   for (const tile of ray) {
     if (tile === targetTile) continue;
     for (const id of ctx.readers.spatial.at(tile)) {
       if (id === shooterId || isBodiless(entities, id)) continue;
-      if (entities.get(id, C.Creature)?.faction === faction) return true;
+      if (entities.get(id, C.Creature)?.faction === faction) return id;
     }
   }
-  return false;
+  return 0;
+}
+
+/** Whether {@link allyOn} finds one. */
+export function allyOnLine(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[]): boolean {
+  return allyOn(ctx, shooterId, targetTile, ray) !== 0;
 }
 
 /**
