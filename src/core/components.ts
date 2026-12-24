@@ -171,6 +171,9 @@ export interface Brain {
   daysUnderground: number;
   /** The last tick this dwarf was in danger from fire or running from it (10 § Behavior selection); absent before its first flight and in older saves. */
   fireFlight?: Tick;
+  /** The hostile this civilian last ran or hid from, and when (10 § Behavior selection, step 1); absent before its first flight and in older saves. */
+  fledFrom?: EntityId;
+  fledTick?: Tick;
   /**
    * The tick this soldier's watch at its post began: an alert's order holds it (10 § Behavior selection step 5,
    * `WATCH_HOURS`); absent off such a watch and in older saves.

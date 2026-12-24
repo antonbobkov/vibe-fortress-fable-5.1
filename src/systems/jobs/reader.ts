@@ -62,7 +62,7 @@ export interface JobsReader {
   isHuntQuarry(creatureId: EntityId): boolean;
   /** True when the dwarf, without the job's tool, leaves it to another worker with the labor who carries one, no free one being in its reach (§ Assignment). */
   leavesForTool(jobId: number, dwarfId: EntityId): boolean;
-  /** True when the dwarf's remembered threat (10 `avoidedThreatTile`) keeps it from the job (§ Assignment). */
+  /** True when the dwarf's remembered threat (10 `avoidedThreatTile`), or the hostile that drove it off lately (`fledFrom`), keeps it from the job (§ Assignment). */
   keptByThreat(jobId: number, dwarfId: EntityId): boolean;
 }
 
@@ -139,7 +139,7 @@ export function makeReader(board: JobBoard): JobsReader {
     keptByThreat: (jobId, dwarfId) => {
       const job = board.jobs.get(jobId);
       const threat = board.avoidedThreatTileOf(dwarfId);
-      return job !== undefined && threat >= 0 && board.avoidsThreat(job, threat, board.avoidedThreat(dwarfId));
+      return job !== undefined && ((threat >= 0 && board.avoidsThreat(job, threat, board.avoidedThreat(dwarfId))) || board.beginsByFoe(job, dwarfId));
     },
     holdsPatientCare: (dwarfId) => {
       const job = board.jobs.get(board.workerOf(dwarfId).jobId);

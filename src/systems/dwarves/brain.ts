@@ -447,12 +447,19 @@ function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, se
   return fallback;
 }
 
+/** Step 1 (T-1531): the dwarf keeps in mind which hostile drove it off, wherever that goes, for its choice of work (11 § Assignment). */
+function drivenOff(ctx: TickContext, b: Brain, hostile: EntityId): void {
+  b.fledFrom = hostile;
+  b.fledTick = ctx.tick;
+}
+
 /**
  * Step 1, *Shut away from the foe* (T-1516): a civilian no hostile near it can come at runs only over the
  * tiles shut away with it, to the nearest one farther from the threat, and with none it hides where it stands.
  */
 function hide(ctx: TickContext, id: EntityId, threatId: EntityId, b: Brain, inside: (tile: TileIndex) => boolean): void {
   const farther = fleeTileAvoiding(ctx, id, threatId, false, null, inside);
+  drivenOff(ctx, b, threatId);
   ctx.world.services.movement?.stopWalking(id);
   b.behavior = 'flee';
   b.targetTile = farther >= 0 ? farther : ctx.world.services.movement?.tileOf(id) ?? -1;
@@ -653,6 +660,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
         if (caught) host.release?.(id);
         if (b.activity === 'Fighting') host.setCombatTarget(id, 0);
         ctx.world.services.movement?.stopWalking(id);
+        drivenOff(ctx, b, threatId);
         b.behavior = 'flee';
         b.targetTile = fleeGoal;
         b.activity = 'Fleeing';

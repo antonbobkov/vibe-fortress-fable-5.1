@@ -9,7 +9,7 @@
 import { C, ItemFlag, type Worker } from '@core/components';
 import { PRIORITY_DEFAULT, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
-import { mayMind } from '@core/keeper';
+import { mayMind, tilesApart } from '@core/keeper';
 import type { JobProducer, JobsApi, MovementApi, ReaderSetLike, TickContext, WorldLike } from '@core/system';
 import type { Registry } from '@core/registry';
 import type { EntityId, Priority, TileIndex } from '@core/types';
@@ -1345,7 +1345,7 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** True when an open job is available that this worker could take (F-11). */
   hasWork(workerId: EntityId): boolean {
-    if (this.avoidedThreatTile(workerId) >= 0) {
+    if (this.avoidedThreatTile(workerId) >= 0 || this.fledFrom(workerId) !== 0) {
       return this.ids.some((id) => {
         const job = this.jobs.get(id) as Job;
         return job.state === 'open' && this.eligible(job, workerId);
@@ -1599,6 +1599,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.shelteredFrom(job, workerId)) return false;
     const threat = this.avoidedThreatTile(workerId);
     if (threat >= 0 && this.avoidsThreat(job, threat, this.avoidedThreat(workerId))) return false;
+    if (this.beginsByFoe(job, workerId)) return false;
     if (this.nearFire(job, workerId)) return false;
     if (this.underFire(job, workerId)) return false;
     const assigned = job.data['assignedWorker'];
@@ -1658,6 +1659,21 @@ export class JobBoard implements JobsApi, JobSink {
     return this.readers.calendar.isDaylight && job.inputs.some((i) => i.filter.itemId !== undefined && this.world.entities.get(i.filter.itemId, C.Item)?.graveOf === barrow);
   }
 
+  /**
+   * `11` § Assignment step 1 (T-1531): whether a job begins within reach of the hostile that drove the worker off
+   * lately (10's `fledFrom`), whatever level that stands on now: an input it names and has not fetched, or every
+   * stand tile, lies within `THREAT_RADIUS` of the hostile or its home, levels counted as tiles, where it can come.
+   */
+  beginsByFoe(job: Job, workerId: EntityId): boolean {
+    const foe = this.fledFrom(workerId);
+    const under = foe === 0 ? null : this.threatOf(foe, true);
+    if (under === null) return false;
+    if (this.namedInputTiles(job, foe).some(under)) return true;
+    if (this.underTruce(job, foe)) return false;
+    const stands = this.standTiles(job);
+    return (stands.length > 0 ? stands : [this.anchorTile(job)]).every(under);
+  }
+
   /** Whether two tiles share a level and lie within `THREAT_RADIUS` of each other horizontally. */
   private nearTile(a: TileIndex, b: TileIndex): boolean {
     const map = this.world.map;
@@ -1685,11 +1701,13 @@ export class JobBoard implements JobsApi, JobSink {
     const pos = this.world.entities.get(hostileId, C.Position);
     if (pos !== undefined) job.data['threatTile'] = this.world.map.index(pos.x, pos.y, pos.z);
     this.releaseThreatened(job);
-    if (this.threatHolds(job)) {
-      // As an unclaim: undelivered inputs go back to the fortress while the job waits; site inputs stay.
-      this.releaseReservations(job, true);
-      this.block(job, 'threatened');
-    }
+    if (this.threatHolds(job)) this.holdThreatened(job);
+  }
+
+  /** Blocks an open job `threatened`. As an unclaim: undelivered inputs go back to the fortress while the job waits; site inputs stay. */
+  private holdThreatened(job: Job): void {
+    this.releaseReservations(job, true);
+    this.block(job, 'threatened');
   }
 
   /**
@@ -1718,14 +1736,22 @@ export class JobBoard implements JobsApi, JobSink {
     return typeof hostile === 'number' ? this.threatOf(hostile) : null;
   }
 
-  private threatOf(hostile: EntityId): ((tile: TileIndex) => boolean) | null {
+  /**
+   * The tiles a hostile threatens: those on its level within `THREAT_RADIUS` that it can come at, and, for one with a
+   * home it goes back to (a barrow's keeper, a restless dead where it rose), as many round that home while it is away
+   * from it (T-1531). With `levels`, a level counts as a tile and the hostile's own level is not asked for.
+   */
+  private threatOf(hostile: EntityId, levels = false): ((tile: TileIndex) => boolean) | null {
     if (hostile === 0 || !this.world.entities.alive(hostile)) return null;
     const pos = this.world.entities.get(hostile, C.Position);
     if (pos === undefined) return null;
     const map = this.world.map;
     const at = map.index(pos.x, pos.y, pos.z);
     const minds = this.world.entities.get(hostile, C.Hostile);
-    return (t) => this.nearTile(t, at) && mayMind(map, minds, 0, t) && hostileReaches(this.readers, this.world.entities, this.registry, hostile, at, t);
+    const home = minds?.rose ?? (minds?.keeper === undefined ? undefined : minds.home);
+    const from = home === undefined || home === at || !map.validIndex(home) ? [at] : [at, home];
+    const near = (t: TileIndex, by: TileIndex): boolean => (levels ? map.validIndex(t) && tilesApart(map, t, by) <= THREAT_RADIUS : this.nearTile(t, by));
+    return (t) => from.some((by) => near(t, by) && mayMind(map, minds, 0, t) && hostileReaches(this.readers, this.world.entities, this.registry, hostile, by, t));
   }
 
   /**
@@ -1735,8 +1761,10 @@ export class JobBoard implements JobsApi, JobSink {
   private threatenedInputs(job: Job, workerId: EntityId): ((tile: TileIndex) => boolean) | null {
     const under = this.jobThreat(job);
     const remembered = this.avoidedThreatTile(workerId);
-    if (under === null && remembered < 0) return null;
-    return (t) => under?.(t) === true || (remembered >= 0 && this.nearTile(t, remembered));
+    const foe = this.fledFrom(workerId);
+    const fled = foe === 0 ? null : this.threatOf(foe, true);
+    if (under === null && remembered < 0 && fled === null) return null;
+    return (t) => under?.(t) === true || (remembered >= 0 && this.nearTile(t, remembered)) || fled?.(t) === true;
   }
 
   /** Let go the unnamed inputs a job holds beside the hostile it remembers, so the next claim looks for others. */
@@ -1787,6 +1815,11 @@ export class JobBoard implements JobsApi, JobSink {
   /** 10's `avoidedThreat` for a worker: the hostile it keeps clear of, or 0. */
   avoidedThreat(workerId: EntityId): EntityId {
     return this.readers.has('10') ? this.readers.of<{ avoidedThreat?(id: EntityId): EntityId }>('10').avoidedThreat?.(workerId) ?? 0 : 0;
+  }
+
+  /** 10's `fledFrom` for a worker: the hostile that drove it off lately, wherever that is now, or 0. */
+  private fledFrom(workerId: EntityId): EntityId {
+    return this.readers.has('10') ? this.readers.of<{ fledFrom?(id: EntityId): EntityId }>('10').fledFrom?.(workerId) ?? 0 : 0;
   }
 
   private avoidedThreatTile(workerId: EntityId): TileIndex {
@@ -1896,9 +1929,8 @@ export class JobBoard implements JobsApi, JobSink {
   /** `claim(w, job)`: reserve inputs and the tool; `missing_input` / `no_tool` block the job. */
   claim(workerId: EntityId, job: Job): boolean {
     this.invalidateWorkAvailability();
-    if (this.knownThreat(job)) {
-      this.releaseReservations(job, true);
-      this.block(job, 'threatened');
+    if (this.threatHolds(job) || this.knownThreat(job)) {
+      this.holdThreatened(job);
       return false;
     }
     job.state = 'claimed';
@@ -1978,8 +2010,11 @@ export class JobBoard implements JobsApi, JobSink {
     if (!job.inputs.every((input) => this.inputFound(job, input, from, inside))) return false;
     job.data['threatInput'] = true;
     if (!this.threatHolds(job)) {
-      job.data['threatHostile'] = this.avoidedThreat(workerId);
-      job.data['threatTile'] = this.avoidedThreatTile(workerId);
+      const foe = this.avoidedThreat(workerId) || this.fledFrom(workerId);
+      const pos = this.world.entities.get(foe, C.Position);
+      const seen = this.avoidedThreatTile(workerId);
+      job.data['threatHostile'] = foe;
+      job.data['threatTile'] = seen >= 0 || pos === undefined ? seen : this.world.map.index(pos.x, pos.y, pos.z);
     }
     return true;
   }
@@ -2106,6 +2141,13 @@ export class JobBoard implements JobsApi, JobSink {
       if (behavior === undefined || behavior === 'work') {
         if (job.data['awaySince'] === undefined) continue;
         const back = job.data['awayBack'];
+        // T-1531: a worker back from its bed looks again before it sets out: the hostile that drove it off may stand there.
+        if (typeof back !== 'number' && this.workerOf(job.workerId).jobId === job.id && this.threatHolds(job)) {
+          delete job.data['awaySince'];
+          this.interrupt(job.workerId, true);
+          if (job.state === 'open') this.holdThreatened(job);
+          continue;
+        }
         if (typeof back !== 'number') job.data['awayBack'] = this.now;
         else if (this.now - back >= JOB_HOLD_BACK_TICKS) {
           delete job.data['awaySince'];
