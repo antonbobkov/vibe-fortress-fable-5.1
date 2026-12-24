@@ -863,3 +863,5 @@ Every new row of every table goes at the end of this table, including generated 
 | palette | inspired_violet |
 | hints | hint_named_captain |
 | jobTypes | fetch_artifact |
+| recipes | knap_spear_obsidian |
+| recipes | knap_spear_bone |

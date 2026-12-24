@@ -126,7 +126,7 @@ describe('T-1525 the idea', () => {
       for (let k = 0; k < n; k += 1) { seen.add(h.offered().design.material); h.raw.length = 0; }
       return seen;
     };
-    expect([...materials(12)]).toEqual(['bone']);
+    expect([...materials(12)].sort()).toEqual(['bone', 'reed']);
     h.stock([['raw_stone', 'obsidian', 4]]);
     expect(materials(12)).toContain('obsidian');
   });
@@ -175,6 +175,20 @@ describe('T-1525 the idea', () => {
       expect(idea.benchStands).toBe(false);
       expect(idea.worth).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('T-1548 a crafter thinks of more than a bone blade', () => {
+  it('of at least four types with no obsidian in the hall, the buckler of reed among them', () => {
+    const h = new Hall('t1548-crafter', { skill: 'crafting', forge: false });
+    h.stock([['bone_pile', 'bone', 9], ['log', 'oak', 9]]);
+    const made = new Set<string>();
+    for (let k = 0; k < 40; k += 1) {
+      const idea = h.offered();
+      made.add(`${idea.design.material} ${idea.design.type}`);
+      h.raw.length = 0;
+    }
+    expect([...made].sort()).toEqual(['bone dagger', 'bone short_sword', 'bone spear', 'reed buckler']);
   });
 });
 

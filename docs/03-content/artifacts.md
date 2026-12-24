@@ -131,7 +131,7 @@ What each source of artifacts hands the generator. `budget` is the least budget,
 | `inspired_carpentry` | inspired | 1 | 2 | — | — | `bow`, `crossbow`, `crutch`, `training_axe`, `training_sword`, `training_spear` | `oak`, `pine`, `birch`, `ash`, `maple`, `willow`, `yew` |
 | `inspired_leatherworking` | inspired | 1 | 2 | — | — | `cap`, `leather_jerkin`, `bracers`, `leggings`, `leather_boots`, `scale_shirt`, `scale_skirt`, `sling` | `leather`, `chitin`, `cave_crab_shell` |
 | `inspired_clothesmaking` | inspired | 1 | 2 | — | — | `gambeson`, `cloak`, `tunic` | `wool_cloth` |
-| `inspired_crafting` | inspired | 1 | 2 | — | — | `dagger`, `short_sword` | `obsidian`, `bone` |
+| `inspired_crafting` | inspired | 1 | 2 | — | — | `dagger`, `short_sword`, `spear`, `buckler` | `obsidian`, `bone`, `reed` |
 | `inspired_runesmithing` | inspired | 1 | 2 | — | — | `wand`, `staff`, `circlet`, `rune_robe` | `iron` ×4, `steel` ×4, `bronze` ×3, `copper` ×2, `silver`, `deepsilver`, `oak`, `pine`, `birch`, `ash`, `maple`, `willow`, `yew`, `sporecloth_cloth`, `lesser` |
 
 ### Lesser metals

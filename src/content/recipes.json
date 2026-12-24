@@ -2201,6 +2201,67 @@
     "xp": 8
   },
   {
+    "id": "knap_spear_bone",
+    "name": "Bone spear",
+    "workshop": "craftdwarf",
+    "skill": "crafting",
+    "inputs": [
+      {
+        "match": "bone_pile",
+        "count": 1
+      },
+      {
+        "match": "log",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "spear",
+        "count": 1,
+        "material": {
+          "from": "input",
+          "index": 0
+        }
+      }
+    ],
+    "baseTicks": 150,
+    "fuel": false,
+    "quality": true,
+    "xp": 7
+  },
+  {
+    "id": "knap_spear_obsidian",
+    "name": "Obsidian spear",
+    "workshop": "craftdwarf",
+    "skill": "crafting",
+    "inputs": [
+      {
+        "match": "raw_stone",
+        "count": 1,
+        "material": "obsidian"
+      },
+      {
+        "match": "log",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "spear",
+        "count": 1,
+        "material": {
+          "from": "input",
+          "index": 0
+        }
+      }
+    ],
+    "baseTicks": 150,
+    "fuel": false,
+    "quality": true,
+    "xp": 7
+  },
+  {
     "id": "make_archery_target",
     "name": "Archery target",
     "workshop": "carpenter",

@@ -125,18 +125,20 @@ describe('T-492 content', () => {
     expect(value('ember_gland')).toBe(135);
   });
 
-  it('the knapping recipes: obsidian stone or bone piles at the craftsdwarf, a dagger from one and a short sword from two', () => {
+  it('the knapping recipes: obsidian stone or bone piles at the craftsdwarf, a dagger from one, a short sword from two, a spear from one and a log', () => {
     for (const [id, match, count, item] of [
       ['knap_dagger_obsidian', 'raw_stone', 1, 'dagger'], ['knap_short_sword_obsidian', 'raw_stone', 2, 'short_sword'],
       ['knap_dagger_bone', 'bone_pile', 1, 'dagger'], ['knap_short_sword_bone', 'bone_pile', 2, 'short_sword'],
+      ['knap_spear_obsidian', 'raw_stone', 1, 'spear'], ['knap_spear_bone', 'bone_pile', 1, 'spear'],
     ] as const) {
       const r = recipes.byId(id)!;
       expect(r, id).toMatchObject({ workshop: 'craftdwarf', skill: 'crafting', outputs: [{ item, count: 1 }] });
-      expect(r.inputs).toEqual([{ match, count, ...(match === 'raw_stone' ? { material: 'obsidian' } : {}) }]);
+      expect(r.inputs).toEqual([{ match, count, ...(match === 'raw_stone' ? { material: 'obsidian' } : {}) }, ...(item === 'spear' ? [{ match: 'log', count: 1 }] : [])]);
     }
     const weapons = registry.table<{ id: string; materials: string[] }>('weapons');
     expect(weapons.byId('dagger')?.materials).toEqual(['metal', 'obsidian', 'bone']);
     expect(weapons.byId('short_sword')?.materials).toEqual(['metal', 'obsidian', 'bone']);
+    expect(weapons.byId('spear')?.materials).toEqual(['metal', 'obsidian', 'bone']);
   });
 });
 

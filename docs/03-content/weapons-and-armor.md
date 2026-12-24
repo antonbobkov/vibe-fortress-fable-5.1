@@ -19,7 +19,7 @@ Columns: `skill` is the combat skill used; `type` the damage type; `damage` the 
 | `mace` | mace | mace | `mace` | blunt | 20 | 6 | 1 | 2 | 7 | metal (silver +30%) | |
 | `warhammer` | warhammer | hammer | `hammer` | blunt | 24 | 7 | 1 | 2 | 8 | metal (silver +30%) | |
 | `maul` | maul | hammer | `hammer` | blunt | 32 | 10 | 2 | 3 | 12 | metal | |
-| `spear` | spear | spear | `spear` | pierce | 18 | 6 | 1 | 1 (+1 log) | 6 | metal head | |
+| `spear` | spear | spear | `spear` | pierce | 18 | 6 | 1 | 1 (+1 log) | 6 | metal, obsidian (0.7), bone (0.5) | the head's material; knapped from 1 obsidian stone or 1 bone pile, and 1 log |
 | `pike` | pike | spear | `spear` | pierce | 24 | 9 | 2 | 2 (+1 log) | 9 | metal head | |
 | `pick` | pick | pick | `pick` | pierce | 16 | 6 | 1 | 2 | 6 | metal | the mining tool |
 | `club` | club | mace | `mace` | blunt | 12 | 5 | 1 | 1 log | 2 | wood | trollkin and hillfolk bandits carry these |
