@@ -3769,6 +3769,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.theft.many_of': '{name} ×{n}',
   'announce.theft.more': '{n} more',
   'announce.raider_lost_nerve': '{raider} has lost its nerve and runs.',
+  'announce.theft.body': 'the body of {whose}',
   'announce.thief_spotted': 'A thief has been spotted!',
   'announce.thief_escaped': 'A thief has escaped with {goods}!',
   'announce.thief_escaped.bandits': 'Bandits have escaped with {goods}!',
