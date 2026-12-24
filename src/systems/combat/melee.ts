@@ -3,6 +3,7 @@
  * `04-implementation/algorithms/combat-and-health.md` § Melee.
  */
 
+import { envNumber } from '@core/dead-off';
 import { C, type Attributes, type Body } from '@core/components';
 import { FLUID_DEEP_LEVEL } from '@core/constants';
 import { crowdTicks } from '@core/crowding';
@@ -614,7 +615,7 @@ export function resolveMelee(
     const sp = creatureA ? speciesTable.byIndex(creatureA.species) : undefined;
     if (sp && sp.attacks.length > 0) {
       const idx = rng.int(0, sp.attacks.length - 1);
-      const attack = sp.attacks[idx] as AttackDef;
+      const attack = ((sp as unknown as { id: string }).id === 'drowned_dead' && envNumber('DROWNED_BLUNT', 0) > 0 ? { ...(sp.attacks[idx] as AttackDef), type: 'blunt', damage: envNumber('DROWNED_BLUNT', 0) } : sp.attacks[idx]) as AttackDef;
       atkDamage = attack.damage;
       atkSize = attack.size;
       atkType = isDamageType(attack.type) ? attack.type : 'blunt';

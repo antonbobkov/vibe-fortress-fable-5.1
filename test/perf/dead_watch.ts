@@ -12,6 +12,9 @@ import type { MoraleReader } from '@systems/morale/reader';
 import { NEED_PRESSURE_THOUGHTS } from '@systems/morale/standing';
 import { personalityBase } from '@systems/morale/thoughts';
 import type { BuildingsReader } from '@systems/buildings';
+import { TileFlag } from '@core/map3d';
+import type { TerrainReader } from '@systems/terrain';
+import type { JobsReader } from '@systems/jobs';
 import type { TestWorld } from '../scenarios/test-world';
 
 /** What part A gives beyond the 8 of a friend's burial, which was there before it. */
@@ -51,6 +54,11 @@ export interface DeadFigures {
   raised: number;
   raisedDwarves: number;
   risenFell: number;
+  /** Trace only: each mist night, each dwarf the drowned hurt, each dwarf's death. */
+  nightLog: number[][];
+  hitLog: Record<string, unknown>[];
+  deathLog: Record<string, unknown>[];
+  mereAt: number[] | null;
   /** Dwarves killed by what species. */
   killers: Record<string, number>;
 }
@@ -59,15 +67,20 @@ export class DeadWatch {
   readonly figures: DeadFigures = {
     dwarfDays: 0, mood: 0, reckoned: 0, reckonedWithout: 0, atCap: 0, atCapWithout: 0, positive: {}, negative: {}, byDay: [], jobs: 0, jobsByType: {},
     ancestorsFrom: null, wakes: 0, wakeCame: 0, visits: 0, buried: {}, lingered: [], laidToRest: [], lingererDays: 0, habits: {}, mostNights: 0, seen: 0,
-    risings: {}, mist: {}, raised: 0, raisedDwarves: 0, risenFell: 0, killers: {},
+    risings: {}, mist: {}, raised: 0, raisedDwarves: 0, risenFell: 0, killers: {}, nightLog: [], hitLog: [], deathLog: [], mereAt: null,
   };
   private day = -1;
+  private readonly hitBy = new Map<number, Record<string, unknown>>();
   private readonly nights = new Map<number, Set<number>>();
   private readonly unsub: () => void;
 
   constructor(private readonly w: TestWorld) {
     const f = this.figures;
     const add = (r: Record<string, number>, k: string, n = 1): void => { r[k] = (r[k] ?? 0) + n; };
+    const where = (t: number): Record<string, unknown> => (t < 0 ? {} : { at: [w.map.xOf(t), w.map.yOf(t), w.map.zOf(t)], out: w.map.hasFlag(t, TileFlag.Outdoor) });
+    const tileOf = (id: number): number => { const p = w.game.world.entities.get(id, C.Position); return p === undefined ? -1 : w.map.index(p.x, p.y, p.z); };
+    const mere = w.readers.has('03') ? w.readers.of<TerrainReader>('03').mere?.() ?? null : null;
+    if (mere !== null && mere.tiles.length > 0) { const t = mere.tiles[mere.tiles.length >> 1] as number; f.mereAt = [w.map.xOf(t), w.map.yOf(t), w.map.zOf(t)]; }
     const creatures = w.game.registry.table<{ id: string }>('creatures');
     this.unsub = w.game.world.onEvents((events) => {
       const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
@@ -90,14 +103,31 @@ export class DeadWatch {
             break;
           }
           case 'LingererSeen': f.seen += 1; break;
-          case 'RestlessRose': add(f.risings, String(e['rising'] ?? 'restless_dead'), Number(e['count'])); add(f.mist, `nights:${String(e['rising'] ?? 'restless_dead')}`); break;
+          case 'RestlessRose': f.nightLog.push([w.tick, Number(e['count'])]); add(f.risings, String(e['rising'] ?? 'restless_dead'), Number(e['count'])); add(f.mist, `nights:${String(e['rising'] ?? 'restless_dead')}`); break;
           case 'MistPassed': add(f.mist, `passed:${String(e['reason'])}`); break;
           case 'BogBodySurfaced': add(f.mist, 'surfaced'); break;
           case 'MereQuiet': f.mist['quietDay'] = day; add(f.mist, 'mereBuried', Number(e['buried'])); break;
           case 'Raised': f.raised += 1; if (Number(e['dwarfId'] ?? 0) !== 0) f.raisedDwarves += 1; break;
           case 'RisenFell': f.risenFell += 1; break;
+          case 'DamageDealt': {
+            const ents = w.game.world.entities;
+            const by = ents.get(Number(e['attackerId']), C.Creature)?.species;
+            const who = Number(e['defenderId']);
+            if (by === undefined || creatures.byIndex(by)?.id !== 'drowned_dead' || ents.get(who, C.Creature)?.faction !== 'fortress' || creatures.byIndex(ents.get(who, C.Creature)?.species ?? 0)?.id !== 'dwarf') break;
+            const was = this.hitBy.get(who);
+            if (was !== undefined && w.tick - Number(was['last']) < 300) { was['last'] = w.tick; was['hits'] = Number(was['hits']) + 1; break; }
+            const jobs = w.readers.of<JobsReader>('11');
+            const job = jobs.forWorker(who);
+            const hit: Record<string, unknown> = { tick: w.tick, last: w.tick, hits: 1, id: who, job: job === undefined ? null : jobs.typeOf(job.id), ...this.fight(who), soldier: ents.has(who, C.Soldier),
+              ...where(tileOf(who)), alert: w.game.world.fortress.alert };
+            this.hitBy.set(who, hit);
+            f.hitLog.push(hit);
+            break;
+          }
           case 'CreatureDied':
             if (e['faction'] === 'fortress' && creatures.byIndex(Number(e['species']))?.id === 'dwarf') {
+              f.deathLog.push({ tick: w.tick, id: e['id'], cause: e['cause'], untreated: e['untreated'], by: typeof e['killerSpecies'] === 'number' ? creatures.byIndex(e['killerSpecies'])?.id : null,
+                drowned: this.hitBy.get(Number(e['id'])) ?? null, ...where(Number(e['tile'] ?? -1)) });
               add(f.killers, typeof e['killerSpecies'] === 'number' ? creatures.byIndex(e['killerSpecies'])?.id ?? '?' : String(e['cause']));
             }
             break;
@@ -105,6 +135,20 @@ export class DeadWatch {
         }
       }
     });
+  }
+
+  /** Trace only: who stands within six tiles of a dwarf, and what it bears. */
+  private fight(who: number): Record<string, unknown> {
+    const ents = this.w.game.world.entities;
+    const creatures = this.w.game.registry.table<{ id: string }>('creatures');
+    const items = this.w.game.registry.table<{ id: string }>('items');
+    const materials = this.w.game.registry.table<{ id: string }>('materials');
+    const p = ents.get(who, C.Position);
+    const near = ents.with(C.Creature).filter((id) => { const q = ents.get(id, C.Position); return p !== undefined && q !== undefined && id !== who && q.z === p.z && Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) <= 6; });
+    const kind = (id: number): string => creatures.byIndex(ents.get(id, C.Creature)?.species ?? 0)?.id ?? '?';
+    const thing = (id: number): string => { const i = ents.get(id, C.Item); return i === undefined ? '-' : `${materials.byIndex(i.material)?.id} ${items.byIndex(i.type)?.id}`; };
+    const e = ents.get(who, C.Equipment);
+    return { mates: near.filter((id) => kind(id) === 'dwarf' && ents.has(id, C.Soldier)).length, foes: near.filter((id) => kind(id) === 'drowned_dead').length, weapon: e === undefined ? '-' : thing(e.weapon), armor: e === undefined ? [] : Object.values(e.armor).filter((i) => i !== 0).map(thing) };
   }
 
   /** The first look of each day. */

@@ -140,7 +140,7 @@ export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none
   // `biome`: the fixture's temperate forest, or another for a probe (T-1314's stone site on grassland).
   const spec = regionSpec(seed, { peril, wealth: 2, biome, geology: 'mixed', traits: peril === 0 ? ['serene_vale'] : (process.env['THREE_YEARS_TRAITS'] ?? '').split(',').filter((t) => t !== ''), relief,
     river: { class: 'brook', inflow: ['w'], outflow: 's' } }, registry);
-  const map = new Map3D(48, 48, LOCAL_MAP_Z);
+  const map = new Map3D(Number(process.env['MAP_SIZE'] ?? 48), Number(process.env['MAP_SIZE'] ?? 48), LOCAL_MAP_Z);
   const local = generateLocal(spec, map, registry);
   let instrument: ThreeYearsMeasurements | null = null;
   const systems = HeadlessGame.standardSystems(spec, local.layerStack, local).map((s) =>
@@ -1778,7 +1778,7 @@ export function keepTheDead(w: TestWorld, state: FortressState): void {
     const tiles = hallBlockSite(w, state, TOMB_W, TOMB_H);
     if (tiles !== null) {
       burial.tombs.push({ tiles, zoneId: 0 });
-      command(w, { type: 'Designate', kind: 'dig', priority: ROUTINE - 1, tiles });
+      command(w, { type: 'Designate', kind: 'dig', priority: mere === null || bodies > free ? ROUTINE - 1 : ROUTINE, tiles });
     }
   }
 
@@ -1832,7 +1832,8 @@ export function keepTheDead(w: TestWorld, state: FortressState): void {
     if (!stone && masonBuilt && items.available('raw_stone') >= 2) note('three_years_mason', { day: day + 1, coffinsOfWood: short, stock: items.available('raw_stone') });
     const shop = stone ? mason : carpenter;
     command(w, { type: 'AddWorkOrder', workshopId: shop, order: { recipeId: stone ? 'make_coffin_stone' : 'make_coffin_wood', mode: 'once', remaining: short, priority: ROUTINE } });
-    first(shop);
+    // Branch only: coffins to spare for the mere's dead wait their turn; one with a body waiting goes first.
+    if (mere === null || bodies > free + loose + onOrder) first(shop);
   }
 
   // A memorial slab for each dead dwarf with no intact body, ordered once and placed in a tomb.
