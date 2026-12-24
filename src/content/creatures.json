@@ -2279,6 +2279,67 @@
     "fg": "hostile"
   },
   {
+    "id": "hoard_drake",
+    "name": "hoard drake",
+    "plan": "serpent",
+    "size": 230,
+    "speed": 180,
+    "diet": "none",
+    "temper": "aggressive",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 40,
+        "size": 9
+      },
+      {
+        "name": "claw",
+        "type": "edge",
+        "damage": 28,
+        "size": 7
+      },
+      {
+        "name": "fire breath",
+        "type": "burn",
+        "damage": 35,
+        "size": 10,
+        "range": 6,
+        "ignites": true
+      }
+    ],
+    "naturalArmor": 18,
+    "fleeBloodPercent": 20,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "magmaSafe": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "wyrmscale",
+        "count": 4
+      },
+      {
+        "item": "drake_heart",
+        "count": 1
+      }
+    ],
+    "coldC": -60,
+    "glyph": "W",
+    "fg": "gold_yellow"
+  },
+  {
     "id": "hollow_crawler",
     "name": "hollow crawler",
     "plan": "crawler",

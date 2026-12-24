@@ -902,7 +902,11 @@ export class AnnouncementLog {
       if (fields['kind'] === 'beast') key = `announce.beast.${String(fields['species'])}.warned`;
     }
     if (event.type === 'BeastArrived') key = `announce.beast.${String(fields['species'])}.arrived`;
-    if (event.type === 'BeastEngaged' && Number(fields['by'] ?? 0) === 0) key = 'announce.beast.engaged_trap';
+    if (event.type === 'BeastEngaged') {
+      const own = `announce.beast.${String(fields['species'])}.engaged`;
+      if (Number(fields['by'] ?? 0) === 0) key = 'announce.beast.engaged_trap';
+      else if (this.strings.has(own)) key = own;
+    }
     // 18 § Party composition: the dead who rise, each kind by its row's line.
     if (event.type === 'RestlessRose' && typeof fields['rising'] === 'string') {
       key = this.registry.derived<readonly { id: string; line: string }[]>('risings').find((r) => r.id === fields['rising'])?.line ?? key;

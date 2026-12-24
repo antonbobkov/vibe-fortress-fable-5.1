@@ -58,12 +58,12 @@ function buildingsOf(ctx: TickContext): BuildingsReader | null {
   return ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
 }
 
-function burns(material: number, ctx: TickContext): boolean {
+export function burns(material: number, ctx: TickContext): boolean {
   return ctx.readers.has('05') && ctx.readers.of<MaterialsReader>('05').burnable(material);
 }
 
 /** Rain and storm put a torch out: what can be is broken by hand, and goods are let be. */
-function wetWeather(ctx: TickContext): boolean {
+export function wetWeather(ctx: TickContext): boolean {
   const state = ctx.readers.has('06') ? ctx.readers.of<{ state(): string }>('06').state() : '';
   return state === 'rain' || state === 'storm';
 }
@@ -161,7 +161,7 @@ function goodsOn(t: TileIndex, ctx: TickContext): [EntityId, number][] {
 }
 
 /** A building raiders break: no door, hatch, trap or lever; no hearth or wagon; a bridge only while it is down; a cage only while it is empty. */
-function breakable(b: Building & { typeId: string }, id: EntityId, category: string, tags: readonly string[], buildings: BuildingsReader): boolean {
+export function breakable(b: Building & { typeId: string }, id: EntityId, category: string, tags: readonly string[], buildings: BuildingsReader): boolean {
   if (b.state !== 'built') return false;
   if (tags.includes('door') || tags.includes('hatch') || tags.includes('hearth') || b.typeId === 'wagon') return false;
   if (tags.includes('cage')) return buildings.cageOccupant(id) === 0;

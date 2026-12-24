@@ -22,7 +22,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 
 ## Column key
 
-`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; `habit` the row of [habits.md](habits.md) it lives by (`—` none); flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
+`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`), or `(ignites)` on a ranged one: the ground where it ends burns as a set fire (16 § Ranged resolution; 05 § Fire, A set fire); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; `habit` the row of [habits.md](habits.md) it lives by (`—` none); flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
 
 - `fauna`: an animal of the later waves. It arrives on a stream of its own ([08](../02-systems/08-animals-and-domestication.md) § Fauna), so the animals above it keep their days in an old seed.
 - `vermin`: it lives on what the hall leaves about (08 § Vermin): it springs no trap, is not hunted by the hunters, and a wound of its bite is `clean`, never rolled for infection (17).
@@ -237,16 +237,18 @@ A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-t
 | id | name | plan | size | speed | temper | class | attacks | armor | flee | flags | glyph | fg |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 6 | 50 | D | `J` | `hide_brown` |
+| `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 18 | 20 | M | `W` | `gold_yellow` |
 
 ### Visits
 
-What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
+What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides. `burns` is the things of the hall under the open sky it sets alight a day. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
 
-| id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | asleep | sack |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | night | 3 of 50–200 |
+| id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | burns | asleep | sack |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | — | night | 3 of 50–200 |
+| `hoard_drake` | mountain, alpine, temperate_hills, badlands | 2 | 15 | spring–autumn | 3 | 3 | `hoard` | 1000 | 1000 hoard | 1 a day of size 120 or less, from day 1 | 1 a day | — | — |
 
-Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three.
+Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three. One may have its own `announce.beast.<id>.engaged` and `.gone.<outcome>` in place of the common line, and `ui.threats.beast_ways.<id>`, what keeps it off or sends it home. `hoard` counts in marks, every other thing in units.
 
 ## Summons (owned by 25)
 
@@ -283,6 +285,7 @@ What a dead creature leaves on its corpse besides its gear: items made of the ma
 | `giant_cave_spider` | 1 `spider_venom` |
 | `ember_newt` | 1 `ember_gland` |
 | `hill_giant` | 1 `giant_knuckle` |
+| `hoard_drake` | 4 `wyrmscale`, 1 `drake_heart` |
 | `dune_scorpion` | 1 `spider_venom` |
 
 ## Butcher parts
@@ -326,6 +329,7 @@ The animals of the cold biomes, furred or fat against it, take frostbite only be
 | `lynx` | −50 |
 | `bear` | −45 |
 | `hill_giant` | −60 |
+| `hoard_drake` | −60 |
 | `wolverine` | −50 |
 | `raven` | −40 |
 | `goose` | −30 |

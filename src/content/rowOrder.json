@@ -3622,5 +3622,17 @@
   {
     "table": "materials",
     "id": "bone_vulture_meat"
+  },
+  {
+    "table": "creatures",
+    "id": "hoard_drake"
+  },
+  {
+    "table": "materials",
+    "id": "drake_heart"
+  },
+  {
+    "table": "items",
+    "id": "drake_heart"
   }
 ]

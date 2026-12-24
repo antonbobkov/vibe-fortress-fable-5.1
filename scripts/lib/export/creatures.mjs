@@ -81,6 +81,7 @@ export function parseAttacks(cell) {
         size: size === null ? 1 : Number(size[1]),
         range: rng === null ? undefined : Number(rng[1]),
         onHit,
+        ignites: /\(ignites\)/.test(whole) ? true : undefined,
       });
     })
     .filter((a) => a !== null);
@@ -394,6 +395,7 @@ export function exportGreatBeasts() {
       perDay: int(row['a day']),
       sated,
       livestock: beastCell(row, 'livestock', /^(\d+) a day of size (\d+) or less, from day (\d+)$/, (perDay, maxSize, fromDay) => ({ perDay, maxSize, fromDay })),
+      burnsPerDay: beastCell(row, 'burns', /^(\d+) a day$/, (n) => n),
       asleep: isBlank(row.asleep) ? undefined : plain(row.asleep),
       sack: beastCell(row, 'sack', /^(\d+) of (\d+)[–-](\d+)$/, (count, min, max) => ({ count, min, max })),
     });

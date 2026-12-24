@@ -308,7 +308,7 @@ A *dangerous* species is a surface species (it has biomes) that is not `timid` a
 | `TAME_AMBLE_RADIUS` | 6 | Tiles of the wagon within which the tame animals amble before the hall, as far as a grazer looks for grass (T-675, *unmeasured*) |
 | `CAT_ROAM_RADIUS` | 12 | A cat's ground before the hall, and about its corner after it (T-675, T-683, *unmeasured*) |
 | `TAME_AMBLE_SHY_RADIUS` | 8 | An amble never ends within this many tiles of a hostile the animal sees (T-675, *unmeasured*) |
-| `TAME_GRAZE_WARY_RADIUS` | 16 | After the hall, an unpastured grazer stays in, or comes in, while a threat stands outdoors within this many tiles of the wagon (T-683, *unmeasured*) |
+| `TAME_GRAZE_WARY_RADIUS` | 16 | After the hall, an unpastured grazer stays in, or comes in, while a threat stands outdoors within this many tiles of the wagon; a great beast let be is none (18) (T-683, *unmeasured*) |
 | `FLIT_RADIUS` | 8 | Tiles from its roost a roost flier flits by night (§ Fliers; *unmeasured*) |
 | `CIRCLE_RADIUS` | 14 | Tiles from its home a crag eagle circles (§ Fliers; *unmeasured*) |
 | `SOAR_LEVELS` | 2 | Levels over the ground a crag eagle circles at (§ Fliers; *unmeasured*) |

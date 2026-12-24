@@ -251,7 +251,9 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
       const id = event['id'] as EntityId;
       const amount = (event['amount'] as number) ?? 5;
       const b = ctx.world.entities.get(id, C.Body);
-      if (b !== undefined) {
+      // What lives in magma does not mind a fire.
+      const kind = ctx.registry.table<{ id: string; flags?: { magmaSafe?: boolean } }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? -1);
+      if (b !== undefined && kind?.flags?.magmaSafe !== true) {
         const nonDestroyedParts: BodySlot[] = [];
         for (let i = 0; i < b.parts.length; i += 1) {
           if (!b.parts[i]?.destroyed) nonDestroyedParts.push(BODY_SLOTS[i] as BodySlot);

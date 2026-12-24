@@ -167,9 +167,11 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
                   beast?: BeastVisit /* 18 § Great beasts: the visit; absent: every other purpose */;
                   breached?: true /* 18 § Siege breakers, Wrecking: a door, a lock or a wall of the hall gave while it was here; absent: no */;
                   wreck?: WreckState /* 18 § Siege breakers, Wrecking; absent: it has not looked in vain for a way in */ }
-interface BeastTook { what: string /* food, drink or animal */; id: string; material?: string; count: number }
+interface BeastTook { what: string /* food, drink, hoard or animal */; id: string; material?: string; count: number; worth?: number /* the lot, in marks; absent: counted in units */ }
+interface BeastBurn { what: 'building'|'crops'; id: EntityId; typeId: string; number: number; tiles: TileIndex[]; stand: TileIndex; since?: Tick }
 interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;
-                  eaten?: Record<string, number>; livestock?: number /* today's; absent: none */; prey?: { id: EntityId; since: Tick }; killed?: number; nextAt?: Tick;
+                  eaten?: Record<string, number>; livestock?: number /* today's; absent: none */; prey?: { id: EntityId; since: Tick }; leg?: { goal: TileIndex; tile: TileIndex } /* of a long flight */; landing?: TileIndex; closeSince?: Tick /* a foe stands beside it */;
+                  burn?: BeastBurn; burnt?: number /* today's */; fires?: WreckFire[] /* buildings alight */; killed?: number; nextAt?: Tick;
                   owners?: EntityId[]; seenBy?: EntityId[] /* ascending; absent: none */; leaving?: string /* left, sated or driven_off; absent: it stays */ }   // 18 § Great beasts
 type WreckKind = 'building'|'goods'|'crops'|'animal'|'fence';
 interface WreckState { idleSince?: Tick /* no way in the making since then */; shutOut?: Tick /* it gave up looking */; nothing?: true;
@@ -197,7 +199,7 @@ interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'
                  noDressingAlerted?: Tick /* the tick of its `NoDressing` alert (17, T-723); absent: none raised */ }
 interface Wild { state: string; homeChunk: ChunkIndex; stateUntil: Tick; hungry: boolean; lastThinkTick: Tick; arrivedTick: Tick; defendFrom?: TileIndex; unseenSince?: Tick; pendingMeal?: EntityId; mealId?: EntityId; heavySleeper?: true; roost?: TileIndex; swoopUntil?: Tick; restUntil?: Tick; swoops?: number; swooped?: true /* 08 § Fliers */;
                  forage?: { target: string; id: EntityId; to: TileIndex; doneAt?: Tick; carrying?: true }; forageAt?: Tick; nest?: TileIndex; eaten?: number /* 08 § Habits; omitted: none */ } // unseenSince: first observed perception loss; pendingMeal: dead creature awaiting CorpseCreated; mealId: corpse being approached/eaten, stateUntil 0 while approaching, then the eating deadline; heavySleeper: wakes from noise far less often (08 § Wild behavior, `sleep`, T-540); omitted fields in older saves mean no grace or meal, and a light sleeper
-interface Projectile { itemId: EntityId; from: TileIndex; to: TileIndex; progress: Fixed; shooterId: EntityId;
+interface Projectile { itemId: EntityId; from: TileIndex; to: TileIndex; progress: Fixed; ignites?: true /* a breath that lights the ground */; shooterId: EntityId;
                        targetId: EntityId; hitRoll: number; damage: number; damageType: DamageType; line: TileIndex[];
                        spell?: Idx<SpellDef> /* a bolt's spell (25); absent: a missile */;
                        spellPower?: number /* the casting channel's power in thousandths */;

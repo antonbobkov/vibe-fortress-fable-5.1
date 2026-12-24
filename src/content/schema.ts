@@ -891,6 +891,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
         size: int,
         range: opt(int),
         onHit: opt(obj({ kind: enumOf(['pain']), value: int, ticks: int })),
+        /** Of a ranged one: the ground where it ends is set alight (05 § Fire, A set fire). */
+        ignites: opt(bool),
       }),
     ),
     naturalArmor: int,
@@ -1346,11 +1348,13 @@ export const SCHEMAS: Record<string, TableSchema> = {
     warningDays: int,
     stayDays: int,
     /** The aims 18 knows (`BEAST_AIMS`). */
-    aim: enumOf(['larder']),
+    aim: enumOf(['larder', 'hoard']),
     perDay: int,
     /** What it takes, by the kinds its aim knows, and how much of each makes it go. */
-    sated: arr(obj({ what: enumOf(['food', 'drink']), count: int }), 1),
+    sated: arr(obj({ what: enumOf(['food', 'drink', 'hoard']), count: int }), 1),
     livestock: opt(obj({ perDay: int, maxSize: int, fromDay: int })),
+    /** The things of the hall under the open sky it sets alight a day. */
+    burnsPerDay: opt(int),
     asleep: opt(enumOf(['night'])),
     sack: opt(obj({ count: int, min: int, max: int })),
   }),

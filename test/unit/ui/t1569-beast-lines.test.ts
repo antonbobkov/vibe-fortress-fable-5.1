@@ -50,7 +50,7 @@ describe('great beasts in words', () => {
     expect(say(come)).toMatch(/^A hill giant has come from the north\. He is looking at the brewery\./);
     w.until(() => beast.party().state === 'loiter', 1000);
     expect(partyActiveText(strings, registry, w.readers, beast.party())).toBe('Active: hill giant, eating');
-    expect(beastHereLines(strings, w.readers, beast.party(), w.tick)).toEqual(['It takes food, drink and animals left under the sky.', 'It leaves in 2 days if nobody fights it.']);
+    expect(beastHereLines(strings, registry, w.readers, beast.party(), w.tick)).toEqual(['It takes food, drink and animals left under the sky.', 'It leaves in 2 days if nobody fights it.']);
     expect(say({ type: 'BeastEngaged', partyId: beast.partyId, id: beast.id, species: 'hill_giant', by: dwarves[0]! })).toMatch(/ has struck the hill giant\. It is coming for the gate\.$/);
     expect(say({ type: 'BeastFed', partyId: beast.partyId, id: beast.id, species: 'hill_giant', took: TOOK })).toBe('The hill giant has taken a goat, 20 ale and 3 dimcap crops.');
     const left = (outcome: string, took: unknown[]): string => say({ type: 'BeastLeft', partyId: beast.partyId, species: 'hill_giant', outcome, took, engaged: false, owners: [], killed: 0 });

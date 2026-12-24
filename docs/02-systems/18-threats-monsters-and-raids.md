@@ -105,7 +105,7 @@ On a map with the black mere ([03](03-terrain-and-mining.md) § The black mere) 
 
 ### Great beasts
 
-A great beast ([creatures.md](../03-content/creatures.md) § Great beasts) comes alone, is told of days ahead, stays some days and goes. Two rules stand above the rest: **a beast nobody strikes takes only what lies under the open sky, breaks no door, hatch, bridge or wall, and leaves by itself; struck, it fights.** A hall that shuts its doors loses no dwarf to one. `threats/beast-schedule.ts` is when one comes, `threats/beasts.ts` the visit.
+A great beast ([creatures.md](../03-content/creatures.md) § Great beasts) comes alone, is told of days ahead, stays some days and goes. Two rules stand above the rest: **a beast nobody strikes takes only what lies under the open sky, breaks no door, hatch, bridge or wall, and leaves by itself; struck, it fights.** A hall that shuts its doors loses no dwarf to one. `threats/beast-schedule.ts` is when one comes, `threats/beasts.ts` the visit, `threats/beast-aims.ts` what one wants, `threats/beast-air.ts` what one that flies does otherwise.
 
 **When.** The kind `beast` has a schedule of its own on a stream of its own, `18.beasts`, so it moves no other kind's day. Its rows ([threat-schedules.md](../03-content/threat-schedules.md) § Great beasts) are read at the region's own peril, never the schedule peril: wealth makes a visit likelier, not sooner. No row at peril 0 and none in `serene_vale`. The schedule starts on the first day of the row's `earliest` (in an older save past that day, on its next day) with a first date 1 to `FIRST_ROLL_DAYS` days on. On a `DayPassed` at or after the date, when nothing holds it back, the stream is drawn in this order: the chance, in thousandths, `min(max, base + floor(renown × perRenown))`, and 0 below `BEAST_RENOWN_MIN`; the beast; the edge; and in every case the days to the next date. A date that brings nothing says nothing.
 
@@ -130,17 +130,25 @@ A hall that keeps three fifths of that renown sees its first at peril 2 in Year 
 - `quiet`: it minds nobody and nobody minds it. No dwarf flees it or drops work for it, soldiers and guard animals do not go for it unasked, no alert is held up by it (09, 10, 16, 19 read it as they read a barrow's quiet keeper). A squad's kill order on it stands, and so do a player's traps. Raiders and it let each other be.
 - `outdoors`: every way it plans is under the open sky alone (22 § Passability, `openSky`), and what it takes lies there too.
 
-It is **here** first. Every `BEAST_LOOK_TICKS` it looks over the ground it can walk to, at most `BEAST_GROUND_LIMIT` tiles, for the nearest thing its `aim` wants, goes there and takes a unit every `BEAST_BITE_TICKS`, up to `a day` of each thing a day. With nothing to take it sits at the tile a raid would wait at, outside the way in to the hearth. One with `asleep` lies down for the night, once it has arrived. A `livestock` row lets it go after a pastured animal under the open sky as well, for at most `BEAST_CHASE_TICKS`; one it does not catch by then is left be for the day. A `territorial` beast goes for whoever comes within `TERRITORY_RADIUS` of it under the open sky and an `aggressive` one within `APPROACH_RADIUS` (08), and lets go of them once they are out of sight, `PERCEPTION_RADIUS` off or under a roof; one that is `neutral` goes for nobody.
+It is **here** first. Every `BEAST_LOOK_TICKS` it looks over the ground it can walk to, at most `BEAST_GROUND_LIMIT` tiles, for the nearest thing its `aim` wants, goes there and takes a unit every `BEAST_BITE_TICKS`, up to `a day` of each thing a day. With nothing to take it sits at the tile a raid would wait at, outside the way in to the hearth. One with `asleep` lies down for the night, once it has arrived. A `livestock` row lets it go after a pastured animal under the open sky as well, for at most `BEAST_CHASE_TICKS`; one it does not catch by then is left be for the day. A `territorial` beast goes for whoever comes within `TERRITORY_RADIUS` of it under the open sky and an `aggressive` one within `APPROACH_RADIUS` (08), and lets go of them once they are out of sight, `PERCEPTION_RADIUS` off or under a roof; one that is `neutral` goes for nobody. Only dwarves and animals trained for war or hunting are a quarrel to it: a pastured animal is its food, by the day.
 
 - **The aim `larder`** (the hill giant): food and drink on the ground, in a stockpile, a barrel or a hive, and ripe crops. Goods a merchant holds, goods in someone's hands and goods built into something are not its to take. A crop counts as one, and 07 pulls it (`CropEaten`).
+- **The aim `hoard`** (the hoard drake): things of gold, silver or electrum and cut gems, wherever they lie under the open sky, the trade depot among them; the dearest apiece first, then the nearest. Never a merchant's, never an artifact, nothing built in; out of a bin it takes the pieces, not the bin. `a day` and `sated` count them in marks (13 § Value), and it splits a stack so as to take no more than fills it. It carries them: gone when it goes, and lying round it when it is killed. It looks for them before it hunts, so a hall that lays its fill out loses nothing else.
 - Whatever it takes is gone. A dwarf's own thing or pet is remembered against it.
 
-**Engaged.** The first blow, shot, spell or trap of the fortress that lands on it ends `quiet` and `outdoors` for good: `BeastEngaged`. It fights whom it can come at, or reach with a throw from where it stands (16). With nobody in reach it goes on taking what it wants, now under roofs too, and one that `breaksDoors` breaks the door between it and the nearest thing it wants, or with nothing wanted the hearth, as a party's breaker does (14 § Doors and hatches). It does not sleep.
+**A beast that flies** (the hoard drake; class `flier`, 22 § Flight). A wall, a moat and a hill are nothing to it, and a roof is all: **it never goes under one, struck or not** (`outdoors` stays), so what is under a roof is safe from it and whoever is under a roof is safe from its teeth.
+
+- **Its perch.** With nothing to take it sits on the highest dry ground under the open sky within `BEAST_PERCH_RADIUS` of the hearth, a roof among it; of two as high, on the nearer to where it is. It hunts and burns from there, not on its way in.
+- **What it burns.** `burns` things a day: the nearest wooden building that stands wholly under the open sky (as raiders may, § Wrecking; never a bridge or a trade depot), else a piece of the nearest field, `BEAST_BURN_SIDE` tiles a side. It breathes on it from two or three tiles off: a set fire (05 § Fire) on each tile, which spreads to nothing. `OutdoorWrecked` with `alight` says so ("The hoard drake has set fire to Carpenter's workshop #1."), a crop is lost at once, and a building when its fire has burnt down (`burned`), unless rain put it out. It burns nothing in rain or storm, waits up to `BEAST_BURN_TICKS` for whoever stands on a building, and lets be whatever stands within `BEAST_POWDER_RADIUS` of powder or oil: no visit blows in the hall's wall.
+- **How it fights.** With a quarry it comes down: it lands on ground its quarry can walk to, within reach of its breath and with a clear line, and fights from there (16): breath from afar, teeth beside it. Nobody is burnt from where a blade cannot follow. It stands `BEAST_HOP_TICKS` to whoever has come up to it, then lifts over them and lands `BEAST_HOP_TILES` or more away. Let be, it comes down as well to a soldier who goes for it within `PERCEPTION_RADIUS`: a squad with a kill order need not climb to its perch. Struck, it goes for whomever it sees under the open sky, and breathes at whoever is under a roof with a clear line to it (a slit, an open door), from outside.
+- **Long flights** go by legs where a search does not find the whole way (22 `FLIGHT_NODE_LIMIT`): straight up over all that lies between, along, and down.
+
+**Engaged.** The first blow, shot, spell or trap of the fortress that lands on it ends `quiet` and, but for one that flies, `outdoors` for good: `BeastEngaged`. It fights whom it can come at, or reach with a throw from where it stands (16). With nobody in reach it goes on taking what it wants, now under roofs too, and one that `breaksDoors` breaks the door between it and the nearest thing it wants, or with nothing wanted the hearth, as a party's breaker does (14 § Doors and hatches). It does not sleep.
 
 **Leaving.** It turns for the edge it came from, and is gone over it, at the first of these:
 
 - `left`: hour `BEAST_GOES_HOUR` of its last day (`stay`, the day of its arrival the first), engaged or not;
-- `sated`: it has taken all that its row's `sated` names, of each. Food laid out in the yard is a way to be rid of a hill giant in two days;
+- `sated`: it has taken all that its row's `sated` names, of each. Food laid out in the yard is a way to be rid of a hill giant in two days, and a thousand marks of silver of a hoard drake in one;
 - `driven_off`: what it has left is below its `flee` percent: the lesser of its blood and of the pain it can still bear (100 less its pain over `PAIN_UNCONSCIOUS`, 17). Blood alone would never turn one: a beast this large faints of its wounds long before it has bled half.
 
 One struck on its way home goes on. Killed, it is `slain`: it leaves its remains ([creatures.md](../03-content/creatures.md) § Remains) and its `sack`, that many metal crafts and cut gems, each worth what the row says, on the tile where it fell. `BeastLeft` ends the visit, the rest begins, the visit goes into the record that the Threats panel reads, and the legend records `m_great_beast` the first time.
@@ -497,13 +505,19 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `BEAST_LOOK_TICKS` | 100 | Ticks between two looks round while it finds nothing |
 | `BEAST_CHASE_TICKS` | 300 | How long it goes after one animal, *unmeasured* |
 | `BEAST_GROUND_LIMIT` | 60000 | The most tiles of its ground a look takes in |
+| `BEAST_PERCH_RADIUS` | 30 | How far from the hearth one that flies perches |
+| `BEAST_LEG_TILES` | 24 | Tiles of one leg of a long flight |
+| `BEAST_HOP_TICKS`, `BEAST_HOP_TILES` | 60, 4 | How long one that flies stands to whoever has come up to it, and how far off it lands next |
+| `BEAST_BURN_SIDE` | 5 | The side of the piece of a field one burns |
+| `BEAST_BURN_TICKS` | 100 | How long it waits for a building to be clear of everybody |
+| `BEAST_POWDER_RADIUS` | 3 | How near powder or oil a thing it burns may not stand |
 
 Schedules, compositions, gear tables and caps are content.
 
 ## Extension points
 
 - Breaching sieges: more breaker roles on § Siege breakers' plan and loiter hold (the sapper, the rockgnaw and the powder crew of the design, T-824 to T-826; the picklock is T-823's; ladders and the catapult). Still open: a siege tower, a catapult that the fortress can work once taken (today it gives its timbers), fire pots that set a roof alight, and a ladder that a dwarf can be ordered to push (today one stationed at its head does).
-- More great beasts: a row of [creatures.md](../03-content/creatures.md) § Great beasts and of its § Visits, its three lines, and, if it wants something new, an aim in `BEAST_AIMS`.
+- More great beasts: a row of [creatures.md](../03-content/creatures.md) § Great beasts and of its § Visits, its three lines (and any it likes of `.engaged`, `.gone.<outcome>` and `ui.threats.beast_ways.<id>`), and, if it wants something new, an aim in `BEAST_AIMS`.
 - Diplomacy: a `demand` party purpose that leaves if paid.
 - Named enemies and vendettas: a legend record of party leaders that return.
 - More civilizations as raiders: a civ row with `raids: true` and a composition table.

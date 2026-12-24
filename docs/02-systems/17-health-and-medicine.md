@@ -38,7 +38,7 @@ Environmental sources create wounds through the same path with synthetic damage:
 
 | Source | Event | Effect |
 |---|---|---|
-| Burning tile | `BurnDamage { id, amount }` | `burn` wound on a random part each materials tick |
+| Burning tile | `BurnDamage { id, amount }` | `burn` wound on a random part each materials tick; none on a species magma cannot hurt (`magmaSafe`) |
 | Magma | `MagmaContact` | `amount = maxHp(torso) × 2` as `burn` to torso: death for anything not `magmaSafe` in its species row (ember newts, wyrms) |
 | Drowning | `CreatureSubmerged` each health tick while submerged and not aquatic or amphibious | `DROWN_DAMAGE` to torso as `bruise` (no bleeding); at 0 hp the creature dies with `cause: drowned` |
 | Falling | `Fell { id, levels }` | `amount = levels² × FALL_DAMAGE_PER_LEVEL_SQ` to a random leg (60%) or torso (40%) as `blunt` → `bruise` or `fracture`; damage to a limb is capped at the limb's hp − 1: a fall breaks bones but never severs a limb; a fall that destroys the torso is a death with `cause: fell` |

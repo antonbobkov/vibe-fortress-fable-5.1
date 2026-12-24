@@ -914,3 +914,6 @@ Every new row of every table goes at the end of this table, including generated 
 | materials | slag_crab_meat |
 | materials | slag_crab_shell |
 | materials | bone_vulture_meat |
+| creatures | hoard_drake |
+| materials | drake_heart |
+| items | drake_heart |

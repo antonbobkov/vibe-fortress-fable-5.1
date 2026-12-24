@@ -101,6 +101,8 @@ Perception, targeting, spotting and kiting use 22's `lineOfSight`, which a glass
 
 The ammunition unit is attached to the projectile through the item API while in flight, so it is not unattended stock on the shooter's tile. A channel fires a bolt instead (25 § Casting): no ammunition item, `raw = round(spell.base × power(channel))` of the spell's damage type, the holder's rune spent at the cast; skill `runecraft`, the channel's size for the cooldown, and everything after it as for a missile. A bolt that hits with damage above 0 may leave an effect (Frostbind's slow).
 
+**A breath that ignites.** A natural ranged attack marked `(ignites)` ([creatures.md](../03-content/creatures.md) § Column key; the hoard drake's) lights the ground under whom it was meant for, hit or missed, else the tile where it ends: once, as a set fire (05 § Fire) that spreads to nothing, and only under the open sky. Who stands there leaves it (10) or burns.
+
 **Held shot.** A shooter with a launcher, ammunition or a channel's bolt alike, holds its shot while a creature of its own faction (for a fortress shooter, any fortress creature) stands on a tile of the projectile's ray before its target, or on one of the `HELD_SHOT_TILES_PAST` tiles of the ray past it, where a miss would fly on into it, unless it is careless this time:
 
 ```
@@ -246,7 +248,7 @@ The alert is the fortress's **engagement line**, one at a time. A blow between a
 
 ### Events emitted
 
-`AttackResolved { attackerId, defenderId, part, damageType, amount, outcome }`, `DamageDealt { defenderId, part, damageType, amount, attackerId, weaponId }`, `ProjectileFired { shooterId, targetId, itemId }`, `CreatureFled { id, from }`, `ThreatNearby { id, hostileId }`, `ArtifactTakenUp { itemId, dwarfId, name }`, `SquadOrderIssued { squadId, order }`, `AlertChanged { from, to }`, `KillRecorded { killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies }`, `TrainingSession { squadId, members }`.
+`AttackResolved { attackerId, defenderId, part, damageType, amount, outcome }`, `DamageDealt { defenderId, part, damageType, amount, attackerId, weaponId }`, `ProjectileFired { shooterId, targetId, itemId }`, `TileIgnited { tile, dwarfId: 0, set: true }` (§ Ranged resolution, A breath that ignites), `CreatureFled { id, from }`, `ThreatNearby { id, hostileId }`, `ArtifactTakenUp { itemId, dwarfId, name }`, `SquadOrderIssued { squadId, order }`, `AlertChanged { from, to }`, `KillRecorded { killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies }`, `TrainingSession { squadId, members }`.
 
 ### Registrations
 

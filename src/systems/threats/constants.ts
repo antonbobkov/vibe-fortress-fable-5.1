@@ -262,3 +262,14 @@ export const BEAST_LOOK_TICKS = 100;
 export const BEAST_CHASE_TICKS = 300;
 /** 18 § Great beasts: the most tiles of its ground it looks over. */
 export const BEAST_GROUND_LIMIT = 60_000;
+/** 18 § Great beasts, A beast that flies: how far from the hearth it perches. */
+export const BEAST_PERCH_RADIUS = 30;
+/** 18 § Great beasts, A beast that flies: the tiles of one leg of a long flight. */
+export const BEAST_LEG_TILES = 24;
+/** 18 § Great beasts, A beast that flies: how long it stands to whoever has come up to it, and how far off it lands next. */
+export const BEAST_HOP_TICKS = 60;
+export const BEAST_HOP_TILES = 4;
+/** 18 § Great beasts, A beast that flies: the side of the piece of a field it burns, how long it waits for a building to be clear, and how near powder it lets a thing be. */
+export const BEAST_BURN_SIDE = 5;
+export const BEAST_BURN_TICKS = 100;
+export const BEAST_POWDER_RADIUS = 3;
