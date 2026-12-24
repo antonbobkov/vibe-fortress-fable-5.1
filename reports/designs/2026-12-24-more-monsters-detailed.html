@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More Monsters, detailed: habits, great beasts, goblins and the quiet hall (Deepholm design, 2026-12-24)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8; --panel: #fffdf9; --panel-2: #efe9df;
+    --accent: #9a4a1c; --accent-soft: #f3e2d6; --ok: #3f6b3a; --warn: #8a5a00; --danger: #a3302a;
+    --code-bg: #ece5d9; --screen: #1b1814; --screen-fg: #d9d2c4; --screen-dim: #8c8475;
+    --screen-key: #e0a252; --screen-new: #8cc083; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c; --panel: #1f1c16; --panel-2: #29251d;
+      --accent: #e08a52; --accent-soft: #3a2517; --ok: #8cc083; --warn: #e0b45a; --danger: #f07b72;
+      --code-bg: #2c2820; --screen: #0f0d0a; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1180px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .eyebrow { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .callout { background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 16px 0; }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  .fork { background: var(--accent-soft); }
+  .toc { columns: 3; column-gap: 28px; font-size: 14px; padding-left: 20px; margin: 10px 0 0; }
+  .toc li { break-inside: avoid; margin-bottom: 4px; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  tr.grp td { background: var(--panel-2); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  table.cat { font-size: 13px; }
+  table.cat td { padding: 6px 8px; }
+  td.gl { white-space: nowrap; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 24px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .tag { font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 0 5px; white-space: nowrap; border: 1px solid var(--muted); color: var(--muted); }
+  .tag.s { background: var(--ok); border-color: var(--ok); color: var(--panel); }
+  .tag.g { border-color: var(--accent); color: var(--accent); }
+  .tag.p { border-color: var(--warn); color: var(--warn); }
+  .tag.r { border-color: var(--danger); color: var(--danger); }
+  .tag.f { border-style: dashed; }
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 14px 0 10px; align-items: start; }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px 10px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 10px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 3px; color: var(--ok); }
+  .rec::before { content: "Suggested: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 12px; }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toc { columns: 1; } }
+  pre.md { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; overflow-x: auto; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; white-space: pre; margin: 10px 0 16px; }
+  .toc { columns: 3; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design, detailed · 2026-12-24 · rules to build from, nothing built</div>
+  <h1>More Monsters, detailed</h1>
+  <p class="lede">Twenty-two animals that each do one thing, written as rows. Eight <b>great beasts</b> that visit a rich hall as rarely and as randomly as the owner asked, and go away again if nobody fights them. The Gloam become <b>goblins</b>. A region of peril 0 gets <b>no armed party, ever</b>.</p>
+  <p class="meta">This page supersedes <code>reports/designs/2026-12-24-more-monsters.html</code>, which stays as the record of the options. It follows the owner's answer of 2026-12-24. It read the specification only (<code>docs/</code>); no code, spec or backlog is changed. <b>Every number here is a guess until § 12 measures it</b>, unless it cites the spec. Tags: <span class="tag r">owner</span> the owner's own decision, <span class="tag s">new hook</span> a rule the game does not have yet, <span class="tag g">goofy</span>, <span class="tag p">look</span> needs a mock-up before it is built.</p>
+
+  <div class="callout">
+    <p><b>The owner's message, word for word.</b> "2026-12-24-more-monsters.html looks good, write a more detailed design. Go with options you suggested (or use your judgement, pick something). For beast arrival, let's make it a rare random event based on fortress wealth (similar to raids). A rare beast would come. If not engaged/fought, it would eventually leave, same as raids. Let's rename to "goblins""</p>
+  </div>
+
+  <ol class="toc">
+    <li><a href="#one">The design in one page</a></li>
+    <li><a href="#decided">Decided here</a></li>
+    <li><a href="#data">The data</a></li>
+    <li><a href="#rules">The rules in spec form</a></li>
+    <li><a href="#catalog">Catalog rows</a></li>
+    <li><a href="#meets">How it meets the rest of the game</a></li>
+    <li><a href="#quiet">The quiet hall</a></li>
+    <li><a href="#floor">The floor, and the worst case</a></li>
+    <li><a href="#rename">The rename table</a></li>
+    <li><a href="#edits">Spec edits by document</a></li>
+    <li><a href="#look">Look items that need mock-ups first</a></li>
+    <li><a href="#measure">Measurement plan</a></li>
+    <li><a href="#build">Build plan</a></li>
+    <li><a href="#open">Open questions</a></li>
+  </ol>
+
+  <h2 id="one"><span class="num">1</span>The design in one page</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">22 + 28</div><div class="k">animals as full rows now; later ones in one table</div></div>
+    <div class="tile"><div class="v">18 / 8</div><div class="k">habits, built on eight new hooks that any row may name</div></div>
+    <div class="tile"><div class="v">8</div><div class="k">great beasts kept; 4 deferred, 2 dropped, 1 forbidden</div></div>
+    <div class="tile"><div class="v">2 to 11</div><div class="k">years between beast visits, by peril and renown</div></div>
+  </div>
+  <ul>
+    <li><b>Habits.</b> A creature row may name one <code>habit</code>. A habit is a row of a new content table: a hook kind, its parameters, and the sentence the player reads. Eighteen habits use eight hook kinds. No system asks what species it is looking at. § 3.3.</li>
+    <li><b>Fauna.</b> Twelve animals first, then ten. Every biome gains at least two species, and the tropical forest goes from one to three. The rat is the first row: it eats food left out of barrels, a cat is the answer, and it never carries disease. § 3.1.</li>
+    <li><b>Regions.</b> A region's fauna is its biome's list. Once a biome's pool of new species passes six, each region draws four of it at world generation on a stream of its own. In the first twenty-two no pool passes six, so the draw is specified now and first runs with the later animals. § 4.3.</li>
+    <li><b>Great beasts.</b> <span class="tag r">owner</span> A beast visit is a row of the threat schedule, built as a raid's row is: an earliest date, an interval, and a chance that rises with renown. Which beast comes is a seeded weighted draw from the region's list. It is warned one to three days ahead. § 4.4.</li>
+    <li><b>It leaves.</b> <span class="tag r">owner</span> A beast that nobody strikes stays three to six days, takes or spoils only what is under the open sky, and goes. It breaks no door, hatch, bridge or wall. A hall that shuts its doors loses what it left outside and nothing else. Struck, it fights back, and one with the door-breaking flag then breaks doors. § 4.4.</li>
+    <li><b>Each beast keeps its aim.</b> The drake goes for gold, the giant for food and drink, the boar for crops. The aim says what it takes while it is here. A beast that gets enough of its aim leaves early: a fed giant goes home. Nothing the hall does summons a beast.</li>
+    <li><b>Goblins.</b> <span class="tag r">owner</span> "Goblin" everywhere a player reads, 216 mentions in 37 live spec files. Ids keep <code>gloam</code>. § 9.</li>
+    <li><b>The quiet hall.</b> A region of peril 0 never steps up. No raid, ambush, siege, bandit party or great beast comes there at any renown. One thief every 60 to 120 days stays. Wildlife, weather, the caverns and the Deep stay. § 7.</li>
+    <li><b>The bestiary.</b> A panel that lists the region's animals and the beasts it can send, each with its habit in one sentence. <span class="tag p">look</span> § 4.6 gives its content only.</li>
+    <li><b>Out of this page.</b> Two hostile peoples (frame D) and one named beast per world (frame G) are not in it.</li>
+  </ul>
+
+  <h2 id="decided"><span class="num">2</span>Decided here</h2>
+  <p>One line each, so any of them can be overturned. The first three are the owner's.</p>
+  <ol>
+    <li><span class="tag r">owner</span> A great beast arrives as a rare random event that grows likelier with the hall's wealth, scheduled as raids are. No lures, no counters, no marks.</li>
+    <li><span class="tag r">owner</span> A beast that is not fought leaves by itself, as a raid that finds no way in does.</li>
+    <li><span class="tag r">owner</span> The Gloam are renamed goblins. Display text only; ids stay.</li>
+    <li>"Wealth" is <b>renown</b>, whole: goods, trade, people and deeds (18 § Renown). It is the quantity raids read, it is already on the Threats panel with its parts, and goods are about two thirds of it in the measured halls. The goods part alone is open question 3.</li>
+    <li>Beast rows are read at the <b>region's</b> peril, not the schedule peril, as gear tiers are ("Gear tiers stay at the region's peril", <code>threat-schedules.md</code>). Renown then counts once, in the chance. It also means a region's list of beasts never changes, so the world map can print it.</li>
+    <li>None before Year 3 (Year 4 at peril 1). One beast on the map at a time. After a visit, none for two to four years by peril.</li>
+    <li>No beast arrives in a calendar season that has had a siege or a rising of the dead, or has one announced. Its due date waits for the next season; it is not rolled again.</li>
+    <li>No great beast visits a region of peril 0 (open question 2).</li>
+    <li>"Engaged" means the fortress struck at it: a blow, a shot or a spell by a fortress creature, or a fortress trap that hits it. The beast hurting someone who walked up to it does not count.</li>
+    <li>Unengaged, a beast harms only what is under the open sky, and never a door, hatch, bridge, wall or floor. Engaged, it fights as a hostile does for the rest of its stay, and still leaves when its stay ends.</li>
+    <li>A beast that takes enough of its aim is <b>sated</b> and leaves at once. This is the only peaceful ending, it is a column of the table, and no beast needs it.</li>
+    <li>Eight beasts are kept: hill giant, iron boar, hoard drake, rime wyrm, roc, dawn troll, black hound, old root. First three to build: hill giant, iron boar, hoard drake.</li>
+    <li>Four are deferred, each for a hook of its own: dune wyrm (burrowing), nicor (arrival by water), brood mother (arrival from the caverns), mere-walker (its whole fight is entering a shut hall, which rule 10 forbids).</li>
+    <li>Two are dropped: the fog eel (it needs fog, and a schedule cannot promise weather) and the hillback (a lair laid at map generation is not a visit, and it moves maps). The skin-changer stays forbidden by <code>vision.md</code>.</li>
+    <li>Only the black hound may take a dwarf: one, named in its warning three nights ahead. No kept beast carries anyone off, so the three-day rescue is not needed yet.</li>
+    <li>Every beast is over size 150 and so too large for a cage trap (19). None is tamed, trained or sold.</li>
+    <li>A beast is a creature with a temper, as wild animals are (08). Goblins in its reach are fair game to it, and it to them.</li>
+    <li>Peril 0 is read strictly for armed parties: raids, ambushes, sieges, breakers, captains and their artifacts, and bandit parties are off. The lone thief stays (open question 1).</li>
+    <li>The count of peril-0 regions is measured before the world map promises anything. World generation is not retuned for it.</li>
+    <li>Fauna ships as twelve rows, then ten. The other twenty-eight wait, a biome at a time.</li>
+    <li>The tempers stay the spec's four. No new temper.</li>
+    <li>Rats eat loose food, follow its amount, and are capped at twelve. They carry nothing and bite nobody.</li>
+    <li>New species roll their arrivals on a stream of their own, <code>08.fauna</code>, and share the one 28-day quiet spell for dangerous arrivals. Old seeds keep their old arrivals, day for day.</li>
+    <li>The signature draw (four of a pool) starts when a pool passes six rows. Until then the whole pool is the region's.</li>
+    <li>Ravens herald raids, sieges and ambushes. Not thieves, bandits or beasts: a beast's edge is drawn only with its warning.</li>
+    <li>The goose, aurochs and musk ox are domestic rows that also roam as wild herds, as the reindeer and camel do today.</li>
+    <li>No new command. The hall answers beasts with what it has: doors, the alert, stockpiles, squads.</li>
+    <li>The civilization's display name is "the Goblins", beside Mountainhome, Hillfolk and Wildwood. In running text the people are "goblins", lower case.</li>
+    <li>The bestiary, the beast lines of the Threats panel and every creature picture are look items: mock-ups first (§ 11).</li>
+  </ol>
+
+  <h2 id="data"><span class="num">3</span>The data</h2>
+  <p>Rows are written as the spec's own tables are, to be pasted. Each table gains one column at its end, <code>habit</code>. Glyph and colour pairs are free today, and every colour is a palette id that exists.</p>
+
+  <h3>3.1 Creature rows: batch one, twelve</h3>
+  <p><b>Vermin</b>, a new table of <code>creatures.md</code>, owned by 08.</p>
+<pre class="md">| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | lives | flags | glyph | fg | habit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `rat` | rat | quadruped | 2 | 0.18 | omnivore | timid | small | 0 | 0 | 0 | bite edge 1 size 1 | 0 | 95 | 1–3 | the hall, by loose food (08 § Vermin) | — | `r` | `dark_gray` | `raids_stores` |</pre>
+  <p><b>Domestic animals</b>, one row, and its <b>Wild herds</b> row.</p>
+<pre class="md">| id | name | plan | size | speed | diet | temper | class | products | meat | hide | value | attacks | armor | flee | gestation / litter / grow (days) | flags | glyph | fg | habit |
+| `goose` | grey goose | bird | 8 | 0.15 | grazer | neutral | walker | eggs 4 | 2 | 0 | 15 | peck blunt 2 size 1 | 0 | 60 | 14 / 3–6 / 40 | B T | `q` | `feather_white` | `sentry` |
+
+| id | biomes (weight) | group | season |
+| `goose` | wetland 15, temperate_grassland 10, tundra 10, taiga 8 | 4–8 | spring, autumn |</pre>
+  <p><b>Wild surface animals.</b></p>
+<pre class="md">| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | biomes (weight) | season | flags | glyph | fg | habit |
+| `marmot` | marmot | quadruped | 7 | 0.165 | grazer | timid | small | 1 | 2 | 8 | — | 0 | 90 | 3–6 | mountain 15, alpine 15, cold_steppe 10, temperate_hills 10 | spring–autumn | B | `z` | `dust_brown` | `sentry` |
+| `wolverine` | wolverine | quadruped | 22 | 0.195 | carnivore | aggressive | walker | 1 | 8 | 30 | bite edge 11 size 3 | 1 | — | 1 | taiga 8, tundra 8, alpine 5, mountain 5 | all | B | `u` | `hound_umber` | `plunders` |
+| `hyena` | hyena | quadruped | 40 | 0.21 | carnivore | aggressive | walker | 2 | 4 | 20 | bite edge 12 size 4 | 0 | 50 | 3–5 | savanna 15, badlands 10, desert 8 | all | N B | `h` | `savanna_gold` | `drags_off` |
+| `dune_scorpion` | dune scorpion | crawler | 30 | 0.12 | carnivore | territorial | walker | 1 | 0 | 25 | sting pierce 12 size 3 (venom: pain +15 for 300 ticks); pinch blunt 6 size 2 | 4 | 30 | 1 | desert 12, badlands 10 | spring–autumn | S B | `x` | `brimstone_yellow` | — |
+| `night_cat` | night cat | quadruped | 50 | 0.24 | carnivore | aggressive | walker | 2 | 10 | 60 | bite edge 16 size 4; claw edge 12 size 3 | 0 | 40 | 1 | tropical_forest 10 | all | S N B T | `L` | `savanna_gold` | — |</pre>
+  <p><b>Fliers.</b></p>
+<pre class="md">| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | biomes (weight) | season | flags | glyph | fg | habit |
+| `raven` | raven | winged | 4 | 0.27 | omnivore | neutral | flier | 0 | 0 | 15 | peck pierce 2 size 1 | 0 | 80 | 2–5 | dark_forest 12, taiga 10, tundra 8, temperate_hills 8, mountain 8, alpine 6, temperate_forest 6 | all | B T | `v` | `slate_blue` | `herald` |
+| `magpie` | magpie | winged | 3 | 0.27 | omnivore | timid | flier | 0 | 0 | 5 | — | 0 | 90 | 1–2 | temperate_forest 10, temperate_grassland 8, temperate_hills 8 | spring–autumn | B | `j` | `white` | `steals_shiny` |
+| `bone_vulture` | bone vulture | winged | 12 | 0.24 | carnivore | timid | flier | 1 | 0 | 10 | beak pierce 3 size 2 | 0 | 80 | 2–4 | desert 12, badlands 12, savanna 8, mountain 5 | all | B | `v` | `bone_white` | `picks_clean` |</pre>
+  <p><b>Cavern fauna.</b></p>
+<pre class="md">| id | name | plan | size | speed | diet | temper | class | meat | hide/shell | value | attacks | armor | flee | group | cavern (weight, cap) | flags | glyph | fg | habit |
+| `rust_grub` | rust grub | crawler | 20 | 0.075 | none | neutral | walker | 1 | shell 6 | 20 | — | 5 | 80 | 1–2 | 2 (10, cap 2) | B | `i` | `hematite_red` | `eats_metal` |
+| `slag_crab` | slag crab | crawler | 35 | 0.12 | carnivore | territorial | walker | 2 | shell 8 | 40 | pinch edge 14 size 4 | 7 | 30 | 1–2 | 3 (15, cap 4) | M B | `k` | `garnet_red` | — |</pre>
+
+  <h3>3.1 Creature rows: batch two, ten</h3>
+<pre class="md">Domestic animals, and their Wild herds rows
+| id | name | plan | size | speed | diet | temper | class | products | meat | hide | value | attacks | armor | flee | gestation / litter / grow (days) | flags | glyph | fg | habit |
+| `aurochs` | aurochs | quadruped | 140 | 0.165 | grazer | neutral | walker | milk 8 | 8 | 12 | 120 | gore pierce 18 size 7 | 1 | 40 | 60 / 1 / 140 | B T | `U` | `hide_brown` | `stampede` |
+| `musk_ox` | musk ox | quadruped | 120 | 0.15 | grazer | neutral | walker | wool 30 (`qiviut`) | 7 | 10 | 110 | butt blunt 16 size 7 | 2 | 30 | 55 / 1 / 130 | B T | `Q` | `dung_brown` | `herd_ring` |
+
+| id | biomes (weight) | group | season |
+| `aurochs` | temperate_grassland 15, cold_steppe 12, temperate_hills 8 | 4–10 | all |
+| `musk_ox` | tundra 15, alpine 10 | 4–8 | all |
+
+Wild surface animals
+| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | biomes (weight) | season | flags | glyph | fg | habit |
+| `beaver` | beaver | quadruped | 14 | 0.135 | grazer | neutral | amphibious | 1 | 5 | 20 | bite edge 5 size 2 | 0 | 70 | 2–4 | wetland 12, temperate_forest 10, taiga 10 (a brook or river on the map) | spring–autumn | B | `t` | `hide_brown` | `dams` |
+| `otter` | otter | quadruped | 10 | 0.21 | carnivore | timid | amphibious | 1 | 4 | 25 | bite edge 3 size 1 | 0 | 80 | 2 | wetland 12, temperate_forest 8, taiga 8, temperate_hills 6 (a river or lake on the map) | all | B T | `o` | `hide_brown` | `fishes` |
+| `warg` | warg | quadruped | 55 | 0.225 | carnivore | aggressive | walker | 3 | 7 | 40 | bite edge 14 size 4 | 1 | 25 | 2–4 | dark_forest 15, taiga 8, badlands 8 (region peril 2 or more) | all | N B | `w` | `hematite_red` | `man_hunter` |
+| `ice_bear` | ice bear | quadruped | 150 | 0.165 | carnivore | aggressive | walker | 7 | 14 | 90 | claw edge 20 size 6; bite edge 18 size 5 | 2 | 30 | 1 | tundra 8 | all | B T W | `B` | `snow_white` | `drawn_by_smell` |
+| `saiga` | saiga | quadruped | 30 | 0.255 | grazer | timid | walker | 3 | 4 | 15 | — | 0 | 80 | 20–40 | cold_steppe, temperate_grassland (passage only, 08 § Passage) | spring, autumn | B | `a` | `sand_tan` | `migrates` |
+| `nosehorn` | nosehorn | quadruped | 170 | 0.15 | grazer | territorial | large | 9 | 12 | 150 | horn pierce 26 size 8 (charge: 4 tiles, ×2, knocks down); trample blunt 14 size 7 | 6 | 20 | 1–2 | savanna 8 | all | B | `N` | `slate_gray` | `charge` |
+| `troop_monkey` | troop monkey | quadruped | 9 | 0.21 | omnivore | neutral | small | 1 | 1 | 20 | bite edge 3 size 1 | 0 | 75 | 4–8 | tropical_forest 20 | all | O B T | `m` | `honey_amber` | `pilfers` |
+
+Cavern fauna
+| id | name | plan | size | speed | diet | temper | class | meat | hide/shell | value | attacks | armor | flee | group | cavern (weight, cap) | flags | glyph | fg | habit |
+| `cave_cricket` | cave cricket | crawler | 1 | 0.12 | none | timid | small | 0 | 0 | 6 | — | 0 | 95 | 3–8 | 1 (30, cap 10); 2 (20, cap 8) | B | `c` | `rot_green` | `falls_silent` |</pre>
+  <p class="cite">For scale, from <code>creatures.md</code>: wolf 35, 0.225, bite edge 10, armour 0, flee 45; bear 130, 0.165, claw edge 18, armour 2, flee 35. A flee of <code>—</code> never flees. The ice bear at 150 is the largest thing a cage trap holds (<code>CAGE_MAX_SIZE</code>, 19); the nosehorn at 170 is not held. A condition in brackets in the biomes cell follows the crocodile's row.</p>
+
+  <h3>3.2 The small tables that go with them</h3>
+<pre class="md">Remains (creatures.md § Remains)
+| species | remains |
+| `slag_crab` | 2 `cinder_shell` |
+| `dune_scorpion` | 1 `spider_venom` |
+
+Butcher parts (creatures.md § Butcher parts)
+| species | item | material | count |
+| `aurochs` | `horn` | `horn` | 2 |
+| `musk_ox` | `horn` | `horn` | 2 |
+| `saiga` | `horn` | `horn` | 2 |
+| `nosehorn` | `tusk` | `ivory` | 1 |
+| `goose` | `feather` | `feather` | 2 |
+| `raven` | `feather` | `feather` | 2 |
+| `bone_vulture` | `feather` | `feather` | 4 |
+| `dune_scorpion` | `shell_piece` | `chitin` | 2 |
+| `rust_grub` | `shell_piece` | `chitin` | 1 |
+
+Cold tolerance (creatures.md § Cold tolerance, coldC)
+| `musk_ox` −60 | `ice_bear` −60 | `wolverine` −50 | `warg` −50 | `raven` −40 | `saiga` −40 | `goose` −30 | `marmot` −30 | `aurochs` −30 |
+
+Plurals (creatures.md § Plurals): `goose` grey geese; `musk_ox` musk oxen; `aurochs` aurochs; `saiga` saiga.
+Hide materials: the nosehorn's hide is `nosehorn_hide`, the musk ox's wool `qiviut` (§ 3.8). All others give plain leather.</pre>
+
+  <h3 id="habits">3.3 The <code>habits</code> table</h3>
+  <p>A new content table, <code>docs/03-content/habits.md</code>. A row is a habit: the hook kind that runs it, its parameters, and the sentence the Look panel and the bestiary print. A second creature takes a habit by naming it. The eight hook kinds are the only new code; § 4.1 gives each in a paragraph.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Hook kind</th><th>What it is</th><th>The existing rule it grows from</th><th>Habits on it</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">forage</b> <span class="tag s">new hook</span></td><td>A creature picks a target of a named class that it can reach, walks to it and does one named act: eat, carry to its nest, carry off the map, strip.</td><td>A thief's goal selection: "the most valuable reachable item … preferring outdoors" (18 § Party AI), given to animals.</td><td>9</td></tr>
+        <tr><td><b class="name">signal</b> <span class="tag s">new hook</span></td><td>A creature in a named state (wild, tame, caged) emits a notice when a named trigger holds within a radius.</td><td>Spotting: a guard animal reveals a hidden creature (18 § Stealth).</td><td>3</td></tr>
+        <tr><td><b class="name">infest</b> <span class="tag s">new hook</span></td><td>A count of a species inside the hall follows a quantity the hall keeps.</td><td>The cap arithmetic of wild spawning (08 § Wild spawning), with a stock in place of a biome weight.</td><td>1</td></tr>
+        <tr><td><b class="name">herd response</b> <span class="tag s">new hook</span></td><td>When one of a group is struck or frightened, the whole group does one named thing.</td><td>The herd's wander toward its centroid (08 § Wild herds; 08 § Extension points).</td><td>2</td></tr>
+        <tr><td><b class="name">attack trait</b> <span class="tag s">new hook</span></td><td>A bracket on an attack in the row.</td><td>The venom bracket, <code>(venom: pain +V for T ticks)</code> (<code>creatures.md</code> § Column key; 16 § Melee resolution).</td><td>1</td></tr>
+        <tr><td><b class="name">quarry order</b> <span class="tag s">new hook</span></td><td>The order in which a hungry predator prefers its quarry.</td><td><code>hunt</code>: "a quarry within perception … when hungry" (08 § Wild behavior).</td><td>1</td></tr>
+        <tr><td><b class="name">works terrain</b> <span class="tag s">new hook</span></td><td>A creature changes tiles by a timed act: fells, builds.</td><td>A sapper's dig, timed a tile (18 § Siege breakers); felling (07).</td><td>1</td></tr>
+        <tr><td><b class="name">passage</b> <span class="tag s">new hook</span></td><td>A group that enters at one edge, crosses, and leaves at the other.</td><td>Wild herds on their own stream (08 § Wild herds).</td><td>1</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>id</th><th>hook</th><th>parameters</th><th>seam</th><th>line (Look panel, bestiary)</th><th>who</th></tr></thead>
+      <tbody>
+        <tr><td><code>raids_stores</code></td><td>infest, forage</td><td>stock: food units not in a barrel, pot or bag, and not on a table; one rat a 40 units, cap 12; each eats 1 unit a day; killed by a tame carnivore of size 30 or less within 10 tiles</td><td>13 § Containers in play; 08 § Tame behavior; 15</td><td>"Eats food left out of barrels. Where there is one there are more."</td><td>rat</td></tr>
+        <tr><td><code>sentry</code></td><td>signal</td><td>trigger: a hidden creature or a dangerous arrival within <code>radius</code> (goose 8, marmot 12); state: tame or pastured (goose), wild (marmot); also fires on <code>CaravanArrived</code> and <code>MigrantsArrived</code> when <code>fussy</code> (goose)</td><td>18 § Stealth: the creature is spotted, as by a guard animal</td><td>goose: "Honks at strangers. All strangers." marmot: "Whistles when something creeps on the slope."</td><td>goose, marmot</td></tr>
+        <tr><td><code>herald</code></td><td>signal</td><td>trigger: a raid, siege or ambush whose date is one day off; the group flies to that party's edge and stays there; state: wild or tame, on the map</td><td>18 § Schedule: a new reader, <code>threats.dueWithin(days)</code>, kinds and edge only</td><td>"Gathers where a war party will come from, a day ahead."</td><td>raven</td></tr>
+        <tr><td><code>falls_silent</code></td><td>signal</td><td>trigger: a hidden creature within 8; state: in a built cage; a bedroom within 3 tiles of the cage gets <code>kept_awake_by_crickets</code></td><td>08 § Cages: a caged creature keeps its nature; 18 § Stealth</td><td>"Sings in a cage. Stops when something creeps near."</td><td>cave cricket</td></tr>
+        <tr><td><code>steals_shiny</code></td><td>forage</td><td>target: an item outdoors worth 20 ☼ or more, of the size a thief can carry; act: carry to its nest, a tree tile drawn at spawn; a felled nest tree drops the hoard, and one nest in ten holds a trinket that was never the hall's</td><td>18 § Party AI, <code>STEAL_MAX_SIZE</code>; 07 felling</td><td>"Takes small bright things to its nest. Fell the tree."</td><td>magpie</td></tr>
+        <tr><td><code>plunders</code></td><td>forage</td><td>target: meat, a corpse or refuse outdoors; act: carry off the map; it yields a kill to nothing: other predators leave a corpse it has claimed</td><td>18 § Party AI, loot that leaves the map; 08 <code>hunt</code></td><td>"Takes meat and bodies left outdoors. Never flees."</td><td>wolverine</td></tr>
+        <tr><td><code>drags_off</code></td><td>forage</td><td>target: a corpse outdoors, a dwarf's too; act: carry off the map; spawn weight ×4 while 13's <code>bodiesInTheOpen()</code> is 3 or more</td><td>13; 10 § The lingering: a dwarf never buried lingers</td><td>"Comes for bodies left in the open, and takes them."</td><td>hyena</td></tr>
+        <tr><td><code>picks_clean</code></td><td>forage</td><td>target: a corpse outdoors; act: strip, one day: the corpse becomes a <code>bone_pile</code> and what it wore lies on the tile; no rot, no miasma, nothing a bone-caller can raise</td><td>17 § Death and corpses; 18 <code>BonecallerWarned</code>'s count</td><td>"Picks a body clean in a day. Circles where something died."</td><td>bone vulture</td></tr>
+        <tr><td><code>eats_metal</code></td><td>forage</td><td>target: an iron or steel bar it can reach, then an iron or steel door or hatch; act: eat, one unit a day; butchered, it gives back one bar for every two eaten</td><td>14 § Doors and hatches; 13</td><td>"Eats iron and steel. Leaves bronze. Nobody knows why."</td><td>rust grub</td></tr>
+        <tr><td><code>drawn_by_smell</code></td><td>forage</td><td>target: the nearest of a smokehouse at work, a butcher's with a corpse, a refuse stockpile, a tile of miasma, within 60; act: eat what is there; its arrival line names the smell</td><td>08 § Registrations, the dangerous arrival's alert</td><td>"Walks to the strongest smell in the valley."</td><td>ice bear</td></tr>
+        <tr><td><code>fishes</code></td><td>forage</td><td>target: the fish pool of its water body; act: eat, one fish a day; tame: carry to a food stockpile instead</td><td>09: "a connected set of water tiles; has a fish pool"</td><td>"Takes a fish a day from its water. Tame, it brings it home."</td><td>otter</td></tr>
+        <tr><td><code>pilfers</code></td><td>forage</td><td>target: food, and an item a thief can carry, behind any door not locked (it has the <code>O</code> flag); by day; act: eat the food, drop the item on a random outdoor tile within 20</td><td>18 § Party AI; 22 § Passability, doors</td><td>"Walks in at any door that is not locked. Takes what it likes."</td><td>troop monkey</td></tr>
+        <tr><td><code>stampede</code></td><td>herd response</td><td>trigger: a member struck, or a blast within 12; act: the herd runs 20 tiles in a line away from it; a creature on the line takes trample blunt 15; a crop on it is lost</td><td>08 § Wild herds; 03 <code>Blasted</code>; 07</td><td>"Struck, the whole herd runs in a line. Stand aside."</td><td>aurochs</td></tr>
+        <tr><td><code>herd_ring</code></td><td>herd response</td><td>trigger: a threat in sight; act: the herd closes to 2 tiles; while 3 stand none flees, and a blow on one sets all on the striker</td><td>08 § Wild herds; 08 § Wild behavior, flight</td><td>"Closes into a ring when threatened. None flees while it stands."</td><td>musk ox</td></tr>
+        <tr><td><code>charge</code></td><td>attack trait</td><td><code>(charge: N tiles, ×M, knocks down)</code>: a hit at the end of a straight run of N tiles does M times its damage and knocks its target down</td><td>16 § Melee resolution; 17, a knocked-down creature</td><td>"Charges in a straight line. Step aside."</td><td>nosehorn; later the iron boar</td></tr>
+        <tr><td><code>man_hunter</code></td><td>quarry order</td><td>order: dwarves, tame animals, wild game</td><td>08 § Wild behavior, <code>hunt</code></td><td>"Hungry, it hunts dwarves before deer."</td><td>warg</td></tr>
+        <tr><td><code>dams</code></td><td>works terrain</td><td>every 3 days: fell one tree within 6 tiles of a brook; lay one <code>dam</code> tile on the brook, 6 at most; a dam tile blocks flow as a closed floodgate does; dwarves take one apart for a log</td><td>07 felling; 04; 14 deconstruction</td><td>"Fells trees by the water and dams the brook."</td><td>beaver</td></tr>
+        <tr><td><code>migrates</code></td><td>passage</td><td>seasons: spring, autumn; a herd of the row's group size enters at one edge and leaves at the opposite one in 2 to 3 days; told a day ahead; while it is on the map a wolf pack's weight for the season's dangerous arrival is tripled</td><td>08 § Wild herds; 08 § Wild spawning</td><td>"Crosses the land in a great herd, spring and autumn."</td><td>saiga; the wild goose's row uses its herd seasons only</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">Eighteen habits, eight new hook kinds. Three of the twenty-two rows name no habit: the dune scorpion and the night cat are the spec's flags (<code>S</code>, <code>N</code>, the venom bracket), the slag crab is its shell. The content check fails a creature row whose habit is not a row here, and a habit row with no line.</p>
+
+  <h3>3.4 Fauna by biome</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Biome or layer</th><th class="n">Today</th><th>Batch one adds (weight)</th><th>Batch two adds (weight)</th><th class="n">After</th><th>New and dangerous</th></tr></thead>
+      <tbody>
+        <tr><td>Tundra</td><td class="n">7</td><td>goose 10, raven 8, wolverine 8</td><td>musk ox 15, ice bear 8</td><td class="n">12</td><td>wolverine, ice bear</td></tr>
+        <tr><td>Taiga</td><td class="n">6</td><td>goose 8, raven 10, wolverine 8</td><td>beaver 10, otter 8, warg 8</td><td class="n">12</td><td>wolverine, warg</td></tr>
+        <tr><td>Cold steppe</td><td class="n">6</td><td>marmot 10</td><td>aurochs 12, saiga (passage)</td><td class="n">9</td><td>—</td></tr>
+        <tr><td>Grassland</td><td class="n">5</td><td>goose 10, magpie 8</td><td>aurochs 15, saiga (passage)</td><td class="n">9</td><td>—</td></tr>
+        <tr><td>Forest</td><td class="n">9</td><td>magpie 10, raven 6</td><td>beaver 10, otter 8</td><td class="n">13</td><td>—</td></tr>
+        <tr><td>Wetland</td><td class="n">3</td><td>goose 15</td><td>beaver 12, otter 12</td><td class="n">6</td><td>—</td></tr>
+        <tr><td>Hills</td><td class="n">8</td><td>magpie 8, raven 8, marmot 10</td><td>aurochs 8, otter 6</td><td class="n">13</td><td>—</td></tr>
+        <tr><td>Mountain</td><td class="n">6</td><td>raven 8, wolverine 5, marmot 15, bone vulture 5</td><td>—</td><td class="n">10</td><td>wolverine</td></tr>
+        <tr><td>Alpine</td><td class="n">3</td><td>raven 6, wolverine 5, marmot 15</td><td>musk ox 10</td><td class="n">7</td><td>wolverine</td></tr>
+        <tr><td>Savanna</td><td class="n">4</td><td>hyena 15, bone vulture 8</td><td>nosehorn 8</td><td class="n">7</td><td>hyena, nosehorn</td></tr>
+        <tr><td>Desert</td><td class="n">2</td><td>hyena 8, bone vulture 12, dune scorpion 12</td><td>—</td><td class="n">5</td><td>hyena, dune scorpion</td></tr>
+        <tr><td>Badlands</td><td class="n">3</td><td>hyena 10, bone vulture 12, dune scorpion 10</td><td>warg 8</td><td class="n">7</td><td>hyena, dune scorpion, warg</td></tr>
+        <tr><td>Tropical forest</td><td class="n">1</td><td>night cat 10</td><td>troop monkey 20</td><td class="n">3</td><td>night cat</td></tr>
+        <tr><td>Dark forest</td><td class="n">3</td><td>raven 12</td><td>warg 15</td><td class="n">5</td><td>warg</td></tr>
+        <tr class="grp"><td colspan="6">Underground and indoors</td></tr>
+        <tr><td>Cavern 1</td><td class="n">6</td><td>—</td><td>cave cricket (30, cap 10)</td><td class="n">7</td><td>—</td></tr>
+        <tr><td>Cavern 2</td><td class="n">6</td><td>rust grub (10, cap 2)</td><td>cave cricket (20, cap 8)</td><td class="n">8</td><td>—</td></tr>
+        <tr><td>Cavern 3</td><td class="n">2</td><td>slag crab (15, cap 4)</td><td>—</td><td class="n">3</td><td>slag crab, in its own cavern only</td></tr>
+        <tr><td>The hall</td><td class="n">0</td><td>rat</td><td>—</td><td class="n">1</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">"Dangerous" is 08's own rule: a surface species that is not timid and is a carnivore, aggressive or territorial. Its arrival is an alert, and after one no other comes for 28 days. The warg comes only where the region's peril is 2 or more. Largest pool of new surface species: taiga, six. So no signature draw runs for these twenty-two (§ 4.3).</p>
+  <p><b>What region traits add or take</b>, one more cell on the trait's row. <code>beastwood</code>: wargs at any peril; aurochs in any of its biomes. <code>serene_vale</code>: its ban grows by the warg, wolverine, ice bear, night cat and hyena. <code>frostmarrow</code>: a musk ox herd beside the wild yak. <code>ironheart</code>: the rust grub's cap is 4. <code>wyrm_roost</code>: the slag crab's cap is 6. <code>old_battlefield</code>, <code>barrow_downs</code>: the raven's weight is doubled. <code>twilight_pass</code>: wargs at double weight.</p>
+
+  <h3>3.5 The other twenty-eight, for later</h3>
+  <p>One compact table. Each becomes a full row when its biome's turn comes. "Reuses" names a hook kind of § 3.3; a habit in bold is a new row of the habits table on an existing hook.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Creature</th><th>Where</th><th>Temper</th><th>Its habit, in one sentence</th><th>Reuses</th><th>Build</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="6">The hall, forest, grassland, hills</td></tr>
+        <tr><td><code>hall_moth</code> hall moth</td><td>the hall</td><td>timid</td><td><code>raids_stores</code> on cloth and clothes outside a bin; dies at a candle.</td><td>infest</td><td>S</td></tr>
+        <tr><td><code>porcupine</code></td><td>forest, hills, taiga, savanna</td><td>neutral</td><td><b>quills</b>: whoever hits it in melee takes pierce 4.</td><td>attack trait</td><td>S</td></tr>
+        <tr><td><code>polecat</code> <span class="tag g">goofy</span></td><td>forest, grassland, hills</td><td>timid</td><td><b>musk</b>: struck, it sprays; a day's bad thought within 2 tiles. Tame, the best ratter.</td><td>attack trait</td><td>M</td></tr>
+        <tr><td><code>stoat</code></td><td>forest, hills, grassland, taiga, tundra, steppe</td><td>timid</td><td><b>egg_thief</b>: takes eggs from a nest box by night unless a guard animal is within 4.</td><td>forage</td><td>S</td></tr>
+        <tr><td><code>grouse</code></td><td>taiga, hills, tundra, mountain, forest</td><td>timid</td><td><b>nests</b>: leaves a ground nest of eggs each spring for gatherers.</td><td>works terrain</td><td>S</td></tr>
+        <tr><td><code>black_hart</code></td><td>dark forest, forest, taiga; one at most</td><td>timid</td><td><b>omen</b>: the first to see it is glad for a season; killed, its crown and the Wildwood's anger.</td><td>signal</td><td>S</td></tr>
+        <tr class="grp"><td colspan="6">Tundra, taiga, steppe, mountain</td></tr>
+        <tr><td><code>sable</code></td><td>taiga, dark forest</td><td>timid</td><td><b>prized</b>: its pelt is worth 60 ☼ whole, which only a cage trap gives.</td><td>none: a value rule</td><td>S</td></tr>
+        <tr><td><code>seal</code></td><td>tundra, taiga, steppe, on a sea coast</td><td>timid</td><td><b>hauls_out</b>: lies ashore by day and flees to the water, where no hunter follows.</td><td>herd response</td><td>S</td></tr>
+        <tr><td><code>lemming</code> <span class="tag g">goofy</span></td><td>tundra, alpine</td><td>timid</td><td><b>boom_year</b>: one year in three there are six times as many, and their hunters double.</td><td>infest, on a year's roll</td><td>M</td></tr>
+        <tr><td><code>crag_ram</code></td><td>mountain, alpine, hills, badlands</td><td>territorial</td><td><b>knockback</b>: a butt shoves its target a tile, off a ledge if there is one.</td><td>attack trait</td><td>S</td></tr>
+        <tr><td><code>gyrfalcon</code></td><td>tundra, alpine, mountain, steppe</td><td>neutral</td><td><b>falconry</b>: trained, it takes small game for its hunter with no bolt.</td><td>forage, tame</td><td>L</td></tr>
+        <tr class="grp"><td colspan="6">Wetland, savanna, desert, badlands</td></tr>
+        <tr><td><code>bog_leech</code></td><td>wetland, tropical forest</td><td>timid</td><td><b>latches</b>: a wader without boots takes one: a small cut that does not clot.</td><td>attack trait</td><td>M</td></tr>
+        <tr><td><code>storm_toad</code> <span class="tag g">goofy</span></td><td>wetland, tropical forest, forest</td><td>timid</td><td><b>forecast</b>: loud the evening before a storm or a fog.</td><td>signal</td><td>S</td></tr>
+        <tr><td><code>marsh_light</code></td><td>wetland, dark forest; fog nights</td><td>neutral</td><td><b>lures</b>: a dwarf alone outdoors follows it 12 tiles and stands there.</td><td>a hook of its own</td><td>M</td></tr>
+        <tr><td><code>great_tortoise</code> <span class="tag g">goofy</span></td><td>desert, savanna, tropical forest</td><td>timid</td><td><b>withdraws</b>: struck, a blow under 14 does nothing for 300 ticks.</td><td>attack trait</td><td>S</td></tr>
+        <tr><td><code>sand_antelope</code></td><td>desert, badlands</td><td>neutral</td><td><b>drawn_by_water</b>: in summer it walks to the nearest open water, which is your cistern.</td><td>forage</td><td>S</td></tr>
+        <tr><td><code>basilisk</code> <span class="tag g">goofy</span></td><td>badlands, desert</td><td>territorial</td><td><b>gaze</b>: the nearest dwarf that sees it within 4 is stunned 80 ticks; caged, it still stares.</td><td>signal, with an effect</td><td>M</td></tr>
+        <tr><td><code>locust_cloud</code></td><td>savanna, steppe, grassland</td><td>neutral</td><td><b>devours</b>: crosses in a day and eats surface crops under it; smoke turns it.</td><td>passage</td><td>M</td></tr>
+        <tr class="grp"><td colspan="6">Tropical forest</td></tr>
+        <tr><td><code>coil_snake</code></td><td>tropical forest, wetland</td><td>territorial</td><td><b>holds</b>: its bite holds a creature its size or smaller, as a web does.</td><td>attack trait</td><td>M</td></tr>
+        <tr><td><code>dart_frog</code> <span class="tag g">goofy</span></td><td>tropical forest</td><td>timid</td><td><b>milked</b>: caged, it gives venom for bolts every 14 days.</td><td>none: a product</td><td>S</td></tr>
+        <tr><td><code>ant_column</code></td><td>tropical forest, savanna</td><td>neutral</td><td><b>scours</b>: crosses in three days through any gap, eating loose food, vermin and bodies.</td><td>passage, forage</td><td>L</td></tr>
+        <tr class="grp"><td colspan="6">Underground</td></tr>
+        <tr><td><code>puffcap</code> <span class="tag g">goofy</span></td><td>caverns 1, 2</td><td>neutral</td><td><b>bursts</b>: dying, it dazes the 3 × 3 and sows it with dimcap.</td><td>works terrain</td><td>M</td></tr>
+        <tr><td><code>gravelback</code> <span class="tag g">goofy</span></td><td>cavern 2</td><td>neutral</td><td><b>eats_stone</b>: tame, it eats loose stone and leaves sand.</td><td>forage</td><td>S</td></tr>
+        <tr><td><code>bore_worm</code></td><td>caverns 2, 3</td><td>neutral</td><td>Gnaws natural rock in wandering lines; its tunnels stay.</td><td>works terrain; the rockgnaw's rule</td><td>M</td></tr>
+        <tr><td><code>lodeshrew</code> <span class="tag g">goofy</span></td><td>caverns 1, 2</td><td>timid</td><td><b>scents_ore</b>: tame, once a season it finds the nearest hidden ore.</td><td>signal</td><td>M</td></tr>
+        <tr><td><code>lake_lurker</code></td><td>cavern lakes</td><td>aggressive</td><td><b>lunges</b>: strikes what stands beside its deep water, then sinks.</td><td>quarry order</td><td>M</td></tr>
+        <tr><td><code>cinder_snail</code> <span class="tag g">goofy</span></td><td>cavern 3</td><td>timid</td><td><b>warms</b>: a hot source; caged, it heats a bedroom.</td><td>none: 05's sources</td><td>S</td></tr>
+        <tr><td><code>salamander</code></td><td>cavern 3</td><td>neutral</td><td><b>fire_trail</b>: lights every burnable tile it steps on.</td><td>works terrain</td><td>M</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">Twenty-six more habit rows and one more hook (the marsh light's). With them several pools pass six (taiga 12, forest 10, hills 10, tundra 10), and the signature draw of § 4.3 starts to matter.</p>
+
+  <h3 id="beasts">3.6 The <code>greatBeasts</code> table</h3>
+  <p>A new table of <code>creatures.md</code>, owned by 18. The first block is the creature; the columns from <code>biomes</code> on are the visit. For scale: troll 140, slam blunt 26, armour 4; magma wyrm 220, bite edge 45, armour 12; the Hollow Maw 250, engulf edge 50, armour 15.</p>
+<pre class="md">| id | name | plan | size | speed | temper | class | attacks | armor | flee | flags | glyph | fg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 6 | 50 | D | `J` | `hide_brown` |
+| `iron_boar` | iron boar | quadruped | 200 | 0.165 | territorial | large | tusk pierce 36 size 9 (charge: 4 tiles, ×2, knocks down); trample blunt 20 size 8 | 9 | 25 | B | `B` | `slate_gray` |
+| `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 11 | 35 | M | `W` | `gold_yellow` |
+| `rime_wyrm` | rime wyrm | serpent | 200 | 0.12 | territorial | large | bite edge 34 size 8; tail blunt 24 size 8; frost breath frost 20 ranged 5 size 8 | 10 | 30 | — | `W` | `frost_blue` |
+| `roc` | roc | winged | 180 | 0.30 | neutral | flier | talons edge 30 size 8; beak pierce 24 size 6 | 3 | 40 | B | `R` | `eagle_brown` |
+| `dawn_troll` | dawn troll | humanoid | 260 | 0.105 | aggressive | large | fist blunt 42 size 10; thrown boulder blunt 26 ranged 6 size 8 | 13 | — | D N; dawnbound; bones 1 `troll_statue` | `T` | `pebble_gray` |
+| `black_hound` | black hound | quadruped | 155 | 0.30 | neutral | large | bite edge 30 size 7 | 2 | — | S N | `H` | `peat_black` |
+| `old_root` | old root | humanoid | 280 | 0.05 | neutral | large | limb blunt 36 size 10 | 10 | — | D (wood only) | `I` | `jungle_green` |
+
+| id | biomes | peril | weight | season | warn (days) | stay (days) | aim | sated | takes a dwarf |
+|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | food and drink | 40 food and 40 drink eaten | no |
+| `iron_boar` | temperate_forest, temperate_grassland, temperate_hills, savanna, wetland | 1 | 30 | spring–autumn | 2 | 5 | crops | 60 crop tiles eaten | no |
+| `hoard_drake` | mountain, alpine, temperate_hills, badlands | 2 | 15 | spring–autumn | 3 | 3 | gold, silver, cut gems | 1,000 ☼ carried | no |
+| `rime_wyrm` | tundra, alpine, taiga | 1 | 20 | winter | 2 | 4 | open water and fire | — | no |
+| `roc` | savanna, desert, badlands, mountain | 1 | 20 | spring–autumn | 2 | 6 | grazing animals | 4 animals taken | no |
+| `dawn_troll` | mountain, alpine, temperate_hills, tundra | 2 | 20 | all | 1 | 3 nights | what is built under the sky | — | no |
+| `black_hound` | dark_forest, wetland, temperate_hills, taiga | 2 | 15 | autumn, winter | 3 | 3 nights | one named dwarf | that dwarf dead | the named one |
+| `old_root` | temperate_forest, dark_forest, tropical_forest, taiga | 1 | 20 | spring–autumn | 3 | 5 | felled wood | 20 logs carried | no |</pre>
+  <p class="cite">The <code>large</code> class is already stopped by a door: "a <code>door</code> blocks <code>wild</code>, <code>large</code>, and hostiles without <code>opensDoors</code> (they may break it, 18)" (22 § Passability). A flier is stopped by "a roof, a closed door and an indoor hall" (08 § Fliers). So "it stays outside" needs no new rule for seven of the eight; the giant, the troll and old root have <code>D</code> and are held back by § 4.4's rule that an unengaged beast breaks nothing that closes the hall. The hound is size 155 on purpose: over the cage trap's 150.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Beast</th><th>Warning line</th><th>While it is here, unengaged</th><th>Engaged</th><th>Ways out</th><th>Leaves, if killed</th><th>The worst it does</th></tr></thead>
+      <tbody>
+        <tr><td><b class="name">hill giant</b> <span class="tag g">goofy</span></td><td>"Something has been at the beehives. The footprints are a yard long. A hill giant will be here in two days."</td><td>Sits down at the tile a raid would wait at, outside the gate. Eats food and drink under the open sky, 30 units a day: outdoor stockpiles, hives, ripe crops. From the second day, one animal of size 120 or less from an outdoor pasture each day. Sleeps at night, heavily. Goes at dusk on the third day.</td><td>Breaks doors toward the nearest food stockpile and eats there. Throws stones at whoever shoots. Flees at half his blood.</td><td>Wait three days. Or feed him: 40 food and 40 drink within his reach and he is sated, sleeps a day and goes. Or fight: he runs sooner than most.</td><td><code>giant_knuckle</code>; his sack, three trade goods of 50 to 200 ☼.</td><td>Unfought: 90 food and drink, 2 animals. Fought and lost: the larder, and the doors on the way to it.</td></tr>
+        <tr><td><b class="name">iron boar</b></td><td>"A furrow runs across the barley, a yard deep. An iron boar is coming, in two days."</td><td>Roots up farm plots under the open sky, 12 tiles a day: the crop is lost and the plot goes back to untilled soil. Then wild shrubs. Territorial: it charges any creature that comes within its territory radius outdoors.</td><td>Charges its attackers. It has no <code>D</code>: a shut door stops it, so it can be shot from behind one. Flees at a quarter of its blood.</td><td>Wait five days. Or sow a field outside the wall: 60 tiles eaten and it is sated. Or fight it from behind a door or across a moat.</td><td>Meat 40: a feast. 2 <code>tusk</code> of ivory. <code>boar_bristle</code>.</td><td>Unfought: 60 tiles of crop. Whoever went out to save them.</td></tr>
+        <tr><td><b class="name">hoard drake</b></td><td>"A shadow crossed the pasture at noon. The goats will not come out. A hoard drake will be here in three days."</td><td>Perches on the highest outdoor tile within 30 of the hearth. One flight a day: it takes the most valuable gold, silver and gems lying under the open sky, the trade depot's included, up to 1,000 ☼ a visit. Each day it burns one burnable building or a 5 × 5 of trees or crops outdoors, and eats one outdoor animal. It attacks a dwarf who comes within 3 tiles.</td><td>Breathes at attackers it can see. Its breath lights burnable tiles (05 § Fire). It never enters a roofed tile. Flees at 35% of its blood.</td><td>Wait three days under a roof with the gold indoors. Or lay 1,000 ☼ in the open: it takes that and goes the same day. Or crossbows from under a roof.</td><td>4 <code>drake_scale</code>; <code>drake_heart</code>; what it carried this visit.</td><td>Unfought: 1,000 ☼ left outdoors, 3 animals, three outdoor buildings or stands of trees.</td></tr>
+        <tr><td><b class="name">rime wyrm</b></td><td>"Hoarfrost lies on the south wall, and it is not that cold. A rime wyrm is coming, in two days."</td><td>A walking cold source (05 § Ice constructions): water within 8 tiles freezes, fires under the open sky within 6 go out, animals outdoors within 8 take the cold. It lies down on the nearest open water. Territorial.</td><td>Its breath is frost and slows as frostbind does (25 § Spells). It walks over the moat it froze. No <code>D</code>. Burn and ember damage count double on it. It will not come within 6 tiles of magma. Flees at 30%.</td><td>Wait four days behind doors, with drink in store: an outdoor well is frozen. Or fire.</td><td><code>rime_heart</code>; meat 20.</td><td>Unfought: a frozen well, moat and fishing water for four days and the thaw; animals left out.</td></tr>
+        <tr><td><b class="name">roc</b></td><td>"A feather the length of a dwarf lies in the pasture. A roc will be here in two days."</td><td>Perches on the highest outdoor tile of the map. One dive a day: it carries off one animal of size 120 or less from under the open sky, livestock before wild game. It never takes a dwarf.</td><td>Dives once on the nearest attacker outdoors and lifts again: "A dive ends at its first blow that lands" (08 § Fliers). Never enters a roofed tile. Flees at 40%.</td><td>Wait six days with the herd indoors or under a roofed pasture. Or let it take four animals. Or marksdwarves at its perch.</td><td>6 <code>roc_feather</code>; meat 12.</td><td>Unfought: 4 animals.</td></tr>
+        <tr><td><b class="name">dawn troll</b> <span class="tag g">goofy</span></td><td>"Stones have been stacked at the gate overnight. Nobody stacked them. A dawn troll comes tomorrow night."</td><td>It comes at dusk, three nights running. It breaks what is built under the open sky and is not a door, hatch, bridge or wall: outdoor workshops, the depot, fences, statues, a well's frame. It stacks boulders on the tile outside the gate, which haulers must clear. Two hours before sunrise it walks back to its edge.</td><td>Breaks doors and fights. A fight holds it: with a target at the turning hour it does not leave, and at sunrise it is <code>dawnbound</code>: it dies of the dawn and leaves a statue.</td><td>Wait three nights. Or hold it in a fight until sunrise. Or fight it: armour 13, and it never flees.</td><td><code>troll_statue</code> where it stood. A mason cracks it for <code>troll_heartstone</code> and 6 stone.</td><td>Unfought: three nights of outdoor buildings, and a gate to dig out each morning.</td></tr>
+        <tr><td><b class="name">black hound</b></td><td>"A black hound sat on the road at dusk. It was looking at Ketil Ironvein. It will come for three nights, from the day after tomorrow."</td><td>It comes at dusk for three nights. It is hidden outside light (18 § Stealth; candles show it). It wants one dwarf, named in the warning: the dwarf who has killed the most wild animals, else the one longest in the hall. It waits at the nearest door to that dwarf. It attacks that dwarf if it can reach them, and nobody else. It cannot enter a tile of running water.</td><td>It fights whoever struck it and still goes for its dwarf first. It never flees.</td><td>Keep that dwarf behind a door, or across a brook or a flowing channel, for three nights. Or fight it at a lit gate.</td><td><code>hound_pelt</code>.</td><td>One dwarf, named three nights ahead.</td></tr>
+        <tr><td><b class="name">old root</b></td><td>"The treeline is nearer the gate than it was. Old root is walking, three days off."</td><td>Slow. It walks to felled wood under the open sky: log stockpiles, wooden workshops and furniture outdoors. It breaks the buildings and carries logs back to the trees. Every 10 tiles it walks, a sapling stands on soil behind it (07).</td><td>Breaks wooden doors only. Blunt and pierce do half; edge counts in full; burn counts double and sets it alight, and fire spreads (05). It never flees.</td><td>Wait five days. Or leave 20 logs out: it takes them and goes. Or axes. Stone doors are no concern of its.</td><td>6 <code>heartwood</code>. The Wildwood hears of it: −5 reputation.</td><td>Unfought: the log pile and what was built of wood outdoors.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Candidate of the first page</th><th>Here</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Hoard drake, hill giant, iron boar, old root</td><td>Kept</td><td>The lure became the aim: what it took to draw the beast is now what it takes while here, and the amount that sates it.</td></tr>
+        <tr><td>Rime wyrm</td><td>Kept, changed</td><td>No cold snap is needed. Its row says winter, and it carries its own cold.</td></tr>
+        <tr><td>Roc</td><td>Kept, changed</td><td>No nest until autumn and no egg: it stays six days and takes four animals.</td></tr>
+        <tr><td>Dawn troll</td><td>Kept, changed</td><td>One visit of three nights in place of a return every month.</td></tr>
+        <tr><td>Black hound</td><td>Kept, changed</td><td>It names its dwarf by a fixed rule in place of overhunting. Size 155, so no cage holds it.</td></tr>
+        <tr><td>Dune wyrm</td><td>Deferred</td><td>Burrowing for a large creature and swallowing are a hook each; nothing else uses them yet.</td></tr>
+        <tr><td>Nicor</td><td>Deferred</td><td>It must arrive by water, which no party does today, and only some sites have water to the edge.</td></tr>
+        <tr><td>Brood mother</td><td>Deferred</td><td>It arrives from the caverns. The visit rule is written for the map's edge.</td></tr>
+        <tr><td>Mere-walker</td><td>Deferred</td><td>Its fight is walking into a shut hall at night. Under the owner's rule it is either harmless or unfair.</td></tr>
+        <tr><td>Fog eel</td><td>Dropped</td><td>It exists only in fog, and a schedule row cannot promise weather.</td></tr>
+        <tr><td>Hillback</td><td>Dropped</td><td>A lair laid at map generation is not a visit, and it would move maps.</td></tr>
+        <tr><td>Skin-changer</td><td>Forbidden</td><td>"vampires and werebeasts" (<code>vision.md</code>, Left out on purpose).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>3.7 The schedule rows</h3>
+  <p>A new table of <code>threat-schedules.md</code>, under Sieges, in the columns of the raid table. Here <code>base</code>, <code>perRenown</code> and <code>max</code> are a chance in thousandths, not a size. One more column, <code>rest</code>.</p>
+<pre class="md">### Great beasts (warning by the beast's row; one beast; read at the region's peril)
+
+| Peril | earliest | interval | base | perRenown | max | rest (days) |
+|---|---|---|---|---|---|---|
+| 0 | — | | | | | |
+| 1 | year 4 spring | 112–224 | 0 | 6 | 600 | 448 |
+| 2 | year 3 spring | 112–224 | 0 | 10 | 800 | 336 |
+| 3 | year 3 spring | 84–168 | 200 | 10 | 900 | 280 |
+| 4 | year 3 spring | 84–168 | 300 | 10 | 900 | 224 |</pre>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>What a region can send</th><th>At peril 1</th><th>Added at peril 2 and over</th></tr></thead>
+      <tbody>
+        <tr><td>Tundra</td><td>rime wyrm (winter)</td><td>dawn troll</td></tr>
+        <tr><td>Taiga</td><td>hill giant, old root, rime wyrm (winter)</td><td>black hound (autumn, winter)</td></tr>
+        <tr><td>Cold steppe</td><td>hill giant</td><td>—</td></tr>
+        <tr><td>Grassland</td><td>iron boar</td><td>—</td></tr>
+        <tr><td>Forest</td><td>iron boar, old root</td><td>—</td></tr>
+        <tr><td>Wetland</td><td>iron boar</td><td>black hound</td></tr>
+        <tr><td>Hills</td><td>hill giant, iron boar</td><td>hoard drake, dawn troll, black hound</td></tr>
+        <tr><td>Mountain</td><td>hill giant, roc</td><td>hoard drake, dawn troll</td></tr>
+        <tr><td>Alpine</td><td>rime wyrm (winter)</td><td>hoard drake, dawn troll</td></tr>
+        <tr><td>Savanna</td><td>iron boar, roc</td><td>—</td></tr>
+        <tr><td>Desert</td><td>roc</td><td>—</td></tr>
+        <tr><td>Badlands</td><td>roc</td><td>hoard drake</td></tr>
+        <tr><td>Tropical forest</td><td>old root</td><td>—</td></tr>
+        <tr><td>Dark forest</td><td>old root</td><td>black hound</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">Every embarkable biome can send at least one beast at peril 1. The boar, drake, roc and old root come spring to autumn, so a due date in winter finds a shorter list, and in a grassland an empty one: then nothing comes and the next interval is drawn. Perils 3 and 4 widen nothing; they shorten the interval and the rest.</p>
+
+  <h3>3.8 New materials and items</h3>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>id</th><th>name</th><th>From</th><th>Kind</th><th class="n">Worth, each</th><th>What uses it</th></tr></thead>
+      <tbody>
+        <tr><td><code>cinder_shell</code></td><td>cinder shell</td><td>slag crab, 2</td><td>shell material, as <code>chitin</code></td><td class="n">30 ☼</td><td>Scale armour and shields that do not burn, and halve burn and ember damage to the part they cover. The fire-proof kit battle magic asks for.</td></tr>
+        <tr><td><code>nosehorn_hide</code></td><td>nosehorn hide</td><td>nosehorn, hide 12</td><td>leather material</td><td class="n">×3 leather</td><td>Leather armour with one more point of armour.</td></tr>
+        <tr><td><code>qiviut</code></td><td>qiviut</td><td>musk ox, shorn every 30 days</td><td>wool material</td><td class="n">×3 wool</td><td>Cloth whose wearer has no cold thought outdoors.</td></tr>
+        <tr><td><code>giant_knuckle</code></td><td>giant's knuckle</td><td>hill giant, 1</td><td>trophy</td><td class="n">300 ☼</td><td>A heart good. Mounted in a dining hall: a glad thought for those who eat there.</td></tr>
+        <tr><td><code>boar_bristle</code></td><td>iron bristle</td><td>iron boar, 1</td><td>trophy</td><td class="n">150 ☼</td><td>A heart good.</td></tr>
+        <tr><td><code>drake_scale</code></td><td>drake scale</td><td>hoard drake, 4</td><td>beside <code>wyrmscale</code></td><td class="n">150 ☼</td><td>What wyrmscale does (25 § Rare materials), and a heart good.</td></tr>
+        <tr><td><code>drake_heart</code></td><td>drake's heart</td><td>hoard drake, 1</td><td>trophy</td><td class="n">500 ☼</td><td>A heart good, the dearest.</td></tr>
+        <tr><td><code>rime_heart</code></td><td>rime heart</td><td>rime wyrm, 1</td><td>trophy; a cold source when installed</td><td class="n">500 ☼</td><td>Set in a food stockpile's room, nothing there rots. A heart good.</td></tr>
+        <tr><td><code>roc_feather</code></td><td>roc feather</td><td>roc, 6</td><td>beside <code>feather</code></td><td class="n">60 ☼</td><td>A heart good, 2 a work. Fletching: bolts made with one fly 2 tiles farther.</td></tr>
+        <tr><td><code>troll_statue</code></td><td>statue of a troll</td><td>dawn troll, at sunrise</td><td>furniture, a statue; it cannot be carried</td><td class="n">800 ☼</td><td>Room value where it stands. It is in the way. A mason's <code>crack_statue</code> turns it to <code>troll_heartstone</code> and 6 stone.</td></tr>
+        <tr><td><code>troll_heartstone</code></td><td>troll's heartstone</td><td>a cracked statue, 1</td><td>trophy</td><td class="n">400 ☼</td><td>A heart good.</td></tr>
+        <tr><td><code>hound_pelt</code></td><td>black pelt</td><td>black hound, 1</td><td>trophy; a cloak when sewn</td><td class="n">400 ☼</td><td>A cloak whose wearer no wild animal attacks first. A heart good.</td></tr>
+        <tr><td><code>heartwood</code></td><td>heartwood</td><td>old root, 6</td><td>wood material</td><td class="n">80 ☼</td><td>Staves, for battle magic to price. A heart good, 2 a work.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">A trophy counts toward renown as any portable good does, capped as an artifact's worth is. All thirteen go at the end of their tables in <code>row-order.md</code>.</p>
+
+  <h3>3.9 Killer kinds</h3>
+  <p>Rows of <code>artifacts.md</code> § Killer kinds, priced by its own scale: 1 point for quarry that is common and weak or rare and seldom met, 4 for the people every hall fights.</p>
+<pre class="md">| id | stem | points | species | faction | min size | phrase | roads | heart | wave |
+| `gloam` | Goblin | 4 | (unchanged) | — | — | goblins | vault, trader, inspired | 1 `totem` | 1 |
+| `rat` | Rat | 1 | `rat` | — | — | rats | vault, trader, inspired | — | fauna 1 |
+| `beast` | Beast | 1 | adds `wolverine` `hyena` `night_cat` `warg` `ice_bear` `dune_scorpion` | — | — | wild beasts | (unchanged) | — | 1 |
+| `wyrm` | Wyrm | (unchanged) | adds `hoard_drake` `rime_wyrm` | — | — | (unchanged) | (unchanged) | (unchanged) | 1 |
+| `giant` | Giant | 3 | — | — | 100 | anything of size 100 or more | (unchanged) | 2 `horn` | 1 |</pre>
+  <p class="cite">The <code>giant</code> row needs no edit and already counts all eight beasts, the nosehorn, the aurochs, the musk ox and the ice bear. A Rat-killer is a real roll and a useless one, as the owner accepted for found artifacts. In a region of peril 0 an inspired design does not roll <code>gloam</code>.</p>
+
+  <h2 id="rules"><span class="num">4</span>The rules in spec form</h2>
+
+  <h3>4.1 Habits (08, a new section § Habits)</h3>
+  <p>A species with a <code>habit</code> runs that habit's hook on top of the wild or tame behaviour its temper gives it. A habit never overrides flight: a creature that would flee flees. A hook reads only its habit's parameters and the species' row.</p>
+  <ul>
+    <li><b>forage.</b> On each animal think, a creature with no target and no threat asks for the nearest target of its habit's class that its movement class can reach (22), as a thief asks for its quarry (18 § Party AI). Target classes are named sets that their owners keep: loose food and corpses outdoors (13), bars and doors by material (13, 14), a water body's fish pool (09), a smell source (a new set: working smokehouses, a butcher's holding a corpse, refuse stockpiles, miasma tiles). It walks there and does its act, which takes the habit's time. <code>eat</code> removes a unit. <code>carry to nest</code> and <code>carry off</code> make the item loot in the sense of 18: an item taken off the map is gone, and a carrier killed on the map drops it. <code>strip</code> turns a corpse into a <code>bone_pile</code> and leaves what it wore. One target a creature a day unless the habit says otherwise. A forager is not a thief: no alert comes with it, and each act writes one note (§ 5).</li>
+    <li><b>signal.</b> On each animal think, a creature in the habit's state checks the habit's trigger within its radius, on its level and one either side. For a hidden creature the check is 18's spotting: the creature is spotted, exactly as a guard animal spots it. A signal emits <code>SentryCalled</code> at most once a trigger and once in <code>SENTRY_QUIET_TICKS</code> a creature. <code>herald</code> has a trigger of its own: 18 answers <code>threats.dueWithin(1)</code> with the kinds and edges of raids, sieges and ambushes whose spawn or warning falls within a day. The reader gives no size and no hour. It draws nothing.</li>
+    <li><b>infest.</b> § 4.2.</li>
+    <li><b>herd response.</b> A herd is a spawn group that keeps its group id (08 § Wild herds). When the habit's trigger falls on any member, every member within <code>HERD_SENSE_RADIUS</code> (10) enters the habit's state for its time: <code>stampede</code> gives each a goal 20 tiles along the line from the source through the herd's centroid, walked at 1.5 times its speed, and a creature whose tile it enters takes the trample attack; <code>herd_ring</code> gives each the centroid as its goal and holds off flight while three stand within 2 tiles of it.</li>
+    <li><b>attack trait.</b> A bracket after an attack, read by 16 as the venom bracket is. <code>(charge: N tiles, ×M, knocks down)</code>: an attacker that has moved N tiles in one direction with no turn and no stop before the blow multiplies that blow's damage by M, and a target of no more than the attacker's size is knocked down (17). A wall, a raised bridge or a shut door at the end of the run stuns the charger for <code>CHARGE_STUN_TICKS</code> (100).</li>
+    <li><b>quarry order.</b> 08's <code>hunt</code> picks the nearest quarry of the first class of the habit's order that has any within perception. Without the habit the order is wild game, then tame animals, then dwarves, as today.</li>
+    <li><b>works terrain.</b> A timed act that changes tiles through the owning system's own command path: <code>dams</code> fells by 07 (the logs are used up) and lays a <code>dam</code> construction on a brook tile, which 04 treats as a closed floodgate. It never acts within <code>DAM_HALL_RADIUS</code> (8) of a fortress building, so it floods a pasture and not a hall.</li>
+    <li><b>passage.</b> On the first day of each of the habit's seasons, 08 rolls on its own stream, <code>08.passage</code>: with <code>PASSAGE_PERMILLE</code> (700) a herd comes this season, on a day drawn in it, from a drawn land edge to the opposite one. <code>PassageWarned</code> goes out a day ahead. The herd walks the line at its speed, grazes at night, and leaves. Members count against <code>MAX_CREATURES</code> and come in smaller numbers when the map is full.</li>
+  </ul>
+
+  <h3>4.2 Vermin (08, a new section § Vermin)</h3>
+  <ol class="steps">
+    <li><b>The stock.</b> Each <code>DayPassed</code>, 13 counts the hall's loose food: units of food not in a barrel, pot or bag and not on a table, wherever they lie indoors.</li>
+    <li><b>The cap.</b> <code>cap = min(VERMIN_MAX, floor(loose / VERMIN_FOOD_PER_HEAD))</code>: one rat a 40 units, twelve at most. Under 40 loose units there are no rats.</li>
+    <li><b>Arrivals.</b> While the count is under the cap, one rat a day appears on a loose food tile, drawn on <code>08.fauna</code>. Over the cap, one a day leaves.</li>
+    <li><b>What a rat does.</b> It forages loose food: one unit a day. It flees everything. It bites nothing that does not corner it, and its bite never festers: the species is flagged out of 17's infection roll.</li>
+    <li><b>Ratters.</b> A tame carnivore of size 30 or less (cat, dog; later the polecat) within 10 tiles of a rat hunts it by 08's <code>hunt</code>, hungry or not. A cat that kills one leaves it on its owner's bed one time in three: the thought <code>cat_left_a_rat</code>.</li>
+    <li><b>What the player reads.</b> The first rat of a season: "There are rats in the larder: 6 barrels would hold what lies loose." One line a season at most. The Stocks panel's food row counts the loose units.</li>
+  </ol>
+  <p class="cite">A hall that barrels its food never has a rat. A hall that does not loses twelve units a day at the worst, of a larder that has 480 loose. Nothing else of the hall is touched. No disease, ever: "Diseases beyond wound infection" stays out of scope (<code>scope.md</code>).</p>
+
+  <h3>4.3 The signature set (01, a new stage after Traits)</h3>
+  <ol class="steps">
+    <li><b>The pool.</b> For a biome, the wild rows added by this design that name it, in row order. For a cavern layer, the same by layer.</li>
+    <li><b>Small pools.</b> A pool of <code>FAUNA_SIGNATURE_MIN_POOL</code> (6) rows or fewer is the region's set, whole. No draw.</li>
+    <li><b>The draw.</b> For a larger pool, regions are taken in id order on the stream <code>worldgen.fauna</code>. Four times: <code>rng.int(0, W − 1)</code> over the weights of the rows not yet taken, in row order. For a cavern pool, twice.</li>
+    <li><b>Traits.</b> The region's traits then add and remove their named species (§ 3.4).</li>
+    <li><b>The record.</b> The region gains <code>fauna: speciesId[]</code>. 08 spawns a new species only where the region's record has it. The species of today are untouched: they spawn by biome as before.</li>
+    <li><b>Old worlds.</b> The stage runs last and on its own stream, so no map of an existing seed moves. A world saved before it draws its sets at load, from its seed.</li>
+  </ol>
+
+  <h3 id="visit">4.4 The visit of a great beast (18, a new section § Great beasts)</h3>
+  <p><span class="tag r">owner</span> A visit is a kind of the schedule, <code>beast</code>, and a party of one with the purpose <code>beast</code>. It uses the schedule's due dates, the warning, the party states and the retreat of 18 as they are. What is new is named.</p>
+  <ol class="steps">
+    <li><b>The due date.</b> As every kind: on <code>DayPassed</code>, when the date is at or after the row's <code>earliest</code> and <code>nextTick ≤ now</code> (18 § Schedule). The row is the region's peril, not the schedule peril. The first <code>nextTick</code> is rolled at embark as the other kinds' are.</li>
+    <li><b>The gates.</b> A due date waits, without being rolled again, as a suppressed bandit party waits (18 § Schedule), while any of these holds: a beast is warned or on the map; this calendar season has had a siege or a rising of the dead (a restless night, a mist night, the revenant), or has one announced; <code>now &lt; restUntil</code>. It is taken up on the first daily check with none of them.</li>
+    <li><b>The chance.</b> <code>chance = min(max, base + floor(renown × perRenown))</code>, in thousandths, by the renown of that day. Below <code>BEAST_RENOWN_MIN</code> (30) the chance is 0 and nothing is rolled for it.</li>
+    <li><b>The draws</b>, on the stream <code>18.beasts</code>, in this order. (a) <code>rng.int(0, 999)</code>: a visit if it is under the chance. (b) If a visit: the list is the rows of <code>greatBeasts</code>, in row order, whose biomes have the region's biome, whose peril is at most the region's, and whose season has today; the last visitor is left out when another row remains. <code>rng.int(0, W − 1)</code> over their weights. An empty list is no visit. (c) If a visit: the edge, <code>rng.int(0, n − 1)</code> over the map's land edges in the order n, e, s, w. (d) Always: the next interval, <code>rng.int(intervalMin, intervalMax)</code> days. A due date with chance 0 draws (d) only.</li>
+    <li><b>The warning.</b> <code>ThreatWarning { kind: 'beast', species, edge, marked? }</code>, at once. The beast comes the row's <code>warn</code> days later. Fog halves the lead as it does for a raid. The line is the beast's own (§ 3.6) and ends with when it comes. The black hound's <code>marked</code> is the dwarf with the most wild animals killed, the longest in the hall among equals and when nobody has killed any.</li>
+    <li><b>Arrival.</b> One creature at a walkable outdoor tile of the edge; a flier at the edge in the air. <code>BeastArrived</code>: a danger announcement that pauses and centers, as <code>RaidArrived</code> is. A night visitor (its stay is in nights) arrives at dusk.</li>
+    <li><b>Here.</b> The party goes <code>approach</code>, then <code>loiter</code>. Its goal is the nearest instance of its aim <b>under the open sky</b> that it can reach, else the tile a raid would wait at outside the hall (22 <code>nearestReachable</code> toward the hearth). In <code>loiter</code> it does what its row says, on the forage hook of § 4.1 with its aim as the target class. It breaks no door, hatch, bridge, wall or floor, whatever its flags. Toward creatures it has its temper, as a wild animal has (08 § Wild behavior): a neutral beast strikes only what struck it, a territorial one whatever comes within <code>TERRITORY_RADIUS</code>, an aggressive one a dwarf within <code>APPROACH_RADIUS</code>.</li>
+    <li><b>Engaged.</b> The visit is engaged from the tick a fortress creature strikes at the beast (16's engagement: a melee attack, a shot or a cast) or a fortress trap hits it. <code>BeastEngaged</code>, once. From then the party uses <code>engage</code> as a raid does: it targets fortress creatures by 16, and a beast with <code>D</code> breaks the doors between it and its targets or its aim (old root: wooden ones only). The stay's clock runs on. It is not lengthened and not reset.</li>
+    <li><b>Sated.</b> When what it has eaten, taken or killed reaches its row's <code>sated</code>, it retreats at once, engaged or not.</li>
+    <li><b>Leaving.</b> It retreats when its stay ends (counted from arrival, in days or in nights), when it is sated, or when its blood falls to its <code>flee</code> percent. It walks to its arrival edge and is gone, by 18's retreat, <code>RETREAT_GIVE_UP_DAYS</code> included. What it carries goes with it. There is no morale: one creature has its nerve in its flee column.</li>
+    <li><b>Night visitors.</b> A new party state, <code>away</code>. Two hours before sunrise a night visitor that holds no target walks to its edge and leaves the map; its party stays, <code>away</code>, with its wounds as they were, and it arrives again at dusk until its nights are spent. One that holds a target at the turning hour stays and fights. The dawn troll is <code>dawnbound</code>: on the map at sunrise, it dies of the dawn and leaves its <code>bones</code>, the statue (<code>creatures.md</code> § Column key).</li>
+    <li><b>The end.</b> <code>BeastLeft { species, outcome, took }</code>, with the outcome <code>left</code>, <code>sated</code>, <code>driven_off</code> (fled on its blood), <code>slain</code> or <code>dawn</code>. Then <code>restUntil = now + rest days</code> of the peril's row, and <code>nextTick = max(nextTick, restUntil)</code>.</li>
+  </ol>
+  <h3>How often</h3>
+  <p>Between two visits lie the rest and then, on average, <code>(1000 / chance − 1)</code> intervals: <code>years = (rest + (1000 / chance − 1) × mean interval) / 112</code>. A year is 112 days.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Region peril</th><th class="n">Renown under 30</th><th class="n">Renown 30</th><th class="n">Renown 60</th><th class="n">Renown 100</th><th class="n">Renown 150</th><th>First possible</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td class="n">never</td><td class="n">never</td><td class="n">never</td><td class="n">never</td><td class="n">never</td><td>—</td></tr>
+        <tr><td>1</td><td class="n">never</td><td class="n">11 years <span class="cite">(180‰)</span></td><td class="n">6.7 <span class="cite">(360‰)</span></td><td class="n">5.0 <span class="cite">(600‰)</span></td><td class="n">5.0 <span class="cite">(600‰)</span></td><td>Year 4</td></tr>
+        <tr><td>2</td><td class="n">never</td><td class="n">6.5 <span class="cite">(300‰)</span></td><td class="n">4.0 <span class="cite">(600‰)</span></td><td class="n">3.4 <span class="cite">(800‰)</span></td><td class="n">3.4 <span class="cite">(800‰)</span></td><td>Year 3</td></tr>
+        <tr><td>3</td><td class="n">never</td><td class="n">3.6 <span class="cite">(500‰)</span></td><td class="n">2.8 <span class="cite">(800‰)</span></td><td class="n">2.6 <span class="cite">(900‰)</span></td><td class="n">2.6 <span class="cite">(900‰)</span></td><td>Year 3</td></tr>
+        <tr><td>4</td><td class="n">never</td><td class="n">2.8 <span class="cite">(600‰)</span></td><td class="n">2.1 <span class="cite">(900‰)</span></td><td class="n">2.1 <span class="cite">(900‰)</span></td><td class="n">2.1 <span class="cite">(900‰)</span></td><td>Year 3</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">"A hall of this renown in a region of this peril meets a beast about once every N years"; in brackets, the chance at each due date. The gates and the seasonal lists make it a little rarer than the table, most at perils 3 and 4, where sieges close whole seasons. For scale: the measured halls at peril 2 stand at renown 53 in Year 3 and 66 in Year 4 (<code>threat-schedules.md</code> § Renown). Such a hall meets its first beast around Year 5, and a ten-year hall meets two or three.</p>
+  <h3>Worked examples</h3>
+  <ul>
+    <li><b>A visit.</b> Temperate hills, region peril 2, renown 62. A due date on 14 Spring of Year 5, day 462. No gate holds. Chance: <code>min(800, 0 + 620) = 620</code>. Draw (a) gives 407: a visit. The list, hills at peril 2 in spring: hill giant 30, iron boar 30, hoard drake 15, dawn troll 20; the black hound's season is autumn and winter. <code>W</code> = 95. Draw (b) gives 71: giant 0 to 29, boar 30 to 59, drake 60 to 74. A hoard drake. Draw (c) gives 2: the southern edge. Draw (d) gives 150 days. The warning goes out at once, the drake comes on day 465, and nobody strikes it. It takes 640 ☼ of silver from the depot, burns the carpenter's yard and eats three goats, and leaves at dusk on day 468: <code>left</code>. The rest runs to day 804, and that is the next due date: 20 Spring of Year 8.</li>
+    <li><b>Too poor.</b> A desert at peril 1, renown 24, a due date in Year 4. The chance is 0. Draw (d) only. The panel says: "Too poor to draw a great beast."</li>
+    <li><b>A season that is taken.</b> Taiga, peril 3, renown 80, due on 3 Autumn of Year 4. A siege was announced on 1 Autumn. The date waits. On 1 Winter no gate holds: chance <code>min(900, 200 + 800) = 900</code>, draw (a) gives 512. The list in winter: hill giant 30, rime wyrm 20, black hound 15; old root's season is over. Draw (b) gives 44: a rime wyrm.</li>
+    <li><b>Engaged.</b> A hill giant sits at the gate. On the second day a marksdwarf shoots it from the wall: <code>BeastEngaged</code>. It breaks the wooden gate door in the time 14 gives that door, walks for the food stockpile and throws stones at the wall. At half its blood it flees: <code>driven_off</code>. Had nobody shot, the door would be whole.</li>
+    <li><b>Sated.</b> The same giant, and a food stockpile of 40 meals and two barrels of ale laid outside the gate before it came. It eats for a day and a half, sleeps, and leaves at the next dawn: <code>sated</code>.</li>
+  </ul>
+  <h3>What the player reads</h3>
+  <div class="screens">
+    <div class="screen"><div class="cap">Threats panel: content, not layout</div><pre>
+ Peril 2          Renown 62: goods 41,
+                  trade 7, people 14
+ Wealth and population draw attention:
+ at renown 120, the goblins come as at
+ peril 4.
+ <span class="g">Great beasts: rich enough to draw one,
+ about once in 4 years. This region
+ sends: hill giant, iron boar, hoard
+ drake, dawn troll, black hound.</span>
+
+ <span class="k">Coming in 3 days:</span>
+ <span class="g">a hoard drake, from the south.
+ It takes gold and gems left under the
+ sky, and burns what is built there.
+ It leaves in 3 days if nobody fights it.</span></pre></div>
+    <div class="screen"><div class="cap">The Great beasts line, every case</div><pre>
+ <span class="d">peril 0</span>
+ Great beasts: none come to a quiet
+ region.
+ <span class="d">before the row's earliest date</span>
+ Great beasts: none before Spring, Y3.
+ <span class="d">renown under 30</span>
+ Great beasts: this hall is too poor to
+ draw one. Renown 30 draws them.
+ <span class="d">resting</span>
+ Great beasts: none for a while. The
+ last left in Spring, Y5.
+ <span class="d">on the map</span>
+ Active: hoard drake, perched
+ <span class="d">(coming, eating, taking, burning,
+ waiting, attacking, leaving, away
+ until dusk)</span></pre></div>
+    <div class="screen"><div class="cap">The end of a visit</div><pre>
+ <span class="d">left</span>
+ The hoard drake has gone. It took 640 ☼
+ of silver and 3 goats.
+ <span class="d">sated</span>
+ The hill giant has eaten its fill and
+ gone.
+ <span class="d">driven_off</span>
+ The iron boar was driven off.
+ <span class="d">slain</span>
+ The roc is dead. Its feathers are
+ longer than Ketil.
+ <span class="d">dawn</span>
+ The troll did not reach the hill by
+ sunrise. It is a statue now. It is in
+ the way.</pre></div>
+  </div>
+  <p class="cite">"About once in N years" is the formula above at today's renown, to the nearest year. The Coming block's third and fourth lines are the row's aim and its stay, so the warning itself says that waiting works.</p>
+
+  <h3>4.5 The quiet hall (18 § Schedule peril)</h3>
+  <p>One sentence replaces "<code>serene_vale</code> (peril fixed at 0) never steps; a plain peril 0 region does, to peril 1's small raids": <b>"A region of peril 0 never steps, and no armed party comes to it: its schedule has thieves and nothing else."</b> The bandit row of peril 0 goes. § 7 has the table.</p>
+
+  <h3 id="bestiary">4.6 The bestiary <span class="tag p">look</span></h3>
+  <p>Content only. Where it sits, its key and its layout wait for mock-ups (§ 11).</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Part</th><th>What it lists</th><th>When a row or a line is shown</th></tr></thead>
+      <tbody>
+        <tr><td>Before embark, on the world map's region panel</td><td>The region's surface species by name, today's and new, the dangerous ones first (02 § Site summary's Wildlife row, grown). Passing herds with their seasons. "Great beasts:" and the names the region can send, or "none come here" at peril 0.</td><td>Always. Choosing a region is the difficulty choice, so nothing of the surface is hidden. Cavern species are not listed: "Below: not known."</td></tr>
+        <tr><td>Animals of this region</td><td>One row a species the region's record holds: glyph, name, temper in a word, the habit's line.</td><td>The row and its line from the first day, for surface species. A cavern species when its cavern is breached. Vermin when the first is seen.</td></tr>
+        <tr><td>What the hall knows of each</td><td>First seen, with the date. Counts: killed, caged, tamed. Its numbers (size, attacks, armour, flee) in words beside a wolf's. What it gives.</td><td>The date at first sight. The numbers at first sight. What it gives when the first is butchered, shorn or milked.</td></tr>
+        <tr><td>Great beasts of this region</td><td>One row a beast the region can send: name, aim in a sentence, its stay, "leaves if nobody fights it".</td><td>From the first day. The ways out and what it leaves when it has been warned of once.</td></tr>
+        <tr><td>Visits</td><td>Each visit: season and year, the outcome, what it took.</td><td>As they happen; the legend page has the same lines.</td></tr>
+        <tr><td>The count</td><td>"7 of 12 known" for the region; a milestone when every surface row is seen.</td><td>Always.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="catalog"><span class="num">5</span>Catalog rows</h2>
+  <h3>State and fields</h3>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Where</th><th>Field</th><th>Meaning; a missing field in an older save</th></tr></thead>
+      <tbody>
+        <tr><td>01 region record</td><td><code>fauna: speciesId[]</code></td><td>The signature set with the traits' changes. Missing: drawn at load from the world seed.</td></tr>
+        <tr><td><code>creatures.md</code></td><td>column <code>habit</code>; tables Vermin and <code>greatBeasts</code></td><td>Content. <code>—</code> is no habit.</td></tr>
+        <tr><td><code>habits.md</code></td><td><code>id, hook, params, line</code></td><td>A new content table with a <code>SCHEMAS</code> entry and an export.</td></tr>
+        <tr><td>08 state</td><td><code>vermin: Map&lt;species, { count, lastNoticeSeason }&gt;</code></td><td>Missing: none.</td></tr>
+        <tr><td>08 state</td><td><code>passage: { species, from, to, day } | null</code></td><td>The season's herd, once rolled. Missing: rolled on the next first day of a season.</td></tr>
+        <tr><td>08 creature data</td><td><code>habitState: { nest?, eaten?, herd?, until? }</code></td><td>A magpie's nest tile, a rust grub's bars eaten, a herd's id, a state's end. Missing: none.</td></tr>
+        <tr><td>08 state</td><td><code>dams: TileIndex[]</code></td><td>Dam tiles, so a beaver stops at six. Missing: none.</td></tr>
+        <tr><td>08 and 18 state</td><td><code>bestiary: Map&lt;species, { seen?, killed, caged, tamed, given? }&gt;</code></td><td>Saved with the fortress, not with the UI. Missing: empty; nothing already killed is counted back.</td></tr>
+        <tr><td>18 <code>schedule</code></td><td>kind <code>beast</code>: <code>{ nextTick, earliestTick }</code></td><td>Missing: rolled at load as at embark, on <code>18.beasts</code>.</td></tr>
+        <tr><td>18 state</td><td><code>beast: { restUntil, last: speciesId | null, visits[] }</code></td><td>Missing: no rest, no last visitor.</td></tr>
+        <tr><td>18 <code>Party</code></td><td>purpose <code>beast</code>; <code>species</code>, <code>engaged</code>, <code>took</code>, <code>stayUntil</code>, <code>nightsLeft?</code>, <code>marked?</code>; state <code>away</code></td><td>Only on a beast's party.</td></tr>
+        <tr><td>18 <code>Hostile</code></td><td>role <code>beast</code></td><td>The party's one member.</td></tr>
+        <tr><td>rng</td><td>streams <code>worldgen.fauna</code>, <code>08.fauna</code>, <code>08.passage</code>, <code>18.beasts</code></td><td>Each new, so no existing draw moves.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>Commands: none.</b> The player answers with what exists: stockpiles and their places, doors and bridges, the alert, squads and their orders, pastures, cages. Opening the bestiary is the UI's, not a command.</p>
+  <h3>Events</h3>
+<pre class="md">| Event | Fields | Emitters | Subscribers |
+|---|---|---|---|
+| `ThreatWarning` | gains kind `beast`, and `species`, `marked?` | 18 | 24 (hint), ui |
+| `BeastArrived` | `partyId, species, edge` | 18 | ui, 15, 20 (the stay's clock), bestiary |
+| `BeastEngaged` | `partyId, species, by` | 18 | ui |
+| `BeastLeft` | `partyId, species, outcome, took[]` | 18 | ui, 15, 20, legend, bestiary |
+| `SentryCalled` | `id, species, cause, tile` (`cause`: `hidden`, `dangerous`, `stranger`) | 08 | ui |
+| `HeraldGathered` | `species, edge` | 08 | ui |
+| `HabitActed` | `id, species, habit, what, count, tile` | 08 | ui, 13 (stocks), bestiary |
+| `HerdMoved` | `species, habit, from, count` (`stampede`, `herd_ring`) | 08 | ui |
+| `PassageWarned` | `species, from, to, count` | 08 | ui |
+| `PassageBegan` | `species, from, count` | 08 | ui |
+| `VerminSeen` | `species, count, loose` | 08 | ui |
+| `VerminKilled` | `species, by, gift?` | 08 | 15, legend |
+| `BestiaryEntry` | `species, what` (`seen`, `killed`, `caged`, `tamed`, `given`) | 08, 18 | ui, legend |</pre>
+  <h3>Thoughts</h3>
+<pre class="md">| id | text | value | trigger |
+|---|---|---|---|
+| `saw_great_beast` | "Saw the hill giant. It was not interested in me." | −3 | a great beast within sight, once a visit |
+| `beast_went_away` | "The giant has gone. We are all still here." | +3 | `BeastLeft`, outcome `left` or `sated`, nobody dead |
+| `beast_driven_off` | "We sent the drake away." | +6 | `BeastLeft`, outcome `driven_off` |
+| `beast_slain` | "We killed the boar. There will be a feast." | +10 | `BeastLeft`, outcome `slain` or `dawn` |
+| `beast_took_mine` | "The drake took my silver." | −4 | `BeastLeft` whose `took` has an item the dwarf owned, or its animal |
+| `cat_left_a_rat` | "Found a rat in the bed. The cat meant well." | +1 | `VerminKilled` with `gift`, the cat's owner |
+| `rats_in_the_larder` | "There are rats in the larder." | −2 | eats a meal while the vermin count is 6 or more |
+| `woken_by_geese` | "The geese woke me. It was the caravan." | −1 | asleep within 10 tiles of a `SentryCalled` whose cause is `stranger` |
+| `kept_awake_by_crickets` | "The crickets sang all night." | −1 | slept within 3 tiles of a caged cricket |
+| `warm_in_qiviut` | "Warm, in this cold." | +2 | wears `qiviut` cloth where a cold thought would fire |</pre>
+  <h3>Notices</h3>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>From</th><th>Level</th><th>Line</th></tr></thead>
+      <tbody>
+        <tr><td><code>ThreatWarning</code>, beast</td><td>alert, as a raid's warning</td><td>The beast's warning line (§ 3.6).</td></tr>
+        <tr><td><code>BeastArrived</code></td><td>danger: pauses and centers</td><td>"A hill giant has sat down outside the gate. He is looking at the brewery." "A hoard drake has come from the south. It is on the east crag."</td></tr>
+        <tr><td><code>BeastEngaged</code></td><td>alert</td><td>"Ketil Ironvein has shot the giant. It is coming for the gate."</td></tr>
+        <tr><td><code>BeastLeft</code></td><td>alert</td><td>The end lines of § 4.4.</td></tr>
+        <tr><td><code>HabitActed</code>, a beast's</td><td>note, one a day a kind</td><td>"The drake took the silver and the good anvil. It left the lead." "The giant ate 3 barrels of ale and a goat."</td></tr>
+        <tr><td><code>SentryCalled</code></td><td>alert for <code>hidden</code> and <code>dangerous</code>; note for <code>stranger</code></td><td>"The geese are honking at the gate: something hides there." "The marmots are whistling on the north slope." "The geese are honking at the gate. It is the Hillfolk caravan."</td></tr>
+        <tr><td><code>HeraldGathered</code></td><td>alert</td><td>"Ravens gather at the eastern edge."</td></tr>
+        <tr><td><code>HabitActed</code>, an animal's</td><td>note, one a day a species</td><td>"A magpie has taken a silver ring from the yard." "A rust grub has found the bar stockpile. It has eaten two iron." "A wolverine has dragged off the elk carcass." "Vultures have picked the dead goblin clean." "Hyenas have taken the body of Dagny Copperspark!" (alert) "Beavers have dammed the brook above the east pasture." "The monkeys have been in the kitchen."</td></tr>
+        <tr><td><code>HerdMoved</code></td><td>alert</td><td>"The aurochs are running, north to south." "The musk oxen have made their ring."</td></tr>
+        <tr><td><code>PassageWarned</code>, <code>PassageBegan</code></td><td>note</td><td>"Dust in the north: the saiga are coming, tomorrow." "The saiga are crossing, some thirty of them."</td></tr>
+        <tr><td><code>VerminSeen</code></td><td>note, one a season</td><td>"There are rats in the larder: 6 barrels would hold what lies loose."</td></tr>
+        <tr><td>the dangerous arrival of 08</td><td>alert, as today</td><td>"An ice bear has come to the valley. It smells the smokehouse."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Constants</h3>
+<pre class="md">| Name | Value | Meaning (all unmeasured) |
+|---|---|---|
+| `BEAST_RENOWN_MIN` | 30 | Renown below which no beast is rolled for |
+| `BEAST_DAWN_MARGIN_HOURS` | 2 | A night visitor turns for its edge this long before sunrise |
+| `BEAST_PERCH_RADIUS` | 30 | A flier perches on the highest outdoor tile this near the hearth |
+| `VERMIN_FOOD_PER_HEAD` / `VERMIN_MAX` | 40 / 12 | Loose food units a rat; the most rats |
+| `RATTER_MAX_SIZE` / `RATTER_RADIUS` | 30 / 10 | Which tame carnivores hunt vermin, and from how far |
+| `SENTRY_QUIET_TICKS` | 600 | A sentry does not call twice within this |
+| `HERD_SENSE_RADIUS` | 10 | How far a herd response reaches |
+| `CHARGE_STUN_TICKS` | 100 | A charger that meets a wall |
+| `DAM_HALL_RADIUS` / `DAM_MAX_TILES` | 8 / 6 | Where a beaver never builds; its longest dam |
+| `PASSAGE_PERMILLE` | 700 | A season's chance of its passing herd |
+| `FAUNA_SIGNATURE_MIN_POOL` / `FAUNA_SIGNATURE_SIZE` | 6 / 4 (2 a cavern) | The pool over which regions draw; how many |</pre>
+  <p class="cite">The schedule's own numbers are its rows (§ 3.7); a beast's stay, warning, weight and sated amount are its row's (§ 3.6); a habit's are its parameters (§ 3.3). None of them is a constant.</p>
+
+  <h2 id="meets"><span class="num">6</span>How it meets the rest of the game</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>System</th><th>Animals and habits</th><th>Great beasts</th></tr></thead>
+      <tbody>
+        <tr><td><b>Traps and cages</b> (19, 08 § Cages)</td><td>Every new animal but the nosehorn fits a cage trap; the ice bear at 150 only just. A caged creature keeps its habit: crickets in a jar, a goose in a yard pen. A caged warg sells as an exotic beast (20). Vermin spring no trap.</td><td>None fits a cage: all are over 150. Weapon traps hit them, and a hit engages the visit (§ 4.4), so a trap corridor is a way to pick a fight, not to avoid one. Unengaged beasts never come indoors, so indoor traps are never met.</td></tr>
+        <tr><td><b>Pastures and herds</b> (08)</td><td>Goose, aurochs and musk ox are tamed from the wild herd as the reindeer is. A tame aurochs herd still stampedes; a pasture beside a field is a risk the player can see. Beavers flood a pasture upstream of a dam. A wolf pack follows the saiga.</td><td>The roc and the giant take pastured animals under the open sky. A roofed pasture or grazing below on cave moss answers both. Livestock indoors are safe from every unengaged beast.</td></tr>
+        <tr><td><b>Hunting and fishing</b> (09)</td><td>The saiga passage is three days of hunting. An otter pair halves a brook's catch, and a tame otter fishes for the hall. Hunters treat a nosehorn as dangerous game, as a bear is. Wolverines take a kill not yet hauled.</td><td>A hunter outdoors is a creature like any other to a territorial or aggressive beast: the alert brings hunters in. The roc takes wild game when no livestock is out, so the valley is thinner after it.</td></tr>
+        <tr><td><b>Farms and food stores</b> (07, 13)</td><td>Rats follow loose food and nothing else. Monkeys take food through unlocked doors. Aurochs trample a crop on a stampede's line. A magpie wants nothing edible.</td><td>The boar eats surface plots and nothing below ground. The giant eats what lies outdoors; engaged, he goes for the nearest food stockpile wherever it is. The drake burns outdoor crops.</td></tr>
+        <tr><td><b>Squads and kits</b> (16, weapons)</td><td>A charge is avoided by not standing in its line: squads that hold a doorway are safe from it. <code>cinder_shell</code> scale and <code>nosehorn_hide</code> leather are kit worth a hunt.</td><td>Each beast names its answer in its row: blunt and edge for the troll's armour, axes for old root, crossbows under a roof for the two fliers, fire for the rime wyrm. A squad stationed outdoors within a territorial beast's radius is attacked, and its reply engages the visit.</td></tr>
+        <tr><td><b>Traders and caravans</b> (20)</td><td>The goose honks at them. The beast order of the first page's menu is not in this design.</td><td><code>beast</code> joins 20's <code>RAIDING</code> set: a caravan's stay clock waits while a beast is warned of or on the map, as for a raid. Traders are creatures outdoors to a beast with a temper for it; a death is blamed by 20's rule, so one the fortress did not cause costs no reputation. The drake takes fortress-owned goods from an outdoor depot, never a merchant's.</td></tr>
+        <tr><td><b>A raid while a beast is here</b> (18)</td><td>Ravens herald the raid. Vultures and hyenas clear the field after it.</td><td>A beast never arrives in a siege's season. A raid's own schedule is not touched, so a raid may walk in on a beast. They are not allies: goblins are creatures in the beast's reach, and a party that sees it and can reach it engages it as it would a dwarf. The log says so: "The goblins have met the giant."</td></tr>
+        <tr><td><b>The caverns and the Deep</b> (18)</td><td>Three cavern rows. The rust grub is the first cavern creature that comes up for something, so a sealed stair matters before any monster wakes. Slag crabs make the third cavern worth a hunt before the wyrm.</td><td>No beast enters the caverns or comes from them. The Deep's waves are not a siege or a rising for the gate; a Hollow wave and a beast may share a season.</td></tr>
+        <tr><td><b>Weather and seasons</b> (06)</td><td>Season columns as today. Marmots sleep all winter. Fog hides what a sentry then finds.</td><td>Each beast's season is its row's. Fog halves a warning's lead. The rime wyrm is winter's. No beast needs a weather state.</td></tr>
+        <tr><td><b>Artifacts</b> (13, <code>artifacts.md</code>)</td><td>The <code>rat</code> killer kind; five more species on <code>beast</code>.</td><td>Nine heart goods for inspired works (§ 3.8). A trophy counts toward renown, capped as an artifact is. Giant-killer counts every beast. No beast carries an artifact, and none takes one: a drake takes gold, silver and gems, and an artifact is none of them by its category.</td></tr>
+        <tr><td><b>Battle magic</b> (its design of 2026-12-24)</td><td><code>cinder_shell</code> is the armour that stands in its fire.</td><td>The drake's breath and a fire spell light the same tiles by the same rule (05 § Fire), so one fix serves both. <code>heartwood</code> is a staff wood for it to price. Burn counts double on the rime wyrm and on old root; frost does nothing to the wyrm.</td></tr>
+        <tr><td><b>The unquiet dead</b> (its design of 2026-12-23)</td><td>A corpse the vultures strip is a <code>bone_pile</code>, which nothing raises. A body the hyenas take is a dwarf never buried: it lingers. Ravens double on an old battlefield.</td><td>No beast in a season with a rising. A beast's kill is a body like any other.</td></tr>
+        <tr><td><b>Saves and seeds</b></td><td>New rows after old ones in <code>row-order.md</code>. New species on <code>08.fauna</code>, so an old seed's arrivals are the same days. They share the dangerous quiet spell, so the first new dangerous arrival can push a later old one back: named here, and measured in § 12.</td><td>A new schedule kind on a new stream. An old save rolls its first due date at load. No map moves.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="quiet"><span class="num">7</span>The quiet hall</h2>
+  <p>What each row of the threat schedule does in a region of peril 0, today and after.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Threat</th><th>Today, plain peril 0</th><th>After</th></tr></thead>
+      <tbody>
+        <tr><td>Thieves</td><td>One every 60–120 days from Year 2 spring; oftener once renown steps the schedule.</td><td><b>Stay</b>: one every 60–120 days from Year 2 spring, at any renown. A theft, not a raid.</td></tr>
+        <tr><td>Bandits</td><td>2–4 from Year 2 summer, while Hillfolk reputation is under 50.</td><td><b>Never.</b> A party that comes to rob by force is a raid by another name. Cheating the Hillfolk still costs their trade.</td></tr>
+        <tr><td>Ambushes</td><td>Never until renown 120, then 3–6 with no warning.</td><td><b>Never.</b></td></tr>
+        <tr><td>Raids</td><td>Never until renown 60, then up to 12; up to 16 from renown 120.</td><td><b>Never.</b></td></tr>
+        <tr><td>Sieges; hexers, bone-callers, catapults</td><td>Never.</td><td>Never.</td></tr>
+        <tr><td>Siege breakers</td><td>From renown 60, on peril 1's calendar.</td><td><b>Never.</b></td></tr>
+        <tr><td>Captains and their artifacts</td><td>From renown 120 and Year 3.</td><td><b>Never.</b></td></tr>
+        <tr><td>Great beasts</td><td>—</td><td><b>Never.</b></td></tr>
+        <tr><td>The step of the schedule peril</td><td>At renown 60 and 120, kept for good.</td><td><b>Never.</b> Renown is still counted and still buys larger caravans.</td></tr>
+        <tr><td>The dead (risings by trait, the revenant)</td><td>By their own rules.</td><td>Unchanged. Of the traits, only <code>barrow_downs</code> can lie at peril 0.</td></tr>
+        <tr><td>Wild animals, the dangerous ones too</td><td>By biome.</td><td>Unchanged, with the new rows. The warg needs peril 2 and never comes.</td></tr>
+        <tr><td>Cavern monsters; the Deep</td><td>As everywhere.</td><td>Unchanged.</td></tr>
+        <tr><td>Weather, winter, scarcity</td><td>As everywhere.</td><td>Unchanged. Peril 0 adds no embark marks, as today.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>What a quiet hall gives up</b>, so the choice is honest. Captain artifacts, and returned captains with names. Raid loot: goblin iron to melt, <code>totem</code>s, caged prisoners to sell. Any use for a Goblin-killer; inspired designs do not roll it there. The milestones <code>m_raid</code>, <code>m_siege</code> and <code>m_captain_rested</code>, shown as "not in this region". Every great beast and its trophy. The extra 100 marks a point of peril. It keeps the Deep and its endgame, the caverns, vaults and tombs and their artifacts, trade, and inspiration.</p>
+  <p><b><code>serene_vale</code></b> keeps its name and its place: its "thieves only" is now true of every peril-0 region, and what it still adds is the ban on wolves, bears and the other named predators, and doubled grazers.</p>
+  <div class="screens">
+    <div class="screen"><div class="cap">World map, region panel: content</div><pre>
+ Peril     ░░░░░ 0
+ <span class="g">A quiet region. No raid, ambush, siege
+ or great beast comes here, however
+ rich the hall. A thief may.</span>
+ <span class="d">Wild beasts live everywhere.</span>
+
+ Peril     ▓▓░░░ 2
+ <span class="g">Goblins: 9 regions (E). Raids from
+ the second year.
+ Great beasts: hill giant, iron boar,
+ hoard drake, dawn troll, black hound.</span></pre></div>
+    <div class="screen"><div class="cap">Threats panel at peril 0</div><pre>
+ Peril 0          Renown 71: goods 48,
+                  trade 9, people 14
+ <span class="g">A quiet region: no armed party comes
+ here, whatever the hall is worth.</span>
+ Thieves: one, now and then.
+ <span class="g">Great beasts: none come to a quiet
+ region.</span></pre></div>
+  </div>
+  <p class="cite">The tutorial's site is chosen by fewest missing essentials and then lowest peril (<code>menus-and-world.md</code>), so a first hall is usually a quiet one. <code>year_one</code>'s "no peril-0 raid" stays true. The three-year sweep's seven peril-0 seeds lose their rare bandit parties; § 12 re-reads them.</p>
+
+  <h2 id="floor"><span class="num">8</span>The floor, and the worst case</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>A new hall, Years 1 and 2</th><th>A rich hall, renown 100, peril 4</th></tr></thead>
+      <tbody>
+        <tr><td><b>Great beasts</b></td><td>None. The earliest row is Year 3; Year 4 at peril 1.</td><td>One visit in the year at most, and on average one in two years. None in a season with a siege or a rising.</td></tr>
+        <tr><td><b>The worst single visit, unfought</b></td><td>—</td><td>The drake: 1,000 ☼ of what lay outdoors, three animals, three outdoor buildings. Renown 100 is some 49,000 ☼ of portable goods, so about 2% of it. No dwarf, if they stayed in.</td></tr>
+        <tr><td><b>The worst single visit, fought and lost</b></td><td>—</td><td>Whoever fought. The giant in the larder: up to the food stockpile it reaches, and the doors on the way. The beast still leaves on its day.</td></tr>
+        <tr><td><b>Dangerous wild arrivals</b></td><td>Four a year at most, as today: the 28-day quiet spell is shared. New species change which, not how many.</td><td>The same four.</td></tr>
+        <tr><td><b>Vermin</b></td><td>None under 40 loose units of food. At the cap, 12 units a day from a hall with 480 lying loose.</td><td>The same cap.</td></tr>
+        <tr><td><b>Other habits, a year</b></td><td>A magpie: one small thing a day left outdoors. A wolverine: a carcass a day left out. A beaver: one flooded pasture. A rust grub: a bar a day until someone looks at the note.</td><td>The same, and a herd's stampede through a field once or twice.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><b>Warned before harm.</b> Every beast is announced one to three days ahead, in a line that names it and says when. The Coming block adds what it takes and that it leaves. The alert that brings civilians in is the one a raid uses. The only harm without a warning is an animal's, and each dangerous arrival is an alert, as today.</li>
+    <li><b>No spiral.</b> A beast's chance falls when renown falls, so a hall that has lost goods draws fewer. After a visit comes a rest of two to four years. A beast takes a capped amount and a sated one leaves early. It never arrives on top of a siege. It does not grow with the hall, and nothing a beast does brings another.</li>
+    <li><b>The floor.</b> A hall that reads the warning and shuts its doors loses what it left outside. That is the owner's rule, and no beast's row is allowed to break it.</li>
+    <li><b>The one exception to "no dwarf".</b> The black hound names a dwarf three nights ahead. A door keeps that dwarf alive.</li>
+  </ul>
+
+  <h2 id="rename"><span class="num">9</span>The rename table</h2>
+  <p><span class="tag r">owner</span> Goblins, everywhere a player reads. In the live spec (<code>docs/</code> without <code>archive/</code>, <code>work/</code>, <code>mockups/</code>, <code>process/</code>): <b>216 display mentions in 37 files</b>, 162 of "Gloam" and 54 of lower-case "gloam". <b>88 id mentions stay</b>: 75 of <code>gloam_</code> in 9 files and 13 of <code>hostile:gloam</code>, <code>civDistance.gloam</code> and the civ id.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Form</th><th>Today</th><th>Becomes</th><th class="n">About</th></tr></thead>
+      <tbody>
+        <tr><td>The people, in running text</td><td>the Gloam (are, have, come, do not forget)</td><td>the goblins, lower case, plural verbs as they stand</td><td class="n">63</td></tr>
+        <tr><td>One of them; several</td><td>a Gloam; "3 Gloam are caught in it"; "a horde of Gloam"</td><td>a goblin; "3 goblins are caught in it"; "a horde of goblins"</td><td class="n">8</td></tr>
+        <tr><td>Possessive</td><td>the Gloam's tower; a Gloam porter's</td><td>the goblins' tower; a goblin porter's</td><td class="n">3</td></tr>
+        <tr><td>Adjective before a party</td><td>Gloam raid, Gloam siege, Gloam raiders, Gloam ambush, Gloam party, Gloam thief</td><td>goblin raid, goblin siege, goblin raiders, goblin ambush, goblin party, goblin thief</td><td class="n">33</td></tr>
+        <tr><td>Unit display names (<code>creatures.md</code>, column <code>name</code>)</td><td>gloam snatcher, warrior, archer, captain, hexer, picklock, sapper, driver, blaster; gloam catapult</td><td>goblin snatcher, goblin warrior, goblin archer, goblin captain, goblin hexer, goblin picklock, goblin sapper, goblin driver, goblin blaster; goblin catapult</td><td class="n">52</td></tr>
+        <tr><td>Units that keep their names</td><td>bone-caller, trollkin, rockgnaw, risen dead</td><td>unchanged</td><td class="n">0</td></tr>
+        <tr><td>Powder and engine lines (18 § Siege breakers)</td><td>A Gloam powder crew; the Gloam charge; a Gloam driver; a Gloam ladder</td><td>A goblin powder crew; the goblin charge; a goblin driver; a goblin ladder</td><td class="n">23</td></tr>
+        <tr><td>The civilization's name (<code>regions-biomes-and-traits.md</code> § Civilizations, column <code>name</code>)</td><td>the Gloam</td><td>the Goblins, capital: a proper name beside Mountainhome, Hillfolk, Wildwood</td><td class="n">4</td></tr>
+        <tr><td>World map</td><td>"Gloam: no land route"; "home of the Gloam"; the Gloam home</td><td>"Goblins: no land route"; "home of the Goblins"; the goblin home</td><td class="n">6</td></tr>
+        <tr><td>Renown lines (18 § Player-facing behavior)</td><td>"at renown 60, the Gloam come as at peril 3"; "have drawn the Gloam"</td><td>"…, the goblins come as at peril 3"; "have drawn the goblins"</td><td class="n">3</td></tr>
+        <tr><td>Lore (<code>vision.md</code> § Lore primer)</td><td>"<b>The Gloam</b> — goblins of the twilight passes."</td><td>"<b>The goblins</b> — raiders out of the twilight passes."</td><td class="n">1</td></tr>
+        <tr><td>Glossary</td><td>"a gloam caster"; "Civilization — Mountainhome, Hillfolk, Wildwood, Gloam."</td><td>"a goblin caster"; "… Wildwood, Goblins."</td><td class="n">3</td></tr>
+        <tr><td>Name lists (<code>names.md</code>)</td><td>"a Gloam prefix (Gnash, Sneer, Rat, Grub, Mire, Skulk)"</td><td>"a goblin prefix (…)": the six stay</td><td class="n">4</td></tr>
+        <tr><td>Section headings</td><td>"Gloam, Hillfolk bandits, the restless dead"; "Beasts of the Gloam"; "Ambushes (Gloam warriors and archers …)"; "Sieges (… Gloam plus trollkin …)"</td><td>"Goblins, Hillfolk bandits, the restless dead"; "Beasts of the goblins"; "(goblin warriors and archers …)"; "(… goblins plus trollkin …)"</td><td class="n">4</td></tr>
+        <tr><td>The killer kind (<code>artifacts.md</code>)</td><td>stem Gloam, phrase "the Gloam": Gloam-killer</td><td>stem Goblin, phrase "goblins": Goblin-killer. Id <code>gloam</code> stays.</td><td class="n">3</td></tr>
+        <tr><td>The quirk and its thought</td><td>Gloam-forged; "Carrying a Gloam thing."</td><td>Goblin-forged; "Carrying a goblin thing." Ids <code>gloam_forged</code>, <code>carrying_gloam_thing</code> stay.</td><td class="n">6</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">The last column sorts the 216 by form, by eye from the grep; it is a guide to effort, and the files' own counts below are exact.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>File</th><th class="n">Display mentions</th><th>File</th><th class="n">Display mentions</th></tr></thead>
+      <tbody>
+        <tr><td><code>02-systems/18-threats-monsters-and-raids.md</code></td><td class="n">59</td><td><code>03-content/names.md</code></td><td class="n">4</td></tr>
+        <tr><td><code>fun-features.md</code></td><td class="n">26</td><td><code>ui-screens/menus-and-world.md</code></td><td class="n">4</td></tr>
+        <tr><td><code>ui-screens/panels.md</code></td><td class="n">23</td><td><code>00-vision/glossary.md</code></td><td class="n">3</td></tr>
+        <tr><td><code>03-content/creatures.md</code></td><td class="n">17</td><td><code>02-systems/03-terrain-and-mining.md</code></td><td class="n">3</td></tr>
+        <tr><td><code>ui-screens/fortress-screen.md</code></td><td class="n">11</td><td><code>03-content/threat-schedules.md</code></td><td class="n">3</td></tr>
+        <tr><td><code>02-systems/01-world-generation.md</code></td><td class="n">6</td><td>Seven files with 2 each: 23, <code>02-systems/README.md</code>, <code>balance.md</code>, <code>personality-and-thoughts.md</code>, <code>regions-biomes-and-traits.md</code>, <code>schemas/components.md</code>, <code>balance-status.md</code></td><td class="n">14</td></tr>
+        <tr><td><code>02-systems/16-combat.md</code></td><td class="n">6</td><td>Thirteen files with 1 each: <code>vision.md</code>, <code>extension-guide.md</code>, 10, 13, 19, 22, <code>row-order.md</code>, <code>ui-keymap-and-screens.md</code>, <code>acceptance-tests.md</code>, <code>algorithms/world-generation.md</code>, <code>event-catalog.md</code>, <code>schemas/system-state.md</code>, <code>tooling.md</code></td><td class="n">13</td></tr>
+        <tr><td><code>02-systems/24-ui-and-input.md</code></td><td class="n">6</td><td><code>00-vision/player-experience.md</code></td><td class="n">4</td></tr>
+        <tr><td><code>02-systems/25-runecraft.md</code></td><td class="n">5</td><td><code>00-vision/scope.md</code></td><td class="n">4</td></tr>
+        <tr><td><code>03-content/artifacts.md</code></td><td class="n">5</td><td><b>All 37 files</b></td><td class="n"><b>216</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>Not a plain replace.</b></p>
+  <ul>
+    <li><b>Case.</b> "Gloam" is always capital; "goblin" is a common noun. Lower case in running text and unit names, capital only at a sentence's start and in the civilization's proper name, "the Goblins".</li>
+    <li><b>Number.</b> "Gloam" is its own plural: "3 Gloam", "a horde of Gloam", "the Gloam have". Each needs "goblins". As an adjective it is singular: "goblin raid".</li>
+    <li><b>Already goblin.</b> The spec says "goblin" 38 times in 24 files ("<code>G</code> goblin", "Eight goblins cross the moat's edge"). A replace must not make "goblins — goblins of the twilight passes" of the lore line; that line is rewritten.</li>
+    <li><b>Ids stay</b>, and a replace must not touch them: <code>gloam_*</code> species, the wildcard <code>gloam_*</code>, <code>hostile:gloam</code>, the civ id <code>gloam</code>, <code>civDistance.gloam</code>, <code>civEdges</code>' key, <code>killerKinds | gloam</code>, <code>gloam_forged</code>, <code>carrying_gloam_thing</code>, and links to audits with "gloam" in a file name. One line in <code>creatures.md</code> § Column key says why: "Ids keep <code>gloam</code>: they are in saves, the row order and tests. The people are goblins wherever a player reads."</li>
+    <li><b>History stays.</b> <code>docs/archive/</code> (202 mentions in 104 files), <code>docs/work/</code> and every report are records and are not edited.</li>
+    <li><b>The twilight stays.</b> The trait <code>twilight_pass</code> and "the twilight passes" keep their names: it is where goblins come from.</li>
+  </ul>
+  <p><b>The sister designs' words.</b> Pages are records and keep their text; what they propose is built under the new name.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Page</th><th class="n">Mentions</th><th>Words that reach the game, and how they read</th></tr></thead>
+      <tbody>
+        <tr><td>Artifacts and inspiration, detailed (and its first page, its mock-ups)</td><td class="n">37 (20, 4)</td><td>Gloam-forged → Goblin-forged. Gloam-killer → Goblin-killer. "Gloam prefixes" → goblin prefixes. "a gloam captain's" → a goblin captain's. "Gloam-borne" and "Gloam bow" of the first page were not taken into the spec.</td></tr>
+        <tr><td>The unquiet dead, detailed (and its mock-ups)</td><td class="n">27 (5)</td><td>"a gloam warrior's" body → a goblin warrior's. "Gloam bone-caller", "Gloam caster" → goblin bone-caller, goblin caster. "the Gloam raise" → the goblins raise.</td></tr>
+        <tr><td>Battle magic (and the earlier More Magic page)</td><td class="n">14 (6)</td><td>"gloam warrior", "gloam torso", "the Gloam bring", "Gloam hexer", "Gloam casters" → goblin forms. No "Gloam ash-hexer" stands in either page as of this writing; if the detailed battle-magic page names one, it is a "goblin ash-hexer".</td></tr>
+        <tr><td>More Monsters, the first page</td><td class="n">—</td><td>Its § 7 is the record of the choice.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="edits"><span class="num">10</span>Spec edits by document</h2>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Document</th><th>Edit</th></tr></thead>
+      <tbody>
+        <tr><td><code>00-vision/vision.md</code></td><td>Lore primer: the goblins. The shape of a game, step 7: raids scale with wealth "where raiders come at all". The glyph note gains nothing.</td></tr>
+        <tr><td><code>00-vision/scope.md</code></td><td>Design foundations: "the goblins as the only raider civilization". Out of scope stays as it is; add to the future list: the four deferred beasts, a second people, a named beast per world. Requested features: "Monsters in caves" gains "and great beasts above ground".</td></tr>
+        <tr><td><code>00-vision/glossary.md</code>, <code>player-experience.md</code></td><td>The rename. New entries: habit, vermin, great beast, quiet region, bestiary. Peril's line: "how near the goblins are … ; 0 is a quiet region".</td></tr>
+        <tr><td><code>02-systems/01-world-generation.md</code></td><td>A stage after Traits: the signature set (§ 4.3); the region record's <code>fauna</code>; the stream. The rename in § Civilizations.</td></tr>
+        <tr><td><code>02-systems/02-embark-and-loadout.md</code></td><td>§ Site summary: the Wildlife row reads the region's record; rows for passing herds and great beasts.</td></tr>
+        <tr><td><code>02-systems/08-animals-and-domestication.md</code></td><td>New sections § Habits, § Vermin, § Passage (§ 4.1, 4.2). § Wild spawning: new species on <code>08.fauna</code>, by the region's record, sharing the quiet spell. § Tame behavior: ratters. § Registrations and constants. The README's line for 08 gets its fourth temper back.</td></tr>
+        <tr><td><code>02-systems/09</code>, <code>13</code>, <code>14</code>, <code>16</code>, <code>17</code></td><td>09: a forager may take from a fish pool. 13: the loose-food count; the target classes forage reads. 14: a <code>dam</code> construction; a bar-eater at a metal door. 16: the attack-trait bracket, <code>charge</code>. 17: the vermin flag out of the infection roll; knocked down by a charge.</td></tr>
+        <tr><td><code>02-systems/18-threats-monsters-and-raids.md</code></td><td>§ Schedule: the kind <code>beast</code>, read at the region's peril. § Schedule peril: the sentence of § 4.5. A new § Great beasts (§ 4.4). § Party AI: the purpose <code>beast</code>, the state <code>away</code>. A reader <code>dueWithin</code>. § Player-facing behavior: the lines. State, events, constants. The rename, 59 places.</td></tr>
+        <tr><td><code>02-systems/19</code>, <code>20</code>, <code>22</code>, <code>23</code>, <code>24</code></td><td>19: no beast in a cage; a trap's hit engages. 20: <code>beast</code> in <code>RAIDING</code>. 22: a flier of the <code>large</code> size and where it perches; the hound's "no running water". 23: the compositor's "vermin" now has a class behind it. 24: the bestiary and the panel block, after mock-ups.</td></tr>
+        <tr><td><code>03-content/creatures.md</code></td><td>Column <code>habit</code>; the tables Vermin and Great beasts; 22 rows, then 8; remains, butcher parts, cold, plurals (§ 3.1, 3.2, 3.6). The rename in <code>name</code> cells and two headings; the line on ids.</td></tr>
+        <tr><td><code>03-content/habits.md</code> (new)</td><td>§ 3.3.</td></tr>
+        <tr><td><code>03-content/threat-schedules.md</code></td><td>§ Great beasts (§ 3.7). Peril 0: the bandit row goes; "A region of peril 0 never steps"; the schedule-peril table's row for 0 becomes 0, 0, 0. § Trait modifiers: <code>serene_vale</code>'s line shortens.</td></tr>
+        <tr><td><code>03-content/regions-biomes-and-traits.md</code></td><td>The traits' fauna cells (§ 3.4). The civilization's name. <code>serene_vale</code>'s ban list.</td></tr>
+        <tr><td><code>03-content/items.md</code>, <code>materials.md</code>, <code>weapons-and-armor.md</code></td><td>Thirteen rows (§ 3.8); what cinder shell, nosehorn hide and qiviut do as materials.</td></tr>
+        <tr><td><code>03-content/artifacts.md</code></td><td>§ 3.9; the heart goods; the quirk's name; no <code>gloam</code> roll at peril 0.</td></tr>
+        <tr><td><code>03-content/personality-and-thoughts.md</code>, <code>names.md</code>, <code>embark-catalog.md</code>, <code>ui-keymap-and-screens.md</code></td><td>Ten thoughts. Goblin prefixes. The hint: "a cat keeps the rats down, and everyone loves it." Two milestones: the region's bestiary complete; a great beast seen off.</td></tr>
+        <tr><td><code>03-content/glyphs-and-colors.md</code>, <code>row-order.md</code></td><td>No new colour. The dam's glyph. Every new row at the end of its table, in the order of this page.</td></tr>
+        <tr><td><code>04-implementation/</code></td><td><code>event-catalog.md</code>: 12 events and one that gains fields. <code>save-format.md</code>, <code>schemas/</code>: § 5's fields. <code>acceptance-tests.md</code>: § 12's tests. <code>ui-screens/</code>: after mock-ups.</td></tr>
+        <tr><td><code>fun-features.md</code></td><td>The cat's gift; the goose and the caravan; the statue in the way; the giant and the brewery.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="look"><span class="num">11</span>Look items that need mock-ups first</h2>
+  <ul>
+    <li><b>The bestiary panel</b>: where it lives, how a row reads, the region's count. § 4.6 is its content.</li>
+    <li><b>The world map's region panel</b>: the Wildlife lines grown, passing herds, the great beasts' line, the quiet region's line.</li>
+    <li><b>The Threats panel</b>: the Great beasts line, the Coming block for a beast, the quiet region's block.</li>
+    <li><b>Thirty pictures</b> in graphical mode: 22 animals and 8 beasts. Each is drawn at once by the fallback (its body plan's picture, else its glyph, 23 § The sprite atlas), so no row waits for art. The beasts are the ones a stand-in will not do for.</li>
+    <li><b>How a size-200 creature is drawn</b> on one tile in both modes, and a flier on its perch.</li>
+    <li><b>A hidden night visitor</b>: what the player sees of a hound outside the light.</li>
+    <li><b>The dam tile</b>, the <b>troll statue</b>, the <b>boulders at the gate</b>, a <b>magpie's nest</b> in a tree.</li>
+    <li><b>Rats</b>: whether twelve glyphs in a larder read as a problem or as noise.</li>
+  </ul>
+
+  <h2 id="measure"><span class="num">12</span>Measurement plan</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>What is guessed</th><th>How to measure it before trusting it</th></tr></thead>
+      <tbody>
+        <tr><td>How many regions of peril 0 a world has</td><td>Count them over twenty world seeds, by biome. Cheap: world generation only. Before the world map's line ships.</td></tr>
+        <tr><td>The schedule rows of § 3.7 and the table of § 4.4</td><td>Run the schedule alone, no combat, over the ten-year economies at perils 1 to 4: visits a hall, the year of the first, the gaps. The aim: a settled peril-2 hall's first around Year 5, two or three in ten years.</td></tr>
+        <tr><td>That an unfought visit costs what its row says</td><td>An arena a beast: a hall of thirty behind shut doors with goods, animals and buildings left out. Count what is lost. No dwarf may be.</td></tr>
+        <tr><td>That each beast can be beaten, and by what</td><td>The same arena with one squad in the kit its row names, then with none. Dwarves lost, and whether it fled or fell.</td></tr>
+        <tr><td>Stay, sated amounts, flee percents</td><td>From the two arenas: a stay should end before a hall behind doors runs short of drink.</td></tr>
+        <tr><td>Dangerous arrivals stay at four a year or fewer; old seeds keep their days</td><td>The three-year sweep's arrival alerts by biome, before and after. One old seed's first year, day for day, with the new stream empty.</td></tr>
+        <tr><td>Wildlife deaths at peril 0 stay near 0.25 a three-year hall</td><td>The sweep's seven peril-0 seeds, with batch one, then batch two.</td></tr>
+        <tr><td>Rats cost little</td><td>Stores lost a year in the player-path scenario, with barrels and without.</td></tr>
+        <tr><td>Each habit's rate</td><td>A year on a map of the species' biome with a careless hall: items, carcasses, bars, fish and crops lost, by habit.</td></tr>
+        <tr><td>A passage of forty does not slow a tick or crowd out a raid</td><td>Tick time with the herd on the map; the creature cap with a raid arriving the same day.</td></tr>
+        <tr><td>Peril 0 without bandits</td><td>The seven peril-0 seeds again: deaths, renown, and whether Hillfolk reputation still matters to anyone.</td></tr>
+        <tr><td>The rename leaves no string behind</td><td>A content check: no display string, name cell or UI line holds "Gloam" or "gloam" outside an id.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="build"><span class="num">13</span>Build plan</h2>
+  <ol class="steps">
+    <li><b>Wave 0, the smallest release: goblins and the quiet hall.</b> (a) The rename by § 9's table, with its content check. (b) Count the peril-0 regions. (c) The sentence of § 4.5, the peril-0 rows, the two lines. No new system. Worth shipping alone.</li>
+    <li><b>Wave 1: habits, and the first twelve.</b> (a) The <code>habit</code> column, <code>habits.md</code>, the content check. (b) The hooks forage, signal and infest. (c) The twelve rows of batch one with their streams, remains and parts; <code>cinder_shell</code>; the <code>rat</code> killer kind. (d) The sweep's arrival and death counts.</li>
+    <li><b>Wave 2: the other ten, and the bestiary.</b> (a) The hooks herd response, attack trait, quarry order, works terrain, passage. (b) The ten rows of batch two; <code>qiviut</code>, <code>nosehorn_hide</code>. (c) The region record's <code>fauna</code> and the signature stage, which draws nothing yet. (d) Mock-ups of the bestiary and the region panel, then the panels.</li>
+    <li><b>Wave 3: the visit rule, with the hill giant.</b> (a) The schedule kind, gates, draws and warning. (b) The party purpose, "here", engaged, sated, leaving; the panel's lines. (c) The giant's row. (d) The schedule run and the giant's two arenas.</li>
+    <li><b>Wave 4: the iron boar, then the hoard drake.</b> The boar is a row on wave 2's <code>charge</code>. The drake needs a flier of this size, a perch, and a breath that lights tiles: one task each.</li>
+    <li><b>Wave 5: the other five.</b> Rime wyrm (a creature as a cold source). Roc (on the drake's flier work). Dawn troll (night visits, the statue). Black hound (the named dwarf, running water). Old root (wood-only doors, saplings). Each is a row and one small rule, with its arena.</li>
+    <li><b>Later.</b> The twenty-eight, a biome at a time, with the signature draw when a pool passes six. The four deferred beasts when their hooks have a second use.</li>
+  </ol>
+  <p class="cite">Waves 0 and 1 need no mock-up. Pictures follow each wave as look items and hold nothing up.</p>
+
+  <h2 id="open"><span class="num">14</span>Open questions</h2>
+  <ol class="questions">
+    <li>At peril 0, does the lone thief stay? <span class="rec">Yes. A theft is not a raid, and a dog or a goose keeps a job. Say no and peril 0 has no hostile visitor at all.</span></li>
+    <li>Does any great beast visit a quiet region? <span class="rec">No. With lures gone there is no reason left to let some in.</span></li>
+    <li>Is "wealth" renown, or its goods part alone? <span class="rec">Renown: it is what raids read and what the panel shows. Goods alone would spare a crowded, poor hall.</span></li>
+    <li>How rare? <span class="rec">The table of § 4.4: a settled hall at peril 2 about once in four years, its first around Year 5; a rich one at peril 4 once in two.</span></li>
+    <li>An unfought beast breaks no door, even one that could. Raids with trollkin do break doors. Is "same as raids" meant that far? <span class="rec">No: beasts stay outside unless struck. It is what makes waiting always work.</span></li>
+    <li>May the black hound kill the dwarf it names? It is the one beast that takes a dwarf from a hall that did not fight. <span class="rec">Yes, with three nights' warning and a door as the whole answer.</span></li>
+    <li>Four beasts deferred, two dropped (§ 3.6). <span class="rec">As listed. The mere-walker is the one worth a second look, if a beast that enters a hall is ever wanted.</span></li>
+    <li>The civilization's display name: "the Goblins"? <span class="rec">Yes, plain, beside Mountainhome, Hillfolk and Wildwood.</span></li>
+  </ol>
+
+</main>
+</body>
+</html>
