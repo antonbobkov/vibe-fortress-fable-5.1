@@ -1805,15 +1805,18 @@ export class AnnouncementLog {
    * 13 § Rot, miasma: the line names what rots and where, from the rotting stacks on the event's
    * tiles (the largest, summed by material within its place): "Miasma spreads from 20 rotten turnip
    * in Stockpile #2 (Food)." The fortress's first such line adds where rotten food belongs; with no
-   * rotting item found there, the line is the plain "Miasma spreads.". Only the event's discovered
-   * tiles count: with none, there is no line.
+   * rotting item found there or beside, the line is the plain "Miasma spreads.". Only the event's
+   * discovered tiles count: with none, there is no line. A place has one line a day, which takes the
+   * newest heap's words and counts the times it came.
    */
   private announceMiasma(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     // Miasma spreading only over tiles the player has not discovered has no line, and the line names
     // only rot on discovered tiles.
     const tiles = (Array.isArray(fields['tiles']) ? fields['tiles'] as TileIndex[] : []).filter((t) => discovered(readers, t));
     if (tiles.length === 0) return null;
-    const source = miasmaSource({ readers, registry: this.registry, strings: this.strings }, tiles);
+    // The event's tiles are those the miasma is new on: the rot may lie beside them, on a tile it had already.
+    const env = { readers, registry: this.registry, strings: this.strings };
+    const source = miasmaSource(env, tiles) ?? miasmaSource(env, this.beside(readers, tiles));
     let key = spec.stringKey;
     let text = this.strings.get(key);
     let focus = tiles[0];
@@ -1838,6 +1841,15 @@ export class AnnouncementLog {
       if (this.history.miasmaAdvised !== true) {
         this.history.miasmaAdvised = true;
         text = `${text} ${this.strings.get('announce.miasma_advice')}`;
+      }
+      const today = this.lineToday(key, text, tick);
+      if (today !== null) {
+        const advice = ` ${this.strings.get('announce.miasma_advice')}`;
+        today.text = today.text.endsWith(advice) && !text.endsWith(advice) ? text + advice : text;
+        today.tick = tick;
+        today.count += 1;
+        today.focus = source.tile;
+        return { line: today, severity: spec.severity, focus: today.focus, folded: true };
       }
     }
     return this.appendStanding(spec.severity, text, tick, focus, spec.category, key);
@@ -2144,6 +2156,30 @@ export class AnnouncementLog {
       return prev;
     }
     return null;
+  }
+
+  /** The newest line of a standing alert's key and condition ({@link condition}), when it last came on the day of `tick`; null otherwise. */
+  private lineToday(key: string, text: string, tick: number): LogLine | null {
+    const which = this.condition(key, text);
+    const day = dayIndexOf(tick);
+    for (let k = this.lines.length - 1; k >= 0; k -= 1) {
+      const prev = this.lines[k] as LogLine;
+      if (prev.key === key && this.condition(key, prev.text) === which) return dayIndexOf(prev.tick) === day ? prev : null;
+    }
+    return null;
+  }
+
+  /** The discovered tiles beside `tiles` on their levels, each once, ascending. */
+  private beside(readers: ReaderSet, tiles: readonly TileIndex[]): TileIndex[] {
+    const near = new Set<TileIndex>();
+    const map = readers.map;
+    for (const t of tiles) {
+      const { x, y, z } = map.unpack(t);
+      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+        if (map.inBounds(x + dx, y + dy, z) && discovered(readers, map.index(x + dx, y + dy, z))) near.add(map.index(x + dx, y + dy, z));
+      }
+    }
+    return Array.from(near).sort((a, b) => a - b);
   }
 
   /** Whether the log holds a line of the key with these words (as the log capitalizes them) from the season of `tick`. */
