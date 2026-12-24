@@ -50,6 +50,7 @@ export function tradeSession(game: Game): TradeSessionScreen {
     merchantItems: () => wares,
     depotItems: () => ours,
     reputation: () => 12,
+    tradeRegard: () => 4,
     marginPercent: () => 10,
     depotHauls: () => 0,
     session: () => session as unknown as ReturnType<TradeReader['session']>,

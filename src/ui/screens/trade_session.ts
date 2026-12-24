@@ -469,7 +469,7 @@ export class TradeSessionScreen implements Screen {
       const text = wooden ? `${this.strings.get('ui.trade.verdict.wooden')} ${verdict.text}` : verdict.text;
       surface.text(2, footer + 1, text, wooden || verdict.tone === 'bad' ? t.bad : verdict.tone === 'dim' ? t.dim : t.good);
     }
-    // 20 § Reputation effects: what the offer adds to their regard, what the next band opens, and what raises it (T-1549).
+    // 20 § Reputation effects: what the offer adds to their regard, what raises it and what the next band opens (T-1549).
     const regard = this.regardLine(totals);
     label(surface, 2, footer + 2, regard, { fg: t.dim, width: available, keys: false });
     if (Array.from(regard).length > available) surface.tooltip({ col: 2, row: footer + 2, cols: available, rows: 1 }, regard);
@@ -508,8 +508,8 @@ export class TradeSessionScreen implements Screen {
   }
 
   /**
-   * The line on their regard: what the marked offer adds to it ("This trade: reputation +9."), what
-   * the next band opens and what raises it (20 § Reputation effects).
+   * The line on their regard: what the marked offer adds to it ("This trade: +9."), what
+   * raises it and what the next band opens (20 § Reputation effects).
    */
   regardLine(totals: TradeTotals = this.totals()): string {
     const trade = this.trade();

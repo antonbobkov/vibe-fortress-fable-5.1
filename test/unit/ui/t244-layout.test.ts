@@ -12,7 +12,7 @@ function embark() {
   return new EmbarkScreen(registry, 't244-layout', { name: 'Greenhollow', peril: 0, tempC: 12 }, { embark: () => {}, back: () => {} }, keymap, strings);
 }
 function trade() {
-  const reader = { activeCaravan: () => ({ civ: 'hillfolk' }), session: () => ({ traderId: 1 }), merchantItems: () => [], depotItems: () => [], depotHauls: () => 0, reputation: () => 12, marginPercent: () => 15 };
+  const reader = { activeCaravan: () => ({ civ: 'hillfolk' }), session: () => ({ traderId: 1 }), merchantItems: () => [], depotItems: () => [], depotHauls: () => 0, reputation: () => 12, marginPercent: () => 15, tradeRegard: () => 5, giftRegard: () => 5 };
   const readers = { entities: { get: () => ({ name: 'Rannveig Copperhammer' }) }, has: (id: string) => id === '10', of: (id: string) => id === '10' ? { skill: () => 12 } : reader } as unknown as ReaderSet;
   return new TradeSessionScreen({ registry, readers, strings, submit: () => {}, commandTick: () => {}, back: () => {} });
 }
@@ -61,7 +61,7 @@ describe('T-244 complete text at eighty columns', () => {
     const s = surface(80, 50), t = trade();
     vi.spyOn(t, 'totals').mockReturnValue({ take: 1250000, give: 1350000, required: 1437500, shortfall: 87500 }); t.draw(s);
     expect(s.lines()[1]).toContain('+12');
-    expect(s.lines()[45]).toContain('1437500 ☼');
+    expect(s.lines()[44]).toContain('1437500 ☼');
   });
   it.each(['arriving', 'at_depot', 'leaving'])('shows the caravan marker while %s', state => {
     const readers = { calendar: { seasonName: 'spring', dayOfSeason: 1, year: 1 }, has: (id: string) => id === '20', of: () => ({ activeCaravan: () => ({ state }) }) } as unknown as ReaderSet;

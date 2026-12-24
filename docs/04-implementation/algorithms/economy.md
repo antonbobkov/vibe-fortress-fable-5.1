@@ -64,7 +64,7 @@ price(civ, it) = valuation(civ, it) * MERCHANT_MARKUP / 100
 margin(civ) = max(MARGIN_MIN, MARGIN_BASE - tradingSkill(trader) * MARGIN_PER_SKILL - reputation[civ] / MARGIN_REP_DIVISOR)
 acceptOffer(give, take): G = Σ valuation(civ, it)*qty for give; T = Σ price(civ, it)*qty for take
   if take empty: gift: reputation += min(10 - giftedThisCaravan, G/100); transfer; emit GiftGiven; return
-  if G >= ceil(T * (100 + margin)/100): transfer both ways; reputation += clamp(1, 5, floor(T / 500)); xp(trader, 'trading', TRADE_XP * (1 + (G+T)/2000)); emit TradeCompleted
+  if G >= ceil(T * (100 + margin)/100): transfer both ways; visit.bought += T; r = max(visit.bought > 100 ? 2 : 1, min(15, round(15 * visit.bought * 100 / (visit.brought * 25)))); reputation += max(0, r - visit.regard); visit.regard = max(visit.regard, r); xp(trader, 'trading', TRADE_XP * (1 + (G+T)/2000)); emit TradeCompleted
   else: emit TradeRefused{ shortfall: ceil(ceil(T*(100+margin)/100) - G) }
   wood penalty: for it in give with class wood (or wooden furniture) and civ == wildwood: reputation -= 2 (once per item per session; applied before the accept check, so a refused offer pays it too)
 goodsGeneration(civ): budget = CARAVAN_VALUE_BASE + renown*CARAVAN_VALUE_PER_RENOWN + rep*CARAVAN_VALUE_PER_REP

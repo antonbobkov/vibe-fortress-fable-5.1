@@ -303,8 +303,8 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     if (lines.length > shown.length) s.tooltip({ col, row, cols: width, rows: shown.length }, wait);
     row += shown.length;
   }
-  // 20 § Reputation effects: what the next band opens, and what raises their regard (T-1549).
-  row += wrapLabel(s, col, row, regardNext(ctx.strings, civ, trade.reputation(civ)), { fg: s.theme.dim, width, indent: 2, maxRows: 5 });
+  // 20 § Reputation effects: what raises their regard and what the next band opens (T-1549).
+  row += wrapLabel(s, col, row, regardNext(ctx.strings, civ, trade.reputation(civ)), { fg: s.theme.dim, width, indent: 2, maxRows: 4 });
   // The goods are facts: they wrap under the line, two cells in, at most three rows (24 § Input model).
   row += wrapLabel(s, col, row, ctx.strings.get('ui.civ.last_brought', { goods: lastBroughtText(ctx.registry, ctx.strings, trade.lastBrought(civ)) || ctx.strings.get('ui.civ.nothing') }), { width, indent: 2, maxRows: 3 });
   const requestsWidth = label(s, col, row++, ctx.strings.get('ui.civ.requests'), { fg: s.theme.key, width });
