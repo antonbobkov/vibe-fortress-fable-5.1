@@ -15,3 +15,5 @@ export const LEGEND_BLACK_DAY_DEATHS = 4;
 export const LEGEND_LINGERED = 5;
 /** The record names the latest this many of the artifacts gained and lost (13 § Artifacts). */
 export const LEGEND_ARTIFACTS = 12;
+/** The record names the latest this many visits of great beasts (18 § Great beasts). */
+export const LEGEND_BEASTS = 12;

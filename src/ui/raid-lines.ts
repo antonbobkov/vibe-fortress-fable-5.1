@@ -63,6 +63,8 @@ export function whenWords(strings: Strings, tick: number, now: number): string {
  * "tomorrow" when 18 lists none.
  */
 export function warningWhen(strings: Strings, readers: ReaderSet, warning: Readonly<Record<string, unknown>>): string {
+  const beast = warning['kind'] === 'beast' && readers.has('18') ? readers.of<ThreatsReader>('18').beasts()?.coming ?? null : null;
+  if (beast !== null) return whenWords(strings, beast.arrivalTick, readers.calendar.tick);
   const coming = readers.has('18')
     ? readers.of<ThreatsReader>('18').coming().filter((c) => c.kind === warning['kind'] && c.civ === warning['civ'] && c.edge === warning['edge']).pop()
     : undefined;
@@ -327,8 +329,15 @@ function roleStands(readers: ReaderSet, party: Party, role: string): boolean {
 export function partyWords(strings: Strings, registry: Registry, party: Party, readers?: ReaderSet): string {
   const kind = readers === undefined ? undefined : deadKind(readers, party);
   if (kind !== undefined) return speciesPlural(registry.table<NamedRow>('creatures').byIndex(kind));
+  if (party.purpose === 'beast') return beastPartyName(registry, party);
   const key = `announce.party.${party.purpose}`;
   return strings.get(strings.has(key) ? key : 'announce.party.raid', { civ: civAdjective(strings, registry, party.civ) });
+}
+
+/** 18 § Great beasts: a beast's party of one is the beast, "hill giant". */
+function beastPartyName(registry: Registry, party: Party): string {
+  const species = party.beast?.species ?? '';
+  return (registry.table<NamedRow>('creatures').byId(species)?.name ?? species).toLowerCase();
 }
 
 /** The species of a party of the dead who rise (18 § Party composition), when its members on the map are of one. */
@@ -350,6 +359,12 @@ function onMap(readers: ReaderSet, m: number): boolean {
  * word reads as itself.
  */
 export function partyDoingWords(strings: Strings, readers: ReaderSet, party: Party, registry: Registry): string {
+  // 18 § Great beasts: a beast is told by what it does, "eating", "asleep".
+  const beast = party.purpose === 'beast' ? readers.entities.get(party.leaderId, C.Hostile) : undefined;
+  if (beast !== undefined && party.state !== 'retreat') {
+    const own = `ui.threats.doing.beast.${beast.behaviorState}`;
+    if (strings.has(own)) return strings.get(own);
+  }
   if (party.state === 'loiter' && partyShooting(readers, registry, party)) return strings.get('ui.threats.doing.shooting');
   if (party.state === 'loiter') {
     const holding = party.loot.some((id) => {
@@ -387,6 +402,7 @@ export function memberShown(readers: ReaderSet, m: number): boolean {
  * of both numbers, as in Look's `Party` row: a thief pair with one spotted reads "thief, 1, coming".
  */
 export function partyActiveText(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string {
+  if (party.purpose === 'beast') return strings.get('ui.threats.active_beast', { party: partyWords(strings, registry, party), doing: partyDoingWords(strings, readers, party, registry) });
   const count = partyCountWords(strings, readers, party, (m) => memberShown(readers, m));
   return strings.get('ui.threats.active_party', { party: partyWords(strings, registry, party, readers), count, doing: partyDoingWords(strings, readers, party, registry) });
 }
@@ -399,7 +415,7 @@ export function partyActiveText(strings: Strings, registry: Registry, readers: R
  */
 export function partyMakeupText(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string {
   // A party named by its one kind has nothing more to say of it.
-  if (deadKind(readers, party) !== undefined) return '';
+  if (party.purpose === 'beast' || deadKind(readers, party) !== undefined) return '';
   const creatures = registry.table<NamedRow>('creatures');
   const kinds = new Map<number, number>();
   for (const m of party.members) {
@@ -471,6 +487,7 @@ export function partyLeadTile(readers: ReaderSet, party: Party): TileIndex | nul
  * 2, attacking · 2 bandits · morale shaken".
  */
 export function bannerPartyText(strings: Strings, registry: Registry, readers: ReaderSet, party: Party, morale: string): string {
+  if (party.purpose === 'beast') return strings.get('ui.banner.beast', { party: capitalize(partyWords(strings, registry, party)), doing: partyDoingWords(strings, readers, party, registry) });
   const count = partyCountWords(strings, readers, party, (m) => memberShown(readers, m));
   let text = strings.get('ui.banner.party', { party: capitalize(partyWords(strings, registry, party)), count, doing: partyDoingWords(strings, readers, party, registry) });
   const makeup = partyMakeupText(strings, registry, readers, party);
@@ -531,9 +548,9 @@ export const RAIDER_PURPOSES: ReadonlySet<string> = new Set(['raid', 'siege', 'b
 /** The kinds of `RaidArrived` that are announced (a thief comes unseen), and `AmbushSprung`: a raid at the fortress. */
 const ARRIVED_KINDS: readonly unknown[] = ['raid', 'siege', 'bandits'];
 
-/** Whether an event is a raid's danger line: `RaidArrived` of a raid, a siege or bandits, or `AmbushSprung`. */
+/** Whether an event is a raid's danger line: `RaidArrived` of a raid, a siege or bandits, or `AmbushSprung`; a great beast's `BeastArrived` is one like them. */
 export function raidArrival(event: Readonly<Record<string, unknown>>): boolean {
-  return event['type'] === 'AmbushSprung' || (event['type'] === 'RaidArrived' && ARRIVED_KINDS.includes(event['kind']));
+  return event['type'] === 'AmbushSprung' || event['type'] === 'BeastArrived' || (event['type'] === 'RaidArrived' && ARRIVED_KINDS.includes(event['kind']));
 }
 
 /**

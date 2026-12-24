@@ -155,7 +155,7 @@ interface Squad { name: string; leaderId: EntityId; members: EntityId[]; mode: '
                   stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */ }
 type SquadOrder = { kind: 'kill'; targetId: EntityId } | { kind: 'station'; tile: TileIndex }
                 | { kind: 'patrol'; tiles: TileIndex[] } | { kind: 'follow'; dwarfId: EntityId };
-interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush'|'raid'|'siege'|'restless'|'caravan';
+interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush'|'raid'|'siege'|'restless'|'caravan'|'beast';
                   members: EntityId[]; leaderId: EntityId; state: string; goalTile: TileIndex; goalEntity: EntityId;
                   arrivedTick: Tick; stateSince: Tick; loot: EntityId[]; edge: Edge; size: number; outcome?: string; despawnedCount?: number; escapedLootCount?: number; captainIds?: EntityId[];
                   morale?: number /* 18 § Morale, 0 to 100; absent: the purpose's starting morale */; captainLost?: boolean /* the last captain's loss has been taken from morale (once); absent: not yet */;
@@ -163,7 +163,12 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
                   breakers?: string[]; breach?: Record<string, BreachPlan> /* 18 § Siege breakers: the roles it came with and each role's plan; absent: none */;
                   loiterHold?: { since: Tick; ticks: number } /* 18 § Siege breakers: breaker work held the loiter begun at since for ticks; absent: none */; loiterResume?: { since: Tick; hold: number } /* the picklock's clock a next loiter goes on with; absent: none */;
                   firstLoiter?: { since: Tick; hold: number } /* 18 § Party AI, Loiter: its first loiter; absent: none yet */;
-                  lineLoiter?: { since: Tick; hold: number; goal: TileIndex } /* 18 § Party AI, Loiter: its last loiter at a goal out of reach, and its loiter tile; absent: none yet */ }
+                  lineLoiter?: { since: Tick; hold: number; goal: TileIndex } /* 18 § Party AI, Loiter: its last loiter at a goal out of reach, and its loiter tile; absent: none yet */;
+                  beast?: BeastVisit /* 18 § Great beasts: the visit; absent: every other purpose */ }
+interface BeastTook { what: string /* food, drink or animal */; id: string; material?: string; count: number }
+interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;
+                  eaten?: Record<string, number>; livestock?: number /* today's; absent: none */; prey?: { id: EntityId; since: Tick }; killed?: number; nextAt?: Tick;
+                  owners?: EntityId[]; seenBy?: EntityId[] /* ascending; absent: none */; leaving?: string /* left, sated or driven_off; absent: it stays */ }   // 18 § Great beasts
 // BreachPlan (18 § Siege breakers): one breaker role's face (its target and tile, the tiles its crew stands on, its kind: door, wall, hatch, tunnel, rock or bridge), when it was planned and whether it was worked, and each role's own progress (a picklock's, a digger's route, the rockgnaw's, a powder crew's charge, a ladder's crew, state, landing, climber and pushes under `ladder`, `ladder:1`, …, and the catapult's crew, firing tile and stones); its fields are in src/core/components.ts, each optional one absent meaning none
                   done?: number; heard?: boolean; wrong?: boolean; route?: TileIndex[]; step?: number }   // 18 § Siege breakers: one breaker role's face, its stands and its work; route and step a digger's tunnel
 interface Hostile { partyId: EntityId; role: string; behaviorState: string; stealthed: boolean; spotted: boolean;
@@ -174,6 +179,8 @@ interface Hostile { partyId: EntityId; role: string; behaviorState: string; stea
                     wakesNear?: boolean /* a creature of the spawn list: a dwarf within MONSTER_WAKE_RADIUS wakes it (18 § Cavern monsters); absent: no, but yes for a sleeping guardian of an older save */;
                     unheralded?: boolean /* a cavern monster not yet heard: it woke before its cavern's breach, or its line was dropped because it could not walk to the fortress; it is announced when it first can (18 § Cavern monsters); absent: no */;
                     leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */;
+                    quiet?: true /* a great beast let be: it minds nobody and nobody minds it unasked (18 § Great beasts); absent: no */;
+                    outdoors?: true /* a great beast nobody has struck walks only under the open sky (18 § Great beasts); absent: anywhere */;
                     rose?: TileIndex /* a restless dead's: the tile it stood up on (18 § Party composition, The dead who rise); absent: every other hostile, and in older saves */ }
 interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'hunting'; assignedTo: EntityId;
                  pregnantUntil: Tick; lastProductTick: Record<string, Tick>; juvenileUntil: Tick; slaughter: boolean;

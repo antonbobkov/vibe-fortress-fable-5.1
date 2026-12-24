@@ -128,5 +128,10 @@
     "id": "m_inspired_work",
     "trigger": "first ArtifactMade",
     "text": "A work of inspiration was made."
+  },
+  {
+    "id": "m_great_beast",
+    "trigger": "first BeastLeft",
+    "text": "A great beast came to the hall and went."
   }
 ]

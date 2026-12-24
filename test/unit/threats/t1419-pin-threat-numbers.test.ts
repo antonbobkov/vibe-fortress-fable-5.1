@@ -82,8 +82,8 @@ const KINDS: readonly [string, string, number][] = [
 describe('T-1419 18 § Tuning constants', () => {
   it('every number row of 18 § Tuning constants is the constant in threats/constants.ts', () => {
     const rows = tuningConstants('02-systems/18-threats-monsters-and-raids.md');
-    // T-1486: `REVENANT_SHIFT` and `REVENANT_SEARCH`. T-1490: the barrow keeper's reach by night and day, its truce's ring and its balk. T-1492: `MIST_DAYS_MIN` and `MIST_DAYS_MAX`. T-1495: `RESTLESS_LEASH` and `SHUT_DOOR_SEARCH`. T-1519: the artifacts' renown cap, the captain's and the siege's chance, their peril and year, and the return's.
-    expect(rows.length).toBe(117);
+    // T-1486: `REVENANT_SHIFT` and `REVENANT_SEARCH`. T-1490: the barrow keeper's reach by night and day, its truce's ring and its balk. T-1492: `MIST_DAYS_MIN` and `MIST_DAYS_MAX`. T-1495: `RESTLESS_LEASH` and `SHUT_DOOR_SEARCH`. T-1519: the artifacts' renown cap, the captain's and the siege's chance, their peril and year, and the return's. T-1569: the great beasts' six and `FIRST_ROLL_DAYS`.
+    expect(rows.length).toBe(124);
     expect([K.REVENANT_SHIFT, K.REVENANT_SEARCH]).toEqual([5, 3000]);
     const values: Record<string, number> = { ...(K as unknown as Record<string, number>), CANDLE_SPOT_BONUS };
     for (const row of rows) expect([row.name, values[row.name]]).toEqual([row.name, row.value]);
@@ -135,7 +135,8 @@ describe('T-1419 threat-schedules.md read apart from the exporter', () => {
     expect(row('siege', 4)).toMatchObject({ base: 18, perRenown: 500, max: 40, intervalDays: [168, 224], earliest: { year: 2, season: 2 } });
     expect(row('thief', 4).earliest).toEqual({ year: 1, season: 0, day: 14 });
     expect(row('thief', 0).earliest).toEqual({ year: 2, season: 0 });
-    expect(row('bandits', 0).earliest).toEqual({ year: 2, season: 1 });
+    // No armed party comes to a quiet region (T-1565).
+    expect(row('bandits', 0).earliest).toBeNull();
     expect(row('bandits', 1).earliest).toEqual({ year: 1, season: 2 });
     // size = min(max, round(base + renown × perRenown)): a peril-4 siege of renown 0, 30 and 60.
     const s = row('siege', 4);

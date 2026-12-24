@@ -246,6 +246,8 @@ The last words are the log's alert and danger lines, one line per kind of announ
 
 Under the dwarves lost, *Remembered* (`ui.legend.remembered`) lists the epitaphs (§ Inspection, Epitaphs) of the dwarves 14 remembered when the fortress ended, the latest first, up to `LEGEND_EPITAPHS`; a record with none has no such list.
 
+Then *Great beasts* (`ui.legend.beasts`): a line for each visit that has ended, the latest `LEGEND_BEASTS`, oldest first, by its season and how it ended: "Spring, Y5: The hill giant has gone. It took a goat and 20 ale." 18 keeps the visits (`threats.beasts()`); with none there is no heading.
+
 Under the kills of note, a line for each lingerer laid to rest (10 § The lingering), the latest `LEGEND_LINGERED`, oldest first: "Orm Ashbrow lingered 61 days and left for a grave.", or by its wish "… and left when a wolf was killed." (`ui.legend.lingered.<wish>`). The journal keeps them (`lingered`, absent while there is none).
 
 Then *Artifacts* (`ui.legend.artifacts`): a line for each one gained or lost by the hall (`ArtifactGained`, `ArtifactLost`; 13 § Artifacts) with its year, the latest `LEGEND_ARTIFACTS`, oldest first: "Stormfell came out of a sealed vault in Year 2.", "Stormfell was stolen in Year 5." (`ui.legend.artifact.<how>`). The journal keeps them (`artifacts`, absent while there is none). A kill of note names the last artifact its doer killed with: "Urist Ironvein slew 12 enemies, Stormfell in hand." (`ui.legend.kill_with`).
@@ -480,6 +482,7 @@ This entire document.
 | `LIGHTNING_PLACE_RADIUS` | 30 | The lightning note names the zone or building nearest the fire within this many tiles; farther, "out in the wilds" (*unmeasured*) |
 | `LEGEND_EPITAPHS` | 10 | The epitaphs of the legend record's *Remembered* list (§ The legend record) |
 | `LEGEND_LINGERED` | 5 | The lingerers laid to rest that the legend record names (§ The legend record) |
+| `LEGEND_BEASTS` | 12 | The visits of great beasts that the legend record names (§ The legend record) |
 | `LEGEND_ARTIFACTS` | 12 | The gains and losses of artifacts that the legend record names (§ The legend record) |
 | `TOMB_NAMES` | 5 | The dead a tomb's panel names under "Who lies here"; the rest are counted |
 | `LEGEND_BLACK_DAY_DEATHS` | 4 | The fewest of the fortress's dwarves dying on one day that makes it the record's black day, so a raid that kills two or three does not (*unmeasured*) |

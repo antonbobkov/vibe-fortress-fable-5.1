@@ -12,7 +12,7 @@
  */
 
 import type { ReaderSet } from '@core/readers';
-import { isQuietKeeper } from '@core/keeper';
+import { isQuiet } from '@core/keeper';
 import { glyphOfCreature } from '@core/species-flags';
 import { weatherField, weatherGlyph, weatherOf } from './panels/calendar';
 import { creaturesAt } from './panels/look';
@@ -167,7 +167,7 @@ export function hostilesSeen(readers: ReaderSet): { readonly threat: readonly nu
   const threat: number[] = [];
   const noWayIn: number[] = [];
   for (const id of seen) {
-    const comes = threats.partyOf(id) !== undefined || (!isQuietKeeper(readers.entities.get(id, C.Hostile)) && reachesFortress(readers, id, labels));
+    const comes = threats.partyOf(id) !== undefined || (!isQuiet(readers.entities.get(id, C.Hostile)) && reachesFortress(readers, id, labels));
     (comes ? threat : noWayIn).push(id);
   }
   return { threat, noWayIn };

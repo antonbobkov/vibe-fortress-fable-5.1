@@ -1952,6 +1952,56 @@
     "fg": "goat_gray"
   },
   {
+    "id": "hill_giant",
+    "name": "hill giant",
+    "plan": "humanoid",
+    "size": 240,
+    "speed": 120,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "club",
+        "type": "blunt",
+        "damage": 38,
+        "size": 10
+      },
+      {
+        "name": "thrown stone",
+        "type": "blunt",
+        "damage": 20,
+        "size": 6,
+        "range": 8
+      }
+    ],
+    "naturalArmor": 6,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "breaksDoors": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "giant_knuckle",
+        "count": 1
+      }
+    ],
+    "coldC": -60,
+    "glyph": "J",
+    "fg": "hide_brown"
+  },
+  {
     "id": "hillfolk_bandit",
     "name": "hillfolk bandit",
     "plan": "humanoid",

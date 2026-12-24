@@ -36,7 +36,7 @@ export function fireLineTiles(ctx: TickContext): FireLine {
   const traced: { from: TileIndex; range: number; shooters: number }[] = [];
   for (const id of entities.with(C.Hostile)) {
     const hostile = entities.get(id, C.Hostile);
-    if (hostile === undefined || (hostile.stealthed && hostile.spotted !== true) || !entities.alive(id)) continue;
+    if (hostile === undefined || hostile.quiet === true || (hostile.stealthed && hostile.spotted !== true) || !entities.alive(id)) continue;
     const creature = entities.get(id, C.Creature);
     if (creature === undefined || creature.faction === 'fortress' || (creature.cagedIn ?? 0) !== 0) continue;
     if (entities.get(id, C.Body)?.conscious === false) continue;

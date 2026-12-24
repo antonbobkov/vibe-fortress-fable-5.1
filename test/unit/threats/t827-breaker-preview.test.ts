@@ -77,6 +77,8 @@ describe('T-827 a step of renown moves the breakers to the next peril\'s calenda
     const fortress = { wealthCached: 59 * RENOWN_GOODS_DIVISOR, name: 'TestFort' };
     const world = {
       entities, fortress, emit: () => {},
+      // T-1569: the great beasts roll on a stream of their own.
+      rngFor: () => new RngStream(1569),
       map: { w: 48, h: 48, columnSurfaceZ: () => 32, index: (x: number, y: number, z: number) => (z * 48 + y) * 48 + x, kindAt: () => 1, fluidLevelAt: () => 0 },
       services: { spawn: { creature: () => entities.create('creature'), item: () => entities.create('item') } },
     } as unknown as World;

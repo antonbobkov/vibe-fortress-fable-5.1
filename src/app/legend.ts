@@ -7,7 +7,8 @@ import type { WorldMap } from '@systems/worldgen';
 import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { LegendKill, LegendReader } from '@systems/legend';
-import { LEGEND_BLACK_DAY_DEATHS, LEGEND_EPITAPHS, LEGEND_LOG_LINES, LEGEND_NOTABLE_KILLS } from '@systems/legend/constants';
+import { beastLegendText, outlookOf } from '@ui/beast-lines';
+import { LEGEND_BEASTS, LEGEND_BLACK_DAY_DEATHS, LEGEND_EPITAPHS, LEGEND_LOG_LINES, LEGEND_NOTABLE_KILLS } from '@systems/legend/constants';
 import type { LogLine } from '@ui/announcements';
 import { deathLineKey, lineText } from '@ui/announcements';
 import { epitaph } from '@ui/epitaph';
@@ -62,6 +63,7 @@ export function composeLegend(
   const remembered = readers.has('14') ? readers.of<BuildingsReader>('14').remembered().slice(-LEGEND_EPITAPHS).reverse() : [];
   const lingered = journal.lingered?.() ?? [];
   const artifacts = journal.artifacts?.() ?? [];
+  const visits = outlookOf(readers)?.visits.slice(-LEGEND_BEASTS) ?? [];
   const notable = journal.kills().filter((entry) => entry.count > 0).slice(0, LEGEND_NOTABLE_KILLS);
   return {
     id: finalSaveId(fortress.name),
@@ -93,6 +95,7 @@ export function composeLegend(
     ...(notable.some((entry) => entry.species !== undefined) ? { killDoers: notable.map(doerOf) } : {}),
     ...(lingered.length > 0 ? { lingered: lingered.map((l) => strings.get(`ui.legend.lingered.${l.why}`, { name: l.name, n: l.days, what: l.what === undefined ? '' : grantedWords(registry, strings, l.why, l.what) })) } : {}),
     ...(artifacts.length > 0 ? { artifacts: artifacts.map((a) => strings.get(`ui.legend.artifact.${a.how}`, { name: a.name, year: Math.floor(a.tick / TICKS_PER_YEAR) + 1 })) } : {}),
+    ...(visits.length > 0 ? { beasts: visits.map((v) => beastLegendText(strings, registry, v)) } : {}),
     lastWords: lastWords(log, strings),
     cause: endText(tick, population, reason, strings),
     ...(fortress.testing === true ? { testing: true } : {}),

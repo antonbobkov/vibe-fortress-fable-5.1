@@ -47,6 +47,7 @@ import { driverThink, loiterAtGoal, loiterHeld, picklockThink, ramThink, resumeL
 import { powderStepBack, powderThink } from './powder';
 import { engineerThink, engineThink, ENGINE_ROLE, ladderClimb, ladderThink } from './siege';
 import { beforeShutDoor } from './way';
+import { beastGone, beastPartyThink, beastThink } from './beasts';
 
 export interface FortressTarget {
   id: EntityId;
@@ -183,7 +184,7 @@ function nearestReachableExit(m: EntityId, pos: TileIndex, ctx: TickContext): Ti
 }
 
 /** Hold one destination through detours; choosing again on every step can oscillate. */
-function retreatMember(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): void {
+export function retreatMember(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): void {
   const map = ctx.world.map;
   if (isAtEdge(pos, 'n', map) || isAtEdge(pos, 's', map) ||
       isAtEdge(pos, 'w', map) || isAtEdge(pos, 'e', map)) {
@@ -959,6 +960,8 @@ function retreatSurvivors(P: Party, ctx: TickContext): boolean {
 function endParty(partyId: EntityId, P: Party, ctx: TickContext): void {
   P.state = 'gone';
   P.stateSince = ctx.tick;
+  // 18 § Great beasts: a visit ends with its own event.
+  if (P.purpose === 'beast') return beastGone(partyId, P, ctx);
   const outcome = finalPartyOutcome(P);
   P.outcome = outcome;
   // The dead who rise are no raid: they came with no `RaidArrived`, and their deaths or the sunrise tell their end.
@@ -974,7 +977,7 @@ export function checkPartyCasualties(partyId: EntityId, P: Party, ctx: TickConte
     endParty(partyId, P, ctx);
     return;
   }
-  if (P.state === 'retreat' || mindlessParty(P, ctx)) return;
+  if (P.state === 'retreat' || P.purpose === 'beast' || mindlessParty(P, ctx)) return;
   const alive = P.members.filter((m) => {
     if (!inParty(entities, m)) return false;
     const body = entities.get(m, C.Body);
@@ -1015,6 +1018,7 @@ function stalledInEngage(P: Party, alive: readonly EntityId[], ctx: TickContext)
 export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, targets?: readonly FortressTarget[]): void {
   const entities = ctx.world.entities;
   if (P.state === 'gone' || !threatParty(P)) return;
+  if (P.purpose === 'beast') return beastPartyThink(partyId, P, ctx, targets);
   if (P.state !== 'approach') delete P.goalIdleSince;
   if (P.state !== 'engage') delete P.blowSince;
   if (P.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY) {
@@ -1289,6 +1293,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
 
   const pos = positionOf(m, ctx);
   if (pos < 0) return;
+  if (P?.purpose === 'beast') return beastThink(m, H, P, pos, ctx, targets);
 
   // 0. The rockgnaw (18 § Siege breakers, T-825): loose, it is nobody's; chained, it slips its chain
   // once its driver falls or runs.

@@ -1294,6 +1294,26 @@ export const SCHEMAS: Record<string, TableSchema> = {
     line: nonEmptyStr,
   }),
 
+  /** `creatures.md` § Great beasts, Visits (18 § Great beasts); the draw's weights run in this order. */
+  greatBeasts: list({
+    id: nonEmptyStr,
+    species: speciesRef,
+    biomes: arr(ref('biomes'), 1),
+    peril: int,
+    weight: int,
+    seasons: arr(int, 1),
+    warningDays: int,
+    stayDays: int,
+    /** The aims 18 knows (`BEAST_AIMS`). */
+    aim: enumOf(['larder']),
+    perDay: int,
+    /** What it takes, by the kinds its aim knows, and how much of each makes it go. */
+    sated: arr(obj({ what: enumOf(['food', 'drink']), count: int }), 1),
+    livestock: opt(obj({ perDay: int, maxSize: int, fromDay: int })),
+    asleep: opt(enumOf(['night'])),
+    sack: opt(obj({ count: int, min: int, max: int })),
+  }),
+
   gearTiers: list({
     tier: int,
     metal: nullable(ref('metals')),

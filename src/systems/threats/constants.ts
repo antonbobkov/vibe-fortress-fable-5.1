@@ -231,3 +231,17 @@ export const ARTIFACT_CAPTAIN_YEAR = 3;
 export const ARTIFACT_CAPTAIN_YEAR_WORST = 2;
 /** `18`: The chance, permille, that such a captain carries one taken from the hall, when any is away. */
 export const ARTIFACT_RETURN_PERMILLE = 500;
+
+/** The first roll of a schedule: 1 to this many days after its first day, or its interval if that is shorter. */
+export const FIRST_ROLL_DAYS = 20;
+/** 18 § Great beasts: the renown below which none is rolled for. */
+export const BEAST_RENOWN_MIN = 30;
+/** 18 § Great beasts: the hour of its last day at which a beast goes. */
+export const BEAST_GOES_HOUR = 18;
+/** 18 § Great beasts: ticks a unit it takes, and between two looks round while it finds nothing. */
+export const BEAST_BITE_TICKS = 10;
+export const BEAST_LOOK_TICKS = 100;
+/** 18 § Great beasts: how long it goes after one animal. */
+export const BEAST_CHASE_TICKS = 300;
+/** 18 § Great beasts: the most tiles of its ground it looks over. */
+export const BEAST_GROUND_LIMIT = 60_000;

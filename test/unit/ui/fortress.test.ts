@@ -299,6 +299,11 @@ describe('T-M1-14 announcements', () => {
       ArtifactGained: 'note',
       ArtifactLost: 'note',
       BarrowDisturbed: 'alert',
+      // T-1569: 18 § Registrations, a great beast's visit.
+      BeastArrived: 'danger',
+      BeastEngaged: 'alert',
+      BeastFed: 'note',
+      BeastLeft: 'alert',
       BarrowUnkept: 'note',
       MereKnown: 'note',
       VaultFound: 'note',

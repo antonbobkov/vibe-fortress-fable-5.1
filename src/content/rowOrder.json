@@ -3426,5 +3426,41 @@
   {
     "table": "recipes",
     "id": "knap_spear_bone"
+  },
+  {
+    "table": "creatures",
+    "id": "hill_giant"
+  },
+  {
+    "table": "materials",
+    "id": "giant_knuckle"
+  },
+  {
+    "table": "items",
+    "id": "giant_knuckle"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_great_beast"
+  },
+  {
+    "table": "thoughts",
+    "id": "beast_went_away"
+  },
+  {
+    "table": "thoughts",
+    "id": "beast_driven_off"
+  },
+  {
+    "table": "thoughts",
+    "id": "beast_slain"
+  },
+  {
+    "table": "thoughts",
+    "id": "beast_took_mine"
+  },
+  {
+    "table": "milestones",
+    "id": "m_great_beast"
   }
 ]
