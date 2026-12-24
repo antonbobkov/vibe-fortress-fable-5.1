@@ -182,8 +182,10 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   // 11 § Assignment: every free one keeps clear of a remembered hostile near the job.
   if (dwarves !== null && free.every((id) => jobs.keptByThreat(job.id, id))) {
     const first = free[0] as EntityId;
-    const hostile = dwarves.avoidedThreat(first);
-    const tile = dwarves.avoidedThreatTile(first);
+    const hostile = dwarves.avoidedThreat(first) || dwarves.fledFrom(first);
+    const at = env.readers.entities.get(hostile, C.Position);
+    const last = dwarves.avoidedThreatTile(first);
+    const tile = last >= 0 || at === undefined ? last : env.readers.map.index(at.x, at.y, at.z);
     if (hostile !== 0 && tile >= 0) {
       return { reason: 'kept_by_threat', text: s.get(`ui.job_wait.kept_by_threat.${free.length === 1 ? 'one' : 'many'}`, { name: name(first), n: free.length, labor, what: threatAtText(env, hostile, tile) }) };
     }

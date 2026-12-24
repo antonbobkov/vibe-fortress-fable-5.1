@@ -135,7 +135,8 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
   if (n === undefined) return false;
   const indoors = (tile: TileIndex): boolean => !ctx.world.map.hasFlag(tile, TileFlag.Outdoor);
   for (const critical of ranked(n, true)) {
-    const indoorsFirst = critical === 'hunger' || critical === 'thirst';
+    // With a party on the map every search for food and drink looks indoors first, and round the foe (`sourceInRaid`).
+    const indoorsFirst = (critical === 'hunger' || critical === 'thirst') && host.activities.foeGround(ctx) === null;
     if ((indoorsFirst && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), indoors))
       || host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds())) {
       host.setCombatTarget(id, 0);
@@ -452,12 +453,19 @@ function fleeTileAvoiding(ctx: TickContext, id: EntityId, threatId: EntityId, se
   return fallback;
 }
 
+/** Step 1 (T-1531): the dwarf keeps in mind which hostile drove it off, wherever that goes, for its choice of work (11 § Assignment). */
+function drivenOff(ctx: TickContext, b: Brain, hostile: EntityId): void {
+  b.fledFrom = hostile;
+  b.fledTick = ctx.tick;
+}
+
 /**
  * Step 1, *Shut away from the foe* (T-1516): a civilian no hostile near it can come at runs only over the
  * tiles shut away with it, to the nearest one farther from the threat, and with none it hides where it stands.
  */
 function hide(ctx: TickContext, id: EntityId, threatId: EntityId, b: Brain, inside: (tile: TileIndex) => boolean): void {
   const farther = fleeTileAvoiding(ctx, id, threatId, false, null, inside);
+  drivenOff(ctx, b, threatId);
   ctx.world.services.movement?.stopWalking(id);
   b.behavior = 'flee';
   b.targetTile = farther >= 0 ? farther : ctx.world.services.movement?.tileOf(id) ?? -1;
@@ -658,6 +666,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
         if (caught) host.release?.(id);
         if (b.activity === 'Fighting') host.setCombatTarget(id, 0);
         ctx.world.services.movement?.stopWalking(id);
+        drivenOff(ctx, b, threatId);
         b.behavior = 'flee';
         b.targetTile = fleeGoal;
         b.activity = 'Fleeing';
