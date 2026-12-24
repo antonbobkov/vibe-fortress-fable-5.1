@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artifacts and inspiration: seven look items (T-1518)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1860px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 28px 0 6px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; max-width: 1100px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 1100px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; max-width: 1400px; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0; }
+  .quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 18px; }
+  .quad figure { margin: 0; }
+  .quad img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .quad figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  img.px { image-rendering: pixelated; }
+  .sw { display: inline-block; width: 28px; height: 14px; border-radius: 3px; border: 1px solid var(--rule); vertical-align: -2px; margin-right: 6px; }
+  @media (max-width: 900px) { .grid, .quad { grid-template-columns: 1fr; } }
+  .opts { display: flex; flex-wrap: wrap; gap: 16px; margin: 14px 0 18px; align-items: flex-start; }
+  .opts .card { max-width: 100%; }
+  .opts .card p { max-width: 560px; }
+  .card img { display: block; max-width: 100%; height: auto; border-radius: 4px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-24 · T-1518</div>
+<h1>Artifacts and inspiration: seven look items</h1>
+<p class="lede">The look items of <a href="2026-12-23-artifacts-and-inspiration-detailed.html">artifacts and inspiration</a>, in graphics and in glyphs. For each: the game now, the options, and my pick. To change one, answer with its number and letter, such as "4: B".</p>
+<p class="meta">How: the real game at master <code>51d2a7ff1</code>, on two play-test saves, in a 1920 × 1080 window. The artifacts, dwarves' names and numbers are made up. The pictures are crops at full size; click one to open it alone. Two whole screens with the picks: <a href="2026-12-24-artifacts-mockups/full-stock.webp">a stockpile</a>, <a href="2026-12-24-artifacts-mockups/full-raid.webp">a raid</a>. The mock-up code is on branch <code>t-art-mockups-code</code> under <code>test/mockups/T-1518/</code>, not for master. The two new sprites are in <a href="2026-12-24-artifacts-mockups/sprites.diff">sprites.diff</a>.</p>
+</div>
+<h2>Picks at a glance</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>#</th><th>Item</th><th>Pick</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><a href="#i1">The mark</a></td><td><b>A</b> graphics: a small gold star on the thing. <b>B</b> glyphs: gold on dark gold. A bearer is marked too</td><td>No gold bar has it</td></tr>
+<tr><td>2</td><td><a href="#i2">Item view</a></td><td><b>B</b>: what it does first, points in a column at the right</td><td>The points add up like a bill</td></tr>
+<tr><td>3</td><td><a href="#i3">Offer and list</a></td><td><b>A, E</b>: a page of the Units panel with ticks; the list under the dwarves</td><td>There are 28 days: no need to stop the game</td></tr>
+<tr><td>4</td><td><a href="#i4">Inspired dwarf</a></td><td><b>A</b>: an idea over the head only while an answer waits; a violet <code>*</code> in the list</td><td>The map calls only when you can act</td></tr>
+<tr><td>5</td><td><a href="#i5">Captain's piece</a></td><td><b>A</b>: its own line with what it does; star at the weapon. <b>C</b> glyphs: dark red on bright gold</td><td>You can choose who meets it</td></tr>
+<tr><td>6</td><td><a href="#i6">Stocks › Artifacts</a></td><td><b>B</b>: a tab, two rows each, the ones away below</td><td>What it is and who has it, uncut</td></tr>
+<tr><td>7</td><td><a href="#i7">Trade</a></td><td><b>A</b>: gold row with what it does; Ill-omened greyed, no buttons, with the reason</td><td>The row explains its price</td></tr>
+</tbody></table></div><div class="callout"><p>New colours: <code>artifact_gold</code> <span class="sw" style="background:#FFD24A"></span><code>#FFD24A</code>, <code>artifact_ground</code> <span class="sw" style="background:#6A4A00"></span><code>#6A4A00</code>, <code>artifact_captain</code> <span class="sw" style="background:#B00000"></span><code>#B00000</code>, <code>inspired_violet</code> <span class="sw" style="background:#C79BFF"></span><code>#C79BFF</code>. New sprites: <code>mark:artifact</code>, <code>fx:inspired</code>.</p></div><h2 id="i1"><span class="num">1</span>The mark of an artifact</h2>
+<p class="prose">Each picture: a full stockpile with three artifacts among gold bars, a gold statue and plain weapons; one more on bare stone; one in a dwarf's hand. Then grass, by day and by night.</p>
+<h3>Graphics</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/1-g-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/1-g-now.webp" width="1132" height="320" alt="No mark" loading="lazy"></a>
+<p class="what">Nothing tells Stormfell from the bronze axe beside it.</p>
+</div>
+<div class="card pick">
+<div class="label">A · a gold star on the thing itself<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/1-g-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/1-g-a.webp" width="1132" height="320" alt="A small gold star on each artifact" loading="lazy"></a>
+<p class="what">Seen at once, even in the full stockpile, on any material. In a hand it sits on the weapon's head.</p>
+<p class="cost">It covers a few pixels of the item.</p>
+</div>
+<div class="card">
+<div class="label">B · a gold rim</div>
+<a href="2026-12-24-artifacts-mockups/1-g-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/1-g-b.webp" width="1132" height="320" alt="A gold rim round each artifact" loading="lazy"></a>
+<p class="what">The prettiest up close.</p>
+<p class="cost">On bronze it is hardly seen; in a dwarf's hand it is lost.</p>
+</div>
+<div class="card">
+<div class="label">C · a gold ring on the tile</div>
+<a href="2026-12-24-artifacts-mockups/1-g-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/1-g-c.webp" width="1132" height="320" alt="A gold diamond under each artifact" loading="lazy"></a>
+<p class="what">Easy to find.</p>
+<p class="cost">Looks like a selection, hides under long weapons, and does not dim at night.</p>
+</div>
+</div>
+<h3>Glyphs</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/1-t-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/1-t-now.webp" width="700" height="152" alt="No mark" loading="lazy"></a>
+<p class="what">Own glyph, own metal.</p>
+</div>
+<div class="card">
+<div class="label">A · gold glyph</div>
+<a href="2026-12-24-artifacts-mockups/1-t-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/1-t-a.webp" width="700" height="152" alt="Gold glyphs" loading="lazy"></a>
+<p class="what">What the design says.</p>
+<p class="cost">Lost among gold bars and gold rings, which are yellow too.</p>
+</div>
+<div class="card pick">
+<div class="label">B · gold glyph on dark gold<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/1-t-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/1-t-b.webp" width="700" height="152" alt="Gold glyphs on a dark gold ground" loading="lazy"></a>
+<p class="what">The ground is what no other item has, so it is not lost among gold goods.</p>
+<p class="cost">The metal's own colour is gone; Look tells it.</p>
+</div>
+<div class="card">
+<div class="label">C · dark glyph on bright gold</div>
+<a href="2026-12-24-artifacts-mockups/1-t-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/1-t-c.webp" width="700" height="152" alt="Dark glyphs on bright gold" loading="lazy"></a>
+<p class="what">Seen from across the map.</p>
+<p class="cost">It shouts: five of these outshine a raid.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: A in graphics, B in glyphs.</b> One small sign that no gold bar has, and it lies on the thing itself.</p><p>A dwarf who bears one is marked too: the star on the weapon in graphics, the dark gold ground behind the dwarf in glyphs. The dwarf keeps its own colour (soldier, idle, wounded).</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Exactly</th></tr></thead>
+<tbody>
+<tr><td>Palette, new rows</td><td><code>artifact_gold</code> <span class="sw" style="background:#FFD24A"></span><code>#FFD24A</code>, <code>artifact_ground</code> <span class="sw" style="background:#6A4A00"></span><code>#6A4A00</code></td></tr>
+<tr><td>Glyph map</td><td>The item's own glyph, fg <code>artifact_gold</code>, bg <code>artifact_ground</code>. Laid over the stockpile's or zone's tint, before the light, so it dims at night. A bearer: its own glyph and colour, bg <code>artifact_ground</code>.</td></tr>
+<tr><td>Graphics map</td><td>Sprite <code>mark:artifact</code>, 9 × 9, its middle one pixel above the topmost pixel of the item's picture. In a hand: the same on the held gear's picture. A bearer with one picture: 9 px beside the head, 2 px under its top. It dims with the tile, by two steps at most. It does not move.</td></tr>
+<tr><td>In a container</td><td>No mark.</td></tr>
+<tr><td>Lists</td><td>The whole name in <code>artifact_gold</code>, its own name first: "Stormfell, bronze great axe". The name first is the sign for a colour-blind player. In a sentence: "Stormfell, a bronze great axe".</td></tr>
+</tbody></table></div>
+<h2 id="i2"><span class="num">2</span>The item view</h2>
+<p class="prose">The longest honest case: three traits, a quirk, a stone, a bearer, eight former bearers.</p>
+<h3>Graphics</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/2-g-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/2-g-now.webp" width="508" height="570" alt="The item view now" loading="lazy"></a>
+<p class="what">Seven fields, four of them already in the title or the line under it.</p>
+</div>
+<div class="card">
+<div class="label">A · under the fields</div>
+<a href="2026-12-24-artifacts-mockups/2-g-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/2-g-a.webp" width="508" height="570" alt="The section under the old fields" loading="lazy"></a>
+<p class="what">Nothing old moves.</p>
+<p class="cost">What makes it an artifact starts at row 12, and the strength sum wraps.</p>
+</div>
+<div class="card pick">
+<div class="label">B · first, points at the right<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/2-g-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/2-g-b.webp" width="508" height="570" alt="The section first, with points in a column" loading="lazy"></a>
+<p class="what">The points add up to the strength like a bill. Three blocks: what it does, who bears it, what it has been.</p>
+</div>
+<div class="card">
+<div class="label">C · sentences only</div>
+<a href="2026-12-24-artifacts-mockups/2-g-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/2-g-c.webp" width="508" height="570" alt="Sentences with the names after them" loading="lazy"></a>
+<p class="what">Three rows shorter.</p>
+<p class="cost">The names drown, and the names are what a player talks about.</p>
+</div>
+</div>
+<h3>Glyphs</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/2-t-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/2-t-now.webp" width="560" height="560" alt="The item view now" loading="lazy"></a>
+<p class="what">Seven fields, four of them already in the title or the line under it.</p>
+</div>
+<div class="card">
+<div class="label">A · under the fields</div>
+<a href="2026-12-24-artifacts-mockups/2-t-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/2-t-a.webp" width="560" height="560" alt="The section under the old fields" loading="lazy"></a>
+<p class="what">Nothing old moves.</p>
+<p class="cost">What makes it an artifact starts at row 12, and the strength sum wraps.</p>
+</div>
+<div class="card pick">
+<div class="label">B · first, points at the right<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/2-t-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/2-t-b.webp" width="560" height="560" alt="The section first, with points in a column" loading="lazy"></a>
+<p class="what">The points add up to the strength like a bill. Three blocks: what it does, who bears it, what it has been.</p>
+</div>
+<div class="card">
+<div class="label">C · sentences only</div>
+<a href="2026-12-24-artifacts-mockups/2-t-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/2-t-c.webp" width="560" height="560" alt="Sentences with the names after them" loading="lazy"></a>
+<p class="what">Three rows shorter.</p>
+<p class="cost">The names drown, and the names are what a player talks about.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: B.</b> What it does comes first, and the numbers explain themselves without a sum in words.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Exactly</th></tr></thead>
+<tbody>
+<tr><td>Row order</td><td>1. title (as now)<br>2. "Fine · 708 ☼"<br>3. "Strength" and the sum at the right<br>4. each trait: name and points at the right, then its sentence, two cells in<br>5. the quirk, the same way<br>6. the stone's line, as today<br>line<br>7. "Borne by Asa Forgehall" and "[b] change" at the right, or "Borne by nobody" and "[b] assign"<br>8. two cells in: "Borne only by order: it has a quirk." (only then)<br>line<br>9. where from: "Taken Year 5 from a gloam captain", "Made Year 4 by Brynja Coldhammer"<br>10. "Kills 31 · bearers 9"<br>11. "Before: " and the last eight names, newest first (left out with none)<br>line<br>12. "At (50, 57, z24)"; "Carried by" above it only when the carrier is not the bearer</td></tr>
+<tr><td>Colours</td><td>Strength <code>artifact_gold</code>. Trait name and points <code>text_value</code>. Quirk name and points the bad colour, <span class="sw" style="background:#FF6060"></span><code>#FF6060</code>. Sentences, borne, from and kills in plain text. The order line and "Before" dim.</td></tr>
+<tr><td>Left out for an artifact</td><td>Type, material, quality, count, value. Owner when it is the bearer. Flags when there are none.</td></tr>
+<tr><td>Pinned</td><td>All of it. Below the last line the old fields that are left scroll as now.</td></tr>
+<tr><td>Minus</td><td>A plain hyphen: the font has no other.</td></tr>
+</tbody></table></div>
+<h2 id="i3"><span class="num">3</span>The offer, and the Inspirations list</h2>
+<p class="prose">The offer: three needs, one of them missing.</p>
+<h3>The offer, graphics</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/3-g-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-g-now.webp" width="508" height="330" alt="The units panel now" loading="lazy"></a>
+<p class="what">The Units panel. There is no offer.</p>
+</div>
+<div class="card pick">
+<div class="label">A · a page of the Units panel, ticked<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/3-g-panel.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-g-panel.webp" width="508" height="500" alt="The offer in the side panel" loading="lazy"></a>
+<p class="what">The map stays in sight and the game may run: there are 28 days to answer. One look at the red line says what is short.</p>
+</div>
+<div class="card">
+<div class="label">B · the same without ticks</div>
+<a href="2026-12-24-artifacts-mockups/3-g-plain.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-g-plain.webp" width="508" height="500" alt="The offer with plain have counts" loading="lazy"></a>
+<p class="what">Quieter.</p>
+<p class="cost">One red number in a column of white ones is easy to miss.</p>
+</div>
+<div class="card">
+<div class="label">C · a box in the middle</div>
+<a href="2026-12-24-artifacts-mockups/3-g-box.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-g-box.webp" width="1620" height="1080" alt="The offer as a dialog" loading="lazy"></a>
+<p class="what">Cannot be missed.</p>
+<p class="cost">It stops the game and hides the stocks, for a question that has four weeks.</p>
+</div>
+</div>
+<h3>The offer, glyphs</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/3-t-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-t-now.webp" width="560" height="330" alt="The units panel now" loading="lazy"></a>
+<p class="what">The Units panel. There is no offer.</p>
+</div>
+<div class="card pick">
+<div class="label">A · a page of the Units panel, ticked<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/3-t-panel.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-t-panel.webp" width="560" height="500" alt="The offer in the side panel" loading="lazy"></a>
+<p class="what">The map stays in sight and the game may run: there are 28 days to answer. One look at the red line says what is short.</p>
+</div>
+<div class="card">
+<div class="label">B · the same without ticks</div>
+<a href="2026-12-24-artifacts-mockups/3-t-plain.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-t-plain.webp" width="560" height="500" alt="The offer with plain have counts" loading="lazy"></a>
+<p class="what">Quieter.</p>
+<p class="cost">One red number in a column of white ones is easy to miss.</p>
+</div>
+<div class="card">
+<div class="label">C · a box in the middle</div>
+<a href="2026-12-24-artifacts-mockups/3-t-box.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-t-box.webp" width="1620" height="1080" alt="The offer as a dialog" loading="lazy"></a>
+<p class="what">Cannot be missed.</p>
+<p class="cost">It stops the game and hides the stocks, for a question that has four weeks.</p>
+</div>
+</div>
+<h3>The list</h3>
+<div class="opts">
+<div class="card">
+<div class="label">D · a page of its own</div>
+<a href="2026-12-24-artifacts-mockups/3-g-page.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-g-page.webp" width="508" height="330" alt="The list as a page, graphics" loading="lazy"></a>
+<a href="2026-12-24-artifacts-mockups/3-t-page.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-t-page.webp" width="560" height="330" alt="The list as a page, glyphs" loading="lazy"></a>
+<p class="what">Every need of every one.</p>
+<p class="cost">One more place to go to; the offer's page says the same.</p>
+</div>
+<div class="card pick">
+<div class="label">E · a section under the dwarves<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/3-g-section.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-g-section.webp" width="508" height="470" alt="The list as a section, graphics" loading="lazy"></a>
+<a href="2026-12-24-artifacts-mockups/3-t-section.webp"><img class="px" src="2026-12-24-artifacts-mockups/3-t-section.webp" width="560" height="470" alt="The list as a section, glyphs" loading="lazy"></a>
+<p class="what">Always there when there is one, and says only what is short.</p>
+<p class="cost">Three to five rows for each.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: A and E.</b> The list lives under the dwarves in Units, and Enter opens the page; a click on the log line opens it too.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Exactly</th></tr></thead>
+<tbody>
+<tr><td>The page, row order</td><td>1. "Brynja Coldhammer is inspired" (<code>text_key</code>)<br>2. "Expert weaponsmith" (dim)<br>blank<br>3. "Stormfell, a bronze great axe" (<code>artifact_gold</code>)<br>4. "Exceptional or better"<br>5. "Worth 2,592 ☼ or more"<br>6. Strength, traits and quirk as in item 2<br>line<br>7. "It takes", at the right "1 missing" in the bad colour or "all here" in the good one<br>8. a row for each need<br>9. a missing bench: "x a forge of superior quality", bad colour<br>line<br>10. "Answer within 28 days."<br>11. the three answers, one to a row</td></tr>
+<tr><td>A need</td><td>Enough: "√ 6 bronze bars", at the right "have 9" in the good colour. Short: "x 1 spider venom", at the right "have 0, 1 short", the whole row in the bad colour. The ticks are <code>√</code> and <code>x</code>.</td></tr>
+<tr><td>The answers</td><td>Buttons, each with a dim word after it: "[y] Yes" <i>held for 196 days</i>; "[n] Not now" <i>asks once more</i>; "[x] No" <i>it is gone</i>. The second time "Not now" is not offered. Esc closes without an answer. (The pictures say "she asks once more"; leave the "she" out.)</td></tr>
+<tr><td>After a yes</td><td>The same page; row 10 reads "Held for 160 more days." and only "[x] Give it up" is left.</td></tr>
+<tr><td>The section</td><td>Under the dwarves, and under the lingering if there are any. Head: "Inspirations 3 of 3" (<code>text_key</code>), at the right "[S-i] go", which puts the cursor in it. Nothing at all with no inspiration.</td></tr>
+<tr><td>A row of it</td><td>1. "Stormfell, a bronze great axe" (<code>artifact_gold</code>)<br>2. two cells in, the dwarf; at the right "your answer?" (<code>inspired_violet</code>), "held" or "at work" (dim)<br>3. two cells in, "needs 2 iron bars, 1 troll hide" (bad colour; only what is short, as how many are short) or "has all it takes" (good colour); at the right "28 days", or "day 2 of 6" at work<br>Last: "Resting: Urist Flintfoot, 40 days" (dim)</td></tr>
+<tr><td>Order</td><td>Waiting for an answer first, then at work, then held; the least time left first.</td></tr>
+</tbody></table></div>
+<h2 id="i4"><span class="num">4</span>The mark on an inspired dwarf</h2>
+<p class="prose">One dwarf waits for an answer, one is held to a yes, one is at the work. The glyph map shows the half of the beat with the mark.</p>
+<h3>Graphics</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/4-g-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/4-g-now.webp" width="508" height="426" alt="No mark" loading="lazy"></a>
+<p class="what">No mark.</p>
+</div>
+<div class="card pick">
+<div class="label">A · an idea over the head; <code>*</code> after the name<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/4-g-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/4-g-a.webp" width="508" height="426" alt="A thought with a gold star; a violet star after the name" loading="lazy"></a>
+<p class="what">The map marks only the one who waits for you. The list marks all three.</p>
+<p class="cost">In the glyph map it takes the dwarf's glyph for half of each beat.</p>
+</div>
+<div class="card">
+<div class="label">B · violet dwarf, violet name</div>
+<a href="2026-12-24-artifacts-mockups/4-g-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/4-g-b.webp" width="508" height="426" alt="Violet dwarves and names" loading="lazy"></a>
+<p class="what">Simple.</p>
+<p class="cost">Violet is already the Hollow's colour, and for weeks on end three dwarves are off colour.</p>
+</div>
+<div class="card">
+<div class="label">C · star or violet ground; words in the list</div>
+<a href="2026-12-24-artifacts-mockups/4-g-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/4-g-c.webp" width="508" height="426" alt="A star or a violet ground; Inspired in the activity" loading="lazy"></a>
+<p class="what">The list says it in words.</p>
+<p class="cost">The star now means two things, the violet ground is hardly seen, and the words hide what the dwarf is doing.</p>
+</div>
+</div>
+<h3>Glyphs</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/4-t-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/4-t-now.webp" width="560" height="372" alt="No mark" loading="lazy"></a>
+<p class="what">No mark.</p>
+</div>
+<div class="card pick">
+<div class="label">A · an idea over the head; <code>*</code> after the name<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/4-t-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/4-t-a.webp" width="560" height="372" alt="A thought with a gold star; a violet star after the name" loading="lazy"></a>
+<p class="what">The map marks only the one who waits for you. The list marks all three.</p>
+<p class="cost">In the glyph map it takes the dwarf's glyph for half of each beat.</p>
+</div>
+<div class="card">
+<div class="label">B · violet dwarf, violet name</div>
+<a href="2026-12-24-artifacts-mockups/4-t-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/4-t-b.webp" width="560" height="372" alt="Violet dwarves and names" loading="lazy"></a>
+<p class="what">Simple.</p>
+<p class="cost">Violet is already the Hollow's colour, and for weeks on end three dwarves are off colour.</p>
+</div>
+<div class="card">
+<div class="label">C · star or violet ground; words in the list</div>
+<a href="2026-12-24-artifacts-mockups/4-t-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/4-t-c.webp" width="560" height="372" alt="A star or a violet ground; Inspired in the activity" loading="lazy"></a>
+<p class="what">The list says it in words.</p>
+<p class="cost">The star now means two things, the violet ground is hardly seen, and the words hide what the dwarf is doing.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: A.</b> The map calls you only when there is something to answer.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Exactly</th></tr></thead>
+<tbody>
+<tr><td>Palette, new row</td><td><code>inspired_violet</code> <span class="sw" style="background:#C79BFF"></span><code>#C79BFF</code></td></tr>
+<tr><td>Graphics map</td><td>Sprite <code>fx:inspired</code>, 13 × 15: a pale thought with the gold star in it, its lowest puff one pixel over the head and two to the right. Only while the offer waits. Not on a sleeper. It wins over the talk puff; the sulk cloud wins over it. Drawn unlit, so it shows at night.</td></tr>
+<tr><td>Glyph map</td><td>While the offer waits: the dwarf's glyph and <code>*</code> in <code>inspired_violet</code> by turns, on the beat other marks alternate on. With Reduced motion: the dwarf's glyph alone.</td></tr>
+<tr><td>Units list</td><td><code>*</code> in <code>inspired_violet</code>, a blank after the name, after the title's <code>♦</code> if there is one, in all three states. Keep two cells for it when the name is cut. The row's tooltip adds "inspired".</td></tr>
+<tr><td>Log</td><td>Alert: "Brynja Coldhammer is inspired: Stormfell, a bronze great axe." A click opens the offer.</td></tr>
+</tbody></table></div>
+<h2 id="i5"><span class="num">5</span>The captain's piece</h2>
+<h3>The warning, the day before: the Threats panel and the log</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now, graphics</div>
+<a href="2026-12-24-artifacts-mockups/5w-g-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/5w-g-now.webp" width="1920" height="378" alt="The warning now" loading="lazy"></a>
+<p class="what">The band and when it comes. (Coming is worded by hand here; no such raid is due in the save.)</p>
+</div>
+<div class="card pick">
+<div class="label">A · a second line with what it does<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/5w-g-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/5w-g-a.webp" width="1920" height="378" alt="A second line with the piece and its sentences" loading="lazy"></a>
+<p class="what">The news stays short and the piece has its own line.</p>
+<p class="cost">The longest pieces wrap in the log's panel.</p>
+</div>
+<div class="card">
+<div class="label">B · all in one line</div>
+<a href="2026-12-24-artifacts-mockups/5w-g-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/5w-g-b.webp" width="1920" height="378" alt="One long line" loading="lazy"></a>
+<p class="what">One line.</p>
+<p class="cost">It runs off the log strip, and the piece is lost in it.</p>
+</div>
+<div class="card">
+<div class="label">C · a second line with the name only</div>
+<a href="2026-12-24-artifacts-mockups/5w-g-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/5w-g-c.webp" width="1920" height="378" alt="A second line with the name only" loading="lazy"></a>
+<p class="what">Shortest.</p>
+<p class="cost">You must know what Mirebrow does before you can choose who meets it.</p>
+</div>
+</div>
+<div class="opts">
+<div class="card">
+<div class="label">Now, glyphs</div>
+<a href="2026-12-24-artifacts-mockups/5w-t-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/5w-t-now.webp" width="1920" height="380" alt="The warning now" loading="lazy"></a>
+<p class="what">The band and when it comes. (Coming is worded by hand here; no such raid is due in the save.)</p>
+</div>
+<div class="card pick">
+<div class="label">A · a second line with what it does<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/5w-t-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/5w-t-a.webp" width="1920" height="380" alt="A second line with the piece and its sentences" loading="lazy"></a>
+<p class="what">The news stays short and the piece has its own line.</p>
+<p class="cost">The longest pieces wrap in the log's panel.</p>
+</div>
+<div class="card">
+<div class="label">B · all in one line</div>
+<a href="2026-12-24-artifacts-mockups/5w-t-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/5w-t-b.webp" width="1920" height="380" alt="One long line" loading="lazy"></a>
+<p class="what">One line.</p>
+<p class="cost">It runs off the log strip, and the piece is lost in it.</p>
+</div>
+<div class="card">
+<div class="label">C · a second line with the name only</div>
+<a href="2026-12-24-artifacts-mockups/5w-t-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/5w-t-c.webp" width="1920" height="380" alt="A second line with the name only" loading="lazy"></a>
+<p class="what">Shortest.</p>
+<p class="cost">You must know what Mirebrow does before you can choose who meets it.</p>
+</div>
+</div>
+<h3>On the map</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now, graphics</div>
+<a href="2026-12-24-artifacts-mockups/5-g-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/5-g-now.webp" width="520" height="260" alt="A raid with its captain" loading="lazy"></a>
+<p class="what">The captain in the middle of 23.</p>
+</div>
+<div class="card pick">
+<div class="label">A · the gold star at the weapon<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/5-g-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/5-g-a.webp" width="520" height="260" alt="Option A" loading="lazy"></a>
+<p class="what">The same star as on any artifact.</p>
+</div>
+<div class="card">
+<div class="label">B · the star over the head</div>
+<a href="2026-12-24-artifacts-mockups/5-g-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/5-g-b.webp" width="520" height="260" alt="Option B" loading="lazy"></a>
+<p class="what">Clear of the body.</p>
+<p class="cost">Meets the name tag above it.</p>
+</div>
+<div class="card">
+<div class="label">C · a gold ring</div>
+<a href="2026-12-24-artifacts-mockups/5-g-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/5-g-c.webp" width="520" height="260" alt="Option C" loading="lazy"></a>
+<p class="what">Easy to see.</p>
+<p class="cost">Fights the raider's red ring.</p>
+</div>
+</div>
+<div class="opts">
+<div class="card">
+<div class="label">Now, glyphs</div>
+<a href="2026-12-24-artifacts-mockups/5-t-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/5-t-now.webp" width="400" height="240" alt="A raid with its captain" loading="lazy"></a>
+<p class="what">The captain in the middle of 23.</p>
+</div>
+<div class="card">
+<div class="label">A · no mark on the map</div>
+<a href="2026-12-24-artifacts-mockups/5-t-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/5-t-a.webp" width="400" height="240" alt="Option A" loading="lazy"></a>
+<p class="what">The panel tells it.</p>
+<p class="cost">Which G is it?</p>
+</div>
+<div class="card">
+<div class="label">B · dark gold ground</div>
+<a href="2026-12-24-artifacts-mockups/5-t-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/5-t-b.webp" width="400" height="240" alt="Option B" loading="lazy"></a>
+<p class="what">The same as a dwarf who bears one.</p>
+<p class="cost">Red on dark gold is hard to read among autumn trees.</p>
+</div>
+<div class="card pick">
+<div class="label">C · dark red on bright gold<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/5-t-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/5-t-c.webp" width="400" height="240" alt="Option C" loading="lazy"></a>
+<p class="what">Found at a glance among 23, and still red.</p>
+<p class="cost">It shouts, but there is one of these, in a raid.</p>
+</div>
+</div>
+<h3>When they come: the banner, the name tag, the Threats panel, the captain's view</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now, graphics</div>
+<a href="2026-12-24-artifacts-mockups/5a-g-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/5a-g-now.webp" width="1920" height="620" alt="The raid now" loading="lazy"></a>
+<a href="2026-12-24-artifacts-mockups/5l-g-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/5l-g-now.webp" width="508" height="260" alt="The captain's view now" loading="lazy"></a>
+<p class="what">No word of it.</p>
+</div>
+<div class="card pick">
+<div class="label">A · said in each place<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/5a-g-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/5a-g-a.webp" width="1920" height="620" alt="The piece in the banner, tag and panel" loading="lazy"></a>
+<a href="2026-12-24-artifacts-mockups/5l-g-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/5l-g-a.webp" width="508" height="260" alt="The captain's view with the piece" loading="lazy"></a>
+<p class="what">The panel and the view say what it does; the banner and the tag only name it.</p>
+</div>
+<div class="card">
+<div class="label">B · in the panel and the view, in red</div>
+<a href="2026-12-24-artifacts-mockups/5a-g-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/5a-g-b.webp" width="1920" height="620" alt="The piece in the panel in red" loading="lazy"></a>
+<a href="2026-12-24-artifacts-mockups/5l-g-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/5l-g-b.webp" width="508" height="260" alt="The captain's view, name only" loading="lazy"></a>
+<p class="what">Quieter.</p>
+<p class="cost">One more red line among red lines.</p>
+</div>
+</div>
+<div class="opts">
+<div class="card">
+<div class="label">Now, glyphs</div>
+<a href="2026-12-24-artifacts-mockups/5a-t-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/5a-t-now.webp" width="1920" height="620" alt="The raid now" loading="lazy"></a>
+<a href="2026-12-24-artifacts-mockups/5l-t-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/5l-t-now.webp" width="560" height="260" alt="The captain's view now" loading="lazy"></a>
+<p class="what">No word of it.</p>
+</div>
+<div class="card pick">
+<div class="label">A · said in each place<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/5a-t-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/5a-t-a.webp" width="1920" height="620" alt="The piece in the banner, tag and panel" loading="lazy"></a>
+<a href="2026-12-24-artifacts-mockups/5l-t-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/5l-t-a.webp" width="560" height="260" alt="The captain's view with the piece" loading="lazy"></a>
+<p class="what">The panel and the view say what it does; the banner and the tag only name it.</p>
+</div>
+<div class="card">
+<div class="label">B · in the panel and the view, in red</div>
+<a href="2026-12-24-artifacts-mockups/5a-t-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/5a-t-b.webp" width="1920" height="620" alt="The piece in the panel in red" loading="lazy"></a>
+<a href="2026-12-24-artifacts-mockups/5l-t-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/5l-t-b.webp" width="560" height="260" alt="The captain's view, name only" loading="lazy"></a>
+<p class="what">Quieter.</p>
+<p class="cost">One more red line among red lines.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: A for the words; on the map the star in graphics and dark red on bright gold in glyphs.</b> Gold always means an artifact, and here it is worth a shout.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Exactly</th></tr></thead>
+<tbody>
+<tr><td>Log</td><td>After the danger line, an alert line of its own: "Their captain carries Mirebrow, an iron mace. Its blows do 30% more damage. A kill with it counts twice for morale." For one of yours: "Their captain carries Stormfell, a bronze great axe, which was ours." and no sentences.</td></tr>
+<tr><td>Threats, coming</td><td>Under the Coming line, two cells in, <code>artifact_gold</code>: "Their captain carries Mirebrow, an iron mace." Under it, four cells in, plain text, one row for each trait's sentence.</td></tr>
+<tr><td>Threats, active</td><td>The same with "The captain carries …", after the portraits (after the makeup line in glyphs), before the breakers and the morale. It goes when the captain is dead or off the map.</td></tr>
+<tr><td>Banner</td><td>One more row under the party line, <code>artifact_gold</code>: "The captain carries Mirebrow, an iron mace." The name only.</td></tr>
+<tr><td>Name tag</td><td>"gloam captain, Mirebrow"</td></tr>
+<tr><td>The captain's view</td><td>A field "Carries" after State: the piece in <code>artifact_gold</code>, then its sentences in plain text. In Equipment it goes by its name.</td></tr>
+<tr><td>Graphics map</td><td><code>mark:artifact</code> at the weapon's head, as in item 1; for a shield, the shield.</td></tr>
+<tr><td>Glyph map</td><td>The captain's <code>G</code> in <span class="sw" style="background:#B00000"></span><code>#B00000</code> on <code>artifact_gold</code>, before the light. The flash of a blow wins. Add the red as <code>artifact_captain</code>.</td></tr>
+</tbody></table></div>
+<h2 id="i6"><span class="num">6</span>Stocks › Artifacts</h2>
+<p class="prose">Five in the hall, two away.</p>
+<h3>Graphics</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/6-g-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/6-g-now.webp" width="508" height="390" alt="Stocks now" loading="lazy"></a>
+<p class="what">An artifact is one row deep under weapon or armor.</p>
+</div>
+<div class="card">
+<div class="label">A · a branch at the top of the tree</div>
+<a href="2026-12-24-artifacts-mockups/6-g-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/6-g-a.webp" width="508" height="500" alt="A branch in the tree" loading="lazy"></a>
+<p class="what">No new tab.</p>
+<p class="cost">A tree row has 18 cells for a name and none for a bearer.</p>
+</div>
+<div class="card pick">
+<div class="label">B · a tab, two rows each<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/6-g-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/6-g-b.webp" width="508" height="390" alt="A tab with two rows each" loading="lazy"></a>
+<p class="what">What it is, how strong, and where, with no cut words.</p>
+<p class="cost">Two rows each; a hall has few.</p>
+</div>
+<div class="card">
+<div class="label">C · a tab, one row each</div>
+<a href="2026-12-24-artifacts-mockups/6-g-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/6-g-c.webp" width="508" height="390" alt="A tab with one row each" loading="lazy"></a>
+<p class="what">Short.</p>
+<p class="cost">You must remember that Coldward is a helm.</p>
+</div>
+</div>
+<h3>Glyphs</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/6-t-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/6-t-now.webp" width="560" height="440" alt="Stocks now" loading="lazy"></a>
+<p class="what">An artifact is one row deep under weapon or armor.</p>
+</div>
+<div class="card">
+<div class="label">A · a branch at the top of the tree</div>
+<a href="2026-12-24-artifacts-mockups/6-t-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/6-t-a.webp" width="560" height="440" alt="A branch in the tree" loading="lazy"></a>
+<p class="what">No new tab.</p>
+<p class="cost">A tree row has 18 cells for a name and none for a bearer.</p>
+</div>
+<div class="card pick">
+<div class="label">B · a tab, two rows each<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/6-t-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/6-t-b.webp" width="560" height="440" alt="A tab with two rows each" loading="lazy"></a>
+<p class="what">What it is, how strong, and where, with no cut words.</p>
+<p class="cost">Two rows each; a hall has few.</p>
+</div>
+<div class="card">
+<div class="label">C · a tab, one row each</div>
+<a href="2026-12-24-artifacts-mockups/6-t-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/6-t-c.webp" width="560" height="440" alt="A tab with one row each" loading="lazy"></a>
+<p class="what">Short.</p>
+<p class="cost">You must remember that Coldward is a helm.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: B.</b> The tab reads like Units, and the two rows answer the two questions: what is it, and who has it.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Exactly</th></tr></thead>
+<tbody>
+<tr><td>Tabs</td><td>"[1] Goods" and "[2] Artifacts (5)", over the filter, as in Units. The number counts those here. With none here and none away, no tabs.</td></tr>
+<tr><td>Head rows</td><td>"Here (5)" and at the right "strength" (dim); blank row; "Away (2)". Both heads <code>text_key</code>. Away is left out with none.</td></tr>
+<tr><td>One here</td><td>1. "Stormfell, bronze great axe" and its strength at the right, both <code>artifact_gold</code><br>2. two cells in: "borne by Asa Forgehall" (<code>text_value</code>), or plain text: "in the stockpile (53,58,z24)", "on the ground (31,60,z28)", "in a chest, Hall of Ashes"</td></tr>
+<tr><td>One away</td><td>1. the same, dim<br>2. "with the Gloam since Year 6" in the bad colour: it can come back. Dim: "sold to Mountainhome, Year 5", "given to Mountainhome, Year 5", "destroyed, Year 5"</td></tr>
+<tr><td>Order</td><td>Here: borne first, then by strength. Away: with the Gloam first, then the latest.</td></tr>
+<tr><td>Keys</td><td>At the foot "[Enter] look  [c] center". An away one does neither.</td></tr>
+<tr><td>In the goods tree</td><td>It stays where it is, its name in <code>artifact_gold</code>.</td></tr>
+</tbody></table></div>
+<h2 id="i7"><span class="num">7</span>The trade screen</h2>
+<p class="prose">Deephand is the merchants' old work. Mirebrow is ours. Rustmourn is ours and Ill-omened.</p>
+<h3>Graphics</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/7-g-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/7-g-now.webp" width="1920" height="260" alt="The trade screen now" loading="lazy"></a>
+<p class="what">Named, but it reads like any pick.</p>
+</div>
+<div class="card pick">
+<div class="label">A · gold, with what it does; the refused one greyed<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/7-g-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/7-g-a.webp" width="1920" height="260" alt="Gold rows with sentences; the refused row greyed" loading="lazy"></a>
+<p class="what">Uses the second row, where "scarce here" stands today. The refused one has no buttons and says why.</p>
+<p class="cost">A long one ends with ».</p>
+</div>
+<div class="card">
+<div class="label">B · gold, "old work" only; greyed with its buttons</div>
+<a href="2026-12-24-artifacts-mockups/7-g-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/7-g-b.webp" width="1920" height="260" alt="Gold rows marked old work; dead buttons" loading="lazy"></a>
+<p class="what">Quieter.</p>
+<p class="cost">2,016 ☼ and no word of what for. Buttons that do nothing.</p>
+</div>
+<div class="card">
+<div class="label">C · as A, the refused one left out</div>
+<a href="2026-12-24-artifacts-mockups/7-g-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/7-g-c.webp" width="1920" height="260" alt="The refused one is not listed" loading="lazy"></a>
+<p class="what">Shorter.</p>
+<p class="cost">You carried it to the depot and it is gone from the list: looks like a fault.</p>
+</div>
+</div>
+<h3>Glyphs</h3>
+<div class="opts">
+<div class="card">
+<div class="label">Now</div>
+<a href="2026-12-24-artifacts-mockups/7-t-now.webp"><img class="px" src="2026-12-24-artifacts-mockups/7-t-now.webp" width="1920" height="260" alt="The trade screen now" loading="lazy"></a>
+<p class="what">Named, but it reads like any pick.</p>
+</div>
+<div class="card pick">
+<div class="label">A · gold, with what it does; the refused one greyed<span class=tag>pick</span></div>
+<a href="2026-12-24-artifacts-mockups/7-t-a.webp"><img class="px" src="2026-12-24-artifacts-mockups/7-t-a.webp" width="1920" height="260" alt="Gold rows with sentences; the refused row greyed" loading="lazy"></a>
+<p class="what">Uses the second row, where "scarce here" stands today. The refused one has no buttons and says why.</p>
+<p class="cost">A long one ends with ».</p>
+</div>
+<div class="card">
+<div class="label">B · gold, "old work" only; greyed with its buttons</div>
+<a href="2026-12-24-artifacts-mockups/7-t-b.webp"><img class="px" src="2026-12-24-artifacts-mockups/7-t-b.webp" width="1920" height="260" alt="Gold rows marked old work; dead buttons" loading="lazy"></a>
+<p class="what">Quieter.</p>
+<p class="cost">2,016 ☼ and no word of what for. Buttons that do nothing.</p>
+</div>
+<div class="card">
+<div class="label">C · as A, the refused one left out</div>
+<a href="2026-12-24-artifacts-mockups/7-t-c.webp"><img class="px" src="2026-12-24-artifacts-mockups/7-t-c.webp" width="1920" height="260" alt="The refused one is not listed" loading="lazy"></a>
+<p class="what">Shorter.</p>
+<p class="cost">You carried it to the depot and it is gone from the list: looks like a fault.</p>
+</div>
+</div>
+<div class="callout"><p><b>Pick: A.</b> It answers "why does this pick cost seven times the other" on the row itself.</p></div>
+<h3>To build</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Exactly</th></tr></thead>
+<tbody>
+<tr><td>Theirs</td><td>Row 1: "Deephand, steel pick (superior)" in <code>artifact_gold</code>, also when chosen; the price as now. Row 2, after the buttons, <code>artifact_gold</code>: "Old work. Digs at twice the pace."</td></tr>
+<tr><td>Ours</td><td>The same, without "Old work."</td></tr>
+<tr><td>Too long</td><td>Cut with <code>»</code>; the tooltip has every sentence, the quirk's too.</td></tr>
+<tr><td>Ill-omened</td><td>Row 1 dim, "-" for the value. Row 2, from the first cell of the words, no buttons, bad colour: "Ill-omened: no trader will take it."</td></tr>
+<tr><td>Order</td><td>Artifacts first in both columns.</td></tr>
+<tr><td>Other marks</td><td>The artifact's line takes the place of "scarce here" and the like.</td></tr>
+</tbody></table></div>
+</main>
+</body>
+</html>
