@@ -28,7 +28,7 @@ import { grey, outline, type Raster } from '../raster';
 // ---------- the species ----------
 
 type Ears = 'point' | 'big' | 'round' | 'small' | 'long' | 'tuft' | 'droop' | 'none';
-type Horns = 'none' | 'antlers' | 'palmate' | 'reindeer' | 'goat' | 'spike' | 'cattle' | 'ox' | 'yak' | 'tusk' | 'mammoth';
+type Horns = 'none' | 'antlers' | 'palmate' | 'reindeer' | 'goat' | 'spike' | 'cattle' | 'ox' | 'yak' | 'tusk' | 'greatTusk' | 'mammoth';
 type Tail = 'stub' | 'bushy' | 'brush' | 'hang' | 'thin' | 'thick' | 'horse' | 'tuft' | 'curl' | 'puff' | 'bob' | 'rat' | 'spiked';
 type Coat = 'plain' | 'shaggy' | 'fleece' | 'spots' | 'patches' | 'plates' | 'bristle';
 type Attack = 'bite' | 'claw' | 'butt' | 'kick';
@@ -80,6 +80,8 @@ export interface QuadrupedBuild {
   readonly blind?: boolean;
   /** Moves by hops (the rabbit). */
   readonly hops?: boolean;
+  /** Drawn this much longer than its mass gives (T-1567): a great beast, larger than a tile; a rat, enough pixels to read. */
+  readonly scale?: number;
 }
 
 /** The 27 quadruped species of `creatures.json`, alphabetical. */
@@ -111,6 +113,10 @@ export const QUADRUPED_BUILDS: readonly QuadrupedBuild[] = [
   { id: 'wild_horse', size: 110, len: 10.5, body: 5.5, leg: 5.5, legW: 1.5, neck: [2.5, 4], head: [3, 3], muzzle: [3, 2], ears: 'point', horns: 'none', tail: 'horse', coat: 'plain', attack: 'kick', mane: true, dorsal: true, hooves: true, legs: 0.5 },
   { id: 'wolf', size: 35, len: 11, body: 4.5, leg: 5, legW: 1, neck: [2, 2.5], head: [4, 3.5], muzzle: [3, 1.5], ears: 'point', horns: 'none', tail: 'bushy', coat: 'plain', attack: 'bite' },
   { id: 'yak', size: 120, len: 11, body: 6, leg: 3, legW: 2, neck: [1, -0.5], head: [3.5, 3.5], muzzle: [1.5, 2], ears: 'small', horns: 'yak', tail: 'hang', coat: 'shaggy', attack: 'butt', hump: { at: 0.45, w: 5, h: 1.5 }, hooves: true },
+  // T-1567.
+  { id: 'iron_boar', size: 200, scale: 1.5, len: 10, body: 6, leg: 2.6, legW: 2, neck: [0.6, -0.8], head: [4.6, 4.4], muzzle: [3, 2.6], ears: 'point', horns: 'greatTusk', tail: 'tuft', coat: 'plates', attack: 'butt', hump: { at: 0.4, w: 6, h: 1.6 }, hooves: true, legs: 0.6 },
+  { id: 'black_hound', size: 155, scale: 1.3, len: 12, body: 4.5, leg: 6, legW: 1.2, neck: [2.4, 2.6], head: [4.2, 3.6], muzzle: [3.4, 1.8], ears: 'point', horns: 'none', tail: 'thin', coat: 'shaggy', attack: 'bite', teeth: true },
+  { id: 'rat', size: 2, scale: 1.65, len: 9, body: 4, leg: 1.4, legW: 1, neck: [0.8, -0.4], head: [3.6, 3.2], muzzle: [2.4, 1.4], ears: 'round', horns: 'none', tail: 'rat', coat: 'plain', attack: 'bite' },
 ];
 
 /** The quadrupeds that breed (a `breeding` block in their row): their young are drawn too. */
@@ -143,6 +149,9 @@ export const QUADRUPED_CLASSES: readonly QuadrupedClass[] = [
   { name: 'large', maxSize: 150, w: 48, h: 40, anchor: { x: 24, y: 36 } },
   { name: 'huge', maxSize: Infinity, w: 60, h: 48, anchor: { x: 30, y: 44 } },
 ];
+
+/** T-1567: the frame of a great beast, drawn larger than a tile. */
+export const GREAT_FRAME: QuadrupedClass = { name: 'huge', maxSize: Infinity, w: 104, h: 84, anchor: { x: 52, y: 74 } };
 
 /** The size class of a row's `size`. */
 export function quadrupedClass(size: number): QuadrupedClass {
@@ -406,7 +415,7 @@ const px = (v: number, s: number, min = 1): number => Math.max(min, Math.round(v
  */
 export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx: Pick<SpriteDrawContext, 'facing' | 'anim' | 'frame'>, anchor: { readonly x: number; readonly y: number }): void {
   const lights = ctx.facing === 3 ? BACK_LIGHTS : FRONT_LIGHTS;
-  const s = Math.cbrt((young ? youngSize(b.size) : b.size) / 40);
+  const s = Math.cbrt((young ? youngSize(b.size) : b.size) / 40) * (b.scale ?? 1);
   const sheet = new Sheet(r.width, r.height);
   const G = anchor.y;
 
@@ -663,6 +672,14 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
         m.path([[tx, hy1], [tx, hy1 - k(1)], [tx - 1, hy1 - k(2)]]);
         break;
       }
+      case 'greatTusk': {
+        // T-1567: two pairs, the lower swept up past the snout.
+        if (mlen <= 0 || !lights.front) return;
+        const tx = hx1 + Math.max(0, mlen - k(1));
+        m.path([[tx - k(1), hy1], [tx + k(1), hy1 + 1], [tx + k(2), hy1 - k(1)], [tx + k(2), hy1 - k(3)]], s >= 1.6 ? 2 : 1);
+        m.path([[tx - k(2), hy1 - 1], [tx - k(2), hy1 - k(2) - 1]], s >= 1.6 ? 2 : 1);
+        break;
+      }
       case 'mammoth': {
         // The trunk hangs from the face; the tusks sweep forward and up.
         const t = sheet.mask();
@@ -838,7 +855,7 @@ export function drawQuadruped(r: Raster, b: QuadrupedBuild, young: boolean, ctx:
 
 /** A sprite of a build: the adult's or the young's, at its size class's frame. */
 export function quadrupedSprite(b: QuadrupedBuild, young: boolean): SpriteDef {
-  const cls = quadrupedClass(young ? youngSize(b.size) : b.size);
+  const cls = b.size > 150 && (b.scale ?? 1) > 1 ? GREAT_FRAME : quadrupedClass(young ? youngSize(b.size) : b.size);
   return {
     key: young ? `creature-young:${b.id}` : `creature:${b.id}`,
     size: { w: cls.w, h: cls.h },
