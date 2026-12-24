@@ -1732,6 +1732,19 @@ const ROWS: Readonly<Record<string, Row>> = {
       bone(k.part(), -0.18, -0.06, 0.18, 0.04, 0.09, 0.017, W);
     },
   },
+  // A knuckle bone as broad as a dwarf's chest: a waisted shaft on two double knobs.
+  giant_knuckle: {
+    head: 7,
+    draw: (k) => {
+      const c = mottled(W, L, M, 0.05, 31);
+      k.part().add(pTube([[-0.12, 0.05, 0.09], [0, 0, 0.085], [0.12, -0.05, 0.09]], [0.085, 0.055, 0.085]), c);
+      for (const s of [-1, 1]) {
+        const end = k.at(s * 0.15, -s * 0.06, 0, 0).part();
+        end.add(pEll(0.02 * s, 0.055, 0.085, 0.07, 0.07, 0.08), c);
+        end.add(pEll(-0.01 * s, -0.055, 0.085, 0.07, 0.065, 0.075), c);
+      }
+    },
+  },
   cloth: {
     head: 6,
     draw: (k) => {

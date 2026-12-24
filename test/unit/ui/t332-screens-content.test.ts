@@ -93,27 +93,28 @@ describe('T-332 screens: what each outside screen says', () => {
     expect(r[5]).toMatch(/│ Wil [▓░]{5} \d+ Wit [▓░]{5} \d+ Cha [▓░]{5} \d+$/);
     expect(r[6]).toMatch(/│ \w+ · \w+ · \w+$/);
     expect(r[7]).toMatch(/│ ─+ Skills \(points left: 0\) ─+/);
-    // T-1189: the dwarf's trained skills first, highest first, then a rule and the untrained A to Z.
-    expect(r[8]).toMatch(/│ ► Mining +\[-\] 5 \[\+\]/);
-    expect(r[9]).toMatch(/│ {3}Building +\[-\] 3 \[\+\]/);
-    expect(r[10]).toMatch(/│ {3}Axe +\[-\] 2 \[\+\]/);
-    expect(r[11]).toMatch(/│ ─+ Untrained ─+/);
-    expect(r[12]).toMatch(/│ {3}Animal care +\[-\] 0 \[\+\]$/);
+    // T-1496: every skill in one fixed order, A to Z, with its level and a box for each level; the trained ones stay in place.
+    expect(r[8]).toMatch(/│ ► Animal care +\[-\] 0 \[\+\] +·····$/);
+    expect(r[12]).toMatch(/│ {3}Axe +\[-\] 2 \[\+\] +▓▓···$/);
+    expect(r[15]).toMatch(/│ {3}Building +\[-\] 3 \[\+\] +▓▓▓··$/);
+    const skills = r.slice(8, 30).map((row) => /│ (?:►| ) (.+?) +\[-\]/.exec(row)?.[1] ?? row);
+    expect(skills).toEqual([...skills].sort((a, c) => a.localeCompare(c)));
   });
 
   it('the Supplies tab lists the items with price and count, shows the cost of each chosen line, and gives the hint', () => {
+    // T-1496: All opens first, each line with its group, and Chosen ends the bar.
     const r = rows('embark_supplies');
-    expect(r[2]).toMatch(/^\/filter: \[ _+ \] +Tools │ Food │ Drink │ Seeds │ Materials │ Furniture/);
-    expect(r[3]).toMatch(/^► Iron anvil +270 ☼ +\[-\] +0 \[\+\]$/);
+    expect(r[2]).toMatch(/^\/filter: \[ _+ \] +All │ Tools │ Food │ Drink │ Seeds │ Materials │ Furniture │ Chosen$/);
+    expect(r[3]).toMatch(/^► Iron anvil +270 ☼ +\[-\] +0 \[\+\] +Tools$/);
     const chosen = r.slice(3, 23).filter((row) => row.includes('='));
     expect(chosen.length).toBeGreaterThan(3);
     for (const row of chosen) {
-      const m = /(\d+) ☼ +\[-\] +(\d+) \[\+\] += +(\d+)$/.exec(row);
+      const m = /(\d+) ☼ +\[-\] +(\d+) \[\+\] += +(\d+) +(?:Tools|Food)$/.exec(row);
       expect(m, row).not.toBeNull();
       // The figure after "=" is the price times the count.
       expect(Number(m![1]) * Number(m![2])).toBe(Number(m![3]));
     }
-    expect(r[8]).toMatch(/^Bucket +5 ☼ +\[-\] +2 \[\+\] += +10$/);
+    expect(r[8]).toMatch(/^Bucket +5 ☼ +\[-\] +2 \[\+\] += +10 +Tools$/);
     // T-533: the hint has two lines above the keys line.
     expect(r[28]).toBe('Hint: two picks and one axe are the minimum for a working start.');
     expect(r[30]).toBe('[←][→] group  [↑][↓] select  [+][-] count  [0] none  [/] find  [l] loadouts');

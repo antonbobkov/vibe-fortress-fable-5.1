@@ -57,7 +57,7 @@ describe('T-951 art: the dwarf body and the humanoids', () => {
       expect(def.facings).toBe(2);
       // An adult dwarf's layers also swing a tool at work.
       const adult = key.startsWith('dwarf:') ? !key.includes('child') : key === 'creature:dwarf';
-      expect(def.frames).toEqual(adult ? DWARF_FRAMES : HUMANOID_FRAMES);
+      expect(def.frames).toEqual(adult ? DWARF_FRAMES : key === 'creature:hill_giant' ? { ...HUMANOID_FRAMES, feast: 2 } : HUMANOID_FRAMES);
       for (const anim of Object.keys(def.frames)) {
         for (let f = 0; f < (def.frames[anim] as number); f += 1) {
           for (const facing of drawnFacings(def.facings)) {
@@ -80,7 +80,8 @@ describe('T-951 art: the dwarf body and the humanoids', () => {
     // 12 frames in each of two drawn facings, for every key; 33 for an adult dwarf's (the swing's 3,
     // T-1129's tap, craft, tend and sit, and T-1180's drink, eat, warm, huddle and chat, 2 each).
     const adults = HUMANOID_KEYS.filter((k) => (k.startsWith('dwarf:') && !k.includes('child')) || k === 'creature:dwarf').length;
-    expect(frames).toBe(HUMANOID_KEYS.length * 24 + adults * 42);
+    // The hill giant's meal sitting down: 2 in each facing.
+    expect(frames).toBe(HUMANOID_KEYS.length * 24 + adults * 42 + 4);
   });
 
   it('draws the creature sprites in colour and the dwarf layers in tintable greys', () => {

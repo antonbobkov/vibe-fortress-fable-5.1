@@ -17,6 +17,8 @@ import { OTHER_CREATURES, otherSprite } from './creatures-other';
 import { QUADRUPED_BUILDS, quadrupedSprite } from './creatures-quadruped';
 // The robed humanoid is the gloam hexer's drawing: its module registers it on import.
 import './creatures-humanoid';
+import './creatures-monsters';
+import './monster-things';
 
 /** The species whose drawing each plan's picture is made from. */
 export const BODY_BASES: Readonly<Record<string, string>> = Object.freeze({
