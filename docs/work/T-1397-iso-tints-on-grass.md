@@ -1,6 +1,6 @@
 # T-1397 — On grass, the graphical map's zone tints and chop marks all but vanish; a pasture cannot be seen
 
-**Source:** graphics parity audit 2 (`reports/audits/2026-12-22-graphics-parity-2.md`, finding 1) · **Severity:** confuses · **Size:** M · **Needs:** mock-ups for the owner (a look change) · **Status:** open; mock-ups at [the grass readability page](../../reports/designs/2026-12-22-grass-readability.html) (2026-12-22; my pick B (the ground changes on grass, graphics zone colours) with C's axe over trees marked to chop; patches in its folder), waiting for the owner's pick
+**Source:** graphics parity audit 2 (`reports/audits/2026-12-22-graphics-parity-2.md`, finding 1) · **Severity:** confuses · **Size:** M · **Needs:** mock-ups for the owner (a look change) · **Status:** open; the owner has picked (see Decision)
 
 ## Why
 
@@ -32,3 +32,7 @@ Unit: on a grass tile, a pasture tile's pixels differ from an unzoned neighbour'
 ## Spec
 
 - `docs/02-systems/23-rendering.md` § Graphical mode (step 8 tints, zone border), § Tuning constants (`ZONE_TINT_ALPHA`).
+
+## Decision
+
+**Owner, 2026-12-24:** A, the bold border: each side of a zone on its edge is a solid band in the zone's own graphics colour with a dark rule inside it; the inside stays plain grass; the graphics zone colours of the mock-up page; a tree marked to chop has the ring round its foot. The patch is `reports/designs/2026-12-22-grass-readability/t1397-A.diff`.

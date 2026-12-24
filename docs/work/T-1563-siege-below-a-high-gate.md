@@ -1,6 +1,6 @@
 # T-1563 — A siege that its ram and ladders cannot serve stands on the hill for a week, and nothing says why
 
-**Source:** [play-test 36](../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open (decide)
+**Source:** [play-test 36](../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open; the owner has picked (see Decision)
 
 ## What was seen
 
@@ -25,3 +25,7 @@ Seed `hall-9`, Silenthowe, peril 4, wealth 3. Door at (42,47), one level below t
 ## Done when
 
 The words are in, and the decision has its own task.
+
+## Decision
+
+**Owner, 2026-12-24:** Raiders that cannot get in break and burn what the hall left outside, so hiding has a price. The words that say why the ram and the ladders are of no use come with it.

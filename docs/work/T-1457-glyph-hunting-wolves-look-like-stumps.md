@@ -1,6 +1,6 @@
 # T-1457 — In glyph mode a wolf pack hunting the fort is grey `W`s in the forest, and nothing finds it
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 3) · **Severity:** minor (decide) — wolves killed 7 of Silentreach's 12 dead, and in glyph mode I could not see them coming · **Size:** S–M · **Needs:** a decision · **Status:** open; waiting for the owner's pick
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 3) · **Severity:** minor (decide) — wolves killed 7 of Silentreach's 12 dead, and in glyph mode I could not see them coming · **Size:** S–M · **Needs:** a decision · **Status:** open; the owner has picked (see Decision)
 
 Mock-ups: [the glyph wolves and tombs page](../../reports/designs/2026-12-22-glyph-wolves-and-tombs.html) (2026-12-22; my pick C: a beast hunting or attacking a fortress creature keeps its colour on a red ground, with `End` going to the nearest such beast, a place on the arrival line, and "hunting" in the Animals panel; patches in its folder)
 
@@ -36,3 +36,7 @@ My pick: **B plus C**.
 
 - A render test: a wolf that has targeted a dwarf draws in `hostile`; a grazing deer does not (B).
 - A UI test: after "N wolves have come to the valley", `End` centres the view on the pack (C).
+
+## Decision
+
+**Owner, 2026-12-24:** A: a wild beast of a species 08 calls dangerous draws in `hostile` while it is on the map, asleep or not. The patch is `reports/designs/2026-12-22-glyph-wolves-and-tombs/t1457-A.diff`. The three things beside the colour come with it, as the page recommends them for every option: `End` goes to the nearest beast hunting or attacking a fortress creature, the arrival line has a place, and the Animals panel says "hunting" or "attacking".

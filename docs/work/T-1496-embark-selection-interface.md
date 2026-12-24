@@ -1,6 +1,6 @@
 # T-1496 — Embark: another way to choose skills and items, mock-ups
 
-**Source:** owner, 2026-12-23 · **Size:** M · **Needs:** — · **Status:** blocked (owner's pick: asked 2026-12-23)
+**Source:** owner, 2026-12-23 · **Size:** M · **Needs:** — · **Status:** open; the owner has picked (see Decision)
 
 > "I still don't like skill and initial item selection interface. Make a few interactive mocks with different mechanisms I can interact with. (a) current system where selected skills jump to top. Same system for item selection. (b) no jumping to top, slightly grey out unselected items/skills. (c) other ideas?"
 
@@ -47,3 +47,7 @@ Worth building whichever is picked: a click anywhere on a row adds one and a rig
 
 - The owner has picked, and the screen in the game works as the picked mock-up does for skills and for items, with mouse and with keyboard.
 - embark.md describes it.
+
+## Decision
+
+**Owner, 2026-12-24:** b, stay in place, for skills and for items both: a fixed order, nothing jumps, and what is not chosen is grey. Of the mock-up's three greys the owner wants the greyest ("most").

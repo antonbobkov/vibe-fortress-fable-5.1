@@ -1,6 +1,6 @@
 # T-1476 — Half of the land sites have no bat roost, so half of all forts never meet a bat
 
-**Source:** play-test 31 (`reports/audits/2026-12-23-playtest-31.md`, finding 4) · **Severity:** minor (decide) — a new feature most players will not see · **Size:** S · **Needs:** a decision · **Status:** blocked (owner's pick: asked 2026-12-23)
+**Source:** play-test 31 (`reports/audits/2026-12-23-playtest-31.md`, finding 4) · **Severity:** minor (decide) — a new feature most players will not see · **Size:** S · **Needs:** a decision · **Status:** open; the owner has picked (see Decision)
 
 ## Why
 
@@ -34,3 +34,7 @@ My pick: **A**, plus C's line on the site screen.
 ## Tests
 
 - A generation test over a fixed set of seeds: every map has a roost in cavern 1 (A), the counts per map stay within a band.
+
+## Decision
+
+**Owner, 2026-12-24:** C: roosts stay as rare as they are, and the site screen says how many a site has.

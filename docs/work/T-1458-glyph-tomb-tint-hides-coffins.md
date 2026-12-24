@@ -1,6 +1,6 @@
 # T-1458 — In glyph mode a tomb is a flat grey block: its coffins and stones are drawn grey on grey
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 5) · **Severity:** minor (a whole zone's contents can't be seen; the player can't tell which coffins are built or full) · **Size:** S · **Status:** open; waiting for the owner's pick
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 5) · **Severity:** minor (a whole zone's contents can't be seen; the player can't tell which coffins are built or full) · **Size:** S · **Status:** open; the owner has picked (see Decision)
 
 Mock-ups: [the glyph wolves and tombs page](../../reports/designs/2026-12-22-glyph-wolves-and-tombs.html) (2026-12-22; my pick C: `zone_tomb` a violet `#2A2638` lifted only to a dark ground, luminance 0.05, so grey stone coffins read light on it; option A alone keeps the same brightness as the coffins; patches in its folder)
 
@@ -34,3 +34,7 @@ My pick: **A**, with a unit test that each zone tint, lifted by `blendWithFloor`
 
 - A render test: a tomb on a black floor with a grey-stone coffin; the coffin's `fg` and the tile's `bg` differ by at least the chosen contrast.
 - Glyph goldens that show a tomb, re-recorded and looked at.
+
+## Decision
+
+**Owner, 2026-12-24:** C, dark violet: `zone_tomb` #2A2638, lifted only to a dark ground, so grey coffins read light on it. The patch is `reports/designs/2026-12-22-glyph-wolves-and-tombs/t1458-C.diff`.

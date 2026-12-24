@@ -1,6 +1,8 @@
 # T-1390 — After a fight's first-death pause, a rout runs on unpaused until most of the fort is dead
 
-**Source:** play-test 28 (`reports/audits/2026-12-22-playtest-28.md`, finding 2) · **Severity:** decide, major (T-1382 does what it says; the outcome on a losing fight is harsh) · **Size:** S · **Needs:** a decision · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** play-test 28 (`reports/audits/2026-12-22-playtest-28.md`, finding 2) · **Severity:** decide, major (T-1382 does what it says; the outcome on a losing fight is harsh) · **Size:** S · **Needs:** a decision · **Status:** open; the owner has picked (see Decision)
 
 ## Why
 
@@ -27,7 +29,7 @@ My suggestion is A: one more pause, at the point where a fight has become a rout
 
 ## Decision
 
-**Waits for the owner.** The pause-once-per-fight rule is the owner's own pick of 2026-12-19 (T-1382, merged 2026-12-22), so changing it back toward more pauses is the owner's call. Asked in the daily email of 2026-12-22 (A threshold pause / B drop to 1x / C keep). Do not dispatch until answered.
+**Owner, 2026-12-24:** C, keep it: one pause, at a fight's first death. Nothing to build.
 
 ## Spec
 
