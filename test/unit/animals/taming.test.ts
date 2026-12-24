@@ -80,7 +80,7 @@ describe('T-M6-15 taming and training', () => {
     expect(isWarTrained(w.game.world.entities, dog)).toBe(true);
   });
 
-  it('TameCaged tames a caged wild boar at the kennel and releases it adjacent', () => {
+  it('TameCaged tames a caged wild boar at its cage and releases it there', () => {
     const w = world('tame-caged-boar');
     const kennelPos = at(w, 16, 16);
     w.build(KENNEL_WORKSHOP, kennelPos, 'oak');
@@ -117,12 +117,12 @@ describe('T-M6-15 taming and training', () => {
     expect(entities.get(boar, C.Creature)?.faction).toBe('fortress');
     expect(entities.get(boar, C.Creature)?.cagedIn).toBe(0);
 
-    // Boar is released near the kennel
+    // Boar steps out beside its cage (T-1538), not at the kennel
     const pos = entities.get(boar, C.Position);
     expect(pos).toBeDefined();
     if (pos) {
-      expect(Math.abs(pos.x - 16)).toBeLessThanOrEqual(2);
-      expect(Math.abs(pos.y - 16)).toBeLessThanOrEqual(2);
+      expect(Math.abs(pos.x - 10)).toBeLessThanOrEqual(2);
+      expect(Math.abs(pos.y - 10)).toBeLessThanOrEqual(2);
     }
   });
 
