@@ -135,6 +135,8 @@ It is **here** first. Every `BEAST_LOOK_TICKS` it looks over the ground it can w
 - **The aim `larder`** (the hill giant): food and drink on the ground, in a stockpile, a barrel or a hive, and ripe crops. Goods a merchant holds, goods in someone's hands and goods built into something are not its to take. A crop counts as one, and 07 pulls it (`CropEaten`).
 - Whatever it takes is gone. A dwarf's own thing or pet is remembered against it.
 
+**What the map shows.** A great beast is found at a glance (23 § Compositor, step 6), and one on a level above the view, on a perch or in the air, marks the outdoor tile under it: "hill giant, 2 levels up". One that is hidden (§ Stealth) shows two red eyes and nothing else, "Two eyes in the dark" (`threats/hidden-eyes.ts`): while it stands still within `BEAST_EYES_RADIUS` tiles, levels counted too, of a built door with open sky beside it or of a fortress creature under the open sky. They give no name and take no order. Spotted, it is drawn as itself. No other hidden foe ever shows them: a thief or an ambush stays unseen.
+
 **Engaged.** The first blow, shot, spell or trap of the fortress that lands on it ends `quiet` and `outdoors` for good: `BeastEngaged`. It fights whom it can come at, or reach with a throw from where it stands (16). With nobody in reach it goes on taking what it wants, now under roofs too, and one that `breaksDoors` breaks the door between it and the nearest thing it wants, or with nothing wanted the hearth, as a party's breaker does (14 § Doors and hatches). It does not sleep.
 
 **Leaving.** It turns for the edge it came from, and is gone over it, at the first of these:
@@ -327,6 +329,7 @@ Hostile parties target caravan members like fortress creatures (traders are `tra
 - `threats.hollowBorn()` (the living Hollow-born, ascending), `threats.emergenceBase()` (the tile the next emergence would crack at, § The Deep, or −1 with no base)
 - `threats.revenant()` (§ The revenant: `{ name, skullId, home, state, risen, due }`, `due` being `tomorrow` from the sunrise of summer's last day, `tonight` in an autumn he has yet to rise in, else null; null with no revenant)
 - `threats.beasts()` (§ Great beasts: `{ from, early, chance, years, resting, sends, coming, visits }`: the season and year one may first come, or null for a region none comes to; whether that is still ahead; the chance of a due date at today's renown; about how many years lie between two visits at it; whether the rest runs; the beasts the region can send; the one warned of; and the visits that have ended. Never the date)
+- `threats.hiddenEyes()`: the hidden great beasts whose eyes show, ascending (§ Great beasts, *What the map shows*)
 - `threats.dueWithin(days)`: `{ kind, edge, tick }` of the raids, sieges and ambushes due within so many days, soonest first (08 § Habits, the herald): the day the warning goes out, or for an ambush the day it comes; none that the winter passes hold back.
 - `threats.coming()`: the parties a `ThreatWarning` announced that have not arrived, soonest first, each `{ kind, civ, sizeBand, edge, arrivalTick, breakers?, bonecaller?, artifact? }` (`artifact`: `{ name, itemType, material, lines, returned }`, what the warning said of the captain's; the warning's size band, `few`, `band` or `horde`, never the count; the Threats panel words it)
 
@@ -497,6 +500,7 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `BEAST_LOOK_TICKS` | 100 | Ticks between two looks round while it finds nothing |
 | `BEAST_CHASE_TICKS` | 300 | How long it goes after one animal, *unmeasured* |
 | `BEAST_GROUND_LIMIT` | 60000 | The most tiles of its ground a look takes in |
+| `BEAST_EYES_RADIUS` | 12 | How near an outer door or a fortress creature under the open sky a hidden beast's eyes show |
 
 Schedules, compositions, gear tables and caps are content.
 

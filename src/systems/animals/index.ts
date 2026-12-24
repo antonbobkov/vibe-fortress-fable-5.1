@@ -1061,6 +1061,15 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     this.hoards.set(tree, [...(this.hoards.get(tree) ?? []), ring]);
   }
 
+  /** Each nest tree and how many of its things still lie there. */
+  private nests(): ReadonlyMap<TileIndex, number> {
+    const entities = this.readers.entities;
+    return new Map(Array.from(this.hoards, ([tree, items]) => [tree, items.filter((id) => {
+      const p = entities.get(id, C.Position);
+      return entities.has(id, C.Item) && p !== undefined && this.map.index(p.x, p.y, p.z) === tree;
+    }).length]));
+  }
+
   /** A nest tree is a tree no more: its hoard is anyone's again. */
   private spillHoards(ctx: TickContext): void {
     for (const [tree, items] of Array.from(this.hoards.entries()).sort((a, b) => a[0] - b[0])) {
@@ -1989,6 +1998,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       pastureRest: (zoneId) => this.workOutRest(zoneId, new Set(this.readers.has('07') ? this.readers.of<PlantsReader>('07').bareSoil() : [])),
       isDangerous: (s) => this.facts.isDangerous(asSpecies(s)),
       habit: (s) => this.facts.habitOf(asSpecies(s)),
+      nests: () => this.nests(),
       isVermin: (s) => this.facts.isVermin(asSpecies(s)),
       verminCount: () => this.infest.living(this.brain).length,
       looseFood: () => this.foraging.looseUnits(this.brain),

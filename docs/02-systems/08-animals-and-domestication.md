@@ -80,6 +80,7 @@ A species with a `habit` ([habits.md](../03-content/habits.md)) runs its hook on
 - *What it wants*: the first class of `target` with one in reach; of a class, the nearest it can reach among the `FORAGE_TRIES` nearest. Never an artifact, a merchant's goods, an item set in a building, in a container, carried or claimed by a job; nor a body or a door another forager has set out for. The classes come from the lists 13 and 14 keep, never from a search of the map.
 - *Its act*: it walks there (state `forage`, given up after `FORAGE_MAX_TICKS`), works `work` ticks and acts. `eat` takes a unit; every `keeps`th it swallows whole and carries, and its body has it. An eaten door is gone at once (14, `DoorBreakAttempt` with `eaten`). `carry_off` takes the stack or the body to the map's edge, where it is gone (`left_map`); the creature stays. `strip` makes a body its bones: a dwarf its named skeleton, any other a bone pile, and what it wore lies there (13). `nest` takes one unit to its nest.
 - *A nest* is a tree within `NEST_RADIUS`, drawn at its first theft and again if it is felled. What lies in it is forbidden, so nobody climbs for it; when the tree is felled it is the fortress's again. One nest in `trinket` holds a silver ring that was never the hall's.
+- *What the map shows of a nest*, from the first theft until the tree is felled: the nest in the tree, bright while anything lies in it (23), and in the hover line "Oak tree, with a magpie's nest: 3 things"; what lies there is not drawn by itself.
 - *What is said*: `HabitActed`, as it acts (at the taking, so there is time to chase it). One note a day a species ("A magpie has taken a silver ring to its nest."), none for vermin; a dwarf's body dragged off is always an alert. Killed, it drops the body it was dragging beside its own.
 
 **signal.** The creatures of the habit in a state it `tells` from, uncaged.
@@ -227,6 +228,7 @@ Animals die through 17 like every creature. A dead animal leaves a corpse item (
 - `animals.hiveCombs(id)` — the combs lying in a hive
 - `animals.isDangerous(species)` — whether the species is dangerous (§ Registrations)
 - `animals.habit(species)` — the species' habit with its own way of it, `{ id, hooks, params, line }`; none for most (§ Habits)
+- `animals.nests()` — each nest tree with how many of its things still lie there (§ Habits, *A nest*)
 - `animals.isVermin(species)`, `animals.verminCount()`, `animals.looseFood()` — § Vermin: whether it is vermin, how many live in the hall, and the units of loose food
 
 ### Commands

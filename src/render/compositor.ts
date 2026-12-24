@@ -57,7 +57,7 @@ import { SurfaceKind, SurfaceMemo, SurfaceVariety } from './surface';
 import { EnvironmentLayers } from './environment';
 import { DebugOverlayLayers } from './debug-overlays';
 import { blend, brighten } from './palette';
-import { DESIGNATION_PULSE_FACTOR, FIRE_LINE_TINT_ALPHA, ZONE_TINT_ALPHA } from './constants';
+import { DESIGNATION_PULSE_FACTOR, EYES_BLINK_PERIOD_MS, FIRE_LINE_TINT_ALPHA, FLUID_ANIM_MS, ZONE_TINT_ALPHA } from './constants';
 import { WORLD_CURSOR_COLOR } from './world-map';
 import { SceneLayers, type Mutable } from './scene/scene';
 import {
@@ -136,6 +136,9 @@ export {
   OVERLAY_STOCKPILE_USAGE,
   OVERLAY_TEMPERATURE,
 } from './scene/types';
+
+/** The frames of the glyph map's clock from one blink of a hidden beast's eyes to the next: they are shut for the last. */
+const EYES_BLINK_FRAMES = EYES_BLINK_PERIOD_MS / FLUID_ANIM_MS;
 
 /** 23 § Compositor step 8: the designation tint of each kind (`glyphs-and-colors.md` § Designation tints). */
 export const DESIGNATION_TINTS: Readonly<Partial<Record<Designation, string>>> = Object.freeze({
@@ -234,6 +237,11 @@ export class Compositor {
   private readonly inspiredViolet: Rgb;
   private readonly glowHalo: Rgb;
   private readonly glowCore: Rgb;
+  /** A hidden beast's eyes; a nest in its tree, and its colour with something in it and with nothing. */
+  private readonly eyesGlyph: number;
+  private readonly nestGlyph: number;
+  private readonly nestFull: Rgb;
+  private readonly nestEmpty: Rgb;
   private readonly registry: Registry;
   /** What each packed item draws as: its items row's glyph and colour, by item id. */
   private readonly packedLooks = new Map<string, { glyph: number; fg: Rgb }>();
@@ -316,6 +324,10 @@ export class Compositor {
       return at < 0 ? chars.indexOf('?') : at;
     };
     this.glyphOf = indexOf;
+    this.eyesGlyph = indexOf(':');
+    this.nestGlyph = indexOf('Ö');
+    this.nestFull = palette.color('gold_yellow');
+    this.nestEmpty = palette.color('nut_brown');
     this.edgeGlyphs = { east: indexOf('│'), south: indexOf('─'), corner: indexOf('┘'), hatch: indexOf('░') };
     const species = options.registry.table<SpeciesRow>('creatures');
     for (const id of species.ids()) {
@@ -476,6 +488,8 @@ export class Compositor {
     const shown = mound ? i + map.w * map.h : i;
     let cell = this.cropOver(this.terrainCell(map, shown), i);
     if (mound) cell = { ...cell, bg: this.moundGreen };
+    const nest = scene.monsters?.nest(i) ?? null;
+    if (nest !== null) cell = { ...cell, glyph: this.nestGlyph, fg: nest > 0 ? this.nestFull : this.nestEmpty };
     let sky = false;
     if (map.kindAt(i) === TileKind.Open) {
       const before = this.skyCell;
@@ -490,7 +504,7 @@ export class Compositor {
     cell = this.buildingOver(cell, i);
     const item = scene.items(i);
     cell = this.itemOver(cell, item);
-    const creatures = scene.creatures(i);
+    const creatures = this.inTurn(scene.creatures(i));
     const creature = creatures.length > 0;
     const glow = scene.glow(i);
     if (glow > 0) cell = { ...cell, bg: glow > 1 ? this.glowCore : this.glowHalo };
@@ -509,6 +523,7 @@ export class Compositor {
     if (!creature && marks.length > 0) cell = this.ladderOver(this.tunnelOver(cell, marks), marks);
     // A firebloom's 3×3 shows in `ember_orange` for the frame it blooms in, over light and dark alike.
     // A raising's: the body's tile in bone with its glyph in dark red, for that frame.
+    cell = this.beastOver(cell, i);
     if (scene.raising(i)) return { ...cell, fg: this.raiseMark, bg: this.boneWhite };
     return scene.bloom(i) ? { ...cell, bg: this.emberOrange } : cell;
   }
@@ -544,7 +559,7 @@ export class Compositor {
     cell = this.buildingOver(cell, j);
     const item = this.scene.items(j);
     cell = this.itemOver(cell, item);
-    const creatures = this.scene.creatures(j);
+    const creatures = this.inTurn(this.scene.creatures(j));
     const seen = creatures.length > 0 ? (creatures[this.scene.cycle(creatures.length)] as SceneCreature) : null;
     if (seen !== null) cell = this.creatureCell(cell, seen, creatures.length === 1);
     return this.artifactOver(cell, item, seen, creatures);
@@ -738,14 +753,26 @@ export class Compositor {
     return this.stateColors[this.scene.stateKey(readers, id)];
   }
 
+  /** The creatures that take turns on a tile (step 6): vermin have none while another creature stands there, and one between them among goods. */
+  private inTurn(here: readonly SceneCreature[]): readonly SceneCreature[] {
+    if (here.length < 2 || here[here.length - 1]?.rank !== CreatureRank.Vermin) return here;
+    // Alone with goods, the first stands for them all: each with a turn of its own could miss every beat.
+    if (here[0]?.rank === CreatureRank.Vermin) return here[0].amongGoods === undefined ? here : here.slice(0, 1);
+    return here.filter((c) => c.rank !== CreatureRank.Vermin);
+  }
+
   /** Step 6, creatures (10, 08, 18): "species glyph, color by state". */
   private creatureCell(cell: Cell, cr: SceneCreature, alone: boolean): Cell {
     const blink = ((this.scene.animFrame >> 1) & 1) === 1;
     // 23 § Animation: a lingerer alternates with the cell under it (among others on its tile, it has its turn of theirs).
     if (cr.rank === CreatureRank.Lingerer && alone && blink && !this.scene.reducedMotion) return cell;
+    // Vermin take turns with the goods under them, half of them on each beat.
+    if (cr.amongGoods !== undefined && !cr.flash && !this.scene.reducedMotion && blink === ((cr.entity & 1) === 0)) return cell;
     const glyph = cr.unconscious && blink ? this.glyphOf('_') : ((cr.named === true ? this.namedGlyph.get(cr.species) : undefined) ?? this.speciesGlyph[cr.species] ?? GLYPH_NONE);
     const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && cr.art !== undefined && !cr.flash && !cr.ward ? this.artifactCaptain : (cr.hostile || cr.threat === true) && !this.ownColor.has(cr.species) ? this.combatColors.hostile
       : ((cr.named === true ? this.namedFg.get(cr.species) : undefined) ?? this.speciesFg[cr.species] ?? this.noMaterial);
+    // 18 § Great beasts: a white letter on red ground, from the moment the map shows it.
+    if (cr.great === true && cr.hostile && !cr.flash && !cr.ward) return { glyph, fg: this.combatColors.projectile, bg: this.combatColors.hostile };
     // 25 § Player-facing behavior: a warded creature stands on a dimmed `ward_cyan` background.
     const bg = cr.flash ? this.combatColors.flash : cr.ward ? this.combatColors.ward : this.ground.get(cr.species) ?? cell.bg;
     // 10 § Inspiration: a star by turns with the glyph, violet while an idea waits for an answer, gold while one is made; with Reduced motion the glyph itself has the colour.
@@ -766,6 +793,15 @@ export class Compositor {
       return bearer.hostile ? { ...cell, fg: seen.hostile ? this.artifactCaptain : cell.fg, bg: this.artifactGold } : { ...cell, bg: this.artifactGround };
     }
     return item?.art === true || item?.artUnder === true ? { ...cell, bg: this.artifactGround } : cell;
+  }
+
+  /** After step 9 (18 § Great beasts), on the ground's own colour: `▲` under one on a level above, over what stands there; `:` where one hides, two eyes. */
+  private beastOver(cell: Cell, i: TileIndex): Cell {
+    const marks = this.scene.monsters;
+    if (marks === null) return cell;
+    if (marks.above(i) !== null) return { glyph: GLYPH_RAMP, fg: this.combatColors.hostile, bg: cell.bg };
+    const blink = !this.scene.reducedMotion && this.scene.animFrame % EYES_BLINK_FRAMES === EYES_BLINK_FRAMES - 1;
+    return marks.eyes(i) && !blink ? { glyph: this.eyesGlyph, fg: this.combatColors.flash, bg: cell.bg } : cell;
   }
 
   /** Step 7: a projectile's current tile and direction from the last ray segment. */

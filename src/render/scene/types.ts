@@ -198,6 +198,12 @@ export interface SceneCreature {
   /** A wild beast of a species 08 calls dangerous, whatever it is doing: glyph mode draws it in a hostile's red. */
   readonly threat?: true;
   readonly unconscious: boolean;
+  /** One of the great beasts (18 § Great beasts), the species of the `greatBeasts` table: larger than its tile in graphics, white on red in glyphs. */
+  readonly great?: true;
+  /** A great beast that is let be: sitting by the gate, or at its meal (absent otherwise, and once it is struck). */
+  readonly meal?: 'sits' | 'eats';
+  /** Vermin (08 § Vermin) on a tile with goods: it takes turns with them in glyphs, and stands off their middle in graphics; `eats` just after it has fed. */
+  readonly amongGoods?: 'sits' | 'eats';
   /** Asleep where it sleeps: a dwarf on its way to bed is not (its state colour is `asleep` from the start). */
   readonly asleep: boolean;
   /** Under a `ward` effect (25 § Effects). */
