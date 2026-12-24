@@ -1498,7 +1498,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.item.age_note': '{stage}, {n} years in the cellar',
   'ui.item.age_note_one': '{stage}, 1 year in the cellar',
   'ui.stockpile.artifacts.any': 'Artifacts: any',
-  'ui.stockpile.artifacts.only': 'Artifacts: only (a strongroom)',
+  'ui.stockpile.artifacts.only': 'Artifacts: only (strongroom)',
   'ui.stockpile.artifacts.none': 'Artifacts: none',
   'ui.stockpile.cellar_off': 'Cellar: off',
   'ui.stockpile.cellar_on': 'Cellar: on',
