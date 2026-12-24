@@ -152,7 +152,7 @@ It is **here** first. Every `BEAST_LOOK_TICKS` it looks over the ground it can w
 
 - `left`: hour `BEAST_GOES_HOUR` of its last day (`stay`, the day of its arrival the first), engaged or not;
 - `sated`: it has taken all that its row's `sated` names, of each. Food laid out in the yard is a way to be rid of a hill giant in two days, and a thousand marks of silver of a hoard drake in one;
-- `driven_off`: what it has left is below its `flee` percent: the lesser of its blood and of the pain it can still bear (100 less its pain over `PAIN_UNCONSCIOUS`, 17). Blood alone would never turn one: a beast this large faints of its wounds long before it has bled half.
+- `driven_off`: the percent of its blood it has left is below its `flee`. Pain neither turns a great beast nor makes it faint (17 § Bleeding, pain, consciousness): a few good blows used to end every fight with one while it had nine tenths of its blood.
 
 One struck on its way home goes on. Killed, it is `slain`: it leaves its remains ([creatures.md](../03-content/creatures.md) § Remains) and its `sack`, that many metal crafts and cut gems, each worth what the row says, on the tile where it fell. `BeastLeft` ends the visit, the rest begins, the visit goes into the record that the Threats panel reads, and the legend records `m_great_beast` the first time.
 

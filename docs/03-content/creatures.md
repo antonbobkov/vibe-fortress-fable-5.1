@@ -244,13 +244,13 @@ Beasts a goblin party drives, as members of the party (faction `hostile:gloam`),
 
 ## Great beasts (owned by 18)
 
-A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts; `threat-schedules.md` § Great beasts), stays some days and goes. Faction `hostile:beast`. All are over `CAGE_MAX_SIZE`, so no cage holds one. Every number is *unmeasured* unless 18 says so.
+A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts; `threat-schedules.md` § Great beasts), stays some days and goes. Faction `hostile:beast`. All are over `CAGE_MAX_SIZE`, so no cage holds one. No pain fells one (17 § Bleeding, pain, consciousness), so its `flee`, the percent of its blood left at which it turns for home, stands above the 40 at which it would faint. Every number is *unmeasured* unless 18 says so.
 
 | id | name | plan | size | speed | temper | class | meat | hide | attacks | armor | flee | flags | glyph | fg |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | 0 | 0 | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 6 | 50 | D | `J` | `hide_brown` |
-| `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | 0 | 0 | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 18 | 20 | M | `W` | `gold_yellow` |
-| `iron_boar` | iron boar | quadruped | 200 | 0.165 | territorial | large | 6 | 14 | tusk pierce 36 size 9 (charge: 4 tiles, ×2, knocks down); trample blunt 20 size 8 | 13 | 12 | B | `B` | `slate_gray` |
+| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | 0 | 0 | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 19 | 67 | D | `J` | `hide_brown` |
+| `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | 0 | 0 | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 15 | 85 | M | `W` | `gold_yellow` |
+| `iron_boar` | iron boar | quadruped | 200 | 0.165 | territorial | large | 6 | 14 | tusk pierce 36 size 9 (charge: 4 tiles, ×2, knocks down); trample blunt 20 size 8 | 8 | 82 | B | `B` | `slate_gray` |
 
 ### Visits
 
