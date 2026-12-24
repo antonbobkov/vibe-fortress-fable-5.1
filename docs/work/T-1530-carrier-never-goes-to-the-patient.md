@@ -31,3 +31,12 @@ It moves long games: rescues take longer and some fail. It wants a paired sweep,
 - The carrier stands by the patient before the patient moves, and the two move together to the bed.
 - A carrier that takes fright halfway lays the patient down where it stands; another takes it on from there.
 - A patient beside a hostile that stays put: one dwarf goes in and flees, the job is blocked `threatened`, nobody else sets out; with the hostile dead it is carried to bed.
+
+## Result
+
+- **Built as above.** The bed's tile counts for the risk rule as the patient's does, and a carrier must reach both. A critical need waits until the patient is in its bed. A carry of an older save is made again and walked.
+- **One addition, a bandage on the way.** A dwarf carried out of the fire bled out on the long walk, where before it was in its bed at once. Its carrier now lays it down for its bandage once no tile within `LAY_DOWN_CLEAR_TILES` (8) is under fire. Laid down at the very edge of the fire, it was shot at again when the archers stepped up.
+- **Fall to bed** (two fallen dwarves a map, four maps, four helpers by the beds, median ticks, before → after): not waiting for a bandage, 10 tiles off 228 → 232, 25 tiles 259 → 410, 40 tiles 259 → 613; bandaged first, 234 → 238, 437 → 440, 640 → 644 (the one free carrier was already at its side).
+- **Paired sweep** (run 51513332245 against 51495459721, 80 seed-shifts): pass. Deaths −7 (± 11.77), living +23 (± 33.39). Over all runs bled out 252 → 221, killed 194 → 195, infection 2 → 7, starvation 1 → 0.
+- **Two fortresses were lost that the base kept**: `p4-4` at shift 50 (a raid of 19 on day 154; 63 living before) and `p4-6` at shift 0 (six dwarves, day 131; 9 living before). An earlier sweep without this change lost one of its 80. They were not traced, so it is not known whether the walked carry has a part in them.
+- **What else moves a creature.** Walked: a corpse to its grave (an item, hauled); animals and dwarves, drunk or tired, on their own feet. Appears: a tamed animal beside the kennel, though nobody brings its cage there; a stolen animal, off the map in its thief's arms, on the thief's tile when it dies. A lingerer appears at its haunt, as a spirit may. Nothing carries a child, a drunk or a sleeper.
