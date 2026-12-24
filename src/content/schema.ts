@@ -1353,7 +1353,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     warningDays: int,
     stayDays: int,
     /** The aims 18 knows (`BEAST_AIMS`). */
-    aim: enumOf(['larder', 'hoard', 'crops', 'herd', 'wood', 'water', 'works']),
+    aim: enumOf(['larder', 'hoard', 'crops', 'herd', 'wood', 'water', 'works', 'marked']),
     perDay: int,
     /** What it takes, by the kinds its aim knows, and how much of each makes it go; none: its days alone do. */
     sated: arr(obj({ what: enumOf(['food', 'drink', 'hoard', 'crops', 'animal', 'wood']), count: int })),

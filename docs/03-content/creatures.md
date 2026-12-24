@@ -244,6 +244,7 @@ A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-t
 | `old_root` | old root | humanoid | 280 | 0.05 | neutral | large | 0 | 0 | limb blunt 36 size 10 | 10 | — | D | `I` | `jungle_green` |
 | `rime_wyrm` | rime wyrm | serpent | 200 | 0.12 | territorial | large | 5 | 0 | bite edge 34 size 8; tail blunt 24 size 8; frost breath frost 20 ranged 5 size 8 | 11 | 25 | B | `W` | `frost_blue` |
 | `dawn_troll` | dawn troll | humanoid | 260 | 0.15 | aggressive | large | 0 | 0 | fist blunt 42 size 10; thrown boulder blunt 26 ranged 6 size 8 | 13 | — | D N; bloodless | `T` | `pebble_gray` |
+| `black_hound` | black hound | quadruped | 155 | 0.30 | neutral | large | 0 | 0 | bite edge 30 size 7 | 8 | — | S N | `H` | `peat_black` |
 
 ### Visits
 
@@ -258,6 +259,7 @@ What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (
 | `old_root` | temperate_forest, dark_forest, tropical_forest, taiga | 1 | 20 | spring–autumn | 3 | 5 | `wood` | 10 | 20 wood | — | — | 1 a day, wooden | sows, catches | — | — |
 | `rime_wyrm` | tundra, alpine, taiga | 1 | 20 | autumn–spring | 2 | 4 | `water` | 0 | — | — | — | — | chills | — | — |
 | `dawn_troll` | mountain, alpine, temperate_hills, tundra | 2 | 20 | all | 1 | 3 | `works` | 0 | — | — | — | 3 a day | nights, stone | — | — |
+| `black_hound` | dark_forest, wetland, temperate_hills, taiga | 2 | 15 | autumn–winter | 3 | 3 | `marked` | 0 | — | — | — | — | nights | — | — |
 
 Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three. One may have its own `announce.beast.<id>.engaged` and `.gone.<outcome>` in place of the common line, and `ui.threats.beast_ways.<id>`, what keeps it off or sends it home. `hoard` counts in marks, every other thing in units.
 
@@ -302,6 +304,7 @@ What a dead creature leaves on its corpse besides its gear: items made of the ma
 | `old_root` | 6 `heartwood` |
 | `rime_wyrm` | 1 `rime_heart` |
 | `dawn_troll` | 1 `troll_heartstone` |
+| `black_hound` | 1 `hound_pelt` |
 | `dune_scorpion` | 1 `spider_venom` |
 
 ## Butcher parts

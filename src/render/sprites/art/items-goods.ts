@@ -1812,6 +1812,16 @@ const ROWS: Readonly<Record<string, Row>> = {
       }
     },
   },
+  // The black hound's pelt, thrown down in a heap: long hair, and hardly a highlight on it.
+  hound_pelt: {
+    head: 6,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, 10).part();
+      q.add(pEll(0, 0.01, 0.05, 0.24, 0.15, 0.05), mottled(K, D, K, 0.05, 43));
+      q.add(pEll(-0.06, 0.04, 0.1, 0.13, 0.09, 0.06), mottled(K, D, M, 0.05, 47));
+      for (const [x, y] of [[-0.24, -0.08], [-0.22, 0.12], [0.24, -0.09], [0.22, 0.11]] as const) q.add(pTube([[x * 0.7, y * 0.7, 0.05], [x, y, 0.025]], [0.05, 0.025]), K);
+    },
+  },
   // The heart of a dawn troll: a grey pebble as big as a head, split across, with something glittering in the split.
   troll_heartstone: {
     head: 6,

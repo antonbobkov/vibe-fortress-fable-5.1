@@ -18,7 +18,8 @@ Each arena is run and its figures are here.
 - **Old root: done** (row, aim `wood`, `breaks`, manners sows and catches, Damage taken, `heartwood`, Wildwood −5, unit tests, arena at 4 visits a case).
 - **Rime wyrm: done** (row, aim `water`, manner chills, 05's `ColdMoved`, the effect `numb`, `rime_heart`, unit tests, arena at 10 visits a case).
 - **Dawn troll: done** (row, aim `works`, manners nights and stone in `beast-nights.ts`, the heap and the statue as buildings of 14, outcome `dawn`, `troll_heartstone`, unit tests, arena at 4 visits a case).
-- Next: black hound (it shares `nights`).
+- **Black hound: done** (row, aim `marked` in `beast-marked.ts`, the named dwarf in the warning, the panel and the reminders, hidden and spotted, `hound_pelt`, unit tests, arena at 4 visits a case).
+- Next: merge T-1581's commit (no great beast faints of pain) from `t-depot-and-giant`, then the final arenas on Actions, screenshots, close.
 
 ## Departures from the design
 
@@ -49,3 +50,11 @@ The dawn troll:
 - **Speed 0.15**, not 0.105, so that a night is long enough for it to do something.
 - **Three buildings a night.** Its heap cannot be taken off it by day: that would have been a free kill.
 - **Killed in the dark it leaves its heartstone** as well, without the statue.
+
+The black hound:
+
+- **It names the best hunter**, else the dwarf longest in the hall. The game keeps no count of wild animals killed.
+- **It is gone by day where it stands** and back there at dusk, and does not walk to its edge and back.
+- **Running water does not stop it.** Every shut door does, any night, and that is the whole of its warning.
+- **The player is told again** three hours before each dusk, and at once, with a pause, when its dwarf is where it can come at them.
+- **Armor 8**, not 2. Its pelt is a trophy (400 ☼); no cloak is sewn of it.

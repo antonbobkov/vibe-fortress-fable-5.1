@@ -1521,6 +1521,20 @@
     ]
   },
   {
+    "id": "hound_pelt",
+    "name": "black pelt",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "≈",
+    "fg": "peat_black",
+    "quality": false
+  },
+  {
     "id": "iron_bristle",
     "name": "iron bristle",
     "category": "textile/skull",

@@ -1014,6 +1014,19 @@
     "sharpness": 500
   },
   {
+    "id": "hound_pelt",
+    "name": "black pelt",
+    "class": "bone",
+    "value": 400,
+    "density": 100,
+    "hardness": 100,
+    "color": "peat_black",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
+  },
+  {
     "id": "ice",
     "name": "ice",
     "class": "ice",

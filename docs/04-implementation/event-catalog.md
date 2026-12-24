@@ -198,6 +198,9 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BeastFed` | `partyId, id, species, took[]` | 18 § Great beasts (at the day's end, what it took that day: `[{ what, id, material?, count }]`) | ui |
 | `BeastLeft` | `partyId, species, outcome, took[], engaged, owners[], killed` | 18 § Great beasts (`outcome`: `left`, `sated`, `driven_off` or `slain`; `owners` the dwarves whose own things or pets it took; `killed` the dwarves it killed) | 15, 24 (milestone, legend), ui |
 | `BeastBuilt` | `id, buildingType, tile, inputs[], under` | 18 § Great beasts (the dawn troll has pulled its heap over itself, or the sun has caught it; `under` the troll, else 0) | 14 (the building) |
+| `BeastCalledOff` | `species, name` | 18 § Great beasts (the dwarf the black hound wanted is dead before it comes) | announcement |
+| `BeastMark` | `species, id, name, out` | 18 § Great beasts (the dwarf it wants: told three hours before dusk, or, with `out`, that no door is between them) | announcement |
+| `BeastSpotted` | `partyId, id, species, tile` | 18 § Great beasts (somebody has seen it in the dark) | announcement |
 | `BeastRose` | `partyId, id, species, tile` | 18 § Great beasts (dusk: one that was gone for the day is back) | announcement |
 | `BeastWentUnder` | `partyId, id, species, tile` | 18 § Great beasts (the dawn troll sleeps under its stones) | announcement |
 | `ColdMoved` | `id, tile, radius` | 18 § Great beasts (the rime wyrm has gone two tiles, or is gone: `tile` -1) | 05 (the cold round it) |

@@ -105,7 +105,7 @@ describe('the schedule (18 § Great beasts)', () => {
     for (let k = 0; k < 20; k += 1) expect(drawBeast(rows, 'a', rng)?.id).toBe('b');
     expect(drawBeast(rows.slice(0, 1), 'a', rng)?.id).toBe('a');
     expect(beastsOf(registry, 'temperate_hills', 1).map((r) => r.id)).toEqual(['hill_giant', 'iron_boar']);
-    expect(beastsOf(registry, 'temperate_hills', 2).map((r) => r.id)).toEqual(['hill_giant', 'hoard_drake', 'iron_boar', 'dawn_troll']);
+    expect(beastsOf(registry, 'temperate_hills', 2).map((r) => r.id)).toEqual(['hill_giant', 'hoard_drake', 'iron_boar', 'dawn_troll', 'black_hound']);
     expect(beastsOf(registry, 'desert', 4).map((r) => r.id)).toEqual(['roc']);
   });
 

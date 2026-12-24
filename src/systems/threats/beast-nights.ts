@@ -4,7 +4,7 @@
  */
 
 import { dayIndexOf, hourOf } from '@core/calendar';
-import { C, type BeastVisit, type Party } from '@core/components';
+import { C, type BeastVisit, type Hostile, type Party } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
@@ -24,6 +24,9 @@ const ofStone = (row: GreatBeastRow | undefined): boolean => row?.manner?.includ
 function sun(ctx: TickContext): readonly [number, number] {
   return ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').daylightHours() : [6, 18];
 }
+
+/** The hour of sunset today. */
+export const sunset = (ctx: TickContext): number => sun(ctx)[1];
 
 /** The dusk of the day a tick falls on. */
 export function duskOf(ctx: TickContext, tick: Tick): Tick {
@@ -95,8 +98,7 @@ export function turnIn(b: Beast): boolean {
   services.combat?.clearTarget(id);
   if (stone) ctx.emit({ type: 'BeastBuilt', id, buildingType: 'troll_boulders', tile: pos, inputs: Array.from({ length: BEAST_BED_STONES }, () => 'raw_stone'), under: last ? 0 : id });
   if (last) {
-    visit.leaving = 'left';
-    despawnMember(id, H.partyId, P, ctx);
+    vanish(b, 'left');
     return true;
   }
   visit.under = pos;
@@ -107,7 +109,13 @@ export function turnIn(b: Beast): boolean {
   return true;
 }
 
-function* visits(ctx: TickContext): Generator<{ partyId: EntityId; id: EntityId; P: Party; visit: BeastVisit; row: GreatBeastRow | undefined }> {
+/** It is gone for good, from where it stands: nobody walks a beast of the night to the edge. */
+export function vanish(b: Beast, why: 'left' | 'sated'): void {
+  b.visit.leaving = why;
+  despawnMember(b.id, b.H.partyId, b.P, b.ctx);
+}
+
+export function* visits(ctx: TickContext): Generator<{ partyId: EntityId; id: EntityId; P: Party; visit: BeastVisit; row: GreatBeastRow | undefined }> {
   for (const partyId of ctx.world.entities.with(C.Party)) {
     const P = ctx.world.entities.get(partyId, C.Party);
     const id = P?.members[0] ?? 0;
@@ -129,9 +137,20 @@ export function beastsAtDusk(ctx: TickContext): void {
     P.goalTile = 0;
     ctx.world.services.movement?.teleport(id, tile);
     const H = ctx.world.entities.get(id, C.Hostile);
-    if (H !== undefined) H.behaviorState = 'sit';
+    if (H !== undefined) {
+      H.behaviorState = 'sit';
+      hides(ctx, id, H);
+    }
     ctx.emit({ type: 'BeastRose', partyId, id, species: visit.species, tile });
   }
+}
+
+/** One whose kind goes hidden (`S`) is hidden, until somebody sees it. */
+export function hides(ctx: TickContext, id: EntityId, H: Hostile): void {
+  const species = ctx.world.entities.get(id, C.Creature)?.species ?? -1;
+  if (ctx.registry.table<{ id: string; flags?: { stealth?: boolean } }>('creatures').byIndex(species)?.flags?.stealth !== true) return;
+  H.stealthed = true;
+  H.spotted = false;
 }
 
 /** The nearest ground a beast of its size can stand on, `at` itself first. */

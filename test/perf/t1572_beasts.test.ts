@@ -4,6 +4,7 @@
  *  - `doors`: a hall of thirty behind a shut door, its goods, goats, workshop and field left out, nobody striking,
  *    `T1572_N` (24) visits: what is lost, and that nobody is hurt;
  *  - `open`: the same with the door open and the dwarves about their work, nobody striking: who comes too near;
+ *  - `gap`: the same with no door in the doorway: what the black hound does where nobody heeds its warning;
  *  - `help`: `iron5` again, with what the player can do about it besides (`HELP`);
  *  - `squad`: one squad (`T1572_SQUADS`, of `wild-squad-arena.ts`) sent to kill it as it comes, the door open.
  *
@@ -34,10 +35,10 @@ const r1 = (x: number): number => Math.round(x * 10) / 10;
 interface Trial { outcome: string; days: number; took: Map<string, number>; dead: number; hurt: number; fires: number; burnt: number; doors: number; blood: number; pain: number; fight: number }
 
 /** The season one is measured in, in seasons from the first; the others in spring. */
-const SEASON: Readonly<Record<string, number>> = { rime_wyrm: 3.25 };
+const SEASON: Readonly<Record<string, number>> = { rime_wyrm: 3.25, black_hound: 2 };
 
 /** The hour one that comes by night is measured from: its dusk. */
-const HOUR: Readonly<Record<string, number>> = { dawn_troll: 18 };
+const HOUR: Readonly<Record<string, number>> = { dawn_troll: 18, black_hound: 19 };
 
 /** The hour the squad is sent out at in `help`: it waits behind the door until the sun is near. */
 const LATE: Readonly<Record<string, number>> = { dawn_troll: 2 };
@@ -52,11 +53,12 @@ const HELP: Readonly<Record<string, (w: TestWorld, beast: EntityId, engaged: boo
   },
 };
 
-function visit(species: string, kind: 'doors' | 'open' | ArenaSquad, seed: number, help = false): Trial {
-  const squad = kind === 'doors' || kind === 'open' ? null : kind;
+function visit(species: string, kind: 'doors' | 'open' | 'gap' | ArenaSquad, seed: number, help = false): Trial {
+  const squad = kind === 'doors' || kind === 'open' || kind === 'gap' ? null : kind;
   const { w, door, dwarves } = beastHall({ seed: `t1572-${species}-${kind}-${seed}`, dwarves: squad === null ? 30 : 12, yard: 40, larder: 90, goats: 4, silver: [6, 30], crops: 80, logs: 30, locked: kind === 'doors', startTick: (SEASON[species] ?? 0) * DAYS_PER_SEASON * TICKS_PER_DAY + (HOUR[species] ?? 0) * TICKS_PER_HOUR, pool: species === 'rime_wyrm' });
   w.build('carpenter', w.index(YARD.x - 12, YARD.y, Z), 'oak');
   const ent = w.game.world.entities;
+  if (kind === 'gap') (w.game.world.scheduler.byId('14') as unknown as { buildings: { remove(id: EntityId): void } }).buildings.remove(door);
   const late = help ? LATE[species] : undefined;
   const f = squad === null ? null : fieldSquad(w, squad, 48, late === undefined ? 47 : 55, Z);
   if (f !== null) w.step(50);
@@ -102,7 +104,7 @@ function report(name: string, trials: readonly Trial[]): void {
 
 describe('T-1572: five more great beasts', () => {
   for (const species of BEASTS) {
-    for (const kind of ['doors', 'open'] as const) {
+    for (const kind of ['doors', 'open', 'gap'] as const) {
       it.runIf(KINDS.includes(kind))(`${species}, ${kind}`, () => {
         report(`${species}, ${kind}`, Array.from({ length: N }, (_, k) => visit(species, kind, k)));
       }, 3_000_000);

@@ -942,3 +942,6 @@ Every new row of every table goes at the end of this table, including generated 
 | items | troll_heartstone |
 | buildings | troll_boulders |
 | buildings | troll_statue |
+| creatures | black_hound |
+| materials | hound_pelt |
+| items | hound_pelt |

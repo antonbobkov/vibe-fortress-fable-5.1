@@ -3734,5 +3734,17 @@
   {
     "table": "buildings",
     "id": "troll_statue"
+  },
+  {
+    "table": "creatures",
+    "id": "black_hound"
+  },
+  {
+    "table": "materials",
+    "id": "hound_pelt"
+  },
+  {
+    "table": "items",
+    "id": "hound_pelt"
   }
 ]

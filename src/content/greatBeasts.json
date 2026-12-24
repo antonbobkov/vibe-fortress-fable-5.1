@@ -227,5 +227,29 @@
       "nights",
       "stone"
     ]
+  },
+  {
+    "id": "black_hound",
+    "species": "black_hound",
+    "biomes": [
+      "dark_forest",
+      "wetland",
+      "temperate_hills",
+      "taiga"
+    ],
+    "peril": 2,
+    "weight": 15,
+    "seasons": [
+      2,
+      3
+    ],
+    "warningDays": 3,
+    "stayDays": 3,
+    "aim": "marked",
+    "perDay": 0,
+    "sated": [],
+    "manner": [
+      "nights"
+    ]
   }
 ]

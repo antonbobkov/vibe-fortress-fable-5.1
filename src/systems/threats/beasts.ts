@@ -27,7 +27,8 @@ import { chebyshevDist, findCombatTarget, fortressTargets, hearthGoalTarget, isA
 import { burnIt, findBurn, flies, flyHome, goTo, hanging, hunted, landingTile, perchTile, skyGround } from './beast-air';
 import { BEAST_AIMS, beastSated, inOpen, note, standFor, type Beast, type BeastAim } from './beast-aims';
 import { chill, thaw, waterside } from './beast-cold';
-import { byNight, turnIn, turningTick } from './beast-nights';
+import { lookedAt, markDwarf, MARKED, seek, stillHere } from './beast-marked';
+import { byNight, hides, turnIn, turningTick } from './beast-nights';
 import { smoulder, sow } from './beast-root';
 import { breakWork, findWork } from './beast-works';
 import { BEAST_KIND, greatBeastRow, type BeastState, type GreatBeastRow } from './beast-schedule';
@@ -179,6 +180,12 @@ export function beastArrives(state: BeastState, ctx: TickContext): void {
   delete state.coming;
   const row = greatBeastRow(ctx.registry, coming.species);
   if (row === undefined) return;
+  // One that comes for a dwarf has no reason to come once that dwarf is dead.
+  const marked = row.aim === MARKED ? coming.marked ?? markDwarf(ctx)?.id ?? 0 : undefined;
+  if (marked !== undefined && !stillHere(ctx, marked)) {
+    ctx.emit({ type: 'BeastCalledOff', species: row.id, name: coming.markedName ?? '' });
+    return;
+  }
   const { world } = ctx;
   const tile = arrivalTile(ctx, coming.edge, row);
   const species = ctx.registry.table<{ id: string }>('creatures').index(row.species);
@@ -186,16 +193,20 @@ export function beastArrives(state: BeastState, ctx: TickContext): void {
   const id = world.services.spawn.creature(species, tile, 'hostile:beast');
   if (id === 0) return;
   const partyId = world.entities.create('party');
-  world.entities.add(id, C.Hostile, {
-    partyId, role: BEAST_KIND, behaviorState: 'approach', stealthed: false, spotted: false, breakingDoorId: 0, breakingSince: 0, quiet: true, outdoors: true,
-  });
+  const H: Hostile = {
+    partyId, role: BEAST_KIND, behaviorState: 'approach', stealthed: false, spotted: false, breakingDoorId: 0, breakingSince: 0, quiet: true,
+    // One that wants a dwarf goes in wherever no door is shut to it.
+    ...(marked === undefined ? { outdoors: true as const } : {}),
+  };
+  hides(ctx, id, H);
+  world.entities.add(id, C.Hostile, H);
   world.entities.add(partyId, C.Party, {
     civ: BEAST_KIND, purpose: BEAST_KIND, members: [id], leaderId: id, state: 'approach', goalTile: 0, goalEntity: 0, arrivedTick: ctx.tick,
     stateSince: ctx.tick, loot: [], edge: coming.edge, size: 1,
-    beast: { species: row.id, stayUntil: byNight(row) ? turningTick(ctx, ctx.tick, row.stayDays) : (dayIndexOf(ctx.tick) + row.stayDays - 1) * TICKS_PER_DAY + BEAST_GOES_HOUR * TICKS_PER_HOUR, took: [] },
+    beast: { species: row.id, stayUntil: byNight(row) ? turningTick(ctx, ctx.tick, row.stayDays) : (dayIndexOf(ctx.tick) + row.stayDays - 1) * TICKS_PER_DAY + BEAST_GOES_HOUR * TICKS_PER_HOUR, took: [], ...(marked === undefined ? {} : { marked }) },
   });
   ctx.emit({ type: 'HostileSpawned', id, partyId });
-  ctx.emit({ type: 'BeastArrived', partyId, id, species: row.id, edge: coming.edge, tile });
+  ctx.emit({ type: 'BeastArrived', partyId, id, species: row.id, edge: coming.edge, tile, ...(marked === undefined ? {} : { name: world.entities.get(marked, C.Creature)?.name ?? '' }) });
 }
 
 /** A tile of the edge with a way to the hall for a creature of its class, the one nearest the edge's middle; -1 for none. */
@@ -235,7 +246,7 @@ export function beastPartyThink(partyId: EntityId, P: Party, ctx: TickContext, t
   if (visit === undefined || H === undefined || !ctx.world.entities.alive(id)) return;
   const pos = positionOf(id, ctx);
   for (const t of targets) {
-    if (!t.dwarf || pos < 0 || visit.seenBy?.includes(t.id) === true || (ctx.world.map.zOf(pos) !== t.z && !flies(ctx, id)) ||
+    if (!t.dwarf || pos < 0 || H.stealthed || visit.seenBy?.includes(t.id) === true || (ctx.world.map.zOf(pos) !== t.z && !flies(ctx, id)) ||
         chebyshevDist(pos, t.tile, ctx.world.map) > PERCEPTION_RADIUS || !ctx.readers.pathing.lineOfSight(t.tile, pos)) continue;
     visit.seenBy = [...(visit.seenBy ?? []), t.id].sort((a, b) => a - b);
     ctx.emit({ type: 'BeastSeen', partyId, id: t.id, species: visit.species });
@@ -271,6 +282,10 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
     else retreatMember(id, H, P, pos, ctx);
     return;
   }
+  if (row.aim === MARKED) {
+    huntMarked(b, targets);
+    return;
+  }
   if (visit.engaged !== undefined) {
     if (fight(b, targets)) return;
   } else if (quarrel(b, species?.temper ?? 'neutral', targets)) return;
@@ -282,6 +297,28 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
   if (turnIn(b)) return;
   if (hunt(b) || burnIt(b) || breakWork(b)) return;
   graze(b, BEAST_AIMS.get(row.aim));
+}
+
+/** The night of one that wants a dwarf: that dwarf, then whoever struck it, then the wait at the door nearest its dwarf. */
+function huntMarked(b: Beast, targets: readonly FortressTarget[]): void {
+  const { ctx, id, H, P, visit, pos } = b;
+  lookedAt(b, targets);
+  if ((ctx.world.services.combat?.targetOf(id) ?? 0) === 0 && turnIn(b)) return;
+  if (seek(b) || (visit.engaged !== undefined && fight(b, targets))) return;
+  if (ctx.tick >= (visit.nextAt ?? 0)) {
+    visit.nextAt = ctx.tick + BEAST_LOOK_TICKS;
+    const ground = groundOf(b);
+    const { cls, mover } = moverOfBeast(b);
+    const at = positionOf(visit.marked ?? 0, ctx);
+    P.goalTile = (at < 0 ? null : wayIn(ctx, at, ground, cls, mover))?.stand ?? gateTile(b, ground);
+  }
+  if (P.goalTile > 0 && pos !== P.goalTile && goTo(b, P.goalTile) !== 'unreachable') {
+    H.behaviorState = 'approach';
+    return;
+  }
+  if (P.state === 'approach') setState(P, 'loiter', ctx);
+  ctx.world.services.movement?.stopWalking(id);
+  H.behaviorState = 'sit';
 }
 
 /** It goes to what it wants and takes a unit every `BEAST_BITE_TICKS`; with nothing to take it sits by the gate and looks round again. */

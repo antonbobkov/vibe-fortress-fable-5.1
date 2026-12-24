@@ -113,6 +113,7 @@ import { handleRisingsHour } from './risings';
 import { BEAST_KIND, BEAST_STREAM, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
 import { beastDived, watchBeastFires } from './beast-air';
 import { beastCatches } from './beast-root';
+import { markedHour } from './beast-marked';
 import { beastsAtDusk, beastsAtSunrise } from './beast-nights';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
@@ -430,6 +431,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § Great beasts. Its warning is a `ThreatWarning`, worded by its species.
     ctx.register.announcement('BeastArrived', { severity: 'danger', stringKey: 'announce.beast.arrived' });
     ctx.register.announcement('BeastEngaged', { severity: 'alert', stringKey: 'announce.beast.engaged' });
+    ctx.register.announcement('BeastMark', { severity: 'alert', stringKey: 'announce.beast.mark', oneOf: { field: 'out', values: [false] } });
+    ctx.register.announcement('BeastMark', { severity: 'danger', stringKey: 'announce.beast.mark_out', oneOf: { field: 'out', values: [true] } });
+    ctx.register.announcement('BeastSpotted', { severity: 'alert', stringKey: 'announce.beast.spotted' });
+    ctx.register.announcement('BeastCalledOff', { severity: 'note', stringKey: 'announce.beast.called_off' });
     ctx.register.announcement('BeastWentUnder', { severity: 'note', stringKey: 'announce.beast.went_under' });
     ctx.register.announcement('BeastRose', { severity: 'alert', stringKey: 'announce.beast.rose' });
     ctx.register.announcement('BeastFed', { severity: 'note', stringKey: 'announce.beast.fed' });
@@ -753,6 +758,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (this.revenant !== null) handleRevenantHour(ctx, this.revenant, this.wasDaylight, isDaylight);
       if (this.wasDaylight && !isDaylight) beastsAtDusk(ctx);
       if (!this.wasDaylight && isDaylight) beastsAtSunrise(ctx);
+      markedHour(this.beasts, ctx);
       this.wasDaylight = isDaylight;
       humOfTheHidden(ctx);
     } else if (event.type === 'Embarked') {

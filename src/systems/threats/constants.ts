@@ -291,6 +291,9 @@ export const BEAST_COLD_TICKS = 20;
 /** 18 § Great beasts, By night: hours before sunrise it turns in; how far it looks for ground to lie in; the stones in its heap. */
 export const BEAST_TURNS_HOURS = 2;
 export const BEAST_BED_RADIUS = 8;
+/** 18 § Great beasts, The black hound: how near its dwarf it comes out of the dark, and how long before dusk the player is told again whom it wants. */
+export const BEAST_SPRING_TILES = 6;
+export const BEAST_MARK_HOURS = 3;
 export const BEAST_BED_STONES = 3;
 export const BEAST_BURN_SIDE = 5;
 export const BEAST_BURN_TICKS = 100;

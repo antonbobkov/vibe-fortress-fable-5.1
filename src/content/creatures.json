@@ -169,6 +169,48 @@
     "fg": "bear_brown"
   },
   {
+    "id": "black_hound",
+    "name": "black hound",
+    "plan": "quadruped",
+    "size": 155,
+    "speed": 300,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "large",
+    "nocturnal": true,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 30,
+        "size": 7
+      }
+    ],
+    "naturalArmor": 8,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "stealth": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "hound_pelt",
+        "count": 1
+      }
+    ],
+    "glyph": "H",
+    "fg": "peat_black"
+  },
+  {
     "id": "blind_fish",
     "name": "blind fish",
     "plural": "blind fish",
