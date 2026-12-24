@@ -2,11 +2,11 @@
  * T-1515: a dwarf who left its squad kept the squad's weapon for good, and no command took it back. On
  * `three-years-p4-2` at shift 50 six soldiers fought one warrior with wooden swords for five days while the
  * militia they had replaced carried three short swords and two spears. 16 § Equipment now: a dwarf who
- * leaves a squad hands the kit in, at once or, in danger, at the first dawn after it.
+ * leaves a squad hands the kit in, at once or, in danger, at the first hour out of it.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
-import { TICKS_PER_DAY } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { C, ItemFlag } from '@core/components';
 import type { EntityId } from '@core/types';
 import type { CombatReader, CombatSystem } from '@systems/combat';
@@ -78,7 +78,7 @@ describe('T-1515: a dwarf who leaves its squad hands the kit in', () => {
     expect(none.held(none.old), 'no woodcutter').toBe(0);
   });
 
-  it('under the alert keeps its kit, through a save, until the first calm dawn', () => {
+  it('under the alert and in the open keeps its kit, through a save, until the first calm hour', () => {
     const f = squadOfOne('t1515-alert');
     f.members([f.old]);
     f.apply({ type: 'SetAlert', level: 'hearth' });
@@ -92,14 +92,14 @@ describe('T-1515: a dwarf who leaves its squad hands the kit in', () => {
     combat.deserialize(saved);
     f.apply({ type: 'SetAlert', level: 'calm' });
     f.w.step(1);
-    expect(f.held(f.old), 'calm, and not yet dawn').toBe(f.weapon);
-    f.dawn();
+    expect(f.held(f.old), 'calm, and the hour not yet over').toBe(f.weapon);
+    f.w.step(TICKS_PER_HOUR);
     expect(f.held(f.old)).toBe(0);
     expect(f.item(f.weapon).ownerId).toBe(0);
     expect(combat.serialize().kitOwed, 'nothing owed').toBeUndefined();
   });
 
-  it('put back in the squad before the dawn it keeps its kit', () => {
+  it('put back in the squad before the hour is over it keeps its kit', () => {
     const f = squadOfOne('t1515-back');
     f.members([f.old]);
     f.apply({ type: 'SetAlert', level: 'hearth' });

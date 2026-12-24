@@ -8,7 +8,7 @@ import { TICKS_PER_YEAR } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
-import { ADULT_AGE_YEARS } from './constants';
+import { ADULT_AGE_YEARS, FLED_AVOID_TICKS } from './constants';
 import { tierName } from './rules/skills';
 import type { BodyState } from './lingering';
 import type { TitleName } from './state';
@@ -42,6 +42,8 @@ export interface DwarvesReader {
   avoidedThreat(id: EntityId): EntityId;
   /** Whether the dwarf fled a fire within `FIRE_AVOID_TICKS`: 11 offers it no job worked near a fire. */
   avoidsFire(id: EntityId): boolean;
+  /** The living hostile that drove the dwarf off within `FLED_AVOID_TICKS`, wherever it is now, or 0; 0 for a soldier on duty. */
+  fledFrom(id: EntityId): EntityId;
   /** The living dwarf walking to or sleeping in this bed, or 0. */
   bedHolder(bedId: EntityId): EntityId;
   /** Whether the dwarf drank spirits within `TIPSY_TICKS` (`10` § Tipsy). */
@@ -115,6 +117,11 @@ export function makeReader(entities: EntityStore, registry: Registry, titles: ()
     avoidedThreatTile,
     avoidedThreat,
     avoidsFire: (id) => avoidsFire(entities.get(id, C.Brain)?.fireFlight, tick()),
+    fledFrom: (id) => {
+      const brain = entities.get(id, C.Brain);
+      const from = brain?.fledFrom ?? 0;
+      return from !== 0 && tick() - (brain?.fledTick ?? 0) < FLED_AVOID_TICKS && entities.alive(from) && entities.get(id, C.Soldier)?.onDuty !== true ? from : 0;
+    },
     bedHolder,
     isTipsy: tipsy,
     whim,
