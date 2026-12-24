@@ -596,8 +596,8 @@ const artifactRoads = arr(enumOf(ARTIFACT_ROADS));
 
 /** habits.md § Creature habits: the parameters a hook may read (08 § Habits). */
 const habitParams = obj({
-  target: opt(arr(enumOf(['loose_food', 'shiny', 'meat', 'body', 'refuse', 'metal_bar', 'metal_door']), 1)),
-  act: opt(enumOf(['eat', 'nest', 'carry_off', 'strip'])),
+  target: opt(arr(enumOf(['loose_food', 'shiny', 'meat', 'body', 'refuse', 'metal_bar', 'metal_door', 'fish', 'smell', 'food', 'goods']), 1)),
+  act: opt(enumOf(['eat', 'nest', 'carry_off', 'strip', 'pilfer'])),
   work: opt(int),
   rest: opt(int),
   shy: opt(int),
@@ -613,9 +613,26 @@ const habitParams = obj({
   trigger: opt(enumOf(['hidden', 'war_party'])),
   radius: opt(int),
   days: opt(int),
-  tells: opt(arr(enumOf(['wild', 'tame']), 1)),
+  tells: opt(arr(enumOf(['wild', 'tame', 'caged']), 1)),
   strangers: opt(bool),
   ground: opt(int),
+  reach: opt(int),
+  water: opt(enumOf(['brook', 'any'])),
+  peril: opt(int),
+  brings: opt(bool),
+  scatters: opt(int),
+  startles: opt(arr(enumOf(['struck', 'blast', 'foe']), 1)),
+  response: opt(enumOf(['run', 'ring'])),
+  run: opt(int),
+  trample: opt(int),
+  holds: opt(int),
+  order: opt(arr(enumOf(['dwarves', 'tame', 'game']), 1)),
+  every: opt(int),
+  fells: opt(int),
+  most: opt(int),
+  seasons: opt(arr(enumOf(['spring', 'summer', 'autumn', 'winter']), 1)),
+  crossing: opt(int),
+  follower: opt(ref('creatures')),
 });
 
 export const SCHEMAS: Record<string, TableSchema> = {
@@ -640,6 +657,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     sharpness: opt(int),
     /** The share of a fire hit that armour of it lets through to the part it covers (16 § Fire and armour). */
     firePercent: opt(int),
+    /** Points of armour more for a piece of it (16 § Melee resolution). */
+    armorBonus: opt(int),
     nextStage: opt(materialRef),
   }),
 
@@ -879,7 +898,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     temper: enumOf(['timid', 'neutral', 'territorial', 'aggressive']),
     movementClass: enumOf(['walker', 'small', 'large', 'aquatic', 'amphibious', 'flier']),
     nocturnal: bool,
-    products: opt(arr(obj({ kind: enumOf(['milk', 'wool', 'eggs']), intervalDays: int }))),
+    products: opt(arr(obj({ kind: enumOf(['milk', 'wool', 'eggs']), intervalDays: int, material: opt(materialRef) }))),
     meatValue: int,
     hideValue: int,
     shell: opt(bool),
@@ -902,7 +921,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     fleeBloodPercent: nullable(int),
     group: tupleOf(2, int),
     biomes: opt(arr(obj({ biome: biomeRef, weight: int }))),
-    cavern: opt(obj({ tier: int, weight: int, cap: int, initial: int, respawnPermille: int })),
+    cavern: opt(obj({ tier: int, weight: int, cap: int, initial: int, respawnPermille: int, also: opt(arr(obj({ tier: int, weight: int }), 1)) })),
     season: opt(arr(int)),
     flags: obj({
       stealth: opt(bool),
@@ -955,7 +974,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
   // habits.md: what an animal does that no other does (08 § Habits). A species of `own` differs in its parameters and its line.
   creatureHabits: rows({
     id: nonEmptyStr,
-    hooks: arr(enumOf(['forage', 'signal', 'infest', 'attack_trait']), 1),
+    hooks: arr(enumOf(['forage', 'signal', 'infest', 'attack_trait', 'herd_response', 'quarry_order', 'works_terrain', 'passage']), 1),
     params: habitParams,
     line: nonEmptyStr,
     own: opt(arr(obj({ species: ref('creatures'), params: habitParams, line: nonEmptyStr }), 1)),
@@ -1180,7 +1199,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     companion: bool,
     hooks: record(anyValue),
     /** What the trait does to the later fauna (08 § Fauna). */
-    fauna: opt(arr(obj({ species: ref('creatures'), cap: opt(int), times: opt(int) }), 1)),
+    fauna: opt(arr(obj({ species: ref('creatures'), cap: opt(int), times: opt(int), comes: opt(int), anyPeril: opt(bool) }), 1)),
   }),
 
   // What a biome (`<biome>`), a geology class (`geology:<id>`) or a trait (`trait:<id>`) has and lacks:
@@ -1705,7 +1724,8 @@ export function validateAll(data: Readonly<Record<string, unknown>>): Validation
   // habits.md: each hook of a habit has what it reads, and a creature's own way of one is of a creature that has it (08 § Habits).
   const habitOf = new Map(((data['creatures'] ?? []) as { id: string; habit?: string }[]).map((c) => [c.id, c.habit]));
   for (const h of (data['creatureHabits'] ?? []) as { id: string; hooks: string[]; params: Record<string, unknown>; own?: { species: string }[] }[]) {
-    const needs: Record<string, readonly string[]> = { forage: ['target', 'act', 'rest'], signal: ['trigger', 'tells'], infest: ['stock', 'perHead', 'max'], attack_trait: ['ground'] };
+    const needs: Record<string, readonly string[]> = { forage: ['target', 'act', 'rest'], signal: ['trigger', 'tells'], infest: ['stock', 'perHead', 'max'], attack_trait: ['ground'],
+      herd_response: ['startles', 'response'], quarry_order: ['order'], works_terrain: ['every', 'fells', 'most', 'work'], passage: ['seasons', 'crossing'] };
     for (const hook of h.hooks) for (const name of needs[hook] ?? []) {
       if (h.params[name] === undefined) issues.push({ table: 'creatureHabits', row: h.id, field: `params.${name}`, message: `the ${hook} hook reads "${name}"` });
     }

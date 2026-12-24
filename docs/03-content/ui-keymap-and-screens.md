@@ -732,6 +732,13 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.animal_habit.carry_off` | "{a_species_cap} is dragging off {thing}." |
 | `announce.animal_habit.strip` | "{animals_cap} have picked {thing} clean." |
 | `announce.animal_habit.body_taken` | "{a_species_cap} is dragging off the body of {name}!" |
+| `announce.animal_habit.pilfer` | "{animals_cap} have been in {place}." |
+| `announce.animal_habit.dam` | "{animals_cap} have dammed the brook by {near}." |
+| `announce.animal_habit.smell` | "{a_species_cap} has smelled {smell}, and is coming." |
+| `announce.herd_moved.run` | "The {animals} are running, {from} to {to}." |
+| `announce.herd_moved.ring` | "The {animals} have made their ring." |
+| `announce.herd_passage.due` | "Dust in the {from}: the {animals} are coming, tomorrow." |
+| `announce.herd_passage.begun` | "The {animals} are crossing, {about} of them." |
 | `announce.vermin_seen` | "There are {animals} in the larder: {barrels\|barrel\|barrels} would hold what lies loose." |
 | `announce.miasma_from` | "Miasma spreads from {what} in {place}." |
 | `announce.miasma_rotten` | "{n} rotten {material}" |

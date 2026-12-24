@@ -13,6 +13,7 @@ import type { Registry } from '@core/registry';
 import type { Edge } from '@core/types';
 import { FROSTMARROW_YAK, FROSTMARROW_YAK_WEIGHT, SERENE_VALE_BANNED } from '@systems/animals/constants';
 import { FREEZE_C } from '@systems/fluids/constants';
+import { regionFauna } from '@systems/worldgen';
 import { baseSurfaceZ, RELIEF_AMPLITUDE } from '@systems/terrain/generate/height';
 import { BASEMENT, GLASSLANDS_FIRST_LAYER, specSoilDepth } from '@systems/terrain/generate/layers';
 import { expectedOreCount } from '@systems/terrain/generate/minerals';
@@ -112,6 +113,7 @@ interface CreatureRow {
   readonly id: string;
   readonly temper: string;
   readonly factionDefault: string;
+  readonly flags?: { readonly fauna?: boolean };
   readonly biomes?: readonly { readonly biome: string; readonly weight: number }[];
 }
 
@@ -429,14 +431,15 @@ export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary
     if (expected >= FIXED_SCALE && m.hosts.some((h) => reached.includes(h))) ores.push([id, expected]);
   }
 
-  // 08: the biome's surface species, without serene_vale's banned ones.
+  // 08: the biome's surface species, without serene_vale's banned ones; of the later ones, those the region has (01 § The signature set).
+  const later = spec.fauna ?? regionFauna(spec.seed, { ...spec, id: spec.regionId }, registry).species;
   const creatures = registry.table<CreatureRow>('creatures');
   const dangerous: [string, number][] = [];
   const other: [string, number][] = [];
   for (const id of creatures.ids()) {
     const c = creatures.byId(id) as CreatureRow;
     const w = c.factionDefault === 'wild' ? weightIn(c.biomes, spec.biome) : 0;
-    if (w <= 0 || (serene && SERENE_VALE_BANNED.includes(id))) continue;
+    if (w <= 0 || (serene && SERENE_VALE_BANNED.includes(id)) || (c.flags?.fauna === true && !later.includes(id))) continue;
     (c.temper === 'aggressive' || c.temper === 'territorial' ? dangerous : other).push([id, w]);
   }
   // `frostmarrow` brings wild yaks (08 § Wild spawning, T-445).

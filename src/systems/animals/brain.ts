@@ -74,9 +74,11 @@ import {
 } from './constants';
 import type { AnimalFacts } from './facts';
 import type { Foraging } from './forage';
+import { crossing } from './passage';
+import type { Works } from './works';
 
-/** `08` § Wild behavior: the nine states, and § Habits' `forage`. */
-export type WildState = 'idle' | 'graze' | 'wander' | 'flee' | 'hunt' | 'attack' | 'eat' | 'sleep' | 'leave' | 'forage';
+/** `08` § Wild behavior: the nine states, and § Habits' `forage`, `work` and `cross`. */
+export type WildState = 'idle' | 'graze' | 'wander' | 'flee' | 'hunt' | 'attack' | 'eat' | 'sleep' | 'leave' | 'forage' | 'work' | 'cross';
 
 export const WILD_STATES: readonly WildState[] = Object.freeze([
   'idle',
@@ -89,6 +91,8 @@ export const WILD_STATES: readonly WildState[] = Object.freeze([
   'sleep',
   'leave',
   'forage',
+  'work',
+  'cross',
 ]);
 
 /** The eight directions the flee sample walks. */
@@ -120,6 +124,8 @@ export interface BrainHost {
   harmlessFor?(id: EntityId): number;
   /** `08` § Habits: the `forage` hook. */
   readonly foraging?: Foraging;
+  /** `08` § Habits: the `works_terrain` hook. */
+  readonly works?: Works;
   /** The creature that attacked this one, or 0 (a `neutral` animal fears only that). */
   provokedBy(id: EntityId): EntityId;
   /** 07 owns grass: the tile a grazer cleared is handed over, not written here. */
@@ -297,6 +303,16 @@ export function findHuntTarget(host: BrainHost, id: EntityId): EntityId {
       isHuntQuarry(host, id, shared) ? shared : 0;
   }
   const near = host.readers.spatial.inRadius(at, radius, 'creature').filter((o) => o !== id && host.entities.alive(o));
+  // 08 § Habits, quarry_order: the first kind that is there, before a nearer one of a later kind.
+  const habit = host.facts.habitOf(species);
+  if (habit?.hooks.includes('quarry_order') === true) {
+    for (const kind of habit.params.order ?? []) {
+      const found = nearestOf(host, at, near.filter((o) => visible(host, at, o) &&
+        (kind === 'dwarves' ? isDwarf(host, o) : (kind === 'tame') === host.entities.has(o, C.Tame) && isAnimalPrey(host, id, o))));
+      if (found !== 0) return found;
+    }
+    return 0;
+  }
   const prey = near.filter((o) => visible(host, at, o) && isAnimalPrey(host, id, o));
   if (prey.length > 0) return nearestOf(host, at, prey);
   return nearestOf(host, at, near.filter((o) => isDwarf(host, o) && visible(host, at, o)));
@@ -457,6 +473,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
   if (next.pendingMeal !== undefined) return next;
   // 08 § Habits: whatever took it from its errand, it drops what it carried.
   if (next.forage !== undefined && next.state !== 'forage') host.foraging?.giveUp(ctx, host, id, next);
+  if (next.work !== undefined && next.state !== 'work') delete next.work;
   if (next.mealId !== undefined && ['idle', 'wander', 'hunt'].includes(next.state)) {
     next.state = 'eat'; next.stateUntil = 0;
     host.setTarget(id, 0); host.movement?.stopWalking(id);
@@ -510,7 +527,11 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
           break;
         }
       }
-      if (host.foraging?.start(host, ctx, id, next) === true) break;
+      if (next.cross !== undefined && !isRestTime(host, species)) {
+        next.state = 'cross';
+        break;
+      }
+      if (host.foraging?.start(host, ctx, id, next) === true || host.works?.start(host, ctx, id, next) === true) break;
       if (ctx.tick < next.stateUntil) break;
       if (isRestTime(host, species)) {
         next.state = 'sleep';
@@ -567,6 +588,26 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
         next.defendFrom = at;
         host.setTarget(id, dwarf);
       } else if (host.foraging?.think(host, ctx, id, next) !== true) toIdle(host, ctx, id, next);
+      break;
+    }
+    case 'work': {
+      if (threats.length > 0) {
+        delete next.work;
+        startFlee(host, ctx, id, next, threats);
+      } else if (host.works?.think(host, ctx, id, next) !== true) {
+        delete next.work;
+        toIdle(host, ctx, id, next);
+      }
+      break;
+    }
+    case 'cross': {
+      if (threats.length > 0) startFlee(host, ctx, id, next, threats);
+      else if (next.cross === undefined || isRestTime(host, species)) toIdle(host, ctx, id, next);
+      else if (crossing(host, ctx, id, next) === 'over') {
+        delete next.cross;
+        next.state = 'leave';
+        host.movement?.stopWalking(id);
+      }
       break;
     }
     case 'flee': {
@@ -725,7 +766,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
 }
 
 /** The states in which an `aggressive` animal that is struck awake strikes back (T-538). */
-const STRIKE_BACK_STATES: readonly string[] = Object.freeze(['idle', 'graze', 'wander', 'eat', 'forage']);
+const STRIKE_BACK_STATES: readonly string[] = Object.freeze(['idle', 'graze', 'wander', 'eat', 'forage', 'work']);
 
 /**
  * `08` § Wild behavior (T-538): an `aggressive` animal fears no attacker. Struck (any outcome)

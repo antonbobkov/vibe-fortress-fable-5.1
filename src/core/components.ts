@@ -936,6 +936,10 @@ export interface Wild {
   forageAt?: Tick;
   /** 08 § Habits, `nest`: its nest tree; absent: none yet. */
   nest?: TileIndex;
+  /** 08 § Habits, `works_terrain`: the tree it fells, the dam tile it lays, where it stands for the one or the other, the tree's wood once it is felled, and the end of its work there. */
+  work?: { tree: TileIndex; dam: TileIndex; to: TileIndex; wood?: number; doneAt?: Tick };
+  /** 08 § Habits, `passage`: the edge tiles it crosses the map between; absent: it is on no passage. */
+  cross?: { from: TileIndex; to: TileIndex; days: number };
   /** 08 § Habits, `keeps`: units eaten; absent: none. */
   eaten?: number;
 }

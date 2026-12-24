@@ -84,7 +84,7 @@ Feed the fortress from the wild: hunt animals with ranged weapons, gather plants
 
 ### Events consumed
 
-`DayPassed`, `AnimalSpawned`, `AnimalLeft`, `CreatureDied` (release assignments; corpse butchery), `FluidsChanged`, `TilesChanged`, `ZoneChanged`, `JobCompleted`, `JobCancelled`, `ProjectileFired` (ammo counting for `no_ammo`).
+`DayPassed`, `AnimalSpawned`, `AnimalLeft`, `CreatureDied` (release assignments; corpse butchery), `FluidsChanged`, `TilesChanged`, `ZoneChanged`, `JobCompleted`, `JobCancelled`, `ProjectileFired` (ammo counting for `no_ammo`), `HabitActed` with a `bodyId` (08 § Habits: an otter's fish, one less in the pool).
 
 ### Events emitted
 

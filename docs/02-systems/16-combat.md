@@ -56,6 +56,7 @@ raw  = weapon.baseDamage × metalTierMultiplier(weapon.material) × qualityMulti
 raw  = raw × (100 + damage_percent + (defender of the deep faction ? vs_deep_percent : 0)) / 100    // the weapon's enchantment; an artifact's percents and its killer's: 25 § Enchantments in combat
 armorReduction = Σ over armor pieces covering `part` (outer layer first): piece.armorValue × metalTierArmor(piece.material) × coverage / 100 × qualityArmorMultiplier
                  × damageTypeVsLayer(damageType, piece.layer)
+                 // a material may add points of its own (materials.md: nosehorn leather, 1)
                  // clothing counts as a padding layer of armor value 1 (weapons-and-armor.md)
                  // natural armor: (naturalArmor + (war-trained ? 1 : 0)) × damageTypeVsLayer(damageType, plate) (08); a defender with no species has none
                  // a ward: + ward × damageTypeVsLayer(damageType, ward) on every part while its effect lasts at the hit's tick (25 § Effects)

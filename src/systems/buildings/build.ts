@@ -2302,7 +2302,7 @@ export class BuildingStore {
   /**
    * 22's `blocksMovementAt(i, cls, faction)`: a built building that is not passable blocks every
    * class; a planned one is passable; constructions are the terrain's. A door (22 § Passability)
-   * blocks everyone when locked; otherwise `large`, `wild` and hostiles without `opensDoors`, and
+   * blocks everyone when locked; otherwise `large`, the wild and hostiles without `opensDoors`, and
    * tame animals at a `no_pets` door. With no faction (the connectivity labels) an unlocked door is
    * passable to every class that can use doors. A hatch never blocks horizontal movement; a closed
    * floodgate and a raised bridge block all.
@@ -2316,7 +2316,7 @@ export class BuildingStore {
       if (this.doorLocked(b)) return true;
       if (cls === 'large') return true;
       if (faction === undefined) return false;
-      if (faction === 'wild') return true;
+      if (faction === 'wild') return mover?.opensDoors !== true;
       if ((faction.startsWith('hostile') || faction === 'deep') && mover?.opensDoors !== true) return true;
       return b.mode === 'no_pets' && mover?.tame === true;
     }

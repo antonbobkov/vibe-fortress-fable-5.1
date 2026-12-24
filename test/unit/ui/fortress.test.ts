@@ -340,6 +340,9 @@ describe('T-M1-14 announcements', () => {
       SentryCalled: 'note',
       HeraldGathered: 'alert',
       HabitActed: 'note',
+      // T-1568: 08 § Habits (a herd's run or ring; a passage).
+      HerdMoved: 'alert',
+      HerdPassage: 'note',
       VerminSeen: 'note',
       MasterworkCreated: 'note',
       WorkshopBlocked: 'alert',

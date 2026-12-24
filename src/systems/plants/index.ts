@@ -523,9 +523,9 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
       return;
     }
     if (event.type === 'CropEaten') {
-      // 18 § Great beasts: a beast's crop is 07's to pull.
+      // 18 § Great beasts: a beast's crop is 07's to pull; 08 § Habits, herd_response: a running herd treads one down.
       const eaten = this.cropAtTile.get(event['tile'] as TileIndex);
-      if (eaten !== undefined) this.killCrop(ctx, eaten, 'eaten');
+      if (eaten !== undefined) this.killCrop(ctx, eaten, event['how'] === 'trampled' ? 'trampled' : 'eaten');
       return;
     }
     if (event.type === 'TilesChanged') {

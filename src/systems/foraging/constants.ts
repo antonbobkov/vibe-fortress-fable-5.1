@@ -23,3 +23,8 @@ export const FIELD_BUTCHER_PERCENT = 60;
 export const CORPSE_WAIT_TICKS = 20;
 /** `09` § Gathering: a gatherer of a shrub tagged `stings` (the wild nettle) is stung this often. */
 export const NETTLE_STING_PERMILLE = 100;
+
+/** `09` § Fishing: the meat of a water's fish, by the kind of the body. */
+export const FISH_MATERIAL: Readonly<Record<'river' | 'lake' | 'cavern' | 'sea', string>> = Object.freeze({ river: 'trout_meat', lake: 'perch_meat', cavern: 'blindfish_meat', sea: 'herring_meat' });
+/** `09` § Fishing: the item a fish is landed as. */
+export const FISH_ITEM = 'raw_fish';

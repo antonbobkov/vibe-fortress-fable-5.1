@@ -37,6 +37,8 @@ export interface RegionRecord {
   readonly civDistance: Readonly<Record<Civ, number>>;
   readonly nearestEdgeTo: Readonly<Record<Civ, Edge>>;
   readonly name: string;
+  /** The later animals drawn for the region (`01` § The signature set); absent: every one its biome has. */
+  readonly fauna?: readonly string[];
 }
 
 export interface RiverRecord {
@@ -166,6 +168,7 @@ export interface GenRegion {
   civDistance: Record<Civ, number>;
   nearestEdgeTo: Record<Civ, Edge>;
   name: string;
+  fauna?: string[];
 }
 
 /** The working set every stage reads and writes. */
@@ -233,6 +236,7 @@ export function freezeWorld(g: GenWorld): WorldMap {
       civDistance: Object.freeze({ ...r.civDistance }),
       nearestEdgeTo: Object.freeze({ ...r.nearestEdgeTo }),
       name: r.name,
+      ...(r.fauna === undefined ? {} : { fauna: Object.freeze([...r.fauna]) }),
     }),
   );
   return Object.freeze({

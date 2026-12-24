@@ -142,8 +142,8 @@ function parseProducts(cell) {
   if (isBlank(cell)) return undefined;
   const out = [];
   for (const part of plain(cell).split(',')) {
-    const m = /(milk|wool|eggs)\s+(\d+)/.exec(part);
-    if (m !== null) out.push({ kind: m[1], intervalDays: Number(m[2]) });
+    const m = /(milk|wool|eggs)\s+(\d+)(?:\s*\(([a-z_]+)\))?/.exec(part);
+    if (m !== null) out.push(compact({ kind: m[1], intervalDays: Number(m[2]), material: m[3] }));
   }
   return out.length > 0 ? out : undefined;
 }
@@ -179,12 +179,15 @@ export function parseCavern(cell) {
   const first = /(\d+)/.exec(body);
   const isMonster = /daily|packs|no respawn/.test(body);
   const initial = /initial\s+(\d+)/.exec(body);
+  // "1 (30, cap 10); 2 (20)": the other caverns it lives in, with their weights.
+  const also = s.split(';').slice(1).map((part) => /^\s*(\d)\s*\((\d+)\)\s*$/.exec(part)).filter((m) => m !== null).map((m) => ({ tier: Number(m[1]), weight: Number(m[2]) }));
   return compact({
     tier: Number(tier[1]),
     weight: isMonster ? 0 : first === null ? 0 : Number(first[1]),
     cap: cap === null ? 0 : Number(cap[1]),
     initial: isMonster ? (first === null ? 0 : Number(first[1])) : initial === null ? 0 : Number(initial[1]),
     respawnPermille: respawn === null ? 0 : Number(respawn[1]),
+    also: also.length === 0 ? undefined : also,
   });
 }
 
