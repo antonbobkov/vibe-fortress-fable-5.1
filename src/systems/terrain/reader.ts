@@ -9,6 +9,7 @@ import type { EntityId, Priority, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { POWDER_KEG_ITEM, type IntendedDrop, type TerrainCore } from './api';
 import type { BlastDirection } from '@core/system';
+import { vaultCarving, type VaultArtClass } from './generate/vault-artifacts';
 import type { MaterialClass } from './rules/transitions';
 import type { BarrowState, DesignationEntry, MereState } from './state';
 
@@ -116,6 +117,9 @@ export interface VaultSeen {
   readonly tile: TileIndex;
   readonly kind: string | null;
   readonly opened: boolean;
+  /** What its carving names, once read and while it is shut: the artifact's kind of thing and how deeply it is cut. */
+  readonly artClass?: VaultArtClass;
+  readonly artCut?: number;
 }
 
 /** `queued`: its job is open or not made yet; `assigned`: a worker holds it; `blocked`: its job is blocked, or ice waits to refreeze. */
@@ -178,7 +182,7 @@ export function makeReader(
       ...(c.rune === undefined ? {} : { rune: c.rune }),
     })),
     fuseZoneAt: (i) => core.closedZoneAt(i),
-    vaultsFound: () => core.vaults.flatMap((v, index) => v.seenAt < 0 ? [] : [{ index, tile: v.seenAt, kind: v.read || v.opened ? v.kind : null, opened: v.opened }]),
+    vaultsFound: () => core.vaults.flatMap((v, index) => v.seenAt < 0 ? [] : [{ index, tile: v.seenAt, kind: v.read || v.opened ? v.kind : null, opened: v.opened, ...(v.read ? vaultCarving(v, facts.registry) : {}) }]),
     isWardstone: (i) => map.validIndex(i) && facts.isWardstone(map.materialAt(i)),
     barrows: () => core.barrows.map(({ centre, stone, opened, keeperId, laid }) => ({
       centre, stone, opened, ...(keeperId === undefined ? {} : { keeperId }), ...(laid === undefined ? {} : { laid: [...laid] }),

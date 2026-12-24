@@ -36,6 +36,7 @@ import type { BarrowState, Engraving, TerrainStateV1, VaultState } from './state
 import type { BarrowRecord } from './generate/barrows';
 import type { MereRecord } from './generate/mere';
 import { VAULT_KINDS, type VaultRecord } from './generate/vaults';
+import { vaultCarving } from './generate/vault-artifacts';
 import type { StackLayer } from './generate/common';
 import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
 import { chargeDrowned, fireTiles, powderIgnitesAt } from './powder';
@@ -357,7 +358,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
         const p = ctx.world.entities.get(id, C.Position);
         if (p === undefined || p.x < v.x0 - 1 || p.x > v.x1 + 1 || p.y < v.y0 - 1 || p.y > v.y1 + 1 || p.z < v.z0 - 1 || p.z > v.z1 + 1) continue;
         v.read = true;
-        ctx.emit({ type: 'VaultCarvingRead', vault: k, kind: v.kind, dwarfId: id, tile: v.seenAt });
+        ctx.emit({ type: 'VaultCarvingRead', vault: k, kind: v.kind, dwarfId: id, tile: v.seenAt, ...vaultCarving(v, ctx.registry) });
         return;
       }
     });

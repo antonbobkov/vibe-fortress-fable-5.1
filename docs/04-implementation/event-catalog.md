@@ -33,14 +33,14 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ChargeDrowned` | `tile, dwarfId, kegs` | 03 (water reached a packed charge's face; it will not go off) | ui |
 | `Blasted` | `tile, tiles[], kegs, cause, byId` | 03 (a blast: a charge's fuse burned down, a misfire, a hostile's charge, powder set off by fire or heat, a burst rune's line, blasting oil whose carrier was jolted, a blast trap set off; 19 asks for a blast trap's) | 14 (removes the buildings on its tiles), 15, 18 (wakes cavern creatures), ui |
 | `VaultFound` | `vault, tile` | 03 (the first wardstone tile of a sealed vault discovered, once per vault) | ui |
-| `VaultCarvingRead` | `vault, kind, dwarfId, tile` | 03 (a dwarf of engraving skill `VAULT_CARVING_SKILL` or more beside a found vault's wardstone, once per vault) | ui |
+| `VaultCarvingRead` | `vault, kind, dwarfId, tile[, artClass, artCut]` | 03 (a dwarf of engraving skill `VAULT_CARVING_SKILL` or more beside a found vault's wardstone, once per vault; `artClass` and `artCut`, the kind of thing its artifact is and how deeply it is cut) | ui |
 | `BarrowOpened` | `barrow, tile, centre, byId` | 03 (the first chamber tile of a barrow discovered: its goods are laid; `tile` the one seen, `centre` the chamber's middle floor tile, `byId` who saw it, 0 when nobody did) | 15 (`opened_a_grave`), 18 (its keeper), 20 (the Hillfolk), ui, render |
 | `BarrowQuieted` | `barrow, tile, amends` | 03 (at sunrise, an open barrow with every good in its chamber again; `tile` its chamber's middle, `amends` true the first time) | 18 (its keeper lies down), 20, ui |
 | `BarrowDisturbed` | `barrow, tile, amends` | 03 (at sunset, a quiet barrow that lacks a good; `amends` true when the amends are taken back) | 18 (its keeper is up), 20, ui |
 | `BarrowUnkept` | `barrow, tile` | 18 (a barrow's keeper is dead; `tile` where it fell) | ui |
 | `BarrowsKnown` | `count, tile` | 03 (at arrival, on a map with barrows still shut; `tile` the first one's stone) | ui |
 | `MereKnown` | `tile` | 03 (at arrival, on a map with the black mere; `tile` its shore's nearest the wagon, 03 § The black mere) | ui |
-| `VaultOpened` | `vault, kind, tile, centre, species, relic, relicType, relicMaterial` | 03 (the first chamber tile of a found vault discovered: what it holds is laid, a drowned vault's water let in; `centre` the chamber's middle floor tile; a king's tomb's alone carry `species`, its guardian, and `relic`, `relicType`, `relicMaterial`) | 18 (a treasure vault's renown, a tomb's guardian, a Hollow vault's pressure and emergence), ui |
+| `VaultOpened` | `vault, kind, tile, centre, species, relic, relicType, relicMaterial[, artifact]` | 03 (the first chamber tile of a found vault discovered: what it holds is laid, a drowned vault's water let in; `centre` the chamber's middle floor tile; a king's tomb's alone carry `species`, its guardian, and `relic`, `relicType`, `relicMaterial`; `artifact`, its artifact's name) | 18 (a treasure vault's renown, a tomb's guardian, a Hollow vault's pressure and emergence), ui |
 | `FluidsChanged` | `chunks[]` | 04 | 05, 09, 11, 19, 22, 23 |
 | `ObsidianFormed` | `tile` | 04 | ui |
 | `CreatureSubmerged` | `id, tile` | 04 | 17 |
@@ -228,6 +228,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanArrived` | `civ[, …]` | 20 | 15, ui |
 | `CaravanWaiting` | `civ, partyId, edge, reason, days[, depotId, tile, depotSide]` | 20 | ui |
 | `CaravanOilLost` | `civ, partyId` | 20 (the caravan arrived a wagon short: its cask of blasting oil went off on the road) | ui |
+| `TraderArtifactShown` | `itemId, civ, name, itemType, material, price, last` | 20 (a caravan arrives with an artifact to sell; `last`: its second and last showing) | ui |
 | `CaravanAtDepot` | `civ, partyId, depotId` | 20 | ui |
 | `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (departed: the revenant's skull sold; attacked → nothing; reputation in 20), ui |
 | `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |

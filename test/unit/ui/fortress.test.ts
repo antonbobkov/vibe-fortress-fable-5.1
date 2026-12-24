@@ -289,6 +289,9 @@ describe('T-M1-14 announcements', () => {
       BarrowOpened: 'alert',
       // T-1490: 03 and 18 § Registrations, the barrow's lines.
       BarrowQuieted: 'note',
+      // T-1519: 13 § Artifacts, the last row of each (bought or found; sold or given).
+      ArtifactGained: 'note',
+      ArtifactLost: 'note',
       BarrowDisturbed: 'alert',
       BarrowUnkept: 'note',
       MereKnown: 'note',
@@ -360,6 +363,8 @@ describe('T-M1-14 announcements', () => {
       CaravanWaiting: 'alert',
       // T-833: 20 § Registrations (a caravan a wagon short).
       CaravanOilLost: 'note',
+      // T-1524: 20 § Registrations (old work to sell).
+      TraderArtifactShown: 'note',
       CaravanAtDepot: 'note',
       CaravanDeparted: 'note',
         CaravanLost: 'alert',
