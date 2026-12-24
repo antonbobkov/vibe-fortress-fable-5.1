@@ -102,6 +102,14 @@ For a down or up/down stair built on an open tile over a stair, the buildings pr
 | `rearm_trap` | Rearm trap | mechanics | mechanics | building (trap) | adjacent | 80 | — | 6 | no |
 | `clean_trap` | Clean trap | cleaning | — | building (trap) | adjacent | 100 | — | 0 | no |
 
+## Combat (producer `combat`)
+
+| id | name | labor | skill | target | workTile | baseTicks | tool | xp | interruptible |
+|---|---|---|---|---|---|---|---|---|---|
+| `fetch_artifact` | Fetch artifact | hauling | — | entity (item) | adjacent | 5 | — | 0 | yes |
+
+An artifact that is nobody's yet, fetched for the dwarf who is to bear it ([16](../02-systems/16-combat.md) § Bearing an artifact, Fetched first).
+
 ## Trade (producer `trade`)
 
 | id | name | labor | skill | target | workTile | baseTicks | tool | xp | interruptible |

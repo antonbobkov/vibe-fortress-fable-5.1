@@ -23,6 +23,5 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1529 | [Artifacts: the measurements](work/T-1529-artifact-measure.md) | [artifacts and inspiration, detailed](../reports/designs/2026-12-23-artifacts-and-inspiration-detailed.html) | T-1521 to T-1525 | open |
 | T-1537 | [A raid walks down an open stair past every locked door](work/T-1537-open-gallery-stair.md) | [the trace of T-1530](archive/tasks/T-1530-carrier-never-goes-to-the-patient.md) | — | open |
 | T-1538 | [A tamed animal appears beside the kennel, though nobody brings its cage there](work/T-1538-tamed-animal-appears-by-the-kennel.md) | [the trace of T-1530](archive/tasks/T-1530-carrier-never-goes-to-the-patient.md) | — | open |
-| T-1540 | [Artifacts and inspiration: four loose ends of the second release](work/T-1540-artifact-loose-ends.md) | [the second artifacts release](work/T-1517-artifacts-and-inspiration.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -61,6 +61,20 @@ describe('T-1526 an artifact on the map', () => {
     for (const other of [6, 8]) expect([color('artifact_ground'), color('artifact_gold')]).not.toContainEqual(cell(at(other)).bg);
   });
 
+  it('T-1540: a captain on his archers\' tile comes first, and marks it at every turn of theirs, in both modes', () => {
+    const { w, core, at, lay } = world('t1540-shared');
+    const archers = [0, 1, 2].map(() => w.spawnCreature('gloam_archer', at(4), 'hostile:gloam'));
+    const captain = w.spawnCreature('gloam_captain', at(4), 'hostile:gloam');
+    core.attachToCarrier(lay(3, ItemFlag.Foreign), captain);
+    const scene = new SceneLayers(registry);
+    scene.beginFrame(w.readers, { animFrame: 0, reducedMotion: true });
+    expect(scene.creatures(at(4)).map((c) => c.entity)).toEqual([captain, ...archers]);
+    const p = w.readers.map.unpack(at(4));
+    const shown = [0, 2, 4, 6].map((animFrame) =>
+      new Compositor({ registry, palette }).compose(w.readers, { camX: 10, camY: 10, z: Z, sidebarOpen: false, cursor: null, animFrame }, 60, 40).get(p.x - 10, p.y - 10));
+    for (const cell of shown) expect(cell).toMatchObject({ fg: palette.color('artifact_captain'), bg: palette.color('artifact_gold') });
+  });
+
   it('marks the tile of one that lies under a body, which keeps its own colour', () => {
     const { w, at, lay } = world('t1526-body');
     lay(0);

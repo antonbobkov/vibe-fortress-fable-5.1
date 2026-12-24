@@ -12,7 +12,7 @@ import type { DwarvesReader, InspirationView } from '@systems/dwarves';
 import { tierName } from '@systems/dwarves';
 import { INSPIRE_UNANSWERED_MAX } from '@systems/dwarves/constants';
 import { IDEAS_MIN_ROWS, IDEAS_PANEL_PERCENT } from '../constants';
-import { benchName, ideaThing, makerName, missingText, needText, shortOf } from '../inspiration';
+import { benchName, ideaThing, makerName, missingText, needStep, needText, shortOf } from '../inspiration';
 import { capitalize, withArticle } from '../messages';
 import type { Surface } from '../surface';
 import { button, label, separator, wrapHang } from '../widgets';
@@ -124,6 +124,8 @@ export function pageRows(ctx: Ctx, idea: InspirationView): IdeaRow[][] {
     takes.push(short > 0
       ? { text: s.get('ui.inspiration.lacks', { text }), tone: 'bad', hang: 2, right: s.get('ui.inspiration.have_short', { have: need.have, short }), rightTone: 'bad' }
       : { text: s.get('ui.inspiration.has', { text }), tone: 'text', hang: 2, right: s.get('ui.inspiration.have', { have: need.have }), rightTone: 'good' });
+    const step = short > 0 ? needStep(ctx, idea, need) : '';
+    if (step !== '') takes.push({ text: step, tone: 'dim', indent: 2 });
   }
   const benchText = withArticle(s, bench);
   takes.push(stands

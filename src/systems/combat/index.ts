@@ -53,7 +53,7 @@ import type { JobsReader } from '@systems/jobs/reader';
 import { TargetManager } from './targets';
 import { threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
-import { bearerRefusal, borneBy, putsDown, setBearer } from './bearer';
+import { artifactFetched, bearerRefusal, borneBy, fetchedFor, putsDown, setBearer } from './bearer';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
@@ -115,6 +115,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'LimbLost',
     'ZoneChanged',
     'AttackResolved',
+    'ArtifactGained',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -186,6 +187,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         bearerRefusal: (itemId, dwarfId) => bearerRefusal(ctx, itemId, dwarfId),
         bearerPutsDown: (itemId, dwarfId) => putsDown(ctx, itemId, dwarfId),
         borneBy: (dwarfId) => borneBy(ctx, dwarfId),
+        fetchedFor: (itemId) => fetchedFor(ctx, itemId),
       },
       (id) => this.shotHeldFor(id),
     );
@@ -203,6 +205,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       category: 'combat',
       oneOf: { field: 'hunted', values: [false] },
     });
+    // § Bearing an artifact, Fetched first: the job is over when its item is in hand (`ArtifactGained`), so nothing is left to complete.
+    ctx.register.jobProducer({ id: 'combat', produce: () => {} });
     ctx.register.announcement('ArtifactTakenUp', { severity: 'note', stringKey: 'announce.artifact.taken_up' });
     // A blow is a note of the Combat tab; the fortress's engagement line is the alert (16 § Combat log).
     ctx.register.announcement('AttackResolved', {
@@ -858,6 +862,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       if ((dayIndexOf(ctx.tick) + this.reequipPhase) % REEQUIP_CHECK_DAYS === 0) {
         reequipAllSquads(ctx);
       }
+      return;
+    }
+
+    if (event.type === 'ArtifactGained') {
+      artifactFetched(ctx, event['itemId'] as EntityId);
       return;
     }
 

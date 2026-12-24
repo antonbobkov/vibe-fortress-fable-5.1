@@ -862,3 +862,4 @@ Every new row of every table goes at the end of this table, including generated 
 | confirmations | c_inspiration_no |
 | palette | inspired_violet |
 | hints | hint_named_captain |
+| jobTypes | fetch_artifact |

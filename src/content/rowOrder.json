@@ -3414,5 +3414,9 @@
   {
     "table": "hints",
     "id": "hint_named_captain"
+  },
+  {
+    "table": "jobTypes",
+    "id": "fetch_artifact"
   }
 ]

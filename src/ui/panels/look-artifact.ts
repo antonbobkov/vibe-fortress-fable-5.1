@@ -7,9 +7,10 @@
 
 import { OLDER_THAN_THE_HALL } from '@core/artifacts';
 import { TICKS_PER_YEAR } from '@core/constants';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
+import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
 import { inUseBy } from '@systems/items/item-effects';
 import type { Strings } from '../strings';
@@ -51,6 +52,19 @@ export function bearerOf(readers: ReaderSet, itemId: EntityId): EntityId {
   return id !== 0 && readers.entities.has(id, C.Creature) ? id : 0;
 }
 
+/** The dwarf an artifact that is nobody's yet is to be fetched for, 0 for none (16 § Bearing an artifact, Fetched first). */
+export function fetchedFor(readers: ReaderSet, itemId: EntityId): EntityId {
+  return readers.has('16') ? readers.of<CombatReader>('16').fetchedFor(itemId) : 0;
+}
+
+/** Whether it is nobody's yet: a ruin's or a lost caravan's that no dwarf has taken up, no trader's and no foe's. */
+export function nobodys(readers: ReaderSet, itemId: EntityId): boolean {
+  const it = readers.entities.get(itemId, C.Item);
+  if (it === undefined || it.carriedBy !== 0 || (it.flags & (ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Foreign)) !== 0) return false;
+  const record = readers.of<ItemsReader>('13').artifactList?.().find((r) => r.itemId === itemId);
+  return record !== undefined && record.held !== true;
+}
+
 /** Who uses it with no order, 0 for nobody: a plain one is kit like any other to a squad (16 § Bearing an artifact, Unasked). */
 export function userOf(readers: ReaderSet, itemId: EntityId): EntityId {
   const id = readers.entities.get(itemId, C.Item)?.carriedBy ?? 0;
@@ -81,6 +95,11 @@ export function artifactRows(readers: ReaderSet, strings: Strings, itemId: Entit
   const bearer = bearerOf(readers, itemId);
   const user = bearer === 0 ? userOf(readers, itemId) : 0;
   const borne: ArtifactRow[] = [bearer + user === 0 ? row(say('borne_by_none')) : { ...row(''), spans: stringSpans(strings, `ui.look.artifact.${user === 0 ? 'borne_by' : 'in_use_by'}`, { name: words.creature(bearer || user) }) }];
+  if (bearer + user === 0 && nobodys(readers, itemId)) {
+    const forId = fetchedFor(readers, itemId);
+    if (forId !== 0) borne.push({ ...row('', 'text', under), spans: stringSpans(strings, 'ui.look.artifact.fetch_for', { name: words.creature(forId) }) });
+    borne.push(row(say('nobodys'), 'dim', under));
+  }
   if (user !== 0) borne.push(row(say('in_use_why'), 'dim', under));
   if (parts.byOrder) borne.push(row(say(parts.quirk === undefined ? 'by_order_price' : 'by_order_quirk'), 'dim', under));
 

@@ -17,6 +17,7 @@ import type { ItemsReader } from '@systems/items';
 import { materialItemName, rejectionText } from '../messages';
 import type { Surface } from '../surface';
 import { button, label } from '../widgets';
+import { fetchedFor, nobodys } from './look-artifact';
 import type { PanelContext } from './context';
 
 /** Whether the item is an artifact the picker can open for. */
@@ -49,20 +50,25 @@ export interface BearerOption {
   readonly refused: string | null;
 }
 
+/** The dwarf the artifact is given to now: its bearer, or the one it is to be fetched for; 0 for nobody. */
+export function givenTo(readers: ReaderSet, itemId: EntityId): EntityId {
+  return (readers.entities.get(itemId, C.Item)?.art?.bearerId ?? 0) || fetchedFor(readers, itemId);
+}
+
 /** Nobody, while someone bears it; who may bear it, its bearer first, then soldiers, then by name; who may not, with the reason. */
 export function bearerOptions(ctx: PanelContext, itemId: EntityId): BearerOption[] {
   const { readers, strings } = ctx;
   const { entities } = readers;
   const art = entities.get(itemId, C.Item)?.art;
   if (art === undefined || !readers.has('16') || !readers.has('10')) return [];
-  const now = art.bearerId ?? 0;
+  const now = givenTo(readers, itemId);
   const rules = readers.of<CombatReader>('16');
   const out: (BearerOption & { readonly rank: number })[] = [];
   for (const dwarfId of readers.of<DwarvesReader>('10').adults()) {
     const refused = dwarfId === now ? null : rules.bearerRefusal(itemId, dwarfId);
     if (refused === 'not_ours' || refused === 'not_artifact' || refused === 'bad_dwarf') continue;
     const down = rules.bearerPutsDown(itemId, dwarfId).map((id) => artifactWords(ctx, id));
-    const note = refused !== null ? strings.get(`ui.look.bearer.no.${refused}`) : dwarfId === now ? strings.get('ui.look.bearer.now')
+    const note = refused !== null ? strings.get(`ui.look.bearer.no.${refused}`) : dwarfId === now ? strings.get(art.bearerId === now ? 'ui.look.bearer.now' : 'ui.look.bearer.fetch_now')
       : down.length === 0 ? strings.get('ui.look.bearer.free') : down.join(', ');
     out.push({ dwarfId, name: entities.get(dwarfId, C.Creature)?.name ?? '', note, refused,
       rank: refused !== null ? 3 : dwarfId === now ? 0 : entities.has(dwarfId, C.Soldier) ? 1 : 2 });
@@ -74,7 +80,7 @@ export function bearerOptions(ctx: PanelContext, itemId: EntityId): BearerOption
 
 /** The foot's row of an artifact's view: "[b] assign a bearer", "[b] change the bearer". */
 export function bearerFootText(ctx: PanelContext, itemId: EntityId): string {
-  return ctx.strings.get((ctx.readers.entities.get(itemId, C.Item)?.art?.bearerId ?? 0) === 0 ? 'ui.look.bearer.assign' : 'ui.look.bearer.change');
+  return ctx.strings.get(givenTo(ctx.readers, itemId) === 0 ? 'ui.look.bearer.assign' : 'ui.look.bearer.change');
 }
 
 /** The picker: closed, or open for one artifact with a choice selected. */
@@ -91,7 +97,7 @@ export class BearerChoice {
       return;
     }
     this.itemId = itemId;
-    const now = ctx.readers.entities.get(itemId, C.Item)?.art?.bearerId ?? 0;
+    const now = givenTo(ctx.readers, itemId);
     this.selected = Math.max(0, options.findIndex((o) => o.dwarfId === now));
   }
 
@@ -115,11 +121,11 @@ export class BearerChoice {
       return [];
     }
     const itemId = this.itemId;
-    const now = ctx.readers.entities.get(itemId, C.Item)?.art?.bearerId ?? 0;
+    const now = givenTo(ctx.readers, itemId);
     this.close();
     if (option.dwarfId === now) return [];
     const artifact = artifactName(ctx.readers, itemId);
-    ctx.notice?.(ctx.strings.get(option.dwarfId === 0 ? 'ui.look.bearer.taken' : 'ui.look.bearer.given', { artifact, dwarf: option.name }));
+    ctx.notice?.(ctx.strings.get(`ui.look.bearer.${nobodys(ctx.readers, itemId) ? (option.dwarfId === 0 ? 'unfetch' : 'fetch') : option.dwarfId === 0 ? 'taken' : 'given'}`, { artifact, dwarf: option.name }));
     return [{ type: 'SetBearer', itemId, dwarfId: option.dwarfId }];
   }
 
