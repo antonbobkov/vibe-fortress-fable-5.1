@@ -11,11 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1555 | [Relieved soldiers sit down to talk while the raid is at the door](work/T-1555-relief-leaves-the-fight.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
-| T-1556 | [Seven carers in turn run past the wounded dwarf to fetch a bandage from among the raiders](work/T-1556-medics-fetch-past-the-raiders.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
-| T-1557 | [A wounded soldier dies at the gate that the alert locked, and nothing says that it is outside](work/T-1557-wounded-soldier-at-the-locked-gate.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
-| T-1562 | [A raid's captain walks in front, dies under the first stone-fall trap, and the raid goes home](work/T-1562-captain-dies-to-the-first-trap.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
-| T-1563 | [A siege that its ram and ladders cannot serve stands on the hill for a week, and nothing says why](work/T-1563-siege-below-a-high-gate.md) | [play-test 36](../reports/audits/2026-12-24-playtest-36.md) | — | open |
 | T-1564 | [More monsters: habits, great beasts as rare visits, goblins, the quiet hall](work/T-1564-more-monsters.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | — | open |
 | T-1568 | [Ten more animals, five more hooks, and the region's own fauna](work/T-1568-ten-more-animals.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | T-1566 | open |
 | T-1570 | [The bestiary, the region panel and the beast lines of the Threats panel](work/T-1570-bestiary-and-panels.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | T-1567, T-1568, T-1569 | open |

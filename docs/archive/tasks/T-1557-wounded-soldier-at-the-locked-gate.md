@@ -1,6 +1,8 @@
 # T-1557 — A wounded soldier dies at the gate that the alert locked, and nothing says that it is outside
 
-**Source:** [play-test 36](../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 36](../../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -17,3 +19,8 @@ A soldier that becomes a patient with no way to a bed, because a locked door par
 ## Done when
 
 A test with a soldier out on a station, a locked gate, and a wound has the line, once.
+
+## Decision
+
+- Built as written, with "for them" as in the other lines. It is said the tick the soldier becomes a patient, from the doors, hatches, bridges and floodgates that are shut then, so it is said after a load too.
+- A soldier passed over at a closing is no longer marked as told: off duty and still outside, it is named at the next closing.

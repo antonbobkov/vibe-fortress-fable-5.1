@@ -19,6 +19,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { ArtifactRecord } from '@systems/items/artifact-list';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
+import type { DefenseReader } from '@systems/defense/reader';
 import type { ItemsReader } from '@systems/items/reader';
 import type { TradeReader } from '@systems/trade/reader';
 import type { WeatherReader } from '@systems/weather/reader';
@@ -42,6 +43,7 @@ import { arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroye
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
+import { animalFelled, lineBroken, watchWrecks } from './wreck';
 import { humOfTheHidden } from './hum';
 import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type DueParty, type ThreatsReader } from './reader';
@@ -176,6 +178,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'AttackResolved',
     'DoorBroken',
     'WallBroken',
+    'LockPicked',
+    'TunnelBroke',
+    'PowderBlown',
     'EntitiesMoved',
     'TilesChanged',
     'CavernBreached',
@@ -217,6 +222,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private renownEarned = 0;
   /** 18 § Siege breakers, the rockgnaw (T-825): the year a party was last named with one (at most one a year); 0: none yet. */
   private rockgnawYear = 0;
+  /** 18 § Party AI, Heard of the gateway: the peoples that lost a captain to a trap of this hall. */
+  private heardOfTraps = new Set<string>();
   /** 18 § Renown: the smoothed parts; null until the first day's parts start the mean. */
   private renownParts: RenownParts | null = null;
   /** 18 § Renown: `[day, marks]` of each trade within `RENOWN_TRADE_DAYS`. */
@@ -272,6 +279,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.renownStep = 0;
     this.renownEarned = 0;
     this.rockgnawYear = 0;
+    this.heardOfTraps.clear();
     this.renownParts = null;
     this.trades = [];
     this.mist = null;
@@ -360,6 +368,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('EngineSet', { severity: 'danger', stringKey: 'announce.engine_set' });
     ctx.register.announcement('EngineSmashed', { severity: 'alert', stringKey: 'announce.engine_smashed' });
     ctx.register.announcement('EngineTaken', { severity: 'alert', stringKey: 'announce.engine_taken' });
+    // 18 § Siege breakers, Wrecking (T-1563): no way in, each thing wrecked, and what was lost.
+    ctx.register.announcement('RaidShutOut', { severity: 'alert', stringKey: 'announce.raid_shut_out' });
+    ctx.register.announcement('OutdoorWrecked', { severity: 'note', stringKey: 'announce.wrecked', keyField: 'how', oneOf: { field: 'how', values: ['alight', 'broken', 'trampled', 'torn_down'] } });
+    ctx.register.announcement('YardLost', { severity: 'alert', stringKey: 'announce.yard_lost' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',
@@ -471,6 +483,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     return out;
   }
 
+  /** Whether an entity is a trap of this hall: a ruin's old trap (19's mode `anyone`) is no one's. */
+  private ownTrap(id: EntityId, ctx: TickContext): boolean {
+    if (id === 0 || !ctx.readers.has('19')) return false;
+    const mode = ctx.readers.of<DefenseReader>('19').trapMode(id);
+    return mode !== null && mode !== 'anyone';
+  }
+
   /** 18 § Artifacts in captains' hands: what the first captain of a party warned of today will carry; null for nothing. */
   private captainArtFor(kind: string, year: number, ctx: TickContext): CaptainArt | null {
     if (ctx.world.services.items?.layArtifact === undefined) return null;
@@ -562,6 +581,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       }
       const pComp = ctx.world.entities.get(partyId, C.Party);
       if (pComp) {
+        if (a.wary === true) pComp.wary = true;
         chooseGoal(pComp, ctx);
       }
     }
@@ -648,6 +668,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           const members = calculatePartyComposition(kind, size, this.renownVal, this.peril + this.renownStep,
             this.traits.includes('twilight_pass'), year, breakers).length;
           const sizeBand = sizeBandOf(members);
+          const wary = this.heardOfTraps.has(civ) && (kind === 'raid' || kind === 'siege') ? { wary: true as const } : {};
           // The edge as its id (`n`); the announcement words it (`ui.edge.side.<edge>`).
           ctx.emit({
             type: 'ThreatWarning',
@@ -657,6 +678,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             edge,
             breakers,
             ...caller,
+            ...wary,
           });
           if (caller.bonecaller === true) ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies: ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() : 0 });
           const art = this.captainArtFor(kind, year, ctx);
@@ -673,6 +695,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             members,
             ...(breakers.length > 0 ? { breakers } : {}),
             ...caller,
+            ...wary,
             ...(art === null ? {} : { captainArt: art }),
           });
 
@@ -799,6 +822,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         const P = ctx.world.entities.get(partyId, C.Party);
         if (P) {
           if (P.purpose === BEAST_KIND && event.type === 'CreatureDied') dropSack(P, event['tile'] as TileIndex, ctx, () => ctx.world.rngFor(BEAST_STREAM));
+          if (event.type === 'CreatureDied' && P.captainIds?.includes(cId) === true && this.ownTrap(Number(event['killerId'] ?? 0), ctx)) this.heardOfTraps.add(P.civ);
           if (event.type === 'CreatureDied') releaseStolenAnimals(cId, event['tile'] as TileIndex, P, ctx);
           // 18 § Morale: a member killed or downed costs its party morale (its worst counts once).
           if (H !== undefined && event.type === 'CreatureDied') countCasualty(P, H, 'dead', ctx.tick, killPercent(ctx, Number(event['killerId'] ?? 0)));
@@ -806,6 +830,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           checkPartyCasualties(partyId, P, ctx);
         }
       } else if (event['faction'] === 'fortress' || ctx.world.entities.get(cId, C.Creature)?.faction === 'fortress') {
+        if (event.type === 'CreatureDied') animalFelled(ctx, cId, Number(event['killerId'] ?? 0));
         steadyPartiesThatFelled(ctx, cId, event.type === 'CreatureDied' ? Number(event['killerId'] ?? 0) : 0);
       }
     } else if (event.type === 'SummonTurned') {
@@ -846,6 +871,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           if (P !== undefined) {
             const outcome = event['outcome'];
             if (outcome !== 'miss' && outcome !== 'parried' && outcome !== 'blocked') shakeByTrap(P);
+            if (outcome === 'caged' && P.captainIds?.includes(cId) === true && this.ownTrap(Number(event['trapId'] ?? 0), ctx)) this.heardOfTraps.add(P.civ);
             if (outcome === 'caged') countCasualty(P, H, 'caged', ctx.tick);
             checkPartyCasualties(H.partyId, P, ctx);
           }
@@ -880,6 +906,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         const P = ctx.world.entities.get(pId, C.Party);
         if (P?.state === 'loiter' && P.walkUnreachable === true) P.walkUnreachable = false;
       }
+      lineBroken(ctx);
+    } else if (event.type === 'LockPicked' || event.type === 'TunnelBroke' || event.type === 'PowderBlown') {
+      lineBroken(ctx);
     } else if (event.type === 'TilesChanged') {
       // 18 § Cavern monsters: a dug tile that joins a sealed pocket to the halls heralds its monsters.
       heraldReached(ctx, this.monsterInfo);
@@ -922,6 +951,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     checkHollowWave(ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
     if (isDue(ctx.tick, THREATS_CADENCE, THREATS_PHASE)) {
       stepThreatParties(ctx);
+      watchWrecks(ctx);
     }
   }
 
@@ -961,6 +991,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.renownStep > 0 ? { renownStep: this.renownStep } : {}),
       ...(this.renownEarned > 0 ? { renownEarned: this.renownEarned } : {}),
       ...(this.rockgnawYear > 0 ? { rockgnawYear: this.rockgnawYear } : {}),
+      ...(this.heardOfTraps.size > 0 ? { heardOfTraps: [...this.heardOfTraps].sort() } : {}),
       ...(this.renownParts !== null ? { renownParts: { ...this.renownParts } } : {}),
       ...(this.trades.length > 0 ? { trades: this.trades.map(([d, m]): [number, number] => [d, m]) } : {}),
       deepsilverTiles: [...this.deepsilverTiles],
@@ -1006,6 +1037,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     if (quiet) this.pendingArrivals = this.pendingArrivals.filter((a) => a.kind === 'thief');
     this.renownEarned = state.renownEarned ?? 0;
     this.rockgnawYear = state.rockgnawYear ?? 0;
+    this.heardOfTraps = new Set(state.heardOfTraps ?? []);
     this.renownParts = state.renownParts ? { ...state.renownParts } : null;
     this.trades = (state.trades ?? []).map(([d, m]): [number, number] => [d, m]);
     setScheduleRows(this.schedule, ctx.registry, this.peril + this.renownStep, this.traits);

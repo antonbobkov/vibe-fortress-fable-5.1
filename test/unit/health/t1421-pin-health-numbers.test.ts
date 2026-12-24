@@ -42,7 +42,7 @@ function patient(w: TestWorld, x = 20): EntityId {
 describe('T-1421 17 § Tuning constants', () => {
   it('every number row of 17 § Tuning constants is the constant in health/constants.ts', () => {
     const rows = tuningConstants('02-systems/17-health-and-medicine.md');
-    expect(rows.length).toBe(32);
+    expect(rows.length).toBe(33);
     const values = K as unknown as Record<string, number>;
     for (const row of rows) expect([row.name, values[row.name]]).toEqual([row.name, row.value]);
   });

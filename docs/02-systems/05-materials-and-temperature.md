@@ -64,7 +64,7 @@ On the first materials tick, compute the reach of all magma and warm spring sour
 
 ### Fire
 
-State: `burning: Map<TileIndex, { remainingTicks, spreadCooldown }>`; the `burning` flag mirrors membership.
+State: `burning: Map<TileIndex, { remainingTicks, spreadCooldown, set? }>`; the `burning` flag mirrors membership.
 
 - **Ignition.** Event handlers queue magma, lightning or a dwarf's ignition for the next materials tick, ignoring wet/snow for those sources. A changed magma chunk queues its burnable cardinal neighbours and the tile above each magma tile. A burnable tile ignites when: it is adjacent (cardinal or below) to a magma tile with level ≥ 1; a `LightningStrike` names it (06); a `TileIgnited` names it (03's `ignite` job, § Fire on purpose); a `Mishap` names it (25: a sanctum's `fire` beside its rune circle, or the tile of a creature struck by a `blaze` weapon; queued like lightning); a burning neighbor spreads to it; a creature carrying a burning status enters it (not in version 1); or a magma-adjacent wooden construction is built (14 warns and refuses unless the player confirms).
 - **Burnable tiles.** Natural `tree`, `sapling`, `shrub`, grass floors and peat burn only outdoors; a tree, sapling or shrub whose `plants` row is tagged `fireproof` (`salt_crust`, a crust of salt) never burns. Constructed wood burns anywhere. Rock and ore never burn: a coal seam is not burnable, though its mineral is tagged `fuel`. Items on a burning tile burn individually but do not make the tile burnable; cave flora is not burnable. Tiles with `wet` or `snow` flags are not ignitable by spread, only by magma or lightning.
@@ -72,6 +72,7 @@ State: `burning: Map<TileIndex, { remainingTicks, spreadCooldown }>`; the `burni
 - **Spread.** Each materials tick, each burning tile with `spreadCooldown == 0` tries each cardinal neighbor and the tile above: if burnable and not burning, ignite with `FIRE_SPREAD_PERMILLE` (`FIRE_SPREAD_WET_PERMILLE` under rain). A tile whose material carries the tag `fire_resistant` (`ironwood`) is ignited with that chance divided by `FIRE_RESIST_DIVISOR` (rounded down); it burns for its material's `burnTicks` (1200), so once alight it burns long. After trying, `spreadCooldown = FIRE_SPREAD_COOLDOWN`.
 - **Items.** Items on a burning tile whose material is burnable are destroyed after `ITEM_BURN_TICKS`; non-burnable items survive (a coal ore item survives; a `coal` or `charcoal` bar burns). Items *in containers* on a burning tile: the container burns if burnable, and then its contents follow the rule.
 - **Creatures.** A creature on a burning tile receives `BurnDamage { id, amount }` every materials tick (17 applies it as burn wounds to random parts). Creatures avoid burning tiles in pathfinding (22 reads the flag). Dwarves leave a burning tile, and burnable ground beside one, for ground that cannot burn (10 § Behavior selection); other creatures do not.
+- **A set fire** (T-1563). `TileIgnited` with `set: true` (18 § Siege breakers, Wrecking: raiders put a torch to a building or a pile of goods) lights the floor tile at the next materials tick whatever lies under it, unless water stands on it: it is the thing that burns, not the ground (`BurningState.set`). It burns `SET_FIRE_TICKS`, spreads to nothing, and does to the items and creatures on its tile what any fire does; rain and water put it out, with no ash. Burnt down, it clears the tile's grass and leaves `ash`; the tile itself stays. It starts with `FireSpread` and ends with a `FireOut` marked `set`, and neither is announced: 18 says what burns.
 - **Extinguish.** Rain (06 weather is `rain` or `storm`) gives each outdoor burning tile a `RAIN_EXTINGUISH_PERMILLE × MATERIALS_CADENCE` draw per materials tick to go out early with no ash. Water at level ≥ 1 on a burning tile puts it out immediately. Fire never burns underground except on wooden constructions and items, which spread only along other wooden constructions.
 
 Fire is a hazard of magma, lightning and carelessness, and since Making Do a tool: a dwarf with a firebrand can set one on purpose (§ Fire on purpose). It is not a weapon system: the fire is not choosy.
@@ -80,6 +81,7 @@ Fire is a hazard of magma, lightning and carelessness, and since Making Do a too
 
 - `TileIgnited { tile, dwarfId }` (03's `ignite` job, or a blast's burnable ground with `dwarfId` 0, 03 § Blasting) queues the tile for ignition at the next materials tick, as a `LightningStrike` does, and it burns by every rule of § Fire: spread, rain, ash, dwarves stepping off burning ground. A tile that stopped being burnable before the tick does not ignite.
 - The announcement is the ordinary `FireStarted` alert.
+- With `set` it is a raider's torch and follows § Fire, A set fire, instead.
 
 ### Ice constructions
 
@@ -163,6 +165,7 @@ Overlay `temperature` (a color ramp per tile, computed lazily for visible tiles 
 | `FIRE_SPREAD_WET_PERMILLE` | 20 | Under rain (*unmeasured*) |
 | `FIRE_RESIST_DIVISOR` | 4 | A `fire_resistant` material catches spread fire at this fraction of the chance (*unmeasured*) |
 | `FIRE_SPREAD_COOLDOWN` | 30 | Ticks between spread attempts (*unmeasured*) |
+| `SET_FIRE_TICKS` | 150 | What raiders put a torch to burns three hours (§ Fire, A set fire; *unmeasured*) |
 | `ITEM_BURN_TICKS` | 100 | *unmeasured* |
 | `BURN_TICK_DAMAGE` | 6 | Damage units per materials tick to a creature on a burning tile (*unmeasured*) |
 | `RAIN_EXTINGUISH_PERMILLE` | 30 | Per simulation tick, accumulated at materials cadence (*unmeasured*) |

@@ -48,10 +48,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TileFrozen` / `TileThawed` | `tile` | 04 | 09, 23 |
 | `MistProduced` | `tiles[]` | 04 | ui |
 | `TemperatureTick` | — | 05 | 04, 13 |
-| `FireStarted` / `FireSpread` / `FireOut` | `tile` / `tiles[]` / `tiles[]` | 05 | 13, 14, 23, ui |
+| `FireStarted` / `FireSpread` / `FireOut` | `tile` / `tiles[]` / `tiles[], set?` | 05 | 13, 14, 23, ui |
 | `BurnDamage` | `id, amount` | 05 | 17 |
 | `ItemMelted` | `id` | 05 | 13 |
-| `TileIgnited` | `tile, dwarfId` | 03 (an `ignite` job done: the firebrand spent) | 05 (queues the ignition), 15 |
+| `TileIgnited` | `tile, dwarfId, set?` | 03 (an `ignite` job done: the firebrand spent), 18 (`set`: a raider's torch) | 05 (queues the ignition), 15 |
 | `IceMelted` | `tiles[]` | 05 (ice walls and floors melted, at most once a day) | 13 (re-reads rot speeds), ui |
 | `WeatherChanged` | `from, to` | 06 | 05, 14 (a drying rack's day), 18, ui |
 | `LightningStrike` | `tile` | 06 | 05, 17 |
@@ -186,7 +186,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `NoMedic` | `id` | 17 | ui |
 | `Frostbitten` | `id` | 17 | ui |
 | `TreatmentDone` | `patientId, medicId, kind` | 17 | 10 (xp) |
-| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?[, species]` | 18 (`species` a great beast's, `kind` `beast`) | 24 (hint), ui |
+| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?, wary?[, species]` | 18 (`species` a great beast's, `kind` `beast`) | 24 (hint), ui |
 | `BonecallerWarned` | `kind, edge, bodies` | 18 (with a `ThreatWarning` whose party brings a bone-caller; `bodies`: 13's `bodiesInTheOpen`) | ui |
 | `CaptainArtifactWarned` | `kind, edge, name, itemType, material, lines[], returned` | 18 (with a `ThreatWarning` whose captain carries an artifact; `lines`: every sentence of its traits and its quirk; `returned`: it was the hall's) | 24 (hint), ui |
 | `CaptainArtifactLeft` | `name` | 18 (a captain leaves the map with the artifact it carries, not with one it looted) | ui |
@@ -227,6 +227,9 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `EngineShot` | `partyId, id, tile, from, hit` | 18 (a catapult's stone; `hit` false where it missed its face) | render |
 | `EngineSmashed` | `partyId, id, tile` | 18 (a catapult smashed by the fortress: its frame or its arm destroyed) | ui |
 | `EngineTaken` | `partyId, id, tile, logs` | 18 (a catapult whose crew is gone, or whose party leaves, taken by the fortress) | ui |
+| `RaidShutOut` | `partyId, tile, nothing, why[]` | 18 (a raid or siege that finds no way in, once its look is over) | ui |
+| `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down) | 07 (trampled crops), 14 (a building broken or burned), ui |
+| `YardLost` | `partyId, buildings[], crops, goods, animals, fences` | 18 (what a party wrecked outside, once it has gone and its fires are out) | ui |
 | `RestlessRose` | `count[, rising]` | 18 | ui (`rising`, the risings row's id; absent for `restless_dead`) |
 | `RevenantKnown` | `name, tile, itemId` | 18 (the first tick of a fortress on an old battlefield; `itemId` his skull, `tile` where it lies) | ui |
 | `RevenantStirs` | `name, tile, itemId` | 18 | ui |

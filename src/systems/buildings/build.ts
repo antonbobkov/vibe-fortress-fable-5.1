@@ -693,6 +693,19 @@ export class BuildingStore {
     }
   }
 
+  /**
+   * 18 § Siege breakers, Wrecking: raiders broke or burned a building. Its furniture item is lost with it, unless it is
+   * of metal or an artifact, which lies where it stood; what the building held lies on its tile.
+   */
+  wreck(id: EntityId): void {
+    const b = this.get(id);
+    if (b === undefined || b.state !== 'built') return;
+    const { itemId } = b;
+    this.remove(id);
+    const item = itemId === 0 ? undefined : this.host.entities.get(itemId, C.Item);
+    if (item !== undefined && item.art === undefined && this.materials[item.material]?.class !== 'metal') this.host.services.items?.destroy(itemId, 'wrecked');
+  }
+
   /** Where a thing dropped on a tile comes to rest: the tile, or the first solid-bottomed tile below it. */
   private landingOf(tile: TileIndex): TileIndex {
     let cur = tile;

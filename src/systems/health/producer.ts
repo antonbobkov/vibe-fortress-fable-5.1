@@ -14,10 +14,13 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { ItemsReader } from '@systems/items/reader';
 import { water } from '@systems/dwarves/activities';
+import { supplyPlaces } from '@systems/dwarves/foe-ground';
 import { grantXp } from '@systems/dwarves/skills';
 import type { Job, JobSink } from '@systems/jobs';
+import { estDistance } from '@systems/jobs/assign';
 import {
   DIAGNOSE_XP,
+  DRESSING_FARTHER_TILES,
   HEALTH_CADENCE,
   INFECTION_CURE_DAYS,
   TREAT_FAIL_PERMILLE,
@@ -257,10 +260,34 @@ export class HealthProducer implements JobProducer {
     };
     const inReach = (bandage: boolean, at: TileIndex): boolean =>
       items !== null && at >= 0 && items.findItems(bandage ? BANDAGE_FILTER : CLOTH_FILTER, 1, at, 'walker').length > 0;
-    // A bandage while one is to be had, unless none is within reach of the one it is for and a cloth is.
-    const takeBandage = (forId: EntityId): boolean => {
+    // T-1556 (*Supplies in a raid*): the place it lies in, 0 the best, and how far from the one it is for; null out of reach.
+    const placesFor = new Map<EntityId, ReturnType<typeof supplyPlaces>>();
+    const placesOf = (forId: EntityId): ReturnType<typeof supplyPlaces> => {
+      let places = placesFor.get(forId);
+      if (places === undefined) placesFor.set(forId, places = supplyPlaces(ctx, forId, tileOf(forId)));
+      return places;
+    };
+    const lies = (bandage: boolean, forId: EntityId): { place: number; far: number } | null => {
+      const at = tileOf(forId);
+      if (items === null || at < 0) return null;
+      const map = ctx.world.map;
+      const places = [...(placesOf(forId) ?? []), null];
+      for (let k = 0; k < places.length; k += 1) {
+        const allowed = places[k] ?? null;
+        const found = items.findItems(bandage ? BANDAGE_FILTER : CLOTH_FILTER, 1, at, 'walker', { reservable: true, ...(allowed === null ? {} : { allowedTile: allowed }) })[0];
+        if (found !== undefined) return { place: k, far: estDistance(map.unpack(at), map.unpack(items.tileOf(found))) };
+      }
+      return null;
+    };
+    // A bandage while one is to be had, unless a cloth lies in a better place, or, for a wound that bleeds until it is
+    // bandaged (`nearest`), much nearer: a cloth at ten tiles is on before the bandage at fifty is fetched.
+    const takeBandage = (forId: EntityId, nearest = false): boolean => {
       if (bandageCount() <= 0) return false;
-      if (clothCount() > 0 && !inReach(true, tileOf(forId)) && inReach(false, tileOf(forId))) return false;
+      if (clothCount() > 0) {
+        const cloth = lies(false, forId);
+        const bandage = cloth === null ? null : lies(true, forId);
+        if (cloth !== null && (bandage === null || cloth.place < bandage.place || (nearest && cloth.place === bandage.place && cloth.far + DRESSING_FARTHER_TILES < bandage.far))) return false;
+      }
       bandagesLeft = bandageCount() - 1;
       return true;
     };
@@ -269,6 +296,12 @@ export class HealthProducer implements JobProducer {
     const otherDressing = (job: Job): boolean => {
       const bandage = job.data['bandage'] === true;
       if (bandage ? bandagesToHave() === 0 && clothCount() > 0 : clothCount() === 0 && bandageCount() > 0) return true;
+      // T-1556: with a raid on, one waiting for a dressing in a worse place than the other's takes the other.
+      if (placesOf(job.target.ref) !== null && (bandage ? clothCount() : bandageCount()) > 0) {
+        const other = lies(!bandage, job.target.ref);
+        const own = other === null ? null : lies(bandage, job.target.ref);
+        if (other !== null && (own === null || other.place < own.place)) return true;
+      }
       if (job.state !== 'blocked' || job.blockedReason !== 'missing_input' || (bandage ? clothCount() : bandageCount()) <= 0) return false;
       const at = tileOf(job.target.ref);
       return !inReach(bandage, at) && inReach(!bandage, at);
@@ -426,7 +459,7 @@ export class HealthProducer implements JobProducer {
 
         switch (need) {
           case 'stop_bleeding': {
-            const bandage = takeBandage(patientId);
+            const bandage = takeBandage(patientId, b.parts.some((part) => part.wounds.some((w) => w.bleed > 0 && !w.bandaged && w.severity !== 'light')));
             sink.create(key, {
               type: 'stop_bleeding',
               target: { kind: 'entity', ref: patientId },

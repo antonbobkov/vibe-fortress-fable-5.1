@@ -1,6 +1,8 @@
 # T-1555 — Relieved soldiers sit down to talk while the raid is at the door
 
-**Source:** [play-test 36](../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 36](../../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -30,3 +32,10 @@ Seed `hall-9`, Silenthowe, peril 4, a gate at the top of a two-level stair and t
 ## Done when
 
 In that scenario no soldier starts a talk or a rest while raiders are within the distance, and a squad under a long alert still eats, drinks and sleeps.
+
+## Decision
+
+- Both parts are built as written. Only a hostile of a party counts as a raid: a beast in its lair under the hall would else end relief for good.
+- "Half the squad" leaves out the wounded, and is rounded down, so a squad goes in two rounds and nobody stands two days.
+- One thing more: with a raid near, a soldier that leaves for a need past its mark serves only such needs. A thirsty one took its talk first.
+- Rest past its hold mark still sends every tired soldier at once, as before.

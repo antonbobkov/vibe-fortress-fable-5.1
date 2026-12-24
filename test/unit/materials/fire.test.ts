@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TileFlag, TileKind } from '@core/map3d';
-import { ITEM_BURN_TICKS, BURN_TICK_DAMAGE, PLANT_BURN_TICKS } from '@systems/materials/constants';
+import { ITEM_BURN_TICKS, BURN_TICK_DAMAGE, PLANT_BURN_TICKS, SET_FIRE_TICKS } from '@systems/materials/constants';
 import { TestWorld } from '../../scenarios/test-world';
 
 const Z = 32;
@@ -190,5 +190,30 @@ describe('T-886 a burned construction leaves a floor of the wall under it', () =
     expect(w.map.hasFlag(t, TileFlag.Burning)).toBe(false);
     expect(w.map.hasFlag(t, TileFlag.Ash)).toBe(true);
     expect(w.game.world.entities.alive(wall)).toBe(false);
+  });
+});
+
+describe('T-1563 a set fire (05 § Fire, A set fire)', () => {
+  it('burns the thing on its tile for SET_FIRE_TICKS and spreads to none of the grass beside it; rain puts it out without ash', () => {
+    const w = world('t1563-set');
+    const t = w.index(30, 30, Z);
+    w.map.setFlag(t, TileFlag.Grass, true);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) w.map.setFlag(w.index(30 + dx, 30 + dy, Z), TileFlag.Grass, true);
+    w.materials.fire.pendingSet.add(t);
+    w.step(20);
+    expect(w.materials.fire.burning.get(t)?.set).toBe(true);
+    let most = 0;
+    w.until(() => {
+      most = Math.max(most, w.materials.fire.burning.size);
+      return w.materials.fire.burning.size === 0;
+    }, SET_FIRE_TICKS + 20);
+    expect(most).toBe(1);
+    expect(w.map.hasFlag(t, TileFlag.Ash)).toBe(true);
+    expect(w.map.kindAt(t)).toBe(TileKind.Floor);
+    const u = w.index(40, 30, Z);
+    w.forceWeather('storm');
+    w.materials.fire.pendingSet.add(u);
+    w.until(() => w.events('FireOut').some((e) => (e['tiles'] as number[] | undefined)?.includes(u) === true && e['set'] === true), SET_FIRE_TICKS + 30);
+    expect(w.map.hasFlag(u, TileFlag.Burning)).toBe(false);
   });
 });

@@ -16,6 +16,8 @@ import type { ChunkIndex, EntityId, TileIndex } from '@core/types';
 export interface BurningState {
   remainingTicks: number;
   spreadCooldown: number;
+  /** `05` § Fire, A set fire: a thing burns here, not the ground, and it spreads to nothing. Absent: a fire like any other. */
+  set?: true;
 }
 
 export interface MaterialsStateV1 {
@@ -31,6 +33,8 @@ export interface MaterialsStateV1 {
   forced: [TileIndex, number][];
   itemBurn: [EntityId, number][];
   pendingIgnite: TileIndex[];
+  /** `05` § Fire, A set fire: tiles to light so at the next tick, ascending; omitted when none. */
+  pendingSet?: TileIndex[];
   /** `05` § Smoke: each smoky workshop's centre tile and the tick its smoke clears, ascending; omitted when none. */
   smoke?: [TileIndex, number][];
   /** `05` § Ice constructions: each ice wall or floor and the tick it was built, ascending; omitted when none. */

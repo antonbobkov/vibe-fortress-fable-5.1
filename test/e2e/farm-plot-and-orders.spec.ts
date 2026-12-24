@@ -105,15 +105,18 @@ test('U-02 farm-plot-and-orders', async ({ page }) => {
   await page.mouse.click(seeds.x, seeds.y);
   const dimcapSeeds = await textCell(page, '10 dimcap seeds');
   await page.mouse.click(dimcapSeeds.x, dimcapSeeds.y);
-  await page.keyboard.press('='); await page.keyboard.press('=');
+  // T-1496: a click on a row adds one, so one key more makes the two bags; the lines below take the click's back and one more.
+  await page.keyboard.press('=');
   await expect.poll(() => textOf(page)).toMatch(/10 dimcap seeds[^\n]*\[-\]\s+4 \[\+\]/);
   const barleySeeds = await textCell(page, '10 barley seeds');
   await page.mouse.click(barleySeeds.x, barleySeeds.y);
-  await page.keyboard.press('-');
+  await page.keyboard.press('-'); await page.keyboard.press('-');
+  await expect.poll(() => textOf(page)).toMatch(/10 barley seeds[^\n]*\[-\]\s+0 \[\+\]/);
   // The two dimcap bags (30) are paid for by the barley and flax seed (42): Balanced leaves 14.
   const flaxSeeds = await textCell(page, '10 flax seeds');
   await page.mouse.click(flaxSeeds.x, flaxSeeds.y);
-  await page.keyboard.press('-');
+  await page.keyboard.press('-'); await page.keyboard.press('-');
+  await expect.poll(() => textOf(page)).toMatch(/10 flax seeds[^\n]*\[-\]\s+0 \[\+\]/);
   await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   await page.evaluate(() => {

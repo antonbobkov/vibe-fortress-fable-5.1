@@ -29,6 +29,7 @@ import {
   LOITER_DAYS_RAID,
   LOITER_DAYS_SIEGE,
   LOOT_RADIUS,
+  ARRIVAL_TICKS,
   RESTLESS_LEASH,
   RETREAT_LOSS_PERCENT,
   RETREAT_STUCK_TICKS,
@@ -45,6 +46,7 @@ import {
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
 import { driverThink, loiterAtGoal, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink } from './breakers';
 import { powderStepBack, powderThink } from './powder';
+import { sparesHerd, withoutHerd, wreckParty, wreckStep } from './wreck';
 import { engineerThink, engineThink, ENGINE_ROLE, ladderClimb, ladderThink } from './siege';
 import { beforeShutDoor } from './way';
 import { beastGone, beastPartyThink, beastThink } from './beasts';
@@ -1015,6 +1017,11 @@ function stalledInEngage(P: Party, alive: readonly EntityId[], ctx: TickContext)
   return ctx.tick - since >= ENGAGE_STALL_TICKS;
 }
 
+/** Whether members of the party may still step onto the map (18 § Arrival and warning). */
+function stillArriving(P: Party, ctx: TickContext): boolean {
+  return ctx.tick - P.arrivedTick <= ARRIVAL_TICKS;
+}
+
 export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, targets?: readonly FortressTarget[]): void {
   const entities = ctx.world.entities;
   if (P.state === 'gone' || !threatParty(P)) return;
@@ -1047,6 +1054,13 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
     if (firstAlive !== undefined) {
       P.leaderId = firstAlive;
     }
+  }
+
+  // § Heard of the gateway (T-1562): a warrior goes ahead of the captains, else whoever else there is.
+  if (P.wary === true && P.captainIds?.includes(P.leaderId) === true) {
+    const others = alive.filter((m) => P.captainIds?.includes(m) !== true && entities.get(m, C.Hostile)?.role !== ENGINE_ROLE);
+    const ahead = others.find((m) => entities.get(m, C.Hostile)?.role === 'warriors') ?? (stillArriving(P, ctx) ? undefined : others[0]);
+    if (ahead !== undefined) P.leaderId = ahead;
   }
 
   const mindless = mindlessParty(P, ctx);
@@ -1166,8 +1180,10 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
       }
       // 18 § Party AI, Loiter: a loiter at a goal it can reach goes on with its first loiter's clock (T-861).
       loiterAtGoal(P);
+      // 18 § Siege breakers, Wrecking (T-1563): no way in: it wrecks what stands outside, and goes home when it has had its fill or finds nothing.
+      const done = wreckParty(partyId, P, alive, ctx);
       // 18 § Siege breakers: breaker work that makes progress holds the clock, up to BREAKER_HOLD_DAYS.
-      if (ctx.tick - P.stateSince >= loiterDays(P.purpose) * TICKS_PER_DAY + loiterHeld(P)) {
+      if (done || ctx.tick - P.stateSince >= loiterDays(P.purpose) * TICKS_PER_DAY + loiterHeld(P)) {
         P.state = 'retreat';
         P.stateSince = ctx.tick;
         P.outcome = P.loot.length > 0 ? 'looted' : 'withdrew';
@@ -1328,6 +1344,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   const byId = H.stealthed && !seen ? seenByTheDead(m, pos, ctx) : 0;
   if (seen || byId !== 0) spotted(m, H, P, byId, ctx);
 
+  if (H.behaviorState === 'wreck' && P?.state !== 'loiter') H.behaviorState = P?.state ?? 'approach';
+
   // 2. Retreating
   if (P && P.state === 'retreat') {
     // One over a wall by a ladder goes home the way it came (18 § Siege breakers, ladders).
@@ -1434,6 +1452,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     }
   }
 
+  // 18 § Siege breakers, Wrecking: a member of a band is out at what stands outside.
+  if (P?.wreck !== undefined && wreckStep(m, H, P, pos, ctx)) return;
+
   if (P && P.state === 'loiter') {
     if (canLootItem(m, P, ctx)) {
       const lootItem = findUnattendedItemWithinRadius(pos, LOOT_RADIUS, ctx, P);
@@ -1490,6 +1511,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   }
 
   if (m === P.leaderId) {
+    // § Heard of the gateway: the captain waits at the edge for the one who goes ahead.
+    if (P.wary === true && P.captainIds?.includes(m) === true && stillArriving(P, ctx)) return;
     const map = ctx.world.map;
     const sameZ = map.zOf(pos) === map.zOf(P.goalTile);
     const distToGoal = sameZ ? chebyshevDist(pos, P.goalTile, map) : Infinity;
@@ -1651,7 +1674,7 @@ export function stepThreatMembers(ctx: TickContext): void {
     const H = entities.get(m, C.Hostile);
     if (!H) continue;
     const P = H.partyId !== 0 ? entities.get(H.partyId, C.Party) : undefined;
-    memberThink(m, H, P, ctx, targets);
+    memberThink(m, H, P, ctx, P !== undefined && sparesHerd(P) ? withoutHerd(targets) : targets);
   }
 }
 
@@ -1664,6 +1687,6 @@ export function stepThreatParties(ctx: TickContext): void {
     if (!entities.alive(partyId)) continue;
     const P = entities.get(partyId, C.Party);
     if (!P || P.state === 'gone') continue;
-    partyThink(partyId, P, ctx, targets);
+    partyThink(partyId, P, ctx, sparesHerd(P) ? withoutHerd(targets) : targets);
   }
 }
