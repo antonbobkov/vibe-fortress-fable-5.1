@@ -18,6 +18,7 @@ import type { Surface } from '../surface';
 import { buildTree, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
 import { buildingName, zoneName } from '../messages';
+import { artifactWords, isArtifact } from './look-bearer';
 import { nextSowings, seedsHeld } from '../farm-seeds';
 import { categoryIcon, itemIcon, type IconCell } from './building';
 import { stocksCategory, treeCategory } from '../stock-category';
@@ -66,6 +67,11 @@ const DEPOT_SKIPS = 'refuse';
 /** Whether a row is a stack or a row of like stacks, which a filter matches only by its material. */
 function isStackRow(id: string): boolean {
   return id.startsWith('item:') || id.startsWith(STACKS_ROW);
+}
+
+/** 13 § Artifacts: an order for a row passes over an artifact unless the row is its own. */
+function passedOver(rec: { art?: unknown } | undefined, node: string): boolean {
+  return rec?.art !== undefined && !node.startsWith('item:');
 }
 
 /** The marks that keep a stack on a row apart from unmarked ones (`panels.md` § Stocks). */
@@ -342,7 +348,7 @@ export class StocksPanel {
     if (!node || !reader) return [];
     return this.rowItems(ctx, node).filter((id) => {
       const item = reader.get(id);
-      return item !== undefined && (item.flags & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0;
+      return item !== undefined && (item.flags & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0 && !passedOver(item, node);
     });
   }
 
@@ -376,6 +382,7 @@ export class StocksPanel {
     let open = 0;
     for (const id of this.rowItems(ctx, node)) {
       if (this.depotChosen.has(id)) chosen += 1;
+      else if (passedOver(reader?.get(id), node)) continue;
       else if (((reader?.get(id)?.flags ?? ItemFlag.Merchant) & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0) open += 1;
     }
     return chosen === 0 ? 'none' : open === 0 ? 'all' : 'partial';
@@ -581,8 +588,16 @@ export class StocksPanel {
    */
   flag(ctx: PanelContext, kind: 'ForbidItem' | 'DumpItem' | 'MeltItem'): void {
     const commands = this.flagCommands(ctx, kind);
+    const node = this.selectedNode(ctx) ?? '';
+    const lone = node.startsWith('item:') ? Number(node.slice(5)) : 0;
     if (commands.length === 0) {
-      ctx.notice?.(ctx.strings.get(kind === 'MeltItem' ? 'ui.stocks.no_metal' : 'ui.stocks.nothing_selected'));
+      const art = this.selectedItems(ctx).some((id) => passedOver(items(ctx)?.get(id), node));
+      ctx.notice?.(ctx.strings.get(art ? 'ui.stocks.artifact_alone' : kind === 'MeltItem' ? 'ui.stocks.no_metal' : 'ui.stocks.nothing_selected'));
+      return;
+    }
+    // 16 § Bearing an artifact: what a dwarf bears is taken back before it is given up.
+    if (lone !== 0 && commands[0]?.['on'] === true && (items(ctx)?.get(lone)?.art?.bearerId ?? 0) !== 0) {
+      ctx.notice?.(ctx.strings.get('ui.stocks.borne', { artifact: artifactWords(ctx, lone) }), true);
       return;
     }
     const send = (): void => { for (const c of commands) ctx.submit(c); };
@@ -594,7 +609,10 @@ export class StocksPanel {
       send();
       ctx.notice?.(ctx.strings.get(on ? 'ui.stocks.forbidden_note' : 'ui.stocks.allowed_note', { what, n: units }));
     } else if (!commands.some((c) => c['on'] === true)) send();
-    else {
+    else if (isArtifact(ctx.readers.entities, lone)) {
+      // 13 § Artifacts: an artifact is asked for by its name and its worth.
+      confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_artifact' : 'c_dump_artifact', { artifact: artifactWords(ctx, lone), value: marks(items(ctx)?.value(lone) ?? 0) }, send);
+    } else {
       // The confirmation names the units the marks cover and the row's words: "Mark 119 units of plant for dumping?".
       const n = commands.reduce((sum, c) => sum + (items(ctx)?.get(Number(c['itemId']))?.count ?? 0), 0);
       confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_items' : 'c_dump_items', { what: this.selectedName(ctx), n }, send);
@@ -637,7 +655,8 @@ export class StocksPanel {
   private typeCommands(ctx: PanelContext, kind: 'ForbidItem' | 'DumpItem' | 'MeltItem', type: number, flag: ItemFlag): Command[] {
     const it = items(ctx);
     if (it === null) return [];
-    const ids = this.totals(ctx).itemIds.get(type) ?? [];
+    const all = this.totals(ctx).itemIds.get(type) ?? [];
+    const ids = all.filter((id) => it.get(id)?.art === undefined);
     const chosen = kind === 'MeltItem' ? ids.filter((id) => this.isMetal(ctx, it.get(id)?.material ?? -1)) : ids;
     if (chosen.length === 0) return [];
     const on = chosen.some((id) => ((it.get(id)?.flags ?? 0) & flag) === 0);

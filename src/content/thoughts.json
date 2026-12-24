@@ -287,6 +287,21 @@
     "announce": false
   },
   {
+    "id": "bears_artifact",
+    "name": "bears artifact",
+    "text": "{artifact} is mine to carry.",
+    "value": 2,
+    "hours": null,
+    "decay": "standing",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "Bearing",
+      "target": "an artifact), one with no bearer_thought of its own; {artifact} is its name"
+    },
+    "announce": false
+  },
+  {
     "id": "bedridden",
     "name": "bedridden",
     "text": "I cannot leave my bed.",
@@ -299,6 +314,23 @@
     "group": "none",
     "trigger": {
       "condition": "bedridden"
+    },
+    "announce": false
+  },
+  {
+    "id": "bitten_by_blade",
+    "name": "bitten by blade",
+    "text": "It bit me.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 24,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "ArtifactBit",
+      "target": "the dwarf"
     },
     "announce": false
   },
@@ -410,6 +442,23 @@
     "trigger": {
       "event": "CaravanArrived",
       "target": "(everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "carrying_gloam_thing",
+    "name": "carrying gloam thing",
+    "text": "Carrying a Gloam thing.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": null,
+    "decay": "standing",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "Gloam",
+      "target": "-forged ([artifacts.md](artifacts.md))"
     },
     "announce": false
   },

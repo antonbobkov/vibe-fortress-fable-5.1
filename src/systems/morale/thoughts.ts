@@ -317,7 +317,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
       // 10 § Inspiration: the inspired dwarf.
       : def.id === 'made_artifact' ? n(event, 'makerId')
       : def.id === 'inspiration_faded' || def.id === 'told_no' ? n(event, 'dwarfId')
-      : def.id === 'first_fossil' ? n(event, 'dwarfId')
+      : def.id === 'first_fossil' || def.id === 'bitten_by_blade' ? n(event, 'dwarfId')
       : def.id === 'set_a_fire' ? n(event, 'dwarfId')
       : def.id === 'harvest_in' ? n(event, 'farmerId')
         : def.id === 'killed_hostile' ? n(event, 'killerId')

@@ -21,7 +21,7 @@ import type { RngStream } from '@core/rng';
 import type { EntityId, Idx, Quality, Tick, TileIndex } from '@core/types';
 import { AvailableUnits, StockCounts, UNRESERVABLE, isAvailable, type Contribution } from './counts';
 import type { ItemFacts } from './facts';
-import { CONTAINED_MEMO_KEPT } from './constants';
+import { ART_BEARERS_KEPT, CONTAINED_MEMO_KEPT } from './constants';
 import { raiseBody } from './bodies';
 import { ArtifactList } from './artifact-list';
 import { itemEffect } from './item-effects';
@@ -817,6 +817,7 @@ export class ItemCore implements ItemsApi {
       this.foundArtifact(itemId, carrierId);
     }
     this.notify(itemId, 'lifted');
+    this.leftBearer(itemId);
   }
 
   /** 13 § Value: physical recovery includes the contents of a carried container or corpse. */
@@ -900,6 +901,44 @@ export class ItemCore implements ItemsApi {
     if (it !== undefined) this.artifacts.lose(itemId, it, how, civ);
   }
 
+  /**
+   * `items.setBearer(itemId, dwarfId)` (16 § Bearing an artifact): the order's half that is the item's. The
+   * caller moves the item afterwards, so that no `fell` is told of a thing the player took back.
+   */
+  setBearer(itemId: EntityId, dwarfId: EntityId): void {
+    const art = this.get(itemId)?.art;
+    const prevId = art?.bearerId ?? 0;
+    if (art === undefined || prevId === dwarfId) return;
+    this.writeBearer(itemId, art, dwarfId);
+    this.host.emit({ type: 'BearerSet', itemId, dwarfId, prevId });
+  }
+
+  private writeBearer(itemId: EntityId, art: ItemArt, dwarfId: EntityId): void {
+    const { bearerId: prevId, lastBearerId: _last, ...rest } = art;
+    if (dwarfId === 0) {
+      this.mutate(itemId, { art: { ...rest, ...(prevId === undefined ? {} : { lastBearerId: prevId }) } });
+      return;
+    }
+    const name = this.entities.get(dwarfId, C.Creature)?.name ?? '';
+    const before = art.bearers ?? [];
+    const bearers = name === '' || before[before.length - 1] === name ? before : [...before, name].slice(-ART_BEARERS_KEPT);
+    this.mutate(itemId, { art: { ...rest, bearerId: dwarfId, bearers } });
+  }
+
+  /** An artifact is borne while it is in its bearer's hands: one that has left them by no order is nobody's, where it lies now. */
+  private leftBearer(itemId: EntityId): void {
+    const it = this.get(itemId);
+    const prevId = it?.art?.bearerId ?? 0;
+    if (it?.art === undefined || prevId === 0 || it.carriedBy === prevId) return;
+    const bearer = it.art.bearers?.[it.art.bearers.length - 1] ?? '';
+    this.writeBearer(itemId, it.art, 0);
+    const body = this.entities.get(prevId, C.Body);
+    this.host.emit({ type: 'BearerSet', itemId, dwarfId: 0, prevId, fell: body === undefined || this.dying === prevId ? 'death' : 'dropped', name: it.name ?? '', bearer, tile: this.tileOf(itemId) });
+  }
+
+  /** The creature whose death is being dealt with, while it is (`CreatureDied`): what falls from it falls by its death. */
+  dying: EntityId = 0;
+
   /** `items.effect(itemId, kind)`: the larger of its stone's and its art's value of the kind, 0 for neither. */
   effect(itemId: EntityId, kind: string): number {
     return itemEffect(this.entities, this.host.facts.registry, itemId, kind);
@@ -925,6 +964,7 @@ export class ItemCore implements ItemsApi {
     this.detach(itemId);
     this.place(itemId, tile);
     this.notify(itemId, 'placed');
+    this.leftBearer(itemId);
   }
 
   /** Room left in a container: units for barrels, bags and buckets, items for bins and chests. */
@@ -978,6 +1018,7 @@ export class ItemCore implements ItemsApi {
     this.markDrawn(containerId, this.get(containerId));
     this.mutate(itemId, { containerId });
     if (notify) this.notify(itemId, 'contained');
+    this.leftBearer(itemId);
     return true;
   }
 
@@ -1098,7 +1139,7 @@ export class ItemCore implements ItemsApi {
         const worn = this.get(wornId);
         if (wornId === itemId || worn?.carriedBy !== itemId) continue;
         // A corpse on no tile has left the map with its holder (escaped loot): what it wears goes with it.
-        if (tile < 0 || this.host.facts.row(worn.type).category.startsWith('clothing/')) {
+        if (tile < 0 || (worn.art === undefined && this.host.facts.row(worn.type).category.startsWith('clothing/'))) {
           this.destroy(wornId, reason);
         } else {
           this.setOwner(wornId, 0);
@@ -1199,6 +1240,7 @@ export class ItemCore implements ItemsApi {
     const it = this.item(itemId);
     this.mutate(itemId, { flags: (it.flags | ItemFlag.Installed) & ~ItemFlag.Reserved, reservedBy: 0 });
     this.notify(itemId, 'flags');
+    this.leftBearer(itemId);
   }
 
   /** `uninstall(itemId, tile)`: deconstruction returns the linked item to the ground (14 § Placement). */

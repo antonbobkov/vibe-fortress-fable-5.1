@@ -734,6 +734,9 @@ The clickable `[c] cap` action opens an inline number field for the selected spe
 │ ── Sealed vaults ───────────────── │
 │ (31,40,z12): a treasure vault,      │
 │   opened                            │
+│ (47,71,z8): a king's tomb, sealed   │
+│   its carving names a weapon, cut   │
+│   by a master's hand                │
 │ (62,18,z9): its carving unread      │
 │ An engraver of skill 3 beside the   │
 │ wardstone reads what a vault holds. │
@@ -752,7 +755,7 @@ The Coming line lists the parties announced and not yet come, and after them the
 
 Under the peril line, the renown line wraps to say renown and what it is made of, in whole points (18 § Renown): "Renown 48: goods 30, trade 6, people 12", and ", deeds 10" after them once a deed has earned renown. Under it, a dim line wraps to say what renown does to the schedule (18 § Schedule peril, § Player-facing behavior): "Wealth and population draw attention: at renown 60, the Gloam come as at peril 3." before a step, "Wealth and population have drawn the Gloam: they come as at peril 3, and at renown 120 as at peril 4." after one, and the plain "Wealth and population draw attention." where renown cannot move the schedule. The schedule preview lists raids, then sieges, then the breakers, then ambushes, each once it is possible at the schedule peril ("Sieges from Spring, Y4"), and thieves always. The breakers' row (18 § Siege breakers, § Player-facing behavior; 18's `threats.breakerPreview()`) names when each breaker role can first come, soonest first, the roles of one date together, with a role's renown floor beside it while the fortress's renown is below it, and wraps under itself with a two-cell indent: "Breakers: picklocks from Spring, Y3; rams from Spring, Y4; sappers and powder crews (renown 25) from Spring, Y5; rockgnaws (renown 30) from Spring, Y6." It is absent where no breaker can come.
 
-The Sealed vaults section shows once a vault's wardstone has been seen (03 § Sealed vaults): a row a vault found, in the order generation laid them, at the tile first seen, "(31,40,z12): its carving unread" (dim) until an engraver of skill 3 has read its carving or it is opened, then its kind, "a treasure vault, sealed" or "… opened"; a click on a row centres the view on its tile. While a vault's kind is unknown a dim line wraps under the rows: "An engraver of skill 3 beside the wardstone reads what a vault holds. Only a deepsilver pick or a blast opens one."
+The Sealed vaults section shows once a vault's wardstone has been seen (03 § Sealed vaults): a row a vault found, in the order generation laid them, at the tile first seen, "(31,40,z12): its carving unread" (dim) until an engraver of skill 3 has read its carving or it is opened, then its kind, "a treasure vault, sealed" or "… opened"; under a sealed one, dim, what its carving names of the artifact in it; a click on a row centres the view on its tile. While a vault's kind is unknown a dim line wraps under the rows: "An engraver of skill 3 beside the wardstone reads what a vault holds. Only a deepsilver pick or a blast opens one."
 
 The Deep section shows once deepsilver has been found (18 § Player-facing behavior). Its pressure line ("Pressure ▓▓▓▓▓▓░░░░ 60 / 150 (level 1)") and the Deep's quote for its level wrap rather than cut. Under them, the Hollow-born on the map are named by species as the Active line names hostiles (one hiding and not yet spotted is left out), in the bad colour: "3 hollow crawlers at the vein" while every one stands within `HOLLOW_AT_VEIN_RADIUS` of the emergence base (18's `threats.emergenceBase()`, on its level or two above or below), else "… in the halls"; a click centres on the first. A breached cavern's row counts that cavern's own monsters, never the Hollow-born.
 

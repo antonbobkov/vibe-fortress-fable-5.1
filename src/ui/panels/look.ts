@@ -1193,6 +1193,7 @@ export function drawItemView(
   last: TileIndex | null = null,
   open?: (target: LookTarget) => void,
   foot?: LookFoot,
+  picker?: (region: Rect) => void,
 ): void {
   const t = s.theme;
   const sink = view?.sink(`item:${id}`, open) ?? { links: [], focus: -1, open, seen: new Map() };
@@ -1252,12 +1253,16 @@ export function drawItemView(
   if (order !== null) pinned(strings.get(`ui.look.remains.${order}`), order === 'waiting' ? t.alert : t.value);
   // 13 § Putting a grave good back: how far the order has come.
   const back = it.returnOrdered(id);
-  if (back !== null) pinned(strings.get(`ui.look.return.${back}`), back === 'no_way' ? t.alert : t.value);
+  if (back !== null) {
+    for (const part of wrapHang(strings.get(`ui.look.return.${back}`), width, 2)) pinned(part, back === 'no_way' || back === 'shut_in' ? t.alert : t.value);
+  }
   rule();
   const feet = footRows(bottom - row, foot?.action === undefined ? 0 : 1);
   if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false);
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
-  scrolled(s, region, view, `item:${id}`, (pen) => itemFields(s, pen, readers, registry, strings, id), sink);
+  // A choice the view's own key opened (an artifact's bearer) takes the fields' place while it is open.
+  if (picker !== undefined) picker(region);
+  else scrolled(s, region, view, `item:${id}`, (pen) => itemFields(s, pen, readers, registry, strings, id), sink);
 }
 
 /** Draw one row of an artifact's part of the item view, wrapped before what stands at its right; returns the row under it. */

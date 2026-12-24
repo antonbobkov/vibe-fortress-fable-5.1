@@ -13,7 +13,7 @@ import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesSystem } from '@systems/dwarves';
-import type { ItemsReader } from '@systems/items';
+import type { ItemsReader, ItemsSystem } from '@systems/items';
 import type { TerrainSystem } from '@systems/terrain';
 import type { TradeReader } from '@systems/trade';
 import { TestWorld } from '../scenarios/test-world';
@@ -46,6 +46,9 @@ function completeTargets(w: TestWorld): void {
   (w.game.world.scheduler.byId('03') as TerrainSystem).core.barrows.push({
     centre: w.index(90, 70, Z), stone: w.index(90, 70, Z + 1), openAt: -1, byId: 0, opened: true, goods: [], laid: [good],
   });
+  // An artifact on the ground, for SetBearer.
+  (w.game.world.scheduler.byId('13') as ItemsSystem).core.layArtifact(
+    { type: 'mace', material: 'iron', traits: ['old_edge'], name: 'Stormfell' }, 2, w.index(68, 70, Z), { road: 'vault', how: 'vault' });
   // An idea of a dwarf's, for AnswerInspiration.
   (w.game.world.scheduler.byId('10') as DwarvesSystem).inspirations.all.push({
     id: 1, dwarfId: entities.with(C.Labors)[0]!, skill: 'weaponsmithing', level: 12, budget: 1, recipe: 'forge_mace', state: 'offered', answerBy: w.game.world.calendar.tick + 28 * TICKS_PER_DAY,
@@ -77,6 +80,7 @@ const previouslyUnaccepted = [
   'SetTrapMode',
   'ReleaseHeld',
   'SetRackDrying',
+  'SetBearer',
   'AnswerInspiration',
 ] as const;
 
@@ -185,6 +189,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, buildingId: b.byType('bed')[0] };
     case 'SetRackDrying':
       return { type, buildingId: b.byType('drying_rack')[0], rows: ['dry_peat', 'dry_meat'] };
+    case 'SetBearer':
+      return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.art !== undefined), dwarfId: dwarf };
     case 'SetSquadStance':
       return { type, squadId: e.with(C.Squad)[0], stance: 'hold' };
     default:
@@ -360,6 +366,7 @@ const OWN: Record<string, string[]> = {
   RenameSquad: ['squadId', 'name'],
   RenameFortress: ['name'],
   SetSquadStance: ['squadId', 'stance'],
+  SetBearer: ['itemId', 'dwarfId'],
 };
 
 let seed = 987654321;

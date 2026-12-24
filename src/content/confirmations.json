@@ -178,5 +178,20 @@
     "id": "c_move_all_grazers",
     "text": "Move all {n} grazers to {pasture}? It feeds {fed} of them, and the rest will go hungry there.",
     "default": "no"
+  },
+  {
+    "id": "c_melt_artifact",
+    "text": "Melt {artifact}? It is worth {value} ☼, and nobody can make it again. The smelter gives back part of its metal as bars.",
+    "default": "no"
+  },
+  {
+    "id": "c_dump_artifact",
+    "text": "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone.",
+    "default": "no"
+  },
+  {
+    "id": "c_trade_artifact",
+    "text": "Trade away {artifact}? {n|It|They} will not come back.",
+    "default": "no"
   }
 ]

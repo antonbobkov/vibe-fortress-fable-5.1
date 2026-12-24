@@ -10,6 +10,7 @@ import type { EntityId, MoodTier } from '@core/types';
 import { likesItem, type DwarvesReader } from '@systems/dwarves';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
+import { borneArtEffects } from '@systems/items/item-effects';
 import { TileFlag } from '@core/map3d';
 import { currentValue, moodValue, productivity, tierOf } from './mood';
 import { baseValue, eventPredicate, eventTargets, griefFactor, personalityBase, personalityMultiplier, thoughtDetail, triggerEvent, worldPredicate, type ThoughtDef } from './thoughts';
@@ -148,8 +149,14 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     if (!entities.alive(id) || !entities.has(id, C.Brain)) return;
     const mood = this.ensure(id);
     const traits = entities.get(id, C.Personality)?.traits ?? [];
-    const value = baseValue(def, event) * personalityMultiplier(ctx.registry, traits, def, baseValue(def, event)) *
+    let value = baseValue(def, event) * personalityMultiplier(ctx.registry, traits, def, baseValue(def, event)) *
       griefFactor(def, baseValue(def, event), entities.get(id, C.Attributes)?.wil ?? ATTRIBUTE_BASELINE);
+    // 25 § Enchantments in combat: an artifact the dwarf bears keeps a thought off it, or makes one weigh more.
+    for (const e of borneArtEffects(entities, ctx.registry, id)) {
+      if (e.thoughts?.includes(def.id) !== true) continue;
+      if (e.kind === 'thought_block') return;
+      if (e.kind === 'thought_percent') value = (value * (100 + e.value)) / 100;
+    }
     if (value === 0) return;
     const index = this.indices.get(def.id);
     if (index === undefined) return;
@@ -473,7 +480,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
         const def = this.definitions.get(stand.id) as ThoughtDef;
         if (stand.withinMargin === true) withinMargin.add(this.indices.get(stand.id) as number);
         const scaled = stand.value * personalityMultiplier(ctx.registry, traits, def, stand.value) * griefFactor(def, stand.value, willpower);
-        next.push({ thought: this.indices.get(stand.id) as number, startTick: ctx.tick, baseValue: scaled });
+        next.push({ thought: this.indices.get(stand.id) as number, startTick: ctx.tick, baseValue: scaled, ...(stand.detail === undefined ? {} : { detail: stand.detail }) });
       }
       const values = next.map((thought) => {
         const def = thoughts.byIndex(thought.thought) as ThoughtDef;

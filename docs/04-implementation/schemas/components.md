@@ -112,7 +112,7 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
 interface ItemEnchant { id: Idx<EnchantDef>; tier: Quality /* the setting's quality roll; scales the row's numbers */ }
 interface ItemArt { traits: Idx<ItemTraitDef>[]; kind?: Idx<KillerKindDef> /* the killer trait's kind */; quirk?: Idx<ItemQuirkDef>;
                     road: 'vault'|'trader'|'captain'|'inspired'; fromTick: Tick; from?: string /* the maker's name, or "a gloam captain" */;
-                    floor?: number /* an inspired work's least worth */; bearerId?: EntityId /* the dwarf it was given to */; bearers?: string[] /* the last 8 who bore it, by name */;
+                    floor?: number /* an inspired work's least worth */; bearerId?: EntityId /* the dwarf it was given to, who holds it */; lastBearerId?: EntityId /* who bore it last, once nobody does */; bearers?: string[] /* the last 8 who bore it, by name */;
                     kills?: number; bitten?: EntityId[] /* Bites: the dwarves it has cut */; stoodDay?: number /* Last stand: the day it last held its wearer up */ }
 interface Container { contents: EntityId[]; capacity: number; classId: 'barrel'|'bag'|'bin'|'chest'|'bucket'|'cage'|'wagon' }
 interface Corpse { species: Idx<SpeciesDef>; diedTick: Tick; wornItems: EntityId[]; dwarfName: string | null; juvenile?: boolean }
@@ -180,7 +180,8 @@ interface Wild { state: string; homeChunk: ChunkIndex; stateUntil: Tick; hungry:
 interface Projectile { itemId: EntityId; from: TileIndex; to: TileIndex; progress: Fixed; shooterId: EntityId;
                        targetId: EntityId; hitRoll: number; damage: number; damageType: DamageType; line: TileIndex[];
                        spell?: Idx<SpellDef> /* a bolt's spell (25); absent: a missile */;
-                       spellPower?: number /* the casting channel's power in thousandths */ }
+                       spellPower?: number /* the casting channel's power in thousandths */;
+                       launcherId?: EntityId /* the launcher it left, when that is an artifact with a killer's trait (25 § Enchantments in combat) */ }
 interface Crop { plotZoneId: EntityId; plant: Idx<PlantDef>; stage: 0|1|2|3; growth: number; tile: TileIndex;
                  fertilized?: true /* planted with fertilizer (07 § Fertilizer); absent: not */,
                  fertilizedTwice?: true /* planted with a strong fertilizer, nitre (07 § Fertilizer); absent: not */ }

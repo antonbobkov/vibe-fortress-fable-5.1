@@ -38,7 +38,7 @@ import { arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroye
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
-import { countCasualty, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
+import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
 import {
   applyScheduleStep,
@@ -100,7 +100,7 @@ import {
 import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
-import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, settleMist, startMist, type MistState } from './mist';
+import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
 import {
   type DeepState,
   checkHollowWave,
@@ -274,7 +274,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       // 18 § Siege breakers: the schedule preview's breakers, at the schedule peril.
       () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
       () => (this.revenant === null ? null : { ...this.revenant, due: revenantDue(this.revenant, ctx.world.calendar.tick, !this.wasDaylight) }),
-      () => mistSeen(this.mist),
+      () => mistSeen(this.mist, ctx.world.entities),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -624,7 +624,6 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       const night = { ctx, rng: this.rng, renown: this.renownVal };
       this.mist ??= startMist(night);
       const mist = this.mist;
-      if (mist !== null) settleMist(mist, ctx);
       handleRisingsHour(
         {
           ...night, traits: this.traits, arrivalEdge: this.spec?.arrivalEdge ?? 'n',
@@ -715,7 +714,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         if (P) {
           if (event.type === 'CreatureDied') releaseStolenAnimals(cId, event['tile'] as TileIndex, P, ctx);
           // 18 § Morale: a member killed or downed costs its party morale (its worst counts once).
-          if (H !== undefined) countCasualty(P, H, event.type === 'CreatureDied' ? 'dead' : 'down', ctx.tick);
+          if (H !== undefined && event.type === 'CreatureDied') countCasualty(P, H, 'dead', ctx.tick, killPercent(ctx, Number(event['killerId'] ?? 0)));
+          else if (H !== undefined) countCasualty(P, H, 'down', ctx.tick);
           checkPartyCasualties(partyId, P, ctx);
         }
       } else if (event['faction'] === 'fortress' || ctx.world.entities.get(cId, C.Creature)?.faction === 'fortress') {

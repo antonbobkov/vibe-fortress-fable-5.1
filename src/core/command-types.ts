@@ -91,6 +91,7 @@ export const COMMAND_TYPES = [
   'RenameFortress',
   'SetSanctumApprentices',
   'SetSquadStance',
+  'SetBearer',
   'AnswerInspiration',
 ] as const;
 
@@ -209,6 +210,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   RenameFortress: 'core',
   SetSanctumApprentices: '25',
   SetSquadStance: '16',
+  SetBearer: '16',
   AnswerInspiration: '10',
 });
 
@@ -301,6 +303,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   RenameFortress: "name",
   SetSanctumApprentices: "zoneId, dwarfIds[]",
   SetSquadStance: "squadId, stance",
+  SetBearer: "itemId, dwarfId (0: nobody)",
   AnswerInspiration: "inspirationId, answer",
 });
 
@@ -352,6 +355,15 @@ export const REJECT_REASONS = [
   'not_on_ash',
   'not_traded',
   'not_known',
+  'ill_omened',
+  'not_artifact',
+  'not_ours',
+  'bad_dwarf',
+  'no_hands',
+  'no_caster',
+  'jealous',
+  'too_proud',
+  'borne',
   'no_inspiration',
   'already_held',
   'already_deferred',

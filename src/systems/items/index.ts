@@ -31,6 +31,7 @@ import {
 import { StockpileStore } from './stockpiles';
 import { GraveReturns, returnKey } from './grave-returns';
 import { Hauling, type HolderWant, type JobsView } from './hauling';
+import { wieldedItem } from './item-effects';
 import { WEALTH_EVENT_STEP } from './constants';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
@@ -52,7 +53,7 @@ export { ItemFacts, categoryUnder, type ItemTypeRow } from './facts';
 export { artifactValue, isCraftCategory, itemValue, qualityPermille } from './value';
 export { isAvailable } from './counts';
 export { ARTIFACT_STREAMS, ArtifactFacts, artifactFacts, ofKind, type ArtifactPart, type ArtifactParts, type ItemArtEffect } from './artifacts';
-export { artifactEffects, itemEffect } from './item-effects';
+export { artifactEffects, borneArtEffects, itemEffect, kindPercent, wieldedItem } from './item-effects';
 export type { ArtifactRecord } from './artifact-list';
 export type { HaulState, ItemsReader, RotOutlook, StockCountView } from './reader';
 export { ItemSearch, matches, type ItemFilter, type SearchOptions } from './search';
@@ -99,7 +100,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   override readonly cadence = 10;
   override readonly phase = 1;
   override readonly subscribes: readonly EventType[] = ['TilesChanged', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ItemMelted', 'CreatureDied', 'CorpseCreated', 'SeasonChanged', 'ThiefEscaped', 'AttackResolved', 'DayPassed', 'HourPassed', 'IceMelted',
-    'DamageDealt', 'Fell', 'CreatureStunned', 'CreatureUnconscious', 'FireHit'];
+    'DamageDealt', 'Fell', 'CreatureStunned', 'CreatureUnconscious', 'FireHit',
+    'KillRecorded', 'ArtifactBit'];
   override readonly ownsCommands: readonly CommandType[] = [
     'ForbidItem',
     'ClaimItem',
@@ -329,6 +331,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     artifactLine('ArtifactGained', 'note', ['bought', 'found']);
     artifactLine('ArtifactLost', 'alert', ['stolen', 'looted', 'carried_off', 'destroyed']);
     artifactLine('ArtifactLost', 'note', ['sold', 'gifted']);
+    // 16 § Bearing an artifact: one its bearer no longer holds, by no order; an order is told by the view it was given in.
+    ctx.register.announcement('BearerSet', { severity: 'alert', stringKey: 'announce.artifact.fell', keyField: 'fell', oneOf: { field: 'fell', values: ['death', 'dropped'] } });
     // 03 § Blasting, the hazards: water or rain spoiled powder or a keg.
     ctx.register.announcement('PowderSpoiled', { severity: 'note', stringKey: 'announce.powder_spoiled' });
     // `13` § Registrations: job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`, `return_grave_good`).
@@ -445,10 +449,24 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       if (typeof carrier === 'number' && carrier !== 0) this.powderRef?.jolt(ctx, carrier);
       return;
     }
+    // § Artifacts, State: what an artifact has done, a foe killed with it and a dwarf it has cut.
+    if (event.type === 'KillRecorded') {
+      const killer = event['killerId'];
+      if (event['hostile'] !== true || typeof killer !== 'number' || core.host.entities.get(killer, C.Creature)?.faction !== 'fortress') return;
+      const art = core.get(wieldedItem(core.host.entities, killer))?.art;
+      if (art !== undefined) art.kills = (art.kills ?? 0) + 1;
+      return;
+    }
+    if (event.type === 'ArtifactBit') {
+      const art = core.get(event['itemId'] as EntityId)?.art;
+      if (art !== undefined) art.bitten = [...(art.bitten ?? []), event['dwarfId'] as EntityId];
+      return;
+    }
     if (event.type === 'CreatureDied') {
       const id = event['id']; const tile = event['tile'];
       const species = event['species'] ?? (typeof id === 'number' ? core.host.entities.get(id, C.Creature)?.species : undefined);
       const faction = event['faction'] ?? (typeof id === 'number' ? core.host.entities.get(id, C.Creature)?.faction : undefined);
+      if (typeof id === 'number') core.dying = id;
       if (typeof id === 'number' && !core.isItem(id)) this.dropLoad(ctx, id, typeof tile === 'number' ? tile : -1);
       if (typeof id === 'number') {
         for (const itemId of core.host.entities.with(C.Item)) {
@@ -503,6 +521,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
           this.rotRef.createCorpse(ctx, id, species, tile, death.name, death.wornItems, death.foreign, child);
         } else this.pendingDeaths.set(id, death);
       }
+      core.dying = 0;
     } else if (event.type === 'AttackResolved') {
       // § Containers in play: a pot or a clay jug a struck creature carries breaks.
       const defender = event['defenderId'];

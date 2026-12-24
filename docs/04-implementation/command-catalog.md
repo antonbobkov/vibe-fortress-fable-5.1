@@ -36,7 +36,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `EditWorkOrder` / `RemoveWorkOrder` / `ReorderWorkOrder` | `workshopId, index[, patch \| to]` | 12 | index valid; Edit requires a non-null record `patch` (`precondition_failed` otherwise) and validates and normalises `materialFilter`, the mode and `targetType` as AddWorkOrder before cancelling work; a study order's edit changes its priority only, and no edit turns a study order into a recipe order or back | — |
 | `SetWorkshopWorker` | `workshopId, dwarfId \| 0` | 12 | dwarf has any enabled recipe labor for the workshop type | — |
 | `SuspendWorkshop` | `workshopId, on` | 12 | — | `JobCancelled` if running |
-| `ForbidItem` / `ClaimItem` / `DumpItem` / `MeltItem` | `itemId \| tiles[] \| typeId, on` | 13 | items exist; melt only metal items | `ItemReleased` when forbidding a reserved item cancels its job |
+| `ForbidItem` / `ClaimItem` / `DumpItem` / `MeltItem` | `itemId \| tiles[] \| typeId, on` | 13 | items exist; melt only metal items; marks no artifact its bearer holds (`borne`; 16 § Bearing an artifact) | `ItemReleased` when forbidding a reserved item cancels its job |
 | `SetStockpileFilter` | `zoneId, filter` | 13 | zone is a stockpile or a hospital, not a compost heap (`not_found`); category nodes exist; material classes exist and material tags are `flux` (T-665) | — |
 | `SetStockpileContainers` / `SetStockpilePriority` / `LinkStockpile` | `zoneId, …` | 13 | not a compost heap (`not_found`) | — |
 | `SetStockpileCellar` | `zoneId, on` | 13 | zone is a stockpile (not a hospital); `on` is a boolean (`bad_setting`) | — |
@@ -67,7 +67,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `PullLever` | `leverId` | 19 | built lever | `JobCreated` |
 | `MoveToDepot` / `RemoveFromDepot` | `itemIds[]` | 20 | items exist; a depot exists (`no_depot`) | `JobCreated` |
 | `TradeOpen` | `depotId` | 20 | caravan at this depot (`no_caravan`) | `JobCreated` (trade job) |
-| `TradeOffer` | `give[], take[]` | 20 | session open; items are at the depot / merchant's | `TradeCompleted` or `TradeRefused`, `ReputationChanged` |
+| `TradeOffer` | `give[], take[]` | 20 | session open; items are at the depot / merchant's; nothing given is an ill-omened artifact (`ill_omened`, 20 § Party, Old work) | `TradeCompleted` or `TradeRefused`, `ReputationChanged` |
 | `TradeCancel` | — | 20 | session open | — |
 | `SetRequests` | `civ, entries[]` | 20 | at most `REQUEST_MAX`; no entry names a never-sold item type or material, or deepsilver below `DEEPSILVER_SALE_REP` (20 § Never sold; `not_traded`) | — |
 | `SetPopulationCap` | `n` | 21 | integer 20–200; outside range rejects out_of_range without changing the cap | — |
@@ -76,6 +76,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `RenameFortress` | `name` | core | 1–`FORTRESS_NAME_MAX_CHARS` characters | — |
 | `SetSanctumApprentices` | `zoneId, dwarfIds[]` | 25 | sanctum zone (`not_found`); each id a living dwarf of the fortress (`not_found`) and an adult (`not_adult`); no id twice and at most `SANCTUM_APPRENTICES` (`member_limit`); turns their `attunement` labor on | — |
 | `SetSquadStance` | `squadId, stance` | 16 | squad exists (`not_found`); `stance` is `pursue` or `hold` (`bad_setting`); writes every member's `Soldier.stance`, and a member that joins later takes it | — |
+| `SetBearer` | `itemId, dwarfId` (0: nobody) | 16 | an artifact (`not_artifact`) of ours: no trader's, not at the depot, not a foe's, not forbidden (`not_ours`; taking one back may be done to a forbidden one); a living grown dwarf of the fortress, free to move (`bad_dwarf`); arms that can hold it (`no_hands`); 1 of `runecraft` for a wand or staff (`no_caster`); no other artifact borne when either is Jealous (`jealous`); the skill a Proud one asks (`too_proud`) (16 § Bearing an artifact) | `BearerSet` |
 | `AnswerInspiration` | `inspirationId, answer` | 10 | `answer` is `yes`, `later` or `no` (`bad_setting`); the inspiration stands (`no_inspiration`); `yes` and `later` only while it is offered (`already_held`); `later` once (`already_deferred`) | `InspirationAnswered` |
 
 App-level (not simulation commands, not logged): `Save`, `Load`, `RetireFortress`, `SetSpeed`, `SetSetting`, and the embark-session commands of 02 (`SetSkill`, `RerollDwarf`, `RenameDwarf`, `SetSupply`, `ApplyPreset`, `SetFortressName`, `ConfirmEmbark`, and testing mode's `SetEmbarkMode`, `AddDwarf`, `RemoveDwarf`, `SetSkillAll`, `AddItem`, `SetItemCount`), which run before the world exists.
@@ -84,6 +85,6 @@ App-level (not simulation commands, not logged): `Save`, `Load`, `RetireFortress
 
 ## Rejection reasons
 
-`out_of_bounds`, `not_discovered`, `precondition_failed`, `has_progress`, `deepsilver_unconfirmed`, `ignite_unconfirmed`, `light_mismatch`, `not_tame`, `not_grazer`, `assigned`, `no_kennel`, `not_trainable`, `child_labor`, `not_found`, `not_cancellable`, `invalid_index`, `no_labor`, `not_metal`, `bad_category`, `footprint_blocked`, `bad_placement`, `fixed_footprint`, `not_magma_safe`, `hearth_exists`, `hearth_is_home`, `overlap`, `bad_zone_tiles`, `bad_setting`, `no_bed`, `not_linkable`, `no_tag`, `squad_limit`, `member_limit`, `already_in_squad`, `not_adult`, `no_depot`, `no_caravan`, `no_session`, `not_at_depot`, `request_limit`, `out_of_range`, `bad_name`, `caravan_absent`, `not_on_ash`, `not_traded`, `not_known`, `no_inspiration`, `already_held`, `already_deferred`.
+`out_of_bounds`, `not_discovered`, `precondition_failed`, `has_progress`, `deepsilver_unconfirmed`, `ignite_unconfirmed`, `light_mismatch`, `not_tame`, `not_grazer`, `assigned`, `no_kennel`, `not_trainable`, `child_labor`, `not_found`, `not_cancellable`, `invalid_index`, `no_labor`, `not_metal`, `bad_category`, `footprint_blocked`, `bad_placement`, `fixed_footprint`, `not_magma_safe`, `hearth_exists`, `hearth_is_home`, `overlap`, `bad_zone_tiles`, `bad_setting`, `no_bed`, `not_linkable`, `no_tag`, `squad_limit`, `member_limit`, `already_in_squad`, `not_adult`, `no_depot`, `no_caravan`, `no_session`, `not_at_depot`, `request_limit`, `out_of_range`, `bad_name`, `caravan_absent`, `not_on_ash`, `not_traded`, `not_known`, `ill_omened`, `not_artifact`, `not_ours`, `bad_dwarf`, `no_hands`, `no_caster`, `jealous`, `too_proud`, `borne`, `no_inspiration`, `already_held`, `already_deferred`.
 
 Each reason has a string key `reject.<reason>` in the strings table; the UI shows it in the status bar for `STATUS_HINT_SECONDS`.

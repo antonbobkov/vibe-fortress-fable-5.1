@@ -842,6 +842,16 @@ Every new row of every table goes at the end of this table, including generated 
 | itemQuirks | storm_called |
 | thoughts | artifact_lost |
 | milestones | m_first_artifact |
+| thoughts | bitten_by_blade |
+| thoughts | carrying_gloam_thing |
+| thoughts | bears_artifact |
+| hints | hint_artifact |
+| confirmations | c_melt_artifact |
+| confirmations | c_dump_artifact |
+| confirmations | c_trade_artifact |
+| palette | artifact_gold |
+| palette | artifact_ground |
+| palette | artifact_captain |
 | jobTypes | inspired_work |
 | thoughts | made_artifact |
 | thoughts | inspiration_faded |
@@ -850,7 +860,4 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_inspiration |
 | hints | hint_inspiration_yes |
 | confirmations | c_inspiration_no |
-| palette | artifact_gold |
-| palette | artifact_ground |
-| palette | artifact_captain |
-| hints | hint_artifact |
+| palette | inspired_violet |

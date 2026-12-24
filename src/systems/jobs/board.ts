@@ -18,6 +18,7 @@ import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
+import { itemEffect } from '@systems/items/item-effects';
 import { choose, effectivePriority, estDistance, type Candidate } from './assign';
 import {
   ASSIGN_WORKERS_PER_TICK,
@@ -308,13 +309,17 @@ export class JobBoard implements JobsApi, JobSink {
   /**
    * T-828: the pace of the pick or axe the job needs, in thousandths: its metal's `toolMult` for the
    * one the worker holds; iron's 1000 for a job with no such tool or an item seam that cannot say.
+   * An artifact's `tool_percent` is on top of it (25 § Enchantments in combat).
    */
   toolPermille(workerId: EntityId, job: Job): number {
     const tool = job.tool;
     if (tool === null || !PACED_TOOLS.has(tool) || this.items.heldTool === undefined) return IRON_TOOL_PERMILLE;
     const item = this.items.heldTool(workerId, tool);
     const material = item === 0 ? undefined : this.world.entities.get(item, C.Item)?.material;
-    return material === undefined ? IRON_TOOL_PERMILLE : toolPermilleOf(this.registry, material);
+    if (material === undefined) return IRON_TOOL_PERMILLE;
+    const pace = toolPermilleOf(this.registry, material);
+    const percent = itemEffect(this.world.entities, this.registry, item, 'tool_percent');
+    return percent === 0 ? pace : Math.floor((pace * (100 + percent)) / 100);
   }
 
   /** `dwarves.productivity(id)` (15 × 17) when 10 is present; 100 otherwise. */
@@ -1757,8 +1762,9 @@ export class JobBoard implements JobsApi, JobSink {
 
   /**
    * `11` § Assignment (19 § Hearth alert retreat, the line of fire): a civilian is offered no job whose
-   * stand tiles all lie in a hostile shooter's line of fire, or whose delivery tile does; it waits, as a
-   * job on a forbidden tile waits. A soldier on duty is not held back.
+   * stand tiles all lie in a hostile shooter's line of fire, or whose delivery tile does, or an input it
+   * names and has not fetched (a haul's item, a burial's body); it waits, as a job on a forbidden tile waits.
+   * A soldier on duty is not held back.
    */
   private underFire(job: Job, workerId: EntityId): boolean {
     if (!this.readers.has('19')) return false;
@@ -1769,6 +1775,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.typeId(job) === 'carry_patient' && job.target.kind === 'entity' && defense.heavyFire?.(this.workerTile(job.target.ref)) === true) return true;
     const delivery = job.data['deliveryTile'];
     if (typeof delivery === 'number' && defense.underFire(delivery)) return true;
+    if (this.namedInputTiles(job, 0).some((t) => defense.underFire?.(t) === true)) return true;
     const stands = this.standTiles(job);
     return stands.length > 0 ? stands.every((t) => defense.underFire?.(t) === true) : defense.underFire(this.anchorTile(job));
   }

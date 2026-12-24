@@ -3336,6 +3336,46 @@
     "id": "m_first_artifact"
   },
   {
+    "table": "thoughts",
+    "id": "bitten_by_blade"
+  },
+  {
+    "table": "thoughts",
+    "id": "carrying_gloam_thing"
+  },
+  {
+    "table": "thoughts",
+    "id": "bears_artifact"
+  },
+  {
+    "table": "hints",
+    "id": "hint_artifact"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_melt_artifact"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_dump_artifact"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_trade_artifact"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_gold"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_ground"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_captain"
+  },
+  {
     "table": "jobTypes",
     "id": "inspired_work"
   },
@@ -3369,18 +3409,6 @@
   },
   {
     "table": "palette",
-    "id": "artifact_gold"
-  },
-  {
-    "table": "palette",
-    "id": "artifact_ground"
-  },
-  {
-    "table": "palette",
-    "id": "artifact_captain"
-  },
-  {
-    "table": "hints",
-    "id": "hint_artifact"
+    "id": "inspired_violet"
   }
 ]

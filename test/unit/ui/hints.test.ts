@@ -81,9 +81,9 @@ const positive: Record<string, Partial<HintFacts>> = {
   hint_study: { studyList: true },
   hint_study_done: { studyDone: true },
   hint_brought: { workshopBrought: true },
-  hint_artifact: { artifactGained: true },
   hint_butcher_unknown: { butcherUnknown: true },
   hint_thane: { thaneVacant: true },
+  hint_artifact: { artifactGained: true },
 };
 
 describe('T-M4-16 year-one hints', () => {

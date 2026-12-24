@@ -8,6 +8,7 @@ import { TICKS_PER_HOUR } from '@core/constants';
 import { C, type Squad } from '@core/components';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
+import { itemEffect, wieldedItem } from '@systems/items/item-effects';
 import { BODY_SLOTS, type Alert, type BodySlot, type EntityId, type TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import { WARDEN_TRAINING_BONUS_PERCENT } from '@systems/dwarves/constants';
@@ -21,7 +22,7 @@ import {
   TRAIN_TAPER_LEVEL,
   TRAIN_XP,
 } from './constants';
-import { getSkill, weaponOf } from './melee';
+import { getSkill, shieldOf, weaponOf } from './melee';
 import { findAmmoForShooter } from './ranged';
 import { isChannelRow } from '@systems/magic/cast';
 
@@ -265,19 +266,22 @@ export function stepTraining(
         sessionEnds.set(m1, ctx.tick + SPAR_TICKS);
         sessionEnds.set(m2, ctx.tick + SPAR_TICKS);
 
+        // 25 § Enchantments in combat, `train_xp_percent`: a weapon of either teaches both.
+        const teaches = Math.max(...[m1, m2].map((m) => itemEffect(entities, registry, wieldedItem(entities, m), 'train_xp_percent')));
+        const xp = teaches === 0 ? wardenBonus : Math.floor((wardenBonus * (100 + teaches)) / 100);
         for (const m of [m1, m2]) {
           const w = weaponOf(entities, registry, m);
           if (w) {
-            grantTrainingXp(ctx, m, w.weaponDef.skill, wardenBonus);
+            grantTrainingXp(ctx, m, w.weaponDef.skill, xp);
           }
-          grantTrainingXp(ctx, m, 'dodge', wardenBonus);
+          grantTrainingXp(ctx, m, 'dodge', xp);
 
           const equip = entities.get(m, C.Equipment);
-          if (equip && equip.shield !== 0) {
-            grantTrainingXp(ctx, m, 'shield', wardenBonus);
+          if (shieldOf(entities, registry, m) !== 0) {
+            grantTrainingXp(ctx, m, 'shield', xp);
           }
           if (equip && Object.values(equip.armor).some((id) => id !== 0)) {
-            grantTrainingXp(ctx, m, 'armor_use', wardenBonus);
+            grantTrainingXp(ctx, m, 'armor_use', xp);
           }
         }
 
@@ -333,7 +337,7 @@ export function stepTraining(
         grantTrainingXp(ctx, m, 'dodge', soloXp);
 
         const equip = entities.get(m, C.Equipment);
-        if (equip && equip.shield !== 0) {
+        if (shieldOf(entities, registry, m) !== 0) {
           grantTrainingXp(ctx, m, 'shield', soloXp);
         }
         if (equip && Object.values(equip.armor).some((id) => id !== 0)) {
