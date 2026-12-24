@@ -215,14 +215,23 @@ Once in a while a master of a craft has an idea for one great work: a named arti
 - **When.** On each `SeasonChanged`, after the Thane's whim. With `INSPIRE_UNANSWERED_MAX` offers unanswered in the fortress, or with no dwarf of the rule above, nothing is drawn. Otherwise each such dwarf in id order draws once on a stream of its own (`10.inspiration`, which a fortress without a master never opens) and is inspired at `INSPIRE_BASE_PERMILLE` + `INSPIRE_LEVEL_PERMILLE` × (level − 12) per mille; of several, one more draw picks one. The hall takes at most one new idea a season.
 - **The design**, on the same stream, by the row `inspired_<skill>` of the sources table:
   - The budget is 1 + ⌊(level − 12) / 2⌋ + `int(0, 2)`, at most `INSPIRE_BUDGET_MAX`. All of it buys traits.
-  - The type is one of the row's types that a trait fits within the budget and that a recipe of the skill makes; of those only the ones that can take all of the budget but one point, while there are such, as in 13's draw. A type the dwarf likes (15 § Likes) is taken at `INSPIRE_LIKE_PERMILLE`.
-  - The material is one the type's recipe takes, whether the hall has it or not, drawn from the row's list, or one the dwarf likes at `INSPIRE_LIKE_PERMILLE`, on the list or not. A poor metal is made up for by nothing: the offer shows it. This and the type are the only rules of work that read a like.
+  - The type is one of the row's types that a trait fits within the budget and that a recipe of the skill makes of something that can come (below); of those only the ones that can take all of the budget but one point, while there are such, as in 13's draw. A type the dwarf likes (15 § Likes) is taken at `INSPIRE_LIKE_PERMILLE`.
+  - The material is one the type's recipe takes and that can come (below), whether the hall has it or not, drawn from the row's list, or one the dwarf likes at `INSPIRE_LIKE_PERMILLE`, on the list or not. A poor metal is made up for by nothing: the offer shows it. This and the type are the only rules of work that read a like.
   - The traits, the quirk and the name are 13's (13 § Artifacts, *The draws*). No two of the hall's artifacts and ideas share a name.
 - **The needs** are lines of a thing and a count; lines that ask for the same thing are one line.
   - *The stuff*: the inputs of the recipe twice over, in the design's material. Its fuel, when the recipe burns fuel and the bench is not on magma, twice over: a fuel bar, or `HALF_FUELS_PER_JOB` half fuels for each.
-  - *The heart*: the heart of the dearest trait, the first on a tie; a killer's is its kind's. A trait without one asks for nothing.
-  - *The dwarf's own*: two of a material the dwarf likes, in its raw form (logs, bars or stone); none for a dwarf that likes no material of a raw form, or likes the design's.
+  - *The heart*: the heart of the dearest trait, the first on a tie; a killer's is its kind's. A trait without one asks for nothing. For one that cannot come (below) it is one cut gem of any kind.
+  - *The dwarf's own*: two of the first material the dwarf likes that can come, in its raw form (logs, bars or stone); none for a dwarf that likes no material of a raw form, or likes the design's.
   - **At most `INSPIRE_MISSING_MAX` line of which the hall has none**, counted as what lies in the fortress: forbidden, reserved and at the depot too, but no artifact, and not what is worn, installed or another's. While there are more: the dwarf's own is dropped; the heart becomes one cut gem of any kind; the material is drawn again among those the hall holds (metals alone, for a design whose quirk is only of metal things); the heart is dropped. With still more, nobody is inspired that season and the dwarf does not rest. Fuel and a missing bench are not lines counted here.
+- **What can come.** No line asks for what neither the hall, the map nor a caravan can ever give. Only a line that names a material can be such a one, and it can come when any of these holds:
+  - the units it asks for lie in the fortress, counted as above;
+  - some people's list holds the thing in the material, at the best standing ([caravan-goods.md](../03-content/caravan-goods.md));
+  - a log: a tree of the wood may stand on this site (the biome's, the riverbank's by a river, one that a conversion makes of them) or in the caverns;
+  - ore, stone or a rough gem: a natural wall of it is left on the map, seen or not. Obsidian always can, since every map has the Sea of Fire;
+  - a bar or a cut gem: a recipe makes it, melting down apart, whose own inputs can all come;
+  - anything else (what beasts, herds and plots give): always. Every map has its three caverns and what lives there, so a heart that only a rare beast gives stays.
+
+  What cannot come is left out before the dice, so a draw with nothing left out is the draw it would be without the rule. A type none of whose materials can come is left out too; bars, oak and pine logs, cloth, leather and cut gems are always sold, so every making skill keeps something to draw. Should a skill have nothing left, nobody is inspired that season and the dwarf does not rest. The offer does not say what was left out, nor where anything lies.
 - **The offer** stands `INSPIRE_OFFER_DAYS` days (`InspirationOffered`, an alert that does not pause). `AnswerInspiration { inspirationId, answer }` answers it:
   - `yes`: the idea is *held* for `INSPIRE_HOLD_DAYS` + `INSPIRE_HOLD_PER_LEVEL` × (level − 12) + `INSPIRE_HOLD_PER_BUDGET` × budget days, by the level it came at.
   - `later`: the days to answer start again, once for each idea.

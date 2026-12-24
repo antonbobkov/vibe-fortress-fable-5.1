@@ -309,6 +309,34 @@ function essentialsOf(spec: LocalMapSpec, registry: Registry, biome: BiomeRow): 
   return { materials, river, lake: carvesLake(spec), mere: spec.traits.includes('black_mere'), marsh: marshBiome(spec.biome), sea: seaEdgesOfSpec(spec), springs: hasSoil && spec.traits.includes('gemsprings'), treeDensity, treeSpecies };
 }
 
+/** The woods a site's trees are felled into: those of its surface, and those of its caverns. */
+export interface SiteWoods { readonly surface: ReadonlySet<string>; readonly caverns: ReadonlySet<string> }
+
+const woodsKept = new WeakMap<LocalMapSpec, SiteWoods>();
+
+/**
+ * The woods whose trees may stand on a site, from its spec alone (no tile is read, so it tells nothing
+ * unseen): the biome's and the riverbank's trees, the trees a conversion makes of them (`ironwood`), and
+ * the caverns' fungus trees. A tree of any other wood never stands or grows there.
+ */
+export function siteWoods(spec: LocalMapSpec, registry: Registry): SiteWoods {
+  const known = woodsKept.get(spec);
+  if (known !== undefined) return known;
+  const plants = registry.table<PlantRow & { readonly yieldMaterial?: string }>('plants');
+  const biome = registry.table<BiomeRow>('biomes').byId(spec.biome);
+  const e = biome === undefined ? undefined : essentialsOf(spec, registry, biome);
+  const standing = e?.treeSpecies ?? [];
+  const turned = e === undefined || standing.length === 0 ? []
+    : conversionsOf(registry, spec.biome, e.river || e.lake).filter((c) => c.kind === 'tree' && c.tiles.some((t) => t.tile === 'tree' && t.permille > 0)).map((c) => c.id);
+  const wood = (id: string): string => plants.byId(id)?.yieldMaterial ?? id;
+  const woods: SiteWoods = {
+    surface: new Set([...standing, ...turned].map(wood)),
+    caverns: new Set(plants.ids().filter((id) => plants.byId(id)?.kind === 'fungus_tree').map(wood)),
+  };
+  woodsKept.set(spec, woods);
+  return woods;
+}
+
 /** The missing essentials of a site, in the summary's order. */
 function lacksOf(e: Essentials, spec: LocalMapSpec): SiteSummary['lacks'] {
   const lacks: ('soil' | 'trees' | 'water')[] = [];
