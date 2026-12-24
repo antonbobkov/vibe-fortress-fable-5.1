@@ -90,7 +90,8 @@ function tabs(s: any, rect: any): { col: number; width: number; row: number } {
 
 /** A: one line a species, and the chosen one's entry under the list. */
 export const bestiaryLines = (chosen: string) => (s: any, rect: any): void => {
-  let { col, width, row } = tabs(s, rect);
+  const { col, width, row: top } = tabs(s, rect);
+  let row = top;
   const part = (title: string, head: readonly string[], rows: readonly Beast[], great = false): void => {
     label(s, col, row, `${title.padEnd(16)}${(head[0] ?? '').padEnd(12)}${head[1] ?? ''}`, { fg: s.theme.key, width, keys: false }); row += 1;
     for (const b of rows) {
@@ -117,7 +118,8 @@ export const bestiaryLines = (chosen: string) => (s: any, rect: any): void => {
 
 /** B: every species with its line under it; the list scrolls. */
 export function bestiaryTwo(s: any, rect: any): void {
-  let { col, width, row } = tabs(s, rect);
+  const { col, width, row: top } = tabs(s, rect);
+  let row = top;
   const end = rect.row + rect.rows - 1;
   const part = (title: string, rows: readonly Beast[]): void => {
     if (row >= end) return;
@@ -212,7 +214,7 @@ export const region = (opt: 'a' | 'b' | 'c', r: Region) => (now: any[], width: n
   if (quiet) hang(quietLine, 0);
   else row('Goblins', r.goblins);
   if (!quiet && opt === 'b') row('Great beasts', beasts);
-  if (!quiet && opt === 'c') { out.push({ text: 'Great beasts', fg: 'text' }); for (const b of r.beasts) out.push({ text: `  ${name(b.id).padEnd(L - 2)}${b.line}`, fg: 'text', icon: b.id }); }
+  if (!quiet && opt === 'c') { out.push({ text: 'Great beasts', fg: 'text' }); for (const b of r.beasts) wrapHang(`${name(b.id).padEnd(L - 2)}${b.line}`, width - 2, L - 2).forEach((x, k) => out.push({ text: `  ${x}`, fg: 'text', ...(k === 0 ? { icon: b.id } : {}) })); }
   row('Dangerous animals', r.dangerous);
   row('Other animals', r.also);
   if (r.herds !== '') row('Passing herds', r.herds);

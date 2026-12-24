@@ -237,7 +237,7 @@ SCENES['larder'] = async (out) => {
   for (const mode of MODES) {
     const s = await panelStage(mode);
     const Z = 24;
-    const spots: [number, number][] = [[67, 58], [68, 58], [69, 58], [70, 58], [71, 58], [67, 59], [69, 59], [71, 59], [66, 60], [68, 60], [70, 61], [67, 61]];
+    const spots: [number, number][] = [[67, 58], [68, 58], [69, 58], [70, 58], [68, 61], [67, 59], [69, 59], [66, 58], [66, 60], [68, 60], [70, 61], [67, 61]];
     s.centre(68, 58, Z); out(`${mode}-now`, s.shot());
     const rats = spots.map(([x, y]) => s.spawn('rat', x, y, Z, 'wild'));
     out(`${mode}-a`, s.shot());
