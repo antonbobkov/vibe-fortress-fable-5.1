@@ -13,7 +13,7 @@ Populate the surface and the caverns with wildlife, let the fortress keep, breed
 - **Tame**: an animal with the `Tame` component; belongs to the fortress.
 - **Pasture**: a zone where tame grazers are kept and eat grass.
 - **Condition**: a tame grazer's hunger, 0 (fed) to 100 (starving).
-- **Kennel**: the workshop where training and taming happen.
+- **Kennel**: the workshop where animals are trained, and without which none is tamed.
 
 ## Rules
 
@@ -123,7 +123,7 @@ Species eligibility uses the season of the year (`0` spring, `1` summer, `2` aut
 
 - `TrainAnimal { animalId, kind: war | hunting }` for `trainable` species: a `train_animal` job (labor `animal_training`, skill `animal_training`) at a kennel; work `TRAIN_TICKS`; success with `TRAIN_BASE_PERMILLE + skill × TRAIN_PER_SKILL`; failure just retries. Only the fortress's own animal, out of a cage, is trained: `TrainAnimal` refuses a caravan's animal (its merchandise, `trader:<civ>`, until bought) and a caged one (`not_tame`), and an animal sold to a caravan since its order has its order dropped and its job cancelled (`target_gone`). Trained animals get bigger attacks (`war`: +50% damage, `naturalArmor + 1`) and follow their assigned dwarf (`AssignAnimal { animalId, dwarfId | stationZone }`).
 - A job whose animal comes to the worker at the workshop (`train_animal`, and `milk_animal`, `shear_animal` and `slaughter`, § Products) completes only with the animal beside the work tile. Once its work is done it waits `ANIMAL_WAIT_TICKS` for the animal; then it is given back with its work kept, blocked `animal_away` (11 § Job steps), and its worker selects afresh. It opens again on a retry that finds the animal able to walk to the work tile (the fortress's, out of a cage, and joined to it by 22's labels in its movement class). In `three-years-p4-5` (T-1156) a caravan's caged dog was ordered trained, and three trainers in turn stood at the kennel for it until a need turned critical, one for two days with every want past its mark.
-- Taming: a wild animal caught in a cage trap (19) is an item-like caged creature; `TameCaged { cageId }` for `tameable` species creates a `tame_animal` job at a kennel; success by the same formula; on success the creature becomes `Tame` and is released next to the kennel; on failure it stays caged and can be retried. Untameable creatures stay in the cage forever, can be sold to caravans (Mountainhome buys exotic beasts), or be released (which is dangerous).
+- Taming: a wild animal caught in a cage trap (19) is an item-like caged creature; `TameCaged { cageId }` for `tameable` species creates a `tame_animal` job beside the cage, where it stands or lies, while the fortress has a built kennel; success by the same formula; on success the creature becomes `Tame` and steps out beside its cage (where the trainer stands, if no floor is free there); on failure it stays caged and the job is made again. A cage that is moved has its job made again where it is now. No job is made while a loose cage is forbidden, carried or in a container (the depot). The order is refused for a trader's cage (`precondition_failed`) and dropped when the creature is freed or its cage is sold. Untameable creatures stay in the cage forever, can be sold to caravans (Mountainhome buys exotic beasts), or be released (which is dangerous).
 
 ### Cages
 

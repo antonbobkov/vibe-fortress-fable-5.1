@@ -19,7 +19,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `AssignPasture` | `animalId, zoneId \| 0` | 08 | tame grazer, not a summon (`not_found`); zone is a pasture | — |
 | `MarkSlaughter` / `UnmarkSlaughter` | `animalId` | 08 | tame, not a summon (`not_found`); not assigned as war or hunting animal (`assigned`) | `JobCreated` |
 | `TrainAnimal` | `animalId, kind` | 08 | not a summon (`not_found`); species trainable for kind; a kennel exists (`no_kennel`) | `JobCreated` |
-| `TameCaged` | `cageId` | 08 | cage holds a tameable creature, not a summon (`not_found`); kennel exists | `JobCreated` |
+| `TameCaged` | `cageId` | 08 | cage holds a tameable creature, not a summon (`not_found`), and is no trader's (`precondition_failed`); kennel exists | `JobCreated` |
 | `AssignAnimal` | `animalId, dwarfId \| chainId \| squadId \| 0` | 08 | not a summon (`not_found`); trained or pet-able; target exists | — |
 | `SetBreedingCap` | `species, cap` | 08 | 0–100 | — |
 | `ReleaseCaged` | `cageId` | 08 | cage occupied | `CreatureCaged`-reverse via 19 `ReleaseCage` |
