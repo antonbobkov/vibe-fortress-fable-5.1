@@ -51,7 +51,7 @@ Pairs in the real combat code, level 8, 500 a row, against a gloam warrior in co
 - Stalwart at +10 is 38% on the body and still 12% on the head, which few blows find. At +8 the body is inside the bound; a stronger one would pass it by for the sake of the helm, and a captain may wear it.
 - Fights are won more often too: against the warrior in iron, a plain great axe wins 75%, with Old edge 85%, with Light in the hand 89%, with Bloodletter 88%.
 
-**For the captains.** Old edge, Stalwart and the killer (Dwarf-killer) are on the captain's road and are stronger now than when the captain's piece was measured. That bound (T-1523's) needs its strongest design run again.
+**For the captains.** Old edge and the killer (Dwarf-killer) are on the captain's road, so the captain's piece was played again with these numbers: its bound holds, with 29 dwarves killed in 81 raids and sieges with the strongest weapon and 29 without ([T-1523](../../docs/archive/tasks/T-1523-artifact-captains.md)). A captain in Stalwart armor was not played.
 
 ## Inspirations
 
