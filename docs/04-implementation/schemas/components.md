@@ -167,7 +167,7 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
                   beast?: BeastVisit /* 18 § Great beasts: the visit; absent: every other purpose */;
                   breached?: true /* 18 § Siege breakers, Wrecking: a door, a lock or a wall of the hall gave while it was here; absent: no */;
                   wreck?: WreckState /* 18 § Siege breakers, Wrecking; absent: it has not looked in vain for a way in */ }
-interface BeastTook { what: string /* food, drink, hoard or animal */; id: string; material?: string; count: number; worth?: number /* the lot, in marks; absent: counted in units */ }
+interface BeastTook { what: string /* food, drink, hoard, crops or animal */; id: string; material?: string; count: number; worth?: number /* the lot, in marks; absent: counted in units */ }
 interface BeastBurn { what: 'building'|'crops'; id: EntityId; typeId: string; number: number; tiles: TileIndex[]; stand: TileIndex; since?: Tick }
 interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;
                   eaten?: Record<string, number>; livestock?: number /* today's; absent: none */; prey?: { id: EntityId; since: Tick }; leg?: { goal: TileIndex; tile: TileIndex } /* of a long flight */; landing?: TileIndex; closeSince?: Tick /* a foe stands beside it */;

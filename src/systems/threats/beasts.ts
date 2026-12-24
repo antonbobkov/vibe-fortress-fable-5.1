@@ -15,6 +15,7 @@ import type { TickContext } from '@core/system';
 import type { Edge, EntityId, MovementClass, TileIndex } from '@core/types';
 import { APPROACH_RADIUS, TERRITORY_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
+import { chargeOf } from '@systems/combat/charge';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { rangeOf } from '@systems/combat/threats';
 import { moverOf } from '@systems/dwarves/shut-away';
@@ -26,7 +27,7 @@ import { chebyshevDist, findCombatTarget, fortressTargets, hearthGoalTarget, isA
 import { burnIt, findBurn, flies, flyHome, goTo, hunted, landingTile, perchTile, skyGround } from './beast-air';
 import { BEAST_AIMS, beastSated, inOpen, note, standFor, type Beast, type BeastAim } from './beast-aims';
 import { BEAST_KIND, greatBeastRow, type BeastState, type GreatBeastRow } from './beast-schedule';
-import { BEAST_BITE_TICKS, BEAST_CHASE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_HOP_TICKS, BEAST_LOOK_TICKS, SHUT_DOOR_SEARCH } from './constants';
+import { BEAST_BITE_TICKS, BEAST_CHARGE_GROUND, BEAST_CHASE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_HOP_TICKS, BEAST_LOOK_TICKS, SHUT_DOOR_SEARCH } from './constants';
 import { findEdgeTiles } from './parties';
 import { withWayToWagon } from './way';
 
@@ -293,6 +294,7 @@ function graze(b: Beast, aim: BeastAim | undefined): void {
     return;
   }
   if (P.state === 'approach') setState(P, 'loiter', ctx);
+  if (pos === P.goalTile) aim?.idle?.there(b);
   H.behaviorState = 'sit';
 }
 
@@ -330,7 +332,8 @@ function look(b: Beast, aim: BeastAim | undefined): void {
       return;
     }
   }
-  P.goalTile = gateTile(b, ground);
+  const idle = aim?.idle?.tile(b, ground) ?? -1;
+  P.goalTile = idle >= 0 ? idle : gateTile(b, ground);
 }
 
 function setState(P: Party, state: string, ctx: TickContext): void {
@@ -473,7 +476,8 @@ const TEMPER_RADIUS: Readonly<Record<string, number>> = { territorial: TERRITORY
  */
 function quarrel(b: Beast, temper: string, targets: readonly FortressTarget[]): boolean {
   const { ctx, id, H, P, visit, pos } = b;
-  const radius = TEMPER_RADIUS[temper] ?? 0;
+  // A charge needs room: one that has it minds a wider ground (08 § Habits, `charge`).
+  const radius = temper === 'territorial' && chargeOf(ctx.registry, ctx.world.entities.get(id, C.Creature)?.species ?? -1) !== undefined ? BEAST_CHARGE_GROUND : TEMPER_RADIUS[temper] ?? 0;
   if (radius === 0) return false;
   const combat = ctx.world.services.combat;
   const { map } = ctx.world;

@@ -1507,6 +1507,20 @@
     ]
   },
   {
+    "id": "iron_bristle",
+    "name": "iron bristle",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "'",
+    "fg": "slate_gray",
+    "quality": false
+  },
+  {
     "id": "lantern",
     "name": "lantern",
     "category": "furniture/lantern",

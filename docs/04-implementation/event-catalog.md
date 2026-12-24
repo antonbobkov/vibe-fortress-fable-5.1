@@ -64,7 +64,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `AnimalStarving` | `id` | 08 | ui |
 | `PastureBrokenOut` | `zoneId, species` | 08 (a grazer has left its bare pasture to graze; once per pasture per season) | ui |
 | `GrassGrazed` | `tile` | 08 | 07 |
-| `ShrubGrazed` | `tile` | 08 | 07 |
+| `ShrubGrazed` | `tile` | 08, 18 (the iron boar) | 07 |
 | `ProductReady` | `id, product` | 08 | ui (first only) |
 | `AnimalTamed` / `AnimalTrained` | `id[, kind]` | 08 | ui |
 | `PetAdopted` | `animalId, dwarfId` | 08 | 10, 15, ui |

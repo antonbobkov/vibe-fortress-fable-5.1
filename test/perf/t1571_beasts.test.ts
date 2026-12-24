@@ -21,7 +21,7 @@ import { fieldSquad, type ArenaSquad } from '../scenarios/wild-squad-arena';
 const KINDS = (process.env['T1571'] ?? '').split(',');
 const BEASTS = (process.env['T1571_BEASTS'] ?? 'hoard_drake,iron_boar').split(',');
 const N = Number(process.env['T1571_N'] ?? 24);
-const SQUADS = (process.env['T1571_SQUADS'] ?? 'copper,iron3-full,iron5,iron5-skilled,steel5').split(',') as ArenaSquad[];
+const SQUADS = (process.env['T1571_SQUADS'] ?? 'copper,iron3-full,iron5,iron5-skilled,steel5,steel').split(',') as ArenaSquad[];
 const OUT = 'out/t1571-beasts.txt';
 
 const say = (line: string): void => { mkdirSync('out', { recursive: true }); appendFileSync(OUT, `${line}\n`); console.log(line); };

@@ -594,7 +594,7 @@ export interface Party {
 
 /** 18 § Great beasts: one kind of thing a beast has taken, and how many. */
 export interface BeastTook {
-  /** `food`, `drink`, `hoard` or `animal`. */
+  /** `food`, `drink`, `hoard`, `crops` or `animal`. */
   what: string;
   /** The content id of the item's type, the crop's plant or the animal's species. */
   id: string;

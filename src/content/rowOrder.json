@@ -3650,5 +3650,25 @@
   {
     "table": "items",
     "id": "drake_heart"
+  },
+  {
+    "table": "creatures",
+    "id": "iron_boar"
+  },
+  {
+    "table": "materials",
+    "id": "iron_bristle"
+  },
+  {
+    "table": "materials",
+    "id": "iron_boar_meat"
+  },
+  {
+    "table": "materials",
+    "id": "iron_boar_hide"
+  },
+  {
+    "table": "items",
+    "id": "iron_bristle"
   }
 ]

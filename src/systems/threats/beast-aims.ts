@@ -4,7 +4,7 @@
  */
 
 import { C, ItemFlag, type BeastTook, type BeastVisit, type Hostile, type Party } from '@core/components';
-import { TileFlag } from '@core/map3d';
+import { TileFlag, TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items/reader';
@@ -40,6 +40,8 @@ export interface BeastAim {
   find(b: Beast, ground: ReadonlySet<TileIndex>): Meal | null;
   /** Where the thing it goes for lies now, or -1 once it is no longer there to take. */
   at(b: Beast, id: EntityId): TileIndex;
+  /** Where it whiles away the time when it wants nothing more, and what it does there: a tile of its ground, or -1 to sit by the gate. */
+  readonly idle?: { tile(b: Beast, ground: ReadonlySet<TileIndex>): TileIndex; there(b: Beast): void };
   /** One unit of it, or one stack, is taken. */
   take(b: Beast, id: EntityId): void;
 }
@@ -239,5 +241,57 @@ const HOARD: BeastAim = {
   },
 };
 
+/** What grows: every crop under the open sky, young or ripe, each one rooted up; and with the day's fill taken, the wild shrubs. */
+const CROPS: BeastAim = {
+  doing: 'root',
+  find(b, ground) {
+    const { ctx } = b;
+    if (!ctx.readers.has('07') || !wants(b, 'crops')) return null;
+    let best: Meal | null = null;
+    let least = Infinity;
+    for (const id of ctx.world.entities.with(C.Crop)) {
+      const tile = ctx.world.entities.get(id, C.Crop)?.tile ?? -1;
+      const far = tile < 0 ? Infinity : chebyshevDist(b.pos, tile, ctx.world.map);
+      if (far >= least) continue;
+      const stand = standFor(b, tile, ground);
+      if (stand < 0) continue;
+      best = { id, tile, stand };
+      least = far;
+    }
+    return best;
+  },
+  at(b, id) {
+    const crop = b.ctx.world.entities.alive(id) ? b.ctx.world.entities.get(id, C.Crop) : undefined;
+    return crop !== undefined && wants(b, 'crops') ? crop.tile : -1;
+  },
+  take(b, id) {
+    const crop = b.ctx.world.entities.get(id, C.Crop);
+    if (crop === undefined) return;
+    tookOne(b, { what: 'crops', id: b.ctx.registry.table<{ id: string }>('plants').byIndex(crop.plant)?.id ?? '', count: 1 }, 0);
+    // 07 owns the crop and pulls it.
+    b.ctx.emit({ type: 'CropEaten', tile: crop.tile, id: b.id });
+  },
+  idle: {
+    tile(b, ground) {
+      const { ctx } = b;
+      if (!ctx.readers.has('07')) return -1;
+      const plants = ctx.readers.of<PlantsReader>('07');
+      let best = -1;
+      let least = Infinity;
+      for (const t of ground) {
+        if (ctx.world.map.kindAt(t) !== TileKind.Shrub || !plants.shrubReady(t)) continue;
+        const far = chebyshevDist(b.pos, t, ctx.world.map);
+        if (far < least || (far === least && t < best)) { best = t; least = far; }
+      }
+      return best;
+    },
+    there(b) {
+      const { ctx, pos } = b;
+      // A grazed shrub is 07's to set growing again (08 § Grazing shrubs).
+      if (ctx.world.map.kindAt(pos) === TileKind.Shrub && ctx.readers.of<PlantsReader>('07').shrubReady(pos)) ctx.emit({ type: 'ShrubGrazed', tile: pos });
+    },
+  },
+};
+
 /** The aims a row of `greatBeasts` may name. */
-export const BEAST_AIMS: ReadonlyMap<string, BeastAim> = new Map([['larder', LARDER], ['hoard', HOARD]]);
+export const BEAST_AIMS: ReadonlyMap<string, BeastAim> = new Map([['larder', LARDER], ['hoard', HOARD], ['crops', CROPS]]);

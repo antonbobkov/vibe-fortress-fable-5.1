@@ -235,10 +235,11 @@ Beasts a goblin party drives, as members of the party (faction `hostile:gloam`),
 
 A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts; `threat-schedules.md` § Great beasts), stays some days and goes. Faction `hostile:beast`. All are over `CAGE_MAX_SIZE`, so no cage holds one. Every number is *unmeasured* unless 18 says so.
 
-| id | name | plan | size | speed | temper | class | attacks | armor | flee | flags | glyph | fg |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 6 | 50 | D | `J` | `hide_brown` |
-| `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 18 | 20 | M | `W` | `gold_yellow` |
+| id | name | plan | size | speed | temper | class | meat | hide | attacks | armor | flee | flags | glyph | fg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | 0 | 0 | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 6 | 50 | D | `J` | `hide_brown` |
+| `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | 0 | 0 | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 18 | 20 | M | `W` | `gold_yellow` |
+| `iron_boar` | iron boar | quadruped | 200 | 0.165 | territorial | large | 6 | 14 | tusk pierce 36 size 9 (charge: 4 tiles, ×2, knocks down); trample blunt 20 size 8 | 13 | 12 | B | `B` | `slate_gray` |
 
 ### Visits
 
@@ -248,6 +249,7 @@ What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | — | night | 3 of 50–200 |
 | `hoard_drake` | mountain, alpine, temperate_hills, badlands | 2 | 15 | spring–autumn | 3 | 3 | `hoard` | 1000 | 1000 hoard | 1 a day of size 120 or less, from day 1 | 1 a day | — | — |
+| `iron_boar` | temperate_forest, temperate_grassland, temperate_hills, savanna, wetland | 1 | 30 | spring–autumn | 2 | 5 | `crops` | 12 | 36 crops | — | — | — | — |
 
 Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three. One may have its own `announce.beast.<id>.engaged` and `.gone.<outcome>` in place of the common line, and `ui.threats.beast_ways.<id>`, what keeps it off or sends it home. `hoard` counts in marks, every other thing in units.
 
@@ -287,6 +289,7 @@ What a dead creature leaves on its corpse besides its gear: items made of the ma
 | `ember_newt` | 1 `ember_gland` |
 | `hill_giant` | 1 `giant_knuckle` |
 | `hoard_drake` | 4 `wyrmscale`, 1 `drake_heart` |
+| `iron_boar` | 1 `iron_bristle` |
 | `dune_scorpion` | 1 `spider_venom` |
 
 ## Butcher parts
@@ -305,6 +308,7 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `chicken` | `feather` | `feather` | 2 |
 | `cave_crawler` | `shell_piece` | `chitin` | 2 |
 | `rockgnaw` | `tusk` | `ivory` | 2 |
+| `iron_boar` | `tusk` | `ivory` | 2 |
 | `crag_eagle` | `feather` | `feather` | 4 |
 | `goose` | `feather` | `feather` | 2 |
 | `raven` | `feather` | `feather` | 2 |

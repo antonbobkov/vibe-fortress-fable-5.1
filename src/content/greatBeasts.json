@@ -74,5 +74,33 @@
       "fromDay": 1
     },
     "burnsPerDay": 1
+  },
+  {
+    "id": "iron_boar",
+    "species": "iron_boar",
+    "biomes": [
+      "temperate_forest",
+      "temperate_grassland",
+      "temperate_hills",
+      "savanna",
+      "wetland"
+    ],
+    "peril": 1,
+    "weight": 30,
+    "seasons": [
+      0,
+      1,
+      2
+    ],
+    "warningDays": 2,
+    "stayDays": 5,
+    "aim": "crops",
+    "perDay": 12,
+    "sated": [
+      {
+        "what": "crops",
+        "count": 36
+      }
+    ]
   }
 ]

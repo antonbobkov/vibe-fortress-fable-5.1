@@ -260,6 +260,8 @@ export const BEAST_BITE_TICKS = 10;
 export const BEAST_LOOK_TICKS = 100;
 /** 18 § Great beasts: how long it goes after one animal. */
 export const BEAST_CHASE_TICKS = 300;
+/** 18 § Great beasts: how near a `territorial` one that charges lets anyone come. */
+export const BEAST_CHARGE_GROUND = 9;
 /** 18 § Great beasts: the most tiles of its ground it looks over. */
 export const BEAST_GROUND_LIMIT = 60_000;
 /** 18 § Great beasts, A beast that flies: how far from the hearth it perches. */

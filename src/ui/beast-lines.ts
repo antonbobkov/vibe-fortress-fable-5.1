@@ -9,7 +9,7 @@ import { seasonOf, SEASON_NAMES, yearOf } from '@core/calendar';
 import { C, type BeastTook, type Hostile, type Party } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
-import { BEAST_RENOWN_MIN } from '@systems/threats/constants';
+import { BEAST_CHARGE_GROUND, BEAST_RENOWN_MIN } from '@systems/threats/constants';
 import type { ThreatsReader } from '@systems/threats';
 import type { BeastOutlook, BeastVisitRecord, GreatBeastRow } from '@systems/threats/beast-schedule';
 import { listText, withArticle } from './messages';
@@ -90,9 +90,9 @@ function rowOf(registry: Registry, id: string): GreatBeastRow | undefined {
   return registry.derived<readonly GreatBeastRow[]>('greatBeasts').find((r) => r.id === id);
 }
 
-function takesText(strings: Strings, id: string): string {
+function takesText(strings: Strings, registry: Registry, id: string): string {
   const key = `ui.threats.beast_takes.${id}`;
-  return strings.has(key) ? strings.get(key) : '';
+  return strings.has(key) ? strings.get(key, { a_day: rowOf(registry, id)?.perDay ?? 0, ground: BEAST_CHARGE_GROUND }) : '';
 }
 
 /** What keeps it off or sends it home, for a beast that has such a line of its own (`ui.threats.beast_ways.<id>`); '' for any other. */
@@ -109,7 +109,7 @@ export function beastComingLines(strings: Strings, registry: Registry, o: BeastO
   return [
     line(strings.get('ui.threats.beast_coming', { when: whenWords(strings, c.arrivalTick, now) }), 0),
     line(strings.get('ui.threats.beast_who', { a_species: withArticle(strings, beastName(registry, c.species)), edge: strings.get(`ui.edge.${c.edge}`) })),
-    line(takesText(strings, c.species)),
+    line(takesText(strings, registry, c.species)),
     line(waysText(strings, registry, c.species)),
     line(strings.get('ui.threats.beast_stays', { n: rowOf(registry, c.species)?.stayDays ?? 0 })),
   ].filter((l) => l.text !== '');
@@ -121,7 +121,7 @@ export function beastHereLines(strings: Strings, registry: Registry, readers: Re
   if (visit === undefined || party.state === 'retreat' || beastOf(readers, party) === undefined) return [];
   const when = whenWords(strings, visit.stayUntil, now);
   if (visit.engaged !== undefined) return [strings.get('ui.threats.beast_fights', { when })];
-  return [takesText(strings, visit.species), waysText(strings, registry, visit.species), strings.get('ui.threats.beast_goes', { when })].filter((t) => t !== '');
+  return [takesText(strings, registry, visit.species), waysText(strings, registry, visit.species), strings.get('ui.threats.beast_goes', { when })].filter((t) => t !== '');
 }
 
 /** The threats reader's outlook, where 18 is there to give it. */

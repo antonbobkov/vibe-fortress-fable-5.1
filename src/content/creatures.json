@@ -2620,6 +2620,66 @@
     "fg": "savanna_gold"
   },
   {
+    "id": "iron_boar",
+    "name": "iron boar",
+    "plan": "quadruped",
+    "size": 200,
+    "speed": 165,
+    "diet": "none",
+    "temper": "territorial",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 6,
+    "hideValue": 14,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "tusk",
+        "type": "pierce",
+        "damage": 36,
+        "size": 9,
+        "charge": {
+          "tiles": 4,
+          "times": 2,
+          "knocks": true
+        }
+      },
+      {
+        "name": "trample",
+        "type": "blunt",
+        "damage": 20,
+        "size": 8
+      }
+    ],
+    "naturalArmor": 13,
+    "fleeBloodPercent": 12,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "iron_bristle",
+        "count": 1
+      }
+    ],
+    "butcherParts": [
+      {
+        "item": "tusk",
+        "material": "ivory",
+        "count": 2
+      }
+    ],
+    "glyph": "B",
+    "fg": "slate_gray"
+  },
+  {
     "id": "lingerer",
     "name": "lingerer",
     "plan": "humanoid",
