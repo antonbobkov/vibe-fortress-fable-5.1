@@ -27,6 +27,8 @@ export interface PanelContext {
   openPanel(id: string): void;
   /** Inspect a creature: centre on it once and open its view in Look (24 § Inspection). Absent outside the fortress screen. */
   inspect?(id: EntityId): void;
+  /** Open an item's view in Look, centred on its place. Absent outside the fortress screen. */
+  inspectItem?(id: EntityId): void;
   /** Whether the pointer's `Shift` was down for the click being handled. */
   shiftClick(): boolean;
   /** A message on the status row: why an action did nothing (D-U4), or what it did; `alert` draws it in the alert colour. Absent outside the fortress screen. */

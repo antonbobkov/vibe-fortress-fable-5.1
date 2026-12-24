@@ -850,3 +850,7 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_inspiration |
 | hints | hint_inspiration_yes |
 | confirmations | c_inspiration_no |
+| palette | artifact_gold |
+| palette | artifact_ground |
+| palette | artifact_captain |
+| hints | hint_artifact |

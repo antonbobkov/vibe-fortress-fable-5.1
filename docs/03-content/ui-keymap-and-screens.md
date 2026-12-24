@@ -320,7 +320,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 
 ### Stocks panel
 
-`↑` `↓` move over the categories, `Enter` expands one, and `/` focuses the filter. In the depot list (`[t]`), `↑` `↓` move, `Enter` or `Space` marks goods, `[t]` sends them and `Esc` returns to the depot panel.
+`↑` `↓` move over the categories, `Enter` expands one, and `/` focuses the filter. In the depot list (`[t]`), `↑` `↓` move, `Enter` or `Space` marks goods, `[t]` sends them and `Esc` returns to the depot panel. Once there is or was an artifact, `1` and `2` choose the Goods tab (everything above) and the Artifacts tab (`ui-screens/panels.md` § Stocks), where `Enter` opens the artifact's view.
 
 | Key | Action |
 |---|---|
@@ -329,6 +329,8 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | `[S-m]` | melt the selected items (confirm) |
 | `[t]` | move goods to the depot |
 | `Space` | in the depot list: mark the goods |
+| `1` `2` | goods / artifacts tab |
+| `[c]` | on the Artifacts tab: center the map on the artifact |
 
 ### Depot panel
 
@@ -810,7 +812,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Hints
 
-Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert`'s repeat on the raid's event, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). `hint_alert` alone shows again (24 § Hints). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
+Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert`'s repeat on the raid's event, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_artifact` on the first `ArtifactGained`, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). `hint_alert` alone shows again (24 § Hints). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
 
 | id | Trigger | Text |
 |---|---|---|
@@ -881,6 +883,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_walk_food` | the last `WALK_HINT_ERRANDS` meals and drinks of the fortress (`MealEaten`, `DrankAlcohol`, `DrankWater`, `DrankFromPlant`) were walked to over `WALK_HINT_TILES` tiles on average; `{tiles}` is that average | "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks." |
 | `hint_inspiration` | the fortress's first `InspirationOffered` (10 § Inspiration), after its line | "A master has an idea for one great work. Units [u], then [v], reads it. Yes costs nothing until the work is done; no costs a small sulk." |
 | `hint_inspiration_yes` | the first `InspirationAnswered` with a yes | "The list of an idea is kept from every order that does not name its material. The maker begins once all of it is in stock and a bench stands: what is short is in Units [u], then [v]." |
+| `hint_artifact` | the fortress's first `ArtifactGained` (13 § Artifacts), after its line | "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 

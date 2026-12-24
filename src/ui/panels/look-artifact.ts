@@ -1,7 +1,8 @@
 /**
- * An artifact in the item view, in plain words (13 § Artifacts; 24 § Inspection): where it came from,
- * its strength, every trait and its quirk with their points and sentences, who bears it and what it
- * has done. Nothing an artifact does is anywhere but in its rows' sentences.
+ * An artifact in the item view (13 § Artifacts; 24 § Inspection): the rows pinned on top in place of
+ * an item's own, from its quality to its place. What it does stands only in the sentences of its
+ * rows. The drawing is `look.ts`'s; the rows are made here, so their order and words are tested
+ * without a screen.
  */
 
 import { TICKS_PER_YEAR } from '@core/constants';
@@ -10,30 +11,77 @@ import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { ItemsReader } from '@systems/items';
 import type { Strings } from '../strings';
+import { markFigure } from './context';
+import { stringSpans, type Span } from './look-links';
 
-export interface ArtifactLine { readonly text: string; readonly tone: 'text' | 'dim' }
+/** The colour of a row's words: `sum` is `artifact_gold`, the rest the theme's. */
+export type ArtifactTone = 'text' | 'dim' | 'value' | 'bad' | 'sum';
 
-/** The lines, each fact dim or not; empty for an item that is no artifact. */
-export function artifactLines(readers: ReaderSet, strings: Strings, itemId: EntityId): ArtifactLine[] {
+export interface ArtifactRow {
+  readonly spans: readonly Span[];
+  readonly tone: ArtifactTone;
+  /** What stands at the row's right end, in its tone (a number of points). */
+  readonly right?: string;
+  /** Cells the row's words start in from the left, on every line of it. */
+  readonly indent: number;
+  /** Cells its second and later lines start in. */
+  readonly hang: number;
+}
+
+/** The names and links the rows need from the view. */
+export interface ArtifactWords {
+  /** The row's words for its quality ("fine"). */
+  readonly quality: string;
+  /** The stone set in it, as any item's enchantment is said; null without one. */
+  readonly enchant: string | null;
+  /** A creature by name, a link when it is in sight. */
+  creature(id: EntityId): readonly Span[];
+}
+
+/** The year a tick lies in, as the game counts it (from 1). */
+export function yearOfTick(tick: number): number {
+  return Math.floor(tick / TICKS_PER_YEAR) + 1;
+}
+
+/** Who bears an artifact now, 0 for nobody. */
+export function bearerOf(readers: ReaderSet, itemId: EntityId): EntityId {
+  const id = readers.entities.get(itemId, C.Item)?.art?.bearerId ?? 0;
+  return id !== 0 && readers.entities.has(id, C.Creature) ? id : 0;
+}
+
+/**
+ * The rows in groups, a line drawn between two: what it is and does; who bears it; where it is from
+ * and what it has done. Null for an item that is no artifact.
+ */
+export function artifactRows(readers: ReaderSet, strings: Strings, itemId: EntityId, words: ArtifactWords): ArtifactRow[][] | null {
   const art = readers.entities.get(itemId, C.Item)?.art;
-  const parts = art === undefined || !readers.has('13') ? null : readers.of<ItemsReader>('13').artifactParts(itemId);
-  if (art === undefined || parts === null) return [];
+  const items = art === undefined || !readers.has('13') ? null : readers.of<ItemsReader>('13');
+  const parts = items?.artifactParts(itemId) ?? null;
+  if (art === undefined || items === null || parts === null) return null;
   const say = (key: string, params: Record<string, string | number> = {}): string => strings.get(`ui.look.artifact.${key}`, params);
-  const out: ArtifactLine[] = [];
-  const year = Math.floor(art.fromTick / TICKS_PER_YEAR) + 1;
-  out.push({ text: say(`from.${art.road}`, { year, from: art.from ?? say(`by.${art.road}`) }), tone: 'dim' });
-  out.push({
-    text: parts.quirk === undefined ? say('strength', { n: parts.strength, traits: parts.traitPoints })
-      : say('strength_quirk', { n: parts.strength, traits: parts.traitPoints, quirk: parts.quirk.name, points: parts.quirk.points }),
-    tone: 'text',
-  });
-  for (const part of [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])]) out.push({ text: say('part', { name: part.name, points: part.points, line: part.line }), tone: 'text' });
-  const bearer = (art.bearerId ?? 0) === 0 ? undefined : readers.entities.get(art.bearerId as EntityId, C.Creature)?.name;
-  out.push({ text: bearer === undefined ? say('borne_by_none') : say('borne_by', { name: bearer }), tone: 'text' });
-  if (parts.byOrder) out.push({ text: say(parts.quirk === undefined ? 'by_order_price' : 'by_order_quirk'), tone: 'dim' });
-  const kills = art.kills ?? 0;
-  const bearers = art.bearers ?? [];
-  if (kills > 0) out.push({ text: say('kills', { n: kills }), tone: 'dim' });
-  if (bearers.length > 0) out.push({ text: say('bearers', { names: bearers.join(', ') }), tone: 'dim' });
-  return out;
+  const row = (text: string, tone: ArtifactTone = 'text', more: Partial<ArtifactRow> = {}): ArtifactRow => ({ spans: [{ text }], tone, indent: 0, hang: 2, ...more });
+  const under = { indent: 2, hang: 2 };
+
+  const does: ArtifactRow[] = [
+    row(say('worth', { quality: words.quality, value: markFigure(items.value(itemId)) })),
+    row(say('strength'), 'sum', { right: String(parts.strength) }),
+  ];
+  for (const part of parts.traits) does.push(row(part.name, 'value', { right: String(part.points) }), row(part.line, 'text', under));
+  if (parts.quirk !== undefined) does.push(row(parts.quirk.name, 'bad', { right: String(parts.quirk.points) }), row(parts.quirk.line, 'text', under));
+  if (words.enchant !== null) does.push(row(words.enchant));
+
+  const bearer = bearerOf(readers, itemId);
+  const borne: ArtifactRow[] = [bearer === 0 ? row(say('borne_by_none')) : { ...row(''), spans: stringSpans(strings, 'ui.look.artifact.borne_by', { name: words.creature(bearer) }) }];
+  if (parts.byOrder) borne.push(row(say(parts.quirk === undefined ? 'by_order_price' : 'by_order_quirk'), 'dim', under));
+
+  // The one who bears it now is the last of the names it keeps: named above, not among those before.
+  const names = (art.bearers ?? []).slice();
+  const now = bearer === 0 ? undefined : readers.entities.get(bearer, C.Creature)?.name;
+  const count = names.length;
+  if (now !== undefined && names[count - 1] === now) names.pop();
+  const past: ArtifactRow[] = [row(say(`from.${art.road}`, { year: yearOfTick(art.fromTick), from: art.from ?? say(`by.${art.road}`) }))];
+  const deeds = [...((art.kills ?? 0) > 0 ? [say('kills', { n: art.kills ?? 0 })] : []), ...(count > 0 ? [say('bearers', { n: count })] : [])];
+  if (deeds.length > 0) past.push(row(deeds.join(' · ')));
+  if (names.length > 0) past.push(row(say('before', { names: names.reverse().join(', ') }), 'dim'));
+  return [does, borne, past];
 }

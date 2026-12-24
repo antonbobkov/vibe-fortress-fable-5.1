@@ -11,7 +11,7 @@ import { itemSourceOf } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
 import { ARTIFACT_RENOWN_CAP, RENOWN_PORTABLE_CAP } from '@systems/threats/constants';
 import { AnnouncementLog } from '@ui/announcements';
-import { artifactLines } from '@ui/panels/look-artifact';
+import { artifactRows } from '@ui/panels/look-artifact';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -159,18 +159,15 @@ describe('T-1519 artifacts as items', () => {
     const { w, core, at } = hall('t1519-words');
     const strings = new Strings(w.game.world.registry);
     const id = core.layArtifact(MIREBROW, 2, at(4), { road: 'captain', from: 'a gloam captain', kills: 2, bearers: ['Asa Forgehall'], flags: ItemFlag.Foreign });
-    expect(artifactLines(w.readers, strings, id).map((l) => l.text)).toEqual([
-      "It was a gloam captain's, Year 1.",
-      'Strength 4: traits 5, Gloam-forged -1.',
-      'Old edge (3): Its blows do 30% more damage.',
-      'Dread-song (2): A kill with it counts twice for morale.',
-      'Gloam-forged (-1): Its bearer does not like carrying it: -2.',
-      'Borne by nobody.',
-      'Borne only by order: it has a quirk.',
-      'Kills with it: 2.',
-      'Who has borne it: Asa Forgehall.',
+    const words = { quality: 'Fine', enchant: null, creature: () => [] };
+    const rows = artifactRows(w.readers, strings, id, words)?.flat().map((r) => `${r.spans.map((x) => x.text).join('')}${r.right === undefined ? '' : ` ${r.right}`}`);
+    expect(rows).toEqual([
+      'Fine · 708 ☼', 'Strength 4', 'Old edge 3', 'Its blows do 30% more damage.', 'Dread-song 2', 'A kill with it counts twice for morale.',
+      'Gloam-forged -1', 'Its bearer does not like carrying it: -2.',
+      'Borne by nobody', 'Borne only by order: it has a quirk.',
+      'Taken Year 1 from a gloam captain', 'Kills 2 · bearers 1', 'Before: Asa Forgehall',
     ]);
-    expect(artifactLines(w.readers, strings, w.spawnItem('mace', 'iron', at(6)))).toEqual([]);
+    expect(artifactRows(w.readers, strings, w.spawnItem('mace', 'iron', at(6)), words)).toBeNull();
     const log = new AnnouncementLog(strings, w.game.world.registry);
     log.register(w.game.world.registrations.announcements);
     const said = (event: Record<string, unknown>): [string, string] | null => {

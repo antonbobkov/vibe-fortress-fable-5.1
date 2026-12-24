@@ -3366,5 +3366,21 @@
   {
     "table": "confirmations",
     "id": "c_inspiration_no"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_gold"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_ground"
+  },
+  {
+    "table": "palette",
+    "id": "artifact_captain"
+  },
+  {
+    "table": "hints",
+    "id": "hint_artifact"
   }
 ]

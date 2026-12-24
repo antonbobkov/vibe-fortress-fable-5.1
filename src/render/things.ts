@@ -152,6 +152,7 @@ export class ThingLayers {
       bone: c('bone_white'),
       rot: c('rot_green'),
       gray: c('gray'),
+      artifact: c('artifact_gold'),
       good: c('green'),
       half: c('yellow'),
       full: c('red'),
@@ -226,7 +227,7 @@ export class ThingLayers {
   /**
    * A scene item as a glyph: its row's glyph; a row that names a colour draws in it (soap, a rune, a
    * keg, a meal), a `material` row in its material's; refuse in its own colour; more than one item
-   * blends `gray` into the background. A packed charge is drawn by the compositor over this.
+   * blends `gray` into the background; an artifact in `artifact_gold`. A packed charge is drawn by the compositor over this.
    */
   itemCell(cell: Cell, it: SceneItem): Cell {
     if (it.entity === null) return cell;
@@ -235,6 +236,7 @@ export class ThingLayers {
     if (it.refuse === 'corpse' || it.refuse === 'part') fg = this.colors['corpse'] as Rgb;
     else if (it.refuse === 'skeleton') fg = this.colors['bone'] as Rgb;
     else if (it.refuse === 'rotten') fg = this.colors['rot'] as Rgb;
+    if (it.art === true) fg = this.colors['artifact'] as Rgb;
     const bg = it.more ? blend(cell.bg, this.colors['gray'] as Rgb, ZONE_TINT_ALPHA) : cell.bg;
     return { glyph: this.glyphOf(Array.from(row?.glyph ?? '?')[0] ?? '?'), fg, bg };
   }

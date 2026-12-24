@@ -121,6 +121,8 @@ export interface HintFacts {
   /** 10 § Inspiration: the first idea, and the first yes to one (each on its event only). */
   inspired?: boolean;
   ideaHeld?: boolean;
+  /** The fortress's first `ArtifactGained` (shown on its event). */
+  artifactGained?: boolean;
   /** 12 § Studies: a corpse that could be butchered lies on the map and the butcher's shop is not known. */
   butcherUnknown?: boolean;
 }
@@ -194,6 +196,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_inspiration_yes': return f.ideaHeld === true;
     case 'hint_thane': return f.thaneVacant === true;
     case 'hint_brought': return f.workshopBrought === true;
+    case 'hint_artifact': return f.artifactGained === true;
     case 'hint_butcher_unknown': return f.butcherUnknown === true;
     default: return false;
   }
@@ -280,6 +283,7 @@ export class HintEngine {
       // 10 § Inspiration: the first idea, and the first yes.
       if (event.type === 'InspirationOffered') this.show('hint_inspiration', readers.calendar.tick);
       if (event.type === 'InspirationAnswered' && event['answer'] === 'yes') this.show('hint_inspiration_yes', readers.calendar.tick);
+      if (event.type === 'ArtifactGained') this.show('hint_artifact', readers.calendar.tick);
       if (event.type === 'DayPassed' && readers.has('11')) {
         const jobs = readers.of<JobsReader>('11');
         if (jobs.wantsHaulingCount() > IDLE_HAULER_WARNING && jobs.workersWithLabor('hauling').length < HAULER_WARNING_MIN_WORKERS) {

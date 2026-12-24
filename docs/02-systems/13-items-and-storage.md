@@ -272,7 +272,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - `items.stockpile(id)` — the `Stockpile` record of a stockpile zone (a copy); `items.findSlot(stockpileId, itemId)` — the slot the item would go to, the wanted container to haul in first, or null when the stockpile refuses the item or is full
 - `items.itemCategory(id)` — the category path an item files under (a drink by its material's group)
 - `items.takesNamed(filter)` — some item with a name of its own answers the filter (12 § Operation)
-- `items.artifacts()` — the list (§ Artifacts), in the order seen; `items.artifactParts(itemId)` — an artifact's traits and quirk with their points and sentences, its trait points, its strength and whether it is borne only by order, or null
+- `items.artifacts()` — the list (§ Artifacts), in the order seen, copied; `items.artifactList()` — the same records as they stand, for the map, which reads them each frame; `items.artifactParts(itemId)` — an artifact's traits and quirk with their points and sentences, its trait points, its strength and whether it is borne only by order, or null
 - `items.effect(itemId, kind)` — what the item's stone and its art come to for one effect kind: the larger, 0 for neither; `items.artifactEffects(itemId)` — every effect of an artifact with its settings (a radius, a kind's test), its quirk's last
 - `items.unburiedDead(tick)` — some dwarf's remains have lain unburied longer than 15's `UNBURIED_DAYS`
 - `items.raisableAt(itemId)` — the tile a raisable body lies on, or −1; `items.raisableBodies()` — all of them, ascending; `items.bodiesInTheOpen()` — how many lie under the sky (§ Corpses)

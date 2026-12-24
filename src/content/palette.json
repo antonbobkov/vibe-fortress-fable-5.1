@@ -17,6 +17,18 @@
     "hex": "#9966CC"
   },
   {
+    "id": "artifact_captain",
+    "hex": "#B00000"
+  },
+  {
+    "id": "artifact_gold",
+    "hex": "#FFD24A"
+  },
+  {
+    "id": "artifact_ground",
+    "hex": "#6A4A00"
+  },
+  {
     "id": "ash_gray",
     "hex": "#7A7A7A"
   },

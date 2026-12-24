@@ -234,7 +234,31 @@ A click on one loose item opens the item's view:
 │ [h] here  [Bksp] back  [Tab] link         │
 ```
 
-It holds the item, not a tile: its place is 13's `items.tileOf`, and the second line says how it is held (`Lying in Stockpile #2`, `Lying on the ground`, `Carried by …`, `Worn by …`, `In oak barrel, Stockpile #1`, `In Wagon #1`). The stockpile, the carrier, the container, the maker, the owner, the reserving job's worker and what a container holds (`Holds 20 bellwine`) are links. `Tab` and `Shift+Tab` focus the links in view one by one, inverted, and `Enter` opens the focused one; a click opens any. `[c]` centres the view on the thing and `[f]` follows it, keeping it inside the middle half of the map view (24 § Inspection); with follow on the foot reads `[f] follow ■ on`. The view of a stranger's remains adds the state of its burial order under the pinned lines and `[b] bury` / `[b] do not bury` to the foot (24 § Inspection). A view whose thing is gone keeps its title and says how (24 § Inspection):
+It holds the item, not a tile: its place is 13's `items.tileOf`, and the second line says how it is held (`Lying in Stockpile #2`, `Lying on the ground`, `Carried by …`, `Worn by …`, `In oak barrel, Stockpile #1`, `In Wagon #1`). The stockpile, the carrier, the container, the maker, the owner, the reserving job's worker and what a container holds (`Holds 20 bellwine`) are links. `Tab` and `Shift+Tab` focus the links in view one by one, inverted, and `Enter` opens the focused one; a click opens any. `[c]` centres the view on the thing and `[f]` follows it, keeping it inside the middle half of the map view (24 § Inspection); with follow on the foot reads `[f] follow ■ on`. The view of a stranger's remains adds the state of its burial order under the pinned lines and `[b] bury` / `[b] do not bury` to the foot (24 § Inspection). An artifact's view has rows of its own (24 § Inspection):
+
+```
+│ Mirebrow, iron mace                  [x] │
+│ Fine · 708 ☼                              │
+│ Strength                                4 │
+│ Old edge                                3 │
+│   Its blows do 30% more damage.           │
+│ Dread-song                              2 │
+│   A kill with it counts twice for morale. │
+│ Gloam-forged                           -1 │
+│   Its bearer does not like carrying it: … │
+│ ───────────────────────────────────────── │
+│ Borne by Asa Forgehall                    │
+│   Borne only by order: it has a quirk.    │
+│ ───────────────────────────────────────── │
+│ Taken Year 5 from a gloam captain         │
+│ Kills 31 · bearers 3                      │
+│ Before: Dagna Ashbrow, Urist Flintfoot    │
+│ ───────────────────────────────────────── │
+│ At (50, 57, z24)                          │
+│ ───────────────────────────────────────── │
+```
+
+A view whose thing is gone keeps its title and says how (24 § Inspection):
 
 ```
 │ Roald Deephelm                       [x] │
