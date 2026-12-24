@@ -54,6 +54,8 @@ export const RAISE_MAX_SIZE = 99;
 export const COMPOST_DAYS_ROTTEN = 14;
 /** 13 § The compost heap: days dung lies on a heap before it turns to compost. */
 export const COMPOST_DAYS_DUNG = 7;
+/** 13 § Putting a grave good back: ticks of daylight a bearer is given for each tile, a dwarf's plain walk and half as much again (unmeasured). */
+export const RETURN_TICKS_PER_TILE = 15;
 /** 13 § Portable value: the carry weight of one unit of a `light` item type. */
 export const WEIGHT_UNITS_LIGHT = 1;
 /** 13 § Portable value: the carry weight of one unit of a `medium` item type. */

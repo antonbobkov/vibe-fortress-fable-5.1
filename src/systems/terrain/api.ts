@@ -699,14 +699,15 @@ export class TerrainCore implements TerrainApi {
 
   /**
    * `03` § The black mere: its shore, ascending: the dry outdoor walkable tiles beside (four ways)
-   * unfrozen water of the mere's surface, on the water's level or the bank a level above it.
+   * unfrozen water of the mere's surface (`frozenToo`: ice as well), on the water's level or the bank a
+   * level above it.
    */
-  mereShore(): TileIndex[] {
+  mereShore(frozenToo = false): TileIndex[] {
     if (this.mere === null) return [];
     const { map } = this;
     const out = new Set<TileIndex>();
     for (const t of this.mere.tiles) {
-      if (map.fluidLevelAt(t) === 0 || map.fluidFrozenAt(t)) continue;
+      if (map.fluidLevelAt(t) === 0 || (!frozenToo && map.fluidFrozenAt(t))) continue;
       const x = map.xOf(t);
       const y = map.yOf(t);
       const z = map.zOf(t);
@@ -719,6 +720,21 @@ export class TerrainCore implements TerrainApi {
       }
     }
     return [...out].sort((a, b) => a - b);
+  }
+
+  /**
+   * `03` § The black mere: the tile its lines name and go to, where a guard would stand: the shore tile
+   * nearest `from`, or the mere's middle when `from` is no tile (the lowest index of equals), of the
+   * frozen water's shore when all of it is ice; the middle when it has no shore. -1 without a mere.
+   */
+  mereLanding(from: TileIndex): TileIndex {
+    if (this.mere === null) return -1;
+    const { map } = this;
+    const near = map.validIndex(from) ? from : this.mere.centre;
+    const far = (i: TileIndex): number => Math.max(Math.abs(map.xOf(i) - map.xOf(near)), Math.abs(map.yOf(i) - map.yOf(near)));
+    const open = this.mereShore();
+    const shore = open.length > 0 ? open : this.mereShore(true);
+    return shore.length === 0 ? this.mere.centre : shore.reduce((best, i) => (far(i) < far(best) ? i : best));
   }
 
   // ---------- sealed vaults ----------
@@ -977,10 +993,10 @@ export class TerrainCore implements TerrainApi {
     return this.map.designationPriorityAt(i) as Priority;
   }
 
-  /** True for a fortress creature (discovery follows only the fortress's own creatures). */
+  /** True for a fortress creature with a body (discovery follows only the fortress's own; a lingerer shows nothing). */
   isFortressCreature(id: EntityId): boolean {
     if (!this.host.entities.alive(id)) return false;
     const creature = this.host.entities.get(id, C.Creature);
-    return creature?.faction === 'fortress';
+    return creature?.faction === 'fortress' && creature.bodiless !== true;
   }
 }

@@ -12,6 +12,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import type { ItemsReader } from '@systems/items';
+import type { TerrainSystem } from '@systems/terrain';
 import type { TradeReader } from '@systems/trade';
 import { TestWorld } from '../scenarios/test-world';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
@@ -37,6 +38,12 @@ function completeTargets(w: TestWorld): void {
   w.game.world.services.items!.setOccupant!(cage, boar);
   w.game.world.emit({ type: 'CreatureCaged', creatureId: boar, cageItemId: cage });
   w.game.world.services.items!.setName!(w.spawnItem('skull', 'skull_bone', w.index(64, 70, Z)), 'Hrolf Notchbrow');
+  // An open barrow whose one good lies outside its chamber, for ReturnGraveGood.
+  const good = w.spawnItem('ring', 'gold', w.index(66, 70, Z));
+  entities.add(good, C.Item, { ...entities.get(good, C.Item)!, graveOf: 0 });
+  (w.game.world.scheduler.byId('03') as TerrainSystem).core.barrows.push({
+    centre: w.index(90, 70, Z), stone: w.index(90, 70, Z + 1), openAt: -1, byId: 0, opened: true, goods: [], laid: [good],
+  });
   const cageBuilding = w.build('cage_building', w.index(80, 70, Z), 'iron');
   const fox = w.spawnCreature('fox', w.index(81, 71, Z), 'wild');
   const foxCreature = entities.get(fox, C.Creature)!;
@@ -59,6 +66,7 @@ const previouslyUnaccepted = [
   'ReleaseCage',
   'AssignCoffin',
   'BuryRemains',
+  'ReturnGraveGood',
   'SetTrapMode',
   'ReleaseHeld',
   'SetRackDrying',
@@ -159,6 +167,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, coffinId: b.byType('coffin')[0], dwarfId: dwarf };
     case 'BuryRemains':
       return { type, itemId: e.with(C.Item).find((id) => b.isRemains(id)) };
+    case 'ReturnGraveGood':
+      return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.graveOf !== undefined) };
     case 'SetTrapMode':
       return { type, trapId: b.byType('stone_fall_trap')[0], mode: 'all' };
     case 'ReleaseHeld':
@@ -311,6 +321,7 @@ const OWN: Record<string, string[]> = {
   ReleaseCage: ['cageBuildingId'],
   AssignCoffin: ['coffinId', 'dwarfId'],
   BuryRemains: ['itemId', 'cancel'],
+  ReturnGraveGood: ['itemId', 'cancel'],
   ReleaseHeld: ['buildingId'],
   SetRackDrying: ['buildingId', 'rows'],
   CreateSquad: ['name'],

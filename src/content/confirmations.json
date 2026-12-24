@@ -156,7 +156,7 @@
   },
   {
     "id": "c_barrow",
-    "text": "Open {graves}? It costs {cost} standing ({now}, then {then}), and so does each one after it.{limits} The keeper wakes: it stays within {night} tiles by night and {day} by day, and doors hold it. Put every good back and it sleeps, and {amends} standing returns.",
+    "text": "Open {graves}? It costs {cost} standing ({now}, then {then}), and so does each one after it.{limits} The keeper wakes: it stays within {night} tiles by night and {day} by day, and doors hold it. By daylight it lets pass whoever carries a good back: put every one back and it sleeps, and {amends} standing returns.",
     "default": "no"
   },
   {

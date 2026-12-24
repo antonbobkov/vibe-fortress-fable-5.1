@@ -474,6 +474,20 @@ export function remainsWhose(env: MessageEnv, id: EntityId): string | null {
 }
 
 /**
+ * An item with a name of its own as the lists write it, one of a kind and so without a count: remains
+ * after whose they are ("the skull of Hrolf Notchbrow"), any other by its name first ("Grimsong,
+ * deepsilver warhammer", `plain` being what it is called without one). Null for an item with no name.
+ */
+export function ownName(env: MessageEnv, id: EntityId, plain: string): string | null {
+  if (!env.readers.has('13')) return null;
+  const items = env.readers.of<ItemsReader>('13');
+  const rec = items.get(id);
+  if (rec?.name === undefined) return null;
+  if (remainsWhose(env, id) !== null) return env.strings.get('ui.item.remains_of', { item: items.def(rec.type)?.name ?? '', name: rec.name });
+  return env.strings.get('ui.item.named', { name: rec.name, item: plain });
+}
+
+/**
  * An item's name with its enchantment's suffix (`25` § Setting stones): a suffix that begins with
  * "of" follows the name ("iron axe of embers"), any other goes before it ("keen iron axe").
  */
@@ -860,7 +874,7 @@ const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
   SetHuntable: 'species', SetLabor: 'dwarf', SetLaborPriority: 'labor', CancelJob: 'job', SetJobPriority: 'job',
   AssignTitle: 'dwarf', RenameDwarf: 'dwarf', SetSchedule: 'squad', AddWorkOrder: 'workshop',
   EditWorkOrder: 'workshop', RemoveWorkOrder: 'workshop', ReorderWorkOrder: 'workshop', SetWorkshopWorker: 'workshop',
-  SuspendWorkshop: 'workshop', ForbidItem: 'items', ClaimItem: 'items', DumpItem: 'items', MeltItem: 'items',
+  SuspendWorkshop: 'workshop', ForbidItem: 'items', ClaimItem: 'items', DumpItem: 'items', MeltItem: 'items', ReturnGraveGood: 'items',
   SetStockpileFilter: 'zone', SetStockpileContainers: 'zone', SetStockpilePriority: 'zone', LinkStockpile: 'zone', SetStockpileCellar: 'zone',
   PlaceBuilding: 'building_type', CancelBuilding: 'building', DeconstructBuilding: 'building',
   SetBuildingPriority: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
@@ -1140,7 +1154,13 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
   if (reason === 'threatened') {
     const what = jobThreatText(env, job.data);
     const short = s.get('ui.jobs.reason.threatened');
-    return { short, long: what === '' ? s.get('ui.jobs.reason_long.threatened_any') : s.get('ui.jobs.reason_long.threatened', { what }) };
+    if (what === '') return { short, long: s.get('ui.jobs.reason_long.threatened_any') };
+    // A haul or a burial is held for the item it is to fetch, not for where it ends (11 § Blocked jobs).
+    const fetches = job.inputs.some((i) => {
+      const id = (i.filter as { itemId?: number }).itemId;
+      return id !== undefined && !i.delivered.includes(id);
+    });
+    return { short, long: s.get(fetches ? 'ui.jobs.reason_long.threatened_fetch' : 'ui.jobs.reason_long.threatened', { what }) };
   }
   if (reason === 'no_worker') {
     const laborId = env.registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type)?.labor ?? '';

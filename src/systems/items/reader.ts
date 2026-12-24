@@ -8,6 +8,7 @@ import type { EntityReader } from '@core/readers';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { ItemCore } from './api';
 import type { ItemTypeRow } from './facts';
+import type { ReturnOrder } from './grave-returns';
 import type { ItemFilter, ItemSearch, SearchOptions } from './search';
 import type { ContainerNeeded, Slot, StockpileStore } from './stockpiles';
 import type { Stockpile } from '@core/components';
@@ -48,6 +49,10 @@ export interface ItemsReader {
   raisableBodies(): EntityId[];
   /** How many of them lie under the sky: what a warning and the Threats panel count. */
   bodiesInTheOpen(): number;
+  /** § Putting a grave good back: a good of an open barrow that lies free outside its chamber (`ReturnGraveGood`). */
+  returnable(itemId: EntityId): boolean;
+  /** § Putting a grave good back: how far the order to put it back has come, or null with none. */
+  returnOrdered(itemId: EntityId): ReturnOrder | null;
   /** The items lying on a tile, ascending. */
   at(i: TileIndex): EntityId[];
   /** A container's contents, ascending. */
@@ -147,6 +152,7 @@ export function makeReader(
   rotOutlook: (id: EntityId) => RotOutlook | null = () => null,
   haulState: (id: EntityId) => HaulState = () => 'none',
   bodies: Pick<ItemsReader, 'raisableAt' | 'raisableBodies' | 'bodiesInTheOpen'> = { raisableAt: () => -1, raisableBodies: () => [], bodiesInTheOpen: () => 0 },
+  returns: Pick<ItemsReader, 'returnable' | 'returnOrdered'> = { returnable: () => false, returnOrdered: () => null },
 ): ItemsReader {
   const facts = core.host.facts;
   const typeOf = (typeId: string | number): number => (typeof typeId === 'number' ? typeId : facts.typeIndex(typeId));
@@ -161,6 +167,7 @@ export function makeReader(
     isMiasma,
     unburiedDead,
     ...bodies,
+    ...returns,
     at: (i) => entities.at(i).filter((id) => core.isItem(id)),
     inContainer: (id) => (core.container(id)?.contents ?? []).slice(),
     carriedItems: (id) => core.carriedItems(id),

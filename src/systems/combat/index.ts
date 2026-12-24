@@ -24,11 +24,12 @@ import {
   COMBAT_CADENCE,
   COMBAT_PHASE,
   FLEE_BLOOD_PERCENT,
+  HELD_SHOT_TILES_PAST,
   REEQUIP_CHECK_DAYS,
 } from './constants';
 import { isCreatureHostile, isFactionHostile } from './factions';
 import { bloodBelowPercent, getSkill, outOfPerception, resolveMelee, targetLost, weaponOf } from './melee';
-import { advanceProjectiles, bresenhamRay, findAmmoForShooter, fireRanged, lineOfSightRanged, shotCooldownTicks } from './ranged';
+import { advanceProjectiles, blocksProjectile, bresenhamRay, findAmmoForShooter, fireRanged, lineOfSightRanged, shotCooldownTicks } from './ranged';
 import { makeCombatReader, type CombatReader } from './reader';
 import {
   createSquad,
@@ -340,21 +341,29 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     };
   }
 
-  /** 16's projectile ray from `from` toward a creature, as far as `range`; null without line of sight. */
+  /**
+   * The tiles of 16's projectile ray from `from` toward a creature that a held shot looks at: up to
+   * `HELD_SHOT_TILES_PAST` tiles past it, within `range`, and no farther than what would stop the
+   * missile there. Null without line of sight.
+   */
   private rayFrom(ctx: TickContext, from: TileIndex, range: number): RayTo {
     const map = ctx.world.map;
+    const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : undefined;
     return (other) => {
       const p = ctx.world.entities.get(other, C.Position);
       if (p === undefined) return null;
       const tile = map.index(p.x, p.y, p.z);
       if (!this.lineOfFire(from, tile)) return null;
-      return { tile, ray: bresenhamRay(map, from, tile, range) };
+      const apart = Math.max(Math.abs(map.xOf(tile) - map.xOf(from)), Math.abs(map.yOf(tile) - map.yOf(from)));
+      const ray = bresenhamRay(map, from, tile, Math.min(range, apart + HELD_SHOT_TILES_PAST));
+      const stop = ray.findIndex((t, i) => i >= apart && blocksProjectile(map, t, from, tile, buildings));
+      return { tile, ray: stop < 0 ? ray : ray.slice(0, stop) };
     };
   }
 
   /**
    * § Ranged resolution: the target a launcher's shot goes to this tick: the held one with no ally
-   * on the ray, the nearest other hostile it can reach with a clear line, or 0 (it waits). A
+   * on the ray or close behind it, the nearest other hostile it can reach with a clear line, or 0 (it waits). A
    * launcher with ammunition and a channel's bolt hold; a burst or a single goes to the held target.
    */
   private clearShotTarget(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, target: EntityId, from: TileIndex): EntityId {
@@ -378,7 +387,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
   /**
    * § Ranged resolution, Held shot: where a soldier on duty that is not shooting steps, or null.
-   * Only while one of its own stands on its held target's ray and it has no other clear target
+   * Only while one of its own stands on its held target's ray (or close behind it) and it has no other clear target
    * from where it stands; then the first adjacent tile that `clearLineTile` allows from which the
    * held target, or another hostile in range, has a clear line. Draws nothing.
    */

@@ -20,6 +20,7 @@ import { buildings, confirmThen, items, marks, type PanelContext } from './conte
 import { buildingName, zoneName } from '../messages';
 import { nextSowings, seedsHeld } from '../farm-seeds';
 import { categoryIcon, itemIcon, type IconCell } from './building';
+import { stocksCategory, treeCategory } from '../stock-category';
 import { graphics, listIcons } from './gfx';
 import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, remainsWhose, rotText, wrapHang } from '../messages';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -53,16 +54,6 @@ export function unusableReason(rec: { flags: number; carriedBy: EntityId; occupa
   if ((rec.flags & ItemFlag.Reserved) !== 0) return 'reserved';
   if ((rec.flags & ItemFlag.Foreign) !== 0) return 'foreign';
   return null;
-}
-
-/** 13's soil node: soil loads, which Stocks shows as a row of their own (`STOCKS_SOIL`). */
-const SOIL_NODE = 'stone/soil';
-/** The top-level row Stocks files soil loads under, so the stone row counts only what a mason can cut. */
-export const STOCKS_SOIL = 'soil';
-
-/** The row a category path files under in Stocks (`panels.md` § Stocks): 13's, with soil loads lifted out of stone. */
-export function stocksCategory(category: string): string {
-  return category === SOIL_NODE || category.startsWith(`${SOIL_NODE}/`) ? `${STOCKS_SOIL}${category.slice(SOIL_NODE.length)}` : category;
 }
 
 /** The id prefix of a row of like stacks under a type: `stacks:<type>:<what they share>`. */
@@ -119,7 +110,7 @@ export class StocksPanel {
   private readonly folded = new Set<string>();
 
   categories(): TreeNode[] {
-    // The soil row comes right after stone, whose other rows its path order keeps together.
+    // The soil row comes right after stone, and the bone row after textile, whose other rows path order keeps together.
     if (this.forest === null) this.forest = buildTree(CATEGORY_TREE.map(stocksCategory));
     return this.forest;
   }
@@ -211,12 +202,12 @@ export class StocksPanel {
           const stacks = itemIds.get(type) ?? [];
           children.push(lazyNode(`type:${type}`, it.def(type)?.name ?? String(type), stacks.length > 0, () => this.stackRows(ctx, type, stacks)));
         }
-        // A category that holds only the one type of its own name is that type's row, under the
+        // A category that holds only the one type of its own name (`_` as a space: `bog_body`) is that type's row, under the
         // category's id so its opening and its picks carry over: `log`, opening to its stacks.
         const only = children.length === 1 ? children[0] as TreeNode : null;
-        if (only !== null && only.id.startsWith('type:') && only.name === n.name) {
+        if (only !== null && only.id.startsWith('type:') && only.name === n.name.replace(/_/g, ' ')) {
           this.folded.add(n.id);
-          return { id: n.id, name: n.name, openable: only.openable ?? true, get children(): readonly TreeNode[] { return only.children; } };
+          return { id: n.id, name: only.name, openable: only.openable ?? true, get children(): readonly TreeNode[] { return only.children; } };
         }
         return { ...n, children };
       });
@@ -260,7 +251,9 @@ export class StocksPanel {
       // with quality names its tier first, unless it is the plain one ("fine steel ×1", "steel ×1").
       const enchanted = enchantedName(ctx.readers, id, material);
       const tier = rec === undefined || !quality ? '' : qualityWord(ctx, rec.quality);
-      const name = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      const tiered = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      // 03 § Sealed vaults: a thing with a name of its own is named first by it ("Grimsong, deepsilver ×1"); remains are by whose they are.
+      const name = rec?.name === undefined || remainsWhose(ctx, id) !== null ? tiered : ctx.strings.get('ui.item.named', { name: rec.name, item: tiered });
       // 13 § Rot: a stale stack, or one that rots within `ROT_ALERT_DAYS`, is drawn in the alert colour.
       const outlook = rec === undefined ? null : it.rotOutlook(id);
       const alert = outlook !== null && (outlook.stage >= 1 || (outlook.toRot !== null && outlook.toRot <= ROT_ALERT_DAYS * TICKS_PER_DAY));
@@ -361,7 +354,7 @@ export class StocksPanel {
     const rec = reader?.get(id);
     if (rec === undefined) return false;
     const category = reader?.def(rec.type)?.category;
-    return rec.rotStage >= 1 || (category !== undefined && categoryUnder(category, DEPOT_SKIPS));
+    return rec.rotStage >= 1 || (category !== undefined && categoryUnder(stocksCategory(category), DEPOT_SKIPS));
   }
 
   /** Eligible stacks under the current tree row, less the refuse a category's pick leaves behind. */
@@ -764,7 +757,7 @@ export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx:
 }
 
 /**
- * A Stocks row's picture in graphics mode: a category's (`item-cat:<path>`, the soil row's 13 path),
+ * A Stocks row's picture in graphics mode: a category's (`item-cat:<path>`, a lifted row's 13 path),
  * a type's or a row of like stacks' item, a stack's item in its material's colour.
  */
 export function stockIcon(ctx: PanelContext, id: string): IconCell | null {
@@ -780,6 +773,5 @@ export function stockIcon(ctx: PanelContext, id: string): IconCell | null {
     return type === undefined ? null : itemIcon(ctx.registry, type);
   }
   if (id === '') return null;
-  const path = id === STOCKS_SOIL || id.startsWith(`${STOCKS_SOIL}/`) ? `${SOIL_NODE}${id.slice(STOCKS_SOIL.length)}` : id;
-  return categoryIcon(ctx.registry, path);
+  return categoryIcon(ctx.registry, treeCategory(id));
 }

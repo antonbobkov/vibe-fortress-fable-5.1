@@ -210,6 +210,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.item.category.tool': 'tool',
   'ui.item.category.craft': 'craft',
   'ui.item.category.textile': 'textile',
+  'ui.item.category.bone': 'bone',
+  'ui.item.category.soil': 'soil',
   'ui.item.category.medical': 'medical',
   'ui.item.category.farm': 'farm',
   'ui.item.category.refuse': 'refuse',
@@ -1008,6 +1010,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.scarce_hospital': 'scarce here · the hospital wants',
   // 20 § The session: seeds of ours a farm plot is set to sow, and an offer that leaves too few for its next sowing.
   'ui.trade.farm_sows': 'a farm sows it',
+  'ui.trade.ends_risings': 'sold, he will not rise here again',
   'ui.trade.seeds_short': 'Leaves {left} {species} {left|!seed|!seeds}: {plot} sows {need} in {season}.',
   'ui.trade.seeds_short_plots': 'Leaves {left} {species} {left|!seed|!seeds}: {n} farm plots sow {need} in {season}.',
   'ui.trade.more_on_way': '{n} more on the way',
@@ -1662,6 +1665,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.reason.animal_away': 'waiting: the animal cannot come',
   'ui.jobs.reason.no_footing': 'waiting: nowhere to step off',
   'ui.jobs.reason_long.threatened': 'Threatened: {what}. Nobody works here until it is gone.',
+  'ui.jobs.reason_long.threatened_fetch': 'Threatened: {what}. Nobody goes to fetch from there until it is gone.',
   'ui.jobs.reason_long.threatened_any': 'Threatened: nobody works here until the danger is gone.',
   'ui.jobs.threat_at': '{creature} at ({x},{y},z{z})',
   'ui.jobs.reason_long.unreachable': 'No path: blocked by water, a locked door or undug rock. A Floor over water is a bridge: [b] Constructions.',
@@ -2314,6 +2318,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.type.deconstruct': 'Take apart',
   'ui.jobs.type.haul_to_stockpile': 'Haul',
   'ui.jobs.type.haul_to_dump': 'Dump',
+  'ui.jobs.type.return_grave_good': 'Put back',
   // U-06: the labor manager (`panels.md` § Labor manager), the units panel's selection, titles and
   // renames (`fortress-screen.md` § Sidebar open), the squad lists (`panels.md` § Military), and the
   // text input dialog (`menus-and-world.md` § Text input).
@@ -2613,6 +2618,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.reject.precondition_failed.DeconstructBuilding': 'that building is not finished yet',
   'ui.reject.precondition_failed.SetBuildingPriority': 'only a planned building takes a priority',
   'ui.reject.precondition_failed.AssignCoffin': 'that coffin is not built or is taken',
+  'ui.reject.precondition_failed.ReturnGraveGood': 'only a good that lies outside its open barrow is put back',
   'ui.reject.precondition_failed.BuryRemains': "only a stranger's remains are buried by order",
   'ui.reject.precondition_failed.ReleaseHeld': 'it holds nothing to take out',
   'ui.reject.precondition_failed.AssignRoom': 'only a finished bedroom can be assigned',
@@ -2748,8 +2754,15 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.barrow_stone': 'A barrow stone. A Hillfolk grave lies under this mound. Unopened.',
   'ui.look.barrow_stone_opened': 'A barrow stone. The Hillfolk grave under this mound has been opened.',
   'ui.look.barrow_mound': 'The mound of a Hillfolk grave. Unopened.',
-  'ui.look.wight': 'Keeps the barrow at ({x},{y},z{z}). Goes no farther from it than {night} tiles by night, {day} by day.',
-  'ui.look.grave_good': 'From the barrow at ({x},{y},z{z}). Its keeper wants it back.',
+  'ui.look.wight': 'Keeps the barrow at ({x},{y},z{z}). Goes no farther from it than {night} tiles by night, {day} by day. By daylight it lets pass whoever carries a good back.',
+  'ui.look.grave_good': 'From the barrow at ({x},{y},z{z}). Its keeper wants it back, and by daylight lets pass whoever carries it.',
+  // 13 § Putting a grave good back: the order's key at the foot of the good's view, and how far it has come.
+  'ui.look.return.order': '[b] put it back',
+  'ui.look.return.withdraw': '[b] do not put it back',
+  'ui.look.return.waiting': 'To be put back by daylight',
+  'ui.look.return.no_way': 'To be put back: no way in',
+  'ui.look.return.ready': 'To be put back',
+  'ui.look.return.begun': 'On the way back to its barrow',
   'ui.look.grave_good_unkept': 'From the barrow at ({x},{y},z{z}).',
   // 24 § Confirmations: `c_barrow`'s parts, each mark of standing named only when the order crosses it, and the status line of a later grave.
   'ui.barrow.grave': 'this Hillfolk grave',
@@ -2875,7 +2888,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 10 § The lingering: a lingerer's view.
   'ui.look.lingerer.title': 'Lingering',
   'ui.look.lingerer.by_night': 'Seen from sunset to sunrise.',
-  'ui.look.lingerer.was': 'Was a {profession}. Died on {date}.',
+  'ui.look.lingerer.was': 'Was {profession}. Died on {date}.',
   'ui.look.lingerer.was_plain': 'Died on {date}.',
   'ui.look.lingerer.field.since': 'Here since',
   'ui.look.lingerer.field.haunt': 'Haunt',

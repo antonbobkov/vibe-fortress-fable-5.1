@@ -43,7 +43,7 @@ import type { ItemsReader } from '@systems/items';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
 import { nextNumber, numberUnnumbered } from './numbers';
 import { CONSTRUCTION_KIND, constructionFlags, fellsTrees, isClearablePlant, onRuleHolds, onRuleOf, standsAt, supported, treeRefuses, type OnRule } from './constructions';
-import { BRIDGE_MAX, BUILD_BASE_TICKS, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, HATCH_MODES, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
+import { BRIDGE_MAX, BUILD_BASE_TICKS, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, GATE_SEARCH_LIMIT, HATCH_MODES, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
 import { ALERT_LOCK_GRACE_TICKS, ALERT_OUTSIDE_CLEAR_TICKS } from '@systems/defense/constants';
 
 export interface BuildingRow {
@@ -1055,6 +1055,12 @@ export class BuildingStore {
           const b = this.get(id);
           if (b !== undefined && b.state === 'planned') this.write(id, { state: 'constructing' });
         } else if (event.type === 'JobCancelled') {
+          // A take-apart job the player cancels takes its building's mark with it (11 § Cancellation).
+          const doomed = event['reason'] === 'player' && event['jobType'] === 'deconstruct' ? this.get(event['target'] as EntityId) : undefined;
+          if (doomed !== undefined) {
+            const { deconstruct: _mark, ...settings } = doomed.settings;
+            this.write(event['target'] as EntityId, { settings });
+          }
           // A cancelled job whose building still stands is made again.
           for (const id of this.all()) {
             const b = this.get(id) as Building;
@@ -2043,11 +2049,11 @@ export class BuildingStore {
    * those doors counted shut ({@link searchGateSides}); undefined with no hearth or no graph. Kept for the tick, and
    * for the same doors and hearth: derived, never saved, and a game loaded between ticks searches afresh.
    */
-  private alertGateSides(door: Building): GateSides | undefined {
+  private alertGateSides(door?: Building): GateSides | undefined {
     const hearth = this.get(this.hearthId);
     if (hearth === undefined || this.host.searchSteps === undefined) return undefined;
     const map = this.map;
-    const shut = new Set<TileIndex>(door.footprint);
+    const shut = new Set<TileIndex>(door?.footprint);
     for (const id of this.all()) {
       const b = this.get(id) as Building;
       if (b.mode === 'lock_on_alert' && b.state === 'built') for (const t of b.footprint) shut.add(t);
@@ -2065,6 +2071,16 @@ export class BuildingStore {
     const sides = searchGateSides(hearthDoorstep(map, hearth.origin, walkable), doors, shut, walkable, this.host.searchSteps());
     this.gateMemo = { tick, key, sides };
     return sides;
+  }
+
+  /**
+   * How many of the alert's doors lie between the hearth and each tile, locked or not: 0 for what the hearth
+   * reaches without passing one, one more for each ({@link alertGateSides}). A tile it does not hold lies farther out
+   * than all it holds. Null when no `lock_on_alert` door has an inner side, or the search stopped at its limit.
+   */
+  alertLayers(): ReadonlyMap<TileIndex, number> | null {
+    const sides = this.alertGateSides();
+    return sides === undefined || sides.gates.size === 0 || sides.layers.size >= GATE_SEARCH_LIMIT ? null : sides.layers;
   }
 
   /** {@link alertGateSides}' search for one tick. Derived, never saved. */

@@ -7,12 +7,13 @@ import type { Civ, EntityId } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { ItemsReader } from '@systems/items';
 import type { DwarvesReader } from '@systems/dwarves';
+import type { ThreatsReader } from '@systems/threats';
 import { requiredValue, type TradeReader } from '@systems/trade';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
-import { materialItemName, qualityWord, reputationFigure, speciesPlural, withArticle, zoneName } from '../messages';
+import { materialItemName, ownName, qualityWord, reputationFigure, speciesPlural, withArticle, zoneName } from '../messages';
 import { hospitalWantsItem } from '../hospital';
 import { nextSowings, seedShortfalls, seedsIn, type SeedShortfall } from '../farm-seeds';
 import { captionButtons, clampList, drawnCols, keyCells, label, type ListState } from '../widgets';
@@ -61,10 +62,10 @@ interface GoodsRow extends GoodsMember { name: string; type: number; material: n
 
 /**
  * What stacks that make one row share (`trade-session.md`): item type, material, quality and state
- * (rot stage, wear, an enchantment, a cellar's age), as Stocks merges like stacks.
+ * (rot stage, wear, an enchantment, a cellar's age), as Stocks merges like stacks, and a name of its own.
  */
-function goodsKey(rec: Pick<Item, 'type' | 'material' | 'quality' | 'rotStage' | 'wear' | 'enchant' | 'age'>, species = -1): string {
-  return `${rec.type}:${rec.material}:${rec.quality}:${rec.rotStage}:${rec.wear}:${rec.enchant?.id ?? ''}.${rec.enchant?.tier ?? ''}:${rec.age ?? 0}:${species}`;
+function goodsKey(rec: Pick<Item, 'type' | 'material' | 'quality' | 'rotStage' | 'wear' | 'enchant' | 'age' | 'name'>, species = -1): string {
+  return `${rec.type}:${rec.material}:${rec.quality}:${rec.rotStage}:${rec.wear}:${rec.enchant?.id ?? ''}.${rec.enchant?.tier ?? ''}:${rec.age ?? 0}:${species}:${rec.name ?? ''}`;
 }
 
 /** The seasons' string ids, 0 spring … 3 winter (`ui.season.<id>`). */
@@ -123,7 +124,7 @@ export class TradeSessionScreen implements Screen {
       const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
       // A cage is one row per animal kind it holds (T-1315): "2 pine cages of sheep".
       const key = [goodsKey(rec, this.occupantSpecies(id)), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
-      return [{ id, count: rec.count, value, name: this.rowName(id, rec.count), type: rec.type, material: rec.material, quality: rec.quality, key, members: [{ id, count: rec.count, value }] }];
+      return [{ id, count: rec.count, value, name: '', type: rec.type, material: rec.material, quality: rec.quality, key, members: [{ id, count: rec.count, value }] }];
     });
   }
 
@@ -134,9 +135,10 @@ export class TradeSessionScreen implements Screen {
   }
 
   /**
-   * A good as its row names it: with its quality past the plain tier, "6 andesite amulets (fine)"
+   * A good as its row names it, with its count: with its quality past the plain tier, "6 andesite amulets (fine)"
    * (T-1312); a packed good by its container and what it holds, "pine barrel of 20 ale" (20 § Party);
-   * a cage by the animal in it, "1 pine cage of a sheep", "2 pine cages of sheep" (T-1315).
+   * a cage by the animal in it, "1 pine cage of a sheep", "2 pine cages of sheep" (T-1315); a good
+   * with a name of its own by it and with no count, "the skull of Hrolf Notchbrow" (T-1501).
    */
   private rowName(id: EntityId, count: number): string {
     const items = this.items();
@@ -153,11 +155,16 @@ export class TradeSessionScreen implements Screen {
     if (species >= 0) {
       const kind = this.host.registry.table<{ id: string; name: string; plural?: string }>('creatures').byIndex(species);
       const animal = count === 1 ? withArticle(this.strings, (kind?.name ?? '').toLowerCase()) : speciesPlural(kind);
-      return this.strings.get('ui.trade.caged', { cage: name(rec.type, rec.material, count, PLAIN_QUALITY), animal });
+      return `${count} ${this.strings.get('ui.trade.caged', { cage: name(rec.type, rec.material, count, PLAIN_QUALITY), animal })}`;
     }
-    const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
-    if (inner.length === 0) return name(rec.type, rec.material, count, rec.quality);
-    return this.strings.get('ui.trade.packed', { container: name(rec.type, rec.material, count, rec.quality), contents: inner.map((r) => `${r.count} ${name(r.type, r.material, r.count, r.quality)}`).join(', ') });
+    const env = { readers: this.host.readers, registry: this.host.registry, strings: this.strings };
+    const counted = (i: EntityId, r: Item, n: number): string => {
+      const plain = name(r.type, r.material, n, r.quality);
+      return ownName(env, i, plain) ?? `${n} ${plain}`;
+    };
+    const container = counted(id, rec, count);
+    const inner = items.inContainer(id).flatMap((i) => { const r = items.get(i); return r === undefined ? [] : [counted(i, r, r.count)]; });
+    return inner.length === 0 ? container : this.strings.get('ui.trade.packed', { container, contents: inner.join(', ') });
   }
 
   /**
@@ -338,6 +345,8 @@ export class TradeSessionScreen implements Screen {
     // Goods still being carried to the depot: a line under our column, which keeps a row for it.
     const hauls = trade.depotHauls(trade.session()?.depotId ?? 0);
     const sowings = nextSowings(this.host);
+    const revenant = this.host.readers.has('18') ? this.host.readers.of<ThreatsReader>('18').revenant?.() ?? null : null;
+    const revenantSkull = revenant?.state === 'unburied' ? revenant.skullId : 0;
     const sides = ['merchant', 'fortress'] as const;
     for (const side of sides) {
       const rows = this.goods(side);
@@ -355,7 +364,7 @@ export class TradeSessionScreen implements Screen {
         const selected = state.selected === i && this.side === side;
         // Graphics mode: the good's words start past its two-cell picture, on both lines.
         const words = graphics(surface) ? 1 + GOOD_PICTURE : 2;
-        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.count} ${row.name}`, { fg: selected ? t.key : t.text, width: width - 10 });
+        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.name}`, { fg: selected ? t.key : t.text, width: width - 10 });
         // Graphics mode: a good is a row over its two lines, on brass when chosen, ticked while part of
         // the offer; its item's picture two cells square after the mark (24 › Marks, Icon).
         if (graphics(surface)) {
@@ -380,11 +389,13 @@ export class TradeSessionScreen implements Screen {
         const disliked = side === 'fortress' && row.members.some((member) => trade.dislikes(civ, member.id));
         // 20 § The session: seeds of ours that a farm plot is set to sow.
         const sown = side === 'fortress' && !disliked && row.members.some((member) => [...seedsIn(this.host, member.id).keys()].some((m) => sowings.has(m)));
-        const mark = oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
+        // 18 § The revenant: selling his skull ends his risings, a choice the player is told of before it is marked.
+        const ends = side === 'fortress' && revenantSkull !== 0 && row.members.some((member) => member.id === revenantSkull || this.items().inContainer(member.id).includes(revenantSkull));
+        const mark = ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
         const scarceCol = col + words + drawn + 2;
         if (mark !== null && scarceCol < col + width - 1) {
           label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
-          if (oil) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
+          if (oil || ends) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
         }
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');

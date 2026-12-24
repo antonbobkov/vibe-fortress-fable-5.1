@@ -30,6 +30,7 @@ import {
 import { TerrainFacts } from './facts';
 import { TerrainProducer } from './producer';
 import { copyMere, makeReader, type TerrainReader } from './reader';
+import { wagonTileOf } from './shore';
 import { cutsUnderBuilding, precondition } from './rules/transitions';
 import type { BarrowState, Engraving, TerrainStateV1, VaultState } from './state';
 import type { BarrowRecord } from './generate/barrows';
@@ -416,7 +417,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       // `03` § Barrows, § The black mere: the arrival's notes tell the player what this land holds.
       const sealed = this.core.barrows.filter((b) => !b.opened);
       if (sealed.length > 0) ctx.emit({ type: 'BarrowsKnown', count: sealed.length, tile: (sealed[0] as BarrowState).stone });
-      if (this.core.mere !== null) ctx.emit({ type: 'MereKnown', tile: this.core.mere.centre });
+      if (this.core.mere !== null) ctx.emit({ type: 'MereKnown', tile: this.core.mereLanding(wagonTileOf(ctx.readers)) });
     }
     // `JobCompleted` and `JobCancelled` reach 03's job producer (T-M1-10) through the jobs system;
     // `BuildingCompleted` re-checks support once 14 builds constructions (M2).

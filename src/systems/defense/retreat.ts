@@ -1,5 +1,6 @@
 import { C } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
+import { isBodiless } from '@core/species-flags';
 import type { InitContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
@@ -7,20 +8,23 @@ import { isShelterBarrier } from '@systems/dwarves/shelter';
 import { RETREAT_SEARCH_LIMIT } from './constants';
 
 const NO_FIRE = (): boolean => false;
+const NOT_TAKEN = (): boolean => false;
 /** A sort key of (distance, tile index) in one number: above every tile index of a map (2^30). */
 const TILE_KEY = 2 ** 30;
 
 /**
  * The tile a civilian shelters at (19 § Hearth alert retreat). `kept` is the tile it sheltered at
  * so far: with no hall reachable it is kept while the dwarf still reaches it. A tile `underFire` (in a
- * hostile shooter's line of fire) is taken only when no shelter out of the fire is found.
+ * hostile shooter's line of fire) is taken only when no shelter out of the fire is found. `taken` says
+ * whether another dwarf shelters at a tile.
  */
-export function retreatTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex = -1, underFire: (tile: TileIndex) => boolean = NO_FIRE): TileIndex {
-  const safe = shelterTile(ctx, dwarfId, kept, underFire);
-  return safe >= 0 || underFire === NO_FIRE ? safe : shelterTile(ctx, dwarfId, kept, NO_FIRE);
+export function retreatTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex = -1, underFire: (tile: TileIndex) => boolean = NO_FIRE,
+  taken: (tile: TileIndex) => boolean = NOT_TAKEN): TileIndex {
+  const safe = shelterTile(ctx, dwarfId, kept, underFire, taken);
+  return safe >= 0 || underFire === NO_FIRE ? safe : shelterTile(ctx, dwarfId, kept, NO_FIRE, taken);
 }
 
-function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, underFire: (tile: TileIndex) => boolean): TileIndex {
+function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, underFire: (tile: TileIndex) => boolean, taken: (tile: TileIndex) => boolean): TileIndex {
   const pos = ctx.world.entities.get(dwarfId, C.Position);
   if (pos === undefined || !ctx.readers.has('14')) return -1;
   const map = ctx.world.map;
@@ -34,7 +38,7 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   const order = new Float64Array(hall.length);
   for (let k = 0; k < hall.length; k += 1) order[k] = distance(hall[k] as TileIndex) * TILE_KEY + (hall[k] as TileIndex);
   order.sort();
-  const other = (id: EntityId): boolean => id !== dwarfId && ctx.readers.entities.has(id, C.Creature);
+  const other = (id: EntityId): boolean => id !== dwarfId && ctx.readers.entities.has(id, C.Creature) && !isBodiless(ctx.readers.entities, id);
   for (const key of order) {
     const tile = key % TILE_KEY;
     if (!underFire(tile) && !ctx.readers.spatial.someAt(tile, other) && path.passable(tile, 'walker') && path.reachable(from, tile, 'walker')) return tile;
@@ -45,6 +49,25 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   const queue: { tile: TileIndex; doors: number }[] = [{ tile: from, doors: 0 }];
   let best = -1;
   let bestDistance = Infinity;
+  // The hall is reached but has no tile for the dwarf, shot into from end to end or full: a tile near it out of
+  // the fire shelters, with no door between too, one no other dwarf shelters at before one that has company.
+  const hallReached = hall.some((tile) => path.passable(tile, 'walker') && path.reachable(from, tile, 'walker'));
+  let near = -1;
+  let nearKey = Infinity;
+  // A shelter is never farther out from the hearth than the dwarf, counted in the alert's doors: those doors are
+  // about to lock, and once sent every dwarf of a hall under fire out to the cavern side of one, where it shut them.
+  // Looked up only once a tile passes every other test (one search a tick, 14's).
+  let layers: ReadonlyMap<TileIndex, number> | null | undefined;
+  let mine = Infinity;
+  const layerOf = (tile: TileIndex): number => layers?.get(tile) ?? Infinity;
+  const notFartherOut = (tile: TileIndex): boolean => {
+    if (layers === undefined) {
+      layers = buildings.alertLayers();
+      // In an alert door's own doorway the dwarf has the inner side's count.
+      mine = buildings.doorAt(from) ? Math.min(...map.neighbors(from).map(layerOf)) : layerOf(from);
+    }
+    return layers === null || layerOf(tile) <= mine;
+  };
   // The search steps between face neighbours, through a floor or a roof as well as by stairs, so a tile it
   // finds is taken only when a walker reaches it: a dwarf shut out by a locked gate found the halls under
   // its feet and stood outside the gate "Retreating" toward them, sheltered by nothing (T-883). A dwarf on a
@@ -53,10 +76,12 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   const region = path.labelOf(from, 'walker');
   for (let cursor = 0; cursor < queue.length && cursor < RETREAT_SEARCH_LIMIT; cursor += 1) {
     const node = queue[cursor] as { tile: TileIndex; doors: number };
-    if (node.doors > 0 && !map.hasFlag(node.tile, TileFlag.Outdoor) && node.tile !== from && !isShelterBarrier(buildings, node.tile) && !underFire(node.tile) &&
-        (region === 0 || path.labelOf(node.tile, 'walker') === region)) {
+    if ((hallReached || (node.doors > 0 && node.tile !== from)) && !map.hasFlag(node.tile, TileFlag.Outdoor) && !isShelterBarrier(buildings, node.tile) &&
+        !underFire(node.tile) && (region === 0 || path.labelOf(node.tile, 'walker') === region) && notFartherOut(node.tile)) {
       const d = distance(node.tile);
-      if (d < bestDistance || (d === bestDistance && node.tile < best)) { best = node.tile; bestDistance = d; }
+      if (node.doors > 0 && node.tile !== from && (d < bestDistance || (d === bestDistance && node.tile < best))) { best = node.tile; bestDistance = d; }
+      const key = (taken(node.tile) ? 2 ** 20 : 0) + d;
+      if (hallReached && (key < nearKey || (key === nearKey && node.tile < near))) { near = node.tile; nearKey = key; }
     }
     for (const tile of map.neighbors(node.tile)) {
       if (visited.has(tile) || !path.passable(tile, 'walker') || map.kindAt(tile) === TileKind.Open) continue;
@@ -65,6 +90,7 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
     }
   }
   if (best >= 0) return best;
+  if (near >= 0) return near;
   if (!underFire(from) && shutRoom(ctx, buildings, from)) return from;
   const bedroom = buildings.bedroomOf(dwarfId);
   const zone = bedroom === 0 ? undefined : buildings.zone(bedroom);

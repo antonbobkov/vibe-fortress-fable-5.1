@@ -89,6 +89,7 @@ describe('T-1492 the mist nights', () => {
     const lines = (): string[] => mistLines({ strings, readers: w.readers }, w.readers.of<ThreatsReader>('18')).map((l) => l.text);
     expect(lines()).toEqual(['Coming tomorrow night:', `mist on the mere: 3 drowned (0 of ${seen(w).total} buried)`]);
     const shore = w.readers.of<TerrainReader>('03').mereShore();
+    expect(shore, 'T-1509: the warning goes to the shore').toContain(w.events('MistGathering')[0]!['tile']);
     dusk(w);
     expect(w.game.world.calendar.tick - warned).toBe(TICKS_PER_DAY);
     expect(w.events('RestlessRose').map((e) => [e['count'], e['rising']])).toEqual([[3, 'drowned_dead']]);

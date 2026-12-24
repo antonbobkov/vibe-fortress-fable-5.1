@@ -1316,11 +1316,12 @@ export class EmbarkScreen implements Screen {
     }
     if (this.focus === 'filter') {
       // A find field: `Esc` empties it; `Enter`, `Tab` and the arrows hand the keys back to its list.
+      // On the Dwarves tab `Tab` goes on round to the dwarves, and `Shift`+`Tab` back to the skills.
       const find = this.tab === 0 ? this.skillFind : this.filter;
       const list = this.tab === 0 ? this.skills : this.items;
       if (press.key === 'Esc') find.value = '';
       if (press.key === 'Enter' || press.key === 'Tab' || press.key === 'Esc' || press.key === '↓' || press.key === '↑') {
-        this.setFocus(this.listFocus());
+        this.setFocus(this.tab === 0 && press.key === 'Tab' && !press.shift ? 'party' : this.listFocus());
         return true;
       }
       if (this.tab === 3) {

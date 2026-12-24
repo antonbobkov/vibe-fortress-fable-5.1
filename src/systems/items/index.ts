@@ -29,6 +29,7 @@ import {
   type StockpileCommandHost,
 } from './stockpile-commands';
 import { StockpileStore } from './stockpiles';
+import { GraveReturns, returnKey } from './grave-returns';
 import { Hauling, type HolderWant, type JobsView } from './hauling';
 import { WEALTH_EVENT_STEP } from './constants';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
@@ -65,6 +66,7 @@ export {
 } from './stockpiles';
 
 export { Hauling, haulKey, dumpKey, stripKey } from './hauling';
+export { returnKey, type ReturnOrder } from './grave-returns';
 
 export const ITEMS_ID = '13';
 
@@ -105,6 +107,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     'SetStockpilePriority',
     'LinkStockpile',
     'SetStockpileCellar',
+    'ReturnGraveGood',
   ];
 
   private coreRef: ItemCore | null = null;
@@ -112,6 +115,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   private storeRef: StockpileStore | null = null;
   private stockpileHost: StockpileCommandHost | null = null;
   private haulingRef: Hauling | null = null;
+  private returnsRef: GraveReturns | null = null;
   private readerRef: ItemsReader | null = null;
   private rng: RngStream | null = null;
   private entitiesAt: (i: TileIndex) => readonly number[] = () => [];
@@ -214,6 +218,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     this.rotRef = new RotQueue(core, store, (tile) => readers.of<MaterialsReader>('05').temperatureAt(tile),
       () => (readers.has('14') ? readers.of<{ wagon(): EntityId }>('14').wagon() : 0));
     this.powderRef = new PowderHazards(core);
+    const returns = new GraveReturns(core, readers, () => (readers.has('11') ? readers.of<JobsView>('11') : null));
+    this.returnsRef = returns;
     this.readerRef = makeReader(core, readers.entities, this.search, store, () => this.hauling.wants.length,
       (tile) => this.rotRef?.miasma.has(tile) ?? false,
       (tick) => world.entities.with(C.Corpse, C.Item).some((id) => {
@@ -226,7 +232,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         raisableAt: (id) => raisableAt(core, ctx.registry, world.entities, id),
         raisableBodies: () => raisableBodies(core, ctx.registry, world.entities),
         bodiesInTheOpen: () => bodiesInTheOpen(core, ctx.registry, world.entities, (tile) => outdoorTile(world.map, tile)),
-      });
+      },
+      { returnable: (id) => returns.returnable(id), returnOrdered: (id) => returns.ordered(id) });
     type BuildingsView = {
       zoneAt(i: TileIndex): number;
       zone(id: number): { readonly type: string; readonly tiles: readonly TileIndex[] } | undefined;
@@ -314,11 +321,15 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     ctx.register.announcement('MiasmaSpread', { severity: 'alert', stringKey: 'announce.miasma' });
     // 03 § Blasting, the hazards: water or rain spoiled powder or a keg.
     ctx.register.announcement('PowderSpoiled', { severity: 'note', stringKey: 'announce.powder_spoiled' });
-    // `13` § Registrations: job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`).
+    // `13` § Registrations: job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`, `return_grave_good`).
     ctx.register.jobProducer({
       id: 'items',
       produce: () => {},
-      onComplete: (job) => hauling.complete(job as Parameters<Hauling['complete']>[0]),
+      onComplete: (done) => {
+        const job = done as Parameters<Hauling['complete']>[0];
+        if (job.key === returnKey(job.target.ref)) returns.laid(job.target.ref);
+        else hauling.complete(job);
+      },
       onJobEvent: (event) => {
         if (event.type !== 'JobCancelled') return;
         const jobId = event['jobId'] as number;
@@ -338,6 +349,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     // 13 § Items and hazards: powder that fire or heat reaches goes off, and water spoils it.
     this.powderRef?.tick(ctx);
     this.hauling.tick(ctx);
+    this.returnsRef?.tick(ctx);
     const types = core.counts.takeDirty();
     if (types.length > 0) ctx.emit({ type: 'StocksChanged', types });
     const wealth = core.wealth + core.buildingWealth;
@@ -547,6 +559,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   override applyCommand(cmd: Command, ctx: TickContext): CommandResult {
     const spHandler = STOCKPILE_HANDLERS[cmd.type];
     if (spHandler !== undefined) return spHandler(this.stockpileHost as StockpileCommandHost, cmd);
+    if (cmd.type === 'ReturnGraveGood') return this.returnsRef?.order(cmd, ctx) ?? reject('not_found');
     const handler = COMMAND_HANDLERS[cmd.type];
     if (handler === undefined) return reject('not_found');
     return handler({ core: this.core, entities: ctx.readers.entities, jobs: ctx.jobs }, cmd);

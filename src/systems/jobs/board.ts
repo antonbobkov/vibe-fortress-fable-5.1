@@ -9,6 +9,7 @@
 import { C, ItemFlag, type Worker } from '@core/components';
 import { PRIORITY_DEFAULT, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import { mayMind } from '@core/keeper';
 import type { JobProducer, JobsApi, MovementApi, ReaderSetLike, TickContext, WorldLike } from '@core/system';
 import type { Registry } from '@core/registry';
 import type { EntityId, Priority, TileIndex } from '@core/types';
@@ -897,6 +898,7 @@ export class JobBoard implements JobsApi, JobSink {
           job.retryTick = this.now + BLOCKED_RETRY_TICKS;
           continue;
         }
+        delete job.data['threatInput'];
       }
       // T-1156: a reason of the producer's bounded wait (`completeWait`) holds while the producer says so.
       if (reason !== null && this.producers.find((p) => p.id === job.producer)?.completeWait?.(job)?.reason === reason &&
@@ -936,8 +938,8 @@ export class JobBoard implements JobsApi, JobSink {
     return seats === null ? undefined : stands.find((t) => this.seated(seats, t));
   }
 
-  /** Whether the units an input still needs are found from `from`, as a blocked job's retry searches (labels only, nothing reserved). */
-  private inputFound(job: Job, input: JobInput, from: TileIndex): boolean {
+  /** Whether the units an input still needs are found from `from`, as a blocked job's retry searches (labels only, nothing reserved), on the tiles `clear` allows. */
+  private inputFound(job: Job, input: JobInput, from: TileIndex, clear: ((tile: TileIndex) => boolean) | null = null): boolean {
     const units = job.data['inputUnits'] === true && input.wholeItem !== true;
     const count = (id: EntityId): number => (units ? (this.items.countOf?.(id) ?? 1) : 1);
     const needed = this.inputNeeded(job, input);
@@ -948,17 +950,18 @@ export class JobBoard implements JobsApi, JobSink {
     // T-1433: whether the search finds the units depends on where it starts only through the label and the pocket (it
     // takes every item it accepts before it fails, and accepts by those): within a retry pass, which moves nothing, the
     // retries of one input from one region search once.
-    const key = this.foundMemo === null ? '' : this.foundKey(filter, needed, units, from);
-    const known = this.foundMemo?.get(key);
+    const memo = clear === null ? this.foundMemo : null;
+    const key = memo === null ? '' : this.foundKey(filter, needed, units, from);
+    const known = memo?.get(key);
     if (known !== undefined) return known;
     // An item a worker reaches only through forbidden tiles is not found, as the claim's search does not find it.
-    const allowed = this.searchAllowed(from, null) ?? undefined;
+    const allowed = this.searchAllowed(from, clear) ?? undefined;
     const found =
       units && this.items.findUnits !== undefined
         ? this.items.findUnits(filter, needed, from, false, allowed)
         : this.items.findItems(filter, needed, from, allowed);
     const ok = found.reduce((sum, id) => sum + count(id), 0) >= needed;
-    this.foundMemo?.set(key, ok);
+    memo?.set(key, ok);
     return ok;
   }
 
@@ -1085,7 +1088,7 @@ export class JobBoard implements JobsApi, JobSink {
    * nothing more reserved for the short input, when an input cannot be found. The item a failed fetch
    * walk was bound for (`data.unreachableItem`) is passed by in this one search.
    */
-  private reserveInputs(job: Job, from: TileIndex, inside: ((tile: TileIndex) => boolean) | null = null): boolean {
+  private reserveInputs(job: Job, from: TileIndex, inside: ((tile: TileIndex) => boolean) | null = null, threatened: ((tile: TileIndex) => boolean) | null = null): boolean {
     const avoid = job.data['unreachableItem'];
     delete job.data['unreachableItem'];
     for (const input of job.inputs) {
@@ -1099,7 +1102,9 @@ export class JobBoard implements JobsApi, JobSink {
       const filter = { ...input.filter, excludeIds: excluded };
       // A sheltering civilian looks only at items inside its shelter, so it finds what `workedInside` saw;
       // nobody takes an item it reaches only through forbidden tiles (T-859).
-      const allowed = this.searchAllowed(from, inside) ?? undefined;
+      // Nor an item by a hostile, unless the job is for that very item (T-1504): then nobody was offered it.
+      const clear = threatened === null || input.filter.itemId !== undefined ? inside : (t: TileIndex): boolean => !threatened(t) && inside?.(t) !== false;
+      const allowed = this.searchAllowed(from, clear) ?? undefined;
       // A partial stack is split, for a build as for a workshop (T-568): seven pallets share one stack of cloth.
       const found = units && this.items.findUnits !== undefined
         ? this.items.findUnits(filter, needed, from, true, allowed)
@@ -1593,7 +1598,7 @@ export class JobBoard implements JobsApi, JobSink {
   private eligible(job: Job, workerId: EntityId): boolean {
     if (this.shelteredFrom(job, workerId)) return false;
     const threat = this.avoidedThreatTile(workerId);
-    if (threat >= 0 && this.avoidsThreat(job, threat)) return false;
+    if (threat >= 0 && this.avoidsThreat(job, threat, this.avoidedThreat(workerId))) return false;
     if (this.nearFire(job, workerId)) return false;
     if (this.underFire(job, workerId)) return false;
     const assigned = job.data['assignedWorker'];
@@ -1613,9 +1618,13 @@ export class JobBoard implements JobsApi, JobSink {
   /**
    * `11` § Assignment: a civilian with a remembered threat skips a job whose anchor, or every one of whose
    * stand tiles, lies on the threat's level within `THREAT_RADIUS` of its last seen tile. The stand tiles
-   * count because a stair is cut from the level above it.
+   * count because a stair is cut from the level above it. So does the tile of an input it names and has not
+   * fetched (T-1504): a haul or a burial begins there, though its anchor is safe at home. `hostile` is the
+   * creature remembered, for the bearer's truce ({@link underTruce}).
    */
-  avoidsThreat(job: Job, threat: TileIndex): boolean {
+  avoidsThreat(job: Job, threat: TileIndex, hostile: EntityId = 0): boolean {
+    if (this.namedInputTiles(job, hostile).some((t) => this.nearTile(t, threat))) return true;
+    if (this.underTruce(job, hostile)) return false;
     const anchor = this.anchorTile(job);
     if (this.nearTile(anchor, threat)) return true;
     // Stand tiles lie beside the anchor or one level above it (a stair's): nothing farther can be near.
@@ -1624,6 +1633,29 @@ export class JobBoard implements JobsApi, JobSink {
       Math.max(Math.abs(map.xOf(anchor) - map.xOf(threat)), Math.abs(map.yOf(anchor) - map.yOf(threat))) > THREAT_RADIUS + 1) return false;
     const stands = this.standTiles(job);
     return stands.length > 0 && stands.every((t) => this.nearTile(t, threat));
+  }
+
+  /**
+   * The tiles of the inputs a job names one by one (a haul's item, a burial's body) and has not fetched, where
+   * `hostile` would mind who fetches them: a keeper lets by who comes by order for a good to put back in its barrow.
+   */
+  private namedInputTiles(job: Job, hostile: EntityId): TileIndex[] {
+    const out: TileIndex[] = [];
+    if (this.typeId(job) === 'return_grave_good' && this.underTruce(job, hostile)) return out;
+    for (const input of job.inputs) {
+      const id = input.filter.itemId;
+      if (id === undefined || input.delivered.includes(id)) continue;
+      const at = this.items.tileOf(id);
+      if (this.world.map.validIndex(at)) out.push(at);
+    }
+    return out;
+  }
+
+  /** 18 § The keeper of a barrow, the bearer's truce: by day, a job that brings a good of a barrow back to its keeper may end beside it. */
+  private underTruce(job: Job, hostile: EntityId): boolean {
+    const barrow = hostile === 0 ? undefined : this.world.entities.get(hostile, C.Hostile)?.keeper?.barrow;
+    if (barrow === undefined) return false;
+    return this.readers.calendar.isDaylight && job.inputs.some((i) => i.filter.itemId !== undefined && this.world.entities.get(i.filter.itemId, C.Item)?.graveOf === barrow);
   }
 
   /** Whether two tiles share a level and lie within `THREAT_RADIUS` of each other horizontally. */
@@ -1652,6 +1684,7 @@ export class JobBoard implements JobsApi, JobSink {
     job.data['threatHostile'] = hostileId;
     const pos = this.world.entities.get(hostileId, C.Position);
     if (pos !== undefined) job.data['threatTile'] = this.world.map.index(pos.x, pos.y, pos.z);
+    this.releaseThreatened(job);
     if (this.threatHolds(job)) {
       // As an unclaim: undelivered inputs go back to the fortress while the job waits; site inputs stay.
       this.releaseReservations(job, true);
@@ -1660,20 +1693,64 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   /**
-   * Whether the hostile a job remembers (`data.threatHostile`) still threatens it: it lives, and every
-   * stand tile of the job (its anchor when it has none) lies on its level within `THREAT_RADIUS` and is
-   * one it can come at (16 § Threat detection).
+   * Whether the hostile a job remembers (`data.threatHostile`) still threatens it: it lives, and an input the
+   * job names and has not fetched, or every stand tile of the job (its anchor when it has none), lies on its
+   * level within `THREAT_RADIUS` and is one it can come at (16 § Threat detection); or the job was blocked for
+   * want of any other input than those beside it (`data.threatInput`), and still finds none.
    */
   threatHolds(job: Job): boolean {
+    const under = this.jobThreat(job);
+    if (under === null) return false;
+    const hostile = Number(job.data['threatHostile']);
+    if (this.namedInputTiles(job, hostile).some(under)) return true;
+    if (!this.underTruce(job, hostile)) {
+      const stands = this.standTiles(job);
+      if ((stands.length > 0 ? stands : [this.anchorTile(job)]).every(under)) return true;
+    }
+    if (job.data['threatInput'] !== true) return false;
+    const from = this.retryOrigin(job);
+    return !job.inputs.every((input) => this.inputFound(job, input, from, (t) => !under(t)));
+  }
+
+  /** The test of the tiles the hostile a job remembers threatens now, or null when it is gone. */
+  private jobThreat(job: Job): ((tile: TileIndex) => boolean) | null {
     const hostile = job.data['threatHostile'];
-    if (typeof hostile !== 'number' || hostile === 0 || !this.world.entities.alive(hostile)) return false;
+    return typeof hostile === 'number' ? this.threatOf(hostile) : null;
+  }
+
+  private threatOf(hostile: EntityId): ((tile: TileIndex) => boolean) | null {
+    if (hostile === 0 || !this.world.entities.alive(hostile)) return null;
     const pos = this.world.entities.get(hostile, C.Position);
-    if (pos === undefined) return false;
+    if (pos === undefined) return null;
     const map = this.world.map;
     const at = map.index(pos.x, pos.y, pos.z);
-    const stands = this.standTiles(job);
-    const tiles = stands.length > 0 ? stands : [this.anchorTile(job)];
-    return tiles.every((t) => this.nearTile(t, at) && hostileReaches(this.readers, this.world.entities, this.registry, hostile, at, t));
+    const minds = this.world.entities.get(hostile, C.Hostile);
+    return (t) => this.nearTile(t, at) && mayMind(map, minds, 0, t) && hostileReaches(this.readers, this.world.entities, this.registry, hostile, at, t);
+  }
+
+  /**
+   * `11` § Assignment step 4 (T-1504): the tiles a claim takes no unnamed input from, those by the hostile
+   * the worker remembers and by the one that last drove a worker off the job; null when there is neither.
+   */
+  private threatenedInputs(job: Job, workerId: EntityId): ((tile: TileIndex) => boolean) | null {
+    const under = this.jobThreat(job);
+    const remembered = this.avoidedThreatTile(workerId);
+    if (under === null && remembered < 0) return null;
+    return (t) => under?.(t) === true || (remembered >= 0 && this.nearTile(t, remembered));
+  }
+
+  /** Let go the unnamed inputs a job holds beside the hostile it remembers, so the next claim looks for others. */
+  private releaseThreatened(job: Job): void {
+    const under = this.jobThreat(job);
+    if (under === null) return;
+    for (const input of job.inputs) {
+      if (input.filter.itemId !== undefined) continue;
+      input.reserved = input.reserved.filter((id) => {
+        if (input.delivered.includes(id) || !under(this.items.tileOf(id))) return true;
+        this.releaseItem(id, job.id);
+        return false;
+      });
+    }
   }
 
   /**
@@ -1703,6 +1780,11 @@ export class JobBoard implements JobsApi, JobSink {
   /** 10's `avoidedThreatTile` for a worker, or -1 (the jobs reader's `keptByThreat`). */
   avoidedThreatTileOf(workerId: EntityId): TileIndex {
     return this.avoidedThreatTile(workerId);
+  }
+
+  /** 10's `avoidedThreat` for a worker: the hostile it keeps clear of, or 0. */
+  avoidedThreat(workerId: EntityId): EntityId {
+    return this.readers.has('10') ? this.readers.of<{ avoidedThreat?(id: EntityId): EntityId }>('10').avoidedThreat?.(workerId) ?? 0 : 0;
   }
 
   private avoidedThreatTile(workerId: EntityId): TileIndex {
@@ -1812,6 +1894,11 @@ export class JobBoard implements JobsApi, JobSink {
   /** `claim(w, job)`: reserve inputs and the tool; `missing_input` / `no_tool` block the job. */
   claim(workerId: EntityId, job: Job): boolean {
     this.invalidateWorkAvailability();
+    if (this.knownThreat(job)) {
+      this.releaseReservations(job, true);
+      this.block(job, 'threatened');
+      return false;
+    }
     job.state = 'claimed';
     job.workerId = workerId;
     job.claimedTick = this.now;
@@ -1820,8 +1907,11 @@ export class JobBoard implements JobsApi, JobSink {
     const from = this.workerTile(workerId);
     this.revalidateDelivered(job);
     const sheltered = this.sheltersWork(workerId, job);
-    if (!this.reserveInputs(job, sheltered ? from : this.inputOrigin(job, workerId), sheltered ? this.shelterInside(workerId) : null)) {
-      this.unclaim(job, 'missing_input');
+    const origin = sheltered ? from : this.inputOrigin(job, workerId);
+    const inside = sheltered ? this.shelterInside(workerId) : null;
+    const threatened = this.threatenedInputs(job, workerId);
+    if (!this.reserveInputs(job, origin, inside, threatened)) {
+      this.unclaim(job, threatened !== null && this.onlyByThreat(job, workerId, origin, inside) ? 'threatened' : 'missing_input');
       return false;
     }
     if (job.tool === 'ranged' && this.items.findRangedKit !== undefined) {
@@ -1852,6 +1942,43 @@ export class JobBoard implements JobsApi, JobSink {
       job.data['toolToFetch'] = tool;
     }
     this.notify(job, { type: 'JobClaimed', jobId: job.id, jobType: this.typeId(job), workerId, target: job.target.ref });
+    return true;
+  }
+
+  /**
+   * T-1504: an input the job names lies beside a hostile that holds another job blocked `threatened` (a dead
+   * dwarf's gear is a haul for each piece): one flight from it is enough for them all. The job then remembers it.
+   */
+  private knownThreat(job: Job): boolean {
+    const others = this.blockedBy.get('threatened');
+    if (others === undefined || others.size === 0 || !job.inputs.some((i) => i.filter.itemId !== undefined)) return false;
+    const known = new Set<EntityId>();
+    for (const id of others) {
+      const other = this.jobs.get(id);
+      if (other?.state === 'blocked' && other.blockedReason === 'threatened') known.add(Number(other.data['threatHostile'] ?? 0));
+    }
+    for (const hostile of [...known].sort((a, b) => a - b)) {
+      const under = this.threatOf(hostile);
+      if (under === null || !this.namedInputTiles(job, hostile).some(under)) continue;
+      const pos = this.world.entities.get(hostile, C.Position);
+      job.data['threatHostile'] = hostile;
+      if (pos !== undefined) job.data['threatTile'] = this.world.map.index(pos.x, pos.y, pos.z);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * A claim found no input clear of a hostile: whether there is one beside it, so that the job waits for the
+   * hostile to go (`threatened`) and not for goods. The job then remembers the worker's, if it had none.
+   */
+  private onlyByThreat(job: Job, workerId: EntityId, from: TileIndex, inside: ((tile: TileIndex) => boolean) | null): boolean {
+    if (!job.inputs.every((input) => this.inputFound(job, input, from, inside))) return false;
+    job.data['threatInput'] = true;
+    if (!this.threatHolds(job)) {
+      job.data['threatHostile'] = this.avoidedThreat(workerId);
+      job.data['threatTile'] = this.avoidedThreatTile(workerId);
+    }
     return true;
   }
 

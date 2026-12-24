@@ -81,7 +81,7 @@ describe('T-1487 a lingerer in the panels', () => {
     const said = (event: GameEvent) => log.announce(event, w.readers, w.tick);
     const lingered = said(w.events('Lingered')[0]!)!;
     expect(lingered.severity).toBe('alert');
-    expect(lingered.line.text).toMatch(/^Orm Ashbrow has not left\./);
+    expect(lingered.line.text).toMatch(/^Orm Ashbrow has not left, body lost\./);
     expect(lingered.line.text).not.toContain('{');
     expect(lingered.line.subject).toBe(id);
     expect(said({ type: 'LingererSeen', id, dwarfId: dead, byId: living, name: 'Orm Ashbrow', tile: w.index(25, 20, Z), first: true } as GameEvent)!.line.text)
