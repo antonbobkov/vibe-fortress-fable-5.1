@@ -91,12 +91,13 @@ A Kind-killer's one setting. The trait's name is the stem and "-killer": Goblin-
 | `spider` | Spider | 1 | `giant_cave_spider` | — | — | giant cave spiders | vault, trader, inspired | — | 1 |
 | `stalker` | Stalker | 1 | `blind_stalker` | — | — | blind stalkers | vault, trader, inspired | — | 1 |
 | `wyrm` | Wyrm | 1 | `magma_wyrm` | — | — | magma wyrms | vault, trader, inspired | — | 1 |
-| `beast` | Beast | 1 | `wolf` `bear` `snow_leopard` `crocodile` `crag_eagle` | — | — | wild beasts | vault, trader, inspired | — | 1 |
+| `beast` | Beast | 1 | `wolf` `bear` `snow_leopard` `crocodile` `crag_eagle` `wolverine` `hyena` `night_cat` `dune_scorpion` | — | — | wild beasts | vault, trader, inspired | — | 1 |
 | `bandit` | Bandit | 1 | `hillfolk_bandit` | — | — | bandits | vault, trader, inspired | — | 1 |
 | `bat` | Bat | 1 | `cave_bat` `blood_bat` | — | — | bats | vault, trader, inspired | — | 1 |
 | `rabbit` | Rabbit | 1 | `rabbit` | — | — | rabbits | vault, trader, inspired | — | 1 |
 | `crab` | Crab | 1 | `cave_crab` | — | — | cave crabs | vault, trader, inspired | — | 1 |
 | `warden` | Warden | 1 | `vault_warden` | — | — | vault wardens | vault | — | 1 |
+| `rat` | Rat | 1 | `rat` | — | — | rats | vault, trader, inspired | — | 1 |
 
 ## Item quirks
 

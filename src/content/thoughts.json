@@ -525,6 +525,21 @@
     "announce": false
   },
   {
+    "id": "cat_left_a_rat",
+    "name": "cat left a rat",
+    "text": "Found a rat in the bed. The cat meant well.",
+    "value": 1,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "VerminKilled",
+      "target": "with a gift: the owner of the cat, whose bed it is"
+    },
+    "announce": false
+  },
+  {
     "id": "caught_in_rain",
     "name": "caught in rain",
     "text": "Got soaked.",
@@ -1561,6 +1576,23 @@
     "announce": true
   },
   {
+    "id": "rats_in_the_larder",
+    "name": "rats in the larder",
+    "text": "There are rats in the larder.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 24,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "MealEaten",
+      "target": "while LARDER_RATS vermin or more live in the hall (08 § Vermin)"
+    },
+    "announce": false
+  },
+  {
     "id": "restless",
     "name": "restless",
     "text": "I have nothing to do.",
@@ -2544,6 +2576,23 @@
     "group": "none",
     "trigger": {
       "condition": "sulk weep"
+    },
+    "announce": false
+  },
+  {
+    "id": "woken_by_geese",
+    "name": "woken by geese",
+    "text": "The geese woke me. It was the caravan.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 12,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "SentryCalled",
+      "target": "for a stranger: each dwarf asleep within GEESE_WAKE_RADIUS of the animal"
     },
     "announce": false
   },

@@ -190,7 +190,11 @@
         "bear",
         "snow_leopard",
         "crocodile",
-        "crag_eagle"
+        "crag_eagle",
+        "wolverine",
+        "hyena",
+        "night_cat",
+        "dune_scorpion"
       ]
     },
     "phrase": "wild beasts",
@@ -282,6 +286,23 @@
     "phrase": "vault wardens",
     "roads": [
       "vault"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "rat",
+    "stem": "Rat",
+    "points": 1,
+    "test": {
+      "species": [
+        "rat"
+      ]
+    },
+    "phrase": "rats",
+    "roads": [
+      "vault",
+      "trader",
+      "inspired"
     ],
     "wave": 1
   }

@@ -1182,6 +1182,24 @@ export class ItemCore implements ItemsApi {
     this.host.destroyed?.(itemId);
   }
 
+  /**
+   * 08 § Habits, `strip`: a body picked clean. A dwarf's becomes its named skeleton, as rot makes it;
+   * any other is gone, for its eater to lay down its bones. What it wore lies on its tile. Null for what is no body on a tile.
+   */
+  stripBody(corpseId: EntityId): 'skeleton' | 'gone' | null {
+    const corpse = this.entities.get(corpseId, C.Corpse);
+    const tile = this.tileOf(corpseId);
+    if (corpse === undefined || tile < 0) return null;
+    for (const wornId of new Set([...corpse.wornItems, ...this.carriedItems(corpseId)])) if (this.get(wornId)?.carriedBy === corpseId) this.dropAt(wornId, tile);
+    if (corpse.dwarfName !== null) {
+      this.entities.add(corpseId, C.Corpse, { ...corpse, wornItems: [] });
+      this.setRot(corpseId, 3, this.host.facts.typeIndex('skeleton'), this.host.facts.materialIndex('skull_bone'));
+      return 'skeleton';
+    }
+    this.destroy(corpseId, 'eaten');
+    return 'gone';
+  }
+
   /** 25's Raise: {@link raiseBody}. */
   raiseBody(corpseId: EntityId, risenId: EntityId): EntityId[] {
     return raiseBody(this, this.entities, corpseId, risenId);

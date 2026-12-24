@@ -63,7 +63,8 @@ armorReduction = Σ over armor pieces covering `part` (outer layer first): piece
                  // one function, `armorReduction` in combat/melee.ts, for the blow, the missile and the inspector's `armorValue`
 damage = max(0, raw − armorReduction)
 if damageType == blunt and armorReduction > 0: damage = max(damage, raw × BLUNT_THROUGH_PERCENT / 100)    // blunt bruises through armor
-damage = damage × fire_percent / 100 per covering piece that has it, for a hit whose wound is a burn; frost_percent likewise for frost (25)
+damage = damage × fire_percent / 100 per covering piece that has it, for a hit whose wound is a burn; frost_percent likewise for frost (25);
+    // a covering piece whose material has a firePercent (cinder shell: 50) lets that share of a burn through, enchanted or not
 damage = round(damage × (100 − min(10, Toughness(def) / 10)) / 100)    // Toughness reduction (17)
 emit DamageDealt { defender, part, damageType, amount: damage, attackerId, weaponId }
 emit AttackResolved { attacker, defender, part, damageType, amount, outcome: hit }

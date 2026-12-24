@@ -1278,6 +1278,28 @@ function letGo(m: EntityId, pos: TileIndex, rose: TileIndex, ctx: TickContext): 
   ctx.world.services.movement?.stopWalking(m);
 }
 
+/** § Stealth: a hidden member is seen: a thief runs, an ambush is sprung. `byId`: the dead who saw it, or 0. */
+function spotted(m: EntityId, H: Hostile, P: Party | undefined, byId: EntityId, ctx: TickContext): void {
+  H.stealthed = false;
+  H.spotted = true;
+  if (P?.purpose === 'thief') {
+    ctx.emit({ type: 'ThiefSpotted', id: m, ...(byId === 0 ? {} : { byId }) });
+    if (P.state !== 'retreat') P.stateSince = ctx.tick;
+    P.state = 'retreat';
+    P.outcome = P.loot.length > 0 || (P.escapedLootCount ?? 0) > 0 ? 'looted' : 'withdrew';
+  } else if (P?.purpose === 'ambush') {
+    springAmbush(H.partyId, P, ctx);
+  }
+}
+
+/** § Stealth; 08 § Habits, `signal`: a sentry animal has called at the hidden `m`, as a guard animal's bark. */
+export function spottedBySentry(m: EntityId, ctx: TickContext): void {
+  const H = ctx.world.entities.get(m, C.Hostile);
+  if (H?.stealthed !== true || H.spotted || !ctx.world.entities.alive(m)) return;
+  spotted(m, H, H.partyId === 0 ? undefined : ctx.world.entities.get(H.partyId, C.Party), 0, ctx);
+}
+
+
 export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: TickContext, targets?: readonly FortressTarget[]): void {
   const entities = ctx.world.entities;
   if (!entities.alive(m)) return;
@@ -1304,18 +1326,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   // 1. Stealth and spotting
   const seen = H.stealthed && checkSpotted(m, pos, ctx, targets);
   const byId = H.stealthed && !seen ? seenByTheDead(m, pos, ctx) : 0;
-  if (seen || byId !== 0) {
-    H.stealthed = false;
-    H.spotted = true;
-    if (P?.purpose === 'thief') {
-      ctx.emit({ type: 'ThiefSpotted', id: m, ...(byId === 0 ? {} : { byId }) });
-      if (P.state !== 'retreat') P.stateSince = ctx.tick;
-      P.state = 'retreat';
-      P.outcome = P.loot.length > 0 || (P.escapedLootCount ?? 0) > 0 ? 'looted' : 'withdrew';
-    } else if (P?.purpose === 'ambush') {
-      springAmbush(H.partyId, P, ctx);
-    }
-  }
+  if (seen || byId !== 0) spotted(m, H, P, byId, ctx);
 
   // 2. Retreating
   if (P && P.state === 'retreat') {

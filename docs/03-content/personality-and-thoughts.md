@@ -268,6 +268,9 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `beast_driven_off` | "We sent the {beast} away." | +6 | 96 | linear | 1 | pride | `BeastLeft` driven_off (everyone) |
 | `beast_slain` | "We killed the {beast}. There will be a feast." | +10 | 168 | linear | 1 | pride | `BeastLeft` slain (everyone) |
 | `beast_took_mine` | "The {beast} took what was mine." | −4 | 72 | halflife | 1 | none | `BeastLeft` the owners of what it took |
+| `cat_left_a_rat` | "Found a rat in the bed. The cat meant well." | +1 | 24 | linear | 1 | comfort | `VerminKilled` with a `gift`: the owner of the cat, whose bed it is |
+| `rats_in_the_larder` | "There are rats in the larder." | −2 | 24 | halflife | 1 | comfort | `MealEaten` while `LARDER_RATS` vermin or more live in the hall (08 § Vermin) |
+| `woken_by_geese` | "The geese woke me. It was the caravan." | −1 | 12 | halflife | 1 | comfort | `SentryCalled` for a stranger: each dwarf asleep within `GEESE_WAKE_RADIUS` of the animal |
 
 ## Announcement flags
 

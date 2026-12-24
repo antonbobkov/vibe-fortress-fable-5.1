@@ -24,8 +24,8 @@ const registry = contentRegistry();
 const likes = registry.table<LikeDef>('likes');
 const Z = 32;
 
-/** The flat-test world hashes (seed `deepholm`, the default embark) with the likes taken out: `world-hashes.json`'s values as they would be without T-848 (re-taken at T-1191, the wagon at the centre, at T-1168, the walks a need errand's plan counts, at T-NEW founders-sleep-in-wagon, the idle founders round the wagon, at T-1248, the wagon's saved number, at T-1389, the wagon keeping its food, at T-1402, the talk relief and the mood numbers; tick 1000 again at T-1451, 18's saved night flag at hour 20). */
-const BEFORE: Readonly<Record<number, string>> = { 1000: 'c2315a578b6a3fba', 5000: 'e9bee5eced5d2721' };
+/** The flat-test world hashes (seed `deepholm`, the default embark) with the likes taken out: `world-hashes.json`'s values as they would be without T-848 (re-taken at T-1191, the wagon at the centre, at T-1168, the walks a need errand's plan counts, at T-NEW founders-sleep-in-wagon, the idle founders round the wagon, at T-1248, the wagon's saved number, at T-1389, the wagon keeping its food, at T-1402, the talk relief and the mood numbers; tick 1000 again at T-1451, 18's saved night flag at hour 20; both at T-1566, the later animals' stream and the two of them hunters take). */
+const BEFORE: Readonly<Record<number, string>> = { 1000: '53ee74f7207f17a6', 5000: 'ab718b02cc987e30' };
 
 /** The world hash with the likes taken out: no `Personality.likes`, no `10.likes` stream, no `welcomed`. */
 function hashWithoutLikes(game: HeadlessGame): string {

@@ -14,7 +14,7 @@ import {
   type SystemId,
   type TickContext,
 } from '@core/system';
-import type { Edge, EntityId, TileIndex } from '@core/types';
+import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { ArtifactRecord } from '@systems/items/artifact-list';
@@ -44,7 +44,7 @@ import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
 import { humOfTheHidden } from './hum';
 import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
-import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
+import { makeThreatsReader, sizeBandOf, type DueParty, type ThreatsReader } from './reader';
 import {
   applyScheduleStep,
   calculatePartySize,
@@ -64,6 +64,7 @@ import {
   chooseGoal,
   releaseStolenAnimals,
   springAmbush,
+  spottedBySentry,
   stepThreatMembers,
   stepThreatParties,
 } from './ai';
@@ -199,6 +200,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'MistGathering',
     'SpellCast',
     'BeastLeft',
+    // 08 § Habits: a sentry animal called at someone hidden.
+    'SentryCalled',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -302,6 +305,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       () => mistSeen(this.mist, ctx.world.entities),
       (art) => captainArtSeen(ctx.registry, art, artifactRecords(ctx)),
       () => beastOutlook(this.beasts, this.hall(), ctx.world.calendar.tick, ctx.registry),
+      (days) => this.dueWithin(days, ctx.world.calendar.tick),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -492,6 +496,21 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // animals, pets and livestock add nothing.
     this.renownParts = smoothRenown(this.renownParts, renownSample(portable, traded, dwarfPopulation(ctx)));
     this.renownVal = renownTotal(this.renownParts, this.renownEarned);
+  }
+
+  /** 08 § Habits: `ThreatsReader.dueWithin`. A kind goes out on the first day at or after its `nextTick`. */
+  private dueWithin(days: number, now: Tick): DueParty[] {
+    const out: DueParty[] = [];
+    for (const kind of ['raid', 'siege', 'ambush']) {
+      const entry = this.schedule.get(kind);
+      if (entry === undefined || entry.earliestTick < 0 || entry.pendingSpawnTick > 0) continue;
+      const tick = Math.ceil(entry.nextTick / TICKS_PER_DAY) * TICKS_PER_DAY;
+      if (tick <= now || tick > now + days * TICKS_PER_DAY) continue;
+      // The passes are closed in winter (§ Schedule peril): nobody comes, whatever the schedule says.
+      if (kind !== 'ambush' && this.peril <= 2 && seasonOf(tick + (entry.warningDays > 0 ? WARNING_DAYS * TICKS_PER_DAY : 0)) === 3) continue;
+      out.push({ kind, edge: this.spec?.civEdges?.gloam ?? 'n', tick });
+    }
+    return out.sort((a, b) => a.tick - b.tick);
   }
 
   /**
@@ -799,6 +818,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       handleDeepsilverMined(tile, ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
     } else if (event.type === 'DeepsilverWorked') {
       handleDeepsilverWorked(Number(event['amount']), event['tile'] as TileIndex, ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
+    } else if (event.type === 'SentryCalled') {
+      if (event['cause'] === 'hidden') spottedBySentry(event['targetId'] as EntityId, ctx);
     } else if (event.type === 'TrapTriggered') {
       const cId = event['creatureId'] as EntityId;
       if (typeof cId === 'number') {

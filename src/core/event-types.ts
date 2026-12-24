@@ -308,6 +308,11 @@ export const EVENT_TYPES = [
   'Raised',
   'RisenFell',
   'RisenReleased',
+  'SentryCalled',
+  'HeraldGathered',
+  'HabitActed',
+  'VerminSeen',
+  'VerminKilled',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -536,7 +541,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   MonsterEmerged: "id, cavern / ids[], tile",
   DeepStirred: "level",
   HostileFled: "id[, nerve, species]",
-  DoorBreakAttempt: "id, doorId[, ram, strikes, engine] (strikes: the strikes it counts, for a catapult's stone; engine: a catapult's)",
+  DoorBreakAttempt: "id, doorId[, ram, strikes, engine, eaten] (eaten: the door is gone at once, into something's belly; strikes: the strikes it counts, for a catapult's stone; engine: a catapult's)",
   RamDropped: "partyId, id, tile",
   LockPickHeard: "partyId, id, doorId, tile, kind, material, by",
   LockPicked: "partyId, id, doorId, tile, kind, material[, wrong]",
@@ -618,6 +623,11 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   Raised: "id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first",
   RisenFell: "id, dwarfId, name, tile, cause, itemId",
   RisenReleased: "casterId, count, reason",
+  SentryCalled: "id, species, cause, tile[, targetId][, who, civ]",
+  HeraldGathered: "species, edge",
+  HabitActed: "id, species, habit, act, count, tile, told[, itemType, material][, of, name]",
+  VerminSeen: "species, count, loose",
+  VerminKilled: "species, by[, gift]",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

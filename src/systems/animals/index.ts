@@ -56,15 +56,25 @@ import {
   HERDS_STREAM,
   SPIT_PERMILLE,
   SPITTING_SPECIES,
+  FAUNA_STREAM,
+  NEST_TRINKET,
+  NEST_TRINKET_MATERIAL,
+  RATTER_GIFT_ONE_IN,
+  RATTER_RADIUS,
 } from './constants';
+import { removeLeavingEquipment } from '@systems/items/leaving';
+import type { DueParty } from '@systems/threats/reader';
 import { AnimalFacts } from './facts';
 import { dropIfDown, flierLanded, flierStruck, isFlier, roostColony, tickFlier } from './fliers';
-import { chunkCentre, fightNoise, hearsNoise, isHeavySleeperId, packOf, strikeBack, tickAnimal, tileOf, wakeStruck, type BrainHost } from './brain';
+import { chunkCentre, fightNoise, hearsNoise, isHeavySleeperId, movementClassOf, packOf, strikeBack, tickAnimal, tileOf, wakeStruck, type BrainHost } from './brain';
 import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, pastureSide, stepOffDoor, thinkTame, type TameHost } from './tame';
 import { AnimalsProducer, productKey, slaughterKey, trainKey, type AnimalsProducerHost } from './producer';
 import { Hives } from './hives';
 import type { AnimalsReader } from './reader';
-import { initialCavernSpawn, dailySpawn, dailyHerds, leavers, regionSurfaceSpecies, surfaceCap, cavernCap, type SpawnHost } from './spawn';
+import { Foraging } from './forage';
+import { Infest, type InfestHost } from './infest';
+import { Signals } from './signal';
+import { initialCavernSpawn, dailySpawn, dailyHerds, dailyFauna, leavers, regionSurfaceSpecies, surfaceCap, cavernCap, type FaunaRule, type SpawnHost } from './spawn';
 import type { AnimalsStateV1, EggRecord, SpeciesCount } from './state';
 import { pastureFull, pastureGrass, pastureGround, restMark, type PastureRest, type PastureRoom } from './pastures';
 
@@ -75,7 +85,11 @@ export { AnimalsProducer, honeyKey, trainKey, type AnimalsProducerHost } from '.
 export { Hives, type HivesHost } from './hives';
 export { pastureFull, pastureGrass, pastureGround, restMark, type PastureGrass, type PastureRest, type PastureRoom } from './pastures';
 export { AnimalFacts, type SpeciesRow, type Diet, type Temperament } from './facts';
-export { cavernCap, dailyHerds, dailySpawn, dangerousQuiet, edgeSpawnTiles, farFromDwarves, groupSize, groupTiles, herdPermille, leavers, regionSurfaceSpecies, spawnPermille, surfaceCap, type SpawnHost } from './spawn';
+export { Foraging, type ForageDeps } from './forage';
+export { habitOf, type Habit, type HabitHook, type HabitParams } from './habits';
+export { Infest, infestCap } from './infest';
+export { edgeChunk, Signals } from './signal';
+export { cavernCap, dailyFauna, dailyHerds, dailySpawn, dangerousQuiet, edgeSpawnTiles, farFromDwarves, groupSize, groupTiles, herdPermille, leavers, regionSurfaceSpecies, spawnPermille, surfaceCap, type SpawnHost } from './spawn';
 export type { AnimalsReader } from './reader';
 
 /** The id 08 registers its reader under. */
@@ -108,7 +122,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   readonly order = 8;
   override readonly cadence = ANIMALS_CADENCE;
   override readonly phase = ANIMALS_PHASE;
-  override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'SeasonChanged', 'CreatureDied', 'CorpseCreated', 'AttackResolved', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ThreatNearby', 'CreatureCaged', 'TilesChanged'];
+  override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'SeasonChanged', 'CreatureDied', 'CorpseCreated', 'AttackResolved', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ThreatNearby', 'CreatureCaged', 'CaravanArrived', 'ImmigrantsArrived', 'TilesChanged'];
   override readonly ownsCommands: readonly CommandType[] = [
     'SetBreedingCap',
     'AssignPasture',
@@ -129,6 +143,20 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   private readerRef: AnimalsReader | null = null;
   private brainRef: BrainHost | null = null;
   private spawnRef: SpawnHost | null = null;
+  /** `08` § Fauna: the brains' host for the later animals, whose draws are on `FAUNA_STREAM`. */
+  private faunaBrainRef: BrainHost | null = null;
+  private foragingRef: Foraging | null = null;
+  /** `08` § Habits, signal, and § Vermin. */
+  private readonly signals = new Signals();
+  readonly infest = new Infest();
+  /** `08` § Fauna: the region's traits' rules, by species. */
+  private readonly faunaRules = new Map<number, FaunaRule>();
+  /** `08` § Fauna: the tick the last dangerous group of the later fauna arrived, -1 for none. */
+  private lastFaunaDangerousTick = -1;
+  /** `08` § Habits, `nest`: each nest tree and what lies in it, until the tree is felled. */
+  private readonly hoards = new Map<TileIndex, EntityId[]>();
+  /** `08` § Habits: the day of each species' last note, by content id. */
+  private readonly actedOnDay = new Map<string, number>();
   private initialTiers: number[] = [];
   private readonly initializedCaverns = new Set<number>();
   /** T-545: the tick the last dangerous surface group arrived, -1 for none (`08` § Wild spawning). */
@@ -217,6 +245,17 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     return this.brainRef;
   }
 
+  /** The host a creature thinks with: its own, for the later animals, so their draws move no older one (`08` § Fauna). */
+  private brainOf(id: EntityId): BrainHost {
+    return this.facts.isFauna(this.entities.get(id, C.Creature)?.species ?? 0) && this.faunaBrainRef !== null ? this.faunaBrainRef : this.brain;
+  }
+
+  /** `08` § Habits: the `forage` hook. */
+  get foraging(): Foraging {
+    if (this.foragingRef === null) throw new Error('08 animals: used before init');
+    return this.foragingRef;
+  }
+
   /** The tame brain's host. */
   get tameHost(): TameHost {
     if (this.tameHostRef === null) throw new Error('08 animals: used before init');
@@ -252,7 +291,30 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       .some(([species]) => (this.facts.row(species)?.cavern?.initial ?? 0) > 0));
     const biome = ctx.registry.table<BiomeRow>('biomes').byId(this.options.spec.biome);
     this.wildlifeDensity = biome?.wildlifeDensity ?? 1000;
+    this.faunaRules.clear();
+    if (ctx.registry.hasTable('regionTraits')) {
+      for (const trait of this.options.spec.traits) {
+        for (const rule of ctx.registry.table<{ id: string; fauna?: readonly { species: string; cap?: number; times?: number }[] }>('regionTraits').byId(trait)?.fauna ?? []) {
+          this.faunaRules.set(this.facts.indexOf(rule.species), { ...this.faunaRules.get(this.facts.indexOf(rule.species)), ...(rule.cap === undefined ? {} : { cap: rule.cap }), ...(rule.times === undefined ? {} : { times: rule.times }) });
+        }
+      }
+    }
+    this.foragingRef = new Foraging({
+      registry: ctx.registry,
+      isEgg: (item) => this.eggs.has(item),
+      hoard: (tree, item) => void this.hoards.set(tree, [...(this.hoards.get(tree) ?? []), item]),
+      newNest: (c, tree, oneIn) => this.newNest(c, tree, oneIn),
+      firstToday: (species, tick) => {
+        const id = this.facts.idOf(species);
+        const day = Math.floor(tick / TICKS_PER_DAY);
+        if (this.actedOnDay.get(id) === day) return false;
+        this.actedOnDay.set(id, day);
+        return true;
+      },
+    });
     this.brainRef = this.makeBrainHost();
+    const worldOf = ctx.world;
+    this.faunaBrainRef = Object.create(this.brainRef, { rng: { get: () => worldOf.rngFor(FAUNA_STREAM) } }) as BrainHost;
     this.tameHostRef = this.makeTameHost();
     this.spawnRef = this.makeSpawnHost();
     this.hivesRef = new Hives({
@@ -271,6 +333,13 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('PetAdopted', { severity: 'note', stringKey: 'announce.pet_adopted' });
     ctx.register.announcement('SpatOn', { severity: 'note', stringKey: 'announce.spat_on', oneOf: { field: 'first', values: [true] } });
     ctx.register.announcement('RoostFound', { severity: 'note', stringKey: 'announce.roost_found' });
+    // `08` § Habits and § Vermin.
+    ctx.register.announcement('SentryCalled', { severity: 'alert', stringKey: 'announce.sentry', keyField: 'cause', oneOf: { field: 'cause', values: ['hidden', 'dangerous'] } });
+    ctx.register.announcement('SentryCalled', { severity: 'note', stringKey: 'announce.sentry.stranger' });
+    ctx.register.announcement('HeraldGathered', { severity: 'alert', stringKey: 'announce.herald_gathered' });
+    ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.body_taken', oneOf: { field: 'told', values: ['alert'] } });
+    ctx.register.announcement('HabitActed', { severity: 'note', stringKey: 'announce.animal_habit', keyField: 'told', oneOf: { field: 'told', values: ['eat', 'nest', 'carry_off', 'strip'] } });
+    ctx.register.announcement('VerminSeen', { severity: 'note', stringKey: 'announce.vermin_seen' });
     ctx.register.announcement('FlierSwooped', { severity: 'alert', stringKey: 'announce.flier_swooped', category: 'combat' });
     // `08` § Player-facing behavior: "A pack of wolves has arrived from the north" (note) (T-M7-10).
     // A dangerous surface species is an alert (08 § Player-facing behavior); the first row that matches wins.
@@ -301,6 +370,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       },
       targetOf: (id) => world.services.combat?.targetOf(id) ?? this.targets.get(id) ?? 0,
       harmlessFor: (id) => world.services.combat?.harmlessFor(id) ?? 0,
+      foraging: this.foraging,
       provokedBy: (id) => this.provoked.get(id) ?? 0,
       grazed: (tile) => {
         this.claimGraze(tile);
@@ -426,6 +496,18 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       },
       skipGraze: (animalId, tile, until) => void this.grazeSkips.set(animalId, { tile, until }),
       grazableShrub: (tile) => this.grazableShrub(tile),
+      verminNear: (id, at, tick) => {
+        let best = 0 as EntityId;
+        let bestD = RATTER_RADIUS + 1;
+        const map = this.map;
+        for (const rat of this.infest.living(this.brain, tick)) {
+          const to = tileOf(this.brain, rat);
+          if (to < 0 || map.zOf(to) !== map.zOf(at) || !this.entities.alive(rat)) continue;
+          const d = Math.max(Math.abs(map.xOf(to) - map.xOf(at)), Math.abs(map.yOf(to) - map.yOf(at)));
+          if (d < bestD && this.readers.pathing.reachable(at, to, movementClassOf(this.brain, id))) { best = rat; bestD = d; }
+        }
+        return best;
+      },
       isColdSnap: () => this.readers.has('06') && this.readers.of<{ state(): string }>('06').state() === 'cold_snap',
       stationTile: (animalId, assignedTo) => {
         if (assignedTo === 0) {
@@ -669,6 +751,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     const world = this.world as WorldLike;
     const readers = this.readers;
     const lastDangerous = (tick?: number): number => (tick === undefined ? this.lastDangerousTick : (this.lastDangerousTick = tick));
+    const lastFauna = (tick?: number): number => (tick === undefined ? this.lastFaunaDangerousTick : (this.lastFaunaDangerousTick = tick));
     return {
       map: world.map,
       facts: this.facts,
@@ -685,6 +768,14 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       breachedCaverns: () => this.breachedCaverns(),
       cavernTiles: (tier) => this.cavernTiles(tier),
       spawn: (species, at) => this.spawnCreature(species, at),
+      faunaRule: (species) => this.faunaRules.get(species),
+      bodiesInTheOpen: () => (readers.has('13') ? readers.of<{ bodiesInTheOpen?(): number }>('13').bodiesInTheOpen?.() ?? 0 : 0),
+      get lastFaunaDangerousTick() {
+        return lastFauna();
+      },
+      set lastFaunaDangerousTick(tick: number) {
+        lastFauna(tick);
+      },
       peril: () => (readers.has('18') ? readers.of<{ schedulePeril(): number }>('18').schedulePeril() : 0),
       get lastDangerousTick() {
         return lastDangerous();
@@ -714,10 +805,12 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     for (const id of wild) {
       if (ctx.world.entities.get(id, C.Creature)?.cagedIn) continue;
       // 08 § Fliers: a creature of 22's flier class thinks with the fliers' brain.
-      if (isFlier(this.brain, id)) tickFlier(this.brain, ctx, id);
-      else tickAnimal(this.brain, ctx, id);
+      const brain = this.brainOf(id);
+      if (isFlier(brain, id)) tickFlier(brain, ctx, id);
+      else tickAnimal(brain, ctx, id);
     }
     this.tickTame(ctx);
+    this.signals.look(this.brain, ctx);
     for (const id of this.despawnQueue.splice(0)) this.despawn(ctx, id);
     if (this.hourlyDue) {
       this.hourlyDue = false;
@@ -779,6 +872,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
 
   /** `08` § Pastures and feeding: the hourly condition rise, the starving note and the death. */
   private hourly(ctx: TickContext): void {
+    if (this.readers.has('18')) this.signals.herald(this.brain, ctx, (days) => this.readers.of<{ dueWithin?(days: number): DueParty[] }>('18').dueWithin?.(days) ?? []);
     this.noticeRoost(ctx);
     this.colonize(ctx);
     const entities = ctx.world.entities;
@@ -906,6 +1000,12 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     for (const group of dailyHerds(this.spawner, () => ctx.world.rngFor(HERDS_STREAM), season)) {
       for (const id of group.ids) ctx.emit({ type: 'AnimalSpawned', id, species: this.facts.idOf(group.species) });
     }
+    // `08` § Fauna: the later animals last, on their own stream, then what the larder draws.
+    for (const group of dailyFauna(this.spawner, () => ctx.world.rngFor(FAUNA_STREAM), season, ctx.tick)) {
+      for (const id of group.ids) ctx.emit({ type: 'AnimalSpawned', id, species: this.facts.idOf(group.species) });
+    }
+    this.infest.daily(this.infestHost(ctx), ctx);
+    this.signals.prune(this.brain, ctx.tick);
     const wild = ctx.world.entities.with(C.Wild);
     // "Predators are *hungry* every `PREDATOR_HUNGER_DAYS` days" (they stop after a kill, M6).
     const period = PREDATOR_HUNGER_DAYS * TICKS_PER_DAY;
@@ -938,6 +1038,36 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     this.guano(ctx);
     this.hives.daily(ctx);
     this.recount();
+  }
+
+  private infestHost(ctx: TickContext): InfestHost {
+    return {
+      brain: this.brain, foraging: this.foraging, stream: () => ctx.world.rngFor(FAUNA_STREAM),
+      spawn: (species, at) => this.spawnCreature(species, at), despawn: (c, id) => this.despawn(c, id),
+      creatureCount: () => ctx.world.entities.with(C.Creature).length,
+    };
+  }
+
+  /** `08` § Habits, `nest`: one nest in `oneIn` holds a trinket that was never the hall's: a ring of silver. */
+  private newNest(ctx: TickContext, tree: TileIndex, oneIn: number): void {
+    this.hoards.set(tree, this.hoards.get(tree) ?? []);
+    if (oneIn <= 0 || ctx.world.rngFor(FAUNA_STREAM).int(1, oneIn) !== 1) return;
+    const items = ctx.registry.table('items');
+    const materials = ctx.registry.table('materials');
+    if (!items.has(NEST_TRINKET) || !materials.has(NEST_TRINKET_MATERIAL)) return;
+    const ring = ctx.spawn.item(items.index(NEST_TRINKET), materials.index(NEST_TRINKET_MATERIAL), tree, 1, 3);
+    if (ring === 0) return;
+    ctx.world.services.items?.setFlag(ring, ItemFlag.Forbidden, true);
+    this.hoards.set(tree, [...(this.hoards.get(tree) ?? []), ring]);
+  }
+
+  /** A nest tree is a tree no more: its hoard is anyone's again. */
+  private spillHoards(ctx: TickContext): void {
+    for (const [tree, items] of Array.from(this.hoards.entries()).sort((a, b) => a[0] - b[0])) {
+      if (this.map.kindAt(tree) === TileKind.Tree) continue;
+      this.hoards.delete(tree);
+      for (const id of items) if (ctx.world.entities.has(id, C.Item)) ctx.world.services.items?.setFlag(id, ItemFlag.Forbidden, false);
+    }
   }
 
   /**
@@ -1233,6 +1363,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     const creature = ctx.world.entities.get(id, C.Creature);
     if (creature === undefined) return;
     ctx.emit({ type: 'AnimalLeft', id, species: this.facts.idOf(creature.species) });
+    // What it still holds goes with it (13 § Containers in play).
+    if (this.readers.has('13') && this.readers.of<{ carriedItems(id: EntityId): EntityId[] }>('13').carriedItems(id).length > 0) removeLeavingEquipment(ctx.world, id);
     this.targets.delete(id);
     this.provoked.delete(id);
     ctx.world.entities.destroy(id);
@@ -1454,6 +1586,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     // T-446: the fortress's extent changes with its buildings and zones.
     if (event.type === 'BuildingCompleted' || event.type === 'BuildingRemoved' || event.type === 'ZoneChanged') this.fortressNear = null;
     if (event.type === 'TilesChanged') {
+      if (this.hoards.size > 0) this.spillHoards(ctx);
       // 07 has written its change to these tiles (a grazed tile cleared, or later regrown): their claims end.
       if (this.grazeEmitted.length > 0) {
         const changed = new Set((event['tiles'] as readonly TileIndex[] | undefined) ?? []);
@@ -1489,6 +1622,10 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         this.nestBoxes.sort((a, b) => a - b);
       }
       this.hives.built(id);
+      return;
+    }
+    if (event.type === 'CaravanArrived' || event.type === 'ImmigrantsArrived') {
+      this.signals.strangers(this.brain, ctx, { who: event.type === 'CaravanArrived' ? 'caravan' : 'migrants', ...(typeof event['civ'] === 'string' ? { civ: event['civ'] } : {}) });
       return;
     }
     if (event.type === 'HourPassed') {
@@ -1545,6 +1682,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     }
     if (event.type === 'CreatureDied') {
       const id = event['id'] as EntityId;
+      this.verminDied(event, id, ctx);
       for (const animalId of ctx.world.entities.with(C.Tame)) {
         const tame = ctx.world.entities.get(animalId, C.Tame);
         if (tame !== undefined && tame.petOf === id) ctx.world.entities.add(animalId, C.Tame, { ...tame, petOf: 0 });
@@ -1599,24 +1737,25 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       const attacker = event['attackerId'];
       if (typeof target === 'number' && typeof attacker === 'number' && ctx.world.entities.alive(target)) {
         this.provoked.set(target, attacker);
+        const brain = this.brainOf(target);
         const wild = ctx.world.entities.get(target, C.Wild);
         if (wild !== undefined) {
           // T-535: an animal struck (hit) in its sleep wakes; T-540: a miss, parry or block on
           // it is the loudest noise short of a hit and wakes it the same way on a roll; T-538: an
           // aggressive animal struck awake strikes back (08 § Wild behavior, `sleep` and *Struck*).
-          const woke = wild.state !== 'sleep' || event['outcome'] === 'hit' || hearsNoise(this.brain, wild, NOISE_MISS_PERMILLE, 0);
+          const woke = wild.state !== 'sleep' || event['outcome'] === 'hit' || hearsNoise(brain, wild, NOISE_MISS_PERMILLE, 0);
           // 08 § Fliers: a flier struck flees or dives at the striker in place of the walkers' rules.
-          const flier = isFlier(this.brain, target);
+          const flier = isFlier(brain, target);
           const next = !woke ? wild
-            : flier ? flierStruck(this.brain, ctx, target, wild, attacker)
-              : wild.state === 'sleep' ? wakeStruck(this.brain, ctx, target, wild, attacker) : strikeBack(this.brain, ctx, target, wild, attacker);
+            : flier ? flierStruck(brain, ctx, target, wild, attacker)
+              : wild.state === 'sleep' ? wakeStruck(brain, ctx, target, wild, attacker) : strikeBack(brain, ctx, target, wild, attacker);
           if (next !== wild) ctx.world.entities.add(target, C.Wild, next);
-          if (flier) dropIfDown(this.brain, ctx, target);
+          if (flier) dropIfDown(brain, ctx, target);
         }
         // 08 § Fliers: a dive ends at its first blow that lands.
         const diver = ctx.world.entities.get(attacker, C.Wild);
         if (diver !== undefined && event['outcome'] === 'hit' && isFlier(this.brain, attacker)) {
-          const landed = flierLanded(this.brain, ctx, attacker, diver, (Number(event['amount']) || 0) > 0);
+          const landed = flierLanded(this.brainOf(attacker), ctx, attacker, diver, (Number(event['amount']) || 0) > 0);
           if (landed !== diver) ctx.world.entities.add(attacker, C.Wild, landed);
         }
       }
@@ -1788,6 +1927,20 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
 
   // ---------- the reader ----------
 
+  /**
+   * `08` § Vermin, Ratters: vermin has died: `VerminKilled` with who did it. One in `RATTER_GIFT_ONE_IN`
+   * a pet kills is a gift: it lies on its dwarf's bed, when the dwarf has one.
+   */
+  private verminDied(event: GameEvent, id: EntityId, ctx: TickContext): void {
+    const species = this.entities.get(id, C.Creature)?.species ?? Number(event['species'] ?? 0);
+    if (!this.facts.isVermin(species)) return;
+    const by = Number(event['killerId'] ?? 0) as EntityId;
+    const owner = by === 0 ? 0 : this.entities.get(by, C.Tame)?.petOf ?? 0;
+    const hasBed = owner !== 0 && this.readers.has('14') && this.readers.of<BuildingsReader>('14').bedroomOf(owner) !== 0;
+    const gift = hasBed && this.facts.isRatter(this.entities.get(by, C.Creature)?.species ?? 0) && ctx.world.rngFor(FAUNA_STREAM).int(1, RATTER_GIFT_ONE_IN) === 1;
+    ctx.emit({ type: 'VerminKilled', species: this.facts.idOf(species), by, ...(gift ? { gift: owner } : {}) });
+  }
+
   /** The ids that are no summon; the list itself when the game has none. */
   private unsummoned(ids: EntityId[]): EntityId[] {
     if (this.entities.store(C.Summoned).size === 0) return ids;
@@ -1835,6 +1988,10 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       // Worked out afresh: a read between ticks must not fill the tick's memo the brains use.
       pastureRest: (zoneId) => this.workOutRest(zoneId, new Set(this.readers.has('07') ? this.readers.of<PlantsReader>('07').bareSoil() : [])),
       isDangerous: (s) => this.facts.isDangerous(asSpecies(s)),
+      habit: (s) => this.facts.habitOf(asSpecies(s)),
+      isVermin: (s) => this.facts.isVermin(asSpecies(s)),
+      verminCount: () => this.infest.living(this.brain).length,
+      looseFood: () => this.foraging.looseUnits(this.brain),
       nestBoxes: () => this.readers.has('14') ? this.readers.of<BuildingsReader>('14').byTag(NEST_BOX_TAG).filter((id) => this.readers.of<BuildingsReader>('14').get(id)?.state === 'built') : [],
       hives: () => this.hives.ids.slice(),
       hiveFlowers: (id) => (this.hives.ids.includes(id) ? this.hives.flowers(id, this.map) : 0),
@@ -1856,6 +2013,11 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       stateVersion: 1,
       ...(this.initializedCaverns.size > 0 ? { initializedCaverns: Array.from(this.initializedCaverns).sort((a, b) => a - b) } : {}),
       ...(this.lastDangerousTick < 0 ? {} : { lastDangerousTick: this.lastDangerousTick }),
+      ...(this.lastFaunaDangerousTick < 0 ? {} : { lastFaunaDangerousTick: this.lastFaunaDangerousTick }),
+      ...(this.hoards.size === 0 ? {} : { hoards: sortedPairs(this.hoards).map(([t, items]): [TileIndex, EntityId[]] => [t, items.slice()]) }),
+      ...(this.actedOnDay.size === 0 ? {} : { actedOnDay: Array.from(this.actedOnDay.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1)) }),
+      ...(this.infest.noticed.size === 0 ? {} : { verminNoticed: Array.from(this.infest.noticed.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1)) }),
+      ...this.signals.serialize(),
       ...(this.spatOnDay < 0 ? {} : { spatOnDay: this.spatOnDay }),
       ...(this.roosts.length === 0 ? {} : { roosts: this.roosts.slice() }),
       ...(this.roostFound ? { roostFound: true } : {}),
@@ -1905,6 +2067,14 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     for (const tier of state.initializedCaverns ?? []) this.initializedCaverns.add(tier);
     this.lastDangerousTick = state.lastDangerousTick ?? -1;
     this.spatOnDay = state.spatOnDay ?? -1;
+    this.lastFaunaDangerousTick = state.lastFaunaDangerousTick ?? -1;
+    this.hoards.clear();
+    for (const [t, items] of state.hoards ?? []) this.hoards.set(t, items.slice());
+    this.actedOnDay.clear();
+    for (const [s, day] of state.actedOnDay ?? []) this.actedOnDay.set(s, day);
+    this.infest.noticed.clear();
+    for (const [s, season] of state.verminNoticed ?? []) this.infest.noticed.set(s, season);
+    this.signals.deserialize(state);
     this.roosts.length = 0;
     this.roosts.push(...(state.roosts ?? []));
     this.roostFound = state.roostFound === true;

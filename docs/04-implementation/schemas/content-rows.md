@@ -12,6 +12,7 @@ interface MaterialDef extends RowBase {
   class: MaterialClass; value: number; density: number; hardness: number; color: Id<ColorDef>;
   meltsAtC: number; burnable: boolean; burnTicks: number; sharpness?: number;
   nextStage?: Id<MaterialDef>;
+  firePercent?: number; // the share of a fire hit a worn piece of it lets through (16)
   // derived at load: magmaSafe = meltsAtC > MAGMA_C
 }
 interface MineralDef extends MaterialDef {
@@ -74,7 +75,12 @@ interface BodyPlanDef extends RowBase {
 }
 interface AttackDef { name: string; type: DamageType | 'burn'; damage: number; size: number; range?: number;
                     onHit?: { kind: 'pain'; value: number; ticks: number } /* creatures.md's "(venom: pain +V for T ticks)" */ }
+interface CreatureHabitDef extends RowBase { // habits.md; the hooks and parameters of 08 § Habits
+  hooks: ('forage'|'signal'|'infest')[]; params: Record<string, number | string | boolean | string[]>; line: string;
+  own?: { species: Id<SpeciesDef>; params: Record<string, number | string | boolean | string[]>; line?: string }[];
+}
 interface SpeciesDef extends RowBase {
+  habit?: Id<CreatureHabitDef>; // and the flags fauna, vermin, ratter
   plan: Id<BodyPlanDef>; size: number; speed: Fixed; diet: 'grazer'|'carnivore'|'omnivore'|'none';
   temper: 'timid'|'neutral'|'territorial'|'aggressive'; movementClass: MovementClass; nocturnal: boolean;
   products?: { kind: 'milk'|'wool'|'eggs'; intervalDays: number }[]; meatValue: number; hideValue: number; shell?: boolean;
@@ -155,6 +161,7 @@ interface RegionTraitDef extends RowBase {
   requirements: { biomes?: Id<BiomeDef>[]; notBiomes?: Id<BiomeDef>[];
                   tempBands?: ('frozen'|'cold'|'temperate'|'warm'|'hot')[]; peril?: [number, number]; wealth?: [number, number]; temper?: [number, number];
                   deepness?: [number, number]; river?: boolean; volcano?: boolean; geology?: string[] };
+  fauna?: { species: Id<SpeciesDef>; cap?: number; times?: number }[]; // 08 § Fauna: cap 0 bans it
   freq: Permille; companion: boolean; hooks: Record<string, unknown>;   // keys are the hook names in 03, 06, 07, 08, 18
 }
 interface CivDef extends RowBase { species: Id<SpeciesDef>; homePreference: string; caravanSeason: Season | null; caravanFromYear: number;

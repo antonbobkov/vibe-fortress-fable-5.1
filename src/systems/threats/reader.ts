@@ -9,7 +9,7 @@ import { SEASON_NAMES } from '@core/calendar';
 import { C, type Party } from '@core/components';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { EntityStore } from '@core/entities';
-import type { EntityId, TileIndex } from '@core/types';
+import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { ThreatScheduleEntry } from './schedule';
 import type { RevenantState } from './revenant';
 import type { PendingArrivalState } from './state';
@@ -72,6 +72,13 @@ export interface RevenantView extends Readonly<RevenantState> {
   readonly due: 'tomorrow' | 'tonight' | null;
 }
 
+/** A war party due (`dueWithin`). */
+export interface DueParty {
+  readonly kind: string;
+  readonly edge: string;
+  readonly tick: Tick;
+}
+
 export interface ThreatsReader {
   activeParties(): readonly EntityId[];
   party(id: EntityId): Party | undefined;
@@ -100,6 +107,11 @@ export interface ThreatsReader {
   cavernMonsters(n: number): EntityId[];
   /** The warned parties still to come, soonest first. */
   coming(): readonly ComingParty[];
+  /**
+   * 08 § Habits, `signal`: the raids, sieges and ambushes whose warning, or whose coming when they give
+   * none, falls within `days` days, soonest first: the kind, the edge and the tick; no size and no hour.
+   */
+  dueWithin(days: number): readonly DueParty[];
   /** The living Hollow-born, ascending (the Threats panel's Deep count). */
   hollowBorn(): EntityId[];
   /** 18 § The revenant: the named dead of an old battlefield, and when he rises next, once warned of; null for none. */
@@ -131,8 +143,10 @@ export function makeThreatsReader(
   getMist?: () => MistSeen | null,
   seenArt?: (art: CaptainArt) => CaptainArtSeen | null,
   getBeasts?: () => BeastOutlook,
+  getDue?: (days: number) => readonly DueParty[],
 ): ThreatsReader {
   return {
+    dueWithin: (days) => getDue?.(days) ?? [],
     mist: () => getMist?.() ?? null,
     beasts: () => getBeasts?.() ?? null,
     activeParties: () => {

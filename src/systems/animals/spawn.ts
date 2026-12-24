@@ -14,6 +14,7 @@
  * leaving: over the species cap, or longer on the map than WILD_LIFETIME_DAYS
  * wild herds (domestic species that also live wild): the same rule with HERD_SPAWN_PERMILLE and the
  *   herd's group, on a stream of their own, after the ordinary spawning
+ * the later fauna (the `fauna` flag): the same rules on `FAUNA_STREAM`, last, so no older draw moves
  * ```
  */
 
@@ -69,6 +70,18 @@ export interface SpawnHost {
   peril?(): number;
   /** T-545: the tick the last dangerous surface group arrived, -1 for none; `dailySpawn` sets it. */
   lastDangerousTick: number;
+  /** `08` § Fauna: the tick the last dangerous group of the later fauna arrived, -1 for none. */
+  lastFaunaDangerousTick?: number;
+  /** `08` § Fauna: what the region's traits do to a species of the later fauna (`regions-biomes-and-traits.md`, `fauna`). */
+  faunaRule?(species: number): FaunaRule | undefined;
+  /** 13's `bodiesInTheOpen()`, which a habit's `drawnBy` waits for; 0 without 13. */
+  bodiesInTheOpen?(): number;
+}
+
+/** A trait's hold on one later species: its cap in place of its own (0: it never comes), or its weight so many times over. */
+export interface FaunaRule {
+  readonly cap?: number;
+  readonly times?: number;
 }
 
 /**
@@ -94,6 +107,8 @@ function scale(value: number, percent: number): number {
 export function surfaceCap(host: SpawnHost, species: number, weight: number): number {
   const id = host.facts.idOf(species);
   if (host.traits.includes('serene_vale') && SERENE_VALE_BANNED.includes(id)) return 0;
+  const rule = host.faunaRule?.(species);
+  if (rule?.cap !== undefined) return rule.cap;
   let cap = scale(host.facts.baseCap(weight), Math.max(1, Math.round(host.wildlifeDensity / 10)));
   if (host.traits.includes('beastwood')) {
     cap = scale(cap, BEASTWOOD_ALL_FACTOR_PERCENT);
@@ -128,7 +143,7 @@ export function regionSurfaceSpecies(host: Pick<SpawnHost, 'facts' | 'biome' | '
 /** The cavern fauna cap of a species: the row's own `cap`, ×1.5 with `fungal_depths`. */
 export function cavernCap(host: SpawnHost, species: number): number {
   const row = host.facts.row(species);
-  const base = row?.cavern?.cap ?? 0;
+  const base = host.faunaRule?.(species)?.cap ?? row?.cavern?.cap ?? 0;
   return host.traits.includes('fungal_depths') ? scale(base, FUNGAL_DEPTHS_CAVERN_FACTOR_PERCENT) : base;
 }
 
@@ -136,7 +151,7 @@ export function cavernCap(host: SpawnHost, species: number): number {
 export function groupSize(host: SpawnHost, species: number): number {
   const row = host.facts.row(species);
   const frostYak = host.traits.includes('frostmarrow') && host.facts.idOf(species) === FROSTMARROW_YAK;
-  const [lo, hi] = frostYak ? FROSTMARROW_YAK_GROUP : row?.group ?? [1, 1];
+  const [lo, hi] = frostYak ? FROSTMARROW_YAK_GROUP : row?.herd?.group ?? row?.group ?? [1, 1];
   const n = host.rng.int(lo, hi);
   const doubled = host.traits.includes('beastwood') && BEASTWOOD_SPECIES.includes(host.facts.idOf(species));
   return (doubled ? n * BEASTWOOD_SPECIES_FACTOR_PERCENT / 100 : n) + perilFliers(host, species);
@@ -299,6 +314,64 @@ export function dailyHerds(host: SpawnHost, stream: () => RngStream, season: num
   return out;
 }
 
+/** `08` § Fauna: a later species' weight in the biome, with the region's traits. */
+export function faunaWeight(host: Pick<SpawnHost, 'faunaRule'>, species: number, weight: number): number {
+  return weight * (host.faunaRule?.(species)?.times ?? 1);
+}
+
+/** `08` § Habits, `drawnBy`: while so many bodies lie in the open, a species drawn by them comes `drawnTimes` as readily. */
+function drawnTimes(host: SpawnHost, species: number): number {
+  const p = host.facts.habitOf(species)?.params;
+  if (p?.drawnBy === undefined || p.drawnTimes === undefined) return 1;
+  return (host.bodiesInTheOpen?.() ?? 0) >= p.drawnBy ? p.drawnTimes : 1;
+}
+
+/** `08` § Fauna: whether a dangerous species of the later fauna keeps quiet: the spell of any dangerous arrival holds it. */
+function faunaQuiet(host: SpawnHost, tick: number): boolean {
+  return dangerousQuiet(host, tick) || dangerousQuiet({ traits: host.traits, lastDangerousTick: host.lastFaunaDangerousTick ?? -1 }, tick);
+}
+
+/**
+ * `08` § Fauna: one day's arrivals of the later fauna, on `stream` alone: the surface species, the
+ * herds, and the fauna of each breached cavern, by the rules of the older ones. `stream` is asked for
+ * only on a map that has a later species, so a map without one never makes the stream.
+ */
+export function dailyFauna(base: SpawnHost, stream: () => RngStream, season: number, tick: number): SpawnedGroup[] {
+  const surface = base.facts.surfaceSpecies(base.biome, season, true);
+  const herds = base.facts.herdSpecies(base.biome, season, true);
+  const caverns = base.breachedCaverns().map((tier) => ({ tier, list: base.facts.cavernSpecies(tier, true) })).filter((c) => c.list.length > 0);
+  if (surface.length === 0 && herds.length === 0 && caverns.length === 0) return [];
+  const rng = stream();
+  const host = Object.create(base, { rng: { value: rng } }) as SpawnHost;
+  const out: SpawnedGroup[] = [];
+  const come = (species: number, permille: number, cap: number, tiles: (cls: MovementClass) => readonly TileIndex[]): SpawnedGroup | null => {
+    if (cap <= 0 || host.countWild(species) >= cap || host.creatureCount() >= MAX_CREATURES) return null;
+    if (!rng.chance(Math.min(1000, permille))) return null;
+    const cls = (host.facts.row(species)?.movementClass ?? 'walker') as MovementClass;
+    const pool = tiles(cls);
+    if (pool.length === 0) return null;
+    const group = spawnGroup(host, species, pool[rng.int(0, pool.length - 1)] as TileIndex, cls, cap);
+    if (group.ids.length === 0) return null;
+    out.push(group);
+    return group;
+  };
+  for (const [species, own] of surface) {
+    const dangerous = host.facts.isDangerous(species);
+    if (dangerous && faunaQuiet(host, tick)) continue;
+    const weight = faunaWeight(host, species, own);
+    const group = come(species, spawnPermille(weight) * drawnTimes(host, species), surfaceCap(host, species, weight), (cls) => edgeSpawnTiles(host, cls));
+    if (dangerous && group !== null) base.lastFaunaDangerousTick = tick;
+  }
+  for (const [species, own] of herds) {
+    const weight = faunaWeight(host, species, own);
+    come(species, herdPermille(weight), surfaceCap(host, species, weight), (cls) => edgeSpawnTiles(host, cls));
+  }
+  for (const { tier, list } of caverns) {
+    for (const [species, own] of list) come(species, spawnPermille(faunaWeight(host, species, own)), cavernCap(host, species), () => host.cavernTiles(tier));
+  }
+  return out;
+}
+
 function spawnGroup(host: SpawnHost, species: number, anchor: TileIndex, cls: MovementClass, cap: number): SpawnedGroup {
   const room = Math.max(0, cap - host.countWild(species));
   const n = Math.min(groupSize(host, species), room, Math.max(0, MAX_CREATURES - host.creatureCount()));
@@ -318,13 +391,17 @@ export function leavers(host: SpawnHost, season: number, tick: number, wild: rea
   const caps = new Map<number, number>();
   for (const [species, weight] of regionSurfaceSpecies(host, season)) caps.set(species, surfaceCap(host, species, weight));
   for (const [species, weight] of host.facts.herdSpecies(host.biome, season)) caps.set(species, surfaceCap(host, species, weight));
+  for (const list of [host.facts.surfaceSpecies(host.biome, season, true), host.facts.herdSpecies(host.biome, season, true)]) {
+    for (const [species, own] of list) caps.set(species, surfaceCap(host, species, faunaWeight(host, species, own)));
+  }
   const over = new Map<number, number>();
   const out: EntityId[] = [];
   const lifetime = WILD_LIFETIME_DAYS * TICKS_PER_DAY;
   for (const id of wild) {
     const info = entities.get(id);
     if (info === undefined) continue;
-    if (host.facts.row(info.species)?.roost !== undefined) continue;
+    // A colony is its roost's, and vermin the larder's (08 § Fliers, § Vermin).
+    if (host.facts.row(info.species)?.roost !== undefined || host.facts.isVermin(info.species)) continue;
     if (tick - info.arrivedTick > lifetime) {
       out.push(id);
       continue;

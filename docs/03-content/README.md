@@ -15,6 +15,7 @@ A `## Planned rows` section at the end of a document holds rows that are specifi
 | [items.md](items.md) | Every item type: category path, value multiplier, stack, container, rot, glyph |
 | [weapons-and-armor.md](weapons-and-armor.md) | Weapons, launchers, ammunition, armor with coverage and layers, the damage-type table, worked examples |
 | [artifacts.md](artifacts.md) | Item classes, item traits, killer kinds, quirks, and what each source of artifacts draws from |
+| [habits.md](habits.md) | Creature habits: what one animal does that no other does, its hook, its numbers and its line |
 | [creatures.md](creatures.md) | Body plans; every species with size, speed, temperament, products, attacks, spawn rules, gear |
 | [plants.md](plants.md) | Crops, cave crops, wild shrubs, rare cave patches, trees, brewing, growth arithmetic |
 | [skills-and-professions.md](skills-and-professions.md) | Skill ladder, labors, every skill with its profession and attributes |

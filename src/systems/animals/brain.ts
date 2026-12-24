@@ -46,6 +46,7 @@ import type { MovementApi, ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import {
   APPROACH_RADIUS,
+  STEALTH_NOTICE_RADIUS,
   ATTACK_PERCEPTION_GRACE_TICKS,
   EAT_CORPSE_TICKS,
   FLEE_BLOOD_PERCENT,
@@ -72,9 +73,10 @@ import {
   WILD_THINK_TICKS,
 } from './constants';
 import type { AnimalFacts } from './facts';
+import type { Foraging } from './forage';
 
-/** `08` § Wild behavior: the nine states. */
-export type WildState = 'idle' | 'graze' | 'wander' | 'flee' | 'hunt' | 'attack' | 'eat' | 'sleep' | 'leave';
+/** `08` § Wild behavior: the nine states, and § Habits' `forage`. */
+export type WildState = 'idle' | 'graze' | 'wander' | 'flee' | 'hunt' | 'attack' | 'eat' | 'sleep' | 'leave' | 'forage';
 
 export const WILD_STATES: readonly WildState[] = Object.freeze([
   'idle',
@@ -86,6 +88,7 @@ export const WILD_STATES: readonly WildState[] = Object.freeze([
   'eat',
   'sleep',
   'leave',
+  'forage',
 ]);
 
 /** The eight directions the flee sample walks. */
@@ -115,6 +118,8 @@ export interface BrainHost {
   targetOf?(id: EntityId): EntityId;
   /** 16 § Targeting: ticks since a blow by or on the animal did damage in its fight with its target. */
   harmlessFor?(id: EntityId): number;
+  /** `08` § Habits: the `forage` hook. */
+  readonly foraging?: Foraging;
   /** The creature that attacked this one, or 0 (a `neutral` animal fears only that). */
   provokedBy(id: EntityId): EntityId;
   /** 07 owns grass: the tile a grazer cleared is handed over, not written here. */
@@ -193,14 +198,18 @@ export function perceivedThreats(host: BrainHost, id: EntityId): EntityId[] {
     const attacker = host.provokedBy(id);
     return attacker !== 0 && visible(host, at, attacker) ? [attacker] : [];
   }
-  const radius = host.facts.perceptionOf(species);
+  // 08 § Habits, `shy`: what lives beside dwarves bears them nearer.
+  const radius = host.facts.habitOf(species)?.params.shy ?? host.facts.perceptionOf(species);
+  const vermin = host.facts.isVermin(species);
   const out: EntityId[] = [];
   for (const other of host.readers.spatial.inRadius(at, radius, 'creature')) {
     const otherSpecies = speciesOf(host, other);
     if (otherSpecies === 0) continue;
-    const scary = isDwarf(host, other) || isHostile(host, other) || host.facts.dietOf(otherSpecies) === 'carnivore';
+    const scary = isDwarf(host, other) || isHostile(host, other) || host.facts.dietOf(otherSpecies) === 'carnivore' || (vermin && host.facts.isRatter(otherSpecies));
     if (!scary || other === id) continue;
     if (!visible(host, at, other)) continue;
+    // 08 § Fauna: what hunts by stealth is noticed only near.
+    if (host.facts.isStealthy(otherSpecies) && host.entities.has(other, C.Wild) && chebyshev(host, at, tileOf(host, other)) > STEALTH_NOTICE_RADIUS) continue;
     out.push(other);
   }
   return out;
@@ -224,7 +233,7 @@ function nearestOf(host: BrainHost, at: TileIndex, ids: readonly EntityId[]): En
 function isAnimalPrey(host: BrainHost, id: EntityId, other: EntityId): boolean {
   if (!host.entities.has(other, C.Wild) && !host.entities.has(other, C.Tame)) return false;
   const s = speciesOf(host, other);
-  if (s === 0 || host.facts.dietOf(s) === 'carnivore') return false;
+  if (s === 0 || host.facts.dietOf(s) === 'carnivore' || host.facts.isVermin(s)) return false;
   const species = speciesOf(host, id);
   const singleLimit = (host.facts.sizeOf(species) * PREY_SIZE_PERMILLE) / 1000;
   const size = host.facts.sizeOf(s);
@@ -441,6 +450,8 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
   const threats = perceivedThreats(host, id);
   // 13 creates the corpse during death dispatch; CorpseCreated arrives next tick.
   if (next.pendingMeal !== undefined) return next;
+  // 08 § Habits: whatever took it from its errand, it drops what it carried.
+  if (next.forage !== undefined && next.state !== 'forage') host.foraging?.giveUp(ctx, host, id, next);
   if (next.mealId !== undefined && ['idle', 'wander', 'hunt'].includes(next.state)) {
     next.state = 'eat'; next.stateUntil = 0;
     host.setTarget(id, 0); host.movement?.stopWalking(id);
@@ -494,6 +505,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
           break;
         }
       }
+      if (host.foraging?.start(host, ctx, id, next) === true) break;
       if (ctx.tick < next.stateUntil) break;
       if (isRestTime(host, species)) {
         next.state = 'sleep';
@@ -536,8 +548,24 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       if (ctx.tick >= next.stateUntil || target < 0 || walk(host, ctx, id, target) !== 'moving') toIdle(host, ctx, id, next);
       break;
     }
+    case 'forage': {
+      // 08 § Habits: a habit never overrides flight, nor a temper: what would flee flees, what would attack attacks.
+      const provokeRadius = temper === 'territorial' ? TERRITORY_RADIUS : temper === 'aggressive' ? APPROACH_RADIUS : 0;
+      const dwarf = provokeRadius > 0 ? nearestDwarf(host, at, provokeRadius) : 0;
+      if (threats.length > 0) {
+        host.foraging?.giveUp(ctx, host, id, next);
+        startFlee(host, ctx, id, next, threats);
+      } else if (dwarf !== 0) {
+        host.foraging?.giveUp(ctx, host, id, next);
+        host.movement?.stopWalking(id);
+        next.state = 'attack';
+        next.defendFrom = at;
+        host.setTarget(id, dwarf);
+      } else if (host.foraging?.think(host, ctx, id, next) !== true) toIdle(host, ctx, id, next);
+      break;
+    }
     case 'flee': {
-      if (edgeWithinPerception(host, id)) {
+      if (!host.facts.isVermin(species) && edgeWithinPerception(host, id)) {
         next.state = 'leave';
         walk(host, ctx, id, edgeTile(host, id));
         break;
@@ -692,7 +720,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
 }
 
 /** The states in which an `aggressive` animal that is struck awake strikes back (T-538). */
-const STRIKE_BACK_STATES: readonly string[] = Object.freeze(['idle', 'graze', 'wander', 'eat']);
+const STRIKE_BACK_STATES: readonly string[] = Object.freeze(['idle', 'graze', 'wander', 'eat', 'forage']);
 
 /**
  * `08` § Wild behavior (T-538): an `aggressive` animal fears no attacker. Struck (any outcome)
@@ -877,7 +905,8 @@ function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, thr
   delete w.defendFrom;
   delete w.unseenSince;
   ctx.emit({ type: 'CreatureFled', id, from });
-  if (edgeWithinPerception(host, id)) {
+  // Vermin has nowhere to go: it lives here (08 § Vermin).
+  if (!host.facts.isVermin(speciesOf(host, id)) && edgeWithinPerception(host, id)) {
     w.state = 'leave';
     walk(host, ctx, id, edgeTile(host, id));
     return;

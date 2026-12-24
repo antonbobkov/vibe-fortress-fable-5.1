@@ -5,6 +5,7 @@
 
 import type { EntityId } from '@core/types';
 import type { SpeciesRow } from './facts';
+import type { Habit } from './habits';
 import type { PastureRest, PastureRoom } from './pastures';
 
 export interface AnimalsReader {
@@ -42,4 +43,12 @@ export interface AnimalsReader {
   hiveCombs(id: EntityId): number;
   /** Whether a species is dangerous: a surface species that is not timid and hunts or attacks dwarves. */
   isDangerous(species: number | string): boolean;
+  /** The species' habit (`habits.md`), with its own way of it; undefined for none (`08` § Habits). */
+  habit(species: number | string): Habit | undefined;
+  /** `08` § Vermin: it lives on what the hall leaves about. */
+  isVermin(species: number | string): boolean;
+  /** The vermin living in the hall now. */
+  verminCount(): number;
+  /** The units of food indoors in no container and on no table, which vermin live on. */
+  looseFood(): number;
 }

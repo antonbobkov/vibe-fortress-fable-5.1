@@ -74,6 +74,8 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'beast_driven_off') e.outcome = 'driven_off';
   if (id === 'beast_slain') e.outcome = 'slain';
   if (id === 'beast_took_mine') e.owners = [1];
+  if (id === 'cat_left_a_rat') e.gift = 1;
+  if (id === 'woken_by_geese') e.cause = 'stranger';
   return e as GameEvent;
 }
 

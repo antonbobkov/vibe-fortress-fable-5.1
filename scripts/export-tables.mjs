@@ -18,6 +18,7 @@ import {
   exportWealthMultipliers,
   exportFluxStones,
 } from './lib/export/materials.mjs';
+import { exportCreatureHabits } from './lib/export/habits.mjs';
 import {
   exportAmmo,
   exportArmor,
@@ -131,6 +132,7 @@ function build() {
     artifactSources: exportArtifactSources(),
     bodyPlans: exportBodyPlans(),
     creatures: exportCreatures(),
+    creatureHabits: exportCreatureHabits(),
     plants: exportPlants(),
     skills: exportSkills(),
     labors: exportLabors(),

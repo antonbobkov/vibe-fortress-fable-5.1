@@ -44,6 +44,7 @@ import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
+import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { beastGoneText, beastTookText } from './beast-lines';
@@ -392,6 +393,10 @@ export class AnnouncementLog {
       out['by'] = capitalize(this.formatCreatureName(who?.name, who?.species));
     }
     if (event.type === 'BeastFed') out['list'] = beastTookText(this.strings, this.registry, (e['took'] as readonly BeastTook[] | undefined) ?? []);
+    // 08 § Habits and § Vermin (T-1566): the kind as a plural, its voice, the place, and the thing.
+    if (event.type === 'SentryCalled' || event.type === 'HeraldGathered' || event.type === 'HabitActed' || event.type === 'VerminSeen') {
+      Object.assign(out, habitParams({ readers, registry: this.registry, strings: this.strings }, e));
+    }
     // A warning words its size band ("a horde") and the day its party comes, as the Coming line does.
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);

@@ -26,7 +26,8 @@ import { graphics, listIcons } from './gfx';
 import { ArtifactTab, drawArtifactTab, drawStocksTabs } from './stocks-artifacts';
 import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, remainsWhose, rotText, wrapHang } from '../messages';
 import { TICKS_PER_DAY } from '@core/constants';
-import { ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
+import type { AnimalsReader } from '@systems/animals';
+import { LOOSE_FOOD_NOTE_MIN, ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
 
 interface NodeTotals {
   count: number;
@@ -519,8 +520,12 @@ export class StocksPanel {
       return { text: ctx.strings.get('ui.stocks.stacks_rot', { stacks, rot: ctx.strings.get('ui.stocks.rot_soon', { n: soon, days: ROT_ALERT_DAYS }) }), alert: soon > 0 };
     }
     const r = this.totals(ctx).rot.get(node);
-    if (r === undefined) return { text: '', alert: false };
-    return { text: ctx.strings.get('ui.stocks.rot_soon', { n: r.soon, days: ROT_ALERT_DAYS }), alert: r.soon > 0 };
+    // 08 § Vermin: the whole food's row counts what lies loose too, once it is enough to feed a rat.
+    const loose = node === 'food' && ctx.readers.has('08') ? ctx.readers.of<Partial<AnimalsReader>>('08').looseFood?.() ?? 0 : 0;
+    const lies = loose < LOOSE_FOOD_NOTE_MIN ? '' : ctx.strings.get('ui.stocks.loose', { n: loose });
+    if (r === undefined) return { text: lies, alert: false };
+    const rot = ctx.strings.get('ui.stocks.rot_soon', { n: r.soon, days: ROT_ALERT_DAYS });
+    return { text: lies === '' ? rot : `${rot} · ${lies}`, alert: r.soon > 0 };
   }
 
   /** The stacks under the selected row. */

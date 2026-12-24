@@ -7,6 +7,7 @@ import { C, type Attributes, type Body } from '@core/components';
 import { FLUID_DEEP_LEVEL } from '@core/constants';
 import { crowdTicks } from '@core/crowding';
 import { effectValue, hastedTicks, immuneToBurn } from '@core/effects';
+import { speciesHas } from '@core/species-flags';
 import { BODY_SLOTS } from '@core/types';
 import type { BodySlot, DamageType, EntityId, Quality } from '@core/types';
 import type { EntityStore } from '@core/entities';
@@ -532,9 +533,14 @@ export function throughEnchantedArmor(
   for (const slot of ['head', 'body', 'arms', 'legs', 'feet'] as const) {
     const itemId = equip.armor[slot];
     const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
-    if (item?.enchant === undefined) continue;
+    if (item === undefined) continue;
+    // 16 § Fire and armour: a material that lets only a share of fire through (`firePercent`: cinder shell).
+    const share = kind === 'fire_percent' ? registry.table<{ id: string; firePercent?: number }>('materials').byIndex(item.material)?.firePercent ?? 100 : 100;
+    if (item.enchant === undefined && share === 100) continue;
     const covers = armorTable.byId(itemsTable.byIndex(item.type)?.id ?? '')?.covers.some((c) => c.part === part && c.coverage > 0) === true;
     if (!covers) continue;
+    if (share !== 100) out = (out * share) / 100;
+    if (item.enchant === undefined) continue;
     for (const e of itemEnchantEffects(entities, registry, itemId)) {
       if (e.kind === kind) out = (out * e.value) / 100;
     }
@@ -837,6 +843,8 @@ export function resolveMelee(
     amount: damage,
     attackerId,
     weaponId: w?.item ?? 0,
+    // 08 § Vermin: its bite never festers.
+    ...(speciesHas(registry, entities.get(attackerId, C.Creature)?.species, 'vermin') ? { clean: true } : {}),
   });
   ctx.emit({
     type: 'AttackResolved',
