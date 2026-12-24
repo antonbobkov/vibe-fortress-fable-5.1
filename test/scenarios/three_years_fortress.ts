@@ -1759,7 +1759,8 @@ export function keepTheDead(w: TestWorld, state: FortressState): void {
   const coffins = buildings.byType('coffin');
   const placed = coffins.filter((id) => buildings.get(id)?.state !== 'built').length;
   const free = buildings.freeCoffins().length;
-  let wanted = bodies + 1 - free - placed;
+  const spare = mere !== null && mere.state !== 'quiet' ? Number(env['DEAD_SPARE'] ?? 1) : 1;
+  let wanted = bodies + spare - free - placed;
   for (let t = wanted > 0 ? site() : -1; wanted > 0 && t >= 0; t = site()) {
     if (buildings.ghost('coffin', t, 0).reason !== null) break;
     if (!command(w, { type: 'PlaceBuilding', buildingType: 'coffin', origin: t, orientation: 0, materialChoice: 0, priority: ROUTINE }).ok) break;
@@ -1810,7 +1811,8 @@ export function keepTheDead(w: TestWorld, state: FortressState): void {
       if (o.recipe === slabRecipe && o.memorialDwarfId !== undefined) named.add(o.memorialDwarfId);
     }
   }
-  const short = bodies + 1 - free - loose - onOrder;
+  const short = bodies + spare - free - loose - onOrder;
+  if (env['DEAD_MERE'] === '1' && strangers > 0) note('dead_mere', { day, strangers, bodies, free, placed, loose, onOrder, short, wanted, tombs: burial.tombs.map((t) => t.zoneId !== 0), alert: w.game.world.fortress.alert, jobs: jobs.list().filter((j) => jobs.typeOf(j.id) === 'bury').map((j) => `${j.state}:${jobs.blockedReason(j.id) ?? ''}`) });
   const first = (workshopId: number): void => {
     const last = (ent.get(workshopId, C.Workshop)?.orders.length ?? 1) - 1;
     if (last > 0) command(w, { type: 'ReorderWorkOrder', workshopId, from: last, to: 0 });

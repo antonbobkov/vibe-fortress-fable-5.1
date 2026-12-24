@@ -31,7 +31,7 @@ elif k=='mere':
 elif k=='cadence':
     for f in glob.glob(sys.argv[2]+'/cadence-*/run.log'):
         for l in open(f):
-            m=re.match(r'\[cadence\] (.*)',l)
+            m=re.search(r'\[cadence\] (.*)',l)
             if m: d=json.loads(m[1]); print(d['seed'],[y['rose'] for y in d['years']],'frozen',[y['frozen'] for y in d['years']],'no way',[y['noWay'] for y in d['years']])
 elif k=='cost':  # cost <with dir,...> <without dir,...>
     F,A=load(sys.argv[2].split(',')),load(sys.argv[3].split(',')); ks=sorted(set(F)&set(A)); d=[F[x]['dwarfDeaths']-A[x]['dwarfDeaths'] for x in ks]
