@@ -13,11 +13,12 @@ import { mayMind } from '@core/keeper';
 import type { JobProducer, JobsApi, MovementApi, ReaderSetLike, TickContext, WorldLike } from '@core/system';
 import type { Registry } from '@core/registry';
 import type { EntityId, Priority, TileIndex } from '@core/types';
-import { hostileReaches } from '@systems/combat/threats';
+import { hostileReaches, walksTo } from '@systems/combat/threats';
 import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
+import { CARE_PARTY_MIN } from '@systems/health/constants';
 import { choose, effectivePriority, estDistance, type Candidate } from './assign';
 import {
   ASSIGN_WORKERS_PER_TICK,
@@ -1665,6 +1666,7 @@ export class JobBoard implements JobsApi, JobSink {
     const threat = this.avoidedThreatTile(workerId);
     if (threat >= 0 && this.avoidsThreat(job, threat, this.avoidedThreat(workerId))) return false;
     if (this.beginsByFoe(job, workerId)) return false;
+    if (this.heldByParty(job, workerId)) return false;
     if (this.nearFire(job, workerId)) return false;
     if (this.underFire(job, workerId)) return false;
     const assigned = job.data['assignedWorker'];
@@ -1868,6 +1870,59 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.namedInputTiles(job, 0).some((t) => defense.underFire?.(t) === true)) return true;
     const stands = this.standTiles(job);
     return stands.length > 0 ? stands.every((t) => defense.underFire?.(t) === true) : defense.underFire(this.anchorTile(job));
+  }
+
+  /**
+   * `17` § Patients and hospitals, *A party by the patient* (T-1547): whether nobody sets out for this patient's job, as
+   * `CARE_PARTY_MIN` foes or more stand by the patient. A soldier on duty goes where it is sent, one who stands
+   * among them already is left to its own flight, and a patient in its carrier's arms is brought on.
+   */
+  private heldByParty(job: Job, workerId: EntityId): boolean {
+    if (!this.isPatientCare(job) || isLifted(job)) return false;
+    if (this.partyFoesBy(this.workerTile(job.target.ref)) < CARE_PARTY_MIN) return false;
+    if (this.readers.has('16') && this.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(workerId)) return false;
+    return this.partyFoesBy(this.workerTile(workerId)) < CARE_PARTY_MIN;
+  }
+
+  private partyMemo = { tick: -1, moves: -1, byTile: new Map<TileIndex, number>() };
+
+  /** {@link countPartyFoes}, kept for the tick while nothing moves. Derived; not saved. */
+  private partyFoesBy(tile: TileIndex): number {
+    const memo = this.partyMemo;
+    const moves = this.world.entities.revision(C.Position);
+    if (memo.tick !== this.now || memo.moves !== moves) {
+      memo.tick = this.now;
+      memo.moves = moves;
+      memo.byTile.clear();
+    }
+    let n = memo.byTile.get(tile);
+    if (n === undefined) {
+      n = this.countPartyFoes(tile);
+      memo.byTile.set(tile, n);
+    }
+    return n;
+  }
+
+  /** How many hostiles of parties, not hidden or caged, stand within `THREAT_RADIUS` of a tile on its level and can walk to it (the foe's ground of 10 § Eating and drinking). */
+  countPartyFoes(tile: TileIndex): number {
+    const { entities, map } = this.world;
+    if (!map.validIndex(tile)) return 0;
+    let n = 0;
+    for (const id of entities.with(C.Hostile)) {
+      const h = entities.get(id, C.Hostile);
+      const p = entities.get(id, C.Position);
+      if (h === undefined || h.partyId === 0 || h.stealthed || p === undefined || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
+      const at = map.index(p.x, p.y, p.z);
+      if (this.nearTile(at, tile) && walksTo(this.readers, entities, id, at, tile)) n += 1;
+    }
+    return n;
+  }
+
+  /** `jobs.partyByPatient`: the foes by a patient, when they are enough to keep everyone from it ({@link heldByParty}), or 0. Read between ticks too, so it touches no memo. */
+  partyByPatient(patientId: EntityId): number {
+    if (!this.world.entities.has(patientId, C.Patient)) return 0;
+    const n = this.countPartyFoes(this.workerTile(patientId));
+    return n >= CARE_PARTY_MIN ? n : 0;
   }
 
   /** A dwarf that fled a fire lately is offered no job whose tile lies within `FIRE_AVOID_RADIUS` of a burning tile (10 § Behavior selection, step 1). */
@@ -2200,6 +2255,13 @@ export class JobBoard implements JobsApi, JobSink {
       if (job.workerId === 0) continue;
       // A worker that went down by a path that told 11 nothing (an older save, a cage) gives the job back now.
       if (this.workerOf(job.workerId).jobId === job.id && this.releaseDown(job.workerId)) continue;
+      // T-1547: a party has come to the patient while its carer was on the way: the carer turns back.
+      if (this.workerOf(job.workerId).jobId === job.id && this.heldByParty(job, job.workerId)) {
+        delete job.data['awaySince'];
+        delete job.data['awayBack'];
+        this.interrupt(job.workerId, true);
+        continue;
+      }
       const behavior = this.world.entities.get(job.workerId, C.Brain)?.behavior;
       // A civilian that a shelter takes in under the `hearth` alert (one appeared after it was found to have none)
       // gives back an interruptible job outside the shelter at once, as the alert's start does.
