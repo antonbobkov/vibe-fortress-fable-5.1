@@ -123,6 +123,22 @@ SCENES['size'] = async (out) => {
   }
 };
 
+// 8: the picks and the other drawings, the same three tiles.
+SCENES['kinds'] = async (out) => {
+  const s = await gate('graphics', 13);
+  cleared(s, ...FIELD, G);
+  for (const id of s.dwarves()) s.move(id, 95, 95, 40);
+  s.move(s.dwarves()[0]!, 53, 52, G);
+  const xy: [number, number][] = [[55, 50], [51, 53], [54, 54]];
+  const three = ['hill_giant', 'hoard_drake', 'iron_boar'].map((id, k) => s.spawn(id, xy[k]![0], xy[k]![1], G, 'wild'));
+  const tint = [undefined, hex('#FFD700'), hex('#6E7278')];
+  for (const [n, keys] of [['a', ['hill_giant', 'hoard_drake', 'iron_boar']], ['b', ['dawn_troll', 'hoard_drake-wyrm', 'iron_boar-bristle']]] as const) {
+    three.forEach((id, k) => MOCK.creatures.set(id, { ring: RED, ringW: 40, facing: 0, key: `creature:${keys[k]}`, tint: tint[k] as never }));
+    s.centre(54, 51, G); out(n, s.shot());
+  }
+  wipe();
+};
+
 SCENES['perch'] = async (out) => {
   for (const mode of MODES) {
     const s = await gate(mode, 13);
@@ -172,11 +188,11 @@ SCENES['things'] = async (out) => {
     // The dam, across the brook west of the wagon; two beavers on it and beside it.
     const [x, y] = [39, 49];
     b.spawn('beaver', 40, 48, Z, 'wild'); b.spawn('beaver', 38, 50, Z, 'wild');
-    const oak = hex('#A07040');
-    const water = hex('#2A50B0');
+    const oak = hex('#A0703A');
+    const water = hex('#0A1840');
     b.centre(41, 48, Z); out(`${mode}-dam-now`, b.shot());
     for (const [n, spot, g, bg] of [['a', { key: 'building:beaver_dam', dx: 16, dy: -12 }, '╪', water], ['b', { key: 'building:wall', tint: oak, dx: 16, dy: -12 }, '▓', 0], ['c', { key: 'item:log', tint: oak, dx: 16, dy: -12 }, '≡', water]] as const) {
-      put(new Map([[b.at(x, y + 1, Z), [spot]]])); const m = { glyph: g, fg: n === 'a' ? hex('#C08850') : oak, bg }; cells(new Map([[b.at(x, y, Z), m], [b.at(x, y, Z - 1), m]]));
+      put(new Map([[b.at(x, y + 1, Z), [spot]]])); const m = { glyph: g, fg: oak, bg }; cells(new Map([[b.at(x, y, Z), m], [b.at(x, y, Z - 1), m]]));
       out(`${mode}-dam-${n}`, b.shot());
     }
     wipe();
@@ -187,8 +203,8 @@ SCENES['things'] = async (out) => {
     const mag = b.spawn('magpie', nx + 1, ny + 2, Z, 'wild'); void mag;
     b.centre(nx, ny, Z); const i = b.at(nx, ny, Z);
     out(`${mode}-nest-now`, b.shot());
-    for (const [n, spot, g] of [['a', { key: 'mark:nest', anim: 'full', dy: -20 }, 'Ö'], ['b', { key: 'mark:nest', anim: 'full', dx: 13, dy: 8 }, '*'], ['c', { key: 'mark:nest', anim: 'idle', dy: -20 }, '∩']] as const) {
-      put(new Map([[i, [spot]]])); cells(new Map([[i, { glyph: g, fg: n === 'c' ? hex('#A07040') : hex('#FFD24A') }]])); out(`${mode}-nest-${n}`, b.shot());
+    for (const [n, spot, g] of [['a', { key: 'mark:nest', anim: 'full', dy: -20 }, 'Ö'], ['b', { key: 'mark:nest', anim: 'full', dx: 6, dy: -2 }, '*'], ['c', { key: 'mark:nest', anim: 'idle', dy: -20 }, '∩']] as const) {
+      put(new Map([[n === 'b' ? b.at(nx, ny + 1, Z) : i, [spot]]])); cells(new Map([[i, { glyph: g, fg: n === 'c' ? hex('#8B6B3B') : hex('#FFD700') }]])); out(`${mode}-nest-${n}`, b.shot());
     }
     wipe();
   }
