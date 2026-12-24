@@ -7,6 +7,7 @@ import type { Rect } from '@render/cellbuffer';
 import { eligibleGoodsEntries, everBrings, neverSold, REQUEST_MAX, requestEstimate, type TradeReader, type TradeRequest } from '@systems/trade';
 import type { Registry } from '@core/registry';
 import { itemName, reputationFigure, tradeWait, wrapHang } from '../messages';
+import { regardNext } from '../regard';
 import { DEPOT_WARNING_ROWS } from '../constants';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -302,6 +303,8 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     if (lines.length > shown.length) s.tooltip({ col, row, cols: width, rows: shown.length }, wait);
     row += shown.length;
   }
+  // 20 § Reputation effects: what the next band opens, and what raises their regard (T-1549).
+  row += wrapLabel(s, col, row, regardNext(ctx.strings, civ, trade.reputation(civ)), { fg: s.theme.dim, width, indent: 2, maxRows: 5 });
   // The goods are facts: they wrap under the line, two cells in, at most three rows (24 § Input model).
   row += wrapLabel(s, col, row, ctx.strings.get('ui.civ.last_brought', { goods: lastBroughtText(ctx.registry, ctx.strings, trade.lastBrought(civ)) || ctx.strings.get('ui.civ.nothing') }), { width, indent: 2, maxRows: 3 });
   const requestsWidth = label(s, col, row++, ctx.strings.get('ui.civ.requests'), { fg: s.theme.key, width });

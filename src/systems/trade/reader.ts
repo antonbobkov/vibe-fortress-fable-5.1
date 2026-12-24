@@ -15,6 +15,10 @@ export interface TradeReader {
   marginPercent(civ: Civ): number;
   valuation(civ: Civ, itemId: EntityId): number;
   price(civ: Civ, itemId: EntityId): number;
+  /** The reputation a trade that takes goods of that price would add now (20 § Reputation effects). */
+  tradeRegard(price: number): number;
+  /** The reputation a gift of that valuation would add now, under the caravan's cap (20 § Reputation effects). */
+  giftRegard(value: number): number;
   /** A merchant good priced at the scarcity price: its material the site lacks (20 § The scarcity price). */
   isScarce(itemId: EntityId): boolean;
   /** A good that people take offence at when it is offered: wood to the Wildwood (20 § The session). */

@@ -9,6 +9,7 @@ import type { ItemsReader } from '@systems/items';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ThreatsReader } from '@systems/threats';
 import { requiredValue, type TradeReader } from '@systems/trade';
+import { regardNext } from '../regard';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
@@ -321,7 +322,7 @@ export class TradeSessionScreen implements Screen {
     const civ = this.civ();
     const width = Math.max(16, Math.floor((surface.cols - 5) / 2));
     const right = width + 4;
-    const footer = Math.max(5, surface.rows - 5);
+    const footer = Math.max(5, surface.rows - 6);
     const visible = Math.max(1, Math.floor((footer - 4) / 2));
     const traderId = trade.session()?.traderId ?? 0;
     const trader = traderId ? this.host.readers.entities.get(traderId, C.Creature)?.name ?? this.strings.get('ui.trade.a_trader') : this.strings.get('ui.trade.a_trader');
@@ -468,14 +469,18 @@ export class TradeSessionScreen implements Screen {
       const text = wooden ? `${this.strings.get('ui.trade.verdict.wooden')} ${verdict.text}` : verdict.text;
       surface.text(2, footer + 1, text, wooden || verdict.tone === 'bad' ? t.bad : verdict.tone === 'dim' ? t.dim : t.good);
     }
-    // 20 § The session: under the offer, the seeds it would leave short of a farm plot's next sowing; the keys go a row down.
+    // 20 § Reputation effects: what the offer adds to their regard, what the next band opens, and what raises it (T-1549).
+    const regard = this.regardLine(totals);
+    label(surface, 2, footer + 2, regard, { fg: t.dim, width: available, keys: false });
+    if (Array.from(regard).length > available) surface.tooltip({ col: 2, row: footer + 2, cols: available, rows: 1 }, regard);
+    // 20 § The session: under that, the seeds it would leave short of a farm plot's next sowing; the keys go a row down.
     const seeds = this.seedLine();
     if (seeds !== null) {
       const fits = drawnCols(surface, seeds) <= available;
-      label(surface, 2, footer + 2, seeds, { fg: t.alert, width: available });
-      if (!fits) surface.tooltip({ col: 2, row: footer + 2, cols: available, rows: 1 }, seeds);
+      label(surface, 2, footer + 3, seeds, { fg: t.alert, width: available });
+      if (!fits) surface.tooltip({ col: 2, row: footer + 3, cols: available, rows: 1 }, seeds);
     }
-    const keysRow = footer + (seeds === null ? 2 : 3);
+    const keysRow = footer + (seeds === null ? 3 : 4);
     // The keys line: a click on a key or its word does what the key does; in graphics mode each key is a cap (glyph mode keeps its dim line).
     const keysText = this.strings.get('ui.trade.keys');
     const keysOptions = { fg: t.dim, keys: graphics(surface), relabel: ['trade_session', 'panel'] as KeyContext[] };
@@ -500,6 +505,20 @@ export class TradeSessionScreen implements Screen {
       }
     }
     lines.forEach((line, k) => captionButtons(surface, 2, keysRow + k, line, keyCells(surface, line, keysOptions).map((c) => byKey[c.key] ?? null), keysOptions));
+  }
+
+  /**
+   * The line on their regard: what the marked offer adds to it ("This trade: reputation +9."), what
+   * the next band opens and what raises it (20 § Reputation effects).
+   */
+  regardLine(totals: TradeTotals = this.totals()): string {
+    const trade = this.trade();
+    const taking = [...this.take.values()].some((n) => n > 0);
+    const giving = [...this.give.values()].some((n) => n > 0);
+    const kind = taking ? 'trade' : 'gift';
+    const gain = taking ? trade.tradeRegard(totals.take) : trade.giftRegard(totals.give);
+    const adds = !taking && !giving ? '' : gain > 0 ? this.strings.get(`ui.trade.regard.${kind}`, { n: gain }) : this.strings.get(`ui.trade.regard.${kind}_none`);
+    return [adds, regardNext(this.strings, this.civ(), trade.reputation(this.civ()))].filter((text) => text !== '').join(' ');
   }
 
   /** The seeds the marked offer would leave short of their next sowing (20 § The session). */

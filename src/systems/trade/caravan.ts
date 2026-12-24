@@ -7,7 +7,7 @@ import type { Civ, Edge, EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { findEdgeTiles } from '@systems/threats/parties';
-import { CARAVAN_GAP_SEARCH_TILES, GUARDS_BASE, GUARDS_PER_PERIL, MERCHANTS_MAX, MERCHANTS_MIN, PACK_VALUE } from './constants';
+import { CARAVAN_GAP_SEARCH_TILES, GUARDS_BASE, GUARDS_PER_PERIL, MERCHANTS_MAX, MERCHANTS_MIN, PACK_VALUE, RARE_GOODS_REP } from './constants';
 import { CARAVAN_BUNDLE_UNITS } from './constants';
 import type { ActiveCaravan } from './state';
 import type { PlannedGood } from './goods';
@@ -22,7 +22,7 @@ function emptyEquipment(): Equipment {
 
 function guardGear(civ: Civ, reputation: number): readonly { item: string; material: string; count?: number; slot: 'weapon' | 'shield' | 'head' | 'body' | 'quiver' | 'ammo' }[] {
   if (civ === 'mountainhome') {
-    const metal = reputation >= 50 ? 'steel' : 'iron';
+    const metal = reputation >= RARE_GOODS_REP ? 'steel' : 'iron';
     return [
       { item: 'axe', material: metal, slot: 'weapon' },
       { item: 'helm', material: metal, slot: 'head' },

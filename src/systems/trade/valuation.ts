@@ -1,6 +1,6 @@
 import type { Registry } from '@core/registry';
 import type { Civ } from '@core/types';
-import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MARGIN_PER_SKILL, MARGIN_REP_DIVISOR, MERCHANT_MARKUP, TRADE_REPUTATION_BIG, TRADE_REPUTATION_BIG_DELTA, TRADE_REPUTATION_VALUE } from './constants';
+import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MARGIN_PER_SKILL, MARGIN_REP_DIVISOR, MERCHANT_MARKUP, TRADE_REPUTATION_BIG, TRADE_REPUTATION_BIG_DELTA, TRADE_REPUTATION_CAP, TRADE_REPUTATION_SHARE } from './constants';
 
 interface Preference { civ: Civ; key: string; percent: number }
 
@@ -54,8 +54,14 @@ export function requiredValue(receivedPrice: number, margin: number): number {
   return Math.ceil(receivedPrice * (100 + margin) / 100);
 }
 
-export function tradeReputation(receivedPrice: number): number {
-  return Math.max(receivedPrice > TRADE_REPUTATION_BIG ? TRADE_REPUTATION_BIG_DELTA : 1, Math.min(5, Math.floor(receivedPrice / TRADE_REPUTATION_VALUE)));
+/**
+ * The reputation all the trades of one visit give together (20 § Reputation effects): by the share
+ * of what the caravan brought that the fortress took, `TRADE_REPUTATION_CAP` at `TRADE_REPUTATION_SHARE`
+ * percent of it, and never less than 1, or 2 over `TRADE_REPUTATION_BIG`.
+ */
+export function tradeReputation(taken: number, brought: number): number {
+  const byShare = Math.round(TRADE_REPUTATION_CAP * taken * 100 / (Math.max(1, brought) * TRADE_REPUTATION_SHARE));
+  return Math.max(taken > TRADE_REPUTATION_BIG ? TRADE_REPUTATION_BIG_DELTA : 1, Math.min(TRADE_REPUTATION_CAP, byShare));
 }
 
 export function giftReputation(value: number, alreadyGifted: number): number {

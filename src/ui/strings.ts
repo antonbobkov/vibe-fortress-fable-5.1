@@ -187,6 +187,21 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.verdict.overpaid': 'A fair offer, and {n} ☼ more than they ask: some of our goods could stay.',
   // T-1311: a good of ours the Wildwood take offence at.
   'ui.trade.dislikes_wood': 'they dislike wood',
+  // 20 § Reputation effects: under the offer, what it adds to their regard, and what the next band opens (T-1549).
+  'ui.trade.regard.trade': 'This trade: reputation +{n}.',
+  'ui.trade.regard.trade_none': 'No trade adds more reputation this visit.',
+  'ui.trade.regard.gift': 'As a gift: reputation +{n}.',
+  'ui.trade.regard.gift_none': 'No gift adds more reputation this visit.',
+  'ui.trade.regard.next': 'At reputation {at}: {opens}.',
+  'ui.trade.regard.all': 'They keep nothing back from us.',
+  'ui.trade.regard.how': 'The more we buy of what they bring, the more it rises; gifts raise it too.',
+  'ui.trade.band.caravans': 'their caravans come again',
+  'ui.trade.band.old_work': 'now and then old work to sell',
+  'ui.trade.band.old_deepsilver': 'old work of deepsilver',
+  'ui.trade.band.rare.mountainhome': 'breastplates, rubies, sapphires, cave oxen, rune vials and more steel',
+  'ui.trade.band.rare.hillfolk': 'horses and fine meals, and their bandits stay away',
+  'ui.trade.band.rare.wildwood': 'tame bears and lynxes',
+  'ui.trade.band.deepsilver': 'bars of deepsilver',
   // T-1312, T-1315: a good's quality, and a cage by the animal in it.
   'ui.trade.with_quality': '{name} ({quality})',
   'ui.trade.caged': '{cage} of {animal}',
