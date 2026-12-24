@@ -7,6 +7,7 @@ import type { ReaderSetLike } from '@core/system';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import { RETREAT_SEARCH_LIMIT } from '@systems/defense/constants';
+import { COLD_INJURY_C } from '@systems/materials/constants';
 import { CIVILIAN_FLEE_NODE_LIMIT, COLD_SHELTER_C } from './constants';
 
 /** Whether a door, hatch, floodgate or drawbridge stands on the tile: the shelter ends there. */
@@ -85,4 +86,10 @@ export function wagonOutOfCold(map: Map3D, readers: ReaderSetLike, wagon: TileIn
     }
   }
   return wagon;
+}
+
+/** 10 § Behavior selection, step 7, *Warming up*: whether a tile is out in a cold that bites: outdoors, and below 17's `COLD_INJURY_C`. */
+export function bitingCold(map: Map3D, readers: ReaderSetLike, tile: TileIndex): boolean {
+  if (tile < 0 || !map.hasFlag(tile, TileFlag.Outdoor) || !readers.has('05')) return false;
+  return readers.of<{ temperatureAt(i: TileIndex): number }>('05').temperatureAt(tile) < COLD_INJURY_C;
 }

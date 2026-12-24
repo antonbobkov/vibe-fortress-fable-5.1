@@ -66,7 +66,7 @@ describe('T-765 the first frostbite of a season is an alert', () => {
     const first = w.events('Frostbitten');
     expect(first.length).toBe(1);
     expect([a, b]).toContain(first[0]!['id']);
-    expect(strings.get('announce.frostbitten', { dwarf: 'Ketil Ironvein' })).toContain('dig a room underground, where they will idle and sleep');
+    expect(strings.get('announce.frostbitten', { dwarf: 'Ketil Ironvein' })).toContain('dig a room underground, where they will idle, sleep and warm up');
     const loaded = roundTrip(w.game).game;
     w.replaceGame(loaded);
     w.step(TICKS_PER_DAY);

@@ -79,6 +79,8 @@ export const CIVILIAN_COMBAT_TIMEOUT_TICKS = 200;
 export const GIVE_UP_TICKS = 1200;
 /** °C: below it at the wagon, idling and floor sleep go to the nearest covered floor instead (§ Behavior selection, step 9, Out of the cold). */
 export const COLD_SHELTER_C = -15;
+/** Hours in a row outdoors below 17's `COLD_INJURY_C` after which a civilian breaks off its work to warm up under a roof (§ Behavior selection, step 7). */
+export const COLD_WORK_HOURS = 10;
 /** Tiles (horizontal Chebyshev) round the wagon's tile within which an idle dwarf with the wagon as its idle goal stands (§ Behavior selection, step 9). */
 export const WAGON_STAND_RADIUS = 3;
 /** Legal tile visits in the civilian escape fallback search. */

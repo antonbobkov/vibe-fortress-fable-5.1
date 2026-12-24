@@ -17,7 +17,7 @@ import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { hourOf } from '@core/calendar';
-import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_HOURS } from './constants';
+import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, COLD_WORK_HOURS, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_HOURS } from './constants';
 import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
 import { Activities, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
@@ -26,6 +26,7 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
 import { awaitsBandage } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
+import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { fleeSource, stepFled } from '@systems/combat/fled';
@@ -43,6 +44,8 @@ export const FIGHTING_ACTIVITY = 'Fighting';
 export const FLEEING_ACTIVITY = 'Fleeing';
 /** The activity text of a civilian waiting where a threat cannot come at it (10 § Behavior selection), which Look names the threat of. */
 export const HIDING_ACTIVITY = 'Hiding';
+/** The activity text of a civilian gone under a roof from the cold (10 § Behavior selection, step 7). */
+export const WARMING_ACTIVITY = 'Warming up';
 /**
  * 10 § Player-facing behavior: where a conscious patient rests (step 3). "Resting in hospital" only on
  * its bed in a hospital zone, "Resting in bed" on another bed, "Going to …" on the walk to either, and
@@ -106,6 +109,42 @@ function startIdle(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): v
   if (b.targetTile < 0) b.targetTile = ctx.world.services.movement?.tileOf(id) ?? -1;
   b.activity = NO_JOB;
   if (!wasIdle) { ctx.emit({ type: 'DwarfIdle', id }); host.markIdle(id); }
+}
+
+/** Whether the dwarf has been out in the cold long enough to break off and warm up (step 7), a soldier's duty aside. */
+export function chilled(b: Brain): boolean {
+  return (b.coldHours ?? 0) >= COLD_WORK_HOURS;
+}
+
+/**
+ * Step 7, *Warming up*: a civilian that has been out in a biting cold for `COLD_WORK_HOURS` goes to its
+ * idle place, when that is under a roof, before it takes or goes on with work; the first hour that finds
+ * it under a roof ends that. It leaves only a job it is at work on: one it still walks or fetches for it
+ * reaches first, so that far work is not turned back from for ever, and a job for a patient it keeps, or
+ * takes when one calls. Returns whether it goes; with no such place it works on.
+ */
+function warmUp(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): boolean {
+  if (!chilled(b)) return false;
+  const jobs = host.hasJobs ? ctx.readers.of<JobsReader>('11') : null;
+  const holds = jobIdOf(ctx, id) !== 0;
+  if (jobs !== null && holds) {
+    const job = jobs.forWorker(id);
+    const type = job === undefined ? undefined : ctx.registry.table<{ id: string; interruptible: boolean }>('jobTypes').byIndex(job.type);
+    if (job?.state !== 'working' || type?.interruptible !== true || jobs.holdsPatientCare(id)) return false;
+  } else if (jobs?.hasUrgent(id, PATIENT_SUMMON_PRIORITY) === true) return false;
+  const map = ctx.world.map;
+  const here = ctx.world.services.movement?.tileOf(id) ?? -1;
+  const warm = (tile: TileIndex): boolean => tile >= 0 && !map.hasFlag(tile, TileFlag.Outdoor) && ctx.readers.pathing.reachable(here, tile, 'walker');
+  const stand = host.idleStand?.(id) ?? -1;
+  const goal = warm(stand) ? stand : host.idleGoal(id);
+  if (!warm(goal)) return false;
+  if (holds) ctx.jobs.interrupt(id, true);
+  ctx.world.services.movement?.stopWalking(id);
+  b.behavior = 'idle';
+  b.behaviorUntil = ctx.tick + IDLE_TICKS;
+  b.targetTile = goal;
+  b.activity = WARMING_ACTIVITY;
+  return true;
 }
 
 /** Hunger, thirst and rest are served at step 6; social, comfort and joy at step 8. */
@@ -846,6 +885,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       if (!LEISURE.includes(want) && host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) return;
     if (LEISURE.some((want) => n[want] >= leisureMark(ctx, id, want)) && host.activities.startHallErrand(ctx, id, b, safeTarget)) return;
   }
+  if (warmUp(host, ctx, id, b)) return;
   const age = ctx.world.entities.get(id, C.Creature)?.ageTicks ?? ADULT_AGE_YEARS * TICKS_PER_YEAR;
   const child = age < ADULT_AGE_YEARS * TICKS_PER_YEAR;
   if (host.dayOff(id)) { leisureOrIdle(host, ctx, id, b, safeTarget, false); return; }
@@ -1168,6 +1208,8 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
       reselect = true;
     } else if (jobIdOf(ctx, id) !== 0) {
       host.clearIdle(id);
+      // Step 7: the hour that finds it chilled at its work sends it to warm up, unless a want is served first.
+      if (interrupted && chilled(b)) { select(host, ctx, id, b); write(ctx, id, b); return; }
       b.activity = host.jobName(id);
       ctx.jobs.stepWorker(id, ctx);
       reselect = jobIdOf(ctx, id) === 0;
@@ -1258,7 +1300,9 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
           movement.walkTarget(id) !== b.targetTile && host.idleGoal(id) < 0) {
         b.targetTile = movement.tileOf(id);
       }
-      const hasWork = host.hasJobs && !host.dayOff(id) && ctx.readers.of<JobsReader>('11').hasWork(id);
+      // One warming up is back at work when it is warm, not when work is there (step 7).
+      const warming = b.activity === WARMING_ACTIVITY && chilled(b);
+      const hasWork = !warming && host.hasJobs && !host.dayOff(id) && ctx.readers.of<JobsReader>('11').hasWork(id);
       const onDuty = !civ;
       if (ctx.tick >= b.behaviorUntil || hasWork || onDuty) {
         reselect = true;

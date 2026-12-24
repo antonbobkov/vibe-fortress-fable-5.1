@@ -25,6 +25,8 @@ export const DROWN_DAMAGE = 8;
 export const FALL_DAMAGE_PER_LEVEL_SQ = 6;
 /** The damage of one hour's heat stroke or frostbite on a limb (§ Wound creation, Heat and cold). */
 export const TEMPERATURE_INJURY_DAMAGE = 5;
+/** Hours in a row outdoors in the cold before frostbite wounds a dwarf that is up and busy (§ Wound creation, Heat and cold). */
+export const COLD_GRACE_HOURS = 16;
 export const STARVE_PERCENT = 8;
 /** § Permanent injuries: the share of its maximum blood a creature loses for a badly healed torso. */
 export const BADLY_HEALED_TORSO_BLOOD_PERCENT = 10;

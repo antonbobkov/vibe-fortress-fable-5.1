@@ -13,7 +13,7 @@ import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext, type ThoughtSource, type WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { CARRIED_ACTIVITY, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS, type BrainHost } from './brain';
+import { CARRIED_ACTIVITY, chilled, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS, type BrainHost } from './brain';
 import type { HealthReader } from '@systems/health/reader';
 import type { JobsReader } from '@systems/jobs';
 import { makeReader, type DwarvesReader } from './reader';
@@ -31,7 +31,7 @@ import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, 
 import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand, waterInReach } from './activities';
 import { Mourning } from './mourning';
-import { wagonOutOfCold } from './shelter';
+import { bitingCold, wagonOutOfCold } from './shelter';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
 import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
@@ -322,6 +322,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     for (const id of this.reader().list()) {
       const before = entities.get(id, C.Needs);
       if (before === undefined) continue;
+      this.countCold(ctx, id);
       const brain = entities.get(id, C.Brain);
       const schedule = entities.get(id, C.Schedule);
       const end = entities.get(id, C.Attributes)?.end ?? 50;
@@ -371,6 +372,26 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       this.announceStarving(id, after, day, (e) => ctx.emit(e));
     }
     this.tallowSmoke(ctx);
+  }
+
+  /**
+   * § Behavior selection, step 7, *Warming up*: one more hour out in a cold that bites, or none; the
+   * hour a civilian at work is chilled, it selects again.
+   */
+  private countCold(ctx: TickContext, id: EntityId): void {
+    const entities = ctx.world.entities;
+    const brain = entities.get(id, C.Brain);
+    if (brain === undefined) return;
+    if (!bitingCold(ctx.world.map, ctx.readers, ctx.world.services.movement?.tileOf(id) ?? -1)) {
+      if (brain.coldHours === undefined) return;
+      const warm = { ...brain };
+      delete warm.coldHours;
+      entities.add(id, C.Brain, warm);
+      return;
+    }
+    const cold = { ...brain, coldHours: (brain.coldHours ?? 0) + 1 };
+    entities.add(id, C.Brain, cold);
+    if (cold.behavior === 'work' && chilled(cold)) this.interruptFlags.add(id);
   }
 
   /**

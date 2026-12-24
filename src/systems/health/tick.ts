@@ -12,6 +12,7 @@ import {
   BLOOD_REGEN_PER_TICK,
   BLOOD_UNCONSCIOUS_PERCENT,
   CLOT_TICKS,
+  COLD_GRACE_HOURS,
   DROWN_DAMAGE,
   FALL_DAMAGE_PER_LEVEL_SQ,
   INFECTION_DEATH_PERMILLE,
@@ -26,7 +27,7 @@ import { COLD_INJURY_C, HEAT_INJURY_C } from '@systems/materials/constants';
 import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL, SEASONS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { WADE_LARGE_SIZE } from '@core/path-constants';
 import { FluidType, TileFlag, TileKind } from '@core/map3d';
-import { landingTile } from '@core/movement';
+import { landingTile, liesAsleep } from '@core/movement';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { BodySlot, EntityId, TileIndex } from '@core/types';
@@ -34,6 +35,7 @@ import { BODY_SLOTS } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
 import { armorCovering } from '@systems/combat/melee';
+import { NO_JOB } from '@systems/dwarves/brain';
 import { itemEffect } from '@systems/items/item-effects';
 import type { ItemsReader } from '@systems/items/reader';
 import type { JobsReader } from '@systems/jobs';
@@ -788,6 +790,19 @@ export function handleFell(
 }
 
 /**
+ * § Wound creation, Heat and cold: a dwarf that is up and busy keeps the cold off for `COLD_GRACE_HOURS`
+ * in a row out in it (10's `Brain.coldHours`). One that sleeps, stands idle, lies unconscious or stands
+ * on duty does not, nor does any creature without a dwarf's brain.
+ */
+function keepsWarm(ctx: TickContext, id: EntityId): boolean {
+  const entities = ctx.world.entities;
+  const brain = entities.get(id, C.Brain);
+  if (brain?.coldHours === undefined || brain.coldHours > COLD_GRACE_HOURS) return false;
+  if (brain.behavior === 'duty' || brain.behavior === 'patient' || (brain.behavior === 'idle' && brain.activity === NO_JOB)) return false;
+  return entities.get(id, C.Body)?.conscious !== false && !liesAsleep(entities, ctx.world.map, id);
+}
+
+/**
  * Handle hourly temperature check for outdoors creatures.
  */
 export function handleHourlyTemperature(
@@ -817,6 +832,7 @@ export function handleHourlyTemperature(
     // `creatures.md` § Cold tolerance: an animal of the cold biomes freezes only below its own `coldC`.
     const isCold = temp < (species.byIndex(entities.get(id, C.Creature)?.species ?? 0)?.coldC ?? COLD_INJURY_C);
     if (!isHot && !isCold) continue;
+    if (isCold && keepsWarm(ctx, id)) continue;
 
     // Clothing halves chance
     const equip = entities.get(id, C.Equipment);
