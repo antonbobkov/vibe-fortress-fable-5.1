@@ -5,7 +5,7 @@
  * ("Gloam raid, 7 of 10, attacking"); `Morale` its morale in words while it has not broken; `Role`
  * the member's part in it ("archer", "captain, leads the party"); `Leader` the member that leads it,
  * a link; `State` "hostile", then "breaking a door", "carrying loot" and "lost its nerve" while they
- * hold. A creature the map hides (a stealthed hostile not yet spotted) is never counted, named or
+ * hold; `Carries` each artifact on it, a link, with every sentence of what it does. A creature the map hides (a stealthed hostile not yet spotted) is never counted, named or
  * linked: the view of one is not drawn at all (24 § Inspection).
  */
 
@@ -15,7 +15,7 @@ import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { ThreatsReader } from '@systems/threats';
 import { creatureNameOf } from '../creature-name';
-import { partyCountWords, partyDoingWords, partyWords } from '../raid-lines';
+import { carriedArtifacts, partyCountWords, partyDoingWords, partyWords } from '../raid-lines';
 import type { Strings } from '../strings';
 import type { Span } from './look-links';
 
@@ -26,7 +26,7 @@ export interface HostileField {
 }
 
 /** Every label of the sections, in their order; `ui.look.hostile.field.<name>`. */
-export const HOSTILE_FIELDS = ['party', 'morale', 'role', 'leader', 'state'] as const;
+export const HOSTILE_FIELDS = ['party', 'morale', 'role', 'leader', 'state', 'carries'] as const;
 export type HostileFieldName = (typeof HOSTILE_FIELDS)[number];
 
 interface HostileContext {
@@ -86,5 +86,9 @@ export function hostileFields(ctx: HostileContext, id: EntityId): HostileField[]
   if (carries) state.push(strings.get('ui.look.hostile.loot'));
   if (hostile.nerveLost === true) state.push(strings.get('ui.look.hostile.nerve'));
   row('state', text(state.join(', ')));
+  // 13 § Artifacts: "Mirebrow, an iron mace. Its blows do 30% more damage."
+  for (const a of carriedArtifacts(strings, ctx.registry, readers, id)) {
+    row('carries', [{ text: a.artifact, target: { kind: 'item', id: a.itemId } }, { text: `. ${a.lines.join(' ')}` }]);
+  }
   return out;
 }

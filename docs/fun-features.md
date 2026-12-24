@@ -339,6 +339,8 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | "That makes 3 times." | A hall that will not bury him can strike the same dead man down every autumn; from the third time the log counts | 18 § The revenant, rule 4 | `REVENANT_TIMES_TOLD` (`ui/constants.ts`), or the clause dropped |
 | Come back with the money | A people whose old work the hall could not pay for brings it once more a year on, even to a hall that has since offended them, and says it is the last time | 20 § Party, Old work | `heldArtifact` (`trade/index.ts`) |
 | The king's helm nobody will buy | A king's tomb can hold a deepsilver helm worth a fortune that is ill-omened: no trader takes it, not even as a gift | 20 § Party, Old work; `artifacts.md` § Item quirks | `TradeSystem.refuses` |
+| Which was ours | An artifact stolen, looted or carried off can come back a year on in a raid captain's hand, and the warning says so: "Their captain carries Stormfell, a bronze great axe, which was ours." A captain keeps even one it cannot use, for spite | 18 § Artifacts in captains' hands | `ARTIFACT_RETURN_PERMILLE`; `captainUses` (`threats/captain-art.ts`) for the spare |
+| Sold with his axe | A captain caught in a cage keeps its artifact, so selling the cage to a caravan sells the artifact with it | 18 § Artifacts in captains' hands; 19 § Caged creatures | `TradeSystem.sellOccupant` |
 
 ## Declined
 

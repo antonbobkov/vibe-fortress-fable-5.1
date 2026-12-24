@@ -323,5 +323,10 @@
     "id": "hint_walk_food",
     "trigger": "the last WALK_HINT_ERRANDS meals and drinks of the fortress (MealEaten, DrankAlcohol, DrankWater, DrankFromPlant) were walked to over WALK_HINT_TILES tiles on average; {tiles} is that average",
     "text": "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks."
+  },
+  {
+    "id": "hint_named_captain",
+    "trigger": "the first CaptainArtifactWarned (18 § Artifacts in captains' hands), after its line",
+    "text": "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits."
   }
 ]

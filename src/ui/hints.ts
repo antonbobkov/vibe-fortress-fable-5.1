@@ -120,6 +120,8 @@ export interface HintFacts {
   workshopBrought?: boolean;
   /** 12 § Studies: a corpse that could be butchered lies on the map and the butcher's shop is not known. */
   butcherUnknown?: boolean;
+  /** 18 § Artifacts in captains' hands: the first warning of a captain with an artifact (shown on its event). */
+  captainNamed?: boolean;
 }
 
 /** Each row is the predicate stated by its `03-content/ui-keymap-and-screens.md` content trigger. */
@@ -190,6 +192,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_thane': return f.thaneVacant === true;
     case 'hint_brought': return f.workshopBrought === true;
     case 'hint_butcher_unknown': return f.butcherUnknown === true;
+    case 'hint_named_captain': return f.captainNamed === true;
     default: return false;
   }
 }
@@ -270,6 +273,7 @@ export class HintEngine {
       }
       // 12 § Studies: the first study done, and the first workshop a dwarf brings, say how studies go.
       if (event.type === 'StudyCompleted') this.show('hint_study_done', readers.calendar.tick);
+      if (event.type === 'CaptainArtifactWarned') this.show('hint_named_captain', readers.calendar.tick);
       if (event.type === 'SeasonChanged') this.thaneVacant(readers);
       if (event.type === 'WorkshopBrought') this.show('hint_brought', readers.calendar.tick);
       if (event.type === 'DayPassed' && readers.has('11')) {

@@ -3342,5 +3342,9 @@
   {
     "table": "thoughts",
     "id": "carrying_gloam_thing"
+  },
+  {
+    "table": "hints",
+    "id": "hint_named_captain"
   }
 ]

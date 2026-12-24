@@ -144,7 +144,7 @@ The powder crew (T-826): a `gloam_blaster` and a porter (a `gloam_warrior` of ro
 
 ## Hostile gear by tier
 
-`tier = min(peril, 3)` for warriors and archers; sieges `+1`; captains `+1`; tier 0 exists only for restless dead and bandits.
+`tier = min(peril, 3)` for warriors and archers; sieges `+1`; captains `+1`, 4 at most; tier 0 exists only for restless dead and bandits.
 
 | Tier | Metal | Warrior kit | Archer kit | Captain extra | Hexer kit | Dread hexer kit | Picklock kit | Bone-caller kit |
 |---|---|---|---|---|---|---|---|---|
@@ -156,7 +156,7 @@ The powder crew (T-826): a `gloam_blaster` and a porter (a `gloam_warrior` of ro
 
 Each comma-separated entry of a kit is one roll on 18's stream, at its percentage or 100%. "A, B or C" and "A or B (50/50)" are one entry: one of them, drawn uniformly, so every warrior wields exactly one weapon. "X 50% else Y" takes Y when the roll for X fails. A "jerkin" is a leather jerkin. Arrows are of what their entry names: wooden arrows of the bow's wood, bone arrows of bone, iron and steel arrows of that metal. The export reads every word of a kit as an item and fails on one it cannot name.
 
-Quality: common; captains fine. A picklock ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers) takes its kit whole, with no roll, as a hexer and a bone-caller do. Restless dead carry a rusted (poor) iron weapon with 30% chance. A bow, a club and a wand are of wood (oak); a cap, a jerkin, leggings, boots and a quiver of leather; the rest of the tier's metal. `(stone amethyst)` sets that stone in the item when it is made, as a runeforge sets a channel's: a hexer's wand is a wand of frost (Frostbind), a dread hexer's a wand of dread (Dread), a bone-caller's a wand of raising (Raise). A hexer whose entity id is a multiple of `DREAD_HEXER_EVERY` (18 § Tuning constants) takes the dread hexer kit, every other hexer the hexer kit. A hexer holds no other stone, and its kit is taken whole, with no roll.
+Quality: common; captains fine. An artifact in a captain's hands takes the place of its kit's piece ([18](../02-systems/18-threats-monsters-and-raids.md) § Artifacts in captains' hands). A picklock ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers) takes its kit whole, with no roll, as a hexer and a bone-caller do. Restless dead carry a rusted (poor) iron weapon with 30% chance. A bow, a club and a wand are of wood (oak); a cap, a jerkin, leggings, boots and a quiver of leather; the rest of the tier's metal. `(stone amethyst)` sets that stone in the item when it is made, as a runeforge sets a channel's: a hexer's wand is a wand of frost (Frostbind), a dread hexer's a wand of dread (Dread), a bone-caller's a wand of raising (Raise). A hexer whose entity id is a multiple of `DREAD_HEXER_EVERY` (18 § Tuning constants) takes the dread hexer kit, every other hexer the hexer kit. A hexer holds no other stone, and its kit is taken whole, with no roll.
 
 ## Cavern monsters
 
