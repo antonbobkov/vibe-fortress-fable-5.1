@@ -202,8 +202,7 @@ export class Inspirations {
     const likes = this.likesOf(dwarfId);
 
     const fitting = source.types.filter((t) => facts.fits(t, 'inspired', budget) && this.recipesOf(skill, t).length > 0);
-    const worthy = fitting.filter((t) => facts.dearest(t, 'inspired', budget) * 2 >= budget);
-    const type = this.liked(worthy.length > 0 ? worthy : fitting, likes, 'item', rng);
+    const type = this.liked(facts.roomy(fitting, 'inspired', budget), likes, 'item', rng);
     if (type === null) return null;
 
     const lesser = (source.lesser ?? []).filter((m) => this.takes(skill, type, m));
@@ -231,7 +230,7 @@ export class Inspirations {
     if (tooMany() && owns.some((n) => this.lying(n) === 0)) owns = [];
     if (tooMany() && hearts.some((n) => this.lying(n) === 0)) hearts = [{ match: 'cut_gem', count: 1, part: 'heart' }];
     if (tooMany()) {
-      const held = [...new Set([...listed, ...lesser, ...own])].filter((m) => m !== LESSER && this.stuff(this.recipeFor(recipes, m) ?? recipe, m).every((n) => n.material !== m || this.lying(n) > 0));
+      const held = [...new Set([...listed, ...lesser, ...own])].filter((m) => m !== LESSER && facts.mayBeOf(drawn, m) && this.stuff(this.recipeFor(recipes, m) ?? recipe, m).every((n) => n.material !== m || this.lying(n) > 0));
       if (held.length > 0) {
         material = held.length === 1 ? held[0] as string : rng.pick(held);
         recipe = this.recipeFor(recipes, material) ?? this.recipeFor(this.recipesOf(skill, type), material) ?? recipe;

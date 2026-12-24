@@ -521,6 +521,11 @@
   },
   {
     "context": "zone_inspector",
+    "key": "[t]",
+    "action": "a stockpile: take any artifacts, only artifacts or none"
+  },
+  {
+    "context": "zone_inspector",
     "key": "[a]",
     "action": "a farm plot: the highlighted row's crop for every season in which that crop can grow"
   },

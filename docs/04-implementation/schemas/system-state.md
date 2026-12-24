@@ -8,7 +8,7 @@ What each system's `serialize()` returns. Every state object carries `stateVersi
 interface WorldgenState { stateVersion: 1; world: WorldMap }
 interface WorldMap { size: number; seed: string; regions: RegionRecord[]; civHomes: Record<Civ, number>; rivers: { id: number; regions: number[]; class: string }[]; ruins?: RuinRecord[] }
 // 02 § Ruins (T-686): what an ended fortress left on its site; `tiles` is the packed tile list, base64.
-interface RuinRecord { fortress: string; regionId: number; endedTick: number; tileCount: number; materials: string[]; tiles: string; items: { tile: number; type: string; material: string; count: number; quality: number }[];
+interface RuinRecord { fortress: string; regionId: number; endedTick: number; tileCount: number; materials: string[]; tiles: string; items: { tile: number; type: string; material: string; count: number; quality: number; art?: { design: ArtifactDesign; road: ArtifactRoad } /* an artifact of the hall; absent: none */ }[];
   buildings?: { tile: number; type: string; orientation: number; item: string; material: string; quality: number }[] /* the furniture still standing (T-690); absent in a ruin told before it: none */;
   wrecks?: { tile: number; type: string; orientation: number; material: string; inputs: { type: string; material: string; count: number }[]; width?: number; height?: number /* a drawbridge's size, unturned */;
     loaded?: { type: string; material: string; quality: number }[] /* a trap still armed: its loaded items, weathered; absent: a wreck */ }[] /* the workshops, hearths, depots and wells, then the mechanisms and traps, left as wrecks with the units they hold, or armed; absent in a ruin told before it: none */ }
@@ -197,7 +197,8 @@ interface ImmigrationState { stateVersion: 1; wavesSoFar: number; guaranteedDone
 
 interface LegendState { stateVersion: 1; peakPopulation: number; seeded: boolean /* 24 has looked at the embark party once (it is made after init) */; deepestZ: number /* the deepest z level a dwarf has reached (24 § The legend record) */;
   lingered?: { name: string; days: number; why: string; what?: string /* what granted the wish */ }[] /* 24 § The legend record: the lingerers laid to rest, the latest LEGEND_LINGERED; absent: none */;
-  kills: { name: string; count: number; species?: Id<SpeciesDef>; child?: true }[] /* 24 § The legend record: kills by doer; species and child absent in older saves (the doer known by name alone) */;
+  artifacts?: { name: string; how: string; tick: Tick }[] /* the artifacts gained and lost, the latest LEGEND_ARTIFACTS; absent: none */;
+  kills: { name: string; count: number; species?: Id<SpeciesDef>; child?: true; with?: string /* the last artifact it killed with */ }[] /* 24 § The legend record: kills by doer; species and child absent in older saves (the doer known by name alone) */;
   lost?: number; deathDay?: [number /* day */, number /* deaths */]; blackDay?: { tick: Tick; deaths: number } /* the fortress's dead, the day of the latest death with that day's count, and the worst day so far; all absent until a fortress dwarf dies, and in older saves (none counted) */ }
 
 interface PathingState { stateVersion: 1; pathfinder: unknown; movement: unknown; pendingConnectivity?: PendingConnectivityState }   // pathfinder: every unreleased request with its path, each in-progress search, the queue order, the next request id, the path cache in LRU order; movement: the walks in progress. Labels and spatial buckets are rebuilt on load, with a pending connectivity snapshot restored when present; Motion components are saved with entities

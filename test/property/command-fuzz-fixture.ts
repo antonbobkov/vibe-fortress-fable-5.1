@@ -134,6 +134,16 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
         key: 'squad',
         value: 0,
       };
+    case 'SetStockpileArtifacts':
+      return {
+        type,
+        zoneId: e
+          .with(C.Zone)
+          .find(
+            (id) => e.get(id, C.Zone)?.type === game.registry.table('zoneTypes').index('stockpile'),
+          ),
+        artifacts: 'only',
+      };
     case 'SetSanctumApprentices':
       return {
         type,
@@ -313,6 +323,7 @@ const OWN: Record<string, string[]> = {
   SetStockpileContainers: ['zoneId', 'wants'],
   SetStockpilePriority: ['zoneId', 'priority'],
   LinkStockpile: ['zoneId', 'sourceZoneId', 'on'],
+  SetStockpileArtifacts: ['zoneId', 'artifacts'],
   PlaceBuilding: [
     'buildingType',
     'origin',

@@ -44,6 +44,11 @@ export function artifactValue(materialValue: number, multFixed: number, quality:
   return Math.max(floor, Math.floor((materialValue * multFixed * qualityPermille(quality, qualityBearing) * (4 + traitPoints)) / 2_000_000));
 }
 
+/** 13 § Value, an artifact with `value_per_kill_percent`: `percent` more for each foe killed with it, at most `cap`. */
+export function storiedValue(value: number, percent: number, cap: number, kills: number): number {
+  return Math.floor((value * (100 + Math.min(cap, percent * kills))) / 100);
+}
+
 /** 13 § Aging in a cellar: an aged item is worth `AGED_VALUE_PERCENT`, a vintage one `VINTAGE_VALUE_PERCENT`. */
 export function agePercent(age: number): number {
   return age >= 2 ? VINTAGE_VALUE_PERCENT : age === 1 ? AGED_VALUE_PERCENT : 100;

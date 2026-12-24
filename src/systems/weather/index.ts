@@ -34,6 +34,8 @@ import {
   WET_DURATION_HOURS,
   type WeatherStateId,
 } from './constants';
+import type { ItemsReader } from '@systems/items';
+import { borneArtifacts } from '@systems/items/item-effects';
 import type { WeatherReader } from './reader';
 import type { WeatherStateV1 } from './state';
 import {
@@ -85,6 +87,18 @@ interface TransitionRow {
 interface CalendarLike {
   readonly tick: number;
   isDaylight: boolean;
+}
+
+/** 25 § Enchantments in combat, `lightning_weight`: the tiles of those who bear such an artifact, and how many tall creatures each weighs; undefined for none. */
+function calledTiles(ctx: TickContext): Map<TileIndex, number> | undefined {
+  if (!ctx.readers.has('13')) return undefined;
+  const { entities, map } = ctx.world;
+  const out = new Map<TileIndex, number>();
+  for (const { bearerId, effect } of borneArtifacts(entities, ctx.registry, ctx.readers.of<ItemsReader>('13').artifactItems(), 'lightning_weight')) {
+    const p = entities.get(bearerId, C.Position);
+    if (p !== undefined) out.set(map.index(p.x, p.y, p.z), effect.value);
+  }
+  return out.size === 0 ? undefined : out;
 }
 
 export class WeatherSystem extends BaseSystem<WeatherStateV1> {
@@ -434,11 +448,14 @@ export class WeatherSystem extends BaseSystem<WeatherStateV1> {
     const tiles: TileIndex[] = [];
     const weights: number[] = [];
     const chunks = columns.flat().sort((a, b) => a - b);
+    const called = calledTiles(ctx);
     for (const c of chunks) {
       for (const i of this.tilesOf(c)) {
         if (!this.isExposed(i)) continue;
         tiles.push(i);
-        weights.push(this.map.kindAt(i) === TileKind.Tree ? LIGHTNING_TREE_WEIGHT : this.tallAt(i) ? LIGHTNING_TALL_WEIGHT : 1);
+        const times = called?.get(i);
+        weights.push(times !== undefined ? LIGHTNING_TALL_WEIGHT * times
+          : this.map.kindAt(i) === TileKind.Tree ? LIGHTNING_TREE_WEIGHT : this.tallAt(i) ? LIGHTNING_TALL_WEIGHT : 1);
       }
     }
     const k = weightedIndex(weights, (total) => rng.int(0, total - 1));

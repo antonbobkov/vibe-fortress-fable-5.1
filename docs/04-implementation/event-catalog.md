@@ -136,6 +136,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `InspirationReady` | `inspirationId, dwarfId, name, itemType, material, benchId, bench` | 10 (the job of the work is made; `bench` its workshop type) | ui |
 | `InspirationLapsed` | `inspirationId, dwarfId, name, itemType, material, why` | 10 (`why`: unanswered, unmade, maker_gone) | 15, ui |
 | `ArtifactMade` | `itemId, name, makerId, quality, inspirationId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 15, 24 (milestone, legend), ui |
+| `ArtifactHums` | `itemId, dwarfId, name` | 18 (an artifact that hums while a foe hides, once a day) | 13 (`art.humDay`), ui |
+| `ArtifactStood` | `itemId, dwarfId, name` | 17 (a last stand: it keeps its wearer up, once a day) | 13 (`art.stoodDay`), ui |
 | `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
 | `PowderSpoiled` | `tile, itemType, count` | 13 (water or rain spoiled blasting powder or a keg to wet powder), 19 (water spoiled a blast trap's keg) | ui |
 | `ItemAged` | `id, stage` | 13 (a stage gained in a working cellar) | ui (none) |

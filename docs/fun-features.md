@@ -162,6 +162,11 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The keeper in a cage | A keeper lured over a cage trap by night is an exhibit: the barrow is anybody's, and the grave goods no longer want to go home | 19 § Cages; 18 § Cavern monsters | A `caged` test for `keeper` hostiles in 19's trap targeting |
 | Blade that bites | An artifact with the quirk Bites cuts the arm of each dwarf that takes it up, once: "It bit me." | 17 § Wound creation | `health/bites.ts`, the quirk's row |
 | Wild staff | One cast in twenty of a wild wand or staff is a loose wisp beside the caster, and the spell is lost | 25 § Enchantments in combat | the `wild` row of `artifacts.md`, `castGoesWild` |
+| Through-shot | A bolt from it goes through its mark and into whoever stands behind, a friend too | 16 § Ranged resolution | the `through_shot` row of `artifacts.md` |
+| It hums | A singing blade tells its bearer that something is hiding on the map, and not where: "Stormfell is humming in Urist's keeping. Something is hiding." | 18 § Stealth | the `singing` row of `artifacts.md` |
+| Lightning looks for him | A storm-called weapon or helm draws the storm like ten trolls. Send its bearer out in the rain on purpose, and stand back | 06 § Effects of each state | the `storm_called` row of `artifacts.md` |
+| Will not have it | A shirt of last stand keeps its wearer up for 300 ticks when it should have fallen, and it may bleed to death on its feet | 17 § Bleeding, pain, consciousness | the `last_stand` row of `artifacts.md` |
+| Left behind | An artifact of a hall that fell may lie in its ruin, under its old name and with its old quirk, for the next hall on the site to find | 02 § Ruins | `RUIN_ITEM_VALUABLE_PERMILLE` |
 
 ## Candidates, not yet planned
 

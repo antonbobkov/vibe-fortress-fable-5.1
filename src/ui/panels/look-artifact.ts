@@ -5,6 +5,7 @@
  * without a screen.
  */
 
+import { OLDER_THAN_THE_HALL } from '@core/artifacts';
 import { TICKS_PER_YEAR } from '@core/constants';
 import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
@@ -79,7 +80,8 @@ export function artifactRows(readers: ReaderSet, strings: Strings, itemId: Entit
   const now = bearer === 0 ? undefined : readers.entities.get(bearer, C.Creature)?.name;
   const count = names.length;
   if (now !== undefined && names[count - 1] === now) names.pop();
-  const past: ArtifactRow[] = [row(say(`from.${art.road}`, { year: yearOfTick(art.fromTick), from: art.from ?? say(`by.${art.road}`) }))];
+  const from = art.from ?? say(`by.${art.road}`);
+  const past: ArtifactRow[] = [row(art.fromTick === OLDER_THAN_THE_HALL ? say('from.ruin', { from }) : say(`from.${art.road}`, { year: yearOfTick(art.fromTick), from }))];
   const deeds = [...((art.kills ?? 0) > 0 ? [say('kills', { n: art.kills ?? 0 })] : []), ...(count > 0 ? [say('bearers', { n: count })] : [])];
   if (deeds.length > 0) past.push(row(deeds.join(' · ')));
   if (names.length > 0) past.push(row(say('before', { names: names.reverse().join(', ') }), 'dim'));

@@ -138,6 +138,18 @@ describe('T-1525 the idea', () => {
     expect(metals.has('copper')).toBe(true);
   });
 
+  it('spends a great budget on a type that can take it', () => {
+    const h = new Hall('t1525-roomy', { skill: 'carpentry', level: 20, forge: false });
+    const types = new Set<string>();
+    for (let k = 0; k < 12; k += 1) {
+      const idea = h.offered();
+      types.add(idea.design.type);
+      expect(idea.parts.strength).toBeGreaterThanOrEqual((h.raw[0] as Inspiration).budget - 1);
+      h.raw.length = 0;
+    }
+    expect([...types].sort()).toEqual(['bow', 'crossbow']);
+  });
+
   it('of each making skill has a recipe, a bench and a design', () => {
     const skills = [['armorsmithing', 'forge'], ['carpentry', 'bowyer'], ['leatherworking', 'leatherworks'], ['clothesmaking', 'clothier'], ['crafting', 'craftdwarf'], ['runesmithing', 'runeforge']] as const;
     for (const [skill, bench] of skills) {

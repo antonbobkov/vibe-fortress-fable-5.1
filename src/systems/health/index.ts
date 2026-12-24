@@ -123,6 +123,7 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
       stringKey: 'announce.frostbitten',
     });
     ctx.register.announcement('ArtifactBit', { severity: 'note', stringKey: 'announce.artifact.bit' });
+    ctx.register.announcement('ArtifactStood', { severity: 'note', stringKey: 'announce.artifact.stood' });
     ctx.register.announcement('LimbLost', {
       severity: 'alert',
       stringKey: 'announce.limb_lost',

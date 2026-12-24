@@ -157,6 +157,13 @@ export class StockpileEditor {
     ctx.submit({ type: 'SetStockpileCellar', zoneId, on: sp.cellar !== true });
   }
 
+  /** `[t]`: 13 § Stockpiles, whether it takes artifacts: any, only them, none (`SetStockpileArtifacts`). */
+  cycleArtifacts(ctx: PanelContext, zoneId: EntityId): void {
+    const sp = stockpileForEditor(ctx, zoneId);
+    if (sp === undefined || buildings(ctx)?.zone(zoneId)?.type !== 'stockpile') { this.fail(ctx, 'unavailable'); return; }
+    ctx.submit({ type: 'SetStockpileArtifacts', zoneId, artifacts: sp.artifacts === undefined ? 'only' : sp.artifacts === 'only' ? 'none' : 'any' });
+  }
+
   toggleCategory(ctx: PanelContext, zoneId: EntityId, id: string): void {
     const f = stockpileForEditor(ctx, zoneId)?.filter;
     if (f === undefined) { this.fail(ctx, 'unavailable'); return; }
@@ -249,6 +256,7 @@ export class StockpileEditor {
     if (letter === 'i') { this.startLink(ctx, zoneId); return true; }
     if (letter === 'x') { this.startUnlink(ctx, zoneId); return true; }
     if (letter === 'c') { this.toggleCellar(ctx, zoneId); return true; }
+    if (letter === 't') { this.cycleArtifacts(ctx, zoneId); return true; }
     if (letter === 'p') { this.openPreset(ctx, zoneId); return true; }
     if (letter === 'q') { this.focus = 'barrel'; return true; }
     if (letter === 'g') { this.focus = 'tree'; return true; }
@@ -374,7 +382,7 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
     c += n + 1;
   }
   row += 1;
-  const treeRows = Math.max(1, rect.rows - (row - rect.row) - 13);
+  const treeRows = Math.max(1, rect.rows - (row - rect.row) - 14);
   const names = (nodes: readonly TreeNode[]): TreeNode[] => nodes.map((n) => ({ ...n, name: capitalize(n.name.replaceAll('_', ' ')), children: names(n.children) }));
   if (s.mode === 'graphics') drawCategoryTiles(s, { col, row, cols: width, rows: treeRows }, editor, ctx, zoneId, names(editor.categories()), sp.filter.categories);
   else tree(s, { col, row, cols: width, rows: treeRows }, names(editor.categories()), editor.tree,
@@ -403,6 +411,8 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
   const cellar = `[c] ${cellarText(ctx, sp)}`;
   const cellarWidth = label(s, col, row, cellar, { width });
   s.hit({ col, row: row++, cols: cellarWidth, rows: 1 }, () => editor.toggleCellar(ctx, zoneId));
+  const kept = label(s, col, row, `${acceleratorLabel('t', ctx.shiftLetters)} ${strings.get(`ui.stockpile.artifacts.${sp.artifacts ?? 'any'}`)}`, { width });
+  s.hit({ col, row: row++, cols: kept, rows: 1 }, () => editor.cycleArtifacts(ctx, zoneId));
   label(s, col, row++, strings.get('ui.stockpile.usage', { used: tiles - (items(ctx)?.freeSlots(zoneId) ?? 0), n: tiles }), { width });
   label(s, col, row, strings.get(editor.focus === 'tree' ? 'ui.stockpile.tree_help' : 'ui.stockpile.number_help'), { width, fg: s.theme.dim });
 }

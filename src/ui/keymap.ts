@@ -279,6 +279,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'open allowed material classes': 'materials',
   "open the bedroom's owner picker, or the sanctum's apprentice picker": 'owner',
   'a stockpile: turn the cellar setting on or off': 'cellar',
+  'a stockpile: take any artifacts, only artifacts or none': 'artifacts',
   "a farm plot: the highlighted row's crop for every season in which that crop can grow": 'all_seasons',
   'a farm plot: turn fertilize on or off': 'fertilize',
   'a pasture: move every tame grazer to it (confirm when it would feed fewer than it holds)': 'move_all_grazers',

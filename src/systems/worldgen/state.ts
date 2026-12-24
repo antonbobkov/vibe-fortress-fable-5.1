@@ -6,6 +6,7 @@
  * `WorldMap` is immutable after generation and saved with the game.
  */
 
+import type { ArtifactDesign, ArtifactRoad } from '@core/artifacts';
 import type { Civ, Edge } from '@core/types';
 
 export type RiverClass = 'brook' | 'river' | 'major';
@@ -65,6 +66,8 @@ export interface RuinItem {
   readonly material: string;
   readonly count: number;
   readonly quality: number;
+  /** An artifact of the hall (13 § Artifacts): what it was, by ids; absent: none. */
+  readonly art?: { readonly design: ArtifactDesign; readonly road: ArtifactRoad };
 }
 
 /**

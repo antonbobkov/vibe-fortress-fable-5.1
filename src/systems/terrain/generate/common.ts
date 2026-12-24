@@ -3,6 +3,7 @@
  * generation; `algorithms/local-map-generation.md`).
  */
 
+import type { ArtifactDesign, ArtifactRoad } from '@core/artifacts';
 import { hash } from '@core/noise';
 import type { Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
@@ -45,6 +46,8 @@ export interface SpawnEntry {
   readonly asleep?: boolean;
   /** A name of its own (`Item.name`): the revenant's skull bears his; absent is none. */
   readonly name?: string;
+  /** An artifact an older hall left (02 § Ruins), and that hall's name; absent is none. */
+  readonly relic?: { readonly design: ArtifactDesign; readonly road: ArtifactRoad; readonly from: string };
   /** The trait that asked for it. */
   readonly source: string;
 }
