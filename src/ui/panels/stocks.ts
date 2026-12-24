@@ -23,6 +23,7 @@ import { nextSowings, seedsHeld } from '../farm-seeds';
 import { categoryIcon, itemIcon, type IconCell } from './building';
 import { stocksCategory, treeCategory } from '../stock-category';
 import { graphics, listIcons } from './gfx';
+import { ArtifactTab, drawArtifactTab, drawStocksTabs } from './stocks-artifacts';
 import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, remainsWhose, rotText, wrapHang } from '../messages';
 import { TICKS_PER_DAY } from '@core/constants';
 import { ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
@@ -99,6 +100,8 @@ function lazyNode(id: string, name: string, open: boolean, build: () => TreeNode
 export class StocksPanel {
   readonly tree: TreeState = { selected: 0, scroll: 0, expanded: new Set<string>() };
   readonly filter = new PanelFilter();
+  /** The Artifacts tab, there once the fortress has had one (13 § Artifacts). */
+  readonly artifacts = new ArtifactTab();
   depotSelection = 0;
   readonly depotChosen = new Set<EntityId>();
   /** The rot a pick of a category left behind, for the pick's count ("12 rotten left"). */
@@ -264,8 +267,10 @@ export class StocksPanel {
       const outlook = rec === undefined ? null : it.rotOutlook(id);
       const alert = outlook !== null && (outlook.stage >= 1 || (outlook.toRot !== null && outlook.toRot <= ROT_ALERT_DAYS * TICKS_PER_DAY));
       const label = note === '' ? name : `${name} (${note})`;
+      // 13 § Artifacts: in gold, and by its own name alone where the whole does not fit.
+      const own = ctx.readers.entities.get(id, C.Item)?.art === undefined ? undefined : rec?.name;
       // The units are in the count column too: a row too narrow for them drops them from its name.
-      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: label, children: [], ...(alert ? { alert } : {}) };
+      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: own ?? label, children: [], ...(alert ? { alert } : {}), ...(own === undefined ? {} : { gold: true }) };
       const key = rec === undefined ? `${id}` : stackKey(rec, label, alert);
       const group = groups.get(key);
       if (group === undefined) groups.set(key, { name: label, alert, rows: [row], ids: [id] });
@@ -317,6 +322,7 @@ export class StocksPanel {
 
   /** The panel opens: the cursor and the scroll on the first row, the food; the rows opened before stay open. */
   openAtTop(): void {
+    this.artifacts.setTab(0);
     this.tree.selected = 0;
     this.tree.scroll = 0;
   }
@@ -673,7 +679,14 @@ export function wealthLines(ctx: PanelContext, width: number): string[] {
   return Array.from(one).length <= width ? [one] : [wealth, `  ${parts}`];
 }
 
-export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx: PanelContext): void {
+export function drawStocksPanel(s: Surface, whole: Rect, panel: StocksPanel, ctx: PanelContext): void {
+  // The pick for the depot is of goods alone: it has no tabs.
+  const top = panel.depotSelection === 0 ? drawStocksTabs(s, whole, panel.artifacts, ctx) : 0;
+  const rect = top === 0 ? whole : { ...whole, row: whole.row + top, rows: whole.rows - top };
+  if (top > 0 && panel.artifacts.shown(ctx)) {
+    drawArtifactTab(s, rect, panel.artifacts, ctx);
+    return;
+  }
   const t = s.theme;
   const strings = ctx.strings;
   const { totals } = panel.totals(ctx);

@@ -352,6 +352,7 @@ export const REJECT_REASONS = [
   'not_on_ash',
   'not_traded',
   'not_known',
+  'ill_omened',
   'not_artifact',
   'not_ours',
   'bad_dwarf',
@@ -360,7 +361,6 @@ export const REJECT_REASONS = [
   'jealous',
   'too_proud',
   'borne',
-  'ill_omened',
 ] as const;
 
 export type RejectReason = (typeof REJECT_REASONS)[number];

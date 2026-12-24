@@ -10,7 +10,7 @@
  * laboratory that distils the glowcap into rune vials and brews draughts of stoutness from the
  * pale bells; a rune circle in the sanctum and one apprentice who attunes there until the rune
  * comes to them; a runeforge that makes an iron staff of embers and sets a garnet in the iron axe;
- * a squad of the apprentice and an axedwarf, told to carry the draught. Then a raid.
+ * a squad of the apprentice and an axedwarf, told to carry the draught, at its station. Then a raid.
  *
  * The runecraft chain's inputs that no embark sells are what a Mountainhome caravan brings
  * (two bags of glowcap seeds and two glowstones, `caravan-goods.md`) and three garnets a miner
@@ -30,6 +30,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import { EmbarkSession } from '@systems/embark';
 import type { CombatReader, SquadWithId } from '@systems/combat/reader';
+import { SLEEP_NEED_MIN } from '@systems/dwarves/constants';
 import type { BuildingsSystem } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { arriveParty, spawnHostileMember } from '@systems/threats/parties';
@@ -247,17 +248,28 @@ function play(seed: string): Played {
       s.squad = (all[all.length - 1] as SquadWithId).id;
       cmd(w, { type: 'SetSquadMembers', squadId: s.squad, members: [apprentice, soldier] });
       cmd(w, { type: 'SetSquadEquipment', squadId: s.squad, equipment: { draughts: ['stout_draught'] } });
-      // The station: the nearest open tile north of the wagon that the game accepts.
-      const station = rect(w, cx - 3, cy - 3, z, 7, 3).find((t) => w.game.world.applyCommand({ type: 'SetSquadStation', squadId: s.squad, tile: t }).ok);
+      // The station: an open tile north of the wagon that the squad can walk to and the game accepts. The wagon may stand
+      // at the map's edge (`pp-runecraft-2`: y 1), and a tile off the map wraps to one a level down that nobody reaches.
+      const north = Math.max(0, cy - 3);
+      const { x: ax, y: ay, z: az } = ent.get(apprentice, C.Position)!;
+      const station = rect(w, cx - 3, north, z, 7, cy - north)
+        .filter((t) => w.readers.pathing.reachable(w.index(ax, ay, az), t, 'walker'))
+        .find((t) => w.game.world.applyCommand({ type: 'SetSquadStation', squadId: s.squad, tile: t }).ok);
       if (station === undefined) throw new Error('pp_runecraft: no station north of the wagon');
       cmd(w, { type: 'SetSquadMode', squadId: s.squad, mode: 'active' });
     }
-    // A raid of three, once the squad holds its kit.
+    // A raid of three, once the squad holds its kit and both stand on duty at their posts,
+    // rested: a soldier's needs come before the squad (10 § Sleeping), and one that has just gone to bed sleeps through the raid.
     if (s.squad !== 0 && s.raidTick === 0) {
       const eq = ent.get(apprentice, C.Equipment);
       const kitted = eq !== undefined && staffs().includes(eq.weapon) && emberAxes().includes(ent.get(soldier, C.Equipment)?.weapon ?? 0);
       const carries = ent.with(C.Item).some((id) => ent.get(id, C.Item)!.carriedBy === soldier && ent.get(id, C.Item)!.type === reg.table('items').index('stout_draught'));
-      if (kitted && carries) {
+      const ready = [apprentice, soldier].every((id) => {
+        const p = ent.get(id, C.Position);
+        return p !== undefined && ent.get(id, C.Brain)?.behavior === 'duty' && (ent.get(id, C.Needs)?.rest ?? 0) < SLEEP_NEED_MIN &&
+          w.readers.of<CombatReader>('16').postOf(id) === w.index(p.x, p.y, p.z);
+      });
+      if (kitted && carries && ready) {
         const rng = w.game.world.rngFor('18');
         const { pendingSpawns } = arriveParty(w.game.world as never, reg, rng, 'raid', 'gloam', 3, 'n', w.tick, 0, 1, false);
         for (const p of pendingSpawns) spawnHostileMember(w.game.world as never, reg, rng, p.partyId, p.species, p.role, p.tile, p.gearTier, p.isCaptain);

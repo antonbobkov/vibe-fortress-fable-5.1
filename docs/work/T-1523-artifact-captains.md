@@ -16,7 +16,6 @@ Departures from the design, and what it left open:
 - A captain that leaves with its artifact is told by an event of its own, `CaptainArtifactLeft`; `ArtifactLost` is of the hall's own only.
 - A caged captain sold to a caravan takes its artifact along as `sold`; before, what a creature sold in its cage wore was left without a holder.
 - The cage's panel says what its creature carries, and a hint comes with the first such warning; both are additions.
-- Bearing and the gold: the Threats rows, the banner's row and the captain's view are in the value colour until T-1526's palette is on the same branch.
 
 ## What to do
 

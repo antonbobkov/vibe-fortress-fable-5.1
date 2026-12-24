@@ -9,6 +9,7 @@
  */
 import { C, ItemFlag } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
+import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
@@ -43,7 +44,7 @@ export interface MistState {
   /** The bog bodies on the map: the item, and the bank tile it came up on. */
   out: [EntityId, TileIndex][];
   buried: number;
-  /** Sold, or otherwise gone from the map. */
+  /** Off the map with a caravan, or destroyed. */
   gone: number;
   quiet?: true;
 }
@@ -64,7 +65,7 @@ export interface MistSeen {
   readonly count: number;
   /** The tick the announced night's day begins; 0 with none. */
   readonly night: number;
-  /** The bog bodies on the map now, ascending. */
+  /** The bog bodies on the map now, but for the merchants', ascending. */
   readonly bodies: readonly EntityId[];
   readonly buried: number;
   readonly total: number;
@@ -112,14 +113,15 @@ function tileOfBody(ctx: TickContext, id: EntityId): TileIndex {
   return ctx.readers.has('13') ? ctx.readers.of<{ tileOf(id: EntityId): TileIndex }>('13').tileOf(id) : -1;
 }
 
-/** Each hour: a bog body sold since is gone from the mere's count, the trader's affair now. */
-export function settleMist(m: MistState, ctx: TickContext): void {
-  for (const [id] of m.out.slice()) {
-    if (((ctx.world.entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) !== 0) loseBody(m, id, ctx);
-  }
+/**
+ * The bog bodies out that are the fortress's to bury, and walk. One the merchants hold is their affair: it is gone
+ * when it leaves the map with them (`ItemDestroyed`), and the mere's again if a lost caravan leaves it behind.
+ */
+function lyingOut(m: MistState, entities: Pick<EntityStore, 'get'>): MistState['out'] {
+  return m.out.filter(([id]) => ((entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) === 0);
 }
 
-/** A bog body destroyed or sold: gone from the mere's count. False for an item that is none of the mere's. */
+/** A bog body destroyed, or off the map with a caravan: gone from the mere's count. False for an item that is none of the mere's. */
 export function loseBody(m: MistState, id: EntityId, ctx: TickContext): boolean {
   return leave(m, id, 'gone', ctx);
 }
@@ -157,7 +159,7 @@ export function mistDusk(m: MistState, host: MistHost): void {
   if (mereFrozen(ctx)) return;
   m.nextDay = day + row.warningDays;
   m.count = risingCount(row, host.renown);
-  const bodies = m.out.map(([itemId]) => ({ itemId, tile: tileOfBody(ctx, itemId) }));
+  const bodies = lyingOut(m, ctx.world.entities).map(([itemId]) => ({ itemId, tile: tileOfBody(ctx, itemId) }));
   ctx.emit({ type: 'MistGathering', day: m.nextDay, count: m.count, tile: terrainOf(ctx)?.mereLanding(wagonTileOf(ctx.readers)) ?? -1, bodies });
 }
 
@@ -176,7 +178,7 @@ export function mistRises(m: MistState, host: MistHost): RisingNight | false {
     return false;
   }
   m.night = true;
-  const lying = m.out.map(([id]) => ({ id, tile: tileOfBody(ctx, id) })).filter((b) => b.tile >= 0);
+  const lying = lyingOut(m, ctx.world.entities).map(([id]) => ({ id, tile: tileOfBody(ctx, id) })).filter((b) => b.tile >= 0);
   return {
     count: m.count,
     apart: true,
@@ -225,13 +227,13 @@ function giveUp(m: MistState, ctx: TickContext): void {
   });
 }
 
-export function mistSeen(m: MistState | null): MistSeen | null {
+export function mistSeen(m: MistState | null, entities: Pick<EntityStore, 'get'>): MistSeen | null {
   if (m === null) return null;
   return {
     state: m.quiet === true ? 'quiet' : m.night === true ? 'night' : m.count !== undefined ? 'gathering' : 'still',
     count: m.count ?? 0,
     night: m.count === undefined ? 0 : m.nextDay * TICKS_PER_DAY,
-    bodies: m.out.map(([id]) => id).sort((a, b) => a - b),
+    bodies: lyingOut(m, entities).map(([id]) => id).sort((a, b) => a - b),
     buried: m.buried,
     total: mereDead(m),
   };

@@ -88,7 +88,7 @@ export function hostileFields(ctx: HostileContext, id: EntityId): HostileField[]
   row('state', text(state.join(', ')));
   // 13 § Artifacts: "Mirebrow, an iron mace. Its blows do 30% more damage."
   for (const a of carriedArtifacts(strings, ctx.registry, readers, id)) {
-    row('carries', [{ text: a.artifact, target: { kind: 'item', id: a.itemId } }, { text: `. ${a.lines.join(' ')}` }]);
+    row('carries', [{ text: a.artifact, target: { kind: 'item', id: a.itemId }, gold: true }, { text: `. ${a.lines.join(' ')}` }]);
   }
   return out;
 }

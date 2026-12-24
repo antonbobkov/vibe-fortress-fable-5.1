@@ -50,6 +50,7 @@ import { SLEEP_Z_KEY, SLEEP_Z_RUNS, SLEEP_Z_SIZE } from '../../sprites/art/sleep
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import type { Raster } from '../../sprites/raster';
+import { ARTIFACT_MARK_KEY } from '../../sprites/art/artifact';
 import { DIGIT_H, DIGIT_W, digitKey, TIMES_KEY } from '../../sprites/art/marks';
 import { TALK_KEY } from '../../sprites/art/talk';
 import { rimColor, tintPixel } from '../../sprites/tint';
@@ -61,7 +62,7 @@ import { fluidHeightPx } from '../../sprites/art/fluids';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 import { registerEventRule } from '../layer-events';
 import { lookSwitch } from '../look-switch';
-import { pale } from './items';
+import { ARTIFACT_STEPS_MAX, headOf, pale } from './items';
 
 /** Most creatures drawn on one tile (23 › Creatures): the rest cycle into the last place, and a count shows how many stand there. */
 export const CREATURES_PER_TILE = 3;
@@ -729,6 +730,8 @@ interface Layer {
   readonly tint: Rgb | null;
   /** Part of the body for picking (a dwarf's held pike is not). */
   readonly body: boolean;
+  /** The items row of a piece held in the hand or worn on the head, where an artifact's star goes on it; absent: any other layer. */
+  readonly shows?: string;
   /** Washed in the tone of the dead (a raised dwarf's own layers); absent: not. */
   readonly dead?: true;
 }
@@ -825,7 +828,7 @@ function dwarfLayersOf(ctx: LayerContext, c: SceneCreature, name: string, child:
     colorOf.set(row, cloth && dye !== null ? tintPixel(color, dye) : color);
   }
   const gear = gearStack(ids).filter((g) => ctx.hasArt(g.key));
-  const layer = (g: (typeof gear)[number]): Layer => ({ key: g.key, tint: colorOf.get(g.item) ?? null, body: false });
+  const layer = (g: (typeof gear)[number]): Layer => ({ key: g.key, tint: colorOf.get(g.item) ?? null, body: false, ...(g.group === 'worn' ? {} : { shows: g.item }) });
   const [skin, clothes, ...hair] = body;
   return [skin as Layer, clothes as Layer, ...gear.filter((g) => g.group === 'worn').map(layer), ...hair, ...gear.filter((g) => g.group === 'helm').map(layer), ...gear.filter((g) => g.group === 'held').map(layer)];
 }
@@ -1046,6 +1049,36 @@ function sulkMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[],
   ctx.sprite(tile, 'fx:sulk', x, top - 1, { anim: 'idle', tMs: ctx.reducedMotion ? 0 : ctx.animMs * 0.5 });
 }
 
+/** Where the star of an artifact that does not show goes, px from the feet's middle and under the head's top. */
+const ART_MARK_SIDE = 9;
+const ART_MARK_DOWN = 2;
+
+/**
+ * The star of whoever has an artifact on it (13 § Artifacts): a pixel over the topmost pixel of its
+ * picture when it is held in the hand or worn on the head, else (a piece of the body, a creature of
+ * one picture, busy hands) beside the head, on the side it faces, where a foe's picture has its weapon.
+ */
+function artifactMark(ctx: LayerContext, tile: LayerTile, art: EntityId, layers: readonly Layer[], body: readonly FrameRef[], x: number, y: number, anim: string, tMs: number, facing: number, clip: Bounds | undefined): void {
+  const type = ctx.readers.entities.get(art, C.Item)?.type ?? -1;
+  const id = ctx.registry.table<{ id: string }>('items').byIndex(type)?.id;
+  const layer = layers.find((l) => l.shows !== undefined && l.shows === id);
+  let mx: number;
+  let my: number;
+  if (layer !== undefined) {
+    const head = headOf(ctx.atlas, frameOf(ctx, ctx.atlas.resolve(layer.key), anim, tMs, facing));
+    mx = x + head.x;
+    my = y + head.y - 1;
+  } else {
+    let top = Infinity;
+    for (const f of body) top = Math.min(top, y - f.anchor.y + opaqueTop(ctx.atlas, f));
+    if (top === Infinity) return;
+    mx = x + (facing === 1 || facing === 2 ? -ART_MARK_SIDE : ART_MARK_SIDE);
+    my = top + ART_MARK_DOWN;
+  }
+  if (clip !== undefined && my >= clip.y1) return;
+  ctx.sprite(tile, ARTIFACT_MARK_KEY, mx, my, { anim: 'idle', steps: Math.min(tile.steps, ARTIFACT_STEPS_MAX) });
+}
+
 /** A talker's speech puff (`fx:talk`) over its head and a little to the side, its tail a pixel over the head's top. */
 function talkMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[], x: number, y: number): void {
   let top = Infinity;
@@ -1261,6 +1294,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   if (atWork && chipsFly(work) && !ctx.reducedMotion) drawChips(ctx, tile, c, work, x, y, facing, clip);
   if (wade !== null) ripple(ctx, tile, x, wade.clip.y1, small, wade.ripple);
   wardShell(ctx, tile, c, m, x, y + limp);
+  if (c.art !== undefined) artifactMark(ctx, tile, c.art, layers, body, x, y + limp, anim, tMs, facing, clip);
   st.crownTop = Infinity;
   const sulking = anim !== 'asleep' && anim !== 'lying' && c.rank === CreatureRank.Dwarf && sulkOf(ctx.readers, ctx.registry, c.entity) !== null;
   // T-1221: on a tile of sleepers the tile's one mark (`sleepersMark`) stands for every `z`.

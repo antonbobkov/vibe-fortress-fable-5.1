@@ -322,6 +322,8 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'melt the selected items (confirm)': 'melt',
   'move goods to the depot': 'to_depot',
   'in the depot list: mark the goods': 'depot_mark',
+  'goods / artifacts tab': 'tab',
+  'on the Artifacts tab: center the map on the artifact': 'artifact_center',
   'return the selected goods to stock': 'depot_remove',
   'open the trade session': 'trade',
   'tame / wild tab': 'tab',

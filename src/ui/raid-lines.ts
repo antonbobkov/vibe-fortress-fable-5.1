@@ -108,7 +108,7 @@ export function carriedArtifacts(strings: Strings, registry: Registry, readers: 
   if (!readers.has('13')) return [];
   const items = readers.of<ItemsReader>('13');
   const out: CarriedArtifact[] = [];
-  for (const { itemId, name } of items.artifacts?.() ?? []) {
+  for (const { itemId, name } of items.artifactList?.() ?? []) {
     const item = itemId === 0 ? undefined : readers.entities.get(itemId, C.Item);
     const parts = item?.carriedBy === id ? items.artifactParts(itemId) : null;
     if (item === undefined || parts === null) continue;

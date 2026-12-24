@@ -495,7 +495,31 @@ The `STOCKS_USE_ROWS` rows under it say how many units of the selected row (a st
 
 Stocks actions apply to the selected category, type, row of like stacks or individual stack; a row of like stacks sends one command per stack. Forbid and dump toggle all applicable items; turn on when any selected item lacks the mark, otherwise clear all. Melt considers only eligible metal items and uses the same consistent toggle. A mixed-material type sends individual metal-item commands, while an all-metal type sends one type command. Nonmetal stacks cannot be marked for melt. Marking for dump or melt goes through the default-No confirmation, which names the units the marks cover and the row ("Mark 119 units of plant for dumping?"); clearing marks and forbidding do not ask. A forbid says in the status bar what it did, with the units it covers: "Seed forbidden: 412 units. [f] again allows them.", and when it clears the mark, "Seed allowed again: 412 units." Every action has a key caption and a clickable row.
 
-The panel opens on its first row, the food, with the tree scrolled to its top, every time it opens (24 § Rot is shown where the food is): the row it was closed on is not kept, so a one-key action never lands on a row the player did not pick. The rows opened before stay open.
+Once the hall holds an artifact or has lost one (13 § Artifacts), the panel has two tabs over the filter, `[1] Goods`, everything above, and `[2] Artifacts (5)`, the number of those in the hall. With none here and none away there are no tabs, and none while goods are picked for the depot.
+
+```
+│ Stocks                         [x]  │
+│ [1] Goods  [2] Artifacts (3)        │
+│ Here (3)                   strength │
+│ Mirebrow, iron mace               7 │
+│   borne by Asa Forgehall            │
+│ Emberhelm, steel helm             5 │
+│   in a chest, Stockpile #1          │
+│ Coldward, iron helm               3 │
+│   in the stockpile (53,58,z24)      │
+│                                     │
+│ Away (2)                            │
+│ Deephand, steel pick              3 │
+│   with the Gloam since Year 6       │
+│ Grimsong, deepsilver maul         6 │
+│   sold to Mountainhome, Year 5      │
+│ ─────────────────────────────────── │
+│ [Enter] look  [c] center            │
+```
+
+Each artifact has two rows: its name and its strength, in `artifact_gold` here and dim when away, and under them, two cells in, who bears it (in the value colour), who carries it, or where it lies: in a stockpile, on the ground, or in a container, with the zone's name or the place. Those here are the borne first, then by strength. Those away are the ones that are on the map again in no hands of ours (in the bad colour: who carries it or where it lies, `on the map again, out of sight` when the map does not show it), then those a thief or a raider carried off (`with the Gloam since Year 6`, in the bad colour), then the sold, the given and the destroyed (dim), the latest first. `Enter`, or a click on the selected one, opens an artifact's view and `[c]` centres the map on it; for one away both keys are dim and do nothing. In the goods tree an artifact stays among its type's stacks, its name in `artifact_gold`, cut to its own name where the whole does not fit. In graphics mode each has its picture before its name.
+
+The panel opens on its first row, the food, with the tree scrolled to its top, every time it opens (24 § Rot is shown where the food is): the row it was closed on is not kept, so a one-key action never lands on a row the player did not pick. The rows opened before stay open. It opens on the Goods tab.
 
 ## Depot
 
@@ -667,7 +691,7 @@ The clickable `[c] cap` action opens an inline number field for the selected spe
 
 When its lines do not fit (a short window, or the panel cut above the corner boxes in graphics mode, 24 § Fortress screen layout), the panel scrolls as a whole: its last column is a scrollbar as a list's is (a press on the track jumps there, a drag follows the pointer), and `↑` `↓` scroll a line, `PageUp` `PageDown` a page less one line, and the wheel over the panel three lines a notch. In graphics mode a raider's portrait half out of view shows as its glyph, with no picture. While every line fits, the arrows pan the map as with no panel.
 
-Under the Coming line of a party whose captain carries an artifact (18 § Artifacts in captains' hands), two cells in and in the value colour, "Their captain carries Mirebrow, an iron mace.", and four cells in each sentence of what it does, in plain text; under an active party's makeup and portraits, while the captain stands and is in view, the same with "The captain carries …". The Coming line lists the parties announced and not yet come, and after them the revenant (18 § The revenant) from the sunrise he is warned of until he has risen: "Coming: Hrolf Notchbrow, tomorrow night, on the old field.", then "tonight".
+Under the Coming line of a party whose captain carries an artifact (18 § Artifacts in captains' hands), two cells in and in `artifact_gold`, "Their captain carries Mirebrow, an iron mace.", and four cells in each sentence of what it does, in plain text; under an active party's makeup and portraits, while the captain stands and is in view, the same with "The captain carries …". The Coming line lists the parties announced and not yet come, and after them the revenant (18 § The revenant) from the sunrise he is warned of until he has risen: "Coming: Hrolf Notchbrow, tomorrow night, on the old field.", then "tonight".
 
 Under the peril line, the renown line wraps to say renown and what it is made of, in whole points (18 § Renown): "Renown 48: goods 30, trade 6, people 12", and ", deeds 10" after them once a deed has earned renown. Under it, a dim line wraps to say what renown does to the schedule (18 § Schedule peril, § Player-facing behavior): "Wealth and population draw attention: at renown 60, the Gloam come as at peril 3." before a step, "Wealth and population have drawn the Gloam: they come as at peril 3, and at renown 120 as at peril 4." after one, and the plain "Wealth and population draw attention." where renown cannot move the schedule. The schedule preview lists raids, then sieges, then the breakers, then ambushes, each once it is possible at the schedule peril ("Sieges from Spring, Y4"), and thieves always. The breakers' row (18 § Siege breakers, § Player-facing behavior; 18's `threats.breakerPreview()`) names when each breaker role can first come, soonest first, the roles of one date together, with a role's renown floor beside it while the fortress's renown is below it, and wraps under itself with a two-cell indent: "Breakers: picklocks from Spring, Y3; rams from Spring, Y4; sappers and powder crews (renown 25) from Spring, Y5; rockgnaws (renown 30) from Spring, Y6." It is absent where no breaker can come.
 

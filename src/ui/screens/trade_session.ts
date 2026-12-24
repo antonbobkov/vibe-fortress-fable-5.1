@@ -183,7 +183,10 @@ export class TradeSessionScreen implements Screen {
       if (group === undefined) groups.set(key, { ...row });
       else { group.count += row.count; group.value += row.value; group.members = [...group.members, ...row.members]; }
     }
-    return [...groups.values()].map(row => ({ ...row, name: this.rowName(row.id, row.count) }));
+    // 13 § Artifacts: first in either column.
+    const rows = [...groups.values()].map(row => ({ ...row, name: this.rowName(row.id, row.count) }));
+    const isArt = (row: GoodsRow): boolean => this.artifactLines(row.id) !== null;
+    return rows.some(isArt) ? [...rows.filter(isArt), ...rows.filter((row) => !isArt(row))] : rows;
   }
 
   totals(): TradeTotals {
@@ -225,12 +228,10 @@ export class TradeSessionScreen implements Screen {
     return row.members.some((member) => this.trade().refuses(member.id));
   }
 
-  /** What an artifact does, every sentence, with the scarcity of one of theirs; '' for any other good. */
-  private artifactWords(row: GoodsRow, scarce: boolean): string {
-    const parts = this.items().artifactParts(row.id);
-    if (parts === null) return '';
-    const lines = [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((part) => part.line).join(' ');
-    return scarce ? this.strings.get('ui.trade.old_work_scarce', { lines }) : lines;
+  /** Every sentence of an artifact, its quirk's last; null for any other good. */
+  private artifactLines(id: EntityId): string | null {
+    const parts = this.host.readers.entities.get(id, C.Item)?.art === undefined ? null : this.items().artifactParts(id);
+    return parts === null ? null : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((part) => part.line).join(' ');
   }
 
   private change(delta: number): void {
@@ -390,7 +391,11 @@ export class TradeSessionScreen implements Screen {
         const selected = state.selected === i && this.side === side;
         // Graphics mode: the good's words start past its two-cell picture, on both lines.
         const words = graphics(surface) ? 1 + GOOD_PICTURE : 2;
-        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.name}`, { fg: selected ? t.key : side === 'fortress' && this.refused(row) ? t.dim : t.text, width: width - 10 });
+        // 13 § Artifacts: its name in gold, chosen or not; dim when no merchant takes it.
+        const art = this.artifactLines(row.id);
+        const refused = side === 'fortress' && this.refused(row);
+        const nameFg = refused ? t.dim : art !== null ? surface.color('artifact_gold') : selected ? t.key : t.text;
+        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.name}`, { fg: nameFg, width: width - 10 });
         // Graphics mode: a good is a row over its two lines, on brass when chosen, ticked while part of
         // the offer; its item's picture two cells square after the mark (24 › Marks, Icon).
         if (graphics(surface)) {
@@ -398,8 +403,15 @@ export class TradeSessionScreen implements Screen {
           const icon = itemIcon(this.host.registry, this.host.registry.table('items').idOf(row.type), row.material);
           if (icon !== null) drawIcon(surface, col + 1, y, icon, GOOD_PICTURE);
         }
-        label(surface, col + width - 9, y, String(Math.round(row.value)), { fg: t.value, width: 9 });
+        label(surface, col + width - 9, y, refused ? '-' : String(Math.round(row.value)), { fg: refused ? t.dim : t.value, width: 9, keys: false });
         surface.hit({ col, row: y, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
+        if (refused) {
+          const why = this.strings.get('ui.trade.ill_omened');
+          label(surface, col + words, y + 1, why, { fg: t.bad, width: width - words, keys: false });
+          surface.tooltip({ col: col + words, row: y + 1, cols: width - words, rows: 1 }, art === null ? why : `${why} ${art}`);
+          surface.hit({ col, row: y + 1, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
+          continue;
+        }
         const q = this.quantity(side, row.id);
         // The buttons are measured on the caption as drawn: a rebound `-` or `+` has another name.
         const caption = `[-] ${q} [+]`;
@@ -417,17 +429,17 @@ export class TradeSessionScreen implements Screen {
         const sown = side === 'fortress' && !disliked && row.members.some((member) => [...seedsIn(this.host, member.id).keys()].some((m) => sowings.has(m)));
         // 18 § The revenant: selling his skull ends his risings, a choice the player is told of before it is marked.
         const ends = side === 'fortress' && revenantSkull !== 0 && row.members.some((member) => member.id === revenantSkull || this.items().inContainer(member.id).includes(revenantSkull));
-        const refused = side === 'fortress' && this.refused(row);
-        const mark = refused ? 'ui.trade.ill_omened' : ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
+        const mark = ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
         const scarceCol = col + words + drawn + 2;
-        // 20 § Old work: an artifact says what it does, where no warning of ours stands.
-        const art = refused || ends || disliked ? '' : this.artifactWords(row, scarce);
-        if (art !== '' && scarceCol < col + width - 1) {
-          label(surface, scarceCol, y + 1, art, { fg: t.text, width: col + width - 1 - scarceCol });
-          surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, art);
+        // 13 § Artifacts: what it does stands where a good's note would, but for a warning of ours.
+        if (art !== null && !ends && !disliked) {
+          const room = col + width - scarceCol;
+          const line = side === 'merchant' ? this.strings.get('ui.trade.old_work', { lines: art }) : art;
+          label(surface, scarceCol, y + 1, line, { fg: surface.color('artifact_gold'), width: room, keys: false });
+          surface.tooltip({ col: scarceCol, row: y + 1, cols: room, rows: 1 }, scarce ? `${line} (${this.strings.get('ui.trade.scarce')})` : line);
         } else if (mark !== null && scarceCol < col + width - 1) {
           label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
-          if (oil || ends || refused) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
+          if (oil || ends) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
         }
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');

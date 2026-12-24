@@ -486,7 +486,7 @@ function drawCaptainArtifact(s: Surface, rect: Rect, text: string, lines: readon
       row += 1;
     }
   };
-  put(text, 2, s.theme.value);
+  put(text, 2, s.color('artifact_gold'));
   for (const line of lines) put(line, 4, s.theme.text);
   return row;
 }

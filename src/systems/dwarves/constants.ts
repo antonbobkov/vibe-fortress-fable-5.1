@@ -79,6 +79,8 @@ export const COLD_SHELTER_C = -15;
 export const WAGON_STAND_RADIUS = 3;
 /** Legal tile visits in the civilian escape fallback search. */
 export const CIVILIAN_FLEE_NODE_LIMIT = 256;
+/** The most tiles of a shut space in which a dwarf is found shut away from its foe (§ Behavior selection, *Shut away from the foe*). */
+export const SHUT_SPACE_NODE_LIMIT = 4096;
 /** Maximum legal tile visits in the search of a dwarf running from a fire for ground that cannot burn. */
 export const FIRE_FLEE_NODE_LIMIT = 2048;
 /** Ticks after its last flight from a fire during which a dwarf takes no work and starts no want near a fire. */

@@ -3,7 +3,7 @@
  * `02-systems/16-combat.md` § Equipment.
  */
 
-import { C, ItemFlag, type Item, type Squad } from '@core/components';
+import { C, ItemFlag, type Equipment, type Item, type Squad } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { ItemsApi, TickContext } from '@core/system';
@@ -13,6 +13,7 @@ import type { HealthReader } from '@systems/health/reader';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs/reader';
 import { artifactFacts } from '@systems/items/artifacts';
+import { itemEffect } from '@systems/items/item-effects';
 import {
   ARMOR_MIN_SPEED_PERCENT,
   ARTIFACT_CLAIM_BONUS,
@@ -190,6 +191,24 @@ function artClaim(registry: Registry, item: Item): number | null {
 /** Whether the item in a slot is an artifact its holder bears by order: no kit look puts it down. */
 function borne(entities: EntityStore, itemId: EntityId, holder: EntityId): boolean {
   return itemId !== 0 && entities.get(itemId, C.Item)?.art?.bearerId === holder;
+}
+
+/** Whether the holder bears, by order, an artifact that suffers no other beside it (`sole_artifact`). */
+function bearsAlone(entities: EntityStore, registry: Registry, equip: Equipment, holder: EntityId): boolean {
+  const worn = [equip.weapon, equip.shield, ...Object.values(equip.armor), ...Object.values(equip.clothing)];
+  return worn.some((id) => borne(entities, id, holder) && itemEffect(entities, registry, id, 'sole_artifact') > 0);
+}
+
+/** The artifacts a kit look took, borne by no order, are put down. */
+function putDownArtifacts(ctx: TickContext, equip: Equipment, barracksZoneId: EntityId, holder: EntityId): void {
+  const { entities } = ctx.world;
+  const taken = (id: EntityId): boolean => id !== 0 && entities.get(id, C.Item)?.art !== undefined && !borne(entities, id, holder);
+  for (const hand of ['weapon', 'shield'] as const) {
+    if (taken(equip[hand])) { dropItemAtBarracks(ctx, equip[hand], barracksZoneId, holder); equip[hand] = 0; }
+  }
+  for (const slot of ARMOR_SLOTS) {
+    if (taken(equip.armor[slot])) { dropItemAtBarracks(ctx, equip.armor[slot], barracksZoneId, holder); equip.armor[slot] = 0; }
+  }
 }
 
 /**
@@ -540,7 +559,10 @@ export function reequipSoldier(
   let current = pooled;
   const pool = (): readonly EntityId[] => (current = kitPool(ctx, current)).items;
   /** The pool for a loop that skips every item `isAvailableItem` refuses. */
-  const free = (): readonly EntityId[] => kitFree(entities, (current = kitPool(ctx, current)));
+  const free = (): readonly EntityId[] => {
+    const all = kitFree(entities, (current = kitPool(ctx, current)));
+    return alone ? all.filter((id) => entities.get(id, C.Item)?.art === undefined) : all;
+  };
 
   let equip = entities.get(soldierId, C.Equipment);
   if (!equip) {
@@ -554,10 +576,14 @@ export function reequipSoldier(
     entities.add(soldierId, C.Equipment, equip);
   }
 
-  // § Bearing an artifact: a borne weapon stays, and beside a borne shield or crutch only a one-handed one is taken.
+  // § Bearing an artifact: beside a borne one that suffers no other (`sole_artifact`), the look takes none and puts down what it took.
+  const alone = bearsAlone(entities, registry, equip, soldierId);
+  if (alone) putDownArtifacts(ctx, equip, squad.barracksZoneId, soldierId);
+  // A borne weapon stays, and beside a borne shield or crutch only a one-handed one is taken.
   const keepsWeapon = borne(entities, equip.weapon, soldierId);
   const keepsShield = borne(entities, equip.shield, soldierId);
   const oneHandFree = (itemId: EntityId): boolean => !keepsShield || weaponHands(entities, registry, itemId) !== 2;
+  const channelAllowed = (itemId: EntityId): boolean => oneHandFree(itemId) && !(alone && entities.get(itemId, C.Item)?.art !== undefined);
   const isRanged = squad.equipment.ranged && !keepsShield;
   const preferredWeaponClass = squad.equipment.weaponClass;
   const armorPreference = squad.equipment.armor;
@@ -569,7 +595,7 @@ export function reequipSoldier(
 
   // 1. Weapon selection. A runecaster first claims the strongest channel, whatever the squad
   // prefers (25 § Channels); holding one, it looks for no other weapon.
-  const holdsChannel = keepsWeapon ? channelScore(ctx, equip.weapon) >= 0 : runecasterClaimsChannel(ctx, squad, soldierId, equip, pool, oneHandFree);
+  const holdsChannel = keepsWeapon ? channelScore(ctx, equip.weapon) >= 0 : runecasterClaimsChannel(ctx, squad, soldierId, equip, pool, channelAllowed);
   const currentWeaponScore = equip.weapon !== 0 && entities.alive(equip.weapon)
     ? scoreWeapon(registry, entities, equip.weapon, preferredWeaponClass, isRanged, drill)
     : -1;

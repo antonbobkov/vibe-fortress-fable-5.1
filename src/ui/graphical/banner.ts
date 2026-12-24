@@ -17,6 +17,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { MapView } from '@render/map-view';
 import type { CombatReader } from '@systems/combat';
+import type { ItemsReader } from '@systems/items';
 import type { ThreatsReader } from '@systems/threats';
 import { lineText, type LogLine } from '../announcements';
 import { creatureNameOf } from '../creature-name';
@@ -91,6 +92,8 @@ export interface TagWant {
   readonly row: number;
   readonly below: number;
   readonly order: number;
+  /** It has an artifact on it, which its name says (13 § Artifacts); absent: no. */
+  readonly art?: boolean;
 }
 
 /** A tag laid out: the raider it stands over, how many raiders of its kind it names, its words and its cells. */
@@ -111,7 +114,7 @@ export interface TagLaid {
  * under it, and under the next it then meets, while it stays above its raider's feet; one that
  * cannot is not drawn.
  *
- * The raiders are taken nearest the map's middle first. A raider whose tag would meet a tag of its
+ * The raiders are taken nearest the map's middle first, but one with an artifact before all others. A raider whose tag would meet a tag of its
  * own kind (its name) already laid out, or lie on the row just above or below it across the same
  * columns, is counted on that tag instead (`gloam warrior ×12`), when the tag's longer words still
  * meet no other. Otherwise its tag stands on its own row if that meets no tag; if it does, the
@@ -123,6 +126,12 @@ export function layTags(inner: Rect, scene: BannerScene, raiders: readonly Entit
   const cell = scene.cellPx;
   if (cell <= 0) return [];
   const wants: TagWant[] = [];
+  // 13 § Artifacts: a raider with one is named with it, "gloam captain, Mirebrow", and its tag is laid out first.
+  const borne = new Map<EntityId, string>();
+  for (const { itemId, name } of scene.readers.has('13') ? scene.readers.of<ItemsReader>('13').artifactList?.() ?? [] : []) {
+    const by = itemId === 0 ? 0 : scene.readers.entities.get(itemId, C.Item)?.carriedBy ?? 0;
+    if (by !== 0) borne.set(by, name);
+  }
   raiders.forEach((id, order) => {
     const p = scene.readers.entities.get(id, C.Position);
     if (p === undefined || p.z !== scene.z) return;
@@ -130,16 +139,18 @@ export function layTags(inner: Rect, scene: BannerScene, raiders: readonly Entit
     if (feet === null) return;
     const up = scene.view.screenOf({ x: p.x, y: p.y, z: p.z + 1 });
     const level = up === null ? 0 : feet.y - up.y;
-    const name = creatureNameOf(scene.readers, scene.registry, id);
+    const own = creatureNameOf(scene.readers, scene.registry, id);
+    const art = borne.get(id);
+    const name = art === undefined ? own : scene.strings.get('ui.item.named', { name: own, item: art });
     const row = Math.floor((feet.y - level * RAIDER_TAG_LIFT_LEVELS) / cell) - 1;
     const below = Math.min(inner.row + inner.rows, Math.floor(feet.y / cell));
-    wants.push({ name, x: feet.x, y: feet.y, row, below, order });
+    wants.push({ name, x: feet.x, y: feet.y, row, below, order, ...(art === undefined ? {} : { art: true }) });
   });
   // Nearest the map's middle first, ties in the raiders' order.
   const midX = (inner.col + inner.cols / 2) * cell;
   const midY = (inner.row + inner.rows / 2) * cell;
   const away = (w: TagWant): number => (w.x - midX) ** 2 + (w.y - midY) ** 2;
-  wants.sort((a, b) => away(a) - away(b) || a.order - b.order);
+  wants.sort((a, b) => Number(b.art === true) - Number(a.art === true) || away(a) - away(b) || a.order - b.order);
 
   const laid: TagLaid[] = [];
   const avoid = scene.avoid ?? [];
@@ -379,7 +390,7 @@ export class RaidBanner {
     const text = rect.col + 2;
     label(s, text, rect.row, lineText(raid.line, strings), { fg: s.theme.danger, width: textCols });
     wrapLabel(s, text, rect.row + 1, partyText, { fg: s.theme.text, width: textCols, keys: false, maxRows: PARTY_ROWS_MAX });
-    named.forEach((words, k) => label(s, text, rect.row + 1 + partyRows + k, words, { fg: s.theme.value, width: textCols, keys: false }));
+    named.forEach((words, k) => label(s, text, rect.row + 1 + partyRows + k, words, { fg: s.color('artifact_gold'), width: textCols, keys: false }));
     for (const { col: at, line: k, spec } of placed) {
       const row = rect.row + under + k;
       const n = button(s, text + at, row, '', spec.caption, spec.press, { enabled: spec.enabled, focused: spec.hot });
