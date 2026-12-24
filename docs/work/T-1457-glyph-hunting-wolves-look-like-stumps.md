@@ -1,6 +1,6 @@
 # T-1457 — In glyph mode a wolf pack hunting the fort is grey `W`s in the forest, and nothing finds it
 
-**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 3) · **Severity:** minor (decide) — wolves killed 7 of Silentreach's 12 dead, and in glyph mode I could not see them coming · **Size:** S–M · **Needs:** a decision · **Status:** open; the owner has picked (see Decision)
+**Source:** play-test 30 (`reports/audits/2026-12-22-playtest-30.md`, finding 3) · **Severity:** minor (decide) — wolves killed 7 of Silentreach's 12 dead, and in glyph mode I could not see them coming · **Size:** S–M · **Needs:** a decision · **Status:** done on the branch
 
 Mock-ups: [the glyph wolves and tombs page](../../reports/designs/2026-12-22-glyph-wolves-and-tombs.html) (2026-12-22; my pick C: a beast hunting or attacking a fortress creature keeps its colour on a red ground, with `End` going to the nearest such beast, a place on the arrival line, and "hunting" in the Animals panel; patches in its folder)
 
@@ -40,3 +40,19 @@ My pick: **B plus C**.
 ## Decision
 
 **Owner, 2026-12-24:** A: a wild beast of a species 08 calls dangerous draws in `hostile` while it is on the map, asleep or not. The patch is `reports/designs/2026-12-22-glyph-wolves-and-tombs/t1457-A.diff`. The three things beside the colour come with it, as the page recommends them for every option: `End` goes to the nearest beast hunting or attacking a fortress creature, the arrival line has a place, and the Animals panel says "hunting" or "attacking".
+
+## What was done
+
+- **Colour.** In glyph mode a wild beast of a species 08 calls dangerous draws in `hostile`, awake or asleep, whatever it is doing. The scene says so in one flag (`threat`), so the map asks 08 once a creature. A tame one keeps its colour, and so do the dead whose row says `own colour`. Graphics mode is as it was.
+- **`End`.** With no raid banner, it goes to the wild beast hunting or attacking a dwarf or a tame animal that is nearest its quarry, where it is now; then to the newest danger line, as before.
+- **The arrival line.** It already took the first animal's place; a pack's line of several keeps it. A test holds it now.
+- **Animals panel.** The Doing column says `hunting` or `attacking` for a beast after the fortress. A species' row is of the one of them most to be feared, so a pack with one wolf at a dwarf's throat does not read `idle`, and a click on the row goes to that wolf. The Species column gave up two cells for the word.
+
+`End` does not go to a pack that has only arrived: with nothing hunting it still says no danger line has a place. A click on the arrival line goes there.
+
+## Done when
+
+- [x] A wolf on the map is red in glyph mode, asleep or not; a deer is not.
+- [x] `End` goes to the nearest beast after the fortress.
+- [x] The arrival line has a place.
+- [x] The Animals panel says `hunting` or `attacking`.

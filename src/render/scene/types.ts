@@ -195,6 +195,8 @@ export interface SceneCreature {
   /** A fortress dwarf's state colour key; null for every other creature. */
   readonly state: SceneStateKey | null;
   readonly hostile: boolean;
+  /** A wild beast of a species 08 calls dangerous, whatever it is doing: glyph mode draws it in a hostile's red. */
+  readonly threat?: true;
   readonly unconscious: boolean;
   /** Asleep where it sleeps: a dwarf on its way to bed is not (its state colour is `asleep` from the start). */
   readonly asleep: boolean;

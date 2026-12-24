@@ -26,6 +26,7 @@ import type { Layout, Rect } from '@render/cellbuffer';
 import type { MapMark } from '@render/map-marks';
 import type { MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
+import { nearestBeast } from '../beast-hunt';
 import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, creatureWords, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
@@ -1682,12 +1683,13 @@ export class FortressScreen implements Screen {
 
   /**
    * The danger key (`End`): the view goes to the raid of the banner showing, its party where it is
-   * now, as `Go there` does; else to the place of the newest danger line that has one; marked either
-   * way. With neither, the status row says so.
+   * now, as `Go there` does; else to the wild beast hunting or attacking the fortress that is nearest
+   * its quarry, where it is now; else to the place of the newest danger line that has one; marked
+   * whichever it is. With none, the status row says so.
    */
   goToDanger(): void {
     const line = [...this.log.lines].reverse().find((l) => l.severity === 'danger' && l.focus !== undefined);
-    const tile = this.banner.target(this.host.readers) ?? line?.focus ?? null;
+    const tile = this.banner.target(this.host.readers) ?? nearestBeast(this.host.readers) ?? line?.focus ?? null;
     if (tile === null) this.notice(this.strings.get('ui.status.no_danger'));
     else this.focusLine(tile);
   }

@@ -2104,6 +2104,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.animals.col.hunt': 'Hunt',
   'ui.animals.col.state': 'Doing',
   'ui.animals.down': 'down',
+  'ui.animals.after.attacking': 'attacking',
+  'ui.animals.after.hunting': 'hunting',
   'ui.animals.col.where': 'Where',
   'ui.animals.where': '{n} {dir}',
   'ui.animals.where_here': 'here',
