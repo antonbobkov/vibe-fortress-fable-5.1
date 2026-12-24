@@ -5,6 +5,7 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
+import { MONSTER_CREATURES, MONSTER_SPRITES } from '@render/sprites/art/creatures-monsters';
 import { OTHER_CREATURES, OTHER_FRAMES, OTHER_SPRITES, SIZE_CLASSES, sizeClass } from '@render/sprites/art/creatures-other';
 import { OUTLINE_COLOR, Raster, STEEP_OBJECT_BASIS, STEEP_TILE_BASIS, tileOrigin } from '@render/sprites/raster';
 import { drawnFacings, SPRITES, type SpriteDef } from '@render/sprites/registry';
@@ -20,6 +21,10 @@ interface CreatureRow {
 }
 const creatures = registry.table<CreatureRow>('creatures');
 const others = creatures.ids().map((id) => creatures.byId(id) as CreatureRow).filter((r) => r.plan !== 'humanoid' && r.plan !== 'quadruped');
+
+/** The rigs' two tables: the first creatures', and the later animals' and great beasts'. */
+const BUILDS = [...OTHER_CREATURES, ...MONSTER_CREATURES];
+const DRAWN = [...OTHER_SPRITES, ...MONSTER_SPRITES];
 
 function drawFrame(def: SpriteDef, facing: number, anim: string, frame: number): Raster {
   const r = new Raster(def.size.w, def.size.h);
@@ -40,18 +45,20 @@ function edgesTouched(r: Raster): string {
 const bytes = (r: Raster): string => Buffer.from(r.data).toString('base64');
 
 describe('T-952 the art of the crawlers, serpents, the bird, the fish and the Hollow Maw', () => {
-  it('has a build for every creature row that is neither humanoid nor quadruped, in its row\'s size class', () => {
-    expect(OTHER_CREATURES.map((c) => c.id).sort()).toEqual(others.map((r) => r.id).sort());
-    expect(OTHER_CREATURES).toHaveLength(17);
-    for (const c of OTHER_CREATURES) {
-      const row = creatures.byId(c.id) as CreatureRow;
+  it('has a build for every creature row that is neither humanoid nor quadruped, in its row\'s size class; a build may wait for its row', () => {
+    const ids = BUILDS.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(others.filter((r) => !ids.includes(r.id)).map((r) => r.id)).toEqual([]);
+    for (const c of BUILDS) {
+      const row = creatures.byId(c.id);
+      if (row === undefined) continue;
       expect(c.plan, c.id).toBe(row.plan);
       expect(sizeClass(c.size).name, c.id).toBe(sizeClass(row.size).name);
     }
   });
 
   it('registers creature:<id> with the frames, facings, tint and frame size of its class, as the other creature batches do', () => {
-    expect(OTHER_SPRITES).toHaveLength(OTHER_CREATURES.length);
+    expect(DRAWN).toHaveLength(BUILDS.length);
     expect(OTHER_FRAMES).toEqual({ idle: 2, walk: 4, attack: 3, hurt: 1, lying: 1, asleep: 1 });
     expect(SIZE_CLASSES.map((c) => [c.name, c.w, c.h])).toEqual([
       ['tiny', 24, 20],
@@ -60,10 +67,10 @@ describe('T-952 the art of the crawlers, serpents, the bird, the fish and the Ho
       ['large', 48, 40],
       ['huge', 60, 48],
     ]);
-    for (const def of OTHER_SPRITES) {
+    for (const def of DRAWN) {
       expect(SPRITES.get(def.key)).toBe(def);
-      const row = creatures.byId(def.key.slice('creature:'.length)) as CreatureRow;
-      const cls = sizeClass(row.size);
+      const c = BUILDS.find((x) => `creature:${x.id}` === def.key) as (typeof BUILDS)[number];
+      const cls = c.great === true ? def.size : sizeClass(c.size);
       expect(def.size, def.key).toEqual({ w: cls.w, h: cls.h });
       expect(def.anchor.x).toBeGreaterThan(0);
       expect(def.anchor.x).toBeLessThan(cls.w);
@@ -76,8 +83,10 @@ describe('T-952 the art of the crawlers, serpents, the bird, the fish and the Ho
   });
 
   it('draws every frame of both drawings inside its frame, in greys and the outline, the front and back drawings different', () => {
+    // The parts these paint in colours of their own (a flame, a beak) are no greys.
+    const painted = new Set(MONSTER_SPRITES.map((d) => d.key));
     const clipped: string[] = [];
-    for (const def of OTHER_SPRITES) {
+    for (const def of DRAWN) {
       for (const anim of Object.keys(def.frames)) {
         for (let f = 0; f < (def.frames[anim] as number); f += 1) {
           const drawn = drawnFacings(def.facings).map((facing) => drawFrame(def, facing, anim, f));
@@ -88,7 +97,7 @@ describe('T-952 the art of the crawlers, serpents, the bird, the fish and the Ho
             for (let at = 0; at < r.data.length; at += 4) {
               if ((r.data[at + 3] as number) === 0) continue;
               const greyPixel = r.data[at] === r.data[at + 1] && r.data[at + 1] === r.data[at + 2];
-              if (greyPixel) continue;
+              if (greyPixel || painted.has(def.key)) continue;
               const c = ((r.data[at] as number) << 16) | ((r.data[at + 1] as number) << 8) | (r.data[at + 2] as number);
               expect(c, `${def.key}: a pixel neither grey nor the outline`).toBe(OUTLINE_COLOR);
             }
@@ -101,7 +110,7 @@ describe('T-952 the art of the crawlers, serpents, the bird, the fish and the Ho
   });
 
   it('shows a different picture for each frame of an animation, and a different one in each animation', () => {
-    for (const def of OTHER_SPRITES) {
+    for (const def of DRAWN) {
       const walk = [0, 1, 2, 3].map((f) => bytes(drawFrame(def, 0, 'walk', f)));
       expect(new Set(walk).size, def.key).toBe(4);
       const idle = [0, 1].map((f) => bytes(drawFrame(def, 0, 'idle', f)));
@@ -125,6 +134,6 @@ describe('T-952 the art of the crawlers, serpents, the bird, the fish and the Ho
   });
 
   it('draws the same bytes every time', () => {
-    for (const def of OTHER_SPRITES) expect(bytes(drawFrame(def, 3, 'attack', 1))).toBe(bytes(drawFrame(def, 3, 'attack', 1)));
+    for (const def of DRAWN) expect(bytes(drawFrame(def, 3, 'attack', 1))).toBe(bytes(drawFrame(def, 3, 'attack', 1)));
   });
 });

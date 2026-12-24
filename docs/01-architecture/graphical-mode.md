@@ -49,7 +49,8 @@ src/
       appearance.ts    a creature's looks hashed from its name (shared by map sprites and portraits)
       art/             the code-drawn art, one file per batch (tiles.ts, buildings-base.ts, workshops.ts,
                        furniture.ts, items-gear.ts, items-goods.ts, items-base.ts, creatures-quadruped.ts,
-                       creatures-humanoid.ts, creatures-other.ts, gear-layers.ts, carried.ts, plants.ts,
+                       creatures-humanoid.ts, creatures-other.ts, creatures-monsters.ts, monster-things.ts,
+                       gear-layers.ts, carried.ts, plants.ts,
                        fluids.ts, effects.ts, sulks.ts, crown.ts, marks.ts, ui-icons.ts, world.ts)
   ui/
     ui-marks.ts        UiMark: what a widget is, recorded beside its cells

@@ -55,7 +55,7 @@ function order(w: TestWorld, workshopId: EntityId, order: Record<string, unknown
 }
 
 describe('Four Benches: the studies table', () => {
-  it('opens 18 workshops from the four starting ones and 171 of the 277 recipes in 48 studies', () => {
+  it('opens 18 workshops from the four starting ones and 173 of the 279 recipes in 48 studies', () => {
     const workshopStudies = rows.filter((row) => row.workshop !== undefined);
     const recipeStudies = rows.filter((row) => row.recipes !== undefined);
     expect(rows).toHaveLength(66);
@@ -69,7 +69,7 @@ describe('Four Benches: the studies table', () => {
     expect([host('butcher'), host('kennel'), host('craftdwarf'), host('wood_furnace')]).toEqual(['kitchen', 'kitchen', 'mason', 'carpenter']);
     const studied = recipeStudies.flatMap((row) => row.recipes ?? []);
     expect(new Set(studied).size).toBe(studied.length);
-    expect(studied).toHaveLength(171);
+    expect(studied).toHaveLength(173);
     expect(recipes.size - studied.length).toBe(106);
     for (const row of recipeStudies) for (const id of row.recipes ?? []) expect(recipes.byId(id)?.workshop, id).toBe(row.at);
     // Five are never brought: the bowyer, the farmer's workshop, the smokehouse, the laboratory, the runeforge.
