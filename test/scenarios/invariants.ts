@@ -1,6 +1,6 @@
 /** T-176: the bug hunt checker, using readers, the entity store and a stock recount. */
 import { C, ItemFlag } from '@core/components';
-import { NEED_MAX, MOOD_MAX, MOOD_MIN, TICKS_PER_DAY } from '@core/constants';
+import { NEED_MAX, MOOD_MAX, MOOD_MIN, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { HeadlessGame } from '@app/headless';
 import type { JobsReader } from '@systems/jobs/reader';
@@ -41,6 +41,8 @@ class Probe {
   private readonly heldElsewhere = new Map<number, { worker: number; behavior: string; sig: string; since: number }>();
   /** T-519: a built container out of every dwarf's reach (T-331 3), since when. */
   private readonly noWorkTile = new Map<number, { classId: string; detail: string; since: number }>();
+  /** One of the lingering dead on a tile it cannot stand on: since when. It leaves within the hour (10 § The lingering). */
+  private readonly lingererOff = new Map<number, number>();
   calmNoHostileAlertTicks = 0;
   /** The tick and the alert of the last step observed: a script that lowers the alert after that step has not been lived through yet (T-528). */
   private observed: { tick: number; alert: string } | null = null;
@@ -96,6 +98,19 @@ class Probe {
       if (brain.behavior === 'flee') {
         if (!this.fleeSince.has(id)) this.fleeSince.set(id, tick);
       } else this.fleeSince.delete(id);
+    }
+    for (const id of entities.with(C.Lingering)) {
+      const p = entities.get(id, C.Position);
+      const i = p === undefined ? -1 : game.map.index(p.x, p.y, p.z);
+      if (i < 0 || game.map.hasFlag(i, TileFlag.Burning) || game.pathing.graph.passable(i, 'walker')) {
+        this.lingererOff.delete(id);
+        continue;
+      }
+      const since = this.lingererOff.get(id) ?? tick;
+      this.lingererOff.set(id, since);
+      if (tick - since > TICKS_PER_HOUR + 1)
+        this.hit(tick, 'creature.on-impassable', `lingerer/kind${game.map.kindAt(i)}`,
+          `lingerer ${id} ${entities.get(id, C.Creature)?.name} at (${p!.x},${p!.y},${p!.z}) since t${since}`, `l${id}@${since}`);
     }
     for (const id of entities.with(C.Party)) {
       const party = entities.get(id, C.Party)!;
@@ -558,7 +573,9 @@ class Probe {
           const i = map.index(p.x, p.y, p.z);
           const cls = ent.get(id, C.Motion)?.movementClass ?? 'walker';
           const kind = map.kindAt(i);
-          if (kind === TileKind.Wall)
+          if (ent.has(id, C.Lingering)) {
+            // One of the lingering dead has an hour to leave such a tile: `observe` times it.
+          } else if (kind === TileKind.Wall)
             this.hit(
               tick,
               'creature.inside-wall',
