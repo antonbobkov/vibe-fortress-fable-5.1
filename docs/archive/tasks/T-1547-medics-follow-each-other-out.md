@@ -60,4 +60,20 @@ Paired sweep, run 51569872893 (89ced82a5) against 51543886056 (50c647ff8), both 
 
 Deaths rose in 30 seed-shifts and fell in 20 (1.41 noises). Causes, summed over the 80 runs' death lists: bled out 214 to 237 (peril 2 75 to 89, peril 4 139 to 147), killed 176 to 189, infection 12 to 5. `p4-6` at shift 100 was lost (16 to 23 deaths), which the base kept; not traced.
 
-**What this does not show.** The base is older than this branch's master: it lacks the artifacts release and T-1531 to T-1535 (120 files of `src`), so 70 of 80 timelines moved, and the figures are for all of that together. The rise in the bled out is what this rule would be expected to cost, but the sweep cannot say how much of it is the rule's. A sweep of the same code with `CARE_PARTY_MIN` out of reach would.
+**What this does not show.** The base is older than this branch's master: it lacks the artifacts release and T-1531 to T-1535 (120 files of `src`), so 70 of 80 timelines moved, and the figures are for all of that together. The control below takes the rule alone.
+
+**The control: the rule alone.** The same code and runs with `CARE_PARTY_MIN` 99 (run 51581847566, e1739e608, a trace-only branch) against the rule (run 51569872893, 89ced82ae). Sums over the 80 runs; the noise is the standard deviation of the paired differences × √n:
+
+| | without the rule | with it | |
+|---|---|---|---|
+| dwarf deaths, all | 457 | 437 | -20 (± 40.4) |
+| peril 2 | 115 | 136 | +21 (± 20.5) |
+| peril 4 | 341 | 300 | -41 (± 33.6) |
+| bled to death, all | 247 | 237 | -10 (± 27.7) |
+| peril 2 | 74 | 89 | +15 (± 15.1) |
+| peril 4 | 172 | 147 | -25 (± 22.4) |
+| fortresses that died out | 2 (`p4-1` at 50, `p4-4` at 150) | 1 (`p4-6` at 100) | |
+
+The rule moved 49 of 80 timelines, none at peril 0; deaths fell in 22 and rose in 21. Within chance everywhere: it is kept as built. The two perils lean opposite ways, each by about its own noise.
+
+**`p4-6` at shift 100**, which lives in the control (20 deaths, 15 living at the end) and dies out with the rule (23 deaths), traced with the rule on, days 60 to 323 (run 51590132030). No patient left lying began it. It is a fortress of a dozen that lost eight on day 65 to an ambush with the rule and without it; of those eight only the first, a fleeing dwarf, was held before anyone else was hurt, for some 60 ticks. It then lost five on day 149, three on days 185 and 186, five on days 230 and 231, and the last two on day 320. Most were soldiers on duty who fell in the fight on the stair (32, 18) with the raiders on them, dead within 40 to 300 ticks of their wound. Five of them (one on day 149, four on days 230 and 231) lay among four or five raiders for 160 to 300 ticks while sheltering dwarves were held back; whether a medic sent into that would have saved one, the trace cannot say.

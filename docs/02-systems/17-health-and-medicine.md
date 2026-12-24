@@ -206,7 +206,7 @@ Job producer `health` (`carry_patient`, `feed_patient`, `water_patient`, `stop_b
 | `TREAT_TICKS` | 200 | |
 | `BANDAGE_TICKS` | 50 | The work of `stop_bleeding`, skill-scaled. Measured over 36 ambushes at peril 4 ([T-576](../../reports/data/2026-11-17-t576-hidden-ambush.md)): of 56 dwarves dead, 49 bled out, most of them in the halls and some 200 to 700 ticks after the ambush sprang, with a medic at their side still working the bandage of `TREAT_TICKS` (200); at 50, 43 died |
 | `LAY_DOWN_CLEAR_TILES` | 8 | How far from a line of fire a carrier lays a bleeding patient down for its bandage; nearer, the shooters step up and have both again |
-| `CARE_PARTY_MIN` | 3 | The hostiles of a party by a patient at which nobody sets out to it (§ Patients and hospitals) (*unmeasured*) |
+| `CARE_PARTY_MIN` | 3 | The hostiles of a party by a patient at which nobody sets out to it (§ Patients and hospitals). Over 80 three-year runs with the rule and without it, dwarf deaths 437 and 457, within chance ([T-1547](../archive/tasks/T-1547-medics-follow-each-other-out.md)); other numbers *unmeasured* |
 | `TREAT_FAIL_PERMILLE` | 200 | At skill 0, for every treatment but `stop_bleeding`; measured, 6% to 17% of treatment jobs fail at skills 5 and 0 ([wound recovery](../../reports/audits/2026-10-21-wound-recovery.md)) |
 | `DIAGNOSE_XP` | 20 | *unmeasured* |
 | `PAIN_DISCHARGE` | 30 | Measured: patients leave in 0.3 to 2 days, except a grievous fracture, which stays until healed, 30.6 days ([wound recovery](../../reports/audits/2026-10-21-wound-recovery.md)) |
