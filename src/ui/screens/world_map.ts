@@ -19,6 +19,8 @@
 import { SIDEBAR_COLS } from '@core/constants';
 import type { Registry } from '@core/registry';
 import type { Civ, Edge } from '@core/types';
+import { creatureIcon, drawIcon } from '../panels/building';
+import { MOCK } from '@render/mock-looks';
 import type { KeyPress } from '@platform/input';
 import type { WorldMapCompositor, WorldPictureFrame, WorldPictureTarget } from '@render/world-map';
 import { WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey } from '@render/sprites/world-keys';
@@ -89,7 +91,7 @@ type TriState = 'any' | 'yes' | 'no';
 export type PanelTone = 'key' | 'text' | 'dim' | 'alert';
 
 /** One line of the region panel: words in a tone, or a rating with its bar. */
-export type PanelLine = { readonly text: string; readonly fg: PanelTone } | { readonly rating: string; readonly value: number };
+export type PanelLine = { readonly text: string; readonly fg: PanelTone; readonly icon?: string } | { readonly rating: string; readonly value: number };
 
 /** A row of the filter panel; `range` marks a rating bound, stepped by its `[-]` and `[+]`. */
 export interface FilterRow {
@@ -449,6 +451,12 @@ export class WorldMapScreen implements Screen, ScreenPictures {
    * ratings and traits, and each civilization's distance.
    */
   panelLines(width: number): PanelLine[] {
+    const lines = this.panelLinesNow(width);
+    const mock = MOCK.data['region'] as ((lines: PanelLine[], width: number) => PanelLine[]) | undefined;
+    return mock === undefined ? lines : mock(lines, width);
+  }
+
+  private panelLinesNow(width: number): PanelLine[] {
     const s = this.strings;
     const r = this.region();
     if (r === undefined) return [];
@@ -558,6 +566,9 @@ export class WorldMapScreen implements Screen, ScreenPictures {
         label(surface, panel.col + 9 + RATING_BAR_CELLS + 1, row, String(l.value), { fg: t.value });
       } else {
         label(surface, panel.col + 1, row, l.text, { fg: tone[l.fg], width: panel.cols - 2 });
+        // T-1567: a creature's picture (graphics) or its glyph in the row's first cell.
+        const icon = l.icon === undefined ? null : creatureIcon(this.registry, this.registry.table('creatures').index(l.icon));
+        if (icon !== null) drawIcon(surface, panel.col + 1, row, icon);
       }
     });
     // The text scrolls (PageUp, PageDown, the wheel); arrows at the right edge say there is more.

@@ -2018,7 +2018,7 @@ function hillGiant(k: number, brute = false): Species {
   };
 }
 
-for (const [id, k, brute] of [['hill_giant', 1.6, false], ['dawn_troll', 1.6, true]] as const) register(defineSpecies(id, hillGiant(k, brute)));
+for (const [id, k, brute] of [['hill_giant', 1.6, false], ['dawn_troll', 1.6, true], ['hill_giant-mass', 1.05, false], ['hill_giant-tower', 2.4, false]] as const) register(defineSpecies(id, hillGiant(k, brute)));
 
 /** The looks' choices this art draws: the appearance table's counts must match. */
 export const DWARF_CHOICES = { hair: DWARF_HAIR_STYLES.length, beard: DWARF_BEARD_STYLES.length, skin: DWARF_SKINS.length, clothing: DWARF_CLOTHES.length } as const;

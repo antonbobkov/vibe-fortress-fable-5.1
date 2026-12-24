@@ -19,6 +19,7 @@ import { hasOwnName } from '../creature-name';
 import { creatureIcon } from './building';
 import { cellIcon, graphics, listIcons, rowMark } from './gfx';
 import { creatureShown } from './look';
+import { MOCK } from '@render/mock-looks';
 import { drawPastureChoice, PastureChoice, pastureOptions } from './look-pasture';
 
 /**
@@ -409,6 +410,8 @@ function shownWild(ctx: PanelContext, r: AnimalsReader): EntityId[] {
 
 export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ctx: PanelContext): void {
   const r = panel.reader(ctx); if (r === null) return;
+  const mock = MOCK.data['animals'] as ((s: Surface, rect: Rect, ctx: PanelContext) => void) | undefined;
+  if (mock !== undefined) { mock(s, rect, ctx); return; }
   const col = rect.col + 1; const width = rect.cols - 2;
   captionButtons(s, col, rect.row, ctx.strings.get('ui.animals.tabs', { tame: r.tameList().length, wild: shownWild(ctx, r).length }), [ownKeyRun(ctx, '1'), ownKeyRun(ctx, '2')], { fg: s.theme.key, width });
   const groups = panel.groups(ctx);

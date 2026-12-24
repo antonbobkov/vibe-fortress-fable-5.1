@@ -3477,5 +3477,390 @@
     "coldC": -60,
     "glyph": "Y",
     "fg": "yak_black"
+  },
+  {
+    "id": "hill_giant",
+    "name": "hill giant",
+    "plan": "humanoid",
+    "size": 240,
+    "speed": 144,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "J",
+    "fg": "hide_brown"
+  },
+  {
+    "id": "iron_boar",
+    "name": "iron boar",
+    "plan": "quadruped",
+    "size": 200,
+    "speed": 198,
+    "diet": "none",
+    "temper": "territorial",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "B",
+    "fg": "slate_gray"
+  },
+  {
+    "id": "hoard_drake",
+    "name": "hoard drake",
+    "plan": "serpent",
+    "size": 230,
+    "speed": 216,
+    "diet": "none",
+    "temper": "aggressive",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "W",
+    "fg": "gold_yellow"
+  },
+  {
+    "id": "dawn_troll",
+    "name": "dawn troll",
+    "plan": "humanoid",
+    "size": 260,
+    "speed": 126,
+    "diet": "none",
+    "temper": "aggressive",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "T",
+    "fg": "pebble_gray"
+  },
+  {
+    "id": "black_hound",
+    "name": "black hound",
+    "plan": "quadruped",
+    "size": 155,
+    "speed": 360,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "H",
+    "fg": "iron_gray"
+  },
+  {
+    "id": "rat",
+    "name": "rat",
+    "plan": "quadruped",
+    "size": 2,
+    "speed": 216,
+    "diet": "omnivore",
+    "temper": "timid",
+    "movementClass": "small",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "r",
+    "fg": "dark_gray"
+  },
+  {
+    "id": "goose",
+    "name": "grey goose",
+    "plan": "bird",
+    "size": 8,
+    "speed": 180,
+    "diet": "grazer",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "q",
+    "fg": "feather_white"
+  },
+  {
+    "id": "marmot",
+    "name": "marmot",
+    "plan": "quadruped",
+    "size": 7,
+    "speed": 198,
+    "diet": "grazer",
+    "temper": "timid",
+    "movementClass": "small",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "z",
+    "fg": "dust_brown"
+  },
+  {
+    "id": "raven",
+    "name": "raven",
+    "plan": "winged",
+    "size": 4,
+    "speed": 324,
+    "diet": "omnivore",
+    "temper": "neutral",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "v",
+    "fg": "slate_blue"
+  },
+  {
+    "id": "magpie",
+    "name": "magpie",
+    "plan": "winged",
+    "size": 3,
+    "speed": 324,
+    "diet": "omnivore",
+    "temper": "timid",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "j",
+    "fg": "white"
+  },
+  {
+    "id": "beaver",
+    "name": "beaver",
+    "plan": "quadruped",
+    "size": 14,
+    "speed": 162,
+    "diet": "grazer",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 10,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "t",
+    "fg": "hide_brown"
   }
 ]

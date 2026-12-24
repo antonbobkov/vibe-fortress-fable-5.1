@@ -115,6 +115,9 @@ export const QUADRUPED_BUILDS: readonly QuadrupedBuild[] = [
   { id: 'yak', size: 120, len: 11, body: 6, leg: 3, legW: 2, neck: [1, -0.5], head: [3.5, 3.5], muzzle: [1.5, 2], ears: 'small', horns: 'yak', tail: 'hang', coat: 'shaggy', attack: 'butt', hump: { at: 0.45, w: 5, h: 1.5 }, hooves: true },
   // T-1567.
   { id: 'iron_boar', size: 200, scale: 1.5, len: 10, body: 6, leg: 2.6, legW: 2, neck: [0.6, -0.8], head: [4.6, 4.4], muzzle: [3, 2.6], ears: 'point', horns: 'greatTusk', tail: 'tuft', coat: 'plates', attack: 'butt', hump: { at: 0.4, w: 6, h: 1.6 }, hooves: true, legs: 0.6 },
+  { id: 'iron_boar-mass', size: 200, len: 10, body: 6, leg: 2.6, legW: 2, neck: [0.6, -0.8], head: [4.6, 4.4], muzzle: [3, 2.6], ears: 'point', horns: 'greatTusk', tail: 'tuft', coat: 'plates', attack: 'butt', hump: { at: 0.4, w: 6, h: 1.6 }, hooves: true, legs: 0.6 },
+  { id: 'iron_boar-tower', size: 200, scale: 2, len: 10, body: 6, leg: 2.6, legW: 2, neck: [0.6, -0.8], head: [4.6, 4.4], muzzle: [3, 2.6], ears: 'point', horns: 'greatTusk', tail: 'tuft', coat: 'plates', attack: 'butt', hump: { at: 0.4, w: 6, h: 1.6 }, hooves: true, legs: 0.6 },
+  { id: 'iron_boar-bristle', size: 200, scale: 1.5, len: 11, body: 5.4, leg: 3, legW: 1.6, neck: [1, -0.5], head: [4.2, 4], muzzle: [3, 2.4], ears: 'point', horns: 'greatTusk', tail: 'tuft', coat: 'bristle', attack: 'butt', hooves: true },
   { id: 'black_hound', size: 155, scale: 1.3, len: 12, body: 4.5, leg: 6, legW: 1.2, neck: [2.4, 2.6], head: [4.2, 3.6], muzzle: [3.4, 1.8], ears: 'point', horns: 'none', tail: 'thin', coat: 'shaggy', attack: 'bite', teeth: true },
   { id: 'rat', size: 2, scale: 1.65, len: 9, body: 4, leg: 1.4, legW: 1, neck: [0.8, -0.4], head: [3.6, 3.2], muzzle: [2.4, 1.4], ears: 'round', horns: 'none', tail: 'rat', coat: 'plain', attack: 'bite' },
 ];

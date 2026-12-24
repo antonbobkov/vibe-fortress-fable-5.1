@@ -1318,6 +1318,18 @@ function drake(p: Pose): Model {
   return m;
 }
 
+/** T-1567, the other drawing of the drake: the magma wyrm's long body, with small wings. */
+const DRAKE_WYRM: SerpentSpec = { len: 26, girth: 4.2, stand: 4.6, neckRise: 5, head: [6, 4.6], snout: [4.4, 2.2], legsAt: [0.18, 0.5], reach: 3.4, legR: 1.3, tone: 0.78, horns: true, spines: true };
+function wyrmDrake(p: Pose): Model {
+  const m = serpent(DRAKE_WYRM, p);
+  if (!p.lying) for (const s of [1, -1]) {
+    const beat = p.walk >= 0 ? Math.cos(2 * Math.PI * p.walk) : 0.5;
+    m.ell([3, s * 6.5, 8 + beat * 1.4], [3, 3.6, 0.4], { roll: -s * (0.3 + beat * 0.5), tone: 0.6 });
+    m.limb([[5, s * 3, 7], [5.6, s * 7, 9 + beat * 1.6], [2, s * 10.6, 9.4 + beat * 3]], 0.9, { r1: 0.5, tone: 0.95 });
+  }
+  return m;
+}
+
 // ---------- the table ----------
 
 /** One species of this batch: its row's `size` (the size class must stay the row's) and its build. */
@@ -1353,6 +1365,9 @@ export const OTHER_CREATURES: readonly OtherCreature[] = [
   { id: 'wisp', plan: 'crawler', size: 10, build: wisp, scale: 1.15 },
   // T-1567.
   { id: 'hoard_drake', plan: 'serpent', size: 230, build: drake, scale: 1.45, great: true },
+  { id: 'hoard_drake-mass', plan: 'serpent', size: 230, build: drake, scale: 0.92, great: true },
+  { id: 'hoard_drake-tower', plan: 'serpent', size: 230, build: drake, scale: 1.9, great: true },
+  { id: 'hoard_drake-wyrm', plan: 'serpent', size: 230, build: wyrmDrake, scale: 1.35, great: true },
   { id: 'magpie', plan: 'winged', size: 3, build: eagle, scale: 0.7 },
 ];
 

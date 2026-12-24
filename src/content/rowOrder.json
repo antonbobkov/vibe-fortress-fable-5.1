@@ -3418,5 +3418,49 @@
   {
     "table": "jobTypes",
     "id": "fetch_artifact"
+  },
+  {
+    "table": "creatures",
+    "id": "hill_giant"
+  },
+  {
+    "table": "creatures",
+    "id": "iron_boar"
+  },
+  {
+    "table": "creatures",
+    "id": "hoard_drake"
+  },
+  {
+    "table": "creatures",
+    "id": "dawn_troll"
+  },
+  {
+    "table": "creatures",
+    "id": "black_hound"
+  },
+  {
+    "table": "creatures",
+    "id": "rat"
+  },
+  {
+    "table": "creatures",
+    "id": "goose"
+  },
+  {
+    "table": "creatures",
+    "id": "marmot"
+  },
+  {
+    "table": "creatures",
+    "id": "raven"
+  },
+  {
+    "table": "creatures",
+    "id": "magpie"
+  },
+  {
+    "table": "creatures",
+    "id": "beaver"
   }
 ]
