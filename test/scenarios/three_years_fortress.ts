@@ -1836,7 +1836,14 @@ export function keepTheDead(w: TestWorld, state: FortressState): void {
     const shop = stone ? mason : carpenter;
     command(w, { type: 'AddWorkOrder', workshopId: shop, order: { recipeId: stone ? 'make_coffin_stone' : 'make_coffin_wood', mode: 'once', remaining: short, priority: ROUTINE } });
     // Branch only: coffins to spare for the mere's dead wait their turn; one with a body waiting goes first.
-    if (mere === null || bodies > free + loose + onOrder) first(shop);
+    if (mere === null) first(shop);
+  }
+  // Branch only: with a body waiting and no coffin for it, the coffins on order go first.
+  if (mere !== null && bodies > free + loose) {
+    for (const workshopId of shops) {
+      const from = (ent.get(workshopId, C.Workshop)?.orders ?? []).findIndex((o) => coffinRecipes.has(o.recipe));
+      if (from > 0) command(w, { type: 'ReorderWorkOrder', workshopId, from, to: 0 });
+    }
   }
 
   // A memorial slab for each dead dwarf with no intact body, ordered once and placed in a tomb.
