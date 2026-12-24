@@ -106,6 +106,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'CreatureDied',
     'CreatureUnconscious',
     'AlertChanged',
+    'HourPassed',
     'DayPassed',
     'ItemCreated',
     'ItemDestroyed',
@@ -839,8 +840,13 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return;
     }
 
+    if (event.type === 'HourPassed') {
+      // § Equipment: those who owe a kit look again each hour; what they put down goes to the soldiers who lack it.
+      if (this.kitOwed.size > 0 && this.leaveKit(ctx, [...this.kitOwed].sort((a, b) => a - b))) reequipAllSquads(ctx);
+      return;
+    }
+
     if (event.type === 'DayPassed') {
-      this.leaveKit(ctx, [...this.kitOwed].sort((a, b) => a - b));
       if ((dayIndexOf(ctx.tick) + this.reequipPhase) % REEQUIP_CHECK_DAYS === 0) {
         reequipAllSquads(ctx);
       }
@@ -934,13 +940,15 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     return [...(ctx.world.entities.get(cmd['squadId'] as EntityId, C.Squad)?.members ?? [])];
   }
 
-  /** § Equipment: each of these dwarves that is in no squad hands in its kit, now or, in danger, at a later dawn. */
-  private leaveKit(ctx: TickContext, ids: readonly EntityId[]): void {
+  /** § Equipment: each of these dwarves that is in no squad hands in its kit, now or what it keeps in danger or in care at a later hour. Whether any put something down. */
+  private leaveKit(ctx: TickContext, ids: readonly EntityId[]): boolean {
+    const put: EntityId[] = [];
     for (const id of ids) {
-      const owes = ctx.world.entities.alive(id) && !ctx.world.entities.has(id, C.Soldier) && !handInKit(ctx, id, this.targets.targetOf(id));
+      const owes = ctx.world.entities.alive(id) && !ctx.world.entities.has(id, C.Soldier) && !handInKit(ctx, id, this.targets.targetOf(id), put);
       if (owes) this.kitOwed.add(id);
       else this.kitOwed.delete(id);
     }
+    return put.length > 0;
   }
 
   override serialize(): CombatStateV1 {

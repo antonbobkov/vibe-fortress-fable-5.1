@@ -6,7 +6,7 @@
 import { C, ItemFlag, type Squad } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
-import type { ItemsApi, TickContext } from '@core/system';
+import type { ItemsApi, ReaderSetLike, TickContext } from '@core/system';
 import type { Alert, EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { HealthReader } from '@systems/health/reader';
@@ -14,6 +14,7 @@ import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs/reader';
 import {
   ARMOR_MIN_SPEED_PERCENT,
+  KIT_LOCKS_NODE_LIMIT,
   QUALITY_COMBAT_MULT,
   SOLDIER_AMMO,
 } from './constants';
@@ -854,25 +855,69 @@ function laborOfTool(category: string | undefined): string | null {
   return category === 'tool/pick' ? 'mining' : category === 'tool/axe' ? 'woodcutting' : null;
 }
 
-/** § Equipment, the kit handed in: whether a dwarf that leaves its squad now keeps the kit for a while, in danger or in care. */
-export function keepsKit(entities: Pick<EntityStore, 'get'>, alert: Alert, id: EntityId, target: EntityId): boolean {
-  const behavior = entities.get(id, C.Brain)?.behavior;
-  return alert !== 'calm' || target !== 0 || behavior === 'flee' || behavior === 'retreat' || behavior === 'patient';
+/** What a dwarf that left its squad keeps of the kit for now: `all`, in danger; `worn`, its armor, a patient in its bed; `none`. */
+export type KitKept = 'all' | 'worn' | 'none';
+
+/**
+ * § Equipment, the kit handed in (T-1515, T-1533): what a dwarf that leaves its squad now keeps for a while. All of it
+ * while it holds a target or flees, as a patient not in its bed, and under an alert anywhere but behind the locks; its
+ * armor as a patient in its bed; else nothing.
+ */
+export function kitKept(readers: ReaderSetLike, alert: Alert, id: EntityId, target: EntityId): KitKept {
+  const { entities, map } = readers;
+  const pos = entities.get(id, C.Position);
+  if (target !== 0 || pos === undefined || entities.get(id, C.Brain)?.behavior === 'flee') return 'all';
+  const at = map.index(pos.x, pos.y, pos.z);
+  const patient = entities.get(id, C.Patient);
+  if (patient !== undefined) {
+    const bed = patient.bedId !== 0 && readers.has('14') ? readers.of<BuildingsReader>('14').get(patient.bedId) : undefined;
+    return bed?.origin === at ? 'worn' : 'all';
+  }
+  return alert === 'calm' || behindLocks(readers, at) ? 'none' : 'all';
+}
+
+/**
+ * § Equipment: whether a tile lies indoors behind the locks: it is not `outdoor` and in no hostile shooter's line of
+ * fire, and the steps of a dwarf from it, through every door that is not locked, come to no `outdoor` tile and no
+ * hostile that is not hidden within `KIT_LOCKS_NODE_LIMIT` tiles. More tiles than that are not looked over: not shut.
+ */
+function behindLocks(readers: ReaderSetLike, from: TileIndex): boolean {
+  const { entities, map } = readers;
+  if (readers.has('19') && readers.of<{ underFire?(tile: TileIndex): boolean }>('19').underFire?.(from) === true) return false;
+  const foes = new Set<TileIndex>();
+  for (const foe of entities.with(C.Hostile)) {
+    const p = entities.get(foe, C.Position);
+    if (p !== undefined && entities.get(foe, C.Hostile)?.stealthed !== true) foes.add(map.index(p.x, p.y, p.z));
+  }
+  const steps = readers.pathing.searchEdges('walker', { faction: 'fortress' });
+  const seen = new Set<TileIndex>([from]);
+  const queue = [from];
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const at = queue[cursor] as TileIndex;
+    if (cursor >= KIT_LOCKS_NODE_LIMIT || map.isOutdoor(at) || foes.has(at)) return false;
+    steps(at, (to) => {
+      if (seen.has(to)) return;
+      seen.add(to);
+      queue.push(to);
+    });
+  }
+  return true;
 }
 
 /**
  * § Equipment, the kit handed in: a dwarf that left its squad puts its weapon, shield, armor, quiver,
  * ammunition, vials and draughts down on its own tile, free stock again. It keeps its clothes, the tool
- * it works with, and a pick or axe it wields when it has that tool's labor enabled. False, with nothing
- * put down, while it is in danger or in care: an alert that is not calm, a target held, a flight, a retreat, a patient.
+ * it works with, and a pick or axe it wields when it has that tool's labor enabled. What `kitKept` says it
+ * keeps for now stays with it: true when that is nothing. `put`, when given, takes what was put down.
  */
-export function handInKit(ctx: TickContext, id: EntityId, target: EntityId): boolean {
+export function handInKit(ctx: TickContext, id: EntityId, target: EntityId, put?: EntityId[]): boolean {
   const entities = ctx.world.entities;
   const items = ctx.world.services.items;
   const equip = entities.get(id, C.Equipment);
   const pos = entities.get(id, C.Position);
   if (equip === undefined || pos === undefined || items === null) return true;
-  if (keepsKit(entities, ctx.world.fortress.alert, id, target)) return false;
+  const keeps = kitKept(ctx.readers, ctx.world.fortress.alert, id, target);
+  if (keeps === 'all') return false;
   const table = ctx.registry.table<ItemDefRow>('items');
   const tool = entities.get(id, C.Worker)?.toolId ?? 0;
   const worksWith = (itemId: EntityId): boolean => {
@@ -880,21 +925,23 @@ export function handInKit(ctx: TickContext, id: EntityId, target: EntityId): boo
     const labor = laborOfTool(table.byIndex(entities.get(itemId, C.Item)?.type ?? 0)?.category);
     return labor !== null && ctx.readers.has('11') && ctx.readers.of<JobsReader>('11').workersWithLabor(labor).includes(id);
   };
-  const kit = new Set<EntityId>([equip.weapon, equip.shield, ...Object.values(equip.armor), equip.quiver]);
+  const kit = new Set<EntityId>([equip.weapon, equip.shield, ...(keeps === 'worn' ? [] : Object.values(equip.armor)), equip.quiver]);
+  const worn = keeps === 'worn' ? Object.values(equip.armor) : [];
   // Ammunition, vials and draughts are carried in no slot; a claim made them the soldier's own (a hauler's load is not).
   const types = kitTypes(ctx.registry);
   const clothes = Object.values(equip.clothing);
   for (const itemId of ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').carriedItems(id) : []) {
     const item = entities.get(itemId, C.Item);
-    if (item !== undefined && item.ownerId === id && types[item.type] === true && !clothes.includes(itemId)) kit.add(itemId);
+    if (item !== undefined && item.ownerId === id && types[item.type] === true && !clothes.includes(itemId) && !worn.includes(itemId)) kit.add(itemId);
   }
   const tile = ctx.world.map.index(pos.x, pos.y, pos.z);
   for (const itemId of [...kit].sort((a, b) => a - b)) {
     if (itemId === 0 || !entities.alive(itemId) || worksWith(itemId)) continue;
     items.setOwner(itemId, 0);
     items.dropAt(itemId, tile);
+    put?.push(itemId);
   }
-  return true;
+  return keeps === 'none';
 }
 
 /** Item destruction clears references before another tick or a save can observe stale gear. */

@@ -1,6 +1,6 @@
 /**
  * Play-test 34: taking a dwarf out of a squad says where the squad's gear goes (16 § Equipment, T-1515):
- * put down at once in peace; with the leaver until a calm dawn under an alert. Nothing had said either.
+ * put down at once in peace; with the leaver until it is out of danger under an alert. Nothing had said either.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
@@ -48,7 +48,7 @@ describe('play-test 34: a removal says where the kit goes', () => {
     const f = squadOfOne('pt34-kit-alert');
     f.w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' });
     f.remove();
-    expect(f.said).toEqual(['The gear of The Hearthguard stays with Orm P. until the first dawn out of danger, out of care and with the alert at Calm.']);
+    expect(f.said).toEqual(['The gear of The Hearthguard stays with Orm P. until they are out of danger: behind locked doors, or with the alert at Calm.']);
     expect(f.held()).toBe(f.sword);
   });
 });

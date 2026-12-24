@@ -30,6 +30,8 @@ export const TRAIN_SHOTS = 5;
 /** 16 § Training (T-1408): the chance in 1000 that a practice shot breaks its bolt or arrow. */
 export const TRAIN_BREAK_PERMILLE = 50;
 export const REEQUIP_CHECK_DAYS = 3;
+/** 16 § Equipment, the kit handed in: the most tiles searched for whether a dwarf stands behind the locks. */
+export const KIT_LOCKS_NODE_LIMIT = 16384;
 export const SOLDIER_AMMO = 25;
 export const ARMOR_MIN_SPEED_PERCENT = 60;
 export const CREATURE_ATTRIBUTE_DEFAULT = 50;

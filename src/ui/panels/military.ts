@@ -17,7 +17,7 @@ import type { ReaderSet } from '@core/readers';
 import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
-import { type CombatReader, keepsKit, type SquadWithId } from '@systems/combat';
+import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
@@ -793,9 +793,12 @@ export class MilitaryPanel {
   private sayKit(ctx: PanelContext, squad: string, ids: readonly EntityId[]): void {
     if (!ctx.readers.has('16')) return;
     const combat = ctx.readers.of<CombatReader>('16');
-    const keep = ids.filter((id) => keepsKit(ctx.readers.entities, combat.alert(), id, combat.targetOf(id)));
-    const names = (keep.length > 0 ? keep : ids).map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
-    ctx.notice?.(ctx.strings.get(keep.length > 0 ? 'ui.military.kit_kept' : 'ui.military.kit_down', { names, squad }));
+    const kept = (what: KitKept): EntityId[] => ids.filter((id) => kitKept(ctx.readers, combat.alert(), id, combat.targetOf(id)) === what);
+    const all = kept('all');
+    const worn = all.length > 0 ? [] : kept('worn');
+    const who = all.length > 0 ? all : worn.length > 0 ? worn : ids;
+    const names = who.map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
+    ctx.notice?.(ctx.strings.get(all.length > 0 ? 'ui.military.kit_kept' : worn.length > 0 ? 'ui.military.kit_worn' : 'ui.military.kit_down', { names, squad }));
   }
 
   /** `[S-n]`: the `text_input` dialog, then `RenameSquad`. */
