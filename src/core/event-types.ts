@@ -510,7 +510,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   NoMedic: "id",
   Frostbitten: "id",
   TreatmentDone: "patientId, medicId, kind",
-  ThreatWarning: "kind, civ, sizeBand, edge, breakers[], bonecaller?",
+  ThreatWarning: "kind, civ, sizeBand, edge, breakers[], bonecaller?, wary?",
   BonecallerWarned: "kind, edge, bodies",
   CaptainArtifactWarned: "kind, edge, name, itemType, material, lines[], returned",
   CaptainArtifactLeft: "name",

@@ -27,6 +27,8 @@ export interface PendingArrivalState {
   breakers?: string[];
   /** 25 § Hexers: its warning named a bone-caller; absent: none. */
   bonecaller?: true;
+  /** 18 § Party AI, Heard of the gateway: its warning said so; absent: no. */
+  wary?: true;
   /** 18 § Artifacts in captains' hands: what its first captain will carry; absent: nothing. */
   captainArt?: CaptainArt;
 }
@@ -55,6 +57,8 @@ export interface ThreatsStateV1 {
   renownParts?: { goods: number; trade: number; people: number };
   /** 18 § Renown: the trades talked of, `[day, marks]` of the last `RENOWN_TRADE_DAYS`. Absent: none. */
   trades?: [number, number][];
+  /** 18 § Party AI, Heard of the gateway (T-1562): the peoples that lost a captain to a trap of this hall, sorted. Absent: none. */
+  heardOfTraps?: string[];
   deepsilverTiles: TileIndex[];
   cavernSpawnCounts: [number, number][];
   /**

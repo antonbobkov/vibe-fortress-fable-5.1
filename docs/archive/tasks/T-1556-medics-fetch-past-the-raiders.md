@@ -1,6 +1,8 @@
 # T-1556 — Seven carers in turn run past the wounded dwarf to fetch a bandage from among the raiders
 
-**Source:** [play-test 36](../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 36](../../../reports/audits/2026-12-24-playtest-36.md) · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -27,3 +29,10 @@ A scenario: a bleeding dwarf at the foot of an open stair, five cloths in the ro
 ## Done when
 
 The first or the second carer dresses the wound with the cloth.
+
+## Decision
+
+- The rule of T-1532 for food and drink in a raid (indoors first, and round the foe's ground) now holds for what a carer fetches. It covers parts 1 and 2 without a new memory of single items, and it holds for every job of care.
+- Only when nothing is to be had so does one carer try the way past the foe. After its flight nobody follows while the foe stands there.
+- Part 3 as "more than ten tiles farther", not "nearer": else a cloth went for a bandage two tiles off, and the clothier's cloth with it. Light wounds, which clot, still wait for the bandage.
+- Not done: nothing says that bandages bought at the depot stay in the yard when no stockpile takes them.

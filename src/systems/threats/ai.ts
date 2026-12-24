@@ -29,6 +29,7 @@ import {
   LOITER_DAYS_RAID,
   LOITER_DAYS_SIEGE,
   LOOT_RADIUS,
+  ARRIVAL_TICKS,
   RESTLESS_LEASH,
   RETREAT_LOSS_PERCENT,
   RETREAT_STUCK_TICKS,
@@ -1012,6 +1013,11 @@ function stalledInEngage(P: Party, alive: readonly EntityId[], ctx: TickContext)
   return ctx.tick - since >= ENGAGE_STALL_TICKS;
 }
 
+/** Whether members of the party may still step onto the map (18 § Arrival and warning). */
+function stillArriving(P: Party, ctx: TickContext): boolean {
+  return ctx.tick - P.arrivedTick <= ARRIVAL_TICKS;
+}
+
 export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, targets?: readonly FortressTarget[]): void {
   const entities = ctx.world.entities;
   if (P.state === 'gone' || !threatParty(P)) return;
@@ -1043,6 +1049,13 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
     if (firstAlive !== undefined) {
       P.leaderId = firstAlive;
     }
+  }
+
+  // § Heard of the gateway (T-1562): a warrior goes ahead of the captains, else whoever else there is.
+  if (P.wary === true && P.captainIds?.includes(P.leaderId) === true) {
+    const others = alive.filter((m) => P.captainIds?.includes(m) !== true && entities.get(m, C.Hostile)?.role !== ENGINE_ROLE);
+    const ahead = others.find((m) => entities.get(m, C.Hostile)?.role === 'warriors') ?? (stillArriving(P, ctx) ? undefined : others[0]);
+    if (ahead !== undefined) P.leaderId = ahead;
   }
 
   const mindless = mindlessParty(P, ctx);
@@ -1474,6 +1487,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   }
 
   if (m === P.leaderId) {
+    // § Heard of the gateway: the captain waits at the edge for the one who goes ahead.
+    if (P.wary === true && P.captainIds?.includes(m) === true && stillArriving(P, ctx)) return;
     const map = ctx.world.map;
     const sameZ = map.zOf(pos) === map.zOf(P.goalTile);
     const distToGoal = sameZ ? chebyshevDist(pos, P.goalTile, map) : Infinity;

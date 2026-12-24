@@ -31,6 +31,8 @@ export interface ShutOut {
   readonly by: ClosedBy;
   /** The building that closed the way. */
   readonly buildingId: EntityId;
+  /** They are soldiers under orders, named now that they are wounded and would come home (T-1557). */
+  readonly wounded?: true;
 }
 
 interface Closing { readonly id: EntityId; readonly by: ClosedBy; readonly tiles: readonly TileIndex[] }
@@ -52,6 +54,8 @@ export class ShutOutWatch {
     const found = this.look(events, readers);
     if (found !== null && !found.empty) return found.shut;
     // 14 § Doors and hatches: `FortressShutOut` comes a buildings tick or two after the lock, or not at all.
+    const wounded = found === null ? this.wounded(events, readers) : null;
+    if (wounded !== null) return wounded;
     if (found !== null) this.held = { found: found.shut, tick };
     if (this.held === null) return null;
     if (events.some((event) => event.type === 'FortressShutOut')) { this.held = null; return null; }
@@ -61,6 +65,35 @@ export class ShutOutWatch {
     // Those who have come in meanwhile, or died, are not told of.
     const ids = late.ids.filter((id) => this.told.has(id) && readers.entities.alive(id));
     return ids.length === 0 ? null : { ...late, ids };
+  }
+
+  /**
+   * T-1557: the soldiers on duty the batch made patients whom a door, a hatch, a bridge or a floodgate that is shut
+   * now parts from home. They were sent out, so the closing did not name them; wounded, they would come in.
+   */
+  private wounded(events: readonly GameEvent[], readers: ReaderSet): ShutOut | null {
+    if (!events.some((event) => event.type === 'PatientAdmitted') || !readers.has('pathing') || !readers.has('14') || !readers.has('16')) return null;
+    const combat = readers.of<CombatReader>('16');
+    const hurt = [...new Set(events.flatMap((event) => (event.type === 'PatientAdmitted' ? [Number(event['id'])] : [])))]
+      .filter((id) => !this.told.has(id) && readers.entities.alive(id) && combat.onDuty(id)).sort((a, b) => a - b);
+    const home = hurt.length === 0 ? null : homeOf(readers);
+    if (home === null) return null;
+    const inside = homeLabels(readers, home.footprint);
+    if (inside.size === 0) return null;
+    const buildings = readers.of<BuildingsReader>('14');
+    const shut = ['door', 'hatch', 'bridge', 'floodgate'].flatMap((tag) => buildings.byTag(tag)).flatMap((id) =>
+      closingOf({ id, state: buildings.mechanismState(id) }, 'BuildingStateChanged', readers) ?? []);
+    if (shut.length === 0) return null;
+    const parted = partedFrom(readers, inside, shut);
+    const ways = hurt.flatMap((id) => {
+      const closers = parted.get(labelOf(readers, id));
+      return closers === undefined ? [] : [{ id, closers }];
+    });
+    const closing = ORDER.flatMap((kind) => ways.flatMap(({ closers }) => closers.filter((c) => c.by === kind)))[0];
+    if (closing === undefined) return null;
+    const ids = ways.map(({ id }) => id);
+    for (const id of ids) this.told.add(id);
+    return { ids, near: standNear(readers, ids), by: closing.by, buildingId: closing.id, wounded: true };
   }
 
   /** The dwarves the batch shut out who are not yet told of, and whether an alert's lock left none at home. */
@@ -93,9 +126,9 @@ export class ShutOutWatch {
     for (const { id, label } of dwarves) {
       const closers = parted.get(label);
       if (!cut.has(id) || this.told.has(id) || closers === undefined || !outside.has(label)) continue;
+      // A squad under orders stands out there because it was sent; one of it that is wounded would come in.
+      if (combat?.onDuty(id) === true && !readers.entities.has(id, C.Patient)) continue;
       this.told.add(id);
-      // A squad under orders stands out there because it was sent.
-      if (combat?.onDuty(id) === true) continue;
       ids.push(id);
       for (const closing of closers) by.add(closing);
     }
@@ -104,13 +137,17 @@ export class ShutOutWatch {
     const empty = [...by].some((c) => c.by === 'alert') && dwarves.every(({ label }) => label !== 0 && !inside.has(label));
     const titled = (id: EntityId): number => (readers.of<DwarvesReader>('10').titles(id).length > 0 ? 0 : 1);
     ids.sort((a, b) => titled(a) - titled(b) || a - b);
-    const first = readers.entities.get(ids[0] as EntityId, C.Position);
-    const near = ids.every((id) => {
-      const p = readers.entities.get(id, C.Position);
-      return p !== undefined && first !== undefined && Math.max(Math.abs(p.x - first.x), Math.abs(p.y - first.y)) <= SHUT_OUT_NEAR_TILES;
-    });
-    return { shut: { ids, near, by: closing.by, buildingId: closing.id }, empty };
+    return { shut: { ids, near: standNear(readers, ids), by: closing.by, buildingId: closing.id }, empty };
   }
+}
+
+/** Whether they all stand within `SHUT_OUT_NEAR_TILES` of the first. */
+function standNear(readers: ReaderSet, ids: readonly EntityId[]): boolean {
+  const first = readers.entities.get(ids[0] as EntityId, C.Position);
+  return ids.every((id) => {
+    const p = readers.entities.get(id, C.Position);
+    return p !== undefined && first !== undefined && Math.max(Math.abs(p.x - first.x), Math.abs(p.y - first.y)) <= SHUT_OUT_NEAR_TILES;
+  });
 }
 
 /** What an event closed, with the tiles a walker can no longer enter; null when it closed nothing. */

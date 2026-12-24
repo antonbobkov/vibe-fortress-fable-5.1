@@ -59,14 +59,17 @@ select(id):
     pressing = a want of hunger, thirst or rest past its hold mark (HOLD_MARK_SHARE of the way from want to critical)
     ordered = alert != 'calm' and hasExplicitOrder(squad)           // a watch (T-1176); off it: watchSince = watchLeft = absent
     if ordered and watchSince absent: watchSince = tick
-    relieved = ordered and tick - watchSince >= WATCH_HOURS hours
+    relieved = ordered and tick - watchSince >= WATCH_HOURS hours and squadSpares(id) and not raid
+                                                                // squadSpares: the other fit members of the squad with behavior 'duty' >= floor(fit members / 2), T-1555
+                                                                // raid (lazy): a hostile of a party, up, not stealthed or caged, that walks to id, within WATCH_FOE_TILES steps of way
     if ordered and watchLeft and not relieved: watchSince = tick; watchLeft = absent   // back from a need: a new watch
     seen = active ? hostilesInSight(id) : []                        // scanned lazily, only when nothing else decides; a held combat target is not sight
     engaged = some h in seen: comesAt(id, h)                         // 16 soldierReaches: its walker label at h's tile or beside it, or h in its launcher's range and line of fire
     dutyHolds = (health.isPatient(id) and hostileInSight(id)) or (want and ((((ordered and not relieved) or (not ordered and seen)) and not pressing) or engaged))
     if dutyHolds:                                               b.behavior = 'duty'; return
     safe = targets outside remembered danger, and while seen: none within PERCEPTION_RADIUS (two levels) of an h in seen that hostileReaches(h, tile)
-    if want:                                                    startNeed(id, want, safe targets); if ordered: watchLeft = true; return
+    if want:                                                    // ordered and raid: only the wants past their hold marks
+                                                                startNeed(id, want, safe targets); if ordered: watchLeft = true; return
     if relieved and not engaged and not (combat.targetOf(id) and comesAt(id, combat.targetOf(id))):
       if not watchLeft and startNeed(id, thirst or hunger, whichever nearer its want; else a hall sit; safe targets): watchLeft = true; return
       watchSince = tick; watchLeft = absent                           // nothing to take, or back from its turn: a new watch
@@ -215,6 +218,7 @@ partyThink(P):
   alive = P.members.filter(alive and conscious); if alive.length == 0: living unconscious survivors retreat; only no living survivors ends the party; return
   if P.state != 'retreat': count a caged or down member no event counted (18 § Morale); leaderless = P.captainIds non-empty and no captain in alive; once leaderless: P.morale -= MORALE_CAPTAIN_LOST
   if P.state != 'retreat' and ((P.members.length - alive.length) * 100 / P.members.length >= RETREAT_LOSS_PERCENT or P.morale <= MORALE_BREAK or (leaderless and P.state != 'engage' and P.morale < MORALE_BREAK_LEADERLESS)): P.state='retreat'; outcome = P.loot.length ? 'looted' : 'repelled'
+  if P.wary and P.leaderId is a captain: P.leaderId = the first standing member of role warriors, else (once ARRIVAL_TICKS have passed) the first that is no captain and no catapult   // 18 § Party AI, Heard of the gateway
   switch P.state:
     approach: for a thief, chooseGoal each threats tick; if no quarry, wait hidden at arrival, then retreat with withdrew at THIEF_WAIT_DAYS after arrival; reaching an empty goal never counts as theft; return
               goal = chooseGoal(P); if goal unreachable: P.goalTile = pathing.nearestReachable(leaderPos, hearthTile, cls, 3000); P.state = 'loiter'? (only after reaching the nearest tile)
@@ -252,7 +256,7 @@ memberThink(m): P = party(m); H = Hostile[m]
   if m is of a powder crew (blaster or porter), the goal is unreachable and its porter stands with the kegs: the packer (the blaster, else the porter) plans the face from the outdoor loiter tile (planCharge: doors, then built walls and a raised drawbridge's span, then thin rock) unless it stands, walks to its stand while the porter keeps beside it, and packs a tick (the first rolls the misfire and emits PowderPacking); water beside the face drowns it (PowderDrowned); at the misfire point it blasts early (PowderMisfired); fully packed, it lays the charge with 03, its fuse lit (PowderFuseLit) (18 § Siege breakers, the powder crew, T-826); return
   if P.state in {engage, loiter}: if breaksDoors(m) and adjacent locked door on the way to the goal, other than H.leftFaceId (a dropped ram's face, T-852): emit DoorBreakAttempt each tick (14 counts the door material's break time); return
                                   if item within LOOT_RADIUS unattended and m carries nothing: pick up (P.loot.push); return
-  if m == P.leaderId: walkTo(P.goalTile, 'combat')
+  if m == P.leaderId: walkTo(P.goalTile, 'combat'), but a captain of a wary party stands while ARRIVAL_TICKS last
   else if P.state == loiter and not breaksDoors(m) and m can reach its loiter place: walkTo(place, 'combat') unless on it   // 18 § Party AI, Loiter: places = walker steps outward from P.goalTile on its level within FOLLOW_RADIUS, never onto or through a door's tile; the leader's tile is no place; non-leader k of n takes places[min(T-1, floor(k / max(CROWD_FREE, ceil(n / T))))]
   else: if dist(m, leader) > FOLLOW_RADIUS: walkTo(leader's tile)   // at its own speed: 22 § Movement helper, A target that moves
 spotted(m): conscious dwarf within SPOT_RADIUS, or conscious war/hunting-trained animal of an eligible trainable species within SPOT_RADIUS_DOG, with lineOfSight, or a trap trigger

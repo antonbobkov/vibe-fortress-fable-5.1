@@ -9,9 +9,9 @@ import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
-import { walksTo } from '@systems/combat/threats';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
-import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, RAID_PATH_NODE_LIMIT, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
+import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
+import { foeGroundOf, WayRoundFoe } from './foe-ground';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ActivityPlan } from './state';
 import { talkedTogether } from './ties';
@@ -164,46 +164,6 @@ export function nearestByPath(ctx: Pick<TickContext, 'world' | 'readers'>, id: E
     frontier = next;
   }
   return 0;
-}
-
-/**
- * 10 § Eating and drinking, *While a party is on the map* (T-1532): the ways a dwarf has from `from` that do not lead
- * over the foe's ground: breadth first by legal steps with its faction, as far as it is asked, at most
- * `RAID_PATH_NODE_LIMIT` tiles.
- */
-class WayRoundFoe {
-  private readonly steps = new Map<TileIndex, number>();
-  private frontier: TileIndex[];
-  private depth = 0;
-  private readonly edges: (i: TileIndex, fn: (to: TileIndex) => void) => void;
-
-  constructor(ctx: Pick<TickContext, 'world' | 'readers'>, id: EntityId, from: TileIndex, private readonly foe: ReadonlySet<TileIndex>) {
-    this.edges = ctx.readers.pathing.searchEdges('walker', { faction: ctx.world.entities.get(id, C.Creature)?.faction });
-    this.steps.set(from, 0);
-    this.frontier = [from];
-  }
-
-  /** The index of the choice the fewest steps away, ties by the order given; -1 when every way to them leads over the foe's ground. */
-  nearest(choices: readonly TileIndex[]): number {
-    for (;;) {
-      let best = -1;
-      for (let k = 0; k < choices.length; k += 1) {
-        const far = this.steps.get(choices[k] as TileIndex);
-        if (far !== undefined && (best < 0 || far < (this.steps.get(choices[best] as TileIndex) as number))) best = k;
-      }
-      if (best >= 0 || this.frontier.length === 0) return best;
-      this.depth += 1;
-      const next: TileIndex[] = [];
-      for (const at of this.frontier) {
-        this.edges(at, (to) => {
-          if (this.steps.has(to) || this.foe.has(to) || this.steps.size >= RAID_PATH_NODE_LIMIT) return;
-          this.steps.set(to, this.depth);
-          next.push(to);
-        });
-      }
-      this.frontier = next;
-    }
-  }
 }
 
 /** {@link nearestByPath}'s tiles seen. */
@@ -931,22 +891,7 @@ export class Activities {
    */
   foeGround(ctx: TickContext): ReadonlySet<TileIndex> | null {
     if (this.foes.tick === ctx.tick) return this.foes.ground;
-    const { entities, map } = ctx.world;
-    let ground: Set<TileIndex> | null = null;
-    for (const id of entities.with(C.Hostile)) {
-      const h = entities.get(id, C.Hostile);
-      const p = entities.get(id, C.Position);
-      if (h === undefined || h.partyId === 0 || h.stealthed || p === undefined || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
-      ground ??= new Set();
-      const at = map.index(p.x, p.y, p.z);
-      for (let y = Math.max(0, p.y - THREAT_RADIUS); y <= Math.min(map.h - 1, p.y + THREAT_RADIUS); y += 1) {
-        for (let x = Math.max(0, p.x - THREAT_RADIUS); x <= Math.min(map.w - 1, p.x + THREAT_RADIUS); x += 1) {
-          const to = map.index(x, y, p.z);
-          if (ground.has(to) || ctx.readers.pathing.labelOf(to, 'walker') === 0) continue;
-          if (walksTo(ctx.readers, entities, id, at, to)) ground.add(to);
-        }
-      }
-    }
+    const ground = foeGroundOf(ctx);
     this.foes = { tick: ctx.tick, ground };
     return ground;
   }

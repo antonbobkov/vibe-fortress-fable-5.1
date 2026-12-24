@@ -3632,6 +3632,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.shut_out.one': '{names} is shut outside, at ({x},{y},z{z}): {open}.',
   'announce.shut_out.near': '{names} are shut outside, at ({x},{y},z{z}) and near: {open}.',
   'announce.shut_out.apart': '{names} are shut outside, the first at ({x},{y},z{z}): {open}.',
+  'announce.shut_out.wounded': '{names} is wounded and shut outside, at ({x},{y},z{z}): {open}.',
+  'announce.shut_out.wounded_all': '{names} are wounded and shut outside, the first at ({x},{y},z{z}): {open}.',
   'announce.shut_out.titled': '{name} ({title})',
   'announce.shut_out.more': '{more} more',
   'announce.shut_out.open.alert': '[m] [1] opens {what} for them',
@@ -3835,6 +3837,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.fight_given_up': '{dwarf} cannot hurt {foe} and gives up the fight.',
   // 18 Threats announcements
   'announce.threat_warning': 'Goblin scouts have been seen at {edge}. They will come {when}.',
+  'announce.threat_warning.heard': ' They have heard about your gateway: somebody else will walk in front of their captain.',
   'announce.raid_arrived': 'A raid has arrived!',
   'announce.raid_arrived.raid': 'A goblin raid has come from the {edge}!',
   'announce.raid_arrived.siege': 'A goblin siege has come from the {edge}!',
