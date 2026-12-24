@@ -1,7 +1,7 @@
 /** T-1518, mock-up code, NOT FOR MASTER: the artifact's section of the item view, and the offer and the list of inspirations. */
 import { ARTIFACT_GOLD, MOCK, type MockArt } from '@render/mock-looks';
 import type { Rgb } from '@render/palette';
-import type { Rect } from '../layout';
+import type { Rect } from '@render/cellbuffer';
 import type { Surface } from '../surface';
 import { button, label, separator, wrapHang } from '../widgets';
 

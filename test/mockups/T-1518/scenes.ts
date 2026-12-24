@@ -153,7 +153,7 @@ SCENES['captain'] = async (out) => {
     const all = { captain: 'A', mark: 'A', bear: 'A' };
     const looks: Record<string, () => void> = {
       now: () => { MOCK.opt = {}; MOCK.data = {}; },
-      A: () => { MOCK.opt = mode === 'graphics' ? all : { captain: 'B', mark: 'B', bear: 'B' }; MOCK.data = { activeLines: [{ text: NAME, fg: GOLD }, ...LINES.map((text) => ({ text, fg: WHITE, indent: 4 }))], bannerLines: [{ text: NAME, fg: GOLD }], tag: { [cap]: 'gloam captain, Mirebrow' }, hostileLines: { [cap]: [{ label: 'Carries', text: 'Mirebrow, an iron mace.', fg: GOLD, more: ` ${LINES.join(' ')}` }] } }; },
+      A: () => { MOCK.opt = mode === 'graphics' ? all : { captain: 'C', mark: 'B', bear: 'B' }; MOCK.data = { activeLines: [{ text: NAME, fg: GOLD }, ...LINES.map((text) => ({ text, fg: WHITE, indent: 4 }))], bannerLines: [{ text: NAME, fg: GOLD }], tag: { [cap]: 'gloam captain, Mirebrow' }, hostileLines: { [cap]: [{ label: 'Carries', text: 'Mirebrow, an iron mace.', fg: GOLD, more: ` ${LINES.join(' ')}` }] } }; },
       B: () => { MOCK.opt = mode === 'graphics' ? all : { captain: 'B', mark: 'B', bear: 'B' }; MOCK.data = { activeLines: [{ text: NAME, fg: 0xff6060 }], hostileLines: { [cap]: [{ label: 'Carries', text: 'Mirebrow, an iron mace', fg: WHITE }] } }; },
     };
     for (const [opt, set] of Object.entries(looks)) {
