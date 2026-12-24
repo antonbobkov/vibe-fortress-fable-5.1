@@ -1,5 +1,7 @@
 # T-1516 — A frightened dwarf in a dead end behind a shut door runs out through it, toward the foe
 
+**Closed:** 2026-12-23, in cdcce4ce4.
+
 **Source:** the unquiet dead's fight measurements (`reports/audits/2026-12-23-unquiet-dead-fights.md`), seen in a test of the shut door · **Severity:** moderate — the one safe place is left for the danger, and the site screen now says that a shut door stops the dead · **Size:** S to M · **Needs:** nothing · **Status:** done on `t-fix-flight-door`
 
 ## Why
