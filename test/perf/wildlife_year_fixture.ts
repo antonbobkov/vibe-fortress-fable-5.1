@@ -57,6 +57,8 @@ export interface WildlifeOptions {
   brook?: 'west' | 'north';
   /** The region's relief (T-448); `WILDLIFE_RELIEF` when absent. */
   relief?: 0 | 1 | 2 | 3;
+  /** A command the game refuses is passed over: the opening is drawn for the instrument's biomes, and tundra's soil is thin. */
+  lenient?: boolean;
   /** Called after every look (20 ticks) of the year with the alert level; a probe's hook, absent in the instrument. */
   observe?: (game: HeadlessGame, level: string) => void;
   /**
@@ -202,6 +204,7 @@ export function playWildlifeYear(seed: string, biome: string, options: WildlifeO
     world.submit(cmd);
     world.commandPhase(true);
     const ok = world.commandLog.all()[world.commandLog.length - 1]!.result;
+    if (!ok.ok && options.lenient === true) return;
     if (!ok.ok) throw new Error(`${seed} tick ${game.tick}: ${JSON.stringify(cmd)} rejected: ${ok.reason}`);
     result.setup.commands += 1;
   };
